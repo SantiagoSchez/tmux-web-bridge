@@ -50,16 +50,18 @@
 # tmux-web-bridge, que decide a qué dispositivos manda la notificación push. El
 # kit no lanza notificaciones propias: solo le dice si ya lo estás viendo.
 # Un fin de turno (state done, hook Stop) con trabajo en segundo plano que volverá a
-# despertar a Claude (un subagente, un workflow, un monitor, un /loop...) es una pausa: el
-# panel sigue en 🔨 y no se avisa (background_wakeups). Lo que la retuvo queda en
-# $STATE_DIR/<panel>.pause hasta la siguiente pausa o el final de verdad.
+# despertar a Claude (un subagente, un workflow, un monitor, un compañero que no se sepa
+# idle, un /loop...) es una pausa: el panel sigue en 🔨 y no se avisa (background_wakeups).
+# Lo que la retuvo queda en $STATE_DIR/<panel>.pause hasta la siguiente pausa o el final de
+# verdad.
 # Los agentes del panel (subagentes y compañeros) quedan en $STATE_DIR/<panel>.agents, una
 # línea «<working|idle>\t<agent_id>\t<nombre>» por agente, porque el JSON del Stop no dice si
 # un compañero trabaja: SubagentStart lo marca working, SubagentStop quita su marca y
 # TeammateIdle la deja en idle (agent), y una herramienta usada por uno marcado idle lo
-# devuelve a working (wake_agent). Las marcas viven lo que los agentes, no lo que la
-# conversación: se quedan tras /clear y al compactar, y se van al terminar la sesión o al
-# empezar otra.
+# devuelve a working (wake_agent). En el Stop, los compañeros dejan de retener el aviso solo
+# si las marcas dan cuenta de todos (background_wakeups). Las marcas viven lo que los
+# agentes, no lo que la conversación: se quedan tras /clear y al compactar, y se van al
+# terminar la sesión o al empezar otra.
 # La carpeta en la que trabaja Claude (el cwd del JSON de cada hook) queda en
 # $STATE_DIR/<panel>.cwd y en la opción @agent_cwd del panel, que el hub toma como carpeta
 # del panel: tmux da la del grupo de procesos en primer plano, que es la del shell que lanzó
@@ -424,11 +426,30 @@ lock() {
 # nunca y Claude sí está esperándote. Tampoco el trabajo propio de Claude Code (dream,
 # auto-mode scan) ni un tipo que el kit no conozca: dejarían el panel en 🔨 para siempre.
 # Sin jq, sin JSON o sin esos campos (Claude Code antiguo), no: es un final, como siempre.
+#
+# Un compañero sale igual trabaje o no, y con un id que no es su agent_id: decide la cuenta de
+# las marcas del panel (<panel>.agents). Trabajan las working cuyo agente no esté ya en
+# background_tasks (esas son de subagentes); con las idle, si llegan al número de compañeros,
+# en su lugar queda uno por cada una que trabaja (ninguno si ninguna). Si no llegan, o alguna
+# línea no tiene la forma que escribe set_agent_mark, los compañeros se quedan como los da
+# Claude Code: en la duda, retienen. Sin compañeros las marcas no cuentan, y agy no los tiene.
 background_wakeups() {
+    local marks=""
     [ -n "$1" ] && command -v jq >/dev/null 2>&1 || return 1
-    jq -ce '["subagent", "workflow", "monitor", "teammate", "cloud session", "MCP task"] as $wake
+    [ -f "$STATE_DIR/$TMUX_PANE.agents" ] && marks="$(< "$STATE_DIR/$TMUX_PANE.agents")"
+    jq -ce --arg marks "$marks" '["subagent", "workflow", "monitor", "teammate", "cloud session", "MCP task"] as $wake
+            | [.background_tasks[]?.id] as $listed
+            | [$marks | split("\n")[] | split("\t")] as $lines
+            | ($lines | all(length == 3 and (.[0] == "working" or .[0] == "idle") and .[1] != "")) as $sound
+            | [$lines[] | select(.[0] == "working" and (.[1] as $id | $listed | all(. != $id)))] as $working
+            | ([$lines[] | select(.[0] == "idle")] | length) as $idle
             | {background_tasks: [.background_tasks[]? | select(.type as $t | $wake | any(. == $t))],
                session_crons: (.session_crons // [])}
+            | ([.background_tasks[] | select(.type == "teammate")] | length) as $teammates
+            | if $sound and $teammates > 0 and ($working | length) + $idle >= $teammates then
+                  .background_tasks |= map(select(.type != "teammate"))
+                      + [$working[] | {id: .[1], type: "teammate", status: "running", description: .[2]}]
+              else . end
             | select((.background_tasks | length > 0) or (.session_crons | length > 0))' <<< "$1" 2>/dev/null
 }
 

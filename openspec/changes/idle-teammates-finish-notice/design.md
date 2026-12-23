@@ -51,9 +51,11 @@ The marks follow the life of the agents, not that of the conversation: `clear` k
 
 | Marks | Teammates in the result |
 |---|---|
-| W empty and I ≥ T | none: they do not hold the turn |
-| W not empty and W + I ≥ T | one entry per mark of W: `{id: <agent_id>, type: "teammate", status: "running", description: <name>}` |
-| any other case | the entries of T as Claude Code gives them |
+| T > 0, W empty and I ≥ T | none: they do not hold the turn |
+| T > 0, W not empty and W + I ≥ T | one entry per mark of W: `{id: <agent_id>, type: "teammate", status: "running", description: <name>}` |
+| any other case, or a line that is not a mark | the entries of T as Claude Code gives them |
+
+With no teammate in `background_tasks` the marks count for nothing, so one left behind never holds a turn on its own.
 
 Every other task type and `session_crons` keep today's rule. The result is what `.pause` records, so the record needs no logic of its own.
 
@@ -78,8 +80,9 @@ Every other task type and `session_crons` keep today's rule. The result is what 
 ## Risks / Trade-offs
 
 - [Another hook blocks a teammate's idle and Claude ends its turn before the teammate uses a tool] → an early notice, followed by the right one. It needs a `TeammateIdle` hook of the user's own; D4 bounds it.
+- [A teammate's end wakes Claude twice, once with its reply and once with its idle report] → when the reply's turn ends after the teammate went idle, two finished turns are reported within a second. Both are real, and the hub keeps one notification per window, so the second replaces the first, though the device alerts again.
 - [Claude Code changes these payloads] → with no `agent_id` or no hook, the marks do not account for the teammates and the window stays in 🔨, today's behaviour. The tests keep the captured payloads, with generic names.
-- [A `SubagentStop` never arrives] → its working mark holds the teammates in 🔨 until the session ends. Not seen in the captures, `Esc` and `TaskStop` included.
+- [A `SubagentStop` never arrives] → its working mark holds a turn that has teammates in 🔨 until the session ends. Not seen in the captures, `Esc` and `TaskStop` included.
 - [A hook per agent start and end] → one short `jq` run under the script's lock, no tmux and no network.
 
 ## Migration Plan

@@ -27,17 +27,18 @@
 
 ## 4. Host kit: idle teammates do not hold the turn
 
-- [ ] 4.1 Delegate this group to `ka-developer`: layer `host-kit`, tasks 4.2 and 4.3, `design.md` (D3) and the delta of `push-notifications`
-- [ ] 4.2 Add to `scripts/test-window-title.sh` one case per scenario of the delta that ends a turn: every teammate idle (one notice, ✅, no `.pause`), one at work, one woken by a message, one kept from going idle, idle beside a subagent, a workflow and a scheduled wakeup, one stopped while it worked, after `/clear`, and of unknown state (no hook, and `TeammateIdle` with no `agent_id`); and what `.pause` lists in each pause. See them fail for the reason they name
-- [ ] 4.3 Implement the rule of D3 in `background_wakeups` and update the comments that explain the pause; verify the cases of 4.2 and the existing ones pass
-- [ ] 4.4 Check it with a real Claude Code: a tmux of its own (`-S`, `-f /dev/null`), `--setting-sources ''` and a settings file whose hooks call the working tree's script, with `XDG_CONFIG_HOME` pointing at an empty folder so that nothing reaches the hub. One teammate that goes idle leaves ✅, one at work keeps 🔨. Write the result under this task and close that tmux
-- [ ] 4.5 Commit the group with `/ka:commit` once the host-kit tests pass
+- [x] 4.1 Delegate this group to `ka-developer`: layer `host-kit`, tasks 4.2 and 4.3, `design.md` (D3) and the delta of `push-notifications`
+- [x] 4.2 Add to `scripts/test-window-title.sh` one case per scenario of the delta that ends a turn: every teammate idle (one notice, ✅, no `.pause`), one at work, one woken by a message, one kept from going idle, idle beside a subagent, a workflow and a scheduled wakeup, one stopped while it worked, after `/clear`, and of unknown state (no hook, and `TeammateIdle` with no `agent_id`); and what `.pause` lists in each pause. See them fail for the reason they name
+- [x] 4.3 Implement the rule of D3 in `background_wakeups` and update the comments that explain the pause; verify the cases of 4.2 and the existing ones pass
+- [x] 4.4 Check it with a real Claude Code: a tmux of its own (`-S`, `-f /dev/null`), `--setting-sources ''` and a settings file whose hooks call the working tree's script, with `XDG_CONFIG_HOME` pointing at a folder of its own so that nothing reaches the owner's hub. One teammate that goes idle leaves ✅, one at work keeps 🔨. Write the result under this task and close that tmux
+  - Claude Code 2.1.356, a tmux of its own and a fake hub on loopback instead of an empty configuration folder, so the notices could be counted. alfa idle and beta at work: 🔨, no notice, and `.pause` lists beta alone. Both idle: ✅, no `.pause`, and two notices 0.8 s apart, one per turn Claude ended (see Risks in `design.md`). After `/clear` and another turn: ✅ and one notice, with both marks kept. That tmux and the hub are closed
+- [x] 4.5 Commit the group with `/ka:commit` once the host-kit tests pass
 
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 5.1 Run every script of the host kit's tests (`scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`), and verify they pass
-- [ ] 5.2 Run `ka pr-check --before-review` and fix every failure it reports
+- [x] 5.1 Run every script of the host kit's tests (`scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`), and verify they pass
+- [x] 5.2 Run `ka pr-check --before-review` and fix every failure it reports
 
 ## 6. Update the documentation and the changelog
 <!-- ka-step: 5 -->

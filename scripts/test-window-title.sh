@@ -309,11 +309,16 @@ expect "…y el panel pasa a ✅" "$ICON" '^✅$'
 
 # Los demás tipos que sí despiertan a Claude (subagent ya tiene su caso arriba).
 for kind in workflow monitor teammate "cloud session" "MCP task"; do
-    echo "Claude cierra el turno con una tarea «${kind}» en segundo plano"
+    case "$kind" in
+        teammate) echo "Claude cierra el turno con un compañero del que no llegó ningún hook («teammate»)" ;;
+        *) echo "Claude cierra el turno con una tarea «${kind}» en segundo plano" ;;
+    esac
     web_terminal
     WAIT=20 finish real "{\"last_assistant_message\":\"Espero\",\"background_tasks\":[{\"id\":\"w1\",\"type\":\"$kind\",\"status\":\"running\",\"description\":\"tarea\"}],\"session_crons\":[]}"
     expect "…no avisa al hub" "$VIEWED" '^sin aviso$'
     expect "…y el panel sigue con 🔨" "$ICON" '^🔨$'
+    expect "…y el registro de la pausa la lista" \
+        "$(jq -r '[.background_tasks[] | "\(.type) \(.id)"] | join(",")' "/tmp/tmux-window-state-$(id -u)-$SERVER_PID/$PANE.pause" 2>/dev/null || echo 'sin registro')" "^$kind w1\$"
 done
 
 echo "Claude espera a un subagente y, cuando acaba, termina de verdad"
@@ -908,6 +913,132 @@ for event in SubagentStart SubagentStop TeammateIdle; do
     done < <(hook_commands "$event" "$T/oldkit")
     expect "…$event: su orden sale con 0 y sin imprimir nada" "$ran $results" '^1 0[|];$'
 done
+
+# ------------------------------------------------------------ el fin de turno con compañeros
+# El Stop lista igual al compañero que trabaja y al que no, con un id que no es su agent_id (el
+# de un subagente sí lo es): el kit los cuenta con las marcas que dejan sus hooks.
+TEAM1='{"id":"t1","type":"teammate","status":"running","description":"Reply OK and finish"}'
+TEAM2='{"id":"t2","type":"teammate","status":"running","description":"Count files"}'
+SUB=a0123456789abcdef
+SUB_TASK="{\"id\":\"$SUB\",\"type\":\"subagent\",\"status\":\"running\",\"description\":\"Revisar\",\"agent_type\":\"Explore\"}"
+WORKFLOW_TASK='{"id":"w1","type":"workflow","status":"running","description":"flujo"}'
+stop_with() {  # tareas en segundo plano [despertares programados]
+    printf '{"last_assistant_message":"Listo","background_tasks":[%s],"session_crons":[%s]}' "$1" "${2:-}"
+}
+# Un compañero que acaba: SubagentStop y después TeammateIdle.
+teammate_idle() {  # agent_id nombre
+    agent_event SubagentStop "$1" "$2"
+    agent_event TeammateIdle "$1" "$2"
+}
+# Un panel abierto solo en la terminal web, con el compañero alfa arrancado y ya idle.
+idle_alfa() {
+    web_terminal
+    agent_event SubagentStart "$ALFA" alfa
+    teammate_idle "$ALFA" alfa
+}
+# Lo que lista el registro de la pausa: «tipo id estado descripción» de cada tarea y «cron id».
+paused() {
+    jq -r '[(.background_tasks[] | "\(.type) \(.id) \(.status) \(.description)"), (.session_crons[] | "cron \(.id)")]
+        | sort | join("; ")' "$(pause_file)" 2>/dev/null || echo 'sin registro'
+}
+expect_pause() {  # fin de turno (JSON) registro
+    WAIT=20 finish real "$1"
+    expect "…no avisa al hub" "$VIEWED" '^sin aviso$'
+    expect "…y el panel sigue con 🔨" "$ICON" '^🔨$'
+    expect "…y el registro de la pausa es «$2»" "$(paused)" "^$2\$"
+}
+expect_finish() {  # fin de turno (JSON)
+    local before
+    before="$(wc -l < "$T/hub.log")"
+    finish real "$1"
+    expect "…el hub recibe un solo aviso" "$(( $(wc -l < "$T/hub.log") - before ))" '^1$'
+    expect "…no como visto" "$VIEWED" "^prueba $PANE viewed=false\$"
+    expect "…el panel pasa a ✅" "$ICON" '^✅$'
+    expect "…y no queda registro de pausa" "$([ -e "$(pause_file)" ] && echo 'sigue' || echo 'no está')" '^no está$'
+}
+
+echo "Claude cierra el turno con sus dos compañeros idle"
+idle_alfa
+agent_event SubagentStart "$BETA" beta
+teammate_idle "$BETA" beta
+expect_finish "$(stop_with "$TEAM1,$TEAM2")"
+
+echo "Claude cierra el turno con un compañero idle y otro trabajando"
+idle_alfa
+agent_event SubagentStart "$BETA" beta
+expect_pause "$(stop_with "$TEAM1,$TEAM2")" "teammate $BETA running beta"
+
+echo "Claude cierra el turno después de que un mensaje despertara al compañero idle"
+idle_alfa
+agent_event SubagentStart "$ALFA" alfa
+expect_pause "$(stop_with "$TEAM1")" "teammate $ALFA running alfa"
+
+echo "Claude cierra el turno con un compañero que otro hook no dejó quedar idle y ha usado una herramienta"
+idle_alfa
+agent_tool "$ALFA"
+expect_pause "$(stop_with "$TEAM1")" "teammate $ALFA running alfa"
+
+# Un subagente tiene marca de trabajando y sale en background_tasks con su agent_id: se cuenta
+# una vez, como subagente, y no como un compañero que trabaja.
+echo "Claude cierra el turno con un compañero idle y un subagente en segundo plano"
+idle_alfa
+agent_event SubagentStart "$SUB" Explore
+expect_pause "$(stop_with "$SUB_TASK,$TEAM1")" "subagent $SUB running Revisar"
+
+echo "Claude cierra el turno con un compañero idle y un workflow en segundo plano"
+idle_alfa
+expect_pause "$(stop_with "$TEAM1,$WORKFLOW_TASK")" 'workflow w1 running flujo'
+
+echo "Claude cierra el turno con un compañero idle y un despertar programado"
+idle_alfa
+expect_pause "$(stop_with "$TEAM1" '{"id":"c1","schedule":"*/20 * * * *","recurring":true,"prompt":"/loop"}')" 'cron c1'
+
+echo "Claude cierra el turno con un compañero idle, y otro parado mientras trabajaba"
+idle_alfa
+agent_event SubagentStart "$BETA" beta
+agent_event SubagentStop "$BETA" beta
+expect_finish "$(stop_with "$TEAM1")"
+
+echo "Claude cierra el turno con un compañero idle tras un /clear"
+idle_alfa
+session_end clear
+session_start clear
+expect_finish "$(stop_with "$TEAM1")"
+
+echo "Claude cierra el turno con un compañero cuyo aviso de idle no dice quién es (Claude Code anterior a 2.1.290)"
+web_terminal
+agent_event SubagentStart "$ALFA" alfa
+agent_event SubagentStop "$ALFA" alfa
+agent_event TeammateIdle "$ALFA" alfa 'del(.agent_id)'
+expect_pause "$(stop_with "$TEAM1")" 'teammate t1 running Reply OK and finish'
+
+echo "Claude cierra el turno con dos compañeros y marcas de uno solo, idle"
+idle_alfa
+expect_pause "$(stop_with "$TEAM1,$TEAM2")" 'teammate t1 running Reply OK and finish; teammate t2 running Count files'
+
+echo "Claude cierra el turno con un compañero trabajando y otro del que no sabe nada"
+web_terminal
+agent_event SubagentStart "$BETA" beta
+expect_pause "$(stop_with "$TEAM1,$TEAM2")" 'teammate t1 running Reply OK and finish; teammate t2 running Count files'
+
+# Las únicas marcas escritas a mano: una línea cortada al lado de la de alfa. Ni se salta ni
+# cuenta como idle: con cualquiera de las dos cosas saldría un «Terminado» en falso.
+echo "Claude cierra el turno con un compañero idle y una línea de marca cortada en su primera palabra"
+idle_alfa
+printf 'work\n' >> "$(state_file).agents"
+expect_pause "$(stop_with "$TEAM1")" 'teammate t1 running Reply OK and finish'
+
+echo "Claude cierra el turno con dos compañeros, uno idle y una línea de marca idle sin su agente"
+idle_alfa
+printf 'idle\n' >> "$(state_file).agents"
+expect_pause "$(stop_with "$TEAM1,$TEAM2")" 'teammate t1 running Reply OK and finish; teammate t2 running Count files'
+
+# Sin compañeros en background_tasks, una marca que se quedó (un SubagentStop que no llegó) no
+# retiene nada.
+echo "Claude cierra el turno sin compañeros y con la marca de trabajando de un agente que ya no está"
+web_terminal
+agent_event SubagentStart "$BETA" beta
+expect_finish "$STOP_SHELL"
 
 # Un kit anterior guardaba la conversación y la carpeta en @claude_session y @claude_cwd, y
 # llamaba claude al estado de un agente en espera. migrate, al cargar el kit, lo pasa todo.
