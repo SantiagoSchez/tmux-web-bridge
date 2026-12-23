@@ -825,6 +825,11 @@ export interface ExtTargets {
    * older hub, which refuses that target: the extension offers «Carpeta temporal» only with it.
    */
   tempTasks?: true;
+  /**
+   * The agents the hub launches: every one of `AGENTS` of shared/agents.ts. Missing from a hub that does
+   * not list them: the extension then deduces them from `ExtHostTargets.agent`.
+   */
+  agents?: AgentId[];
 }
 
 /**
@@ -857,8 +862,8 @@ export interface ExtLaunchRequest {
   agent?: AgentId;
   /**
    * Start the agent in a new git worktree of this name; the prompt may be left out then. Claude Code
-   * makes it with `--worktree`; the hub prepares Antigravity's, directly or through the repository's
-   * WorktreeCreate hook typed in the window.
+   * makes it with `--worktree`; the hub prepares Antigravity's and Copilot CLI's, directly or through the
+   * repository's WorktreeCreate hook typed in the window.
    */
   worktree?: string;
   /**
@@ -1905,7 +1910,7 @@ export type AgentDecision = 'accept' | 'reject' | 'always';
 /** Where the notice to the sender of a rejected, expired or undeliverable message is. */
 export type AgentNoticeStatus = 'pending' | 'delivering' | 'delivered' | 'dropped';
 
-/** A message from one agent (a Claude Code pane) to another, carried by the hub. */
+/** A message from one agent (a pane running it) to another, carried by the hub. */
 export interface AgentMessage {
   id: number;
   /** When the hub took it (epoch ms). */
@@ -1960,12 +1965,12 @@ export interface AgentInfo {
   space: string;
   windowName: string;
   pane: string;
-  /** The agent that runs in the pane, by its name for people: «Claude Code», «Antigravity». */
+  /** The agent that runs in the pane, by its name for people: «Claude Code», «Antigravity», «GitHub Copilot CLI». */
   agent: string;
   state: PaneState | null;
 }
 
-/** Answer of `GET /api/agents`: the agent panes (Claude Code, Antigravity) of the connected machines but the caller's own. */
+/** Answer of `GET /api/agents`: the agent panes (Claude Code, Antigravity, Copilot CLI) of the connected machines but the caller's own. */
 export interface AgentList {
   agents: AgentInfo[];
 }

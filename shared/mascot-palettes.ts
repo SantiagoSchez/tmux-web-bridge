@@ -1,10 +1,11 @@
 // The 20 colour palettes of the mascots, and the pure functions around them: which palette a space has, and the
-// gradient that paints Antigravity's arch. A space chooses one from its menu and the hub keeps the choice by machine
-// and space name; shared/mascots.ts recolours the poses with these colours, and the panel, the hub and the Stream
-// Deck plugin all read them from here, so the three draw the same colours.
+// gradient that paints Antigravity's arch. Copilot CLI's head takes Clawd's colours, so a palette holds none of
+// its own for it. A space chooses one from its menu and the hub keeps the choice by machine and space name;
+// shared/mascots.ts recolours the poses with these colours, and the panel, the hub and the Stream Deck plugin all
+// read them from here, so the three draw the same colours.
 // Plain data and functions: imported by web, server and the stream-deck plugin.
 
-/** Clawd's colours in a palette: the body, which is the orange of the original, and the eyes. */
+/** Clawd's colours in a palette: the body, which is the orange of the original, and the eyes. Copilot CLI's head and eyes take them too (not in palette 1). */
 export interface ClawdColours {
   body: string;
   eye: string;

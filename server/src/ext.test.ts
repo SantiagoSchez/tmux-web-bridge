@@ -339,17 +339,19 @@ test(
 // ---------------------------------------------------------------- where tasks can go
 
 test(
-  'the targets answer each machine as before and, for this hub, tempTasks: true',
+  'the targets answer each machine as before and, for this hub, tempTasks: true and the agents it launches',
   withHome(async (home) => {
     const mac = fakeHost(home, [], [{ id: '$3', name: 'shop' }]);
     const off = fakeHost(home, [], [], 'error');
     const out = await extTargets([mac, off], () => ({ folders: [], command: 'agy' }));
     assert.equal(out.tempTasks, true);
+    // The extension offers only these: pins the ids of the payload.
+    assert.deepEqual(out.agents, ['claude', 'agy', 'copilot']);
     assert.deepEqual(out.hosts.map((h) => [h.id, h.status, h.spaces, h.agent]), [['mac', 'ok', [{ id: '$3', name: 'shop', windows: 0 }], 'agy'], ['mac', 'error', [], 'agy']]);
     assert.deepEqual(out.hosts[0].folders, []);
     assert.equal(out.hosts[1].folders, undefined);
     // A machine with no folders is a target of the temporary folder all the same: tempTasks is the hub's, not a machine's.
-    assert.deepEqual(Object.keys(out).sort(), ['hosts', 'tempTasks']);
+    assert.deepEqual(Object.keys(out).sort(), ['agents', 'hosts', 'tempTasks']);
   }),
 );
 
@@ -878,5 +880,49 @@ test(
       new RegExp(`No se ha podido leer el hook WorktreeCreate de ${join(home, '.claude/settings.json').replace(/[.]/g, '\\.')}`),
     );
     assert.ok(!tmux.some((a) => ['new-session', 'new-window', 'send-keys'].includes(a[0])));
+  }),
+);
+
+// ---------------------------------------------------------------- a task of Copilot CLI
+
+test(
+  'a Copilot CLI task in a folder types its line in the folder, its process named and the prompt in -i; skipping permissions adds --yolo and trusts the folder',
+  withHome(async (home) => {
+    mkdirSync(join(home, 'Proyectos/twb'), { recursive: true });
+    const machine = { folders: [{ name: 'twb', path: '~/Proyectos/twb' }], command: 'claude' };
+    for (const [skipPermissions, line] of [
+      [false, "NODE_OPTIONS=--title=copilot copilot -i 'arregla el login'"],
+      [true, "NODE_OPTIONS=--title=copilot COPILOT_ALLOW_ALL=true copilot --yolo -i 'arregla el login'"],
+    ] as const) {
+      const tmux: string[][] = [];
+      await launchTask(fakeHost(home, tmux), machine, { target: { folder: '~/Proyectos/twb' }, prompt: 'arregla el login', agent: 'copilot', skipPermissions });
+      assert.deepEqual(tmux.find((a) => a[0] === 'new-session')!.slice(-2), ['-c', join(home, 'Proyectos/twb')]);
+      assert.deepEqual(keys(tmux), [['-l', line], ['Enter']]);
+    }
+  }),
+);
+
+test(
+  'Copilot CLI in a worktree of a repository without a hook starts in the worktree the hub made, from the base',
+  withHome(async (home) => {
+    const { git, repo, machine } = cloneAt(home);
+    const tmux: string[][] = [];
+    await launchTask(fakeHost(home, tmux), machine, { target: { folder: '~/repo' }, prompt: 'hola', worktree: 'fix-login', base: 'release/2.0', agent: 'copilot' });
+    const path = join(repo, '.claude/worktrees/fix-login');
+    assert.equal(git(path, 'branch', '--show-current'), 'fix-login');
+    assert.equal(git(path, 'rev-parse', 'HEAD'), git(repo, 'rev-parse', 'origin/release/2.0'));
+    assert.deepEqual(keys(tmux)[0], ['-l', `cd '${path}' && NODE_OPTIONS=--title=copilot copilot -i 'hola'`]);
+  }),
+);
+
+test(
+  'Copilot CLI with a worktree hook: its window runs the hook and starts it where it printed, never with --worktree',
+  withHome(async (home) => {
+    const { repo, machine } = cloneAt(home);
+    withHookCommand(home, 'make-it');
+    const tmux: string[][] = [];
+    await launchTask(fakeHost(home, tmux), machine, { target: { folder: '~/repo' }, prompt: 'hola', worktree: 'feature/15-otra', agent: 'copilot', skipPermissions: true });
+    const line = "NODE_OPTIONS=--title=copilot COPILOT_ALLOW_ALL=true copilot --yolo -i 'hola'";
+    assert.deepEqual(keys(tmux)[0], ['-l', hookTyped('make-it', repo, 'feature/15-otra', line)]);
   }),
 );

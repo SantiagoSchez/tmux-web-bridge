@@ -194,7 +194,7 @@ cmd_resurrect_save() {
     while read -r pane pane_pid sess win_idx pane_idx; do
         state="" sid="" agent=""
         read_state "$STATE_DIR/$pane" state _ sid agent || continue
-        # Un agy que ya salió (el vigilante aún no limpió su marca) no se guarda para reanudarlo.
+        # Un agy o un Copilot CLI que ya salió (su marca sigue) no se guarda para reanudarlo.
         agent_gone "${agent:-}" "$pane_pid" && continue
         [ -n "${sid:-}" ] && [ "${state:-}" != "ssh" ] &&
             printf '%s\t%s\t%s\t%s\n' "$sess" "$win_idx" "$pane_idx" "$sid" >> "$dir/${agent:-claude}-panes.tsv"

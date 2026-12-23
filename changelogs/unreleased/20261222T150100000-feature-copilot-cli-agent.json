@@ -1,0 +1,7 @@
+{
+  "type": "added",
+  "scope": "server",
+  "description": "Añadido GitHub Copilot CLI como tercer agente: el panel reconoce sus paneles, muestra su estado y su mascota (también en la tecla del Stream Deck), deja contestar sus preguntas desde el panel y desde los botones de la notificación, le pasa dictado, adjuntos y mensajes de otros agentes, y lo lanza desde los espacios, las tareas, las automatizaciones y la extensión de Chrome, que solo ofrece los agentes que admite tu servidor central. Al recargar o cerrar su ventana se retoma la misma conversación, y en las carpetas temporales de twb arranca sin preguntar si confías en ellas. El kit instala sus hooks en un fichero propio, ~/.copilot/hooks/tmux-web-bridge.json, sin tocar los demás de esa carpeta",
+  "pr": "231",
+  "breaking": false
+}

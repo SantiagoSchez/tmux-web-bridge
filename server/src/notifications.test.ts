@@ -223,13 +223,15 @@ test("a question's push carries the answer buttons of the menu its agent draws; 
   assert.deepEqual(await buttons({ state: 'question', agent: null }), [[]]);
 });
 
-/** The `[push]` of an agy pane in `state` that shows `screen`: its answer buttons and the menu they type into. */
-async function agyPush(screen: string, state: 'question' | 'attention') {
+/** The `[push]` of an `agent` pane in `state` that shows `screen`: its answer buttons and the menu they type into. */
+async function agentPush(agent: 'agy' | 'copilot', screen: string, state: 'question' | 'attention') {
   const { push, sent } = fakePush([MAC]);
-  const n = new Notifier({ fallbackDelayMs: 4000 } as Config, new Map([['mac', fakeHost({ state, agent: 'agy', agentMark: 'agy' }, screen)]]), push, new ConnectionRegistry());
-  await n.onScriptNotify({ host: 'mac', pane: '%1', state, title: '🙋 agy [twb]', message: '' });
+  const n = new Notifier({ fallbackDelayMs: 4000 } as Config, new Map([['mac', fakeHost({ state, agent, agentMark: agent }, screen)]]), push, new ConnectionRegistry());
+  await n.onScriptNotify({ host: 'mac', pane: '%1', state, title: `🙋 ${agent} [twb]`, message: '' });
   return sent[0].payload;
 }
+
+const agyPush = (screen: string, state: 'question' | 'attention') => agentPush('agy', screen, state);
 
 test("an agy question's push offers its options as buttons, without the write-in row a number cannot answer", async () => {
   const payload = await agyPush(plainScreen('question', 'agy').join('\n'), 'question');
@@ -264,4 +266,92 @@ test('a button types its number into the pane only while the same menu is on scr
   // The row no number answers.
   assert.deepEqual(await run(menu, '3', fingerprint), { ok: false, typed: [] });
   assert.deepEqual(await run(menu, '2', 'stale'), { ok: false, typed: [] });
+});
+
+/** A button of a Copilot CLI notice pressed while the pane shows `screen`: what the hub answers and what it types. */
+async function pressCopilot(screen: string, key: string, fingerprint: string) {
+  const typed: string[][] = [];
+  const host = { findPane: () => ({ pane: { id: '%1', state: 'question', agent: 'copilot', agentMark: 'copilot' } }), exec: { run: async (args: string[]) => (args[0] === 'capture-pane' ? screen : (typed.push(args), '')) } };
+  const ok = await respondToChoice(host as unknown as HostMonitor, '%1', key, fingerprint);
+  return { ok, typed };
+}
+
+const copilotScreen = (name: string) => plainScreen(name, 'copilot').join('\n');
+
+test("a Copilot CLI question is answered from its notice with the arrows and Enter, from the option under the cursor", async () => {
+  const menu = copilotScreen('question');
+  const payload = await agentPush('copilot', menu, 'question');
+  assert.deepEqual(
+    payload.actions?.map((a) => [a.action, a.title]),
+    [['choice:1', '1. rojo'], ['choice:3', '3. azul']],
+  );
+  const { fingerprint } = payload.respond!;
+  assert.deepEqual(await pressCopilot(menu, '3', fingerprint), { ok: true, typed: [['send-keys', '-t', '%1', 'Down', 'Down', 'Enter']] });
+  assert.deepEqual(await pressCopilot(menu, '1', fingerprint), { ok: true, typed: [['send-keys', '-t', '%1', 'Enter']] });
+  // The owner moved the cursor in the terminal: the same question, answered from where it is now.
+  assert.deepEqual(await pressCopilot(copilotScreen('question-second'), '1', fingerprint), { ok: true, typed: [['send-keys', '-t', '%1', 'Up', 'Enter']] });
+});
+
+test('a numbered list above a Copilot CLI question is neither offered on its notice nor typed', async () => {
+  // The captured question, with a message of the owner that lists two steps above it, and two options.
+  const menu = copilotScreen('question')
+    .replace(/❯ Usa tu herramienta.*$/m, '❯ 1. lee el código')
+    .replace(/^ {3}solo responde OK\..*$/m, '   2. pregúntame el color')
+    .replace(/^ {3}azul.*\n/m, '');
+  const payload = await agentPush('copilot', menu, 'question');
+  assert.deepEqual(
+    payload.actions?.map((a) => [a.action, a.title]),
+    [['choice:1', '1. rojo'], ['choice:2', '2. verde']],
+  );
+  assert.equal(payload.body, '¿Qué color prefieres?');
+  assert.deepEqual(await pressCopilot(menu, '2', payload.respond!.fingerprint), { ok: true, typed: [['send-keys', '-t', '%1', 'Down', 'Enter']] });
+});
+
+test('the only button of a Copilot CLI question with one option of its own presses Enter', async () => {
+  // The captured question, with «verde» and «azul» gone, under a message of the owner that lists two steps.
+  const menu = copilotScreen('question')
+    .replace(/❯ Usa tu herramienta.*$/m, '❯ 1. lee el código')
+    .replace(/^ {3}solo responde OK\..*$/m, '   2. pregúntame el color')
+    .replace(/^ {3}(verde|azul).*\n/gm, '');
+  const payload = await agentPush('copilot', menu, 'question');
+  assert.deepEqual(
+    payload.actions?.map((a) => [a.action, a.title]),
+    [['choice:1', '1. rojo']],
+  );
+  assert.deepEqual(await pressCopilot(menu, '1', payload.respond!.fingerprint), { ok: true, typed: [['send-keys', '-t', '%1', 'Enter']] });
+});
+
+test("the button of a Copilot CLI option listed after one that starts with «Other» presses the arrows of its place on screen", async () => {
+  const menu = copilotScreen('question-other');
+  const payload = await agentPush('copilot', menu, 'question');
+  assert.deepEqual(
+    payload.actions?.map((a) => [a.action, a.title]),
+    [['choice:1', '1. Mantener la cookie'], ['choice:3', '3. Usar un token']],
+  );
+  assert.deepEqual(await pressCopilot(menu, '3', payload.respond!.fingerprint), { ok: true, typed: [['send-keys', '-t', '%1', 'Down', 'Down', 'Enter']] });
+});
+
+test('the notice of a Copilot CLI question in a narrow pane carries the whole question and offers its wrapped options', async () => {
+  const menu = copilotScreen('question-narrow');
+  const payload = await agentPush('copilot', menu, 'question');
+  assert.equal(payload.body, '¿Cómo guardo la sesión del usuario entre visitas a la tienda?');
+  assert.deepEqual(
+    payload.actions?.map((a) => [a.action, a.title]),
+    [['choice:1', '1. Mantener la cookie de sesión actual y'], ['choice:3', '3. Other framework con su propia gestión']],
+  );
+  assert.deepEqual(await pressCopilot(menu, '3', payload.respond!.fingerprint), { ok: true, typed: [['send-keys', '-t', '%1', 'Down', 'Down', 'Enter']] });
+});
+
+test('a Copilot CLI permission is answered by typing its number', async () => {
+  const menu = copilotScreen('permission');
+  const payload = await agentPush('copilot', menu, 'attention');
+  assert.deepEqual(payload.actions?.map((a) => a.action), ['choice:1', 'choice:3']);
+  assert.deepEqual(await pressCopilot(menu, '1', payload.respond!.fingerprint), { ok: true, typed: [['send-keys', '-t', '%1', '1']] });
+});
+
+test('a stale button of a Copilot CLI question sends no key to the pane', async () => {
+  const { fingerprint } = (await agentPush('copilot', copilotScreen('question'), 'question')).respond!;
+  // The owner answered in the terminal: Copilot CLI went on, or asks for something else now.
+  assert.deepEqual(await pressCopilot(copilotScreen('done-after-question'), '1', fingerprint), { ok: false, typed: [] });
+  assert.deepEqual(await pressCopilot(copilotScreen('permission'), '1', fingerprint), { ok: false, typed: [] });
 });

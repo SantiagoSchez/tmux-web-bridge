@@ -1,0 +1,40 @@
+ [1m[97m[44m[Current][0m  Sessions  [2m Issues [0m [2m Pull requests [0m  Gists
+
+ [34m●[39m MCP Servers reloaded: 1 server connected                                                                            ┃
+                                                                                                                       ┃
+ ❯ Crea un fichero hola.txt que contenga la palabra hola. No hagas nada mas.                                     14:09 ┃
+                                                                                                                       ┃
+ ● Created hola.txt[32m +1[39m                                                                                                 ┃
+                                                                                                                       ┃
+ He creado  /tmp/cplab-repo/hola.txt  con la palabra "hola".                                                           ┃
+                                                                                                                       ┃
+ ❯ Usa tu herramienta para preguntarme al usuario que color prefiero: rojo, verde o azul, como opciones. Despues 14:10 ┃
+   solo responde OK.                                                                                                   ┃
+                                                                                                                       ┃
+ [32m●[39m [1mAsked user [0m¿Qué color prefieres?                                                                                23s [37m┃
+[39m   └ Color: verde                                                                                                      [37m┃
+[39m                                                                                                                       [37m┃
+[39m OK                                                                                                                    [37m┃
+[39m                                                                                                                       [37m┃
+[39m ❯ Escribe un poema de 12 versos sobre tmux.                                                                     14:11 [37m┃
+[39m                                                                                                                       [37m┃
+[39m [1mTmux[0m                                                                                                                  [37m┃
+[39m                                                                                                                       [37m┃
+[39m En la terminal abro mi ventana,                                                                                       [37m┃
+[39m y con Ctrl-b comienza la función;                                                                                     [37m┃
+[39m divido el panel en dos, sin pena alguna,                                                                              [37m┃
+[39m y trabajo en paralelo con pasión.                                                                                     [37m┃
+[39m                                                                                                                       [37m┃
+[39m Si la conexión se cae de repente,                                                                                     [37m┃
+[39m mi sesión sigue viva y a salvo está;                                                                                  [37m┃
+[39m me desconecto, vuelvo, y de repente                                                                                   [37m┃
+[39m todo sigue tal como lo dejé ya.                                                                                       [37m┃
+[39m                                                                                                                       [37m┃
+[39m Las pestañas se alinean en la barra,                                                                                  [37m┃
+[39m cada una con su propio com                                                                                            [37m┃
+[39m                                                                                                                       [37m┃
+[39m /tmp/cplab-repo [⎇ master%]                                                                     Session: 9.74 AIC used 
+[2m────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+[0m❯ 
+[2m────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+[0m [34m◎[39m [94mW[34morking[39m · 403 B [1mctrl+c[0m interrupt                                                                   Claude Sonnet 5.5 
