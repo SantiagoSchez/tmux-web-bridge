@@ -1,0 +1,186 @@
+{
+  "version": 1,
+  "pr": 234,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "6c6ad4261f74207647c95b587f478d32198b808c",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-23T00:50:37.560Z",
+      "counts": {
+        "critical": 0,
+        "required": 2,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "342ae5d1092e51e757814d041979d0a384a3cb87",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-23T01:17:15.303Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 1,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "332aa22d7c6f42f5e0757a070a25a8ffd77749ad",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-23T01:30:50.351Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 4,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "976ef924d5cc1458074bac298b86fbe931afd94d",
+      "counted": false,
+      "source": "conflict",
+      "at": "2026-12-23T01:40:17.800Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 34,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "host-kit/claude-hooks.json",
+      "symbol": null,
+      "title": "A subagent that fails with an API error sends StopFailure and no SubagentStop, so its working mark stays and an idle teammate keeps the window in 🔨 until the session ends",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "6c6ad4261f74207647c95b587f478d32198b808c",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 543,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-02",
+      "severity": "REQUIRED",
+      "path": "host-kit/tmux-window-title.sh",
+      "symbol": "wake_agent",
+      "title": "A teammate kept working by a hook that blocks its SubagentStop has no mark, and the idle mark of a closed teammate then covers for it: a false «Terminado»",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "6c6ad4261f74207647c95b587f478d32198b808c",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 451,
+      "category": "correctness",
+      "reasoning": "background_tasks lists only the subagents of the main session, so the working mark of a nested one passes for a teammate's and .pause names a teammate that does not exist. The notice is still held rightly, but whoever reads the record to learn why the window stays in 🔨 looks for the wrong thing, and the delta says that record lists no teammate.",
+      "triage": {
+        "holds": true,
+        "harm": "defect",
+        "scope": "diff",
+        "fix": "design",
+        "reason": "`$working` takes every working mark whose id is not in `background_tasks` and line 451 writes it as `type: \"teammate\"`, so with an idle teammate a nested subagent's mark puts a nonexistent teammate in `.pause`, against the delta's «lists the subagent and no teammate»; that Claude Code leaves nested subagents out of `background_tasks` is the reviewer's premise, which the repository neither confirms nor contradicts, and the fix has to change the D3 table, which types every such mark as a teammate."
+      },
+      "id": "R1-03",
+      "severity": "SUGGESTION",
+      "path": "host-kit/tmux-window-title.sh",
+      "symbol": "background_wakeups",
+      "title": "With an idle teammate, the pause record lists a subagent's own subagent as a teammate",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "6c6ad4261f74207647c95b587f478d32198b808c",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    },
+    {
+      "line": 97,
+      "category": "reliability",
+      "reasoning": null,
+      "triage": null,
+      "id": "R2-01",
+      "severity": "REQUIRED",
+      "path": "openspec/changes/idle-teammates-finish-notice/design.md",
+      "symbol": null,
+      "title": "Which hooks a teammate sends when interrupted with Esc in its own view, or when it accepts a shutdown request: with none, its working mark holds the notice",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "342ae5d1092e51e757814d041979d0a384a3cb87",
+      "state": "fixed",
+      "fixedIn": 3,
+      "reopened": 0,
+      "reason": "Captured with a real Claude Code: a teammate interrupted with Esc in its own view sends SubagentStop and no TeammateIdle, and stays open and idle in background_tasks. The kit removes its mark, the marks no longer account for it and the window stays in 🔨. An accepted shutdown request sends SubagentStop and leaves background_tasks, with no harm.",
+      "route": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [
+    {
+      "category": null,
+      "commitLine": 343,
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": "host-kit/tmux-window-title.sh",
+      "line": 417,
+      "commit": "0470a5c8ff6fe8574f8dd9ecc899514a3f8c647f",
+      "pr": 66,
+      "reason": "every teammate counts as work that wakes Claude, and an idle one, which its Stop payload does not tell apart, keeps the window in 🔨 with no notice",
+      "round": null,
+      "at": "2026-12-23T00:01:45.303Z"
+    }
+  ],
+  "outcome": null,
+  "humanReview": {
+    "kind": "taken-as-good",
+    "reviewer": null,
+    "sha": "69eb85e2cc5cc1b08005e3115952e2e725cb9d59",
+    "at": "2026-12-23T07:18:27.258Z"
+  }
+}
