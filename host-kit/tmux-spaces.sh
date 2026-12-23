@@ -208,7 +208,7 @@ resurrect_dir() {
 # Has cerrado un espacio, una ventana o un panel: lo avisa quien lo cierra, en la misma orden de
 # tmux. Sin ningún espacio y con tmux-continuum restaurando al arrancar, se quita «last», el
 # enlace de tmux-resurrect a su último guardado, para que lo cerrado no vuelva al reiniciar. Los
-# ficheros guardados se quedan (ln -s <fichero> last lo deshace). No lo llama el hook
+# ficheros guardados se quedan (ln -sfn <fichero> last lo deshace). No lo llama el hook
 # session-closed: los shells que mueren en un apagado lo disparan igual que un cierre tuyo. Una
 # consulta que falle no cambia nada.
 cmd_closed() {

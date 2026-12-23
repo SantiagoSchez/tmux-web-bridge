@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "pr": null,
+  "pr": 240,
   "budget": {
     "maxRounds": 3,
     "extensions": [],
@@ -22,6 +22,22 @@
         "question": 0,
         "nitpick": 2
       }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "c12c64310667508df6c4d5406fb15f9e6de34564",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-23T19:59:55.103Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 1
+      }
     }
   ],
   "findings": [
@@ -38,8 +54,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "6f004da1454d24ea92ee1a30d739bcc505fe4fbd",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -58,8 +74,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "6f004da1454d24ea92ee1a30d739bcc505fe4fbd",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -84,8 +100,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "6f004da1454d24ea92ee1a30d739bcc505fe4fbd",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": "fix",
@@ -128,6 +144,26 @@
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R2-01",
+      "severity": "NITPICK",
+      "path": "host-kit/tmux-spaces.sh",
+      "symbol": "cmd_closed",
+      "line": 211,
+      "title": "The comment of cmd_closed and design D4 still give `ln -s <file> last`, which fails once a later save has recreated the link",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "artifacts",
+      "round": 2,
+      "sha": "c12c64310667508df6c4d5406fb15f9e6de34564",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
       "route": null,
       "followUp": null
     }

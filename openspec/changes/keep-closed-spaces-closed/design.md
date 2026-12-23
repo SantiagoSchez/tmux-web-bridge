@@ -51,7 +51,7 @@ The hub guards it as it does `TITLE_SCRIPT`: `if-shell 'test -x #{q:@twb_kit_dir
 
 `resurrect_dir` also reads `$HOSTNAME` in `@resurrect-dir`, as tmux-resurrect does: without it, `last` is not found where the owner keeps a folder for each machine.
 
-Only the link goes. The `tmux_resurrect_*.txt` files stay, and `ln -s <file> last` in that folder undoes it.
+Only the link goes. The `tmux_resurrect_*.txt` files stay, and `ln -sfn <file> last` in that folder undoes it.
 
 ### D5. default-terminal falls back only when it is empty
 
