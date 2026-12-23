@@ -15,7 +15,7 @@
   - `actions.ts` (`actions.test.ts`): no test covers the three closing actions; tests added in this change (group 4)
   - `host.ts` (`host-refresh.test.ts`): up to date; a case added in this change (group 3)
 - [x] 2.2 No line holds the bug: the kit never set `exit-empty`, and nothing tied closing a space to tmux-resurrect's save
-- [ ] 2.3 Write into the host-kit standards, with `/ka:update-docs`, the question a reviewer needed to catch it (what happens to the tmux server, and to what the plugins restore, when the last space ends in each way it can end?), or name the section that already asks it
+- [x] 2.3 Write into the host-kit standards, with `/ka:update-docs`, the question a reviewer needed to catch it (what happens to the tmux server, and to what the plugins restore, when the last space ends in each way it can end?), or name the section that already asks it
 
 ## 3. The server outlives its last space
 
@@ -44,15 +44,15 @@
 - [x] 5.2 Run `scripts/test-spaces.sh` and `scripts/test-window-title.sh` in containers with tmux 3.2a, 3.3a, 3.4 and 3.5a, without network and with a memory limit, as the host-kit standards say, and note the result of each
   - tmux 3.8 (this machine), 3.2a, 3.3a, 3.4 and 3.5a: both scripts pass
   - On 3.2a the case of the popup is skipped: `display-popup` has no `-T` there, so the kit's close of something with an agent does nothing. It is so on `master` too, and out of this change
-- [ ] 5.3 Run `ka pr-check --before-review` and fix every failure
+- [x] 5.3 Run `ka pr-check --before-review` and fix every failure
 
 ## 6. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 6.1 Update the host-kit and server standards with `/ka:update-docs`: a closing command carries the `closed` notice, and an empty server is never taken as the owner's doing
-- [ ] 6.2 Say in the README that the server stays alive with no spaces, how to restart it, and how to get a forgotten save back
-- [ ] 6.3 Add the changelog entry with `/ka:changelog` and verify it says what the owner notices
-- [ ] 6.4 Commit the group with `/ka:commit` once the tests of both layers pass
+- [x] 6.1 Update the host-kit and server standards with `/ka:update-docs`: a closing command carries the `closed` notice, and an empty server is never taken as the owner's doing
+- [x] 6.2 Say in the README that the server stays alive with no spaces, how to restart it, and how to get a forgotten save back
+- [x] 6.3 Add the changelog entry with `/ka:changelog` and verify it says what the owner notices
+- [x] 6.4 Commit the group with `/ka:commit` once the tests of both layers pass
 
 ## 7. Review loop
 <!-- ka-step: 6 -->

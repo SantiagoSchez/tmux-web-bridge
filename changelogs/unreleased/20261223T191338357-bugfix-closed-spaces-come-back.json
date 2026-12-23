@@ -1,0 +1,6 @@
+{
+  "type": "fixed",
+  "scope": "host-kit",
+  "description": "Corregidos los espacios que volvían solos, con sus agentes, después de cerrarlos: con tmux-continuum, al cerrar el último espacio de una máquina, el siguiente que abrías traía de vuelta los que acababas de cerrar. Ahora el servidor de tmux sigue en marcha sin espacios y, si cierras el último desde el panel o con los atajos del kit, tampoco vuelven al reiniciar la máquina. Tras un apagado con espacios abiertos se restauran como siempre. Además, el kit solo elige el tipo de terminal de tmux cuando tu configuración no lo fija. Actualiza el kit de cada máquina desde el panel para tener estos cambios",
+  "breaking": false
+}
