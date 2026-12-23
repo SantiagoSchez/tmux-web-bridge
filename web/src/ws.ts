@@ -1,6 +1,6 @@
 import type { AccountOp, ActionOp, ClientMessage, GeminiOp, ServerMessage, ViewInfo } from '../../shared/types';
 import { recheck, signedOut } from './auth';
-import { accountsInfo, activity, agentMessages, agentRules, applyHostOrder, clientId, connections, dictationInfo, geminiInfo, hosts, hubSettings, machinesInfo, machineStats, scheduled, scratchpads, tasks, toast, usageSamples, vapidKey, wsStatus } from './state';
+import { accountsInfo, activity, agentMessages, agentRules, applyHostOrder, clientId, connections, copilotInfo, dictationInfo, geminiInfo, hosts, hubSettings, machinesInfo, machineStats, scheduled, scratchpads, tasks, toast, usageSamples, vapidKey, wsStatus } from './state';
 import { updateInfo } from './updates';
 import { closeChangeTabs } from './windowTabs';
 
@@ -178,6 +178,9 @@ class HubSocket {
         break;
       case 'geminiAccounts':
         geminiInfo.value = msg.info;
+        break;
+      case 'copilotAccounts':
+        copilotInfo.value = msg.info;
         break;
       case 'activity':
         activity.value = msg.events;

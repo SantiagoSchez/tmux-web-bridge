@@ -43,6 +43,8 @@ export class PushService {
   constructor(
     config: Config,
     readonly quiet: () => QuietReason | null,
+    /** How long a push waits for its service: without a limit, one that never answers holds its sender for good. */
+    private readonly timeout = 15_000,
   ) {
     const keysPath = join(config.dataDir, 'vapid.json');
     let keys: { publicKey: string; privateKey: string };
@@ -101,7 +103,7 @@ export class PushService {
         try {
           // The topic collapses pending pushes with the same tag in the push service.
           const topic = payload.tag ? pushTopic(payload.tag) : undefined;
-          await webpush.sendNotification(sub, body, { TTL: 600, urgency: 'high', topic });
+          await webpush.sendNotification(sub, body, { TTL: 600, urgency: 'high', topic, timeout: this.timeout });
           ok++;
         } catch (err) {
           const status = (err as { statusCode?: number }).statusCode;

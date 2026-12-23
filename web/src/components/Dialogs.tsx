@@ -31,23 +31,25 @@ export function Dialogs() {
     return (
       <Sheet title={d.title} subtitle={d.subtitle} onClose={close}>
         {d.top}
-        <ul class="menu">
-          {d.items.map((it) => (
-            <li key={it.label}>
-              <button
-                class={`menu-item ${it.danger ? 'danger' : ''}`}
-                disabled={it.disabled}
-                onClick={() => {
-                  close();
-                  it.run();
-                }}
-              >
-                <span class="menu-icon">{it.icon}</span>
-                {it.label}
-              </button>
-            </li>
-          ))}
-        </ul>
+        {d.items.length > 0 && (
+          <ul class="menu">
+            {d.items.map((it) => (
+              <li key={it.label}>
+                <button
+                  class={`menu-item ${it.danger ? 'danger' : ''}`}
+                  disabled={it.disabled}
+                  onClick={() => {
+                    close();
+                    it.run();
+                  }}
+                >
+                  <span class="menu-icon">{it.icon}</span>
+                  {it.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </Sheet>
     );
   }

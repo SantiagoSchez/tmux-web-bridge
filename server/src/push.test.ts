@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
+import { createECDH, randomBytes } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
+import { createServer, type AddressInfo, type Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 import webpush from 'web-push';
 import type { Config } from './config.js';
 import { PushService, type QuietReason } from './push.js';
@@ -61,6 +64,37 @@ test('while muted nothing is sent, and the log says they are muted', async (t) =
   assert.equal(await push.send(payload), 0);
   assert.deepEqual(sent, []);
   assert.deepEqual(lines(), ['[push] ⚠️ copia nocturna: no se envía, las notificaciones están silenciadas']);
+});
+
+test('a push service that takes the connection and never answers is given up at the time limit', async (t) => {
+  // A real Web Push request, to a local server that accepts it and then says nothing.
+  const held: Socket[] = [];
+  const server = createServer((socket) => held.push(socket));
+  await new Promise<void>((listening) => server.listen(0, '127.0.0.1', listening));
+  const dir = mkdtempSync(join(tmpdir(), 'twb-push-'));
+  t.after(() => {
+    for (const socket of held) socket.destroy();
+    server.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  const browser = createECDH('prime256v1');
+  browser.generateKeys();
+  const endpoint = `https://127.0.0.1:${(server.address() as AddressInfo).port}/phone`;
+  const push = new PushService({ dataDir: dir, vapidSubject: 'mailto:twb@example.com' } as Config, () => null, 200);
+  push.subscribe({ endpoint, keys: { p256dh: browser.getPublicKey('base64url'), auth: randomBytes(16).toString('base64url') } }, {});
+  t.mock.method(console, 'warn', () => {});
+
+  assert.equal(await Promise.race([push.send(payload), delay(3000, 'still waiting', { ref: false })]), 0);
+  assert.equal(held.length, 1, 'the service took the connection');
+  assert.equal(push.has(endpoint), true, 'the browser stays subscribed');
+});
+
+test('unless told otherwise, a push waits 15 seconds for its service', async (t) => {
+  const { push } = service(t, null);
+  const sent = t.mock.method(webpush, 'sendNotification', async () => ({ statusCode: 201, body: '', headers: {} }));
+
+  await push.send(payload);
+  assert.equal((sent.mock.calls[0]!.arguments[2] as { timeout?: number }).timeout, 15_000);
 });
 
 test("every push's topic is at most 32 characters of URL-safe base64 that decodes, whatever its tag", async (t) => {
