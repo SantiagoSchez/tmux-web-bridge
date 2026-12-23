@@ -12,7 +12,7 @@
   - `scripts/test-window-title.sh`: the cases that call `close-popup` directly never open the popup, so none could see the fault; those that rely on it closing or copying move to `close` in this change (group 3), and the wait for the lock gets its cases (group 4)
   - `scripts/test-spaces.sh`: the case of the popup is skipped where tmux has no `-T`; tests updated and added in this change (group 3)
 - [x] 2.2 Run `ka review-rounds escape --path host-kit/tmux-window-title.sh --line <n> --reason "<the bug>"` for the `display-popup -T` of `cmd_close` and for the loop of `lock`, before the fix changes those lines
-- [ ] 2.3 Write into the host-kit standards, with `/ka:update-docs`, the questions a reviewer needed to catch them (does each tmux command exist, with those options, on 3.2? does every wait end?), or name the section that already asks them
+- [x] 2.3 Write into the host-kit standards, with `/ka:update-docs`, the questions a reviewer needed to catch them (does each tmux command exist, with those options, on 3.2? does every wait end?), or name the section that already asks them
 
 ## 3. Closing with an agent inside on every tmux
 
@@ -21,7 +21,7 @@
 - [x] 3.3 First too: the popup has its title where tmux takes `-T`, and the question names the target where it does not; a client of 40x12 gets the confirmation; the notice of the copied command shows
 - [x] 3.4 Implement D1, D2, D3 and D5 in `host-kit/tmux-window-title.sh`
 - [x] 3.5 Move the cases of `scripts/test-window-title.sh` that relied on `close-popup` closing or copying to `close` with a real client, keeping what each one checks
-- [x] 3.6 Run both scripts on this machine's tmux and in the containers with tmux 3.2a, 3.3a, 3.4 and 3.5a, and note the result of each
+- [x] 3.6 Run both scripts on this machine's tmux and in the containers with tmux 3.2a, 3.3a, 3.4 and 3.5a, and note the result of each: both scripts pass on the four versions
   - tmux 3.8 (this machine), 3.2a, 3.3a, 3.4 and 3.5a: both scripts pass. With the original script, 3.2a failed 19 checks of `test-spaces.sh` and 15 of `test-window-title.sh`
 - [x] 3.7 Commit the group with `/ka:commit` once the tests of the layer pass; the commit carries the change's OpenSpec artifacts
 
@@ -35,16 +35,16 @@
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 5.1 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` and verify they pass
-- [ ] 5.2 Run `scripts/test-spaces.sh` and `scripts/test-window-title.sh` on the final code in containers with tmux 3.2a, 3.3a, 3.4 and 3.5a, without network and with a memory limit, and note the result of each
-- [ ] 5.3 Run `ka pr-check --before-review` and fix every failure
+- [x] 5.1 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` and verify they pass
+- [x] 5.2 Run `scripts/test-spaces.sh` and `scripts/test-window-title.sh` on the final code in containers with tmux 3.2a, 3.3a, 3.4 and 3.5a, without network and with a memory limit, and note the result of each
+- [x] 5.3 Run `ka pr-check --before-review` and fix every failure
 
 ## 6. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 6.1 Update the host-kit standards with `/ka:update-docs`: nothing closes a space from inside its own popup, and a client is not asked for with `display-message -c` alone
-- [ ] 6.2 Add the changelog entry with `/ka:changelog` and verify it says what the owner notices
-- [ ] 6.3 Commit the group with `/ka:commit` once the tests of the layer pass
+- [x] 6.1 Update the host-kit standards with `/ka:update-docs`: nothing closes a space from inside its own popup, and a client is not asked for with `display-message -c` alone
+- [x] 6.2 Add the changelog entry with `/ka:changelog` and verify it says what the owner notices
+- [x] 6.3 Commit the group with `/ka:commit` once the tests of the layer pass
 
 ## 7. Review loop
 <!-- ka-step: 6 -->
