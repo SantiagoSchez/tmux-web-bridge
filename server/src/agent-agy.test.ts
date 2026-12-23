@@ -116,6 +116,8 @@ test('a question gives its options without the write-in row, which a number cann
   const prompt = agy.parseChoices(plainScreen('question', 'agy').join('\n'));
   assert.equal(prompt?.question, 'Question 1/1: Do you prefer red or blue?');
   assert.deepEqual(prompt?.choices.map((c) => c.label), ['Red', 'Blue']);
+  // The owner may be typing in that row: it is no part of what identifies the question.
+  assert.deepEqual(prompt?.identity.split('\n'), ['Question 1/1: Do you prefer red or blue?', '  1. Red', '  2. Blue']);
 });
 
 test('a screen with only the input box has no menu', () => {

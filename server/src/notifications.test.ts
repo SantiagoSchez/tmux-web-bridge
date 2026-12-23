@@ -223,8 +223,10 @@ test("a question's push carries the answer buttons of the menu its agent draws; 
   assert.deepEqual(await buttons({ state: 'question', agent: null }), [[]]);
 });
 
+type Agent = 'claude' | 'agy' | 'copilot';
+
 /** The `[push]` of an `agent` pane in `state` that shows `screen`: its answer buttons and the menu they type into. */
-async function agentPush(agent: 'agy' | 'copilot', screen: string, state: 'question' | 'attention') {
+async function agentPush(agent: Agent, screen: string, state: 'question' | 'attention') {
   const { push, sent } = fakePush([MAC]);
   const n = new Notifier({ fallbackDelayMs: 4000 } as Config, new Map([['mac', fakeHost({ state, agent, agentMark: agent }, screen)]]), push, new ConnectionRegistry());
   await n.onScriptNotify({ host: 'mac', pane: '%1', state, title: `🙋 ${agent} [twb]`, message: '' });
@@ -268,13 +270,15 @@ test('a button types its number into the pane only while the same menu is on scr
   assert.deepEqual(await run(menu, '2', 'stale'), { ok: false, typed: [] });
 });
 
-/** A button of a Copilot CLI notice pressed while the pane shows `screen`: what the hub answers and what it types. */
-async function pressCopilot(screen: string, key: string, fingerprint: string) {
+/** A button of an `agent` notice pressed while the pane shows `screen`: what the hub answers and what it types. */
+async function press(agent: Agent, screen: string, key: string, fingerprint: string) {
   const typed: string[][] = [];
-  const host = { findPane: () => ({ pane: { id: '%1', state: 'question', agent: 'copilot', agentMark: 'copilot' } }), exec: { run: async (args: string[]) => (args[0] === 'capture-pane' ? screen : (typed.push(args), '')) } };
+  const host = { findPane: () => ({ pane: { id: '%1', state: 'question', agent, agentMark: agent } }), exec: { run: async (args: string[]) => (args[0] === 'capture-pane' ? screen : (typed.push(args), '')) } };
   const ok = await respondToChoice(host as unknown as HostMonitor, '%1', key, fingerprint);
   return { ok, typed };
 }
+
+const pressCopilot = (screen: string, key: string, fingerprint: string) => press('copilot', screen, key, fingerprint);
 
 const copilotScreen = (name: string) => plainScreen(name, 'copilot').join('\n');
 
@@ -354,4 +358,202 @@ test('a stale button of a Copilot CLI question sends no key to the pane', async 
   // The owner answered in the terminal: Copilot CLI went on, or asks for something else now.
   assert.deepEqual(await pressCopilot(copilotScreen('done-after-question'), '1', fingerprint), { ok: false, typed: [] });
   assert.deepEqual(await pressCopilot(copilotScreen('permission'), '1', fingerprint), { ok: false, typed: [] });
+});
+
+const REFUSED = { ok: false, typed: [] };
+const TYPED_1 = { ok: true, typed: [['send-keys', '-t', '%1', '1']] };
+
+const claudeScreen = (name: string) => plainScreen(name).join('\n');
+const agyScreen = (name: string) => plainScreen(name, 'agy').join('\n');
+
+/** `screen` with `from` replaced, which it must hold: an edit that changes nothing would prove nothing. */
+function edited(screen: string, from: string | RegExp, to: string): string {
+  const next = screen.replace(from, to);
+  assert.notEqual(next, screen, `${from} is not on the screen`);
+  return next;
+}
+
+/**
+ * Button 1 of the notice sent while the pane showed `noticed`, pressed while it shows `now`. The same
+ * button answers `noticed` itself, so a refusal is about what differs.
+ */
+async function pressLater(agent: Agent, noticed: string, now: string) {
+  const { fingerprint } = (await agentPush(agent, noticed, 'attention')).respond!;
+  assert.equal((await press(agent, noticed, '1', fingerprint)).ok, true);
+  return press(agent, now, '1', fingerprint);
+}
+
+/** The row of the command in the box of the captured Claude Code permission, one space in. */
+const CLAUDE_COMMAND = /^ touch \/tmp\/my-app\/uno\.txt/m;
+
+test('the button of a permission types nothing on the next one, which asks the same about another command', async () => {
+  const first = claudeScreen('2.1.357-permission-first');
+  assert.deepEqual(await pressLater('claude', first, claudeScreen('2.1.357-permission-second')), REFUSED);
+  assert.deepEqual(await pressLater('claude', first, edited(first, CLAUDE_COMMAND, ' rm -rf /tmp/my-app')), REFUSED);
+});
+
+test("an agy or Copilot CLI button sends no key to a permission that differs in its command, file, folder or title", async () => {
+  const cases: [Agent, string, string | RegExp, string][] = [
+    ['agy', agyScreen('permission'), /^ {3}rm junk\.txt/m, '   rm -r src'],
+    ['copilot', copilotScreen('permission'), /(1 \+\s+)hola/, '$1adiós'],
+    // Above the inner rule of Copilot CLI's box.
+    ['copilot', copilotScreen('permission'), '│ Create file', '│ Delete file'],
+    // Inside the box nested in the trust question's.
+    ['copilot', copilotScreen('trust'), '│ /tmp/cplab-repo', '│ /tmp/cplab-home'],
+  ];
+  for (const [agent, screen, from, to] of cases) assert.deepEqual(await pressLater(agent, screen, edited(screen, from, to)), REFUSED, `${agent}: ${to}`);
+});
+
+test('a permission to run a command that differs only in its spaces is another one', async () => {
+  const first = claudeScreen('2.1.357-permission-first');
+  const running = (command: string) => edited(first, CLAUDE_COMMAND, ` ${command}`);
+  assert.deepEqual(await pressLater('claude', running('rm -r build/tmp'), running('rm -r build /tmp')), REFUSED);
+});
+
+test('a command that draws a line of its own does not hide what is above that line', async () => {
+  const line = '─'.repeat(40);
+  const claude = claudeScreen('2.1.357-permission-first');
+  const drawn = (dir: string) => edited(claude, CLAUDE_COMMAND, ` rm -r ${dir}\n ${line}\n echo done`);
+  assert.deepEqual(await pressLater('claude', drawn('one'), drawn('two')), REFUSED);
+  const agy = agyScreen('permission');
+  const asked = (dir: string) => edited(agy, /^ {3}rm junk\.txt/m, `   rm -r ${dir}\n   ${line}\n   echo done`);
+  assert.deepEqual(await pressLater('agy', asked('one'), asked('two')), REFUSED);
+});
+
+test('menus whose options differ only past their first 90 characters, or in a description, are two menus', async () => {
+  const start = `Yes, and always allow commands that start with ${'npm run test -- --reporter=dot '.repeat(2)}`;
+  assert.ok(start.length > 90);
+  const claude = claudeScreen('2.1.357-permission-first');
+  const allowing = (end: string) => edited(claude, 'Yes, and always allow access to /tmp/my-app from this project', start + end);
+  assert.deepEqual(await pressLater('claude', allowing('server'), allowing('web')), REFUSED);
+
+  const question = copilotScreen('question');
+  const offering = (end: string) => edited(question, /^ ❯ rojo/m, ` ❯ ${start}${end}`);
+  assert.deepEqual(await pressLater('copilot', offering('server'), offering('web')), REFUSED);
+
+  const described = claudeScreen('2.1.337-question-single');
+  assert.deepEqual(await pressLater('claude', described, edited(described, /^ {5}Tranquilo como el mar\./m, '     Tranquilo como el cielo.')), REFUSED);
+});
+
+test('the button of a box too low for its pane is refused on other rows or another number of hidden lines', async () => {
+  const cut = claudeScreen('2.1.354-low-pane-permission');
+  assert.deepEqual(await pressLater('claude', cut, edited(cut, '↑ 79 more lines', '↑ 80 more lines')), REFUSED);
+  assert.deepEqual(await pressLater('claude', cut, edited(cut, 'A café on the corner', 'A bakery on the corner')), REFUSED);
+});
+
+test("a permission's button works while the seconds count and rows are added above its box", async () => {
+  const later = edited(
+    claudeScreen('2.1.357-permission-first-later'),
+    /⎿ {2}\$ touch \/tmp\/my-app\/uno\.txt *\n/,
+    // A line of the conversation as long as a box's rule, above the box's own.
+    `$&\n${'─'.repeat(40)}\n  Running… (19s)\n`,
+  );
+  assert.deepEqual(await pressLater('claude', claudeScreen('2.1.357-permission-first'), later), TYPED_1);
+
+  const agy = agyScreen('permission');
+  assert.deepEqual(await pressLater('agy', agy, edited(agy, /ctrl\+o to expand/, '12s')), TYPED_1);
+  const copilot = copilotScreen('permission');
+  assert.deepEqual(await pressLater('copilot', copilot, edited(copilot, /awaiting approval/, 'awaiting approval · 12s')), TYPED_1);
+});
+
+test("a permission's button works with the cursor moved to another option", async () => {
+  const cases: [Agent, string, [string, string], [string, string]][] = [
+    ['claude', claudeScreen('2.1.357-permission-first'), [' ❯ 1. Yes', '   1. Yes'], ['   4. No', ' ❯ 4. No']],
+    ['agy', agyScreen('permission'), ['> 1. Yes', '  1. Yes'], ['  4. No', '> 4. No']],
+    ['copilot', copilotScreen('permission'), ['│ ❯ 1. Yes', '│   1. Yes'], ['│   3. No', '│ ❯ 3. No']],
+    // Onto the row that moves on of a multiple-choice question, which is no option.
+    ['claude', claudeScreen('2.1.337-question-multi-submit-cursor'), ['❯    Submit', '     Submit'], ['  1. [ ] Manzana', '❯ 1. [ ] Manzana']],
+  ];
+  for (const [agent, screen, off, on] of cases) assert.deepEqual(await pressLater(agent, screen, edited(edited(screen, ...off), ...on)), TYPED_1, `${agent}: ${on[1]}`);
+});
+
+test("a Copilot CLI question's button works with the cursor moved to an option that starts with the cursor's sign", async () => {
+  for (const sign of ['>', '❯']) {
+    // The captured question with two options, «5 GB» under the cursor and «> 10 GB», which takes no number.
+    const two = edited(edited(copilotScreen('question'), /^ ❯ rojo/m, ' ❯ 5 GB'), /^ {3}azul.*\n/m, '');
+    const menu = edited(two, /^ {3}verde/m, `   ${sign} 10 GB`);
+    const moved = edited(edited(menu, ' ❯ 5 GB', '   5 GB'), `   ${sign} 10 GB`, ` ❯ ${sign} 10 GB`);
+    assert.deepEqual(await pressLater('copilot', menu, moved), { ok: true, typed: [['send-keys', '-t', '%1', 'Up', 'Enter']] }, sign);
+  }
+});
+
+test('a question or a command that draws a line from the first column, up to the width of its pane, does not hide what is above it', async () => {
+  const question = claudeScreen('2.1.337-question-single');
+  const agy = agyScreen('permission');
+  // The box's rule is as long as the pane, the longest of each screen.
+  const paneRule = (screen: string) => [...screen.matchAll(/^─+/gm)].map((m) => m[0]).sort((a, b) => b.length - a.length)[0]!;
+  for (const line of ['─'.repeat(40), paneRule(question)]) {
+    const asked = (topic: string) => edited(question, /^¿Cuál es tu color favorito\?/m, `Voy a pintar ${topic}.\n${line}\n¿Cuál es tu color favorito?`);
+    assert.deepEqual(await pressLater('claude', asked('la cocina'), asked('el salón')), REFUSED, `claude ${line.length}`);
+  }
+  for (const line of ['─'.repeat(40), paneRule(agy)]) {
+    const running = (dir: string) => edited(agy, /^ {3}rm junk\.txt/m, `   rm -r ${dir}\n${line}\n   echo done`);
+    assert.deepEqual(await pressLater('agy', running('one'), running('two')), REFUSED, `agy ${line.length}`);
+  }
+});
+
+test('a line with a longer row under it is no box\'s top: all the screen counts', async () => {
+  // The captured question with its box's rule scrolled off, and a short line in its text.
+  const scrolled = edited(claudeScreen('2.1.337-question-single'), /^─{10,} *\n/m, '');
+  const asked = (topic: string) => edited(scrolled, /^¿Cuál es tu color favorito\?/m, `Voy a pintar ${topic}.\n${'─'.repeat(40)}\n¿Cuál es tu color favorito?`);
+  assert.deepEqual(await pressLater('claude', asked('la cocina'), asked('el salón')), REFUSED);
+});
+
+test('a box cut by the pane counts from the top of the screen, whatever line its visible rows draw', async () => {
+  const cut = edited(claudeScreen('2.1.354-low-pane-permission'), '  39 39. A café', `${'─'.repeat(45)}\n  39 39. A café`);
+  assert.deepEqual(await pressLater('claude', cut, edited(cut, 'Winter storms', 'Spring storms')), REFUSED);
+});
+
+test("a row's length is that of its characters, without its blanks at the end: neither puts it over the box's rule", async () => {
+  // 80 characters that take 160 UTF-16 units, and a row padded past the pane, under a rule of 140.
+  const agy = edited(edited(agyScreen('permission'), /^ {3}rm junk\.txt/m, `   echo ${'🙂'.repeat(80)}`), '  4. No, cancel', `  4. No, cancel${' '.repeat(200)}`);
+  assert.deepEqual(await pressLater('agy', agy, edited(agy, /ctrl\+o to expand/, '12s')), TYPED_1);
+});
+
+test("a row that holds more than a line is no box's top", async () => {
+  // The captured permission with every rule scrolled off, and in its command a titled line wider than the rows under it.
+  const scrolled = edited(agyScreen('permission'), /^─{10,} *\n/gm, '');
+  const running = (dir: string) => edited(scrolled, /^ {3}rm junk\.txt/m, `   rm -r ${dir}\n────────── ${'x'.repeat(100)}\n   echo done`);
+  assert.deepEqual(await pressLater('agy', running('one'), running('two')), REFUSED);
+});
+
+/**
+ * The captured agy permission in a pane of `width` columns: composed, not captured, as no capture shows
+ * agy that narrow. The box's rule is as long as the pane, longer rows go on indented under themselves,
+ * and the rule above the owner's message takes the rows of `turn`.
+ */
+function narrowAgy(width: number, turn: string[]): string {
+  const rest = width - 5;
+  const [turnRule, ...rows] = agyScreen('permission').split('\n');
+  assert.equal(turnRule!.trimEnd(), '─'.repeat(60));
+  const narrowed = rows.flatMap((row) => {
+    const text = row.trimEnd();
+    if (/^─+$/.test(text)) return ['─'.repeat(width)];
+    const more = text.slice(width).match(new RegExp(`.{1,${rest}}`, 'g')) ?? [];
+    return [text.slice(0, width), ...more.map((part) => `     ${part}`)];
+  });
+  return [...turn, ...narrowed].join('\n');
+}
+
+/** The rule above the owner's message as agy draws it (60, a wrapped row joined by `capture-pane -J`), at the pane's width, and cut in two. */
+const turnRules = (width: number) => [['─'.repeat(60)], ['─'.repeat(width)], ['─'.repeat(width), '─'.repeat(60 - width)].filter(Boolean)];
+
+test("an agy permission's button works in a narrow pane while the conversation above its box changes", async () => {
+  // At 55 columns, what is cut off the rule of 60 is shorter than a rule.
+  for (const width of [60, 55, 45]) {
+    for (const turn of turnRules(width)) {
+      const agy = narrowAgy(width, turn);
+      assert.deepEqual(await pressLater('agy', agy, edited(agy, /ctrl\+o to expand/, '12s')), TYPED_1, `${width}: ${turn.map((r) => r.length).join('+')}`);
+    }
+  }
+});
+
+test('a line in the text of a command does not hide what is above it in a narrow pane, even over a row starting with «> »', async () => {
+  for (const width of [60, 45]) {
+    for (const next of ['   echo done', '> echo done']) {
+      const agy = narrowAgy(width, ['─'.repeat(60)]);
+      const running = (dir: string) => edited(agy, /^ {3}rm junk\.txt/m, `   rm -r ${dir}\n${'─'.repeat(width)}\n${next}`);
+      assert.deepEqual(await pressLater('agy', running('one'), running('two')), REFUSED, `${width}: ${next}`);
+    }
+  }
 });

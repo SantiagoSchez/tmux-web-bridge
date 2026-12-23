@@ -1,0 +1,196 @@
+{
+  "version": 1,
+  "pr": 236,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [
+      {
+        "reason": "The owner granted one more round in the chat: a risk the final round asked to note was added to design.md after it, with no code change",
+        "at": "2026-12-23T14:31:20.815Z",
+        "afterRound": 4
+      }
+    ],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "896cc3f49441238ce81d822bb64eedf1ffcc8b69",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-23T13:45:13.956Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "f7f132dfd08000ab933999bc9d4fe88096700246",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-23T13:50:42.565Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "502906451cee7d1648b81822dd80b6c817fb657f",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-23T13:57:35.890Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 4,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "0d149c93f4b455de90cc8776642d1e57dfdd1270",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-23T14:03:35.646Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 5,
+      "budgetRound": 4,
+      "mode": "final",
+      "sha": "d0cde619e700437c35ab911d2eb52eeeded945d0",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-23T14:32:37.403Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 142,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "shared/agent-copilot.ts",
+      "symbol": "parseQuestion",
+      "title": "The identity of a Copilot CLI question changes when the cursor moves on or off an option whose text starts with >, so its valid button is refused",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "896cc3f49441238ce81d822bb64eedf1ffcc8b69",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 44,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
+      "id": "R2-01",
+      "severity": "REQUIRED",
+      "path": "shared/choices.ts",
+      "symbol": "RULE_TOP",
+      "title": "A row of ─ at column 0 in a question's text is taken for the box's top, so the button of one question answers another that differs only above that row",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "f7f132dfd08000ab933999bc9d4fe88096700246",
+      "state": "fixed",
+      "fixedIn": 3,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 137,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
+      "id": "R3-01",
+      "severity": "REQUIRED",
+      "path": "shared/choices.ts",
+      "symbol": "boxStart",
+      "title": "In a pane of 60 columns or fewer, agy's rule between turns is as long as the box's and is taken for its top, so a valid button is refused when the conversation above changes",
+      "origin": "introduced",
+      "round": 3,
+      "sha": "502906451cee7d1648b81822dd80b6c817fb657f",
+      "state": "fixed",
+      "fixedIn": 4,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [
+    {
+      "category": null,
+      "commitLine": 71,
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": "shared/choices.ts",
+      "line": 129,
+      "commit": "0a3de0e150e0a78f1203207cbebf11d84fc5003a",
+      "pr": null,
+      "reason": "The fingerprint of a menu holds only the question's line and the labels, so the button of one permission approves another with the same question",
+      "round": null,
+      "at": "2026-12-23T13:29:27.923Z"
+    },
+    {
+      "category": null,
+      "commitLine": 140,
+      "id": "E02",
+      "source": "manual",
+      "finding": null,
+      "path": "shared/agent-copilot.ts",
+      "line": 140,
+      "commit": "af7c1a04c44b9c6dac80f91c2288e3a84b758e77",
+      "pr": 231,
+      "reason": "The fingerprint of a Copilot question is a 32-bit hash of the labels cut to 90 characters, the same rule that lets another menu pass as this one",
+      "round": null,
+      "at": "2026-12-23T13:29:28.039Z"
+    }
+  ],
+  "outcome": null,
+  "humanReview": {
+    "kind": "taken-as-good",
+    "reviewer": null,
+    "sha": "e7563be0d3a4c733781927bcda99dd284d392e30",
+    "at": "2026-12-23T14:34:32.713Z"
+  }
+}
