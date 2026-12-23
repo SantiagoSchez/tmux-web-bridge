@@ -4,6 +4,12 @@ Todos los cambios relevantes del proyecto, del más reciente al más antiguo. La
 
 No edites este fichero a mano: cada cambio registra una entrada con `ka changelog add` (la skill `/ka:changelog`), y `/ka:release` compila las entradas pendientes en una sección nueva.
 
+## 1.54.1 - 2026-12-23
+
+### Corregido
+
+- Corregidas las tablas y los bloques de código anchos de Claude Code, que en el móvil se quedaban cortados con «…» sin forma de leer el resto: ahora se desplazan deslizando el dedo hacia los lados sobre ellos. En un ordenador se desplazan con el gesto lateral del trackpad, con la rueda lateral del ratón o con Mayús y la rueda.
+
 ## 1.54.0 - 2026-12-23
 
 ### Añadido
