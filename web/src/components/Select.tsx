@@ -1,20 +1,18 @@
-import { Fragment } from 'preact';
+import { Fragment, type ComponentChildren } from 'preact';
 import { createPortal } from 'preact/compat';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { chosenOption, dropdownPlacement, edgeOption, filterOptions, showsSearch, stepOption, typeAhead, type SelectOption } from '../../../shared/dropdown';
+import { chosenOption, dropdownPlacement, edgeOption, filterOptions, listFollows, showsSearch, stepOption, typeAhead, type SelectOption } from '../../../shared/dropdown';
 import { finePointer } from '../prefs';
+import { openDropdown } from '../state';
 
 export type { SelectOption };
-
-/** How many of the panel's lists are open (one, unless a list outlives its closing render). */
-let openLists = 0;
 
 /**
  * Whether a drop-down's list is open: a listener that catches Escape on its way down, before
  * the list's own (the explorer's preview), lets it reach the list instead.
  */
 export function dropdownOpen(): boolean {
-  return openLists > 0;
+  return openDropdown.value !== null;
 }
 
 interface SelectProps {
@@ -24,15 +22,21 @@ interface SelectProps {
   class?: string;
   'aria-label'?: string;
   disabled?: boolean;
+  /**
+   * A drawing per option, before its text, in the closed drop-down and in its list. It only
+   * decorates: the text names the option. The system's picker cannot draw it, so with one the
+   * panel's list opens on a touch screen too.
+   */
+  icon?: (value: string) => ComponentChildren;
 }
 
 /**
- * The panel's drop-down: with a mouse, its own list, in the style of the «⋯» menus, with a
- * search field when it is long; on a touch screen, the system's picker. Options are data, so
- * both read the same list; options of one group come one after another.
+ * The panel's drop-down: with a mouse, or with drawings, its own list, in the style of the «⋯»
+ * menus, with a search field when it is long; else on a touch screen, the system's picker.
+ * Options are data, so both read the same list; options of one group come one after another.
  */
 export function Select(props: SelectProps) {
-  return finePointer.value ? <ListSelect {...props} /> : <NativeSelect {...props} />;
+  return finePointer.value || props.icon ? <ListSelect {...props} /> : <NativeSelect {...props} />;
 }
 
 /** The system's picker, each group in its `<optgroup>`. */
@@ -65,9 +69,10 @@ function NativeSelect(p: SelectProps) {
 
 /**
  * The panel's own list. The trigger is a button with the combobox role, so a `<label>` around
- * it names it and a click on the label's text opens it. The list goes in a portal on the
- * body, placed `fixed` from the trigger, so no dialog cuts it. The focus stays on the trigger
- * (or on the search field), which points at the highlighted option.
+ * it names it and a click on the label's text opens it. The list goes in a portal on the dialog
+ * that holds the trigger, else on the body, placed `fixed` from the trigger, so no dialog cuts
+ * it. The focus stays on the trigger (or on the search field), which points at the highlighted
+ * option.
  */
 function ListSelect(p: SelectProps) {
   const { value, options, onChange } = p;
@@ -84,12 +89,26 @@ function ListSelect(p: SelectProps) {
   // The list's width and side, kept from its opening so the search does not make it jump.
   const width = useRef(0);
   const side = useRef<'above' | 'below' | undefined>(undefined);
+  // The window's size when the list was last placed.
+  const placedIn = useRef({ width: 0, height: 0 });
+  // Where the drop-down and its list were then. The list's own position tells that it was placed
+  // inside a sheet still rising, whose transform makes it, for a moment, what `fixed` is measured from.
+  const placedAt = useRef('');
+  // Where the list is drawn: in the drop-down's dialog, since a screen reader may leave out what
+  // is outside a modal one.
+  const host = useRef<Element>(document.body);
   // Set by the keys, cleared by the mouse: only the keys scroll the list to the highlighted option.
   const byKeys = useRef(true);
 
   const search = showsSearch(options.length);
   const visible = search ? filterOptions(options, query) : options;
   const chosen = chosenOption(options, value);
+  const drawing = (v: string) =>
+    p.icon && (
+      <span class="select-icon" aria-hidden="true">
+        {p.icon(v)}
+      </span>
+    );
 
   const close = (focusTrigger: boolean) => {
     setOpen(false);
@@ -102,7 +121,10 @@ function ListSelect(p: SelectProps) {
     width.current = 0;
     side.current = undefined;
     byKeys.current = true;
+    host.current = trigger.current?.closest('[aria-modal="true"]') ?? document.body;
     setOpen(true);
+    // A tap does not focus a button in every browser: the keys, Escape among them, have to reach the list.
+    trigger.current?.focus({ preventScroll: true });
   };
   const choose = (i: number) => {
     const o = visible[i];
@@ -115,26 +137,57 @@ function ListSelect(p: SelectProps) {
     if (p.disabled && open) close(false);
   }, [p.disabled]);
 
-  useEffect(() => {
+  // The open list, for whatever leaves Escape to it (dropdownOpen) and for the back button, which
+  // closes it. A layout effect: it is counted as soon as the list shows, and no longer once gone.
+  useLayoutEffect(() => {
     if (!open) return;
-    openLists++;
-    return () => void openLists--;
+    const shut = () => setOpen(false);
+    openDropdown.value = shut;
+    return () => {
+      if (openDropdown.peek() === shut) openDropdown.value = null;
+    };
   }, [open]);
 
-  // Placed when it opens and whenever the search changes its height.
-  useLayoutEffect(() => {
+  // The drop-down's box and the list's position: not the list's size, which the search changes without moving anything.
+  const where = () => {
+    const list = box.current?.getBoundingClientRect();
+    return JSON.stringify([trigger.current?.getBoundingClientRect(), list?.x, list?.y]);
+  };
+
+  // Puts the open list beside its drop-down. It reads and writes only refs, as `where` and
+  // `follow` do, so the listeners of the open list may keep those of the render it opened on.
+  const place = () => {
     const el = box.current;
     const t = trigger.current;
-    if (!open || !el || !t) return;
+    // A drop-down with no box (detached, not displayed) gives nothing to place by.
+    if (!el || !t || !t.getClientRects().length) return;
     el.style.maxHeight = 'none';
     if (!width.current) {
       el.style.width = '';
       el.style.minWidth = `${t.offsetWidth}px`;
       width.current = el.offsetWidth;
     }
-    const place = dropdownPlacement(t.getBoundingClientRect(), { width: width.current, height: el.offsetHeight }, { width: innerWidth, height: innerHeight }, side.current);
-    side.current = place.above ? 'above' : 'below';
-    Object.assign(el.style, { left: `${place.left}px`, top: `${place.top}px`, width: `${place.width}px`, maxHeight: `${place.maxHeight}px` });
+    placedIn.current = { width: innerWidth, height: innerHeight };
+    const at = dropdownPlacement(t.getBoundingClientRect(), { width: width.current, height: el.offsetHeight }, placedIn.current, side.current);
+    side.current = at.above ? 'above' : 'below';
+    Object.assign(el.style, { left: `${at.left}px`, top: `${at.top}px`, width: `${at.width}px`, maxHeight: `${at.maxHeight}px` });
+    placedAt.current = where();
+  };
+
+  // Places the open list again by a drop-down that moved, or has another room around it.
+  const follow = () => {
+    // The side is chosen again.
+    side.current = undefined;
+    // Measuring the list takes its height limit off, which loses where it was scrolled.
+    const scrolled = ul.current?.scrollTop ?? 0;
+    place();
+    if (ul.current) ul.current.scrollTop = scrolled;
+  };
+
+  // Placed when it opens and whenever the search changes its height.
+  useLayoutEffect(() => {
+    if (!open) return;
+    place();
     if (search) field.current?.focus({ preventScroll: true });
   }, [open, visible.length]);
 
@@ -148,7 +201,9 @@ function ListSelect(p: SelectProps) {
     else if (item.offsetTop + item.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = item.offsetTop + item.offsetHeight - list.clientHeight;
   }, [open, active, query]);
 
-  // A press outside closes it and gives the focus back, and does nothing else, as with the system's list; resizing and scrolling the page close it too.
+  // A press outside closes it and gives the focus back, and does nothing else, as with the system's list.
+  // Resizing the window and scrolling the page close it too, except where it follows its drop-down (listFollows).
+  // It also follows a drop-down that moves with neither.
   useEffect(() => {
     if (!open) return;
     const inside = (n: EventTarget | null) => n instanceof Node && (!!box.current?.contains(n) || !!trigger.current?.contains(n));
@@ -162,22 +217,57 @@ function ListSelect(p: SelectProps) {
       // The press moves no focus (its mousedown) and clicks nothing (its click).
       addEventListener('mousedown', swallow, { capture: true, once: true });
       addEventListener('click', swallow, { capture: true, once: true });
-      // A press that ends without a click (a drag) must not take the next one.
-      setTimeout(() => {
+      // A press that ends without a click (a drag, a scroll) must not take the next one. Timed from
+      // its end: a finger's click comes after it lifts, however long it rested.
+      const release = () => {
         removeEventListener('mousedown', swallow, { capture: true });
         removeEventListener('click', swallow, { capture: true });
-      }, 600);
+        removeEventListener('pointerup', lifted, { capture: true });
+        removeEventListener('pointercancel', release, { capture: true });
+        removeEventListener('pointerdown', release, { capture: true });
+        removeEventListener('contextmenu', release, { capture: true });
+      };
+      const lifted = () => void setTimeout(release, 600);
+      addEventListener('pointerup', lifted, { capture: true, once: true });
+      addEventListener('pointercancel', release, { capture: true, once: true });
+      // A right click's menu takes the `pointerup`, so the menu ends it too, and at the latest the next
+      // press. Not the menu of a finger's long press, whose click may still come. This press is past the
+      // window's capture, so it does not end its own.
+      addEventListener('pointerdown', release, { capture: true, once: true });
+      if (e.pointerType === 'mouse') addEventListener('contextmenu', release, { capture: true, once: true });
     };
-    const onResize = () => close(!!box.current?.contains(document.activeElement));
+    let frame = 0;
+    const moved = () => {
+      const t = trigger.current;
+      if (!t || !listFollows(finePointer.peek(), t.getBoundingClientRect(), placedIn.current, { width: innerWidth, height: innerHeight })) {
+        cancelAnimationFrame(frame);
+        close(!!box.current?.contains(document.activeElement));
+        return;
+      }
+      follow();
+    };
+    // A dialog can move the drop-down with no scroll and no resize (what it lists arrives): each
+    // frame looks whether it did. A scroll or a resize is heard before the frame's turn, so with a
+    // mouse it has closed the list by then.
+    const watch = () => {
+      if (!box.current) return;
+      frame = requestAnimationFrame(watch);
+      if (where() === placedAt.current) return;
+      // A finger's list also closes once its drop-down has left the window.
+      if (finePointer.peek()) follow();
+      else moved();
+    };
+    frame = requestAnimationFrame(watch);
     const onScroll = (e: Event) => {
-      if (!(e.target instanceof Node && box.current?.contains(e.target))) close(!!box.current?.contains(document.activeElement));
+      if (!(e.target instanceof Node && box.current?.contains(e.target))) moved();
     };
     document.addEventListener('pointerdown', onDown, { capture: true });
-    addEventListener('resize', onResize);
+    addEventListener('resize', moved);
     addEventListener('scroll', onScroll, { capture: true });
     return () => {
+      cancelAnimationFrame(frame);
       document.removeEventListener('pointerdown', onDown, { capture: true });
-      removeEventListener('resize', onResize);
+      removeEventListener('resize', moved);
       removeEventListener('scroll', onScroll, { capture: true });
     };
   }, [open]);
@@ -210,7 +300,7 @@ function ListSelect(p: SelectProps) {
       claim();
       close(true);
     } else if (e.key === 'Tab') {
-      // From the trigger the browser moves on; from the field (in the portal, at the end of the page) it moves on from the trigger.
+      // From the trigger the browser moves on; from the field (in the portal, at the end of the dialog or of the page) it moves on from the trigger.
       close(false);
       if (inField) trigger.current?.focus({ preventScroll: true });
     } else if (!inField && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -239,6 +329,7 @@ function ListSelect(p: SelectProps) {
         // Space activates a button on its release: the list already handled it.
         onKeyUp={(e) => e.key === ' ' && e.preventDefault()}
       >
+        {chosen && drawing(chosen.value)}
         {/* A value no option has shows nothing, as the system's picker does; the space keeps the line's height. */}
         <span class="select-value">{chosen?.label ?? ' '}</span>
       </button>
@@ -293,6 +384,7 @@ function ListSelect(p: SelectProps) {
                     }}
                     onClick={() => choose(i)}
                   >
+                    {drawing(o.value)}
                     {o.label}
                   </li>
                 </Fragment>
@@ -300,7 +392,7 @@ function ListSelect(p: SelectProps) {
               {!visible.length && <li class="dropdown-empty">Ninguna opción coincide</li>}
             </ul>
           </div>,
-          document.body,
+          host.current,
         )}
     </>
   );

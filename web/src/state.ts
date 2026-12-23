@@ -238,3 +238,5 @@ export const scratchpadsOpen = signal(false);
 export const terminalFocus = signal<{ pane: string | null; at: number } | null>(null);
 /** The search (⌘K / Ctrl+Shift+K, changed in Ajustes › Atajos): windows, actions, files and branches. */
 export const paletteOpen = signal(false);
+/** Closes the panel's drop-down list that is open (`Select.tsx`), or null with none; on a touch screen it is a layer of the back button. */
+export const openDropdown = signal<(() => void) | null>(null);

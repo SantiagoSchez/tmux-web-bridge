@@ -2791,8 +2791,9 @@ body.list-dragging * {
   font: 12px var(--mono);
   color: var(--overlay1);
 }
-/* Which agent a dialog or a form starts and how it runs. With the agent selector it takes a row of its own, so in a dialog
-   the buttons go below it; with the permissions alone it sits left of them. */
+/* Which agent a dialog or a form starts and how it runs: the first thing in a sheet where a row launches, else by the button
+   that launches. With the agent selector it takes a row of its own, so in a footer the buttons go below it; with the
+   permissions alone it sits left of them. */
 .launch-choices {
   display: flex;
   flex-wrap: wrap;
@@ -2803,54 +2804,13 @@ body.list-dragging * {
 .launch-choices:has(.agent-picker) {
   width: 100%;
 }
-/* The agent selector: equal columns, as many as fit, each mascot over its agent's name, which may take two lines and never
-   breaks inside a word. As wide as its row up to 428px, the content of a computer's dialog (460px less its padding), so it
-   does not stretch in a wider sheet. */
-.agent-picker {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
-  gap: 4px;
-  width: 100%;
+.sheet > .launch-choices {
+  margin-bottom: 12px;
+}
+/* The agent selector: a drop-down as wide as its row, with «Saltarse los permisos» under it, or at its right in a wide sheet. No wider than the content of a
+   computer's dialog (460px less its padding), so it does not stretch in a wider sheet. */
+.launch-choices .agent-picker {
   max-width: 428px;
-  padding: 3px;
-  border-radius: 12px;
-  background: var(--crust);
-}
-.agent-picker button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: var(--tap);
-  padding: 6px 4px;
-  border-radius: 9px;
-  color: var(--subtext0);
-  font-weight: 600;
-  font-size: 14px;
-  line-height: 1.2;
-  text-align: center;
-  text-wrap: balance;
-}
-/* With the mascots, all of them at one height, whatever lines the names under them take. */
-.agent-picker button:has(.agent-mascot) {
-  justify-content: flex-start;
-}
-.agent-picker button.on {
-  background: var(--surface0);
-  color: var(--text);
-}
-.agent-picker .agent-mascot {
-  display: inline-flex;
-  --side: 1.6em;
-  --line: 1.6em;
-}
-/* In a form, on a row of its own with its label. */
-.agent-field {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
 }
 .skip-permissions {
   margin-right: auto;
@@ -3961,6 +3921,7 @@ select.text-input,
 .select-trigger {
   display: flex;
   align-items: center;
+  gap: 8px;
   text-align: left;
 }
 .select-trigger.text-input[aria-expanded='true'] {
@@ -3977,7 +3938,18 @@ select.text-input,
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* The open list, in the style of the «⋯» menus, sized for a mouse; above every sheet and the file viewer. */
+/* The drawing of an option (Select's `icon`), before its text in the closed drop-down and in its list. */
+.select-icon {
+  display: inline-flex;
+  flex: none;
+}
+/* Its feet sit low in its square: lifted, it stands level with the text. */
+.select-icon .mascot {
+  transform: translateY(-0.15em);
+  --side: 1.6em;
+  --line: 1.6em;
+}
+/* The open list, in the style of the «⋯» menus; above the dialog that holds its drop-down (it is drawn inside it) and the file viewer. */
 .dropdown {
   position: fixed;
   z-index: 80;
@@ -4012,7 +3984,7 @@ select.text-input,
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 32px;
+  min-height: var(--tap);
   padding: 5px 10px;
   border-radius: 8px;
   cursor: pointer;
@@ -4051,10 +4023,14 @@ select.text-input,
   color: var(--overlay1);
 }
 /*
- * With a mouse, form fields need no finger-sized height. On touch they keep it, and 16px
- * text, which also keeps iOS from zooming in on focus. A textarea keeps its own height.
+ * With a mouse, form fields and the options of a drop-down need no finger-sized height. On
+ * touch they keep it, and fields 16px text, which also keeps iOS from zooming in on focus.
+ * A textarea keeps its own height.
  */
 @media (hover: hover) and (pointer: fine) {
+  .dropdown-option {
+    min-height: 32px;
+  }
   .text-input {
     height: 38px;
     font-size: 14px;

@@ -8,13 +8,13 @@ How the first screen of «Nuevo espacio» and «Nueva ventana» is laid out, so 
 
 ### Requirement: The other ways to open sit in one row under the search
 
-The first screen of «Nuevo espacio» and «Nueva ventana» SHALL show, right under the search field and above the folder list, one row with three buttons: «Otra carpeta», «Temporal», and «Vacío» in «Nuevo espacio» or «Vacía» in «Nueva ventana». «Otra carpeta» SHALL open a step that browses the machine to open a folder that is not in the list or to make a new one; «Temporal» and «Vacío» or «Vacía» SHALL do what «Carpeta temporal» and «Espacio vacío» or «Ventana vacía» did. The folder list SHALL hold only folders.
+The first screen of «Nuevo espacio» and «Nueva ventana» SHALL show, under the search field and above the folder list, one row with three buttons: «Otra carpeta», «Temporal», and «Vacío» in «Nuevo espacio» or «Vacía» in «Nueva ventana». «Otra carpeta» SHALL open a step that browses the machine to open a folder not in the list or make a new one; «Temporal» and «Vacío» or «Vacía» SHALL do what «Carpeta temporal» and «Espacio vacío» or «Ventana vacía» did. The folder list SHALL hold only folders.
 
 #### Scenario: The row in «Nuevo espacio»
 
 - **GIVEN** the machine «linux-box» with the added folders «proyectos» (with subfolders) and «dotfiles»
 - **WHEN** the owner opens «Nuevo espacio» on «linux-box»
-- **THEN** the search field comes first, then the row «Otra carpeta», «Temporal», «Vacío», then the groups «proyectos» and «Sueltas»
+- **THEN** after the launch choices comes the search field, then the row «Otra carpeta», «Temporal», «Vacío», then the groups «proyectos» and «Sueltas»
 - **AND** no row of the folder list is «Nueva carpeta…» or «Carpeta temporal»
 
 #### Scenario: The row in «Nueva ventana»
@@ -44,22 +44,6 @@ The dialog's header SHALL hold a gear button named «Gestionar carpetas» on the
 - **GIVEN** the machines «linux-box» and «mac», and «Nuevo espacio» open on «mac»
 - **WHEN** the owner presses «Gestionar carpetas»
 - **THEN** the dialog closes and Ajustes › Carpetas opens with «mac» chosen
-
-### Requirement: The first screen's footer holds only the launch choices
-
-The footer of the first screen of «Nuevo espacio» and «Nueva ventana» SHALL hold only the agent selector and «Saltarse los permisos», and only «Saltarse los permisos» on a machine whose «Comando al abrir» starts no agent. The repo, «Nuevo worktree», «Otra carpeta» and «Nueva carpeta» steps SHALL keep a footer of their own.
-
-#### Scenario: The footer of «Nuevo espacio»
-
-- **GIVEN** «Nuevo espacio» open on a machine with added folders, whose «Comando al abrir» is `claude`
-- **WHEN** the owner looks at its footer
-- **THEN** it shows the agent selector and «Saltarse los permisos», and no button
-
-#### Scenario: The footer on a machine without an agent command
-
-- **GIVEN** «Nuevo espacio» open on a machine whose «Comando al abrir» is `nvim`
-- **WHEN** the owner looks at its footer
-- **THEN** it shows «Saltarse los permisos» and no agent selector
 
 ### Requirement: An added folder can be taken out of the list from the dialog
 
@@ -341,3 +325,45 @@ A space opened on a folder, from the panel or with the kit's shortcuts in tmux, 
 - **GIVEN** a machine with any tmux the kit admits, whose active pane is in a folder named `a$b`
 - **WHEN** the owner presses the kit's shortcut for a new space
 - **THEN** the new space starts in that folder
+
+### Requirement: The launch choices come before what launches with one tap
+
+The first screen of «Nuevo espacio» and «Nueva ventana» and the repo step SHALL show the agent selector and «Saltarse los permisos» first, right under the title, and only «Saltarse los permisos» on a machine whose «Comando al abrir» starts no agent. The first screen SHALL have no footer, and the repo step's SHALL hold only «Atrás». The other steps that launch SHALL keep the launch choices in their footer, before the button that launches.
+
+#### Scenario: The top of «Nuevo espacio»
+
+- **GIVEN** «Nuevo espacio» open on a machine with added folders, whose «Comando al abrir» is `claude`
+- **WHEN** the owner looks at it from top to bottom
+- **THEN** the agent selector and «Saltarse los permisos» come right under the title, before the search field
+- **AND** nothing comes after the folder list
+
+#### Scenario: The top of «Nueva ventana»
+
+- **GIVEN** the space «shop» open on a machine whose «Comando al abrir» is `claude`
+- **WHEN** the owner opens «Nueva ventana» on «shop»
+- **THEN** the agent selector and «Saltarse los permisos» come right under the title, before the search field
+
+#### Scenario: A machine without an agent command
+
+- **GIVEN** «Nuevo espacio» open on a machine whose «Comando al abrir» is `nvim`
+- **WHEN** the owner looks at the top of the dialog
+- **THEN** it shows «Saltarse los permisos» before the search field, and no agent selector
+
+#### Scenario: The repo step
+
+- **GIVEN** «Nuevo espacio» on a machine whose «Comando al abrir» is `claude`, with the folder «shop», a git repository
+- **WHEN** the owner chooses «shop»
+- **THEN** the step shows the agent selector and «Saltarse los permisos» right under the title, before «Sin worktree»
+- **AND** its footer holds only «Atrás»
+
+#### Scenario: The agent chosen on the first screen reaches the repo step
+
+- **GIVEN** «Nuevo espacio» on a machine whose «Comando al abrir» is `claude`, with the folder «shop», a git repository
+- **WHEN** the owner chooses Antigravity on the first screen and then «shop»
+- **THEN** the repo step shows Antigravity chosen
+
+#### Scenario: A step that launches with a button
+
+- **GIVEN** «Nuevo espacio» open on a machine whose «Comando al abrir» is `claude`
+- **WHEN** the owner presses «Otra carpeta»
+- **THEN** the agent selector and «Saltarse los permisos» are in the step's footer, before «Abrir esta»

@@ -1,0 +1,165 @@
+{
+  "version": 1,
+  "pr": 239,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "af5a3c23b691bc0b26056284535a133fce22f974",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-23T19:01:42.645Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "966f20319a739faa11bb72c588036b254f11e169",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-23T19:13:58.329Z",
+      "counts": {
+        "critical": 0,
+        "required": 2,
+        "suggestion": 0,
+        "question": 1,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "5981963265f29693885f9e40fa17a4a2b6962832",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-23T19:35:14.056Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 4,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "349f95f6333c3adb47ef5738232f41a528eff369",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-23T19:39:29.681Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 194,
+      "category": "ux",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "web/src/components/Select.tsx",
+      "symbol": "ListSelect",
+      "title": "On Android, opening the agent selector while the on-screen keyboard is up closes its list at once: the keyboard hiding resizes the window",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "af5a3c23b691bc0b26056284535a133fce22f974",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 166,
+      "category": "ux",
+      "reasoning": null,
+      "triage": null,
+      "id": "R2-01",
+      "severity": "REQUIRED",
+      "path": "web/src/components/Select.tsx",
+      "symbol": "ListSelect",
+      "title": "The open list stays where it was when the dialog grows under it (the folders arrive), away from its drop-down and over the folders",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "966f20319a739faa11bb72c588036b254f11e169",
+      "state": "fixed",
+      "fixedIn": 3,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 234,
+      "category": "ux",
+      "reasoning": null,
+      "triage": null,
+      "id": "R2-02",
+      "severity": "REQUIRED",
+      "path": "web/src/components/Select.tsx",
+      "symbol": "ListSelect",
+      "title": "After a right click outside the open list, the next click is still swallowed when it comes from the keyboard (Enter or Space on a button), however late",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "966f20319a739faa11bb72c588036b254f11e169",
+      "state": "fixed",
+      "fixedIn": 4,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 39,
+      "category": "ux",
+      "reasoning": null,
+      "triage": null,
+      "id": "R2-03",
+      "severity": "REQUIRED",
+      "path": "web/src/components/Select.tsx",
+      "symbol": "Select",
+      "title": "On a phone the list is drawn outside the sheet with aria-modal: can VoiceOver reach the agents?",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "966f20319a739faa11bb72c588036b254f11e169",
+      "state": "fixed",
+      "fixedIn": 3,
+      "reopened": 0,
+      "reason": "El propietario pide arreglarlo: la lista se dibuja dentro del diálogo que contiene su desplegable, para que un lector de pantalla llegue a ella",
+      "route": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null,
+  "humanReview": {
+    "kind": "taken-as-good",
+    "reviewer": null,
+    "sha": "265614b670ef0a52fccaece50d70071c9947b4fc",
+    "at": "2026-12-23T19:45:38.269Z"
+  }
+}

@@ -1,4 +1,5 @@
-// The panel's own drop-down list: where it opens, how the keys move through it, and its search.
+// The panel's own drop-down list: where it opens and whether it stays open, how the keys move
+// through it, and its search.
 import { fold } from './text.js';
 
 /** An option of a drop-down. Options of one group come one after another. */
@@ -43,6 +44,24 @@ export function dropdownPlacement(
   }
   const height = Math.min(list.height, roomAbove);
   return { left, top: anchor.top - GAP - height, width, maxHeight: roomAbove, above: true };
+}
+
+/**
+ * Whether the open list follows its drop-down, or closes, when the window's size changes or
+ * something scrolls. On a touch screen opening the list takes the focus from a text field, so
+ * the keyboard hides, which may change the window's height (Android) and scroll what holds the
+ * drop-down: the list follows. It closes when the width changes (the phone was turned), when
+ * nothing of the drop-down is left in the window, and always with a mouse. `opened` is the
+ * window's size when the list opened or was last placed.
+ */
+export function listFollows(
+  finePointer: boolean,
+  anchor: { top: number; bottom: number },
+  opened: { width: number; height: number },
+  viewport: { width: number; height: number },
+): boolean {
+  if (finePointer || viewport.width !== opened.width) return false;
+  return anchor.bottom > 0 && anchor.top < viewport.height;
 }
 
 /** The next option that can be chosen from `from` in the direction of `dir`; `from` when there is none. */

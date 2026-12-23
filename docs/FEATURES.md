@@ -2625,17 +2625,19 @@ La línea con el estado sube hasta pegarse al nombre, pero no les quita ningún 
 ### Las otras formas de abrir, bajo el buscador
 <!-- capability: new-space-dialog; requirement: the-other-ways-to-open-sit-in-one-row-under-the-search -->
 
-La primera pantalla de «Nuevo espacio» y de «Nueva ventana» deja la lista de carpetas como lo principal: arriba va el buscador y, justo debajo, una fila con tres botones para abrir sin elegir una carpeta de la lista. «Otra carpeta» recorre la máquina para abrir una carpeta que no está en la lista o crear una nueva; «Temporal» abre en una carpeta para usar y tirar, que se borra al cerrar el espacio o la ventana; «Vacío» (o «Vacía» en «Nueva ventana») abre un espacio o una ventana sin carpeta. Debajo, la lista solo tiene carpetas. Un lector de pantalla lee los botones con su nombre completo: «Otra carpeta», «Carpeta temporal» y «Espacio vacío» o «Ventana vacía». En un móvil estrecho, los tres caben en una línea.
+Tras el selector del agente y «Saltarse los permisos», la primera pantalla de «Nuevo espacio» y de «Nueva ventana» tiene el buscador y, debajo, una fila con tres botones para abrir sin elegir una carpeta de la lista. «Otra carpeta» recorre la máquina para abrir una carpeta que no está en la lista o crear una nueva; «Temporal» abre en una carpeta para usar y tirar, que se borra al cerrar el espacio o la ventana; «Vacío» (o «Vacía» en «Nueva ventana») abre un espacio o una ventana sin carpeta. Debajo, la lista solo tiene carpetas. Un lector de pantalla lee los botones con su nombre completo: «Otra carpeta», «Carpeta temporal» y «Espacio vacío» o «Ventana vacía». En un móvil estrecho, los tres caben en una línea.
 
 ### Las carpetas se gestionan desde la cabecera
 <!-- capability: new-space-dialog; requirement: the-folder-settings-open-from-the-dialog-s-header -->
 
 Un engranaje en la cabecera del diálogo, «Gestionar carpetas», lo cierra y abre Ajustes › Carpetas en la misma máquina, para añadir carpetas, cambiarles el nombre o elegir si ofrecen sus subcarpetas.
 
-### Un pie solo con el agente y los permisos
-<!-- capability: new-space-dialog; requirement: the-first-screen-s-footer-holds-only-the-launch-choices -->
+### El agente y los permisos, lo primero
+<!-- capability: new-space-dialog; requirement: the-launch-choices-come-before-what-launches-with-one-tap -->
 
-El pie de la primera pantalla de «Nuevo espacio» y de «Nueva ventana» solo tiene el selector del agente y «Saltarse los permisos», sin botones al lado. En una máquina cuyo «Comando al abrir» no arranca ningún agente, como `nvim`, solo queda «Saltarse los permisos». Los pasos siguientes (dónde arranca el agente en un repo, «Nuevo worktree», «Otra carpeta» y «Nueva carpeta») tienen su propio pie.
+En la primera pantalla de «Nuevo espacio» y de «Nueva ventana», y en el paso que pregunta dónde arranca el agente en un repo, casi todo se abre con un toque. Por eso el selector del agente y «Saltarse los permisos» van lo primero, justo debajo del título, y se eligen antes de tocar nada que lance. El agente elegido en la primera pantalla sigue elegido en el paso del repo. En una máquina cuyo «Comando al abrir» no arranca ningún agente, como `nvim`, en ese sitio solo está «Saltarse los permisos».
+
+La primera pantalla no tiene pie: termina con la lista de carpetas. El del paso del repo solo tiene «Atrás». Los pasos que lanzan con un botón, como «Otra carpeta» con «Abrir esta», llevan el selector y «Saltarse los permisos» en su pie, antes de ese botón.
 
 ### Quitar una carpeta de la lista desde el diálogo
 <!-- capability: new-space-dialog; requirement: an-added-folder-can-be-taken-out-of-the-list-from-the-dialog -->
@@ -2833,12 +2835,19 @@ En un ordenador con ratón, cada desplegable del panel abre al hacer clic una li
 ### Qué desplegables son
 <!-- capability: panel-dropdowns; requirement: every-drop-down-of-the-panel-follows-this-capability -->
 
-Funcionan así todos los desplegables del panel: la máquina y la carpeta del formulario de una tarea y de los demás formularios que lanzan en una carpeta, «Rama base», la máquina de Ajustes › Carpetas, la dirección de Ajustes › Máquinas, la tecla de un botón de la barra de teclas, las horas de las automatizaciones y la rama con la que se comparan los cambios. Un desplegable nuevo funciona igual.
+Funcionan así todos los desplegables del panel: la máquina y la carpeta del formulario de una tarea y de los demás formularios que lanzan en una carpeta, «Rama base», la máquina de Ajustes › Carpetas, la dirección de Ajustes › Máquinas, la tecla de un botón de la barra de teclas, las horas de las automatizaciones, la rama con la que se comparan los cambios y el selector del agente. Un desplegable nuevo funciona igual.
 
 ### En pantalla táctil, el selector del sistema
 <!-- capability: panel-dropdowns; requirement: on-a-touch-screen-a-drop-down-opens-the-system-s-picker -->
 
-En un móvil o una tableta, cada desplegable abre el selector propio del sistema, con las mismas opciones, la misma elegida y el mismo efecto que la lista del panel.
+En un móvil o una tableta, cada desplegable abre el selector propio del sistema, con las mismas opciones, la misma elegida y el mismo efecto que la lista del panel. La única excepción es un desplegable cuyas opciones llevan un dibujo, que el selector del sistema no puede enseñar.
+
+### Las opciones con dibujo abren siempre la lista del panel
+<!-- capability: panel-dropdowns; requirement: a-drop-down-whose-options-carry-a-drawing-opens-the-panel-s-list-everywhere -->
+
+Un desplegable cuyas opciones llevan un dibujo, como el selector del agente con sus mascotas, abre la lista del panel también en un móvil o una tableta: cada opción con su dibujo junto al texto y al menos 44 px de alto para el dedo. Cerrado, enseña el dibujo de la opción elegida. Un toque en una opción la elige y cierra la lista; un toque fuera la cierra sin elegir y sin abrir lo que haya debajo. El botón atrás del móvil cierra solo la lista, y una segunda pulsación, el diálogo.
+
+Con «Mascotas de los agentes» apagado no hay nada que dibujar, así que el selector del agente abre en el móvil el del sistema, con los tres nombres.
 
 ### Manejar la lista con el teclado
 <!-- capability: panel-dropdowns; requirement: the-list-is-operated-with-the-keyboard -->
@@ -2875,7 +2884,27 @@ Una opción que no se puede elegir, como una máquina sin conexión o el aviso �
 ### La lista no se sale de la pantalla
 <!-- capability: panel-dropdowns; requirement: the-list-stays-on-screen -->
 
-La lista se abre debajo de su desplegable, por lo menos igual de ancha, y encima cuando abajo no cabe. Si es más larga que el sitio que tiene, se desplaza dentro de sí misma y mantiene a la vista la opción resaltada. Desplazar la página que tiene debajo o cambiar el tamaño de la ventana la cierra. Sale por encima del diálogo o la hoja en la que está su desplegable, sin que sus bordes la corten.
+La lista se abre debajo de su desplegable, por lo menos igual de ancha, y encima cuando abajo no cabe. Si es más larga que el sitio que tiene, se desplaza dentro de sí misma y mantiene a la vista la opción resaltada. Con ratón, desplazar la página que tiene debajo o cambiar el tamaño de la ventana la cierra sin elegir. Sale por encima del diálogo o la hoja en la que está su desplegable, sin que sus bordes la corten.
+
+### En el móvil, la lista aguanta el teclado
+<!-- capability: panel-dropdowns; requirement: on-a-touch-screen-the-panel-s-list-survives-the-keyboard -->
+
+En una pantalla táctil, la lista del panel sigue abierta junto a su desplegable cuando el teclado del móvil aparece o se esconde, o cuando lo que contiene el desplegable se desplaza solo. Así, en «Nuevo worktree», con el teclado abierto para escribir el nombre, un toque en el selector del agente esconde el teclado y deja la lista abierta y entera en la pantalla. Se cierra sin elegir si cambia el ancho de la ventana, como al girar el móvil, o si el desplegable sale de la pantalla.
+
+### La lista sigue a su desplegable
+<!-- capability: panel-dropdowns; requirement: the-open-list-stays-beside-its-drop-down -->
+
+Si el desplegable cambia de sitio con la lista abierta, sin que nadie desplace nada ni cambie el tamaño de la ventana, la lista se mueve con él y sigue abierta. Pasa, por ejemplo, al abrir el selector del agente en «Nuevo espacio» mientras se cargan las carpetas: cuando llegan y el diálogo crece, la lista sigue pegada al selector, en el ordenador y en el móvil.
+
+### Cerrar la lista cuesta una sola pulsación
+<!-- capability: panel-dropdowns; requirement: closing-the-list-costs-one-press -->
+
+La pulsación fuera que cierra la lista no hace nada más, y la siguiente funciona como cualquier otra, sea cual sea el botón del ratón que la cerró y el tiempo que haya pasado. Tras cerrar la lista con un clic derecho y quitar el menú del navegador, un solo clic en una carpeta la abre, y también llegar a ella con Tab y pulsar Enter una vez.
+
+### La lista forma parte de su diálogo
+<!-- capability: panel-dropdowns; requirement: the-list-belongs-to-its-dialog -->
+
+Para un lector de pantalla, la lista de un desplegable que está en un diálogo forma parte de ese diálogo. Al recorrer «Nuevo espacio» con la lista del selector del agente abierta, la encuentra con los tres agentes por su nombre y el elegido marcado.
 
 ## Versión del servidor central
 
@@ -3753,12 +3782,14 @@ Los diálogos que lanzan un agente ofrecen, junto a la opción de saltarse los p
 ### La mascota de cada agente en el selector
 <!-- capability: launch-agent; requirement: each-agent-of-the-selector-shows-its-mascot -->
 
-Cada opción del selector lleva junto a su nombre la mascota que el panel dibuja para ese agente: Clawd junto a «Claude Code», la de Antigravity junto a «Antigravity» y la de Copilot CLI junto a «GitHub Copilot CLI». Las tres están despiertas, con los ojos abiertos y un movimiento tranquilo propio: no duermen, no les sube ninguna «z» ni llevan bocadillo, ni ponen la pose de ningún estado. Con «Mascotas de los agentes» apagado en el dispositivo, el selector enseña solo los nombres. El diálogo de la extensión enseña siempre solo los nombres.
+El selector del agente es un desplegable con una opción por agente. Cerrado, enseña el agente elegido; abierto, los tres. Cada uno lleva junto a su nombre la mascota que el panel dibuja para ese agente: Clawd junto a «Claude Code», la de Antigravity junto a «Antigravity» y la de Copilot CLI junto a «GitHub Copilot CLI». Al elegir otro, la lista se cierra y el selector enseña su mascota y su nombre. Es el mismo desplegable en los diálogos que abren un espacio o una ventana y en los formularios de tarea, de automatización y de mensaje programado.
+
+Las mascotas están despiertas, con los ojos abiertos y un movimiento tranquilo propio: no duermen, no les sube ninguna «z» ni llevan bocadillo, ni ponen la pose de ningún estado. Con «Mascotas de los agentes» apagado en el dispositivo, el selector enseña solo los nombres. El diálogo de la extensión enseña siempre solo los nombres.
 
 ### El selector cabe en el diálogo
 <!-- capability: launch-agent; requirement: the-agent-selector-fits-the-width-of-its-dialog -->
 
-El selector enseña enteros todos los agentes, cada uno con su mascota y su nombre completo, dentro del ancho del diálogo, sin deslizar hacia los lados, en cualquier pantalla de 360 px de ancho o más. Tampoco se cortan la opción de saltarse los permisos ni los botones del diálogo que lo acompañan. En un móvil de 360 px, «Nueva ventana» enseña enteros «Claude Code», «Antigravity», «GitHub Copilot CLI» y «Saltarse los permisos», y en el formulario de tarea cada agente es un botón de al menos 44 px de alto para el dedo. En un ordenador con una pantalla de 1280 px, los tres agentes de «Nueva ventana» caben en una sola fila.
+Cerrado, el selector enseña entero el agente elegido y, en su lista, todos los agentes, cada uno con su mascota y su nombre completo, dentro del ancho de la pantalla y sin deslizar hacia los lados, en cualquiera de 360 px de ancho o más. Tampoco se cortan la opción de saltarse los permisos ni los botones del diálogo que lo acompañan. En un móvil de 360 px, «Nueva ventana» enseña enteros «GitHub Copilot CLI», ya elegido, y «Saltarse los permisos», y en el formulario de tarea el selector cerrado y cada agente de su lista miden al menos 44 px de alto para el dedo. En un ordenador con una pantalla de 1280 px, el selector y, debajo, «Saltarse los permisos» caben enteros en los márgenes del diálogo de «Nueva ventana».
 
 ### Qué agente propone
 <!-- capability: launch-agent; requirement: the-selector-proposes-the-folder-s-last-agent-else-the-machine-s -->
