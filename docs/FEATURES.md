@@ -3552,6 +3552,11 @@ Los diálogos que lanzan un agente ofrecen, junto a la opción de saltarse los p
 
 Cada opción del selector lleva junto a su nombre la mascota que el panel dibuja para ese agente: Clawd junto a «Claude Code», la de Antigravity junto a «Antigravity» y la de Copilot CLI junto a «GitHub Copilot CLI». Las tres están despiertas, con los ojos abiertos y un movimiento tranquilo propio: no duermen, no les sube ninguna «z» ni llevan bocadillo, ni ponen la pose de ningún estado. Con «Mascotas de los agentes» apagado en el dispositivo, el selector enseña solo los nombres. El diálogo de la extensión enseña siempre solo los nombres.
 
+### El selector cabe en el diálogo
+<!-- capability: launch-agent; requirement: the-agent-selector-fits-the-width-of-its-dialog -->
+
+El selector enseña enteros todos los agentes, cada uno con su mascota y su nombre completo, dentro del ancho del diálogo, sin deslizar hacia los lados, en cualquier pantalla de 360 px de ancho o más. Tampoco se cortan la opción de saltarse los permisos ni los botones del diálogo que lo acompañan. En un móvil de 360 px, «Nueva ventana» enseña enteros «Claude Code», «Antigravity», «GitHub Copilot CLI» y «Saltarse los permisos», y en el formulario de tarea cada agente es un botón de al menos 44 px de alto para el dedo. En un ordenador con una pantalla de 1280 px, los tres agentes de «Nueva ventana» caben en una sola fila.
+
 ### Qué agente propone
 <!-- capability: launch-agent; requirement: the-selector-proposes-the-folder-s-last-agent-else-the-machine-s -->
 

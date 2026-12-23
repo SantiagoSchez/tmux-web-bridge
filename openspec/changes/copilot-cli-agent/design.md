@@ -144,6 +144,16 @@ A question is looked for before a numbered menu. Its footer (`↑/↓ select · 
 
 **Consequences**: an update from the git hook, with no variable, keeps the folder. A `COPILOT_HOME` exported only in the shell's files reaches the kit when the owner runs `install.sh` from that shell. When the folder changes, the kit's file leaves the previous one, unless that one is in shared dotfiles. A relative `COPILOT_HOME` is ignored: each pane would resolve it from its own folder.
 
+### D12. The agent selector is a grid of equal columns, with each mascot over its name
+
+**Context**: the selector was one row that never broke. Two agents fitted a phone; with «GitHub Copilot CLI» the row is wider than the screen, and the dialog's buttons, aligned to the right, push its start out of view. On a computer the dialog is 460 px wide at most, and with a wide system font the row goes past its margin too.
+
+**Decision**: at every width `.agent-picker` is a grid of equal columns, as many as fit at a minimum width, which takes the whole row up to the width of a computer's dialog. Each button puts the mascot over the name, which may break into two lines, and is at least `--tap` high.
+
+**Alternatives**: the short names (`shortName`), discarded because the owner asked for the agent's official name; a drop-down, discarded because it hides the choices and the mascots; the grid only on phones and a row that wraps elsewhere, discarded after seeing it: the third agent was left alone on a second row.
+
+**Consequences**: the selector looks the same on a phone and on a computer. A fourth agent goes to a second row by itself instead of overflowing.
+
 ## Risks / Trade-offs
 
 - [Copilot CLI changes its screen, its title or its hooks between versions] → the fixtures under `server/src/fixtures/copilot/` hold real screens of 1.0.129. What the hub cannot read counts as no box and no menu, so it types nothing.

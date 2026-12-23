@@ -83,54 +83,64 @@
 - [x] 9.2 R2-01, test first in `server/src/agent-copilot.test.ts` and `server/src/notifications.test.ts`: the scenarios «A numbered list above the question», «Options with a number in their text» and «A question with one option of its own». `parseChoices` looks for a question before a numbered menu, never reads the numbers while a question's footer is on screen, and every captured screen reads as before
 - [x] 9.3 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass
 
-## 10. Run tests, typecheck and lint
+## 10. Fix of the human review
+
+The owner, trying the branch on a phone: with three agents the selector is wider than the screen, so «Nueva ventana» hides part of «Claude Code» and of «Saltarse los permisos».
+
+- [x] 10.1 Delegate this group to `ka-developer`: layer `web`, task 10.2, `design.md` (D12) and the spec delta of `launch-agent`
+- [x] 10.2 Make the agent selector fit its dialog, as D12 says, in `web/src/styles.css`, and verify `pnpm --filter web typecheck` passes
+- [x] 10.3 Check in a browser, at 360, 411 and 1280 px, «Nueva ventana», «Nuevo espacio» and the task form: before the fix the selector goes past the dialog at 360 px, after it every agent, the permissions choice and the buttons are whole and nothing scrolls sideways
+- [x] 10.4 Run `/ka:update-features copilot-cli-agent` for the new requirement and verify `ka features-check --strict` exits 0
+- [x] 10.5 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` and `pnpm --filter server test` pass
+
+## 11. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 10.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify both pass
-- [x] 10.2 Run `pnpm --filter web typecheck` and verify it passes
-- [x] 10.3 Run `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck` and verify both pass
-- [x] 10.4 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck` and verify both pass
-- [x] 10.5 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` and verify it passes
-- [x] 10.6 Run `ka pr-check --before-review` and fix every failure
+- [x] 11.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify both pass
+- [x] 11.2 Run `pnpm --filter web typecheck` and verify it passes
+- [x] 11.3 Run `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck` and verify both pass
+- [x] 11.4 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck` and verify both pass
+- [x] 11.5 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` and verify it passes
+- [x] 11.6 Run `ka pr-check --before-review` and fix every failure
 
-## 11. Update the documentation and the changelog
+## 12. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 11.1 Update the standards with `/ka:update-docs`: what the kit writes for Copilot CLI and its hooks (host-kit), the `agents` field and its rule (browser-extension), the trust of a temporary folder (server), and every line that names two agents
-- [x] 11.2 Add `agents` to the API table of `README.md` and check that its sections on agents name the three
-- [x] 11.3 Check the changelog entry the contributor wrote (`changelogs/unreleased/20261222T150100000-feature-copilot-cli-agent.json`) against `/ka:changelog`, and complete it with what this change adds
-- [x] 11.4 Commit with `/ka:commit` once `pnpm --filter server test` passes
+- [x] 12.1 Update the standards with `/ka:update-docs`: what the kit writes for Copilot CLI and its hooks (host-kit), the `agents` field and its rule (browser-extension), the trust of a temporary folder (server), and every line that names two agents
+- [x] 12.2 Add `agents` to the API table of `README.md` and check that its sections on agents name the three
+- [x] 12.3 Check the changelog entry the contributor wrote (`changelogs/unreleased/20261222T150100000-feature-copilot-cli-agent.json`) against `/ka:changelog`, and complete it with what this change adds
+- [x] 12.4 Commit with `/ka:commit` once `pnpm --filter server test` passes
 
-## 12. Review loop
+## 13. Review loop
 <!-- ka-step: 6 -->
 
-- [x] 12.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [x] 12.2 Run `/ka:adversarial-review copilot-cli-agent`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
-- [x] 12.3 Push the branch to the contributor's pull request (PR 231), already open, in place of opening one with `/ka:commit --pr`
-- [x] 12.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [x] 13.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 13.2 Run `/ka:adversarial-review copilot-cli-agent`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+- [x] 13.3 Push the branch to the contributor's pull request (PR 231), already open, in place of opening one with `/ka:commit --pr`
+- [x] 13.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
-## 13. Update the feature catalogue
+## 14. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [x] 13.1 Run `/ka:update-features copilot-cli-agent` and verify `ka features-check --strict` exits 0
-- [x] 13.2 Run the tests of each layer the change touches and commit with `/ka:commit` once they pass
+- [x] 14.1 Run `/ka:update-features copilot-cli-agent` and verify `ka features-check --strict` exits 0
+- [x] 14.2 Run the tests of each layer the change touches and commit with `/ka:commit` once they pass
 
-## 14. Green E2E pipeline run
+## 15. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [x] 14.1 The project has no E2E suite; this step does not apply
+- [x] 15.1 The project has no E2E suite; this step does not apply
 
-## 15. Human review
+## 16. Human review
 <!-- ka-step: 9 -->
 
-- [x] 15.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [x] 16.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
   - at 42c5c57: deployed on the hub from the branch (run 51213028918, successful); the hub ran v1.53.0 before
-- [ ] 15.2 Ask the owner who reviews the pull request and record the answer
+- [ ] 16.2 Ask the owner who reviews the pull request and record the answer
 
-## 16. features-check before the archive
+## 17. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 16.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+- [ ] 17.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
 
 ## Workflow follow-up
 
