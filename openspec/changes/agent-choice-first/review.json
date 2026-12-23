@@ -38,6 +38,22 @@
         "question": 1,
         "nitpick": 0
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "5981963265f29693885f9e40fa17a4a2b6962832",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-23T19:35:14.056Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -74,23 +90,23 @@
       "origin": "introduced",
       "round": 2,
       "sha": "966f20319a739faa11bb72c588036b254f11e169",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
       "route": null,
       "followUp": null
     },
     {
-      "line": 202,
-      "category": "correctness",
+      "line": 234,
+      "category": "ux",
       "reasoning": null,
       "triage": null,
       "id": "R2-02",
       "severity": "REQUIRED",
       "path": "web/src/components/Select.tsx",
       "symbol": "ListSelect",
-      "title": "With a mouse, a right click outside the open list sends no pointerup, so the next click is swallowed however late it comes",
+      "title": "After a right click outside the open list, the next click is still swallowed when it comes from the keyboard (Enter or Space on a button), however late",
       "origin": "introduced",
       "round": 2,
       "sha": "966f20319a739faa11bb72c588036b254f11e169",
@@ -114,8 +130,8 @@
       "origin": "introduced",
       "round": 2,
       "sha": "966f20319a739faa11bb72c588036b254f11e169",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": "El propietario pide arreglarlo: la lista se dibuja dentro del diálogo que contiene su desplegable, para que un lector de pantalla llegue a ella",
       "route": null,

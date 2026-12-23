@@ -69,6 +69,12 @@ The press outside that closes the list SHALL do nothing else, and the press afte
 - **WHEN** the owner right-clicks outside it, closes the browser's menu and then clicks a folder
 - **THEN** the list closes on the right click, and the folder opens on that one click
 
+#### Scenario: A right click outside, then the keyboard
+
+- **GIVEN** the list of the agent selector open in «Nuevo espacio» on a computer
+- **WHEN** the owner right-clicks outside it, closes the browser's menu, goes to a folder with Tab and presses Enter
+- **THEN** the folder opens on that one key press
+
 ### Requirement: The list belongs to its dialog
 
 The panel's list of a drop-down inside a dialog SHALL be part of that dialog for a screen reader.

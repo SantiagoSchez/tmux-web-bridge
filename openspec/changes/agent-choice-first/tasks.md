@@ -47,49 +47,56 @@
 - [x] 6.5 Check in a browser, with a mouse at 1280 px and with touch emulation at 360 px: the folders arriving with the list open, a right click outside and then a click on a folder, the list inside the dialog in the accessibility tree, and the checks of 4.6 and 5.5 again. Verify the first two fail on the commit before the fix
 - [x] 6.6 Commit the group with `/ka:commit` once the typecheck of `web` and the tests of `server` pass
 
-## 7. Run tests, typecheck and lint
+## 7. Fix of round 3
+
+- [x] 7.1 Delegate this group to `ka-developer`: layer `web`, finding R2-02, task 7.2, `design.md` D10 and the `panel-dropdowns` delta
+- [x] 7.2 In `ListSelect` of `web/src/components/Select.tsx`, stop ignoring the click when a mouse press opens the browser's menu (D10). Verify `pnpm --filter web typecheck` passes
+- [x] 7.3 Check in a browser, with a mouse at 1280 px: a right click outside the list, then Enter on a folder, and then the same with a click. Verify the first fails on the commit before the fix, and that a long press of a finger outside still clicks nothing
+- [x] 7.4 Commit the group with `/ka:commit` once the typecheck of `web` passes
+
+## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 7.1 Run `pnpm --filter web typecheck` and verify it passes
-- [x] 7.2 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, since the fix of the review touches `shared/`, and verify they pass
-- [x] 7.3 Run `ka pr-check --before-review` and fix every failure
+- [x] 8.1 Run `pnpm --filter web typecheck` and verify it passes
+- [x] 8.2 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, since the fix of the review touches `shared/`, and verify they pass
+- [x] 8.3 Run `ka pr-check --before-review` and fix every failure
 
-## 8. Update the documentation and the changelog
+## 9. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 8.1 With `/ka:update-docs`, add to the `AgentPicker` convention of `docs/dev-standards/web-standards.md` where the choices go: first where a row launches with one tap, by the button where a button does; and in the drop-down convention, the `icon` of `Select`, when it opens the panel's list on touch, and its layer of the back button. Verify both sections say it
-- [x] 8.2 Add the changelog entry with `/ka:changelog` and verify `ka pr-check --before-review` accepts it
-- [x] 8.3 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes
+- [x] 9.1 With `/ka:update-docs`, add to the `AgentPicker` convention of `docs/dev-standards/web-standards.md` where the choices go: first where a row launches with one tap, by the button where a button does; and in the drop-down convention, the `icon` of `Select`, when it opens the panel's list on touch, and its layer of the back button. Verify both sections say it
+- [x] 9.2 Add the changelog entry with `/ka:changelog` and verify `ka pr-check --before-review` accepts it
+- [x] 9.3 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes
 
-## 9. Review loop
+## 10. Review loop
 <!-- ka-step: 6 -->
 
-- [x] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [x] 9.2 Run `/ka:adversarial-review agent-choice-first`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
-- [x] 9.3 Open the pull request with `/ka:commit --pr`
-- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [x] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 10.2 Run `/ka:adversarial-review agent-choice-first`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+- [x] 10.3 Open the pull request with `/ka:commit --pr`
+- [ ] 10.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
-## 10. Update the feature catalogue
+## 11. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 10.1 Run `/ka:update-features agent-choice-first` and verify `ka features-check --strict` exits 0
-- [ ] 10.2 Run `pnpm --filter web typecheck` and commit with `/ka:commit` once it passes
+- [ ] 11.1 Run `/ka:update-features agent-choice-first` and verify `ka features-check --strict` exits 0
+- [ ] 11.2 Run `pnpm --filter web typecheck` and commit with `/ka:commit` once it passes
 
-## 11. Green E2E pipeline run
+## 12. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 11.1 The project has no E2E suite; this step does not apply
+- [ ] 12.1 The project has no E2E suite; this step does not apply
 
-## 12. Human review
+## 13. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 12.2 Ask the owner who reviews the pull request and record the answer
+- [ ] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 13.2 Ask the owner who reviews the pull request and record the answer
 
-## 13. features-check before the archive
+## 14. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 13.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+- [ ] 14.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
 
 ## Workflow follow-up
 

@@ -225,13 +225,16 @@ function ListSelect(p: SelectProps) {
         removeEventListener('pointerup', lifted, { capture: true });
         removeEventListener('pointercancel', release, { capture: true });
         removeEventListener('pointerdown', release, { capture: true });
+        removeEventListener('contextmenu', release, { capture: true });
       };
       const lifted = () => void setTimeout(release, 600);
       addEventListener('pointerup', lifted, { capture: true, once: true });
       addEventListener('pointercancel', release, { capture: true, once: true });
-      // The next press ends it at the latest: the menu of a right click takes the `pointerup`. This
-      // press is past the window's capture, so it does not end its own.
+      // A right click's menu takes the `pointerup`, so the menu ends it too, and at the latest the next
+      // press. Not the menu of a finger's long press, whose click may still come. This press is past the
+      // window's capture, so it does not end its own.
       addEventListener('pointerdown', release, { capture: true, once: true });
+      if (e.pointerType === 'mouse') addEventListener('contextmenu', release, { capture: true, once: true });
     };
     let frame = 0;
     const moved = () => {

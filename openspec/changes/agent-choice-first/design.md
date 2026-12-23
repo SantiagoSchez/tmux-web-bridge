@@ -78,7 +78,7 @@ Alternative considered: a `ResizeObserver` on the sheet. A sheet at its full hei
 
 ### D10. The press that closes the list ends at the next press
 
-The press outside ignores its own click until 600 ms after the pointer lifts. A right click opens the browser's menu, which takes the `pointerup`, so the next click was ignored however late. The next `pointerdown` now ends it too: a new press is never the one that closed the list.
+The press outside ignores its own click until 600 ms after the pointer lifts. A right click opens the browser's menu, which takes the `pointerup`, so the next click was ignored however late. The next `pointerdown` now ends it too: a new press is never the one that closed the list. So does the browser's menu when a mouse opens it, since a key that presses a button sends a click with no `pointerdown`. The menu of a finger's long press does not end it: the click of that press may still come.
 
 ### D11. The list is drawn inside the dialog that holds its drop-down
 
