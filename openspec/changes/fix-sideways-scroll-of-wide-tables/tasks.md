@@ -62,18 +62,18 @@
 - [x] 6.1 Run `/opsx:verify` and fix what it reports through the artifacts
 - [x] 6.2 Run `/ka:adversarial-review fix-sideways-scroll-of-wide-tables`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
 - [x] 6.3 Open the pull request with `/ka:commit --pr`
-- [ ] 6.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [x] 6.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
 ## 7. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 7.1 Run `/ka:update-features fix-sideways-scroll-of-wide-tables` and verify `ka features-check --strict` exits 0
-- [ ] 7.2 Run `pnpm --filter server test` and commit with `/ka:commit` once it passes
+- [x] 7.1 Run `/ka:update-features fix-sideways-scroll-of-wide-tables` and verify `ka features-check --strict` exits 0
+- [x] 7.2 Run `pnpm --filter server test` and commit with `/ka:commit` once it passes
 
 ## 8. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 8.1 The project has no E2E suite; this step does not apply
+- [x] 8.1 The project has no E2E suite; this step does not apply
 
 ## 9. Human review
 <!-- ka-step: 9 -->
