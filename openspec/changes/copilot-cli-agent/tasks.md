@@ -107,7 +107,7 @@
 - [x] 12.1 Run `/opsx:verify` and fix what it reports through the artifacts
 - [x] 12.2 Run `/ka:adversarial-review copilot-cli-agent`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
 - [x] 12.3 Push the branch to the contributor's pull request (PR 231), already open, in place of opening one with `/ka:commit --pr`
-- [ ] 12.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [x] 12.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
 ## 13. Update the feature catalogue
 <!-- ka-step: 7 -->
