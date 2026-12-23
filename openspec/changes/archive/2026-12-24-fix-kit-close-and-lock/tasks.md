@@ -84,12 +84,12 @@
 
 - [x] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
   - at d7fa208: does not apply: no changed path matches its paths
-- [ ] 10.2 Ask the owner who reviews the pull request and record the answer
+- [x] 10.2 Ask the owner who reviews the pull request and record the answer: the owner took it as good on 2026-12-24, with no manual review
 
 ## 11. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 11.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+- [x] 11.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
 
 ## Workflow follow-up
 
