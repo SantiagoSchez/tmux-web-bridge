@@ -114,4 +114,4 @@
 
 - PR 231 merges first; then merge `master` into this branch, so this pull request holds only its own change.
 - After the approval: `openspec archive copilot-usage -y`, `ka pr-check --archived --change copilot-usage`, commit the archive moves, merge with squash, the harness feedback and the post-merge actions.
-- Tell the contributor that what `GET /api/status` and the Stream Deck should show of Copilot is still the owner's decision.
+- Tell the contributor that the Stream Deck shows GitHub Copilot CLI only on «Agente esperando», so the month's usage stays out of `GET /api/status`.

@@ -48,7 +48,7 @@ No existing payload, stored file or environment variable changes.
 
 ## Non-goals
 
-- Copilot's usage in `GET /api/status` and on the Stream Deck: its shape is the owner's decision, for a change of its own.
+- Copilot's usage in `GET /api/status` and on the limits keys of the Stream Deck: the owner decided that the Stream Deck shows GitHub Copilot CLI only on the «Agente esperando» key, which reads the panes and already does since the change before this one.
 - Choosing the thresholds, or listing the warnings in «Actividad».
 - Adding, switching or removing Copilot accounts from the panel.
 - Reading a token variable that only a shell's profile sets, or the one a Codespace gives.
