@@ -1,0 +1,68 @@
+# Design
+
+## Context
+
+`ProjectDialog` (`web/src/components/Dialogs.tsx`) draws the first screen and its steps. Each one renders `LaunchChoices` (the `AgentPicker` and `SkipPermissions`) inside its `.sheet-actions`. The chosen agent (`picked`) and the permissions preference live above the steps, so moving the component changes no state and no launch.
+
+`AgentPicker` is a row of toggle buttons, used by `LaunchChoices` and by `LaunchFields.tsx`. The panel's drop-down is `Select` (`Select.tsx`): with a mouse its own list (`ListSelect`), on a touch screen the system's `<select>` (`NativeSelect`), which draws only text.
+
+See proposal.md for the motivation.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- The choices come before every control that launches with one tap.
+- One drop-down in the panel: the agent selector reuses `Select`.
+
+**Non-Goals:**
+
+- Drawings in the search, the groups or any other drop-down.
+
+## Decisions
+
+### D1. The launch choices go first where a row launches, and stay by the button where a button does
+
+The first screen and `RepoStep` render `LaunchChoices` as the first child of their `Sheet`. `WorktreeStep`, `OtherFolderStep` and `NewFolderForm` keep it in `.sheet-actions`.
+
+The repo step needs it as much as the first screen: with no agent picked by hand, it proposes the folder's last agent, which can differ from the one the first screen showed, and a tap on «Sin worktree» launches it.
+
+Alternatives considered:
+
+- Only the first screen: the selector would jump from the top to the bottom between two consecutive lists that behave the same.
+- Every step: in the ones with a form, the fields would move down for no gain, since their button is already after the choices.
+
+### D2. «Saltarse los permisos» moves with the selector
+
+Both decide how the agent starts, and a tap on a folder uses both. Leaving the checkbox at the bottom would keep the same problem for it.
+
+### D3. The spacing is a rule of the choices as a direct child of the sheet
+
+`.sheet > .launch-choices` gets the bottom margin that separates it from what follows. Inside `.sheet-actions` nothing changes. The empty `.sheet-actions` of the first screen goes away.
+
+### D4. The agent selector is `Select` with an icon per option
+
+`Select` takes an optional `icon: (value: string) => ComponentChildren`, drawn before the label in the trigger and in each option of `ListSelect`. `AgentPicker` becomes a `Select` over `AGENTS` that passes it, a `<Mascot state="rest">` hidden from screen readers since the name is beside it, only with the `mascots` preference on. `SelectOption` of `shared/dropdown.ts` stays plain data.
+
+Alternative considered: a menu of its own for the agent. It would be a second drop-down with its own keys, placement and focus, which the standards refuse.
+
+### D5. A `Select` with icons draws the panel's list on a touch screen too
+
+`Select` picks `ListSelect` when `finePointer` is true or it has an `icon`. The system's picker cannot draw a mascot, and the owner uses the panel mostly from a phone. Without a fine pointer, the options of `.dropdown` are at least `var(--tap)` high. Placement, the press outside and the choice already work with pointer events, not only the mouse.
+
+Alternative considered: the system's picker on the phone, with names only. It would drop what the owner asked for on the device they use most.
+
+### D6. On a touch screen the open list is a layer of the back button
+
+The system's picker closes with the phone's back button, so the panel's list has to. `state.ts` holds the open list as a signal with its closing function, in place of the `openLists` counter of `Select.tsx`, and `dropdownOpen()` reads it. `backButton.ts` counts it in `layers()` without a fine pointer, and `closeTop()` closes it before anything else, taking it out of the count at once as the other layers do. With a mouse it is not counted: each opening would add a history entry for nothing.
+
+### D7. The selector and the permissions share a row when they fit
+
+The selector grows from the width of its longest name, and «Saltarse los permisos» sits at its right on a computer's dialog and wraps below on a phone. The block still takes a row of its own in a footer, with the buttons under it.
+
+## Risks / Trade-offs
+
+- [Choosing an agent takes two taps instead of one] → The selector proposes the last agent launched, so most launches touch nothing.
+- [The list closes when the page scrolls or the window resizes, and a phone does both more often than a computer] → Opening the selector moves no focus to a text field, so no keyboard shows or hides while it is open.
+- [A change in `Select` reaches every drop-down of the panel] → Without `icon` nothing changes; the browser check covers one other drop-down with a mouse and one on touch.
+- [`web` has no test runner] → The order, the list, the back button and the fit are checked in a browser against an isolated hub, at 360 px and 1280 px wide.

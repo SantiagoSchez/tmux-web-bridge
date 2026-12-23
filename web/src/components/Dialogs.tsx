@@ -214,7 +214,9 @@ export function SkipPermissions() {
 }
 
 /**
- * The agent a dialog starts (`agent`, with `onAgent` to change it) and how it runs, at the left of its buttons.
+ * The agent a dialog starts (`agent`, with `onAgent` to change it) and how it runs. Where a row launches with one
+ * tap (the first screen of «Nuevo espacio» and the repo step) it goes first, under the title; where a button
+ * launches, in the footer, before it.
  * `agent` is missing where the machine's command starts no agent and the dialog offers none.
  */
 function LaunchChoices({ agent, onAgent }: { agent?: AgentId; onAgent: (a: AgentId) => void }) {
@@ -670,6 +672,7 @@ function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; 
       }}
       onClose={close}
     >
+      <LaunchChoices agent={offered ? agentFor() : undefined} onAgent={setPicked} />
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -751,9 +754,6 @@ function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; 
         {list && q && !rows.length && <li class="dim pad">Ninguna carpeta con ese nombre.</li>}
         {list && !q && !rows.length && <li class="dim pad">Esta máquina no tiene carpetas.</li>}
       </ul>
-      <div class="sheet-actions">
-        <LaunchChoices agent={offered ? agentFor() : undefined} onAgent={setPicked} />
-      </div>
     </Sheet>
   );
 }
@@ -840,6 +840,7 @@ function RepoStep(props: {
   );
   return (
     <Sheet title="¿Dónde arranca el agente?" subtitle={`${item.name}${d.session ? ` · en ${d.session.name}` : ''} · ${d.host.name}`} onClose={props.close}>
+      <LaunchChoices agent={props.agent} onAgent={props.onAgent} />
       <ul class="menu project-list">
         {row('\there', <IconBranch />, 'Sin worktree', `En la carpeta del proyecto${repo.branch ? ` · ${repo.branch}` : ''}`, props.here)}
         {row('\tnew', '＋', 'Nuevo worktree…', 'Con una rama nueva, desde la de origin que elijas', props.fresh)}
@@ -848,7 +849,6 @@ function RepoStep(props: {
         )}
       </ul>
       <div class="sheet-actions">
-        <LaunchChoices agent={props.agent} onAgent={props.onAgent} />
         <button class="btn" disabled={busy} onClick={props.back}>
           Atrás
         </button>

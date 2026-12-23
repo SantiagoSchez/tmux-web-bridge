@@ -2791,8 +2791,9 @@ body.list-dragging * {
   font: 12px var(--mono);
   color: var(--overlay1);
 }
-/* Which agent a dialog or a form starts and how it runs. With the agent selector it takes a row of its own, so in a dialog
-   the buttons go below it; with the permissions alone it sits left of them. */
+/* Which agent a dialog or a form starts and how it runs: the first thing in a sheet where a row launches, else by the button
+   that launches. With the agent selector it takes a row of its own, so in a footer the buttons go below it; with the
+   permissions alone it sits left of them. */
 .launch-choices {
   display: flex;
   flex-wrap: wrap;
@@ -2802,6 +2803,9 @@ body.list-dragging * {
 }
 .launch-choices:has(.agent-picker) {
   width: 100%;
+}
+.sheet > .launch-choices {
+  margin-bottom: 12px;
 }
 /* The agent selector: equal columns, as many as fit, each mascot over its agent's name, which may take two lines and never
    breaks inside a word. As wide as its row up to 428px, the content of a computer's dialog (460px less its padding), so it
