@@ -11,7 +11,7 @@
 
 import type { AgentProvider, BoxContent, InputBox, LaunchOptions } from './agents.js';
 import { claude } from './agent-claude.js';
-import { parseChoices as parseNumbered, withoutCursor, type ChoicePrompt } from './choices.js';
+import { parseChoices as parseNumbered, type ChoicePrompt } from './choices.js';
 import { shellPath, shellWord } from './shell.js';
 
 /** A rule of `─` that Copilot draws above and below its input box, and around a question. */
@@ -137,9 +137,11 @@ export function parseQuestion(screen: string): ChoicePrompt | null {
   const question = asked.join(' ') || undefined;
   // `i` stopped at the box's rule or at the head under it.
   while (i >= 0 && !RULE.test(rows[i]!)) i--;
+  // These options take no number, so only the cursor's own `❯` goes: any other sign is an option's text.
+  const cursor = answerable.find((o) => o.selected)?.top;
   const identity = rows
     .slice(i + 1, answerable[answerable.length - 1]!.end)
-    .map((row, r) => (answerable.some((o) => o.top === i + 1 + r) ? withoutCursor(row) : row))
+    .map((row, r) => (i + 1 + r === cursor ? row.replace('❯', ' ') : row))
     .join('\n');
   const choices = answerable.map((o, i) => ({ key: String(i + 1), label: o.label.slice(0, 90), selected: o.selected }));
   return { question, choices, arrows: true, identity };

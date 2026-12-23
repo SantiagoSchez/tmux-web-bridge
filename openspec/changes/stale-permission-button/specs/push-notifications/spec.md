@@ -57,3 +57,9 @@ A request SHALL count as the same one while it waits, though the cursor moves ov
 - **GIVEN** a notice of a permission still on screen, whose cursor the owner moved to another option in the terminal
 - **WHEN** the owner presses «Yes» on the notice
 - **THEN** the hub types `1` into the pane
+
+#### Scenario: The cursor moves to an option that starts with the cursor's sign
+
+- **GIVEN** a notice of a Copilot CLI question whose options are «5 GB» and «> 10 GB», with the cursor on the first
+- **WHEN** the owner moves the cursor to «> 10 GB» in the terminal and then presses the button of «5 GB» on the notice
+- **THEN** the hub sends `Up` and `Enter` to the pane

@@ -46,7 +46,7 @@ const RULE_TOP = /^[─━]{10}/;
 const HIDDEN_ROWS = /^\s*↑ \d+ more lines?\s*$/;
 
 /** An option's first row as it reads with the cursor elsewhere. */
-export const withoutCursor = (row: string): string => row.replace(CURSOR, '$1 ');
+const withoutCursor = (row: string): string => row.replace(CURSOR, '$1 ');
 
 /** One option of a choice menu on a pane's rows. */
 interface Found {

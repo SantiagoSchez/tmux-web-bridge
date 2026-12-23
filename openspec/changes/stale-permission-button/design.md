@@ -54,7 +54,7 @@ Alternative: send the text itself in the payload. A push service takes about 4 K
 
 ### D5. Copilot CLI's questions use the same rule
 
-`parseQuestion` builds its identity from the rows between the box's rule and the last option it offers, the cursor's glyph replaced as in D1. `Other (type your answer)` stays out.
+`parseQuestion` builds its identity from the rows between the box's rule and the last option it offers, without the cursor's `❯`, which is replaced only on the option that has it: these options carry no number, so a `>` or a `❯` at the start of another one is its own text. `Other (type your answer)` stays out.
 
 ## Risks / Trade-offs
 

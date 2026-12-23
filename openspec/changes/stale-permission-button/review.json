@@ -6,8 +6,46 @@
     "extensions": [],
     "resets": []
   },
-  "rounds": [],
-  "findings": [],
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "896cc3f49441238ce81d822bb64eedf1ffcc8b69",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-23T13:45:13.956Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "shared/agent-copilot.ts",
+      "symbol": "parseQuestion",
+      "line": 142,
+      "title": "The identity of a Copilot CLI question changes when the cursor moves on or off an option whose text starts with >, so its valid button is refused",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "correctness",
+      "round": 1,
+      "sha": "896cc3f49441238ce81d822bb64eedf1ffcc8b69",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
+      "route": null,
+      "followUp": null
+    }
+  ],
   "escapes": [
     {
       "category": null,
@@ -24,17 +62,17 @@
       "at": "2026-12-23T13:29:27.923Z"
     },
     {
+      "category": null,
+      "commitLine": 140,
       "id": "E02",
       "source": "manual",
       "finding": null,
       "path": "shared/agent-copilot.ts",
       "line": 140,
-      "commitLine": 140,
       "commit": "af7c1a04c44b9c6dac80f91c2288e3a84b758e77",
       "pr": 231,
       "reason": "The fingerprint of a Copilot question is a 32-bit hash of the labels cut to 90 characters, the same rule that lets another menu pass as this one",
       "round": null,
-      "category": null,
       "at": "2026-12-23T13:29:28.039Z"
     }
   ],

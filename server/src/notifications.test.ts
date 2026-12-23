@@ -466,3 +466,13 @@ test("a permission's button works with the cursor moved to another option", asyn
   ];
   for (const [agent, screen, off, on] of cases) assert.deepEqual(await pressLater(agent, screen, edited(edited(screen, ...off), ...on)), TYPED_1, `${agent}: ${on[1]}`);
 });
+
+test("a Copilot CLI question's button works with the cursor moved to an option that starts with the cursor's sign", async () => {
+  for (const sign of ['>', '❯']) {
+    // The captured question with two options, «5 GB» under the cursor and «> 10 GB», which takes no number.
+    const two = edited(edited(copilotScreen('question'), /^ ❯ rojo/m, ' ❯ 5 GB'), /^ {3}azul.*\n/m, '');
+    const menu = edited(two, /^ {3}verde/m, `   ${sign} 10 GB`);
+    const moved = edited(edited(menu, ' ❯ 5 GB', '   5 GB'), `   ${sign} 10 GB`, ` ❯ ${sign} 10 GB`);
+    assert.deepEqual(await pressLater('copilot', menu, moved), { ok: true, typed: [['send-keys', '-t', '%1', 'Up', 'Enter']] }, sign);
+  }
+});
