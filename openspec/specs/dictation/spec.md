@@ -64,7 +64,7 @@ With the recording mode «Tocar y volver a tocar», a tap on the 🎤 button or 
 
 ### Requirement: The dictation is sent when it ends
 
-Ajustes › Dictado SHALL have a setting «Enviar al terminar», kept by the hub and off by default. When it is on, the dictation ends without being discarded, something was understood and, at that moment, the pane runs an agent (Claude Code or Antigravity) that the kit marks waiting (🤖) or finished (✅), out of tmux's copy mode, the hub SHALL press Enter right after the dictation's last text (cleaned, or the last phrase). Otherwise no Enter SHALL be pressed; each phrase stays followed by a space.
+Ajustes › Dictado SHALL have a setting «Enviar al terminar», kept by the hub and off by default. When it is on, the dictation ends without being discarded, something was understood and, at that moment, the pane runs an agent (Claude Code, Antigravity or Copilot CLI) the kit marks waiting (🤖) or finished (✅), out of tmux's copy mode, the hub SHALL press Enter right after the last text (cleaned, or the last phrase). Otherwise no Enter SHALL be pressed; each phrase stays followed by a space.
 
 #### Scenario: Sent with Enter
 
@@ -132,6 +132,12 @@ Ajustes › Dictado SHALL have a setting «Enviar al terminar», kept by the hub
 - **WHEN** the owner opens Ajustes › Dictado
 - **THEN** «Enviar al terminar» shows off, and dictations are typed without Enter
 
+#### Scenario: Sent to Copilot CLI waiting
+
+- **GIVEN** «Enviar al terminar» on and a pane where Copilot CLI is waiting (🤖) or finished (✅)
+- **WHEN** the owner dictates «revisa los tests» and the dictation ends
+- **THEN** «revisa los tests» is typed into Copilot CLI's input box and submitted
+
 ### Requirement: Settings name the mode for the button and the shortcut
 
 Ajustes › Dictado SHALL offer the recording mode as «Modo de grabación», with «Mantener pulsado» and «Tocar y volver a tocar», and SHALL describe how both the 🎤 button and the dictation shortcut behave in the mode chosen.
@@ -172,7 +178,7 @@ While a dictation records, the hub SHALL type each phrase into the pane as soon 
 
 ### Requirement: The cleanup replaces the typed text at the end
 
-With «Limpieza» on and at least four words dictated, when the dictation ends the hub SHALL clean the whole transcript with the cleanup model. If it succeeds and the pane, read right then, runs an agent (Claude Code or Antigravity), is not in tmux's copy mode, does not ask a permission (💬) or a question (🙋), the hub SHALL empty that agent's input box before the cursor, with the agent's own keys, and type the cleaned text there. It SHALL do so without interrupting the agent.
+With «Limpieza» on and at least four words dictated, when the dictation ends the hub SHALL clean the whole transcript with the cleanup model. If it succeeds and the pane, read right then, runs an agent (Claude Code, Antigravity or Copilot CLI), is not in tmux's copy mode, does not ask a permission (💬) or a question (🙋), the hub SHALL empty that agent's input box before the cursor, with the agent's own keys, and type the cleaned text there. It SHALL do so without interrupting the agent.
 
 #### Scenario: Cleaned on Claude Code waiting
 
@@ -228,9 +234,15 @@ With «Limpieza» on and at least four words dictated, when the dictation ends t
 - **WHEN** a dictation of any length ends
 - **THEN** the phrases stay as they were typed and nothing more is sent to the pane
 
+#### Scenario: Cleaned on Copilot CLI waiting
+
+- **GIVEN** «Limpieza» on and a pane where Copilot CLI is waiting (🤖) with an empty input box
+- **WHEN** the owner dictates five words and the dictation ends, and the cleanup succeeds
+- **THEN** the phrases typed while talking are replaced in Copilot CLI's box by the cleaned text
+
 ### Requirement: An input box with an attachment is not emptied
 
-Before emptying an agent's input box, the hub SHALL read it from the screen. When it holds an attachment (an image or a long paste, which Claude Code shows as `[Image #n]` or `[Pasted text #n …]` in its box, and Antigravity as a line `📎 … media attached` right above its box), the hub SHALL leave the box and the phrases as they are and the panel SHALL say why.
+Before emptying an agent's input box, the hub SHALL read it from the screen. When it holds an attachment (an image or a long paste, which Claude Code shows as `[Image #n]` or `[Pasted text #n …]` in its box, Copilot CLI as `[image: …]` or `[Paste #n - …]` in its box, and Antigravity as a line `📎 … media attached` right above its box), the hub SHALL leave the box and the phrases as they are and the panel SHALL say why.
 
 #### Scenario: Not replaced when the box holds an attachment
 
@@ -255,6 +267,12 @@ Before emptying an agent's input box, the hub SHALL read it from the screen. Whe
 - **GIVEN** «Limpieza» on and `agy` waiting with an empty input box, and `▸ 📎 1 image(s) (75 B)` in an earlier message shown above it
 - **WHEN** the owner dictates five words, the dictation ends and the cleanup succeeds
 - **THEN** the box holds only the cleaned text
+
+#### Scenario: A Copilot CLI box with a long paste
+
+- **GIVEN** «Limpieza» on and Copilot CLI waiting with `[Paste #1 - 40 lines]` (or `[image: red.png]`) in its input box
+- **WHEN** the owner dictates five words, the dictation ends and the cleanup succeeds
+- **THEN** no key is sent to empty the box, the attachment and the phrases stay as they were, and the panel says why
 
 ### Requirement: A phrase that cannot be typed ends the dictation
 

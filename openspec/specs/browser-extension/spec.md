@@ -228,15 +228,33 @@ The extension's dialog SHALL remember the agent of the last task it added for ea
 - **WHEN** the owner chooses «linux-box», folder «api»
 - **THEN** the dialog proposes Antigravity
 
-### Requirement: The dialog says when the hub cannot launch Antigravity
+### Requirement: The dialog offers only the agents the hub launches
 
-When the hub does not say which agent each machine launches, as a hub older than this change does, the dialog SHALL keep Antigravity out of its choices and say that the hub must be updated to launch it, instead of adding a task that would start Claude Code.
+The hub SHALL say in `ExtTargets` which agents it launches, and the dialog SHALL offer those the extension knows, no other. With a hub that says only which agent each machine launches, the dialog SHALL offer Claude Code and Antigravity; with one that says neither, only Claude Code. When an agent the extension knows is left out, the dialog SHALL say that the hub must be updated to launch it.
+
+#### Scenario: An up-to-date hub
+
+- **GIVEN** a hub that launches Claude Code, Antigravity and Copilot CLI
+- **WHEN** the owner opens the dialog on a card
+- **THEN** the agent choice offers the three, with no note
+
+#### Scenario: A hub without Copilot CLI
+
+- **GIVEN** the extension of this change and a hub that says each machine's agent but not which agents it launches
+- **WHEN** the owner opens the dialog on a card
+- **THEN** the agent choice offers Claude Code and Antigravity and says that the hub must be updated to launch GitHub Copilot CLI
 
 #### Scenario: An older hub
 
-- **GIVEN** the extension of this change and a hub older than it
+- **GIVEN** the extension of this change and a hub that does not say which agent each machine launches
 - **WHEN** the owner opens the dialog on a card
-- **THEN** the agent choice offers only Claude Code and says that the hub must be updated to launch Antigravity
+- **THEN** the agent choice offers only Claude Code and says that the hub must be updated to launch Antigravity and GitHub Copilot CLI
+
+#### Scenario: An agent the extension does not know
+
+- **GIVEN** a hub newer than the extension that launches one agent more
+- **WHEN** the owner opens the dialog on a card
+- **THEN** the agent choice offers the agents the extension knows, with no note
 
 ### Requirement: The options page says when the token cannot add tasks
 

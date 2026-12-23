@@ -2,13 +2,13 @@
 
 ## Purpose
 
-A read-only route that tells a program outside the panel (a button box, a desktop widget, a shortcut) which agent panes (Claude Code or Antigravity) wait for the owner or work, on every machine of the hub, authenticated with a token of its own that can do nothing else.
+A read-only route that tells a program outside the panel (a button box, a desktop widget, a shortcut) which agent panes (Claude Code, Antigravity or Copilot CLI) wait for the owner or work, on every machine of the hub, authenticated with a token of its own that can do nothing else.
 
 ## Requirements
 
 ### Requirement: The status route lists each machine and its agent panes
 
-`GET /api/status` SHALL answer a `HubStatus` with every machine of the hub, in the panel's order, with its id, name and connection status, and the panes of a connected machine in state question, attention, done or busy, whatever their agent. Each pane SHALL carry its machine, space, window, pane, agent (`claude` or `agy`, as the panel's mascot), state, when it got that state if known, and its link `#/h/<machine>/w/<window>/p/<pane>`. A machine not connected SHALL list no pane.
+`GET /api/status` SHALL answer a `HubStatus` with every machine of the hub, in the panel's order, with its id, name and connection status, and the panes of a connected machine in state question, attention, done or busy, whatever their agent. Each pane SHALL carry its machine, space, window, pane, agent (`claude`, `agy` or `copilot`, as the panel's mascot), state, when it got that state if known, and its link `#/h/<machine>/w/<window>/p/<pane>`. A machine not connected SHALL list no pane.
 
 #### Scenario: A machine with a question and a pane at work
 
@@ -39,6 +39,12 @@ A read-only route that tells a program outside the panel (a button box, a deskto
 - **GIVEN** a machine with one pane in state busy, one in state done and one in state question
 - **WHEN** a client asks `GET /api/status` with the status token
 - **THEN** its panes come in the order question, done, busy, and panes of the same state follow the space number, the window index and the pane index
+
+#### Scenario: A Copilot CLI pane
+
+- **GIVEN** a connected machine with pane `%31`, running Copilot CLI, in state question
+- **WHEN** a client asks `GET /api/status` with the status token
+- **THEN** the answer lists that pane with state `question` and agent `copilot`
 
 ### Requirement: The status route counts the panes per state
 

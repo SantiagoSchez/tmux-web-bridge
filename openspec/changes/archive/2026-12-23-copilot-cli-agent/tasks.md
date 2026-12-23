@@ -136,12 +136,12 @@ The owner, trying the branch on a phone: with three agents the selector is wider
 - [x] 16.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
   - at 42c5c57: deployed on the hub from the branch (run 51213028918, successful); the hub ran v1.53.0 before
   - at 941e3f8: deployed on the hub from the branch (run 51217052705, successful), with the fix of the selector
-- [ ] 16.2 Ask the owner who reviews the pull request and record the answer
+- [x] 16.2 Ask the owner who reviews the pull request and record the answer: the owner took it as good after trying the branch on the hub
 
 ## 17. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 17.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+- [x] 17.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
 
 ## Workflow follow-up
 
