@@ -42,7 +42,7 @@ When Copilot CLI ends its turn, its pane SHALL show the finished mark (✅), or 
 
 ### Requirement: copilot's notices offer the options on screen as buttons
 
-A notice of a Copilot CLI question or permission SHALL offer the options on screen as answer buttons, as for Claude Code, leaving out its last row, «Other (type your answer)». An option or a question wrapped over several rows SHALL count as one text. The hub SHALL answer a numbered menu with the option's number, and a question, whose options have no number, with the arrow keys from the option under the cursor and Enter. It SHALL send them only while the same menu is on screen.
+A notice of a Copilot CLI question or permission SHALL offer the options on screen as answer buttons, as for Claude Code, leaving out its last row, «Other (type your answer)». An option or a question wrapped over several rows SHALL count as one text. The hub SHALL answer a permission with the option's number, and a question, whatever numbers its screen shows, with the arrow keys from the option under the cursor and Enter. It SHALL send the keys only while the same menu is on screen.
 
 #### Scenario: Answering a question from the notice
 
@@ -55,6 +55,30 @@ A notice of a Copilot CLI question or permission SHALL offer the options on scre
 - **GIVEN** a Copilot CLI question with the options «Mantener la cookie», «Other framework», «Usar un token» and «Other (type your answer)», with the cursor on the first
 - **WHEN** the owner presses «Usar un token» on the notice
 - **THEN** the hub presses Down twice and Enter, and Copilot CLI goes on with «Usar un token»
+
+#### Scenario: A numbered list above the question
+
+- **GIVEN** a Copilot CLI question with the options «rojo» and «verde», with the cursor on «rojo», under a message of the owner that lists «1. lee el código» and «2. pregúntame el color» and is still on screen
+- **WHEN** Copilot CLI asks it, and the owner presses «verde» on the notice
+- **THEN** the notice offers «rojo» and «verde», not the lines of the message, and the hub presses Down and Enter in the pane
+
+#### Scenario: Options with a number in their text
+
+- **GIVEN** a Copilot CLI question with the options «1. rojo», «2. verde» and «3. azul», with the cursor on the first
+- **WHEN** the owner presses «3. azul» on the notice
+- **THEN** the hub presses Down twice and Enter, and types no digit
+
+#### Scenario: A question with one option of its own
+
+- **GIVEN** a Copilot CLI question whose only options are «rojo» and «Other (type your answer)», with the cursor on «rojo», under a numbered list still on screen
+- **WHEN** the owner presses the notice's only button, «rojo»
+- **THEN** the hub presses Enter, and types no digit
+
+#### Scenario: A question the hub cannot read
+
+- **GIVEN** a Copilot CLI question on screen whose options the hub cannot tell, under a numbered list
+- **WHEN** the notice is sent
+- **THEN** it has no answer buttons
 
 #### Scenario: A question in a narrow pane
 

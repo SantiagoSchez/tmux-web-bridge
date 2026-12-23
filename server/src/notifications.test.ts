@@ -292,6 +292,35 @@ test("a Copilot CLI question is answered from its notice with the arrows and Ent
   assert.deepEqual(await pressCopilot(copilotScreen('question-second'), '1', fingerprint), { ok: true, typed: [['send-keys', '-t', '%1', 'Up', 'Enter']] });
 });
 
+test('a numbered list above a Copilot CLI question is neither offered on its notice nor typed', async () => {
+  // The captured question, with a message of the owner that lists two steps above it, and two options.
+  const menu = copilotScreen('question')
+    .replace(/❯ Usa tu herramienta.*$/m, '❯ 1. lee el código')
+    .replace(/^ {3}solo responde OK\..*$/m, '   2. pregúntame el color')
+    .replace(/^ {3}azul.*\n/m, '');
+  const payload = await agentPush('copilot', menu, 'question');
+  assert.deepEqual(
+    payload.actions?.map((a) => [a.action, a.title]),
+    [['choice:1', '1. rojo'], ['choice:2', '2. verde']],
+  );
+  assert.equal(payload.body, '¿Qué color prefieres?');
+  assert.deepEqual(await pressCopilot(menu, '2', payload.respond!.fingerprint), { ok: true, typed: [['send-keys', '-t', '%1', 'Down', 'Enter']] });
+});
+
+test('the only button of a Copilot CLI question with one option of its own presses Enter', async () => {
+  // The captured question, with «verde» and «azul» gone, under a message of the owner that lists two steps.
+  const menu = copilotScreen('question')
+    .replace(/❯ Usa tu herramienta.*$/m, '❯ 1. lee el código')
+    .replace(/^ {3}solo responde OK\..*$/m, '   2. pregúntame el color')
+    .replace(/^ {3}(verde|azul).*\n/gm, '');
+  const payload = await agentPush('copilot', menu, 'question');
+  assert.deepEqual(
+    payload.actions?.map((a) => [a.action, a.title]),
+    [['choice:1', '1. rojo']],
+  );
+  assert.deepEqual(await pressCopilot(menu, '1', payload.respond!.fingerprint), { ok: true, typed: [['send-keys', '-t', '%1', 'Enter']] });
+});
+
 test("the button of a Copilot CLI option listed after one that starts with «Other» presses the arrows of its place on screen", async () => {
   const menu = copilotScreen('question-other');
   const payload = await agentPush('copilot', menu, 'question');

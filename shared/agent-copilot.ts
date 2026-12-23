@@ -95,6 +95,14 @@ const WRITE_IN = 'Other (type your answer)';
 /** What heads every question, which is not the question itself. */
 const QUESTION_HEAD = /^Copilot needs information\.?$/;
 
+/** The row of a question's footer among the last 12 of the pane's plain rows, or -1: no question is on screen. */
+function questionFooter(rows: string[]): number {
+  for (let i = rows.length - 1; i >= Math.max(0, rows.length - 12); i--) {
+    if (QUESTION_FOOTER.test(rows[i]!)) return i;
+  }
+  return -1;
+}
+
 /**
  * The options of a question Copilot asks (its `ask_user` tool), at the bottom of the screen, or null:
  * the option rows right over the footer, each with the rows it wraps onto. Each takes the number of its
@@ -104,13 +112,7 @@ const QUESTION_HEAD = /^Copilot needs information\.?$/;
  */
 export function parseQuestion(screen: string): ChoicePrompt | null {
   const rows = plain(screen).map((r) => r.trimEnd());
-  let footer = -1;
-  for (let i = rows.length - 1; i >= Math.max(0, rows.length - 12); i--) {
-    if (QUESTION_FOOTER.test(rows[i]!)) {
-      footer = i;
-      break;
-    }
-  }
+  const footer = questionFooter(rows);
   if (footer < 0) return null;
   let end = footer;
   while (end > 0 && rows[end - 1]!.trim() === '') end--;
@@ -126,7 +128,7 @@ export function parseQuestion(screen: string): ChoicePrompt | null {
   }
   if (!options.some((o) => o.selected)) return null;
   const answerable = options[options.length - 1]!.label === WRITE_IN ? options.slice(0, -1) : options;
-  if (answerable.length < 2) return null;
+  if (!answerable.length) return null;
   let i = start - 1;
   while (i >= 0 && rows[i] === '') i--;
   const asked: string[] = [];
@@ -138,9 +140,16 @@ export function parseQuestion(screen: string): ChoicePrompt | null {
   return { question, choices, arrows: true, fingerprint: hash(`${question ?? ''}\n${choices.map((c) => `${c.key}.${c.label}`).join('\n')}`) };
 }
 
-/** A menu at the bottom of Copilot's screen: a numbered one (a permission, the folder's trust), else a question's. */
+/**
+ * A menu at the bottom of Copilot's screen: a question's when its footer is there, else a numbered one
+ * (a permission, the folder's trust). The footer names a question without doubt, while a numbered menu
+ * is known only by its numbers and cursor, which a message still on screen or the question's own options
+ * may have too: under that footer the numbers are never read, and a question that cannot be read is no
+ * menu, rather than one that types a digit into it. An answered question keeps no footer, so it never
+ * hides the menu below it.
+ */
 export function parseChoices(screen: string): ChoicePrompt | null {
-  return parseNumbered(screen) ?? parseQuestion(screen);
+  return questionFooter(plain(screen)) < 0 ? parseNumbered(screen) : parseQuestion(screen);
 }
 
 /**
