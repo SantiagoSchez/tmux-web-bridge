@@ -92,6 +92,7 @@ A stop leaves the teammate's mark in idle instead of removing it, so the verbs o
 <!-- ka-step: 9 -->
 
 - [x] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+  - at 1c5455c: does not apply: no changed path matches its paths
 - [ ] 12.2 Ask the owner who reviews the pull request, and record the answer here
 
 ## 13. features-check before the archive
