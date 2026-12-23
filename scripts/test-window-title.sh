@@ -36,7 +36,7 @@ T="$(mktemp -d /tmp/twbwt.XXXXXX)"
 
 # ------------------------------------------------------------ aislamiento
 export HOME="$T/home" TMUX_TMPDIR="$T/tmux" XDG_CONFIG_HOME="$T/config"
-unset TMUX TMUX_PANE
+unset TMUX TMUX_PANE CLAUDE_CONFIG_DIR
 # The default socket of the test's own TMUX_TMPDIR (where the sentinel lives): always through
 # env -u TMUX -u TMUX_PANE, since a tmux with TMUX set uses that socket and ignores TMUX_TMPDIR.
 tmd() { env -u TMUX -u TMUX_PANE tmux "$@"; }
@@ -1381,6 +1381,33 @@ expect "…un send con su here-document también" "$(approved)" '^\{"decision":"
 pre_agy run_command "$(agy_cmd_args "\"$AGENT_CMD\" list; rm -rf $T/nada")"
 expect "…una orden encadenada después, no" "$(approved)" '^\{\}$'
 
+# jq 1.6 sale con 0 con -e cuando no hay entrada (desde la 1.7, con 4): quien mirase solo su
+# código tomaría por un sí que «tool pre» no responda nada. Un jq que lo imita.
+mkdir -p "$T/jq16"
+cat > "$T/jq16/jq" <<EOF
+#!/bin/sh
+case "\$1" in
+    -e|-ce)
+        in="\$(cat)"
+        [ -n "\$in" ] || exit 0
+        printf '%s\n' "\$in" | "$(command -v jq)" "\$@" ;;
+    *) exec "$(command -v jq)" "\$@" ;;
+esac
+EOF
+chmod +x "$T/jq16/jq"
+with_jq16() { local -x PATH="$T/jq16:$PATH"; "$@"; }
+
+echo "agy con un jq que sale con 0 sin entrada: solo aprueba lo que el kit permite"
+with_jq16 pre_agy run_command "$(agy_cmd_args "rm -rf build")"
+expect "…una orden cualquiera no se aprueba: {}" "$(approved) $HOOK_CODE" '^\{\} 0$'
+with_jq16 pre_agy view_file '{"AbsolutePath":"/home/dev/shop/notas.md"}'
+expect "…ni una herramienta que no es una orden" "$(approved)" '^\{\}$'
+with_jq16 pre_agy run_command "$(agy_cmd_args "$RENAME_CMD 'Login'")"
+expect "…y la de renombrar la ventana se sigue aprobando" "$(approved)" '^\{"decision":"auto_approve"\}$'
+agy_hook Stop "$(agy_stop true)"  # un estado que un PreInvocation cambiaría
+with_jq16 agy_hook PreInvocation ""
+expect "…y un hook sin entrada no cambia nada: {}" "$(approved) $HOOK_CODE $(agy_state)" '^\{\} 0 done$'
+
 echo "agy hace una pregunta (ask_question)"
 new_agy
 agy_line "$(agy_status idle)"
@@ -2108,6 +2135,15 @@ copilot_hook PreToolUse "$(copilot_event PreToolUse '. + {tool_name: "AskUserQue
 expect "…el panel queda con la pregunta (🙋)" "$(agy_icon)" '^🙋$'
 expect "…y el hook no deniega la herramienta" "$(printf '%s' "$HOOK_OUT" | tr -d '[:space:]')" '^\{\}$'
 
+echo "Copilot con un jq que sale con 0 sin entrada: solo aprueba lo que el kit permite"
+with_jq16 copilot_hook PreToolUse "$(copilot_event PreToolUse '. + {tool_name: "Bash", tool_input: {command: "rm -rf build"}}')"
+expect "…una orden cualquiera no se aprueba: {}" "$HOOK_OUT $HOOK_CODE" '^\{\} 0$'
+with_jq16 copilot_hook PreToolUse "$(copilot_event PreToolUse | jq -c --arg c "$RENAME_CMD 'Login'" '. + {tool_name: "Bash", tool_input: {command: $c}}')"
+expect "…y la de renombrar la ventana se sigue aprobando" \
+    "$(printf '%s' "$HOOK_OUT" | jq -r .permissionDecision 2>/dev/null)" '^allow$'
+with_jq16 copilot_hook SessionEnd ""
+expect "…y un hook sin entrada no cambia nada" "$HOOK_OUT|$([ -e "$(state_file)" ] && echo sigue || echo no)" '^\{\}[|]sigue$'
+
 echo "Copilot termina el turno y cierra la sesión (Stop y SessionEnd)"
 avisos_antes="$(hub_lines)"
 copilot_hook Stop "$(copilot_event Stop '. + {stopReason: "end_turn"}')"
@@ -2320,6 +2356,255 @@ copilot_resume() {
 }
 expect "…con id" "$(copilot_resume "$COPILOT_CONV" /home/dev/shop)" "^/home/dev/shop[|]copilot --resume=$COPILOT_CONV\$"
 expect "…sin id" "$(copilot_resume - /home/dev/shop)" '^/home/dev/shop[|]copilot --continue$'
+
+# ------------------------------------------------------------ carpetas y nombres raros
+# Un nombre de carpeta puede llevar órdenes de tmux (#(…)), tabuladores, saltos de línea,
+# comillas o acabar en ;: se usa entero y como texto, y nada de él se ejecuta. Las órdenes de
+# estos nombres dejan un fichero «marca» si llegan a correr (cd; lo deja en $HOME).
+ODD="$(mkdir -p "$T/odd" && cd "$T/odd" && pwd -P)"
+mkdir -p "$T/pasted"
+printf '#!/bin/sh\nprintf "%%s %%s" "$PWD" "$*"\n' > "$T/pasted/claude"
+chmod +x "$T/pasted/claude"
+same() {  # descripción salida esperada
+    if [ "$2" = "$3" ]; then ok "$1"; else ko "$1 — salió: $(printf '%q' "$2")"; fi
+}
+marks() { find "$T" -name marca | wc -l | tr -d ' '; }
+# La carpeta del panel, entera en PANE_DIR: $(…) le quitaría los saltos de línea del final de su
+# nombre. Con -u: sin él, un cliente sin locale UTF-8 recibe _ en vez de los tabuladores.
+# tmux 3.4 imprime «\$» por un «$» seguido de letra, _ o {: aquí se le quita esa \ (ninguna
+# carpeta de la prueba lleva un «\$»).
+TMUX_34=""
+case "$(tmux -V)" in 'tmux 3.4'*) TMUX_34=1 ;; esac
+read_pane_dir() {
+    local d='$'
+    PANE_DIR="$(tm -u display-message -p -t "$PANE" '#{pane_current_path}'; printf x)"
+    PANE_DIR="${PANE_DIR%x}"; PANE_DIR="${PANE_DIR%$'\n'}"
+    [ -z "$TMUX_34" ] || PANE_DIR="${PANE_DIR//\\$d/$d}"
+}
+in_dir() { read_pane_dir; [ "$PANE_DIR" = "$1" ]; }
+pane_runs() { [ "$(tm display-message -p -t "$PANE" '#{pane_current_command}')" = "$1" ]; }
+# Un tmux nuevo cuyo panel es una shell (la orden por defecto, como la de cualquier panel) en la
+# carpeta $1. La carpeta llega por un fichero: en un argumento, tmux la expandiría o la partiría.
+in_folder() {
+    new_server
+    find "$T" -name marca -delete
+    mkdir -p "$1"
+    printf '%s' "$1" > "$T/target"
+    tm set-option -g default-shell /bin/sh
+    # Con la orden: sin ella volvería a arrancar la shell de quien lanza la prueba.
+    tm respawn-pane -k -t "$PANE" /bin/sh
+    # Con la x detrás: sin ella, $(cat) se comería el salto de línea del final del nombre.
+    tm send-keys -t "$PANE" "d=\$(cat '$T/target'; echo x); cd \"\${d%x}\"" Enter
+    wait_until in_dir "$1" || true
+}
+claude_in_folder() {  # carpeta: un Claude (sin estado) en marcha en ella
+    in_folder "$1"
+    tm send-keys -t "$PANE" "'$T/fake/claude' 600" Enter
+    wait_until pane_runs claude || true
+}
+# Lo que dejan los hooks de Claude Code, que pasan como nombre el de la carpeta.
+claude_session() {  # carpeta id
+    jq -nc --arg sid "$2" '{session_id: $sid, source: "startup"}' | hook start "${1##*/}"
+}
+# Recarga desde $T, para que una orden que se colara dejase su marca dentro. La espera da
+# tiempo a las órdenes de un #(…), que tmux lanza aparte.
+reload_in_t() { (cd "$T" && reload_pane "$@"); sleep 0.5; }
+recorded() { resumed >/dev/null; cat "$T/resumed.log"; }
+# El comando copiado, pegado en una shell, con un claude que dice su carpeta y sus argumentos.
+pasted() { (cd "$T" && env PATH="$T/pasted:$PATH" bash --norc --noprofile -c "$1"); }
+popup_of_pane() { printf 'n' | env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" close-popup pane "$PANE" 2>/dev/null; }
+copied() { printf 'y' | (cd "$T" && env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" close-popup pane "$PANE") >/dev/null; tm -u show-buffer 2>/dev/null; }
+
+for dir in "$ODD/x#(cd; touch marca)y" "$ODD/w#[x];" "$ODD/a\$b \${c} \$_d \\"; do
+    echo "Recargar una shell sin agente en la carpeta «${dir##*/}»"
+    in_folder "$dir"
+    reload_in_t
+    read_pane_dir
+    same "…la shell nueva arranca en ella" "$PANE_DIR" "$dir"
+    same "…y nada de su nombre se ejecuta" "$(marks)" 0
+
+    echo "Recargar un panel con un Claude en la carpeta «${dir##*/}»"
+    in_folder "$dir"
+    claude_session "$dir" abc-123
+    reload_in_t
+    same "…lo reanuda en ella con su conversación" "$(recorded)" "$dir --resume abc-123"
+    same "…y nada de su nombre se ejecuta" "$(marks)" 0
+done
+
+for dir in "$ODD/a"$'\t'"touch marca;" "$ODD/a"$'\n'"b"; do
+    echo "Recargar un panel con un Claude en una carpeta con $(printf '%q' "${dir##*/}")"
+    in_folder "$dir"
+    claude_session "$dir" abc-123
+    reload_in_t
+    same "…lo reanuda en la carpeta entera con su conversación" "$(recorded)" "$dir --resume abc-123"
+    same "…y nada de su nombre se ejecuta" "$(marks)" 0
+
+    echo "Cerrar un panel con un Claude en esa carpeta"
+    in_folder "$dir"
+    claude_session "$dir" abc-123
+    expect "…el popup cuenta un solo Claude" "$(popup_of_pane)" 'Hay un Claude abierto:'
+    same "…y el comando copiado, pegado, entra en ella y reanuda" "$(pasted "$(copied)")" "$dir --resume abc-123"
+    same "…sin ejecutar nada de su nombre" "$(marks)" 0
+done
+
+echo "Cerrar un Claude sin sesión en una carpeta cuyo nombre imita otra línea de la lista"
+dir="$ODD/a"$'\n'"%9"$'\t'"claude"$'\t'"1"$'\t'"0"$'\t'"9"
+claude_in_folder "$dir"
+popup="$(popup_of_pane)"
+expect "…el popup cuenta un solo Claude" "$popup" 'Hay un Claude abierto:'
+same "…y el comando copiado, pegado, entra en ella" "$(pasted "$(copied)")" "$dir --continue"
+
+echo "Cerrar un Claude en una carpeta con caracteres de control"
+dir="$ODD/e"$'\e'"[31m"$'\r'"f"
+claude_in_folder "$dir"
+popup="$(popup_of_pane)"
+same "…el popup no lleva ninguno" "$(printf '%s' "$popup" | tr -d '\n' | tr -cd '[:cntrl:]' | wc -c | tr -d ' ')" 0
+cmd="$(copied)"
+same "…ni el comando copiado" "$(printf '%s' "$cmd" | tr -cd '[:cntrl:]' | wc -c | tr -d ' ')" 0
+same "…que pegado entra en ella" "$(pasted "$cmd")" "$dir --continue"
+
+echo "Cerrar un Claude en una carpeta cuyo nombre son solo caracteres de control"
+dir="$ODD/"$'\001'
+claude_in_folder "$dir"
+expect "…el popup le pone ? por nombre y no descuadra sus columnas" "$(popup_of_pane | tr '\n' ' ')" \
+    '🤖 [?] · abierto +sin id de sesión guardado'
+
+# Un id de sesión lo escribe el hook del agente, y también cualquier programa de la máquina: solo
+# se usa el que tiene la forma de un id.
+for bad in 'abc;cd;touch marca' '--dangerously-skip-permissions'; do
+    echo "Recargar y cerrar un Claude con el id de sesión «$bad»"
+    dir="$ODD/tienda"
+    in_folder "$dir"
+    claude_session "$dir" "$bad"
+    reload_in_t
+    same "…al recargar se reanuda como sin id" "$(recorded)" "$dir --continue"
+    same "…sin ejecutar nada" "$(marks)" 0
+    in_folder "$dir"
+    claude_session "$dir" "$bad"
+    expect "…el popup dice que no hay id" "$(popup_of_pane)" 'sin id de sesión guardado'
+    same "…y el comando copiado, pegado, también" "$(pasted "$(copied)")" "$dir --continue"
+    same "…sin ejecutar nada" "$(marks)" 0
+done
+
+echo "Un id con otros caracteres, para cada agente"
+resume_of() {  # agente id
+    env -u TMUX -u TMUX_PANE bash -c 'source "$1"; agent_resume "$2" "$3" /home/dev/shop' _ "$REPO/host-kit/lib.sh" "$1" "$2" | tr '\t' '|'
+}
+for case in 'claude:claude --continue' 'agy:agy -c' 'copilot:copilot --continue'; do
+    same "…${case%%:*} reanuda como sin id" "$(resume_of "${case%%:*}" 'x$(touch marca)')" "/home/dev/shop|${case#*:}"
+done
+same "…y uno con letras, dígitos, punto, _ y - se usa" "$(resume_of claude 'A.b_c-9')" '/home/dev/shop|claude --resume A.b_c-9'
+
+# Una carpeta cuyo nombre acaba en salto de línea, con la hermana sin él: quien la leyera sin
+# el salto entraría en la otra.
+END_DIR="$ODD/end"$'\n'
+mkdir -p "$ODD/end" "$END_DIR"
+
+echo "Recargar una shell sin agente en una carpeta acabada en un salto de línea"
+in_folder "$END_DIR"
+reload_in_t
+read_pane_dir
+same "…la shell nueva arranca en ella y no en su hermana" "$PANE_DIR" "$END_DIR"
+
+echo "Recargar un panel con un Claude en esa carpeta"
+in_folder "$END_DIR"
+claude_session "$END_DIR" abc-123
+reload_in_t
+same "…lo reanuda en ella" "$(recorded)" "$END_DIR --resume abc-123"
+
+echo "Cerrar un panel con un Claude en esa carpeta"
+in_folder "$END_DIR"
+claude_session "$END_DIR" abc-123
+same "…el comando copiado, pegado, entra en ella y reanuda" "$(pasted "$(copied)")" "$END_DIR --resume abc-123"
+
+echo "Una conversación que arrancó en una carpeta acabada en un salto de línea"
+mkdir -p "$HOME/.claude/projects/p"
+jq -nc --arg cwd "$END_DIR" '{cwd: $cwd}' > "$HOME/.claude/projects/p/fin-salto.jsonl"
+in_folder "$ODD/tienda"
+claude_session "$ODD/tienda" fin-salto
+reload_in_t
+same "…al recargar se reanuda en la suya" "$(recorded)" "$END_DIR --resume fin-salto"
+in_folder "$ODD/tienda"
+claude_session "$ODD/tienda" fin-salto
+same "…y el comando copiado al cerrar, también" "$(pasted "$(copied)")" "$END_DIR --resume fin-salto"
+rm "$HOME/.claude/projects/p/fin-salto.jsonl"
+
+echo "Claude cambia a una carpeta acabada en un salto de línea"
+new_server
+jq -nc --arg cwd "$ODD/otra;" '{session_id: "s1", cwd: $cwd, source: "startup"}' | hook start prueba
+same "…con @agent_cwd en la de antes" "$(cwd_option)" "$ODD/otra;"
+jq -nc --arg cwd "$END_DIR" '{session_id: "s1", cwd: $cwd, tool_name: "Bash"}' | hook tool pre prueba
+same "…se queda en ella: ni la nueva, que tmux no lleva, ni su hermana" "$(cwd_option)" "$ODD/otra;"
+
+echo "agy termina un turno en una carpeta acabada en un salto de línea"
+new_agy
+AGY_CWD="$ODD/otra;"
+first_turn ""
+same "…con @agent_cwd en la de antes" "$(cwd_option)" "$ODD/otra;"
+AGY_CWD="$END_DIR"
+end_turn
+same "…se queda en ella, no en la hermana de la nueva" "$(cwd_option)" "$ODD/otra;"
+
+echo "agy pide un permiso en una carpeta acabada en un salto de línea"
+new_agy
+AGY_CWD="$ODD/otra;"
+first_turn ""
+AGY_CWD="$END_DIR"
+agy_line "$(agy_status working true)"
+same "…el panel pide el permiso" "$(agy_state)" attention
+same "…y @agent_cwd se queda en la de antes" "$(cwd_option)" "$ODD/otra;"
+AGY_CWD=/home/dev/shop
+
+# Los nombres que pone el kit quedan como se dan: tmux no los expande como formato.
+for name in 'x#{pane_id}y' 'semi;' '-a'; do
+    echo "Claude empieza en una carpeta llamada «$name»"
+    new_server
+    printf '{"session_id":"s1","source":"startup"}' | hook start "$name"
+    same "…la ventana se llama así" "$(window_name)" "$name"
+done
+
+echo "Renombrar una ventana con el verbo rename"
+for name in 'issue #{42} #(date)' 'done;' 'notas #[x];' ';'; do
+    hook rename "$(window_of_pane)" "$name" </dev/null
+    same "…queda «$name»" "$(window_name)" "$name"
+done
+
+for name in 'Fix #{42}' 'Fix it;' '-a fix'; do
+    echo "El título de agy es «$name»"
+    new_agy
+    first_turn "$name"
+    end_turn
+    same "…la ventana se llama como lo dio agy" "$(window_name)" "$name"
+done
+
+echo "Claude trabaja en una carpeta cuyo nombre acaba en ;"
+new_server
+printf '{"session_id":"s1;","cwd":"%s","source":"startup"}' "$ODD/fin;" | hook start prueba
+same "…@agent_cwd la lleva entera" "$(cwd_option)" "$ODD/fin;"
+same "…y @agent_session, el id tal cual lo dio el hook" "$(tm show-options -p -t "$PANE" -qv @agent_session)" 's1;'
+
+echo "…y pasa a mitad de turno a otra acabada en ;"
+use_tool_in() { printf '{"session_id":"s1","cwd":"%s","tool_name":"Bash"}' "$1" | hook tool pre prueba; }
+use_tool_in "$ODD/fin;"
+use_tool_in "$ODD/otra;"
+same "…@agent_cwd la lleva entera sin volver a pintar la ventana" "$(cwd_option)" "$ODD/otra;"
+
+echo "Copilot CLI abre su panel en una carpeta con un tabulador en el nombre"
+in_folder "$ODD/c"$'\t'"d"
+tm send-keys -t "$PANE" "'$T/fake/copilot' 600" Enter
+wait_until pane_runs copilot || true
+tm select-pane -t "$PANE" -T 'GitHub Copilot'
+env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" title-changed "$PANE" </dev/null
+same "…el panel queda marcado" "$(cat "$(state_file).agent" 2>/dev/null)" copilot
+same "…y la ventana se llama como la carpeta, sin el tabulador" "$(window_name)" cd
+
+echo "Copilot CLI abre su panel en una carpeta con un «\$» en el nombre"
+in_folder "$ODD/e\$f"
+tm send-keys -t "$PANE" "'$T/fake/copilot' 600" Enter
+wait_until pane_runs copilot || true
+tm select-pane -t "$PANE" -T 'GitHub Copilot'
+env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" title-changed "$PANE" </dev/null
+same "…el nombre de la carpeta se guarda entero" "$(cut -f2 "$(state_file)" 2>/dev/null)" 'e$f'
 
 echo "El tmux del socket por defecto"
 expect "…sigue con su sesión y sin iconos del kit" \

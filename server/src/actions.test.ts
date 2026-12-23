@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { MAX_FOLDERS } from '../../shared/folders.js';
-import type { ProjectList, SavedFolder } from '../../shared/types.js';
+import { MAX_FOLDERS, sanitizeFolderList } from '../../shared/folders.js';
+import { folderGroups } from '../../shared/launch.js';
+import type { ExtHostTargets, ProjectList, SavedFolder } from '../../shared/types.js';
 import { projectCommand, runAction, windowSwaps } from './actions.js';
 import type { HostMonitor } from './host.js';
 
@@ -94,6 +95,26 @@ test(
     mkdirSync(join(home, 'Proyectos/nuevo'));
     const again = (await runAction(host, { op: 'listProjects' }, null, { folders, command: 'claude' })) as ProjectList;
     assert.deepEqual(again.folders[0].children, ['Blog', 'nuevo', 'twb']);
+  }),
+);
+
+test(
+  'a subfolder with a TAB in its name is listed whole and opens as itself, in a space without the TAB',
+  withHome(async (home) => {
+    for (const d of ['p/a', 'p/a\tb']) mkdirSync(join(home, d), { recursive: true });
+    const machine = keptMachine([{ name: 'p', path: join(home, 'p'), subfolders: true }]);
+    const tmux: string[][] = [];
+    // The space of the sibling `a` is open.
+    const host = fakeHost(home, tmux, ['$2\ta']);
+
+    const list = (await runAction(host, { op: 'listProjects' }, null, machine)) as ProjectList;
+    assert.deepEqual(list.folders[0].children, ['a', 'a\tb']);
+    await runAction(host, { op: 'openProject', folder: join(home, 'p'), sub: 'a\tb' }, null, machine);
+
+    assert.deepEqual(spacesMade(tmux), [{ name: 'a-b', dir: join(home, 'p/a\tb') }]);
+    // Once it is open, the panel and the extension, which share the list, mark it and not another.
+    const [group] = folderGroups({ folders: list.folders, spaces: [{ name: 'a-b' }] } as unknown as ExtHostTargets);
+    assert.deepEqual(group.items.map((d) => d.label), ['a', 'a\tb · abierto']);
   }),
 );
 
@@ -587,3 +608,77 @@ test('renaming a window by hand, or giving it back its automatic name, makes a g
   assert.match(named, /rename-window -t @4 -- login ; .*set-option -w -t @4 -u @name_auto/);
   assert.match(automatic, /set-option -w -t @4 -u @name_pinned ; .*set-option -w -t @4 -u @name_auto/);
 });
+
+/** A machine's list kept as the hub's settings keep it. */
+function keptMachine(folders: SavedFolder[]) {
+  const machine = { folders, command: '', save: (next: SavedFolder[]) => void (machine.folders = sanitizeFolderList(next)!) };
+  return machine;
+}
+
+/** The folder and the name of the space each new-session asked tmux for. */
+const spacesMade = (tmux: string[][]) => tmux.filter((a) => a[0] === 'new-session').map((a) => ({ name: a[a.indexOf('-s') + 1], dir: a[a.indexOf('-c') + 1] }));
+
+test(
+  'addFolder: a folder ending in spaces goes in as itself, beside its sibling, and opens there',
+  withHome(async (home) => {
+    for (const d of ['end', 'end  ']) mkdirSync(join(home, d));
+    const tmux: string[][] = [];
+    const host = fakeHost(home, tmux);
+    const machine = keptMachine([{ name: 'end', path: join(home, 'end') }]);
+    const path = join(home, 'end  ');
+
+    const added = await runAction(host, { op: 'addFolder', path }, null, machine);
+
+    assert.deepEqual(added, { name: 'end  ', folder: path });
+    assert.deepEqual(machine.folders, [{ name: 'end', path: join(home, 'end') }, { name: 'end  ', path }]);
+    await runAction(host, { op: 'openProject', folder: path }, null, machine);
+    assert.deepEqual(spacesMade(tmux), [{ name: 'end  ', dir: path }]);
+  }),
+);
+
+test(
+  'addFolder: a folder ending in spaces inside one with subfolders is answered as that one of them',
+  withHome(async (home) => {
+    for (const d of ['p/end', 'p/end  ']) mkdirSync(join(home, d), { recursive: true });
+    const machine = keptMachine([{ name: 'p', path: join(home, 'p'), subfolders: true }]);
+
+    const added = await runAction(fakeHost(home), { op: 'addFolder', path: join(home, 'p/end  ') }, null, machine);
+
+    assert.deepEqual(added, { name: 'end  ', folder: join(home, 'p'), sub: 'end  ' });
+  }),
+);
+
+test(
+  'createFolder: inside a folder ending in spaces, the new one is made there and not in its sibling',
+  withHome(async (home) => {
+    for (const d of ['end', 'end  ']) mkdirSync(join(home, d));
+    const tmux: string[][] = [];
+    const machine = keptMachine([]);
+
+    await runAction(fakeHost(home, tmux), { op: 'createFolder', parent: join(home, 'end  '), name: 'blog' }, null, machine);
+
+    assert.equal(existsSync(join(home, 'end  ', 'blog')), true);
+    assert.equal(existsSync(join(home, 'end', 'blog')), false);
+    assert.deepEqual(spacesMade(tmux), [{ name: 'blog', dir: join(home, 'end  ', 'blog') }]);
+  }),
+);
+
+test(
+  'a name typed with stray spaces makes a folder without them, with createFolder or with openProject and create',
+  withHome(async (home) => {
+    mkdirSync(join(home, 'p'));
+    const tmux: string[][] = [];
+    const host = fakeHost(home, tmux);
+    const machine = keptMachine([{ name: 'p', path: join(home, 'p'), subfolders: true }]);
+
+    await runAction(host, { op: 'createFolder', parent: join(home, 'p'), name: '  blog  ' }, null, machine);
+    await runAction(host, { op: 'openProject', folder: join(home, 'p'), sub: ' shop ', create: true }, null, machine);
+
+    // Outside a folder with subfolders it goes into the host's folders, under that name.
+    await runAction(host, { op: 'createFolder', parent: home, name: '  loose  ' }, null, machine);
+
+    assert.deepEqual(readdirSync(join(home, 'p')).sort(), ['blog', 'shop']);
+    assert.deepEqual(machine.folders[1], { name: 'loose', path: join(home, 'loose') });
+    assert.deepEqual(spacesMade(tmux).map((s) => s.name), ['blog', 'shop', 'loose']);
+  }),
+);

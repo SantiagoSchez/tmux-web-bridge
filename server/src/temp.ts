@@ -1,6 +1,6 @@
 import { randomInt } from 'node:crypto';
 import type { HostInfo } from '../../shared/types.js';
-import { shQuote as quote } from './exec.js';
+import { shQuote as quote, tmuxArg, tmuxValue } from './exec.js';
 import type { HostMonitor } from './host.js';
 
 // Throwaway windows: a new folder in twb's own folder of the machine's temp dir, a space or a window there
@@ -65,11 +65,11 @@ export async function openTempSpace(host: HostMonitor, session?: string): Promis
   const { dir, parent } = await makeTempDir(host, suffix);
   const name = `tmp-${suffix}`;
   const args = session
-    ? ['new-window', '-P', '-F', '#{session_id} #{window_id} #{pane_id}', '-t', `${session}:`, '-c', dir, '-n', name]
-    : ['new-session', '-d', '-E', '-P', '-F', '#{session_id} #{window_id} #{pane_id}', '-s', name, '-c', dir];
+    ? ['new-window', '-P', '-F', '#{session_id} #{window_id} #{pane_id}', '-t', `${session}:`, '-c', tmuxArg(dir), '-n', tmuxArg(name)]
+    : ['new-session', '-d', '-E', '-P', '-F', '#{session_id} #{window_id} #{pane_id}', '-s', tmuxArg(name), '-c', tmuxArg(dir)];
   const [sid, window, pane] = (await host.exec.run(args)).trim().split(' ');
   await host.exec.run([
-    'set-option', '-w', '-t', window, TEMP_OPTION, dir,
+    'set-option', '-w', '-t', window, TEMP_OPTION, tmuxValue(dir),
     ...(session ? [';', 'set-option', '-w', '-t', window, '@name_pinned', '1', ';', 'set-option', '-w', '-t', window, '@name_auto', '1'] : []),
   ]);
   return { dir, parent, session: session ?? sid, name, window, pane };

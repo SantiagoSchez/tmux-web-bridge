@@ -1,9 +1,10 @@
 import { agentProblem, type AgentId, launchAgent, machineAgent } from '../../shared/agents.js';
 import { baseName, childPath, DEFAULT_COMMAND, folderNameProblem, folderPathOk, MAX_FOLDERS, sameFolder } from '../../shared/folders.js';
+import { spaceName } from '../../shared/launch.js';
 import { bySpaceOrder, reindexed } from '../../shared/list-order.js';
 import type { ActionOp, AddedFolderTarget, ProjectList, SavedFolder, WorktreeList } from '../../shared/types.js';
 import { trustTempFolder } from './agent-trust.js';
-import { shPath, TmuxError } from './exec.js';
+import { shPath, tmuxArg, tmuxLiteral, TmuxError } from './exec.js';
 import { WEB_SESSION_PREFIX, type HostMonitor } from './host.js';
 import { setBrowserExtension, updateKit } from './kit.js';
 import { openTempSpace } from './temp.js';
@@ -18,9 +19,9 @@ function check(value: string, re: RegExp, what: string): string {
   return value;
 }
 
-/** tmux rejects '.' and ':' in session names (they are target separators). */
-function sessionName(name: string): string {
-  return name.replace(/[.:]/g, '-').trim();
+/** A space's name as typed by hand: without stray spaces. One taken from a folder keeps them (`spaceName`). */
+function typedSpaceName(name: string): string {
+  return spaceName(name.trim());
 }
 
 // Same contract as `prefix + r` in ~/.tmux.conf: a name typed by hand is pinned
@@ -41,10 +42,13 @@ export function runTitleScript(host: HostMonitor, ...args: string[]): Promise<st
   return host.exec.run(['if-shell', TITLE_SCRIPT.has, `run-shell -b '${TITLE_SCRIPT.run(args.join(' '))}'`]);
 }
 
-/** A project name, as `c --new-project` accepts it: no '/' and no leading '.'. */
+/**
+ * A project name, as `c --new-project` accepts it: no '/' and no leading '.'. It is given back as
+ * it is, spaces included, since it may be a folder that is there: one typed is trimmed by its caller.
+ */
 function projectName(name: string): string {
   if (folderNameProblem(name)) throw new Error(`Nombre de proyecto inválido: ${name}`);
-  return name.trim();
+  return name;
 }
 
 /**
@@ -64,7 +68,9 @@ export async function listProjects(host: HostMonitor, saved: SavedFolder[]): Pro
   const home = lines.find((l) => l.startsWith('H\t'))?.slice(2) ?? '';
   const folders = saved.map((f) => ({ ...f, missing: true, children: [] as string[] }));
   for (const line of lines) {
-    const [kind, i, name] = line.split('\t');
+    // The name is the rest of the line: a folder's can hold a TAB.
+    const [kind, i, ...rest] = line.split('\t');
+    const name = rest.join('\t');
     const f = folders[Number(i)];
     if (!f) continue;
     if (kind === 'F') f.missing = false;
@@ -140,8 +146,10 @@ interface PickedFolder {
   sub?: string;
 }
 
-function pickFolder(host: HostMonitor, machine: MachineFolders, action: { folder: string; sub?: string }): PickedFolder {
-  const sub = action.sub === undefined ? undefined : projectName(String(action.sub));
+function pickFolder(host: HostMonitor, machine: MachineFolders, action: { folder: string; sub?: string; create?: boolean }): PickedFolder {
+  // A subfolder to be made was typed; any other is one that is there, named as it is.
+  const given = action.sub === undefined ? undefined : String(action.sub);
+  const sub = given === undefined ? undefined : projectName(action.create === true ? given.trim() : given);
   const folder = machine.folders.find((f) => sameFolder(f, String(action.folder), sub !== undefined));
   if (!folder) throw new Error(`Esa carpeta no está entre las de ${host.name}`);
   return { name: sub ?? folder.name, dir: sub ? childPath(folder.path, sub) : folder.path, root: folder.path, sub };
@@ -159,7 +167,12 @@ async function folderOnHost(host: HostMonitor, f: PickedFolder, create: boolean)
     if (!f.sub || !create) throw new Error(`No existe la carpeta ${f.dir}`);
     await host.exec.shell(`mkdir ${shPath(f.dir)}`);
   }
-  return (await host.exec.shell(`cd ${shPath(f.dir)} && pwd`)).trim();
+  return folderLine(await host.exec.shell(`cd ${shPath(f.dir)} && pwd`));
+}
+
+/** A folder as `pwd` or tmux answer it: only the new line they end it with is removed, for its name may end in one, or in spaces. */
+export function folderLine(out: string): string {
+  return out.replace(/\n$/, '');
 }
 
 /** The absolute path on the host of an added folder (or `sub`, one inside it), which has to be there. */
@@ -181,17 +194,17 @@ export async function openSpace(
   cwd?: string,
 ): Promise<OpenedSpace> {
   const f = pickFolder(host, machine, action);
-  const space = sessionName(f.name);
+  const space = spaceName(f.name);
   const existing = await host.exec.runFormat(['list-sessions', '-F', '#{session_id}\t#{session_name}']).catch(() => '');
   const open = existing.split('\n').find((l) => l.split('\t')[1] === space);
   if (open) {
-    const abs = windowName === undefined ? '' : (await host.exec.shell(`cd ${shPath(f.dir)} 2>/dev/null && pwd || true`)).trim();
+    const abs = windowName === undefined ? '' : folderLine(await host.exec.shell(`cd ${shPath(f.dir)} 2>/dev/null && pwd || true`));
     return { session: open.split('\t')[0], name: space, dir: abs };
   }
 
   const abs = await folderOnHost(host, f, action.create === true);
-  const args = ['new-session', '-d', '-E', '-P', '-F', '#{session_id} #{pane_id}', '-s', space, '-c', (cwd ?? abs).replace(/#/g, '##')];
-  if (windowName) args.push('-n', windowName.replace(/#/g, '##'));
+  const args = ['new-session', '-d', '-E', '-P', '-F', '#{session_id} #{pane_id}', '-s', tmuxArg(space), '-c', tmuxArg(cwd ?? abs)];
+  if (windowName) args.push('-n', tmuxArg(windowName));
   const [session, pane] = (await host.exec.run(args)).trim().split(' ');
   if (windowName) await host.exec.run(['set-option', '-w', '-t', pane, '@name_pinned', '1']);
   return { session, name: space, dir: abs, pane };
@@ -209,8 +222,8 @@ export async function folderWindow(
 ): Promise<{ window: string; pane: string }> {
   const session = check(String(action.session), SESSION_ID, 'Espacio');
   const abs = await folderOnHost(host, pickFolder(host, machine, action), action.create === true);
-  const args = ['new-window', '-P', '-F', '#{window_id} #{pane_id}', '-t', `${session}:`, '-c', abs.replace(/#/g, '##')];
-  if (windowName) args.push('-n', windowName.replace(/#/g, '##'));
+  const args = ['new-window', '-P', '-F', '#{window_id} #{pane_id}', '-t', `${session}:`, '-c', tmuxArg(abs)];
+  if (windowName) args.push('-n', tmuxArg(windowName));
   const [window, pane] = (await host.exec.run(args)).trim().split(' ');
   if (windowName) await host.exec.run(['set-option', '-w', '-t', window, '@name_pinned', '1']);
   return { window, pane };
@@ -269,7 +282,7 @@ async function openWorktree(
   const list = await listWorktrees(host, machine, action);
   const wt = list.repo ? list.worktrees.find((w) => w.path === action.path) : undefined;
   if (!wt) throw new Error(`Ese worktree ya no está en ${host.name}`);
-  const name = wt.name.replace(/#/g, '##');
+  const name = tmuxArg(wt.name);
   let session: string;
   let pane: string | undefined;
   if (action.session !== undefined) session = check(String(action.session), SESSION_ID, 'Espacio');
@@ -279,7 +292,7 @@ async function openWorktree(
     pane = space.pane;
   }
   if (!pane) {
-    pane = (await host.exec.run(['new-window', '-P', '-F', '#{pane_id}', '-t', `${session}:`, '-c', wt.path.replace(/#/g, '##'), '-n', name])).trim();
+    pane = (await host.exec.run(['new-window', '-P', '-F', '#{pane_id}', '-t', `${session}:`, '-c', tmuxArg(wt.path), '-n', name])).trim();
     await host.exec.run(['set-option', '-w', '-t', pane, '@name_pinned', '1']);
   }
   // The worktree's name is the hub's choice: a generated title, which the first prompt replaces.
@@ -311,8 +324,8 @@ async function createFolder(
   machine: MachineFolders,
   action: Extract<ActionOp, { op: 'createFolder' }>,
 ): Promise<{ session: string } | { window: string; pane: string } | { folder: string }> {
-  const name = projectName(String(action.name));
-  const parent = String(action.parent).trim().replace(/(.)\/+$/, '$1');
+  const name = projectName(String(action.name).trim());
+  const parent = String(action.parent).trimStart().replace(/(.)\/+$/, '$1');
   if (!folderPathOk(parent)) throw new Error('La ruta tiene que empezar por / o por ~');
   // Opened as a space of its own, or, from «Nueva ventana», in a new window of that space.
   const open = (m: MachineFolders, target: { folder: string; sub?: string; create?: boolean }) =>
@@ -339,7 +352,7 @@ async function createFolder(
  * folders, named like it, and is answered as the panel opens it (see AddedFolderTarget).
  */
 async function addFolder(host: HostMonitor, machine: MachineFolders, action: Extract<ActionOp, { op: 'addFolder' }>): Promise<AddedFolderTarget> {
-  const path = String(action.path).trim().replace(/(.)\/+$/, '$1');
+  const path = String(action.path).trimStart().replace(/(.)\/+$/, '$1');
   if (!folderPathOk(path)) throw new Error('La ruta tiene que empezar por / o por ~');
   const subfolders = action.subfolders === true;
   if (!subfolders) {
@@ -355,7 +368,10 @@ async function addFolder(host: HostMonitor, machine: MachineFolders, action: Ext
   if (group) return { name: group.name, folder: group.path, group: true };
 
   // A name of the list cannot start with a dot: ~/.claude is «claude». The root has no name.
-  const name = projectName(baseName(path).replace(/^\.+/, ''));
+  const own = baseName(path);
+  const bare = own.replace(/^\.+/, '');
+  // The folder's own name is kept whole; one made up from it loses its stray spaces.
+  const name = projectName(bare === own ? own : bare.trim());
   if (machine.folders.some((f) => f.name === name)) throw new Error(`Ya hay una carpeta llamada «${name}» en ${host.name}`);
   if (machine.folders.length >= MAX_FOLDERS) throw new Error(`${host.name} ya tiene ${MAX_FOLDERS} carpetas`);
   const there = (await host.exec.shell(`if [ -d ${shPath(path)} ]; then echo ok; fi`)).trim();
@@ -524,9 +540,9 @@ export async function runAction(
   }
   switch (action.op) {
     case 'newSession': {
-      const name = action.name ? sessionName(action.name) : '';
+      const name = action.name ? typedSpaceName(action.name) : '';
       // -E: do not copy the hub's SSH environment (no agent) into the new space.
-      const out = await run(['new-session', '-d', '-E', '-P', '-F', '#{session_id}', ...(name ? ['-s', name] : [])]);
+      const out = await run(['new-session', '-d', '-E', '-P', '-F', '#{session_id}', ...(name ? ['-s', tmuxArg(name)] : [])]);
       return { session: out.trim() };
     }
     case 'listProjects':
@@ -543,7 +559,7 @@ export async function runAction(
       if (typeof action.path !== 'string') throw new Error('Falta el worktree');
       return openWorktree(host, machine, action);
     case 'renameSession':
-      await run(['rename-session', '-t', check(action.session, SESSION_ID, 'sesión'), '--', sessionName(action.name)]);
+      await run(['rename-session', '-t', check(action.session, SESSION_ID, 'sesión'), '--', tmuxArg(typedSpaceName(action.name))]);
       return;
     case 'killSession':
       await run(['kill-session', '-t', check(action.session, SESSION_ID, 'sesión')]);
@@ -557,7 +573,7 @@ export async function runAction(
       const session = check(action.session, SESSION_ID, 'sesión');
       const name = action.name?.trim();
       const args = ['new-window', '-P', '-F', '#{window_id} #{pane_id}', '-t', `${session}:`, '-c', '#{pane_current_path}'];
-      if (name) args.push('-n', name);
+      if (name) args.push('-n', tmuxArg(name));
       const [window, pane] = (await run(args)).trim().split(' ');
       if (name) await run(['set-option', '-w', '-t', window, '@name_pinned', '1']);
       return { window, pane };
@@ -570,7 +586,7 @@ export async function runAction(
       // A name set or cleared by hand is no longer a title the kit asked Claude for (@name_auto).
       const manual = [';', 'set-option', '-w', '-t', win, '-u', '@name_auto'];
       if (name) {
-        await run(['rename-window', '-t', win, '--', name, ';', 'set-option', '-w', '-t', win, '@name_pinned', '1', ...manual]);
+        await run(['rename-window', '-t', win, '--', tmuxArg(name), ';', 'set-option', '-w', '-t', win, '@name_pinned', '1', ...manual]);
       } else {
         await run(['set-option', '-w', '-t', win, '-u', '@name_pinned', ';', 'set-window-option', '-t', win, 'automatic-rename', 'on', ...manual]);
       }
@@ -594,14 +610,16 @@ export async function runAction(
       return;
     case 'reloadWindow': {
       const win = check(action.window, WINDOW_ID, 'ventana');
-      const panes = (await host.exec.runFormat(['list-panes', '-t', win, '-F', '#{pane_id}\t#{pane_current_path}'])).trim().split('\n');
-      for (const line of panes) {
-        const [pane, path] = line.split('\t');
-        if (!PANE_ID.test(pane)) continue;
+      const panes = (await run(['list-panes', '-t', win, '-F', '#{pane_id}'])).split('\n').filter((id) => PANE_ID.test(id));
+      for (const pane of panes) {
+        // Asked by the pane's id and never listed: a folder's name may hold new lines and TABs.
+        const path = folderLine(await host.exec.runFormat(['display-message', '-p', '-t', pane, '#{pane_current_path}']));
         // With host-kit, the script also resumes Claude (a kit older than 1.8 ignores the
         // permission mode); without it, a fresh shell is all we can do.
         const mode = action.skipPermissions ? 'skip' : 'auto';
-        const quoted = `"${(path || '~').replace(/["\\$]/g, '\\$&')}"`;
+        // Quoted for tmux's parser, which reads the command; respawn-pane then expands -c. A new line
+        // goes as `\n`: after a real one the parser skips blanks and takes a '#' for a comment, quoted too.
+        const quoted = `"${tmuxLiteral(path || '~').replace(/["\\$]/g, '\\$&').replace(/\n/g, '\\n')}"`;
         await run([
           'if-shell',
           TITLE_SCRIPT.has,

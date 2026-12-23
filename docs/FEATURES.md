@@ -1281,6 +1281,23 @@ Si el entorno del tmux de la máquina tiene un token en `COPILOT_GITHUB_TOKEN`, 
 
 En un Mac, `gh` suele guardar su token en el Llavero, que solo contesta dentro de la sesión del propio Mac y no a una conexión por SSH. El servidor central lo pide entonces a través del tmux de la máquina, y así lee el consumo de la cuenta también en un Mac al que llega por SSH. El token no aparece en ninguna línea de órdenes, y no queda en ningún fichero cuando la máquina ha contestado.
 
+### Los ajustes de curl de la máquina no enseñan el token
+<!-- capability: copilot-usage; requirement: the-machine-s-curl-settings-never-send-the-token-to-the-hub -->
+
+Lo que una máquina contesta al servidor central nunca lleva el token de la cuenta, aunque su `~/.curlrc` pida a `curl` que muestre todos los detalles de la petición, con `verbose` o `trace-ascii`, por ejemplo. El consumo se lee igual y, si la petición falla, el motivo es la línea de error del propio `curl`. Los demás ajustes de ese fichero, como un proxy, siguen valiendo.
+
+### Un valor que no es un token no se usa
+<!-- capability: copilot-usage; requirement: a-value-that-is-not-a-token-is-never-used -->
+
+El servidor central solo usa como token un valor hecho de letras, cifras, `.`, `_` y `-`. Cualquier otro se ignora, igual que un token clásico, y no cambia lo que hace `curl`. Si `GH_TOKEN` lleva unas comillas y un salto de línea y la máquina no tiene otro login, no se hace ninguna petición, y cuenta como una máquina sin un login que el servidor central pueda usar.
+
+### Lo que contesta GitHub, como texto acotado
+<!-- capability: copilot-usage; requirement: what-github-answers-is-shown-as-bounded-text -->
+
+El plan, los mensajes de GitHub y los motivos de un fallo se enseñan sin caracteres de control y recortados si son muy largos. Un plan con un nombre inesperado, como `constructor`, se ve tal cual, y la franja de límites y los avisos siguen funcionando.
+
+Una cuenta solo se añade si su usuario tiene como mucho 100 caracteres y está hecho de letras, cifras, `-` y `_`. Con cualquier otro, la lectura cuenta como una respuesta sin consumo.
+
 ### Cuando falla una lectura
 <!-- capability: copilot-usage; requirement: a-failed-reading-keeps-the-last-one -->
 
@@ -2342,7 +2359,7 @@ El menú «⋯» de un espacio y el de una ventana tienen «Subir», «Bajar» y
 ### Cada máquina conserva el orden de sus espacios
 <!-- capability: list-order; requirement: a-machine-keeps-the-order-of-its-spaces -->
 
-En una máquina con el kit, los espacios se numeran siempre en su orden actual, no en el orden en que se crearon. Un espacio nuevo va al final, y al cerrar uno los de detrás suben un puesto sin cambiar su orden. Los atajos del kit para ir al espacio N y al siguiente o al anterior, y Ctrl+Shift+1…9 en el panel, siguen este orden.
+En una máquina con el kit, los espacios se numeran siempre en su orden actual, no en el orden en que se crearon. Un espacio nuevo va al final, y al cerrar uno los de detrás suben un puesto sin cambiar su orden. Los atajos del kit para ir al espacio N y al siguiente o al anterior, y Ctrl+Shift+1…9 en el panel, siguen este orden. El siguiente y el anterior se cuentan desde el espacio en el que estás, también con tmux 3.2 y 3.3: con «api», «web» y «docs», desde «web» el siguiente es «docs».
 
 Una máquina con un kit anterior deja mover los espacios, pero pierde el orden elegido la próxima vez que se abre o se cierra un espacio, hasta que se actualiza su kit.
 
@@ -2629,6 +2646,15 @@ Con «Incluir todas sus subcarpetas» marcado, «Abrir esta» añade la carpeta 
 
 Cada carpeta tiene un único espacio, que se llama como ella. Si al abrir una carpeta desde «Nuevo espacio» la máquina ya tiene abierto un espacio con ese nombre, no se crea otro: se abre una ventana nueva en ese espacio, en la carpeta y con el comando de la máquina (Claude), y el panel muestra esa ventana. Así, elegir «shop» con el espacio «shop» abierto deja ese espacio con una ventana más donde arranca otro Claude. Pasa igual al elegir la carpeta de la lista (en un repo de git, cuando Claude arranca en la propia carpeta), con «Abrir esta» y con «Nueva aquí…» sobre un nombre cuyo espacio ya está abierto. Si no hay ningún espacio con ese nombre, se crea como siempre.
 
+### Abrir una carpeta con cualquier nombre
+<!-- capability: new-space-dialog; requirement: opening-a-space-never-runs-the-folder-s-name -->
+
+Un espacio abierto en una carpeta, desde «Nuevo espacio» o con los atajos del kit en tmux, arranca en esa carpeta y toma su nombre como texto: ninguna parte de la ruta se ejecuta. Al abrir una carpeta llamada `x#(touch marca)y` se abre un espacio con ese nombre, y no se crea ningún fichero `marca`. Lo mismo vale para los nombres con comillas, con `$` o acabados en `;`.
+
+- Una carpeta cuyo nombre acaba en espacios no se confunde con la que se llama igual sin ellos: con el espacio de `end` abierto, elegir la que acaba en espacios abre un espacio nuevo en ella y deja el otro como estaba. El atajo del kit distingue igual una que acaba en un salto de línea.
+- Una subcarpeta con un tabulador en el nombre se abre en su propia carpeta, y el nombre del espacio lleva un guion en su lugar: `a-b`.
+- Un atajo propio de tu `tmux.conf` que pasa la carpeta al kit, como hacían los kits anteriores, sigue funcionando.
+
 ## Carpetas temporales
 
 ### Dónde viven las carpetas temporales
@@ -2889,6 +2915,17 @@ Si renombras una ventana con «Renombrar ventana» del panel o con el comando `r
 
 Si Claude no renombra su ventana tras la instrucción, la ventana conserva su nombre y esa sesión no vuelve a recibir la instrucción. Un renombrado que falla no impide que Claude haga lo que le pediste.
 
+### Los nombres se conservan tal como se escriben
+<!-- capability: window-title; requirement: a-window-s-or-a-space-s-name-is-kept-as-given -->
+
+El nombre que el panel o el kit pone a una ventana o a un espacio es exactamente el texto que diste tú, un agente o la carpeta, también con `#`, comillas o un `;` al final: tmux no lo interpreta ni ejecuta nada de él. Si renombras una ventana desde el panel como `issue #{42} #(date)`, se llama así. Vale igual para el nombre que el kit toma de la carpeta y para el título que Antigravity da a su conversación.
+
+En tmux pasa lo mismo con los atajos del kit para crear un espacio, para renombrarlo y para renombrar la ventana:
+
+- Aceptar con Intro el nombre que proponen los de renombrar lo deja como estaba, sin ejecutar nada.
+- `prefix + ,`, el atajo de tmux para renombrar una ventana, pasa por el kit: el nombre que escribes es tuyo, y una sesión nueva no lo cambia. Al desinstalar el kit, vuelve a ser el de tmux.
+- En un tmux anterior a 3.5, un `$` delante de una letra se guarda como `\$`, porque lo escribe así el propio tmux.
+
 ### El interruptor de Ajustes › Claude Code
 <!-- capability: window-title; requirement: the-panel-can-turn-the-titles-off-for-every-machine -->
 
@@ -2917,7 +2954,7 @@ Si el primer turno de una conversación nueva de `agy` termina y la ventana sigu
 ### Antigravity renombra sin pedir permiso
 <!-- capability: window-title; requirement: the-kit-allows-agy-to-rename-its-window-without-asking -->
 
-Dentro de tmux, el kit deja que `agy` ejecute sin pedirte confirmación exactamente la misma orden de renombrar que permite a Claude Code. Cualquier otra orden, también un renombrado seguido de otra orden de tmux, pasa por los permisos de `agy` como siempre. El kit no escribe ninguna regla de permisos en los ajustes de `agy`.
+Dentro de tmux, el kit deja que `agy` ejecute sin pedirte confirmación exactamente la misma orden de renombrar que permite a Claude Code. Cualquier otra orden, también un renombrado seguido de otra orden de tmux, y cualquier otra herramienta pasan por los permisos de `agy` como siempre, sea cual sea la versión de `jq` de la máquina. El kit no escribe ninguna regla de permisos en los ajustes de `agy`.
 
 ### Copilot CLI titula su ventana con el primer mensaje
 <!-- capability: window-title; requirement: the-first-message-of-a-new-copilot-cli-session-asks-it-to-title-its-window -->
@@ -3406,6 +3443,25 @@ Una máquina con el kit anterior a este cambio sigue mostrando los estados de su
 <!-- capability: agent-providers; requirement: the-resurrect-restore-resumes-each-pane-s-agent -->
 
 Cuando tmux-resurrect guarda los espacios, el kit apunta la conversación de cada panel que tiene una, con su agente. Al restaurarlos, cada panel se reanuda con la orden de su agente, desde la carpeta de su conversación: un Claude Code, con `claude --resume <id>`. Lo que guardó el kit anterior se restaura como Claude Code, como antes.
+
+### Recargar en una carpeta con cualquier nombre
+<!-- capability: agent-providers; requirement: a-folder-s-name-never-runs-when-its-pane-is-reloaded -->
+
+Al recargar una ventana, cada panel arranca otra vez en la carpeta en la que estaba, tenga los caracteres que tenga su nombre, y nada de ese nombre se ejecuta. En una carpeta llamada `x#(touch marca)y`, que tmux leería como una orden, el shell nuevo o el Claude Code reanudado con su conversación arrancan en ella, y no se crea ningún fichero `marca`. Es así con el kit y sin él.
+
+Tampoco se confunde de carpeta ni de panel: una cuyo nombre acaba en un salto de línea no se toma por la que se llama igual sin él, y un nombre que lleva dentro el identificador de otro panel no toca ese panel, cuyo programa sigue en marcha.
+
+### La orden para reanudar lleva la carpeta entera
+<!-- capability: agent-providers; requirement: a-folder-s-name-never-ends-inside-the-resume-command -->
+
+La orden que reanuda un agente, tanto la que se ejecuta al recargar como la que se copia al cerrar o la que se teclea al restaurar los espacios, nombra su carpeta completa como una sola palabra, y nada del nombre queda suelto como si fuera otra orden. Con tabuladores, saltos de línea u otros caracteres de control en el nombre, la orden que se copia al cerrar entra en esa misma carpeta al pegarla en un shell. La que copia el panel no lleva ningún carácter de control.
+
+En una carpeta corriente nada cambia: al cerrar un Claude Code de `/home/dev/shop` se copia `cd /home/dev/shop && claude --resume abc-123`.
+
+### Solo se reanuda con un id de sesión válido
+<!-- capability: agent-providers; requirement: only-a-well-formed-session-id-is-resumed -->
+
+El kit y el panel solo ponen el id de una sesión en una orden si está hecho de letras, cifras, `.`, `_` y `-`, y no empieza por `-`. Con cualquier otro, el agente se reanuda como si no se conociera su sesión: si el id guardado de un Claude Code es `abc;touch marca`, al recargarlo o al pegar la orden copiada al cerrarlo se usa `claude --continue` en su carpeta, y el diálogo de cierre del panel dice que no hay ningún id de sesión guardado.
 
 ### Antigravity en un panel
 <!-- capability: agent-providers; requirement: a-pane-running-agy-is-antigravity-s -->

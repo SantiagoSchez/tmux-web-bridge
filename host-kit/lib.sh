@@ -1,7 +1,8 @@
 # shellcheck shell=bash
-# Lo que comparten tmux-window-title.sh y tmux-spaces.sh, que lo cargan: los ficheros de
-# estado de los paneles y los agentes que el kit conoce (Claude Code, agy y Copilot CLI), con cómo se
-# reanuda la conversación de cada uno y si sigue corriendo. No se ejecuta solo.
+# Lo que comparten los scripts del kit, que lo cargan: los ficheros de estado de los paneles,
+# cómo se pasa a tmux una carpeta o un nombre y los agentes que el kit conoce (Claude Code, agy y
+# Copilot CLI), con cómo se reanuda la conversación de cada uno y si sigue corriendo. No se
+# ejecuta solo.
 
 # state_dir <valor de $TMUX>: la carpeta con los ficheros de estado de los paneles de un
 # servidor tmux, una por servidor para que los ids de panel (%1, %2...) de uno anterior no se
@@ -27,6 +28,91 @@ read_state() {
     [ -f "$_rs_file.agent" ] && IFS= read -r _rs_agent < "$_rs_file.agent"
     IFS=$'\037' read -r -a _rs_cols <<< "${_rs_line//$'\t'/$'\037'}"
     IFS=$'\037' read -r "$@" <<< "${_rs_cols[0]:-}"$'\037'"${_rs_cols[1]:-}"$'\037'"${_rs_cols[2]:-}"$'\037'"$_rs_agent"
+}
+
+# Un argumento de tmux que acaba en ; es para él un separador de órdenes: se lo quita y toma lo
+# que sigue como otra orden; escrito \; se queda. tmux_value deja así $1 en TMUX_ARG (una
+# variable y no la salida: sin un subshell en cada hook), para lo que tmux no expande (el valor
+# de set-option, un destino «=nombre»).
+tmux_value() {
+    TMUX_ARG="$1"
+    [[ "$TMUX_ARG" != *';' ]] || TMUX_ARG="${TMUX_ARG%;}\\;"
+}
+
+# Para una carpeta o un nombre que tmux expande como formato (-c, -s, rename-window): además,
+# cada # doblado, o «#{…}» y «#(orden)» no serían texto. Menos una tira de # seguida de [, que
+# tmux deja tal cual (un estilo) y doblada saldría doble. También en TMUX_ARG.
+tmux_arg() {
+    local rest="$1" out="" run
+    while [[ "$rest" == *'#'* ]]; do
+        out="$out${rest%%#*}"
+        rest="#${rest#*#}"
+        run="${rest%%[!#]*}"
+        rest="${rest:${#run}}"
+        [[ "$rest" == '['* ]] || run="$run$run"
+        out="$out$run"
+    done
+    tmux_value "$out$rest"
+}
+
+# Lo que tmux tiene en la variable de formato $1 (pane_current_path, @twb_text...; el resto de
+# argumentos, opciones de display-message), entero, en TMUX_TEXT. $(…) quita los saltos de línea
+# del final, y con ellos una carpeta sería otra: se pide con un «.» detrás.
+#
+# tmux 3.4 y 3.5 no lo imprimen tal cual: escriben los caracteres de control (menos el tabulador
+# y el salto de línea) como \033 o \r, sin doblar las \ que ya hubiera, y 3.4 pone además una \
+# delante de un «$» seguido de letra, _ o {. Por eso se pide siempre con #{q:…}, que dobla las \
+# (y pone otra delante de cada signo de la shell), y se deshacen las dos cosas. La \ del «$» la
+# delata un «$x» puesto delante: vuelve «\$x».
+tmux_text() {
+    local name="$1" out rest c esc='\$' bs='\'
+    shift
+    out="$(tmux display-message -p "$@" "\$x#{q:$name}." 2>/dev/null)"
+    out="${out%.}"
+    if [[ "$out" == "$esc"x* ]]; then
+        # La \ de delante de un «$», que es la última que se puso.
+        rest="${out#??x}"
+        out=""
+        while [[ "$rest" == *"$esc"* ]]; do
+            out="$out${rest%%"$esc"*}"
+            rest="${rest#*"$esc"}"
+            case "$rest" in
+                [abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_{]*) out="$out\$" ;;
+                *) out="$out$esc" ;;
+            esac
+        done
+        rest="$out$rest"
+    else
+        rest="${out#\$x}"
+    fi
+    # Las de #{q:…} y los caracteres de control: \ooo, \r..., y ante cualquier otro, él mismo.
+    out=""
+    while [[ "$rest" == *"$bs"* ]]; do
+        out="$out${rest%%"$bs"*}"
+        rest="${rest#*"$bs"}"
+        case "$rest" in
+            [0-7][0-7][0-7]*) printf -v c '%b' "\\0${rest:0:3}"; rest="${rest:3}" ;;
+            [abfrv]*) printf -v c '%b' "\\${rest:0:1}"; rest="${rest:1}" ;;
+            *) c="${rest:0:1}"; rest="${rest:1}" ;;
+        esac
+        out="$out$c"
+    done
+    TMUX_TEXT="$out$rest"
+}
+
+# El nombre que un atajo del kit deja en @twb_text (host-kit/tmux.conf): lo tecleado en un prompt
+# no puede ir en la orden de run-shell, donde tmux lo expandiría como formato y sus comillas la
+# cortarían. Lo deja entero en TYPED y quita la opción.
+take_typed() {
+    tmux_text @twb_text
+    TYPED="$TMUX_TEXT"
+    tmux set-option -gu @twb_text 2>/dev/null
+}
+
+# La carpeta del panel $1, entera (tmux_text), en PANE_PATH (vacía si el panel no está).
+pane_path() {
+    tmux_text pane_current_path -t "$1"
+    PANE_PATH="$TMUX_TEXT"
 }
 
 # ¿Corre en el árbol de procesos de $1 (el pid de un panel) un programa llamado $2? Se mira su
@@ -71,38 +157,51 @@ agy_watch_alive() {
 # Carpeta en la que arrancó una conversación de Claude, la única desde la que `--resume` la
 # encuentra (la guarda en ~/.claude/projects/<ruta>/<id>.jsonl): si luego entró en un
 # worktree, el panel está en el worktree y desde ahí no la encuentra. Reanudada desde la
-# original, Claude vuelve él solo al worktree. Vacía si no se encuentra.
+# original, Claude vuelve él solo al worktree. Entera en SESSION_DIR (vacía si no se encuentra):
+# en la salida, $(…) le quitaría los saltos de línea del final de su nombre.
 claude_session_dir() {
     local sid="$1" file dir=""
+    SESSION_DIR=""
     for file in "${CLAUDE_CONFIG_DIR:-$HOME/.claude}"/projects/*/"$sid".jsonl; do
         [ -f "$file" ] || continue
-        dir="$(grep -m 1 '"cwd":"' "$file" | jq -r '.cwd // empty' 2>/dev/null)"
+        dir="$(grep -m 1 '"cwd":"' "$file" | jq -j '.cwd // empty' 2>/dev/null; printf x)"
+        dir="${dir%x}"
         break
     done
-    [ -n "$dir" ] && [ -d "$dir" ] && printf '%s' "$dir"
+    [ -n "$dir" ] && [ -d "$dir" ] && SESSION_DIR="$dir"
     return 0
+}
+
+# ¿Tiene $1 la forma de un id de conversación? Los ids los escriben los hooks, y cualquier
+# programa de la máquina puede escribir los ficheros y las opciones de donde salen: el que no la
+# tiene no llega a una orden.
+session_id_ok() {
+    local re='^[A-Za-z0-9_.][A-Za-z0-9_.-]*$'
+    [[ "$1" =~ $re ]] && [ "$1" != "-" ]
 }
 
 # agent_resume <agente> <session_id|-> <carpeta> [orden]: cómo reanudar la conversación de un
 # agente, como "<carpeta>\t<orden>". La carpeta es aquella en la que arrancó la conversación,
-# o la dada si no se encuentra (vacía: ninguna). Sin id ("-" o vacío), la orden reanuda la
+# o la dada si no se encuentra (vacía: ninguna). La carpeta puede llevar tabuladores; la orden
+# no: se parte por el último. Sin id ("-", vacío o sin la forma de un id), la orden reanuda la
 # conversación más reciente de la carpeta. [orden] sustituye al ejecutable del agente (con
 # sus opciones). Falla con un agente que el kit no conoce.
 agent_resume() {
-    local agent="$1" sid="$2" dir="$3" cmd="${4:-}" start=""
+    local agent="$1" sid="$2" dir="$3" cmd="${4:-}"
+    session_id_ok "$sid" || sid=""
     case "$agent" in
         claude)
             cmd="${cmd:-claude}"
-            if [ -n "$sid" ] && [ "$sid" != "-" ]; then
-                start="$(claude_session_dir "$sid")"
-                printf '%s\t%s --resume %s' "${start:-$dir}" "$cmd" "$sid"
+            if [ -n "$sid" ]; then
+                claude_session_dir "$sid"
+                printf '%s\t%s --resume %s' "${SESSION_DIR:-$dir}" "$cmd" "$sid"
             else
                 printf '%s\t%s --continue' "$dir" "$cmd"
             fi ;;
         agy)
             # agy guarda sus conversaciones por id, no por carpeta: no hay carpeta que buscar.
             cmd="${cmd:-agy}"
-            if [ -n "$sid" ] && [ "$sid" != "-" ]; then
+            if [ -n "$sid" ]; then
                 printf '%s\t%s --conversation %s' "$dir" "$cmd" "$sid"
             else
                 printf '%s\t%s -c' "$dir" "$cmd"
@@ -111,7 +210,7 @@ agent_resume() {
             # Copilot CLI guarda sus sesiones por id (~/.copilot/session-state/<id>): sin id, la
             # más reciente del repositorio.
             cmd="${cmd:-copilot}"
-            if [ -n "$sid" ] && [ "$sid" != "-" ]; then
+            if [ -n "$sid" ]; then
                 printf '%s\t%s --resume=%s' "$dir" "$cmd" "$sid"
             else
                 printf '%s\t%s --continue' "$dir" "$cmd"

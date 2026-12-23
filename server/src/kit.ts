@@ -461,6 +461,7 @@ const DEFAULT_KEYS: Record<string, string> = {
   '&': 'confirm-before -p "kill-window #W? (y/n)" kill-window',
   '(': 'switch-client -p',
   ')': 'switch-client -n',
+  ',': `command-prompt -I "#W" "rename-window -- '%%'"`,
   x: 'confirm-before -p "kill-pane #P? (y/n)" kill-pane',
 };
 const KIT_SCRIPT = /tmux-window-title\.sh|tmux-spaces\.sh/;
@@ -497,7 +498,7 @@ const KIT_HOOKS = ['pane-focus-in', 'pane-exited', 'after-kill-pane', 'window-un
  */
 async function unloadKit(host: HostMonitor): Promise<void> {
   const keys = await host.exec.run(['list-keys']).catch(() => '');
-  const lines = [...unbindKitKeys(keys), ...KIT_HOOKS.map((h) => `set-hook -gu ${h}`), 'set-option -gu @twb_kit_dir', 'set-option -gu @twb_kit_version'];
+  const lines = [...unbindKitKeys(keys), ...KIT_HOOKS.map((h) => `set-hook -gu ${h}`), 'set-option -gu @twb_kit_dir', 'set-option -gu @twb_kit_version', 'set-option -gu @twb_text'];
   const tmux = host.exec.tmuxCommand;
   await host.exec
     .shell(

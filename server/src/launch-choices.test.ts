@@ -104,3 +104,9 @@ test('a temporary launch has no place: its agent is remembered per machine', () 
   memory = rememberAgent(memory, 'dev-box', launchPlace({ folder: '/home/ana/api' }), 'claude');
   assert.equal(proposedAgent(memory, 'claude', 'dev-box', launchPlace({ temp: true })), 'claude');
 });
+
+test('a folder ending in spaces is not said to be open for the space of its sibling without them', () => {
+  const folders = [{ name: 'p', path: '~/p', subfolders: true, missing: false, children: ['end', 'end  '] }];
+  const [group] = folderGroups({ spaces: [{ id: '$1', name: 'end', windows: 1 }], folders } as unknown as Parameters<typeof folderGroups>[0]);
+  assert.deepEqual(group.items.map((i) => i.label), ['end · abierto', 'end  ']);
+});

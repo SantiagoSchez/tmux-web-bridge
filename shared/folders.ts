@@ -59,14 +59,18 @@ export function withoutFolder(list: SavedFolder[], path: string, subfolders: boo
   return rest.length === list.length ? null : rest;
 }
 
-/** One machine's list as the hub keeps it: valid entries, names trimmed, the first of each name and entry. */
+/**
+ * One machine's list as the hub keeps it: valid entries, the first of each name and entry. A path is
+ * not trimmed at its end, nor a name that is the folder's own, for a folder's name may end in spaces;
+ * a name typed by hand is.
+ */
 export function sanitizeFolderList(value: unknown): SavedFolder[] | null {
   if (!Array.isArray(value)) return null;
   const out: SavedFolder[] = [];
   for (const f of value) {
     if (!f || typeof f !== 'object' || typeof f.name !== 'string' || typeof f.path !== 'string') continue;
-    const name = f.name.trim();
-    const path = f.path.trim().replace(/(.)\/+$/, '$1');
+    const path = f.path.trimStart().replace(/(.)\/+$/, '$1');
+    const name = f.name === baseName(path) ? f.name : f.name.trim();
     const subfolders = f.subfolders === true;
     if (folderNameProblem(name) || !folderPathOk(path) || out.some((o) => o.name === name || sameFolder(o, path, subfolders))) continue;
     out.push(subfolders ? { name, path, subfolders } : { name, path });

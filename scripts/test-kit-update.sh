@@ -456,6 +456,8 @@ run update-ext "$NEW" >/dev/null
 expect "El aviso sale una sola vez" "$(grep -c 'ahora es la extensión de twb' "$T/driver.log")" "^1\$"
 
 # ------------------------------------------------------------ quitar la máquina del panel
+# Un nombre que un atajo del kit dejó a medias: la desinstalación no lo deja en tu tmux.
+tmux -L twbkit set -g @twb_text sobra
 expect "Desinstalar" "$(run uninstall)" "^OK\$"
 expect "…sin dejar nada" "$(grep -c '^LEFT' "$T/driver.log" || true)" "^0\$"
 expect "…ni el clon" "[$(ls -d "$KIT" 2>/dev/null)]" '^\[\]$'
@@ -473,7 +475,8 @@ expect "…ni la configuración" "[$(ls -d "$HOME/.config/tmux-web-bridge" 2>/de
 expect "…ni el token de mensajes entre agentes" "[$(ls "$AGENT_TOKEN_FILE" 2>/dev/null)]" '^\[\]$'
 expect "…ni la clave del hub, y las demás se quedan" "$(cat "$HOME/.ssh/authorized_keys")" '^ssh-ed25519 AAAAotra yo$'
 expect "El tmux en marcha deja el kit: prefix x vuelve a ser el de tmux" "$(tmux -L twbkit list-keys -T prefix x)" 'confirm-before -p "kill-pane #P\? \(y/n\)" kill-pane'
-expect "…y sus hooks y opciones" "[$(tmux -L twbkit show-hooks -g pane-focus-in 2>/dev/null)$(tmux -L twbkit show -gqv @twb_kit_dir)]" '^\[(pane-focus-in)?\]$'
+expect "…y sus hooks y opciones" "[$(tmux -L twbkit show-hooks -g pane-focus-in 2>/dev/null)$(tmux -L twbkit show -gqv @twb_kit_dir)$(tmux -L twbkit show -gqv @twb_text)]" '^\[(pane-focus-in)?\]$'
+expect "…y prefix + , vuelve a renombrar la ventana, como en tmux" "$(tmux -L twbkit list-keys -T prefix ,)" 'command-prompt -I "#W" "rename-window -- '"'"'%%'"'"'"'
 
 # ------------------------------------------------------------ añadir la máquina desde el panel
 printf 'set -g mouse on\nsource-file ~/tmux-web-bridge/host-kit/tmux.conf\nset -g @twb_test_last 1\n' > "$HOME/.tmux.conf"

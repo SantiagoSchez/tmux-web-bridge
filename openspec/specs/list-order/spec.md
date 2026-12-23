@@ -148,6 +148,12 @@ On a machine with the host kit, the spaces SHALL be numbered 1…n in their curr
 - **WHEN** the owner presses prefix + Shift+1 in the machine's tmux, or Ctrl+Shift+1 in the panel
 - **THEN** it goes to «docs»
 
+#### Scenario: The next space on an older tmux
+
+- **GIVEN** a machine with tmux 3.2 or 3.3 and the spaces «api», «web» and «docs» in this order, with the owner in «web»
+- **WHEN** the owner presses the kit's shortcut for the next space
+- **THEN** the owner is in «docs»
+
 ### Requirement: The order survives a tmux restore
 
 When tmux-resurrect saves and restores a machine's sessions with the kit's hooks, the spaces SHALL come back in the order they had when saved.

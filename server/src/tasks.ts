@@ -2,8 +2,9 @@ import { type AgentId, agentProblem, AGENTS, defaultAgent, launchAgent, machineA
 import { isTempTarget } from '../../shared/board.js';
 import type { BranchList, ExtHostTargets, ExtTargets, ExtLaunchRequest, ExtLaunchResult, WorkItemKind } from '../../shared/types.js';
 import { branchNameProblem, worktreeNameProblem } from '../../shared/worktree.js';
-import { folderPath, folderWindow, listProjects, openSpace, type MachineFolders } from './actions.js';
+import { folderLine, folderPath, folderWindow, listProjects, openSpace, type MachineFolders } from './actions.js';
 import { trustTempFolder } from './agent-trust.js';
+import { tmuxArg } from './exec.js';
 import type { HostMonitor } from './host.js';
 import { kitAtLeast } from './kit.js';
 import { openTempSpace } from './temp.js';
@@ -167,11 +168,6 @@ export async function extTargets(hosts: HostMonitor[], machineOf: (host: HostMon
 
 const SESSION_ID = /^\$\d+$/;
 
-/** tmux expands formats (#{…}) in window names and start folders: a '#' of the text is written '##'. */
-export function tmuxLiteral(text: string): string {
-  return text.replace(/#/g, '##');
-}
-
 /**
  * Preparing a worktree fetches (bounded on the machine) and may check out a large tree;
  * reading the branches fetches too. Both answer before Chrome drops the extension's call (30 s).
@@ -195,7 +191,7 @@ export async function targetFolder(host: HostMonitor, machine: MachineFolders, t
   if (typeof t.session !== 'string') throw new Error('Falta el destino');
   if (!SESSION_ID.test(t.session)) throw new Error(`Espacio inválido: ${t.session}`);
   if (!host.snapshot.sessions.some((s) => s.id === t.session)) throw new Error(`Ese espacio ya no está abierto en ${host.name}`);
-  const dir = (await host.exec.runFormat(['display-message', '-p', '-t', `${t.session}:`, '#{pane_current_path}'])).trim();
+  const dir = folderLine(await host.exec.runFormat(['display-message', '-p', '-t', `${t.session}:`, '#{pane_current_path}']));
   if (!dir) throw new Error(`No se sabe en qué carpeta está ese espacio de ${host.name}`);
   return dir;
 }
@@ -274,7 +270,7 @@ export async function launchTask(
     await trustTempFolder(host, opened.parent, launchAgent(machine.command, req.agent).provider.id);
     // The window takes the task's title and keeps it, as one opened in a folder does.
     if (name) {
-      await run(['rename-window', '-t', pane, tmuxLiteral(name)]);
+      await run(['rename-window', '-t', pane, tmuxArg(name)]);
       await run(['set-option', '-w', '-t', pane, '@name_pinned', '1']);
     }
   } else if (typeof target.session === 'string') {
@@ -295,14 +291,14 @@ export async function launchTask(
     space = opened.name;
     pane = opened.pane;
     createdSpace = !!opened.pane;
-    if (opened.dir) dir = tmuxLiteral(opened.dir);
+    if (opened.dir) dir = tmuxArg(opened.dir);
   } else {
     throw new Error('Falta el destino');
   }
 
   if (!pane) {
     const args = ['new-window', '-P', '-F', '#{pane_id}', '-t', `${session}:`, '-c', dir];
-    if (name) args.push('-n', tmuxLiteral(name));
+    if (name) args.push('-n', tmuxArg(name));
     pane = (await run(args)).trim();
     if (name) await run(['set-option', '-w', '-t', pane, '@name_pinned', '1']);
   }

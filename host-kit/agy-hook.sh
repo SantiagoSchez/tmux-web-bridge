@@ -37,7 +37,8 @@ PAYLOAD=""
 [ -t 0 ] || PAYLOAD="$(cat)"
 [ -n "${TMUX:-}" ] && [ -n "${TMUX_PANE:-}" ] || exit 0
 command -v jq >/dev/null 2>&1 || exit 0
-jq -e 'type == "object"' >/dev/null 2>&1 <<< "$PAYLOAD" || exit 0
+# Se mira lo que jq imprime y no su código: jq 1.6 sale con 0 con -e cuando no hay entrada.
+[ "$(jq -r 'type' 2>/dev/null <<< "$PAYLOAD")" = object ] || exit 0
 # shellcheck source=host-kit/lib.sh
 . "$KIT/lib.sh" 2>/dev/null || exit 0
 STATE_DIR="$(state_dir "$TMUX")"
@@ -56,11 +57,10 @@ verb() {
 # El texto de lo que imprime un verbo de los hooks de Claude Code.
 context_of() { jq -r '.hookSpecificOutput.additionalContext // empty' 2>/dev/null; }
 
-# El título de la ventana a una palabra entera y 30 caracteres como mucho, sin saltos ni #.
+# El título de la ventana a una palabra entera y 30 caracteres como mucho, sin saltos.
 title_cut() {
     local t="$1" head
     t="${t//[[:cntrl:]]/ }"
-    t="${t//#/}"
     while [[ "$t" == *"  "* ]]; do t="${t//  / }"; done
     t="${t# }"
     t="${t% }"
@@ -96,7 +96,8 @@ title_fallback() {
     [ -n "$win" ] || return 0
     [ "$(tmux show-options -w -t "$win" -qv @name_auto 2>/dev/null)" = 1 ] || return 0
     [ "$(tmux display-message -p -t "$win" '#W' 2>/dev/null)" = "$asked" ] || return 0
-    tmux rename-window -t "$win" "$title" 2>/dev/null
+    tmux_arg "$title"
+    tmux rename-window -t "$win" -- "$TMUX_ARG" 2>/dev/null
 }
 
 # tool_payload: la herramienta de un PreToolUse o PostToolUse como la de Claude Code, en la
@@ -145,7 +146,8 @@ case "$EVENT" in
         if [ "$EVENT" = PreToolUse ]; then
             mkdir -p "$STATE_DIR" && printf '%s\n' "$last" > "$STATE_DIR/$TMUX_PANE.lasttool"
             out="$(verb "$mapped" tool pre "$NAME")"
-            if jq -e '.hookSpecificOutput.permissionDecision == "allow"' >/dev/null 2>&1 <<< "$out"; then
+            # Solo el texto «allow»: sin respuesta, jq 1.6 sale con 0 y con -e sería un sí.
+            if [ "$(jq -r '.hookSpecificOutput.permissionDecision // empty' 2>/dev/null <<< "$out")" = allow ]; then
                 ANSWER='{"decision":"auto_approve"}'
             fi
         else
@@ -156,8 +158,9 @@ case "$EVENT" in
         { IFS= read -r fully; IFS= read -r continuation; } < <(jq -r '(.fullyIdle // false), (.continuationActive // false)' <<< "$PAYLOAD" 2>/dev/null)
         if [ "$fully" = true ] && [ "$continuation" != true ]; then
             message="$(last_message "$(jq -r '.transcriptPath // empty' <<< "$PAYLOAD" 2>/dev/null)")"
-            verb "$(jq -nc --arg m "$message" --arg cwd "$CWD" --arg sid "$(jq -r '.conversationId // empty' <<< "$PAYLOAD")" \
-                '{session_id: $sid, cwd: $cwd, last_assistant_message: $m}')" state done "$NAME" >/dev/null
+            # La carpeta, la del JSON: en $CWD le faltarían los saltos de línea del final.
+            verb "$(jq -c --arg m "$message" '{session_id: (.conversationId // ""), cwd: (.cwd // ""), last_assistant_message: $m}' <<< "$PAYLOAD")" \
+                state done "$NAME" >/dev/null
             title_fallback
         else
             mkdir -p "$STATE_DIR" && jq -c '{agy: {fullyIdle: (.fullyIdle // false), continuationActive: (.continuationActive // false)}}' \

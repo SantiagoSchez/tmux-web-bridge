@@ -2,7 +2,7 @@ import { h, type ComponentChildren } from 'preact';
 import { moveItem, reindexed } from '../../shared/list-order';
 import { agentById, markedAgentOf } from '../../shared/agents';
 import { stateAgent } from '../../shared/mascots';
-import { agentsPhrase, countAgents, resumeCommand } from '../../shared/panes';
+import { agentsPhrase, countAgents, resumableSession, resumeCommand } from '../../shared/panes';
 import { oneWindowNames } from '../../shared/space-names';
 import type { ActionOp, HostInfo, PaneInfo, SessionInfo, WindowInfo } from '../../shared/types';
 import { agentProposal, choosesAgent, rememberAction } from './launchAgent';
@@ -161,7 +161,7 @@ function agentResumes(panes: { pane: PaneInfo; where: string }[]): ClaudeResume[
   return panes.flatMap(({ pane, where }) => {
     const command = resumeCommand(pane);
     if (!command) return [];
-    return [{ label: [`${pane.icon || '🤖'} ${pane.path.split('/').pop() || pane.path}`, where].filter(Boolean).join(' · '), session: pane.agentSession, command }];
+    return [{ label: [`${pane.icon || '🤖'} ${pane.path.split('/').pop() || pane.path}`, where].filter(Boolean).join(' · '), session: resumableSession(pane.agentSession), command }];
   });
 }
 
