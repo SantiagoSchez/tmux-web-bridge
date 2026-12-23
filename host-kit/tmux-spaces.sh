@@ -62,19 +62,28 @@ switch_to() {
     fi
 }
 
+# Un mensaje en la barra del cliente $1. tmux 3.2a no admite su nombre tras -c (lo toma por el
+# mensaje y no dice nada): allí sale en el cliente que tmux elija, el último que se ha usado.
+tell() {
+    tmux display-message -c "$1" "$2" 2>/dev/null || tmux display-message "$2"
+}
+
 cmd_goto() {
     local client="$1" n="$2" sid
     sid="$(sessions_in_order | sed -n "${n}p" | cut -f1)"
     if [ -n "$sid" ]; then
         switch_to "$client" "$sid"
     else
-        tmux display-message -c "$client" "No existe el espacio $n"
+        tell "$client" "No existe el espacio $n"
     fi
 }
 
 cmd_step() {
-    local client="$1" dir="$2" current ids count i idx=0
-    current="$(tmux list-clients -f "#{==:#{client_name},$client}" -F '#{session_id}' 2>/dev/null | head -1)"
+    local client="$1" dir="$2" current="" ids count i idx=0 id name
+    # El cliente se busca aquí: list-clients no tiene -f antes de tmux 3.4.
+    while read -r id name; do
+        [ "$name" != "$client" ] || current="$id"
+    done < <(tmux list-clients -F '#{session_id} #{client_name}' 2>/dev/null)
     ids=()
     while IFS=$'\t' read -r sid _; do ids+=("$sid"); done < <(sessions_in_order)
     count=${#ids[@]}
@@ -98,7 +107,7 @@ cmd_new() {
         name="${name//[.:]/-}"
         tmux_value "=$name"
         if tmux has-session -t "$TMUX_ARG" 2>/dev/null; then
-            tmux display-message -c "$client" "Ya existe un espacio llamado '${name//#/##}'"
+            tell "$client" "Ya existe un espacio llamado '${name//#/##}'"
             return 0
         fi
         tmux_arg "$name"
@@ -119,7 +128,7 @@ cmd_rename() {
     tmux_arg "$name"
     # Lo que tmux no admita (el nombre de otro espacio) se dice, como al teclear la orden.
     err="$(tmux rename-session -t "$sid" -- "$TMUX_ARG" 2>&1)" ||
-        tmux display-message -c "$client" "${err//#/##}"
+        tell "$client" "${err//#/##}"
 }
 
 prio_for() {
@@ -145,7 +154,7 @@ cmd_pending() {
 
     count=${#list[@]}
     if [ "$count" -eq 0 ]; then
-        tmux display-message -c "$client" "No hay agentes pendientes"
+        tell "$client" "No hay agentes pendientes"
         return 0
     fi
 

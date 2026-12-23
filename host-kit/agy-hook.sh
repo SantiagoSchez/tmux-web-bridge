@@ -37,7 +37,8 @@ PAYLOAD=""
 [ -t 0 ] || PAYLOAD="$(cat)"
 [ -n "${TMUX:-}" ] && [ -n "${TMUX_PANE:-}" ] || exit 0
 command -v jq >/dev/null 2>&1 || exit 0
-jq -e 'type == "object"' >/dev/null 2>&1 <<< "$PAYLOAD" || exit 0
+# Se mira lo que jq imprime y no su código: jq 1.6 sale con 0 con -e cuando no hay entrada.
+[ "$(jq -r 'type' 2>/dev/null <<< "$PAYLOAD")" = object ] || exit 0
 # shellcheck source=host-kit/lib.sh
 . "$KIT/lib.sh" 2>/dev/null || exit 0
 STATE_DIR="$(state_dir "$TMUX")"
@@ -145,7 +146,8 @@ case "$EVENT" in
         if [ "$EVENT" = PreToolUse ]; then
             mkdir -p "$STATE_DIR" && printf '%s\n' "$last" > "$STATE_DIR/$TMUX_PANE.lasttool"
             out="$(verb "$mapped" tool pre "$NAME")"
-            if jq -e '.hookSpecificOutput.permissionDecision == "allow"' >/dev/null 2>&1 <<< "$out"; then
+            # Solo el texto «allow»: sin respuesta, jq 1.6 sale con 0 y con -e sería un sí.
+            if [ "$(jq -r '.hookSpecificOutput.permissionDecision // empty' 2>/dev/null <<< "$out")" = allow ]; then
                 ANSWER='{"decision":"auto_approve"}'
             fi
         else

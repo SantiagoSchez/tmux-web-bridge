@@ -59,6 +59,16 @@ expect() {  # descripción salida patrón
 
 # El script, como lo llaman los hooks del kit: dentro del tmux de la prueba.
 spaces() { env TMUX="$TMUX_VALUE" "$SPACES" "$@"; }
+# tmux 3.4 imprime «\$» por un «$» seguido de letra, _ o {: lo que la prueba lee de él, sin esa \.
+# Ninguna carpeta ni nombre de la prueba lleva un «\$».
+TMUX_34=""
+case "$(tmux -V)" in 'tmux 3.4'*) TMUX_34=1 ;; esac
+printed() {  # formato y destino: lo que tmux tiene, en PRINTED (entero, con sus saltos de línea)
+    local d='$'
+    PRINTED="$(tm -u display-message -p -t "$2" "$1"; printf x)"
+    PRINTED="${PRINTED%x}"; PRINTED="${PRINTED%$'\n'}"
+    [ -z "$TMUX_34" ] || PRINTED="${PRINTED//\\$d/$d}"
+}
 # Los espacios como «número nombre», por número, en una línea.
 listed() { tm list-sessions -F '#{@space_num} #{session_name}' | grep -v " _tw-" | sort -n | paste -sd " " -; }
 # El panel (orderSpaces) numera los espacios: «num sesión num sesión …».
@@ -111,6 +121,12 @@ expect "…el siguiente sigue ese orden" "$(tm list-clients -F '#{session_name}'
 spaces prev "$CLIENT"
 spaces prev "$CLIENT"
 expect "…y el anterior al primero es el último" "$(tm list-clients -F '#{session_name}')" '^web$'
+spaces goto "$CLIENT" 2
+spaces next "$CLIENT"
+expect "…desde uno de en medio, el siguiente es el de detrás" "$(tm list-clients -F '#{session_name}')" '^web$'
+spaces goto "$CLIENT" 2
+spaces prev "$CLIENT"
+expect "…y el anterior, el de delante" "$(tm list-clients -F '#{session_name}')" '^tests$'
 
 echo "Guardado de tmux-resurrect"
 tm set-option -g @resurrect-dir "$T/resurrect"
@@ -209,11 +225,11 @@ wait_until() {  # hasta 8 s a que la orden $@ salga con 0
     for _ in $(seq 80); do "$@" && return 0; sleep 0.1; done
     return 1
 }
-# Con -u: sin él, un cliente sin locale UTF-8 recibe _ en vez de los tabuladores.
+# Con -u (printed): sin él, un cliente sin locale UTF-8 recibe _ en vez de los tabuladores.
 # La carpeta queda entera en DIR: $(…) le quitaría los saltos de línea del final de su nombre.
 dir_of() {  # panel o ventana
-    DIR="$(tm -u display-message -p -t "$1" '#{pane_current_path}'; printf x)"
-    DIR="${DIR%x}"; DIR="${DIR%$'\n'}"
+    printed '#{pane_current_path}' "$1"
+    DIR="$PRINTED"
 }
 in_dir() { dir_of "$1"; [ "$DIR" = "$2" ]; }
 
@@ -247,7 +263,12 @@ same "…sin ejecutar nada de su nombre" "$(marks)" 0
 
 # Espacio nuevo: el primer argumento es un panel (los atajos del kit) o una carpeta (un tmux.conf
 # tuyo, o el de un kit anterior aún cargado).
-current() { tm list-clients -f "#{==:#{client_name},$CLIENT}" -F '#{session_id}'; }
+current() {  # el espacio en el que está el cliente; filtrado aquí: list-clients no tiene -f antes de tmux 3.4
+    local sid name
+    while read -r sid name; do
+        [ "$name" != "$CLIENT" ] || printf '%s\n' "$sid"
+    done < <(tm list-clients -F '#{session_id} #{client_name}')
+}
 new_space() {  # argumentos de «new» tras el cliente; deja en NEW_DIR y NEW_NAME el espacio nuevo
     local before
     find "$T" -name marca -delete
@@ -348,6 +369,9 @@ PIDS+=("$!")
 attached() { [ -n "$(tm list-clients -F '#{client_name}' 2>/dev/null)" ]; }
 wait_until attached || { echo "No se conectó el cliente de tmux" >&2; exit 1; }
 CLIENT="$(tm list-clients -F '#{client_name}' | head -1)"
+# tmux 3.2a toma por pegado, sin mirar los atajos, lo que llega justo detrás de un switch-client:
+# las teclas que la prueba manda así irían al panel.
+tm set-option -g assume-paste-time 0
 left_base() { [ "$(tm display-message -p -t "$(current):" '#{session_name}')" != base ]; }
 press() {  # carpeta del panel activo, teclas…: deja en NEW_DIR y NEW_NAME el espacio nuevo
     local dir="$1" keys
@@ -365,12 +389,12 @@ press() {  # carpeta del panel activo, teclas…: deja en NEW_DIR y NEW_NAME el 
     local new
     new="$(current)"
     dir_of "$new:"; NEW_DIR="$DIR"
-    NEW_NAME="$(tm display-message -p -t "$new:" '#{session_name}')"
+    printed '#{session_name}' "$new:"; NEW_NAME="$PRINTED"
     # Antes de cerrarlo: tmux desconecta al cliente del espacio que se destruye.
     tm switch-client -c "$CLIENT" -t =base
     tm kill-session -t "$new"
 }
-for dir in "$ODD/it's; cd; touch marca; '" "$ODD/x#(cd; touch marca)y" "$END_DIR"; do
+for dir in "$ODD/it's; cd; touch marca; '" "$ODD/x#(cd; touch marca)y" "$END_DIR" "$ODD/a\$b \${c} \$_d \\"; do
     echo "Con el panel activo en «${dir##*/}»"
     press "$dir" '\033[5;30010~'
     same "…Ctrl+Shift+N abre el espacio en esa carpeta" "$NEW_DIR" "$dir"
@@ -399,8 +423,8 @@ key() {  # teclas…, tecleadas al cliente
     for k in "$@"; do printf '%b' "$k" >&3; sleep 0.3; done
     sleep 0.5
 }
-session_name() { tm display-message -p -t "$1" '#{session_name}'; }
-window_name() { tm display-message -p -t "$1" '#{window_name}'; }
+session_name() { printed '#{session_name}' "$1"; printf '%s' "$PRINTED"; }
+window_name() { printed '#{window_name}' "$1"; printf '%s' "$PRINTED"; }
 window_option() { tm show-options -w -t "$win" -qv "$1"; }
 text_options() { tm show-options -g | grep -c '^@twb_text' || true; }
 
@@ -423,18 +447,24 @@ same "…sin ejecutar nada de él" "$(marks)" 0
 
 # Una \ de un nombre, tmux la guarda escapada en el suyo, se le ponga como se le ponga: lo que
 # hace con una se lee de él.
-tm new-window -d -t "$sp:" -n referencia -c "$HOME"
-tm rename-window -t "$sp:referencia" -- 'a\b'
-STORED_BS="$(window_name "$(tm list-windows -t "$sp:" -F '#{window_id}' | tail -1)")"
-STORED_BS="${STORED_BS#a}"; STORED_BS="${STORED_BS%b}"
-tm kill-window -t "$(tm list-windows -t "$sp:" -F '#{window_id}' | tail -1)"
+ref="$(tm new-window -d -P -F '#{window_id}' -t "$sp:" -c "$HOME")"
+tm rename-window -t "$ref" -- 'a\b'
+STORED_BS="$(window_name "$ref")"; STORED_BS="${STORED_BS#a}"; STORED_BS="${STORED_BS%b}"
+# Lo mismo con un «$» seguido de letra: antes de tmux 3.5, en el nombre queda «\$».
+tm rename-window -t "$ref" -- 'a$b'
+STORED_DOLLAR="$(window_name "$ref")"; STORED_DOLLAR="${STORED_DOLLAR#a}"; STORED_DOLLAR="${STORED_DOLLAR%b}"
+tm kill-window -t "$ref"
 
-for name in "it's #{42} \"x\"; \$HOME" '`id` $(cd; touch marca) #[x] {%%} ~ \ '; do
+# El último cerraría la orden del prompt y colaría otra si tmux sustituyera sus «%%» (3.3).
+for name in "it's #{42} \"x\"; \$HOME" '`id` $(cd; touch marca) #[x] {%%} ~ \ ' \
+    '%%"; run-shell "cd; touch marca"; set -g @x "'; do
     echo "El nombre tecleado «$name»"
     typed="${name//\\/\\\\}"  # para printf %b
     # Con sed: bash 3.2 dejaría en el resultado las comillas de un reemplazo entrecomillado.
     stored="$name"
     [ "$STORED_BS" = '\' ] || stored="$(printf '%s' "$name" | sed 's/\\/\\\\/g')"
+    d='$'
+    stored="${stored//${d}HOME/${STORED_DOLLAR}HOME}"
     press "$ODD/nombres" '\002N' "$typed\r"
     same "…prefix + N abre un espacio con él" "$NEW_NAME" "$stored"
     same "…sin ejecutar nada" "$(marks)" 0

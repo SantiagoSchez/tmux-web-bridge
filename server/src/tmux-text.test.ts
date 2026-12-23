@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
+import type { ProjectList } from '../../shared/types.js';
 import { folderWindow, openSpace, runAction, type MachineFolders } from './actions.js';
 import type { Config, HostConfig } from './config.js';
 import { TmuxExec } from './exec.js';
@@ -112,6 +113,23 @@ test('a folder named like a tmux command opens as a space of that name, there, a
   assert.equal(await show(again.pane, '#{session_id}'), first.session);
   assert.equal(await paneFolder(again.pane, path), path);
   assert.equal(await ran('open'), false);
+});
+
+test('a subfolder with a TAB in its name opens as itself, beside its sibling with its space open', { skip }, async () => {
+  const parent = folder('subs');
+  const [sibling, path] = [join(parent, 'tabbed'), join(parent, 'tabbed\tb')];
+  mkdirSync(sibling);
+  mkdirSync(path);
+  const machine: MachineFolders = { folders: [{ name: 'subs', path: parent, subfolders: true }], command: '' };
+  const first = (await runAction(host, { op: 'openProject', folder: parent, sub: 'tabbed' }, null, machine)) as { session: string };
+
+  const list = (await runAction(host, { op: 'listProjects' }, null, machine)) as ProjectList;
+  assert.deepEqual(list.folders[0].children, ['tabbed', 'tabbed\tb']);
+  const second = (await runAction(host, { op: 'openProject', folder: parent, sub: list.folders[0].children[1] }, null, machine)) as { session: string };
+
+  assert.notEqual(second.session, first.session);
+  assert.equal(await show(second.session, '#{session_name}'), 'tabbed-b');
+  assert.equal(await paneFolder(`${second.session}:`, path), path);
 });
 
 test('a new space and a new window in it take their name as given and start in the folder', { skip }, async () => {

@@ -9,6 +9,9 @@ A security audit of the code found places where text the owner did not choose is
 - **Session ids (host-kit, shared)**: an id that is not made of letters, digits, `.`, `_` and `-` is not typed nor copied: the agent is resumed as when it has none.
 - **Window and space names (host-kit, server)**: a name with `#`, or that ends in `;`, is kept as given instead of being read by tmux as a format or as the end of the command. The kit's prompts to name a space keep it too, and the kit takes `prefix + ,`, tmux's prompt to rename a window: Enter on the name of a folder it offers ran the `#(…)` in it.
 - **Folder names that end in spaces or a new line (host-kit, server)**: the folder opened, reloaded or resumed is that one, not the one named the same without them.
+- **The kit's prompts on older tmux (host-kit)**: a name typed or offered in them runs nothing and is kept on every tmux the kit admits, and the shortcuts to the next and previous space start from the current one on tmux 3.2 and 3.3 too.
+- **Antigravity's permissions (host-kit)**: with `jq` 1.6 the kit's hook approved every tool of `agy`; it approves only the kit's own commands, whichever `jq` the machine has.
+- **A subfolder with a TAB in its name (server)**: the space opens in that subfolder, not in the one named like the part before the TAB.
 - **Copilot token (server)**: the token cannot reach the hub through what `curl` prints with `verbose` or `trace` in the machine's `~/.curlrc`, and a value that is not shaped like a token is not used, so it cannot add options to `curl`.
 - **GitHub's answer (server, shared)**: the login, the plan and the messages are bounded and carry no control characters, and a plan named like a built-in property of an object does not break the panel.
 
@@ -20,7 +23,8 @@ No API contract, stored data or message payload changes. The kit's script `tmux-
 - The «Rename» of tmux's own right-click and `prefix + <` menus, and a prompt of the owner's own `tmux.conf`: tmux expands the name twice there before any script gets it. The kit's prompts (`prefix + N`, `prefix + R`) and `prefix + ,` are covered.
 - The folder explorer («Otra carpeta»), which still drops the spaces at the end of the folder it enters: it shows the path it is in, and it shares its reading of paths with the ones taken from the terminal.
 - A subfolder with a new line in its name in the list of «Nuevo espacio», which is read by lines.
-- A `\` in a name, which tmux itself stores doubled.
+- A `\` in a name, which tmux itself stores doubled, and a `$` before a letter, which tmux before 3.5 stores as `\$`.
+- How the hub reads a folder whose name tmux prints escaped in a way `runFormat` does not undo: a `$` before a letter on tmux 3.4 (`\$`), a carriage return on 3.4 and 3.5 (`\r`). The panel shows it so, and a reload on a machine without the kit starts in another folder. Nothing of it is run.
 - What the panel's tree shows of a pane whose folder has a new line in its name: the poll reads it wrong, but nothing of it is run.
 
 ## Capabilities
@@ -33,12 +37,13 @@ None.
 
 - `agent-providers`: resuming an agent, on a reload, on a close or after a restore, never runs its folder's name nor an odd session id.
 - `new-space-dialog`: opening a space on a folder never runs the folder's name.
-- `window-title`: a window's or a space's name is kept as given.
+- `window-title`: a window's or a space's name is kept as given, and the kit's hook approves no other command of `agy`.
+- `list-order`: the next and previous space are counted from the current one on every tmux.
 - `copilot-usage`: what `curl` prints never carries the token, a value that is no token is not used, and GitHub's answer is bounded.
 
 ## Impact
 
-- **host-kit**: `tmux-window-title.sh`, `tmux-spaces.sh`, `agy-hook.sh`, `lib.sh`, `tmux.conf`; tests `scripts/test-window-title.sh` and `scripts/test-spaces.sh`. The fix reaches a machine when its kit is updated.
+- **host-kit**: `tmux-window-title.sh`, `tmux-spaces.sh`, `agy-hook.sh`, `copilot-hook.sh`, `lib.sh`, `tmux.conf`; tests `scripts/test-window-title.sh` and `scripts/test-spaces.sh`. The fix reaches a machine when its kit is updated.
 - **server**: `actions.ts`, `tasks.ts`, `temp.ts`, `exec.ts`, `copilot-usage.ts`, `kit.ts` (what uninstalling the kit gives back to `prefix + ,`) and their tests.
 - **web**: the close dialog's note, `menus.ts`.
 - **shared**: `shell.ts`, `panes.ts`, `copilot.ts`, `folders.ts`, `launch.ts`, used by the hub and the panel.

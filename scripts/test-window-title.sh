@@ -1381,6 +1381,33 @@ expect "…un send con su here-document también" "$(approved)" '^\{"decision":"
 pre_agy run_command "$(agy_cmd_args "\"$AGENT_CMD\" list; rm -rf $T/nada")"
 expect "…una orden encadenada después, no" "$(approved)" '^\{\}$'
 
+# jq 1.6 sale con 0 con -e cuando no hay entrada (desde la 1.7, con 4): quien mirase solo su
+# código tomaría por un sí que «tool pre» no responda nada. Un jq que lo imita.
+mkdir -p "$T/jq16"
+cat > "$T/jq16/jq" <<EOF
+#!/bin/sh
+case "\$1" in
+    -e|-ce)
+        in="\$(cat)"
+        [ -n "\$in" ] || exit 0
+        printf '%s\n' "\$in" | "$(command -v jq)" "\$@" ;;
+    *) exec "$(command -v jq)" "\$@" ;;
+esac
+EOF
+chmod +x "$T/jq16/jq"
+with_jq16() { local -x PATH="$T/jq16:$PATH"; "$@"; }
+
+echo "agy con un jq que sale con 0 sin entrada: solo aprueba lo que el kit permite"
+with_jq16 pre_agy run_command "$(agy_cmd_args "rm -rf build")"
+expect "…una orden cualquiera no se aprueba: {}" "$(approved) $HOOK_CODE" '^\{\} 0$'
+with_jq16 pre_agy view_file '{"AbsolutePath":"/home/dev/shop/notas.md"}'
+expect "…ni una herramienta que no es una orden" "$(approved)" '^\{\}$'
+with_jq16 pre_agy run_command "$(agy_cmd_args "$RENAME_CMD 'Login'")"
+expect "…y la de renombrar la ventana se sigue aprobando" "$(approved)" '^\{"decision":"auto_approve"\}$'
+agy_hook Stop "$(agy_stop true)"  # un estado que un PreInvocation cambiaría
+with_jq16 agy_hook PreInvocation ""
+expect "…y un hook sin entrada no cambia nada: {}" "$(approved) $HOOK_CODE $(agy_state)" '^\{\} 0 done$'
+
 echo "agy hace una pregunta (ask_question)"
 new_agy
 agy_line "$(agy_status idle)"
@@ -2108,6 +2135,15 @@ copilot_hook PreToolUse "$(copilot_event PreToolUse '. + {tool_name: "AskUserQue
 expect "…el panel queda con la pregunta (🙋)" "$(agy_icon)" '^🙋$'
 expect "…y el hook no deniega la herramienta" "$(printf '%s' "$HOOK_OUT" | tr -d '[:space:]')" '^\{\}$'
 
+echo "Copilot con un jq que sale con 0 sin entrada: solo aprueba lo que el kit permite"
+with_jq16 copilot_hook PreToolUse "$(copilot_event PreToolUse '. + {tool_name: "Bash", tool_input: {command: "rm -rf build"}}')"
+expect "…una orden cualquiera no se aprueba: {}" "$HOOK_OUT $HOOK_CODE" '^\{\} 0$'
+with_jq16 copilot_hook PreToolUse "$(copilot_event PreToolUse | jq -c --arg c "$RENAME_CMD 'Login'" '. + {tool_name: "Bash", tool_input: {command: $c}}')"
+expect "…y la de renombrar la ventana se sigue aprobando" \
+    "$(printf '%s' "$HOOK_OUT" | jq -r .permissionDecision 2>/dev/null)" '^allow$'
+with_jq16 copilot_hook SessionEnd ""
+expect "…y un hook sin entrada no cambia nada" "$HOOK_OUT|$([ -e "$(state_file)" ] && echo sigue || echo no)" '^\{\}[|]sigue$'
+
 echo "Copilot termina el turno y cierra la sesión (Stop y SessionEnd)"
 avisos_antes="$(hub_lines)"
 copilot_hook Stop "$(copilot_event Stop '. + {stopReason: "end_turn"}')"
@@ -2335,9 +2371,15 @@ same() {  # descripción salida esperada
 marks() { find "$T" -name marca | wc -l | tr -d ' '; }
 # La carpeta del panel, entera en PANE_DIR: $(…) le quitaría los saltos de línea del final de su
 # nombre. Con -u: sin él, un cliente sin locale UTF-8 recibe _ en vez de los tabuladores.
+# tmux 3.4 imprime «\$» por un «$» seguido de letra, _ o {: aquí se le quita esa \ (ninguna
+# carpeta de la prueba lleva un «\$»).
+TMUX_34=""
+case "$(tmux -V)" in 'tmux 3.4'*) TMUX_34=1 ;; esac
 read_pane_dir() {
+    local d='$'
     PANE_DIR="$(tm -u display-message -p -t "$PANE" '#{pane_current_path}'; printf x)"
     PANE_DIR="${PANE_DIR%x}"; PANE_DIR="${PANE_DIR%$'\n'}"
+    [ -z "$TMUX_34" ] || PANE_DIR="${PANE_DIR//\\$d/$d}"
 }
 in_dir() { read_pane_dir; [ "$PANE_DIR" = "$1" ]; }
 pane_runs() { [ "$(tm display-message -p -t "$PANE" '#{pane_current_command}')" = "$1" ]; }
@@ -2373,7 +2415,7 @@ pasted() { (cd "$T" && env PATH="$T/pasted:$PATH" bash --norc --noprofile -c "$1
 popup_of_pane() { printf 'n' | env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" close-popup pane "$PANE" 2>/dev/null; }
 copied() { printf 'y' | (cd "$T" && env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" close-popup pane "$PANE") >/dev/null; tm -u show-buffer 2>/dev/null; }
 
-for dir in "$ODD/x#(cd; touch marca)y" "$ODD/w#[x];"; do
+for dir in "$ODD/x#(cd; touch marca)y" "$ODD/w#[x];" "$ODD/a\$b \${c} \$_d \\"; do
     echo "Recargar una shell sin agente en la carpeta «${dir##*/}»"
     in_folder "$dir"
     reload_in_t
@@ -2555,6 +2597,14 @@ tm select-pane -t "$PANE" -T 'GitHub Copilot'
 env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" title-changed "$PANE" </dev/null
 same "…el panel queda marcado" "$(cat "$(state_file).agent" 2>/dev/null)" copilot
 same "…y la ventana se llama como la carpeta, sin el tabulador" "$(window_name)" cd
+
+echo "Copilot CLI abre su panel en una carpeta con un «\$» en el nombre"
+in_folder "$ODD/e\$f"
+tm send-keys -t "$PANE" "'$T/fake/copilot' 600" Enter
+wait_until pane_runs copilot || true
+tm select-pane -t "$PANE" -T 'GitHub Copilot'
+env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" title-changed "$PANE" </dev/null
+same "…el nombre de la carpeta se guarda entero" "$(cut -f2 "$(state_file)" 2>/dev/null)" 'e$f'
 
 echo "El tmux del socket por defecto"
 expect "…sigue con su sesión y sin iconos del kit" \

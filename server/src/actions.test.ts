@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { MAX_FOLDERS, sanitizeFolderList } from '../../shared/folders.js';
-import type { ProjectList, SavedFolder } from '../../shared/types.js';
+import { folderGroups } from '../../shared/launch.js';
+import type { ExtHostTargets, ProjectList, SavedFolder } from '../../shared/types.js';
 import { projectCommand, runAction, windowSwaps } from './actions.js';
 import type { HostMonitor } from './host.js';
 
@@ -94,6 +95,26 @@ test(
     mkdirSync(join(home, 'Proyectos/nuevo'));
     const again = (await runAction(host, { op: 'listProjects' }, null, { folders, command: 'claude' })) as ProjectList;
     assert.deepEqual(again.folders[0].children, ['Blog', 'nuevo', 'twb']);
+  }),
+);
+
+test(
+  'a subfolder with a TAB in its name is listed whole and opens as itself, in a space without the TAB',
+  withHome(async (home) => {
+    for (const d of ['p/a', 'p/a\tb']) mkdirSync(join(home, d), { recursive: true });
+    const machine = keptMachine([{ name: 'p', path: join(home, 'p'), subfolders: true }]);
+    const tmux: string[][] = [];
+    // The space of the sibling `a` is open.
+    const host = fakeHost(home, tmux, ['$2\ta']);
+
+    const list = (await runAction(host, { op: 'listProjects' }, null, machine)) as ProjectList;
+    assert.deepEqual(list.folders[0].children, ['a', 'a\tb']);
+    await runAction(host, { op: 'openProject', folder: join(home, 'p'), sub: 'a\tb' }, null, machine);
+
+    assert.deepEqual(spacesMade(tmux), [{ name: 'a-b', dir: join(home, 'p/a\tb') }]);
+    // Once it is open, the panel and the extension, which share the list, mark it and not another.
+    const [group] = folderGroups({ folders: list.folders, spaces: [{ name: 'a-b' }] } as unknown as ExtHostTargets);
+    assert.deepEqual(group.items.map((d) => d.label), ['a', 'a\tb · abierto']);
   }),
 );
 

@@ -68,7 +68,9 @@ export async function listProjects(host: HostMonitor, saved: SavedFolder[]): Pro
   const home = lines.find((l) => l.startsWith('H\t'))?.slice(2) ?? '';
   const folders = saved.map((f) => ({ ...f, missing: true, children: [] as string[] }));
   for (const line of lines) {
-    const [kind, i, name] = line.split('\t');
+    // The name is the rest of the line: a folder's can hold a TAB.
+    const [kind, i, ...rest] = line.split('\t');
+    const name = rest.join('\t');
     const f = folders[Number(i)];
     if (!f) continue;
     if (kind === 'F') f.missing = false;

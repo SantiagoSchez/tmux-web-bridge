@@ -44,7 +44,14 @@ The name the panel or the kit gives a window or a space SHALL be the text the ow
 #### Scenario: A name typed in a prompt of the kit
 
 - **WHEN** the owner types `it's #{42} "x"; $HOME` in the kit's prompt for a new space, or in the one to rename a space or a window
-- **THEN** the space or the window is named `it's #{42} "x"; $HOME`
+- **THEN** the space or the window is named `it's #{42} "x"; $HOME` on tmux 3.5 or later, and `it's #{42} "x"; \$HOME` on an older one, which writes that `\` itself
+
+#### Scenario: A name that would end the prompt's command
+
+- **GIVEN** a machine with any tmux the kit admits (3.2 or later)
+- **WHEN** the owner types `%%"; run-shell "touch marca"; set -g @x "` in one of those prompts
+- **THEN** the space or the window has that name
+- **AND** no file `marca` is made
 
 #### Scenario: A window renamed with tmux's key
 
@@ -62,3 +69,27 @@ The name the panel or the kit gives a window or a space SHALL be the text the ow
 - **GIVEN** an Antigravity conversation whose title is `Fix #{42}` and whose window it did not rename
 - **WHEN** the kit puts that title on the window
 - **THEN** the window is named `Fix #{42}`
+
+## MODIFIED Requirements
+
+### Requirement: The kit allows agy to rename its window without asking
+
+Inside tmux, the kit's `PreToolUse` hook of `agy` SHALL approve, with no permission prompt, exactly the rename command it allows Claude Code, and leave every other command to `agy`'s own permissions. The kit SHALL write no permission rule into `agy`'s settings.
+
+#### Scenario: The rename the instruction asks for
+
+- **GIVEN** an `agy` conversation in a tmux pane of a machine with the kit
+- **WHEN** `agy` runs `tmux rename-window -t "$TMUX_PANE" 'Login en el móvil'`
+- **THEN** the hook approves it, and `agy` asks for no confirmation
+
+#### Scenario: A rename chained with another tmux command
+
+- **GIVEN** an `agy` conversation in a tmux pane of a machine with the kit
+- **WHEN** `agy` runs `tmux rename-window -t "$TMUX_PANE" 'Login' \; run-shell 'touch /tmp/x'`
+- **THEN** the hook does not approve it, and `agy` asks the owner
+
+#### Scenario: Any other tool, whichever jq the machine has
+
+- **GIVEN** an `agy` conversation in a tmux pane of a machine with the kit and `jq` 1.6
+- **WHEN** `agy` runs `rm -rf build`, or uses a tool that is no command
+- **THEN** the hook does not approve it, and `agy` asks the owner

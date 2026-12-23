@@ -49,3 +49,15 @@ A space opened on a folder, from the panel or with the kit's shortcuts in tmux, 
 - **GIVEN** the active pane is in a folder named `end` and a new line, beside another named `end`
 - **WHEN** the owner presses the kit's shortcut for a new space
 - **THEN** the new space starts in the folder with the new line
+
+#### Scenario: A subfolder with a TAB in its name
+
+- **GIVEN** an added folder with subfolders that holds `a` and another named `a`, a TAB and `b`
+- **WHEN** the owner opens the second from «Nuevo espacio»
+- **THEN** a space named `a-b` starts in the second folder
+
+#### Scenario: The kit's shortcut in a folder with a dollar sign
+
+- **GIVEN** a machine with any tmux the kit admits, whose active pane is in a folder named `a$b`
+- **WHEN** the owner presses the kit's shortcut for a new space
+- **THEN** the new space starts in that folder

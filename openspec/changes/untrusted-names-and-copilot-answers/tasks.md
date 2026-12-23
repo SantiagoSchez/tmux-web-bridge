@@ -58,49 +58,61 @@
 - [x] 6.8 Update the standards that the fix makes false or silent with `/ka:update-docs` and the branch's changelog entry with `/ka:changelog`
 - [x] 6.9 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck`, `scripts/test-window-title.sh` and `scripts/test-spaces.sh` pass
 
-## 7. Run tests, typecheck and lint
+## 7. Fix of round 2
+
+- [x] 7.1 Delegate this group to `ka-developer`: layers `host-kit` and `server` (with `shared/`), tasks 7.2 to 7.6, `design.md` (D13 to D15) and the spec deltas; findings R2-01 to R2-04
+- [x] 7.2 The hooks of `agy` and Copilot CLI approve only on the text `allow` (R2-01, D14). Verify in `scripts/test-window-title.sh` with a `jq` that exits 0 on an empty input, failing first, and in the containers with jq 1.6
+- [x] 7.3 The prompts `N`, `R` and `,` keep a name with `%%`, quotes and `run-shell`, and run nothing of it, and a folder or a name with `$` is read whole (R2-02, D13). Verify in `scripts/test-spaces.sh` with the real keys, failing first on tmux 3.3a and 3.4
+- [x] 7.4 A subfolder with a TAB in its name opens as itself, in a space without the TAB (R2-03, D15). Verify in `server/src/actions.test.ts` and with a real tmux, failing first
+- [x] 7.5 The next and previous space start from the current one without `list-clients -f`, in the kit and in the tests (R2-04, D13). Verify in `scripts/test-spaces.sh`, failing first on tmux 3.2a
+- [x] 7.6 Run `scripts/test-window-title.sh` and `scripts/test-spaces.sh` on tmux 3.2a, 3.3a, 3.4 and 3.5a and verify both pass; a failure that `master` has too and is the test's own is fixed or its cause written here
+  - 101 of 101 and 582 of 582 on the four, and on tmux 3.8
+- [x] 7.7 Update the standards with `/ka:update-docs` (the prompts by version, `jq -e`, the reading with a mark) and the branch's changelog entry with `/ka:changelog`
+- [x] 7.8 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck` and the six scripts of the host kit's tests pass
+
+## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 7.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, `pnpm --filter web typecheck`, and the tests and typechecks of `browser-extension` and `stream-deck-plugin`, which import `shared/`, and verify all pass
-- [x] 7.2 Run the six scripts of the host kit's tests (`scripts/test-kit-update.sh`, `test-window-title.sh`, `test-spaces.sh`, `test-statusline.sh`, `test-native-host.sh`, `test-agent.sh`) and verify all pass
-- [x] 7.3 Run `ka pr-check --before-review` and fix every failure
+- [x] 8.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, `pnpm --filter web typecheck`, and the tests and typechecks of `browser-extension` and `stream-deck-plugin`, which import `shared/`, and verify all pass
+- [x] 8.2 Run the six scripts of the host kit's tests (`scripts/test-kit-update.sh`, `test-window-title.sh`, `test-spaces.sh`, `test-statusline.sh`, `test-native-host.sh`, `test-agent.sh`) and verify all pass
+- [x] 8.3 Run `ka pr-check --before-review` and fix every failure
 
-## 8. Update the documentation and the changelog
+## 9. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 8.1 Update the host-kit and server standards with `/ka:update-docs` (how text goes to tmux, how a folder is read, what the usage reader accepts) and verify no line contradicts the code
-- [x] 8.2 Add a `security` entry with `/ka:changelog` that tells the owner to update the kit of each machine, and verify the file
-- [x] 8.3 Commit with `/ka:commit` once the tests of the layers whose files changed pass
+- [x] 9.1 Update the host-kit and server standards with `/ka:update-docs` (how text goes to tmux, how a folder is read, what the usage reader accepts) and verify no line contradicts the code
+- [x] 9.2 Add a `security` entry with `/ka:changelog` that tells the owner to update the kit of each machine, and verify the file
+- [x] 9.3 Commit with `/ka:commit` once the tests of the layers whose files changed pass
 
-## 9. Review loop
+## 10. Review loop
 <!-- ka-step: 6 -->
 
-- [x] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [x] 9.2 Run `/ka:adversarial-review untrusted-names-and-copilot-answers`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
-- [x] 9.3 Open the pull request with `/ka:commit --pr`
-- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [x] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 10.2 Run `/ka:adversarial-review untrusted-names-and-copilot-answers`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+- [x] 10.3 Open the pull request with `/ka:commit --pr`
+- [ ] 10.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
-## 10. Update the feature catalogue
+## 11. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 10.1 Run `/ka:update-features untrusted-names-and-copilot-answers` and verify `ka features-check --strict` exits 0
-- [ ] 10.2 Run `pnpm --filter server test` and commit with `/ka:commit` once it passes
+- [ ] 11.1 Run `/ka:update-features untrusted-names-and-copilot-answers` and verify `ka features-check --strict` exits 0
+- [ ] 11.2 Run `pnpm --filter server test` and commit with `/ka:commit` once it passes
 
-## 11. Green E2E pipeline run
+## 12. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 11.1 The project has no E2E suite; this step does not apply
+- [ ] 12.1 The project has no E2E suite; this step does not apply
 
-## 12. Human review
+## 13. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 12.2 Ask the owner who reviews the pull request and record the answer
+- [ ] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 13.2 Ask the owner who reviews the pull request and record the answer
 
-## 13. features-check before the archive
+## 14. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 13.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+- [ ] 14.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
 
 ## Workflow follow-up
 

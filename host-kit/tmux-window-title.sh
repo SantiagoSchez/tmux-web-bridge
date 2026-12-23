@@ -922,7 +922,7 @@ copilot_title() {
 # su estado se borra. Cualquier otro cambio de título (una shell que lo pone en cada prompt) no
 # toca nada y sale antes del candado.
 cmd_title_changed() {
-    local pane="${1:-}" cmd="" path="" title="" agent="" pane_pid=""
+    local pane="${1:-}" cmd="" title="" agent="" pane_pid=""
     [ -n "$pane" ] || return 0
     if [ -f "$STATE_DIR/$pane" ]; then
         [ -f "$STATE_DIR/$pane.agent" ] && IFS= read -r agent < "$STATE_DIR/$pane.agent"
@@ -933,8 +933,8 @@ cmd_title_changed() {
     fi
     IFS=$'\t' read -r pane_pid cmd title < <(tmux display-message -p -t "$pane" '#{pane_pid}	#{pane_current_command}	#{pane_title}' 2>/dev/null)
     copilot_title "$cmd" "$title" || return 0
-    path="$(tmux display-message -p -t "$pane" '#{pane_current_path}' 2>/dev/null)"
-    write_state "$pane" idle "$(basename "${path:-/}")" "$(copilot_session "$pane_pid")" copilot
+    pane_path "$pane"
+    write_state "$pane" idle "$(basename "${PANE_PATH:-/}")" "$(copilot_session "$pane_pid")" copilot
     cmd_refresh "$(tmux display-message -p -t "$pane" '#{window_id}' 2>/dev/null)"
 }
 
@@ -1295,9 +1295,12 @@ cmd_task_done() {
 # nombres nuevos, y vuelve a poner él @agent_limits_in_status.
 cmd_migrate() {
     local pane sid cwd account file state name agent limits
-    # \037 y no un tabulador: dos tabuladores seguidos (una opción vacía) se leerían como uno.
-    while IFS=$'\037' read -r pane sid cwd account; do
+    # Con un = delante de cada dato: dos tabuladores seguidos (una opción vacía) se leerían como
+    # uno. No \037: tmux 3.4 y 3.5 lo imprimen como texto. La carpeta, aparte y entera (tmux_text).
+    while IFS=$'\t' read -r pane sid cwd account; do
+        sid="${sid#=}" cwd="${cwd#=}" account="${account#=}"
         [ -n "$sid$cwd$account" ] || continue
+        if [ -n "$cwd" ]; then tmux_text @claude_cwd -t "$pane"; cwd="$TMUX_TEXT"; fi
         if [ -n "$sid$cwd" ]; then
             [ -n "$sid" ] && tmux set-option -p -t "$pane" @agent_session "$sid" 2>/dev/null
             [ -n "$cwd" ] && tmux set-option -p -t "$pane" @agent_cwd "$cwd" 2>/dev/null
@@ -1307,7 +1310,7 @@ cmd_migrate() {
         tmux set-option -p -t "$pane" -u @claude_session 2>/dev/null
         tmux set-option -p -t "$pane" -u @claude_cwd 2>/dev/null
         tmux set-option -p -t "$pane" -u @claude_account 2>/dev/null
-    done < <(tmux list-panes -a -F $'#{pane_id}\037#{@claude_session}\037#{@claude_cwd}\037#{@claude_account}' 2>/dev/null)
+    done < <(tmux list-panes -a -F '#{pane_id}	=#{@claude_session}	=#{?@claude_cwd,1,}	=#{@claude_account}' 2>/dev/null)
     # Los límites, cuenta a cuenta (la sexta palabra de cada entrada): mientras se actualizaba
     # el kit, la statusline nueva pudo escribir ya @agent_rate_limits con solo la suya, y las
     # demás cuentas siguen en @claude_rate_limits.

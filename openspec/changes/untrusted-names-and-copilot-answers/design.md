@@ -75,7 +75,7 @@ Alternative: `curl -q`, which ignores `~/.curlrc`. Rejected: a machine behind a 
 
 ### D9. A name typed in a prompt goes to the script through a tmux option
 
-`rename-session` and `rename-window` run the `#(…)` of a name when a client's prompt calls them, although they do not as a command of their own. So the bindings `N`, `R` and `,` of `tmux.conf` do two things: `set-option -g @twb_text "%%%"`, which tmux does not expand (`%%%` escapes the quotes, `$`, `;` and `\` of what was typed), and a `run-shell` of the script with ids alone. The script reads the option, removes it and passes the name through `tmux_arg`. The verbs that read the option end in `-typed`: `new-typed` and `rename-typed` of `tmux-spaces.sh`, and `rename-typed` of `tmux-window-title.sh`, which does what its `rename` does: pin the name as the owner's, or give the automatic one back when it is empty. Checked on tmux 3.8 with names holding `#(…)`, `#{…}`, `#[`, both quotes, `$(…)`, a backtick, `;`, `%%`, braces and spaces at the end.
+`rename-session` and `rename-window` run the `#(…)` of a name when a client's prompt calls them, although they do not as a command of their own. So the bindings `N`, `R` and `,` of `tmux.conf` do two things: `set-option -g @twb_text "%%%"`, which tmux does not expand (`%%%` escapes the quotes, `$`, `;` and `\` of what was typed; D13 says what tmux 3.3 gets), and a `run-shell` of the script with ids alone. The script reads the option, removes it and passes the name through `tmux_arg`. The verbs that read the option end in `-typed`: `new-typed` and `rename-typed` of `tmux-spaces.sh`, and `rename-typed` of `tmux-window-title.sh`, which does what its `rename` does: pin the name as the owner's, or give the automatic one back when it is empty. Checked on tmux 3.8 with names holding `#(…)`, `#{…}`, `#[`, both quotes, `$(…)`, a backtick, `;`, `%%`, braces and spaces at the end.
 
 `,` is a key of tmux that the kit now takes: `DEFAULT_KEYS` in `kit.ts` holds what uninstalling gives back. `new` and `rename` keep accepting a name as an argument, for the owner's own bindings and for a `tmux.conf` loaded before the update.
 
@@ -83,7 +83,7 @@ tmux's own menus stay out: they expand the name when the menu is drawn and again
 
 ### D10. A folder is read whole
 
-`$(…)` drops every new line at the end. The kit reads a pane's folder and a conversation's with a mark after it, removes the mark and the one new line tmux adds, and answers in a variable, as `tmux_arg` does. The hub removes only that same new line from what `pwd` and tmux answer (`folderLine`), and no longer trims the path or the name of a folder that is there, in the settings too. It trims what is typed: the name of a folder to be made and a space's name. The space's name keeps those spaces too, or it would be taken for its neighbour's.
+`$(…)` drops every new line at the end. The kit reads a pane's folder (D13) and a conversation's with a mark after it, removes the mark, and answers in a variable, as `tmux_arg` does. The hub removes only that same new line from what `pwd` and tmux answer (`folderLine`), and no longer trims the path or the name of a folder that is there, in the settings too. It trims what is typed: the name of a folder to be made and a space's name. The space's name keeps those spaces too, or it would be taken for its neighbour's.
 
 ### D11. A new line goes to tmux's parser as `\n`
 
@@ -93,10 +93,32 @@ In the fallback of `reloadWindow` tmux parses the command as text, skips the bla
 
 The reason of a script that did not run comes from the machine's stderr and not from the parser, so `whyNotRun` cuts it with the same `bounded`.
 
+### D13. The kit's prompts work the same on every tmux it admits
+
+Checked on tmux 3.2a, 3.3a, 3.4, 3.5a and 3.8. Three versions differ from the rest:
+
+- tmux 3.3 puts the text in the command twice, as `%1` and then as `%2`, so a `%%` typed is replaced again, without escaping, and what follows runs. There the template is `%2%`: the second copy, escaped, which nothing replaces after. `tmux.conf` chooses it with `%if` on the version, in one hidden variable that the three bindings use.
+- tmux 3.4 and 3.5 print a control character other than a TAB or a new line as text (`\033`, `\r`), without doubling a `\` already there, and 3.4 also prints `$` before a letter, `_` or `{` as `\$`. `tmux_text` of `lib.sh`, which reads a folder and `@twb_text`, always asks with `#{q:…}`, which doubles every `\`, so what comes back has one reading on every version. A `$x` in front shows whether tmux escapes the `$`: a value ending in `\` would look the same with the mark behind.
+
+For the same reason `migrate` separates its columns with TABs, each value after a `=`, and not with `\037`: on those two versions it never found the columns.
+
+`-f` of `list-clients` exists since tmux 3.4, so the kit filters the plain list itself. `display-message -c` takes no client's name on 3.2a: the messages of `tmux-spaces.sh` go there to the client used last.
+
+Alternative: braces (`{ … "%%" }`) in place of a string. They lose most names on 3.2.
+
+### D14. The hook approves only on the text `allow`
+
+`jq -e` with an empty input exits 0 in jq 1.6 and 4 in jq 1.7, and `agy-hook.sh` took that 0 as the kit's «allow»: it approved every tool. The adapters now compare the text jq prints (`allow`), and an empty answer is no approval whatever jq exits with. A hook's payload is checked the same way, by its printed type.
+
+### D15. A subfolder's name is the rest of its line
+
+`listProjects` takes everything after the second TAB as the name. `spaceName` writes a control character as `-`, as it does with `.` and `:`: tmux 3.8 refuses a session name that holds one. The panel's «abierto» uses the same function, so both agree.
+
 ## Risks / Trade-offs
 
 - [Two clients that confirm a prompt in the same instant share `@twb_text`, and one could get the other's name] → Accepted: it takes two people renaming within milliseconds, and nothing of the name runs.
 - [A hub older than this one uninstalls a newer kit and removes `prefix + ,` without giving it back] → Accepted: the hub is updated before the kits, and tmux gives the key back when its server restarts.
+- [Before tmux 3.5 a name typed with `$HOME` is kept as `\$HOME`] → Accepted: tmux writes that `\` in the name itself, and nothing runs.
 - [A machine keeps the fault until its kit is updated] → The hub's part is fixed with the hub; the release notes say to update the kits.
 - [A personal `tmux.conf` that passes the folder in quotes keeps its own quoting fault] → The kit cannot fix it; the script handles whatever reaches it.
 - [A token with other characters would stop being read] → GitHub issues none; such a machine shows no account, as with a classic token.

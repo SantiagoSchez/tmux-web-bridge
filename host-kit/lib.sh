@@ -55,21 +55,64 @@ tmux_arg() {
     tmux_value "$out$rest"
 }
 
+# Lo que tmux tiene en la variable de formato $1 (pane_current_path, @twb_text...; el resto de
+# argumentos, opciones de display-message), entero, en TMUX_TEXT. $(…) quita los saltos de línea
+# del final, y con ellos una carpeta sería otra: se pide con un «.» detrás.
+#
+# tmux 3.4 y 3.5 no lo imprimen tal cual: escriben los caracteres de control (menos el tabulador
+# y el salto de línea) como \033 o \r, sin doblar las \ que ya hubiera, y 3.4 pone además una \
+# delante de un «$» seguido de letra, _ o {. Por eso se pide siempre con #{q:…}, que dobla las \
+# (y pone otra delante de cada signo de la shell), y se deshacen las dos cosas. La \ del «$» la
+# delata un «$x» puesto delante: vuelve «\$x».
+tmux_text() {
+    local name="$1" out rest c esc='\$' bs='\'
+    shift
+    out="$(tmux display-message -p "$@" "\$x#{q:$name}." 2>/dev/null)"
+    out="${out%.}"
+    if [[ "$out" == "$esc"x* ]]; then
+        # La \ de delante de un «$», que es la última que se puso.
+        rest="${out#??x}"
+        out=""
+        while [[ "$rest" == *"$esc"* ]]; do
+            out="$out${rest%%"$esc"*}"
+            rest="${rest#*"$esc"}"
+            case "$rest" in
+                [abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_{]*) out="$out\$" ;;
+                *) out="$out$esc" ;;
+            esac
+        done
+        rest="$out$rest"
+    else
+        rest="${out#\$x}"
+    fi
+    # Las de #{q:…} y los caracteres de control: \ooo, \r..., y ante cualquier otro, él mismo.
+    out=""
+    while [[ "$rest" == *"$bs"* ]]; do
+        out="$out${rest%%"$bs"*}"
+        rest="${rest#*"$bs"}"
+        case "$rest" in
+            [0-7][0-7][0-7]*) printf -v c '%b' "\\0${rest:0:3}"; rest="${rest:3}" ;;
+            [abfrv]*) printf -v c '%b' "\\${rest:0:1}"; rest="${rest:1}" ;;
+            *) c="${rest:0:1}"; rest="${rest:1}" ;;
+        esac
+        out="$out$c"
+    done
+    TMUX_TEXT="$out$rest"
+}
+
 # El nombre que un atajo del kit deja en @twb_text (host-kit/tmux.conf): lo tecleado en un prompt
 # no puede ir en la orden de run-shell, donde tmux lo expandiría como formato y sus comillas la
 # cortarían. Lo deja entero en TYPED y quita la opción.
 take_typed() {
-    TYPED="$(tmux show-options -gqv @twb_text 2>/dev/null)"
+    tmux_text @twb_text
+    TYPED="$TMUX_TEXT"
     tmux set-option -gu @twb_text 2>/dev/null
 }
 
-# La carpeta del panel $1, entera, en PANE_PATH (vacía si el panel no está). $(…) quita los saltos
-# de línea del final, y con ellos la carpeta sería otra: se lee con una x detrás y se quitan la x
-# y el salto que añade tmux.
+# La carpeta del panel $1, entera (tmux_text), en PANE_PATH (vacía si el panel no está).
 pane_path() {
-    PANE_PATH="$(tmux display-message -p -t "$1" '#{pane_current_path}' 2>/dev/null; printf x)"
-    PANE_PATH="${PANE_PATH%x}"
-    PANE_PATH="${PANE_PATH%$'\n'}"
+    tmux_text pane_current_path -t "$1"
+    PANE_PATH="$TMUX_TEXT"
 }
 
 # ¿Corre en el árbol de procesos de $1 (el pid de un panel) un programa llamado $2? Se mira su
