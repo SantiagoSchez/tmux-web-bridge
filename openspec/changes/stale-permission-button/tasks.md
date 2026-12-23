@@ -11,7 +11,7 @@
 - [x] 2.1 Read `server/src/choices.test.ts`, `server/src/agent-agy.test.ts`, `server/src/agent-copilot.test.ts` and `server/src/notifications.test.ts`, and output one line per module («tests up to date» or «tests updated/added in this change»)
   - `choices.test.ts`, `agent-agy.test.ts`, `agent-copilot.test.ts`, `notifications.test.ts`: tests updated/added in this change
 - [x] 2.2 Run `ka review-rounds escape --path <file> --line <n> --reason "<the bug>"` on the lines of `master` that make the fingerprint, in `shared/choices.ts` and in `shared/agent-copilot.ts`, and verify what it records
-- [ ] 2.3 Write into the server standards, with `/ka:update-docs`, the question a reviewer needed (what tells this thing on screen from another that looks alike, and is that part of what is compared before a key is typed?), or name the section that already asks it
+- [x] 2.3 Write into the server standards, with `/ka:update-docs`, the question a reviewer needed (what tells this thing on screen from another that looks alike, and is that part of what is compared before a key is typed?), or name the section that already asks it
 
 ## 3. The identity of a request
 
@@ -29,15 +29,15 @@
 ## 4. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 4.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, `pnpm --filter web typecheck`, and the tests and typechecks of `browser-extension` and `stream-deck-plugin`, which import `shared/`, and verify all pass
-- [ ] 4.2 Run `ka pr-check --before-review` and fix every failure
+- [x] 4.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, `pnpm --filter web typecheck`, and the tests and typechecks of `browser-extension` and `stream-deck-plugin`, which import `shared/`, and verify all pass
+- [x] 4.2 Run `ka pr-check --before-review` and fix every failure
 
 ## 5. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 5.1 Update the server standards with `/ka:update-docs` (how a menu is identified before a key is typed), and the line of `docs/dev-standards/host-kit-standards.md` on `scripts/test-window-title.sh`, which does not say it needs bash or zsh as the user's shell
-- [ ] 5.2 Add a `security` entry with `/ka:changelog` and verify the file
-- [ ] 5.3 Commit with `/ka:commit` once the tests of the layers whose files changed pass
+- [x] 5.1 Update the server standards with `/ka:update-docs` (how a menu is identified before a key is typed), and the line of `docs/dev-standards/host-kit-standards.md` on `scripts/test-window-title.sh`, which does not say it needs bash or zsh as the user's shell
+- [x] 5.2 Add a `security` entry with `/ka:changelog` and verify the file
+- [x] 5.3 Commit with `/ka:commit` once the tests of the layers whose files changed pass
 
 ## 6. Review loop
 <!-- ka-step: 6 -->
