@@ -3,7 +3,13 @@
   "pr": 236,
   "budget": {
     "maxRounds": 3,
-    "extensions": [],
+    "extensions": [
+      {
+        "reason": "The owner granted one more round in the chat: a risk the final round asked to note was added to design.md after it, with no code change",
+        "at": "2026-12-23T14:31:20.815Z",
+        "afterRound": 4
+      }
+    ],
     "resets": []
   },
   "rounds": [
