@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import webpush, { type PushSubscription } from 'web-push';
@@ -6,6 +7,16 @@ import type { PushPayload } from '../../shared/types.js';
 import type { Config } from './config.js';
 
 export type { QuietReason };
+
+/**
+ * The Topic header that collapses the pending pushes of one tag in the push service: 32 characters of
+ * URL-safe base64, the most it takes. Apple's service refuses (400 BadWebPushTopic) one that is not
+ * base64 it can decode, as the tag stripped of its other characters is for some lengths (`dev:@0` gives
+ * `dev0`, but `mac-mini:@0` gives `mac-mini0`, of nine): a hash of the tag always is.
+ */
+function pushTopic(tag: string): string {
+  return createHash('sha256').update(tag).digest('base64url').slice(0, 32);
+}
 
 interface StoredSubscription extends PushSubscription {
   addedAt: number;
@@ -88,8 +99,8 @@ export class PushService {
     await Promise.all(
       targets.map(async (sub) => {
         try {
-          // The topic collapses pending pushes of the same pane in the push service.
-          const topic = payload.tag.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32) || undefined;
+          // The topic collapses pending pushes with the same tag in the push service.
+          const topic = payload.tag ? pushTopic(payload.tag) : undefined;
           await webpush.sendNotification(sub, body, { TTL: 600, urgency: 'high', topic });
           ok++;
         } catch (err) {
