@@ -25,7 +25,7 @@ What the panel does today:
 
 `sideReports()` returns the reports and `TerminalView` sends them through `sendRaw`, as `clickReport` of `shared/tap.ts` does for a tap. The alternative, a synthetic `wheel` event with `deltaX`, is what xterm drops. tmux always asks its client terminal for the SGR encoding, so no other encoding is needed.
 
-They are sent only while `term.modes.mouseTrackingMode` is not `none`, the same condition as a tap's click: with the mouse off, tmux would take them as typed text.
+They are sent only while `term.modes.mouseTrackingMode` is not `none`, the same condition as a tap's click: with the mouse off, tmux would take them as typed text. With `mouse off` in tmux, a program that asks for the mouse itself, as Claude Code does, still turns that mode on and gets them.
 
 ### D2. A drag chooses its direction once
 

@@ -30,9 +30,15 @@ On a touch device, a sideways drag on the terminal SHALL send the pane one sidew
 
 #### Scenario: The mouse is off
 
-- **GIVEN** a machine whose tmux has `mouse off`
+- **GIVEN** a machine whose tmux has `mouse off`, with a plain shell in the pane
 - **WHEN** the owner drags the terminal sideways
 - **THEN** nothing is sent to the pane
+
+#### Scenario: The mouse is off in tmux and the program asks for it
+
+- **GIVEN** a machine whose tmux has `mouse off`, with Claude Code showing a wide table
+- **WHEN** the owner drags the table to the left
+- **THEN** the table scrolls sideways, since tmux passes on the mouse the program asked for
 
 #### Scenario: A drag from the edge of the screen
 

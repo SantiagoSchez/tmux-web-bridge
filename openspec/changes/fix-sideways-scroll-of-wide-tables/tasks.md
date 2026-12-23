@@ -26,7 +26,7 @@
   - Phone (Chrome with touch emulation, 52 columns): a drag of 10 columns to the left sent 10 reports 67 and moved the table 10 columns; two long drags showed the whole last column, and dragging right came back with 66
   - A drag that starts sideways and drifts down sent only 67; one that starts down and drifts sideways sent only 64; a drag from the edge opened the drawer and sent nothing
   - With the keyboard up, a sideways drag kept the input focused and a vertical one hid it, as before; a sideways drag dropped the selection of a long press
-  - In a plain shell the drags left the screen as it was; with tmux's mouse off nothing was sent
+  - In a plain shell the drags left the screen as it was; with tmux's mouse off nothing was sent there, while Claude Code, which asks for the mouse itself, still got the reports
   - Computer: `deltaX` of 10 columns sent 10 reports, and back; Shift with the wheel scrolled the table both ways; a mostly vertical wheel sent only 64
   - Not checked here: a real phone, a real trackpad, Safari and Firefox
 - [x] 3.7 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass; the commit carries the change's OpenSpec artifacts
@@ -47,7 +47,7 @@
 ## 6. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 6.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 6.1 Run `/opsx:verify` and fix what it reports through the artifacts
 - [ ] 6.2 Run `/ka:adversarial-review fix-sideways-scroll-of-wide-tables`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
 - [ ] 6.3 Open the pull request with `/ka:commit --pr`
 - [ ] 6.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
