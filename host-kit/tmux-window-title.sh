@@ -1121,12 +1121,20 @@ state_label() {
     esac
 }
 
+# Va en la misma orden de tmux que cierra algo que has cerrado tú: con ello el kit olvida el último
+# guardado de tmux-resurrect si no queda ningún espacio (tmux-spaces.sh closed). No puede ir en una
+# orden aparte: el popup vive en un cliente del espacio que cierra, y muere con él.
+CLOSED_NOTICE='#{q:@twb_kit_dir}/host-kit/tmux-spaces.sh closed >/dev/null 2>&1 || true'
+
 kill_target() {
+    local cmd
     case "$1" in
-        pane)    tmux kill-pane -t "$2" ;;
-        window)  tmux kill-window -t "$2" ;;
-        session) tmux kill-session -t "$2" ;;
+        pane)    cmd=kill-pane ;;
+        window)  cmd=kill-window ;;
+        session) cmd=kill-session ;;
+        *)       return 0 ;;
     esac
+    tmux "$cmd" -t "$2" \; run-shell -b "$CLOSED_NOTICE"
 }
 
 # Atajo de cerrar: popup si hay un Claude; si no, cierra (el espacio pregunta igualmente).
@@ -1137,7 +1145,7 @@ cmd_close() {
     if [ -z "$list" ]; then
         if [ "$kind" = "session" ]; then
             what="$(tmux display-message -p -t "$target" '#S' 2>/dev/null)"
-            tmux confirm-before ${client:+-t "$client"} -p "¿Cerrar el espacio ${what//#/##}? (y/n)" "kill-session -t '$target'"
+            tmux confirm-before ${client:+-t "$client"} -p "¿Cerrar el espacio ${what//#/##}? (y/n)" "kill-session -t '$target' ; run-shell -b '$CLOSED_NOTICE'"
         else
             kill_target "$kind" "$target"
         fi

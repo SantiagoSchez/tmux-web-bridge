@@ -5,7 +5,7 @@
 See proposal.md for the motivation. What shapes the approach, checked on isolated tmux servers (3.8):
 
 - With `exit-empty off` the server stays with the same pid after its last session ends. `list-panes -a` then answers «no current target», which `TmuxError.noServer` (`server/src/exec.ts`) already reads as an empty machine; `show-options -g`, `set-option -g`, `new-session`, `if-shell` and `run-shell -b` work with no session.
-- `session-closed` runs its hook in three cases that matter. When the owner kills the last session and when the shells die one by one, the hook sees the same: a live server, no session. On `kill-server` and SIGTERM the hook's commands reach no server.
+- `session-closed` runs its hook in three cases that matter. When the owner kills the last session and when the shells die one by one, the hook sees the same: a live server, no session. On `kill-server` a `run-shell` of the hook without `-b` can still run its script, whose tmux queries fail; on SIGTERM nothing runs.
 - tmux has no `after-kill-session` hook, and an `after-*` hook needs a session to run on.
 - tmux-resurrect's `last` is a link to the newest save. Without it, the restore says there is no file and ends, and the next save makes the link again. Nothing saves with no spaces: tmux-continuum saves from the status line of a client.
 - Three actions of the hub close spaces, windows and panes (`killSession`, `killWindow`, `killPane` in `server/src/actions.ts`); deleting a worktree with its window uses the first two. In the kit, `kill_target` and the `confirm-before` of `cmd_close` (`host-kit/tmux-window-title.sh`) do.

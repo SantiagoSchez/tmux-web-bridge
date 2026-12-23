@@ -19,7 +19,7 @@ Layers affected: `host-kit` (`host-kit/tmux.conf`, `host-kit/tmux-spaces.sh`, `h
 - The server that the hub starts on macOS without an SSH agent (Issue #115).
 - Forgetting the save when the last space ends because its shell exits (`exit`, Ctrl+D). From tmux it looks exactly like a shutdown that kills the shells first, and losing the spaces of a restart is worse than bringing closed ones back.
 - Closing one of several spaces and restarting before tmux-continuum saves again: the closed one comes back, as before.
-- A key of the owner's own that runs `kill-session` directly, without the kit's `close`: it keeps the save.
+- A key of the owner's own that closes a space, a window or a pane without going through the kit's `close`: it keeps the save.
 
 ## Capabilities
 

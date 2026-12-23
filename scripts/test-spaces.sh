@@ -3,8 +3,10 @@
 # su orden actual y no en el de creación, para que el orden que elige el panel se quede:
 # un espacio nuevo va al final, cerrar uno sube los de detrás, ir al espacio N sigue ese
 # orden y tmux-resurrect los guarda en él. Y de host-kit/tmux.conf: el servidor sigue sin
-# espacios y default-terminal nunca queda vacío. Ejecuta el script de verdad contra un tmux
-# propio (socket y TMUX_TMPDIR de una carpeta temporal). KEEP=1 conserva la carpeta.
+# espacios y default-terminal nunca queda vacío. Y del último guardado de tmux-resurrect: lo
+# olvida lo que cierras tú (closed, desde el kit) y no lo que se cierra solo. Ejecuta el script de
+# verdad contra un tmux propio (socket y TMUX_TMPDIR de una carpeta temporal). KEEP=1 conserva la
+# carpeta.
 #
 # En Linux y en macOS. Uso: scripts/test-spaces.sh
 
@@ -39,7 +41,7 @@ KIT_PIDS=()  # los de otros servidores de la prueba que cargan el kit
 cleanup() {
     if [ "${TMUX_TMPDIR:-}" = "$T/tmux" ]; then
         tm kill-server 2>/dev/null || true
-        for s in twbspe twbspt; do tmux -L "$s" -f /dev/null kill-server 2>/dev/null || true; done
+        for s in twbspe twbspt twbspc twbspn twbspx; do tmux -L "$s" -f /dev/null kill-server 2>/dev/null || true; done
         tmd kill-server 2>/dev/null || true
     fi
     for pid in "${PIDS[@]}"; do kill "$pid" 2>/dev/null || true; done
@@ -570,6 +572,182 @@ pane_term no-conoce 'set -g default-terminal "${TERM}"'
 same "…o con screen-256color si la máquina no conoce ese" "$PANE_TERM" TERM=screen-256color
 pane_term conoce 'set -g default-terminal xterm-256color'
 same "…y el valor que pongas tú se queda" "$PANE_TERM" TERM=xterm-256color
+
+# tmux-spaces.sh closed: con ello avisa quien cierra un espacio, una ventana o un panel a
+# propósito. Sin ningún espacio y con tmux-continuum restaurando al arrancar, se quita «last», el
+# enlace de tmux-resurrect a su último guardado: lo cerrado no vuelve al reiniciar. El guardado se
+# queda.
+SAVES="$T/closed"
+mkdir -p "$SAVES"
+save_again() {  # carpeta de resurrect (por defecto, la de la prueba): un guardado y «last»
+    local dir="${1:-$SAVES}"
+    mkdir -p "$dir"
+    rm -f "$dir/last"
+    echo guardado > "$dir/save.txt"
+    ln -s save.txt "$dir/last"
+}
+saved() {  # carpeta: lo que «last» enlaza, o sin-last
+    local dir="${1:-$SAVES}"
+    if [ -L "$dir/last" ]; then cat "$dir/last"; else echo sin-last; fi
+}
+
+echo "Avisado de un cierre (closed)"
+tmc() { tmux -L twbspc -f /dev/null "$@"; }
+tmc new-session -d -s shop -x 80 -y 24 -c "$HOME"
+C_PID="$(tmc display-message -p '#{pid}')"
+KIT_PIDS+=("$C_PID")
+C_VALUE="$(tmc display-message -p '#{socket_path}'),$C_PID,0"
+tmc set-option -s exit-empty off
+tmc set-option -g @resurrect-dir "$SAVES"
+tmc set-option -g @continuum-restore on
+closed() { env TMUX="$C_VALUE" "$SPACES" closed 2>/dev/null || true; }
+tmc new-session -d -s my-app -c "$HOME"
+tmc kill-session -t =my-app
+save_again
+closed
+same "…con un espacio abierto no toca «last»" "$(saved)" guardado
+tmc new-session -d -s _tw-prueba -t shop
+tmc kill-session -t =shop
+closed
+same "…con solo una terminal del panel, lo quita" "$(saved)" sin-last
+same "…sin borrar el guardado" "$(cat "$SAVES/save.txt")" guardado
+tmc kill-session -t =_tw-prueba
+save_again
+closed
+same "…y sin ninguna sesión, también" "$(saved)" sin-last
+tmc set-option -gu @continuum-restore
+save_again
+closed
+same "…si no se restaura al arrancar, no" "$(saved)" guardado
+tmc set-option -g @continuum-restore on
+rm -f "$SAVES/last"
+echo a-mano > "$SAVES/last"
+closed
+same "…un «last» que no es un enlace se queda" "$(cat "$SAVES/last" 2>/dev/null || true)" a-mano
+# Un tmux que no contesta a list-sessions: sin saber qué hay abierto no se olvida nada.
+mkdir -p "$T/sin-lista"
+printf '#!/bin/sh\n[ "$1" != list-sessions ] || exit 1\nexec %q "$@"\n' "$(command -v tmux)" > "$T/sin-lista/tmux"
+chmod +x "$T/sin-lista/tmux"
+save_again
+PATH="$T/sin-lista:$PATH" closed
+same "…si falla la consulta de los espacios, no" "$(saved)" guardado
+tmc kill-server
+save_again "$XDG_DATA_HOME/tmux/resurrect"
+closed
+same "…y sin servidor de tmux, tampoco" "$(saved "$XDG_DATA_HOME/tmux/resurrect")" guardado
+
+# Lo que nadie ha cerrado, con el kit cargado y sus hooks: un apagado (los shells que mueren antes
+# que tmux), kill-server o una señal. El guardado se queda como estaba.
+tmn() { tmux -L twbspn -f /dev/null "$@"; }
+kit_server() {  # orden de tmux (tmn, tmx): arranca su servidor con el kit, «shop» y un guardado
+    env SHELL=/bin/sh tmux -L "$2" -f /dev/null new-session -d -s shop -x 80 -y 24 -c "$HOME"
+    K_PID="$("$1" display-message -p '#{pid}')"
+    KIT_PIDS+=("$K_PID")
+    "$1" set-option -g default-shell /bin/sh
+    "$1" source-file "$REPO/host-kit/tmux.conf"
+    wait_until kit_in "$1" || true
+    "$1" set-option -g @resurrect-dir "$SAVES"
+    "$1" set-option -g @continuum-restore on
+    save_again
+}
+kit_in() { [ -n "$("$1" show-options -gqv @twb_kit_dir)" ]; }
+no_spaces() { [ -z "$("$1" list-sessions -F '#{session_name}' 2>/dev/null)" ]; }
+dead() { ! kill -0 "$1" 2>/dev/null; }
+alive() { if kill -0 "$1" 2>/dev/null; then echo en-marcha; else echo parado; fi; }
+
+echo "Los shells terminan uno a uno, con el servidor en marcha"
+kit_server tmn twbspn
+tmn new-session -d -s my-app -c "$HOME"
+# Solo los de los paneles de este servidor de la prueba.
+for pid in $(tmn list-panes -a -F '#{pane_pid}'); do kill -9 "$pid"; sleep 0.5; done
+wait_until no_spaces tmn || true
+sleep 1
+same "…no queda ningún espacio y el servidor sigue" "$(tmn list-sessions -F '#{session_name}' 2>/dev/null)|$(alive "$K_PID")" '|en-marcha'
+same "…y «last» se queda" "$(saved)" guardado
+tmn kill-server
+wait_until dead "$K_PID" || true
+
+echo "tmux kill-server"
+kit_server tmn twbspn
+tmn kill-server
+wait_until dead "$K_PID" || true
+sleep 1
+same "…«last» se queda" "$(saved)" guardado
+
+echo "SIGTERM al servidor"
+kit_server tmn twbspn
+kill -TERM "$K_PID"
+wait_until dead "$K_PID" || true
+sleep 1
+same "…«last» se queda" "$(saved)" guardado
+
+# Cerrar con el kit lo último que queda, tecleado a un cliente del espacio que se cierra.
+tmx() { tmux -L twbspx -f /dev/null "$@"; }
+X_PID=""
+open_shop() {  # «shop» solo, con el kit, un cliente (se le teclea por el fd 4) y un guardado
+    if [ -z "$X_PID" ]; then
+        kit_server tmx twbspx
+        X_PID="$K_PID"
+        # tmux 3.2a toma por pegado, sin mirar los atajos, lo que llega seguido.
+        tmx set-option -g assume-paste-time 0
+    else
+        tmx new-session -d -s shop -x 80 -y 24 -c "$HOME"
+        save_again
+    fi
+    rm -f "$T/close-keys"
+    mkfifo "$T/close-keys"
+    exec 4<>"$T/close-keys"
+    if [ "$OS" = Darwin ]; then
+        script -q /dev/null tmux -L twbspx -f /dev/null attach -t shop <&4 >/dev/null 2>&1 &
+    else
+        script -qfc "tmux -L twbspx -f /dev/null attach -t shop" /dev/null <&4 >/dev/null 2>&1 &
+    fi
+    PIDS+=("$!")
+    wait_until x_client || { echo "No se conectó el cliente de tmux" >&2; exit 1; }
+    X_CLIENT="$(tmx list-clients -F '#{client_name}' | head -1)"
+    sleep 0.3
+}
+x_client() { [ -n "$(tmx list-clients -F '#{client_name}' 2>/dev/null)" ]; }
+last_gone() { [ ! -L "$SAVES/last" ]; }
+forgotten() {  # qué se ha cerrado
+    wait_until last_gone || true
+    same "…$1: no queda nada y «last» se quita" "$(tmx list-sessions -F '#{session_name}' 2>/dev/null)|$(saved)" '|sin-last'
+    same "…sin borrar el guardado" "$(cat "$SAVES/save.txt")" guardado
+}
+
+echo "Cerrar lo último que queda con el kit"
+open_shop
+printf '\002x' >&4
+forgotten "el único panel (prefix + x)"
+
+open_shop
+env TMUX="$(tmx display-message -p -t shop: '#{socket_path}'),$X_PID,0" \
+    "$REPO/host-kit/tmux-window-title.sh" close window "$(tmx display-message -p -t shop: '#{window_id}')" "$X_CLIENT"
+forgotten "la única ventana"
+
+open_shop
+printf '\002X' >&4
+sleep 0.5
+printf 'y' >&4
+forgotten "el único espacio (prefix + X, confirmando)"
+
+# tmux 3.2 no conoce el -T de display-popup: ahí el popup de cerrar no llega a abrirse.
+if tmx list-commands display-popup | grep -q -- '-T'; then
+    open_shop
+    X_STATE="/tmp/tmux-window-state-$(id -u)-$X_PID"
+    mkdir -p "$X_STATE"
+    x_pane="$(tmx display-message -p -t shop: '#{pane_id}')"
+    printf 'idle\tshop\ts1\n' > "$X_STATE/$x_pane"
+    printf 'claude\n' > "$X_STATE/$x_pane.agent"
+    printf '\002X' >&4
+    sleep 1
+    printf 'y' >&4
+    forgotten "un espacio con un Claude dentro (su popup)"
+    expect "…que copió cómo reanudarlo" "$(tmx show-buffer 2>/dev/null || true)" 'claude --resume s1'
+else
+    echo "  (sin el popup de un espacio con un Claude dentro: este tmux no le pone título)"
+fi
+tmx kill-server
 
 echo "El tmux del socket por defecto"
 expect "…sigue con su sesión y sin número de espacio" \

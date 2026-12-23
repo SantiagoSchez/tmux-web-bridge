@@ -13,6 +13,8 @@
 #                                              vacío, lo deja como estaba
 #   tmux-spaces.sh pending <client> <pane-id>  salta al agente más urgente (🙋 > 💬 > ✅);
 #                                              repetido, recorre el resto
+#   tmux-spaces.sh closed                      has cerrado algo: sin ningún espacio, olvida el
+#                                              último guardado de tmux-resurrect
 #   tmux-spaces.sh cheatsheet [toggle]         aplica (o alterna) la línea de atajos
 #   tmux-spaces.sh resurrect-save              hook post-save de tmux-resurrect
 #   tmux-spaces.sh resurrect-restore           hook post-restore de tmux-resurrect
@@ -21,7 +23,8 @@
 # lo llama en el clon por #{@twb_kit_dir}); cheatsheet y resurrect-*, los de tu
 # propio ~/.tmux.conf si usas esa barra de estado o tmux-resurrect, con la ruta
 # del clon (~/tmux-web-bridge/host-kit/tmux-spaces.sh). No se enlaza fuera del
-# clon: al actualizar el kit a una release, se pone al día solo.
+# clon: al actualizar el kit a una release, se pone al día solo. closed lo llaman quienes cierran
+# a propósito (tmux-window-title.sh close y el panel web), nunca un hook.
 
 set -u
 
@@ -200,6 +203,21 @@ resurrect_dir() {
     printf '%s' "$dir"
 }
 
+# Has cerrado un espacio, una ventana o un panel: lo avisa quien lo cierra, en la misma orden de
+# tmux. Sin ningún espacio y con tmux-continuum restaurando al arrancar, se quita «last», el
+# enlace de tmux-resurrect a su último guardado, para que lo cerrado no vuelva al reiniciar. Los
+# ficheros guardados se quedan (ln -s <fichero> last lo deshace). No lo llama el hook
+# session-closed: los shells que mueren en un apagado lo disparan igual que un cierre tuyo. Una
+# consulta que falle no cambia nada.
+cmd_closed() {
+    local spaces dir
+    spaces="$(tmux list-sessions -f "$NOT_WEB" -F '#{session_id}' 2>/dev/null)" || return 0
+    [ -z "$spaces" ] || return 0
+    [ "$(tmux show-options -gqv @continuum-restore 2>/dev/null)" = on ] || return 0
+    dir="$(resurrect_dir)"
+    [ ! -L "$dir/last" ] || rm -f "$dir/last"
+}
+
 # Tras guardar: 1) reordena el fichero de resurrect para que los espacios se
 # restauren en su orden (resurrect crea las sesiones en el orden del fichero);
 # 2) guarda la conversación y el agente de cada panel y los nombres de ventana fijados.
@@ -287,8 +305,9 @@ case "$action" in
     new-typed)         take_typed; cmd_new "${1:-}" "${2:-}" "$TYPED" ;;
     rename-typed)      take_typed; cmd_rename "${1:-}" "${2:-}" "$TYPED" ;;
     pending)           cmd_pending "${1:-}" "${2:-}" ;;
+    closed)            cmd_closed ;;
     cheatsheet)        cmd_cheatsheet "${1:-}" ;;
     resurrect-save)    cmd_resurrect_save ;;
     resurrect-restore) cmd_resurrect_restore ;;
-    *) echo "uso: $(basename "$0") {renumber|goto <client> <n>|next|prev <client>|new <client> <panel|carpeta> [nombre]|new-typed <client> <pane>|rename-typed <client> <session>|pending <client> <pane-id>|cheatsheet [toggle]|resurrect-save|resurrect-restore}" >&2; exit 2 ;;
+    *) echo "uso: $(basename "$0") {renumber|goto <client> <n>|next|prev <client>|new <client> <panel|carpeta> [nombre]|new-typed <client> <pane>|rename-typed <client> <session>|pending <client> <pane-id>|closed|cheatsheet [toggle]|resurrect-save|resurrect-restore}" >&2; exit 2 ;;
 esac

@@ -29,19 +29,21 @@
 
 ## 4. A closed space stays closed after a restart
 
-- [ ] 4.1 Delegate this group to `ka-developer`: layers `host-kit` and `server`, tasks 4.2 to 4.6, `design.md` (D2, D3, D4) and the spec delta
-- [ ] 4.2 In `scripts/test-spaces.sh`, first, the cases of `tmux-spaces.sh closed`: with no space left and `@continuum-restore on` it removes `last` and keeps the save file; a `_tw-` session left does not count; with another space, with `@continuum-restore` unset, with no server and with a `last` that is a regular file it changes nothing. Verify they fail before the code
-- [ ] 4.3 In `scripts/test-spaces.sh`, first, the spaces nobody closed: the shells killed one by one with the server alive, `kill-server` and SIGTERM to the server each keep `last`. See them fail once with `closed` called from the `session-closed` hook
-- [ ] 4.4 Implement `cmd_closed` in `host-kit/tmux-spaces.sh` (D4), with its line in the header and in the usage
-- [ ] 4.5 In `scripts/test-window-title.sh` or `scripts/test-spaces.sh`, first: the kit's `close` of the last pane, window and space (with the confirmation, and with the popup of an open agent) forgets the save. Then chain the notice in `kill_target` and in the `confirm-before` of `cmd_close` (D3)
-- [ ] 4.6 In `server/src/actions.test.ts` and against a real isolated tmux, first: `killSession`, `killWindow` and `killPane` chain the notice, a kit without the verb and a machine without the kit close with no error, and a close that fails still fails. Then implement it in `server/src/actions.ts` with one helper
-- [ ] 4.7 Commit the group with `/ka:commit` once the tests of both layers pass
+- [x] 4.1 Delegate this group to `ka-developer`: layers `host-kit` and `server`, tasks 4.2 to 4.6, `design.md` (D2, D3, D4) and the spec delta
+- [x] 4.2 In `scripts/test-spaces.sh`, first, the cases of `tmux-spaces.sh closed`: with no space left and `@continuum-restore on` it removes `last` and keeps the save file; a `_tw-` session left does not count; with another space, with `@continuum-restore` unset, with no server and with a `last` that is a regular file it changes nothing. Verify they fail before the code
+- [x] 4.3 In `scripts/test-spaces.sh`, first, the spaces nobody closed: the shells killed one by one with the server alive, `kill-server` and SIGTERM to the server each keep `last`. See the first two fail once with a `session-closed` hook that forgets the save (on SIGTERM no hook runs)
+- [x] 4.4 Implement `cmd_closed` in `host-kit/tmux-spaces.sh` (D4), with its line in the header and in the usage
+- [x] 4.5 In `scripts/test-window-title.sh` or `scripts/test-spaces.sh`, first: the kit's `close` of the last pane, window and space (with the confirmation, and with the popup of an open agent) forgets the save. Then chain the notice in `kill_target` and in the `confirm-before` of `cmd_close` (D3)
+- [x] 4.6 In `server/src/actions.test.ts` and against a real isolated tmux, first: `killSession`, `killWindow` and `killPane` chain the notice, a kit without the verb and a machine without the kit close with no error, and a close that fails still fails. Then implement it in `server/src/actions.ts` with one helper
+- [x] 4.7 Commit the group with `/ka:commit` once the tests of both layers pass
 
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 5.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and the host-kit scripts (`scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`) and verify they pass
-- [ ] 5.2 Run `scripts/test-spaces.sh` and `scripts/test-window-title.sh` in containers with tmux 3.2a, 3.3a, 3.4 and 3.5a, without network and with a memory limit, as the host-kit standards say, and note the result of each
+- [x] 5.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and the host-kit scripts (`scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`) and verify they pass
+- [x] 5.2 Run `scripts/test-spaces.sh` and `scripts/test-window-title.sh` in containers with tmux 3.2a, 3.3a, 3.4 and 3.5a, without network and with a memory limit, as the host-kit standards say, and note the result of each
+  - tmux 3.8 (this machine), 3.2a, 3.3a, 3.4 and 3.5a: both scripts pass
+  - On 3.2a the case of the popup is skipped: `display-popup` has no `-T` there, so the kit's close of something with an agent does nothing. It is so on `master` too, and out of this change
 - [ ] 5.3 Run `ka pr-check --before-review` and fix every failure
 
 ## 6. Update the documentation and the changelog

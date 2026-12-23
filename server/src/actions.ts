@@ -43,6 +43,17 @@ export function runTitleScript(host: HostMonitor, ...args: string[]): Promise<st
 }
 
 /**
+ * Closes what the owner asked to close, and tells host-kit's tmux-spaces.sh in the same tmux command
+ * (`closed`), so it forgets tmux-resurrect's save once no space is left. A close that fails stops
+ * the command before the notice. An older kit exits 2 on a verb it does not know, which run-shell
+ * would show: it is silenced.
+ */
+async function closeTarget(host: HostMonitor, kill: 'kill-session' | 'kill-window' | 'kill-pane', target: string): Promise<void> {
+  const script = '#{q:@twb_kit_dir}/host-kit/tmux-spaces.sh';
+  await host.exec.run([kill, '-t', target, ';', 'if-shell', `test -x ${script}`, `run-shell -b '${script} closed >/dev/null 2>&1 || true'`]);
+}
+
+/**
  * A project name, as `c --new-project` accepts it: no '/' and no leading '.'. It is given back as
  * it is, spaces included, since it may be a folder that is there: one typed is trimmed by its caller.
  */
@@ -562,7 +573,7 @@ export async function runAction(
       await run(['rename-session', '-t', check(action.session, SESSION_ID, 'sesión'), '--', tmuxArg(typedSpaceName(action.name))]);
       return;
     case 'killSession':
-      await run(['kill-session', '-t', check(action.session, SESSION_ID, 'sesión')]);
+      await closeTarget(host, 'kill-session', check(action.session, SESSION_ID, 'sesión'));
       return;
     case 'orderSpaces':
       return inTurn(host, () => orderSpaces(host, action.sessions));
@@ -596,14 +607,14 @@ export async function runAction(
     case 'windowWorktrees':
       return windowWorktrees(host, check(action.window, WINDOW_ID, 'ventana'));
     case 'killWindow':
-      await run(['kill-window', '-t', check(action.window, WINDOW_ID, 'ventana')]);
+      await closeTarget(host, 'kill-window', check(action.window, WINDOW_ID, 'ventana'));
       return;
     case 'splitPane': {
       const out = await run(['split-window', action.direction === 'h' ? '-h' : '-v', '-P', '-F', '#{pane_id}', '-t', check(action.pane, PANE_ID, 'panel'), '-c', '#{pane_current_path}']);
       return { pane: out.trim() };
     }
     case 'killPane':
-      await run(['kill-pane', '-t', check(action.pane, PANE_ID, 'panel')]);
+      await closeTarget(host, 'kill-pane', check(action.pane, PANE_ID, 'panel'));
       return;
     case 'selectPane':
       await run(['select-pane', '-t', check(action.pane, PANE_ID, 'panel')]);
