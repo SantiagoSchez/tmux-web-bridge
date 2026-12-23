@@ -4,6 +4,25 @@ Todos los cambios relevantes del proyecto, del más reciente al más antiguo. La
 
 No edites este fichero a mano: cada cambio registra una entrada con `ka changelog add` (la skill `/ka:changelog`), y `/ka:release` compila las entradas pendientes en una sección nueva.
 
+## 1.54.0 - 2026-12-23
+
+### Añadido
+
+- Añadido GitHub Copilot CLI como tercer agente, junto a Claude Code y Antigravity. El panel muestra su estado y su mascota, deja contestar sus preguntas desde el panel y desde las notificaciones, le pasa dictado, adjuntos y mensajes de otros agentes, y lo lanza desde los espacios, las tareas, las automatizaciones y la extensión de Chrome. Al recargar o cerrar su ventana se retoma la misma conversación.
+- Añadido el consumo mensual de GitHub Copilot a la franja de límites: por cada cuenta, su plan, los créditos incluidos del mes y el gasto adicional sobre el presupuesto. Una notificación avisa al 90 % y al 100 % de los créditos y al 90 % del presupuesto. Si Copilot CLI guarda su sesión en el almacén de credenciales del sistema, inicia también en `gh` la sesión de la misma cuenta.
+
+### Corregido
+
+- Corregidas las ventanas que se quedaban en 🔨, sin aviso de «Terminado», cuando Claude Code acababa y dejaba abiertos compañeros de equipo (teammates) que ya no estaban trabajando.
+- Corregidas las notificaciones en iPhone, que no llegaban desde algunas máquinas.
+- Los nombres de carpetas, ventanas y espacios con «#», «;», comillas o tabuladores se conservan tal cual. Al renombrar una ventana con el atajo de tmux, el nombre que escribes queda fijado; si lo dejas vacío, vuelve el automático.
+
+### Seguridad
+
+- Reforzados los botones de respuesta de las notificaciones: solo contestan si en pantalla sigue la misma petición del aviso, con su comando, sus cambios o su carpeta. Si ya es otra, no escriben nada y abren el panel. Lo mismo hacen los botones de los avisos enviados antes de actualizar.
+- Reforzados los permisos de Antigravity, que ahora se piden igual en todas las máquinas, incluidas las que usan Debian 12 o Ubuntu 22.04. Actualiza el kit de cada máquina desde el panel para tener esta protección y la siguiente.
+- Reforzado el tratamiento de los nombres de carpetas, que nunca se interpretan como órdenes, y la lectura del consumo de GitHub Copilot, que no saca el token de la máquina.
+
 ## 1.53.0 - 2026-12-21
 
 ### Añadido

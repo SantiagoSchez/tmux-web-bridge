@@ -1,7 +1,0 @@
-{
-  "type": "security",
-  "scope": "server",
-  "description": "Corregido un fallo por el que un botón de respuesta de una notificación podía aprobar una petición distinta de la del aviso. Si pulsabas «Yes» en el aviso de un comando ya resuelto mientras el agente pedía permiso para otro con la misma pregunta y las mismas opciones, el hub aprobaba el segundo. Ahora el botón responde solo si en pantalla sigue la misma petición, con su comando, sus cambios o su carpeta; si no, no escribe nada y abre el panel. Vale para Claude Code, Antigravity y GitHub Copilot CLI. Los botones de los avisos enviados antes de actualizar el hub, o antes de cambiar el ancho de la terminal, abren también el panel",
-  "breaking": false,
-  "pr": "236"
-}

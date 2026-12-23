@@ -1,7 +1,0 @@
-{
-  "type": "added",
-  "scope": "web",
-  "description": "Añadido el consumo mensual de GitHub Copilot a la franja de límites: por cada cuenta que usa Copilot CLI en las máquinas, su plan, los créditos incluidos del mes («Mes», que puede pasar del 100 %) y el uso adicional sobre el presupuesto («Extra», en dólares), con la cuenta atrás hasta el reinicio. Una notificación push avisa al 90 % y al 100 % de los créditos incluidos y al 90 % del presupuesto, una vez al mes por umbral; si las notificaciones están silenciadas, llega después. Al pulsar la cuenta se abre un menú con las cifras y, si la última lectura ha fallado, el motivo. La lectura la hace cada máquina, sin sacar de ella el token. Si Copilot CLI guarda el suyo en el almacén de credenciales del sistema, hace falta tener iniciada en `gh` la sesión de la misma cuenta",
-  "pr": "232",
-  "breaking": false
-}

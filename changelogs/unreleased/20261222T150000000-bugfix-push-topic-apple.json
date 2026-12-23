@@ -1,7 +1,0 @@
-{
-  "type": "fixed",
-  "scope": "server",
-  "description": "Corregidas las notificaciones push en iPhone: el tema con el que se agrupan las de una misma ventana ya es válido para Apple, que antes las rechazaba en algunas máquinas",
-  "breaking": false,
-  "pr": "230"
-}
