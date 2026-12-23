@@ -104,12 +104,12 @@
 
 - [x] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
   - at f8adbcb: the owner declined the deploy
-- [ ] 13.2 Ask the owner who reviews the pull request and record the answer
+- [x] 13.2 Ask the owner who reviews the pull request and record the answer: the owner took it as good
 
 ## 14. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 14.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+- [x] 14.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
 
 ## Workflow follow-up
 
