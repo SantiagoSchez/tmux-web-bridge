@@ -4,7 +4,7 @@
 
 ### Requirement: An idle teammate does not hold back the finish notice
 
-A teammate of a pane's Claude Code that has gone idle SHALL NOT hold the finish notice back. It holds it back again from the moment it goes back to work. A teammate whose state the machine does not know SHALL hold it back as one at work does.
+A teammate of a pane's Claude Code that has gone idle, or whose work ended in an error, SHALL NOT hold the finish notice back. It holds it back again from the moment it goes back to work. A teammate whose state the machine does not know SHALL hold it back as one at work does.
 
 #### Scenario: Every teammate is idle
 
@@ -37,6 +37,30 @@ A teammate of a pane's Claude Code that has gone idle SHALL NOT hold the finish 
 - **THEN** the machine sends no notice to the hub
 - **AND** the pane's window shows 🔨
 
+#### Scenario: Another hook keeps a teammate from stopping
+
+- **GIVEN** a pane's Claude Code had an idle teammate that was closed, and has another one that another hook kept from stopping
+- **AND** the second teammate has used a tool since
+- **WHEN** Claude Code ends its turn in that pane
+- **THEN** the machine sends no notice to the hub
+- **AND** the pane's window shows 🔨
+
+#### Scenario: A teammate fails
+
+- **GIVEN** the work of a teammate of a pane's Claude Code ended in an error of the API, and the teammate stays open
+- **AND** the pane is open only in the panel's web terminal
+- **WHEN** Claude Code ends its turn in that pane
+- **THEN** the machine reports the finished turn to the hub as not seen
+- **AND** the pane's window shows ✅
+
+#### Scenario: A subagent fails beside an idle teammate
+
+- **GIVEN** Claude Code in a pane has an idle teammate, and a subagent of it ended in an error of the API
+- **AND** the pane is open only in the panel's web terminal
+- **WHEN** Claude Code ends its turn in that pane
+- **THEN** the machine reports the finished turn to the hub as not seen
+- **AND** the pane's window shows ✅
+
 #### Scenario: Idle teammates beside other pending work
 
 - **GIVEN** Claude Code in a pane has an idle teammate and also a subagent, a workflow or a scheduled wakeup pending
@@ -67,14 +91,14 @@ A teammate of a pane's Claude Code that has gone idle SHALL NOT hold the finish 
 - **THEN** the machine sends no notice to the hub
 - **AND** the pane's window shows 🔨
 
-### Requirement: Following the agents never holds an agent back
+### Requirement: Following the teammates never holds an agent back
 
-The hooks with which the machine follows Claude Code's agents SHALL always let the agent go on or stop as it would without them, whatever the version of the kit that runs them.
+The hooks with which the machine follows Claude Code's teammates SHALL always let the agent go on or stop as it would without them, whatever the version of the kit that runs them.
 
 #### Scenario: The machine goes back to an older kit
 
 - **GIVEN** a machine whose Claude Code settings hold these hooks, and whose kit is now an older one that does not know them
-- **WHEN** a teammate or a subagent starts, stops or goes idle
+- **WHEN** a teammate or a subagent starts, stops, fails or goes idle
 - **THEN** the hook ends successfully, and Claude Code neither blocks the agent nor gives it any text
 
 ## MODIFIED Requirements
@@ -158,6 +182,12 @@ When the machine treats an end of turn as a pause for background work, it SHALL 
 - **GIVEN** Claude Code in a pane has an idle teammate and a subagent running in the background
 - **WHEN** Claude Code ends its turn in that pane
 - **THEN** the machine keeps a record for that pane that lists the subagent and no teammate
+
+#### Scenario: A subagent of a subagent is not taken for a teammate
+
+- **GIVEN** Claude Code in a pane has an idle teammate and a subagent running in the background, which has launched a subagent of its own
+- **WHEN** Claude Code ends its turn in that pane
+- **THEN** the machine keeps a record for that pane that lists the first subagent and no teammate
 
 #### Scenario: Only the teammate at work is in the record
 

@@ -6,21 +6,105 @@
     "extensions": [],
     "resets": []
   },
-  "rounds": [],
-  "findings": [],
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "6c6ad4261f74207647c95b587f478d32198b808c",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-23T00:50:37.560Z",
+      "counts": {
+        "critical": 0,
+        "required": 2,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 34,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "host-kit/claude-hooks.json",
+      "symbol": null,
+      "title": "A subagent that fails with an API error sends StopFailure and no SubagentStop, so its working mark stays and an idle teammate keeps the window in 🔨 until the session ends",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "6c6ad4261f74207647c95b587f478d32198b808c",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 543,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-02",
+      "severity": "REQUIRED",
+      "path": "host-kit/tmux-window-title.sh",
+      "symbol": "wake_agent",
+      "title": "A teammate kept working by a hook that blocks its SubagentStop has no mark, and the idle mark of a closed teammate then covers for it: a false «Terminado»",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "6c6ad4261f74207647c95b587f478d32198b808c",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 451,
+      "category": "correctness",
+      "reasoning": "background_tasks lists only the subagents of the main session, so the working mark of a nested one passes for a teammate's and .pause names a teammate that does not exist. The notice is still held rightly, but whoever reads the record to learn why the window stays in 🔨 looks for the wrong thing, and the delta says that record lists no teammate.",
+      "triage": {
+        "holds": true,
+        "harm": "defect",
+        "scope": "diff",
+        "fix": "design",
+        "reason": "`$working` takes every working mark whose id is not in `background_tasks` and line 451 writes it as `type: \"teammate\"`, so with an idle teammate a nested subagent's mark puts a nonexistent teammate in `.pause`, against the delta's «lists the subagent and no teammate»; that Claude Code leaves nested subagents out of `background_tasks` is the reviewer's premise, which the repository neither confirms nor contradicts, and the fix has to change the D3 table, which types every such mark as a teammate."
+      },
+      "id": "R1-03",
+      "severity": "SUGGESTION",
+      "path": "host-kit/tmux-window-title.sh",
+      "symbol": "background_wakeups",
+      "title": "With an idle teammate, the pause record lists a subagent's own subagent as a teammate",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "6c6ad4261f74207647c95b587f478d32198b808c",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    }
+  ],
   "escapes": [
     {
+      "category": null,
+      "commitLine": 343,
       "id": "E01",
       "source": "manual",
       "finding": null,
       "path": "host-kit/tmux-window-title.sh",
       "line": 417,
-      "commitLine": 343,
       "commit": "0470a5c8ff6fe8574f8dd9ecc899514a3f8c647f",
       "pr": 66,
       "reason": "every teammate counts as work that wakes Claude, and an idle one, which its Stop payload does not tell apart, keeps the window in 🔨 with no notice",
       "round": null,
-      "category": null,
       "at": "2026-12-23T00:01:45.303Z"
     }
   ],
