@@ -2212,13 +2212,15 @@ rm -rf "$kit_lock"
 
 # La espera del candado de estados (lock) acaba pase lo que pase con la carpeta. macOS no trae
 # timeout: lock_end mata al que no acaba a tiempo. Un mkdir delante en el PATH avisa (waiting)
-# cuando el de un candado falla y, con busy, hace como que otro se adelanta siempre.
+# cuando el de un candado falla y, con busy, hace como que otro se adelanta siempre; con slow,
+# cada intento tarda, como en una máquina cargada.
 REAL_MKDIR="$(command -v mkdir)"
 mkdir -p "$T/lockspy"
 cat > "$T/lockspy/mkdir" <<EOF
 #!/bin/sh
 case "\$*" in
     */.lock)
+        [ ! -e "$T/lockspy/slow" ] || sleep 0.1
         if [ -e "$T/lockspy/busy" ]; then "$REAL_MKDIR" -p "\$@" 2>/dev/null
         else "$REAL_MKDIR" "\$@" && exit 0
         fi
@@ -2232,7 +2234,7 @@ lock_scene() {  # un tmux nuevo con su carpeta de estados vacía
     new_server
     kit_state="$(dirname "$(state_file)")"
     kit_lock="$kit_state/.lock"
-    rm -f "$T/lockspy/waiting" "$T/lockspy/busy"
+    rm -f "$T/lockspy/waiting" "$T/lockspy/busy" "$T/lockspy/slow"
     mkdir -p "$kit_state"
 }
 lock_start() {  # JSON del hook, verbo y argumentos: en el panel y en segundo plano
@@ -2309,14 +2311,18 @@ lock_end 10
 expect "…lo toma, apunta su estado y lo suelta" "$RESULT|$OUTPUT|$(agy_state)|$(lock_left)" '^0[|][|]busy[|]libre$'
 expect "…después de esperarlo unos 2 s" "$([ $((SECONDS - before)) -ge 1 ] && echo esperó || echo 'no esperó')" '^esperó$'
 
-# Lo que no se ve mirando la carpeta (un disco lleno): otro se adelanta en cada intento.
+# Lo que no se ve mirando la carpeta (un disco lleno): otro se adelanta en cada intento. Con los
+# intentos lentos, el límite es de tiempo y no de intentos.
 echo "El candado nunca queda libre aunque la carpeta deje escribir"
 lock_scene
 : > "$T/lockspy/busy"
+: > "$T/lockspy/slow"
+before=$SECONDS
 lock_start '{}' state busy prueba
-lock_end 40
+lock_end 14
 expect "…se rinde, sin fallar, y no suelta el candado de otro" "$RESULT|$OUTPUT|$(agy_state)|$(lock_left)" '^0[|][|]sin estado[|]candado$'
-rm -f "$T/lockspy/busy"
+expect "…después de esperarlo unos 10 s" "$([ $((SECONDS - before)) -ge 8 ] && echo esperó || echo 'no esperó')" '^esperó$'
+rm -f "$T/lockspy/busy" "$T/lockspy/slow"
 
 # El vigilante de agy espera el mismo candado y no tiene un hook siguiente que lo repita.
 echo "agy sale mientras la carpeta de estados no deja escribir"

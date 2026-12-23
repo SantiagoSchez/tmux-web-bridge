@@ -6,8 +6,72 @@
     "extensions": [],
     "resets": []
   },
-  "rounds": [],
-  "findings": [],
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "1e65123907ed92b934cd26b156954441d9be0fea",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-23T22:46:08.324Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 751,
+      "category": "tests",
+      "reasoning": "The diff deletes the case that closed the only space through its popup and asserted forgotten (last link removed); every new popup case keeps «other» open, where tmux-spaces.sh closed does nothing. Replacing kill_target by a bare tmux kill in close_accepted (host-kit/tmux-window-title.sh:1217) leaves scripts/test-spaces.sh all green, while the removed case fails on that mutant and passes on HEAD (tmux 3.8 and 3.2a). The requirement «Closing the last space on purpose forgets the save» (openspec/specs/space-persistence/spec.md) covers this path, which this change rewrote.",
+      "triage": null,
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "scripts/test-spaces.sh",
+      "symbol": null,
+      "title": "No test closes the last space with an agent inside: the diff removed the only one, so the accepted popup can stop forgetting the tmux-resurrect save unnoticed",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "1e65123907ed92b934cd26b156954441d9be0fea",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 433,
+      "category": "reliability",
+      "reasoning": "The same loop took 11.4 s on an idle machine and 15.1 s with 24 busy processes on 8 cores, without the rest of the hook, against timeoutSec 15 in host-kit/copilot-hooks.json:6. The design says PreToolUse stays within its 15 s. It only bites where the lock can never be taken although the folder looks writable (a full disk) on a loaded or slow machine; before the change it never ended, so nothing gets worse. Bounding by elapsed time (bash's SECONDS) would make the documented 10 s true.",
+      "triage": {
+        "holds": true,
+        "harm": "defect",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "lock() stops at 500 attempts, each spawning mkdir and sleep on top of the 0.02 s wait, with no elapsed-time check, so on a loaded machine with a full disk the wait can pass the 15 s timeoutSec of Copilot CLI's PreToolUse hook, which then refuses the tool, although design.md says the hook stays within its 15 s."
+      },
+      "id": "R1-02",
+      "severity": "SUGGESTION",
+      "path": "host-kit/tmux-window-title.sh",
+      "symbol": "lock",
+      "title": "The 500-attempt limit of lock counts attempts, not time: under load it passes the 15 s after which Copilot CLI refuses the tool",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "1e65123907ed92b934cd26b156954441d9be0fea",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    }
+  ],
   "escapes": [
     {
       "category": null,
@@ -24,17 +88,17 @@
       "at": "2026-12-23T21:03:28.807Z"
     },
     {
+      "category": null,
+      "commitLine": 370,
       "id": "E02",
       "source": "manual",
       "finding": null,
       "path": "host-kit/tmux-window-title.sh",
       "line": 425,
-      "commitLine": 370,
       "commit": "76fe165a9641127b6c03196714e8b3e9a38bf4da",
       "pr": null,
       "reason": "the wait for the state lock never ends when the state folder is deleted or cannot be written",
       "round": null,
-      "category": null,
       "at": "2026-12-23T21:03:28.940Z"
     }
   ],

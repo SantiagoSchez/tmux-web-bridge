@@ -825,6 +825,21 @@ same "…en el mismo servidor" "$(tmx display-message -p '#{pid}' 2>/dev/null ||
 same "…el comando para reanudar queda en el buffer" "$(buffer)" 'cd ~ && claude --resume pop1'
 same "…y en el portapapeles de la terminal" "$(clipboard)" 'cd ~ && claude --resume pop1'
 
+# Sin «other» no queda ningún espacio: el popup cierra también por kill_target, que lo avisa.
+echo "Cerrar lo último que queda, un espacio con un Claude dentro (su popup)"
+new_shop
+tmx kill-session -t =other
+save_again
+claude_in "$(pane_of shop:)" pop9
+owner
+press C-b X
+asked
+press y
+wait_until has_clipboard || true
+forgotten "un espacio con un Claude dentro (su popup)"
+same "…el comando para reanudar queda en el buffer" "$(buffer)" 'cd ~ && claude --resume pop9'
+same "…y en el portapapeles de la terminal" "$(clipboard)" 'cd ~ && claude --resume pop9'
+
 echo "Cerrar una ventana con dos Claude dentro"
 new_shop
 left="$(x_windows)"

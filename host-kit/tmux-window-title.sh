@@ -420,17 +420,18 @@ notify() {
 # escribir dejaría uno viejo en la ventana o en el espacio. mkdir es atómico en macOS y en
 # Linux (flock no viene en macOS). Un candado de más de 2 s es de un proceso que murió.
 # La espera siempre acaba, saliendo con 0 (un agente enseña el fallo de su hook, y un icono
-# perdido no lo vale): a los 2 s si la carpeta no deja escribir, y a los 500 intentos (unos
-# 10 s) por lo que no se ve mirándola, como un disco lleno. Antes del trap, para no soltar el
-# candado de otro.
+# perdido no lo vale): a los 2 s si la carpeta no deja escribir, y a los 10 s por lo que no se
+# ve mirándola, como un disco lleno. El límite se mide en tiempo (SECONDS, en segundos enteros)
+# y no en intentos: en una máquina cargada 500 intentos pasaban de 15 s, con los que Copilot CLI
+# deniega la herramienta. Antes del trap, para no soltar el candado de otro.
 lock() {
-    local dir="$STATE_DIR/.lock" tries=0
+    local dir="$STATE_DIR/.lock" tries=0 start=$SECONDS
     mkdir -p "$STATE_DIR" 2>/dev/null
     until mkdir "$dir" 2>/dev/null; do
         # Una limpieza de /tmp puede llevarse la carpeta mientras se espera.
         [ -d "$STATE_DIR" ] || mkdir -p "$STATE_DIR" 2>/dev/null
         tries=$((tries + 1))
-        [ "$tries" -lt 500 ] || exit 0
+        [ $((SECONDS - start)) -lt 10 ] || exit 0
         if [ $((tries % 100)) = 0 ]; then
             rm -rf "$dir" 2>/dev/null
             [ -d "$STATE_DIR" ] && [ -w "$STATE_DIR" ] || exit 0

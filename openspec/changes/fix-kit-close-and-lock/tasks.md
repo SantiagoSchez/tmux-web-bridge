@@ -28,9 +28,16 @@
 ## 4. The lock's wait ends
 
 - [x] 4.1 Delegate this group to `ka-developer`: layers `host-kit`, tasks 4.2 and 4.3, `design.md` (D4) and the spec delta
-- [x] 4.2 In `scripts/test-window-title.sh`, first, each under a time limit: the state folder deleted while a process waits, a file in its place, a folder without write permission, the same with another process's lock inside, an old lock that is still taken over, the limit of 500 attempts, and the watcher of `agy` that tries again. Verify all but the last fail before the change
+- [x] 4.2 In `scripts/test-window-title.sh`, first, each under a time limit: the state folder deleted while a process waits, a file in its place, a folder without write permission, the same with another process's lock inside, an old lock that is still taken over, the overall limit, and the watcher of `agy` that tries again. Verify all but the last fail before the change
 - [x] 4.3 Implement D4 in `lock` and in `agy-watch-loop`
 - [x] 4.4 Commit the group with `/ka:commit` once the tests of the layer pass
+
+## Fix of the review before the pull request
+
+- [x] F1.1 Delegate this group to `ka-developer`: layers host-kit, tasks F1.2 and F1.3 (findings R1-01 and R1-02), `design.md` and the spec deltas
+- [x] F1.2 R1-01: test in `scripts/test-spaces.sh` that closes the last space, with an agent inside, through the popup on every tmux: the tmux-resurrect save is forgotten and the resume command is copied. Verify it fails when `close_accepted` closes without `kill_target`
+- [x] F1.3 R1-02: `lock` gives up 10 s after it began to wait, measured in time, with its test. Verify the test fails first
+- [x] F1.4 Commit the group with `/ka:commit` once the tests of the layer pass
 
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
@@ -50,7 +57,7 @@
 <!-- ka-step: 6 -->
 
 - [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [ ] 7.2 Run `/ka:adversarial-review fix-kit-close-and-lock`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+- [x] 7.2 Run `/ka:adversarial-review fix-kit-close-and-lock`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
 - [ ] 7.3 Open the pull request with `/ka:commit --pr`
 - [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
