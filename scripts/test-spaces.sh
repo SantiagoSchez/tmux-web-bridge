@@ -41,7 +41,7 @@ KIT_PIDS=()  # los de otros servidores de la prueba que cargan el kit
 cleanup() {
     if [ "${TMUX_TMPDIR:-}" = "$T/tmux" ]; then
         tm kill-server 2>/dev/null || true
-        for s in twbspe twbspt twbspc twbspn twbspx; do tmux -L "$s" -f /dev/null kill-server 2>/dev/null || true; done
+        for s in twbspe twbspt twbspc twbspn twbspx twbspv; do tmux -L "$s" -f /dev/null kill-server 2>/dev/null || true; done
         tmd kill-server 2>/dev/null || true
     fi
     for pid in "${PIDS[@]}"; do kill "$pid" 2>/dev/null || true; done
@@ -748,22 +748,173 @@ sleep 0.5
 printf 'y' >&4
 forgotten "el único espacio (prefix + X, confirmando)"
 
-# tmux 3.2 no conoce el -T de display-popup: ahí el popup de cerrar no llega a abrirse.
-if tmx list-commands display-popup | grep -q -- '-T'; then
-    open_shop
-    X_STATE="/tmp/tmux-window-state-$(id -u)-$X_PID"
-    mkdir -p "$X_STATE"
-    x_pane="$(tmx display-message -p -t shop: '#{pane_id}')"
-    printf 'idle\tshop\ts1\n' > "$X_STATE/$x_pane"
-    printf 'claude\n' > "$X_STATE/$x_pane.agent"
-    printf '\002X' >&4
-    sleep 1
-    printf 'y' >&4
-    forgotten "un espacio con un Claude dentro (su popup)"
-    expect "…que copió cómo reanudarlo" "$(tmx show-buffer 2>/dev/null || true)" 'claude --resume s1'
-else
-    echo "  (sin el popup de un espacio con un Claude dentro: este tmux no le pone título)"
-fi
+# Cerrar con un Claude dentro pregunta en un popup. La terminal del dueño es aquí un panel de
+# otro tmux de la prueba, con un cliente de «shop» dentro: de él se lee la pantalla (el popup y
+# el aviso), se le teclea y le llega el portapapeles (OSC 52). Queda «other» abierto.
+WT="$REPO/host-kit/tmux-window-title.sh"
+X_STATE="/tmp/tmux-window-state-$(id -u)-$X_PID"
+mkdir -p "$X_STATE"
+X_VALUE="$(tmx display-message -p '#{socket_path}'),$X_PID,0"
+TITLES=""
+tmx list-commands display-popup | grep -q -- '-T' && TITLES=1
+tmv() { tmux -u -L twbspv -f /dev/null "$@"; }
+tmv new-session -d -s holder \; set-option -g status off \; set-option -gw remain-on-exit on \; \
+    set-option -s set-clipboard on
+screen() { tmv capture-pane -p -t v: 2>/dev/null || true; }
+sees() { screen | grep -qF -- "$1"; }
+gone() { ! sees "$1"; }
+press() { tmv send-keys -t v: "$@"; }
+x_alone() { ! x_client; }
+x_sessions() { tmx list-sessions -F '#{session_name}' 2>/dev/null | sort | paste -sd " " -; }
+x_windows() { tmx list-windows -t =shop -F '#{window_id}' | paste -sd " " -; }
+no_shop() { ! tmx has-session -t =shop 2>/dev/null; }
+panes_of() { tmx list-panes -t "$1" -F '#{pane_id}' | paste -sd " " -; }
+# Lo copiado: el buffer del tmux que se cierra y el portapapeles de la terminal del dueño.
+buffer() { tmx show-buffer 2>/dev/null || true; }
+clipboard() { tmv show-buffer 2>/dev/null || true; }
+has_clipboard() { [ -n "$(clipboard)" ]; }
+pane_of() { tmx display-message -p -t "$1" '#{pane_id}'; }
+claude_in() {  # panel e id de su conversación
+    printf 'idle\tapi\t%s\n' "$2" > "$X_STATE/$1"
+    printf 'claude\n' > "$X_STATE/$1.agent"
+}
+new_shop() {  # «shop», con su ventana «web», y «other»
+    tmv kill-session -t =v 2>/dev/null || true
+    wait_until x_alone || true
+    tmx kill-session -t =shop 2>/dev/null || true
+    tmx has-session -t =other 2>/dev/null || tmx new-session -d -s other -c "$HOME"
+    tmx new-session -d -s shop -n web -x 80 -y 24 -c "$HOME"
+    while tmv delete-buffer 2>/dev/null; do :; done
+    while tmx delete-buffer 2>/dev/null; do :; done
+}
+owner() {  # [columnas filas]: la terminal del dueño, delante de «shop»
+    tmv new-session -d -s v -x "${1:-80}" -y "${2:-24}" \
+        "env -u TMUX -u TMUX_PANE TERM=xterm-256color tmux -u -L twbspx -f /dev/null attach -t shop"
+    wait_until shop_client || { echo "No se conectó el cliente de tmux" >&2; exit 1; }
+    X_CLIENT="$(tmx list-clients -t =shop -F '#{client_name}')"
+    sleep 0.3
+}
+shop_client() { [ -n "$(tmx list-clients -t =shop -F '#{client_name}' 2>/dev/null)" ]; }
+asked() {  # espera a la pregunta del popup y a que lea la tecla
+    wait_until sees '(y/n)' || true
+    sleep 0.3
+}
+named() {  # lo que se cierra: en el título del popup, o en la pregunta donde tmux no lo pone
+    local pop
+    pop="$(screen)"
+    if [ -n "$TITLES" ]; then
+        same "…el popup lleva el título «$1», y la pregunta de siempre" \
+            "$(grep -cF -- "$1" <<< "$pop" || true)|$(grep -cF -- "¿$1?" <<< "$pop" || true)|$(grep -cF -- '¿Cerrar? (y/n)' <<< "$pop" || true)" '1|0|1'
+    else
+        same "…la pregunta dice «¿$1?»" "$(grep -cF -- "¿$1? (y/n)" <<< "$pop" || true)" 1
+    fi
+}
+
+echo "Cerrar un espacio con un Claude dentro (prefix + X)"
+new_shop
+claude_in "$(pane_of shop:)" pop1
+owner
+press C-b X
+asked
+named "Cerrar el espacio «shop»"
+press y
+wait_until no_shop || true
+wait_until has_clipboard || true
+same "…se cierra «shop» y «other» sigue abierto" "$(x_sessions)" other
+same "…en el mismo servidor" "$(tmx display-message -p '#{pid}' 2>/dev/null || true)" "$X_PID"
+same "…el comando para reanudar queda en el buffer" "$(buffer)" 'cd ~ && claude --resume pop1'
+same "…y en el portapapeles de la terminal" "$(clipboard)" 'cd ~ && claude --resume pop1'
+
+echo "Cerrar una ventana con dos Claude dentro"
+new_shop
+left="$(x_windows)"
+win="$(tmx new-window -d -P -F '#{window_id}' -t shop: -n api -c "$HOME")"
+tmx set-option -w -t "$win" @name_pinned 1
+claude_in "$(pane_of "$win")" pop2
+claude_in "$(tmx split-window -d -P -F '#{pane_id}' -t "$win" -c "$HOME")" pop3
+tmx select-window -t "$win"
+# Como los «Kill» de los menús que reescribe wrap-kill-keys: un run-shell, que enseña en el
+# panel el estado de salida de lo que falla.
+tmx bind-key K run-shell "$(printf '%q' "$WT") close window '#{window_id}' '#{client_name}'"
+owner
+press C-b K
+asked
+named "Cerrar la ventana «api»"
+press y
+wait_until sees 'Copiados 2 comandos' || true
+expect "…tmux enseña el aviso de los dos comandos copiados" "$(screen)" 'Copiados +2 comandos para reanudar'
+same "…se cierra solo esa ventana" "$(x_sessions)|$(x_windows)" "other shop|$left"
+same "…los dos comandos quedan en el buffer" "$(buffer)" $'cd ~ && claude --resume pop2\ncd ~ && claude --resume pop3'
+same "…y el panel no enseña ningún error" "$(tmx display-message -p -t shop: '#{pane_in_mode}')" 0
+
+echo "Cerrar un panel con un Claude dentro (prefix + x)"
+new_shop
+left="$(pane_of shop:)"
+pane="$(tmx split-window -P -F '#{pane_id}' -t shop: -c "$HOME")"
+claude_in "$pane" pop4
+owner
+press C-b x
+asked
+named "Cerrar el panel"
+press y
+wait_until sees 'Copiado:' || true
+expect "…tmux enseña el aviso del comando copiado" "$(screen)" 'Copiado: cd ~ && claude --resume pop4'
+same "…se cierra solo ese panel" "$(x_sessions)|$(panes_of shop:)" "other shop|$left"
+same "…su comando queda en el buffer" "$(buffer)" 'cd ~ && claude --resume pop4'
+wait_until has_clipboard || true
+same "…y en el portapapeles de la terminal" "$(clipboard)" 'cd ~ && claude --resume pop4'
+same "…y el panel que queda no enseña ningún error" "$(tmx display-message -p -t shop: '#{pane_in_mode}')" 0
+
+for answer in n Escape; do
+    echo "No aceptar el cierre de un espacio ($answer)"
+    new_shop
+    claude_in "$(pane_of shop:)" pop5
+    owner
+    press C-b X
+    asked
+    expect "…se pregunta" "$(screen)" '[(]y/n[)]'
+    press "$answer"
+    wait_until gone '(y/n)' || true
+    sleep 0.5
+    same "…no se cierra nada" "$(x_sessions)" 'other shop'
+    same "…ni se copia nada" "$(buffer)|$(clipboard)" '|'
+done
+
+echo "Un cliente de 40x12, con otro más grande conectado antes"
+new_shop
+claude_in "$(pane_of shop:)" pop6
+claude_in "$(tmx split-window -d -P -F '#{pane_id}' -t shop: -c "$HOME")" pop7
+tmv new-session -d -s big -x 100 -y 30 \
+    "env -u TMUX -u TMUX_PANE TERM=xterm-256color tmux -u -L twbspx -f /dev/null attach -t other"
+wait_until x_client || { echo "No se conectó el cliente de tmux" >&2; exit 1; }
+owner 40 12
+same "…que mide eso" "$(tmx list-clients -t =shop -F '#{client_width}x#{client_height}')" 40x12
+press C-b X
+asked
+expect "…la confirmación se abre, con la pregunta a la vista" "$(screen)" 'Cerrar.*[(]y/n[)]'
+same "…del tamaño del cliente: el principio del texto queda arriba, fuera" "$(screen | grep -c 'Hay 2 Claude' || true)" 0
+press n
+wait_until gone '(y/n)' || true
+tmv kill-session -t =big
+
+echo "El agente ya no está cuando se abre el popup"
+new_shop
+left="$(pane_of shop:)"
+pane="$(tmx split-window -P -F '#{pane_id}' -t shop: -c "$HOME")"
+claude_in "$pane" pop8
+owner
+# Un tmux delante en el PATH de close, que borra la marca justo antes de abrir el popup.
+mkdir -p "$T/gone"
+printf '#!/bin/sh\n[ "$1" != display-popup ] || rm -f %q %q\nexec %q "$@"\n' \
+    "$X_STATE/$pane" "$X_STATE/$pane.agent" "$(command -v tmux)" > "$T/gone/tmux"
+chmod +x "$T/gone/tmux"
+code=0
+env TMUX="$X_VALUE" PATH="$T/gone:$PATH" "$WT" close pane "$pane" "$X_CLIENT" || code=$?
+sleep 0.5
+same "…se cierra el panel, con salida 0" "$code|$(panes_of shop:)" "0|$left"
+same "…sin copiar nada" "$(buffer)|$(clipboard)" '|'
+same "…ni avisar" "$(screen | grep -c 'Copiado' || true)" 0
+tmv kill-server
 tmx kill-server
 
 echo "El tmux del socket por defecto"

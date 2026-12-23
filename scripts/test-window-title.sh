@@ -58,6 +58,7 @@ cleanup() {
     if [ "${TMUX_TMPDIR:-}" = "$T/tmux" ]; then
         kill_watchers
         tm kill-server 2>/dev/null || true
+        tmux -L twbwtv -f /dev/null kill-server 2>/dev/null || true
         tmd kill-server 2>/dev/null || true
     fi
     for pid in "${PIDS[@]}"; do kill "$pid" 2>/dev/null || true; done
@@ -1163,8 +1164,34 @@ reload_pane() {  # modo
     : > "$T/resumed.log"
     env TMUX_WEB_CLAUDE_CMD="$T/fake/claude-rec" TMUX="$TMUX_VALUE" "$KIT_SCRIPT" reload "$PANE" "$@" </dev/null
 }
+# Cierra con `close`, como los atajos: delante de un cliente de verdad (un panel de otro tmux de
+# la prueba, al que se le teclea) que contesta y al popup. Sin agente, cierra sin preguntar.
+# No imprime nada si close sale con 0.
+tmv() { tmux -L twbwtv -f /dev/null "$@"; }
+tmv new-session -d -s holder
+close_yes() {  # pane|window|session id
+    local client pid asked=""
+    tmv new-session -d -s v -x 80 -y 24 "env -u TMUX -u TMUX_PANE TERM=xterm-256color tmux -u -L $SOCKET -f /dev/null attach -t main"
+    wait_clients 1
+    client="$(tm list-clients -F '#{client_name}' | head -1)"
+    env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" close "$1" "$2" "$client" >/dev/null &
+    pid=$!
+    for _ in $(seq 100); do
+        kill -0 "$pid" 2>/dev/null || break
+        if [ -z "$asked" ] && tmv capture-pane -p -t v: | grep -qF '(y/n)'; then
+            sleep 0.2
+            tmv send-keys -t v: y
+            asked=1
+        fi
+        sleep 0.1
+    done
+    # Un popup sin contestar se cierra al irse su cliente, y close termina.
+    tmv kill-session -t =v 2>/dev/null || true
+    wait "$pid" || echo "close salió con error"
+    for _ in $(seq 50); do [ -z "$(tm list-clients 2>/dev/null)" ] && break; sleep 0.1; done
+}
 close_pane() {
-    printf 'y' | env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" close-popup pane "$PANE" >/dev/null
+    close_yes pane "$PANE"
     tm show-buffer 2>/dev/null
 }
 running_claude() {
@@ -2413,7 +2440,8 @@ recorded() { resumed >/dev/null; cat "$T/resumed.log"; }
 # El comando copiado, pegado en una shell, con un claude que dice su carpeta y sus argumentos.
 pasted() { (cd "$T" && env PATH="$T/pasted:$PATH" bash --norc --noprofile -c "$1"); }
 popup_of_pane() { printf 'n' | env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" close-popup pane "$PANE" 2>/dev/null; }
-copied() { printf 'y' | (cd "$T" && env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" close-popup pane "$PANE") >/dev/null; tm -u show-buffer 2>/dev/null; }
+# close desde $T, para que una orden que se colara dejase su marca dentro.
+copied() { (cd "$T" && close_yes pane "$PANE"); tm -u show-buffer 2>/dev/null || true; }
 
 for dir in "$ODD/x#(cd; touch marca)y" "$ODD/w#[x];" "$ODD/a\$b \${c} \$_d \\"; do
     echo "Recargar una shell sin agente en la carpeta «${dir##*/}»"
@@ -2605,6 +2633,29 @@ wait_until pane_runs copilot || true
 tm select-pane -t "$PANE" -T 'GitHub Copilot'
 env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" title-changed "$PANE" </dev/null
 same "…el nombre de la carpeta se guarda entero" "$(cut -f2 "$(state_file)" 2>/dev/null)" 'e$f'
+
+# Cerrar una ventana lanza a la vez los hooks de foco y de cierre del kit (run-shell, que enseña
+# en el panel el estado de una orden que falla): lo que les desaparece a mitad no es un fallo.
+# Un tmux delante en el PATH lo cierra justo antes de la orden que lo pinta.
+vanishing() {  # las dos primeras palabras de la orden que llega tarde, la que se lo quita, y el verbo
+    local before="$1" first="$2"; shift 2
+    mkdir -p "$T/vanish"
+    printf '#!/bin/sh\n[ "$1 $2" != %q ] || %q %s 2>/dev/null\nexec %q "$@"\n' \
+        "$before" "$(command -v tmux)" "$first" "$(command -v tmux)" > "$T/vanish/tmux"
+    chmod +x "$T/vanish/tmux"
+    code=0
+    env TMUX="$TMUX_VALUE" PATH="$T/vanish:$PATH" "$KIT_SCRIPT" "$@" </dev/null >/dev/null 2>&1 || code=$?
+}
+echo "La ventana se cierra mientras el hook de foco la está pintando"
+new_server
+vanishing "set-window-option -t" "kill-window -t main:0" focus "$PANE"
+expect "…focus sale con 0" "$code" '^0$'
+
+echo "Un espacio se cierra mientras refresh-all lo está pintando"
+new_server
+tm new-session -d -s zz -c "$HOME"
+vanishing "set-option -t" "kill-session -t =zz" refresh-all
+expect "…refresh-all sale con 0" "$code" '^0$'
 
 echo "El tmux del socket por defecto"
 expect "…sigue con su sesión y sin iconos del kit" \

@@ -1122,8 +1122,8 @@ state_label() {
 }
 
 # Va en la misma orden de tmux que cierra algo que has cerrado tú: con ello el kit olvida el último
-# guardado de tmux-resurrect si no queda ningún espacio (tmux-spaces.sh closed). No puede ir en una
-# orden aparte: el popup vive en un cliente del espacio que cierra, y muere con él.
+# guardado de tmux-resurrect si no queda ningún espacio (tmux-spaces.sh closed). No va en una orden
+# aparte: quien cierra puede no llegar a darla (un close tecleado en el panel que cierra muere con él).
 CLOSED_NOTICE='#{q:@twb_kit_dir}/host-kit/tmux-spaces.sh closed >/dev/null 2>&1 || true'
 
 kill_target() {
@@ -1137,9 +1137,23 @@ kill_target() {
     tmux "$cmd" -t "$2" \; run-shell -b "$CLOSED_NOTICE"
 }
 
+# tmux 3.2 no pone título a un popup (-T llega en la 3.3): se le preguntan sus opciones, sin
+# tener que comparar versiones.
+popup_titles() { [[ "$(tmux list-commands display-popup 2>/dev/null)" == *-T* ]]; }
+
+# Lo que se va a cerrar: el título del popup y, donde no lo hay, la pregunta. El nombre, sin
+# caracteres de control, que llegarían a la terminal.
+close_title() {  # tipo id
+    case "$1" in
+        pane)    printf 'Cerrar el panel' ;;
+        window)  tmux_text window_name -t "$2"; printf 'Cerrar la ventana «%s»' "${TMUX_TEXT//[[:cntrl:]]/}" ;;
+        session) tmux_text session_name -t "$2"; printf 'Cerrar el espacio «%s»' "${TMUX_TEXT//[[:cntrl:]]/}" ;;
+    esac
+}
+
 # Atajo de cerrar: popup si hay un Claude; si no, cierra (el espacio pregunta igualmente).
 cmd_close() {
-    local kind="$1" target="$2" client="${3:-}" list lines l width height cw ch title what
+    local kind="$1" target="$2" client="${3:-}" list lines l width height cw ch title popup_title="" what
     [ -n "$target" ] || return 0
     list="$(claude_panes "$kind" "$target")"
     if [ -z "$list" ]; then
@@ -1152,11 +1166,8 @@ cmd_close() {
         return 0
     fi
 
-    case "$kind" in
-        pane)    title="Cerrar el panel" ;;
-        window)  title="Cerrar la ventana «$(tmux display-message -p -t "$target" '#W' 2>/dev/null)»" ;;
-        session) title="Cerrar el espacio «$(tmux display-message -p -t "$target" '#S' 2>/dev/null)»" ;;
-    esac
+    title="$(close_title "$kind" "$target")"
+    popup_titles && popup_title=" ${title//#/##} "
     # Tamaño a la medida del texto, sin pasarse del cliente.
     # ${#l} cuenta caracteres (no bytes); el margen cubre los emojis, que ocupan dos.
     lines="$(cmd_close_text "$kind" "$target" "$list")"
@@ -1167,11 +1178,42 @@ cmd_close() {
     done <<< "$lines"
     [ "${#title}" -gt "$width" ] && width="${#title}"
     width=$((width + 6))
-    IFS=' ' read -r cw ch < <(tmux display-message -p ${client:+-c "$client"} '#{client_width} #{client_height}' 2>/dev/null)
+    # De list-clients: tmux 3.2 no admite el nombre del cliente tras display-message -c.
+    IFS=' ' read -r cw ch < <(tmux list-clients -F '#{client_name} #{client_width} #{client_height}' 2>/dev/null |
+        awk -v c="$client" 'c == "" || $1 == c { print $2, $3; exit }')
     [ -n "${cw:-}" ] && [ "$width" -gt "$cw" ] && width="$cw"
     [ -n "${ch:-}" ] && [ "$height" -gt "$ch" ] && height="$ch"
-    tmux display-popup ${client:+-c "$client"} -E -w "$width" -h "$height" -T " ${title//#/##} " \
+    # El popup solo pregunta (sale con 10) y se cierra desde aquí, con él ya terminado: en tmux
+    # 3.2a, cerrar un espacio desde su propio popup termina el servidor entero.
+    tmux display-popup ${client:+-c "$client"} -E -w "$width" -h "$height" ${popup_title:+-T "$popup_title"} \
         "$(printf '%q close-popup %q %q' "$SELF" "$kind" "$target")"
+    [ "$?" = 10 ] || return 0
+    close_accepted "$kind" "$target" "$client"
+}
+
+# Aceptado el popup: copia cómo reanudar cada conversación, cierra y lo dice. Termina siempre en
+# 0: run-shell enseña en el panel el estado de una orden que falla.
+close_accepted() {  # tipo id cliente
+    local kind="$1" target="$2" client="$3" list cmds="" n msg pane sid agent
+    list="$(claude_panes "$kind" "$target")"
+    if [ -n "$list" ]; then
+        # Las carpetas se preguntan antes de cerrar los paneles.
+        cmds="$(while IFS=$'\t' read -r pane _ _ sid agent _; do pane_path "$pane"; resume_cmd "$sid" "$PANE_PATH" "$agent"; echo; done <<< "$list")"
+        cmds="${cmds%$'\n'}"
+        # -w: también al portapapeles del terminal (OSC 52, set-clipboard on). Fuera del popup no
+        # hay cliente actual, así que se le dice cuál.
+        tmux set-buffer -w ${client:+-t "$client"} -- "$cmds" 2>/dev/null
+    fi
+    kill_target "$kind" "$target" 2>/dev/null
+    [ -n "$list" ] || return 0
+    n="$(printf '%s\n' "$cmds" | wc -l)"
+    if [ "$n" -gt 1 ]; then msg="Copiados $n comandos para reanudar (prefix + ] para pegarlos)"
+    else msg="Copiado: ${cmds//#/##}"
+    fi
+    # tmux 3.2 no admite el nombre del cliente tras -c, y el cliente pudo irse con su espacio.
+    tmux display-message ${client:+-c "$client"} -d 6000 "$msg" 2>/dev/null ||
+        tmux display-message -d 6000 "$msg" 2>/dev/null
+    return 0
 }
 
 # Cuántos agentes de cada clase hay en la lista de claude_panes, con su nombre: «un Claude»,
@@ -1215,30 +1257,23 @@ cmd_close_text() {
     echo
     if [ "$n" -gt 1 ]; then echo " Al cerrar, los comandos se copian al portapapeles."; else echo " Al cerrar, el comando se copia al portapapeles."; fi
     echo
-    printf ' ¿Cerrar? (y/n) '
+    # Sin título en el popup, la pregunta dice qué se cierra: a la vista aunque no quepa lo de arriba.
+    if popup_titles; then printf ' ¿Cerrar? (y/n) '
+    else printf ' ¿%s? (y/n) ' "$(close_title "$kind" "$target")"
+    fi
 }
 
-# Dentro del popup: muestra el aviso, espera y/n y cierra (copiando los comandos).
+# Dentro del popup: muestra el aviso y espera y/n. Solo pregunta: sale con 10 si se acepta (o si
+# ya no queda ningún agente), y cierra quien lo abrió (close_accepted). Ni tmux ni bash dan un 10
+# por su cuenta.
 cmd_close_popup() {
-    local kind="$1" target="$2" list key cmds n pane sid agent
+    local kind="$1" target="$2" list key
     list="$(claude_panes "$kind" "$target")"
-    if [ -z "$list" ]; then kill_target "$kind" "$target"; return 0; fi
+    [ -n "$list" ] || return 10
     cmd_close_text "$kind" "$target" "$list"
     IFS= read -rsn1 key || return 0
-    case "$key" in y|Y|s|S) ;; *) return 0 ;; esac
-
-    # Las carpetas se preguntan antes de cerrar los paneles.
-    cmds="$(while IFS=$'\t' read -r pane _ _ sid agent _; do pane_path "$pane"; resume_cmd "$sid" "$PANE_PATH" "$agent"; echo; done <<< "$list")"
-    cmds="${cmds%$'\n'}"
-    n="$(printf '%s\n' "$cmds" | wc -l)"
-    # -w: también al portapapeles del terminal (OSC 52, set-clipboard on).
-    tmux set-buffer -w -- "$cmds" 2>/dev/null
-    kill_target "$kind" "$target"
-    if [ "$n" -gt 1 ]; then
-        tmux display-message -d 6000 "Copiados $n comandos para reanudar (prefix + ] para pegarlos)"
-    else
-        tmux display-message -d 6000 "Copiado: ${cmds//#/##}"
-    fi
+    case "$key" in y|Y|s|S) return 10 ;; esac
+    return 0
 }
 
 # Los atajos que cierran un panel o una ventana a pelo (el Ctrl+W de tu ~/.tmux.conf, los
@@ -1401,7 +1436,9 @@ esac
 
 case "$action" in
     refresh)     cmd_refresh "${1:-}" ;;
-    refresh-all) cmd_refresh_all ;;
+    # Los hooks de tmux que saltan al cerrar salen con 0: run-shell enseña en el panel el estado de
+    # lo que falla, y la ventana o el espacio pueden irse mientras se pintan.
+    refresh-all) cmd_refresh_all; exit 0 ;;
     state)       cmd_state "${1:-}" "${2:-}" ;;
     start)       cmd_start "${1:-}" ;;
     tool)        cmd_tool "${1:-}" "${2:-}" ;;
@@ -1411,7 +1448,7 @@ case "$action" in
     agy-watch)   cmd_agy_watch ;;
     agy-watch-loop) cmd_agy_watch_loop "${1:-}" ;;
     context)     cmd_context ;;
-    focus)       cmd_focus "${1:-}" ;;
+    focus)       cmd_focus "${1:-}"; exit 0 ;;
     title-changed) cmd_title_changed "${1:-}" ;;
     clear)       cmd_clear ;;
     teammate)    cmd_teammate "${1:-}" ;;

@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [],
+  "findings": [],
+  "escapes": [
+    {
+      "category": null,
+      "commitLine": 567,
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": "host-kit/tmux-window-title.sh",
+      "line": 1173,
+      "commit": "43d7d9193d015091cd8cc65fe163edc14d2b8087",
+      "pr": null,
+      "reason": "display-popup -T does not exist on tmux 3.2, so the kit's close shortcuts did nothing with an agent inside",
+      "round": null,
+      "at": "2026-12-23T21:03:28.807Z"
+    },
+    {
+      "id": "E02",
+      "source": "manual",
+      "finding": null,
+      "path": "host-kit/tmux-window-title.sh",
+      "line": 425,
+      "commitLine": 370,
+      "commit": "76fe165a9641127b6c03196714e8b3e9a38bf4da",
+      "pr": null,
+      "reason": "the wait for the state lock never ends when the state folder is deleted or cannot be written",
+      "round": null,
+      "category": null,
+      "at": "2026-12-23T21:03:28.940Z"
+    }
+  ],
+  "outcome": null,
+  "humanReview": null
+}
