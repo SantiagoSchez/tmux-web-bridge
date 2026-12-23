@@ -45,6 +45,11 @@ The hub SHALL take an account only when its login is made of up to 100 letters, 
 - **WHEN** GitHub refuses the request with a message of 5000 characters and control characters
 - **THEN** the error shown is that message without control characters, cut short
 
+#### Scenario: A script that did not run
+
+- **WHEN** the reading fails on `dev-box` with 5000 characters and an escape sequence in its error output
+- **THEN** the reason shown has no control character and is cut short
+
 #### Scenario: A plan named like a property of every object
 
 - **WHEN** GitHub answers the plan `__proto__` or `constructor`

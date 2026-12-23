@@ -34,6 +34,18 @@ Reloading a window SHALL start each pane's new shell in the folder the pane was 
 - **THEN** the new shell of `%3` starts in that folder
 - **AND** the program of `%7` keeps running
 
+#### Scenario: A folder whose name ends in a new line
+
+- **GIVEN** pane `%3` runs a shell, or Claude Code with session `abc-123`, in a folder named `end` and a new line, beside another named `end`
+- **WHEN** the owner reloads its window, with the host kit or without it
+- **THEN** the new shell, or Claude Code with session `abc-123`, starts in the folder with the new line
+
+#### Scenario: A new line followed by a blank or a style, without the kit
+
+- **GIVEN** `dev-box` has no host kit and pane `%3` is in a folder whose name holds a new line followed by a space, a TAB or `#[x]`
+- **WHEN** the owner reloads its window from the panel
+- **THEN** the new shell starts in that folder
+
 ### Requirement: A folder's name never ends inside the resume command
 
 The command that resumes an agent, run by a reload, copied when its window closes or typed after a restore, SHALL name the agent's whole folder as one quoted word and SHALL hold nothing else of the folder's name, control characters included.
@@ -47,7 +59,7 @@ The command that resumes an agent, run by a reload, copied when its window close
 
 #### Scenario: Closing from tmux in a folder with a TAB or a new line in its name
 
-- **GIVEN** a pane runs Claude Code, with session `abc-123`, in a folder with a TAB or a new line in its name
+- **GIVEN** a pane runs Claude Code, with session `abc-123`, in a folder with a TAB or a new line in its name, at its end included
 - **WHEN** the owner closes it with the kit's key and confirms
 - **THEN** the command copied, pasted in a shell, enters that same folder and resumes session `abc-123`
 - **AND** the popup counts one Claude open

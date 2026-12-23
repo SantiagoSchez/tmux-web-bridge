@@ -210,8 +210,12 @@ wait_until() {  # hasta 8 s a que la orden $@ salga con 0
     return 1
 }
 # Con -u: sin él, un cliente sin locale UTF-8 recibe _ en vez de los tabuladores.
-dir_of() { tm -u display-message -p -t "$1" '#{pane_current_path}'; }
-in_dir() { [ "$(dir_of "$1")" = "$2" ]; }
+# La carpeta queda entera en DIR: $(…) le quitaría los saltos de línea del final de su nombre.
+dir_of() {  # panel o ventana
+    DIR="$(tm -u display-message -p -t "$1" '#{pane_current_path}'; printf x)"
+    DIR="${DIR%x}"; DIR="${DIR%$'\n'}"
+}
+in_dir() { dir_of "$1"; [ "$DIR" = "$2" ]; }
 
 # Un claude que dice su carpeta y sus argumentos, delante en el PATH de la shell del panel.
 mkdir -p "$T/rec"
@@ -253,7 +257,7 @@ new_space() {  # argumentos de «new» tras el cliente; deja en NEW_DIR y NEW_NA
     sleep 0.5
     NEW_DIR="" NEW_NAME=""
     [ "$(current)" != "$before" ] || return 0
-    NEW_DIR="$(dir_of "$(current):")"
+    dir_of "$(current):"; NEW_DIR="$DIR"
     NEW_NAME="$(tm display-message -p -t "$(current):" '#{session_name}')"
 }
 switch_back() { tm switch-client -c "$CLIENT" -t "=web"; }
@@ -298,6 +302,27 @@ new_space "$HOME" done
 new_space "$HOME" 'done;'
 same "…se crea con su nombre" "$NEW_NAME" 'done;'
 
+# Una carpeta cuyo nombre acaba en salto de línea, con la hermana sin él: quien la leyera sin
+# el salto entraría en la otra.
+END_DIR="$ODD/end"$'\n'
+mkdir -p "$ODD/end" "$END_DIR"
+tm new-window -d -t web: -n fin -c "$HOME"
+tm respawn-pane -k -t web:fin /bin/sh -c 'cd "$1" && exec /bin/sh' sh "$END_DIR/."
+wait_until in_dir web:fin "$END_DIR" || true
+
+echo "Un espacio nuevo desde un panel en una carpeta acabada en un salto de línea"
+new_space "$(tm display-message -p -t web:fin '#{pane_id}')"
+same "…arranca en ella y no en su hermana" "$NEW_DIR" "$END_DIR"
+
+echo "Un espacio nuevo de un atajo propio, que pasa esa carpeta"
+new_space "$END_DIR"
+same "…arranca en ella" "$NEW_DIR" "$END_DIR"
+
+echo "Restaurar una conversación arrancada en una carpeta acabada en un salto de línea"
+jq -nc --arg cwd "$END_DIR" '{cwd: $cwd}' > "$HOME/.claude/projects/p/s5.jsonl"
+restore s5
+same "…la orden tecleada entra en ella y no en su hermana" "$(cat "$T/restored.log")" "$END_DIR --resume s5"
+
 # Los atajos del kit, pulsados de verdad: un tmux nuevo que carga host-kit/tmux.conf y un
 # cliente al que se le teclea por un fifo.
 echo "Los atajos de host-kit/tmux.conf para un espacio nuevo"
@@ -339,13 +364,13 @@ press() {  # carpeta del panel activo, teclas…: deja en NEW_DIR y NEW_NAME el 
     left_base || return 0
     local new
     new="$(current)"
-    NEW_DIR="$(dir_of "$new:")"
+    dir_of "$new:"; NEW_DIR="$DIR"
     NEW_NAME="$(tm display-message -p -t "$new:" '#{session_name}')"
     # Antes de cerrarlo: tmux desconecta al cliente del espacio que se destruye.
     tm switch-client -c "$CLIENT" -t =base
     tm kill-session -t "$new"
 }
-for dir in "$ODD/it's; cd; touch marca; '" "$ODD/x#(cd; touch marca)y"; do
+for dir in "$ODD/it's; cd; touch marca; '" "$ODD/x#(cd; touch marca)y" "$END_DIR"; do
     echo "Con el panel activo en «${dir##*/}»"
     press "$dir" '\033[5;30010~'
     same "…Ctrl+Shift+N abre el espacio en esa carpeta" "$NEW_DIR" "$dir"
@@ -366,6 +391,95 @@ tm switch-client -c "$CLIENT" -t =otro
 for keys in '\002R' '\025done;\r'; do printf '%b' "$keys" >&3; sleep 0.3; done
 sleep 0.5
 same "…y prefix + R renombra el espacio a «done;»" "$(tm display-message -p -t "$(current):" '#{session_name}')" 'done;'
+
+# Renombrar con los atajos (prefix + R, el espacio; prefix + «,», la ventana): el nombre que
+# ofrece el prompt y el que se teclea quedan tal cual, lleven lo que lleven, y nada se ejecuta.
+key() {  # teclas…, tecleadas al cliente
+    local k
+    for k in "$@"; do printf '%b' "$k" >&3; sleep 0.3; done
+    sleep 0.5
+}
+session_name() { tm display-message -p -t "$1" '#{session_name}'; }
+window_name() { tm display-message -p -t "$1" '#{window_name}'; }
+window_option() { tm show-options -w -t "$win" -qv "$1"; }
+text_options() { tm show-options -g | grep -c '^@twb_text' || true; }
+
+echo "Un espacio y una ventana que ya tienen un nombre con una orden de tmux"
+ODD_NAME='x#(cd; touch marca)y'
+sp="$(tm new-session -d -P -F '#{session_id}' -s 'x##(cd; touch marca)y' -c "$HOME")"
+win="$(tm new-window -P -F '#{window_id}' -t "$sp:" -n 'x##(cd; touch marca)y' -c "$HOME")"
+# Fijado, como lo deja el nombre que pones tú: sin eso el kit la devuelve al nombre automático.
+tm set-option -w -t "$win" @name_pinned 1
+tm switch-client -c "$CLIENT" -t "$sp"
+same "…se llaman así" "$(session_name "$sp:")|$(window_name "$win")" "$ODD_NAME|$ODD_NAME"
+find "$T" -name marca -delete
+key '\002R' '\r'
+same "…prefix + R y Enter sin tocar el nombre lo deja" "$(session_name "$sp:")" "$ODD_NAME"
+same "…sin ejecutar nada de él" "$(marks)" 0
+find "$T" -name marca -delete
+key '\002,' '\r'
+same "…y prefix + , igual con el de la ventana" "$(window_name "$win")" "$ODD_NAME"
+same "…sin ejecutar nada de él" "$(marks)" 0
+
+# Una \ de un nombre, tmux la guarda escapada en el suyo, se le ponga como se le ponga: lo que
+# hace con una se lee de él.
+tm new-window -d -t "$sp:" -n referencia -c "$HOME"
+tm rename-window -t "$sp:referencia" -- 'a\b'
+STORED_BS="$(window_name "$(tm list-windows -t "$sp:" -F '#{window_id}' | tail -1)")"
+STORED_BS="${STORED_BS#a}"; STORED_BS="${STORED_BS%b}"
+tm kill-window -t "$(tm list-windows -t "$sp:" -F '#{window_id}' | tail -1)"
+
+for name in "it's #{42} \"x\"; \$HOME" '`id` $(cd; touch marca) #[x] {%%} ~ \ '; do
+    echo "El nombre tecleado «$name»"
+    typed="${name//\\/\\\\}"  # para printf %b
+    # Con sed: bash 3.2 dejaría en el resultado las comillas de un reemplazo entrecomillado.
+    stored="$name"
+    [ "$STORED_BS" = '\' ] || stored="$(printf '%s' "$name" | sed 's/\\/\\\\/g')"
+    press "$ODD/nombres" '\002N' "$typed\r"
+    same "…prefix + N abre un espacio con él" "$NEW_NAME" "$stored"
+    same "…sin ejecutar nada" "$(marks)" 0
+    tm switch-client -c "$CLIENT" -t "$sp"
+    find "$T" -name marca -delete
+    key '\002R' "\025$typed\r"
+    same "…prefix + R se lo pone al espacio" "$(session_name "$sp:")" "$stored"
+    key '\002,' "\025$typed\r"
+    same "…y prefix + , a la ventana" "$(window_name "$win")" "$stored"
+    same "…sin ejecutar nada" "$(marks)" 0
+    same "…y el texto no queda guardado en tmux" "$(text_options)" 0
+done
+
+echo "Una respuesta vacía"
+tm rename-session -t "$sp" intacto
+# Lo que dejara una vez anterior no es la respuesta de esta.
+tm set-option -g @twb_text viejo
+key '\002R' '\025\r'
+same "…prefix + R deja el espacio como estaba" "$(session_name "$sp:")" intacto
+same "…sin dejar texto guardado" "$(text_options)" 0
+tm set-option -w -t "$win" @name_pinned 1
+tm set-option -g @twb_text viejo
+key '\002,' '\025\r'
+same "…prefix + , devuelve la ventana al nombre automático" "$(window_option @name_pinned)|$(window_option automatic-rename)" '|on'
+
+echo "Renombrar una ventana con un título generado"
+tm set-option -w -t "$win" @name_pinned 1
+tm set-option -w -t "$win" @name_auto 1
+key '\002,' '\025deploy\r'
+same "…queda como nombre tuyo: fijado y ya no generado" \
+    "$(window_name "$win")|$(window_option @name_pinned)|$(window_option @name_auto)" 'deploy|1|'
+
+for name in 'done;' '-a' 'a,b'; do
+    echo "El nombre tecleado «$name»"
+    key '\002,' "\025$name\r"
+    same "…es el de la ventana" "$(window_name "$win")" "$name"
+    key '\002R' "\025$name-espacio\r"
+    same "…y, con un sufijo, el del espacio" "$(session_name "$sp:")" "$name-espacio"
+done
+
+echo "Un espacio con el nombre de otro que ya existe"
+tm new-session -d -s repetido -c "$HOME"
+key '\002R' '\025repetido\r'
+same "…no se renombra" "$(session_name "$sp:")" 'a,b-espacio'
+expect "…y se dice en tu cliente" "$(tm show-messages | grep -ciF "$CLIENT message: duplicate session: repetido" || true)" '^[1-9]'
 
 echo "El tmux del socket por defecto"
 expect "…sigue con su sesión y sin número de espacio" \

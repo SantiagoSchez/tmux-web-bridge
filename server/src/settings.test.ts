@@ -167,6 +167,14 @@ test('folders: invalid entries and repeated names are dropped', () =>
     assert.deepEqual(store.value.folders, { mac: [{ name: 'a', path: '~' }, { name: 'ok', path: '/' }] });
   }));
 
+test('folders: a folder ending in spaces is kept as itself, beside its sibling without them', () =>
+  withDir((dir) => {
+    const store = new SettingsStore(dir);
+    const folders = [{ name: 'end', path: '/srv/end' }, { name: 'end  ', path: '/srv/end  ' }];
+    store.update({ folders: { mac: folders } });
+    assert.deepEqual(new SettingsStore(dir).value.folders, { mac: folders });
+  }));
+
 test('folders: the same path may be there on its own and with its subfolders', () =>
   withDir((dir) => {
     const store = new SettingsStore(dir);

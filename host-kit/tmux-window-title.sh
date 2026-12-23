@@ -33,6 +33,8 @@
 #                                              trabaja, o deja de trabajar (JSON por stdin);
 #                                              no imprime nada
 #   tmux-window-title.sh rename <window-id> [nombre]   fija el nombre (vacío = automático)
+#   tmux-window-title.sh rename-typed <window-id>  como rename, con el nombre de @twb_text
+#                                              (prefix + ,)
 #   tmux-window-title.sh reload <pane-id>      relanza el panel: shell nueva (recarga .zshrc) y,
 #                                              si tenía un agente, lo reanuda con su conversación
 #   tmux-window-title.sh close <pane|window|session> <id> [cliente]
@@ -289,7 +291,7 @@ cmd_refresh() {
 
     if [ -n "$active_name" ]; then
         tmux_arg "$active_name"
-        tmux rename-window -t "$win" "$TMUX_ARG" 2>/dev/null
+        tmux rename-window -t "$win" -- "$TMUX_ARG" 2>/dev/null
     else
         tmux set-window-option -t "$win" automatic-rename on 2>/dev/null
     fi
@@ -489,7 +491,9 @@ write_state() {
 note_cwd() {
     local cwd old=""
     [ -n "$PAYLOAD" ] || return 0
-    cwd="$(jq -r 'if (.agent_id // "") != "" then empty else .cwd // empty end' <<< "$PAYLOAD" 2>/dev/null)" || return 0
+    # Con la x detrás: $(…) se comería los saltos de línea del final, y quedaría la carpeta hermana.
+    cwd="$(jq -j 'if (.agent_id // "") != "" then empty else .cwd // empty end' <<< "$PAYLOAD" 2>/dev/null && printf x)" || return 0
+    cwd="${cwd%x}"
     case "$cwd" in /*) ;; *) return 0 ;; esac
     [[ "$cwd" == *$'\t'* || "$cwd" == *$'\n'* ]] && return 0
     [ -f "$STATE_DIR/$TMUX_PANE.cwd" ] && IFS= read -r old < "$STATE_DIR/$TMUX_PANE.cwd"
@@ -798,7 +802,8 @@ cmd_status() {
 
     if [ "$pending" = true ] && [ "$state" != attention ]; then
         [ -f "$STATE_DIR/$pane.lasttool" ] && IFS= read -r tool < "$STATE_DIR/$pane.lasttool"
-        PAYLOAD="$(jq -nc --arg cwd "$cwd" --arg message "${tool:-a tool}" '{cwd: $cwd, message: $message}')"
+        # La carpeta, la del JSON: la de arriba lleva espacios donde llevaba saltos o tabuladores.
+        PAYLOAD="$(jq -c --arg message "${tool:-a tool}" '{cwd: (.cwd // ""), message: $message}' <<< "$PAYLOAD")"
         cmd_state attention "$name"
     elif [ "$pending" != true ] && [ "$state" = attention ]; then
         cmd_state busy "$name"
@@ -964,7 +969,7 @@ cmd_rename() {
         cmd_refresh "$win"
     else
         tmux_arg "$name"
-        tmux rename-window -t "$win" "$TMUX_ARG" 2>/dev/null
+        tmux rename-window -t "$win" -- "$TMUX_ARG" 2>/dev/null
         tmux set-option -w -t "$win" @name_pinned 1 2>/dev/null
         cmd_refresh "$win"
     fi
@@ -1000,7 +1005,8 @@ cmd_reload() {
     cmd="$(tmux display-message -p -t "$pane" '#{pane_current_command}' 2>/dev/null)" || return 0
     title="$(tmux display-message -p -t "$pane" '#{pane_title}' 2>/dev/null)"
     pane_pid="$(tmux display-message -p -t "$pane" '#{pane_pid}' 2>/dev/null)"
-    dir="$(tmux display-message -p -t "$pane" '#{pane_current_path}' 2>/dev/null)"
+    pane_path "$pane"
+    dir="$PANE_PATH"
     shell="$(tmux show-options -gqv default-shell 2>/dev/null)"
     [ -n "$shell" ] || shell="${SHELL:-/bin/sh}"
     claude="${TMUX_WEB_CLAUDE_CMD:-claude}"
@@ -1068,7 +1074,7 @@ shell_path() {
 # "<pane_id>\t<estado>\t<nombre>\t<session_id>\t<agente>\t<ventana>\t<panel>".
 # Un Claude sin un id de sesión guardado (o con uno que no tiene la forma de un id) va con el id "-"
 # (se reanuda con --continue). La carpeta no va en la línea, que puede llevar tabuladores y
-# saltos de línea: la pregunta a tmux quien la necesita (pane_dir). El nombre va sin caracteres
+# saltos de línea: la pregunta a tmux quien la necesita (pane_path). El nombre va sin caracteres
 # de control, y «?» si sin ellos queda vacío.
 claude_panes() {
     local kind="$1" target="$2" pane cmd pane_pid win_idx pane_idx title state name sid agent scope=()
@@ -1090,16 +1096,13 @@ claude_panes() {
         else
             continue
         fi
-        [ -n "$name" ] || name="$(basename "$(pane_dir "$pane")")"
+        if [ -z "$name" ]; then pane_path "$pane"; name="$(basename "$PANE_PATH")"; fi
         name="${name//[[:cntrl:]]/}"
         # "-" por id vacío: dos tabuladores seguidos se leen como uno.
         session_id_ok "$sid" || sid="-"
         printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$pane" "$state" "${name:-?}" "$sid" "$agent" "$win_idx" "$pane_idx"
     done < <(tmux list-panes "${scope[@]}" -F '#{pane_id}	#{pane_current_command}	#{pane_pid}	#{window_index}	#{pane_index}	#{pane_title}' 2>/dev/null)
 }
-
-# La carpeta de un panel, entera.
-pane_dir() { tmux display-message -p -t "$1" '#{pane_current_path}' 2>/dev/null; }
 
 # Cómo reanudar la conversación de un panel, para pegarlo en una shell: resume_cmd <session_id|-> <ruta> <agente>.
 resume_cmd() {
@@ -1198,7 +1201,8 @@ cmd_close_text() {
             *)       printf '  %s %s · %s\n' "$(icon_for "$state")" "$name" "$(state_label "$state")" ;;
         esac
         if [ "$sid" != "-" ]; then printf '    sesión %s\n' "$sid"; else printf '    sin id de sesión guardado\n'; fi
-        printf '    %s\n' "$(resume_cmd "$sid" "$(pane_dir "$pane")" "$agent")"
+        pane_path "$pane"
+        printf '    %s\n' "$(resume_cmd "$sid" "$PANE_PATH" "$agent")"
     done <<< "$list"
     echo
     if [ "$n" -gt 1 ]; then echo " Al cerrar, los comandos se copian al portapapeles."; else echo " Al cerrar, el comando se copia al portapapeles."; fi
@@ -1216,7 +1220,7 @@ cmd_close_popup() {
     case "$key" in y|Y|s|S) ;; *) return 0 ;; esac
 
     # Las carpetas se preguntan antes de cerrar los paneles.
-    cmds="$(while IFS=$'\t' read -r pane _ _ sid agent _; do resume_cmd "$sid" "$(pane_dir "$pane")" "$agent"; echo; done <<< "$list")"
+    cmds="$(while IFS=$'\t' read -r pane _ _ sid agent _; do pane_path "$pane"; resume_cmd "$sid" "$PANE_PATH" "$agent"; echo; done <<< "$list")"
     cmds="${cmds%$'\n'}"
     n="$(printf '%s\n' "$cmds" | wc -l)"
     # -w: también al portapapeles del terminal (OSC 52, set-clipboard on).
@@ -1401,11 +1405,12 @@ case "$action" in
     clear)       cmd_clear ;;
     teammate)    cmd_teammate "${1:-}" ;;
     rename)      cmd_rename "${1:-}" "${2:-}" ;;
+    rename-typed) take_typed; cmd_rename "${1:-}" "$TYPED" ;;
     reload)      cmd_reload "${1:-}" "${2:-}" ;;
     close)       cmd_close "${1:-}" "${2:-}" "${3:-}" ;;
     close-popup) cmd_close_popup "${1:-}" "${2:-}" ;;
     wrap-kill-keys) cmd_wrap_kill_keys ;;
     task-done)   cmd_task_done ;;
     migrate)     cmd_migrate ;;
-    *)           echo "uso: $(basename "$0") {refresh [window-id]|refresh-all|state <estado> [nombre]|start [nombre]|tool <pre|post> [nombre]|prompt [nombre]|context|status|agy-watch|focus <pane-id>|clear|teammate <working|idle>|rename <window-id> [nombre]|reload <pane-id>|close <pane|window|session> <id> [cliente]|wrap-kill-keys|task-done|migrate}" >&2; exit 2 ;;
+    *)           echo "uso: $(basename "$0") {refresh [window-id]|refresh-all|state <estado> [nombre]|start [nombre]|tool <pre|post> [nombre]|prompt [nombre]|context|status|agy-watch|focus <pane-id>|clear|teammate <working|idle>|rename <window-id> [nombre]|rename-typed <window-id>|reload <pane-id>|close <pane|window|session> <id> [cliente]|wrap-kill-keys|task-done|migrate}" >&2; exit 2 ;;
 esac

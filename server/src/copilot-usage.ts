@@ -212,7 +212,8 @@ interface MachineReading {
 function whyNotRun(err: unknown): string {
   const failed = err instanceof TmuxError ? err : null;
   if (failed?.code === 'timeout') return 'no contestó a tiempo';
-  return failed?.stderr.trim() ? failed.message : 'la orden falló sin decir por qué';
+  // The machine's words, which do not go through the parser: bounded as what it reads.
+  return failed?.stderr.trim() ? bounded(failed.message) : 'la orden falló sin decir por qué';
 }
 
 /** What was warned of one login's month: its reset and the thresholds a browser accepted. */

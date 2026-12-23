@@ -55,6 +55,23 @@ tmux_arg() {
     tmux_value "$out$rest"
 }
 
+# El nombre que un atajo del kit deja en @twb_text (host-kit/tmux.conf): lo tecleado en un prompt
+# no puede ir en la orden de run-shell, donde tmux lo expandiría como formato y sus comillas la
+# cortarían. Lo deja entero en TYPED y quita la opción.
+take_typed() {
+    TYPED="$(tmux show-options -gqv @twb_text 2>/dev/null)"
+    tmux set-option -gu @twb_text 2>/dev/null
+}
+
+# La carpeta del panel $1, entera, en PANE_PATH (vacía si el panel no está). $(…) quita los saltos
+# de línea del final, y con ellos la carpeta sería otra: se lee con una x detrás y se quitan la x
+# y el salto que añade tmux.
+pane_path() {
+    PANE_PATH="$(tmux display-message -p -t "$1" '#{pane_current_path}' 2>/dev/null; printf x)"
+    PANE_PATH="${PANE_PATH%x}"
+    PANE_PATH="${PANE_PATH%$'\n'}"
+}
+
 # ¿Corre en el árbol de procesos de $1 (el pid de un panel) un programa llamado $2? Se mira su
 # nombre en las dos primeras palabras de su línea de órdenes, porque un agente escrito en node
 # aparece como «node /ruta/agy».
@@ -97,15 +114,18 @@ agy_watch_alive() {
 # Carpeta en la que arrancó una conversación de Claude, la única desde la que `--resume` la
 # encuentra (la guarda en ~/.claude/projects/<ruta>/<id>.jsonl): si luego entró en un
 # worktree, el panel está en el worktree y desde ahí no la encuentra. Reanudada desde la
-# original, Claude vuelve él solo al worktree. Vacía si no se encuentra.
+# original, Claude vuelve él solo al worktree. Entera en SESSION_DIR (vacía si no se encuentra):
+# en la salida, $(…) le quitaría los saltos de línea del final de su nombre.
 claude_session_dir() {
     local sid="$1" file dir=""
+    SESSION_DIR=""
     for file in "${CLAUDE_CONFIG_DIR:-$HOME/.claude}"/projects/*/"$sid".jsonl; do
         [ -f "$file" ] || continue
-        dir="$(grep -m 1 '"cwd":"' "$file" | jq -r '.cwd // empty' 2>/dev/null)"
+        dir="$(grep -m 1 '"cwd":"' "$file" | jq -j '.cwd // empty' 2>/dev/null; printf x)"
+        dir="${dir%x}"
         break
     done
-    [ -n "$dir" ] && [ -d "$dir" ] && printf '%s' "$dir"
+    [ -n "$dir" ] && [ -d "$dir" ] && SESSION_DIR="$dir"
     return 0
 }
 
@@ -124,14 +144,14 @@ session_id_ok() {
 # conversación más reciente de la carpeta. [orden] sustituye al ejecutable del agente (con
 # sus opciones). Falla con un agente que el kit no conoce.
 agent_resume() {
-    local agent="$1" sid="$2" dir="$3" cmd="${4:-}" start=""
+    local agent="$1" sid="$2" dir="$3" cmd="${4:-}"
     session_id_ok "$sid" || sid=""
     case "$agent" in
         claude)
             cmd="${cmd:-claude}"
             if [ -n "$sid" ]; then
-                start="$(claude_session_dir "$sid")"
-                printf '%s\t%s --resume %s' "${start:-$dir}" "$cmd" "$sid"
+                claude_session_dir "$sid"
+                printf '%s\t%s --resume %s' "${SESSION_DIR:-$dir}" "$cmd" "$sid"
             else
                 printf '%s\t%s --continue' "$dir" "$cmd"
             fi ;;

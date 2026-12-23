@@ -2,7 +2,7 @@ import { type AgentId, agentProblem, AGENTS, defaultAgent, launchAgent, machineA
 import { isTempTarget } from '../../shared/board.js';
 import type { BranchList, ExtHostTargets, ExtTargets, ExtLaunchRequest, ExtLaunchResult, WorkItemKind } from '../../shared/types.js';
 import { branchNameProblem, worktreeNameProblem } from '../../shared/worktree.js';
-import { folderPath, folderWindow, listProjects, openSpace, type MachineFolders } from './actions.js';
+import { folderLine, folderPath, folderWindow, listProjects, openSpace, type MachineFolders } from './actions.js';
 import { trustTempFolder } from './agent-trust.js';
 import { tmuxArg } from './exec.js';
 import type { HostMonitor } from './host.js';
@@ -191,7 +191,7 @@ export async function targetFolder(host: HostMonitor, machine: MachineFolders, t
   if (typeof t.session !== 'string') throw new Error('Falta el destino');
   if (!SESSION_ID.test(t.session)) throw new Error(`Espacio inválido: ${t.session}`);
   if (!host.snapshot.sessions.some((s) => s.id === t.session)) throw new Error(`Ese espacio ya no está abierto en ${host.name}`);
-  const dir = (await host.exec.runFormat(['display-message', '-p', '-t', `${t.session}:`, '#{pane_current_path}'])).trim();
+  const dir = folderLine(await host.exec.runFormat(['display-message', '-p', '-t', `${t.session}:`, '#{pane_current_path}']));
   if (!dir) throw new Error(`No se sabe en qué carpeta está ese espacio de ${host.name}`);
   return dir;
 }

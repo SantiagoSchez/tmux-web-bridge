@@ -604,6 +604,12 @@ test('a script that fails saying why is reported in those words', async (t) => {
   assert.equal(error, 'No se pudo leer en laptop: ssh: Could not resolve hostname laptop');
 });
 
+test('the words of a script that fails are shown without control characters and cut', async (t) => {
+  const { error, raised } = await failure(t, "printf '\\033[31mboom\\007\\t%05000d\\n' 0 >&2; exit 255");
+  assert.match(raised, /boom.*0{5000}$/, 'the machine said all of it');
+  assert.equal(error, `No se pudo leer en laptop: ${`[31mboom ${'0'.repeat(200)}`.slice(0, 200)}`);
+});
+
 /** A hub that reads `octo-dev` on dev-box and laptop; the test sets what each answers and which are connected. */
 function pairHub(t: TestContext) {
   const good = of('octo-dev');

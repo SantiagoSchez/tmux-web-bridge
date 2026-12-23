@@ -2333,9 +2333,13 @@ same() {  # descripción salida esperada
     if [ "$2" = "$3" ]; then ok "$1"; else ko "$1 — salió: $(printf '%q' "$2")"; fi
 }
 marks() { find "$T" -name marca | wc -l | tr -d ' '; }
-# Con -u: sin él, un cliente sin locale UTF-8 recibe _ en vez de los tabuladores.
-pane_dir() { tm -u display-message -p -t "$PANE" '#{pane_current_path}'; }
-in_dir() { [ "$(pane_dir)" = "$1" ]; }
+# La carpeta del panel, entera en PANE_DIR: $(…) le quitaría los saltos de línea del final de su
+# nombre. Con -u: sin él, un cliente sin locale UTF-8 recibe _ en vez de los tabuladores.
+read_pane_dir() {
+    PANE_DIR="$(tm -u display-message -p -t "$PANE" '#{pane_current_path}'; printf x)"
+    PANE_DIR="${PANE_DIR%x}"; PANE_DIR="${PANE_DIR%$'\n'}"
+}
+in_dir() { read_pane_dir; [ "$PANE_DIR" = "$1" ]; }
 pane_runs() { [ "$(tm display-message -p -t "$PANE" '#{pane_current_command}')" = "$1" ]; }
 # Un tmux nuevo cuyo panel es una shell (la orden por defecto, como la de cualquier panel) en la
 # carpeta $1. La carpeta llega por un fichero: en un argumento, tmux la expandiría o la partiría.
@@ -2347,7 +2351,8 @@ in_folder() {
     tm set-option -g default-shell /bin/sh
     # Con la orden: sin ella volvería a arrancar la shell de quien lanza la prueba.
     tm respawn-pane -k -t "$PANE" /bin/sh
-    tm send-keys -t "$PANE" "cd \"\$(cat '$T/target')\"" Enter
+    # Con la x detrás: sin ella, $(cat) se comería el salto de línea del final del nombre.
+    tm send-keys -t "$PANE" "d=\$(cat '$T/target'; echo x); cd \"\${d%x}\"" Enter
     wait_until in_dir "$1" || true
 }
 claude_in_folder() {  # carpeta: un Claude (sin estado) en marcha en ella
@@ -2372,7 +2377,8 @@ for dir in "$ODD/x#(cd; touch marca)y" "$ODD/w#[x];"; do
     echo "Recargar una shell sin agente en la carpeta «${dir##*/}»"
     in_folder "$dir"
     reload_in_t
-    same "…la shell nueva arranca en ella" "$(pane_dir)" "$dir"
+    read_pane_dir
+    same "…la shell nueva arranca en ella" "$PANE_DIR" "$dir"
     same "…y nada de su nombre se ejecuta" "$(marks)" 0
 
     echo "Recargar un panel con un Claude en la carpeta «${dir##*/}»"
@@ -2447,8 +2453,68 @@ for case in 'claude:claude --continue' 'agy:agy -c' 'copilot:copilot --continue'
 done
 same "…y uno con letras, dígitos, punto, _ y - se usa" "$(resume_of claude 'A.b_c-9')" '/home/dev/shop|claude --resume A.b_c-9'
 
+# Una carpeta cuyo nombre acaba en salto de línea, con la hermana sin él: quien la leyera sin
+# el salto entraría en la otra.
+END_DIR="$ODD/end"$'\n'
+mkdir -p "$ODD/end" "$END_DIR"
+
+echo "Recargar una shell sin agente en una carpeta acabada en un salto de línea"
+in_folder "$END_DIR"
+reload_in_t
+read_pane_dir
+same "…la shell nueva arranca en ella y no en su hermana" "$PANE_DIR" "$END_DIR"
+
+echo "Recargar un panel con un Claude en esa carpeta"
+in_folder "$END_DIR"
+claude_session "$END_DIR" abc-123
+reload_in_t
+same "…lo reanuda en ella" "$(recorded)" "$END_DIR --resume abc-123"
+
+echo "Cerrar un panel con un Claude en esa carpeta"
+in_folder "$END_DIR"
+claude_session "$END_DIR" abc-123
+same "…el comando copiado, pegado, entra en ella y reanuda" "$(pasted "$(copied)")" "$END_DIR --resume abc-123"
+
+echo "Una conversación que arrancó en una carpeta acabada en un salto de línea"
+mkdir -p "$HOME/.claude/projects/p"
+jq -nc --arg cwd "$END_DIR" '{cwd: $cwd}' > "$HOME/.claude/projects/p/fin-salto.jsonl"
+in_folder "$ODD/tienda"
+claude_session "$ODD/tienda" fin-salto
+reload_in_t
+same "…al recargar se reanuda en la suya" "$(recorded)" "$END_DIR --resume fin-salto"
+in_folder "$ODD/tienda"
+claude_session "$ODD/tienda" fin-salto
+same "…y el comando copiado al cerrar, también" "$(pasted "$(copied)")" "$END_DIR --resume fin-salto"
+rm "$HOME/.claude/projects/p/fin-salto.jsonl"
+
+echo "Claude cambia a una carpeta acabada en un salto de línea"
+new_server
+jq -nc --arg cwd "$ODD/otra;" '{session_id: "s1", cwd: $cwd, source: "startup"}' | hook start prueba
+same "…con @agent_cwd en la de antes" "$(cwd_option)" "$ODD/otra;"
+jq -nc --arg cwd "$END_DIR" '{session_id: "s1", cwd: $cwd, tool_name: "Bash"}' | hook tool pre prueba
+same "…se queda en ella: ni la nueva, que tmux no lleva, ni su hermana" "$(cwd_option)" "$ODD/otra;"
+
+echo "agy termina un turno en una carpeta acabada en un salto de línea"
+new_agy
+AGY_CWD="$ODD/otra;"
+first_turn ""
+same "…con @agent_cwd en la de antes" "$(cwd_option)" "$ODD/otra;"
+AGY_CWD="$END_DIR"
+end_turn
+same "…se queda en ella, no en la hermana de la nueva" "$(cwd_option)" "$ODD/otra;"
+
+echo "agy pide un permiso en una carpeta acabada en un salto de línea"
+new_agy
+AGY_CWD="$ODD/otra;"
+first_turn ""
+AGY_CWD="$END_DIR"
+agy_line "$(agy_status working true)"
+same "…el panel pide el permiso" "$(agy_state)" attention
+same "…y @agent_cwd se queda en la de antes" "$(cwd_option)" "$ODD/otra;"
+AGY_CWD=/home/dev/shop
+
 # Los nombres que pone el kit quedan como se dan: tmux no los expande como formato.
-for name in 'x#{pane_id}y' 'semi;'; do
+for name in 'x#{pane_id}y' 'semi;' '-a'; do
     echo "Claude empieza en una carpeta llamada «$name»"
     new_server
     printf '{"session_id":"s1","source":"startup"}' | hook start "$name"
@@ -2461,7 +2527,7 @@ for name in 'issue #{42} #(date)' 'done;' 'notas #[x];' ';'; do
     same "…queda «$name»" "$(window_name)" "$name"
 done
 
-for name in 'Fix #{42}' 'Fix it;'; do
+for name in 'Fix #{42}' 'Fix it;' '-a fix'; do
     echo "El título de agy es «$name»"
     new_agy
     first_turn "$name"

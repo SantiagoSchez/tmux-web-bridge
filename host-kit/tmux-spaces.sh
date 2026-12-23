@@ -8,6 +8,9 @@
 #   tmux-spaces.sh next|prev <client>          espacio siguiente / anterior (cíclico)
 #   tmux-spaces.sh new <client> <panel|carpeta> [nombre]  crea un espacio y cambia a él, en la
 #                                              carpeta dada o en la del panel %N
+#   tmux-spaces.sh new-typed <client> <pane>   como new, con el nombre de @twb_text (prefix + N)
+#   tmux-spaces.sh rename-typed <client> <session>  renombra el espacio a @twb_text (prefix + R);
+#                                              vacío, lo deja como estaba
 #   tmux-spaces.sh pending <client> <pane-id>  salta al agente más urgente (🙋 > 💬 > ✅);
 #                                              repetido, recorre el resto
 #   tmux-spaces.sh cheatsheet [toggle]         aplica (o alterna) la línea de atajos
@@ -85,7 +88,10 @@ cmd_step() {
 # carpeta misma (un atajo tuyo, o el de un kit anterior aún cargado).
 cmd_new() {
     local client="$1" cwd="${2:-}" name="${3:-}" sid
-    [[ ! "$cwd" =~ ^%[0-9]+$ ]] || cwd="$(tmux display-message -p -t "$cwd" '#{pane_current_path}' 2>/dev/null)"
+    if [[ "$cwd" =~ ^%[0-9]+$ ]]; then
+        pane_path "$cwd"
+        cwd="$PANE_PATH"
+    fi
     cwd="${cwd:-$HOME}"
     if [ -n "$name" ]; then
         # tmux no admite '.' ni ':' en nombres de sesión.
@@ -104,6 +110,16 @@ cmd_new() {
         sid="$(tmux new-session -d -P -F '#{session_id}' -c "$TMUX_ARG")"
     fi
     [ -n "$sid" ] && switch_to "$client" "$sid"
+}
+
+# El nombre tecleado en prefix + R. Vacío, el espacio se queda como estaba.
+cmd_rename() {
+    local client="$1" sid="$2" name="$3" err
+    [ -n "$name" ] || return 0
+    tmux_arg "$name"
+    # Lo que tmux no admita (el nombre de otro espacio) se dice, como al teclear la orden.
+    err="$(tmux rename-session -t "$sid" -- "$TMUX_ARG" 2>&1)" ||
+        tmux display-message -c "$client" "${err//#/##}"
 }
 
 prio_for() {
@@ -259,9 +275,11 @@ case "$action" in
     goto)              cmd_goto "${1:-}" "${2:-1}" ;;
     next|prev)         cmd_step "${1:-}" "$action" ;;
     new)               cmd_new "${1:-}" "${2:-}" "${3:-}" ;;
+    new-typed)         take_typed; cmd_new "${1:-}" "${2:-}" "$TYPED" ;;
+    rename-typed)      take_typed; cmd_rename "${1:-}" "${2:-}" "$TYPED" ;;
     pending)           cmd_pending "${1:-}" "${2:-}" ;;
     cheatsheet)        cmd_cheatsheet "${1:-}" ;;
     resurrect-save)    cmd_resurrect_save ;;
     resurrect-restore) cmd_resurrect_restore ;;
-    *) echo "uso: $(basename "$0") {renumber|goto <client> <n>|next|prev <client>|new <client> <panel|carpeta> [nombre]|pending <client> <pane-id>|cheatsheet [toggle]|resurrect-save|resurrect-restore}" >&2; exit 2 ;;
+    *) echo "uso: $(basename "$0") {renumber|goto <client> <n>|next|prev <client>|new <client> <panel|carpeta> [nombre]|new-typed <client> <pane>|rename-typed <client> <session>|pending <client> <pane-id>|cheatsheet [toggle]|resurrect-save|resurrect-restore}" >&2; exit 2 ;;
 esac

@@ -7,7 +7,7 @@ import { folderWindow, openSpace, runAction, type MachineFolders } from './actio
 import type { Config, HostConfig } from './config.js';
 import { TmuxExec } from './exec.js';
 import { HostMonitor } from './host.js';
-import { launchTask } from './tasks.js';
+import { launchTask, targetFolder } from './tasks.js';
 import { openTempSpace } from './temp.js';
 
 // The folders and names the hub hands to tmux, against a real tmux: which arguments it
@@ -83,7 +83,7 @@ async function ran(marker: string): Promise<boolean> {
 const machineWith = (path: string, command = ''): MachineFolders => ({ folders: [{ name: path.split('/').pop()!, path }], command });
 
 /** A folder as an argument of tmux, for the panes the tests make themselves. */
-const asArgument = (path: string) => path.replace(/#/g, '##').replace(/;$/, '\\;');
+const asArgument = (path: string) => path.replace(/#+(\[?)/g, (run, style) => (style ? run : run + run)).replace(/;$/, '\\;');
 
 /** Runs `fn` with a HOME and a temp dir inside the test's folder: what the hub's scripts on the machine see. */
 async function withMachineEnv<T>(temp: string, fn: () => Promise<T>): Promise<T> {
@@ -291,6 +291,13 @@ for (const [what, name, marker] of [
   ['a folder whose name ends in a semicolon', 'semi;', 'semi'],
   ['a folder whose name ends in spaces', 'end  ', 'spaces'],
   ['a folder whose name ends in a new line', 'end\n', 'line'],
+  // tmux's parser skips the blanks after a new line and takes a '#' there for a comment, inside quotes too.
+  ['a folder with a new line followed by a space', 'nl\n  indented', 'indented'],
+  ['a folder with a new line followed by a TAB', 'nl\n\ttabbed', 'tabbed'],
+  ['a folder with a new line followed by a style', 'nl\n#[x]', 'style'],
+  ['a folder with a new line followed by a style and another line', 'nl\n#[x\nrest', 'rest'],
+  ['a folder with a carriage return before a new line and a blank', 'cr\r\n crlf', 'crlf'],
+  ['a folder with a backslash before a new line and an n', 'bs\\\nn \\n', 'backslash'],
 ]) {
   test(`without the kit, reloading a window starts a new shell in ${what} and runs nothing`, { skip }, async () => {
     const path = folder(name);
@@ -313,4 +320,76 @@ test('a name or a folder with # before a [ is kept as given, however many there 
   assert.equal(await paneFolder(space.pane!, path), path);
   await runAction(host, { op: 'reloadWindow', window: await show(space.pane!, '#{window_id}') });
   assert.equal(await paneFolder(space.pane!, path), path);
+});
+
+test('without the kit, a folder ending in a new line is reloaded in itself, not in its sibling without it', { skip }, async () => {
+  const sibling = folder('twin');
+  const path = `${sibling}\n`;
+  mkdirSync(path);
+  const [window, pane, pid] = (await tmux('new-window', '-d', '-P', '-F', '#{window_id} #{pane_id} #{pane_pid}', '-t', 'base:', '-c', asArgument(path))).split(' ');
+  assert.equal(await paneFolder(pane, path), path);
+
+  await runAction(host, { op: 'reloadWindow', window });
+
+  assert.notEqual(await show(pane, '#{pane_pid}'), pid);
+  assert.equal(await paneFolder(pane, path), path);
+});
+
+/** A folder with subfolders that holds `name` and its sibling ending in two spaces, as a machine's only folder. */
+function spacedSiblings(name: string, command = '') {
+  const root = mkdtempSync(join(dir, 'g-'));
+  const plain = join(root, name);
+  const spaced = `${plain}  `;
+  mkdirSync(plain);
+  mkdirSync(spaced);
+  return { root, plain, spaced, machine: { folders: [{ name: 'group', path: root, subfolders: true }], command } satisfies MachineFolders };
+}
+
+test('a folder ending in spaces opens as a space of its own, with the space of its sibling open', { skip }, async () => {
+  const { root, plain, spaced, machine } = spacedSiblings('trail');
+  const open = (sub: string) => runAction(host, { op: 'openProject', folder: root, sub }, null, machine);
+  const windows = async (session: string) => (await tmux('list-windows', '-t', session, '-F', '#{window_id}')).split('\n').length;
+
+  const first = (await open('trail')) as { session: string };
+  const second = (await open('trail  ')) as { session: string };
+
+  assert.notEqual(second.session, first.session);
+  assert.equal(await show(second.session, '#{session_name}'), 'trail  ');
+  assert.equal(await paneFolder(`${second.session}:`, spaced), spaced);
+  assert.equal(await windows(first.session), 1);
+  assert.equal(await paneFolder(`${first.session}:`, plain), plain);
+  // Opened again, each finds its own space: a new window there, in its folder.
+  for (const [sub, path, session] of [['trail  ', spaced, second.session], ['trail', plain, first.session]]) {
+    const again = (await open(sub)) as { window: string; pane: string };
+    assert.equal(await show(again.pane, '#{session_id}'), session);
+    assert.equal(await paneFolder(again.pane, path), path);
+  }
+});
+
+test('a task for the open space of a folder ending in spaces starts in that folder', { skip }, async () => {
+  const { root, spaced, machine } = spacedSiblings('spaced-task', 'claude');
+  const space = await openSpace(host, machine, { folder: root, sub: 'spaced-task  ' });
+
+  const res = await launchTask(host, machine, { prompt: 'hola', target: { folder: root, sub: 'spaced-task  ' } });
+
+  assert.equal(res.session, space.session);
+  assert.equal(await paneFolder(res.pane, spaced), spaced);
+});
+
+test("the folder of a task in an open space whose pane is in a folder ending in spaces is that folder", { skip }, async () => {
+  const { spaced } = spacedSiblings('spaced-target');
+  const session = await tmux('new-session', '-d', '-P', '-F', '#{session_id}', '-s', 'target', '-c', spaced);
+  assert.equal(await paneFolder(`${session}:`, spaced), spaced);
+  // The host is not polling: what targetFolder reads of the tree is that the space is open.
+  const open = { name: host.name, exec, snapshot: { sessions: [{ id: session }] } } as unknown as HostMonitor;
+
+  assert.equal(await targetFolder(open, { folders: [], command: '' }, { session }), spaced);
+});
+
+test('a name typed with stray spaces for a space, new or renamed, loses them', { skip }, async () => {
+  const { session } = (await runAction(host, { op: 'newSession', name: '  typed  ' })) as { session: string };
+  assert.equal(await show(session, '#{session_name}'), 'typed');
+
+  await runAction(host, { op: 'renameSession', session, name: '  retyped  ' });
+  assert.equal(await show(session, '#{session_name}'), 'retyped');
 });

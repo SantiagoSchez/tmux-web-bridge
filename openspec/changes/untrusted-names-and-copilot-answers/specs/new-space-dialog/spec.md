@@ -37,3 +37,15 @@ A space opened on a folder, from the panel or with the kit's shortcuts in tmux, 
 - **GIVEN** the owner's own `tmux.conf` calls the kit's `tmux-spaces.sh new` with a folder, as earlier kits did
 - **WHEN** the owner presses it
 - **THEN** the new space starts in that folder
+
+#### Scenario: A folder whose name ends in spaces, beside one without them
+
+- **GIVEN** the folders of `dev-box` hold `end` and another named `end` and two spaces
+- **WHEN** the owner opens the second from «Nuevo espacio», with the space of the first open
+- **THEN** a new space starts in the second folder, and the first one's space stays as it was
+
+#### Scenario: The kit's shortcut in a folder whose name ends in a new line
+
+- **GIVEN** the active pane is in a folder named `end` and a new line, beside another named `end`
+- **WHEN** the owner presses the kit's shortcut for a new space
+- **THEN** the new space starts in the folder with the new line

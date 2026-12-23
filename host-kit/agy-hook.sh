@@ -96,7 +96,7 @@ title_fallback() {
     [ "$(tmux show-options -w -t "$win" -qv @name_auto 2>/dev/null)" = 1 ] || return 0
     [ "$(tmux display-message -p -t "$win" '#W' 2>/dev/null)" = "$asked" ] || return 0
     tmux_arg "$title"
-    tmux rename-window -t "$win" "$TMUX_ARG" 2>/dev/null
+    tmux rename-window -t "$win" -- "$TMUX_ARG" 2>/dev/null
 }
 
 # tool_payload: la herramienta de un PreToolUse o PostToolUse como la de Claude Code, en la
@@ -156,8 +156,9 @@ case "$EVENT" in
         { IFS= read -r fully; IFS= read -r continuation; } < <(jq -r '(.fullyIdle // false), (.continuationActive // false)' <<< "$PAYLOAD" 2>/dev/null)
         if [ "$fully" = true ] && [ "$continuation" != true ]; then
             message="$(last_message "$(jq -r '.transcriptPath // empty' <<< "$PAYLOAD" 2>/dev/null)")"
-            verb "$(jq -nc --arg m "$message" --arg cwd "$CWD" --arg sid "$(jq -r '.conversationId // empty' <<< "$PAYLOAD")" \
-                '{session_id: $sid, cwd: $cwd, last_assistant_message: $m}')" state done "$NAME" >/dev/null
+            # La carpeta, la del JSON: en $CWD le faltarían los saltos de línea del final.
+            verb "$(jq -c --arg m "$message" '{session_id: (.conversationId // ""), cwd: (.cwd // ""), last_assistant_message: $m}' <<< "$PAYLOAD")" \
+                state done "$NAME" >/dev/null
             title_fallback
         else
             mkdir -p "$STATE_DIR" && jq -c '{agy: {fullyIdle: (.fullyIdle // false), continuationActive: (.continuationActive // false)}}' \

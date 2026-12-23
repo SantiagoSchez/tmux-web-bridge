@@ -4,9 +4,12 @@
 
 import type { ExtHostTargets, ExtLaunchResult } from './types.js';
 
-/** The space twb opens for a folder: tmux rejects '.' and ':' in session names. */
+/**
+ * The space twb opens for a folder: tmux rejects '.' and ':' in session names. The folder's spaces
+ * are kept, or `end  ` would be taken for the open space of its sibling `end`.
+ */
 export function spaceName(name: string): string {
-  return name.replace(/[.:]/g, '-').trim();
+  return name.replace(/[.:]/g, '-');
 }
 
 /** One folder of the destination's folder list. */

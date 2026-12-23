@@ -71,10 +71,32 @@ Alternative: `curl -q`, which ignores `~/.curlrc`. Rejected: a machine behind a 
 
 ### D8. GitHub's answer is bounded in the parser
 
-`parseCopilotUsage` is the one door: a login must match `/^[A-Za-z0-9_-]{1,100}$/` (an enterprise login carries `_`), and the plan, the message and the reason lose control characters and are cut (40 characters the plan, 200 the others). What the panel, the pushes and the log show comes from there. `copilotPlanName` looks a plan up only among its own names (`Object.hasOwn`).
+`parseCopilotUsage` is the door of what the script answers: a login must match `/^[A-Za-z0-9_-]{1,100}$/` (an enterprise login carries `_`), and the plan, the message and the reason lose control characters and are cut (40 characters the plan, 200 the others). What the panel, the pushes and the log show comes from there. `copilotPlanName` looks a plan up only among its own names (`Object.hasOwn`).
+
+### D9. A name typed in a prompt goes to the script through a tmux option
+
+`rename-session` and `rename-window` run the `#(…)` of a name when a client's prompt calls them, although they do not as a command of their own. So the bindings `N`, `R` and `,` of `tmux.conf` do two things: `set-option -g @twb_text "%%%"`, which tmux does not expand (`%%%` escapes the quotes, `$`, `;` and `\` of what was typed), and a `run-shell` of the script with ids alone. The script reads the option, removes it and passes the name through `tmux_arg`. The verbs that read the option end in `-typed`: `new-typed` and `rename-typed` of `tmux-spaces.sh`, and `rename-typed` of `tmux-window-title.sh`, which does what its `rename` does: pin the name as the owner's, or give the automatic one back when it is empty. Checked on tmux 3.8 with names holding `#(…)`, `#{…}`, `#[`, both quotes, `$(…)`, a backtick, `;`, `%%`, braces and spaces at the end.
+
+`,` is a key of tmux that the kit now takes: `DEFAULT_KEYS` in `kit.ts` holds what uninstalling gives back. `new` and `rename` keep accepting a name as an argument, for the owner's own bindings and for a `tmux.conf` loaded before the update.
+
+tmux's own menus stay out: they expand the name when the menu is drawn and again when the prompt opens, before any command the kit could put there runs.
+
+### D10. A folder is read whole
+
+`$(…)` drops every new line at the end. The kit reads a pane's folder and a conversation's with a mark after it, removes the mark and the one new line tmux adds, and answers in a variable, as `tmux_arg` does. The hub removes only that same new line from what `pwd` and tmux answer (`folderLine`), and no longer trims the path or the name of a folder that is there, in the settings too. It trims what is typed: the name of a folder to be made and a space's name. The space's name keeps those spaces too, or it would be taken for its neighbour's.
+
+### D11. A new line goes to tmux's parser as `\n`
+
+In the fallback of `reloadWindow` tmux parses the command as text, skips the blanks after a new line and takes a `#` there for a comment, inside quotes too. The new lines of the folder are written `\n`, which the parser turns back into one between double quotes.
+
+### D12. The hub bounds its own reason too
+
+The reason of a script that did not run comes from the machine's stderr and not from the parser, so `whyNotRun` cuts it with the same `bounded`.
 
 ## Risks / Trade-offs
 
+- [Two clients that confirm a prompt in the same instant share `@twb_text`, and one could get the other's name] → Accepted: it takes two people renaming within milliseconds, and nothing of the name runs.
+- [A hub older than this one uninstalls a newer kit and removes `prefix + ,` without giving it back] → Accepted: the hub is updated before the kits, and tmux gives the key back when its server restarts.
 - [A machine keeps the fault until its kit is updated] → The hub's part is fixed with the hub; the release notes say to update the kits.
 - [A personal `tmux.conf` that passes the folder in quotes keeps its own quoting fault] → The kit cannot fix it; the script handles whatever reaches it.
 - [A token with other characters would stop being read] → GitHub issues none; such a machine shows no account, as with a classic token.
