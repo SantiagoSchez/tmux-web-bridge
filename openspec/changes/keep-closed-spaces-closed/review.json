@@ -54,6 +54,22 @@
         "question": 0,
         "nitpick": 1
       }
+    },
+    {
+      "n": 4,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "e52ef7547afd8551753650ce374897277646fd55",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-23T20:20:55.606Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -184,42 +200,42 @@
       "followUp": null
     },
     {
+      "line": 121,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
       "id": "R3-01",
       "severity": "REQUIRED",
       "path": "openspec/changes/keep-closed-spaces-closed/specs/space-persistence/spec.md",
       "symbol": null,
-      "line": 121,
       "title": "The spec and the catalogue say removing the kit leaves none of its options, but unloadKit leaves mouse, set-clipboard, focus-events, user-keys and terminal-features[99] set",
-      "reasoning": null,
       "origin": "introduced",
-      "category": "artifacts",
       "round": 3,
       "sha": "3a943e058ee47f01ec169594b3cd289f712d8daf",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 4,
       "reopened": 0,
       "reason": null,
-      "triage": null,
       "route": null,
       "followUp": null
     },
     {
+      "line": 2458,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
       "id": "R3-02",
       "severity": "NITPICK",
       "path": "docs/FEATURES.md",
       "symbol": null,
-      "line": 2458,
       "title": "The catalogue ties the per-machine save folder to the files staying, not to the save being forgotten there",
-      "reasoning": null,
       "origin": "introduced",
-      "category": "artifacts",
       "round": 3,
       "sha": "3a943e058ee47f01ec169594b3cd289f712d8daf",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 4,
       "reopened": 0,
       "reason": null,
-      "triage": null,
       "route": null,
       "followUp": null
     }
