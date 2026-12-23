@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "pr": null,
+  "pr": 242,
   "budget": {
     "maxRounds": 3,
     "extensions": [],
@@ -22,6 +22,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "c90d615cdc99dc80040c2b19f9fc3187f314b5fa",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-23T23:22:15.390Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 2,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -38,8 +54,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "1e65123907ed92b934cd26b156954441d9be0fea",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -64,6 +80,78 @@
       "origin": "introduced",
       "round": 1,
       "sha": "1e65123907ed92b934cd26b156954441d9be0fea",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    },
+    {
+      "line": 1194,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
+      "id": "R2-01",
+      "severity": "REQUIRED",
+      "path": "host-kit/tmux-window-title.sh",
+      "symbol": "cmd_close",
+      "title": "close without the optional client sizes the popup from the first client of list-clients, so with a larger one first the popup does not open and nothing closes",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "c90d615cdc99dc80040c2b19f9fc3187f314b5fa",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 55,
+      "category": "artifacts",
+      "reasoning": "Whoever follows the standard in another wait repeats R1-02: on a loaded machine a count of attempts outlasts the 15 s after which Copilot CLI refuses the tool.",
+      "triage": {
+        "holds": true,
+        "harm": "cost",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "The diff adds «has a limit on its attempts» to the standard while lock() and design D4 bound the wait with SECONDS because 500 attempts took 15 s under load, so the rule steers the next wait to the rejected design."
+      },
+      "id": "R2-02",
+      "severity": "SUGGESTION",
+      "path": "docs/dev-standards/host-kit-standards.md",
+      "symbol": "Every wait ends",
+      "title": "The standard asks for a limit on attempts, which design D4 and lock replaced with a limit on time",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "c90d615cdc99dc80040c2b19f9fc3187f314b5fa",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    },
+    {
+      "line": 54,
+      "category": "artifacts",
+      "reasoning": "Measured on 3.2a, 3.3a, 3.4, 3.5a and 3.8: width or height too large, status 1. Believing newer versions shrink it, a developer could drop the clamp of cmd_close once 3.2 is no longer admitted, and the confirmation would stop opening on small clients.",
+      "triage": {
+        "holds": true,
+        "harm": "cost",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "The added line lists «a popup larger than the client does not open» among the limits specific to 3.2, while the design.md table records it on 3.2a to 3.8, so it misleads whoever later weighs dropping the size clamp in cmd_close."
+      },
+      "id": "R2-03",
+      "severity": "SUGGESTION",
+      "path": "docs/dev-standards/host-kit-standards.md",
+      "symbol": "A tmux client is named in a way 3.2 understands",
+      "title": "A popup larger than the client fails to open on every tmux, not only on 3.2, as the standard and design.md line 15 say",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "c90d615cdc99dc80040c2b19f9fc3187f314b5fa",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,

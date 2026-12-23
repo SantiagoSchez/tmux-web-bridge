@@ -12,7 +12,7 @@ The facts below were measured with a real attached client on tmux 3.2a, 3.3a, 3.
 | `kill-session` of the client's space by the kit from inside its popup | the tmux server ends, other spaces included | works |
 | `kill-session` of the same space once the popup has ended | works | works |
 | `display-message -c <client> <text>` | usage error: `-c` takes no value | works |
-| a popup larger than the client | does not open | tmux shrinks it |
+| a popup larger than the client | does not open | does not open |
 | status of `display-popup -E` | the command's own | the command's own |
 
 ## Goals / Non-Goals
@@ -39,7 +39,7 @@ Outside the popup there is no current client, so `set-buffer -w` gets it with `-
 
 ### D3. Ask for the client in ways 3.2 understands
 
-- The client's size comes from `list-clients`, filtered by its name, instead of `display-message -p -c`.
+- The client's size comes from `list-clients`, filtered by its name, instead of `display-message -p -c`. `close` typed by hand may not say the client: the current one is then asked for with `display-message -p '#{client_name}'`, before measuring, so the size, the popup, the copy and the notice all go to the same client.
 - The notice tries `display-message -c <client>` and falls back to `display-message` without it, as `tmux-spaces.sh` already does. The fallback also covers a client that went away with its space.
 
 ### D4. The lock gives up

@@ -912,6 +912,27 @@ press n
 wait_until gone '(y/n)' || true
 tmv kill-session -t =big
 
+# Sin decir el cliente, el tamaño es el del actual, donde se abre el popup, no el del primero.
+echo "close sin cliente, tecleado en el de 40x12, con otro más grande conectado antes"
+new_shop
+tmx respawn-pane -k -t shop: -c "$HOME" /bin/sh
+claude_in "$(pane_of shop:)" pop10
+tmv new-session -d -s big -x 100 -y 30 \
+    "env -u TMUX -u TMUX_PANE TERM=xterm-256color tmux -u -L twbspx -f /dev/null attach -t other"
+wait_until x_client || { echo "No se conectó el cliente de tmux" >&2; exit 1; }
+owner 40 12
+press -l "$(printf '%q' "$WT") close session '$(tmx display-message -p -t shop: '#{session_id}')'"
+press Enter
+asked
+expect "…la confirmación se abre en él, con la pregunta a la vista" "$(screen)" 'Cerrar.*[(]y/n[)]'
+press y
+wait_until no_shop || true
+wait_until has_clipboard || true
+same "…se cierra «shop» y «other» sigue abierto" "$(x_sessions)" other
+same "…el comando para reanudar queda en el buffer" "$(buffer)" 'cd ~ && claude --resume pop10'
+same "…y en el portapapeles de la terminal" "$(clipboard)" 'cd ~ && claude --resume pop10'
+tmv kill-session -t =big
+
 echo "El agente ya no está cuando se abre el popup"
 new_shop
 left="$(pane_of shop:)"

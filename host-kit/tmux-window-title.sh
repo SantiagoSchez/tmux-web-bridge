@@ -1189,9 +1189,12 @@ cmd_close() {
     done <<< "$lines"
     [ "${#title}" -gt "$width" ] && width="${#title}"
     width=$((width + 6))
+    # Tecleado a mano, close puede no decir el cliente. Se pregunta por el actual antes de medir:
+    # así el tamaño, el popup, la copia y el aviso son del mismo, no del primero de list-clients.
+    [ -n "$client" ] || client="$(tmux display-message -p '#{client_name}' 2>/dev/null)"
     # De list-clients: tmux 3.2 no admite el nombre del cliente tras display-message -c.
     IFS=' ' read -r cw ch < <(tmux list-clients -F '#{client_name} #{client_width} #{client_height}' 2>/dev/null |
-        awk -v c="$client" 'c == "" || $1 == c { print $2, $3; exit }')
+        awk -v c="$client" '$1 == c { print $2, $3; exit }')
     [ -n "${cw:-}" ] && [ "$width" -gt "$cw" ] && width="$cw"
     [ -n "${ch:-}" ] && [ "$height" -gt "$ch" ] && height="$ch"
     # El popup solo pregunta (sale con 10) y se cierra desde aquí, con él ya terminado: en tmux

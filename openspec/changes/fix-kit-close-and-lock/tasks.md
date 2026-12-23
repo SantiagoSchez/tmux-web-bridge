@@ -39,6 +39,13 @@
 - [x] F1.3 R1-02: `lock` gives up 10 s after it began to wait, measured in time, with its test. Verify the test fails first
 - [x] F1.4 Commit the group with `/ka:commit` once the tests of the layer pass
 
+## Fix of round 1
+
+- [x] G1.1 Delegate this group to `ka-developer`: layers host-kit, task G1.2 (finding R2-01), `design.md` (D3) and the spec deltas
+- [x] G1.2 R2-01: `close` without a client resolves the current one before measuring. Test first in `scripts/test-spaces.sh`, with two clients, the larger one connected first
+- [x] G1.3 Correct the host-kit standards: a wait is bounded by time (R2-02), and no tmux opens a popup larger than its client (R2-03)
+- [x] G1.4 Commit the group with `/ka:commit` once the tests of the layer pass
+
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

@@ -36,6 +36,12 @@ When the owner closes a pane, a window or a space with the kit's shortcuts and a
 - **WHEN** the owner closes a space with an agent inside
 - **THEN** the confirmation opens at the client's size, with the question in view
 
+#### Scenario: The command does not name the client
+
+- **GIVEN** two clients on the same server, the larger one connected first, and a space with an agent inside in view on the smaller one
+- **WHEN** the owner types the kit's close command in the smaller one without naming the client, and answers `y`
+- **THEN** the confirmation opens on that client at its size, and the space closes
+
 ### Requirement: Recording an agent's state never waits without end
 
 A process of the kit that waits its turn to record a state SHALL end in bounded time, whatever happens to the server's state folder, and SHALL NOT make the agent's hook fail when it gives up.
