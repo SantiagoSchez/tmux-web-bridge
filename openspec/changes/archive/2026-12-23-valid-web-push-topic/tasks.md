@@ -66,13 +66,15 @@
 ## 11. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 11.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 11.2 Ask the owner who reviews the pull request and record the answer
+- [x] 11.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+  - at 9b01fc1: the owner declined it; the hub stays on v1.53.0
+- [x] 11.2 Ask the owner who reviews the pull request and record the answer
+  - The owner took the pull request as good without a manual review. Not tried: Apple's real service on an iPhone
 
 ## 12. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 12.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+- [x] 12.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
 
 ## Workflow follow-up
 
