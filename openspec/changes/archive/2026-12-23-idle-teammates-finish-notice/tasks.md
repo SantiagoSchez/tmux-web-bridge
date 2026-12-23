@@ -95,12 +95,13 @@ A stop leaves the teammate's mark in idle instead of removing it, so the verbs o
 - [x] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
   - at 1c5455c: does not apply: no changed path matches its paths
   - at 976ef92: does not apply: no changed path matches its paths
-- [ ] 12.2 Ask the owner who reviews the pull request, and record the answer here
+- [x] 12.2 Ask the owner who reviews the pull request, and record the answer here
+  - the owner takes it as good, without a manual review (2026-12-23)
 
 ## 13. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 13.1 Run `ka features-check --strict` and verify it exits 0, as the last task before `openspec archive`
+- [x] 13.1 Run `ka features-check --strict` and verify it exits 0, as the last task before `openspec archive`
 
 ## Workflow follow-up
 
