@@ -48,6 +48,8 @@ In `lock`, each failed attempt creates the state folder again when it is missing
 
 Giving up is `exit 0`: an agent shows its hook's failure to the owner, and a lost icon is not worth it. It happens before the `trap` that releases the lock is set, so it never releases another process's.
 
+The watcher of `agy` (`agy-watch-loop`) takes the lock in a subshell and read its status 0 as «cleaned up». No hook follows an `agy` that has gone, so a watcher that left there would keep the pane marked for ever: its subshell now ends with 10 once it has cleaned up, and any other status makes it try again on its next turn, while the pane exists.
+
 Alternative: leaving at the first missing folder. It would lose the state change when something cleans `/tmp` under a live server.
 
 ### D5. The hooks a close fires never show an error
@@ -57,6 +59,7 @@ When the popup ends, tmux fires the focus and close hooks of the kit on a pane, 
 ## Risks / Trade-offs
 
 - [A machine so loaded that a process waits 10 s for its turn loses that state change] → a holder keeps the lock for milliseconds and an old one is removed at 2 s; the next hook records the state.
+- [A hook that takes the lock several times adds up the waits: up to 35 s in the 500-attempt case, 7 s in a folder without write permission] → it only happens where nothing can be recorded, and before it never ended. The `PreToolUse` hook of Copilot CLI, which refuses the tool when it runs out of time, takes the lock once and stays within its 15 s.
 - [The kit is updated with a confirmation open: the old process ignores the status 10] → nothing closes and the owner presses the shortcut again.
 - [A test that calls `close-popup` directly no longer sees the copy nor the close] → those tests go through `close` with a real client, which is what broke here unseen.
 

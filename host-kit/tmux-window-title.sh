@@ -419,14 +419,21 @@ notify() {
 # un espacio, herramientas en paralelo) leerían iconos a medio escribir y el último en
 # escribir dejaría uno viejo en la ventana o en el espacio. mkdir es atómico en macOS y en
 # Linux (flock no viene en macOS). Un candado de más de 2 s es de un proceso que murió.
+# La espera siempre acaba, saliendo con 0 (un agente enseña el fallo de su hook, y un icono
+# perdido no lo vale): a los 2 s si la carpeta no deja escribir, y a los 500 intentos (unos
+# 10 s) por lo que no se ve mirándola, como un disco lleno. Antes del trap, para no soltar el
+# candado de otro.
 lock() {
     local dir="$STATE_DIR/.lock" tries=0
-    mkdir -p "$STATE_DIR"
+    mkdir -p "$STATE_DIR" 2>/dev/null
     until mkdir "$dir" 2>/dev/null; do
+        # Una limpieza de /tmp puede llevarse la carpeta mientras se espera.
+        [ -d "$STATE_DIR" ] || mkdir -p "$STATE_DIR" 2>/dev/null
         tries=$((tries + 1))
-        if [ "$tries" -ge 100 ]; then
-            rm -rf "$dir"
-            tries=0
+        [ "$tries" -lt 500 ] || exit 0
+        if [ $((tries % 100)) = 0 ]; then
+            rm -rf "$dir" 2>/dev/null
+            [ -d "$STATE_DIR" ] && [ -w "$STATE_DIR" ] || exit 0
         fi
         sleep 0.02
     done
@@ -875,14 +882,17 @@ cmd_agy_watch_loop() {
         read -r server_pid pane_pid <<< "$info"
         if [ "$server_pid" != "$server" ] || [ -z "$pane_pid" ]; then rm -f "$file"; exit 0; fi
         tree_runs "$pane_pid" agy && continue
-        if (
+        (
             lock
             # Con el candado, una vez más: agy pudo volver a arrancar mientras esperaba.
             tree_runs "$pane_pid" agy && exit 1
             forget_pane "$pane"
             cmd_refresh "$(tmux display-message -p -t "$pane" '#{window_id}' 2>/dev/null)"
-            exit 0
-        ); then exit 0; fi
+            exit 10
+        )
+        # 10: limpiado. Si lock se rinde sale con 0, y se vuelve a intentar: con agy ya fuera,
+        # no llega otro hook que lo haga.
+        [ $? != 10 ] || exit 0
     done
 }
 

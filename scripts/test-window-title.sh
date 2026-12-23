@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Prueba de host-kit/tmux-window-title.sh: cuándo le dice al hub que ya estás viendo un
 # panel (viewed), cuándo deja ✅ en un panel terminado y cuándo un fin de turno es una
-# pausa (trabajo en segundo plano) que no avisa. Ejecuta el script de verdad contra
+# pausa (trabajo en segundo plano) que no avisa, y que la espera del candado de estados acaba
+# pase lo que pase con su carpeta. Ejecuta el script de verdad contra
 # un tmux propio (socket y TMUX_TMPDIR de una carpeta temporal) y un hub falso en un puerto
 # de loopback que guarda lo que recibe en /api/notify. KEEP=1 conserva la carpeta.
 #
@@ -62,8 +63,11 @@ cleanup() {
         tmd kill-server 2>/dev/null || true
     fi
     for pid in "${PIDS[@]}"; do kill "$pid" 2>/dev/null || true; done
+    [ -z "${LOCK_PID:-}" ] || kill "$LOCK_PID" 2>/dev/null || true
     # Los sleep que mantenían abierta la entrada de cada cliente (hijos de este script).
     pkill -P $$ -x sleep 2>/dev/null || true
+    # Un caso del candado cortado a medias deja la carpeta de estados sin permiso de escritura.
+    chmod u+w /tmp/tmux-window-state-"$(id -u)"-"${SERVER_PID:-none}" 2>/dev/null || true
     rm -rf /tmp/tmux-window-state-"$(id -u)"-"${SERVER_PID:-none}"
     if [ "${KEEP:-0}" = 1 ]; then echo "Conservado: $T"; else rm -rf "$T"; fi
 }
@@ -2205,6 +2209,127 @@ for title in 'vim notas.md' 'GitHub Copilot'; do
         "$CODE $([ -e "$kit_lock/otro" ] && echo sigue || echo robado)" '^0 sigue$'
 done
 rm -rf "$kit_lock"
+
+# La espera del candado de estados (lock) acaba pase lo que pase con la carpeta. macOS no trae
+# timeout: lock_end mata al que no acaba a tiempo. Un mkdir delante en el PATH avisa (waiting)
+# cuando el de un candado falla y, con busy, hace como que otro se adelanta siempre.
+REAL_MKDIR="$(command -v mkdir)"
+mkdir -p "$T/lockspy"
+cat > "$T/lockspy/mkdir" <<EOF
+#!/bin/sh
+case "\$*" in
+    */.lock)
+        if [ -e "$T/lockspy/busy" ]; then "$REAL_MKDIR" -p "\$@" 2>/dev/null
+        else "$REAL_MKDIR" "\$@" && exit 0
+        fi
+        : > "$T/lockspy/waiting"
+        exit 1 ;;
+esac
+exec "$REAL_MKDIR" "\$@"
+EOF
+chmod +x "$T/lockspy/mkdir"
+lock_scene() {  # un tmux nuevo con su carpeta de estados vacía
+    new_server
+    kit_state="$(dirname "$(state_file)")"
+    kit_lock="$kit_state/.lock"
+    rm -f "$T/lockspy/waiting" "$T/lockspy/busy"
+    mkdir -p "$kit_state"
+}
+lock_start() {  # JSON del hook, verbo y argumentos: en el panel y en segundo plano
+    printf '%s' "$1" > "$T/lockspy/payload"
+    shift
+    env TMUX="$TMUX_VALUE" TMUX_PANE="$PANE" PATH="$T/lockspy:$PATH" "$KIT_SCRIPT" "$@" \
+        < "$T/lockspy/payload" > "$T/lockspy/out" 2>&1 &
+    LOCK_PID=$!
+}
+lock_end() {  # segundos: deja en RESULT el código de salida o «sigue esperando», y en OUTPUT lo impreso
+    local _
+    for _ in $(seq "$(($1 * 10))"); do kill -0 "$LOCK_PID" 2>/dev/null || break; sleep 0.1; done
+    if kill -0 "$LOCK_PID" 2>/dev/null; then
+        kill "$LOCK_PID" 2>/dev/null || true
+        wait "$LOCK_PID" 2>/dev/null || true
+        RESULT='sigue esperando'
+    else
+        wait "$LOCK_PID" && RESULT=0 || RESULT=$?
+    fi
+    LOCK_PID=""
+    OUTPUT="$(head -c 2000 "$T/lockspy/out")"
+}
+lock_left() { [ -d "$kit_lock" ] && echo candado || echo libre; }
+
+echo "La carpeta de estados desaparece mientras el kit espera su turno"
+lock_scene
+mkdir "$kit_lock"
+lock_start '{}' state busy prueba
+wait_until test -e "$T/lockspy/waiting" || true
+# De una vez (mv): un rm podría cruzarse con quien espera, que coge el candado recién borrado.
+mv "$kit_state" "$T/lockspy/gone"
+lock_end 8
+expect "…la vuelve a crear, apunta su estado y acaba" "$RESULT|$OUTPUT|$(agy_state)|$(lock_left)" '^0[|][|]busy[|]libre$'
+
+echo "Hay un fichero donde va la carpeta de estados"
+lock_scene
+rmdir "$kit_state"
+: > "$kit_state"
+for verb in 'state busy' prompt; do
+    # shellcheck disable=SC2086
+    lock_start '{"prompt":"hola"}' $verb prueba
+    lock_end 8
+    expect "…$verb se rinde en unos segundos, sin imprimir nada ni fallar" "$RESULT|$OUTPUT" '^0[|]$'
+done
+lock_start '{"tool_name":"Bash","tool_input":{"command":"tmux rename-window -t \"$TMUX_PANE\" '\''login'\''"}}' tool pre prueba
+lock_end 8
+expect "…tool pre se rinde y el permiso de titular la ventana sale igual" "$RESULT|$OUTPUT" \
+    '^0[|]\{.*"permissionDecision":"allow".*\}$'
+rm -f "$kit_state"
+
+echo "La carpeta de estados no deja escribir"
+lock_scene
+chmod u-w "$kit_state"
+lock_start '{}' state busy prueba
+lock_end 8
+expect "…el kit se rinde en unos segundos, sin imprimir nada ni fallar" "$RESULT|$OUTPUT|$(agy_state)" '^0[|][|]sin estado$'
+chmod u+w "$kit_state"
+
+echo "La carpeta de estados no deja escribir y tiene el candado de otro"
+lock_scene
+mkdir "$kit_lock"
+chmod u-w "$kit_state"
+lock_start '{}' state busy prueba
+lock_end 8
+expect "…se rinde en unos segundos y el candado sigue siendo del otro" "$RESULT|$OUTPUT|$(lock_left)" '^0[|][|]candado$'
+chmod u+w "$kit_state"
+
+echo "El candado es de un proceso que murió"
+lock_scene
+mkdir "$kit_lock"
+before=$SECONDS
+lock_start '{}' state busy prueba
+lock_end 10
+expect "…lo toma, apunta su estado y lo suelta" "$RESULT|$OUTPUT|$(agy_state)|$(lock_left)" '^0[|][|]busy[|]libre$'
+expect "…después de esperarlo unos 2 s" "$([ $((SECONDS - before)) -ge 1 ] && echo esperó || echo 'no esperó')" '^esperó$'
+
+# Lo que no se ve mirando la carpeta (un disco lleno): otro se adelanta en cada intento.
+echo "El candado nunca queda libre aunque la carpeta deje escribir"
+lock_scene
+: > "$T/lockspy/busy"
+lock_start '{}' state busy prueba
+lock_end 40
+expect "…se rinde, sin fallar, y no suelta el candado de otro" "$RESULT|$OUTPUT|$(agy_state)|$(lock_left)" '^0[|][|]sin estado[|]candado$'
+rm -f "$T/lockspy/busy"
+
+# El vigilante de agy espera el mismo candado y no tiene un hook siguiente que lo repita.
+echo "agy sale mientras la carpeta de estados no deja escribir"
+new_agy
+first_turn "Fix mobile login session"
+kit_state="$(dirname "$(state_file)")"
+chmod u-w "$kit_state"
+back_to_shell
+# Más de lo que tarda en rendirse (unos 2 s).
+sleep 5
+chmod u+w "$kit_state"
+wait_until agy_unmarked || true
+expect "…el vigilante lo vuelve a intentar y quita la marca" "$(agent_options)|$(agy_state)" '^[|][|][|]sin estado$'
 
 # Copilot deniega una herramienta si su hook falla: sin jq, fuera de tmux o con una entrada rota,
 # el del kit responde {} y termina bien.

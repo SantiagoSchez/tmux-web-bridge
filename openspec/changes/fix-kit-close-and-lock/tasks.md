@@ -27,10 +27,10 @@
 
 ## 4. The lock's wait ends
 
-- [ ] 4.1 Delegate this group to `ka-developer`: layers `host-kit`, tasks 4.2 and 4.3, `design.md` (D4) and the spec delta
-- [ ] 4.2 In `scripts/test-window-title.sh`, first, each under a time limit: the state folder deleted while a process waits, a file in its place, a folder without write permission, the same with another process's lock inside, and an old lock that is still taken over. Verify all but the last fail before the change
-- [ ] 4.3 Implement D4 in `lock`
-- [ ] 4.4 Commit the group with `/ka:commit` once the tests of the layer pass
+- [x] 4.1 Delegate this group to `ka-developer`: layers `host-kit`, tasks 4.2 and 4.3, `design.md` (D4) and the spec delta
+- [x] 4.2 In `scripts/test-window-title.sh`, first, each under a time limit: the state folder deleted while a process waits, a file in its place, a folder without write permission, the same with another process's lock inside, an old lock that is still taken over, the limit of 500 attempts, and the watcher of `agy` that tries again. Verify all but the last fail before the change
+- [x] 4.3 Implement D4 in `lock` and in `agy-watch-loop`
+- [x] 4.4 Commit the group with `/ka:commit` once the tests of the layer pass
 
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

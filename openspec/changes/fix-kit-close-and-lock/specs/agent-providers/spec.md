@@ -52,6 +52,12 @@ A process of the kit that waits its turn to record a state SHALL end in bounded 
 - **WHEN** an agent's hook records a state
 - **THEN** the process gives up in a few seconds with exit status 0 and leaves nothing running
 
+#### Scenario: agy leaves while the state folder cannot be written
+
+- **GIVEN** a pane whose `agy` has gone, and a state folder without write permission
+- **WHEN** the folder can be written again
+- **THEN** the kit takes the mark of `agy` off the pane
+
 #### Scenario: A process that died without releasing its turn
 
 - **GIVEN** the mark of a process that died while it recorded a state
