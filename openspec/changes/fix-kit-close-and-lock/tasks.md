@@ -82,7 +82,8 @@
 ## 10. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [x] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+  - at d7fa208: does not apply: no changed path matches its paths
 - [ ] 10.2 Ask the owner who reviews the pull request and record the answer
 
 ## 11. features-check before the archive
