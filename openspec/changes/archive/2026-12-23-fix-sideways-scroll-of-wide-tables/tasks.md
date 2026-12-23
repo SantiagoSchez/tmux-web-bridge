@@ -78,13 +78,15 @@
 ## 9. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 9.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 9.2 Ask the owner who reviews the pull request and record the answer
+- [x] 9.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+  - at 6c732b7: deployed on the hub, run 51371415545 succeeded
+- [x] 9.2 Ask the owner who reviews the pull request and record the answer
+  - The owner tried the branch on their phone and took it as good: the table and the code block scroll with the finger
 
 ## 10. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 10.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+- [x] 10.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
 
 ## Workflow follow-up
 
