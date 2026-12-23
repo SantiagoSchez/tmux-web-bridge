@@ -63,7 +63,7 @@ The marks are now of teammates only, so what group 3 calls `.agents` and `agent`
 
 - [x] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts
 - [x] 8.2 Run `/ka:adversarial-review idle-teammates-finish-notice`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers in the group «Fix of the review before the pull request»
-- [ ] 8.3 Open the pull request with `/ka:commit --pr`
+- [x] 8.3 Open the pull request with `/ka:commit --pr`
 - [ ] 8.4 Run `/ka:review-pr` in rounds as the bounded review loop says, and tick this task once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
 
 ## 9. Update the feature catalogue
