@@ -34,15 +34,15 @@
 ## 4. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 4.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` and verify they pass
-- [ ] 4.2 Run `ka pr-check --before-review` and fix every failure
+- [x] 4.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` and verify they pass
+- [x] 4.2 Run `ka pr-check --before-review` and fix every failure
 
 ## 5. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 5.1 Add to the web standards, with `/ka:update-docs`, how sideways gestures reach the pane (`shared/side-scroll.ts`, reports through `sendRaw`), and the module to the list of shared logic tested from `server`
-- [ ] 5.2 Add the changelog entry with `/ka:changelog` and verify it says what the owner can now do
-- [ ] 5.3 Commit the group with `/ka:commit` once `pnpm --filter server test` passes
+- [x] 5.1 Add to the web standards, with `/ka:update-docs`, how sideways gestures reach the pane (`shared/side-scroll.ts`, reports through `sendRaw`), and the module to the list of shared logic tested from `server`
+- [x] 5.2 Add the changelog entry with `/ka:changelog` and verify it says what the owner can now do
+- [x] 5.3 Commit the group with `/ka:commit` once `pnpm --filter server test` passes
 
 ## 6. Review loop
 <!-- ka-step: 6 -->
