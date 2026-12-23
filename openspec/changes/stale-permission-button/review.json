@@ -54,6 +54,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 4,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "0d149c93f4b455de90cc8776642d1e57dfdd1270",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-23T14:03:35.646Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -98,22 +114,22 @@
       "followUp": null
     },
     {
+      "line": 137,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
       "id": "R3-01",
       "severity": "REQUIRED",
       "path": "shared/choices.ts",
       "symbol": "boxStart",
-      "line": 137,
       "title": "In a pane of 60 columns or fewer, agy's rule between turns is as long as the box's and is taken for its top, so a valid button is refused when the conversation above changes",
-      "reasoning": null,
       "origin": "introduced",
-      "category": "correctness",
       "round": 3,
       "sha": "502906451cee7d1648b81822dd80b6c817fb657f",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 4,
       "reopened": 0,
       "reason": null,
-      "triage": null,
       "route": null,
       "followUp": null
     }

@@ -949,6 +949,18 @@ Un botón solo actúa mientras el mismo menú sigue en pantalla: si ya respondis
 
 `copilot` rechaza una herramienta cuando falla uno de sus hooks, así que los que le da el kit terminan siempre bien, con una respuesta vacía o válida, y no esperan a que se envíe la notificación. Es así aunque en la máquina falten `jq`, tmux o el servidor central, aunque se haya borrado el clon del kit o aunque haya vuelto a una versión sin Copilot CLI: la herramienta se ejecuta y `copilot` sigue como si no tuviera hooks.
 
+### Un botón solo responde a la petición de su notificación
+<!-- capability: push-notifications; requirement: an-answer-button-answers-only-the-request-its-notice-was-about -->
+
+Al pulsar un botón de una notificación, el servidor central solo teclea en el panel si sigue en pantalla la misma petición de la que avisaba, sea de Claude Code, de `agy` o de `copilot`. Si ya la respondiste en el terminal y ahora hay otra, no escribe nada y dice que la pregunta ya no está: un «Yes» a `touch uno.txt` nunca acepta `touch dos.txt`, aunque la pregunta y las opciones sean iguales.
+
+Dos peticiones son la misma solo si coincide todo lo que muestran sus recuadros: lo que se pide (la orden, el cambio en un fichero, la carpeta), la pregunta y cada opción, con su texto y su descripción completos. Basta un espacio para distinguirlas: `rm -r build/tmp` no es `rm -r build /tmp`. Si el recuadro no cabe en el panel, se comparan las filas que se ven y el número de líneas ocultas.
+
+### Un botón sirve mientras su petición espera
+<!-- capability: push-notifications; requirement: an-answer-button-works-while-its-request-waits -->
+
+Mientras la petición sigue esperando, los botones de su notificación la responden, aunque la conversación de encima cambie o hayas movido el cursor a otra opción en el terminal. Si Claude Code sigue contando los segundos de una herramienta y añade filas sobre el recuadro del permiso, pulsar «Yes» teclea `1` igualmente. Vale también en un panel estrecho.
+
 ### Horario de descanso: la franja
 <!-- capability: push-notifications; requirement: the-quiet-window-silences-push-notifications-on-its-days -->
 
