@@ -1272,6 +1272,14 @@ Ese motivo solo se enseña mientras haya fallado la última lectura de todas las
 
 Una respuesta de GitHub que no trae los créditos incluidos y los gastados, en un plan con límite, cuenta como un fallo y no como un mes a cero, de modo que tampoco repite un aviso ya enviado.
 
+### El motivo del fallo, al día en los paneles abiertos
+<!-- capability: copilot-usage; requirement: open-panels-hear-at-once-what-a-connection-changes -->
+
+Que una cuenta de GitHub Copilot enseñe o no el motivo de un fallo depende de qué máquinas están conectadas. Por eso, cuando una se conecta o se apaga y eso cambia lo que hay que decir de la cuenta, los paneles abiertos lo reflejan al momento, sin esperar a la siguiente lectura. Por ejemplo, con `octo-dev` en uso en `dev-box` y en `laptop`:
+
+- Si `dev-box` falló en su última lectura y `laptop` leyó bien la cuenta, al apagarse `laptop` aparece enseguida el motivo del fallo de `dev-box`.
+- Si después se apaga también `dev-box`, el motivo desaparece enseguida, porque ya no queda ninguna conectada y la última lectura de `laptop` fue buena.
+
 ### Cuentas que ya no usa ninguna máquina
 <!-- capability: copilot-usage; requirement: an-account-no-machine-uses-is-not-kept -->
 

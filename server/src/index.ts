@@ -409,6 +409,8 @@ function attachHost(saved: SavedHost): HostMonitor {
     const check = checkNow();
     broadcastHost(info, check);
     if (sent.accountsChanged(check)) broadcastAccounts(check);
+    // Which machines are connected decides whether a Copilot account says why its reading failed.
+    copilotUsage.recheck();
     let added = false;
     for (const l of check.kept.get(info.id) ?? []) added = usage.add(l) || added;
     // What agy's statusline published of the Gemini accounts' quota goes to the forecast too, and an agy pane

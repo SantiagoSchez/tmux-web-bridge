@@ -58,50 +58,57 @@
 - [x] 6.3 R2-02, test first in `server/src/copilot.test.ts`: the scenario «The other machine is off», and that with no machine connected the readings of all of them count
 - [x] 6.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass
 
-## 7. Run tests, typecheck and lint
+## 7. Fix of round 3
+
+- [x] 7.1 Delegate this group to `ka-developer`: layer `server`, task 7.2 (finding R3-01), `design.md` (D5) and the `copilot-usage` delta
+- [x] 7.2 R3-01, test first in `server/src/copilot.test.ts`: the three scenarios of «Open panels hear at once what a connection changes». Then the call from the machine's `change` in `server/src/index.ts`
+- [x] 7.3 Check the wiring on a started hub: it starts, and an open panel hears the change
+- [x] 7.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass
+
+## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 7.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify both pass
-- [x] 7.2 Run `pnpm --filter web typecheck` and verify it passes
-- [x] 7.3 Run `ka pr-check --before-review --change copilot-usage` and fix every failure
+- [x] 8.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify both pass
+- [x] 8.2 Run `pnpm --filter web typecheck` and verify it passes
+- [x] 8.3 Run `ka pr-check --before-review --change copilot-usage` and fix every failure
 
-## 8. Update the documentation and the changelog
+## 9. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 8.1 Update the server standards with `/ka:update-docs`: where Copilot's usage is read, that its token never leaves the machine, and how its warnings are recorded
-- [x] 8.2 Correct the README's paragraph on Copilot's usage: which account is read, and that a token kept in the system's credential store needs `gh` logged in with the same account
-- [x] 8.3 Check the changelog entry the contributor wrote (`changelogs/unreleased/20261222T150200000-feature-copilot-usage.json`) against `/ka:changelog`, and complete it with what this change adds
-- [x] 8.4 Commit with `/ka:commit` once `pnpm --filter server test` passes
+- [x] 9.1 Update the server standards with `/ka:update-docs`: where Copilot's usage is read, that its token never leaves the machine, and how its warnings are recorded
+- [x] 9.2 Correct the README's paragraph on Copilot's usage: which account is read, and that a token kept in the system's credential store needs `gh` logged in with the same account
+- [x] 9.3 Check the changelog entry the contributor wrote (`changelogs/unreleased/20261222T150200000-feature-copilot-usage.json`) against `/ka:changelog`, and complete it with what this change adds
+- [x] 9.4 Commit with `/ka:commit` once `pnpm --filter server test` passes
 
-## 9. Review loop
+## 10. Review loop
 <!-- ka-step: 6 -->
 
-- [x] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [x] 9.2 Run `/ka:adversarial-review copilot-usage`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
-- [x] 9.3 Push the branch to the contributor's pull request (PR 232), already open, in place of opening one with `/ka:commit --pr`
-- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [x] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 10.2 Run `/ka:adversarial-review copilot-usage`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+- [x] 10.3 Push the branch to the contributor's pull request (PR 232), already open, in place of opening one with `/ka:commit --pr`
+- [ ] 10.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
-## 10. Update the feature catalogue
+## 11. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [x] 10.1 Run `/ka:update-features copilot-usage` and verify `ka features-check --strict` exits 0
-- [x] 10.2 Run the tests of each layer the change touches and commit with `/ka:commit` once they pass
+- [x] 11.1 Run `/ka:update-features copilot-usage` and verify `ka features-check --strict` exits 0
+- [x] 11.2 Run the tests of each layer the change touches and commit with `/ka:commit` once they pass
 
-## 11. Green E2E pipeline run
+## 12. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [x] 11.1 The project has no E2E suite; this step does not apply
+- [x] 12.1 The project has no E2E suite; this step does not apply
 
-## 12. Human review
+## 13. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 12.2 Ask the owner who reviews the pull request and record the answer
+- [ ] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 13.2 Ask the owner who reviews the pull request and record the answer
 
-## 13. features-check before the archive
+## 14. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 13.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+- [ ] 14.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
 
 ## Workflow follow-up
 

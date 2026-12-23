@@ -230,6 +230,8 @@ export class CopilotUsageWatch extends EventEmitter {
   private readonly accounts = new Map<string, Pick<CopilotAccount, 'id' | 'login' | 'usage' | 'readAt'>>();
   private readonly asked = new Map<string, MachineReading>();
   private readonly warned: Map<string, Warned>;
+  /** What the last `change` said, serialized; a hub that read nothing has nothing to say. */
+  private said = JSON.stringify({ accounts: [] } satisfies CopilotAccountsInfo);
   private timer: NodeJS.Timeout | null = null;
   private firstRead: NodeJS.Timeout | null = null;
   private running = false;
@@ -281,11 +283,26 @@ export class CopilotUsageWatch extends EventEmitter {
     return { accounts };
   }
 
+  /** Emits `change` with what is known now: every one goes through here, which remembers what was said. */
+  private tell(info = this.info()): void {
+    this.said = JSON.stringify(info);
+    this.emit('change', info);
+  }
+
+  /**
+   * Looks again after a machine changed, since which ones are connected decides whose failures count
+   * (see info). Silent unless that differs from what was last said: a machine changes with every pane.
+   */
+  recheck(): void {
+    const info = this.info();
+    if (JSON.stringify(info) !== this.said) this.tell(info);
+  }
+
   /** Drops what is known of a machine the owner removed, and tells the panel. */
   forget(id: string): void {
     if (!this.asked.delete(id)) return;
     this.prune();
-    this.emit('change', this.info());
+    this.tell();
   }
 
   /** Drops the accounts no machine is on, so that one of them comes back only with a good reading. */
@@ -307,7 +324,7 @@ export class CopilotUsageWatch extends EventEmitter {
         changed = (await this.read(host)) || changed;
       }
       if (changed) {
-        this.emit('change', this.info());
+        this.tell();
         await this.warn();
       }
     } finally {

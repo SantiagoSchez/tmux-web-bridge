@@ -152,6 +152,28 @@ When a machine fails to read the account it was on, the hub SHALL keep the accou
 - **WHEN** GitHub's next answer has no credits used, and the one after gives 93 %
 - **THEN** the account keeps 92 % and says that GitHub gave no usage, then shows 93 %, and no second warning is sent
 
+### Requirement: Open panels hear at once what a connection changes
+
+When a machine connects or goes off, and that changes whether a Copilot account says why its reading failed, the hub SHALL tell the open panels at once, without waiting for another reading. A machine's change that leaves the accounts as they were SHALL send them nothing.
+
+#### Scenario: The machine that failed goes off
+
+- **GIVEN** `dev-box` and `laptop` use `octo-dev`, `laptop` read it and is no longer connected, and an open panel says that `dev-box` failed
+- **WHEN** `dev-box` goes off too
+- **THEN** the open panel stops saying that the reading failed, without waiting for another reading
+
+#### Scenario: The machine that read the account goes off
+
+- **GIVEN** `dev-box` and `laptop` use `octo-dev`, `dev-box` failed its last reading and `laptop` read it
+- **WHEN** `laptop` goes off
+- **THEN** the open panel says at once why `dev-box` failed
+
+#### Scenario: Only a pane changes
+
+- **GIVEN** `dev-box` is connected and uses `octo-dev`
+- **WHEN** a pane of `dev-box` changes state
+- **THEN** the hub sends the panels nothing about the Copilot accounts
+
 ### Requirement: An account no machine uses is not kept
 
 The hub SHALL drop a Copilot account once no machine of the hub uses it: at once when its last machine is removed, and at the next reading when that machine's Copilot CLI logs out or changes account.

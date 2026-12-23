@@ -38,6 +38,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "918b95dc34799962bcb9dc76e1b2f6612383eb31",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-23T00:18:57.521Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -232,8 +248,8 @@
       "origin": "introduced",
       "round": 2,
       "sha": "2520b45f34a8000f29690209a9177b633861b27c",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -258,6 +274,32 @@
       "origin": "introduced",
       "round": 2,
       "sha": "2520b45f34a8000f29690209a9177b633861b27c",
+      "state": "fixed",
+      "fixedIn": 3,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    },
+    {
+      "line": 271,
+      "category": "ux",
+      "reasoning": "info() now picks the errors by which machines are connected, but 'change' is only emitted after a reading or forget(). A run of the real watch shows that when the last connected machine (the one that failed) goes off, open panels keep the warning mark for as long as none connects while info() and a reloaded panel give none; and when the machine that read it goes off, the mark takes up to 10 minutes to appear. The figures stay right; only the mark differs between devices and from the requirement's \"only while\".",
+      "triage": {
+        "holds": true,
+        "harm": "defect",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "info() depends on host.snapshot.status, but only readDue() and forget() emit 'change' and the hosts' 'change' handler never broadcasts copilotAccounts, so if the last connected machine (the one that failed) goes off while another that read the account is already off, open panels keep a warning that info() no longer gives, against the spec's \"only while\"."
+      },
+      "id": "R3-01",
+      "severity": "SUGGESTION",
+      "path": "server/src/copilot-usage.ts",
+      "symbol": "info",
+      "title": "An open panel is not told when a machine's connection changes an account's error",
+      "origin": "introduced",
+      "round": 3,
+      "sha": "918b95dc34799962bcb9dc76e1b2f6612383eb31",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,

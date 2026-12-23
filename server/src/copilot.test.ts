@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { copilotMeters, copilotPlanName, creditsAsDollars, type CopilotUsage } from '../../shared/copilot.js';
 import type { QuietReason } from '../../shared/mute.js';
-import type { PushPayload } from '../../shared/types.js';
+import type { CopilotAccountsInfo, PushPayload } from '../../shared/types.js';
 import { copilotWarnings, CopilotUsageWatch, parseCopilotUsage } from './copilot-usage.js';
 import type { Config, HostConfig } from './config.js';
 import { EXTRA_PATH, shQuote, TmuxError, TmuxExec } from './exec.js';
@@ -649,6 +649,60 @@ test('with no machine of an account connected, the last readings of all of them 
   hub.connect('dev-box', false);
   hub.connect('laptop', false);
   assert.equal(hub.error(), 'GitHub: Bad credentials');
+});
+
+/** What the open panels are told of the first account's error from now on, one entry per message. */
+function errorsTold(watch: CopilotUsageWatch): (string | undefined)[] {
+  const told: (string | undefined)[] = [];
+  watch.on('change', (info: CopilotAccountsInfo) => told.push(info.accounts[0]?.usageError));
+  return told;
+}
+
+test('when the machine that failed goes off too, the open panels hear at once that the account says nothing', async (t) => {
+  const hub = pairHub(t);
+  const told = errorsTold(hub.watch);
+  await hub.watch.readDue();
+  hub.connect('laptop', false);
+  hub.watch.recheck();
+  hub.state['dev-box'] = refusal('Bad credentials');
+  await hub.later();
+  assert.equal(told.at(-1), 'GitHub: Bad credentials');
+  told.length = 0;
+  hub.connect('dev-box', false);
+  hub.watch.recheck();
+  assert.deepEqual(told, [undefined], 'laptop read it');
+});
+
+test('when the machine that read the account goes off, the open panels hear at once why the other failed', async (t) => {
+  const hub = pairHub(t);
+  const told = errorsTold(hub.watch);
+  await hub.watch.readDue();
+  hub.state['dev-box'] = refusal('Bad credentials');
+  await hub.later();
+  assert.equal(told.at(-1), undefined, 'laptop read it');
+  told.length = 0;
+  hub.connect('laptop', false);
+  hub.watch.recheck();
+  assert.deepEqual(told, ['GitHub: Bad credentials']);
+});
+
+test("a machine's change that leaves the accounts as they were sends the panels nothing", async (t) => {
+  const hub = pairHub(t);
+  const told = errorsTold(hub.watch);
+  hub.watch.recheck();
+  assert.deepEqual(told, [], 'no account read yet');
+  await hub.watch.readDue();
+  told.length = 0;
+  // A pane of a connected machine changes state.
+  hub.watch.recheck();
+  hub.connect('laptop', false);
+  hub.watch.recheck();
+  assert.deepEqual(told, [], 'both read it, so it matters not which is connected');
+  // What a removed machine already told the panels is not told again.
+  hub.watch.forget('laptop');
+  told.length = 0;
+  hub.watch.recheck();
+  assert.deepEqual(told, []);
 });
 
 /** A hub on a list of machines the test changes, and what it told the panel: the logins and their machines, per message. */

@@ -71,6 +71,8 @@ Each machine's last attempt keeps its own error, and `info()` gives the account 
 
 A machine that is not connected is no longer asked, so its last good reading would hide for days that the others fail. It counts only when none of the account's machines is connected.
 
+The error so depends on which machines are connected, which changes between readings. The hub's listener of a machine's `change` (`server/src/index.ts`) asks the watch to look again, and the watch emits its own `change` only when what it would say differs from what it said last: a machine's `change` comes with every change of its panes. Comparing on the watch's own check, once a minute, would leave the panels up to a minute behind.
+
 A command that fails with nothing on its error output leaves Node's message, which holds the whole script. The hub never shows it: it says that the machine did not answer in time, or that the command failed.
 
 ### D6. What was warned is kept per account, and only once it was accepted
