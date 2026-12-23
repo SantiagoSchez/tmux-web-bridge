@@ -118,7 +118,7 @@ Removing the kit from a machine SHALL return the running tmux server to the owne
 
 - **GIVEN** a machine with the kit and the space «shop», and no client attached to its tmux
 - **WHEN** the owner removes the machine from the panel
-- **THEN** the running tmux has none of the kit's keys, hooks and options, and closing «shop» ends the server
+- **THEN** the kit's keys and hooks are gone from the running tmux, and closing «shop» ends the server
 
 #### Scenario: Uninstalling with no spaces
 

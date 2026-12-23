@@ -38,6 +38,22 @@
         "question": 0,
         "nitpick": 1
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "3a943e058ee47f01ec169594b3cd289f712d8daf",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-23T20:08:30.624Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 1
+      }
     }
   ],
   "findings": [
@@ -148,17 +164,57 @@
       "followUp": null
     },
     {
+      "line": 211,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
       "id": "R2-01",
       "severity": "NITPICK",
       "path": "host-kit/tmux-spaces.sh",
       "symbol": "cmd_closed",
-      "line": 211,
       "title": "The comment of cmd_closed and design D4 still give `ln -s <file> last`, which fails once a later save has recreated the link",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "c12c64310667508df6c4d5406fb15f9e6de34564",
+      "state": "fixed",
+      "fixedIn": 3,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R3-01",
+      "severity": "REQUIRED",
+      "path": "openspec/changes/keep-closed-spaces-closed/specs/space-persistence/spec.md",
+      "symbol": null,
+      "line": 121,
+      "title": "The spec and the catalogue say removing the kit leaves none of its options, but unloadKit leaves mouse, set-clipboard, focus-events, user-keys and terminal-features[99] set",
       "reasoning": null,
       "origin": "introduced",
       "category": "artifacts",
-      "round": 2,
-      "sha": "c12c64310667508df6c4d5406fb15f9e6de34564",
+      "round": 3,
+      "sha": "3a943e058ee47f01ec169594b3cd289f712d8daf",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R3-02",
+      "severity": "NITPICK",
+      "path": "docs/FEATURES.md",
+      "symbol": null,
+      "line": 2458,
+      "title": "The catalogue ties the per-machine save folder to the files staying, not to the save being forgotten there",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "artifacts",
+      "round": 3,
+      "sha": "3a943e058ee47f01ec169594b3cd289f712d8daf",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,

@@ -61,7 +61,7 @@ In `host-kit/tmux.conf`, `if -F '#{default-terminal}'` with nothing to do when i
 
 `unloadKit` in `server/src/kit.ts` adds `set-option -su exit-empty` as its last line and then loads the owner's `tmux.conf`, as it does for the rest. Both files load in one call to tmux: tmux does not end an empty server while a client is connected, so the owner's `exit-empty off` is read before the server could end. With the default, a server with no spaces ends after that call, which is tmux's own behaviour.
 
-What asks whether a tmux server is running, here and in `install.sh`, is `tmux list-sessions`. `tmux info` fails with «no current client» on tmux 3.2a to 3.5a when nobody is attached, and the kit stayed loaded there. `default-terminal` needs nothing: the owner's file sets it again.
+What asks whether a tmux server is running, here and in `install.sh`, is `tmux list-sessions`. `tmux info` fails with «no current client» on tmux 3.2a to 3.5a when nobody is attached, and the kit stayed loaded there. `default-terminal` needs nothing: the owner's file sets it again. The kit's options that `unloadKit` never took out (`set-clipboard`, `focus-events`, `user-keys`, the hyperlinks of `terminal-features`) stay until the server restarts, as before.
 
 ## Flow
 

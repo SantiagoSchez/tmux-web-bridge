@@ -2455,7 +2455,9 @@ En una máquina con el kit, cerrar el último espacio no apaga su servidor de tm
 ### Lo que cierras no vuelve al reiniciar
 <!-- capability: space-persistence; requirement: closing-the-last-space-on-purpose-forgets-the-save -->
 
-Si tmux-continuum restaura los espacios al arrancar y cierras un espacio, una ventana o un panel, desde el panel web o con los atajos del kit, y con ello la máquina se queda sin espacios, el kit olvida el último guardado de tmux-resurrect: lo que cerraste no vuelve al reiniciar la máquina. Da igual que el panel web aún tenga abierto un terminal de ese espacio. Los ficheros guardados siguen en su carpeta, también si has elegido una distinta para cada máquina en la configuración de tmux-resurrect.
+Si tmux-continuum restaura los espacios al arrancar y cierras un espacio, una ventana o un panel, desde el panel web o con los atajos del kit, y con ello la máquina se queda sin espacios, el kit olvida el último guardado de tmux-resurrect: lo que cerraste no vuelve al reiniciar la máquina. Da igual que el panel web aún tenga abierto un terminal de ese espacio. También lo olvida si en `@resurrect-dir`, la opción de tmux-resurrect que indica dónde se guarda, has puesto una carpeta distinta para cada máquina.
+
+Olvidar el guardado no borra nada: los ficheros siguen en el disco.
 
 El guardado se queda como estaba en dos casos:
 
@@ -2477,10 +2479,10 @@ Cerrar desde el panel web funciona también en una máquina sin kit o con uno an
 
 Los programas de un panel necesitan saber en qué tipo de terminal corren. Si la configuración de tmux de la máquina lo deja vacío, como puede pasar cuando el panel web abre por SSH el primer espacio, el kit pone `tmux-256color`, o `screen-256color` si la máquina no conoce el primero. Si tu `tmux.conf` ya indica otro, como `xterm-256color`, el kit lo respeta.
 
-### Al quitar el kit, tmux vuelve a tu configuración
+### Al quitar el kit, vuelve tu ajuste para tmux sin espacios
 <!-- capability: space-persistence; requirement: removing-the-kit-gives-the-server-s-setting-back -->
 
-Al quitar una máquina del panel, el tmux que tiene en marcha se queda sin los atajos, los hooks y las opciones del kit, y vuelve a hacer lo que diga tu `tmux.conf` cuando no quedan espacios o, si no dice nada, lo habitual en tmux, que es apagarse. Ocurre igual aunque nadie esté conectado a ese tmux.
+Al quitar una máquina del panel, el tmux que tiene en marcha se queda sin los atajos ni los hooks del kit. Cuando no quedan espacios, vuelve a hacer lo que diga tu `tmux.conf` o, si no dice nada, lo habitual en tmux, que es apagarse. Ocurre igual aunque nadie esté conectado a ese tmux.
 
 | Al quitar la máquina | Qué pasa con su tmux |
 |---|---|

@@ -46,6 +46,9 @@ cleanup() {
     fi
     for pid in "${PIDS[@]}"; do kill "$pid" 2>/dev/null || true; done
     pkill -P $$ -x sleep 2>/dev/null || true
+    # Los hooks del kit que sigan en marcha acaban solos, pero uno que espera el candado de una
+    # carpeta de estado ya borrada no acabaría nunca.
+    for _ in $(seq 50); do pgrep -f "$REPO/host-kit/tmux-(window-title|spaces)\.sh" >/dev/null || break; sleep 0.2; done
     for pid in "${SERVER_PID:-none}" "${KIT_PIDS[@]}"; do rm -rf /tmp/tmux-window-state-"$(id -u)"-"$pid"; done
     if [ "${KEEP:-0}" = 1 ]; then echo "Conservado: $T"; else rm -rf "$T"; fi
 }

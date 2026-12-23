@@ -48,6 +48,13 @@
 - [x] 4b.6 Fix the documents: R1-04 (the tests that start a real tmux) and R1-05 (the changelog entry), and R1-03 (the README's recovery) if the triage routes it to `fix`
 - [x] 4b.7 Commit the group with `/ka:commit` once the tests of both layers pass
 
+## 4c. Fix of round 3
+
+- [x] 4c.1 Narrow the scenario «Uninstalling with nobody attached» to what the removal takes out (R3-01): the kit's keys and hooks, and `exit-empty`. Its other options (`set-clipboard`, `focus-events`, `user-keys`…) stay until the server restarts, as before this change
+- [x] 4c.2 Update the catalogue with `/ka:update-features` (R3-01 and the nitpick on the folder for each machine)
+- [x] 4c.3 `scripts/test-spaces.sh` leaves no process behind: it waits for the kit's hooks before it deletes their state folder. See it leave some before the fix
+- [x] 4c.4 Commit the group with `/ka:commit` once the tests of both layers pass
+
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
