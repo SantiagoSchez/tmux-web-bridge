@@ -42,13 +42,15 @@ When the first option's row starts with `│` at column 0, the box starts at the
 
 Otherwise its top is a rule: a row of only `─` or `━`, ten or more, from column 0. A command, a file or the text of a question can hold a row like it, so the nearest one is not always the box's. In every captured screen of the three agents the box's rule is as long as the pane is wide, so no row of the screen is longer, and it is the only rule of that length above the options. The top is, then:
 
-1. Among the rules above the first option, those of the greatest length.
+1. Among the rules above the first option, those of the greatest length, leaving out the ones that open a turn of `agy`'s conversation: a rule, or several rows of rule in a row, whose next row starts with `> `, the owner's message.
 2. Of those, the highest. A full-width row of `─` in the request's text is under the box's rule, so it is never the one taken.
 3. If a row between it and the last option is longer than it, it is not the box's rule, and every row from the screen's top counts.
 
+`agy` draws a rule of 60 `─` above each message of the owner, whatever the width of the pane. In a pane of 60 columns or fewer, a phone's, it is as long as the box's rule or longer, and higher: without the exception the conversation would count, and a waiting request would lose its button as soon as it moved. Several rows count as one because a pane narrower than 60 may cut the rule in two. The rest of the cut may be shorter than ten, so a row of the group counts whatever its length. The exception does not let a request's text choose the top: the box's own rule is followed by its title, never by `> `, so it stays among the candidates and is above any row of the text.
+
 With no rule, every row from the screen's top counts too. Rows are measured in code points, without the blanks at their end: a row that measures more than it takes on screen only leads to 3, which is the safe side.
 
-A rule as long as the pane in the conversation above makes the rows between it and the box count, so the button is refused if they change. Alternative: take the nearest one. It would keep that button, and let a question's text choose what is compared. Discarded.
+Any other rule as long as the pane in the conversation above makes the rows between it and the box count, so the button is refused if they change. Alternative: take the nearest one. It would keep that button, and let a question's text choose what is compared. Discarded.
 
 ### D3. A box cut by the pane counts from the screen's top, with its number of hidden rows
 
@@ -67,7 +69,8 @@ Alternative: send the text itself in the payload. A push service takes about 4 K
 ## Risks / Trade-offs
 
 - [Two long requests whose visible rows and number of hidden rows are the same in a low pane count as one] → the hub cannot see the difference, and taking the buttons away from every cut box would remove them from most diffs on a phone. The owner's panel shows the box whole when it is opened.
-- [A box cut by the pane with no count of hidden rows (not seen in Claude Code), whose visible text has a row of `─` as long as the pane, would count from that row] → it takes a pane too low for the box, that text in it, and a second request with the same rows below; nothing on the screen tells that row from a box's rule.
+- [A box cut by the pane with no count of hidden rows (not seen in Claude Code), whose visible text has a row of `─` as long as the pane, would count from that row, or from a later one like it when the first is followed by `> `] → it takes a pane too low for the box, that text in it, and a second request with the same rows below; nothing on the screen tells that row from a box's rule.
+- [No capture shows `agy` in a pane of 60 columns or fewer: how it cuts its rule and its long options there is deduced] → if it differs, the button of a waiting request is refused when the conversation moves and opens the panel; no key is typed.
 - [An agent that draws something that moves inside the box would have its buttons refused] → not seen in 200 samples of Claude Code; the captured screens of `agy` and Copilot CLI show nothing of the kind. It fails on the safe side.
 - [A new version of an agent changes the top of its box] → with no top found, all the screen counts, so the button is refused when the conversation moves. It fails on the safe side too.
 - [Between reading the screen and the keystroke another menu may appear] → as today, a few milliseconds, or one round trip over SSH; tmux has no «type only if the screen is this».

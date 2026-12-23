@@ -58,6 +58,12 @@ A request SHALL count as the same one while it waits, though the cursor moves ov
 - **WHEN** the owner presses «Yes» on the notice
 - **THEN** the hub types `1` into the pane
 
+#### Scenario: The conversation goes on in a narrow pane
+
+- **GIVEN** a notice of an `agy` permission still on screen, in a pane of 60 columns or fewer, where the line `agy` draws above the owner's message is as long as the box's
+- **WHEN** the conversation between that message and the box changes, and the owner presses «Yes» on the notice
+- **THEN** the hub types `1` into the pane
+
 #### Scenario: The cursor is on another option
 
 - **GIVEN** a notice of a permission still on screen, whose cursor the owner moved to another option in the terminal

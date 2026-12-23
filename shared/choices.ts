@@ -43,6 +43,10 @@ const CURSOR = /^([\s│┃|]*?)(❯|›|>)/;
 const CORNER_TOP = /^╭/;
 /** The top of any other box: a rule, alone on its row from the first column. What the box holds may draw one too. */
 const RULE_TOP = /^[─━]{10,}$/;
+/** A row of nothing but a rule, of any length: a narrow pane leaves the rest of one on the next row. */
+const RULE_ROW = /^[─━]+$/;
+/** A message of the owner in `agy`'s conversation, which it draws under a rule of 60 whatever the pane's width. */
+const OWNER_MESSAGE = /^> /;
 /** Under the options of a box that does not fit in the pane: how many of its rows are out of sight. */
 const HIDDEN_ROWS = /^\s*↑ \d+ more lines?\s*$/;
 
@@ -117,12 +121,20 @@ function findMenu(rows: string[], bottomLines: number): Found[] | null {
   return best;
 }
 
+/** Whether the rule on row `i`, whole or cut in several rows, is the one over a message of the owner. */
+function opensTurn(rows: string[], i: number): boolean {
+  let next = i + 1;
+  while (RULE_ROW.test(rows[next]!.trimEnd())) next++;
+  return OWNER_MESSAGE.test(rows[next]!);
+}
+
 /**
  * The first row of the box of a menu, under its top, or 0 when the top is off the screen. `end` is the
  * row after the last option, and `cut` says the pane does not fit the box, whose top is then out of sight.
  * A box drawn with `│` at its sides tops with `╭`. Any other tops with a rule as long as the pane: the
- * highest of the longest ones above the options, since what the box holds is under it, and none when a
- * row of the box is longer.
+ * highest of the longest ones above the options, since what the box holds is under it, leaving out those
+ * that open a turn of `agy`, which in a narrow pane are as long or longer, and none when a row of the box
+ * is longer.
  */
 function boxStart(rows: string[], first: Found, end: number, cut: boolean): number {
   if (rows[first.top]!.startsWith('│')) {
@@ -134,7 +146,7 @@ function boxStart(rows: string[], first: Found, end: number, cut: boolean): numb
   let top = -1;
   let longest = 0;
   for (let i = 0; i < first.top; i++) {
-    if (RULE_TOP.test(rows[i]!.trimEnd()) && rowLength(rows[i]!) > longest) {
+    if (RULE_TOP.test(rows[i]!.trimEnd()) && rowLength(rows[i]!) > longest && !opensTurn(rows, i)) {
       top = i;
       longest = rowLength(rows[i]!);
     }

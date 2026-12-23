@@ -516,3 +516,44 @@ test("a row that holds more than a line is no box's top", async () => {
   const running = (dir: string) => edited(scrolled, /^ {3}rm junk\.txt/m, `   rm -r ${dir}\n────────── ${'x'.repeat(100)}\n   echo done`);
   assert.deepEqual(await pressLater('agy', running('one'), running('two')), REFUSED);
 });
+
+/**
+ * The captured agy permission in a pane of `width` columns: composed, not captured, as no capture shows
+ * agy that narrow. The box's rule is as long as the pane, longer rows go on indented under themselves,
+ * and the rule above the owner's message takes the rows of `turn`.
+ */
+function narrowAgy(width: number, turn: string[]): string {
+  const rest = width - 5;
+  const [turnRule, ...rows] = agyScreen('permission').split('\n');
+  assert.equal(turnRule!.trimEnd(), '─'.repeat(60));
+  const narrowed = rows.flatMap((row) => {
+    const text = row.trimEnd();
+    if (/^─+$/.test(text)) return ['─'.repeat(width)];
+    const more = text.slice(width).match(new RegExp(`.{1,${rest}}`, 'g')) ?? [];
+    return [text.slice(0, width), ...more.map((part) => `     ${part}`)];
+  });
+  return [...turn, ...narrowed].join('\n');
+}
+
+/** The rule above the owner's message as agy draws it (60, a wrapped row joined by `capture-pane -J`), at the pane's width, and cut in two. */
+const turnRules = (width: number) => [['─'.repeat(60)], ['─'.repeat(width)], ['─'.repeat(width), '─'.repeat(60 - width)].filter(Boolean)];
+
+test("an agy permission's button works in a narrow pane while the conversation above its box changes", async () => {
+  // At 55 columns, what is cut off the rule of 60 is shorter than a rule.
+  for (const width of [60, 55, 45]) {
+    for (const turn of turnRules(width)) {
+      const agy = narrowAgy(width, turn);
+      assert.deepEqual(await pressLater('agy', agy, edited(agy, /ctrl\+o to expand/, '12s')), TYPED_1, `${width}: ${turn.map((r) => r.length).join('+')}`);
+    }
+  }
+});
+
+test('a line in the text of a command does not hide what is above it in a narrow pane, even over a row starting with «> »', async () => {
+  for (const width of [60, 45]) {
+    for (const next of ['   echo done', '> echo done']) {
+      const agy = narrowAgy(width, ['─'.repeat(60)]);
+      const running = (dir: string) => edited(agy, /^ {3}rm junk\.txt/m, `   rm -r ${dir}\n${'─'.repeat(width)}\n${next}`);
+      assert.deepEqual(await pressLater('agy', running('one'), running('two')), REFUSED, `${width}: ${next}`);
+    }
+  }
+});
