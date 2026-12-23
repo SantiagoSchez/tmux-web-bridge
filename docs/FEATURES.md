@@ -908,10 +908,11 @@ Cuando `copilot` acaba su turno, su panel pasa a ✅, o a 🤖 si una terminal c
 ### Los botones de las notificaciones de Copilot CLI
 <!-- capability: push-notifications; requirement: copilot-s-notices-offer-the-options-on-screen-as-buttons -->
 
-La notificación de una pregunta o de un permiso de `copilot` trae como botones las opciones que muestra en pantalla, como las de Claude Code, salvo la última, la de respuesta libre, «Other (type your answer)». Una opción propia que empiece por «Other», como «Other framework», sí tiene su botón. En un panel estrecho, una pregunta o una opción partida en varias filas llega como un solo texto.
+La notificación de una pregunta o de un permiso de `copilot` trae como botones las opciones que muestra en pantalla, como las de Claude Code, salvo la última, la de respuesta libre, «Other (type your answer)». Una opción propia que empiece por «Other», como «Other framework», sí tiene su botón. En un panel estrecho, una pregunta o una opción partida en varias filas llega como un solo texto. Si encima de la pregunta sigue a la vista una lista numerada, por ejemplo la de un mensaje tuyo, sus líneas no salen como botones.
 
-- En un permiso, con las opciones numeradas, pulsar «Yes» teclea su número, `1`.
-- En una pregunta, cuyas opciones no llevan número, el servidor central baja o sube con las flechas desde la opción marcada hasta la que elegiste y pulsa Enter: con «rojo» marcada, pulsar «verde» baja una y la acepta.
+- En un permiso, pulsar «Yes» teclea el número de esa opción, `1`.
+- En una pregunta, el servidor central baja o sube con las flechas desde la opción marcada hasta la que elegiste y pulsa Enter: con «rojo» marcada, pulsar «verde» baja una y la acepta. Nunca teclea un número, aunque el texto de las opciones lo lleve, como «3. azul». Si la pregunta solo tiene una opción propia, la notificación trae ese único botón.
+- Si el servidor central no distingue las opciones de una pregunta, la notificación llega sin botones.
 
 Un botón solo actúa mientras el mismo menú sigue en pantalla: si ya respondiste en el terminal, no pulsa nada.
 

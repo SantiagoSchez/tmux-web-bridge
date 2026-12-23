@@ -68,6 +68,8 @@ notice button ──> notifications.ts ──> provider.answerKeys() or the opti
 
 A question's options are read from its screen, where Copilot CLI wraps a long one with its own line breaks: a row one space in that is no option continues the one above. Only the last row, with the exact text «Other (type your answer)», is left out, so the place of an option in the list is its place on screen, which the arrows count.
 
+A question is looked for before a numbered menu. Its footer (`↑/↓ select · enter accept`) names it without doubt, while a numbered menu is recognised only by its numbers, which a message still on screen or the options' own text may have too. With that footer on screen the numbers are never read: a question that cannot be read has no buttons, rather than buttons that type a digit into it.
+
 **Consequences**: Claude Code and Antigravity keep their path untouched. If Copilot CLI words that last row otherwise, it is offered as one more option, and pressing it opens the free text.
 
 ### D4. The kit lets Copilot CLI close before it reopens the pane

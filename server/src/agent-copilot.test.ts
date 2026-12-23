@@ -114,6 +114,74 @@ test('only the last row, «Other (type your answer)», is left out: an option th
   assert.deepEqual(answerKeys(prompt, '3'), ['Down', 'Down', 'Enter']);
 });
 
+test('a numbered list above a question, still on screen, is not taken for the menu', () => {
+  // The captured question, with a message of the owner that lists two steps above it, and two options.
+  const screen = plainScreen('question', 'copilot')
+    .join('\n')
+    .replace(/❯ Usa tu herramienta.*$/m, '❯ 1. lee el código')
+    .replace(/^ {3}solo responde OK\..*$/m, '   2. pregúntame el color')
+    .replace(/^ {3}azul.*\n/m, '');
+  const prompt = parseChoices(screen);
+  assert.ok(prompt);
+  assert.equal(prompt.question, '¿Qué color prefieres?');
+  assert.deepEqual(
+    prompt.choices.map((c) => [c.key, c.label, c.selected]),
+    [['1', 'rojo', true], ['2', 'verde', false]],
+  );
+  assert.equal(prompt.arrows, true);
+  assert.deepEqual(answerKeys(prompt, '2'), ['Down', 'Enter']);
+});
+
+test('options with a number in their text are still a question, answered with the arrows', () => {
+  const screen = plainScreen('question', 'copilot')
+    .join('\n')
+    .replace(/^ ❯ rojo/m, ' ❯ 1. rojo')
+    .replace(/^ {3}verde/m, '   2. verde')
+    .replace(/^ {3}azul/m, '   3. azul');
+  const prompt = parseChoices(screen);
+  assert.ok(prompt);
+  assert.equal(prompt.question, '¿Qué color prefieres?');
+  assert.deepEqual(
+    prompt.choices.map((c) => [c.key, c.label, c.selected]),
+    [['1', '1. rojo', true], ['2', '2. verde', false], ['3', '3. azul', false]],
+  );
+  assert.equal(prompt.arrows, true);
+  assert.deepEqual(answerKeys(prompt, '3'), ['Down', 'Down', 'Enter']);
+});
+
+test('a question with one option of its own besides the row to write one is a question with that one choice', () => {
+  // The captured question, with «verde» and «azul» gone, under a message of the owner that lists two steps.
+  const screen = plainScreen('question', 'copilot')
+    .join('\n')
+    .replace(/❯ Usa tu herramienta.*$/m, '❯ 1. lee el código')
+    .replace(/^ {3}solo responde OK\..*$/m, '   2. pregúntame el color')
+    .replace(/^ {3}(verde|azul).*\n/gm, '');
+  const prompt = parseChoices(screen);
+  assert.ok(prompt);
+  assert.equal(prompt.question, '¿Qué color prefieres?');
+  assert.deepEqual(
+    prompt.choices.map((c) => [c.key, c.label, c.selected]),
+    [['1', 'rojo', true]],
+  );
+  assert.equal(prompt.arrows, true);
+  assert.deepEqual(answerKeys(prompt, '1'), ['Enter']);
+  // With the cursor on the row to write an answer, the option is one row up.
+  const writing = parseChoices(screen.replace(/^ ❯ rojo/m, '   rojo').replace(/^ {3}Other/m, ' ❯ Other'));
+  assert.ok(writing);
+  assert.equal(writing.fingerprint, prompt.fingerprint);
+  assert.deepEqual(answerKeys(writing, '1'), ['Up', 'Enter']);
+});
+
+test('a question that cannot be read is no menu: the numbers on screen are never read over its footer', () => {
+  // No row under the cursor, under a message of the owner that lists two steps.
+  const screen = plainScreen('question', 'copilot')
+    .join('\n')
+    .replace(/❯ Usa tu herramienta.*$/m, '❯ 1. lee el código')
+    .replace(/^ {3}solo responde OK\..*$/m, '   2. pregúntame el color')
+    .replace(/^ ❯ rojo/m, '   rojo');
+  assert.equal(parseChoices(screen), null);
+});
+
 test('a question and its options wrapped over several rows of a narrow pane are each read as one text', () => {
   const prompt = parseChoices(plainScreen('question-narrow', 'copilot').join('\n'));
   assert.ok(prompt);
