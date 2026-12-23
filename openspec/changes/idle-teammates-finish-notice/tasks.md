@@ -43,9 +43,10 @@
 ## 6. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 6.1 Run `/ka:update-docs` for the `.agents` file and its life, the verb `agent`, the rule that a hook on an event whose exit code 2 blocks ends with `|| true`, and the new cases of `scripts/test-window-title.sh` (host-kit standards); list the sections it changed
-- [ ] 6.2 Add the changelog entry with `/ka:changelog` (a fix visible to the end user, scope `host-kit`)
-- [ ] 6.3 Commit the group with `/ka:commit` once the host-kit tests pass
+- [x] 6.1 Run `/ka:update-docs` for the `.agents` file and its life, the verb `agent`, the rule that a hook on an event whose exit code 2 blocks ends with `|| true`, and the new cases of `scripts/test-window-title.sh` (host-kit standards); list the sections it changed
+  - `docs/dev-standards/host-kit-standards.md`: «Structure» (the `.agents` file), «Common workflows» (a Claude Code hook) and «Testing» (`test-window-title.sh`)
+- [x] 6.2 Add the changelog entry with `/ka:changelog` (a fix visible to the end user, scope `host-kit`)
+- [x] 6.3 Commit the group with `/ka:commit` once the host-kit tests pass
 
 ## 7. Review loop
 <!-- ka-step: 6 -->

@@ -1,0 +1,7 @@
+{
+  "type": "fixed",
+  "scope": "host-kit",
+  "description": "Corregidas las ventanas que se quedaban en 🔨, sin aviso de «Terminado», cuando Claude Code acababa y dejaba abiertos compañeros de equipo (teammates) que ya no estaban trabajando. Mientras alguno trabaja, la ventana sigue en 🔨. Llega a cada máquina al actualizar su kit",
+  "issue": "233",
+  "breaking": false
+}
