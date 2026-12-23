@@ -3949,7 +3949,7 @@ select.text-input,
   --side: 1.6em;
   --line: 1.6em;
 }
-/* The open list, in the style of the «⋯» menus; above every sheet and the file viewer. */
+/* The open list, in the style of the «⋯» menus; above the dialog that holds its drop-down (it is drawn inside it) and the file viewer. */
 .dropdown {
   position: fixed;
   z-index: 80;

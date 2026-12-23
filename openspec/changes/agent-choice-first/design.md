@@ -70,6 +70,22 @@ The rule is a pure function of `shared/dropdown.ts`, tested from `server`.
 
 Alternative considered: ignoring the resizes of the first moments after opening. How long a keyboard takes to hide depends on the phone.
 
+### D9. The open list follows its drop-down whenever it moves
+
+The dialog can move the drop-down by itself: the folders arrive and «Nuevo espacio» grows, with no scroll and no resize of the window. While the list is open, each frame compares the box of the drop-down and the place of the list with those of the last time it was placed, and places the list again when they differ. It reads two boxes per frame, only while a list is open, and it applies with a mouse too, where a scroll or a resize still closes the list.
+
+Alternative considered: a `ResizeObserver` on the sheet. A sheet at its full height does not change size when what is above the drop-down does.
+
+### D10. The press that closes the list ends at the next press
+
+The press outside ignores its own click until 600 ms after the pointer lifts. A right click opens the browser's menu, which takes the `pointerup`, so the next click was ignored however late. The next `pointerdown` now ends it too: a new press is never the one that closed the list.
+
+### D11. The list is drawn inside the dialog that holds its drop-down
+
+The portal goes to the closest `aria-modal` element, and to the body when there is none. A screen reader may leave out what is outside a modal dialog, VoiceOver among them. The list keeps its fixed position: a sheet has no transform once it has opened, and its scroll does not cut a fixed element. While the sheet's opening animation runs (0.2 s) its transform shifts a list opened that early, and D9 puts it in its place when the animation ends, which is why D9 compares the place of the list too.
+
+Alternative considered: `aria-owns` on the dialog. VoiceOver on iOS does not support it reliably.
+
 ## Risks / Trade-offs
 
 - [Choosing an agent takes two taps instead of one] → The selector proposes the last agent launched, so most launches touch nothing.

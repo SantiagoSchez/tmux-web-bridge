@@ -38,49 +38,58 @@
 - [x] 5.5 Check in a browser with touch emulation, changing the height of the window with the list open (what the keyboard does on Android), that the list stays beside its drop-down and still chooses; that a change of width closes it; and that with a mouse both close it. Verify the first check fails on the commit before the fix
 - [x] 5.6 Commit the group with `/ka:commit` once the tests of `server` and the typecheck of `web` pass
 
-## 6. Run tests, typecheck and lint
+## 6. Fix of round 2
+
+- [x] 6.1 Delegate this group to `ka-developer`: layer `web`, findings R2-01, R2-02 and R2-03, tasks 6.2 to 6.4, `design.md` D9 to D11 and the `panel-dropdowns` delta
+- [x] 6.2 In `ListSelect` of `web/src/components/Select.tsx`, keep the open list beside its drop-down when the drop-down moves without a scroll or a resize (D9). Verify `pnpm --filter web typecheck` passes
+- [x] 6.3 In the same component, stop ignoring the press outside at the next press at the latest (D10). Verify `pnpm --filter web typecheck` passes
+- [x] 6.4 In the same component, draw the list inside the dialog that holds its drop-down (D11), and update the drop-down convention of `docs/dev-standards/web-standards.md`. Verify `pnpm --filter web typecheck` passes
+- [x] 6.5 Check in a browser, with a mouse at 1280 px and with touch emulation at 360 px: the folders arriving with the list open, a right click outside and then a click on a folder, the list inside the dialog in the accessibility tree, and the checks of 4.6 and 5.5 again. Verify the first two fail on the commit before the fix
+- [x] 6.6 Commit the group with `/ka:commit` once the typecheck of `web` and the tests of `server` pass
+
+## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 6.1 Run `pnpm --filter web typecheck` and verify it passes
-- [x] 6.2 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, since the fix of the review touches `shared/`, and verify they pass
-- [x] 6.3 Run `ka pr-check --before-review` and fix every failure
+- [x] 7.1 Run `pnpm --filter web typecheck` and verify it passes
+- [x] 7.2 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, since the fix of the review touches `shared/`, and verify they pass
+- [x] 7.3 Run `ka pr-check --before-review` and fix every failure
 
-## 7. Update the documentation and the changelog
+## 8. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 7.1 With `/ka:update-docs`, add to the `AgentPicker` convention of `docs/dev-standards/web-standards.md` where the choices go: first where a row launches with one tap, by the button where a button does; and in the drop-down convention, the `icon` of `Select`, when it opens the panel's list on touch, and its layer of the back button. Verify both sections say it
-- [x] 7.2 Add the changelog entry with `/ka:changelog` and verify `ka pr-check --before-review` accepts it
-- [x] 7.3 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes
+- [x] 8.1 With `/ka:update-docs`, add to the `AgentPicker` convention of `docs/dev-standards/web-standards.md` where the choices go: first where a row launches with one tap, by the button where a button does; and in the drop-down convention, the `icon` of `Select`, when it opens the panel's list on touch, and its layer of the back button. Verify both sections say it
+- [x] 8.2 Add the changelog entry with `/ka:changelog` and verify `ka pr-check --before-review` accepts it
+- [x] 8.3 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes
 
-## 8. Review loop
+## 9. Review loop
 <!-- ka-step: 6 -->
 
-- [x] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [x] 8.2 Run `/ka:adversarial-review agent-choice-first`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
-- [x] 8.3 Open the pull request with `/ka:commit --pr`
-- [ ] 8.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [x] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 9.2 Run `/ka:adversarial-review agent-choice-first`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+- [x] 9.3 Open the pull request with `/ka:commit --pr`
+- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
-## 9. Update the feature catalogue
+## 10. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 9.1 Run `/ka:update-features agent-choice-first` and verify `ka features-check --strict` exits 0
-- [ ] 9.2 Run `pnpm --filter web typecheck` and commit with `/ka:commit` once it passes
+- [ ] 10.1 Run `/ka:update-features agent-choice-first` and verify `ka features-check --strict` exits 0
+- [ ] 10.2 Run `pnpm --filter web typecheck` and commit with `/ka:commit` once it passes
 
-## 10. Green E2E pipeline run
+## 11. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 10.1 The project has no E2E suite; this step does not apply
+- [ ] 11.1 The project has no E2E suite; this step does not apply
 
-## 11. Human review
+## 12. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 11.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 11.2 Ask the owner who reviews the pull request and record the answer
+- [ ] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 12.2 Ask the owner who reviews the pull request and record the answer
 
-## 12. features-check before the archive
+## 13. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 12.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+- [ ] 13.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
 
 ## Workflow follow-up
 

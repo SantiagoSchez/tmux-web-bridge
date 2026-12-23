@@ -49,6 +49,36 @@ On a device whose main pointer is a finger, the panel's open list SHALL stay ope
 - **WHEN** the owner turns the phone
 - **THEN** the list closes without choosing
 
+### Requirement: The open list stays beside its drop-down
+
+When what holds the drop-down moves it with the list open, without the owner scrolling or resizing anything, the list SHALL move with it and stay open.
+
+#### Scenario: The folders arrive with the list open
+
+- **GIVEN** «Nuevo espacio» just opened, with its folders still loading, and the list of the agent selector open
+- **WHEN** the folders arrive and the dialog grows
+- **THEN** the list stays open right beside the selector, on a computer and on a phone
+
+### Requirement: Closing the list costs one press
+
+The press outside that closes the list SHALL do nothing else, and the press after it SHALL work as any other, whatever button closed the list and however long it took.
+
+#### Scenario: A right click outside
+
+- **GIVEN** the list of the agent selector open in «Nuevo espacio» on a computer
+- **WHEN** the owner right-clicks outside it, closes the browser's menu and then clicks a folder
+- **THEN** the list closes on the right click, and the folder opens on that one click
+
+### Requirement: The list belongs to its dialog
+
+The panel's list of a drop-down inside a dialog SHALL be part of that dialog for a screen reader.
+
+#### Scenario: A screen reader in «Nuevo espacio»
+
+- **GIVEN** the list of the agent selector open in «Nuevo espacio»
+- **WHEN** a screen reader goes through the dialog
+- **THEN** it finds the list with the three agents by their names, the chosen one marked
+
 ## MODIFIED Requirements
 
 ### Requirement: The list stays on screen
