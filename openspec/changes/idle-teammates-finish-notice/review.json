@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "pr": null,
+  "pr": 234,
   "budget": {
     "maxRounds": 3,
     "extensions": [],
@@ -22,6 +22,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "342ae5d1092e51e757814d041979d0a384a3cb87",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-23T01:17:15.303Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 1,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -38,8 +54,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "6c6ad4261f74207647c95b587f478d32198b808c",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -58,8 +74,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "6c6ad4261f74207647c95b587f478d32198b808c",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -84,11 +100,31 @@
       "origin": "introduced",
       "round": 1,
       "sha": "6c6ad4261f74207647c95b587f478d32198b808c",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": "fix",
+      "followUp": null
+    },
+    {
+      "line": 97,
+      "category": "reliability",
+      "reasoning": null,
+      "triage": null,
+      "id": "R2-01",
+      "severity": "REQUIRED",
+      "path": "openspec/changes/idle-teammates-finish-notice/design.md",
+      "symbol": null,
+      "title": "Which hooks a teammate sends when interrupted with Esc in its own view, or when it accepts a shutdown request: with none, its working mark holds the notice",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "342ae5d1092e51e757814d041979d0a384a3cb87",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": "Captured with a real Claude Code: a teammate interrupted with Esc in its own view sends SubagentStop and no TeammateIdle, and stays open and idle in background_tasks. The kit removes its mark, the marks no longer account for it and the window stays in 🔨. An accepted shutdown request sends SubagentStop and leaves background_tasks, with no harm.",
+      "route": null,
       "followUp": null
     }
   ],

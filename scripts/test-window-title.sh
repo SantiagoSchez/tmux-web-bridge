@@ -754,15 +754,16 @@ claude_hook() {  # evento JSON: ejecuta sus órdenes; deja en HOOK_OUT lo que im
 teammate_json() {  # evento agent_id agent_type [filtro de jq]
     jq -nc --arg e "$1" --arg id "$2" --arg name "$3" --arg cwd "$CWD_A" \
         '{session_id: "s1", transcript_path: "/tmp/s1.jsonl", cwd: $cwd, prompt_id: "p1", agent_id: $id, agent_type: $name}
-         + (if $e == "StopFailure" then {effort: {level: "high"}, model: "claude-model", context_window: {context_window_size: 1000000},
-                hook_event_name: $e, error: "model_not_found", last_assistant_message: "There\u0027s an issue with the selected model"}
-            else {hook_event_name: $e} end)
-         + (if $e == "SubagentStop" then {stop_hook_active: false, last_assistant_message: "OK",
+         + (if $e == "SubagentStart" then {} else {effort: {level: "high"}, model: "claude-model", context_window: {context_window_size: 1000000}} end)
+         + {hook_event_name: $e}
+         + (if $e == "StopFailure" then {error: "model_not_found", last_assistant_message: "There\u0027s an issue with the selected model"}
+            elif $e == "SubagentStop" then {stop_hook_active: false, last_assistant_message: "OK",
                 background_tasks: [{id: "t1", type: "teammate", status: "running", description: "Reply OK"}], session_crons: []}
-            elif $e == "TeammateIdle" then {permission_mode: "auto", teammate_name: $name, team_name: "session-0000"}
             else {} end)
          | '"${4:-.}"
 }
+# El SubagentStop de un compañero al que interrumpes con Esc en su vista llega sin su respuesta.
+INTERRUPTED='del(.last_assistant_message)'
 teammate_event() {  # evento agent_id agent_type [filtro de jq]
     claude_hook "$1" "$(teammate_json "$@")"
 }
@@ -790,7 +791,7 @@ two_teammates() {
     printf '{"session_id":"s1","cwd":"%s"}' "$CWD_A" | hook state busy prueba
     teammate_event SubagentStart "$ALFA" alfa
     teammate_event SubagentStart "$BETA" beta
-    teammate_event TeammateIdle "$ALFA" alfa
+    teammate_event SubagentStop "$ALFA" alfa
 }
 
 echo "Arrancan dos compañeros (SubagentStart)"
@@ -803,9 +804,8 @@ expect "…cada uno queda marcado como trabajando, con su nombre" "$(teammate_ma
 expect "…y el panel no cambia de estado ni de agente, ni avisa al hub" \
     "$([ -e "$(state_file)" ] && echo 'con estado' || echo 'sin estado') $(( $(wc -l < "$T/hub.log") - avisos_antes ))" '^sin estado 0$'
 
-echo "Un compañero se queda sin nada que hacer (SubagentStop y TeammateIdle)"
+echo "Un compañero se queda sin nada que hacer (SubagentStop)"
 teammate_event SubagentStop "$ALFA" alfa
-teammate_event TeammateIdle "$ALFA" alfa
 expect "…el hook sale con 0 y sin imprimir nada" "$HOOK_CODE|$HOOK_OUT" '^0[|]$'
 expect "…queda marcado como idle, y el otro sigue trabajando" "$(teammate_marks)" "^idle[|]$ALFA[|]alfa working[|]$BETA[|]beta\$"
 
@@ -813,17 +813,30 @@ echo "Un mensaje despierta al compañero idle (SubagentStart con el mismo agent_
 teammate_event SubagentStart "$ALFA" alfa
 expect "…vuelve a estar trabajando, en una sola línea" "$(teammate_marks)" "^working[|]$ALFA[|]alfa working[|]$BETA[|]beta\$"
 
-echo "Se para un compañero mientras trabaja (SubagentStop sin TeammateIdle)"
+echo "Se para un compañero mientras trabaja (SubagentStop)"
 teammate_event SubagentStop "$BETA" beta
-expect "…su marca desaparece" "$(teammate_marks)" "^working[|]$ALFA[|]alfa\$"
+expect "…queda marcado como idle: la marca no se quita" "$(teammate_marks)" "^idle[|]$BETA[|]beta working[|]$ALFA[|]alfa\$"
 teammate_event SubagentStop "$SUB" ""
-expect "…y el SubagentStop interno de un agente que no estaba no cambia nada" "$HOOK_CODE $(teammate_marks)" "^0 working[|]$ALFA[|]alfa\$"
+expect "…y el SubagentStop interno de un agente que no estaba no cambia nada" "$HOOK_CODE $(teammate_marks)" "^0 idle[|]$BETA[|]beta working[|]$ALFA[|]alfa\$"
 
-echo "Un aviso de compañero idle sin agent_id (Claude Code antiguo)"
-teammate_event TeammateIdle "$ALFA" alfa 'del(.agent_id)'
-expect "…no cambia ninguna marca" "$HOOK_CODE $(teammate_marks)" "^0 working[|]$ALFA[|]alfa\$"
+echo "Un SubagentStop sin agent_id no cambia ninguna marca"
+teammate_event SubagentStop "$ALFA" alfa 'del(.agent_id)'
+expect "…no cambia ninguna marca" "$HOOK_CODE $(teammate_marks)" "^0 idle[|]$BETA[|]beta working[|]$ALFA[|]alfa\$"
 
-echo "El trabajo de un compañero falla por un error de la API (StopFailure, sin SubagentStop ni TeammateIdle)"
+echo "Interrumpes a un compañero con Esc en su vista (SubagentStop, y sigue abierto)"
+two_teammates
+teammate_event SubagentStop "$BETA" beta "$INTERRUPTED"
+expect "…el hook sale con 0 y sin imprimir nada" "$HOOK_CODE|$HOOK_OUT" '^0[|]$'
+expect "…queda marcado como idle" "$(teammate_marks)" "^idle[|]$ALFA[|]alfa idle[|]$BETA[|]beta\$"
+
+echo "Un verbo que el kit no conoce no cambia ninguna marca"
+two_teammates
+for verb in stop fail ""; do
+    teammate_json SubagentStop "$BETA" beta | hook teammate "$verb"
+done
+expect "…las marcas se quedan como estaban" "$(teammate_marks)" "^idle[|]$ALFA[|]alfa working[|]$BETA[|]beta\$"
+
+echo "El trabajo de un compañero falla por un error de la API (StopFailure, sin SubagentStop)"
 two_teammates
 teammate_event StopFailure "$BETA" beta
 expect "…el hook sale con 0 y sin imprimir nada" "$HOOK_CODE|$HOOK_OUT" '^0[|]$'
@@ -898,28 +911,14 @@ echo "La entrada de una herramienta de la sesión principal trae un agent_id (el
 teammate_tool "" "" "{\"agent_id\":\"$ALFA\",\"agent_type\":\"alfa\"}"
 expect "…no lo despierta: no es él quien la usa" "$(teammate_marks)" "^idle[|]$ALFA[|]alfa working[|]$BETA[|]beta\$"
 
-# Otro hook pudo impedir que parase (SubagentStop que sale con 2): sin marca y sin SubagentStart,
-# su primera herramienta es lo único que dice que trabaja.
+# El kit no se enteró de su arranque (una sesión anterior a su actualización): su primera
+# herramienta es lo único que dice que trabaja.
 echo "Un compañero sin ninguna marca usa una herramienta (no hay fichero de marcas)"
 new_server
 teammate_tool "" ""
 expect "…la de la sesión principal no crea el fichero" "$(teammate_marks)" '^sin marcas$'
 teammate_tool "$BETA" beta
 expect "…la suya lo marca trabajando, con su nombre" "$(teammate_marks)" "^working[|]$BETA[|]beta\$"
-
-# El candado cogido por la prueba: tool pre ve la marca idle y espera su turno; mientras, el
-# compañero se para.
-echo "Un compañero idle usa una herramienta y se para antes de que el kit tenga el candado"
-two_teammates
-mkdir "$(dirname "$(state_file)")/.lock"
-teammate_tool "$ALFA" alfa &
-pid="$!"
-sleep 0.5
-grep -v "$ALFA" "$(state_file).teammates" > "$T/teammates.tmp" || true
-cp "$T/teammates.tmp" "$(state_file).teammates"
-rmdir "$(dirname "$(state_file)")/.lock"
-wait "$pid"
-expect "…su marca no vuelve" "$(teammate_marks)" "^working[|]$BETA[|]beta\$"
 
 echo "Claude Code limpia la conversación (/clear) con compañeros abiertos"
 two_teammates
@@ -950,13 +949,12 @@ for source in startup resume; do
 done
 
 # Volver a un kit anterior deja estos hooks en settings.json: su script no conoce el verbo,
-# imprime el uso y sale con 2, que en SubagentStop y TeammateIdle Claude Code lee como «no
-# pares».
+# imprime el uso y sale con 2, que en SubagentStop Claude Code lee como «no pares».
 echo "Los hooks de los compañeros con un kit que no conoce el verbo"
 mkdir -p "$T/oldkit"
 printf '#!/bin/sh\necho "uso: fuera"\necho "uso: error" >&2\nexit 2\n' > "$T/oldkit/tmux-window-title.sh"
 chmod +x "$T/oldkit/tmux-window-title.sh"
-for event in SubagentStart SubagentStop StopFailure TeammateIdle; do
+for event in SubagentStart SubagentStop StopFailure; do
     ran=0 results=""
     while IFS= read -r cmd; do
         ran=$((ran + 1)) code=0
@@ -976,16 +974,11 @@ WORKFLOW_TASK='{"id":"w1","type":"workflow","status":"running","description":"fl
 stop_with() {  # tareas en segundo plano [despertares programados]
     printf '{"last_assistant_message":"Listo","background_tasks":[%s],"session_crons":[%s]}' "$1" "${2:-}"
 }
-# Un compañero que acaba: SubagentStop y después TeammateIdle.
-teammate_idle() {  # agent_id nombre
-    teammate_event SubagentStop "$1" "$2"
-    teammate_event TeammateIdle "$1" "$2"
-}
 # Un panel abierto solo en la terminal web, con el compañero alfa arrancado y ya idle.
 idle_alfa() {
     web_terminal
     teammate_event SubagentStart "$ALFA" alfa
-    teammate_idle "$ALFA" alfa
+    teammate_event SubagentStop "$ALFA" alfa
 }
 # Lo que lista el registro de la pausa: «tipo id estado descripción» de cada tarea y «cron id».
 paused() {
@@ -1011,7 +1004,7 @@ expect_finish() {  # fin de turno (JSON)
 echo "Claude cierra el turno con sus dos compañeros idle"
 idle_alfa
 teammate_event SubagentStart "$BETA" beta
-teammate_idle "$BETA" beta
+teammate_event SubagentStop "$BETA" beta
 expect_finish "$(stop_with "$TEAM1,$TEAM2")"
 
 echo "Claude cierra el turno con un compañero idle y otro trabajando"
@@ -1041,6 +1034,12 @@ teammate_event SubagentStart "$SUB" Explore
 teammate_event SubagentStart "$NESTED" general-purpose
 expect_pause "$(stop_with "$SUB_TASK,$TEAM1")" "subagent $SUB running Revisar"
 
+echo "Claude cierra el turno con un compañero al que interrumpiste (Esc en su vista)"
+web_terminal
+teammate_event SubagentStart "$ALFA" alfa
+teammate_event SubagentStop "$ALFA" alfa "$INTERRUPTED"
+expect_finish "$(stop_with "$TEAM1")"
+
 # El compañero que falla sigue en background_tasks como running; el subagente sale de ella.
 echo "Claude cierra el turno con un compañero cuyo trabajo falló por un error de la API"
 web_terminal
@@ -1055,7 +1054,7 @@ teammate_event StopFailure "$SUB" Explore
 expect_finish "$(stop_with "$TEAM1")"
 
 # Alfa se cierra estando idle (ningún hook): su marca se queda. A beta otro hook no le deja
-# parar: su marca se va con el SubagentStop y solo vuelve con su herramienta.
+# parar: su SubagentStop lo marca idle y solo su herramienta dice que sigue trabajando.
 echo "Claude cierra el turno con un compañero que otro hook no dejó parar, junto a uno idle ya cerrado"
 idle_alfa
 teammate_event SubagentStart "$BETA" beta
@@ -1071,24 +1070,19 @@ echo "Claude cierra el turno con un compañero idle y un despertar programado"
 idle_alfa
 expect_pause "$(stop_with "$TEAM1" '{"id":"c1","schedule":"*/20 * * * *","recurring":true,"prompt":"/loop"}')" 'cron c1'
 
+# El parado sale de background_tasks; su marca se queda, en idle.
 echo "Claude cierra el turno con un compañero idle, y otro parado mientras trabajaba"
 idle_alfa
 teammate_event SubagentStart "$BETA" beta
 teammate_event SubagentStop "$BETA" beta
 expect_finish "$(stop_with "$TEAM1")"
+expect "…y la marca del parado queda en idle" "$(teammate_marks)" "^idle[|]$ALFA[|]alfa idle[|]$BETA[|]beta\$"
 
 echo "Claude cierra el turno con un compañero idle tras un /clear"
 idle_alfa
 session_end clear
 session_start clear
 expect_finish "$(stop_with "$TEAM1")"
-
-echo "Claude cierra el turno con un compañero cuyo aviso de idle no dice quién es (Claude Code anterior a 2.1.290)"
-web_terminal
-teammate_event SubagentStart "$ALFA" alfa
-teammate_event SubagentStop "$ALFA" alfa
-teammate_event TeammateIdle "$ALFA" alfa 'del(.agent_id)'
-expect_pause "$(stop_with "$TEAM1")" 'teammate t1 running Reply OK and finish'
 
 echo "Claude cierra el turno con dos compañeros y marcas de uno solo, idle"
 idle_alfa

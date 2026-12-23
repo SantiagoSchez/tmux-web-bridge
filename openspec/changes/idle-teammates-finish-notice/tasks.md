@@ -44,50 +44,60 @@ The marks are now of teammates only, so what group 3 calls `.agents` and `agent`
 - [x] 5.4 Implement D1 to D4 as `design.md` says now, and verify every case passes
 - [x] 5.5 Commit the group with `/ka:commit` once the host-kit tests pass
 
-## 6. Run tests, typecheck and lint
+## 6. Fix of round 1
+
+A stop leaves the teammate's mark in idle instead of removing it, so the verbs of group 5 (`start|stop|fail|idle`) are now `working|idle`, and there is no `TeammateIdle` hook.
+
+- [x] 6.1 Delegate this group to `ka-developer`: layer `host-kit`, finding R2-01, tasks 6.3 and 6.4, `design.md` (D1 to D5) and the delta of `push-notifications`
+- [x] 6.2 Capture with a real Claude Code the hooks of a teammate interrupted with `Esc` in its own view, in a tool and while it writes, of one stopped from the list and of one that accepts a shutdown request, and write what they send into `design.md`
+- [x] 6.3 Change the cases of `scripts/test-window-title.sh` and `scripts/test-kit-update.sh` to the three hooks and two verbs, add the one of an interrupted teammate, and see it fail
+- [x] 6.4 Implement D1, D3 and D4 as `design.md` says now, and verify every case passes
+- [x] 6.5 Commit the group with `/ka:commit` once the host-kit tests pass
+
+## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 6.1 Run every script of the host kit's tests (`scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`), and verify they pass
-- [x] 6.2 Run `ka pr-check --before-review` and fix every failure it reports
+- [x] 7.1 Run every script of the host kit's tests (`scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`), and verify they pass
+- [x] 7.2 Run `ka pr-check --before-review` and fix every failure it reports
 
-## 7. Update the documentation and the changelog
+## 8. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 7.1 Run `/ka:update-docs` for the `.teammates` file and its life, the verb `teammate`, the rule that a hook on an event whose exit code 2 blocks ends with `|| true`, and the new cases of `scripts/test-window-title.sh` (host-kit standards); list the sections it changed
+- [x] 8.1 Run `/ka:update-docs` for the `.teammates` file and its life, the verb `teammate`, the rule that a hook on an event whose exit code 2 blocks ends with `|| true`, and the new cases of `scripts/test-window-title.sh` (host-kit standards); list the sections it changed
   - `docs/dev-standards/host-kit-standards.md`: «Stack» (the `.teammates` file), «Common workflows» (a Claude Code hook) and «Testing» (`test-window-title.sh`)
-- [x] 7.2 Add the changelog entry with `/ka:changelog` (a fix visible to the end user, scope `host-kit`)
-- [x] 7.3 Commit the group with `/ka:commit` once the host-kit tests pass
+- [x] 8.2 Add the changelog entry with `/ka:changelog` (a fix visible to the end user, scope `host-kit`)
+- [x] 8.3 Commit the group with `/ka:commit` once the host-kit tests pass
 
-## 8. Review loop
+## 9. Review loop
 <!-- ka-step: 6 -->
 
-- [x] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [x] 8.2 Run `/ka:adversarial-review idle-teammates-finish-notice`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers in the group «Fix of the review before the pull request»
-- [x] 8.3 Open the pull request with `/ka:commit --pr`
-- [ ] 8.4 Run `/ka:review-pr` in rounds as the bounded review loop says, and tick this task once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
+- [x] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 9.2 Run `/ka:adversarial-review idle-teammates-finish-notice`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers in the group «Fix of the review before the pull request»
+- [x] 9.3 Open the pull request with `/ka:commit --pr`
+- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says, and tick this task once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
 
-## 9. Update the feature catalogue
+## 10. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 9.1 Run `/ka:update-features idle-teammates-finish-notice`
-- [ ] 9.2 Run `ka features-check --strict` and verify it exits 0
-- [ ] 9.3 Run the host-kit tests, and commit with `/ka:commit` once they pass
+- [ ] 10.1 Run `/ka:update-features idle-teammates-finish-notice`
+- [ ] 10.2 Run `ka features-check --strict` and verify it exits 0
+- [ ] 10.3 Run the host-kit tests, and commit with `/ka:commit` once they pass
 
-## 10. Green E2E pipeline run
+## 11. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 10.1 The project has no E2E suite; this step does not apply
+- [ ] 11.1 The project has no E2E suite; this step does not apply
 
-## 11. Human review
+## 12. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 11.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 11.2 Ask the owner who reviews the pull request, and record the answer here
+- [ ] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 12.2 Ask the owner who reviews the pull request, and record the answer here
 
-## 12. features-check before the archive
+## 13. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 12.1 Run `ka features-check --strict` and verify it exits 0, as the last task before `openspec archive`
+- [ ] 13.1 Run `ka features-check --strict` and verify it exits 0, as the last task before `openspec archive`
 
 ## Workflow follow-up
 

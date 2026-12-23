@@ -4,7 +4,7 @@
 
 ### Requirement: An idle teammate does not hold back the finish notice
 
-A teammate of a pane's Claude Code that has gone idle, or whose work ended in an error, SHALL NOT hold the finish notice back. It holds it back again from the moment it goes back to work. A teammate whose state the machine does not know SHALL hold it back as one at work does.
+A teammate of a pane's Claude Code that has gone idle, or whose work was interrupted or ended in an error, SHALL NOT hold the finish notice back. It holds it back again from the moment it goes back to work. A teammate whose state the machine does not know SHALL hold it back as one at work does.
 
 #### Scenario: Every teammate is idle
 
@@ -44,6 +44,14 @@ A teammate of a pane's Claude Code that has gone idle, or whose work ended in an
 - **WHEN** Claude Code ends its turn in that pane
 - **THEN** the machine sends no notice to the hub
 - **AND** the pane's window shows 🔨
+
+#### Scenario: A teammate is interrupted
+
+- **GIVEN** the user interrupted the work of a teammate of a pane's Claude Code, and the teammate stays open
+- **AND** the pane is open only in the panel's web terminal
+- **WHEN** Claude Code ends its turn in that pane
+- **THEN** the machine reports the finished turn to the hub as not seen
+- **AND** the pane's window shows ✅
 
 #### Scenario: A teammate fails
 
@@ -86,7 +94,7 @@ A teammate of a pane's Claude Code that has gone idle, or whose work ended in an
 
 #### Scenario: The machine does not know whether a teammate works
 
-- **GIVEN** Claude Code in a pane has a teammate of which the machine had no news, or whose idle report does not say which agent it is (Claude Code before 2.1.290)
+- **GIVEN** Claude Code in a pane has a teammate of which the machine had no news
 - **WHEN** Claude Code ends its turn in that pane
 - **THEN** the machine sends no notice to the hub
 - **AND** the pane's window shows 🔨

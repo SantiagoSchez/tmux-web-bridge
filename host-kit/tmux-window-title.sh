@@ -26,9 +26,9 @@
 #   tmux-window-title.sh focus <pane-id>       el panel recibe foco: ✅ pasa a 🤖
 #   tmux-window-title.sh clear                 borra el estado del panel actual (JSON de SessionEnd por
 #                                              stdin: tras un /clear quedan las marcas de sus compañeros)
-#   tmux-window-title.sh teammate <start|stop|fail|idle>   un compañero de Claude Code en el panel
-#                                              empieza, para, falla o se queda sin nada que hacer
-#                                              (JSON por stdin); no imprime nada
+#   tmux-window-title.sh teammate <working|idle>   un compañero de Claude Code en el panel
+#                                              trabaja, o deja de trabajar (JSON por stdin);
+#                                              no imprime nada
 #   tmux-window-title.sh rename <window-id> [nombre]   fija el nombre (vacío = automático)
 #   tmux-window-title.sh reload <pane-id>      relanza el panel: shell nueva (recarga .zshrc) y,
 #                                              si tenía un agente, lo reanuda con su conversación
@@ -57,13 +57,12 @@
 # verdad.
 # Los compañeros del panel quedan en $STATE_DIR/<panel>.teammates, una línea
 # «<working|idle>\t<agent_id>\t<nombre>» por compañero, porque el JSON del Stop no dice si
-# trabaja: SubagentStart lo marca working, SubagentStop quita su marca, StopFailure y
-# TeammateIdle la dejan en idle (teammate), y una herramienta usada por uno sin marca working
-# se la pone (wake_teammate). Un compañero es el agente cuyo agent_id empieza por
-# a<agent_type>-; los subagentes no tienen marca. En el Stop, los compañeros dejan de retener
-# el aviso solo si las marcas dan cuenta de todos (background_wakeups). Las marcas viven lo que
-# los compañeros, no lo que la conversación: se quedan tras /clear y al compactar, y se van al
-# terminar la sesión o al empezar otra.
+# trabaja: SubagentStart lo marca working, y SubagentStop y StopFailure, idle (teammate); una
+# herramienta usada por uno sin marca working se la pone (wake_teammate). Un compañero es el
+# agente cuyo agent_id empieza por a<agent_type>-; los subagentes no tienen marca. En el Stop,
+# los compañeros dejan de retener el aviso solo si las marcas dan cuenta de todos
+# (background_wakeups). Ninguna marca se quita mientras dura la sesión: se quedan tras /clear y
+# al compactar, y se van al terminarla o al empezar otra.
 # La carpeta en la que trabaja Claude (el cwd del JSON de cada hook) queda en
 # $STATE_DIR/<panel>.cwd y en la opción @agent_cwd del panel, que el hub toma como carpeta
 # del panel: tmux da la del grupo de procesos en primer plano, que es la del shell que lanzó
@@ -494,49 +493,40 @@ read_teammate_mark() {
     done < "$file"
 }
 
-# Pone la marca $2 (working o idle), con el nombre $3, al compañero $1; sin $2, se la quita. Con
-# el candado cogido. El fichero se cambia de una vez (mv): wake_teammate lo lee sin candado.
+# Pone la marca $2 (working o idle), con el nombre $3, al compañero $1. Con el candado cogido. El
+# fichero se cambia de una vez (mv): wake_teammate lo lee sin candado.
 set_teammate_mark() {
-    local file="$STATE_DIR/$TMUX_PANE.teammates" teammate="$1" new="${2:-}" label="${3:-}" mark id name out=""
+    local file="$STATE_DIR/$TMUX_PANE.teammates" teammate="$1" new="$2" label="$3" mark id name out=""
     if [ -f "$file" ]; then
         while IFS=$'\t' read -r mark id name; do
             [ "$id" = "$teammate" ] || out="$out$mark"$'\t'"$id"$'\t'"$name"$'\n'
         done < "$file"
     fi
-    [ -n "$new" ] && out="$out$new"$'\t'"$teammate"$'\t'"$label"$'\n'
-    if [ -n "$out" ]; then
-        printf '%s' "$out" > "$file.tmp" && mv -f "$file.tmp" "$file"
-    else
-        rm -f "$file"
-    fi
+    printf '%s' "$out$new"$'\t'"$teammate"$'\t'"$label"$'\n' > "$file.tmp" && mv -f "$file.tmp" "$file"
 }
 
-# Hooks SubagentStart, SubagentStop, StopFailure y TeammateIdle. Llegan de cualquier agente y de
-# la sesión principal; solo cambia la marca de un compañero, el que trae un agent_id que empieza
-# por a<agent_type>- (el de un subagente es a<16 hex>). Sin agent_id (un TeammateIdle anterior a
-# 2.1.290) no se sabe cuál es. Ni tmux ni hub, y nada en stdout, que Claude Code le daría al
-# agente.
+# Hooks SubagentStart (working), SubagentStop y StopFailure (idle). Llegan de cualquier agente, y
+# StopFailure también de la sesión principal; solo cambia la marca de un compañero, el que trae un
+# agent_id que empieza por a<agent_type>- (el de un subagente es a<16 hex>). Ni tmux ni hub, y
+# nada en stdout, que Claude Code le daría al agente.
 cmd_teammate() {
-    local event="${1:-}" id="" name=""
+    local mark="${1:-}" id="" name=""
+    case "$mark" in working|idle) ;; *) return 0 ;; esac
     [ -n "${TMUX_PANE:-}" ] && [ -n "$PAYLOAD" ] || return 0
     { IFS= read -r id; IFS= read -r name; } < <(jq -r '(.agent_type // "") as $type | (.agent_id // "")
         | select($type != "" and startswith("a\($type)-")) | ., $type | gsub("[\t\n\r]"; " ")' <<< "$PAYLOAD" 2>/dev/null)
     [ -n "$id" ] || return 0
-    case "$event" in
-        start)     set_teammate_mark "$id" working "$name" ;;
-        fail|idle) set_teammate_mark "$id" idle "$name" ;;
-        stop)      set_teammate_mark "$id" ;;
-    esac
+    set_teammate_mark "$id" "$mark" "$name"
 }
 
 # Un compañero que usa una herramienta sin marca working está trabajando (hook PreToolUse): otro
-# hook pudo impedirle quedarse sin nada que hacer o parar (un TeammateIdle o un SubagentStop que
-# sale con 2), y entonces no llega ningún SubagentStart. Corre antes de la vía rápida de tool y
-# sin jq: sin agent_id, una sola comparación, y el candado solo si hay algo que cambiar.
-# agent_id y agent_type se buscan solo antes de "tool_input" (Claude Code los manda antes): los
-# de la entrada de la herramienta no son de quien la usa.
+# hook pudo impedirle parar o quedarse sin nada que hacer (un SubagentStop o un TeammateIdle que
+# sale con 2), que lo deja en idle sin que llegue ningún SubagentStart. Corre antes de la vía
+# rápida de tool y sin jq: sin agent_id, una sola comparación, y el candado solo si hay algo que
+# cambiar. agent_id y agent_type se buscan solo antes de "tool_input" (Claude Code los manda
+# antes): los de la entrada de la herramienta no son de quien la usa.
 wake_teammate() {
-    local head id name before
+    local head id name
     local id_field='"agent_id"[[:space:]]*:[[:space:]]*"([^"\]+)"'
     local type_field='"agent_type"[[:space:]]*:[[:space:]]*"([^"\]+)"'
     [[ "$PAYLOAD" == *'"agent_id"'* ]] || return 0
@@ -547,15 +537,11 @@ wake_teammate() {
     name="${BASH_REMATCH[1]}"
     [[ "$id" == "a$name-"* ]] || return 0
     read_teammate_mark "$id"
-    before="$TEAMMATE_MARK"
-    [ "$before" != working ] || return 0
+    [ "$TEAMMATE_MARK" != working ] || return 0
     # En una subshell: su candado se suelta al salir, antes de que la llamada tome el suyo.
     (
         lock
-        # Con el candado, solo si la marca sigue como estaba: la que quitó un SubagentStop
-        # mientras tanto no vuelve.
-        read_teammate_mark "$id"
-        [ "$TEAMMATE_MARK" != "$before" ] || set_teammate_mark "$id" working "$name"
+        set_teammate_mark "$id" working "$name"
     )
 }
 
@@ -1284,5 +1270,5 @@ case "$action" in
     wrap-kill-keys) cmd_wrap_kill_keys ;;
     task-done)   cmd_task_done ;;
     migrate)     cmd_migrate ;;
-    *)           echo "uso: $(basename "$0") {refresh [window-id]|refresh-all|state <estado> [nombre]|start [nombre]|tool <pre|post> [nombre]|prompt [nombre]|context|status|agy-watch|focus <pane-id>|clear|teammate <start|stop|fail|idle>|rename <window-id> [nombre]|reload <pane-id>|close <pane|window|session> <id> [cliente]|wrap-kill-keys|task-done|migrate}" >&2; exit 2 ;;
+    *)           echo "uso: $(basename "$0") {refresh [window-id]|refresh-all|state <estado> [nombre]|start [nombre]|tool <pre|post> [nombre]|prompt [nombre]|context|status|agy-watch|focus <pane-id>|clear|teammate <working|idle>|rename <window-id> [nombre]|reload <pane-id>|close <pane|window|session> <id> [cliente]|wrap-kill-keys|task-done|migrate}" >&2; exit 2 ;;
 esac
