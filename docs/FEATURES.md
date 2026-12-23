@@ -52,6 +52,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Dictado](#dictado): cómo empiezan y acaban los dictados con el botón 🎤 y con su atajo, y cuándo se envía el texto con Enter.
 - [Orden de la lista](#orden-de-la-lista): cómo se reordenan las máquinas, los espacios y las ventanas de la lista, arrastrándolos o desde sus menús, y cómo conserva cada máquina el orden de sus espacios.
 - [Espacios de una sola ventana](#espacios-de-una-sola-ventana): qué nombre lleva delante un espacio con una sola ventana (el de la ventana, salvo si lo pone tmux) en la lista, la cabecera, el menú y la paleta, y dónde va el otro.
+- [Persistencia de los espacios](#persistencia-de-los-espacios): cuánto duran los espacios de una máquina y su servidor de tmux, cuáles vuelven al reiniciarla y cuáles no, y cómo queda tmux al quitar el kit.
 - [Botones sobre el terminal](#botones-sobre-el-terminal): dónde flotan los botones 📎 y 🎤, en qué paneles salen y por qué ya no están en la barra de teclas.
 - [Carga de las máquinas](#carga-de-las-máquinas): el uso de CPU, de memoria y la temperatura bajo el nombre de cada máquina, y su detalle con los procesos que más consumen; desde los ajustes se apaga o se lee más o menos a menudo.
 - [Cabecera de las máquinas](#cabecera-de-las-máquinas): qué lleva la cabecera de cada máquina en la lista y la línea de debajo con su estado, para que el nombre no se corte.
@@ -2443,6 +2444,51 @@ Al abrir la ventana de un espacio de una sola ventana, su cabecera lleva como t�
 <!-- capability: one-window-spaces; requirement: the-menu-and-the-palette-name-a-one-window-space-as-its-row-does -->
 
 El menú «⋯» de la ventana, abierto desde la lista o desde la cabecera, lleva como título el nombre que manda y como subtítulo el otro, más la máquina cuando el panel enseña varias: «Login en el móvil», con «shop» debajo. En la paleta, la entrada se titula con el nombre que manda y su línea pequeña empieza por el otro nombre, salvo que sea el que puso tmux: «Login en el móvil», con «shop · claude · ~/work/shop» debajo.
+
+## Persistencia de los espacios
+
+### tmux sigue en marcha sin espacios
+<!-- capability: space-persistence; requirement: the-tmux-server-outlives-its-last-space -->
+
+En una máquina con el kit, cerrar el último espacio no apaga su servidor de tmux: el siguiente espacio se abre en ese mismo servidor y ninguno de los que cerraste vuelve a su lado. Por ejemplo, si cierras «shop», el único espacio de una máquina en la que tmux-continuum restaura los espacios al arrancar, y luego abres «my-app» desde el panel, «my-app» es el único espacio de la máquina. Mientras no hay ninguno, el panel enseña la máquina conectada y sin espacios, sin ningún error.
+
+### Lo que cierras no vuelve al reiniciar
+<!-- capability: space-persistence; requirement: closing-the-last-space-on-purpose-forgets-the-save -->
+
+Si tmux-continuum restaura los espacios al arrancar y cierras un espacio, una ventana o un panel, desde el panel web o con los atajos del kit, y con ello la máquina se queda sin espacios, el kit olvida el último guardado de tmux-resurrect: lo que cerraste no vuelve al reiniciar la máquina. Da igual que el panel web aún tenga abierto un terminal de ese espacio. También lo olvida si en `@resurrect-dir`, la opción de tmux-resurrect que indica dónde se guarda, has puesto una carpeta distinta para cada máquina.
+
+Olvidar el guardado no borra nada: los ficheros siguen en el disco.
+
+El guardado se queda como estaba en dos casos:
+
+- Quedan otros espacios abiertos en la máquina: con «shop» y «my-app», cerrar «shop» no lo cambia.
+- La máquina tiene tmux-resurrect, pero no restaura al arrancar: puedes restaurar los espacios a mano cuando quieras.
+
+### Lo que no has cerrado tú se conserva
+<!-- capability: space-persistence; requirement: spaces-nobody-closed-keep-their-save -->
+
+Cuando el último espacio termina sin que lo cierres desde el panel web o con los atajos del kit, el kit no toca el último guardado de tmux-resurrect. Si la máquina se apaga con «shop» y «my-app» en él, los dos vuelven al arrancar, aunque sus shells terminen antes que tmux. También se conserva el guardado si ejecutas `tmux kill-server` o si el sistema detiene el servidor de tmux.
+
+### Cerrar funciona con cualquier versión del kit
+<!-- capability: space-persistence; requirement: a-kit-or-a-hub-of-another-version-still-closes -->
+
+Cerrar desde el panel web funciona también en una máquina sin kit o con uno anterior, que no sabe olvidar el guardado: el espacio se cierra y ni el panel ni tmux muestran ningún error.
+
+### El tipo de terminal nunca queda vacío
+<!-- capability: space-persistence; requirement: the-default-terminal-is-never-empty -->
+
+Los programas de un panel necesitan saber en qué tipo de terminal corren. Si la configuración de tmux de la máquina lo deja vacío, como puede pasar cuando el panel web abre por SSH el primer espacio, el kit pone `tmux-256color`, o `screen-256color` si la máquina no conoce el primero. Si tu `tmux.conf` ya indica otro, como `xterm-256color`, el kit lo respeta.
+
+### Al quitar el kit, vuelve tu ajuste para tmux sin espacios
+<!-- capability: space-persistence; requirement: removing-the-kit-gives-the-server-s-setting-back -->
+
+Al quitar una máquina del panel, el tmux que tiene en marcha se queda sin los atajos ni los hooks del kit. Cuando no quedan espacios, vuelve a hacer lo que diga tu `tmux.conf` o, si no dice nada, lo habitual en tmux, que es apagarse. Ocurre igual aunque nadie esté conectado a ese tmux.
+
+| Al quitar la máquina | Qué pasa con su tmux |
+|---|---|
+| Tiene abierto «shop» | «shop» sigue abierto y, al cerrarlo después, tmux se apaga |
+| No tiene espacios | tmux se apaga |
+| No tiene espacios y tu `tmux.conf` pide que siga en marcha (`exit-empty off`) | tmux sigue en marcha |
 
 ## Botones sobre el terminal
 

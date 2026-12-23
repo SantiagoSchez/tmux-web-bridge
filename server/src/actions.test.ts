@@ -1,13 +1,16 @@
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { execFile, execFileSync } from 'node:child_process';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { MAX_FOLDERS, sanitizeFolderList } from '../../shared/folders.js';
 import { folderGroups } from '../../shared/launch.js';
-import type { ExtHostTargets, ProjectList, SavedFolder } from '../../shared/types.js';
+import type { ActionOp, ExtHostTargets, ProjectList, SavedFolder } from '../../shared/types.js';
 import { projectCommand, runAction, windowSwaps } from './actions.js';
+import type { Config, HostConfig } from './config.js';
+import { TmuxExec } from './exec.js';
 import type { HostMonitor } from './host.js';
 
 /**
@@ -682,3 +685,163 @@ test(
     assert.deepEqual(spacesMade(tmux).map((s) => s.name), ['blog', 'shop', 'loose']);
   }),
 );
+
+// Closing against a real tmux: what still runs after a kill in the same tmux command, and what tmux
+// shows of a script that fails, are tmux's own rules, which a fake tmux cannot answer for.
+
+/** The tmux of this machine, if it has one: without it, these tests are skipped. */
+function findTmux(): string | null {
+  try {
+    return execFileSync('/bin/sh', ['-c', 'command -v tmux'], { encoding: 'utf8' }).trim() || null;
+  } catch {
+    return null;
+  }
+}
+
+const realTmux = findTmux();
+const needsTmux = { skip: !realTmux && 'no tmux here' };
+const repo = fileURLToPath(new URL('../../', import.meta.url)).replace(/\/$/, '');
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function until(done: () => boolean): Promise<void> {
+  for (let i = 0; i < 100 && !done(); i++) await sleep(50);
+}
+
+/** The three ways the panel closes something, each aimed at what `ids` names. */
+const CLOSES: ((ids: { session: string; window: string; pane: string }) => ActionOp)[] = [
+  (ids) => ({ op: 'killSession', session: ids.session }),
+  (ids) => ({ op: 'killWindow', window: ids.window }),
+  (ids) => ({ op: 'killPane', pane: ids.pane }),
+];
+
+/**
+ * A tmux server of its own with the space «shop», and tmux-resurrect's folder with a save and
+ * «last». With `kit`, as the kit of that clone leaves a server: @twb_kit_dir, exit-empty off and
+ * tmux-continuum restoring at start. Without it, tmux as it comes.
+ */
+async function tmuxMachine(kit?: string) {
+  // In /tmp and not in $TMPDIR: a tmux socket path holds about 100 characters.
+  const dir = mkdtempSync('/tmp/twb-close-');
+  const wrapper = join(dir, 'tmux');
+  // Never the developer's server (TMUX unset, its own TMUX_TMPDIR and socket), home or ~/.tmux.conf.
+  writeFileSync(wrapper, `#!/bin/sh\nunset TMUX TMUX_PANE\nexport TMUX_TMPDIR=${dir} HOME=${dir} SHELL=/bin/sh\nexec ${realTmux} -f /dev/null "$@"\n`, { mode: 0o755 });
+  const config: HostConfig = { id: 'dev-box', name: 'dev-box', local: true, sshOptions: [], tmux: wrapper, socketArgs: ['-S', join(dir, 's')] };
+  const exec = new TmuxExec(config, {} as Config);
+  const tmux = async (...args: string[]) => (await exec.run(args)).trim();
+  const resurrect = join(dir, 'resurrect');
+  mkdirSync(resurrect);
+  writeFileSync(join(resurrect, 'save.txt'), 'saved');
+  symlinkSync('save.txt', join(resurrect, 'last'));
+  const open = async (name: string) => {
+    await tmux('new-session', '-d', '-s', name);
+    const [session, window, pane] = (await tmux('display-message', '-p', '-t', `=${name}:`, '#{session_id} #{window_id} #{pane_id}')).split(' ');
+    return { session, window, pane };
+  };
+  const shop = await open('shop');
+  if (kit) {
+    await tmux('set-option', '-s', 'exit-empty', 'off');
+    await tmux('set-option', '-g', '@twb_kit_dir', kit);
+    await tmux('set-option', '-g', '@resurrect-dir', resurrect);
+    await tmux('set-option', '-g', '@continuum-restore', 'on');
+  }
+  return {
+    shop,
+    open,
+    tmux,
+    host: { name: 'dev-box', hostConfig: config, exec } as unknown as HostMonitor,
+    spaces: async () => (await exec.run(['list-sessions', '-F', '#{session_name}']).catch(() => '')).split('\n').filter(Boolean),
+    hasLast: () => lstatSync(join(resurrect, 'last'), { throwIfNoEntry: false }) !== undefined,
+    save: () => readFileSync(join(resurrect, 'save.txt'), 'utf8'),
+    end: async () => {
+      await exec.run(['kill-server']).catch(() => {});
+      rmSync(dir, { recursive: true, force: true });
+    },
+  };
+}
+
+test('closing the last space, window or pane from the panel forgets the save', needsTmux, async () => {
+  for (const close of CLOSES) {
+    const machine = await tmuxMachine(repo);
+    try {
+      const op = close(machine.shop);
+      await runAction(machine.host, op);
+      await until(() => !machine.hasLast());
+
+      assert.deepEqual(await machine.spaces(), [], op.op);
+      assert.equal(machine.hasLast(), false, op.op);
+      assert.equal(machine.save(), 'saved', op.op);
+    } finally {
+      await machine.end();
+    }
+  }
+});
+
+test('a kit that cannot forget the save closes as before, with no error on its screen', needsTmux, async () => {
+  // An older kit's tmux-spaces.sh: it exits 2 on a verb it does not know.
+  const kit = mkdtempSync('/tmp/twb-oldkit-');
+  const calls = join(kit, 'calls');
+  mkdirSync(join(kit, 'host-kit'));
+  writeFileSync(join(kit, 'host-kit', 'tmux-spaces.sh'), `#!/bin/sh\necho "$1" >> ${calls}\necho 'uso: tmux-spaces.sh' >&2\nexit 2\n`, { mode: 0o755 });
+  const called = () => (existsSync(calls) ? readFileSync(calls, 'utf8') : '');
+  try {
+    for (const close of CLOSES) {
+      rmSync(calls, { force: true });
+      const machine = await tmuxMachine(kit);
+      try {
+        const op = close(await machine.open('my-app'));
+        await runAction(machine.host, op);
+        await until(() => called() !== '');
+        await sleep(200);
+
+        assert.equal(called(), 'closed\n', op.op);
+        assert.deepEqual(await machine.spaces(), ['shop'], op.op);
+        // What a failed run-shell says is shown over the pane, which goes into a view mode.
+        assert.equal(await machine.tmux('display-message', '-p', '-t', machine.shop.pane, '#{pane_in_mode}'), '0', op.op);
+
+        // And the last one, after which that server has nothing to show it on.
+        await runAction(machine.host, close(machine.shop));
+        assert.deepEqual(await machine.spaces(), [], op.op);
+      } finally {
+        await machine.end();
+      }
+    }
+  } finally {
+    rmSync(kit, { recursive: true, force: true });
+  }
+});
+
+test('a machine without the kit closes its spaces with no error, the last one too', needsTmux, async () => {
+  for (const close of CLOSES) {
+    const machine = await tmuxMachine();
+    try {
+      const op = close(await machine.open('my-app'));
+      await runAction(machine.host, op);
+      await sleep(200);
+      assert.equal(await machine.tmux('display-message', '-p', '-t', machine.shop.pane, '#{pane_in_mode}'), '0', op.op);
+
+      // With tmux's own exit-empty, the server ends with its last space, in the middle of the command.
+      await runAction(machine.host, close(machine.shop));
+      assert.deepEqual(await machine.spaces(), [], op.op);
+    } finally {
+      await machine.end();
+    }
+  }
+});
+
+test('a close that fails still fails, and forgets nothing', needsTmux, async () => {
+  const machine = await tmuxMachine(repo);
+  try {
+    // The space ended on its own, so its save stays; the panel had not read that yet.
+    await machine.tmux('kill-session', '-t', '=shop');
+    for (const close of CLOSES) {
+      const op = close({ session: '$999', window: '@999', pane: '%999' });
+      // With no sessions at all, tmux does not even get to look for the target.
+      await assert.rejects(runAction(machine.host, op), /can't find|no current target/, op.op);
+    }
+    await sleep(500);
+
+    assert.equal(machine.hasLast(), true);
+  } finally {
+    await machine.end();
+  }
+});

@@ -32,6 +32,8 @@ cleanup() {
     if [ "${TMUX_TMPDIR:-}" = "$T/tmux" ]; then
         tmux -L twbkit kill-server 2>/dev/null || true
         tmd kill-server 2>/dev/null || true
+        # Solo si la carpeta existe: con un TMUX_TMPDIR que no existe, tmux se va al de /tmp.
+        [ ! -d "$T/reload" ] || env -u TMUX -u TMUX_PANE TMUX_TMPDIR="$T/reload" tmux kill-server 2>/dev/null || true
     fi
     if [ "${KEEP:-0}" = 1 ]; then echo "Conservado: $T"; else rm -rf "$T"; fi
 }
@@ -243,6 +245,18 @@ expect "El hook SessionStart que pide las rutas como enlaces está una sola vez"
 expect "…tampoco al reinstalar" "$(allow_rules)" '^\["Bash\(ls:\*\)"\]$'
 expect "…y los de los compañeros siguen una sola vez" "$(teammate_hooks)" "$TEAMMATE_HOOKS"
 expect "…sin ninguno del kit en TeammateIdle" "$(teammate_idle_hooks)" "^0\$"
+
+# ------------------------------------------------------------ install.sh recarga el kit
+# Sin TWB_NO_TMUX_RELOAD, install.sh carga él el kit en el tmux del socket por defecto, haya o
+# no alguien conectado. En un TMUX_TMPDIR aparte: el del centinela no se toca.
+mkdir -p "$T/reload"
+tmr() { env -u TMUX -u TMUX_PANE TMUX_TMPDIR="$T/reload" tmux "$@"; }
+tmr -f /dev/null new-session -d -s suelta -c "$HOME"
+env TMUX_TMPDIR="$T/reload" "$KIT/host-kit/install.sh" --skip-claude >"$T/install-recarga.log" 2>&1
+expect "install.sh carga el kit en el tmux en marcha sin nadie conectado" "$(tmr show -gqv @twb_kit_dir)" "^$KIT\$"
+expect "…y lo dice" "$(grep -c 'Cargado en el tmux en marcha' "$T/install-recarga.log" || true)" "^1\$"
+tmr kill-server
+expect "…sin tocar el centinela" "[$(tmd show -gqv @twb_kit_dir)]" '^\[\]$'
 
 # ------------------------------------------------------------ agy (Antigravity CLI)
 # El kit solo toca los ficheros de agy donde agy está (en el PATH o con su carpeta
@@ -458,6 +472,9 @@ expect "El aviso sale una sola vez" "$(grep -c 'ahora es la extensión de twb' "
 # ------------------------------------------------------------ quitar la máquina del panel
 # Un nombre que un atajo del kit dejó a medias: la desinstalación no lo deja en tu tmux.
 tmux -L twbkit set -g @twb_text sobra
+expect "Con el kit, el servidor sigue aunque no le queden espacios" "$(tmux -L twbkit show -sv exit-empty)" '^off$'
+# tmux info falla sin nadie conectado en tmux 3.2a a 3.5a: la desinstalación no puede fiarse de él.
+expect "Nadie está conectado a su tmux" "[$(tmux -L twbkit list-clients -F '#{client_name}')]" '^\[\]$'
 expect "Desinstalar" "$(run uninstall)" "^OK\$"
 expect "…sin dejar nada" "$(grep -c '^LEFT' "$T/driver.log" || true)" "^0\$"
 expect "…ni el clon" "[$(ls -d "$KIT" 2>/dev/null)]" '^\[\]$'
@@ -475,6 +492,7 @@ expect "…ni la configuración" "[$(ls -d "$HOME/.config/tmux-web-bridge" 2>/de
 expect "…ni el token de mensajes entre agentes" "[$(ls "$AGENT_TOKEN_FILE" 2>/dev/null)]" '^\[\]$'
 expect "…ni la clave del hub, y las demás se quedan" "$(cat "$HOME/.ssh/authorized_keys")" '^ssh-ed25519 AAAAotra yo$'
 expect "El tmux en marcha deja el kit: prefix x vuelve a ser el de tmux" "$(tmux -L twbkit list-keys -T prefix x)" 'confirm-before -p "kill-pane #P\? \(y/n\)" kill-pane'
+expect "…exit-empty vuelve al de tmux, con tu espacio abierto" "$(tmux -L twbkit show -sv exit-empty) $(tmux -L twbkit list-sessions -F '#{session_name}')" '^on demo$'
 expect "…y sus hooks y opciones" "[$(tmux -L twbkit show-hooks -g pane-focus-in 2>/dev/null)$(tmux -L twbkit show -gqv @twb_kit_dir)$(tmux -L twbkit show -gqv @twb_text)]" '^\[(pane-focus-in)?\]$'
 expect "…y prefix + , vuelve a renombrar la ventana, como en tmux" "$(tmux -L twbkit list-keys -T prefix ,)" 'command-prompt -I "#W" "rename-window -- '"'"'%%'"'"'"'
 
@@ -494,11 +512,40 @@ echo "Quitar la máquina con un settings.json de agy compartido (un enlace)"
 mv "$AGY_SETTINGS" "$T/dotfiles/agy-settings.json"
 ln -s "$T/dotfiles/agy-settings.json" "$AGY_SETTINGS"
 : > "$T/driver.log"
+# Un exit-empty tuyo, que el kit no tiene que pisar al irse.
+printf 'set -s exit-empty off\n' >> "$HOME/.tmux.conf"
 expect "Desinstalar" "$(run uninstall)" "^OK\$"
+expect "…y el exit-empty de tu tmux.conf se queda" "$(tmux -L twbkit show -sv exit-empty)" '^off$'
 expect "…deja el enlace como estaba y avisa de que lo deja" \
     "$([ -L "$AGY_SETTINGS" ] && echo enlace) $(jq -r '.statusLine.command | test("agy-statusline")' "$T/dotfiles/agy-settings.json") $(grep -c "^LEFT $AGY_SETTINGS es compartido" "$T/driver.log")" '^enlace true 1$'
 expect "…pero sí quita la entrada de hooks.json, que no es un enlace" "$(jq -c keys "$AGY_HOOKS")" '^\["other"\]$'
 expect "…y, como esa status line aún llama al clon, el clon se queda" "[$(ls -d "$KIT" 2>/dev/null)] $(grep -c "se deja el clon, porque $AGY_SETTINGS aún lo usa" "$T/driver.log")" "^\[$KIT\] 1\$"
+
+# ------------------------------------------------------------ quitar la máquina sin espacios
+echo "Quitar la máquina con su tmux sin ningún espacio"
+alive() { if kill -0 "$1" 2>/dev/null; then echo en-marcha; else echo parado; fi; }
+server="$(tmux -L twbkit display-message -p -t demo: '#{pid}')"
+expect "Volver a instalar el kit" "$(run install "$NEW")" "^OK\$"
+tmux -L twbkit kill-session -t =demo
+expect "…con el kit, el servidor sigue sin espacios" "$(alive "$server") [$(tmux -L twbkit list-sessions -F '#{session_name}' 2>&1)]" '^en-marcha \[\]$'
+# En tu tmux.conf sigue tu «set -s exit-empty off».
+expect "Desinstalar" "$(run uninstall)" "^OK\$"
+sleep 1
+expect "…con tu exit-empty off, el servidor sin espacios sigue, y sin el kit" \
+    "$(alive "$server") $(tmux -L twbkit show -sv exit-empty 2>&1) [$(tmux -L twbkit show -gqv @twb_kit_dir 2>&1)]" '^en-marcha off \[\]$'
+# Sin esa línea, se acaba, como en tmux.
+sed -i.x '/^set -s exit-empty off$/d' "$HOME/.tmux.conf" && rm -f "$HOME/.tmux.conf.x"
+# Con la versión anterior al arreglo el servidor puede haber muerto: se arranca otro.
+[ "$(alive "$server")" = en-marcha ] || {
+    tmux -L twbkit -f /dev/null new-session -d -s demo -c "$HOME"
+    server="$(tmux -L twbkit display-message -p -t demo: '#{pid}')"
+}
+expect "Volver a instalar el kit" "$(run install "$NEW")" "^OK\$"
+tmux -L twbkit kill-session -t =demo 2>/dev/null || true
+expect "…cargado en su tmux sin espacios" "$(alive "$server") $(tmux -L twbkit show -gqv @twb_kit_version 2>&1)" "^en-marcha $NEW\$"
+expect "Desinstalar" "$(run uninstall)" "^OK\$"
+for _ in $(seq 25); do [ "$(alive "$server")" = en-marcha ] || break; sleep 0.2; done
+expect "…y sin un exit-empty tuyo, el servidor sin espacios se acaba" "$(alive "$server")" '^parado$'
 
 echo
 if [ "$FAILS" = 0 ]; then echo "Todo bien."; else echo "$FAILS comprobaciones fallidas (KEEP=1 para conservar $T)."; exit 1; fi
