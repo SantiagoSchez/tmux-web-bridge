@@ -71,13 +71,13 @@
 ## 8. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 8.1 Run `/ka:update-features fix-kit-close-and-lock` and verify `ka features-check --strict` exits 0
-- [ ] 8.2 Run the tests of the layer and commit with `/ka:commit` once they pass
+- [x] 8.1 Run `/ka:update-features fix-kit-close-and-lock` and verify `ka features-check --strict` exits 0
+- [x] 8.2 Run the tests of the layer and commit with `/ka:commit` once they pass
 
 ## 9. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 9.1 The project has no E2E suite; this step does not apply
+- [x] 9.1 The project has no E2E suite; this step does not apply
 
 ## 10. Human review
 <!-- ka-step: 9 -->
