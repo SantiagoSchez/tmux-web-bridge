@@ -1,13 +1,17 @@
 import assert from 'node:assert/strict';
 import { execFile, execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { createServer as createHttpsServer } from 'node:https';
+import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { Duplex } from 'node:stream';
 import { test, type TestContext } from 'node:test';
 import { copilotMeters, copilotPlanName, creditsAsDollars, type CopilotUsage } from '../../shared/copilot.js';
 import type { QuietReason } from '../../shared/mute.js';
 import type { CopilotAccountsInfo, PushPayload } from '../../shared/types.js';
-import { copilotWarnings, CopilotUsageWatch, parseCopilotUsage } from './copilot-usage.js';
+import { copilotUsageScript, copilotWarningNotice, copilotWarnings, CopilotUsageWatch, parseCopilotUsage } from './copilot-usage.js';
 import type { Config, HostConfig } from './config.js';
 import { EXTRA_PATH, shQuote, TmuxError, TmuxExec } from './exec.js';
 import { fakeExec, stub } from './fixtures/gemini-machine.js';
@@ -1092,4 +1096,142 @@ test('a machine is not asked again until 10 minutes after its last reading', asy
   hub.clock.now += 60_000;
   await hub.watch.readDue();
   assert.equal(asked, 2);
+});
+
+// The real curl, set by the ~/.curlrc of the machine's HOME.
+
+/**
+ * A stand-in for GitHub: a loopback proxy, for the machine's ~/.curlrc, that ends the TLS of what it is
+ * asked to tunnel itself, with a certificate of its own, so that nothing leaves this computer. It answers
+ * the usage, or drops the connection once it has the request.
+ */
+async function fakeGitHub(t: TestContext, dir: string, reply: 'answer' | 'drop') {
+  const [key, cert] = [join(dir, 'key.pem'), join(dir, 'cert.pem')];
+  execFileSync('openssl', ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-days', '1', '-subj', '/CN=api.github.com', '-keyout', key, '-out', cert], { stdio: 'ignore' });
+  const asked: string[] = [];
+  const github = createHttpsServer({ key: readFileSync(key), cert: readFileSync(cert) }, (req, res) => {
+    asked.push(`${req.headers.host}${req.url} ${req.headers.authorization}`);
+    if (reply === 'drop') return void req.socket.destroy();
+    res.end(answer({ credits_used: 100 }, { login: 'octo-dev' }));
+  });
+  const tunnels: Duplex[] = [];
+  const proxy = createServer().on('connect', (_req, socket) => {
+    tunnels.push(socket);
+    socket.write('HTTP/1.1 200 Connection established\r\n\r\n');
+    github.emit('connection', socket);
+  });
+  await new Promise<void>((resolve) => proxy.listen(0, '127.0.0.1', resolve));
+  t.after(() => {
+    for (const socket of tunnels) socket.destroy();
+    proxy.close();
+  });
+  return { asked, curlrc: `proxy = "http://127.0.0.1:${(proxy.address() as AddressInfo).port}"\ninsecure\n` };
+}
+
+/** What the script answers on `devBox` with the real curl and these lines in its ~/.curlrc, run in its HOME. */
+function withRealCurl(devBox: Box, curlrc: string): Promise<string> {
+  rmSync(join(devBox.bin, 'curl'), { force: true });
+  writeFileSync(join(devBox.home, '.curlrc'), curlrc);
+  // No settings nor proxy of whoever runs the tests; were the .curlrc's proxy not used, a closed port.
+  const own = 'cd "$HOME"\nunset CURL_HOME XDG_CONFIG_HOME no_proxy NO_PROXY\nexport https_proxy=http://127.0.0.1:1';
+  return devBox.host.exec.shell(`${own}\n${copilotUsageScript(devBox.host.exec.tmuxCommand)}`);
+}
+
+const REQUEST = 'api.github.com/copilot_internal/user token tok-octo-dev';
+
+for (const setting of ['verbose', 'trace-ascii = "-"', 'trace-ascii = "%"']) {
+  test(`a failed request with ${setting} in ~/.curlrc answers curl's error line and not the token`, async (t) => {
+    const dir = tempDir(t);
+    const github = await fakeGitHub(t, dir, 'drop');
+    const devBox = box(dir, 'dev-box', { config: loggedIn('octo-dev', { token: 'tok-octo-dev' }) });
+    const out = await withRealCurl(devBox, `${github.curlrc}${setting}\n`);
+    assert.deepEqual(github.asked, [REQUEST]);
+    assert.doesNotMatch(out, /tok-/);
+    const result = parseCopilotUsage(out);
+    assert.match(result.kind === 'unreachable' ? result.reason : '', /^curl: \(\d+\) /);
+  });
+}
+
+// `libcurl` writes the request as C source, its headers included.
+for (const setting of ['trace-ascii = "-"', 'libcurl = "-"']) {
+  test(`a good request with ${setting} in ~/.curlrc is read, and does not answer the token`, async (t) => {
+    const dir = tempDir(t);
+    const github = await fakeGitHub(t, dir, 'answer');
+    // Every character a token may have.
+    const devBox = box(dir, 'dev-box', { config: {}, tmuxEnv: { GH_TOKEN: 'github_pat_Fake.word-1' } });
+    const out = await withRealCurl(devBox, `${github.curlrc}${setting}\n`);
+    assert.deepEqual(github.asked, ['api.github.com/copilot_internal/user token github_pat_Fake.word-1']);
+    assert.doesNotMatch(out, /github_pat/);
+    const result = parseCopilotUsage(out);
+    assert.equal(result.kind === 'ok' && result.usage.used, 100);
+  });
+}
+
+test('of what curl prints when it fails, only its error line is sent', async (t) => {
+  const dir = tempDir(t);
+  const github = await fakeGitHub(t, dir, 'drop');
+  const devBox = box(dir, 'dev-box', { config: loggedIn('octo-dev', { token: 'tok-octo-dev' }) });
+  const out = await withRealCurl(devBox, `${github.curlrc}write-out = "%{stderr}printed by a setting\\n"\n`);
+  assert.deepEqual(github.asked, [REQUEST]);
+  assert.match(out, /^twb-unreachable curl: \(\d+\) .*$/m);
+  assert.doesNotMatch(out, /printed by a setting/);
+});
+
+test('with no error line of curl to send, the reason says so', async (t) => {
+  const dir = tempDir(t);
+  const github = await fakeGitHub(t, dir, 'drop');
+  const devBox = box(dir, 'dev-box', { config: loggedIn('octo-dev', { token: 'tok-octo-dev' }) });
+  const out = await withRealCurl(devBox, `${github.curlrc}stderr = "-"\n`);
+  const result = parseCopilotUsage(out);
+  assert.equal(result.kind === 'unreachable' && result.reason, 'curl falló sin decir por qué');
+});
+
+test('a token variable with a quote and a new line makes no request and writes no file', async (t) => {
+  const dir = tempDir(t);
+  const github = await fakeGitHub(t, dir, 'answer');
+  const devBox = box(dir, 'dev-box', { config: {}, tmuxEnv: { GH_TOKEN: 'fake"\noutput = "marca' } });
+  const out = await withRealCurl(devBox, github.curlrc);
+  assert.equal(existsSync(join(devBox.home, 'marca')), false);
+  assert.deepEqual(github.asked, []);
+  assert.deepEqual(parseCopilotUsage(out), { kind: 'none' });
+});
+
+// What GitHub answers is only so much text.
+
+test('a login of other characters or too long adds no account, as an answer without the usage', async (t) => {
+  const NOT_LOGINS = ['octo\ndev', 'octo dev', 'octo.dev', 'a'.repeat(101), 'a'.repeat(5000)];
+  for (const login of NOT_LOGINS) {
+    assert.deepEqual(parseCopilotUsage(answer({}, { login })), { kind: 'error', message: NO_USAGE }, JSON.stringify(login.slice(0, 20)));
+  }
+  for (const login of ['octo-dev_corp', 'a'.repeat(100)]) assert.equal(parseCopilotUsage(answer({}, { login })).kind, 'ok', login);
+  assert.deepEqual(await read(tempDir(t), machine('dev-box', () => answer({}, { login: 'a'.repeat(5000) }))), []);
+});
+
+test('the login a machine says it asked for is taken only when it can be one', () => {
+  const refused = '{"message":"Bad credentials"}';
+  const error = { kind: 'error', message: 'GitHub: Bad credentials' };
+  assert.deepEqual(parseCopilotUsage(`twb-login octo_dev-1\n${refused}`), { ...error, asked: 'octo_dev-1' });
+  for (const login of ['octo dev', 'a'.repeat(5000)]) assert.deepEqual(parseCopilotUsage(`twb-login ${login}\n${refused}`), error);
+});
+
+test("GitHub's message and curl's reason are shown without control characters and cut to 200", () => {
+  const long = `\u001b[31mNo\tway\r\n\u0007\u009b${'x'.repeat(5000)}`;
+  const shown = `[31mNo way ${'x'.repeat(200)}`.slice(0, 200);
+  assert.deepEqual(parseCopilotUsage(JSON.stringify({ message: long })), { kind: 'error', message: `GitHub: ${shown}` });
+  const reason = `curl: (6) \u001b]0;title\u0007${'x'.repeat(5000)}`;
+  assert.deepEqual(parseCopilotUsage(`\ntwb-unreachable ${reason}\n`), { kind: 'unreachable', reason: `curl: (6)  ]0;title ${'x'.repeat(200)}`.slice(0, 200) });
+});
+
+test('the plan is shown without control characters and cut to 40', () => {
+  const result = parseCopilotUsage(answer({}, { copilot_plan: `new\u001b\nplan_${'x'.repeat(5000)}` }));
+  assert.equal(result.kind === 'ok' && copilotPlanName(result.usage.plan), `new plan_${'x'.repeat(31)}`);
+});
+
+test('a plan named like a property of every object is shown as that text, in the panel and in a warning', () => {
+  for (const plan of ['__proto__', 'constructor', 'toString']) {
+    const result = parseCopilotUsage(answer({}, { copilot_plan: plan }));
+    assert.ok(result.kind === 'ok');
+    assert.equal(copilotPlanName(result.usage.plan), plan);
+    assert.equal(copilotWarningNotice('octo-dev', 'included90', result.usage).title, `⚠️ Copilot ${plan} (octo-dev): 90 % del mes`);
+  }
 });

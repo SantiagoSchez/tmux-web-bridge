@@ -35,8 +35,9 @@ export function copilotUsageScript(tmux: string): string {
     ...tmuxVariable('V1', 'COPILOT_GITHUB_TOKEN', tmux),
     ...tmuxVariable('V2', 'GH_TOKEN', tmux),
     ...tmuxVariable('V3', 'GITHUB_TOKEN', tmux),
-    // A classic token is never used, as Copilot CLI ignores it.
-    `usable() { case "$1" in ''|ghp_*) return 1 ;; esac; }`,
+    // A classic token is never used, as Copilot CLI ignores it. Nor a value with a character no token has:
+    // it goes between quotes in curl's config, where a quote or a new line would add options.
+    `usable() { case "$1" in ''|ghp_*|*[!A-Za-z0-9_.-]*) return 1 ;; esac; }`,
     'var=""',
     'for v in "$V1" "$V2" "$V3"; do if usable "$v"; then var=$v; break; fi; done',
     'dir="${F:-$HOME/.copilot}"; cfg="$dir/config.json"',
@@ -88,13 +89,19 @@ export function copilotUsageScript(tmux: string): string {
     // Said before asking, so that a request that fails still says whose it was. A token variable names none.
     `[ -z "$login" ] || printf 'twb-login %s\\n' "$login"`,
     // The token goes in curl's config through stdin, never in its command line (visible in ps).
-    // A failed `curl` must not fail the script, or the hub loses what it printed: its reason goes in a line of its own.
+    // Nothing the machine's ~/.curlrc asks to print may hold the token: `--no-verbose` undoes `verbose`
+    // and the traces, `--libcurl /dev/null` the request written as C source.
+    // A failed `curl` must not fail the script, or the hub loses what it printed: its reason goes in a line
+    // of its own, only its error line.
     'exec 3>&1',
-    'why=$(curl -sS -m 20 -K - https://api.github.com/copilot_internal/user 2>&1 >&3 <<EOF',
+    'why=$(curl -sS --no-verbose --libcurl /dev/null -m 20 -K - https://api.github.com/copilot_internal/user 2>&1 >&3 <<EOF',
     'header = "Authorization: token $tok"',
     'header = "Accept: application/json"',
     'EOF',
-    `) || printf '\\ntwb-unreachable %s\\n' "$why"`,
+    ') || {',
+    `  why=$(printf '%s\\n' "$why" | sed -n '/^curl: ([0-9][0-9]*) /h;\${x;p;}')`,
+    `  printf '\\ntwb-unreachable %s\\n' "\${why:-curl falló sin decir por qué}"`,
+    '}',
   ].join('\n');
 }
 
@@ -107,13 +114,19 @@ export type CopilotUsageResult =
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
+/** A GitHub login (an enterprise one carries `_`). */
+const LOGIN = /^[A-Za-z0-9_-]{1,100}$/;
+
+/** Text of GitHub's or `curl`'s as the panel, the pushes and the log may show it: no control characters, at most `max`. */
+const bounded = (text: string, max = 200): string => [...text.replace(/\p{Cc}+/gu, ' ').trim()].slice(0, max).join('');
+
 /** The usage in what the script printed, or why there is none. */
 export function parseCopilotUsage(text: string): CopilotUsageResult {
   // Before GitHub's answer the script says the login it asked for, and after it, why `curl` failed.
   const login = /^twb-login (.+)$/m.exec(text)?.[1];
-  const asked = login ? { asked: login } : {};
+  const asked = login && LOGIN.test(login) ? { asked: login } : {};
   const reason = /^twb-unreachable (.*)$/m.exec(text)?.[1];
-  if (reason !== undefined) return { kind: 'unreachable', reason, ...asked };
+  if (reason !== undefined) return { kind: 'unreachable', reason: bounded(reason), ...asked };
   const failed = (message: string): CopilotUsageResult => ({ kind: 'error', message, ...asked });
   let data: Record<string, unknown>;
   try {
@@ -123,8 +136,8 @@ export function parseCopilotUsage(text: string): CopilotUsageResult {
   }
   if (!data || typeof data !== 'object') return failed('La respuesta de GitHub no se pudo leer');
   if (typeof data.twb === 'string') return { kind: 'none' };
-  if (typeof data.message === 'string' && !data.login) return failed(`GitHub: ${data.message}`);
-  const answered = typeof data.login === 'string' ? data.login : '';
+  if (typeof data.message === 'string' && !data.login) return failed(`GitHub: ${bounded(data.message)}`);
+  const answered = typeof data.login === 'string' && LOGIN.test(data.login) ? data.login : '';
   const snapshots = data.quota_snapshots as Record<string, Record<string, unknown>> | undefined;
   const premium = snapshots?.premium_interactions;
   if (!answered || !premium) return failed('GitHub no dio el uso de Copilot');
@@ -139,7 +152,7 @@ export function parseCopilotUsage(text: string): CopilotUsageResult {
     kind: 'ok',
     login: answered,
     usage: {
-      plan: typeof data.copilot_plan === 'string' ? data.copilot_plan : undefined,
+      plan: typeof data.copilot_plan === 'string' ? bounded(data.copilot_plan, 40) : undefined,
       entitlement: entitlement ?? 0,
       used: Math.max(0, used ?? 0),
       budget: premium.overage_permitted === false ? 0 : Math.max(0, num(premium.overage_entitlement) ?? 0),

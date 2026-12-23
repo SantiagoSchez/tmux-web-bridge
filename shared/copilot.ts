@@ -30,7 +30,8 @@ export function copilotPlanName(plan: string | undefined): string | undefined {
     business: 'Business',
     enterprise: 'Enterprise',
   };
-  return known[plan] ?? plan;
+  // Only its own names: a plan may be called like a property of every object.
+  return Object.hasOwn(known, plan) ? known[plan] : plan;
 }
 
 /** Credits as dollars, as GitHub shows the additional usage: 11366 is «$113.66». */
