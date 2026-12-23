@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "346c0f448c2889c5f63b90493d53aefb19bcf306",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-23T15:27:16.317Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 63,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "shared/side-scroll.ts",
+      "symbol": "carriedPx",
+      "title": "A slow sideways trackpad gesture with a slight drift loses its columns: each event that is not mostly sideways drops the pixels carried",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "346c0f448c2889c5f63b90493d53aefb19bcf306",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 675,
+      "category": "correctness",
+      "reasoning": "When the first finger of two lifts and the other moves, the drag is measured from where the first one started, so the distance between the fingers is sent at once as sideways steps and the table jumps by that many columns. Vertical drags already jumped this way; the change extends it to fingers placed side by side, which scrolled nothing before.",
+      "triage": {
+        "holds": true,
+        "harm": "defect",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "`start` returns early for a second finger and `end` resets neither `startAt`, `last` nor `axis`, so when the first finger lifts, the remaining finger's first move is measured from the first finger's position and `h.side` sends the whole gap between them as wheel steps, not one per column moved."
+      },
+      "id": "R1-02",
+      "severity": "SUGGESTION",
+      "path": "web/src/components/TerminalView.tsx",
+      "symbol": "bindTouch",
+      "title": "After a two-finger touch, the finger left on the screen scrolls the table by the distance between both fingers",
+      "origin": "pre-existing",
+      "round": 1,
+      "sha": "346c0f448c2889c5f63b90493d53aefb19bcf306",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null,
+  "humanReview": null
+}

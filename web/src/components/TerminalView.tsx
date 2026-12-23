@@ -19,7 +19,7 @@ import { agentOf, markedAgentOf, type ImageRef } from '../../../shared/agents';
 import { paneAt, terminalActions } from '../../../shared/panes';
 import { hyperlinkTarget } from '../../../shared/paths';
 import { AT_END, scrollBack } from '../../../shared/scroll-back';
-import { carriedPx, type DragAxis, dragAxis, sideDelta, sideReports, takeColumns } from '../../../shared/side-scroll';
+import { type DragAxis, dragAxis, sideReports, takeColumns, type WheelGesture, wheelStep } from '../../../shared/side-scroll';
 import { clickReport, tapAction } from '../../../shared/tap';
 import { applyMods, DEFAULT_KEYBAR, defaultLabel, describe, KEYBAR_SCALE_DEFAULT, keySeq, type KeybarButton } from '../../../shared/keybar';
 import { SENTINEL, typedDiff } from '../../../shared/typing';
@@ -606,7 +606,7 @@ interface TouchHandlers {
  *
  * A long press selects instead: it takes the word (or the whole link) under the
  * finger and dragging extends the selection from it. A tap or a scroll drops the
- * selection.
+ * selection. A second finger ends what the first was doing.
  */
 function bindTouch(el: HTMLElement, term: Terminal, h: TouchHandlers): () => void {
   /** Where the finger was last along the drag's axis, and how far it has moved that is not yet scrolled. */
@@ -615,6 +615,8 @@ function bindTouch(el: HTMLElement, term: Terminal, h: TouchHandlers): () => voi
   /** The direction of the drag, null until the finger has moved enough to tell. */
   let axis: DragAxis | null = null;
   let selecting = false;
+  /** A second finger touched: nothing counts until all have lifted. */
+  let manyFingers = false;
   let startAt = { x: 0, y: 0 };
   let press: ReturnType<typeof setTimeout> | undefined;
   /** The long-pressed word. */
@@ -656,7 +658,7 @@ function bindTouch(el: HTMLElement, term: Terminal, h: TouchHandlers): () => voi
     }, LONG_PRESS_MS);
   };
   const move = (e: TouchEvent) => {
-    if (e.touches.length !== 1) return;
+    if (manyFingers) return;
     const t = e.touches[0];
     if (selecting) {
       e.preventDefault();
@@ -698,6 +700,7 @@ function bindTouch(el: HTMLElement, term: Terminal, h: TouchHandlers): () => voi
   const end = (e: TouchEvent) => {
     e.preventDefault(); // no synthetic mouse events: xterm must not grab the focus
     cancelPress();
+    if (manyFingers) return;
     if (selecting) {
       stopSelecting();
       return;
@@ -724,6 +727,14 @@ function bindTouch(el: HTMLElement, term: Terminal, h: TouchHandlers): () => voi
     const t = e.touches[0];
     if (press && t && Math.hypot(t.clientX - startAt.x, t.clientY - startAt.y) > 10) cancelPress();
   };
+  // A second finger ends the drag, and the one left would be measured from where the first
+  // started. Watched from the window: it may land outside the terminal.
+  const countFingers = (e: TouchEvent) => {
+    manyFingers = e.touches.length > 1;
+    if (!manyFingers) return;
+    cancelPress();
+    stopSelecting();
+  };
   // Chrome on Android takes a long press released without moving as a tap, even with
   // its touchend cancelled, and sends mouse events: xterm would send tmux a click,
   // which counts as input and drops the selection. Right after a touch they are dropped.
@@ -739,6 +750,7 @@ function bindTouch(el: HTMLElement, term: Terminal, h: TouchHandlers): () => voi
   el.addEventListener('touchstart', touched, { capture: true, passive: true });
   el.addEventListener('touchend', touched, { capture: true, passive: true });
   const opts = { capture: true, passive: true } as const;
+  addEventListener('touchstart', countFingers, opts);
   addEventListener('touchmove', watch, opts);
   addEventListener('touchend', cancelPress, opts);
   addEventListener('touchcancel', cancelPress, opts);
@@ -757,6 +769,7 @@ function bindTouch(el: HTMLElement, term: Terminal, h: TouchHandlers): () => voi
     for (const t of MOUSE) el.removeEventListener(t, noMouse, true);
     el.removeEventListener('touchstart', touched, true);
     el.removeEventListener('touchend', touched, true);
+    removeEventListener('touchstart', countFingers, opts);
     removeEventListener('touchmove', watch, opts);
     removeEventListener('touchend', cancelPress, opts);
     removeEventListener('touchcancel', cancelPress, opts);
@@ -1061,19 +1074,22 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
       const { col, row } = cellAt(box.current!, term, x, y);
       sendRaw(sideReports(columns, col, row - term.buffer.active.viewportY));
     };
-    /** Sideways pixels of the wheel still to scroll: less than a column. */
-    let wheelRest = 0;
-    // A sideways wheel or trackpad gesture, which xterm drops: false keeps xterm out of it.
+    /** The wheel gesture in course (wheelStep), which tells a sideways one, that xterm drops, from a scroll. */
+    let wheel: WheelGesture | null = null;
+    // False keeps xterm out of the event.
     term.attachCustomWheelEventHandler((e) => {
+      // With the mouse off no report can be sent: the wheel is all xterm's.
+      if (term.modes.mouseTrackingMode === 'none') {
+        wheel = null;
+        return true;
+      }
       const screen = screenRect(box.current!);
-      const delta = term.modes.mouseTrackingMode === 'none' ? 0 : sideDelta(e, screen.height / term.rows, screen.width);
-      wheelRest = carriedPx(wheelRest, delta);
-      if (!delta) return true;
+      const step = wheelStep(wheel, e, { column: screen.width / term.cols, line: screen.height / term.rows, page: screen.width });
+      wheel = step.gesture;
+      if (!step.sideways) return true;
       // Or a Mac's browser takes the gesture as going back a page.
       e.preventDefault();
-      const taken = takeColumns(wheelRest, screen.width / term.cols);
-      wheelRest = taken.rest;
-      if (taken.columns) sendSide(taken.columns, e.clientX, e.clientY);
+      if (step.columns) sendSide(step.columns, e.clientX, e.clientY);
       return false;
     });
 

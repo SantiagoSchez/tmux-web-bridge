@@ -31,6 +31,8 @@ They are sent only while `term.modes.mouseTrackingMode` is not `none`, the same 
 
 `dragAxis(dx, dy)` answers nothing until the finger has moved 10px, the distance the vertical drag already waited for, and then the direction it has moved more in. `bindTouch` keeps the answer until the finger lifts. Following both directions at once would shake a table sideways during every vertical drag, since a thumb moves in an arc.
 
+A second finger ends the drag, and nothing the fingers do counts until all of them have lifted: no scroll, no click. Otherwise the finger left on the screen would be measured from where the first one started, and the table would jump by the distance between them.
+
 ### D3. The steps go to the cell where the drag started
 
 Claude Code scrolls what is under the report's cell. The finger drifts a few rows during a sideways drag, so the current cell could leave the table halfway; the starting cell is what the owner put the finger on. On a computer the mouse does not move during the gesture, and the cell is the mouse's.
@@ -41,13 +43,21 @@ A vertical drag hides the on-screen keyboard, because the owner is reading back.
 
 ### D5. The computer's gesture is read in xterm's custom wheel handler
 
-`attachCustomWheelEventHandler` runs before xterm's own handling. `sideDelta()` gives the sideways distance in pixels of the event, or 0 when it moves more up and down; with Shift the larger of the two distances counts as sideways, since Firefox leaves it in `deltaY` and Chrome turns it into `deltaX`. When it is not 0, the handler adds it to what is left of the previous events, sends the whole columns, cancels the event (so that macOS's back gesture does not start) and answers `false`, which keeps xterm out. Otherwise it answers `true` and xterm scrolls as before. xterm ignores a wheel with Shift today, so nothing is lost there.
+`attachCustomWheelEventHandler` runs before xterm's own handling. A wheel gesture has no start and no end as a finger's drag does, only events, so `wheelStep(gesture, event, size)` keeps its state: the events less than 150ms apart, with Shift held or not in all of them, are one gesture, and a pause or a change of Shift starts another from nothing.
 
-`takeColumns(px, width)` splits a distance into whole columns and what is left, for both the finger and the wheel. `carriedPx(rest, delta)` drops what the wheel left when the gesture reverses or an event moves nothing sideways, so an old rest never counts for a new gesture.
+- The gesture takes its direction once, with `dragAxis` over the sum of its events, and keeps it until it ends. Judging each event alone, as the first version of this change did, loses columns: a slow trackpad gesture arrives in events of 1 or 2 pixels, and a slight drift makes some of them (1,1) or (0,1).
+- A sideways gesture adds the `deltaX` of every event, those that chose the direction included, and `takeColumns` gives the whole columns. The rest stays for the next event of the same gesture, back and forth alike, so the table stays under the fingers.
+- With Shift the gesture is always sideways, and its direction only says which delta to read: Firefox leaves the distance in `deltaY` and Chrome turns it into `deltaX`.
+- Every event of a sideways gesture is cancelled (so that macOS's back gesture does not start) and kept from xterm. Those of a vertical one go to xterm as before. Until the direction is known, an event that moves more sideways is kept and any other goes to xterm, so a vertical scroll starts as soon as it does today.
+
+150ms is longer than the gap between the events of a moving finger and shorter than lifting two fingers after scrolling down to a table and swiping it. The alternative, no pause and a direction that follows the last few events, flickers in a diagonal gesture. xterm ignores a wheel with Shift today, so nothing is lost there.
+
+`takeColumns(px, width)` splits a distance into whole columns and what is left, for both the finger and the wheel. Lines count a row's height each and pages the terminal's width.
 
 ## Risks / Trade-offs
 
 - [An old tmux takes any wheel button but «up» as a wheel down, so a sideways drag in its copy mode could scroll down] → from memory of tmux's source, not checked against an old version; the drag has to be sideways and in copy mode, and it moves the view, not data. Accepted.
 - [A sideways drag in a program that ignores it does nothing, where before its vertical drift scrolled a little] → the owner lifts the finger and drags again.
 - [A drag that starts within 36px of a side of the screen (`EDGE` of `Drawer.tsx`) opens a drawer instead of scrolling the table] → the drawers keep that strip, as today.
+- [A sideways gesture that follows a vertical one within 150ms, with the fingers still down, keeps scrolling up and down] → a pause starts a new gesture.
 - [Claude Code may change how it answers the sideways wheel] → the reports are the standard ones a terminal sends, so the panel stays as good as any terminal.

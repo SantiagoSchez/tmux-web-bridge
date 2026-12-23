@@ -48,7 +48,7 @@ On a touch device, a sideways drag on the terminal SHALL send the pane one sidew
 
 ### Requirement: A finger drag keeps its direction
 
-On a touch device, a drag on the terminal SHALL scroll either up and down or sideways, whichever way the finger has moved more when the drag starts, and SHALL keep to it until the finger lifts.
+On a touch device, a drag on the terminal SHALL scroll either up and down or sideways, whichever way the finger has moved more when the drag starts, and SHALL keep to it until the finger lifts. A second finger SHALL end the drag, and the terminal SHALL scroll and click nothing until every finger has lifted.
 
 #### Scenario: A sideways drag that drifts down
 
@@ -62,15 +62,27 @@ On a touch device, a drag on the terminal SHALL scroll either up and down or sid
 - **WHEN** the owner drags up over it and the finger drifts to the left before it lifts
 - **THEN** the conversation scrolls and the table does not move sideways
 
+#### Scenario: A finger left after a pinch
+
+- **GIVEN** Claude Code showing a wide table, with two fingers on it
+- **WHEN** the owner lifts one finger and moves the other
+- **THEN** neither the table nor the conversation moves, and the pane receives no click
+
 ### Requirement: A sideways wheel scrolls sideways on a computer
 
-On a computer, a sideways wheel or trackpad gesture over the terminal, or the wheel with Shift, SHALL send the pane sideways wheel steps at the mouse's cell, one for each terminal column of the gesture, when tmux reports the mouse to the terminal. A gesture that moves more up and down than sideways SHALL scroll up and down as before.
+On a computer, a sideways wheel or trackpad gesture over the terminal, or the wheel with Shift, SHALL send the pane sideways wheel steps at the mouse's cell, one for each terminal column of the gesture, when tmux reports the mouse to the terminal. The gesture SHALL take one direction, whichever way it has moved more when it starts, and SHALL keep to it until it pauses; one that goes up and down SHALL scroll up and down as before.
 
 #### Scenario: Two fingers sideways on a trackpad
 
 - **GIVEN** Claude Code in its fullscreen view on a computer, showing a table cut with «…»
 - **WHEN** the owner moves two fingers sideways on the trackpad over the table
 - **THEN** the table scrolls sideways and the browser does not go back a page
+
+#### Scenario: A slow sideways gesture that drifts
+
+- **GIVEN** a table cut with «…» under the mouse
+- **WHEN** the owner moves two fingers slowly sideways on the trackpad with a slight drift down
+- **THEN** the table scrolls one column for each column of the gesture and the conversation does not move
 
 #### Scenario: A mouse wheel with Shift
 

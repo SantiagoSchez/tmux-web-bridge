@@ -31,6 +31,18 @@
   - Not checked here: a real phone, a real trackpad, Safari and Firefox
 - [x] 3.7 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass; the commit carries the change's OpenSpec artifacts
 
+## 3b. Fix of the review before the pull request
+
+- [x] 3b.1 Delegate this group to `ka-developer`: layers `server` (`shared/**`) and `web`, tasks 3b.2 to 3b.4, findings R1-01 and R1-02, `design.md` (D2, D5) and the spec delta
+- [x] 3b.2 R1-01: in `server/src/side-scroll.test.ts`, first, pin `wheelStep`: a slow sideways gesture in events of 1 or 2 whole pixels with a drift of 10° to 30° gives as many columns as the gesture and hands xterm none of its events once its direction is known; a mostly vertical one gives none and reaches xterm; a pause and a change of Shift start another gesture; back and forth returns to 0. The tests of `sideDelta` and `carriedPx`, which `wheelStep` replaces, move to it or go. Verify they fail before the code
+- [x] 3b.3 R1-01: implement `wheelStep` in `shared/side-scroll.ts` and use it in the wheel handler of `TerminalView.tsx`
+- [x] 3b.4 R1-02: in `bindTouch`, a second finger ends the drag until every finger has lifted. Verify `pnpm --filter web typecheck` passes
+- [x] 3b.5 Check both in the browser: a slow trackpad gesture with drift, a vertical one with drift, and a finger left after two. Note what was seen under this task
+  - Whole-pixel gestures of 20 columns sideways at 0° and 10° (1px per event), 20° and 30° (2px per event) each sent 20 reports 67 and no 64 or 65; a vertical one at 10° sent only 65
+  - With two fingers down and one lifted, moving the other sent nothing and left the screen as it was; the next one-finger drag sent its 20 columns, a vertical one only 64 and a tap its click
+  - The events were dispatched by the test, not by a real trackpad
+- [x] 3b.6 Commit the group with `/ka:commit` once the tests and typechecks of both layers pass
+
 ## 4. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
