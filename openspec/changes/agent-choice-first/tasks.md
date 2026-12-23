@@ -42,7 +42,8 @@
 <!-- ka-step: 4 -->
 
 - [x] 6.1 Run `pnpm --filter web typecheck` and verify it passes
-- [x] 6.2 Run `ka pr-check --before-review` and fix every failure
+- [x] 6.2 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, since the fix of the review touches `shared/`, and verify they pass
+- [x] 6.3 Run `ka pr-check --before-review` and fix every failure
 
 ## 7. Update the documentation and the changelog
 <!-- ka-step: 5 -->
