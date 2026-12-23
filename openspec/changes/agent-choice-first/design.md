@@ -62,9 +62,17 @@ The selector is as wide as its row, up to the content of a computer's dialog (42
 
 Alternative considered: both in one row on a computer. With a mouse, «GitHub Copilot CLI» with its mascot and the checkbox with its text need about 440 px, more than the dialog has.
 
+### D8. On a touch screen the open list follows its drop-down instead of closing
+
+Opening the list takes the focus from a text field, so the phone's keyboard hides. On Android that changes the height of the window (`interactive-widget=resizes-content`), and the sheet, sized by it, may scroll. Both closed the list just opened. Without a fine pointer, the list is placed again when the height changes or something scrolls. It still closes when the width changes (the phone was turned) or when its drop-down leaves the window. A finger that scrolls the page presses outside the list first, which closes it. With a mouse nothing changes.
+
+The rule is a pure function of `shared/dropdown.ts`, tested from `server`.
+
+Alternative considered: ignoring the resizes of the first moments after opening. How long a keyboard takes to hide depends on the phone.
+
 ## Risks / Trade-offs
 
 - [Choosing an agent takes two taps instead of one] → The selector proposes the last agent launched, so most launches touch nothing.
-- [The list closes when the page scrolls or the window resizes, and a phone does both more often than a computer] → Opening the selector moves no focus to a text field, so no keyboard shows or hides while it is open.
+- [The keyboard of a phone hides when the selector opens, and that resizes the window] → The list follows its drop-down (D8). Touch emulation has no keyboard, so the check changes the height of the window; a real phone confirms it in the human review.
 - [A change in `Select` reaches every drop-down of the panel] → Without `icon` nothing changes; the browser check covers one other drop-down with a mouse and one on touch.
 - [`web` has no test runner] → The order, the list, the back button and the fit are checked in a browser against an isolated hub, at 360 px and 1280 px wide.

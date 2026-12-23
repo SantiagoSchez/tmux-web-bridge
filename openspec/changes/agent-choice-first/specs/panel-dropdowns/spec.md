@@ -32,7 +32,40 @@ A drop-down whose options carry a drawing (the agent selector with «Mascotas de
 - **WHEN** the owner taps the agent selector
 - **THEN** the phone's own picker opens with the three names
 
+### Requirement: On a touch screen the panel's list survives the keyboard
+
+On a device whose main pointer is a finger, the panel's open list SHALL stay open beside its drop-down when the height of the window changes, as it does when the on-screen keyboard shows or hides, or when what holds the drop-down scrolls by itself. It SHALL close when the width of the window changes or the drop-down leaves the window.
+
+#### Scenario: Opened with the keyboard up
+
+- **GIVEN** «Nuevo worktree» open on a phone, with the keyboard up for the name and «Mascotas de los agentes» on
+- **WHEN** the owner taps the agent selector
+- **THEN** the keyboard hides and the list stays open beside the selector, whole on the screen
+- **AND** a tap on «Antigravity» chooses it
+
+#### Scenario: The phone is turned
+
+- **GIVEN** the list of the agent selector open on a phone
+- **WHEN** the owner turns the phone
+- **THEN** the list closes without choosing
+
 ## MODIFIED Requirements
+
+### Requirement: The list stays on screen
+
+The panel's list SHALL open below its drop-down, as wide as it at least, and above it when there is not enough room below. A list longer than the room it has SHALL scroll inside itself, keeping the highlighted option in view. With a mouse, scrolling the page under it or resizing the window SHALL close it. The list SHALL show above the dialog or sheet that holds its drop-down, without being cut by its edges.
+
+#### Scenario: A drop-down near the bottom
+
+- **GIVEN** a drop-down at the bottom of a dialog, with little room below it in the window
+- **WHEN** the owner opens it with a mouse
+- **THEN** the list opens above the drop-down, whole or scrolling inside itself, and nothing of it is cut by the dialog
+
+#### Scenario: Resizing with a mouse
+
+- **GIVEN** a list open on a computer with a mouse
+- **WHEN** the owner resizes the window
+- **THEN** the list closes without choosing
 
 ### Requirement: Every drop-down of the panel follows this capability
 

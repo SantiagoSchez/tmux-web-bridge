@@ -1,7 +1,7 @@
 import { Fragment, type ComponentChildren } from 'preact';
 import { createPortal } from 'preact/compat';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { chosenOption, dropdownPlacement, edgeOption, filterOptions, showsSearch, stepOption, typeAhead, type SelectOption } from '../../../shared/dropdown';
+import { chosenOption, dropdownPlacement, edgeOption, filterOptions, listFollows, showsSearch, stepOption, typeAhead, type SelectOption } from '../../../shared/dropdown';
 import { finePointer } from '../prefs';
 import { openDropdown } from '../state';
 
@@ -88,6 +88,8 @@ function ListSelect(p: SelectProps) {
   // The list's width and side, kept from its opening so the search does not make it jump.
   const width = useRef(0);
   const side = useRef<'above' | 'below' | undefined>(undefined);
+  // The window's size when the list was last placed.
+  const placedIn = useRef({ width: 0, height: 0 });
   // Set by the keys, cleared by the mouse: only the keys scroll the list to the highlighted option.
   const byKeys = useRef(true);
 
@@ -138,20 +140,28 @@ function ListSelect(p: SelectProps) {
     };
   }, [open]);
 
-  // Placed when it opens and whenever the search changes its height.
-  useLayoutEffect(() => {
+  // Puts the open list beside its drop-down. It reads and writes only refs, so the listeners of
+  // the open list may keep the one of the render it opened on.
+  const place = () => {
     const el = box.current;
     const t = trigger.current;
-    if (!open || !el || !t) return;
+    if (!el || !t) return;
     el.style.maxHeight = 'none';
     if (!width.current) {
       el.style.width = '';
       el.style.minWidth = `${t.offsetWidth}px`;
       width.current = el.offsetWidth;
     }
-    const place = dropdownPlacement(t.getBoundingClientRect(), { width: width.current, height: el.offsetHeight }, { width: innerWidth, height: innerHeight }, side.current);
-    side.current = place.above ? 'above' : 'below';
-    Object.assign(el.style, { left: `${place.left}px`, top: `${place.top}px`, width: `${place.width}px`, maxHeight: `${place.maxHeight}px` });
+    placedIn.current = { width: innerWidth, height: innerHeight };
+    const at = dropdownPlacement(t.getBoundingClientRect(), { width: width.current, height: el.offsetHeight }, placedIn.current, side.current);
+    side.current = at.above ? 'above' : 'below';
+    Object.assign(el.style, { left: `${at.left}px`, top: `${at.top}px`, width: `${at.width}px`, maxHeight: `${at.maxHeight}px` });
+  };
+
+  // Placed when it opens and whenever the search changes its height.
+  useLayoutEffect(() => {
+    if (!open) return;
+    place();
     if (search) field.current?.focus({ preventScroll: true });
   }, [open, visible.length]);
 
@@ -165,7 +175,8 @@ function ListSelect(p: SelectProps) {
     else if (item.offsetTop + item.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = item.offsetTop + item.offsetHeight - list.clientHeight;
   }, [open, active, query]);
 
-  // A press outside closes it and gives the focus back, and does nothing else, as with the system's list; resizing and scrolling the page close it too.
+  // A press outside closes it and gives the focus back, and does nothing else, as with the system's list.
+  // Resizing the window and scrolling the page close it too, except where it follows its drop-down (listFollows).
   useEffect(() => {
     if (!open) return;
     const inside = (n: EventTarget | null) => n instanceof Node && (!!box.current?.contains(n) || !!trigger.current?.contains(n));
@@ -191,16 +202,28 @@ function ListSelect(p: SelectProps) {
       addEventListener('pointerup', lifted, { capture: true, once: true });
       addEventListener('pointercancel', release, { capture: true, once: true });
     };
-    const onResize = () => close(!!box.current?.contains(document.activeElement));
+    const moved = () => {
+      const t = trigger.current;
+      if (!t || !listFollows(finePointer.peek(), t.getBoundingClientRect(), placedIn.current, { width: innerWidth, height: innerHeight })) {
+        close(!!box.current?.contains(document.activeElement));
+        return;
+      }
+      // The room around the drop-down is another one: the side is chosen again.
+      side.current = undefined;
+      // Measuring the list takes its height limit off, which loses where it was scrolled.
+      const scrolled = ul.current?.scrollTop ?? 0;
+      place();
+      if (ul.current) ul.current.scrollTop = scrolled;
+    };
     const onScroll = (e: Event) => {
-      if (!(e.target instanceof Node && box.current?.contains(e.target))) close(!!box.current?.contains(document.activeElement));
+      if (!(e.target instanceof Node && box.current?.contains(e.target))) moved();
     };
     document.addEventListener('pointerdown', onDown, { capture: true });
-    addEventListener('resize', onResize);
+    addEventListener('resize', moved);
     addEventListener('scroll', onScroll, { capture: true });
     return () => {
       document.removeEventListener('pointerdown', onDown, { capture: true });
-      removeEventListener('resize', onResize);
+      removeEventListener('resize', moved);
       removeEventListener('scroll', onScroll, { capture: true });
     };
   }, [open]);

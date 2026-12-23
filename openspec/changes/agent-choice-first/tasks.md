@@ -29,48 +29,57 @@
 - [x] 4.6 Check every scenario of the `launch-agent` and `panel-dropdowns` deltas in a browser against the isolated hub, with a mouse at 1280 px and with touch emulation at 360 px: the closed selector and its list with moving mascots, choosing, a tap outside over a folder, the back button once and twice, mascots off, the task form, the keyboard, and another drop-down unchanged in both modes. Verify with a screenshot of the open list at each width
 - [x] 4.7 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes
 
-## 5. Run tests, typecheck and lint
+## 5. Fix of the review before the pull request
+
+- [x] 5.1 Delegate this group to `ka-developer`: layers `web` and `server` (`shared/`), finding R1-01, tasks 5.2 to 5.4, `design.md` D8 and the `panel-dropdowns` delta
+- [x] 5.2 In `shared/dropdown.ts`, add the rule that says whether an open list follows its drop-down or closes when the window's size changes or something scrolls (D8), test-first in `server/src/dropdown.test.ts`: a touch screen whose height changes, one whose width changes, a scroll, a drop-down left out of the window, and a mouse. Verify the tests fail before the rule and pass after it
+- [x] 5.3 In `web/src/components/Select.tsx`, place the open list again when that rule says it follows, and close it as before otherwise. Verify `pnpm --filter web typecheck` passes
+- [x] 5.4 Add to the drop-down convention of `docs/dev-standards/web-standards.md` the question that catches this fault: does a layer that closes on a resize or a scroll survive the on-screen keyboard showing or hiding? Verify the section says it
+- [x] 5.5 Check in a browser with touch emulation, changing the height of the window with the list open (what the keyboard does on Android), that the list stays beside its drop-down and still chooses; that a change of width closes it; and that with a mouse both close it. Verify the first check fails on the commit before the fix
+- [x] 5.6 Commit the group with `/ka:commit` once the tests of `server` and the typecheck of `web` pass
+
+## 6. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 5.1 Run `pnpm --filter web typecheck` and verify it passes
-- [x] 5.2 Run `ka pr-check --before-review` and fix every failure
+- [x] 6.1 Run `pnpm --filter web typecheck` and verify it passes
+- [x] 6.2 Run `ka pr-check --before-review` and fix every failure
 
-## 6. Update the documentation and the changelog
+## 7. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 6.1 With `/ka:update-docs`, add to the `AgentPicker` convention of `docs/dev-standards/web-standards.md` where the choices go: first where a row launches with one tap, by the button where a button does; and in the drop-down convention, the `icon` of `Select`, when it opens the panel's list on touch, and its layer of the back button. Verify both sections say it
-- [x] 6.2 Add the changelog entry with `/ka:changelog` and verify `ka pr-check --before-review` accepts it
-- [x] 6.3 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes
+- [x] 7.1 With `/ka:update-docs`, add to the `AgentPicker` convention of `docs/dev-standards/web-standards.md` where the choices go: first where a row launches with one tap, by the button where a button does; and in the drop-down convention, the `icon` of `Select`, when it opens the panel's list on touch, and its layer of the back button. Verify both sections say it
+- [x] 7.2 Add the changelog entry with `/ka:changelog` and verify `ka pr-check --before-review` accepts it
+- [x] 7.3 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes
 
-## 7. Review loop
+## 8. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [ ] 7.2 Run `/ka:adversarial-review agent-choice-first`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
-- [ ] 7.3 Open the pull request with `/ka:commit --pr`
-- [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [x] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 8.2 Run `/ka:adversarial-review agent-choice-first`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+- [ ] 8.3 Open the pull request with `/ka:commit --pr`
+- [ ] 8.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
-## 8. Update the feature catalogue
+## 9. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 8.1 Run `/ka:update-features agent-choice-first` and verify `ka features-check --strict` exits 0
-- [ ] 8.2 Run `pnpm --filter web typecheck` and commit with `/ka:commit` once it passes
+- [ ] 9.1 Run `/ka:update-features agent-choice-first` and verify `ka features-check --strict` exits 0
+- [ ] 9.2 Run `pnpm --filter web typecheck` and commit with `/ka:commit` once it passes
 
-## 9. Green E2E pipeline run
+## 10. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 9.1 The project has no E2E suite; this step does not apply
+- [ ] 10.1 The project has no E2E suite; this step does not apply
 
-## 10. Human review
+## 11. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 10.2 Ask the owner who reviews the pull request and record the answer
+- [ ] 11.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 11.2 Ask the owner who reviews the pull request and record the answer
 
-## 11. features-check before the archive
+## 12. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 11.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+- [ ] 12.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
 
 ## Workflow follow-up
 

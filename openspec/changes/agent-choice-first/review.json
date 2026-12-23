@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "af5a3c23b691bc0b26056284535a133fce22f974",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-23T19:01:42.645Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "web/src/components/Select.tsx",
+      "symbol": "ListSelect",
+      "line": 194,
+      "title": "On Android, opening the agent selector while the on-screen keyboard is up closes its list at once: the keyboard hiding resizes the window",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "ux",
+      "round": 1,
+      "sha": "af5a3c23b691bc0b26056284535a133fce22f974",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
+      "route": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null,
+  "humanReview": null
+}
