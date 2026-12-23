@@ -586,7 +586,7 @@ La fila de una cuenta de GitHub Copilot lleva su nombre de usuario, su plan, las
 - Sin presupuesto para uso adicional, solo sale «Mes».
 - Un plan sin límite no enseña ningún porcentaje.
 - Cuando pasa la fecha de reinicio del mes, los dos salen al 0 %.
-- Si la última lectura ha fallado en todas las máquinas que usan la cuenta, la fila conserva los últimos porcentajes con un ⚠, cuyo tooltip dice el motivo. En el móvil, el ⚠ se ve detrás del nombre aunque este salga cortado.
+- Si la última lectura ha fallado en todas las máquinas conectadas que usan la cuenta, o en todas las que la usan cuando no hay ninguna conectada, la fila conserva los últimos porcentajes con un ⚠, cuyo tooltip dice el motivo. En el móvil, el ⚠ se ve detrás del nombre aunque este salga cortado.
 
 ### Los detalles de una cuenta de GitHub Copilot
 <!-- capability: usage-limits; requirement: a-copilot-account-opens-its-details -->
@@ -1262,7 +1262,15 @@ En un Mac, `gh` suele guardar su token en el Llavero, que solo contesta dentro d
 ### Cuando falla una lectura
 <!-- capability: copilot-usage; requirement: a-failed-reading-keeps-the-last-one -->
 
-Si una máquina no consigue leer la cuenta que estaba usando, la cuenta conserva su última lectura. El motivo del fallo, por ejemplo que GitHub la ha rechazado, solo se enseña mientras haya fallado la última lectura de todas las máquinas que la usan: si `dev-box` la lee y `laptop` no puede, se ve la lectura de `dev-box`, sin ningún error. Una respuesta de GitHub que no trae los créditos incluidos y los gastados, en un plan con límite, cuenta como un fallo y no como un mes a cero, de modo que tampoco repite un aviso ya enviado.
+Si una máquina no consigue leer la cuenta que estaba usando, la cuenta conserva su última lectura. El motivo del fallo se dice con palabras, por ejemplo que GitHub ha rechazado la lectura o que `laptop` no ha contestado a tiempo, y nunca con la orden que se ejecutó.
+
+Ese motivo solo se enseña mientras haya fallado la última lectura de todas las máquinas conectadas que usan la cuenta:
+
+- Si `dev-box` la lee y `laptop` no puede, se ve la lectura de `dev-box`, sin ningún error.
+- Una máquina apagada no cuenta, aunque su última lectura fuera buena: si `laptop` está desconectada y GitHub rechaza la lectura de `dev-box`, el motivo se enseña.
+- Si no hay ninguna conectada, cuentan todas las que usan la cuenta.
+
+Una respuesta de GitHub que no trae los créditos incluidos y los gastados, en un plan con límite, cuenta como un fallo y no como un mes a cero, de modo que tampoco repite un aviso ya enviado.
 
 ### Cuentas que ya no usa ninguna máquina
 <!-- capability: copilot-usage; requirement: an-account-no-machine-uses-is-not-kept -->

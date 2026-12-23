@@ -120,7 +120,7 @@ When `gh` keeps its token where only the machine's own session reads it, as a Ma
 
 ### Requirement: A failed reading keeps the last one
 
-When a machine fails to read the account it was on, the hub SHALL keep the account's last reading. It SHALL say why it failed only while every machine that uses the account failed its last reading. An answer of GitHub that does not give the credits included and used, on a plan with a limit, SHALL count as a failed reading.
+When a machine fails to read the account it was on, the hub SHALL keep the account's last reading. It SHALL say why it failed, in words and never with the command it ran, only while every connected machine that uses the account failed its last reading, or every machine when none is connected. An answer of GitHub that does not give the credits included and used, on a plan with a limit, SHALL count as a failed reading.
 
 #### Scenario: The only machine fails
 
@@ -133,6 +133,18 @@ When a machine fails to read the account it was on, the hub SHALL keep the accou
 - **GIVEN** `dev-box` and `laptop` use `octo-dev`
 - **WHEN** `dev-box` reads it and `laptop` cannot
 - **THEN** the account shows the reading of `dev-box` and no error
+
+#### Scenario: The other machine is off
+
+- **GIVEN** `dev-box` and `laptop` use `octo-dev`, and `laptop` read it and is no longer connected
+- **WHEN** GitHub refuses the next reading of `dev-box`
+- **THEN** the account keeps its last usage and says that GitHub refused it
+
+#### Scenario: A machine that does not answer in time
+
+- **GIVEN** the hub read `octo-dev` on `laptop`, the only machine that uses it
+- **WHEN** `laptop` goes to sleep during the next reading and does not answer in time
+- **THEN** the account keeps its last usage and says that `laptop` did not answer in time
 
 #### Scenario: The answer no longer carries the credits
 

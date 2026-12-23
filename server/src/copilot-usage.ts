@@ -10,7 +10,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type CopilotUsage, copilotPlanName, creditsAsDollars } from '../../shared/copilot.js';
 import type { CopilotAccount, CopilotAccountsInfo } from '../../shared/types.js';
-import { EXTRA_PATH, tmuxVariable } from './exec.js';
+import { EXTRA_PATH, TmuxError, tmuxVariable } from './exec.js';
 import type { HostMonitor } from './host.js';
 import type { PushService } from './push.js';
 
@@ -195,6 +195,13 @@ interface MachineReading {
   error?: string;
 }
 
+/** Why the script did not run to its end, in words: with nothing on stderr, the error's message holds the script. */
+function whyNotRun(err: unknown): string {
+  const failed = err instanceof TmuxError ? err : null;
+  if (failed?.code === 'timeout') return 'no contestó a tiempo';
+  return failed?.stderr.trim() ? failed.message : 'la orden falló sin decir por qué';
+}
+
 /** What was warned of one login's month: its reset and the thresholds a browser accepted. */
 interface Warned {
   resetsAt: number;
@@ -254,13 +261,19 @@ export class CopilotUsageWatch extends EventEmitter {
     this.firstRead = null;
   }
 
-  /** The accounts in use on the hub's machines; an account says why it failed only while all of its machines do. */
+  /**
+   * The accounts in use on the hub's machines. An account says why it failed only while all of its connected
+   * machines do, or all of them when none is: one that is off is not asked, and keeps its last reading.
+   */
   info(): CopilotAccountsInfo {
-    const order = this.deps.hosts().map((h) => h.id);
+    const hosts = this.deps.hosts();
+    const order = hosts.map((h) => h.id);
+    const connected = new Set(hosts.filter((h) => h.snapshot.status === 'ok').map((h) => h.id));
     const accounts = [...this.accounts.values()]
       .map((a): CopilotAccount => {
         const activeOn = order.filter((id) => sameLogin(this.asked.get(id)?.login, a.login));
-        const errors = activeOn.map((id) => this.asked.get(id)?.error);
+        const on = activeOn.filter((id) => connected.has(id));
+        const errors = (on.length ? on : activeOn).map((id) => this.asked.get(id)?.error);
         return { ...a, activeOn, usageError: errors.every(Boolean) ? errors[0] : undefined };
       })
       .filter((a) => a.activeOn.length > 0)
@@ -310,7 +323,7 @@ export class CopilotUsageWatch extends EventEmitter {
     try {
       result = parseCopilotUsage(await host.exec.shell(copilotUsageScript(host.exec.tmuxCommand), RUN_MS));
     } catch (err) {
-      result = { kind: 'unreachable', reason: (err as Error).message.split('\n')[0] };
+      result = { kind: 'unreachable', reason: whyNotRun(err) };
     }
     // Removed or changed while it answered: what it said is of a machine the hub no longer has.
     if (!this.deps.hosts().includes(host)) return false;

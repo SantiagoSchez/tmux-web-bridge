@@ -44,7 +44,7 @@ A GitHub Copilot account's row SHALL show its login, its plan and the machines t
 
 #### Scenario: The last reading failed
 
-- **GIVEN** the last reading of `octo-dev` failed on every machine that uses it
+- **GIVEN** the last reading of `octo-dev` failed on every connected machine that uses it
 - **WHEN** the owner looks at its row
 - **THEN** it keeps the last percentages with a ⚠, and its tooltip says why it failed
 

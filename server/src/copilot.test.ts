@@ -8,7 +8,8 @@ import { copilotMeters, copilotPlanName, creditsAsDollars, type CopilotUsage } f
 import type { QuietReason } from '../../shared/mute.js';
 import type { PushPayload } from '../../shared/types.js';
 import { copilotWarnings, CopilotUsageWatch, parseCopilotUsage } from './copilot-usage.js';
-import { EXTRA_PATH, shQuote } from './exec.js';
+import type { Config, HostConfig } from './config.js';
+import { EXTRA_PATH, shQuote, TmuxError, TmuxExec } from './exec.js';
 import { fakeExec, stub } from './fixtures/gemini-machine.js';
 import type { HostMonitor } from './host.js';
 
@@ -519,7 +520,8 @@ test('an account says why it failed only while every machine that uses it failed
   const ok = () => answer({ credits_used: 100 });
   const refused = () => '{"message":"Bad credentials"}';
   const unreachable = (): string => {
-    throw new Error('ssh: connect to host: Connection timed out');
+    const stderr = 'ssh: connect to host: Connection timed out\r\n';
+    throw new TmuxError(stderr.trim(), stderr, 255);
   };
   let devBox = ok;
   let laptop = ok;
@@ -548,6 +550,105 @@ test('an account says why it failed only while every machine that uses it failed
   assert.equal(await later(), 'No se pudo leer en dev-box: ssh: connect to host: Connection timed out');
   laptop = ok;
   assert.equal(await later(), undefined, 'laptop read it');
+});
+
+/**
+ * A machine whose script runs through the real TmuxExec, with /bin/sh. Once the test sets `standIn`, its
+ * lines go before the hub's script and end the run, so the error is the one the hub gets, script and all.
+ */
+function failingMachine(id: string) {
+  const exec = new TmuxExec({ local: true, tmux: 'false', socketArgs: [], sshOptions: [] } as unknown as HostConfig, {} as Config);
+  const state = { standIn: '', raised: '' };
+  const shell = async (script: string) => {
+    if (!state.standIn) return of('octo-dev')();
+    // A tenth of a second stands for the hub's time limit, which the test cannot wait for.
+    return exec.shell(`${state.standIn}\n${script}`, 100).catch((err: Error) => {
+      state.raised = err.message;
+      throw err;
+    });
+  };
+  return { state, host: { id, name: id, snapshot: { status: 'ok' }, exec: { tmuxCommand: exec.tmuxCommand, shell } } as unknown as HostMonitor };
+}
+
+/** What the account says once `standIn` ends the reading that follows a good one. */
+async function failure(t: TestContext, standIn: string) {
+  const laptop = failingMachine('laptop');
+  const hub = panelHub(t, [laptop.host]);
+  await hub.watch.readDue();
+  laptop.state.standIn = standIn;
+  await hub.later();
+  const [acc] = hub.watch.info().accounts;
+  return { used: acc?.usage?.used, error: acc?.usageError, raised: laptop.state.raised };
+}
+
+test('a machine that does not answer in time says so, and none of the script', async (t) => {
+  // `exec`, so that the time limit ends the sleep itself.
+  const { used, error, raised } = await failure(t, 'exec sleep 5');
+  assert.match(raised, /twb-unreachable/, "exec's own message is the end of the script");
+  assert.equal(used, 100, 'the last reading is kept');
+  assert.equal(error, 'No se pudo leer en laptop: no contestó a tiempo');
+});
+
+test('a script that fails with nothing on its error output says so, and none of the script', async (t) => {
+  const { error, raised } = await failure(t, 'exit 3');
+  assert.match(raised, /twb-unreachable/, "exec's own message is the end of the script");
+  assert.equal(error, 'No se pudo leer en laptop: la orden falló sin decir por qué');
+});
+
+test('a script that fails saying why is reported in those words', async (t) => {
+  const { error } = await failure(t, "echo 'ssh: Could not resolve hostname laptop' >&2; exit 255");
+  assert.equal(error, 'No se pudo leer en laptop: ssh: Could not resolve hostname laptop');
+});
+
+/** A hub that reads `octo-dev` on dev-box and laptop; the test sets what each answers and which are connected. */
+function pairHub(t: TestContext) {
+  const good = of('octo-dev');
+  const state = { 'dev-box': good, laptop: good };
+  const hosts = [machine('dev-box', () => state['dev-box']()), machine('laptop', () => state.laptop())];
+  const hub = panelHub(t, hosts);
+  const connect = (id: string, yes: boolean) => {
+    hosts.find((h) => h.id === id)!.snapshot.status = yes ? 'ok' : 'error';
+  };
+  const error = () => hub.watch.info().accounts[0]?.usageError;
+  return { ...hub, state, good, connect, error };
+}
+
+const refusal = (why: string) => () => `{"message":"${why}"}`;
+
+test('a machine that is off does not hide that the only one still read fails', async (t) => {
+  const hub = pairHub(t);
+  await hub.watch.readDue();
+  hub.connect('laptop', false);
+  hub.state['dev-box'] = refusal('Bad credentials');
+  await hub.later();
+  assert.equal(hub.error(), 'GitHub: Bad credentials');
+  assert.equal(hub.watch.info().accounts[0]?.usage?.used, 100, 'the last reading is kept');
+  assert.deepEqual(hub.logins(), ['octo-dev: dev-box laptop'], 'the account is still in use on both');
+  // The same with the first of the two off: the error is that of the machine that counts.
+  hub.connect('laptop', true);
+  hub.state['dev-box'] = hub.good;
+  await hub.later();
+  hub.connect('dev-box', false);
+  hub.state.laptop = refusal('Not Found');
+  await hub.later();
+  assert.equal(hub.error(), 'GitHub: Not Found');
+});
+
+test('with no machine of an account connected, the last readings of all of them count', async (t) => {
+  const hub = pairHub(t);
+  await hub.watch.readDue();
+  hub.state['dev-box'] = refusal('Bad credentials');
+  await hub.later();
+  hub.connect('dev-box', false);
+  hub.connect('laptop', false);
+  assert.equal(hub.error(), undefined, 'laptop read it');
+  hub.connect('dev-box', true);
+  hub.connect('laptop', true);
+  hub.state.laptop = refusal('Not Found');
+  await hub.later();
+  hub.connect('dev-box', false);
+  hub.connect('laptop', false);
+  assert.equal(hub.error(), 'GitHub: Bad credentials');
 });
 
 /** A hub on a list of machines the test changes, and what it told the panel: the logins and their machines, per message. */

@@ -67,7 +67,11 @@ The alternative was to keep asking with `gh`'s active account and drop the answe
 
 ### D5. The error belongs to the machine's reading, not to the account
 
-Each machine's last attempt keeps its own error, and `info()` gives the account an error only when every machine that uses it has one, the first machine's. Two machines with one account no longer overwrite each other's result.
+Each machine's last attempt keeps its own error, and `info()` gives the account an error only when every connected machine that uses it has one: the error of the first of them in the panel's order. Two machines with one account no longer overwrite each other's result.
+
+A machine that is not connected is no longer asked, so its last good reading would hide for days that the others fail. It counts only when none of the account's machines is connected.
+
+A command that fails with nothing on its error output leaves Node's message, which holds the whole script. The hub never shows it: it says that the machine did not answer in time, or that the command failed.
 
 ### D6. What was warned is kept per account, and only once it was accepted
 

@@ -342,7 +342,7 @@ export interface CopilotAccount {
   usage?: CopilotUsage;
   /** When the usage was read, in epoch ms. */
   readAt?: number;
-  /** Why its readings fail, while the last one failed on every machine that uses it. */
+  /** Why its readings fail, while the last one failed on every connected machine that uses it (on every one when none is). */
   usageError?: string;
   /** The machines whose Copilot CLI is logged in with it, in the panel's order. */
   activeOn: string[];
