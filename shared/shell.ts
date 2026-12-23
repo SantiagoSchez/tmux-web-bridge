@@ -3,7 +3,7 @@
 
 /** A path as typed in a shell: quoted only when it needs it. */
 export function shellPath(path: string): string {
-  return /^[\w@%+=:,./~-]+$/.test(path) ? path : `'${path.replace(/'/g, `'\\''`)}'`;
+  return /^[\w@%+=:,./~-]+$/.test(path) ? path : shellWord(path);
 }
 
 /**

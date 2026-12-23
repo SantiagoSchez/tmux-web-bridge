@@ -1,0 +1,42 @@
+## Why
+
+A security audit of the code found places where text the owner did not choose is taken for something else. tmux expands formats in the folders and names it receives, and `#(…)` in a format runs a command, so a folder with such a name (a cloned repository can carry one) runs code when its window is reloaded or its space is opened. The Copilot usage reader trusts what the machine's `curl` settings, its token variables and GitHub's answer hold. No GitHub issue exists for this change.
+
+## What Changes
+
+- **Folder names (host-kit, server)**: a folder's name never runs a command, whichever of the panel or the kit opens a space on it, reloads its window or resumes its agent. This covers `#(…)`, a quote in the kit's «new space» shortcuts, and control characters in the copied resume command.
+- **Folder names with a TAB or a new line (host-kit)**: the resume command keeps the whole folder and nothing of the folder's name ends inside the command.
+- **Session ids (host-kit, shared)**: an id that is not made of letters, digits, `.`, `_` and `-` is not typed nor copied: the agent is resumed as when it has none.
+- **Window and space names (host-kit, server)**: a name with `#`, or that ends in `;`, is kept as given instead of being read by tmux as a format or as the end of the command.
+- **Copilot token (server)**: the token cannot reach the hub through what `curl` prints with `verbose` or `trace` in the machine's `~/.curlrc`, and a value that is not shaped like a token is not used, so it cannot add options to `curl`.
+- **GitHub's answer (server, shared)**: the login, the plan and the messages are bounded and carry no control characters, and a plan named like a built-in property of an object does not break the panel.
+
+No API contract, stored data or message payload changes. The kit's script `tmux-spaces.sh new` accepts a pane id where it took a folder, and still accepts a folder.
+
+## Non-goals
+
+- The notification button that can answer a later permission: it changes how a permission is identified, and goes in a change of its own.
+- Names and text the owner types in tmux's own prompts of the kit (`prefix + N`, `prefix + R`).
+- A `\` in a name, which tmux itself stores doubled.
+- What the panel's tree shows of a pane whose folder has a new line in its name: the poll reads it wrong, but nothing of it is run.
+
+## Capabilities
+
+### New Capabilities
+
+None.
+
+### Modified Capabilities
+
+- `agent-providers`: resuming an agent, on a reload, on a close or after a restore, never runs its folder's name nor an odd session id.
+- `new-space-dialog`: opening a space on a folder never runs the folder's name.
+- `window-title`: a window's or a space's name is kept as given.
+- `copilot-usage`: what `curl` prints never carries the token, a value that is no token is not used, and GitHub's answer is bounded.
+
+## Impact
+
+- **host-kit**: `tmux-window-title.sh`, `tmux-spaces.sh`, `agy-hook.sh`, `lib.sh`, `tmux.conf`; tests `scripts/test-window-title.sh` and `scripts/test-spaces.sh`. The fix reaches a machine when its kit is updated.
+- **server**: `actions.ts`, `tasks.ts`, `exec.ts`, `copilot-usage.ts` and their tests.
+- **web**: the close dialog's note, `menus.ts`.
+- **shared**: `shell.ts`, `panes.ts`, `copilot.ts`, used by the hub and the panel.
+- **External services**: GitHub's `copilot_internal/user`, asked as before.

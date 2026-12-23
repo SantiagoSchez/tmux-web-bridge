@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { agentById } from '../../shared/agents.js';
-import { agentsPhrase, countAgents, paneAt, resumeCommand, terminalActions, windowFits, windowSize } from '../../shared/panes.js';
+import { agentsPhrase, countAgents, paneAt, resumableSession, resumeCommand, terminalActions, windowFits, windowSize } from '../../shared/panes.js';
 import type { PaneInfo, WindowInfo } from '../../shared/types.js';
 
 /** A window of panes at [left, top, width, height]; the first one is the active one. */
@@ -91,6 +95,44 @@ test('pins the command copied to resume a closed Claude Code: its session, else 
   assert.equal(resumeCommand({ ...claude, path: '/home/dev/shop' }), 'cd /home/dev/shop && claude --continue');
   assert.equal(resumeCommand({ ...claude, path: "/home/dev/it's here" }), "cd '/home/dev/it'\\''s here' && claude --continue");
 });
+
+test('a session id with other characters is left out of the command, which resumes as with none, for each agent', () => {
+  const resume = (agent: 'claude' | 'agy' | 'copilot', agentSession: string) => resumeCommand({ agent, state: 'idle', path: '/home/dev/shop', agentSession });
+  for (const id of ['abc;touch marca', '$(touch marca)', 'abc\ntouch marca', '-abc', 'a b', 'a/b']) {
+    assert.equal(resume('claude', id), 'cd /home/dev/shop && claude --continue', JSON.stringify(id));
+    assert.equal(resume('agy', id), 'cd /home/dev/shop && agy -c', JSON.stringify(id));
+    assert.equal(resume('copilot', id), 'cd /home/dev/shop && NODE_OPTIONS=--title=copilot copilot --continue', JSON.stringify(id));
+  }
+  assert.equal(resume('claude', '0b9c.A_1-f'), 'cd /home/dev/shop && claude --resume 0b9c.A_1-f');
+});
+
+test('a session id is used only when it is letters, digits, «.», «_» and «-», and starts with no «-»', () => {
+  for (const id of ['abc-123', '0b9c.A_1-f', '_x']) assert.equal(resumableSession(id), id);
+  for (const id of ['abc;touch marca', 'abc\ntouch marca', '-abc', 'a b', 'a/b', '', undefined]) assert.equal(resumableSession(id), undefined, JSON.stringify(id));
+});
+
+// The copied command run by a real bash, with a `claude` that says which folder it was started in.
+for (const [what, name] of [
+  ['an escape character and a carriage return', 'a\x1b[201~\rtouch marca'],
+  ['a new line and a TAB', "it's\na\tfolder\\n"],
+]) {
+  test(`the command copied for a folder with ${what} in its name holds no control character, and a shell enters that folder`, () => {
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), 'twb-resume-')));
+    try {
+      const path = join(dir, name);
+      mkdirSync(path);
+      writeFileSync(join(dir, 'claude'), '#!/bin/sh\npwd -P\n', { mode: 0o755 });
+
+      const command = resumeCommand({ agent: 'claude', state: 'idle', path })!;
+
+      assert.doesNotMatch(command, /[\x00-\x1f\x7f]/);
+      const out = execFileSync('bash', ['--norc', '-c', command], { encoding: 'utf8', env: { PATH: `${dir}:${process.env.PATH}` }, cwd: dir });
+      assert.equal(out, `${path}\n`);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+}
 
 test('a pane the kit marks with an agent is resumed as that agent, and a pane with no agent is not resumed', () => {
   assert.equal(resumeCommand({ agent: null, agentMark: 'claude', state: 'idle', path: '/home/dev/shop', agentSession: 'abc-123' }), 'cd /home/dev/shop && claude --resume abc-123');

@@ -1,0 +1,85 @@
+## Context
+
+See proposal.md for the motivation. What tmux does with each argument was measured on tmux 3.8, on a server of its own:
+
+| Argument | `#(…)` in it |
+|---|---|
+| `-c` of `new-session`, `new-window`, `respawn-pane` | runs |
+| `-s` of `new-session`, `-n` of `new-window` | runs |
+| `run-shell`, a value inside single quotes | a quote in the value runs the rest |
+| `rename-window`, `rename-session` | does not run, but formats are expanded and the name comes out distorted |
+
+In all of them `##` stands for a plain `#`. tmux prints the TABs and new lines of a path as they are in `display-message -p` and `list-panes`.
+
+The kit already doubles `#` in its popup and its confirmation, and the hub in part of its calls (`tmuxLiteral`, and a loose `.replace(/#/g, '##')` in others).
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- One way per layer to pass text to tmux, applied at each call that takes a folder or a name.
+- No parsing of a folder out of a line that can hold its separator.
+
+**Non-Goals:**
+
+- Refusing folders with odd names: they keep working.
+- Changing the format of the state files or of the poll.
+
+## Decisions
+
+### D1. Text goes to tmux with its `#` doubled, at the call
+
+The hub uses `tmuxLiteral`, moved from `tasks.ts` to `exec.ts` beside `shq` and `shQuote`, since `actions.ts` cannot import from `tasks.ts` without a cycle. It replaces the loose replacements in `actions.ts` and is added to `openSpace` (`-s`), `newSession`, `newWindow`, `renameSession`, `renameWindow` and the fallback of `reloadWindow`. The kit writes `"${x//#/##}"`, as it does today, in `cmd_reload`, `cmd_new`, `cmd_rename`, the active name of `cmd_refresh` and `agy-hook.sh`.
+
+Escaping at the call, and not where the value is read, keeps comparisons with the real name (`openSpace` looks for an open space by its name; `has-session -t "=…"` does not expand).
+
+A direct argument that ends in `;` is also a command separator for tmux, which drops it and takes the arguments that follow as another command. `tmuxArg` (`exec.ts`) is `tmuxLiteral` plus that last `;` written `\;`, and it is what a folder or a name goes through as an argument; `tmuxLiteral` alone stays for text inside a command string that tmux parses (`if-shell`), where the quotes already hold the `;`. The kit has the same pair in one function of `lib.sh`, `tmux_arg`.
+
+Alternative: refuse a name with `#(`. Rejected: `#` is common in names («issue #42»), and a list of forbidden forms misses one.
+
+### D2. The kit's shortcuts pass the pane, not its folder
+
+`tmux.conf` calls `tmux-spaces.sh new '#{client_name}' '#{pane_id}'`, and `cmd_new` asks tmux for that pane's folder when its argument is `%` and digits. No quoting of a folder inside `run-shell` is left. An argument that is not a pane id is still a folder: the owner's own `tmux.conf`, or one loaded before the update, passes it.
+
+Alternative: `#{q:pane_current_path}` without quotes. It ran nothing in the tests, but it loses a new line and depends on tmux's list of escaped characters.
+
+### D3. A folder is never cut out of a line
+
+`agent_resume` keeps answering `<folder>\t<command>`, and its callers split at the last TAB: the command never holds one, the folder may. `claude_panes` stops printing the folder: whoever needs it asks tmux for the pane's (`display-message -p -t <pane> '#{pane_current_path}'`), before the pane is closed. The name it prints in the folder's place when there is none loses its control characters, so a folder cannot add a column or a line.
+
+The hub's fallback of `reloadWindow` does the same: it lists the window's pane ids alone and asks each pane's folder by its id. With the folder in the listing, one named with a new line, a pane id and a TAB forged a line that restarted another pane.
+
+Alternative: the separator `\x1f`. A folder's name can hold it too.
+
+### D4. A session id is checked where the command is built
+
+`agent_resume` in `lib.sh` treats an id that does not match `^[A-Za-z0-9_.][A-Za-z0-9_.-]*$` as no id, and `resumeCommand` in `shared/panes.ts` does the same for the three agents. The panel's close dialog uses that same check for its note that no session id is kept. The ids come from the agents' hooks and from tmux options, which another program on the machine can write.
+
+### D5. The panel's resume command quotes the folder with `shellWord`
+
+`shellPath` keeps a plain path as it is and hands any other to `shellWord`, which already writes control characters as `$'…'`. Between single quotes an escape sequence in the folder's name could end the terminal's bracketed paste and run what follows.
+
+### D6. `curl` runs with `--no-verbose --libcurl /dev/null`, and only its error line is sent
+
+`--no-verbose` on the command line undoes `verbose`, `trace` and `trace-ascii` of `~/.curlrc`, checked against curl 8.14 with each of them, to stderr and to stdout. `--libcurl /dev/null` undoes a `libcurl` there, which writes the request as source code, header included. The reason of a failure is the last line `curl: (<n>) …` of what it printed, or a fixed text when there is none, so another setting that prints more does not reach the hub either.
+
+Alternative: `curl -q`, which ignores `~/.curlrc`. Rejected: a machine behind a proxy set there would stop reading.
+
+### D7. A token is a word of letters, digits, `.`, `_` and `-`
+
+`usable()` refuses any other character, as it refuses a classic token. GitHub's tokens (`gho_`, `ghu_`, `github_pat_`) only have these. The value goes in `curl`'s configuration between quotes, where a quote or a new line would add options.
+
+### D8. GitHub's answer is bounded in the parser
+
+`parseCopilotUsage` is the one door: a login must match `/^[A-Za-z0-9_-]{1,100}$/` (an enterprise login carries `_`), and the plan, the message and the reason lose control characters and are cut (40 characters the plan, 200 the others). What the panel, the pushes and the log show comes from there. `copilotPlanName` looks a plan up only among its own names (`Object.hasOwn`).
+
+## Risks / Trade-offs
+
+- [A machine keeps the fault until its kit is updated] → The hub's part is fixed with the hub; the release notes say to update the kits.
+- [A personal `tmux.conf` that passes the folder in quotes keeps its own quoting fault] → The kit cannot fix it; the script handles whatever reaches it.
+- [A token with other characters would stop being read] → GitHub issues none; such a machine shows no account, as with a classic token.
+- [The close popup asks tmux once more per pane with an agent] → One local call per pane, only on closing.
+
+## Migration Plan
+
+Nothing to migrate. The hub's part arrives with the hub's release and the kit's with «Actualizar» on each machine; either works with the other's previous version. Rolling back restores the previous behaviour.

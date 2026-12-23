@@ -41,6 +41,28 @@ export function shQuote(s: string): string {
   return `'${s.replace(/'/g, `'\\''`)}'`;
 }
 
+/**
+ * Text for an argument tmux takes as it is (an option's value): a final ';' is written '\\;',
+ * or tmux drops it and takes the arguments that follow as another command.
+ */
+export function tmuxValue(text: string): string {
+  return text.replace(/;$/, '\\;');
+}
+
+/**
+ * A name or a folder where tmux expands formats (#{…}, and #(…) runs a command): a '#' of the
+ * text is written '##'. For text quoted inside a command string that tmux parses (if-shell);
+ * a direct argument goes through `tmuxArg`.
+ */
+export function tmuxLiteral(text: string): string {
+  return text.replace(/#/g, '##');
+}
+
+/** A name or a folder as a direct argument of tmux. */
+export function tmuxArg(text: string): string {
+  return tmuxValue(tmuxLiteral(text));
+}
+
 /** A path on the host for the shell: ~ and ~/ become "$HOME", the rest is quoted. */
 export function shPath(p: string): string {
   if (p === '~') return '"$HOME"';

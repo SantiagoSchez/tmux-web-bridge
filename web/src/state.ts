@@ -145,7 +145,7 @@ export type Dialog =
 /** A Claude about to be closed, and the command that resumes its conversation later. */
 export interface ClaudeResume {
   label: string;
-  /** Its session id; missing when the host-kit did not save it (resumed with --continue). */
+  /** Its session id; missing when the host-kit saved none that can be used (resumed with --continue). */
   session?: string;
   command: string;
 }

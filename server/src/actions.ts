@@ -3,7 +3,7 @@ import { baseName, childPath, DEFAULT_COMMAND, folderNameProblem, folderPathOk, 
 import { bySpaceOrder, reindexed } from '../../shared/list-order.js';
 import type { ActionOp, AddedFolderTarget, ProjectList, SavedFolder, WorktreeList } from '../../shared/types.js';
 import { trustTempFolder } from './agent-trust.js';
-import { shPath, TmuxError } from './exec.js';
+import { shPath, tmuxArg, tmuxLiteral, TmuxError } from './exec.js';
 import { WEB_SESSION_PREFIX, type HostMonitor } from './host.js';
 import { setBrowserExtension, updateKit } from './kit.js';
 import { openTempSpace } from './temp.js';
@@ -190,8 +190,8 @@ export async function openSpace(
   }
 
   const abs = await folderOnHost(host, f, action.create === true);
-  const args = ['new-session', '-d', '-E', '-P', '-F', '#{session_id} #{pane_id}', '-s', space, '-c', (cwd ?? abs).replace(/#/g, '##')];
-  if (windowName) args.push('-n', windowName.replace(/#/g, '##'));
+  const args = ['new-session', '-d', '-E', '-P', '-F', '#{session_id} #{pane_id}', '-s', tmuxArg(space), '-c', tmuxArg(cwd ?? abs)];
+  if (windowName) args.push('-n', tmuxArg(windowName));
   const [session, pane] = (await host.exec.run(args)).trim().split(' ');
   if (windowName) await host.exec.run(['set-option', '-w', '-t', pane, '@name_pinned', '1']);
   return { session, name: space, dir: abs, pane };
@@ -209,8 +209,8 @@ export async function folderWindow(
 ): Promise<{ window: string; pane: string }> {
   const session = check(String(action.session), SESSION_ID, 'Espacio');
   const abs = await folderOnHost(host, pickFolder(host, machine, action), action.create === true);
-  const args = ['new-window', '-P', '-F', '#{window_id} #{pane_id}', '-t', `${session}:`, '-c', abs.replace(/#/g, '##')];
-  if (windowName) args.push('-n', windowName.replace(/#/g, '##'));
+  const args = ['new-window', '-P', '-F', '#{window_id} #{pane_id}', '-t', `${session}:`, '-c', tmuxArg(abs)];
+  if (windowName) args.push('-n', tmuxArg(windowName));
   const [window, pane] = (await host.exec.run(args)).trim().split(' ');
   if (windowName) await host.exec.run(['set-option', '-w', '-t', window, '@name_pinned', '1']);
   return { window, pane };
@@ -269,7 +269,7 @@ async function openWorktree(
   const list = await listWorktrees(host, machine, action);
   const wt = list.repo ? list.worktrees.find((w) => w.path === action.path) : undefined;
   if (!wt) throw new Error(`Ese worktree ya no está en ${host.name}`);
-  const name = wt.name.replace(/#/g, '##');
+  const name = tmuxArg(wt.name);
   let session: string;
   let pane: string | undefined;
   if (action.session !== undefined) session = check(String(action.session), SESSION_ID, 'Espacio');
@@ -279,7 +279,7 @@ async function openWorktree(
     pane = space.pane;
   }
   if (!pane) {
-    pane = (await host.exec.run(['new-window', '-P', '-F', '#{pane_id}', '-t', `${session}:`, '-c', wt.path.replace(/#/g, '##'), '-n', name])).trim();
+    pane = (await host.exec.run(['new-window', '-P', '-F', '#{pane_id}', '-t', `${session}:`, '-c', tmuxArg(wt.path), '-n', name])).trim();
     await host.exec.run(['set-option', '-w', '-t', pane, '@name_pinned', '1']);
   }
   // The worktree's name is the hub's choice: a generated title, which the first prompt replaces.
@@ -526,7 +526,7 @@ export async function runAction(
     case 'newSession': {
       const name = action.name ? sessionName(action.name) : '';
       // -E: do not copy the hub's SSH environment (no agent) into the new space.
-      const out = await run(['new-session', '-d', '-E', '-P', '-F', '#{session_id}', ...(name ? ['-s', name] : [])]);
+      const out = await run(['new-session', '-d', '-E', '-P', '-F', '#{session_id}', ...(name ? ['-s', tmuxArg(name)] : [])]);
       return { session: out.trim() };
     }
     case 'listProjects':
@@ -543,7 +543,7 @@ export async function runAction(
       if (typeof action.path !== 'string') throw new Error('Falta el worktree');
       return openWorktree(host, machine, action);
     case 'renameSession':
-      await run(['rename-session', '-t', check(action.session, SESSION_ID, 'sesión'), '--', sessionName(action.name)]);
+      await run(['rename-session', '-t', check(action.session, SESSION_ID, 'sesión'), '--', tmuxArg(sessionName(action.name))]);
       return;
     case 'killSession':
       await run(['kill-session', '-t', check(action.session, SESSION_ID, 'sesión')]);
@@ -557,7 +557,7 @@ export async function runAction(
       const session = check(action.session, SESSION_ID, 'sesión');
       const name = action.name?.trim();
       const args = ['new-window', '-P', '-F', '#{window_id} #{pane_id}', '-t', `${session}:`, '-c', '#{pane_current_path}'];
-      if (name) args.push('-n', name);
+      if (name) args.push('-n', tmuxArg(name));
       const [window, pane] = (await run(args)).trim().split(' ');
       if (name) await run(['set-option', '-w', '-t', window, '@name_pinned', '1']);
       return { window, pane };
@@ -570,7 +570,7 @@ export async function runAction(
       // A name set or cleared by hand is no longer a title the kit asked Claude for (@name_auto).
       const manual = [';', 'set-option', '-w', '-t', win, '-u', '@name_auto'];
       if (name) {
-        await run(['rename-window', '-t', win, '--', name, ';', 'set-option', '-w', '-t', win, '@name_pinned', '1', ...manual]);
+        await run(['rename-window', '-t', win, '--', tmuxArg(name), ';', 'set-option', '-w', '-t', win, '@name_pinned', '1', ...manual]);
       } else {
         await run(['set-option', '-w', '-t', win, '-u', '@name_pinned', ';', 'set-window-option', '-t', win, 'automatic-rename', 'on', ...manual]);
       }
@@ -594,14 +594,16 @@ export async function runAction(
       return;
     case 'reloadWindow': {
       const win = check(action.window, WINDOW_ID, 'ventana');
-      const panes = (await host.exec.runFormat(['list-panes', '-t', win, '-F', '#{pane_id}\t#{pane_current_path}'])).trim().split('\n');
-      for (const line of panes) {
-        const [pane, path] = line.split('\t');
-        if (!PANE_ID.test(pane)) continue;
+      const panes = (await run(['list-panes', '-t', win, '-F', '#{pane_id}'])).split('\n').filter((id) => PANE_ID.test(id));
+      for (const pane of panes) {
+        // Asked by the pane's id and never listed: a folder's name may hold new lines and TABs.
+        // Only the new line tmux ends its answer with is removed: the name may end in one, or in spaces.
+        const path = (await host.exec.runFormat(['display-message', '-p', '-t', pane, '#{pane_current_path}'])).replace(/\n$/, '');
         // With host-kit, the script also resumes Claude (a kit older than 1.8 ignores the
         // permission mode); without it, a fresh shell is all we can do.
         const mode = action.skipPermissions ? 'skip' : 'auto';
-        const quoted = `"${(path || '~').replace(/["\\$]/g, '\\$&')}"`;
+        // Quoted for tmux's parser, which reads the command; respawn-pane then expands -c.
+        const quoted = `"${tmuxLiteral(path || '~').replace(/["\\$]/g, '\\$&')}"`;
         await run([
           'if-shell',
           TITLE_SCRIPT.has,

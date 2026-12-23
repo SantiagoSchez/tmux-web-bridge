@@ -56,9 +56,20 @@ export function terminalActions(o: {
   return here ? { attach: false, beside: true } : null;
 }
 
+/** A session id that can be typed into a command as it is. */
+const SESSION_ID = /^[A-Za-z0-9_.][A-Za-z0-9_.-]*$/;
+
+/**
+ * A pane's session id if it can be resumed by it. It comes from the agents' hooks and from tmux
+ * options, which any program on the machine can write: with other characters it is none.
+ */
+export function resumableSession(id: string | undefined): string | undefined {
+  return id !== undefined && SESSION_ID.test(id) ? id : undefined;
+}
+
 /** How to resume the agent of a pane once it is closed (its session when the kit gave one, else the folder's last), or null without one. */
 export function resumeCommand(pane: Pick<PaneInfo, 'path' | 'agentSession' | 'agent' | 'agentMark' | 'state'>): string | null {
-  return markedAgentOf(pane)?.resume({ path: pane.path, session: pane.agentSession }) ?? null;
+  return markedAgentOf(pane)?.resume({ path: pane.path, session: resumableSession(pane.agentSession) }) ?? null;
 }
 
 /** How many of each agent some panes hold, in the order the panel knows the agents; a pane with none (`null`) counts for nothing. */
