@@ -2,7 +2,8 @@
 # Prueba de host-kit/tmux-spaces.sh: el orden de los espacios (@space_num). Los numera en
 # su orden actual y no en el de creación, para que el orden que elige el panel se quede:
 # un espacio nuevo va al final, cerrar uno sube los de detrás, ir al espacio N sigue ese
-# orden y tmux-resurrect los guarda en él. Ejecuta el script de verdad contra un tmux
+# orden y tmux-resurrect los guarda en él. Y de host-kit/tmux.conf: el servidor sigue sin
+# espacios y default-terminal nunca queda vacío. Ejecuta el script de verdad contra un tmux
 # propio (socket y TMUX_TMPDIR de una carpeta temporal). KEEP=1 conserva la carpeta.
 #
 # En Linux y en macOS. Uso: scripts/test-spaces.sh
@@ -33,15 +34,17 @@ tmd() { env -u TMUX -u TMUX_PANE tmux "$@"; }
 SOCKET=twbsp
 tm() { tmux -L "$SOCKET" -f /dev/null "$@"; }
 PIDS=()
+KIT_PIDS=()  # los de otros servidores de la prueba que cargan el kit
 # Después del aislamiento, y solo con él: un kill-server sin él cerraría el tmux de verdad.
 cleanup() {
     if [ "${TMUX_TMPDIR:-}" = "$T/tmux" ]; then
         tm kill-server 2>/dev/null || true
+        for s in twbspe twbspt; do tmux -L "$s" -f /dev/null kill-server 2>/dev/null || true; done
         tmd kill-server 2>/dev/null || true
     fi
     for pid in "${PIDS[@]}"; do kill "$pid" 2>/dev/null || true; done
     pkill -P $$ -x sleep 2>/dev/null || true
-    rm -rf /tmp/tmux-window-state-"$(id -u)"-"${SERVER_PID:-none}"
+    for pid in "${SERVER_PID:-none}" "${KIT_PIDS[@]}"; do rm -rf /tmp/tmux-window-state-"$(id -u)"-"$pid"; done
     if [ "${KEEP:-0}" = 1 ]; then echo "Conservado: $T"; else rm -rf "$T"; fi
 }
 trap cleanup EXIT
@@ -510,6 +513,63 @@ tm new-session -d -s repetido -c "$HOME"
 key '\002R' '\025repetido\r'
 same "…no se renombra" "$(session_name "$sp:")" 'a,b-espacio'
 expect "…y se dice en tu cliente" "$(tm show-messages | grep -ciF "$CLIENT message: duplicate session: repetido" || true)" '^[1-9]'
+
+# Cerrar el último espacio no cierra el servidor (exit-empty off): el siguiente se abre en él, sin
+# volver a cargar la configuración, que es cuando un plugin como tmux-continuum restaura el último
+# guardado. Aquí hace de él uno de mentira: cuenta sus cargas y, si hay un guardado («last»), crea
+# su espacio en segundo plano, como continuum.
+echo "El último espacio cerrado, y otro abierto, con un plugin que restaura al arrancar"
+mkdir -p "$T/continuum"
+cat > "$T/continuum/plugin.sh" <<EOF
+#!/bin/sh
+echo carga >> "$T/continuum/cargas"
+sleep 0.3
+[ ! -f "$T/continuum/last" ] || tmux new-session -d -s "\$(cat "$T/continuum/last")"
+echo fin >> "$T/continuum/fin"
+EOF
+printf 'source-file "%s"\nrun-shell -b "sh %s"\n' "$REPO/host-kit/tmux.conf" "$T/continuum/plugin.sh" > "$T/continuum/tmux.conf"
+tme() { tmux -L twbspe -f "$T/continuum/tmux.conf" "$@"; }
+tme new-session -d -s shop -x 80 -y 24 -c "$HOME"
+EMPTY_PID="$(tme display-message -p '#{pid}')"
+KIT_PIDS+=("$EMPTY_PID")
+wait_until test -s "$T/continuum/fin" || true
+echo shop > "$T/continuum/last"
+tme kill-session -t =shop
+# Lo que tarda en irse un servidor que se cierra, y en restaurar el plugin de uno nuevo.
+sleep 0.5
+tme new-session -d -s my-app -x 80 -y 24 -c "$HOME"
+KIT_PIDS+=("$(tme display-message -p '#{pid}')")
+sleep 1
+same "…se abre en el mismo servidor" "$(tme display-message -p '#{pid}')" "$EMPTY_PID"
+same "…sin volver a cargar la configuración" "$(wc -l < "$T/continuum/cargas" | tr -d ' ')" 1
+same "…y el espacio cerrado no vuelve" "$(tme list-sessions -F '#{session_name}' | paste -sd ' ' -)" my-app
+tme kill-server
+
+# El panel arranca el servidor por SSH, sin TERM: con un tmux.conf tuyo que ponga default-terminal
+# a partir de él, quedaría vacío, y los paneles sin TERM. El infocmp es de mentira: dice qué
+# terminales conoce la máquina.
+echo "El terminal por defecto de un servidor arrancado sin TERM"
+mkdir -p "$T/term/conoce" "$T/term/no-conoce"
+printf '#!/bin/sh\n[ "$1" = tmux-256color ]\n' > "$T/term/conoce/infocmp"
+printf '#!/bin/sh\nexit 1\n' > "$T/term/no-conoce/infocmp"
+chmod +x "$T/term/conoce/infocmp" "$T/term/no-conoce/infocmp"
+pane_term() {  # carpeta del infocmp y tu línea, antes del kit: deja en PANE_TERM el del primer panel
+    rm -f "$T/term/pane"
+    printf '%s\nsource-file "%s"\n' "$2" "$REPO/host-kit/tmux.conf" > "$T/term/tmux.conf"
+    env -u TERM SHELL=/bin/sh PATH="$T/term/$1:$PATH" tmux -L twbspt -f "$T/term/tmux.conf" \
+        new-session -d -s shop -x 80 -y 24 -c "$HOME" "echo \"TERM=\$TERM\" > '$T/term/pane'; exec sleep 30"
+    KIT_PIDS+=("$(tmux -L twbspt display-message -p '#{pid}')")
+    wait_until test -s "$T/term/pane" || true
+    PANE_TERM="$(cat "$T/term/pane" 2>/dev/null || true)"
+    tmux -L twbspt kill-server
+    sleep 0.3
+}
+pane_term conoce 'set -g default-terminal "${TERM}"'
+same "…el primer panel arranca con tmux-256color" "$PANE_TERM" TERM=tmux-256color
+pane_term no-conoce 'set -g default-terminal "${TERM}"'
+same "…o con screen-256color si la máquina no conoce ese" "$PANE_TERM" TERM=screen-256color
+pane_term conoce 'set -g default-terminal xterm-256color'
+same "…y el valor que pongas tú se queda" "$PANE_TERM" TERM=xterm-256color
 
 echo "El tmux del socket por defecto"
 expect "…sigue con su sesión y sin número de espacio" \

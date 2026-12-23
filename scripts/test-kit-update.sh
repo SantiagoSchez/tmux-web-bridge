@@ -458,6 +458,7 @@ expect "El aviso sale una sola vez" "$(grep -c 'ahora es la extensión de twb' "
 # ------------------------------------------------------------ quitar la máquina del panel
 # Un nombre que un atajo del kit dejó a medias: la desinstalación no lo deja en tu tmux.
 tmux -L twbkit set -g @twb_text sobra
+expect "Con el kit, el servidor sigue aunque no le queden espacios" "$(tmux -L twbkit show -sv exit-empty)" '^off$'
 expect "Desinstalar" "$(run uninstall)" "^OK\$"
 expect "…sin dejar nada" "$(grep -c '^LEFT' "$T/driver.log" || true)" "^0\$"
 expect "…ni el clon" "[$(ls -d "$KIT" 2>/dev/null)]" '^\[\]$'
@@ -475,6 +476,7 @@ expect "…ni la configuración" "[$(ls -d "$HOME/.config/tmux-web-bridge" 2>/de
 expect "…ni el token de mensajes entre agentes" "[$(ls "$AGENT_TOKEN_FILE" 2>/dev/null)]" '^\[\]$'
 expect "…ni la clave del hub, y las demás se quedan" "$(cat "$HOME/.ssh/authorized_keys")" '^ssh-ed25519 AAAAotra yo$'
 expect "El tmux en marcha deja el kit: prefix x vuelve a ser el de tmux" "$(tmux -L twbkit list-keys -T prefix x)" 'confirm-before -p "kill-pane #P\? \(y/n\)" kill-pane'
+expect "…exit-empty vuelve al de tmux, con tu espacio abierto" "$(tmux -L twbkit show -sv exit-empty) $(tmux -L twbkit list-sessions -F '#{session_name}')" '^on demo$'
 expect "…y sus hooks y opciones" "[$(tmux -L twbkit show-hooks -g pane-focus-in 2>/dev/null)$(tmux -L twbkit show -gqv @twb_kit_dir)$(tmux -L twbkit show -gqv @twb_text)]" '^\[(pane-focus-in)?\]$'
 expect "…y prefix + , vuelve a renombrar la ventana, como en tmux" "$(tmux -L twbkit list-keys -T prefix ,)" 'command-prompt -I "#W" "rename-window -- '"'"'%%'"'"'"'
 
@@ -494,7 +496,10 @@ echo "Quitar la máquina con un settings.json de agy compartido (un enlace)"
 mv "$AGY_SETTINGS" "$T/dotfiles/agy-settings.json"
 ln -s "$T/dotfiles/agy-settings.json" "$AGY_SETTINGS"
 : > "$T/driver.log"
+# Un exit-empty tuyo, que el kit no tiene que pisar al irse.
+printf 'set -s exit-empty off\n' >> "$HOME/.tmux.conf"
 expect "Desinstalar" "$(run uninstall)" "^OK\$"
+expect "…y el exit-empty de tu tmux.conf se queda" "$(tmux -L twbkit show -sv exit-empty)" '^off$'
 expect "…deja el enlace como estaba y avisa de que lo deja" \
     "$([ -L "$AGY_SETTINGS" ] && echo enlace) $(jq -r '.statusLine.command | test("agy-statusline")' "$T/dotfiles/agy-settings.json") $(grep -c "^LEFT $AGY_SETTINGS es compartido" "$T/driver.log")" '^enlace true 1$'
 expect "…pero sí quita la entrada de hooks.json, que no es un enlace" "$(jq -c keys "$AGY_HOOKS")" '^\["other"\]$'

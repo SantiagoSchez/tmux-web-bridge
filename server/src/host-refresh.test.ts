@@ -3,13 +3,14 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, afterEach, before, test } from 'node:test';
+import { runAction } from './actions.js';
 import type { Config, HostConfig } from './config.js';
 import { TmuxExec } from './exec.js';
 import { HostMonitor } from './host.js';
 
 // When the hub reads a machine's tmux again, against a real tmux: a read asked for while a poll
 // is running must not hand back that poll, which may have read tmux before what asked for the read
-// (a web terminal resizing the window).
+// (a web terminal resizing the window). And what it reads from a server that runs with no spaces.
 
 /** The tmux of this machine, if it has one: without it, these tests are skipped. */
 function findTmux(): string | null {
@@ -40,7 +41,8 @@ before(async () => {
     [
       '#!/bin/sh',
       'unset TMUX TMUX_PANE',
-      `export TMUX_TMPDIR=${dir}`,
+      // Nor their home and shell: a new space runs one.
+      `export TMUX_TMPDIR=${dir} HOME=${dir} SHELL=/bin/sh`,
       'case " $* " in',
       `  *" list-panes "*) echo poll >> ${polls}`,
       `    if [ -e ${slow} ]; then out=$(${realTmux} -f /dev/null "$@"); s=$?; sleep 0.4; printf '%s\\n' "$out"; exit $s; fi ;;`,
@@ -133,4 +135,28 @@ test('a machine stopped before its read comes runs no poll', { skip: !realTmux &
   await sleep(400);
 
   assert.equal(pollCount() - before, 0);
+});
+
+test('a server alive with no spaces reads as a connected machine with none, and a new space opens there', { skip: !realTmux && 'no tmux here' }, async () => {
+  // Its own socket: the kit leaves exit-empty off, so the server stays after its last space.
+  const empty: HostConfig = { ...machine, socketArgs: ['-S', join(dir, 'empty')] };
+  const tmux = new TmuxExec(empty, {} as Config);
+  await tmux.run(['new-session', '-d', '-s', 'shop']);
+  await tmux.run(['set-option', '-s', 'exit-empty', 'off']);
+  await tmux.run(['kill-session', '-t', '=shop']);
+  const host = new HostMonitor(empty, { pollIntervalMs: 60_000 } as Config);
+  host.stop();
+  try {
+    await host.refresh();
+    assert.equal(host.snapshot.status, 'ok');
+    assert.equal(host.snapshot.error, undefined);
+    assert.deepEqual(host.snapshot.sessions.map((s) => s.name), []);
+
+    await runAction(host, { op: 'newSession', name: 'my-app' });
+    await host.refresh();
+
+    assert.deepEqual(host.snapshot.sessions.map((s) => s.name), ['my-app']);
+  } finally {
+    await tmux.run(['kill-server']).catch(() => {});
+  }
 });

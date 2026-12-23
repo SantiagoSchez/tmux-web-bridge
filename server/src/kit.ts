@@ -495,10 +495,11 @@ const KIT_HOOKS = ['pane-focus-in', 'pane-exited', 'after-kill-pane', 'window-un
 /**
  * Takes the kit out of a machine's running tmux, which loaded it with its tmux.conf: its keys,
  * hooks and options. The user's own tmux.conf is loaded again after, for what was theirs.
+ * exit-empty goes back last: a server with no sessions ends as soon as it is on again.
  */
 async function unloadKit(host: HostMonitor): Promise<void> {
   const keys = await host.exec.run(['list-keys']).catch(() => '');
-  const lines = [...unbindKitKeys(keys), ...KIT_HOOKS.map((h) => `set-hook -gu ${h}`), 'set-option -gu @twb_kit_dir', 'set-option -gu @twb_kit_version', 'set-option -gu @twb_text'];
+  const lines = [...unbindKitKeys(keys), ...KIT_HOOKS.map((h) => `set-hook -gu ${h}`), 'set-option -gu @twb_kit_dir', 'set-option -gu @twb_kit_version', 'set-option -gu @twb_text', 'set-option -su exit-empty'];
   const tmux = host.exec.tmuxCommand;
   await host.exec
     .shell(
