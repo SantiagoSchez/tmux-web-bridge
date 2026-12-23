@@ -1,0 +1,7 @@
+{
+  "type": "fixed",
+  "scope": "web",
+  "description": "Corregidas las tablas y los bloques de código anchos de Claude Code, que en el móvil se quedaban cortados con «…» sin forma de leer el resto: ahora se desplazan deslizando el dedo hacia los lados sobre ellos. En un ordenador se desplazan con el gesto lateral del trackpad, con la rueda lateral del ratón o con Mayús y la rueda",
+  "breaking": false,
+  "pr": "238"
+}

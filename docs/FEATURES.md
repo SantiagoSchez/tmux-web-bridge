@@ -27,6 +27,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Actividad](#actividad): cómo junta «Actividad» en una sola fila los eventos iguales y seguidos, qué enseña esa fila y cómo se despliega.
 - [Foco del terminal](#foco-del-terminal): cuándo el terminal recibe el teclado sin que tengas que hacer clic en él.
 - [Toques en el terminal](#toques-en-el-terminal): qué hace un toque en el terminal desde el móvil: clic en el panel, enlaces, mover el cursor y toques seguidos.
+- [Desplazamiento lateral del terminal](#desplazamiento-lateral-del-terminal): cómo se leen enteros una tabla o un bloque de código más anchos que el terminal, deslizando el dedo de lado en el móvil o con el trackpad y la rueda en el ordenador.
 - [Cuentas de Claude](#cuentas-de-claude): dónde escribe el cambio de cuenta en cada máquina, cómo se guarda cada login en su cuenta, y cómo se ven y se añaden las sesiones libres y las cuentas nuevas.
 - [Cuentas de Gemini](#cuentas-de-gemini): las cuentas de Google de Antigravity, cómo se añaden con el login de `agy`, cómo se cambia una máquina dejándote a ti el reinicio de sus `agy`, cómo se leen sus límites, el aviso al pasar un umbral y cómo se quita una.
 - [Consumo de GitHub Copilot](#consumo-de-github-copilot): cómo se lee el consumo del mes de las cuentas de GitHub que usa GitHub Copilot CLI en tus máquinas, de qué cuenta es cada lectura, qué pasa si falla y cuándo avisa de que se acaban los créditos o el presupuesto.
@@ -1080,6 +1081,29 @@ Un toque en un enlace lo abre y no hace clic. Mientras escribes en el terminal, 
 <!-- capability: terminal-touch; requirement: a-quick-second-tap-sends-no-click -->
 
 Un toque que llega menos de medio segundo después de un clic no hace otro clic. Así tmux nunca toma dos toques rápidos por un doble clic, que en un panel sin ratón copiaría la palabra y sacaría el panel del modo copia. Lo demás que hace ese toque (abrir un enlace, sacar el teclado, mover el cursor) no cambia, y un toque un momento después vuelve a hacer clic.
+
+## Desplazamiento lateral del terminal
+
+### Deslizar el dedo de lado desplaza lo que no cabe
+<!-- capability: terminal-side-scroll; requirement: a-sideways-finger-drag-scrolls-sideways -->
+
+Claude Code a pantalla completa corta con «…» las tablas y los bloques de código más anchos que el terminal. En el móvil y la tableta, deslizar el dedo de lado sobre ellos los desplaza a la vez que el dedo: hacia la izquierda se ve lo que queda más a la derecha, y hacia la derecha se vuelve a la primera columna. El gesto no hace clic y deja el teclado en pantalla como estaba, fuera o guardado.
+
+Funciona cuando el programa del panel recibe el ratón. Con el ratón de tmux desactivado (`mouse off`), una tabla de Claude Code se desplaza igual, porque Claude Code lo pide por su cuenta, y en una terminal normal el gesto no hace nada. Deslizar desde el borde de la pantalla sigue abriendo los cajones laterales, sin mover lo que hay en el terminal.
+
+### Cada gesto del dedo va en una sola dirección
+<!-- capability: terminal-side-scroll; requirement: a-finger-drag-keeps-its-direction -->
+
+Un arrastre sobre el terminal desplaza arriba y abajo o de lado, según hacia dónde se haya movido más el dedo al empezar, y sigue así hasta que lo levantas. Si deslizas una tabla de lado y el dedo se te va un poco hacia abajo, la conversación no se mueve; si subes por la conversación y el dedo se desvía, la tabla se queda en su sitio.
+
+Apoyar un segundo dedo termina el arrastre. Desde ese momento el terminal no se desplaza ni hace clic hasta que levantas todos los dedos, así que el dedo que queda tras un pellizco no mueve nada.
+
+### En el ordenador, con el trackpad o la rueda
+<!-- capability: terminal-side-scroll; requirement: a-sideways-wheel-scrolls-sideways-on-a-computer -->
+
+En el ordenador, mover dos dedos de lado en el trackpad, usar la rueda lateral del ratón o girar la rueda con Mayús desplaza de lado la tabla o el bloque de código que está bajo el puntero. Con Mayús, girar la rueda hacia abajo enseña lo que queda más a la derecha. El gesto lateral del trackpad sobre el terminal no hace que el navegador vuelva a la página anterior. Como con el dedo, hace falta que el programa del panel reciba el ratón.
+
+El gesto también toma una sola dirección, la que más se haya movido al empezar, y la mantiene hasta que hace una pausa. Un gesto lateral lento que se desvía un poco hacia abajo solo mueve la tabla, y al desplazarte arriba y abajo con una ligera desviación solo se mueve la conversación, como siempre.
 
 ## Cuentas de Claude
 

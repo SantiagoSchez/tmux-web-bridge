@@ -19,6 +19,7 @@ import { agentOf, markedAgentOf, type ImageRef } from '../../../shared/agents';
 import { paneAt, terminalActions } from '../../../shared/panes';
 import { hyperlinkTarget } from '../../../shared/paths';
 import { AT_END, scrollBack } from '../../../shared/scroll-back';
+import { type DragAxis, dragAxis, sideReports, takeColumns, type WheelGesture, wheelStep } from '../../../shared/side-scroll';
 import { clickReport, tapAction } from '../../../shared/tap';
 import { applyMods, DEFAULT_KEYBAR, defaultLabel, describe, KEYBAR_SCALE_DEFAULT, keySeq, type KeybarButton } from '../../../shared/keybar';
 import { SENTINEL, typedDiff } from '../../../shared/typing';
@@ -585,10 +586,12 @@ function linkRange(term: Terminal, { range: { start, end } }: ILink): Range {
 interface TouchHandlers {
   /** A tap (no drag), where the finger touched. */
   tap: (x: number, y: number) => void;
-  /** A scroll drag starts. */
+  /** A drag up or down starts. */
   scroll: () => void;
   /** The drag scrolled one line (1 down, -1 up). */
   line: (dir: 1 | -1) => void;
+  /** A sideways drag that started at this point moved whole columns (positive: show what is further right). */
+  side: (columns: number, x: number, y: number) => void;
   /** A long press selected, or its drag changed the selection. */
   select: (range: Range) => void;
   /** The finger while it selects (for the loupe); null once it lifts. */
@@ -597,18 +600,23 @@ interface TouchHandlers {
 
 /**
  * Touch scrolling. xterm.js ignores finger drags, and with tmux (mouse on) or a
- * full-screen TUI the terminal has no scrollback of its own: the drag becomes
- * wheel events, which tmux or the app (Claude Code) turn into scrolling.
+ * full-screen TUI the terminal has no scrollback of its own: a drag up or down becomes
+ * wheel events, which tmux or the app (Claude Code) turn into scrolling. A sideways
+ * drag is counted in columns (`h.side`), since xterm sends no sideways wheel.
  *
  * A long press selects instead: it takes the word (or the whole link) under the
  * finger and dragging extends the selection from it. A tap or a scroll drops the
- * selection.
+ * selection. A second finger ends what the first was doing.
  */
 function bindTouch(el: HTMLElement, term: Terminal, h: TouchHandlers): () => void {
-  let lastY = 0;
+  /** Where the finger was last along the drag's axis, and how far it has moved that is not yet scrolled. */
+  let last = 0;
   let acc = 0;
-  let dragging = false;
+  /** The direction of the drag, null until the finger has moved enough to tell. */
+  let axis: DragAxis | null = null;
   let selecting = false;
+  /** A second finger touched: nothing counts until all have lifted. */
+  let manyFingers = false;
   let startAt = { x: 0, y: 0 };
   let press: ReturnType<typeof setTimeout> | undefined;
   /** The long-pressed word. */
@@ -633,9 +641,8 @@ function bindTouch(el: HTMLElement, term: Terminal, h: TouchHandlers): () => voi
     stopSelecting();
     if (e.touches.length !== 1) return;
     const t = e.touches[0];
-    lastY = t.clientY;
     acc = 0;
-    dragging = false;
+    axis = null;
     const { clientX: x, clientY: y } = t;
     startAt = { x, y };
     press = setTimeout(() => {
@@ -651,24 +658,34 @@ function bindTouch(el: HTMLElement, term: Terminal, h: TouchHandlers): () => voi
     }, LONG_PRESS_MS);
   };
   const move = (e: TouchEvent) => {
-    if (e.touches.length !== 1) return;
+    if (manyFingers) return;
     const t = e.touches[0];
     if (selecting) {
       e.preventDefault();
       selectTo(t.clientX, t.clientY);
       return;
     }
-    acc += lastY - t.clientY;
-    lastY = t.clientY;
-    if (!dragging && Math.abs(acc) < 10) return;
-    if (!dragging) {
+    if (!axis) {
+      axis = dragAxis(t.clientX - startAt.x, t.clientY - startAt.y);
+      if (!axis) return;
       cancelPress();
       // What was selected scrolls away under tmux: the selection would point at other text.
       term.clearSelection();
-      h.scroll();
+      // Sideways the keyboard stays: hiding it makes the terminal taller and moves the row the drag started on.
+      if (axis === 'y') h.scroll();
+      // Counted from where the finger started, what it moved to show its direction included.
+      last = axis === 'x' ? startAt.x : startAt.y;
     }
-    dragging = true;
     e.preventDefault();
+    const at = axis === 'x' ? t.clientX : t.clientY;
+    acc += last - at;
+    last = at;
+    if (axis === 'x') {
+      const taken = takeColumns(acc, screenRect(el).width / term.cols);
+      acc = taken.rest;
+      if (taken.columns) h.side(taken.columns, startAt.x, startAt.y);
+      return;
+    }
     const step = lineHeight();
     const target = el.querySelector('.xterm-screen') ?? el;
     while (Math.abs(acc) >= step) {
@@ -683,11 +700,12 @@ function bindTouch(el: HTMLElement, term: Terminal, h: TouchHandlers): () => voi
   const end = (e: TouchEvent) => {
     e.preventDefault(); // no synthetic mouse events: xterm must not grab the focus
     cancelPress();
+    if (manyFingers) return;
     if (selecting) {
       stopSelecting();
       return;
     }
-    if (dragging) return;
+    if (axis) return;
     // A tap with something selected just drops the selection.
     if (term.hasSelection()) term.clearSelection();
     else h.tap(startAt.x, startAt.y);
@@ -709,6 +727,14 @@ function bindTouch(el: HTMLElement, term: Terminal, h: TouchHandlers): () => voi
     const t = e.touches[0];
     if (press && t && Math.hypot(t.clientX - startAt.x, t.clientY - startAt.y) > 10) cancelPress();
   };
+  // A second finger ends the drag, and the one left would be measured from where the first
+  // started. Watched from the window: it may land outside the terminal.
+  const countFingers = (e: TouchEvent) => {
+    manyFingers = e.touches.length > 1;
+    if (!manyFingers) return;
+    cancelPress();
+    stopSelecting();
+  };
   // Chrome on Android takes a long press released without moving as a tap, even with
   // its touchend cancelled, and sends mouse events: xterm would send tmux a click,
   // which counts as input and drops the selection. Right after a touch they are dropped.
@@ -724,6 +750,7 @@ function bindTouch(el: HTMLElement, term: Terminal, h: TouchHandlers): () => voi
   el.addEventListener('touchstart', touched, { capture: true, passive: true });
   el.addEventListener('touchend', touched, { capture: true, passive: true });
   const opts = { capture: true, passive: true } as const;
+  addEventListener('touchstart', countFingers, opts);
   addEventListener('touchmove', watch, opts);
   addEventListener('touchend', cancelPress, opts);
   addEventListener('touchcancel', cancelPress, opts);
@@ -742,6 +769,7 @@ function bindTouch(el: HTMLElement, term: Terminal, h: TouchHandlers): () => voi
     for (const t of MOUSE) el.removeEventListener(t, noMouse, true);
     el.removeEventListener('touchstart', touched, true);
     el.removeEventListener('touchend', touched, true);
+    removeEventListener('touchstart', countFingers, opts);
     removeEventListener('touchmove', watch, opts);
     removeEventListener('touchend', cancelPress, opts);
     removeEventListener('touchcancel', cancelPress, opts);
@@ -1037,6 +1065,34 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
     termRef.current = term;
     fitRef.current = fit;
 
+    /**
+     * Sideways wheel steps at the cell under a point, when tmux reports the mouse (off, it would
+     * take them as typed text).
+     */
+    const sendSide = (columns: number, x: number, y: number) => {
+      if (term.modes.mouseTrackingMode === 'none') return;
+      const { col, row } = cellAt(box.current!, term, x, y);
+      sendRaw(sideReports(columns, col, row - term.buffer.active.viewportY));
+    };
+    /** The wheel gesture in course (wheelStep), which tells a sideways one, that xterm drops, from a scroll. */
+    let wheel: WheelGesture | null = null;
+    // False keeps xterm out of the event.
+    term.attachCustomWheelEventHandler((e) => {
+      // With the mouse off no report can be sent: the wheel is all xterm's.
+      if (term.modes.mouseTrackingMode === 'none') {
+        wheel = null;
+        return true;
+      }
+      const screen = screenRect(box.current!);
+      const step = wheelStep(wheel, e, { column: screen.width / term.cols, line: screen.height / term.rows, page: screen.width });
+      wheel = step.gesture;
+      if (!step.sideways) return true;
+      // Or a Mac's browser takes the gesture as going back a page.
+      e.preventDefault();
+      if (step.columns) sendSide(step.columns, e.clientX, e.clientY);
+      return false;
+    });
+
     term.attachCustomKeyEventHandler((e) => {
       if (e.type !== 'keydown') return true;
       // Cmd+C with text selected in the terminal (Option+drag): copied cleaned up.
@@ -1123,6 +1179,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
           },
           scroll: hideKeyboard,
           line: (dir) => setScroll((s) => scrollBack(s, { kind: 'line', dir })),
+          side: sendSide,
           select: (r) => {
             selectRange(term, r);
             setRange(r);
