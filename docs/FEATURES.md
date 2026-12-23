@@ -3703,6 +3703,32 @@ El kit usa la misma carpeta de Copilot CLI que los paneles de la máquina: la qu
 
 En una máquina que también ejecuta Copilot CLI, todo lo que el servidor central, el panel y el kit hacen con un panel de Claude Code o de Antigravity sigue como antes: sus estados, sus notificaciones y las órdenes para reanudarlos son las mismas.
 
+### La confirmación de cierre del kit, en cualquier tmux
+<!-- capability: agent-providers; requirement: the-kit-s-close-confirmation-works-on-every-tmux-it-admits -->
+
+Al cerrar con los atajos del kit un panel, una ventana o un espacio con un agente dentro, el kit pide confirmación en todas las versiones de tmux que admite, desde la 3.2, y dice qué se va a cerrar. Si respondes `y`, cierra solo eso, copia la orden para reanudar cada agente y te avisa: el servidor de tmux y los demás espacios siguen abiertos. Con `n`, con cualquier otra tecla o si cierras la ventana emergente, no se cierra ni se copia nada.
+
+| Versión de tmux | Dónde dice qué se cierra |
+|---|---|
+| 3.3 o posterior | En el título de la ventana emergente: «Cerrar la ventana «api»» |
+| 3.2 | En la propia pregunta: «¿Cerrar el espacio «shop»? (y/n)» |
+
+La confirmación se abre en el terminal desde el que cierras y se ajusta a su tamaño: en uno de 40 columnas y 12 filas la pregunta queda a la vista. También es así si tecleas a mano la orden de cerrar del kit y hay otro terminal más grande conectado al mismo tmux.
+
+### Apuntar el estado de un agente nunca se queda esperando
+<!-- capability: agent-providers; requirement: recording-an-agent-s-state-never-waits-without-end -->
+
+Los procesos del kit apuntan el estado de los agentes por turnos, y ninguno espera el suyo sin fin, le pase lo que le pase a la carpeta donde se guardan los estados. El que no lo consigue se rinde sin que falle el hook del agente y no deja nada en marcha.
+
+| Situación | Qué hace el proceso que espera |
+|---|---|
+| Se borra la carpeta de estados | La crea otra vez, apunta su estado y termina |
+| No se puede escribir en la carpeta, o hay un fichero en su lugar | Se rinde en unos segundos |
+| El turno no llega nunca, como con el disco lleno | Se rinde a los 10 segundos, más o menos, por muy cargada que esté la máquina, y no libera el turno de otro proceso |
+| Otro proceso murió sin liberar su turno | Se queda con el turno a los dos segundos, más o menos, y apunta su estado |
+
+Si `agy` sale de un panel mientras no se puede escribir en la carpeta, el kit quita su marca del panel cuando se puede escribir otra vez.
+
 ## Mascotas de los agentes
 
 ### Cada agente con su mascota

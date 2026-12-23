@@ -1,0 +1,8 @@
+{
+  "type": "fixed",
+  "scope": "host-kit",
+  "description": "Corregidos los atajos del kit que cierran un panel, una ventana o un espacio con un agente dentro en las máquinas con tmux 3.2: no hacían nada, y ahora piden confirmación y cierran al aceptarla. Corregidos también los procesos del kit que se quedaban esperando para siempre cuando se borraba la carpeta temporal donde apunta el estado de los agentes, o no se podía escribir en ella. Actualiza el kit de cada máquina desde el panel para tener estos cambios",
+  "issue": "241",
+  "breaking": false,
+  "pr": "242"
+}

@@ -1,0 +1,216 @@
+{
+  "version": 1,
+  "pr": 242,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "1e65123907ed92b934cd26b156954441d9be0fea",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-23T22:46:08.324Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "c90d615cdc99dc80040c2b19f9fc3187f314b5fa",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-23T23:22:15.390Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 2,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "ab0d61081e19e76a817ee88ffab944abb23f0187",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-23T23:47:33.376Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 751,
+      "category": "tests",
+      "reasoning": "The diff deletes the case that closed the only space through its popup and asserted forgotten (last link removed); every new popup case keeps «other» open, where tmux-spaces.sh closed does nothing. Replacing kill_target by a bare tmux kill in close_accepted (host-kit/tmux-window-title.sh:1217) leaves scripts/test-spaces.sh all green, while the removed case fails on that mutant and passes on HEAD (tmux 3.8 and 3.2a). The requirement «Closing the last space on purpose forgets the save» (openspec/specs/space-persistence/spec.md) covers this path, which this change rewrote.",
+      "triage": null,
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "scripts/test-spaces.sh",
+      "symbol": null,
+      "title": "No test closes the last space with an agent inside: the diff removed the only one, so the accepted popup can stop forgetting the tmux-resurrect save unnoticed",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "1e65123907ed92b934cd26b156954441d9be0fea",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 433,
+      "category": "reliability",
+      "reasoning": "The same loop took 11.4 s on an idle machine and 15.1 s with 24 busy processes on 8 cores, without the rest of the hook, against timeoutSec 15 in host-kit/copilot-hooks.json:6. The design says PreToolUse stays within its 15 s. It only bites where the lock can never be taken although the folder looks writable (a full disk) on a loaded or slow machine; before the change it never ended, so nothing gets worse. Bounding by elapsed time (bash's SECONDS) would make the documented 10 s true.",
+      "triage": {
+        "holds": true,
+        "harm": "defect",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "lock() stops at 500 attempts, each spawning mkdir and sleep on top of the 0.02 s wait, with no elapsed-time check, so on a loaded machine with a full disk the wait can pass the 15 s timeoutSec of Copilot CLI's PreToolUse hook, which then refuses the tool, although design.md says the hook stays within its 15 s."
+      },
+      "id": "R1-02",
+      "severity": "SUGGESTION",
+      "path": "host-kit/tmux-window-title.sh",
+      "symbol": "lock",
+      "title": "The 500-attempt limit of lock counts attempts, not time: under load it passes the 15 s after which Copilot CLI refuses the tool",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "1e65123907ed92b934cd26b156954441d9be0fea",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    },
+    {
+      "line": 1194,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
+      "id": "R2-01",
+      "severity": "REQUIRED",
+      "path": "host-kit/tmux-window-title.sh",
+      "symbol": "cmd_close",
+      "title": "close without the optional client sizes the popup from the first client of list-clients, so with a larger one first the popup does not open and nothing closes",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "c90d615cdc99dc80040c2b19f9fc3187f314b5fa",
+      "state": "fixed",
+      "fixedIn": 3,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 55,
+      "category": "artifacts",
+      "reasoning": "Whoever follows the standard in another wait repeats R1-02: on a loaded machine a count of attempts outlasts the 15 s after which Copilot CLI refuses the tool.",
+      "triage": {
+        "holds": true,
+        "harm": "cost",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "The diff adds «has a limit on its attempts» to the standard while lock() and design D4 bound the wait with SECONDS because 500 attempts took 15 s under load, so the rule steers the next wait to the rejected design."
+      },
+      "id": "R2-02",
+      "severity": "SUGGESTION",
+      "path": "docs/dev-standards/host-kit-standards.md",
+      "symbol": "Every wait ends",
+      "title": "The standard asks for a limit on attempts, which design D4 and lock replaced with a limit on time",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "c90d615cdc99dc80040c2b19f9fc3187f314b5fa",
+      "state": "fixed",
+      "fixedIn": 3,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    },
+    {
+      "line": 54,
+      "category": "artifacts",
+      "reasoning": "Measured on 3.2a, 3.3a, 3.4, 3.5a and 3.8: width or height too large, status 1. Believing newer versions shrink it, a developer could drop the clamp of cmd_close once 3.2 is no longer admitted, and the confirmation would stop opening on small clients.",
+      "triage": {
+        "holds": true,
+        "harm": "cost",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "The added line lists «a popup larger than the client does not open» among the limits specific to 3.2, while the design.md table records it on 3.2a to 3.8, so it misleads whoever later weighs dropping the size clamp in cmd_close."
+      },
+      "id": "R2-03",
+      "severity": "SUGGESTION",
+      "path": "docs/dev-standards/host-kit-standards.md",
+      "symbol": "A tmux client is named in a way 3.2 understands",
+      "title": "A popup larger than the client fails to open on every tmux, not only on 3.2, as the standard and design.md line 15 say",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "c90d615cdc99dc80040c2b19f9fc3187f314b5fa",
+      "state": "fixed",
+      "fixedIn": 3,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    }
+  ],
+  "escapes": [
+    {
+      "category": null,
+      "commitLine": 567,
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": "host-kit/tmux-window-title.sh",
+      "line": 1173,
+      "commit": "43d7d9193d015091cd8cc65fe163edc14d2b8087",
+      "pr": null,
+      "reason": "display-popup -T does not exist on tmux 3.2, so the kit's close shortcuts did nothing with an agent inside",
+      "round": null,
+      "at": "2026-12-23T21:03:28.807Z"
+    },
+    {
+      "category": null,
+      "commitLine": 370,
+      "id": "E02",
+      "source": "manual",
+      "finding": null,
+      "path": "host-kit/tmux-window-title.sh",
+      "line": 425,
+      "commit": "76fe165a9641127b6c03196714e8b3e9a38bf4da",
+      "pr": null,
+      "reason": "the wait for the state lock never ends when the state folder is deleted or cannot be written",
+      "round": null,
+      "at": "2026-12-23T21:03:28.940Z"
+    }
+  ],
+  "outcome": null,
+  "humanReview": {
+    "kind": "taken-as-good",
+    "reviewer": null,
+    "sha": "c470ba851d8738ab12be512e29fd32f3785b2abd",
+    "at": "2026-12-23T23:55:06.932Z"
+  }
+}

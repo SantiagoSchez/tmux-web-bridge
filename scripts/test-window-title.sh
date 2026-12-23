@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Prueba de host-kit/tmux-window-title.sh: cuándo le dice al hub que ya estás viendo un
 # panel (viewed), cuándo deja ✅ en un panel terminado y cuándo un fin de turno es una
-# pausa (trabajo en segundo plano) que no avisa. Ejecuta el script de verdad contra
+# pausa (trabajo en segundo plano) que no avisa, y que la espera del candado de estados acaba
+# pase lo que pase con su carpeta. Ejecuta el script de verdad contra
 # un tmux propio (socket y TMUX_TMPDIR de una carpeta temporal) y un hub falso en un puerto
 # de loopback que guarda lo que recibe en /api/notify. KEEP=1 conserva la carpeta.
 #
@@ -58,11 +59,15 @@ cleanup() {
     if [ "${TMUX_TMPDIR:-}" = "$T/tmux" ]; then
         kill_watchers
         tm kill-server 2>/dev/null || true
+        tmux -L twbwtv -f /dev/null kill-server 2>/dev/null || true
         tmd kill-server 2>/dev/null || true
     fi
     for pid in "${PIDS[@]}"; do kill "$pid" 2>/dev/null || true; done
+    [ -z "${LOCK_PID:-}" ] || kill "$LOCK_PID" 2>/dev/null || true
     # Los sleep que mantenían abierta la entrada de cada cliente (hijos de este script).
     pkill -P $$ -x sleep 2>/dev/null || true
+    # Un caso del candado cortado a medias deja la carpeta de estados sin permiso de escritura.
+    chmod u+w /tmp/tmux-window-state-"$(id -u)"-"${SERVER_PID:-none}" 2>/dev/null || true
     rm -rf /tmp/tmux-window-state-"$(id -u)"-"${SERVER_PID:-none}"
     if [ "${KEEP:-0}" = 1 ]; then echo "Conservado: $T"; else rm -rf "$T"; fi
 }
@@ -1163,8 +1168,34 @@ reload_pane() {  # modo
     : > "$T/resumed.log"
     env TMUX_WEB_CLAUDE_CMD="$T/fake/claude-rec" TMUX="$TMUX_VALUE" "$KIT_SCRIPT" reload "$PANE" "$@" </dev/null
 }
+# Cierra con `close`, como los atajos: delante de un cliente de verdad (un panel de otro tmux de
+# la prueba, al que se le teclea) que contesta y al popup. Sin agente, cierra sin preguntar.
+# No imprime nada si close sale con 0.
+tmv() { tmux -L twbwtv -f /dev/null "$@"; }
+tmv new-session -d -s holder
+close_yes() {  # pane|window|session id
+    local client pid asked=""
+    tmv new-session -d -s v -x 80 -y 24 "env -u TMUX -u TMUX_PANE TERM=xterm-256color tmux -u -L $SOCKET -f /dev/null attach -t main"
+    wait_clients 1
+    client="$(tm list-clients -F '#{client_name}' | head -1)"
+    env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" close "$1" "$2" "$client" >/dev/null &
+    pid=$!
+    for _ in $(seq 100); do
+        kill -0 "$pid" 2>/dev/null || break
+        if [ -z "$asked" ] && tmv capture-pane -p -t v: | grep -qF '(y/n)'; then
+            sleep 0.2
+            tmv send-keys -t v: y
+            asked=1
+        fi
+        sleep 0.1
+    done
+    # Un popup sin contestar se cierra al irse su cliente, y close termina.
+    tmv kill-session -t =v 2>/dev/null || true
+    wait "$pid" || echo "close salió con error"
+    for _ in $(seq 50); do [ -z "$(tm list-clients 2>/dev/null)" ] && break; sleep 0.1; done
+}
 close_pane() {
-    printf 'y' | env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" close-popup pane "$PANE" >/dev/null
+    close_yes pane "$PANE"
     tm show-buffer 2>/dev/null
 }
 running_claude() {
@@ -2179,6 +2210,133 @@ for title in 'vim notas.md' 'GitHub Copilot'; do
 done
 rm -rf "$kit_lock"
 
+# La espera del candado de estados (lock) acaba pase lo que pase con la carpeta. macOS no trae
+# timeout: lock_end mata al que no acaba a tiempo. Un mkdir delante en el PATH avisa (waiting)
+# cuando el de un candado falla y, con busy, hace como que otro se adelanta siempre; con slow,
+# cada intento tarda, como en una máquina cargada.
+REAL_MKDIR="$(command -v mkdir)"
+mkdir -p "$T/lockspy"
+cat > "$T/lockspy/mkdir" <<EOF
+#!/bin/sh
+case "\$*" in
+    */.lock)
+        [ ! -e "$T/lockspy/slow" ] || sleep 0.1
+        if [ -e "$T/lockspy/busy" ]; then "$REAL_MKDIR" -p "\$@" 2>/dev/null
+        else "$REAL_MKDIR" "\$@" && exit 0
+        fi
+        : > "$T/lockspy/waiting"
+        exit 1 ;;
+esac
+exec "$REAL_MKDIR" "\$@"
+EOF
+chmod +x "$T/lockspy/mkdir"
+lock_scene() {  # un tmux nuevo con su carpeta de estados vacía
+    new_server
+    kit_state="$(dirname "$(state_file)")"
+    kit_lock="$kit_state/.lock"
+    rm -f "$T/lockspy/waiting" "$T/lockspy/busy" "$T/lockspy/slow"
+    mkdir -p "$kit_state"
+}
+lock_start() {  # JSON del hook, verbo y argumentos: en el panel y en segundo plano
+    printf '%s' "$1" > "$T/lockspy/payload"
+    shift
+    env TMUX="$TMUX_VALUE" TMUX_PANE="$PANE" PATH="$T/lockspy:$PATH" "$KIT_SCRIPT" "$@" \
+        < "$T/lockspy/payload" > "$T/lockspy/out" 2>&1 &
+    LOCK_PID=$!
+}
+lock_end() {  # segundos: deja en RESULT el código de salida o «sigue esperando», y en OUTPUT lo impreso
+    local _
+    for _ in $(seq "$(($1 * 10))"); do kill -0 "$LOCK_PID" 2>/dev/null || break; sleep 0.1; done
+    if kill -0 "$LOCK_PID" 2>/dev/null; then
+        kill "$LOCK_PID" 2>/dev/null || true
+        wait "$LOCK_PID" 2>/dev/null || true
+        RESULT='sigue esperando'
+    else
+        wait "$LOCK_PID" && RESULT=0 || RESULT=$?
+    fi
+    LOCK_PID=""
+    OUTPUT="$(head -c 2000 "$T/lockspy/out")"
+}
+lock_left() { [ -d "$kit_lock" ] && echo candado || echo libre; }
+
+echo "La carpeta de estados desaparece mientras el kit espera su turno"
+lock_scene
+mkdir "$kit_lock"
+lock_start '{}' state busy prueba
+wait_until test -e "$T/lockspy/waiting" || true
+# De una vez (mv): un rm podría cruzarse con quien espera, que coge el candado recién borrado.
+mv "$kit_state" "$T/lockspy/gone"
+lock_end 8
+expect "…la vuelve a crear, apunta su estado y acaba" "$RESULT|$OUTPUT|$(agy_state)|$(lock_left)" '^0[|][|]busy[|]libre$'
+
+echo "Hay un fichero donde va la carpeta de estados"
+lock_scene
+rmdir "$kit_state"
+: > "$kit_state"
+for verb in 'state busy' prompt; do
+    # shellcheck disable=SC2086
+    lock_start '{"prompt":"hola"}' $verb prueba
+    lock_end 8
+    expect "…$verb se rinde en unos segundos, sin imprimir nada ni fallar" "$RESULT|$OUTPUT" '^0[|]$'
+done
+lock_start '{"tool_name":"Bash","tool_input":{"command":"tmux rename-window -t \"$TMUX_PANE\" '\''login'\''"}}' tool pre prueba
+lock_end 8
+expect "…tool pre se rinde y el permiso de titular la ventana sale igual" "$RESULT|$OUTPUT" \
+    '^0[|]\{.*"permissionDecision":"allow".*\}$'
+rm -f "$kit_state"
+
+echo "La carpeta de estados no deja escribir"
+lock_scene
+chmod u-w "$kit_state"
+lock_start '{}' state busy prueba
+lock_end 8
+expect "…el kit se rinde en unos segundos, sin imprimir nada ni fallar" "$RESULT|$OUTPUT|$(agy_state)" '^0[|][|]sin estado$'
+chmod u+w "$kit_state"
+
+echo "La carpeta de estados no deja escribir y tiene el candado de otro"
+lock_scene
+mkdir "$kit_lock"
+chmod u-w "$kit_state"
+lock_start '{}' state busy prueba
+lock_end 8
+expect "…se rinde en unos segundos y el candado sigue siendo del otro" "$RESULT|$OUTPUT|$(lock_left)" '^0[|][|]candado$'
+chmod u+w "$kit_state"
+
+echo "El candado es de un proceso que murió"
+lock_scene
+mkdir "$kit_lock"
+before=$SECONDS
+lock_start '{}' state busy prueba
+lock_end 10
+expect "…lo toma, apunta su estado y lo suelta" "$RESULT|$OUTPUT|$(agy_state)|$(lock_left)" '^0[|][|]busy[|]libre$'
+expect "…después de esperarlo unos 2 s" "$([ $((SECONDS - before)) -ge 1 ] && echo esperó || echo 'no esperó')" '^esperó$'
+
+# Lo que no se ve mirando la carpeta (un disco lleno): otro se adelanta en cada intento. Con los
+# intentos lentos, el límite es de tiempo y no de intentos.
+echo "El candado nunca queda libre aunque la carpeta deje escribir"
+lock_scene
+: > "$T/lockspy/busy"
+: > "$T/lockspy/slow"
+before=$SECONDS
+lock_start '{}' state busy prueba
+lock_end 14
+expect "…se rinde, sin fallar, y no suelta el candado de otro" "$RESULT|$OUTPUT|$(agy_state)|$(lock_left)" '^0[|][|]sin estado[|]candado$'
+expect "…después de esperarlo unos 10 s" "$([ $((SECONDS - before)) -ge 8 ] && echo esperó || echo 'no esperó')" '^esperó$'
+rm -f "$T/lockspy/busy" "$T/lockspy/slow"
+
+# El vigilante de agy espera el mismo candado y no tiene un hook siguiente que lo repita.
+echo "agy sale mientras la carpeta de estados no deja escribir"
+new_agy
+first_turn "Fix mobile login session"
+kit_state="$(dirname "$(state_file)")"
+chmod u-w "$kit_state"
+back_to_shell
+# Más de lo que tarda en rendirse (unos 2 s).
+sleep 5
+chmod u+w "$kit_state"
+wait_until agy_unmarked || true
+expect "…el vigilante lo vuelve a intentar y quita la marca" "$(agent_options)|$(agy_state)" '^[|][|][|]sin estado$'
+
 # Copilot deniega una herramienta si su hook falla: sin jq, fuera de tmux o con una entrada rota,
 # el del kit responde {} y termina bien.
 echo "Copilot ejecuta un hook en una máquina sin jq, fuera de tmux o con una entrada rota"
@@ -2413,7 +2571,8 @@ recorded() { resumed >/dev/null; cat "$T/resumed.log"; }
 # El comando copiado, pegado en una shell, con un claude que dice su carpeta y sus argumentos.
 pasted() { (cd "$T" && env PATH="$T/pasted:$PATH" bash --norc --noprofile -c "$1"); }
 popup_of_pane() { printf 'n' | env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" close-popup pane "$PANE" 2>/dev/null; }
-copied() { printf 'y' | (cd "$T" && env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" close-popup pane "$PANE") >/dev/null; tm -u show-buffer 2>/dev/null; }
+# close desde $T, para que una orden que se colara dejase su marca dentro.
+copied() { (cd "$T" && close_yes pane "$PANE"); tm -u show-buffer 2>/dev/null || true; }
 
 for dir in "$ODD/x#(cd; touch marca)y" "$ODD/w#[x];" "$ODD/a\$b \${c} \$_d \\"; do
     echo "Recargar una shell sin agente en la carpeta «${dir##*/}»"
@@ -2605,6 +2764,29 @@ wait_until pane_runs copilot || true
 tm select-pane -t "$PANE" -T 'GitHub Copilot'
 env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" title-changed "$PANE" </dev/null
 same "…el nombre de la carpeta se guarda entero" "$(cut -f2 "$(state_file)" 2>/dev/null)" 'e$f'
+
+# Cerrar una ventana lanza a la vez los hooks de foco y de cierre del kit (run-shell, que enseña
+# en el panel el estado de una orden que falla): lo que les desaparece a mitad no es un fallo.
+# Un tmux delante en el PATH lo cierra justo antes de la orden que lo pinta.
+vanishing() {  # las dos primeras palabras de la orden que llega tarde, la que se lo quita, y el verbo
+    local before="$1" first="$2"; shift 2
+    mkdir -p "$T/vanish"
+    printf '#!/bin/sh\n[ "$1 $2" != %q ] || %q %s 2>/dev/null\nexec %q "$@"\n' \
+        "$before" "$(command -v tmux)" "$first" "$(command -v tmux)" > "$T/vanish/tmux"
+    chmod +x "$T/vanish/tmux"
+    code=0
+    env TMUX="$TMUX_VALUE" PATH="$T/vanish:$PATH" "$KIT_SCRIPT" "$@" </dev/null >/dev/null 2>&1 || code=$?
+}
+echo "La ventana se cierra mientras el hook de foco la está pintando"
+new_server
+vanishing "set-window-option -t" "kill-window -t main:0" focus "$PANE"
+expect "…focus sale con 0" "$code" '^0$'
+
+echo "Un espacio se cierra mientras refresh-all lo está pintando"
+new_server
+tm new-session -d -s zz -c "$HOME"
+vanishing "set-option -t" "kill-session -t =zz" refresh-all
+expect "…refresh-all sale con 0" "$code" '^0$'
 
 echo "El tmux del socket por defecto"
 expect "…sigue con su sesión y sin iconos del kit" \
