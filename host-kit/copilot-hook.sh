@@ -1,0 +1,122 @@
+#!/bin/bash
+# Hooks de Copilot CLI para tmux-web-bridge: traduce el JSON de cada evento al que lee un verbo
+# de tmux-window-title.sh y lo llama con TWB_AGENT=copilot, que escribe copilot como el agente
+# del panel. Con los nombres de evento de Claude Code (PascalCase), Copilot CLI manda casi el
+# mismo JSON que Claude Code (session_id, cwd, prompt, tool_name, tool_input, notification_type,
+# transcript_path), así que la máquina de estados es la de Claude Code y este adaptador solo
+# arregla lo que difiere:
+#
+#   SessionStart      llega con el primer mensaje de una sesión nueva (source "new", con
+#                     initial_prompt) o al reanudarla ("resume"): start, y un solo
+#                     additionalContext con lo que context da a Claude Code (rutas como enlaces,
+#                     mensajes entre agentes) y, en una sesión nueva, la instrucción de titular la
+#                     ventana (prompt), que Copilot no acepta en UserPromptSubmit
+#   UserPromptSubmit  state busy (🔨); no el verbo prompt, que se llevaría la instrucción del título:
+#                     Copilot lanza este hook a la vez que SessionStart y no lee su salida
+#   PreToolUse        tool pre; la pregunta de Copilot (AskUserQuestion) trae message en vez de
+#                     questions[0].question; el permiso que da el kit es {"permissionDecision":"allow"}
+#   PostToolUse       tool post
+#   Notification      permission_prompt y elicitation_dialog: state attention (con sessionId en
+#                     vez de session_id); los demás tipos no cambian nada
+#   Stop              state done con el último mensaje de Copilot, que no viene en el JSON: el
+#                     content del último assistant.message de su events.jsonl
+#   SessionEnd        clear
+#
+# Uso: copilot-hook.sh <evento>   (el JSON de Copilot por stdin)
+#
+# Un hook de Copilot nunca lo bloquea: un PreToolUse que falla o sale con otro código que 0
+# deniega la herramienta, así que siempre imprime un JSON válido ({} si no hay nada que decir) y
+# sale con 0, también sin jq, sin tmux, fuera de tmux o con una entrada rota. El aviso al servidor
+# central va en segundo plano y no retiene la salida.
+
+set -u
+
+KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+WINDOW_TITLE="$KIT/tmux-window-title.sh"
+EVENT="${1:-}"
+ANSWER='{}'
+trap 'printf "%s\n" "$ANSWER"; exit 0' EXIT
+
+PAYLOAD=""
+[ -t 0 ] || PAYLOAD="$(cat)"
+[ -n "${TMUX:-}" ] && [ -n "${TMUX_PANE:-}" ] || exit 0
+command -v jq >/dev/null 2>&1 || exit 0
+jq -e 'type == "object"' >/dev/null 2>&1 <<< "$PAYLOAD" || exit 0
+
+CWD="$(jq -r '.cwd // empty' <<< "$PAYLOAD" 2>/dev/null)"
+NAME="${CWD##*/}"
+
+# verb <JSON de entrada> <verbo y argumentos...>: un verbo de tmux-window-title.sh con la
+# entrada que espera, como agente copilot. Imprime lo que el verbo imprime.
+verb() {
+    local input="$1"
+    shift
+    printf '%s' "$input" | TWB_AGENT=copilot "$WINDOW_TITLE" "$@" 2>/dev/null
+}
+
+# El texto de lo que imprime un verbo de los hooks de Claude Code.
+context_of() { jq -r '.hookSpecificOutput.additionalContext // empty' 2>/dev/null; }
+
+# El JSON de Copilot con session_id (Notification lo trae como sessionId).
+NORMAL="$(jq -c '.session_id = (.session_id // .sessionId // "")' <<< "$PAYLOAD" 2>/dev/null)"
+
+# El último mensaje de Copilot: el content del último assistant.message de su events.jsonl que
+# lo tiene (el de un turno que solo llamó herramientas viene vacío). Una línea cortada por tail
+# no se lee.
+last_message() {
+    local file="$1"
+    [ -f "$file" ] || return 0
+    tail -n 400 "$file" | jq -Rrs 'split("\n")
+        | map(fromjson? | select(type == "object" and .type == "assistant.message" and ((.data.content // "") != "")) | .data.content)
+        | last // "" | .[0:1000]' 2>/dev/null
+}
+
+case "$EVENT" in
+    SessionStart)
+        source="$(jq -r '.source // empty' <<< "$PAYLOAD")"
+        # Copilot dice "new" donde Claude Code dice "startup": una sesión pendiente de título.
+        start="$(jq -c '{session_id: (.session_id // ""), cwd: (.cwd // ""),
+            source: (if .source == "new" then "startup" else (.source // "startup") end)}' <<< "$PAYLOAD")"
+        verb "$start" start "$NAME" >/dev/null
+        context="$(verb "$start" context | context_of)"
+        if [ "$source" != resume ]; then
+            instruction="$(verb "$(jq -c '{session_id: (.session_id // ""), cwd: (.cwd // ""), prompt: (.initial_prompt // "")}' <<< "$PAYLOAD")" \
+                prompt "$NAME" | context_of)"
+            [ -n "$instruction" ] && context="${context:+$context
+
+}$instruction"
+        fi
+        [ -n "$context" ] && ANSWER="$(jq -nc --arg m "$context" '{additionalContext: $m}')"
+        ;;
+    UserPromptSubmit)
+        # Solo 🔨: la instrucción del título la da SessionStart, que Copilot lanza a la vez que este
+        # (el verbo prompt se la llevaría aquí, donde Copilot no lee la salida).
+        verb "$NORMAL" state busy "$NAME" >/dev/null
+        ;;
+    PreToolUse|PostToolUse)
+        mapped="$(jq -c 'if .tool_name == "AskUserQuestion" and (.tool_input.questions | not)
+            then .tool_input = {questions: [{question: (.tool_input.message // "")}]} else . end' <<< "$NORMAL" 2>/dev/null)"
+        [ -n "$mapped" ] || exit 0
+        if [ "$EVENT" = PreToolUse ]; then
+            out="$(verb "$mapped" tool pre "$NAME")"
+            if jq -e '.hookSpecificOutput.permissionDecision == "allow"' >/dev/null 2>&1 <<< "$out"; then
+                ANSWER="$(jq -c '{permissionDecision: "allow", permissionDecisionReason: (.hookSpecificOutput.permissionDecisionReason // "tmux-web-bridge")}' <<< "$out")"
+            fi
+        else
+            verb "$mapped" tool post "$NAME" >/dev/null
+        fi
+        ;;
+    Notification)
+        case "$(jq -r '.notification_type // empty' <<< "$PAYLOAD")" in
+            permission_prompt|elicitation_dialog) verb "$NORMAL" state attention "$NAME" >/dev/null ;;
+        esac
+        ;;
+    Stop)
+        message="$(last_message "$(jq -r '.transcript_path // empty' <<< "$PAYLOAD" 2>/dev/null)")"
+        verb "$(jq -c --arg m "$message" '. + {last_assistant_message: $m}' <<< "$NORMAL")" state done "$NAME" >/dev/null
+        ;;
+    SessionEnd)
+        verb "$NORMAL" clear >/dev/null
+        ;;
+esac
+exit 0

@@ -23,7 +23,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Archivos del proyecto](#archivos-del-proyecto): las pestañas «Notas» y «Archivos» de la columna derecha y el árbol de las carpetas y los ficheros del proyecto de la ventana abierta.
 - [Atajos](#atajos): los atajos de teclado del panel y la sección de Ajustes que los cambia.
 - [Búsqueda](#búsqueda): las pestañas «Ventanas», «Acciones», «Ficheros» y «Ramas» de la búsqueda del panel, cómo se abre con el teclado y sin él, y qué hace elegir cada resultado.
-- [Notificaciones](#notificaciones): cuándo te avisa el panel de una pregunta o de un turno terminado, de Claude Code o de Antigravity, y cuándo se calla porque ya lo estás viendo o porque lo has silenciado.
+- [Notificaciones](#notificaciones): cuándo te avisa el panel de una pregunta o de un turno terminado, de Claude Code, de Antigravity o de Copilot CLI, y cuándo se calla porque ya lo estás viendo o porque lo has silenciado.
 - [Actividad](#actividad): cómo junta «Actividad» en una sola fila los eventos iguales y seguidos, qué enseña esa fila y cómo se despliega.
 - [Foco del terminal](#foco-del-terminal): cuándo el terminal recibe el teclado sin que tengas que hacer clic en él.
 - [Toques en el terminal](#toques-en-el-terminal): qué hace un toque en el terminal desde el móvil: clic en el panel, enlaces, mover el cursor y toques seguidos.
@@ -54,7 +54,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Carga de las máquinas](#carga-de-las-máquinas): el uso de CPU, de memoria y la temperatura bajo el nombre de cada máquina, y su detalle con los procesos que más consumen; desde los ajustes se apaga o se lee más o menos a menudo.
 - [Cabecera de las máquinas](#cabecera-de-las-máquinas): qué lleva la cabecera de cada máquina en la lista y la línea de debajo con su estado, para que el nombre no se corte.
 - [Diálogo de «Nuevo espacio»](#diálogo-de-nuevo-espacio): dónde están las formas de abrir de «Nuevo espacio» y «Nueva ventana», el acceso a Ajustes › Carpetas y cómo se quita una carpeta de la lista desde el diálogo.
-- [Carpetas temporales](#carpetas-temporales): dónde crea twb las carpetas para usar y tirar de «Temporal» y de las tareas en una carpeta temporal, cuándo las borra y por qué Claude Code y Antigravity arrancan en ellas sin preguntar si te fías de la carpeta.
+- [Carpetas temporales](#carpetas-temporales): dónde crea twb las carpetas para usar y tirar de «Temporal» y de las tareas en una carpeta temporal, cuándo las borra y por qué Claude Code, Antigravity y Copilot CLI arrancan en ellas sin preguntar si te fías de la carpeta.
 - [Carpeta del panel](#carpeta-del-panel): de qué carpeta saca el panel el worktree, la rama, los cambios y los detalles de una ventana con Claude Code, también cuando se lanzó desde un shell sin control de trabajos.
 - [Columnas laterales](#columnas-laterales): cómo se cambia el ancho de la lista y de los scratchpads en una pantalla ancha, arrastrando su borde o con el teclado, y qué guarda cada dispositivo.
 - [Barras de scroll](#barras-de-scroll): cómo se ven las barras de scroll del panel en cada tema y en cada tipo de dispositivo.
@@ -62,14 +62,14 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Desplegables del panel](#desplegables-del-panel): la lista propia que abren los desplegables con el ratón, con su buscador, sus grupos y su teclado, y el selector del sistema en las pantallas táctiles.
 - [Versión del servidor central](#versión-del-servidor-central): la rama que ejecuta el servidor central, al pie de la lista lateral, cuando no viene de una release.
 - [Versión del panel](#versión-del-panel): cómo se mantiene cada dispositivo, también la app instalada en el móvil, en la versión del panel que sirve el servidor central, y cuándo se recarga solo sin hacerte perder nada.
-- [Título de las ventanas](#título-de-las-ventanas): el título que Claude Code o Antigravity ponen a su ventana con el primer mensaje de una conversación nueva, qué nombres no se tocan, cómo se hace tuyo y el interruptor que lo apaga.
+- [Título de las ventanas](#título-de-las-ventanas): el título que Claude Code, Antigravity o Copilot CLI ponen a su ventana con el primer mensaje de una conversación nueva, qué nombres no se tocan, cómo se hace tuyo y el interruptor que lo apaga.
 - [Ajustes](#ajustes): cómo se abren los ajustes en el móvil y en el ordenador, sus secciones por temas, qué ajuste está en cada una y qué vale para este dispositivo o para todos.
 - [Plugin de Stream Deck](#plugin-de-stream-deck): las teclas que enseñan qué agente te espera, con su mascota, las tareas, los límites de una cuenta y la carga de una máquina, qué abren al pulsarlas y cómo se configuran y se publican.
 - [Abrir la app desde fuera](#abrir-la-app-desde-fuera): cómo un enlace de fuera llega a la ventana abierta de la app instalada, y qué hace su icono.
-- [Mensajes entre agentes](#mensajes-entre-agentes): cómo un agente (Claude Code o Antigravity) escribe a otro de la misma máquina o de otra, quién lo manda, cómo decides tú cada entrega o permites siempre a dos espacios, cuándo se entrega y qué pasa si no.
-- [Agentes de los paneles](#agentes-de-los-paneles): qué agente corre en cada panel (Claude Code o Antigravity) y qué cambia según cuál sea, el estado de un agente en espera, sus órdenes y sus cuentas, cómo se reanuda cada uno, y cómo pasan sus datos al actualizar el kit de una máquina o volver al anterior.
+- [Mensajes entre agentes](#mensajes-entre-agentes): cómo un agente (Claude Code, Antigravity o Copilot CLI) escribe a otro de la misma máquina o de otra, quién lo manda, cómo decides tú cada entrega o permites siempre a dos espacios, cuándo se entrega y qué pasa si no.
+- [Agentes de los paneles](#agentes-de-los-paneles): qué agente corre en cada panel (Claude Code, Antigravity o Copilot CLI) y qué cambia según cuál sea, el estado de un agente en espera, sus órdenes y sus cuentas, cómo se reanuda cada uno, y cómo pasan sus datos al actualizar el kit de una máquina o volver al anterior.
 - [Mascotas de los agentes](#mascotas-de-los-agentes): cómo dibuja el panel el estado de cada panel, ventana y espacio con la mascota de su agente, sus posturas y su animación, el número de la ventana en una esquina de la lista lateral, dónde siguen los emojis, cómo apagarlas en un dispositivo y la paleta de colores de las mascotas de cada espacio.
-- [Agente de cada lanzamiento](#agente-de-cada-lanzamiento): dónde se elige si un lanzamiento arranca Claude Code o Antigravity, qué agente propone el panel según la carpeta y la máquina, y qué agente conservan las tareas, las automatizaciones y los mensajes programados.
+- [Agente de cada lanzamiento](#agente-de-cada-lanzamiento): dónde se elige si un lanzamiento arranca Claude Code, Antigravity o Copilot CLI, qué agente propone el panel según la carpeta y la máquina, y qué agente conservan las tareas, las automatizaciones y los mensajes programados.
 
 ## Terminal
 
@@ -123,6 +123,11 @@ Una ruta que acaba en `/` se subraya como enlace a esa carpeta: absoluta (`/var/
 
 En una máquina con el kit, cada sesión de Claude Code que empieza, se reanuda o se compacta dentro de tmux recibe la instrucción de escribir cada ruta de fichero o de carpeta de sus respuestas en el terminal como enlace Markdown a la ruta absoluta. Así la ruta llega entera aunque el terminal corte la línea, y se abre con un toque. La instrucción aclara que no vale para lo que Claude escribe en ficheros, commits, pull requests, issues, comentarios o tarjetas, que siguen sus propias normas. Una sesión fuera de tmux no la recibe.
 
+### Copilot CLI escribe las rutas como enlaces
+<!-- capability: terminal-links; requirement: copilot-cli-is-asked-for-paths-as-links -->
+
+En una máquina con el kit, cada sesión de Copilot CLI que empieza o se reanuda dentro de tmux recibe la misma instrucción que Claude Code: escribir los ficheros y las carpetas que nombra como enlaces con la ruta absoluta. En una sesión nueva, la tiene ya con tu primer mensaje.
+
 ## Worktrees
 
 ### Elegir la rama base de un worktree
@@ -161,6 +166,13 @@ Al lanzar Antigravity en un worktree nuevo, `agy` arranca dentro de ese worktree
 Si la máquina tiene un hook de Claude Code que crea los worktrees, también si viene de un plugin activado en sus ajustes, lanzar Antigravity en un worktree nuevo abre su ventana y teclea en ella una línea que ejecuta ese hook como lo ejecuta Claude Code (con el nombre del worktree y la carpeta del repositorio, y la carpeta del plugin cuando el hook es de uno), entra en la carpeta que imprime el hook y arranca `agy`. Con una rama base elegida, el servidor central crea antes la rama, por ejemplo `feature/14-login` desde `origin/release/2.0`, para que el hook la reutilice. Si el hook falla, la ventana enseña su error y se queda en el shell, sin arrancar `agy`.
 
 Con Claude Code no cambia nada: el servidor central teclea `claude` con `--worktree <nombre>`, como antes, y es Claude Code quien ejecuta el hook.
+
+### Copilot CLI en un worktree nuevo
+<!-- capability: worktree-base; requirement: copilot-cli-s-worktree-is-prepared-by-the-hub -->
+
+Al lanzar Copilot CLI en un worktree nuevo, `copilot` arranca dentro de ese worktree, igual que Antigravity: parte de la rama base elegida y tiene el mismo nombre de rama, el mismo sitio y la misma preparación que tendría con Claude Code en esa máquina. Sin un hook que cree los worktrees, el servidor central lo crea bajo `.claude/worktrees/` del repositorio, por ejemplo `fix-login` partiendo de `origin/master`, y teclea `cd` a su carpeta antes de la orden de Copilot CLI con el prompt.
+
+Si el repositorio tiene un hook de worktrees, la ventana de la tarea lo ejecuta y `copilot` arranca en la carpeta que imprime. Si el hook falla, la ventana enseña su error y `copilot` no arranca.
 
 ### Con qué rama se comparan los cambios
 <!-- capability: worktree-base; requirement: a-branch-s-changes-are-compared-with-the-branch-it-started-from -->
@@ -565,6 +577,11 @@ Cada límite de una cuenta de Gemini avisa, como los de 5 horas y semanal de Cla
 
 La fila de una cuenta de Gemini y su previsión usan la lectura más reciente entre la que hace el servidor central de la cuenta y las que publica la status line de `agy` en las máquinas con el email de esa cuenta. Si el servidor central leyó el límite de 5 horas de Gemini al 40 % hace ocho minutos y un `agy` publica ahora un 47 %, la fila enseña el 47 %. Igual que con Claude Code, no cuentan las lecturas publicadas con el email de una cuenta quitada, ni las de una máquina que el servidor central lleva más de un minuto sin alcanzar: si la única lectura más reciente era de una máquina apagada, la fila vuelve a la del servidor central.
 
+### Con otro agente abierto no se marca ninguna cuenta de Claude
+<!-- capability: usage-limits; requirement: a-pane-of-another-agent-marks-no-claude-account -->
+
+La franja de límites solo destaca la cuenta de Claude Code en uso, y ofrece «Usar aquí» en las demás, mientras el panel de la ventana abierta ejecuta Claude Code o ningún agente, como un shell. Con un panel de Antigravity o de Copilot CLI abierto, todas las cuentas de Claude Code se ven iguales, sin destacar ni atenuar ninguna, y ni la franja ni «Cuentas de Claude» ofrecen «Usar aquí» para la máquina de esa ventana.
+
 ## Scratchpads
 
 ### Cinco scratchpads compartidos
@@ -890,6 +907,32 @@ La notificación de una pregunta de `agy`, o de una herramienta que pide confirm
 
 Los hooks y la status line que el kit le da a `agy` terminan siempre bien, con una respuesta vacía o válida, aunque en la máquina falten `jq`, tmux o el servidor central, y no esperan a que se envíe la notificación. Si algo falla, `agy` sigue como si no tuviera hooks.
 
+### Copilot CLI trabaja, pregunta y pide permiso
+<!-- capability: push-notifications; requirement: copilot-s-work-and-questions-set-its-pane-s-state -->
+
+Cuando `copilot` empieza un turno o usa una herramienta, su panel pasa a 🔨, sin notificación, también con el primer mensaje de una sesión recién reanudada. Cuando te pregunta algo, el panel pasa a 🙋, sale en «Pendientes» y llega una notificación con la pregunta, por ejemplo «¿Qué color?»; al responderla, vuelve a 🔨. Cuando pide permiso, por ejemplo para ejecutar una orden, el panel pasa a 💬 y llega una notificación.
+
+### Copilot CLI termina su turno
+<!-- capability: push-notifications; requirement: copilot-finishing-its-turn-is-a-finished-pane -->
+
+Cuando `copilot` acaba su turno, su panel pasa a ✅, o a 🤖 si una terminal conectada a la máquina tiene el panel delante, igual que con Claude Code. La notificación lleva el último mensaje de `copilot`, cortado a 200 caracteres: si acaba con «Tests en verde.», ese es el texto que llega.
+
+### Los botones de las notificaciones de Copilot CLI
+<!-- capability: push-notifications; requirement: copilot-s-notices-offer-the-options-on-screen-as-buttons -->
+
+La notificación de una pregunta o de un permiso de `copilot` trae como botones las opciones que muestra en pantalla, como las de Claude Code, salvo la última, la de respuesta libre, «Other (type your answer)». Una opción propia que empiece por «Other», como «Other framework», sí tiene su botón. En un panel estrecho, una pregunta o una opción partida en varias filas llega como un solo texto. Si encima de la pregunta sigue a la vista una lista numerada, por ejemplo la de un mensaje tuyo, sus líneas no salen como botones.
+
+- En un permiso, pulsar «Yes» teclea el número de esa opción, `1`.
+- En una pregunta, el servidor central baja o sube con las flechas desde la opción marcada hasta la que elegiste y pulsa Enter: con «rojo» marcada, pulsar «verde» baja una y la acepta. Nunca teclea un número, aunque el texto de las opciones lo lleve, como «3. azul». Si la pregunta solo tiene una opción propia, la notificación trae ese único botón.
+- Si el servidor central no distingue las opciones de una pregunta, la notificación llega sin botones.
+
+Un botón solo actúa mientras el mismo menú sigue en pantalla: si ya respondiste en el terminal, no pulsa nada.
+
+### Los hooks del kit nunca bloquean a Copilot CLI
+<!-- capability: push-notifications; requirement: copilot-s-hooks-never-block-it -->
+
+`copilot` rechaza una herramienta cuando falla uno de sus hooks, así que los que le da el kit terminan siempre bien, con una respuesta vacía o válida, y no esperan a que se envíe la notificación. Es así aunque en la máquina falten `jq`, tmux o el servidor central, aunque se haya borrado el clon del kit o aunque haya vuelto a una versión sin Copilot CLI: la herramienta se ejecuta y `copilot` sigue como si no tuviera hooks.
+
 ### Horario de descanso: la franja
 <!-- capability: push-notifications; requirement: the-quiet-window-silences-push-notifications-on-its-days -->
 
@@ -929,6 +972,16 @@ Mientras dura el silencio, la campana aparece tachada y dice hasta cuándo: «Si
 <!-- capability: push-notifications; requirement: the-mute-covers-every-push-except-the-test -->
 
 El silencio calla lo mismo que el horario de descanso: las 🙋 preguntas, los 💬 permisos y los ✅ turnos terminados de Claude Code, los avisos de que una automatización o un mensaje programado no se han podido lanzar, y los 📨 mensajes entre agentes que esperan tu decisión, que siguen en «Pendientes». Los iconos de las ventanas, los pendientes y la Actividad siguen igual, así que el error de una automatización se ve en la Actividad aunque no llegue al móvil. La notificación de prueba de «Enviar prueba» llega siempre.
+
+### Las notificaciones llegan se llame como se llame la máquina
+<!-- capability: push-notifications; requirement: every-push-carries-a-topic-the-push-services-accept -->
+
+Los servicios que entregan las notificaciones a cada navegador, como el de Apple en el iPhone, rechazan un aviso si la etiqueta con la que se agrupa no cumple su formato. El servidor central envía siempre una etiqueta válida, sea cual sea el nombre de la máquina y de la ventana: una pregunta de Claude Code en una máquina llamada `mac-mini`, o en una con un nombre muy largo, se envía con una etiqueta que esos servicios aceptan.
+
+### Sin conexión, solo espera el último aviso de cada ventana
+<!-- capability: push-notifications; requirement: a-pending-push-is-replaced-only-by-a-newer-one-with-its-tag -->
+
+Si el móvil está sin conexión, el servicio de notificaciones guarda solo el último aviso pendiente de cada ventana: si una misma ventana avisa dos veces, el segundo sustituye al primero. Los avisos de otra ventana nunca se pierden por eso, aunque las dos sean de la misma máquina y su nombre sea muy largo.
 
 ## Actividad
 
@@ -1263,7 +1316,7 @@ Un clic o un toque fuera de la ventana de arriba, Escape o arrastrarla hacia aba
 ### Qué guarda una tarea
 <!-- capability: task-board; requirement: a-task-holds-its-origin-target-and-launch-options -->
 
-Una tarea guarda de dónde viene (una tarjeta de Trello, un issue de GitHub o un correo), la máquina, dónde corre (una de las carpetas de «Nuevo espacio» de esa máquina, cuyo espacio se abre, o se reutiliza si ya está abierto, al lanzarla, o una carpeta temporal), el prompt, si corre en un worktree nuevo con su nombre y su rama base, si se salta los permisos y el agente que lanza, Claude Code o Antigravity. El prompt, el nombre del worktree y la rama base siguen las mismas reglas que al lanzar sobre esa tarjeta, ese issue o ese correo. La tarea recuerda cuándo se añadió y, una vez lanzada, su ventana.
+Una tarea guarda de dónde viene (una tarjeta de Trello, un issue de GitHub o un correo), la máquina, dónde corre (una de las carpetas de «Nuevo espacio» de esa máquina, cuyo espacio se abre, o se reutiliza si ya está abierto, al lanzarla, o una carpeta temporal), el prompt, si corre en un worktree nuevo con su nombre y su rama base, si se salta los permisos y el agente que lanza, Claude Code, Antigravity o Copilot CLI. El prompt, el nombre del worktree y la rama base siguen las mismas reglas que al lanzar sobre esa tarjeta, ese issue o ese correo. La tarea recuerda cuándo se añadió y, una vez lanzada, su ventana.
 
 Una tarea con Antigravity lo muestra como su agente y, cuando la cola la lanza, su ventana arranca `agy` con el prompt, que sigue pidiendo primero que renombre la ventana con el nombre de la tarjeta y, al final, que marque la tarea como hecha.
 
@@ -1581,10 +1634,18 @@ Cuando el panel dice que acepta tareas en una carpeta temporal, el diálogo de l
 
 El diálogo recuerda esta elección por tablero de Trello o por repositorio de GitHub, igual que una carpeta: después de añadir una tarea del repositorio «acme/shop» en una carpeta temporal de «linux-box», al abrirlo sobre otro issue de ese repositorio propone «linux-box» y «Carpeta temporal».
 
-### Un panel que aún no lanza Antigravity
-<!-- capability: browser-extension; requirement: the-dialog-says-when-the-hub-cannot-launch-antigravity -->
+### Solo los agentes que lanza el panel
+<!-- capability: browser-extension; requirement: the-dialog-offers-only-the-agents-the-hub-launches -->
 
-Si el panel es de una versión anterior y no dice qué agente lanza cada máquina, el diálogo solo ofrece Claude Code y avisa de que hay que actualizar el panel para lanzar Antigravity, en lugar de añadir una tarea que arrancaría Claude Code.
+El diálogo ofrece los agentes que el panel dice que lanza, de los que la extensión conoce: con un panel al día, Claude Code, Antigravity y GitHub Copilot CLI. Si falta alguno porque el panel es de una versión anterior, avisa de que hay que actualizarlo para lanzarlo, en lugar de añadir una tarea que arrancaría otro agente.
+
+| Panel | Agentes que ofrece | Aviso |
+|---|---|---|
+| Dice qué agentes lanza, y son los tres | Claude Code, Antigravity y GitHub Copilot CLI | Ninguno |
+| Solo dice qué agente lanza cada máquina | Claude Code y Antigravity | Hay que actualizarlo para lanzar GitHub Copilot CLI |
+| No dice ni lo uno ni lo otro | Claude Code | Hay que actualizarlo para lanzar Antigravity y GitHub Copilot CLI |
+
+Con un panel más nuevo que la extensión, que lanza además un agente que ella no conoce, el diálogo ofrece los que conoce, sin aviso.
 
 ### Lo que el panel no acepta
 <!-- capability: browser-extension; requirement: the-dialog-reports-what-the-hub-refuses -->
@@ -1677,7 +1738,7 @@ Al arrancar, el servidor central pasa a la lista los tokens sueltos de versiones
 ### Las máquinas y sus agentes
 <!-- capability: status-api; requirement: the-status-route-lists-each-machine-and-its-agent-panes -->
 
-La ruta de estado, `GET /api/status`, responde con todas las máquinas del servidor central, en el orden de la lista del panel, cada una con su nombre y si está conectada. De cada máquina conectada lista los paneles de agente que preguntan (🙋), piden atención (💬), han terminado (✅) o están trabajando (🔨), sea Claude Code o Antigravity: la máquina, el espacio, la ventana con su nombre, el panel, el agente (`claude` o `agy`, el de la mascota que el panel dibuja para él), el estado, desde cuándo cuando se sabe, y el enlace del panel a ese panel (`#/h/<máquina>/w/<ventana>/p/<panel>`). Así, un `agy` terminado sale con el estado `done` y el agente `agy`. Los agentes en reposo y las sesiones ssh no salen.
+La ruta de estado, `GET /api/status`, responde con todas las máquinas del servidor central, en el orden de la lista del panel, cada una con su nombre y si está conectada. De cada máquina conectada lista los paneles de agente que preguntan (🙋), piden atención (💬), han terminado (✅) o están trabajando (🔨), sea Claude Code, Antigravity o Copilot CLI: la máquina, el espacio, la ventana con su nombre, el panel, el agente (`claude`, `agy` o `copilot`, el de la mascota que el panel dibuja para él), el estado, desde cuándo cuando se sabe, y el enlace del panel a ese panel (`#/h/<máquina>/w/<ventana>/p/<panel>`). Así, un `agy` terminado sale con el estado `done` y el agente `agy`, y un Copilot CLI que pregunta, con `question` y `copilot`. Los agentes en reposo y las sesiones ssh no salen.
 
 Los paneles van del más urgente al menos: primero las preguntas, luego lo que pide atención, lo terminado y lo que trabaja; a igualdad de estado, por el número del espacio, la ventana y el panel. Una máquina desconectada sale con su error y sin paneles.
 
@@ -1748,7 +1809,7 @@ El servidor central no guarda un mensaje sin nombre, sin prompt, con una máquin
 ### Se lanza una vez, a su hora
 <!-- capability: scheduled-messages; requirement: a-scheduled-message-launches-once-at-its-time -->
 
-Cuando llega la fecha y la hora, el servidor central lanza el prompt una sola vez, como una tarea en una ventana nueva del espacio de la carpeta, con las opciones del mensaje: su agente, Claude Code o Antigravity, el worktree nuevo con su rama base y si se salta los permisos. Un mensaje guardado con Antigravity arranca `agy` con el prompt. La ventana se llama como el mensaje o, con worktree nuevo, como el worktree, que lleva el nombre del mensaje y la hora prevista (`limpieza-20261120-1830`) y parte de la rama base elegida. El mensaje queda como lanzado, con su ventana, y el lanzamiento aparece en la Actividad como «Lanzado el mensaje programado «…»».
+Cuando llega la fecha y la hora, el servidor central lanza el prompt una sola vez, como una tarea en una ventana nueva del espacio de la carpeta, con las opciones del mensaje: su agente, Claude Code, Antigravity o Copilot CLI, el worktree nuevo con su rama base y si se salta los permisos. Un mensaje guardado con Antigravity arranca `agy` con el prompt. La ventana se llama como el mensaje o, con worktree nuevo, como el worktree, que lleva el nombre del mensaje y la hora prevista (`limpieza-20261120-1830`) y parte de la rama base elegida. El mensaje queda como lanzado, con su ventana, y el lanzamiento aparece en la Actividad como «Lanzado el mensaje programado «…»».
 
 ### Se lanza aunque el límite esté agotado
 <!-- capability: scheduled-messages; requirement: a-message-launches-whatever-the-account-s-limits -->
@@ -2081,14 +2142,14 @@ Mientras grabas, el servidor central escribe cada frase en el panel en cuanto ha
 ### La limpieza sustituye lo dictado al terminar
 <!-- capability: dictation; requirement: the-cleanup-replaces-the-typed-text-at-the-end -->
 
-Con la limpieza activada y al menos cuatro palabras dictadas, al terminar el servidor central limpia todo el dictado de una vez con el modelo local: quita muletillas y se queda con lo último cuando te corriges. Si el panel tiene un agente, Claude Code o Antigravity, esperando, trabajando o terminado, fuera del modo copia de tmux y sin un permiso o una pregunta abiertos, vacía la caja de texto de ese agente con sus propias teclas, también lo que hubieras escrito antes, y escribe ahí el texto limpio, sin interrumpir al agente aunque esté trabajando.
+Con la limpieza activada y al menos cuatro palabras dictadas, al terminar el servidor central limpia todo el dictado de una vez con el modelo local: quita muletillas y se queda con lo último cuando te corriges. Si el panel tiene un agente, Claude Code, Antigravity o Copilot CLI, esperando, trabajando o terminado, fuera del modo copia de tmux y sin un permiso o una pregunta abiertos, vacía la caja de texto de ese agente con sus propias teclas, también lo que hubieras escrito antes, y escribe ahí el texto limpio, sin interrumpir al agente aunque esté trabajando.
 
 En una terminal, en un permiso o una pregunta, o en el modo copia, las frases se quedan tal y como se oyeron y el panel avisa de que el panel no es un agente listo para recibirlo. Lo mismo si la limpieza falla o tarda más que el tiempo máximo de Ajustes › Dictado. Un dictado corto, como «la tercera», o con «Sin limpieza», se queda tal cual sin preguntar al modelo.
 
 ### Una caja con un adjunto no se vacía
 <!-- capability: dictation; requirement: an-input-box-with-an-attachment-is-not-emptied -->
 
-Antes de vaciar la caja de texto del agente, el servidor central la lee en la pantalla. Si tiene un adjunto, una imagen o un texto pegado largo, no la toca: el adjunto y las frases se quedan como estaban y el panel avisa de que la caja tiene un adjunto. Claude Code muestra el adjunto dentro de su caja, como «[Image #1]» o «[Pasted text #1 +30 lines]»; Antigravity, en una línea `📎 … media attached` justo encima de ella. Un adjunto de un mensaje anterior de la conversación no cuenta, tampoco la línea `📎 1 image(s)` de un mensaje que Antigravity ya envió.
+Antes de vaciar la caja de texto del agente, el servidor central la lee en la pantalla. Si tiene un adjunto, una imagen o un texto pegado largo, no la toca: el adjunto y las frases se quedan como estaban y el panel avisa de que la caja tiene un adjunto. Claude Code muestra el adjunto dentro de su caja, como «[Image #1]» o «[Pasted text #1 +30 lines]»; Copilot CLI, también dentro de la suya, como «[image: red.png]» o «[Paste #1 - 40 lines]»; Antigravity, en una línea `📎 … media attached` justo encima de ella. Un adjunto de un mensaje anterior de la conversación no cuenta, tampoco la línea `📎 1 image(s)` de un mensaje que Antigravity ya envió.
 
 ### Si una frase no se puede escribir
 <!-- capability: dictation; requirement: a-phrase-that-cannot-be-typed-ends-the-dictation -->
@@ -2117,7 +2178,7 @@ Con el modo «Tocar y volver a tocar», un toque en el botón 🎤 o una pulsaci
 
 Ajustes › Dictado tiene el ajuste «Enviar al terminar». Lo guarda el servidor central para todas las máquinas y dispositivos, y viene apagado. Apagado, cada frase queda en el panel seguida de un espacio y sin Enter, para que lo revises y lo envíes tú. Encendido, al terminar el dictado el servidor central pulsa Enter justo después del último texto (el limpio, o la última frase escrita) y el mensaje se envía sin tocar nada más.
 
-Solo lo envía cuando, al terminar, el panel tiene un agente, Claude Code o Antigravity, esperando (🤖) o terminado (✅) según su icono. En cualquier otro caso el texto se queda sin Enter:
+Solo lo envía cuando, al terminar, el panel tiene un agente, Claude Code, Antigravity o Copilot CLI, esperando (🤖) o terminado (✅) según su icono. En cualquier otro caso el texto se queda sin Enter:
 
 - El agente está trabajando (🔨): podría estar mostrando un permiso que el icono aún no refleja, y el Enter lo aceptaría.
 - El agente pide un permiso (💬) o hace una pregunta (🙋): el Enter elegiría la opción marcada.
@@ -2509,6 +2570,16 @@ El servidor central conserva todo lo demás que guarda ese fichero, también lo 
 
 Antigravity también arranca en una carpeta temporal, desde una tarea o desde «Temporal» con Antigravity elegido, sin preguntar si te fías de la carpeta, y empieza con el prompt de la tarea. La confianza vale solo para esa sesión de `agy`: el servidor central no escribe la carpeta en el fichero de ajustes de Antigravity, que se queda como estaba.
 
+### Copilot CLI no pregunta si te fías de una carpeta temporal
+<!-- capability: temp-folders; requirement: copilot-cli-does-not-ask-to-trust-a-temporary-folder -->
+
+Copilot CLI también arranca en una carpeta temporal, desde una tarea o desde «Temporal», sin preguntar si te fías de la carpeta, y empieza con el prompt de la tarea. Ninguna otra carpeta pasa a ser de confianza: en una carpeta añadida, como «shop», donde Copilot CLI no ha corrido nunca, sigue preguntando si no te saltas los permisos.
+
+### Los ajustes de Copilot CLI se conservan
+<!-- capability: temp-folders; requirement: the-hub-changes-nothing-else-of-copilot-cli-s-settings -->
+
+Para que Copilot CLI se fíe de las carpetas temporales, el servidor central añade la carpeta de twb que las guarda a las carpetas de confianza de los ajustes de Copilot CLI en la máquina. Todo lo demás del fichero se queda como estaba: sus comentarios, las carpetas en las que ya confiabas y los otros ajustes. Si no puede leerlo o cambiarlo, por ejemplo porque quedó mal escrito al editarlo a mano, no lo toca, deja el motivo en su log y lanza igualmente: Copilot CLI arranca y pregunta.
+
 ## Carpeta del panel
 
 ### Un panel con Claude Code toma la carpeta de Claude
@@ -2759,6 +2830,16 @@ Si el primer turno de una conversación nueva de `agy` termina y la ventana sigu
 
 Dentro de tmux, el kit deja que `agy` ejecute sin pedirte confirmación exactamente la misma orden de renombrar que permite a Claude Code. Cualquier otra orden, también un renombrado seguido de otra orden de tmux, pasa por los permisos de `agy` como siempre. El kit no escribe ninguna regla de permisos en los ajustes de `agy`.
 
+### Copilot CLI titula su ventana con el primer mensaje
+<!-- capability: window-title; requirement: the-first-message-of-a-new-copilot-cli-session-asks-it-to-title-its-window -->
+
+En una máquina con el kit, el primer mensaje de una sesión nueva de Copilot CLI dentro de tmux le llega con la misma instrucción que recibe Claude Code, y en las mismas condiciones: una ventana sin un nombre tuyo ni de una tarea, y los títulos encendidos en el panel. El título es un resumen de 2 a 6 palabras y 30 caracteres como mucho. Una sesión retomada con `copilot --resume=<id>` no recibe la instrucción, y una ventana que renombraste, como «api», conserva su nombre.
+
+### Copilot CLI renombra sin pedir permiso
+<!-- capability: window-title; requirement: the-kit-allows-copilot-cli-to-rename-its-window-without-asking -->
+
+Dentro de tmux, el kit deja que `copilot` ejecute sin pedirte confirmación exactamente la misma orden de renombrar que permite a Claude Code. Cualquier otra orden, también un renombrado seguido de otra orden de tmux, pasa por los permisos de `copilot` como siempre. El kit no escribe ninguna regla de permisos en los ajustes de Copilot CLI.
+
 ## Ajustes
 
 ### Pantalla completa en el móvil
@@ -2924,7 +3005,7 @@ La mascota de la tecla «Agente esperando» se mueve con la misma soltura que en
 ### La mascota por defecto de la tecla
 <!-- capability: stream-deck-plugin; requirement: the-agent-key-s-default-mascot-is-chosen-in-its-settings -->
 
-Los ajustes de una tecla «Agente esperando» ofrecen «Mascota por defecto»: Clawd, la de Claude Code, que es la que viene, o la de Antigravity. Es la que duerme en la tecla, con su «z» y sin número, mientras ninguno de los paneles que sigue espera ni trabaja; cuando hay paneles, la tecla enseña la mascota de su agente. Una tecla guardada antes de que existiera este ajuste duerme con Clawd.
+Los ajustes de una tecla «Agente esperando» ofrecen «Mascota por defecto»: Clawd, la de Claude Code, que es la que viene, la de Antigravity o la de Copilot CLI. Es la que duerme en la tecla, con su «z» y sin número, mientras ninguno de los paneles que sigue espera ni trabaja; cuando hay paneles, la tecla enseña la mascota de su agente. Una tecla guardada antes de que existiera este ajuste duerme con Clawd.
 
 ### La mascota de la tecla, con la paleta de su espacio
 <!-- capability: stream-deck-plugin; requirement: the-agent-key-draws-a-pane-s-mascot-in-its-space-s-palette -->
@@ -3056,7 +3137,7 @@ Abrir la app desde su icono, sin un sitio concreto del panel, solo trae al frent
 ### Ver a quién se puede escribir
 <!-- capability: agent-messaging; requirement: an-agent-lists-the-agents-it-can-message -->
 
-Un agente de una máquina con el kit al día ejecuta `twb-agent.sh list` y ve los demás agentes, Claude Code o Antigravity, de las máquinas conectadas al servidor central: de cada uno, su dirección (la máquina y el panel, como `dev-box:%7`), el nombre de la máquina, el espacio, el nombre de la ventana, qué agente es y su estado. No sale su propio panel, ni los paneles de una máquina desconectada.
+Un agente de una máquina con el kit al día ejecuta `twb-agent.sh list` y ve los demás agentes, Claude Code, Antigravity o Copilot CLI, de las máquinas conectadas al servidor central: de cada uno, su dirección (la máquina y el panel, como `dev-box:%7`), el nombre de la máquina, el espacio, el nombre de la ventana, qué agente es y su estado. No sale su propio panel, ni los paneles de una máquina desconectada.
 
 ### La máquina que escribe la dice su token
 <!-- capability: agent-messaging; requirement: the-sending-machine-comes-from-its-agent-token -->
@@ -3071,7 +3152,7 @@ El servidor central crea un token de mensajes nuevo para la máquina cada vez qu
 ### De un agente a otro
 <!-- capability: agent-messaging; requirement: a-message-goes-from-one-agent-to-another -->
 
-Un mensaje sale de un panel con un agente (Claude Code o Antigravity) de la máquina del token y va a otro panel con un agente, de esa misma máquina o de otra conectada, nombrado por su dirección. Un Claude Code puede escribir a un Antigravity y al revés: el mensaje espera tu decisión igual que entre dos Claude Code, y al entregarse dice qué agente lo manda, con su ventana, su espacio, su máquina y su dirección. El servidor central lo rechaza, y no guarda nada, cuando el panel que envía no existe o no ejecuta ningún agente, cuando el texto está vacío o cuando el mensaje es para el mismo panel (400); cuando no encuentra el destino (404), y cuando el destino no ejecuta ningún agente, por ejemplo un shell (409).
+Un mensaje sale de un panel con un agente (Claude Code, Antigravity o Copilot CLI) de la máquina del token y va a otro panel con un agente, de esa misma máquina o de otra conectada, nombrado por su dirección. Los tres se escriben entre sí, por ejemplo un Claude Code a un Antigravity o a un Copilot CLI: el mensaje espera tu decisión igual que entre dos Claude Code, y al entregarse dice qué agente lo manda, con su ventana, su espacio, su máquina y su dirección. El servidor central lo rechaza, y no guarda nada, cuando el panel que envía no existe o no ejecuta ningún agente, cuando el texto está vacío o cuando el mensaje es para el mismo panel (400); cuando no encuentra el destino (404), y cuando el destino no ejecuta ningún agente, por ejemplo un shell (409).
 
 ### Límites de un mensaje
 <!-- capability: agent-messaging; requirement: messages-are-bounded -->
@@ -3101,7 +3182,7 @@ En ⚙️ Ajustes › Mensajes entre agentes salen todas las reglas, cada una co
 ### Un mensaje aceptado se entrega al momento
 <!-- capability: agent-messaging; requirement: an-accepted-message-reaches-the-receiver-at-once -->
 
-En cuanto se acepta un mensaje, el servidor central lo pega en la caja de entrada del agente de destino, Claude Code o Antigravity, y lo envía, aunque ese agente esté trabajando: no lo interrumpe, y el agente sigue con su turno. El mensaje llega entero y una sola vez, también si tiene varias líneas o no cabe en un panel muy bajo.
+En cuanto se acepta un mensaje, el servidor central lo pega en la caja de entrada del agente de destino, Claude Code, Antigravity o Copilot CLI, y lo envía, aunque ese agente esté trabajando: no lo interrumpe, y el agente sigue con su turno. El mensaje llega entero y una sola vez, también si tiene varias líneas o no cabe en un panel muy bajo.
 
 #### Lo que hubiera en la caja se pierde
 
@@ -3114,7 +3195,7 @@ Solo espera, y lo vuelve a intentar, mientras el panel está en el modo de copia
 ### El mensaje dice quién lo manda
 <!-- capability: agent-messaging; requirement: a-delivered-message-names-its-sender -->
 
-Lo que recibe el agente de destino (Claude Code o Antigravity) empieza con una cabecera de twb: el número del mensaje, la ventana, el espacio, la máquina y la dirección de quien lo manda, la orden exacta para responderle y que solo esa línea viene de twb. Después va el texto del remitente sin cambios. Nunca se escribe en un panel un carácter de control salvo saltos de línea y tabuladores, y un texto con una línea que empiece por `[twb]`, aunque lo intente esconder con caracteres invisibles, se rechaza: ningún agente puede hacerse pasar por twb para nombrar a otro remitente o decir que lo aprobaste.
+Lo que recibe el agente de destino (Claude Code, Antigravity o Copilot CLI) empieza con una cabecera de twb: el número del mensaje, la ventana, el espacio, la máquina y la dirección de quien lo manda, la orden exacta para responderle y que solo esa línea viene de twb. Después va el texto del remitente sin cambios. Nunca se escribe en un panel un carácter de control salvo saltos de línea y tabuladores, y un texto con una línea que empiece por `[twb]`, aunque lo intente esconder con caracteres invisibles, se rechaza: ningún agente puede hacerse pasar por twb para nombrar a otro remitente o decir que lo aprobaste.
 
 ### Responder
 <!-- capability: agent-messaging; requirement: the-receiver-replies-to-a-message -->
@@ -3124,7 +3205,7 @@ El Claude Code que recibió un mensaje responde con `twb-agent.sh reply <número
 ### Saber en qué quedó
 <!-- capability: agent-messaging; requirement: the-sender-learns-what-became-of-its-message -->
 
-`twb-agent.sh status <número>` dice en qué está un mensaje que envió esa máquina: esperando, aceptado, entregado, rechazado, caducado o no entregable. El de otra máquina no lo ve. Cuando un mensaje se rechaza, caduca o no se puede entregar, el agente que lo envió, Claude Code o Antigravity, recibe un aviso de twb con el mensaje y el motivo (por ejemplo, que el panel de destino se cerró o dejó de ejecutar un agente), sin pasar por ti y mientras siga ejecutando su agente. El aviso le llega aunque esté trabajando, pero, a diferencia de un mensaje, nunca borra lo que haya en su caja de entrada: espera a que esté vacía.
+`twb-agent.sh status <número>` dice en qué está un mensaje que envió esa máquina: esperando, aceptado, entregado, rechazado, caducado o no entregable. El de otra máquina no lo ve. Cuando un mensaje se rechaza, caduca o no se puede entregar, el agente que lo envió, Claude Code, Antigravity o Copilot CLI, recibe un aviso de twb con el mensaje y el motivo (por ejemplo, que el panel de destino se cerró o dejó de ejecutar un agente), sin pasar por ti y mientras siga ejecutando su agente. El aviso le llega aunque esté trabajando, pero, a diferencia de un mensaje, nunca borra lo que haya en su caja de entrada: espera a que esté vacía.
 
 ### Caducidad
 <!-- capability: agent-messaging; requirement: a-message-nobody-decides-on-expires -->
@@ -3134,7 +3215,7 @@ Un mensaje que lleva 24 horas esperando tu decisión, o 24 horas aceptado sin po
 ### Claude Code sabe que puede escribir
 <!-- capability: agent-messaging; requirement: claude-code-learns-about-the-command-when-its-session-starts -->
 
-En una máquina con token de mensajes, cada sesión de Claude Code que arranca recibe una frase que le dice que puede escribir a los demás agentes de tus paneles y máquinas, Claude Code o Antigravity, con la ruta completa de `twb-agent.sh help`. Esa ayuda explica cómo listar, enviar, responder y preguntar en qué quedó un mensaje, y qué textos rechaza el servidor central. En una máquina sin token no se le dice nada.
+En una máquina con token de mensajes, cada sesión de Claude Code que arranca recibe una frase que le dice que puede escribir a los demás agentes de tus paneles y máquinas, Claude Code, Antigravity o Copilot CLI, con la ruta completa de `twb-agent.sh help`. Esa ayuda explica cómo listar, enviar, responder y preguntar en qué quedó un mensaje, y qué textos rechaza el servidor central. En una máquina sin token no se le dice nada.
 
 ### Sin preguntar, solo en sus formas seguras
 <!-- capability: agent-messaging; requirement: the-command-runs-without-a-permission-prompt-only-in-safe-forms -->
@@ -3150,6 +3231,16 @@ En una máquina con token de mensajes, el primer mensaje de cada conversación n
 <!-- capability: agent-messaging; requirement: antigravity-runs-the-command-without-a-prompt-only-in-safe-forms -->
 
 `agy` ejecuta `twb-agent.sh` sin pedirte confirmación exactamente en las mismas formas que Claude Code, como un `send` con el texto en un here-document de delimitador entre comillas. Cualquier otra línea de órdenes, como `twb-agent.sh list` seguida de otra orden, pasa por los permisos de `agy` como siempre.
+
+### Copilot CLI sabe que puede escribir
+<!-- capability: agent-messaging; requirement: copilot-cli-learns-about-the-command-when-its-session-starts -->
+
+En una máquina con token de mensajes, cada sesión de Copilot CLI recibe, al empezar y al retomarla, la misma frase que recibe Claude Code sobre escribir a tus otros agentes, con la ruta completa de `twb-agent.sh help`. En una sesión nueva, la tiene ya con tu primer mensaje. En una máquina sin token no se le dice nada.
+
+### Copilot CLI, sin preguntar solo en las formas seguras
+<!-- capability: agent-messaging; requirement: copilot-cli-runs-the-command-without-a-prompt-only-in-safe-forms -->
+
+`copilot` ejecuta `twb-agent.sh` sin pedirte confirmación exactamente en las mismas formas que Claude Code, como `twb-agent.sh list`. Cualquier otra línea de órdenes, como `twb-agent.sh list` seguida de otra orden, pasa por los permisos de `copilot` como siempre.
 
 ### Los mensajes en «Actividad»
 <!-- capability: agent-messaging; requirement: actividad-records-each-message -->
@@ -3271,7 +3362,7 @@ Una orden cuyo programa es `agy`, por su nombre o por su ruta y con opciones o s
 ### Los avisos de cerrar y recargar nombran el agente
 <!-- capability: agent-providers; requirement: the-close-and-reload-texts-name-the-pane-s-agent -->
 
-Los diálogos de cerrar y recargar del panel, y el aviso de cierre del kit en tmux, nombran el agente de cada panel del que hablan, «Claude» o «Antigravity», y cuentan los de cada tipo que se van a cerrar. Una ventana con un Claude Code y un `agy` dice que tiene abiertos un Claude y un Antigravity, y que al cerrarla se copian las órdenes para reanudarlos; una con solo Claude Code dice lo mismo que antes.
+Los diálogos de cerrar y recargar del panel, y el aviso de cierre del kit en tmux, nombran el agente de cada panel del que hablan, «Claude», «Antigravity» o «Copilot», y cuentan los de cada tipo que se van a cerrar. Una ventana con un Claude Code y un `agy` dice que tiene abiertos un Claude y un Antigravity, y que al cerrarla se copian las órdenes para reanudarlos; una con un Claude Code y un Copilot CLI, que tiene abiertos un Claude y un Copilot; y una con solo Claude Code dice lo mismo que antes.
 
 ### La caja de entrada de Antigravity
 <!-- capability: agent-providers; requirement: agy-s-input-box-is-read-from-its-screen -->
@@ -3288,12 +3379,80 @@ Si la máquina tiene `agy`, instalar o actualizar el kit añade al `hooks.json` 
 
 En una máquina que también ejecuta `agy`, todo lo que el servidor central, el panel y el kit hacen con un panel de Claude Code sigue como antes: sus estados, sus notificaciones y la orden para reanudarlo son las mismas.
 
+### Copilot CLI en un panel
+<!-- capability: agent-providers; requirement: a-pane-running-copilot-is-copilot-cli-s -->
+
+Un panel ejecuta GitHub Copilot CLI cuando tmux ve en él `copilot`, o cuando ve `node` y el título del panel es el que pone Copilot CLI: «GitHub Copilot», solo o detrás del nombre de la sesión, como «Fix the login - GitHub Copilot». Así se reconoce también uno que arrancas a mano, y otro programa de `node`, como un servidor de desarrollo, no se confunde con él. El panel lo llama «GitHub Copilot CLI» donde nombra el agente de un panel, y muestra `copilot` como su orden. El dictado, los mensajes entre agentes y el 📎 del terminal funcionan en él como en un panel de Claude Code.
+
+### La marca de Copilot CLI, desde que arranca
+<!-- capability: agent-providers; requirement: the-kit-marks-a-copilot-cli-pane-from-its-start -->
+
+En cuanto Copilot CLI pone su título, antes de cualquier mensaje, el kit marca su panel como suyo y en espera (🤖), y el panel ya lo lista como de Copilot CLI. La sesión y la carpeta las apunta cuando empieza la sesión, con el primer mensaje.
+
+Unos segundos después de que `copilot` salga, aunque no haya recibido ningún mensaje, el kit quita la marca, el estado y la sesión. Un cambio de título en cualquier otro panel, como el de un shell que lo pone en cada prompt, no cambia nada.
+
+### Reanudar Copilot CLI con su sesión
+<!-- capability: agent-providers; requirement: copilot-is-resumed-with-its-session -->
+
+Un panel con `copilot` se reanuda con su sesión y en su carpeta, al cerrarlo desde el panel, al recargar su ventana y al restaurar los espacios con tmux-resurrect: con `--resume=<id>` o, si no se conoce la sesión, con `--continue`, que retoma la última de la carpeta.
+
+| Situación | Cómo se reanuda |
+|---|---|
+| Con la sesión conocida | En su carpeta, con `copilot --resume=<id>` |
+| Sin ningún mensaje todavía y arrancado sin `--resume` | En su carpeta, con `copilot --continue` |
+
+De un Copilot CLI reanudado con `--resume=<id>`, también a mano, el kit conoce la sesión desde que arranca. Así, recargar la ventana dos veces seguidas sin escribir nada vuelve a la misma sesión, no a la última de la carpeta.
+
+### Recargar un panel de Copilot CLI
+<!-- capability: agent-providers; requirement: a-reload-closes-copilot-before-it-opens-it-again -->
+
+Al recargar la ventana, el kit deja que Copilot CLI se cierre por sí mismo antes de volver a abrirlo, para que la sesión reanudada no pregunte si está en uso. El panel sigue abierto mientras tanto, también cuando `copilot` es la propia orden del panel, sin un shell debajo.
+
+Si marcas «Saltarse los permisos», Copilot CLI se abre otra vez con todos los permisos concedidos (`--yolo`). Si no, arranca en su modo normal, que pregunta: Copilot CLI no tiene un modo automático como el de Claude Code.
+
+### Lanzar Copilot CLI con su prompt
+<!-- capability: agent-providers; requirement: copilot-is-launched-with-its-prompt-and-permission-mode -->
+
+Para lanzar Copilot CLI, el servidor central teclea su orden y, si lleva prompt, `-i` y el prompt como una sola palabra entre comillas. Sin saltarse los permisos, `copilot` arranca en su modo normal, que pregunta. Si el lanzamiento se los salta, la línea lleva `COPILOT_ALLOW_ALL=true` y `--yolo`, y `copilot` empieza con el prompt sin preguntar siquiera si te fías de la carpeta. Cuando el servidor central ha preparado la carpeta, como un worktree nuevo, la línea empieza por `cd <carpeta> &&`. Nunca lleva `--worktree`.
+
+Por ejemplo, una tarea con el prompt «arregla el login» en una máquina cuyo «Comando al abrir» es `copilot` teclea `NODE_OPTIONS=--title=copilot copilot -i 'arregla el login'`.
+
+### Copilot CLI arranca con su propio nombre
+<!-- capability: agent-providers; requirement: the-hub-starts-copilot-under-its-own-name -->
+
+La línea que arranca Copilot CLI lleva delante `NODE_OPTIONS=--title=copilot`, para que tmux vea el panel como `copilot` desde el principio y no como `node`. Si el «Comando al abrir» de la máquina ya define `NODE_OPTIONS`, por ejemplo `NODE_OPTIONS=--max-old-space-size=4096 copilot`, se conserva el suyo y no se añade otro.
+
+### Una orden que arranca copilot es de Copilot CLI
+<!-- capability: agent-providers; requirement: a-command-that-starts-copilot-is-copilot-cli-s -->
+
+Una orden cuyo programa es `copilot`, por su nombre o por su ruta, con opciones o sin ellas y con variables de entorno delante o sin ellas, arranca Copilot CLI, y el servidor central le añade el modo de permisos y el prompt igual que a `claude`. Así, con `~/.local/bin/copilot --model gpt-5`, una tarea añade `-i` y su prompt después de esas opciones.
+
+### La caja de entrada de Copilot CLI
+<!-- capability: agent-providers; requirement: copilot-s-input-box-is-read-from-its-screen -->
+
+El servidor central encuentra la caja de entrada de `copilot` en su pantalla: las filas entre las dos últimas líneas horizontales del panel, cuando la primera empieza por `❯`, o por `!` en su modo de shell. La vacía con las mismas teclas que la de Claude Code. Un permiso o una pregunta en pantalla no cuentan como caja de entrada. Una imagen o un texto pegado largo en la caja, como `[image: red.png]` o `[Paste #1 - 40 lines]`, es un adjunto que la caja tiene pendiente.
+
+### El kit configura Copilot CLI solo donde está instalado
+<!-- capability: agent-providers; requirement: the-kit-wires-copilot-cli-only-where-it-is-installed -->
+
+Si la máquina tiene `copilot`, instalar o actualizar el kit escribe sus hooks en un fichero propio, `hooks/tmux-web-bridge.json`, dentro de la carpeta de Copilot CLI (`$COPILOT_HOME` o, si no está definida, `~/.copilot`), y no toca nada más de ella: tus otros hooks se quedan como estaban. En una máquina sin Copilot CLI, o si le dijiste al kit que no tocara los agentes, no crea nada suyo, ni siquiera `~/.copilot`. Desinstalar el kit desde el panel quita ese fichero, salvo que lo compartas con tus dotfiles.
+
+### La carpeta de Copilot CLI de cada máquina
+<!-- capability: agent-providers; requirement: the-kit-finds-copilot-cli-s-folder-as-its-panes-do -->
+
+El kit usa la misma carpeta de Copilot CLI que los paneles de la máquina: la que diga `COPILOT_HOME` en su propio entorno o, cuando lo instala el panel, en el tmux de la máquina. Si no es `~/.copilot`, la recuerda: una actualización posterior que no tenga esa variable, como la de un hook de git, actualiza los hooks en `~/work/copilot` sin crear `~/.copilot`, y desinstalar el kit quita su fichero de ahí.
+
+### Los demás agentes siguen igual junto a Copilot CLI
+<!-- capability: agent-providers; requirement: the-other-agents-work-as-before-next-to-copilot -->
+
+En una máquina que también ejecuta Copilot CLI, todo lo que el servidor central, el panel y el kit hacen con un panel de Claude Code o de Antigravity sigue como antes: sus estados, sus notificaciones y las órdenes para reanudarlos son las mismas.
+
 ## Mascotas de los agentes
 
 ### Cada agente con su mascota
 <!-- capability: agent-mascots; requirement: the-panel-draws-an-agent-s-state-as-its-mascot -->
 
-Donde el panel muestra el icono de estado de un panel, una ventana o un espacio como un elemento propio, como la lista lateral, las pestañas o «Pendientes», los estados pregunta, atención, terminado, trabajando y en espera se dibujan como la mascota del agente del panel, en la postura de ese estado: Clawd para Claude Code y, para Antigravity, una mascota hecha a partir del logo en arco que `agy` muestra al arrancar. Así, una ventana con Claude Code trabajando enseña a Clawd trabajando en lugar de 🔨, y una con `agy` terminado, la mascota de Antigravity en su postura de terminado en lugar de ✅. Una sesión ssh sigue con 📡, y un panel sin estado no lleva icono, como antes.
+Donde el panel muestra el icono de estado de un panel, una ventana o un espacio como un elemento propio, como la lista lateral, las pestañas o «Pendientes», los estados pregunta, atención, terminado, trabajando y en espera se dibujan como la mascota del agente del panel, en la postura de ese estado: Clawd para Claude Code, el arco del logo de `agy` para Antigravity y, para Copilot CLI, la cabeza con gafas que enseña `copilot`. Así, una ventana con Claude Code trabajando enseña a Clawd trabajando en lugar de 🔨, y una con `agy` terminado, la mascota de Antigravity en su postura de terminado en lugar de ✅, y una con Copilot CLI que pregunta, la suya en la postura de pregunta en lugar de 🙋. Una sesión ssh sigue con 📡, y un panel sin estado no lleva icono, como antes.
 
 ### El icono de una ventana y de un espacio
 <!-- capability: agent-mascots; requirement: a-window-and-a-space-show-the-mascot-of-their-most-urgent-pane -->
@@ -3360,7 +3519,7 @@ Así, con el interruptor apagado, la ventana 2 con `agy` terminado enseña ✅, 
 ### Veinte paletas de colores
 <!-- capability: agent-mascots; requirement: the-mascots-come-in-20-numbered-palettes -->
 
-Las mascotas se pueden dibujar en 20 paletas fijas, numeradas del 1 al 20 y cada una con su nombre. La 1, «Original», son los colores de siempre. Cada paleta cambia el cuerpo y los ojos de Clawd, y el degradado del arco de Antigravity, que va del pie izquierdo al derecho pasando por arriba, junto con sus ojos. Las herramientas, los bocadillos, las sombras, las chispas y las «z», y los colores de los estados, son los mismos en todas.
+Las mascotas se pueden dibujar en 20 paletas fijas, numeradas del 1 al 20 y cada una con su nombre. La 1, «Original», son los colores de siempre. Cada paleta cambia el cuerpo y los ojos de Clawd, y el degradado del arco de Antigravity, que va del pie izquierdo al derecho pasando por arriba, junto con sus ojos. La cabeza y los ojos de la mascota de Copilot CLI toman los colores del cuerpo y los ojos de Clawd en esa paleta, salvo en la 1, donde la cabeza lleva su propio morado, y sus gafas conservan siempre los suyos. Las herramientas, los bocadillos, las sombras, las chispas y las «z», y los colores de los estados, son los mismos en todas.
 
 | N.º | Paleta | N.º | Paleta |
 |---|---|---|---|
@@ -3375,7 +3534,7 @@ Las mascotas se pueden dibujar en 20 paletas fijas, numeradas del 1 al 20 y cada
 | 9 | Medianoche | 19 | Desierto |
 | 10 | Carbón | 20 | Hielo |
 
-Así, con «Fuego», un Clawd trabajando tiene el cuerpo rojo y su martillo y su yunque siguen igual; con «Océano», el arco de Antigravity va del cian claro en el pie izquierdo al azul profundo en el derecho. Los ojos se distinguen del cuerpo en todas las paletas y en todas las posturas: en las de cuerpo oscuro, como «Medianoche», «Carbón» y «Cereza», los ojos son claros.
+Así, con «Fuego», un Clawd trabajando tiene el cuerpo rojo y su martillo y su yunque siguen igual, y la cabeza de Copilot CLI toma ese mismo rojo con sus gafas de siempre; con «Océano», el arco de Antigravity va del cian claro en el pie izquierdo al azul profundo en el derecho. Los ojos se distinguen del cuerpo en todas las paletas y en todas las posturas: en las de cuerpo oscuro, como «Medianoche», «Carbón» y «Cereza», los ojos son claros.
 
 ### Cada espacio con su paleta
 <!-- capability: agent-mascots; requirement: a-space-s-mascots-use-its-palette -->
@@ -3401,18 +3560,24 @@ Aunque el servidor central vea varios cambios de nombre a la vez, cada espacio c
 ### Elegir el agente al lanzar
 <!-- capability: launch-agent; requirement: each-launch-dialog-offers-the-agent-to-start -->
 
-Los diálogos que lanzan un agente ofrecen, junto a la opción de saltarse los permisos, cuál arrancar: Claude Code o Antigravity. Está en «Nuevo espacio», «Nueva ventana», el paso del repo, «Nuevo worktree», «Otra carpeta», «Nueva carpeta», el formulario de tarea, el de automatización, el de mensaje programado y el diálogo de la extensión, y lo que se lanza arranca el agente elegido, aunque el «Comando al abrir» de la máquina sea `claude`.
+Los diálogos que lanzan un agente ofrecen, junto a la opción de saltarse los permisos, cuál arrancar: Claude Code, Antigravity o GitHub Copilot CLI. Está en «Nuevo espacio», «Nueva ventana», el paso del repo, «Nuevo worktree», «Otra carpeta», «Nueva carpeta», el formulario de tarea, el de automatización, el de mensaje programado y el diálogo de la extensión, y lo que se lanza arranca el agente elegido, aunque el «Comando al abrir» de la máquina sea `claude`.
 
 | Situación | Orden |
 |---|---|
 | Abrir la carpeta «shop» con Antigravity, sin saltarse los permisos | `agy --mode auto` |
 | Abrirla con Antigravity, con «Saltarse los permisos» marcado | `agy --dangerously-skip-permissions` |
 | Una tarea con Antigravity y el prompt «arregla el login», sin worktree | `agy --mode auto -i` y el prompt entre comillas, en una ventana nueva del espacio de la carpeta |
+| Abrir la carpeta «shop» con GitHub Copilot CLI, sin saltarse los permisos | `NODE_OPTIONS=--title=copilot copilot` |
 
 ### La mascota de cada agente en el selector
 <!-- capability: launch-agent; requirement: each-agent-of-the-selector-shows-its-mascot -->
 
-Cada opción del selector lleva junto a su nombre la mascota que el panel dibuja para ese agente: Clawd junto a «Claude Code» y la mascota de Antigravity junto a «Antigravity». Las dos están despiertas, con los ojos abiertos y un movimiento tranquilo propio: no duermen, no les sube ninguna «z» ni llevan bocadillo, ni ponen la pose de ningún estado. Con «Mascotas de los agentes» apagado en el dispositivo, el selector enseña solo los nombres. El diálogo de la extensión enseña siempre solo los nombres.
+Cada opción del selector lleva junto a su nombre la mascota que el panel dibuja para ese agente: Clawd junto a «Claude Code», la de Antigravity junto a «Antigravity» y la de Copilot CLI junto a «GitHub Copilot CLI». Las tres están despiertas, con los ojos abiertos y un movimiento tranquilo propio: no duermen, no les sube ninguna «z» ni llevan bocadillo, ni ponen la pose de ningún estado. Con «Mascotas de los agentes» apagado en el dispositivo, el selector enseña solo los nombres. El diálogo de la extensión enseña siempre solo los nombres.
+
+### El selector cabe en el diálogo
+<!-- capability: launch-agent; requirement: the-agent-selector-fits-the-width-of-its-dialog -->
+
+El selector enseña enteros todos los agentes, cada uno con su mascota y su nombre completo, dentro del ancho del diálogo, sin deslizar hacia los lados, en cualquier pantalla de 360 px de ancho o más. Tampoco se cortan la opción de saltarse los permisos ni los botones del diálogo que lo acompañan. En un móvil de 360 px, «Nueva ventana» enseña enteros «Claude Code», «Antigravity», «GitHub Copilot CLI» y «Saltarse los permisos», y en el formulario de tarea cada agente es un botón de al menos 44 px de alto para el dedo. En un ordenador con una pantalla de 1280 px, los tres agentes de «Nueva ventana» caben en una sola fila.
 
 ### Qué agente propone
 <!-- capability: launch-agent; requirement: the-selector-proposes-the-folder-s-last-agent-else-the-machine-s -->
@@ -3424,7 +3589,7 @@ La memoria es de cada dispositivo, y la extensión tiene la suya: si lanzaste An
 ### El agente por defecto de una máquina
 <!-- capability: launch-agent; requirement: a-machine-s-default-agent-comes-from-its-comando-al-abrir -->
 
-El agente por defecto de una máquina es el que arranca su «Comando al abrir», `claude` o `agy`, por su nombre o por su ruta y con opciones o sin ellas, y Claude Code si no arranca ninguno, como `nvim`. Un lanzamiento que no elige agente, por ejemplo desde una extensión aún sin actualizar, arranca el de la máquina: en una máquina con `agy`, una tarea arranca `agy` con su modo de permisos y su prompt.
+El agente por defecto de una máquina es el que arranca su «Comando al abrir», `claude`, `agy` o `copilot`, por su nombre o por su ruta y con opciones o sin ellas, y Claude Code si no arranca ninguno, como `nvim`. Un lanzamiento que no elige agente, por ejemplo desde una extensión aún sin actualizar, arranca el de la máquina: en una máquina con `agy`, una tarea arranca `agy` con su modo de permisos y su prompt, y en una con `copilot`, Copilot CLI con el suyo.
 
 Si el agente elegido es el que arranca el comando de la máquina, se teclea ese comando con sus opciones; si es otro, la orden por defecto de ese agente. Así, en una máquina con `claude --model opus`, todo lo que se lanza con Claude Code teclea lo mismo que antes, y una tarea con Antigravity teclea `agy --mode auto -i` y el prompt, sin `--model opus`.
 

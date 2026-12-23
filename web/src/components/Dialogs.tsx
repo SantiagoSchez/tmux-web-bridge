@@ -63,8 +63,8 @@ export function Dialogs() {
 }
 
 /**
- * «Colores de las mascotas»: the 20 palettes of a space's mascots, each with its number, its name and both agents'
- * mascots standing in it (with «Mascotas de los agentes» off on this device, the number and the name alone). The
+ * «Colores de las mascotas»: the 20 palettes of a space's mascots, each with its number, its name and every agent's
+ * mascot standing in it (with «Mascotas de los agentes» off on this device, the number and the name alone). The
  * current one is pressed; a tap sends the choice to the hub, which keeps it for every device, and closes the dialog.
  */
 function MascotPaletteDialog({ d, close }: { d: Extract<Dialog, { kind: 'mascotPalette' }>; close: () => void }) {

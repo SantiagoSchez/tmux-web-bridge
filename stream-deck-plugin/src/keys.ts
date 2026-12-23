@@ -43,7 +43,7 @@ export interface KeyLine {
 
 /** The mascot a key draws: an agent's, in a state's pose and a frame of its animation. */
 export interface KeyMascot {
-  /** An agent's id (`claude` or `agy`). */
+  /** An agent's id (`claude`, `agy` or `copilot`). */
   agent: string;
   state: MascotState;
   frame: number;

@@ -122,6 +122,15 @@ export function geminiReadings(accounts: GeminiAccount[], hosts: HostInfo[]): Ge
 }
 
 /**
+ * The open window's pane when it is about a Claude account: it runs Claude Code or no agent. The account
+ * that stands out in the usage strip, the strip's «Usar aquí» and the one of Ajustes › Claude Code follow
+ * it, so they are about the same machine; a pane of another agent, or no pane open, is about none.
+ */
+export function claudeAccountPane<P extends { agent: AgentId | null }>(pane: P | undefined): P | undefined {
+  return pane && (pane.agent === null || pane.agent === 'claude') ? pane : undefined;
+}
+
+/**
  * The row of the Gemini account an agy window's machine uses (its login says it), else the one whose email the
  * window's statusline published (`pane.account`, in any capitals), if any.
  */

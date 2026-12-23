@@ -31,7 +31,7 @@ let unsent: number[] = [];
 let queue: (ArrayBuffer | string)[] = [];
 let maxTimer: ReturnType<typeof setTimeout> | undefined;
 
-/** The name of the agent a pane of `host` runs («Claude Code», «Antigravity»), or null when the panel does not know the pane or it runs none. */
+/** The name of the agent a pane of `host` runs («Claude Code», «Antigravity», «GitHub Copilot CLI»), or null when the panel does not know the pane or it runs none. */
 function agentNameOf(host: string, pane: string): string | null {
   for (const h of hosts.value) {
     if (h.id !== host) continue;

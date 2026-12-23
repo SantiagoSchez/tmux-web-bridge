@@ -24,6 +24,9 @@
 #   tmux-window-title.sh context               inicio de Claude: le pide las rutas como enlaces
 #                                              (imprime el JSON del hook SessionStart)
 #   tmux-window-title.sh focus <pane-id>       el panel recibe foco: ✅ pasa a 🤖
+#   tmux-window-title.sh title-changed <pane-id>  el panel cambió de título (hook pane-title-changed):
+#                                              un Copilot CLI recién abierto, sin estado aún, pasa a 🤖,
+#                                              con la sesión de su --resume si la lleva
 #   tmux-window-title.sh clear                 borra el estado del panel actual (JSON de SessionEnd por
 #                                              stdin: tras un /clear quedan las marcas de sus compañeros)
 #   tmux-window-title.sh teammate <working|idle>   un compañero de Claude Code en el panel
@@ -83,11 +86,17 @@
 # creen (agent_gone, de lib.sh). Los ficheros <panel>.agysl, .agyq, .agytitle, .agyask, .lasttool y
 # .agywatch son del adaptador.
 #
+# Copilot CLI los usa con TWB_AGENT=copilot: host-kit/copilot-hook.sh traduce sus hooks. No tiene
+# uno al arrancar, así que el panel se marca cuando pone su título (verbo title-changed), y no
+# avisa si sale sin haber empezado una sesión: lo mismo que con agy, su marca se descarta cuando
+# ya no corre (agent_gone), sin vigilante.
+#
 # Estados: question | attention | done | busy | idle | ssh (idle: un agente esperándote sin
 # nada que contestar; los kits anteriores lo llamaban claude, ver migrate)
 #
-# Lo invocan: los hooks de ~/.tmux.conf, los hooks de Claude Code
-# (~/.claude/settings.json) y el wrapper ssh de ~/.zshrc.
+# Lo invocan: los hooks de ~/.tmux.conf, los hooks de Claude Code (~/.claude/settings.json), los
+# adaptadores de agy y de Copilot CLI (agy-hook.sh, agy-statusline.sh, copilot-hook.sh) y el
+# wrapper ssh de ~/.zshrc.
 
 # Este script, donde esté (en el clon del kit; los kits anteriores lo enlazaban en ~/.scripts).
 SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
@@ -174,7 +183,8 @@ forget_pane() {
 
 # Estado de un panel: "<estado>\t<nombre>" desde su fichero, o detección de ssh. agy no avisa
 # al salir (ningún hook corre): el vigilante (cmd_agy_watch_loop) borra su estado en cuanto sale,
-# y aquí, en cada refresh, se descarta el de un agy que ya no corre en el panel (agent_gone).
+# y aquí, en cada refresh, se descarta el de un agy o un Copilot CLI que ya no corre en el panel
+# (agent_gone).
 # El de Claude Code no: puede correr bajo una shell sin control de trabajos, y su SessionEnd lo
 # borra.
 state_of_pane() {
@@ -339,8 +349,8 @@ user_is_looking() {
     return 1
 }
 
-# Aviso al servidor central (en segundo plano, nunca bloquea el hook de Claude ni el de agy,
-# que esperaría a que se cerrase su salida si el aviso la heredara).
+# Aviso al servidor central (en segundo plano, nunca bloquea el hook de Claude, el de agy ni el
+# de Copilot CLI, que esperaría a que se cerrase su salida si el aviso la heredara).
 # Uso: hub_notify <pane> <estado> <visto 0|1> <título> <mensaje>
 hub_notify() {
     [ -r "$HUB_ENV" ] || return 0
@@ -454,8 +464,9 @@ background_wakeups() {
 }
 
 # El estado de un panel y, en <panel>.agent, su agente (read_state dice por qué aparte). Los
-# hooks de Claude Code no dicen cuál es: el agente, claude. agy-hook.sh y agy-statusline.sh sí,
-# con TWB_AGENT=agy, que manda sobre el agente que ya tuviera el panel.
+# hooks de Claude Code no dicen cuál es: el agente, claude. agy-hook.sh, agy-statusline.sh y
+# copilot-hook.sh sí, con TWB_AGENT (agy, copilot), que manda sobre el agente que ya tuviera el
+# panel. title-changed no corre bajo ningún adaptador y lo dice en el quinto argumento.
 write_state() {
     local pane="$1" state="$2" name="$3" sid="$4" agent="${TWB_AGENT:-${5:-claude}}"
     mkdir -p "$STATE_DIR"
@@ -596,6 +607,12 @@ cmd_start() {
     # Tras compactar (a mano, o sola a mitad de una tarea) Claude sigue con lo que estaba:
     # no vuelve a 🤖 si estaba trabajando o esperándote.
     [ "$source" = "compact" ] && [ -f "$STATE_DIR/$TMUX_PANE" ] && IFS=$'\t' read -r state _ < "$STATE_DIR/$TMUX_PANE"
+    # Copilot CLI, al reanudar, lanza a la vez este SessionStart y el UserPromptSubmit del primer
+    # mensaje: si este ya ha dejado el panel trabajando, así sigue.
+    if [ "$source" = "resume" ] && [ "${TWB_AGENT:-}" = copilot ] && [ -f "$STATE_DIR/$TMUX_PANE" ]; then
+        IFS=$'\t' read -r state _ < "$STATE_DIR/$TMUX_PANE"
+        [ "$state" = busy ] || state=""
+    fi
     write_state "$TMUX_PANE" "${state:-idle}" "$name" "$sid"
     # Pendiente de título: una sesión nueva o tras /clear. Al reanudar no; tras compactar,
     # lo que hubiera (una sesión compactada antes de su primer prompt sigue pendiente).
@@ -623,7 +640,7 @@ CONTEXT_PATHS='In your replies in this terminal, whenever you name a file or a f
 # aprende cómo. Lo demás está en esa ayuda, no en cada sesión.
 AGENT_CMD="${SELF%/*}/twb-agent.sh"
 AGENT_TOKEN="${XDG_CONFIG_HOME:-$HOME/.config}/tmux-web-bridge/agent-token"
-CONTEXT_AGENTS="Through twb you can message the owner's other agents (Claude Code or Antigravity) on their machines and receive their messages, which start with a [twb] header naming the sender. Run \`\"$AGENT_CMD\" help\` to learn how, before you send one."
+CONTEXT_AGENTS="Through twb you can message the owner's other agents (Claude Code, Antigravity or Copilot CLI) on their machines and receive their messages, which start with a [twb] header naming the sender. Run \`\"$AGENT_CMD\" help\` to learn how, before you send one."
 cmd_context() {
     [ -n "${TMUX_PANE:-}" ] || return 0
     if [ -r "$AGENT_TOKEN" ] && command -v jq >/dev/null 2>&1; then
@@ -857,6 +874,57 @@ cmd_agy_watch_loop() {
     done
 }
 
+# La sesión con la que se reanudó un Copilot CLI: el id de --resume=<id> (o --resume <id>) de un
+# proceso llamado copilot del árbol de $1 (el pid de un panel). No se lee de la línea de la shell
+# que lo lanzó, ni del prompt (lo que sigue a -i o --prompt), y solo vale con la forma de un id
+# (un UUID). Falla si no la hay. Con -ww, ps no recorta la línea al ancho de una terminal.
+copilot_session() {
+    local pid="$1" args="" program="" options="" child
+    local re=' --resume[= ]([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}) '
+    args="$(ps -ww -o args= -p "$pid" 2>/dev/null)"
+    read -r program _ <<< "$args"
+    if [ "${program##*/}" = copilot ]; then
+        options="$args "
+        options="${options%% -i *}"
+        options="${options%% --prompt*} "
+        [[ "$options" =~ $re ]] && { printf '%s' "${BASH_REMATCH[1]}"; return 0; }
+    fi
+    for child in $(pgrep -P "$pid" 2>/dev/null); do
+        copilot_session "$child" && return 0
+    done
+    return 1
+}
+
+# copilot_title <orden> <título>: en el panel corre Copilot CLI y tiene su título. Las dos cosas: al
+# salir, Copilot quita su título un instante antes de terminar.
+copilot_title() {
+    [ "$(agent_of_command "$1" "$2")" = copilot ] && [ "$(agent_of_command node "$2")" = copilot ]
+}
+
+# Copilot CLI no tiene un hook al arrancar: su SessionStart llega con el primer mensaje. Pero pone
+# el título de su panel nada más abrirse («GitHub Copilot»), y tmux avisa de ese cambio. Un panel
+# sin estado en el que corre Copilot pasa a 🤖 (idle), con su carpeta como nombre y, si se abrió
+# con --resume, su sesión (copilot_session): sin ella, recargarlo antes de escribirle reanudaría
+# la última de la carpeta, que puede ser otra conversación. Al salir sin haber
+# empezado una sesión no avisa, pero el título vuelve a cambiar: si ya no corre (agent_gone),
+# su estado se borra. Cualquier otro cambio de título (una shell que lo pone en cada prompt) no
+# toca nada y sale antes del candado.
+cmd_title_changed() {
+    local pane="${1:-}" cmd="" path="" title="" agent="" pane_pid=""
+    [ -n "$pane" ] || return 0
+    if [ -f "$STATE_DIR/$pane" ]; then
+        [ -f "$STATE_DIR/$pane.agent" ] && IFS= read -r agent < "$STATE_DIR/$pane.agent"
+        [ "$agent" = copilot ] && agent_gone copilot "$(tmux display-message -p -t "$pane" '#{pane_pid}' 2>/dev/null)" || return 0
+        forget_pane "$pane"
+        cmd_refresh "$(tmux display-message -p -t "$pane" '#{window_id}' 2>/dev/null)"
+        return 0
+    fi
+    IFS=$'\t' read -r pane_pid cmd path title < <(tmux display-message -p -t "$pane" '#{pane_pid}	#{pane_current_command}	#{pane_current_path}	#{pane_title}' 2>/dev/null)
+    copilot_title "$cmd" "$title" || return 0
+    write_state "$pane" idle "$(basename "${path:-/}")" "$(copilot_session "$pane_pid")" copilot
+    cmd_refresh "$(tmux display-message -p -t "$pane" '#{window_id}' 2>/dev/null)"
+}
+
 cmd_focus() {
     local pane="${1:-}" state name sid agent
     [ -n "$pane" ] || return 0
@@ -893,56 +961,81 @@ cmd_rename() {
     fi
 }
 
+# Copilot CLI deja su sesión bloqueada si se mata de golpe (respawn-pane -k) y al reanudarla
+# pregunta «Session in use». Ctrl+C repetido lo cierra ordenadamente y libera el bloqueo; si no
+# sale a tiempo, respawn-pane -k lo mata igual que antes. Se espera a que deje de correr en el árbol
+# de procesos del panel (agent_gone) y no a lo que diga tmux: bajo una shell sin control de trabajos
+# («copilot; exec bash») tmux ve la shell. En un panel ya muerto (remain-on-exit) tampoco corre.
+copilot_quit() {
+    local pane="$1" pane_pid="$2" i
+    for i in 1 2 3 4 5 6; do
+        tmux send-keys -t "$pane" C-c 2>/dev/null || return 0
+        sleep 0.25
+        agent_gone copilot "$pane_pid" && return 0
+    done
+}
+
 # Relanza un panel (botón «Recargar ventana» del panel web): mata lo que corre en él y
 # arranca la shell por defecto en el mismo directorio, que vuelve a leer .zshrc. Si el
-# panel tenía un agente (Claude Code o agy), la shell nueva lo reanuda con su conversación
-# (claude --resume, agy --conversation, como la restauración de tmux-resurrect) y, al salir
-# de él, deja otra shell limpia.
+# panel tenía un agente (Claude Code, agy o Copilot CLI), la shell nueva lo reanuda con su
+# conversación (claude --resume, agy --conversation, copilot --resume/--continue, como la
+# restauración de tmux-resurrect) y, al salir de él, deja otra shell limpia.
 # El modo, elegido en el diálogo: «auto» o «skip» (--dangerously-skip-permissions); sin él, el
 # agente arranca con su modo por defecto. «auto» es --permission-mode auto en Claude Code y
-# --mode auto en agy; las opciones van delante de --resume/--conversation/-c.
+# --mode auto en agy; las opciones van delante de --resume/--conversation/-c. Copilot CLI no
+# tiene modo automático: «auto» lo deja en el suyo (pide permiso) y «skip» es --yolo, además de
+# COPILOT_ALLOW_ALL=true para que confíe en la carpeta sin preguntar.
 cmd_reload() {
-    local pane="${1:-}" mode="${2:-}" state="" name="" sid="" agent="" cmd dir shell claude agy exe resume="" line="" pane_pid
+    local pane="${1:-}" mode="${2:-}" state="" name="" sid="" agent="" cmd title dir shell claude agy copilot exe resume="" line="" pane_pid
     [ -n "$pane" ] || return 0
     cmd="$(tmux display-message -p -t "$pane" '#{pane_current_command}' 2>/dev/null)" || return 0
+    title="$(tmux display-message -p -t "$pane" '#{pane_title}' 2>/dev/null)"
     pane_pid="$(tmux display-message -p -t "$pane" '#{pane_pid}' 2>/dev/null)"
     dir="$(tmux display-message -p -t "$pane" '#{pane_current_path}' 2>/dev/null)"
     shell="$(tmux show-options -gqv default-shell 2>/dev/null)"
     [ -n "$shell" ] || shell="${SHELL:-/bin/sh}"
     claude="${TMUX_WEB_CLAUDE_CMD:-claude}"
     agy=agy
+    copilot="NODE_OPTIONS=--title=copilot copilot"
     case "$mode" in
         auto) claude="$claude --permission-mode auto"; agy="agy --mode auto" ;;
-        skip) claude="$claude --dangerously-skip-permissions"; agy="agy --dangerously-skip-permissions" ;;
+        skip) claude="$claude --dangerously-skip-permissions"; agy="agy --dangerously-skip-permissions"; copilot="COPILOT_ALLOW_ALL=true $copilot --yolo" ;;
     esac
     read_state "$STATE_DIR/$pane" state name sid agent
-    # La conversación de un agy que ya salió (el vigilante aún no limpió su marca) no se reanuda.
+    # La conversación de un agy o un Copilot CLI que ya salió (su marca sigue) no se reanuda.
     agent_gone "${agent:-}" "$pane_pid" && state="" sid="" agent=""
 
     # Desde la carpeta en que arrancó la conversación (agent_resume). Un agente sin session_id
     # guardado: la conversación más reciente de ese directorio.
     if [ -n "${sid:-}" ] && [ "${state:-}" != "ssh" ]; then
         agent="${agent:-claude}"
-        exe="$claude"; [ "$agent" = agy ] && exe="$agy"
+        exe="$claude"; [ "$agent" = agy ] && exe="$agy"; [ "$agent" = copilot ] && exe="$copilot"
         line="$(agent_resume "$agent" "$sid" "$dir" "$exe")"
-    elif [ -n "$(agent_of_command "$cmd")" ]; then
-        agent="$(agent_of_command "$cmd")"
-        exe="$claude"; [ "$agent" = agy ] && exe="$agy"
+    elif [ -n "$(agent_of_command "$cmd" "$title")" ]; then
+        agent="$(agent_of_command "$cmd" "$title")"
+        exe="$claude"; [ "$agent" = agy ] && exe="$agy"; [ "$agent" = copilot ] && exe="$copilot"
         line="$(agent_resume "$agent" - "$dir" "$exe")"
     fi
     if [ -n "$line" ]; then
         dir="${line%%$'\t'*}"
         resume="${line#*$'\t'}"
     fi
+    # Si Copilot es la propia orden del panel, sin una shell debajo, el panel se cerraría con él y no
+    # quedaría dónde relanzarlo: mientras tanto se conserva muerto.
+    if [ "${agent:-}" = copilot ]; then
+        tmux set-option -p -t "$pane" remain-on-exit on 2>/dev/null
+        copilot_quit "$pane" "$pane_pid"
+    fi
 
     # El agente nuevo vuelve a escribir su estado al arrancar: Claude Code con su SessionStart, agy
-    # con su status line (al reanudar no lanza SessionStart).
+    # con su status line (al reanudar no lanza SessionStart) y Copilot CLI con su título.
     forget_pane "$pane"
     if [ -n "$resume" ]; then
         tmux respawn-pane -k -t "$pane" -c "$dir" "$shell" -ic "$resume; exec $(printf '%q' "$shell")"
     else
         tmux respawn-pane -k -t "$pane" -c "$dir"
     fi
+    [ "${agent:-}" = copilot ] && tmux set-option -pu -t "$pane" remain-on-exit 2>/dev/null
     cmd_refresh "$(tmux display-message -p -t "$pane" '#{window_id}' 2>/dev/null)"
 }
 
@@ -965,28 +1058,28 @@ shell_path() {
 # "<pane_id>\t<estado>\t<nombre>\t<session_id>\t<agente>\t<ventana>\t<panel>\t<ruta>".
 # Un Claude que no guardó su session_id va con el id "-" (se reanuda con --continue).
 claude_panes() {
-    local kind="$1" target="$2" pane cmd pane_pid win_idx pane_idx path state name sid agent scope=()
+    local kind="$1" target="$2" pane cmd pane_pid win_idx pane_idx path title state name sid agent scope=()
     case "$kind" in
         pane)    scope=(-t "$target" -f "#{==:#{pane_id},$target}") ;;
         window)  scope=(-t "$target") ;;
         session) scope=(-s -t "$target") ;;
         *)       return 0 ;;
     esac
-    while IFS=$'\t' read -r pane cmd pane_pid win_idx pane_idx path; do
+    while IFS=$'\t' read -r pane cmd pane_pid win_idx pane_idx path title; do
         state="" name="" sid="" agent=""
         read_state "$STATE_DIR/$pane" state name sid agent
-        # Un agy que ya salió (el vigilante aún no limpió su marca) no cuenta como abierto.
+        # Un agy o un Copilot CLI que ya salió (su marca sigue) no cuenta como abierto.
         agent_gone "${agent:-}" "$pane_pid" && state="" sid="" agent=""
         if [ -n "$state" ] && [ "$state" != "ssh" ]; then
             agent="${agent:-claude}"
-        elif [ -n "$(agent_of_command "$cmd")" ]; then
-            state="idle" name="" sid="" agent="$(agent_of_command "$cmd")"
+        elif [ -n "$(agent_of_command "$cmd" "$title")" ]; then
+            state="idle" name="" sid="" agent="$(agent_of_command "$cmd" "$title")"
         else
             continue
         fi
         # "-" por id vacío: dos tabuladores seguidos se leen como uno.
         printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$pane" "$state" "${name:-$(basename "$path")}" "${sid:--}" "$agent" "$win_idx" "$pane_idx" "$path"
-    done < <(tmux list-panes "${scope[@]}" -F '#{pane_id}	#{pane_current_command}	#{pane_pid}	#{window_index}	#{pane_index}	#{pane_current_path}' 2>/dev/null)
+    done < <(tmux list-panes "${scope[@]}" -F '#{pane_id}	#{pane_current_command}	#{pane_pid}	#{window_index}	#{pane_index}	#{pane_current_path}	#{pane_title}' 2>/dev/null)
 }
 
 # Cómo reanudar la conversación de un panel, para pegarlo en una shell: resume_cmd <session_id|-> <ruta> <agente>.
@@ -1055,10 +1148,10 @@ cmd_close() {
 # «2 Claude y un Antigravity». Los de agentes que el kit no conoce no se cuentan.
 agents_count() {
     local list="$1" agent name n out="" parts=() i
-    for agent in claude agy; do
+    for agent in claude agy copilot; do
         n="$(printf '%s\n' "$list" | awk -F'\t' -v a="$agent" '$5 == a' | wc -l | tr -d ' ')"
         [ "$n" -gt 0 ] || continue
-        case "$agent" in claude) name="Claude" ;; agy) name="Antigravity" ;; esac
+        case "$agent" in claude) name="Claude" ;; agy) name="Antigravity" ;; copilot) name="Copilot" ;; esac
         [ "$n" = 1 ] && n="un"
         parts+=("$n $name")
     done
@@ -1244,8 +1337,31 @@ if [ "$action" = "tool" ] && [ -n "${TMUX_PANE:-}" ] && [ -f "$STATE_DIR/$TMUX_P
     [[ "$PAYLOAD" =~ \"agent_id\"[[:space:]]*:[[:space:]]*\"[^\"] ]] && fast_old="$fast_cwd"
     [ "${fast_state:-}" = "busy" ] && [ "$fast_cwd" = "$fast_old" ] && exit 0
 fi
+# Un cambio de título casi nunca es nada, y muchas shells lo cambian en cada prompt: sale sin
+# candado. Sin estado, solo cuenta el de un Copilot CLI que se acaba de abrir (copilot_title); con
+# estado de otro agente, ninguno. En uno de Copilot, solo un título que ya no es el suyo: Copilot lo
+# cambia al salir, un instante antes de terminar, así que se espera (sin candado, hasta 3 s) a que
+# deje de correr.
+if [ "$action" = title-changed ]; then
+    if [ -f "$STATE_DIR/${1:-}" ]; then
+        fast_agent=""
+        [ -f "$STATE_DIR/${1:-}.agent" ] && IFS= read -r fast_agent < "$STATE_DIR/${1:-}.agent"
+        [ "$fast_agent" = copilot ] || exit 0
+        IFS=$'\t' read -r fast_cmd fast_title fast_pid < <(tmux display-message -p -t "$1" '#{pane_current_command}	#{pane_title}	#{pane_pid}' 2>/dev/null)
+        [ -n "$(agent_of_command "node" "$fast_title")" ] && exit 0
+        for _ in 1 2 3 4 5 6; do
+            agent_gone copilot "$fast_pid" && break
+            sleep 0.5
+        done
+        agent_gone copilot "$fast_pid" || exit 0
+    else
+        fast_cmd="" fast_title=""
+        IFS=$'\t' read -r fast_cmd fast_title < <(tmux display-message -p -t "${1:-}" '#{pane_current_command}	#{pane_title}' 2>/dev/null)
+        copilot_title "$fast_cmd" "$fast_title" || exit 0
+    fi
+fi
 case "$action" in
-    refresh|refresh-all|state|start|tool|prompt|status|status-idle|agy-watch|focus|clear|teammate|migrate) lock ;;
+    refresh|refresh-all|state|start|tool|prompt|status|status-idle|agy-watch|focus|title-changed|clear|teammate|migrate) lock ;;
 esac
 
 case "$action" in
@@ -1261,6 +1377,7 @@ case "$action" in
     agy-watch-loop) cmd_agy_watch_loop "${1:-}" ;;
     context)     cmd_context ;;
     focus)       cmd_focus "${1:-}" ;;
+    title-changed) cmd_title_changed "${1:-}" ;;
     clear)       cmd_clear ;;
     teammate)    cmd_teammate "${1:-}" ;;
     rename)      cmd_rename "${1:-}" "${2:-}" ;;

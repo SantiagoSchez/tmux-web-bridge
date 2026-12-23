@@ -2,13 +2,13 @@
 
 ## Purpose
 
-Lets the coding agents (Claude Code and Antigravity) on the hub's machines send each other text messages through the hub, on the same machine or across machines, with a sender the hub vouches for and the owner's approval before each delivery, unless the owner allowed the two spaces to talk.
+Lets the coding agents (Claude Code, Antigravity and Copilot CLI) on the hub's machines send each other text messages through the hub, on the same machine or across machines, with a sender the hub vouches for and the owner's approval before each delivery, unless the owner allowed the two spaces to talk.
 
 ## Requirements
 
 ### Requirement: An agent lists the agents it can message
 
-The kit command `twb-agent.sh list`, run in a pane of a machine that holds an agent token, SHALL print every pane that runs an agent (Claude Code or Antigravity) on the hub's connected machines, other than its own pane: for each, its address (machine id and pane id), machine name, space, window name, agent and state. A machine that is not connected SHALL be left out.
+The kit command `twb-agent.sh list`, run in a pane of a machine that holds an agent token, SHALL print every pane that runs an agent (Claude Code, Antigravity or Copilot CLI) on the hub's connected machines, other than its own pane: for each, its address (machine id and pane id), machine name, space, window name, agent and state. A machine that is not connected SHALL be left out.
 
 #### Scenario: Two machines with Claude Code panes
 
@@ -28,6 +28,12 @@ The kit command `twb-agent.sh list`, run in a pane of a machine that holds an ag
 - **GIVEN** machine `mac` is not connected to the hub
 - **WHEN** an agent runs `twb-agent.sh list`
 - **THEN** no pane of `mac` is printed
+
+#### Scenario: A Copilot CLI pane
+
+- **GIVEN** machine `dev-box` has Claude Code in pane `%3` and Copilot CLI in pane `%9`, connected
+- **WHEN** the agent in `dev-box` pane `%3` runs `twb-agent.sh list`
+- **THEN** it prints `dev-box:%9` with the agent GitHub Copilot CLI
 
 ### Requirement: The sending machine comes from its agent token
 
@@ -62,7 +68,7 @@ The hub SHALL make a new agent token for a machine each time it installs or upda
 
 ### Requirement: A message goes from one agent to another
 
-The hub SHALL take a message only when its sending pane exists on the token's machine and runs an agent (Claude Code or Antigravity), and its receiving pane, named by machine and pane id, exists on a connected machine and runs an agent. It SHALL answer 400 for a missing or invalid sending pane, an empty text or a message to the sender's own pane, 404 for a receiver it cannot find, and 409 for a receiver that runs no agent.
+The hub SHALL take a message only when its sending pane exists on the token's machine and runs an agent (Claude Code, Antigravity or Copilot CLI), and its receiving pane, named by machine and pane id, exists on a connected machine and runs an agent. It SHALL answer 400 for a missing or invalid sending pane, an empty text or a message to the sender's own pane, 404 for a receiver it cannot find, and 409 for a receiver that runs no agent.
 
 #### Scenario: A receiver that is a shell
 
@@ -92,6 +98,12 @@ The hub SHALL take a message only when its sending pane exists on the token's ma
 - **GIVEN** pane `%2` of `mac` runs `agy` and pane `%3` of `dev-box` runs Claude Code
 - **WHEN** the `agy` of `%2` sends a message to `dev-box:%3` and it is delivered
 - **THEN** the text pasted into `%3` names its sender as the Antigravity agent of its window, space and machine, with its address, and a message that cannot be delivered says the receiving pane stopped running an agent
+
+#### Scenario: To Copilot CLI
+
+- **GIVEN** pane `%3` of `dev-box` runs Claude Code and pane `%9` runs Copilot CLI, waiting with its input box empty
+- **WHEN** the Claude Code of `%3` sends a message to `dev-box:%9` and the owner accepts it
+- **THEN** the hub pastes the message into `%9` and submits it
 
 ### Requirement: Messages are bounded
 
@@ -311,7 +323,7 @@ The text the receiver gets SHALL start with a header that names the message's id
 
 ### Requirement: The sender learns what became of its message
 
-`twb-agent.sh status <id>` SHALL print the state of a message the machine sent: waiting, accepted, delivered, rejected, expired or undeliverable. When a message is rejected, expires or ends as undeliverable, the hub SHALL deliver to the sending pane, while it still runs an agent (Claude Code or Antigravity), a notice from twb that says which message and why, without asking the owner, as an accepted message but only into an empty input box.
+`twb-agent.sh status <id>` SHALL print the state of a message the machine sent: waiting, accepted, delivered, rejected, expired or undeliverable. When a message is rejected, expires or ends as undeliverable, the hub SHALL deliver to the sending pane, while it still runs an agent (Claude Code, Antigravity or Copilot CLI), a notice from twb that says which message and why, without asking the owner, as an accepted message but only into an empty input box.
 
 #### Scenario: A rejected message
 
@@ -374,13 +386,13 @@ A message that waits for the owner's decision for 24 hours, and an accepted mess
 
 ### Requirement: Claude Code learns about the command when its session starts
 
-On a machine that holds an agent token, the kit's SessionStart hook SHALL add one sentence to Claude Code's context saying that it can message the other agents (Claude Code or Antigravity) of the owner's panes and machines, and naming the full path of the `twb-agent.sh help` command. On a machine without an agent token it SHALL add nothing about it. `twb-agent.sh help` SHALL print how to list agents, send, reply and ask a message's status.
+On a machine that holds an agent token, the kit's SessionStart hook SHALL add one sentence to Claude Code's context saying that it can message the other agents (Claude Code, Antigravity or Copilot CLI) of the owner's panes and machines, and naming the full path of the `twb-agent.sh help` command. On a machine without an agent token it SHALL add nothing about it. `twb-agent.sh help` SHALL print how to list agents, send, reply and ask a message's status.
 
 #### Scenario: A machine with a token
 
 - **GIVEN** the machine holds an agent token
 - **WHEN** a Claude Code session starts in one of its panes
-- **THEN** its context holds the sentence with the path of `twb-agent.sh help`, naming Claude Code and Antigravity as the agents it can message
+- **THEN** its context holds the sentence with the path of `twb-agent.sh help`, naming Claude Code, Antigravity and Copilot CLI as the agents it can message
 
 #### Scenario: A machine without a token
 
@@ -457,3 +469,33 @@ The kit's `PreToolUse` hook of `agy` SHALL approve `twb-agent.sh` without a perm
 
 - **WHEN** `agy` runs `twb-agent.sh list; rm -rf ~/x`
 - **THEN** the hook does not approve it and `agy` asks the owner
+
+### Requirement: Copilot CLI learns about the command when its session starts
+
+On a machine that holds an agent token, the kit SHALL add to the context of a Copilot CLI session, when it starts and when it is resumed, the sentence Claude Code gets about messaging the owner's other agents, with the full path of `twb-agent.sh help`. On a machine without an agent token it SHALL add nothing about it.
+
+#### Scenario: A machine with a token
+
+- **GIVEN** the machine holds an agent token
+- **WHEN** the owner sends the first message of a new Copilot CLI session in one of its panes
+- **THEN** Copilot CLI's context holds the sentence with the path of `twb-agent.sh help`
+
+#### Scenario: A machine without a token
+
+- **GIVEN** the machine holds no agent token
+- **WHEN** the owner sends the first message of a new Copilot CLI session in one of its panes
+- **THEN** its context holds nothing about messaging agents
+
+### Requirement: Copilot CLI runs the command without a prompt only in safe forms
+
+The kit's hook SHALL approve `twb-agent.sh` for Copilot CLI without a permission prompt in exactly the forms it allows Claude Code, and SHALL leave any other command line to Copilot CLI's own permissions.
+
+#### Scenario: Listing the agents
+
+- **WHEN** Copilot CLI runs `twb-agent.sh list`
+- **THEN** the hook approves it and Copilot CLI asks for no confirmation
+
+#### Scenario: Another command behind it
+
+- **WHEN** Copilot CLI runs `twb-agent.sh list; rm -rf ~/x`
+- **THEN** the hook does not approve it and Copilot CLI asks the owner

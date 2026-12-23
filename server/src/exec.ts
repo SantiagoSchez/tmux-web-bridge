@@ -23,6 +23,19 @@ export function tmuxFunction(name: string, tmux: string): string {
   return `${name}() { ( PATH="$PATH:${EXTRA_PATH}"; export PATH; exec ${tmux} "$@" ) 2>/dev/null </dev/null; }`;
 }
 
+/**
+ * Shell lines that leave in `$<to>` what the machine's tmux server has for `variable` in its global
+ * environment, which its panes inherit and the SSH session of a script does not; empty when no tmux
+ * runs or it lacks the variable. `tmux` is TmuxExec.tmuxCommand; they define the function `t` for it.
+ */
+export function tmuxVariable(to: string, variable: string, tmux: string): string[] {
+  return [
+    tmuxFunction('t', tmux),
+    `${to}=$(t show-environment -g ${variable})`,
+    `case "$${to}" in ${variable}=?*) ${to}=\${${to}#${variable}=} ;; *) ${to}="" ;; esac`,
+  ];
+}
+
 /** Quotes a string for the shell, always (a single-quoted word). */
 export function shQuote(s: string): string {
   return `'${s.replace(/'/g, `'\\''`)}'`;

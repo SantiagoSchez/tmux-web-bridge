@@ -1,6 +1,6 @@
 // The agents' messages, from the kit's twb-agent.sh to the receiving agent: takes a message
 // from a machine (named by its agent token, never by the request), checks both ends are panes of an
-// agent that takes messages (Claude Code or Antigravity), lets it through by a rule between their spaces or asks the owner (the panel and a push),
+// agent that takes messages (Claude Code, Antigravity or Copilot CLI), lets it through by a rule between their spaces or asks the owner (the panel and a push),
 // and delivers it at once, even to a working agent and over whatever its input box holds, which is
 // lost; only a pane that asks its owner something, in copy mode or with no input box holds it. A
 // message that ends without delivery sends its sender a notice from twb, which never empties a box.

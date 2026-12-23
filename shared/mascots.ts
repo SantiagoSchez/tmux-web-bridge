@@ -1,7 +1,7 @@
 // The drawing of each agent's mascot: for each state of a pane, a pose of four frames made of
 // rectangles on a grid of 20 × 20 square pixels, the unit of every coordinate, with the bubble that
-// says the state, the particles around it and the tempo it moves at. Clawd, Claude Code's mascot, and
-// Antigravity's arch are drawn here once, and the panel (Mascot.tsx, which adds the smooth motion in
+// says the state, the particles around it and the tempo it moves at. Clawd, Claude Code's mascot,
+// Antigravity's arch and Copilot CLI's head with goggles are drawn here once, and the panel (Mascot.tsx, which adds the smooth motion in
 // CSS) and the Stream Deck's key (svg.ts, in four stepped frames) both draw from it.
 // Plain data and functions: imported by web, server and the stream-deck plugin.
 //
@@ -640,6 +640,153 @@ const ARCH_REST: PoseDrawing = (f) => {
   return m;
 };
 
+// Copilot CLI: the head with goggles of the logo it shows when it starts (`╭─╮╭─╮` over its face), as
+// pixels: a purple head with two goggles, their rims and lenses, on its brow, and its eyes on the face
+// under them, where a palette's eye colour stands out against its body colour, as Clawd's do. 12 pixels
+// wide and 10 rows tall, stamped and moved as Antigravity's arch is.
+
+const COPILOT_PURPLE = '#8957e5';
+const COPILOT_MAP: Grid = fromRows(
+  [
+    '..HHHHHHHH..',
+    '.HGGGHHGGGH.',
+    'HGLLGHHGLLGH',
+    'HGGGGHHGGGGH',
+    'HHHHHHHHHHHH',
+    'HHHHHHHHHHHH',
+    'HHHHHHHHHHHH',
+    'HHHHHHHHHHHH',
+    '.HHHHHHHHHH.',
+    '..HHHHHHHH..',
+  ],
+  { H: COPILOT_PURPLE, G: '#e6edf3', L: '#6e40c9' },
+);
+
+/** Copilot's head on the grid: its bottom centre at (10 + dx, 18 + dy), as the arch. */
+const copilotAt = archAt;
+
+/** Copilot's eyes on its face, in the columns and rows of its own pixels, carried through its transform. */
+function copilotEyes(m: Grid, o: Transform, kind: ArchEyes, look = 0): void {
+  const at = (u: number, v: number): [number, number] => {
+    const [x, y] = transformPoint(o, u + 0.5, v + 0.5);
+    return [Math.floor(x), Math.floor(y)];
+  };
+  const cell = (u: number, v: number, w = 1, h = 1): void => {
+    const [x, y] = at(u, v);
+    fill(m, x, y, w, h, EYE);
+  };
+  if (kind === 'open') {
+    cell(3 + look, 6, 1, 2);
+    cell(8 + look, 6, 1, 2);
+  } else if (kind === 'up') {
+    cell(3 + look, 5, 1, 2);
+    cell(8 + look, 5, 1, 2);
+  } else if (kind === 'wide') {
+    cell(3, 5, 1, 3);
+    cell(8, 5, 1, 3);
+  } else if (kind === 'squint') {
+    cell(2 + look, 7, 2, 1);
+    cell(8 + look, 7, 2, 1);
+  } else if (kind === 'closed') {
+    cell(2, 7, 2, 1);
+    cell(8, 7, 2, 1);
+  } else {
+    for (const u of [3, 8]) {
+      const [x, y] = at(u, 6);
+      points(m, [[x - 1, y + 1], [x, y], [x + 1, y + 1]], EYE);
+    }
+  }
+}
+
+const COPILOT: Record<MascotState, PoseDrawing> = {
+  // Squashed against the floor, asleep, swelling a little as it breathes.
+  idle: (f) => {
+    const m = grid();
+    const o = copilotAt({ sy: 0.38 + (f === 1 || f === 2 ? 0.08 : 0), sx: 1.4 });
+    shadow(m, 2, 16);
+    stamp(m, COPILOT_MAP, o);
+    copilotEyes(m, o, 'closed');
+    return m;
+  },
+  // On the left: it rears back, strikes the anvil leaning forward and rebounds.
+  busy: (f) => {
+    const m = grid();
+    const rot = [-9, 2, 12, 3][f]!;
+    const sy = [1.12, 1, 0.82, 1][f]!;
+    const o = copilotAt({ dx: -3, rot, sy, sx: 2 - sy });
+    const [gx, gy, deg] = [[10, 6, -65], [14.5, 9.5, 65], [13.5, 12.2, 104], [14.5, 10, 40]][f]!;
+    anvil(m);
+    shadow(m, 1, 12);
+    stamp(m, COPILOT_MAP, o);
+    hammer(m, gx!, gy!, deg!);
+    const [sx0, sy0] = transformPoint(o, 11, 6.5);
+    line(m, sx0, sy0, gx!, gy!, LIMB);
+    fill(m, Math.round(gx!) - 1, Math.round(gy!) - 1, 2, 2, LIMB);
+    copilotEyes(m, o, f === 2 ? 'squint' : f === 0 ? 'up' : 'open', f === 0 ? 1 : 0);
+    return m;
+  },
+  // It jumps stretching, lands squashed, with both little arms up, waving.
+  attention: (f) => {
+    const m = grid();
+    const dy = [0, -3, -5, -3][f]!;
+    const sy = f === 0 ? 0.65 : f === 1 ? 1.3 : 1;
+    const sx = f === 0 ? 2 - 0.65 : f === 1 ? 2 - 1.3 : 1;
+    const o = copilotAt({ dy, sy: f === 1 ? 1.1 : sy, sx: f === 1 ? 2 - 1.1 : sx });
+    const sw = f === 2 ? 6 : f === 0 ? 14 : 9;
+    shadow(m, 10 - Math.floor(sw / 2), sw);
+    stamp(m, COPILOT_MAP, o);
+    const [lx, ly] = transformPoint(o, 0.5, 6.5);
+    const [rx, ry] = transformPoint(o, 11.5, 6.5);
+    const wave = [[-2, -3, 2, -3], [-1, -6, 1, -5], [-1, -5, 1, -6], [-1, -6, 1, -5]][f]!;
+    archArm(m, o, 0.5, 6.5, lx + wave[0]!, ly + wave[1]!);
+    archArm(m, o, 11.5, 6.5, rx + wave[2]!, ry + wave[3]!);
+    copilotEyes(m, o, 'wide');
+    return m;
+  },
+  // Leaning, it scratches the top of its head with its right arm, looking up.
+  question: (f) => {
+    const m = grid();
+    const lean = 0.35 + (f === 1 || f === 2 ? 0.1 : 0);
+    const o = copilotAt({ shx: -lean });
+    shadow(m, 4, 13);
+    stamp(m, COPILOT_MAP, o);
+    const [hx, hy] = transformPoint(o, 8.5 + (f % 2 ? -1 : 0), -0.8);
+    archArm(m, o, 11.5, 6.5, hx + 1, hy);
+    copilotEyes(m, o, 'up', 1);
+    return m;
+  },
+  // Its little arms in a V and happy eyes, nearly still, with a hop now and then.
+  done: (f) => {
+    const m = grid();
+    const hop = [0, 0, -2, 0][f]!;
+    const up = f === 1 || f === 2 ? 1 : 0;
+    const o = copilotAt({ dy: hop });
+    shadow(m, hop ? 5 : 4, hop ? 10 : 12);
+    stamp(m, COPILOT_MAP, o);
+    const [lx, ly] = transformPoint(o, 0.5, 6.5);
+    const [rx, ry] = transformPoint(o, 11.5, 6.5);
+    archArm(m, o, 0.5, 6.5, lx - 3, ly - 3 - up);
+    archArm(m, o, 11.5, 6.5, rx + 3, ry - 3 - up);
+    copilotEyes(m, o, 'happy');
+    return m;
+  },
+};
+
+/** Copilot's head upright with its little arms hanging at its sides: it breathes, glances to one side and blinks once. */
+const COPILOT_REST: PoseDrawing = (f) => {
+  const m = grid();
+  const inhale = f === 1 || f === 2;
+  const o = copilotAt({ sy: inhale ? 1.08 : 1, sx: inhale ? 0.97 : 1 });
+  shadow(m, 4, 12);
+  stamp(m, COPILOT_MAP, o);
+  const [lx, ly] = transformPoint(o, 0.5, 6.5);
+  const [rx, ry] = transformPoint(o, 11.5, 6.5);
+  archArm(m, o, 0.5, 6.5, lx - 1, ly + 3);
+  archArm(m, o, 11.5, 6.5, rx + 1, ry + 3);
+  copilotEyes(m, o, f === 3 ? 'closed' : 'open', f === 2 ? 1 : 0);
+  return m;
+};
+
 // The bubble: a box of 9 by 9 with its corners cut, a tail toward the head, and the glyph in ink.
 
 const GLYPHS: Record<'?' | '!' | '✓', readonly string[]> = {
@@ -830,9 +977,10 @@ function mascotOf(drawings: Record<MascotState, PoseDrawing>, rest: PoseDrawing)
 
 const CLAWD_MASCOT = mascotOf(CLAWD, CLAWD_REST);
 const ANTIGRAVITY_MASCOT = mascotOf(ANTIGRAVITY, ARCH_REST);
+const COPILOT_MASCOT = mascotOf(COPILOT, COPILOT_REST);
 
 /** The mascots by agent id; an id the panel does not know shows Clawd. */
-export const MASCOTS: Readonly<Record<string, Mascot>> = { claude: CLAWD_MASCOT, agy: ANTIGRAVITY_MASCOT };
+export const MASCOTS: Readonly<Record<string, Mascot>> = { claude: CLAWD_MASCOT, agy: ANTIGRAVITY_MASCOT, copilot: COPILOT_MASCOT };
 
 /** The mascot of an agent, and the id it is cached under; an agent that is not known, or none, is Clawd. */
 function mascotFor(agent: string | null | undefined): { id: string; mascot: Mascot } {
@@ -865,6 +1013,8 @@ function recolourer(agent: string, palette: number): (fill: string) => string {
     const arch = new Map([...ARCH_POSITION].map(([colour, u]) => [colour, gradientAt(stops, u)]));
     return (fill) => (fill === EYE ? eye : (arch.get(fill) ?? fill));
   }
+  // Copilot's head takes the palette's body colour, as Clawd does; its goggles and visor stay.
+  if (agent === 'copilot') return (fill) => (fill === COPILOT_PURPLE ? colours.claude.body : fill === EYE ? colours.claude.eye : fill);
   return (fill) => (fill === ORANGE ? colours.claude.body : fill === EYE ? colours.claude.eye : fill);
 }
 

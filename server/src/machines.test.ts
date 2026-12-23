@@ -143,10 +143,10 @@ test('the kit leaves a running tmux: its keys back to tmux\'s, the kills it wrap
   ]);
 });
 
-/** Runs the uninstall script in a fake HOME (no tmux, no ssh: only files). */
+/** Runs the uninstall script in a fake HOME (its tmux does not exist, so no real one is reached; no ssh: only files). */
 function uninstall(home: string, blob: string): Promise<string> {
   return new Promise((resolve, reject) =>
-    execFile('/bin/sh', ['-c', `${uninstallScript('"$HOME"/tmux-web-bridge')}\n${removeKeyScript(blob)}`], { env: { PATH: process.env.PATH, HOME: home } }, (err, out, stderr) =>
+    execFile('/bin/sh', ['-c', `${uninstallScript('"$HOME"/tmux-web-bridge', 'twb-no-such-tmux')}\n${removeKeyScript(blob)}`], { env: { PATH: process.env.PATH, HOME: home } }, (err, out, stderr) =>
       err ? reject(new Error(stderr || err.message)) : resolve(out),
     ),
   );

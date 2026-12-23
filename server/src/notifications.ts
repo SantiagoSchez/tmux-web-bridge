@@ -28,7 +28,7 @@ export async function respondToChoice(host: HostMonitor, pane: string, key: stri
   const agent = ctx ? markedAgentOf(ctx.pane) : null;
   const prompt = agent && agent.parseChoices(await host.exec.run(['capture-pane', '-p', '-J', '-t', pane]).catch(() => ''));
   if (!prompt || prompt.fingerprint !== fingerprint || !prompt.choices.some((c) => c.key === key)) return false;
-  await host.exec.run(['send-keys', '-t', pane, key]);
+  await host.exec.run(['send-keys', '-t', pane, ...(agent.answerKeys?.(prompt, key) ?? [key])]);
   return true;
 }
 

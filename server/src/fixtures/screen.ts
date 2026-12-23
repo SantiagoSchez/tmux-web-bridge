@@ -1,11 +1,12 @@
-// Reads a pane captured with `tmux capture-pane -p -e` (fixtures/claude-code/*.ansi, and fixtures/agy/*.ansi
-// for Antigravity) the way the panel reads xterm's cells, or the way the hub reads `capture-pane -p`.
+// Reads a pane captured with `tmux capture-pane -p -e` (fixtures/claude-code/*.ansi, fixtures/agy/*.ansi
+// for Antigravity and fixtures/copilot/*.ansi for Copilot CLI) the way the panel reads xterm's cells, or
+// the way the hub reads `capture-pane -p`.
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /** The folder of the captures of an agent. */
-type Agent = 'claude-code' | 'agy';
+type Agent = 'claude-code' | 'agy' | 'copilot';
 
 /** A capture as `capture-pane -p -e` wrote it, escapes included. */
 export const capture = (name: string, agent: Agent = 'claude-code') => readFileSync(join(import.meta.dirname, agent, `${name}.ansi`), 'utf8');

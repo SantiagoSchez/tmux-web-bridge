@@ -1,15 +1,16 @@
 // The coding agents the panel knows, each described once by a provider: how its process shows in
 // tmux, what is typed to launch and resume it, how its screen is read and which of the panel's
 // extras it takes. Whatever depends on the agent of a pane asks its provider, found here, instead
-// of naming the agent. Claude Code and Antigravity so far. Plain functions: imported by web and server.
+// of naming the agent. Claude Code, Antigravity and Copilot CLI so far. Plain functions: imported by web and server.
 
 import { agy } from './agent-agy.js';
 import { claude } from './agent-claude.js';
+import { copilot } from './agent-copilot.js';
 import type { ChoicePrompt } from './choices.js';
 import type { PaneInfo, PaneState } from './types.js';
 
 /** The agents the panel knows, by the id the hub and the kit name them with. */
-export type AgentId = 'claude' | 'agy';
+export type AgentId = 'claude' | 'agy' | 'copilot';
 
 /** Where an agent's input box is on a pane's screen, relative to the pane. */
 export interface InputBox {
@@ -62,8 +63,8 @@ export interface AgentProvider {
   name: string;
   /** Its name in running text and labels, as a person says it («Claude»): the close and reload dialogs and the idle state's label. */
   shortName: string;
-  /** Whether a pane runs it, from the command tmux reports there (its process name or the title it sets). */
-  runs(command: string): boolean;
+  /** Whether a pane runs it, from the command tmux reports there (its process name or the title it sets) and the pane's title, which an agent written in node may need to be told from any other node. */
+  runs(command: string, title?: string): boolean;
   /** The command the panel shows for a pane that runs it, whatever title its process set. */
   processName: string;
   /** Whether a typed command starts it. */
@@ -89,6 +90,11 @@ export interface AgentProvider {
   clearKeys(typed: string, width: number): string[];
   /** The choice menu it shows at the bottom of a screen, for the answer buttons of a push. */
   parseChoices(screen: string): ChoicePrompt | null;
+  /**
+   * The `send-keys` arguments that pick the option `key` of a menu `parseChoices` read: without it, the
+   * key itself, the option's number. An agent whose menu takes no number moves its cursor there and accepts.
+   */
+  answerKeys?(prompt: ChoicePrompt, key: string): string[];
   /** It takes files dropped or uploaded into its pane (the 📎). */
   attach: boolean;
   /** The ranges of a terminal line that stand for images it holds (the panel opens them), each with the query that finds them: none for a line that shows none. */
@@ -100,7 +106,7 @@ export interface AgentProvider {
 }
 
 /** Every agent the panel knows, Claude Code first. */
-export const AGENTS: readonly AgentProvider[] = [claude, agy];
+export const AGENTS: readonly AgentProvider[] = [claude, agy, copilot];
 
 /** The agent launched when a machine's command starts none. */
 export const defaultAgent: AgentProvider = claude;
@@ -121,8 +127,8 @@ export function agentProblem(agent: unknown): string | null {
 }
 
 /** The agent running in a pane, from the command tmux reports there, or null. */
-export function agentByProcess(command: string): AgentProvider | null {
-  return AGENTS.find((a) => a.runs(command)) ?? null;
+export function agentByProcess(command: string, title = ''): AgentProvider | null {
+  return AGENTS.find((a) => a.runs(command, title)) ?? null;
 }
 
 /** The agent a machine's command (its «Comando al abrir») starts, or null for any other command or none. */

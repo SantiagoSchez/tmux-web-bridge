@@ -1,0 +1,40 @@
+ [1m[97m[44m[Current][0m  Sessions  [2m Issues [0m [2m Pull requests [0m  Gists
+
+[34m  ╭─╮╭─╮
+  ╰─╯╰─╯[39m  Copilot v1.0.129 uses AI.
+[35m  █ [96m▘▝[35m █[39m  Check for mistakes.
+[35m   ▔▔▔▔ 
+
+[39m [34m●[39m No Copilot instructions found for this repository. Run
+   /init to generate them.
+
+ ❯ PREGUNTA_LARGA                                    23:35
+
+ ○ [1mAsking user [0m¿Cómo guardo la sesión del usuario ent… 41s
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────
+ [1mCopilot needs information.
+[0m ¿Cómo guardo la sesión del usuario entre visitas a la
+ tienda?
+
+ [1mOpción:
+[0m [1m[36m❯ Mantener la cookie de sesión actual y alargar su 
+[0m [1m[36mcaducidad a treinta días
+[0m   Usar un token firmado
+   Other framework con su propia gestión de sesiones y su
+ propio almacén                                            
+   Other (type your answer)                                 
+
+ [1m↑/↓[0m select · [1menter[0m accept · [1mctrl+d[0m decline · [1mesc[0m cancel    
+────────────────────────────────────────────────────────────

@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import type { AgentId } from '../../shared/agents.js';
 import type { GeminiQuotaReading } from '../../shared/gemini.js';
 import type { ClaudeAccount, GeminiAccount, GeminiBuckets, HostInfo, RateLimits, UsageSample } from '../../shared/types.js';
-import { GEMINI_METER_NAMES, accountLimits, currentGeminiAccount, geminiBucketRunsOutAt, geminiMeters, geminiReadings, limitLevel, runsOutAt, shownUse } from '../../shared/limits.js';
+import { accountLimits, claudeAccountPane, currentGeminiAccount, GEMINI_METER_NAMES, geminiBucketRunsOutAt, geminiMeters, geminiReadings, limitLevel, runsOutAt, shownUse } from '../../shared/limits.js';
 
 const NOW = 1_700_000_000; // epoch seconds
 const LATER = NOW + 3600;
@@ -239,4 +240,11 @@ test('each Gemini bucket has its own forecast, and a Claude sample is no reading
   assert.equal(geminiBucketRunsOutAt(t5Fast, 't5', 80, LATER, NOW), NOW + 1200);
   assert.equal(geminiBucketRunsOutAt(t5Fast, 'g5', 10, LATER, NOW), null, 'the Gemini bucket did not move');
   assert.equal(geminiBucketRunsOutAt([sample(NOW - 1800, 10, 10), sample(NOW - 900, 60, 10)], 'g5', 75, LATER, NOW), null, 'samples with no buckets');
+});
+
+test('a pane is about a Claude account when it runs Claude Code or no agent: no other agent, and no pane at all', () => {
+  const pane = (agent: AgentId | null) => ({ host: 'dev-box', agent });
+  for (const agent of ['claude', null] as const) assert.deepEqual(claudeAccountPane(pane(agent)), pane(agent), String(agent));
+  for (const agent of ['agy', 'copilot'] as const) assert.equal(claudeAccountPane(pane(agent)), undefined, agent);
+  assert.equal(claudeAccountPane(undefined), undefined);
 });
