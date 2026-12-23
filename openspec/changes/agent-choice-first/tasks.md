@@ -74,18 +74,18 @@
 - [x] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts
 - [x] 10.2 Run `/ka:adversarial-review agent-choice-first`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
 - [x] 10.3 Open the pull request with `/ka:commit --pr`
-- [ ] 10.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [x] 10.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
 ## 11. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 11.1 Run `/ka:update-features agent-choice-first` and verify `ka features-check --strict` exits 0
-- [ ] 11.2 Run `pnpm --filter web typecheck` and commit with `/ka:commit` once it passes
+- [x] 11.1 Run `/ka:update-features agent-choice-first` and verify `ka features-check --strict` exits 0
+- [x] 11.2 Run `pnpm --filter web typecheck` and commit with `/ka:commit` once it passes
 
 ## 12. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 12.1 The project has no E2E suite; this step does not apply
+- [x] 12.1 The project has no E2E suite; this step does not apply
 
 ## 13. Human review
 <!-- ka-step: 9 -->
