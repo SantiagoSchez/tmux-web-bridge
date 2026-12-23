@@ -56,11 +56,10 @@ verb() {
 # El texto de lo que imprime un verbo de los hooks de Claude Code.
 context_of() { jq -r '.hookSpecificOutput.additionalContext // empty' 2>/dev/null; }
 
-# El título de la ventana a una palabra entera y 30 caracteres como mucho, sin saltos ni #.
+# El título de la ventana a una palabra entera y 30 caracteres como mucho, sin saltos.
 title_cut() {
     local t="$1" head
     t="${t//[[:cntrl:]]/ }"
-    t="${t//#/}"
     while [[ "$t" == *"  "* ]]; do t="${t//  / }"; done
     t="${t# }"
     t="${t% }"
@@ -96,7 +95,8 @@ title_fallback() {
     [ -n "$win" ] || return 0
     [ "$(tmux show-options -w -t "$win" -qv @name_auto 2>/dev/null)" = 1 ] || return 0
     [ "$(tmux display-message -p -t "$win" '#W' 2>/dev/null)" = "$asked" ] || return 0
-    tmux rename-window -t "$win" "$title" 2>/dev/null
+    tmux_arg "$title"
+    tmux rename-window -t "$win" "$TMUX_ARG" 2>/dev/null
 }
 
 # tool_payload: la herramienta de un PreToolUse o PostToolUse como la de Claude Code, en la

@@ -221,7 +221,8 @@ refresh_space() {
 # Una opción de panel con valor, o sin ella si está vacío.
 set_or_unset() {
     if [ -n "$3" ]; then
-        tmux set-option -p -t "$1" "$2" "$3" 2>/dev/null
+        tmux_value "$3"
+        tmux set-option -p -t "$1" "$2" "$TMUX_ARG" 2>/dev/null
     else
         tmux set-option -p -t "$1" -u "$2" 2>/dev/null
     fi
@@ -287,7 +288,8 @@ cmd_refresh() {
     [ "$(tmux show-options -w -t "$win" -qv @name_pinned 2>/dev/null)" = "1" ] && return 0
 
     if [ -n "$active_name" ]; then
-        tmux rename-window -t "$win" "$active_name" 2>/dev/null
+        tmux_arg "$active_name"
+        tmux rename-window -t "$win" "$TMUX_ARG" 2>/dev/null
     else
         tmux set-window-option -t "$win" automatic-rename on 2>/dev/null
     fi
@@ -469,6 +471,10 @@ background_wakeups() {
 # panel. title-changed no corre bajo ningún adaptador y lo dice en el quinto argumento.
 write_state() {
     local pane="$1" state="$2" name="$3" sid="$4" agent="${TWB_AGENT:-${5:-claude}}"
+    # El nombre suele ser el de la carpeta: un tabulador o un salto de línea correrían las
+    # columnas, y tmux no admite caracteres de control en un nombre de ventana.
+    name="${name//[[:cntrl:]]/}"
+    [[ "$sid" != *[[:cntrl:]]* ]] || sid=""
     mkdir -p "$STATE_DIR"
     printf '%s\t%s\t%s\n' "$state" "$name" "$sid" > "$STATE_DIR/$pane"
     printf '%s\n' "$agent" > "$STATE_DIR/$pane.agent"
@@ -490,7 +496,8 @@ note_cwd() {
     [ "$cwd" = "$old" ] && return 0
     mkdir -p "$STATE_DIR"
     printf '%s\n' "$cwd" > "$STATE_DIR/$TMUX_PANE.cwd"
-    tmux set-option -p -t "$TMUX_PANE" @agent_cwd "$cwd" 2>/dev/null
+    tmux_value "$cwd"
+    tmux set-option -p -t "$TMUX_PANE" @agent_cwd "$TMUX_ARG" 2>/dev/null
     return 0
 }
 
@@ -919,8 +926,9 @@ cmd_title_changed() {
         cmd_refresh "$(tmux display-message -p -t "$pane" '#{window_id}' 2>/dev/null)"
         return 0
     fi
-    IFS=$'\t' read -r pane_pid cmd path title < <(tmux display-message -p -t "$pane" '#{pane_pid}	#{pane_current_command}	#{pane_current_path}	#{pane_title}' 2>/dev/null)
+    IFS=$'\t' read -r pane_pid cmd title < <(tmux display-message -p -t "$pane" '#{pane_pid}	#{pane_current_command}	#{pane_title}' 2>/dev/null)
     copilot_title "$cmd" "$title" || return 0
+    path="$(tmux display-message -p -t "$pane" '#{pane_current_path}' 2>/dev/null)"
     write_state "$pane" idle "$(basename "${path:-/}")" "$(copilot_session "$pane_pid")" copilot
     cmd_refresh "$(tmux display-message -p -t "$pane" '#{window_id}' 2>/dev/null)"
 }
@@ -955,7 +963,8 @@ cmd_rename() {
         tmux display-message "Nombre de ventana: automático"
         cmd_refresh "$win"
     else
-        tmux rename-window -t "$win" "$name" 2>/dev/null
+        tmux_arg "$name"
+        tmux rename-window -t "$win" "$TMUX_ARG" 2>/dev/null
         tmux set-option -w -t "$win" @name_pinned 1 2>/dev/null
         cmd_refresh "$win"
     fi
@@ -1017,8 +1026,8 @@ cmd_reload() {
         line="$(agent_resume "$agent" - "$dir" "$exe")"
     fi
     if [ -n "$line" ]; then
-        dir="${line%%$'\t'*}"
-        resume="${line#*$'\t'}"
+        dir="${line%$'\t'*}"
+        resume="${line##*$'\t'}"
     fi
     # Si Copilot es la propia orden del panel, sin una shell debajo, el panel se cerraría con él y no
     # quedaría dónde relanzarlo: mientras tanto se conserva muerto.
@@ -1030,10 +1039,11 @@ cmd_reload() {
     # El agente nuevo vuelve a escribir su estado al arrancar: Claude Code con su SessionStart, agy
     # con su status line (al reanudar no lanza SessionStart) y Copilot CLI con su título.
     forget_pane "$pane"
+    tmux_arg "$dir"
     if [ -n "$resume" ]; then
-        tmux respawn-pane -k -t "$pane" -c "$dir" "$shell" -ic "$resume; exec $(printf '%q' "$shell")"
+        tmux respawn-pane -k -t "$pane" -c "$TMUX_ARG" "$shell" -ic "$resume; exec $(printf '%q' "$shell")"
     else
-        tmux respawn-pane -k -t "$pane" -c "$dir"
+        tmux respawn-pane -k -t "$pane" -c "$TMUX_ARG"
     fi
     [ "${agent:-}" = copilot ] && tmux set-option -pu -t "$pane" remain-on-exit 2>/dev/null
     cmd_refresh "$(tmux display-message -p -t "$pane" '#{window_id}' 2>/dev/null)"
@@ -1055,17 +1065,20 @@ shell_path() {
 }
 
 # Los Claude de lo que se va a cerrar, uno por línea:
-# "<pane_id>\t<estado>\t<nombre>\t<session_id>\t<agente>\t<ventana>\t<panel>\t<ruta>".
-# Un Claude que no guardó su session_id va con el id "-" (se reanuda con --continue).
+# "<pane_id>\t<estado>\t<nombre>\t<session_id>\t<agente>\t<ventana>\t<panel>".
+# Un Claude sin un id de sesión guardado (o con uno que no tiene la forma de un id) va con el id "-"
+# (se reanuda con --continue). La carpeta no va en la línea, que puede llevar tabuladores y
+# saltos de línea: la pregunta a tmux quien la necesita (pane_dir). El nombre va sin caracteres
+# de control, y «?» si sin ellos queda vacío.
 claude_panes() {
-    local kind="$1" target="$2" pane cmd pane_pid win_idx pane_idx path title state name sid agent scope=()
+    local kind="$1" target="$2" pane cmd pane_pid win_idx pane_idx title state name sid agent scope=()
     case "$kind" in
         pane)    scope=(-t "$target" -f "#{==:#{pane_id},$target}") ;;
         window)  scope=(-t "$target") ;;
         session) scope=(-s -t "$target") ;;
         *)       return 0 ;;
     esac
-    while IFS=$'\t' read -r pane cmd pane_pid win_idx pane_idx path title; do
+    while IFS=$'\t' read -r pane cmd pane_pid win_idx pane_idx title; do
         state="" name="" sid="" agent=""
         read_state "$STATE_DIR/$pane" state name sid agent
         # Un agy o un Copilot CLI que ya salió (su marca sigue) no cuenta como abierto.
@@ -1077,16 +1090,22 @@ claude_panes() {
         else
             continue
         fi
+        [ -n "$name" ] || name="$(basename "$(pane_dir "$pane")")"
+        name="${name//[[:cntrl:]]/}"
         # "-" por id vacío: dos tabuladores seguidos se leen como uno.
-        printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$pane" "$state" "${name:-$(basename "$path")}" "${sid:--}" "$agent" "$win_idx" "$pane_idx" "$path"
-    done < <(tmux list-panes "${scope[@]}" -F '#{pane_id}	#{pane_current_command}	#{pane_pid}	#{window_index}	#{pane_index}	#{pane_current_path}	#{pane_title}' 2>/dev/null)
+        session_id_ok "$sid" || sid="-"
+        printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$pane" "$state" "${name:-?}" "$sid" "$agent" "$win_idx" "$pane_idx"
+    done < <(tmux list-panes "${scope[@]}" -F '#{pane_id}	#{pane_current_command}	#{pane_pid}	#{window_index}	#{pane_index}	#{pane_title}' 2>/dev/null)
 }
+
+# La carpeta de un panel, entera.
+pane_dir() { tmux display-message -p -t "$1" '#{pane_current_path}' 2>/dev/null; }
 
 # Cómo reanudar la conversación de un panel, para pegarlo en una shell: resume_cmd <session_id|-> <ruta> <agente>.
 resume_cmd() {
     local line
     line="$(agent_resume "$3" "$1" "$2")" || return 0
-    printf 'cd %s && %s' "$(shell_path "${line%%$'\t'*}")" "${line#*$'\t'}"
+    printf 'cd %s && %s' "$(shell_path "${line%$'\t'*}")" "${line##*$'\t'}"
 }
 
 state_label() {
@@ -1166,12 +1185,12 @@ agents_count() {
 
 # Texto del popup (también da su tamaño).
 cmd_close_text() {
-    local kind="$1" target="$2" list="$3" n pane state name sid agent win_idx pane_idx path multi=0
+    local kind="$1" target="$2" list="$3" n pane state name sid agent win_idx pane_idx multi=0
     n="$(printf '%s\n' "$list" | wc -l)"
     [ "$kind" = "window" ] && [ "$(tmux list-panes -t "$target" 2>/dev/null | wc -l)" -gt 1 ] && multi=1
     echo
     echo " Hay $(agents_count "$list") abierto$([ "$n" -gt 1 ] && printf 's'):"
-    while IFS=$'\t' read -r pane state name sid agent win_idx pane_idx path; do
+    while IFS=$'\t' read -r pane state name sid agent win_idx pane_idx; do
         echo
         case "$kind" in
             session) printf '  %s %s · ventana %s, panel %s · %s\n' "$(icon_for "$state")" "$name" "$win_idx" "$pane_idx" "$(state_label "$state")" ;;
@@ -1179,7 +1198,7 @@ cmd_close_text() {
             *)       printf '  %s %s · %s\n' "$(icon_for "$state")" "$name" "$(state_label "$state")" ;;
         esac
         if [ "$sid" != "-" ]; then printf '    sesión %s\n' "$sid"; else printf '    sin id de sesión guardado\n'; fi
-        printf '    %s\n' "$(resume_cmd "$sid" "$path" "$agent")"
+        printf '    %s\n' "$(resume_cmd "$sid" "$(pane_dir "$pane")" "$agent")"
     done <<< "$list"
     echo
     if [ "$n" -gt 1 ]; then echo " Al cerrar, los comandos se copian al portapapeles."; else echo " Al cerrar, el comando se copia al portapapeles."; fi
@@ -1189,14 +1208,15 @@ cmd_close_text() {
 
 # Dentro del popup: muestra el aviso, espera y/n y cierra (copiando los comandos).
 cmd_close_popup() {
-    local kind="$1" target="$2" list key cmds n
+    local kind="$1" target="$2" list key cmds n pane sid agent
     list="$(claude_panes "$kind" "$target")"
     if [ -z "$list" ]; then kill_target "$kind" "$target"; return 0; fi
     cmd_close_text "$kind" "$target" "$list"
     IFS= read -rsn1 key || return 0
     case "$key" in y|Y|s|S) ;; *) return 0 ;; esac
 
-    cmds="$(while IFS=$'\t' read -r _ _ _ sid agent _ _ path; do resume_cmd "$sid" "$path" "$agent"; echo; done <<< "$list")"
+    # Las carpetas se preguntan antes de cerrar los paneles.
+    cmds="$(while IFS=$'\t' read -r pane _ _ sid agent _; do resume_cmd "$sid" "$(pane_dir "$pane")" "$agent"; echo; done <<< "$list")"
     cmds="${cmds%$'\n'}"
     n="$(printf '%s\n' "$cmds" | wc -l)"
     # -w: también al portapapeles del terminal (OSC 52, set-clipboard on).

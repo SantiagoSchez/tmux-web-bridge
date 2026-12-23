@@ -9,7 +9,7 @@ See proposal.md for the motivation. What tmux does with each argument was measur
 | `run-shell`, a value inside single quotes | a quote in the value runs the rest |
 | `rename-window`, `rename-session` | does not run, but formats are expanded and the name comes out distorted |
 
-In all of them `##` stands for a plain `#`. tmux prints the TABs and new lines of a path as they are in `display-message -p` and `list-panes`.
+In all of them `##` stands for a plain `#`. The exception is a run of `#` right before a `[` (a style): tmux leaves it as it is, so it is never doubled. tmux prints the TABs and new lines of a path as they are in `display-message -p` and `list-panes`.
 
 The kit already doubles `#` in its popup and its confirmation, and the hub in part of its calls (`tmuxLiteral`, and a loose `.replace(/#/g, '##')` in others).
 
@@ -29,11 +29,11 @@ The kit already doubles `#` in its popup and its confirmation, and the hub in pa
 
 ### D1. Text goes to tmux with its `#` doubled, at the call
 
-The hub uses `tmuxLiteral`, moved from `tasks.ts` to `exec.ts` beside `shq` and `shQuote`, since `actions.ts` cannot import from `tasks.ts` without a cycle. It replaces the loose replacements in `actions.ts` and is added to `openSpace` (`-s`), `newSession`, `newWindow`, `renameSession`, `renameWindow` and the fallback of `reloadWindow`. The kit writes `"${x//#/##}"`, as it does today, in `cmd_reload`, `cmd_new`, `cmd_rename`, the active name of `cmd_refresh` and `agy-hook.sh`.
+The hub uses `tmuxLiteral`, moved from `tasks.ts` to `exec.ts` beside `shq` and `shQuote`, since `actions.ts` cannot import from `tasks.ts` without a cycle. It replaces the loose replacements in `actions.ts` and is added to `openSpace` (`-s`), `newSession`, `newWindow`, `renameSession`, `renameWindow` and the fallback of `reloadWindow`. The kit calls `tmux_arg` in `cmd_reload`, `cmd_new`, `cmd_rename`, the active name of `cmd_refresh` and `agy-hook.sh`, which no longer drops the `#` of Antigravity's titles. It answers in a variable, `TMUX_ARG`, and not in its output, to start no subshell in every hook.
 
 Escaping at the call, and not where the value is read, keeps comparisons with the real name (`openSpace` looks for an open space by its name; `has-session -t "=…"` does not expand).
 
-A direct argument that ends in `;` is also a command separator for tmux, which drops it and takes the arguments that follow as another command. `tmuxArg` (`exec.ts`) is `tmuxLiteral` plus that last `;` written `\;`, and it is what a folder or a name goes through as an argument; `tmuxLiteral` alone stays for text inside a command string that tmux parses (`if-shell`), where the quotes already hold the `;`. The kit has the same pair in one function of `lib.sh`, `tmux_arg`.
+A direct argument that ends in `;` is also a command separator for tmux, which drops it and takes the arguments that follow as another command. `tmuxArg` (`exec.ts`) is `tmuxLiteral` plus that last `;` written `\;`, and it is what a folder or a name goes through as an argument; `tmuxLiteral` alone stays for text inside a command string that tmux parses (`if-shell`), where the quotes already hold the `;`. What tmux keeps without expanding it (an option's value, a `=name` target) takes only the last `;`: `tmuxValue`. The kit has the same in `lib.sh`: `tmux_arg` and `tmux_value`.
 
 Alternative: refuse a name with `#(`. Rejected: `#` is common in names («issue #42»), and a list of forbidden forms misses one.
 

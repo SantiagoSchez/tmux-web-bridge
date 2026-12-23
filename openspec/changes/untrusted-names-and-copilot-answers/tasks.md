@@ -8,20 +8,20 @@
 ## 2. Review the existing tests
 <!-- ka-step: 2 -->
 
-- [ ] 2.1 Read `server/src/actions.test.ts`, `server/src/copilot.test.ts`, the tests of `shared/shell.ts` and `shared/panes.ts`, `scripts/test-window-title.sh` and `scripts/test-spaces.sh`, and output one line per module («tests up to date» or «tests updated/added in this change»)
+- [x] 2.1 Read `server/src/actions.test.ts`, `server/src/copilot.test.ts`, the tests of `shared/shell.ts` and `shared/panes.ts`, `scripts/test-window-title.sh` and `scripts/test-spaces.sh`, and output one line per module («tests up to date» or «tests updated/added in this change»)
 - [x] 2.2 Run `ka review-rounds escape --path <file> --line <n> --reason "<the bug>"` for each bug, on the line of `master` that holds it: the reload of the kit and of the hub, the new space of the kit and of the hub, the kit's shortcut, the TAB of the resume command, the names expanded by a rename, the plan's name, the token's check, `curl`'s output and the unbounded login; verify what each records
 - [ ] 2.3 Write into the host-kit and server standards, with `/ka:update-docs`, the questions a reviewer needed (does tmux expand this argument? can the separator of this line be in the value? what can the machine's own settings make this tool print?), or name the section that already asks each
 
 ## 3. Folders and names in the host kit
 
-- [ ] 3.1 Delegate this group to `ka-developer`: layer `host-kit`, tasks 3.2 to 3.7, `design.md` (D1 to D4) and the spec deltas
-- [ ] 3.2 Reloading a pane in a folder named `x#(touch …)y`, with an agent and without one, starts there and runs nothing (D1). Verify new checks in `scripts/test-window-title.sh` fail before the fix and pass after it
-- [ ] 3.3 Resuming in a folder with a TAB or a new line in its name, on a reload and on a close, uses the whole folder, and the popup counts one agent; the copied command, run by a shell, enters the folder (D3). Same verification
-- [ ] 3.4 An id with other characters resumes as with none, on a reload, on a close and on `resurrect-restore` (D4). Verify in `scripts/test-window-title.sh` and `scripts/test-spaces.sh`, failing first
-- [ ] 3.5 `tmux-spaces.sh new` takes a pane id or a folder, and the shortcuts of `tmux.conf` pass the pane id (D2). Verify in `scripts/test-spaces.sh`, with the binding of the real `tmux.conf` run against a folder with a quote and one with `#(…)`, with a name and without one, failing first
-- [ ] 3.6 The names of `cmd_refresh`, `cmd_rename` and `agy-hook.sh` are kept as given (D1). Verify in `scripts/test-window-title.sh`, failing first
-- [ ] 3.7 A name or a folder that ends in `;` is kept (`tmux_arg` of `lib.sh`, D1). Verify in both scripts, failing first
-- [ ] 3.8 Commit the group with `/ka:commit` once `scripts/test-window-title.sh` and `scripts/test-spaces.sh` pass; the commit carries the change's OpenSpec artifacts
+- [x] 3.1 Delegate this group to `ka-developer`: layer `host-kit`, tasks 3.2 to 3.7, `design.md` (D1 to D4) and the spec deltas
+- [x] 3.2 Reloading a pane in a folder named `x#(touch …)y`, with an agent and without one, starts there and runs nothing (D1). Verify new checks in `scripts/test-window-title.sh` fail before the fix and pass after it
+- [x] 3.3 Resuming in a folder with a TAB or a new line in its name, on a reload and on a close, uses the whole folder, and the popup counts one agent; the copied command, run by a shell, enters the folder (D3). Same verification
+- [x] 3.4 An id with other characters resumes as with none, on a reload, on a close and on `resurrect-restore` (D4). Verify in `scripts/test-window-title.sh` and `scripts/test-spaces.sh`, failing first
+- [x] 3.5 `tmux-spaces.sh new` takes a pane id or a folder, and the shortcuts of `tmux.conf` pass the pane id (D2). Verify in `scripts/test-spaces.sh`, with the binding of the real `tmux.conf` run against a folder with a quote and one with `#(…)`, with a name and without one, failing first
+- [x] 3.6 The names of `cmd_refresh`, `cmd_rename` and `agy-hook.sh` are kept as given (D1). Verify in `scripts/test-window-title.sh`, failing first
+- [x] 3.7 A name or a folder that ends in `;` is kept (`tmux_arg` of `lib.sh`, D1). Verify in both scripts, failing first
+- [x] 3.8 Commit the group with `/ka:commit` once `scripts/test-window-title.sh` and `scripts/test-spaces.sh` pass; the commit carries the change's OpenSpec artifacts
 
 ## 4. Folders and names in the hub and the panel
 

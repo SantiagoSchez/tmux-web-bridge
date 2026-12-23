@@ -6,7 +6,8 @@
 #   tmux-spaces.sh renumber                    recalcula @space_num (1..n) de cada sesión, en su orden
 #   tmux-spaces.sh goto <client> <n>           va al espacio n
 #   tmux-spaces.sh next|prev <client>          espacio siguiente / anterior (cíclico)
-#   tmux-spaces.sh new <client> <cwd> [nombre] crea un espacio y cambia a él
+#   tmux-spaces.sh new <client> <panel|carpeta> [nombre]  crea un espacio y cambia a él, en la
+#                                              carpeta dada o en la del panel %N
 #   tmux-spaces.sh pending <client> <pane-id>  salta al agente más urgente (🙋 > 💬 > ✅);
 #                                              repetido, recorre el resto
 #   tmux-spaces.sh cheatsheet [toggle]         aplica (o alterna) la línea de atajos
@@ -80,18 +81,27 @@ cmd_step() {
     switch_to "$client" "${ids[$idx]}"
 }
 
+# El segundo argumento es un panel (los atajos del kit: el espacio arranca en su carpeta) o la
+# carpeta misma (un atajo tuyo, o el de un kit anterior aún cargado).
 cmd_new() {
-    local client="$1" cwd="${2:-$HOME}" name="${3:-}" sid
+    local client="$1" cwd="${2:-}" name="${3:-}" sid
+    [[ ! "$cwd" =~ ^%[0-9]+$ ]] || cwd="$(tmux display-message -p -t "$cwd" '#{pane_current_path}' 2>/dev/null)"
+    cwd="${cwd:-$HOME}"
     if [ -n "$name" ]; then
         # tmux no admite '.' ni ':' en nombres de sesión.
         name="${name//[.:]/-}"
-        if tmux has-session -t "=$name" 2>/dev/null; then
-            tmux display-message -c "$client" "Ya existe un espacio llamado '$name'"
+        tmux_value "=$name"
+        if tmux has-session -t "$TMUX_ARG" 2>/dev/null; then
+            tmux display-message -c "$client" "Ya existe un espacio llamado '${name//#/##}'"
             return 0
         fi
-        sid="$(tmux new-session -d -P -F '#{session_id}' -s "$name" -c "$cwd")"
+        tmux_arg "$name"
+        name="$TMUX_ARG"
+        tmux_arg "$cwd"
+        sid="$(tmux new-session -d -P -F '#{session_id}' -s "$name" -c "$TMUX_ARG")"
     else
-        sid="$(tmux new-session -d -P -F '#{session_id}' -c "$cwd")"
+        tmux_arg "$cwd"
+        sid="$(tmux new-session -d -P -F '#{session_id}' -c "$TMUX_ARG")"
     fi
     [ -n "$sid" ] && switch_to "$client" "$sid"
 }
@@ -224,8 +234,8 @@ cmd_resurrect_restore() {
             case "$cmd" in
                 zsh|bash|sh|-zsh|-bash)
                     line="$(agent_resume "$agent" "$sid" "")" || continue
-                    start="${line%%$'\t'*}"
-                    tmux send-keys -t "$target" "${start:+cd $(printf '%q' "$start") && }${line#*$'\t'}" Enter ;;
+                    start="${line%$'\t'*}"
+                    tmux send-keys -t "$target" "${start:+cd $(printf '%q' "$start") && }${line##*$'\t'}" Enter ;;
             esac
         done < "$file"
     done
@@ -253,5 +263,5 @@ case "$action" in
     cheatsheet)        cmd_cheatsheet "${1:-}" ;;
     resurrect-save)    cmd_resurrect_save ;;
     resurrect-restore) cmd_resurrect_restore ;;
-    *) echo "uso: $(basename "$0") {renumber|goto <client> <n>|next|prev <client>|new <client> <cwd> [nombre]|pending <client> <pane-id>|cheatsheet [toggle]|resurrect-save|resurrect-restore}" >&2; exit 2 ;;
+    *) echo "uso: $(basename "$0") {renumber|goto <client> <n>|next|prev <client>|new <client> <panel|carpeta> [nombre]|pending <client> <pane-id>|cheatsheet [toggle]|resurrect-save|resurrect-restore}" >&2; exit 2 ;;
 esac
