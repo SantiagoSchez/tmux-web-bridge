@@ -101,18 +101,20 @@
 ## 12. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 12.1 The project has no E2E suite; this step does not apply
+- [x] 12.1 The project has no E2E suite; this step does not apply
 
 ## 13. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 13.2 Ask the owner who reviews the pull request and record the answer
+- [x] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+  - at 7d0e89b: the owner declined it
+- [x] 13.2 Ask the owner who reviews the pull request and record the answer
+  - The owner took it as good, without a manual review
 
 ## 14. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 14.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+- [x] 14.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
 
 ## Workflow follow-up
 

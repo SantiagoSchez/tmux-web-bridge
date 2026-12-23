@@ -256,22 +256,22 @@
       "followUp": null
     },
     {
+      "line": 81,
+      "category": "tests",
+      "reasoning": null,
+      "triage": null,
       "id": "R3-01",
       "severity": "NITPICK",
       "path": "docs/dev-standards/host-kit-standards.md",
       "symbol": null,
-      "line": 81,
       "title": "La norma de probar en contenedores no dice que test-window-title.sh necesita bash o zsh como shell del usuario: con /bin/sh fallan 9 comprobaciones que no son del kit",
-      "reasoning": null,
       "origin": "introduced",
-      "category": "tests",
       "round": 3,
       "sha": "69e27eb02f01b519e23df5688a7ca64a89ca2cca",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "triage": null,
       "route": null,
       "followUp": null
     }
@@ -503,5 +503,10 @@
     }
   ],
   "outcome": null,
-  "humanReview": null
+  "humanReview": {
+    "kind": "taken-as-good",
+    "reviewer": null,
+    "sha": "7d0e89bc95c61efa8c0e96b158ab4d80cf35d604",
+    "at": "2026-12-23T13:16:18.240Z"
+  }
 }
