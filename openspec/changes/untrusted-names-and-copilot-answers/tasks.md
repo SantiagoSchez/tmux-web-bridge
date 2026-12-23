@@ -9,8 +9,12 @@
 <!-- ka-step: 2 -->
 
 - [x] 2.1 Read `server/src/actions.test.ts`, `server/src/copilot.test.ts`, the tests of `shared/shell.ts` and `shared/panes.ts`, `scripts/test-window-title.sh` and `scripts/test-spaces.sh`, and output one line per module («tests up to date» or «tests updated/added in this change»)
+  - `actions.test.ts`, `panes.test.ts`, `copilot.test.ts`: tests updated/added in this change
+  - `shared/shell.ts`: tests added in this change (`panes.test.ts`, with a real shell)
+  - What tmux makes of a folder or a name: tests added in this change (`tmux-text.test.ts`, with a real tmux)
+  - `scripts/test-window-title.sh`, `scripts/test-spaces.sh`: tests updated/added in this change
 - [x] 2.2 Run `ka review-rounds escape --path <file> --line <n> --reason "<the bug>"` for each bug, on the line of `master` that holds it: the reload of the kit and of the hub, the new space of the kit and of the hub, the kit's shortcut, the TAB of the resume command, the names expanded by a rename, the plan's name, the token's check, `curl`'s output and the unbounded login; verify what each records
-- [ ] 2.3 Write into the host-kit and server standards, with `/ka:update-docs`, the questions a reviewer needed (does tmux expand this argument? can the separator of this line be in the value? what can the machine's own settings make this tool print?), or name the section that already asks each
+- [x] 2.3 Write into the host-kit and server standards, with `/ka:update-docs`, the questions a reviewer needed (does tmux expand this argument? can the separator of this line be in the value? what can the machine's own settings make this tool print?), or name the section that already asks each
 
 ## 3. Folders and names in the host kit
 
@@ -45,16 +49,16 @@
 ## 6. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 6.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, `pnpm --filter web typecheck`, and the tests and typechecks of `browser-extension` and `stream-deck-plugin`, which import `shared/`, and verify all pass
-- [ ] 6.2 Run the six scripts of the host kit's tests (`scripts/test-kit-update.sh`, `test-window-title.sh`, `test-spaces.sh`, `test-statusline.sh`, `test-native-host.sh`, `test-agent.sh`) and verify all pass
-- [ ] 6.3 Run `ka pr-check --before-review` and fix every failure
+- [x] 6.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, `pnpm --filter web typecheck`, and the tests and typechecks of `browser-extension` and `stream-deck-plugin`, which import `shared/`, and verify all pass
+- [x] 6.2 Run the six scripts of the host kit's tests (`scripts/test-kit-update.sh`, `test-window-title.sh`, `test-spaces.sh`, `test-statusline.sh`, `test-native-host.sh`, `test-agent.sh`) and verify all pass
+- [x] 6.3 Run `ka pr-check --before-review` and fix every failure
 
 ## 7. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 7.1 Update the host-kit and server standards with `/ka:update-docs` (how text goes to tmux, how a folder is read, what the usage reader accepts) and verify no line contradicts the code
-- [ ] 7.2 Add a `security` entry with `/ka:changelog` that tells the owner to update the kit of each machine, and verify the file
-- [ ] 7.3 Commit with `/ka:commit` once the tests of the layers whose files changed pass
+- [x] 7.1 Update the host-kit and server standards with `/ka:update-docs` (how text goes to tmux, how a folder is read, what the usage reader accepts) and verify no line contradicts the code
+- [x] 7.2 Add a `security` entry with `/ka:changelog` that tells the owner to update the kit of each machine, and verify the file
+- [x] 7.3 Commit with `/ka:commit` once the tests of the layers whose files changed pass
 
 ## 8. Review loop
 <!-- ka-step: 6 -->

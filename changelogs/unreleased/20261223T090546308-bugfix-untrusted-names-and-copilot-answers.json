@@ -1,0 +1,6 @@
+{
+  "type": "security",
+  "scope": "server",
+  "description": "Corregido que el nombre de una carpeta pudiera ejecutar órdenes en la máquina al abrir en ella un espacio, recargar una ventana o pegar la orden con la que se reanuda un agente. Los nombres de carpetas, ventanas y espacios con «#», «;», comillas o tabuladores se conservan ahora tal cual, también en los atajos y los títulos del kit. La lectura del consumo de GitHub Copilot ya no puede enviar el token al hub cuando el `~/.curlrc` de la máquina pide más detalle, y un plan con un nombre inesperado ya no rompe el panel. Hay que actualizar el kit de cada máquina desde el panel, además del hub",
+  "breaking": false
+}
