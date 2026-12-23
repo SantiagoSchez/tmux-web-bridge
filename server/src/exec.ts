@@ -51,11 +51,12 @@ export function tmuxValue(text: string): string {
 
 /**
  * A name or a folder where tmux expands formats (#{…}, and #(…) runs a command): a '#' of the
- * text is written '##'. For text quoted inside a command string that tmux parses (if-shell);
- * a direct argument goes through `tmuxArg`.
+ * text is written '##', but not those right before a '[', which tmux leaves as they are (a style).
+ * For text quoted inside a command string that tmux parses (if-shell); a direct argument goes
+ * through `tmuxArg`.
  */
 export function tmuxLiteral(text: string): string {
-  return text.replace(/#/g, '##');
+  return text.replace(/#+(\[?)/g, (run, style) => (style ? run : run + run));
 }
 
 /** A name or a folder as a direct argument of tmux. */

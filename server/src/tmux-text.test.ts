@@ -304,3 +304,13 @@ for (const [what, name, marker] of [
     assert.equal(await ran(marker), false);
   });
 }
+
+test('a name or a folder with # before a [ is kept as given, however many there are', { skip }, async () => {
+  const path = folder('w#[x] ##[y] ###z');
+  const space = await openSpace(host, machineWith(path), { folder: path });
+
+  assert.equal(await show(space.session, '#{session_name}'), 'w#[x] ##[y] ###z');
+  assert.equal(await paneFolder(space.pane!, path), path);
+  await runAction(host, { op: 'reloadWindow', window: await show(space.pane!, '#{window_id}') });
+  assert.equal(await paneFolder(space.pane!, path), path);
+});
