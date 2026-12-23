@@ -19,8 +19,12 @@ export interface ChoicePrompt {
   choices: Choice[];
   /** Its options take no number: the arrows move the cursor to one and Enter picks it (Copilot CLI's questions). */
   arrows?: boolean;
-  /** Identifies this exact prompt, so a stale answer is never typed into something else. */
-  fingerprint: string;
+  /**
+   * What tells this prompt from another: the rows of its box down to its last option, as on screen but
+   * for the blanks at their end and the cursor. The hub compares its hash, so a stale answer is never
+   * typed into something else.
+   */
+  identity: string;
 }
 
 const ANSI = /\x1b\[[0-9;:?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[()][A-Z0-9]|\x1b[=>]/g;
@@ -33,12 +37,16 @@ const RULE = /^\s*[─━]{10,}\s*$/;
 const SUBMIT = /^(?:\s{3,}|\s*(?:❯|›|>)\s+)(?:Submit|Next)\s*$/;
 /** A row that goes on with the option above: its description, or its wrapped text. */
 const CONTINUES = /^[│┃|]?\s{3,}\S/;
+/** The cursor on an option's first row. */
+const CURSOR = /^([\s│┃|]*?)(❯|›|>)/;
+/** The top of a box whose rows start with `│`, and of any other. Agents indent the commands and files they show, so neither is found in one. */
+const CORNER_TOP = /^╭/;
+const RULE_TOP = /^[─━]{10}/;
+/** Under the options of a box that does not fit in the pane: how many of its rows are out of sight. */
+const HIDDEN_ROWS = /^\s*↑ \d+ more lines?\s*$/;
 
-function hash(s: string): string {
-  let h = 5381;
-  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
-  return h.toString(16);
-}
+/** An option's first row as it reads with the cursor elsewhere. */
+export const withoutCursor = (row: string): string => row.replace(CURSOR, '$1 ');
 
 /** One option of a choice menu on a pane's rows. */
 interface Found {
@@ -106,6 +114,30 @@ function findMenu(rows: string[], bottomLines: number): Found[] | null {
 }
 
 /**
+ * The identity of a menu (`ChoicePrompt.identity`): every row from under its box's top (from the top of
+ * the screen, when the box's is above it) to the last option it offers, then the count of hidden rows.
+ * The options it does not offer and the row that moves on are left out: one may be typed in, the other
+ * only carries the cursor.
+ */
+function identityOf(rows: string[], found: Found[], offered: Found[]): string {
+  const first = found[0]!;
+  const top = rows[first.top]!.startsWith('│') ? CORNER_TOP : RULE_TOP;
+  let start = first.top;
+  while (start > 0 && !top.test(rows[start - 1]!)) start--;
+  const last = offered[offered.length - 1]!;
+  const box: string[] = [];
+  for (let i = start; i < last.top + last.height; i++) {
+    const option = found.find((o) => i >= o.top && i < o.top + o.height);
+    if (option ? !offered.includes(option) : i > first.top && SUBMIT.test(rows[i]!)) continue;
+    box.push(option?.top === i ? withoutCursor(rows[i]!) : rows[i]!);
+  }
+  const after = found[found.length - 1]!;
+  const hidden = rows[after.top + after.height];
+  if (hidden !== undefined && HIDDEN_ROWS.test(hidden)) box.push(hidden);
+  return box.map((row) => row.trimEnd()).join('\n');
+}
+
+/**
  * The choice menu at the bottom of a pane's screen, or null if there is none. `omit` drops the
  * options whose text it says so for (a row that no number answers, as Antigravity's «Write-in...»);
  * a menu left with none is no menu.
@@ -114,7 +146,7 @@ export function parseChoices(screen: string, bottomLines = 24, omit?: (text: str
   const rows = screen.replace(ANSI, '').split('\n');
   const found = findMenu(rows, bottomLines);
   const best = found && (omit ? found.filter((o) => !omit(o.text)) : found);
-  if (!best?.length) return null;
+  if (!found || !best?.length) return null;
   const lines = rows.map((l) => l.replace(BOX, ''));
 
   let question: string | undefined;
@@ -126,5 +158,5 @@ export function parseChoices(screen: string, bottomLines = 24, omit?: (text: str
     }
   }
   const choices = best.map((o) => ({ key: o.key, label: o.text.replace(/\s{2,}/g, ' ').slice(0, 90), selected: o.cursor }));
-  return { question, choices, fingerprint: hash(`${question ?? ''}\n${choices.map((c) => `${c.key}.${c.label}`).join('\n')}`) };
+  return { question, choices, identity: identityOf(rows, found, best) };
 }

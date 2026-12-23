@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [],
+  "findings": [],
+  "escapes": [
+    {
+      "category": null,
+      "commitLine": 71,
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": "shared/choices.ts",
+      "line": 129,
+      "commit": "0a3de0e150e0a78f1203207cbebf11d84fc5003a",
+      "pr": null,
+      "reason": "The fingerprint of a menu holds only the question's line and the labels, so the button of one permission approves another with the same question",
+      "round": null,
+      "at": "2026-12-23T13:29:27.923Z"
+    },
+    {
+      "id": "E02",
+      "source": "manual",
+      "finding": null,
+      "path": "shared/agent-copilot.ts",
+      "line": 140,
+      "commitLine": 140,
+      "commit": "af7c1a04c44b9c6dac80f91c2288e3a84b758e77",
+      "pr": 231,
+      "reason": "The fingerprint of a Copilot question is a 32-bit hash of the labels cut to 90 characters, the same rule that lets another menu pass as this one",
+      "round": null,
+      "category": null,
+      "at": "2026-12-23T13:29:28.039Z"
+    }
+  ],
+  "outcome": null,
+  "humanReview": null
+}

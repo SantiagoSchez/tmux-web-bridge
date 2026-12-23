@@ -1,0 +1,40 @@
+
+ [38;2;215;119;87m▐[48;2;0;0;0m▛███▛█[39m[49m   [1mClaude Code [0m[38;2;168;168;168mv2.1.357
+[38;2;215;119;87m▝▜[48;2;0;0;0m█████[49m█▀  [38;2;168;168;168mHaiku 5.5 with high effort · Claude Team
+ [38;2;215;119;87m▝▝   ▝▝   [38;2;168;168;168m~/my-app
+
+[38;2;255;193;7m⚠ Code Mode (experimental) is on
+
+[38;2;168;168;168m[48;2;50;50;50m❯ [38;2;255;255;255mRun exactly these two shell commands, one after the other in separate Bash calls, nothing else: first: [39m     
+  [38;2;255;255;255mtouch /tmp/my-app/uno.txt ; second: touch [39m                            
+  [38;2;255;255;255m/tmp/my-app/dos.txt[39m                                                   
+
+[38;2;168;168;168m[49m●[39m Primer comando: touch uno.txt [38;2;168;168;168m· 19s
+[39m  [38;2;168;168;168m⎿  $ touch /tmp/my-app/uno.txt
+
+
+
+
+
+
+
+
+
+
+
+
+[38;2;177;185;249m──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ [1mBash command
+ [0m[38;2;168;168;168mCrear uno.txt con touch
+
+[38;2;80;80;80m╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+ [39mtouch /tmp/my-app/uno.txt
+[38;2;80;80;80m╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+
+ [39mDo you want to proceed?
+ [38;2;177;185;249m❯ [38;2;168;168;168m1. [38;2;177;185;249mYes[39m                                                   
+   [38;2;168;168;168m2. [39mYes, and always allow access to [1m/tmp/my-app [0mfrom this project
+   [38;2;168;168;168m3. [39mYes, and switch to auto mode [38;2;168;168;168m· auto mode handles these prompts for you[39m                                  
+   [38;2;168;168;168m4. [39mNo
+
+ [38;2;168;168;168mtab to amend · ctrl+x r to report unwanted prompt · esc to cancel

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { markedAgentOf } from '../../shared/agents.js';
 import type { ChoicePrompt } from '../../shared/choices.js';
 import type { NotifyRequest, PaneState, PushPayload } from '../../shared/types.js';
@@ -18,6 +19,11 @@ function isAlert(s: PaneState | null | undefined): s is AlertState {
   return s === 'question' || s === 'attention' || s === 'done';
 }
 
+/** What ties an answer button to its menu: the push carries this hash, since the menu's text can be longer than a push takes. */
+function fingerprintOf(prompt: ChoicePrompt): string {
+  return createHash('sha256').update(prompt.identity).digest('hex');
+}
+
 /**
  * The answer button of a notification: types the option's number into the pane, only when the pane
  * still shows the very same menu as its agent draws it (a late tap must never type a digit into whatever
@@ -27,7 +33,7 @@ export async function respondToChoice(host: HostMonitor, pane: string, key: stri
   const ctx = host.findPane(pane);
   const agent = ctx ? markedAgentOf(ctx.pane) : null;
   const prompt = agent && agent.parseChoices(await host.exec.run(['capture-pane', '-p', '-J', '-t', pane]).catch(() => ''));
-  if (!prompt || prompt.fingerprint !== fingerprint || !prompt.choices.some((c) => c.key === key)) return false;
+  if (!prompt || fingerprintOf(prompt) !== fingerprint || !prompt.choices.some((c) => c.key === key)) return false;
   await host.exec.run(['send-keys', '-t', pane, ...(agent.answerKeys?.(prompt, key) ?? [key])]);
   return true;
 }
@@ -230,7 +236,7 @@ export class Notifier {
         // Android shows two buttons: the first option and the last one (usually "No").
         const picks = prompt.choices.length > 2 ? [prompt.choices[0], prompt.choices[prompt.choices.length - 1]] : prompt.choices;
         payload.actions = picks.map((c) => ({ action: `choice:${c.key}`, title: `${c.key}. ${c.label}`.slice(0, 40) }));
-        payload.respond = { host: ctx.host.id, pane: ctx.pane.id, fingerprint: prompt.fingerprint };
+        payload.respond = { host: ctx.host.id, pane: ctx.pane.id, fingerprint: fingerprintOf(prompt) };
         if (body === ALERT[state].label && prompt.question) payload.body = prompt.question;
       }
     }

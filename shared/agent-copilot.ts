@@ -11,7 +11,7 @@
 
 import type { AgentProvider, BoxContent, InputBox, LaunchOptions } from './agents.js';
 import { claude } from './agent-claude.js';
-import { parseChoices as parseNumbered, type ChoicePrompt } from './choices.js';
+import { parseChoices as parseNumbered, withoutCursor, type ChoicePrompt } from './choices.js';
 import { shellPath, shellWord } from './shell.js';
 
 /** A rule of `─` that Copilot draws above and below its input box, and around a question. */
@@ -72,12 +72,6 @@ export function boxHoldsAttachment(screen: string): boolean {
   return (box ? rows.slice(box.top, box.top + box.height) : rows).some((row) => ATTACHMENT.test(row));
 }
 
-function hash(s: string): string {
-  let h = 5381;
-  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
-  return h.toString(16);
-}
-
 /** The footer of a question's options: `↑/↓ select · enter accept · ctrl+d decline · esc cancel`. */
 const QUESTION_FOOTER = /↑\/↓ select · enter accept/;
 /** The first row of an option, one space in: under the cursor (` ❯ rojo`) or not (`   verde`). */
@@ -109,6 +103,7 @@ function questionFooter(rows: string[]): number {
  * place on screen, from 1, which `answerKeys` turns into arrows; only the last one is left out, when it
  * is the row to type an answer of one's own (`Other (type your answer)`). The question is what says
  * something between the head (or the rule above it) and the field's label (`Color:`), its rows joined.
+ * Its identity is every row under that rule down to the last option offered, without the cursor.
  */
 export function parseQuestion(screen: string): ChoicePrompt | null {
   const rows = plain(screen).map((r) => r.trimEnd());
@@ -118,12 +113,16 @@ export function parseQuestion(screen: string): ChoicePrompt | null {
   while (end > 0 && rows[end - 1]!.trim() === '') end--;
   let start = end;
   while (start > 0 && (QUESTION_OPTION.test(rows[start - 1]!) || QUESTION_ROW.test(rows[start - 1]!))) start--;
-  const options: { label: string; selected: boolean }[] = [];
-  for (const row of rows.slice(start, end)) {
-    const m = QUESTION_OPTION.exec(row);
+  /** `top` and `end`: the rows of the screen it takes, [top, end). */
+  const options: { label: string; selected: boolean; top: number; end: number }[] = [];
+  for (let r = start; r < end; r++) {
+    const m = QUESTION_OPTION.exec(rows[r]!);
     const above = options[options.length - 1];
-    if (m) options.push({ label: m[2]!.trim(), selected: m[1] === '❯ ' });
-    else if (above) above.label += ` ${row.trim()}`;
+    if (m) options.push({ label: m[2]!.trim(), selected: m[1] === '❯ ', top: r, end: r + 1 });
+    else if (above) {
+      above.label += ` ${rows[r]!.trim()}`;
+      above.end = r + 1;
+    }
     // Before the first option: the field's label.
   }
   if (!options.some((o) => o.selected)) return null;
@@ -136,8 +135,14 @@ export function parseQuestion(screen: string): ChoicePrompt | null {
     if (rows[i]) asked.unshift(rows[i]!.trim());
   }
   const question = asked.join(' ') || undefined;
+  // `i` stopped at the box's rule or at the head under it.
+  while (i >= 0 && !RULE.test(rows[i]!)) i--;
+  const identity = rows
+    .slice(i + 1, answerable[answerable.length - 1]!.end)
+    .map((row, r) => (answerable.some((o) => o.top === i + 1 + r) ? withoutCursor(row) : row))
+    .join('\n');
   const choices = answerable.map((o, i) => ({ key: String(i + 1), label: o.label.slice(0, 90), selected: o.selected }));
-  return { question, choices, arrows: true, fingerprint: hash(`${question ?? ''}\n${choices.map((c) => `${c.key}.${c.label}`).join('\n')}`) };
+  return { question, choices, arrows: true, identity };
 }
 
 /**

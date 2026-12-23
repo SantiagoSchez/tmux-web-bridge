@@ -1673,6 +1673,7 @@ export interface PushPayload {
   url: string;
   /** Answer buttons for a Claude choice menu: the service worker posts them to /api/respond. */
   actions?: { action: string; title: string }[];
+  /** `fingerprint`: the hub's SHA-256 of the whole menu on screen, which /api/respond compares before typing. */
   respond?: { host: string; pane: string; fingerprint: string };
   /** An agent's message waiting for the owner: the service worker posts its buttons to /api/agent-messages/<id>/decide. */
   agentMessage?: { id: number };
@@ -1683,6 +1684,7 @@ export interface RespondRequest {
   host: string;
   pane: string;
   key: string;
+  /** The `respond.fingerprint` of the push, untouched. */
   fingerprint: string;
 }
 

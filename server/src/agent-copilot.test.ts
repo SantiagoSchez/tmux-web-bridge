@@ -95,10 +95,12 @@ test('a question lists its options without numbers or the row to write one\'s ow
   assert.equal(prompt.arrows, true);
   assert.deepEqual(answerKeys(prompt, '1'), ['Enter']);
   assert.deepEqual(answerKeys(prompt, '3'), ['Down', 'Down', 'Enter']);
+  // Its identity: the box under its rule, down to the last option it offers, without the cursor.
+  assert.deepEqual(prompt.identity.split('\n'), [' Copilot needs information.', ' ¿Qué color prefieres?', '', ' Color:', '   rojo', '   verde', '   azul']);
   // With the cursor on the second option the menu is the same, and the arrows go from there.
   const moved = parseChoices(plainScreen('question-second', 'copilot').join('\n'));
   assert.ok(moved);
-  assert.equal(moved.fingerprint, prompt.fingerprint);
+  assert.equal(moved.identity, prompt.identity);
   assert.deepEqual(answerKeys(moved, '1'), ['Up', 'Enter']);
   assert.deepEqual(answerKeys(moved, '3'), ['Down', 'Enter']);
 });
@@ -168,7 +170,7 @@ test('a question with one option of its own besides the row to write one is a qu
   // With the cursor on the row to write an answer, the option is one row up.
   const writing = parseChoices(screen.replace(/^ ❯ rojo/m, '   rojo').replace(/^ {3}Other/m, ' ❯ Other'));
   assert.ok(writing);
-  assert.equal(writing.fingerprint, prompt.fingerprint);
+  assert.equal(writing.identity, prompt.identity);
   assert.deepEqual(answerKeys(writing, '1'), ['Up', 'Enter']);
 });
 
