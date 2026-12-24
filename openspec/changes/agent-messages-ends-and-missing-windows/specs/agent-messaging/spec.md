@@ -51,6 +51,12 @@ The hub SHALL take a message to a window that does not exist when its session is
 - **WHEN** an agent sends a message to session `blog`, window `posts`, of `mac`
 - **THEN** the hub answers 409 and keeps no message
 
+#### Scenario: One folder added in two forms
+
+- **GIVEN** `mac` has the folder with subfolders `~/Projects`, which holds `blog`, and `blog` itself added by its absolute path
+- **WHEN** an agent sends a message to session `blog`, window `posts`, of `mac`
+- **THEN** the hub takes the message
+
 ### Requirement: twb opens the window of an accepted message
 
 Once a message to a window that is not open is accepted, the hub SHALL open one window of that name, without changing the window the owner has in view, start in it the agent the machine starts by default, without skipping permissions, and deliver the message once that agent shows its input box. It SHALL open it in the open session or, with none, in a new one in the folder of that name. The window SHALL keep that name.
@@ -98,15 +104,39 @@ Once a message to a window that is not open is accepted, the hub SHALL open one 
 - **WHEN** the hub tries to open the window
 - **THEN** the message ends as undeliverable, and its sender's notice says that the window could not be opened
 
+#### Scenario: The window opens and starting its agent fails
+
+- **GIVEN** the hub opened the window of a message and the machine then refuses the command that starts its agent
+- **WHEN** the hub ends the message as undeliverable
+- **THEN** it closes that window, so that a later message to the same name opens it again
+
+#### Scenario: The folders cannot be read with the session open
+
+- **GIVEN** a message to the new window `tests` of the open session `api` was accepted, and an added folder of `mac` is on a disk that does not answer
+- **WHEN** the hub opens the window
+- **THEN** `tests` opens in the folder `api` is in, and its agent gets the message
+
+#### Scenario: A name with a backslash
+
+- **GIVEN** a message to window `fix a\b` of `api` opened that window
+- **WHEN** another message to that name is accepted
+- **THEN** it goes to the same window, and no other opens
+
 #### Scenario: A hub that stops while it opens the window
 
 - **GIVEN** the hub stopped right after opening the window of a message
 - **WHEN** it starts again
 - **THEN** it delivers the message to the agent of that window and opens no other
 
-### Requirement: A window whose agent never started is not opened again
+### Requirement: twb opens at most one window for a message
 
-A window the hub opened for a message that closes before its agent was seen SHALL NOT be opened again for that message, which SHALL end as undeliverable.
+The hub SHALL open a window for a message at most once. When that window closes before the message is delivered, the message SHALL end as undeliverable, and the notice to its sender SHALL say that the window closed.
+
+#### Scenario: The owner closes the window twb opened
+
+- **GIVEN** the hub opened the window of an accepted message, and its agent asks whether it trusts the folder
+- **WHEN** the owner closes that window
+- **THEN** the message ends as undeliverable, its sender's notice says that the window closed, and the hub opens no other window for it
 
 #### Scenario: A window opened for a message that closes before its agent starts
 
@@ -116,7 +146,7 @@ A window the hub opened for a message that closes before its agent was seen SHAL
 
 ### Requirement: A closed window is opened again for its message
 
-When the window of an accepted message's receiver, or of the sender a reply goes to, closed, the hub SHALL treat it as a window that is not open, by its session and the name it had when the message was sent. The header SHALL tell the agent of a window opened again that it starts without the earlier conversation. When the machine's tmux server restarted, the hub SHALL first give its windows 30 seconds to come back.
+When the window of an accepted message's receiver, or of the sender a reply goes to, closed, the hub SHALL treat it as a window that is not open, by its session and the name it had when the message was sent. The header SHALL tell the agent of a window opened again that it starts without the earlier conversation. Each time the machine's tmux server stops or restarts, the hub SHALL give its windows 30 seconds to come back before it opens any.
 
 #### Scenario: A receiver that closed
 
@@ -129,6 +159,24 @@ When the window of an accepted message's receiver, or of the sender a reply goes
 - **GIVEN** a message to `mac:%2`, in window `tests` of `api`, was accepted, and that pane closed while another pane of the window runs an agent
 - **WHEN** the hub checks the receiver
 - **THEN** it delivers the message to that agent and opens no window
+
+#### Scenario: The receiver's pane closed and only the sender is left in its window
+
+- **GIVEN** panes `%2` and `%6` of one window run an agent each, a message from `%2` to `%6` was accepted, and `%6` closed before the delivery
+- **WHEN** the hub checks the receiver
+- **THEN** the message ends as undeliverable because no agent is left to receive it, and nothing is typed into `%2` but its notice
+
+#### Scenario: tmux stops a second time
+
+- **GIVEN** a message to window `tests` of `api` on `mac` was accepted, and tmux had already stopped and come back on `mac` an hour before
+- **WHEN** tmux stops again on `mac` and comes back with its windows within 30 seconds
+- **THEN** the hub opens no window, and delivers the message to the restored `tests`
+
+#### Scenario: A message by name while tmux restores its windows
+
+- **GIVEN** tmux restarted on `mac` 5 seconds ago, session `api` is back without its window `tests`, and a rule allows the message
+- **WHEN** an agent sends a message to session `api`, window `tests`, of `mac`
+- **THEN** the hub opens no window until the 30 seconds have passed, and delivers it to `tests` if that window comes back with its agent
 
 #### Scenario: A tmux server that restarts and restores its windows
 
@@ -428,6 +476,12 @@ The text the receiver gets SHALL start with a header, each line marked `[twb]`, 
 - **GIVEN** message 42 from `dev-box:%3` was delivered to `mac:%2`, and `%3` now runs a shell
 - **WHEN** the agent in `mac:%2` runs `twb-agent.sh reply 42`
 - **THEN** the hub answers 409 and keeps no message
+
+#### Scenario: The sender's pane closed and only the receiver is left in its window
+
+- **GIVEN** panes `%2` and `%6` of one window run an agent each, message 42 from `%2` was delivered to `%6`, and `%2` closed
+- **WHEN** the agent in `%6` runs `twb-agent.sh reply 42`
+- **THEN** the hub answers 409 and keeps no message, and never sends `%6` its own reply
 
 ### Requirement: The sender learns what became of its message
 

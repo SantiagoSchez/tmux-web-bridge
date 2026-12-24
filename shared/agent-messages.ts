@@ -63,9 +63,18 @@ interface SearchedSession extends Pick<SessionInfo, 'name'> {
   windows: readonly (Pick<WindowInfo, 'id' | 'name'> & { panes: readonly Pick<PaneInfo, 'id' | 'agent'>[] })[];
 }
 
+/**
+ * A session's or a window's name with each doubled backslash read as one: tmux stores `a\b` as
+ * `a\\b`. Names are compared, and given to tmux, in this form.
+ */
+export function plainName(name: string): string {
+  return name.replaceAll('\\\\', '\\');
+}
+
 /** The open session of that name, or of the name a folder of that name opens as (`my.app` → `my-app`). */
 export function findSession<S extends { name: string }>(sessions: readonly S[], space: string): S | undefined {
-  return sessions.find((s) => s.name === space) ?? sessions.find((s) => s.name === spaceName(space));
+  const named = (name: string) => sessions.find((s) => plainName(s.name) === plainName(name));
+  return named(space) ?? named(spaceName(space));
 }
 
 /** Where the window of a receiver stands on its machine. */
@@ -81,20 +90,22 @@ export type AgentWindow<S> =
  * time; leave both ids out when the machine's tmux server is no longer the one that gave them.
  * Then the session of that name, or of that folder's name (`my.app` opens as `my-app`), and its
  * windows of that name. A missing window comes with its session when that one is open.
+ * `except` is the pane of the message's other end: it is never the agent looked for, or a
+ * message whose pane closed would come back to its own sender.
  */
 export function findAgentWindow<S extends SearchedSession>(
   sessions: readonly S[],
-  query: { space: string; windowName: string; window?: string | null; pane?: string | null },
+  query: { space: string; windowName: string; window?: string | null; pane?: string | null; except?: string | null },
 ): AgentWindow<S> {
   const windows = sessions.flatMap((s) => s.windows);
-  const runsAgent = (p: Pick<PaneInfo, 'agent'>) => agentOf(p)?.messages === true;
+  const runsAgent = (p: Pick<PaneInfo, 'id' | 'agent'>) => p.id !== query.except && agentOf(p)?.messages === true;
   const known = windows.flatMap((w) => w.panes).find((p) => p.id === query.pane);
   if (known) return runsAgent(known) ? { kind: 'agent', pane: known.id } : { kind: 'no-agent' };
   let named = windows.filter((w) => w.id === query.window);
   if (!named.length) {
     const session = findSession(sessions, query.space);
     if (!session) return { kind: 'missing' };
-    named = session.windows.filter((w) => w.name === query.windowName);
+    named = session.windows.filter((w) => plainName(w.name) === plainName(query.windowName));
     if (!named.length) return { kind: 'missing', session };
   }
   const panes = named.flatMap((w) => w.panes).filter(runsAgent).map((p) => p.id);
@@ -239,6 +250,7 @@ const FAILURES: Record<AgentFailure, string> = {
   'not-opened': 'twb could not open the window',
   'not-started': 'twb opened the window and its agent did not start',
   'not-typed': 'twb could not type into the receiving window',
+  closed: 'the window twb opened for it closed',
 };
 
 /** The notice pasted into the sender of a message that ended without delivery. */

@@ -3,12 +3,12 @@
 // agent started in it. It types that command and nothing else: the message is pasted by
 // the messenger once the agent's box is there.
 
-import { findSession } from '../../shared/agent-messages.js';
+import { findSession, plainName } from '../../shared/agent-messages.js';
 import type { AgentId } from '../../shared/agents.js';
 import { childPath } from '../../shared/folders.js';
 import { spaceName } from '../../shared/launch.js';
 import type { ProjectList } from '../../shared/types.js';
-import { folderWindow, listProjects, openSpace, type MachineFolders } from './actions.js';
+import { closeWindow, folderWindow, listProjects, openSpace, pinName, type MachineFolders } from './actions.js';
 import { tmuxArg } from './exec.js';
 import type { HostMonitor } from './host.js';
 import { machineAgentId, taskCommand } from './tasks.js';
@@ -27,7 +27,7 @@ export interface SessionFolder {
  * nothing itself). One folder added twice counts once.
  */
 export function foldersNamed(list: ProjectList, space: string): SessionFolder[] {
-  const named = spaceName(space);
+  const named = plainName(spaceName(space));
   const found = new Map<string, SessionFolder>();
   const add = (path: string, f: SessionFolder) => {
     const key = path.replace(/^~(?=\/|$)/, list.home).replace(/(?<=.)\/+$/, '');
@@ -35,10 +35,10 @@ export function foldersNamed(list: ProjectList, space: string): SessionFolder[] 
   };
   for (const f of list.folders) {
     if (!f.subfolders) {
-      if (spaceName(f.name) === named) add(f.path, { folder: f.path, missing: f.missing });
+      if (plainName(spaceName(f.name)) === named) add(f.path, { folder: f.path, missing: f.missing });
       continue;
     }
-    for (const sub of f.children) if (spaceName(sub) === named) add(childPath(f.path, sub), { folder: f.path, sub, missing: false });
+    for (const sub of f.children) if (plainName(spaceName(sub)) === named) add(childPath(f.path, sub), { folder: f.path, sub, missing: false });
   }
   return [...found.values()];
 }
@@ -59,13 +59,16 @@ async function folderCandidates(host: HostMonitor, machine: MachineFolders, spac
   return there.length ? there : named;
 }
 
-/** A new window of an open session: in the folder of its name when there is one, else where the session is. */
+/**
+ * A new window of an open session: in the folder of its name when there is one, else where the
+ * session is, also when the folders cannot be read.
+ */
 async function windowIn(host: HostMonitor, machine: MachineFolders, session: string, space: string, windowName: string): Promise<string> {
-  const folders = (await folderCandidates(host, machine, space)).filter((f) => !f.missing);
+  const folders = (await folderCandidates(host, machine, space).catch(() => [])).filter((f) => !f.missing);
   if (folders.length === 1) return (await folderWindow(host, machine, { session, ...folders[0] }, windowName, true)).pane;
   const args = ['new-window', '-d', '-P', '-F', '#{pane_id}', '-t', `${session}:`, '-c', '#{pane_current_path}', '-n', tmuxArg(windowName)];
   const pane = (await host.exec.run(args)).trim();
-  await host.exec.run(['set-option', '-w', '-t', pane, '@name_pinned', '1']);
+  await pinName(host, pane);
   return pane;
 }
 
@@ -83,6 +86,8 @@ async function windowInNewSession(host: HostMonitor, machine: MachineFolders, sp
  * Opens the window `windowName` of the session `space` on a machine, without moving any
  * client to it, and starts the machine's agent there with its usual permissions. The
  * name is pinned: the kit keeps it, and the next message finds the window by it.
+ * It leaves no window behind when it throws: one with a bare shell would refuse every
+ * later message to its name.
  */
 export async function openAgentWindow(
   host: HostMonitor,
@@ -90,12 +95,19 @@ export async function openAgentWindow(
   { space, windowName }: { space: string; windowName: string },
 ): Promise<AgentWindowOpened> {
   const session = findSession(host.snapshot.sessions, space);
+  const name = plainName(windowName);
   const pane = session
-    ? await windowIn(host, machine, session.id, space, windowName)
-    : await windowInNewSession(host, machine, space, windowName);
-  const command = taskCommand({ command: machine.command, skipPermissions: false, prompt: '' });
-  await host.exec.run(['send-keys', '-t', pane, '-l', command]);
-  await host.exec.run(['send-keys', '-t', pane, 'Enter']);
-  const [window, pid] = (await host.exec.runFormat(['display-message', '-p', '-t', pane, '#{window_id}\t#{pid}'])).trim().split('\t');
-  return { window, pane, agent: machineAgentId(machine.command), serverPid: Number(pid) || null };
+    ? await windowIn(host, machine, session.id, space, name)
+    : await windowInNewSession(host, machine, space, name);
+  try {
+    // Read before the agent is started: nothing that can fail comes after it.
+    const [window, pid] = (await host.exec.runFormat(['display-message', '-p', '-t', pane, '#{window_id}\t#{pid}'])).trim().split('\t');
+    const command = taskCommand({ command: machine.command, skipPermissions: false, prompt: '' });
+    await host.exec.run(['send-keys', '-t', pane, '-l', command]);
+    await host.exec.run(['send-keys', '-t', pane, 'Enter']);
+    return { window, pane, agent: machineAgentId(machine.command), serverPid: Number(pid) || null };
+  } catch (err) {
+    await closeWindow(host, pane);
+    throw err;
+  }
 }

@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
+import { findAgentWindow } from '../../shared/agent-messages.js';
 import { openAgentWindow } from './agent-window.js';
 import type { MachineFolders } from './actions.js';
 import type { Config, HostConfig } from './config.js';
@@ -140,6 +141,27 @@ test('the window keeps the whole name it was given, and tmux expands none of it'
   assert.equal(await show(opened.pane, '#{window_name}'), name);
   await wait(300);
   assert.equal(existsSync(marker), false);
+});
+
+test('a name with a backslash is found again by the name it was given, and opened again under the same one', { skip }, async () => {
+  await openedSpace('slashes', folder('slashes'));
+  const name = String.raw`fix a\b`;
+  const find = async (windowName: string) => {
+    await host.refresh();
+    return findAgentWindow(host.snapshot.sessions, { space: 'slashes', windowName }).kind;
+  };
+
+  const first = await open('slashes', name, machine([]));
+  const stored = await show(first.pane, '#{window_name}');
+  // There, with a bare `cat` and no agent: not missing.
+  assert.equal(await find(name), 'no-agent');
+
+  // Closed, and asked for by the name as the hub read it from tmux.
+  await tmux('kill-window', '-t', first.window);
+  const again = await open('slashes', stored, machine([]));
+
+  assert.equal(await show(again.pane, '#{window_name}'), stored);
+  assert.equal(await find(name), 'no-agent');
 });
 
 test('a session that is not open opens from the added folder of its name, under the name a folder gives it', { skip }, async () => {

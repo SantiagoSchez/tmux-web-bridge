@@ -5,9 +5,9 @@
 // rule between their spaces or asks the owner (the panel and a push), and delivers it at once, even
 // to a working agent and over whatever its input box holds, which is lost; only a pane that asks its
 // owner something, in copy mode or with no input box holds it. For an accepted message whose window
-// is not there, never opened or closed since, it opens one first (agent-window.ts). A message that
-// ends without delivery sends its sender a notice from twb, which never empties a box nor opens a
-// window. The rules of the states live in shared/agent-messages.ts.
+// is not there, never opened or closed since, it opens one first (agent-window.ts), one at most per
+// message. A message that ends without delivery sends its sender a notice from twb, which never
+// empties a box nor opens a window. The rules of the states live in shared/agent-messages.ts.
 
 import {
   agentAddress,
@@ -21,6 +21,7 @@ import {
   noticeText,
   pasteSafe,
   parseAgentAddress,
+  plainName,
   ruleMatches,
   tooManyWaiting,
   AGENT_WAITING_MAX,
@@ -67,6 +68,7 @@ const RESTORE_MS = 30_000;
 /** How many open sessions and folders a refusal names. */
 const NAMES_IN_REFUSAL = 40;
 const NOT_STARTED = 'La ventana se abrió, pero su agente no arrancó';
+const CLOSED = 'La ventana que twb abrió para el mensaje se cerró';
 
 /** A refusal of a kit's request, with the HTTP status the route answers. */
 export class AgentError extends Error {
@@ -128,8 +130,11 @@ export class AgentMessenger {
   private readonly now: () => number;
   private readonly cooldownMs: number;
   private readonly lastPaste = new Map<string, number>();
-  /** When a restarted tmux server was first seen, by machine and server pid. */
-  private readonly restarts = new Map<string, number>();
+  /**
+   * Each machine's tmux server as last read (null: none), when the hub first read it and when it
+   * last saw it change: it stopped, or another one started.
+   */
+  private readonly servers = new Map<string, { pid: number | null; readAt: number; changedAt: number | null }>();
   /** Panes where an agent was seen, by machine, server pid and pane. */
   private readonly started = new Set<string>();
   private running: Promise<void> | null = null;
@@ -202,7 +207,9 @@ export class AgentMessenger {
     const h = this.machine(back.host);
     // Since a restart of its tmux, the ids name other panes, and its windows may still be coming back.
     const restarted = back.serverPid !== null && back.serverPid !== h.snapshot.serverPid;
-    const query = restarted ? { space: back.space, windowName: back.windowName } : back;
+    // The one replying is not who the reply is for, even alone in the window looked for.
+    const except = back.host === host ? from.pane : null;
+    const query = { ...(restarted ? { space: back.space, windowName: back.windowName } : back), except };
     return this.take(from, await this.inWindow(h, query, 'again', restarted ? back.serverPid : null), text, id);
   }
 
@@ -317,7 +324,7 @@ export class AgentMessenger {
   private async folderSession(h: HostMonitor, space: string): Promise<string> {
     const targets = await hostTargets(h, this.deps.machineFolders(h), TARGETS_MS);
     if (!targets.folders) throw new AgentError(`No hay ninguna sesión «${space}» abierta en ${h.name} y no se han podido leer sus carpetas: ${targets.foldersError ?? targets.error ?? 'la máquina no está conectada'}`, 409);
-    const list = { home: '', folders: targets.folders };
+    const list = { home: targets.home ?? '', folders: targets.folders };
     const named = foldersNamed(list, space).filter((f) => !f.missing);
     if (named.length > 1) throw new AgentError(`Hay varias carpetas «${space}» en ${h.name}: abre la sesión en el panel o usa otro nombre`, 409);
     if (named.length) return spaceName(named[0].sub ?? list.folders.find((f) => f.path === named[0].folder)!.name);
@@ -335,7 +342,7 @@ export class AgentMessenger {
   }
 
   /** The latest message twb opened that window for, or is opening it for, while its agent may still be starting. */
-  private recentOpening(h: HostMonitor, { space, windowName }: WindowQuery): AgentMessage | undefined {
+  private recentOpening(h: HostMonitor, { space, windowName, except }: WindowQuery): AgentMessage | undefined {
     const now = this.now();
     return this.deps.messages.list
       .filter(
@@ -343,10 +350,10 @@ export class AgentMessenger {
           m.openedAt !== undefined &&
           now - m.openedAt < START_MS &&
           m.to.host === h.id &&
-          spaceName(m.to.space) === spaceName(space) &&
-          m.to.windowName === windowName &&
-          // One that failed with no pane never opened its window.
-          (m.to.pane !== null ? m.to.serverPid === (h.snapshot.serverPid ?? null) : m.status !== 'failed'),
+          plainName(spaceName(m.to.space)) === plainName(spaceName(space)) &&
+          plainName(m.to.windowName) === plainName(windowName) &&
+          // One that failed with no pane left no window: it never opened, or was closed again.
+          (m.to.pane !== null ? m.to.pane !== except && m.to.serverPid === (h.snapshot.serverPid ?? null) : m.status !== 'failed'),
       )
       .sort((a, b) => b.openedAt! - a.openedAt!)[0];
   }
@@ -409,6 +416,8 @@ export class AgentMessenger {
 
   private async pass(): Promise<void> {
     const now = this.now();
+    // Each check looks at every tmux server, so that a restart is seen with nothing waiting too.
+    for (const h of this.deps.hosts.values()) if (h.snapshot.status === 'ok') this.server(h.snapshot);
     for (const m of this.deps.messages.list) {
       const expired = expireMessage(m, now);
       if (!expired) continue;
@@ -463,12 +472,12 @@ export class AgentMessenger {
     await host.refresh().catch(() => {});
     const snap = host.snapshot;
     if (snap.status !== 'ok') return;
-    const { found, restarted, restoring } = this.lookFor(waiting.to, snap);
+    const { found, except, restarted, restoring } = this.lookFor(waiting, snap);
     if (found.kind !== 'agent') {
       // The restored windows have their time to come back.
       if (restoring) return;
       if (found.kind === 'several') return this.fail(waiting, 'several', 'Hay más de un agente en las ventanas de ese nombre');
-      if (found.kind === 'no-agent') return this.awaitAgent(waiting, host, restarted);
+      if (found.kind === 'no-agent') return this.awaitAgent(waiting, host, restarted, except);
       return this.openWindow(waiting, host);
     }
     const { pane, window } = host.findPane(found.pane)!;
@@ -507,15 +516,16 @@ export class AgentMessenger {
   }
 
   /**
-   * Where the window of a receiver stands in a reading of its machine: by its ids, or by its
-   * names alone once the tmux server that gave them is gone. `restoring`: that server's windows
-   * may still be coming back.
+   * Where the window of a message's receiver stands in a reading of its machine: by its ids, or
+   * by its names alone once the tmux server that gave them is gone. `except`: the sender's pane,
+   * when this server has it. `restoring`: the windows of this server may still be coming back.
    */
-  private lookFor(to: AgentRef, snap: HostInfo) {
-    const restarted = to.serverPid !== null && to.serverPid !== snap.serverPid;
-    const restoring = restarted && this.restoring(to.host, snap.serverPid);
-    const found = findAgentWindow(snap.sessions, restarted ? { space: to.space, windowName: to.windowName } : to);
-    return { found, restarted, restoring };
+  private lookFor({ from, to }: AgentMessage, snap: HostInfo) {
+    const pid = snap.serverPid ?? null;
+    const restarted = to.serverPid !== null && to.serverPid !== pid;
+    const except = from.host === to.host && from.serverPid === pid ? from.pane : null;
+    const found = findAgentWindow(snap.sessions, { ...(restarted ? { space: to.space, windowName: to.windowName } : to), except });
+    return { found, except, restarted, restoring: this.restoring(snap, restarted) };
   }
 
   /**
@@ -527,7 +537,7 @@ export class AgentMessenger {
     const host = this.deps.hosts.get(m.to.host);
     if (!host || host.snapshot.status !== 'ok') return;
     const snap = host.snapshot;
-    const { found, restoring } = this.lookFor(m.to, snap);
+    const { found, restoring } = this.lookFor(m, snap);
     if (found.kind === 'agent') {
       const { pane, window } = host.findPane(found.pane)!;
       const serverPid = snap.serverPid ?? null;
@@ -549,12 +559,25 @@ export class AgentMessenger {
     this.deps.messages.update({ ...rest, to: { ...m.to, ...at }, ...(opens ? { opens } : {}) });
   }
 
-  /** Whether a restarted tmux server, first seen by this check or an earlier one, may still be restoring its windows. */
-  private restoring(host: string, serverPid: number | undefined): boolean {
-    const key = `${host}:${serverPid ?? ''}`;
-    const seen = this.restarts.get(key) ?? this.now();
-    this.restarts.set(key, seen);
-    return this.now() - seen < RESTORE_MS;
+  /** Takes a reading of a machine's tmux server, and gives what is known of it. */
+  private server(snap: HostInfo) {
+    const pid = snap.serverPid ?? null;
+    let seen = this.servers.get(snap.id);
+    // The first reading is not a change.
+    if (!seen) this.servers.set(snap.id, (seen = { pid, readAt: this.now(), changedAt: null }));
+    else if (seen.pid !== pid) Object.assign(seen, { pid, changedAt: this.now() });
+    return seen;
+  }
+
+  /**
+   * Whether a machine's tmux server stopped or restarted so lately that its windows may still be
+   * coming back. `restarted`: the receiver is from another server, which counts from the first
+   * reading when the hub saw no change since.
+   */
+  private restoring(snap: HostInfo, restarted: boolean): boolean {
+    const { readAt, changedAt } = this.server(snap);
+    const since = changedAt ?? (restarted ? readAt : null);
+    return since !== null && this.now() - since < RESTORE_MS;
   }
 
   /** Whether an agent was ever there in the pane a message points at. */
@@ -567,8 +590,8 @@ export class AgentMessenger {
   }
 
   /** The window of a message is there with no agent: its agent may be starting; else the message ends. */
-  private awaitAgent(m: AgentMessage, host: HostMonitor, restarted: boolean): void {
-    const opening = this.recentOpening(host, m.to);
+  private awaitAgent(m: AgentMessage, host: HostMonitor, restarted: boolean, except: string | null): void {
+    const opening = this.recentOpening(host, { ...m.to, except });
     if (opening) {
       // Opened for another message: this one takes where it is, so that its header says so too.
       const { window, pane, agent, serverPid } = opening.to;
@@ -581,11 +604,16 @@ export class AgentMessenger {
 
   /** Opens the window of a message that has none, with its agent; the next checks deliver it. */
   private async openWindow(m: AgentMessage, host: HostMonitor): Promise<void> {
+    // twb opened a window for it already, and opens one per message at most: the owner closes it to
+    // cancel the message. One not seen with its agent waits its minute, since this reading may be
+    // older than the window. With no pane, a hub stopped before it could open it.
+    if (m.openedAt !== undefined && m.to.pane !== null) {
+      if (!this.hasStarted(m) && this.now() - m.openedAt < START_MS) return;
+      return this.fail(m, 'closed', CLOSED);
+    }
     const opening = this.recentOpening(host, m.to);
-    // Opened a moment ago and not seen with its agent yet: a window that closed at once is not opened over and over.
+    // Opened a moment ago for another message and not seen with its agent yet: it may not be read yet.
     if (opening && opening.to.pane !== null && !this.hasStarted(opening)) return;
-    const serverPid = host.snapshot.serverPid ?? null;
-    if (m.openedAt !== undefined && m.to.pane !== null && m.to.serverPid === serverPid && !this.hasStarted(m)) return this.fail(m, 'not-started', NOT_STARTED);
     const opens = m.to.pane === null ? (m.opens ?? 'new') : 'again';
     const next: AgentMessage = { ...m, to: { ...m.to, window: null, pane: null, serverPid: null }, opens, openedAt: this.now() };
     // Saved before the call: a hub that stops right after finds the window by its name and opens no other.
@@ -599,12 +627,17 @@ export class AgentMessenger {
     }
   }
 
-  /** When twb opened the window a message has found its pane in, if it did. */
+  /**
+   * When twb opened the window of a waiting message that found its agent in `pane`, if it did:
+   * for this message, wherever its pane is by now, or for another one whose window this one shares.
+   * It shares it when it was taken with the window missing, or before anything was delivered there.
+   */
   private openedAt(m: AgentMessage, pane: string, serverPid: number | null): number | undefined {
-    const here = (to: AgentRef) => to.pane === pane && to.serverPid === serverPid;
-    if (m.openedAt !== undefined && (m.to.pane === null || here(m.to))) return m.openedAt;
-    if (!m.opens) return undefined;
-    return this.deps.messages.list.find((o) => o.openedAt !== undefined && o.to.host === m.to.host && here(o.to))?.openedAt;
+    if (m.openedAt !== undefined) return m.openedAt;
+    const here = ({ to }: AgentMessage) => to.host === m.to.host && to.pane === pane && to.serverPid === serverPid;
+    const list = this.deps.messages.list;
+    if (!m.opens && list.some((o) => o.status === 'delivered' && here(o) && o.endedAt! <= m.at)) return undefined;
+    return list.find((o) => o.openedAt !== undefined && here(o))?.openedAt;
   }
 
   /** Keeps where the window of a waiting message stands now; the message as it is then. */

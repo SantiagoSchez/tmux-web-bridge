@@ -1942,10 +1942,10 @@ export type AgentWindowOpening = 'new' | 'again';
 
 /**
  * Why an accepted message could not be delivered: its receiver's window runs no agent, or more
- * than one does; twb could not open the window, or its agent did not start; or typing into it
- * failed.
+ * than one does; twb could not open the window, or its agent did not start; typing into it
+ * failed; or the window twb opened for it closed (it opens one per message at most).
  */
-export type AgentFailure = 'no-agent' | 'several' | 'not-opened' | 'not-started' | 'not-typed';
+export type AgentFailure = 'no-agent' | 'several' | 'not-opened' | 'not-started' | 'not-typed' | 'closed';
 
 /** A message from one agent (a pane running it) to another, carried by the hub. */
 export interface AgentMessage {

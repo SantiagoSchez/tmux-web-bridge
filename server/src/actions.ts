@@ -217,8 +217,26 @@ export async function openSpace(
   const args = ['new-session', '-d', '-E', '-P', '-F', '#{session_id} #{pane_id}', '-s', tmuxArg(space), '-c', tmuxArg(cwd ?? abs)];
   if (windowName) args.push('-n', tmuxArg(windowName));
   const [session, pane] = (await host.exec.run(args)).trim().split(' ');
-  if (windowName) await host.exec.run(['set-option', '-w', '-t', pane, '@name_pinned', '1']);
+  if (windowName) await pinName(host, pane);
   return { session, name: space, dir: abs, pane };
+}
+
+/**
+ * Keeps the name a window was just opened with. A window whose name cannot be pinned is closed,
+ * not left half made where the next one of its name would find it.
+ */
+export async function pinName(host: HostMonitor, target: string): Promise<void> {
+  try {
+    await host.exec.run(['set-option', '-w', '-t', target, '@name_pinned', '1']);
+  } catch (err) {
+    await closeWindow(host, target);
+    throw err;
+  }
+}
+
+/** Closes a window that was opened for nothing, if the machine still takes it. */
+export async function closeWindow(host: HostMonitor, target: string): Promise<void> {
+  await host.exec.run(['kill-window', '-t', target]).catch(() => {});
 }
 
 /**
@@ -238,7 +256,7 @@ export async function folderWindow(
   const args = ['new-window', ...(detached ? ['-d'] : []), '-P', '-F', '#{window_id} #{pane_id}', '-t', `${session}:`, '-c', tmuxArg(abs)];
   if (windowName) args.push('-n', tmuxArg(windowName));
   const [window, pane] = (await host.exec.run(args)).trim().split(' ');
-  if (windowName) await host.exec.run(['set-option', '-w', '-t', window, '@name_pinned', '1']);
+  if (windowName) await pinName(host, window);
   return { window, pane };
 }
 

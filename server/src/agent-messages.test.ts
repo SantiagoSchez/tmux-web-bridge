@@ -7,6 +7,7 @@ import {
   checkAgentTarget,
   checkAgentText,
   findAgentWindow,
+  findSession,
   decideMessage,
   deliveredText,
   expireMessage,
@@ -366,4 +367,20 @@ test('a receiver with an empty, long or control-character name is refused', () =
     assert.match(checkAgentTarget({ ...ok, session: `a${c}b` }) ?? '', /sesión tiene caracteres de control/, JSON.stringify(c));
     assert.match(checkAgentTarget({ ...ok, window: `a${c}b` }) ?? '', /ventana tiene caracteres de control/, JSON.stringify(c));
   }
+});
+
+test('the pane of the other end of a message is no agent of its window, wherever it is found', () => {
+  const sessions = [space('api', win('@1', 'tests', pane('%2'), pane('%6')))];
+  const query = { space: 'api', windowName: 'tests', except: '%2' };
+  assert.deepEqual(findAgentWindow(sessions, query), { kind: 'agent', pane: '%6' });
+  assert.deepEqual(findAgentWindow(sessions, { ...query, except: null }), { kind: 'several', panes: ['%2', '%6'] });
+  assert.deepEqual(findAgentWindow(sessions, { ...query, pane: '%2' }), { kind: 'no-agent' });
+  assert.deepEqual(findAgentWindow([space('api', win('@1', 'tests', pane('%2')))], query), { kind: 'no-agent' });
+});
+
+test('a name with a backslash is found as typed and as tmux stores it, doubled', () => {
+  const sessions = [space(String.raw`a\\b`, win('@1', String.raw`fix a\\b`, pane('%2')))];
+  for (const name of [String.raw`a\b`, String.raw`a\\b`]) assert.deepEqual(findAgentWindow(sessions, { space: name, windowName: `fix ${name}` }), { kind: 'agent', pane: '%2' });
+  assert.equal(findSession(sessions, String.raw`a\b`), sessions[0]);
+  assert.deepEqual(findAgentWindow(sessions, { space: String.raw`a\b`, windowName: 'fix ab' }), { kind: 'missing', session: sessions[0] });
 });

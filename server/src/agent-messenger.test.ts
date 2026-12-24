@@ -54,7 +54,8 @@ interface Call {
 
 class FakeMachine {
   status: HostInfo['status'] = 'ok';
-  serverPid = 100;
+  /** The pid of its tmux server; null while none runs. */
+  serverPid: number | null = 100;
   kitDir = '/home/u/tmux-web-bridge';
   refreshes = 0;
   /** Called with every tmux call, before it answers. */
@@ -111,7 +112,7 @@ class FakeMachine {
         panes: panes.map((p) => ({ id: p.id, command: p.command ?? 'claude', agent: (p.command ?? 'claude') === 'claude' || p.command === 'agy' ? (p.command ?? 'claude') : null, state: p.state === undefined ? 'idle' : p.state, agentSession: p.agentSession, inMode: p.inMode ?? false })),
       })),
     }));
-    return { id: this.id, name: this.name, status: this.status, sessions, serverPid: this.serverPid } as unknown as HostInfo;
+    return { id: this.id, name: this.name, status: this.status, sessions, serverPid: this.serverPid ?? undefined } as unknown as HostInfo;
   }
 
   /** What a tmux call does to a pane's box, and what it prints. */
@@ -126,6 +127,13 @@ class FakeMachine {
     if (args[0] === 'new-session') {
       const { pane } = this.open(after('-s'), args.includes('-n') ? after('-n') : 'zsh');
       return `$${Object.keys(this.spaces).indexOf(after('-s'))} ${pane}`;
+    }
+    if (args[0] === 'kill-window') {
+      for (const [name, windows] of Object.entries(this.spaces)) {
+        for (const [wname, panes] of Object.entries(windows)) if (panes.some((p) => p.id === after('-t'))) delete windows[wname];
+        if (!Object.keys(windows).length) delete this.spaces[name];
+      }
+      return '';
     }
     if (args[0] === 'list-sessions') return Object.keys(this.spaces).map((name, i) => `$${i}\t${name}\n`).join('');
     if (args[0] === 'display-message') {
@@ -174,7 +182,9 @@ class FakeMachine {
         },
         runFormat: async (args: string[]) => m.act(args),
         shell: (script: string) =>
-          m.hang
+          m.failing === 'shell'
+            ? Promise.reject(new Error('timed out'))
+            : m.hang
             ? new Promise<string>(() => {})
             : new Promise<string>((resolve, reject) =>
                 execFile('/bin/sh', ['-c', script], { env: { PATH: process.env.PATH, HOME: m.home } }, (err, out) => (err ? reject(err) : resolve(out))),
@@ -1154,7 +1164,7 @@ test('a window that closed before its agent started is not opened again', world(
   assert.equal(w.messages.get(1)!.status, 'accepted');
   w.now.t += 60_000;
   await w.messenger.check();
-  assert.deepEqual([w.messages.get(1)!.status, w.messages.get(1)!.failure], ['failed', 'not-started']);
+  assert.deepEqual([w.messages.get(1)!.status, w.messages.get(1)!.failure], ['failed', 'closed']);
   assert.equal(opened(w, 'mac').length, 1);
 }));
 
@@ -1395,4 +1405,212 @@ test('a reply whose sender has neither its session open nor a folder of its name
   await refuses(() => w.messenger.reply('mac', 1, { from: '%2', text: 'yo' }), 404, /«shop»/);
   folder(w.devBox, 'shop');
   assert.equal((await w.messenger.reply('mac', 1, { from: '%2', text: 'yo' })).opens, 'again');
+}));
+
+// ---------------------------------------------------------------- the other end of a message
+
+test("a receiver's closed pane leaves the message undeliverable when only its sender is left in the window", world(async (w) => {
+  w.mac.pane('%6').state = 'question';
+  await w.messenger.send('mac', { from: '%2', to: 'mac:%6', text: 'hola' });
+  w.messenger.decide(1, 'accept');
+  await w.messenger.idle();
+  w.mac.spaces.api.server.pop();
+  await w.messenger.check();
+  assert.deepEqual([w.messages.get(1)!.status, w.messages.get(1)!.failure], ['failed', 'no-agent']);
+  assert.deepEqual(typed(w, 'mac').filter((c) => c.input !== undefined).map((c) => c.input), [noticeText(w.messages.get(1)!)]);
+  assert.deepEqual(opened(w, 'mac'), []);
+}));
+
+test("a sender's window that takes the name of the missing window gets its message back neither", world(async (w) => {
+  w.mac.spaces.api.tests = [{ id: '%9', state: 'question' }];
+  await w.messenger.send('mac', { from: '%2', to: 'mac:%9', text: 'hola' });
+  w.messenger.decide(1, 'accept');
+  await w.messenger.idle();
+  w.mac.spaces.api = { tests: [w.mac.pane('%2')] };
+  await w.messenger.check();
+  assert.deepEqual([w.messages.get(1)!.status, w.messages.get(1)!.failure], ['failed', 'no-agent']);
+  assert.deepEqual(typed(w, 'mac').filter((c) => c.input !== undefined).map((c) => c.input), [noticeText(w.messages.get(1)!)]);
+  assert.deepEqual(opened(w, 'mac'), []);
+}));
+
+test('a reply whose pane closed is refused when only the one replying is left in its window', world(async (w) => {
+  await w.messenger.send('mac', { from: '%2', to: 'mac:%6', text: 'hola' });
+  w.messenger.decide(1, 'accept');
+  await w.messenger.idle();
+  w.mac.spaces.api.server.shift();
+  await refuses(() => w.messenger.reply('mac', 1, { from: '%6', text: 'recibido' }), 409, /La ventana «server» de «api» en Mac no ejecuta ningún agente/);
+  assert.equal(w.messages.list.length, 1);
+}));
+
+test('nor does a reply go to its own pane through the window twb has just opened for it', world(async (w) => {
+  await acceptWindow(w, 'api', 'tests');
+  starts(w.mac, '%20');
+  await w.messenger.check();
+  w.mac.spaces.api.tests.push({ id: '%30' });
+  await w.messenger.send('mac', { from: '%30', to: 'mac:%20', text: 'hola' });
+  w.messenger.decide(2, 'accept');
+  await w.messenger.idle();
+  w.mac.spaces.api.tests.pop();
+  await refuses(() => w.messenger.reply('mac', 2, { from: '%20', text: 'recibido' }), 409, /no ejecuta ningún agente/);
+  assert.equal(w.messages.list.length, 2);
+}));
+
+test('a waiting message whose pane closed is left as it is when only its sender is in the window', world(async (w) => {
+  await w.messenger.send('mac', { from: '%2', to: 'mac:%6', text: 'hola' });
+  w.mac.spaces.api.server.pop();
+  await w.messenger.check();
+  assert.deepEqual([w.messages.get(1)!.to.pane, w.messages.get(1)!.opens], ['%6', undefined]);
+}));
+
+// ---------------------------------------------------------------- a tmux server that stops or restarts
+
+/** Its tmux server stops: no session and no pid. */
+const stops = (machine: FakeMachine) => Object.assign(machine, { serverPid: null, spaces: {} });
+
+test('each time tmux stops it has 30 seconds again to come back', world(async (w) => {
+  w.mac.pane('%2').state = 'question';
+  await accept(w, 'mac:%2');
+  stops(w.mac);
+  await w.messenger.check();
+  w.now.t += 5_000;
+  Object.assign(w.mac, { serverPid: 200, spaces: { api: { server: [{ id: '%41', state: 'question' }] } } });
+  await w.messenger.check();
+  w.now.t += 3_600_000;
+  await w.messenger.check();
+  stops(w.mac);
+  await w.messenger.check();
+  w.now.t += 10_000;
+  await w.messenger.check();
+  assert.deepEqual([w.messages.get(1)!.status, opened(w, 'mac').length], ['accepted', 0]);
+  Object.assign(w.mac, { serverPid: 300, spaces: { api: { server: [{ id: '%51' }] } } });
+  await w.messenger.check();
+  assert.deepEqual([w.messages.get(1)!.status, w.messages.get(1)!.to.pane, opened(w, 'mac').length], ['delivered', '%51', 0]);
+}));
+
+test('a message by name sent while tmux restores its windows opens none until the 30 seconds are over', world(async (w) => {
+  w.rules.add({ host: 'dev-box', space: 'shop' }, { host: 'mac', space: 'api' });
+  await w.messenger.check();
+  // Restarted with nothing waiting: the check that sees it counts from there.
+  w.mac.serverPid = 200;
+  await w.messenger.check();
+  w.now.t += 5_000;
+  assert.equal((await toWindow(w, 'api', 'tests')).opens, 'new');
+  await w.messenger.idle();
+  w.now.t += 24_999;
+  await w.messenger.check();
+  assert.deepEqual(opened(w, 'mac'), []);
+  w.now.t += 1;
+  await w.messenger.check();
+  assert.equal(opened(w, 'mac').length, 1);
+}));
+
+test('a window that comes back while tmux restores takes the message sent by its name, and none is opened', world(async (w) => {
+  w.rules.add({ host: 'dev-box', space: 'shop' }, { host: 'mac', space: 'api' });
+  await w.messenger.check();
+  w.mac.serverPid = 200;
+  await w.messenger.check();
+  await toWindow(w, 'api', 'tests');
+  await w.messenger.idle();
+  w.mac.spaces.api.tests = [{ id: '%41' }];
+  await w.messenger.check();
+  assert.deepEqual([w.messages.get(1)!.status, w.messages.get(1)!.to.pane, opened(w, 'mac').length], ['delivered', '%41', 0]);
+}));
+
+// ---------------------------------------------------------------- one window for a message
+
+/** The new window of a message, its agent asking whether it trusts the folder. */
+async function askingWindow(w: World): Promise<void> {
+  await acceptWindow(w, 'api', 'tests');
+  starts(w.mac, '%20', 'question');
+  await w.messenger.check();
+}
+
+const failures = (w: World) => w.messages.list.map((m) => [m.status, m.failure]);
+
+test('a window the owner closes after twb opened it ends the message, and no other opens', world(async (w) => {
+  await askingWindow(w);
+  delete w.mac.spaces.api.tests;
+  await w.messenger.check();
+  await w.messenger.check();
+  assert.deepEqual(failures(w), [['failed', 'closed']]);
+  assert.equal(w.messages.get(1)!.reason, 'La ventana que twb abrió para el mensaje se cerró');
+  assert.match(typed(w, 'dev-box')[0].input ?? '', /could not be delivered: the window twb opened for it closed/);
+  assert.equal(opened(w, 'mac').length, 1);
+}));
+
+test('a receiver that was open and closed is opened again once, and not a second time', world(async (w) => {
+  w.mac.pane('%2').state = 'question';
+  await accept(w, 'mac:%2');
+  delete w.mac.spaces.api.server;
+  await w.messenger.check();
+  starts(w.mac, '%20', 'question');
+  await w.messenger.check();
+  delete w.mac.spaces.api.server;
+  await w.messenger.check();
+  assert.deepEqual(failures(w), [['failed', 'closed']]);
+  assert.equal(opened(w, 'mac').length, 1);
+}));
+
+test('a message twb opened a window for gets no other after following an agent to another pane of it', world(async (w) => {
+  await askingWindow(w);
+  w.mac.spaces.api.tests = [{ id: '%30', state: 'question' }];
+  await w.messenger.check();
+  delete w.mac.spaces.api.tests;
+  await w.messenger.check();
+  assert.deepEqual(failures(w), [['failed', 'closed']]);
+  assert.equal(opened(w, 'mac').length, 1);
+}));
+
+test('the messages that share the window twb opened all end when it closes', world(async (w) => {
+  await askingWindow(w);
+  // Sent to the window before anything was delivered there.
+  await accept(w, 'mac:%20', 'otra', '%8');
+  delete w.mac.spaces.api.tests;
+  await w.messenger.check();
+  assert.deepEqual(failures(w), [['failed', 'closed'], ['failed', 'closed']]);
+  assert.equal(opened(w, 'mac').length, 1);
+}));
+
+test('a message sent to a window twb opened after it took one is opened again for it when it closes', world(async (w) => {
+  await acceptWindow(w, 'api', 'tests');
+  starts(w.mac, '%20');
+  await w.messenger.check();
+  w.now.t += 1;
+  w.mac.pane('%20').state = 'question';
+  await accept(w, 'mac:%20', 'otra', '%8');
+  delete w.mac.spaces.api.tests;
+  await w.messenger.check();
+  assert.deepEqual([w.messages.get(2)!.status, w.messages.get(2)!.opens], ['accepted', 'again']);
+  assert.equal(opened(w, 'mac').length, 2);
+}));
+
+// ---------------------------------------------------------------- opening that fails
+
+test('a window whose agent cannot be started is closed, so that the next message opens it', world(async (w) => {
+  folder(w.mac, 'blog');
+  for (const [failing, session, window] of [['send-keys', 'api', 'tests'], ['display-message', 'api', 'docs'], ['set-option', 'api', 'posts'], ['send-keys', 'blog', 'first']]) {
+    w.mac.failing = failing;
+    await acceptWindow(w, session, window);
+    const m = w.messages.list.at(-1)!;
+    assert.deepEqual([failing, m.status, m.failure, m.reason], [failing, 'failed', 'not-opened', `No se pudo abrir la ventana: tmux ${failing} failed`]);
+    assert.equal(w.mac.spaces[session]?.[window], undefined, `${failing}: the window is left behind`);
+  }
+  w.mac.failing = '';
+  await acceptWindow(w, 'api', 'tests');
+  assert.equal(w.messages.list.at(-1)!.to.pane, Object.values(w.mac.spaces.api.tests)[0].id);
+}));
+
+test('folders that cannot be read do not stop a window of an open session from opening', world(async (w) => {
+  folder(w.mac, 'api');
+  w.mac.failing = 'shell';
+  await acceptWindow(w, 'api', 'tests');
+  assert.deepEqual([w.messages.get(1)!.status, w.messages.get(1)!.to.pane], ['accepted', '%20']);
+  assert.equal(opened(w, 'mac')[0].includes('#{pane_current_path}'), true);
+}));
+
+test('one folder added under ~ and by its absolute path is one folder at the send', world(async (w) => {
+  mkdirSync(join(w.mac.home, 'Projects/blog'), { recursive: true });
+  folder(w.mac, 'Projects', { subfolders: true });
+  w.mac.folders.push({ name: 'blog', path: join(w.mac.home, 'Projects/blog') });
+  assert.equal((await toWindow(w, 'blog', 'posts')).opens, 'new');
 }));

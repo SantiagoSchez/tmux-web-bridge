@@ -1,6 +1,6 @@
 {
   "type": "added",
   "scope": "server",
-  "description": "Añadida la apertura de la ventana de destino en los mensajes entre agentes: un agente puede escribir a una ventana por el nombre de su espacio y el suyo, aunque no esté abierta, y twb la abre con el agente de esa máquina cuando se acepta el mensaje. También vuelve a abrir una ventana que se cerró, por ejemplo al responderle. Si el espacio no está abierto, lo abre desde la carpeta añadida que se llame así. Con «Permitir siempre», la abre sin preguntar. Para escribir por nombre, actualiza el kit de cada máquina",
+  "description": "Añadida la apertura de la ventana de destino en los mensajes entre agentes: un agente puede escribir a una ventana por el nombre de su espacio y el suyo, aunque no esté abierta, y twb la abre con el agente de esa máquina cuando se acepta el mensaje. También vuelve a abrir una ventana que se cerró, por ejemplo al responderle. Si el espacio no está abierto, lo abre desde la carpeta añadida que se llame así. Con «Permitir siempre», la abre sin preguntar. Si cierras esa ventana antes de la entrega, el mensaje se cancela. Para escribir por nombre, actualiza el kit de cada máquina",
   "breaking": false
 }

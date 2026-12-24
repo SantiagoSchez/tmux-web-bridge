@@ -65,6 +65,17 @@
 - [x] 7.2 In the same setup, close the window of a delivered message's sender and reply to it: one window opens again, named as before, with the line about the earlier conversation
   - Checked with Claude Code: the window opened again once, in the background, named and pinned as before.
 
+## 7b. Fix of the review before the pull request (server)
+
+- [x] 7b.1 Delegate this group to `ka-developer`: layer `server`, findings R1-01 to R1-07, `design.md` and the spec deltas
+- [x] 7b.2 Test-first, never deliver a message or a reply to its own sender (R1-01, D2)
+- [x] 7b.3 Test-first, count the 30 seconds again at each stop or restart of tmux, for any missing window of the machine (R1-02, D8)
+- [x] 7b.4 Test-first, close the window when starting its agent fails (R1-03), and open it in the session's folder when the folders cannot be read (R1-06, D6)
+- [x] 7b.5 Test-first, with a real tmux, find again a window whose name has a backslash (R1-04, D2)
+- [x] 7b.6 Test-first, take one folder added under `~` and by its absolute path as one at the send (R1-05, D7)
+- [x] 7b.7 Test-first, open at most one window per message (R1-07, D5)
+- [x] 7b.8 Verify with `/opsx:verify` and commit the group with `/ka:commit` once the tests and the typecheck of `server` pass
+
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
@@ -85,7 +96,7 @@
 <!-- ka-step: 6 -->
 
 - [x] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [ ] 10.2 Run `/ka:adversarial-review agent-messages-ends-and-missing-windows`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+- [x] 10.2 Run `/ka:adversarial-review agent-messages-ends-and-missing-windows`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
 - [ ] 10.3 Open the pull request with `/ka:commit --pr`
 - [ ] 10.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
