@@ -117,6 +117,7 @@ A window the hub opened for a message that closes before its agent was seen SHAL
 ### Requirement: A closed window is opened again for its message
 
 When the window of an accepted message's receiver, or of the sender a reply goes to, closed, the hub SHALL treat it as a window that is not open, by its session and the name it had when the message was sent. The header SHALL tell the agent of a window opened again that it starts without the earlier conversation. When the machine's tmux server restarted, the hub SHALL first give its windows 30 seconds to come back.
+
 #### Scenario: A receiver that closed
 
 - **GIVEN** a message to `mac:%2`, in window `tests` of `api`, was accepted, and that window closed before the delivery

@@ -51,7 +51,7 @@ export function checkAgentTarget(t: Partial<AgentTarget>): string | null {
   if (!t.machine) return 'Falta la máquina del destino';
   for (const [what, name] of [['de la sesión', t.session], ['de la ventana', t.window]] as const) {
     if (!name) return `El nombre ${what} está vacío`;
-    // By code points, as the kit's permission hook counts them.
+    // By code points: an emoji counts as one character, as the refusal says.
     if ([...name].length > AGENT_NAME_MAX) return `El nombre ${what} pasa de ${AGENT_NAME_MAX} caracteres`;
     if (CONTROL_OR_BREAK.test(name)) return `El nombre ${what} tiene caracteres de control`;
   }

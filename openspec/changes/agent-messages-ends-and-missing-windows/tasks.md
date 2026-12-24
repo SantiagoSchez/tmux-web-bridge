@@ -72,7 +72,7 @@
 - [x] 8.2 Run `pnpm --filter web typecheck` and verify it passes
 - [x] 8.3 Run `pnpm --filter browser-extension typecheck` and `pnpm --filter stream-deck-plugin typecheck`, since both import `shared/`, and verify they pass
 - [x] 8.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` and verify they pass
-- [ ] 8.5 Run `ka pr-check --before-review` and fix every failure
+- [x] 8.5 Run `ka pr-check --before-review` and fix every failure
 
 ## 9. Update the documentation and the changelog
 <!-- ka-step: 5 -->
@@ -84,7 +84,7 @@
 ## 10. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts
 - [ ] 10.2 Run `/ka:adversarial-review agent-messages-ends-and-missing-windows`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
 - [ ] 10.3 Open the pull request with `/ka:commit --pr`
 - [ ] 10.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
