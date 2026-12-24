@@ -47,50 +47,61 @@
 - [x] 5.5 Check in a real Chrome against an isolated hub, with notifications allowed: a question answered in tmux, a message accepted in the panel, «Actividad» opened in a second tab, the hub restarted with a question still waiting, and the test notification that stays
 - [x] 5.6 Commit the group with `/ka:commit` once the tests of `server` and the typechecks of `server` and `web` pass
 
-## 6. Run tests, typecheck and lint
+## 6. Fix of the review before the pull request
+
+- [x] 6.1 Delegate this group to `ka-developer`: layers `server` and `web`, findings R1-01 to R1-05, tasks 6.2 to 6.6, `design.md` and the spec deltas
+- [x] 6.2 Test-first, keep the notice of a permission request open while its menu is on the pane's screen and the pane shows 🔨, look again every 5 seconds and close it once the menu is gone (D3, R1-01): the menu still there, the menu gone, a screen that cannot be read, a pane that asks again meanwhile, one answered while the notice was prepared, a machine removed while in doubt
+- [x] 6.3 Test-first, keep the tmux server's pid in a pane's notice and resolve it when both pids are known and differ (D2, D3, R1-02)
+- [x] 6.4 Test-first, send the closing push to both of Google's hosts, compared whole (D5, R1-03)
+- [x] 6.5 Test-first, try a closing push again after 1 and 10 minutes when its failure may pass (D5, R1-05): 503 then accepted, no answer, three failures, 403 not tried again, 410 unsubscribes, a newer notice or word that it is gone before the retry
+- [x] 6.6 Send `activitySeen` for an event that arrives with the sheet open only at the first sign of the owner on that page (D7, R1-04)
+- [x] 6.7 Check in a real Chrome against an isolated hub: 6.2 with a real menu text on the pane, and 6.6 with an event that arrives with «Actividad» open, before and after moving the mouse
+- [x] 6.8 Update `server-standards.md` with what the fix changed, and commit the group with `/ka:commit` once the tests of `server` and the typechecks of `server` and `web` pass
+
+## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 6.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
-- [x] 6.2 Run `pnpm --filter web typecheck` and verify it passes
-- [x] 6.3 Run `pnpm --filter browser-extension typecheck` and `pnpm --filter stream-deck-plugin typecheck`, since both import `shared/`, and verify they pass
-- [x] 6.4 Run `ka pr-check --before-review` and fix every failure
+- [x] 7.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
+- [x] 7.2 Run `pnpm --filter web typecheck` and verify it passes
+- [x] 7.3 Run `pnpm --filter browser-extension typecheck` and `pnpm --filter stream-deck-plugin typecheck`, since both import `shared/`, and verify they pass
+- [x] 7.4 Run `ka pr-check --before-review` and fix every failure
 
-## 7. Update the documentation and the changelog
+## 8. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 7.1 With `/ka:update-docs`, update `docs/dev-standards/server-standards.md` (every push goes through `PushService`, a new notice says what it is `about`, the closing push and why the mute does not hold it back) and `web-standards.md` (the service worker, its test, and `shared/notices.ts` among the shared logic)
-- [x] 7.2 Add the changelog entries with `/ka:changelog`, saying that each device needs to open the panel once after the update
-- [x] 7.3 Commit the group with `/ka:commit` once the tests of the layers it touched pass
+- [x] 8.1 With `/ka:update-docs`, update `docs/dev-standards/server-standards.md` (every push goes through `PushService`, a new notice says what it is `about`, the closing push and why the mute does not hold it back) and `web-standards.md` (the service worker, its test, and `shared/notices.ts` among the shared logic)
+- [x] 8.2 Add the changelog entries with `/ka:changelog`, saying that each device needs to open the panel once after the update
+- [x] 8.3 Commit the group with `/ka:commit` once the tests of the layers it touched pass
 
-## 8. Review loop
+## 9. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [ ] 8.2 Run `/ka:adversarial-review push-notices-close-when-resolved`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
-- [ ] 8.3 Open the pull request with `/ka:commit --pr`
-- [ ] 8.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [x] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 9.2 Run `/ka:adversarial-review push-notices-close-when-resolved`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+- [ ] 9.3 Open the pull request with `/ka:commit --pr`
+- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
-## 9. Update the feature catalogue
+## 10. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 9.1 Run `/ka:update-features push-notices-close-when-resolved` and verify `ka features-check --strict` exits 0
-- [ ] 9.2 Run the test commands of the layers the change touches and commit with `/ka:commit` once they pass
+- [ ] 10.1 Run `/ka:update-features push-notices-close-when-resolved` and verify `ka features-check --strict` exits 0
+- [ ] 10.2 Run the test commands of the layers the change touches and commit with `/ka:commit` once they pass
 
-## 10. Green E2E pipeline run
+## 11. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 10.1 The project has no E2E suite; this step does not apply
+- [ ] 11.1 The project has no E2E suite; this step does not apply
 
-## 11. Human review
+## 12. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 11.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 11.2 Ask the owner who reviews the pull request and record the answer. What only a real phone shows: both buttons on Android, a notice that closes with the panel closed, and one that closes on an iPhone when the panel opens
+- [ ] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 12.2 Ask the owner who reviews the pull request and record the answer. What only a real phone shows: both buttons on Android, a notice that closes with the panel closed, and one that closes on an iPhone when the panel opens
 
-## 12. features-check before the archive
+## 13. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 12.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+- [ ] 13.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
 
 ## Workflow follow-up
 

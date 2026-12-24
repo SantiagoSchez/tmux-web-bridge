@@ -144,7 +144,7 @@ test('two windows of a machine with a name longer than 32 characters carry diffe
 const ANDROID = 'https://fcm.googleapis.com/fcm/send/android';
 const DESK = 'https://fcm.googleapis.com/fcm/send/desk';
 const IPHONE = 'https://web.push.apple.com/iphone';
-const question = { kind: 'pane', host: 'dev-box', pane: '%3', state: 'question' } as const;
+const question = { kind: 'pane', host: 'dev-box', serverPid: 100, pane: '%3', state: 'question' } as const;
 const asks = { title: '🙋 dev-box', body: 'Claude tiene una pregunta', tag: 'dev-box:@1', url: '/' };
 const failed = { title: '⚠️ copia nocturna', body: 'No se ha podido lanzar', tag: 'automation:1', url: '/' };
 
@@ -162,7 +162,7 @@ interface Sent {
 function hub(
   t: TestContext,
   endpoints: string[] = [ANDROID],
-  { quiet = () => null as QuietReason | null, closeDelay = 20 }: { quiet?: () => QuietReason | null; closeDelay?: number | 'default' } = {},
+  { quiet = () => null as QuietReason | null, closeDelay = 20, retryDelays = [40, 80] }: { quiet?: () => QuietReason | null; closeDelay?: number | 'default'; retryDelays?: number[] | 'default' } = {},
 ) {
   const dir = mkdtempSync(join(tmpdir(), 'twb-push-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -179,7 +179,7 @@ function hub(
   });
   t.mock.method(console, 'log', () => {});
   const config = { dataDir: dir, vapidSubject: 'mailto:twb@example.com' } as Config;
-  const start = () => new PushService(config, quiet, 15_000, closeDelay === 'default' ? undefined : closeDelay);
+  const start = () => new PushService(config, quiet, 15_000, closeDelay === 'default' ? undefined : closeDelay, retryDelays === 'default' ? undefined : retryDelays);
   const push = start();
   for (const endpoint of endpoints) push.subscribe({ endpoint, keys: { p256dh: 'p', auth: 'a' } }, {});
   const closes = () => sent.filter((s) => s.body.close !== undefined);
@@ -591,4 +591,187 @@ test('a browser its push service no longer knows leaves every open notice', asyn
   await push.send(asks, undefined, { about: question });
 
   assert.deepEqual(open(), []);
+});
+
+const BETA = 'https://jmt17.google.com/fcm/send/beta';
+
+test("a browser of Chrome's Beta, Dev and Canary channels gets the closing push too", async (t) => {
+  const { push, closes } = hub(t, [BETA]);
+  await push.send(asks, undefined, { about: question });
+
+  push.settle(() => true);
+
+  await until(() => closes().length === 1);
+  assert.equal(closes()[0]!.endpoint, BETA);
+});
+
+test("a push host that only looks like Google's gets no closing push", async (t) => {
+  const lookalikes = ['https://fcm.googleapis.com.push.example/a', 'https://eu-fcm.googleapis.com/a', 'https://xjmt17.google.com/a', 'https://mail.google.com/a'];
+  const { push, closes } = hub(t, [ANDROID, ...lookalikes]);
+  await push.send(asks, undefined, { about: question });
+
+  push.settle(() => true);
+  await until(() => closes().length > 0);
+  await afterClosing();
+
+  assert.deepEqual(closes().map((s) => s.endpoint), [ANDROID]);
+});
+
+/** The push service fails each closing push with the next of `failures` (a status, or none when nothing came back), then takes it. */
+function failing(service: { answer: (sent: Sent) => Promise<void> }, ...failures: (number | undefined)[]) {
+  service.answer = async (request) => {
+    if (request.body.close === undefined || !failures.length) return;
+    const statusCode = failures.shift();
+    throw Object.assign(new Error(statusCode ? 'Received unexpected response code' : 'Socket timeout'), { statusCode });
+  };
+}
+
+/** Longer than both waits between tries. */
+const afterRetries = () => delay(250);
+
+test('a closing push that may pass is tried again until it is taken', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  for (const failure of [503, 500, 429, undefined]) {
+    const { push, service, closes } = hub(t);
+    await push.send(asks, undefined, { about: question });
+    failing(service, failure);
+
+    push.settle(() => true);
+    await until(() => closes().length === 2);
+    await afterRetries();
+
+    assert.equal(closes().length, 2, `${failure}`);
+    assert.deepEqual(closes()[1]!.body, closes()[0]!.body);
+    assert.deepEqual(closes()[1]!.options, closes()[0]!.options);
+    t.mock.restoreAll();
+    t.mock.method(console, 'warn', () => {});
+  }
+});
+
+test('after its third failure a closing push is given up, with a line in the log for each', async (t) => {
+  const warn = t.mock.method(console, 'warn', () => {});
+  const { push, service, closes } = hub(t);
+  await push.send(asks, undefined, { about: question });
+  failing(service, 503, 503, 503, 503);
+
+  push.settle(() => true);
+  await until(() => closes().length === 3);
+  await afterRetries();
+
+  assert.equal(closes().length, 3);
+  assert.equal(warn.mock.callCount(), 3);
+});
+
+test('a notice that fails to go out is not tried again', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  const { push, service, sent } = hub(t);
+  service.answer = () => Promise.reject(Object.assign(new Error('Received unexpected response code'), { statusCode: 503 }));
+
+  assert.equal(await push.send(asks, undefined, { about: question }), 0);
+  await afterRetries();
+
+  assert.equal(sent.length, 1);
+});
+
+test('a closing push the service refuses is not tried again', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  const { push, service, closes } = hub(t);
+  await push.send(asks, undefined, { about: question });
+  failing(service, 403);
+
+  push.settle(() => true);
+  await until(() => closes().length === 1);
+  await afterRetries();
+
+  assert.equal(closes().length, 1);
+  assert.equal(push.has(ANDROID), true);
+});
+
+test('a closing push for a browser the service no longer knows unsubscribes it and is not tried again', async (t) => {
+  for (const status of [404, 410]) {
+    const { push, service, closes } = hub(t);
+    await push.send(asks, undefined, { about: question });
+    failing(service, status);
+
+    push.settle(() => true);
+    await until(() => closes().length === 1);
+    await afterRetries();
+
+    assert.equal(closes().length, 1, `${status}`);
+    assert.equal(push.has(ANDROID), false, `${status}`);
+    t.mock.restoreAll();
+  }
+});
+
+test('a newer notice taken before the retry, or word that the old one is gone, stops it', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  const { push, service, sent, closes } = hub(t, [ANDROID, DESK]);
+  await push.send(asks, undefined, { about: question });
+  failing(service, 503, 503);
+
+  push.settle(() => true);
+  await until(() => closes().length === 2);
+  await push.send(asks, [ANDROID], { about: question });
+  push.gone(DESK, 'dev-box:@1', sent[0]!.body.at!);
+  await afterRetries();
+
+  assert.equal(closes().length, 2);
+});
+
+test('a notice of the tag does not wait for a retry, and one on its way goes before it', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  const { push, service, sent, delivered, closes } = hub(t, [ANDROID], { retryDelays: [60] });
+  await push.send(asks, undefined, { about: question });
+  failing(service, 503);
+  push.settle(() => true);
+  await until(() => closes().length === 1);
+  const slow = held();
+  service.answer = (request) => (request.body.close === undefined ? slow.answered : Promise.resolve());
+
+  const second = push.send(asks, undefined, { about: question });
+  await delay(5);
+  assert.equal(sent.length, 3, 'it went out at once');
+  assert.equal(delivered.length, 1);
+  await afterRetries();
+  assert.equal(closes().length, 1, 'the retry waits behind the newer notice');
+  slow.release();
+  await second;
+  await afterRetries();
+
+  assert.equal(closes().length, 1, 'which took its place');
+});
+
+test('unless told otherwise, a closing push is tried again after 1 minute and then after 10', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  const { push, service, closes } = hub(t, [ANDROID], { retryDelays: 'default' });
+  await push.send(asks, undefined, { about: question });
+  failing(service, 503, 503, 503);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const after = async (ms: number) => {
+    t.mock.timers.tick(ms);
+    for (let i = 0; i < 20; i++) await Promise.resolve();
+    return closes().length;
+  };
+
+  push.settle(() => true);
+  assert.equal(await after(20), 1);
+  assert.equal(await after(59_999), 1);
+  assert.equal(await after(1), 2);
+  assert.equal(await after(599_999), 2);
+  assert.equal(await after(1), 3);
+});
+
+test('a retry still to go does not keep the process alive', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  const { push, service, closes } = hub(t, [ANDROID], { closeDelay: 0, retryDelays: [60_000] });
+  await push.send(asks, undefined, { about: question });
+  failing(service, 503);
+  const timers = () => process.getActiveResourcesInfo().filter((r) => r === 'Timeout').length;
+  const before = timers();
+
+  push.settle(() => true);
+  await until(() => closes().length === 1);
+  await delay(20);
+
+  assert.equal(timers(), before);
 });

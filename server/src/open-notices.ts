@@ -8,7 +8,7 @@ import type { PaneState } from '../../shared/types.js';
 
 /** What a notice depends on: it is resolved once this no longer waits for the owner. */
 export type NoticeAbout =
-  | { kind: 'pane'; host: string; pane: string; state: PaneState }
+  | { kind: 'pane'; host: string; serverPid: number | null; pane: string; state: PaneState }
   | { kind: 'message'; id: number }
   | { kind: 'activity' };
 
@@ -92,6 +92,12 @@ export class OpenNotices extends EventEmitter {
       this.emit('change');
     }
     return named.map(({ tag, at }) => ({ tag, at }));
+  }
+
+  /** Whether the notice of this very `about` still waits: not resolved, nor dropped. */
+  isOpen(about: NoticeAbout): boolean {
+    for (const notice of this.notices.values()) if (notice.about === about && !notice.resolved) return true;
+    return false;
   }
 
   /** Whether `endpoint` may still show the notice of `at`. */

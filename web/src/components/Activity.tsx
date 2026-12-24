@@ -229,7 +229,10 @@ function ActivityList({ close }: { close: () => void }) {
   const [filter, setFilter] = useState<Filter>('all');
   // The expanded groups, by their oldest event's id: a newer equal event leaves it as it is.
   const [expanded, setExpanded] = useState<ReadonlySet<number>>(new Set());
-  useEffect(() => hub.seeActivity(), []);
+  useEffect(() => {
+    hub.seeActivity();
+    return () => hub.forgetActivity();
+  }, []);
   const now = clock.value;
   const list = activity.value.filter((e) => filter === 'all' || (filter === 'tasks' ? ['launch', 'skipped', 'error', 'worktree'].includes(e.kind) : ['question', 'attention', 'done', 'message'].includes(e.kind)));
   const days: { label: string; events: ActivityEvent[] }[] = [];

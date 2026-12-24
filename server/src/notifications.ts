@@ -230,7 +230,8 @@ export class Notifier {
       url: paneUrl(ctx.host.id, ctx.window.id, ctx.pane.id),
     };
     // Taken now, with the reading that names the window: the wait for the menu comes after.
-    const about: NoticeAbout = { kind: 'pane', host: ctx.host.id, pane: ctx.pane.id, state: noticeState(state, ctx.pane.state, ctx.host.snapshot.status) };
+    const { status, serverPid = null } = ctx.host.snapshot;
+    const about: NoticeAbout = { kind: 'pane', host: ctx.host.id, serverPid, pane: ctx.pane.id, state: noticeState(state, ctx.pane.state, status) };
     if (state !== 'done') {
       const prompt = await this.waitForChoices(ctx);
       if (prompt) {

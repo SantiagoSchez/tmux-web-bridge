@@ -7,7 +7,7 @@ import { OpenNotices, type NoticeAbout } from './open-notices.js';
 
 const PHONE = 'https://fcm.googleapis.com/fcm/send/phone';
 const DESK = 'https://fcm.googleapis.com/fcm/send/desk';
-const QUESTION: NoticeAbout = { kind: 'pane', host: 'dev-box', pane: '%3', state: 'question' };
+const QUESTION: NoticeAbout = { kind: 'pane', host: 'dev-box', serverPid: 100, pane: '%3', state: 'question' };
 const MESSAGE: NoticeAbout = { kind: 'message', id: 7 };
 
 /** A store in a temporary dataDir whose clock stands where `clock.now` says. */

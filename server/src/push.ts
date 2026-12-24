@@ -29,8 +29,17 @@ interface StoredSubscription extends PushSubscription {
   userAgent?: string;
 }
 
-/** Google's push service, which Chrome subscribes through: the only one a push that shows nothing goes to. */
-const GOOGLE_PUSH_HOST = 'fcm.googleapis.com';
+/**
+ * The hosts of Google's push service, which Chrome subscribes through (`jmt17.google.com` its Beta, Dev
+ * and Canary channels): the only ones a push that shows nothing goes to. Compared whole.
+ */
+const GOOGLE_PUSH_HOSTS = new Set(['fcm.googleapis.com', 'jmt17.google.com']);
+
+/**
+ * What became of a Web Push request: `failed` for a reason that may pass (nothing came back, the service
+ * has too many requests or is broken), `refused` for one that will not.
+ */
+type Delivery = 'sent' | 'failed' | 'refused';
 
 /** How long a closing push is kept for a phone without connection. */
 const CLOSE_TTL = 24 * 60 * 60;
@@ -66,6 +75,8 @@ export class PushService extends EventEmitter {
     private readonly timeout = 15_000,
     /** How long a resolved notice waits for its panels to close it before the closing push. */
     private readonly closeDelay = 2_000,
+    /** How long a closing push that failed waits before each new try: with none left, it is given up. */
+    private readonly retryDelays: readonly number[] = [60_000, 600_000],
   ) {
     super();
     const keysPath = join(config.dataDir, 'vapid.json');
@@ -98,6 +109,11 @@ export class PushService extends EventEmitter {
   /** Resolves the open notices `resolved` names: each leaves the list at once and closes after `closeDelay`. */
   settle(resolved: (about: NoticeAbout) => boolean): void {
     for (const { tag, at } of this.notices.settle(resolved)) setTimeout(() => this.close(tag, at), this.closeDelay).unref();
+  }
+
+  /** Whether the notice of this very `about` still waits to be resolved. */
+  isOpen(about: NoticeAbout): boolean {
+    return this.notices.isOpen(about);
   }
 
   /**
@@ -160,7 +176,7 @@ export class PushService extends EventEmitter {
           this.inOrder(endpoint, tag, async () => {
             // Read again at its turn: it may have unsubscribed while it waited.
             const sub = this.subs.find((s) => s.endpoint === endpoint);
-            if (!sub || !(await this.deliver(sub, body, options))) return;
+            if (!sub || (await this.deliver(sub, body, options)) !== 'sent') return;
             ok++;
             if (at !== undefined && this.has(endpoint)) this.notices.accepted(at, endpoint);
           }),
@@ -172,16 +188,16 @@ export class PushService extends EventEmitter {
     return ok;
   }
 
-  /** One Web Push request, and whether the service accepted it. A browser it no longer knows is unsubscribed. */
-  private async deliver(sub: StoredSubscription, body: string, options: webpush.RequestOptions): Promise<boolean> {
+  /** One Web Push request, and what became of it. A browser the service no longer knows is unsubscribed. */
+  private async deliver(sub: StoredSubscription, body: string, options: webpush.RequestOptions): Promise<Delivery> {
     try {
       await webpush.sendNotification(sub, body, { ...options, timeout: this.timeout });
-      return true;
+      return 'sent';
     } catch (err) {
       const status = (err as { statusCode?: number }).statusCode;
       if (status === 404 || status === 410) this.forget([sub.endpoint]);
       else console.warn(`[push] fallo al enviar a ${new URL(sub.endpoint).host}: ${(err as Error).message}`);
-      return false;
+      return status === undefined || status === 429 || status >= 500 ? 'failed' : 'refused';
     }
   }
 
@@ -207,15 +223,26 @@ export class PushService extends EventEmitter {
     const push: PushClose = { close: tag, at };
     const body = JSON.stringify(push);
     // Every browser queues: one whose notice is still on its way joins the record before its turn.
-    for (const sub of this.subs) {
-      this.inOrder(sub.endpoint, tag, async () => {
-        // It may have said the notice is gone, or taken a newer one of the tag.
-        if (!this.notices.has(at, sub.endpoint)) return;
-        if (new URL(sub.endpoint).host === GOOGLE_PUSH_HOST) {
-          await this.deliver(sub, body, { TTL: CLOSE_TTL, urgency: 'normal', topic: pushTopic(tag) });
+    for (const { endpoint } of this.subs) this.closeAt(endpoint, tag, at, body, this.retryDelays);
+  }
+
+  /**
+   * One browser's closing push. While its failure may pass, the browser stays in the record and it is
+   * tried again after each of `waits`, holding none of the tag's pushes meanwhile.
+   */
+  private closeAt(endpoint: string, tag: string, at: number, body: string, [wait, ...later]: readonly number[]): void {
+    this.inOrder(endpoint, tag, async () => {
+      const sub = this.subs.find((s) => s.endpoint === endpoint);
+      // It may have unsubscribed, said the notice is gone, or taken a newer one of the tag.
+      if (!sub || !this.notices.has(at, endpoint)) return;
+      if (GOOGLE_PUSH_HOSTS.has(new URL(endpoint).host)) {
+        const delivery = await this.deliver(sub, body, { TTL: CLOSE_TTL, urgency: 'normal', topic: pushTopic(tag) });
+        if (delivery === 'failed' && wait !== undefined) {
+          setTimeout(() => this.closeAt(endpoint, tag, at, body, later), wait).unref();
+          return;
         }
-        this.notices.closed(at, sub.endpoint);
-      }).catch((err: Error) => console.warn(`[push] no se pudo cerrar el aviso ${tag}: ${err.message}`));
-    }
+      }
+      this.notices.closed(at, endpoint);
+    }).catch((err: Error) => console.warn(`[push] no se pudo cerrar el aviso ${tag}: ${err.message}`));
   }
 }

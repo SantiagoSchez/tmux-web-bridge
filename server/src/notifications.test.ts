@@ -562,7 +562,7 @@ test('a line in the text of a command does not hide what is above it in a narrow
 // ---------------------------------------------------------------- what a notice depends on
 
 /** The notice the hub records for the pane %1 of the Mac while it waits in `state`. */
-const waits = (state: PaneState): NoticeAbout => ({ kind: 'pane', host: 'mac', pane: '%1', state });
+const waits = (state: PaneState, serverPid: number | null = null): NoticeAbout => ({ kind: 'pane', host: 'mac', serverPid, pane: '%1', state });
 /** A pane with no agent to read a menu from: its notice goes out at once. */
 const plain = (state: PaneState): Partial<PaneInfo> => ({ state, agent: undefined, command: 'zsh' });
 
@@ -577,6 +577,13 @@ test("a window's notice carries its pane and the state it is about", async () =>
   for (const state of ['question', 'attention', 'done'] as const) {
     assert.deepEqual(await aboutOf(fakeHost(plain(state)), state), waits(state), state);
   }
+});
+
+test("a window's notice keeps the pid of the machine's tmux server", async () => {
+  const host = fakeHost(plain('question'));
+  Object.assign(host.snapshot, { serverPid: 4321 });
+
+  assert.deepEqual(await aboutOf(host, 'question'), waits('question', 4321));
 });
 
 test('the notice of a finished turn whose pane already shows 🤖 waits on that mark', async () => {

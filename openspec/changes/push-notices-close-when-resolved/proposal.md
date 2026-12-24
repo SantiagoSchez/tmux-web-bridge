@@ -12,7 +12,7 @@ There is no GitHub issue for this change: the owner asked for it in the chat, an
 - The hub keeps which notices are still open. A notice closes on every device once it is resolved:
   - a window's, when its pane leaves the state the notice was about (answered, working again, seen or closed);
   - an agent message's, when the message no longer waits for the owner (accepted, rejected, expired);
-  - one about something kept in «Actividad» (an automation or a scheduled message that could not launch, an account's limit or switch, a worktree that could not be deleted), when the owner opens «Actividad» on any device.
+  - one about something kept in «Actividad» (an automation or a scheduled message that could not launch, an account's limit or switch, a worktree that could not be deleted), when the owner opens «Actividad» on any device, or uses the page that had it open.
 - The panel closes the resolved notices of its device at once while it is connected, and as soon as it opens or reconnects.
 - With the panel closed, the hub sends a push that shows nothing and closes the notice. It goes only to browsers subscribed through Google's push service (Chrome on Android and on a computer), only to devices that were sent the notice and are not known to have closed it. Chrome limits pushes that show nothing: when the allowance runs out, it may show «Este sitio se ha actualizado en segundo plano» for a moment. The owner accepts that.
 
@@ -37,7 +37,7 @@ None.
 ## Impact
 
 - **Layers**: `server` (with `shared/`) and `web`. `browser-extension` and `stream-deck-plugin` only typecheck against `shared/types.ts`. `host-kit` is not touched.
-- **External services**: the browsers' push services, through `web-push`. A new kind of push, one that only closes, goes to Google's (`fcm.googleapis.com`).
+- **External services**: the browsers' push services, through `web-push`. A new kind of push, one that only closes, goes to Google's (`fcm.googleapis.com`, and `jmt17.google.com` for Chrome's Beta, Dev and Canary channels).
 - **Contract changes**:
   - `PushPayload` gains `at`, and the service worker takes a second payload, `PushClose`.
   - `/ws`: the hub sends `openNotices`; the panel sends `activitySeen`.

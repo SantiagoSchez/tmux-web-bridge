@@ -2,7 +2,7 @@
 
 ### Requirement: A window's notice closes once its pane no longer waits
 
-The push notification of a pane's question, permission or finished turn SHALL close on every device that shows it once the pane leaves the state it had when the notice was sent, wherever the owner settled it, or once the pane closes. A question that becomes a permission request, or a permission request that becomes a question, SHALL still wait.
+The push notification of a pane's question, permission or finished turn SHALL close on every device that shows it once the pane leaves the state it had when the notice was sent, wherever the owner settled it, or once the pane closes, the restart of its tmux server included. A permission request SHALL still wait while its menu is on the pane's screen, whatever the window's icon says. A question that becomes a permission request, or a permission request that becomes a question, SHALL still wait.
 
 #### Scenario: A question answered at the computer
 
@@ -28,6 +28,19 @@ The push notification of a pane's question, permission or finished turn SHALL cl
 - **GIVEN** a phone shows the notice of a question
 - **WHEN** the question's pane closes
 - **THEN** the notice leaves the phone
+
+#### Scenario: tmux restarts and another pane takes the id
+
+- **GIVEN** a phone shows the notice of a question of pane `%3`
+- **WHEN** the machine's tmux server restarts and its new pane `%3` asks a question too
+- **THEN** the notice of the first question leaves the phone
+
+#### Scenario: Another agent of the pane works while a permission waits
+
+- **GIVEN** a phone shows the notice of a permission request
+- **WHEN** a subagent of the same pane uses a tool and the window turns 🔨, with the permission's menu still on screen
+- **THEN** the notice stays
+- **AND** it closes once the owner answers the menu
 
 #### Scenario: A question still waiting
 
@@ -56,13 +69,20 @@ The push notification of a pane's question, permission or finished turn SHALL cl
 
 ### Requirement: A notice kept in «Actividad» closes when the owner opens «Actividad»
 
-The push notification of an event that «Actividad» keeps (an automation or a scheduled message that could not launch, an account's limit or switch, a worktree that could not be deleted) SHALL close on every device that shows it once the owner opens «Actividad» on any device.
+The push notification of an event that «Actividad» keeps (an automation or a scheduled message that could not launch, an account's limit or switch, a worktree that could not be deleted) SHALL close on every device that shows it once the owner opens «Actividad» on any device. A notice that arrives with «Actividad» already open SHALL close once the owner uses that page or comes back to it, not as it arrives.
 
 #### Scenario: Opening «Actividad» on the computer
 
 - **GIVEN** a phone shows the notice of an automation that could not launch
 - **WHEN** the owner opens «Actividad» on a computer
 - **THEN** the notice leaves the phone
+
+#### Scenario: «Actividad» left open with nobody in front
+
+- **GIVEN** a computer shows «Actividad» on screen and the owner has left
+- **WHEN** an automation cannot launch and its notice reaches the phone
+- **THEN** the notice stays on the phone
+- **AND** it closes once the owner moves the mouse, presses a key or taps on that page
 
 #### Scenario: Opening the panel without «Actividad»
 
@@ -96,13 +116,25 @@ While it is connected, the panel SHALL close on its device each notice the hub s
 
 ### Requirement: A resolved notice closes on a phone with the panel closed
 
-When a notice is resolved, the hub SHALL send a push that shows nothing and closes it to each browser subscribed through Google's push service that was sent the notice and has not told the hub that it no longer shows it. The hub SHALL send no such push to any other browser. The mute and the quiet schedule SHALL NOT hold it back.
+When a notice is resolved, the hub SHALL send a push that shows nothing and closes it to each browser subscribed through Google's push service that was sent the notice and has not told the hub that it no longer shows it. When the push service fails for a reason that may pass, the hub SHALL try again. The hub SHALL send no such push to any other browser. The mute and the quiet schedule SHALL NOT hold it back.
 
 #### Scenario: An iPhone
 
 - **GIVEN** an iPhone subscribed through Apple's push service was sent the notice of a question
 - **WHEN** the question is answered at the computer
 - **THEN** the hub sends no push to the iPhone
+
+#### Scenario: Chrome's Beta channel
+
+- **GIVEN** a browser subscribed through `jmt17.google.com`, the push host of Chrome's Beta, Dev and Canary channels, was sent the notice of a question
+- **WHEN** the question is answered at the computer
+- **THEN** the hub sends it the closing push
+
+#### Scenario: The push service fails for a moment
+
+- **GIVEN** an Android phone with the panel closed shows the notice of a question
+- **WHEN** the question is answered and Google's push service answers 503 to the closing push
+- **THEN** the hub sends it again 1 minute later and the notice leaves the phone
 
 #### Scenario: A device that was not sent the notice
 
@@ -124,7 +156,7 @@ When a notice is resolved, the hub SHALL send a push that shows nothing and clos
 
 ### Requirement: Closing a notice never takes a newer one with it
 
-A closing push SHALL close only the notice it is about and older ones of the same tag. It SHALL carry the topic of its notice, so that a phone without connection gets neither when the notice was still pending in the push service. A closing push SHALL NOT replace a newer notice pending there.
+A closing push SHALL close only the notice it is about and older ones of the same tag. It SHALL carry the topic of its notice, so that it takes the place of a notice still pending in the push service, and a phone without connection never shows it. A closing push SHALL NOT replace a newer notice pending there.
 
 #### Scenario: The same window asks again
 

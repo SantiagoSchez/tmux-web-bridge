@@ -37,6 +37,10 @@ class HubSocket {
   private stopped = false;
   /** A ping without answer yet: when it fires, the socket is dead. */
   private probeTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Something arrived in «Actividad» with it on screen, maybe with nobody in front: not told as seen yet. */
+  private unseenActivity = false;
+  /** An `activitySeen` went to a socket that may not carry it: the next one sends it again. */
+  private owedSeen = false;
 
   connect(): void {
     this.stopped = false;
@@ -62,6 +66,7 @@ class HubSocket {
       this.sendView();
       if (this.present) this.send({ t: 'presence', present: true });
       if (this.pushEndpoint) this.send({ t: 'pushEndpoint', endpoint: this.pushEndpoint });
+      if (this.owedSeen) this.seeActivity();
     };
     ws.onmessage = (ev) => this.onMessage(JSON.parse(ev.data) as ServerMessage);
     ws.onclose = (ev) => {
@@ -133,6 +138,7 @@ class HubSocket {
   private onMessage(msg: ServerMessage): void {
     // Anything arriving proves the socket alive.
     this.clearProbe();
+    this.owedSeen = false;
     switch (msg.t) {
       case 'welcome':
         clientId.value = msg.clientId;
@@ -185,12 +191,12 @@ class HubSocket {
         break;
       case 'activity':
         activity.value = msg.events;
-        // Comes once per connection: a reconnection with the sheet open sees it from here.
-        this.seeActivity();
+        // Comes once per connection: what a reconnection brings with the sheet open may be new.
+        this.activityArrived();
         break;
       case 'activityAdd':
         activity.value = [msg.event, ...activity.value.filter((e) => e.id !== msg.event.id)].slice(0, 2000);
-        this.seeActivity();
+        this.activityArrived();
         break;
       case 'openNotices':
         closeResolvedNotices(msg.open, msg.at);
@@ -234,9 +240,32 @@ class HubSocket {
     this.send({ t: 'view', view: this.view, visible: document.visibilityState === 'visible' });
   }
 
-  /** While «Actividad» is on screen, the hub closes the notices of what it keeps. */
+  /**
+   * The owner has just opened «Actividad», come back to it or used the page it is on: the hub closes
+   * the notices of what it keeps.
+   */
   seeActivity(): void {
-    if (sheet.value === 'activity' && document.visibilityState === 'visible') this.send({ t: 'activitySeen' });
+    if (sheet.value !== 'activity' || document.visibilityState !== 'visible') return;
+    this.unseenActivity = false;
+    // Not open yet, or with a ping without answer (the page just came back): it may get lost.
+    this.owedSeen = this.ws?.readyState !== WebSocket.OPEN || this.probeTimer !== null;
+    this.send({ t: 'activitySeen' });
+  }
+
+  /** An event reached «Actividad» on screen: nobody may be in front, so it waits for a sign of the owner. */
+  private activityArrived(): void {
+    if (sheet.value === 'activity' && document.visibilityState === 'visible') this.unseenActivity = true;
+  }
+
+  /** A key, a tap, the wheel or a moving pointer: the owner is in front of this page. */
+  ownerActed(): void {
+    if (this.unseenActivity) this.seeActivity();
+  }
+
+  /** «Actividad» was closed: what it had left to see stays unseen. */
+  forgetActivity(): void {
+    this.unseenActivity = false;
+    this.owedSeen = false;
   }
 
   /** Whether you are at this device right now (see presence.ts). */
@@ -291,3 +320,20 @@ document.addEventListener('visibilitychange', () => {
   hub.seeActivity();
 });
 window.addEventListener('online', () => hub.wake());
+
+const signOptions = { capture: true, passive: true };
+for (const sign of ['keydown', 'pointerdown', 'wheel'] as const) window.addEventListener(sign, () => hub.ownerActed(), signOptions);
+// A move counts only when the pointer changed place on the screen: a browser may send one after a layout
+// change with the mouse still. The first one has no place to compare with.
+let pointerX: number | null = null;
+let pointerY: number | null = null;
+window.addEventListener(
+  'pointermove',
+  (e) => {
+    const moved = pointerX !== null && (e.screenX !== pointerX || e.screenY !== pointerY);
+    pointerX = e.screenX;
+    pointerY = e.screenY;
+    if (moved) hub.ownerActed();
+  },
+  signOptions,
+);

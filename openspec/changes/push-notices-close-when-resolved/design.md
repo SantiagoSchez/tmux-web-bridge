@@ -57,7 +57,7 @@ The panel's service worker is plain JavaScript that no bundler touches, and `web
 
 | `about` | Producers |
 |---|---|
-| `{ kind: 'pane', host, pane, state }` | `Notifier` (question, permission, finished turn), with the state the notice is about |
+| `{ kind: 'pane', host, serverPid, pane, state }` | `Notifier` (question, permission, finished turn), with the state the notice is about and the pid of the machine's tmux server, `null` when the reading has none |
 | `{ kind: 'message', id }` | `AgentMessenger` |
 | `{ kind: 'activity' }` | account switch, Gemini warning and restart, automation and scheduled message that could not launch, failed deletion of a worktree |
 
@@ -67,11 +67,13 @@ A payload sent without `about` carries no `at` and is neither recorded nor close
 
 `PushService.settle(resolved: (about) => boolean)` takes off the list the open notices the predicate names. `server/src/index.ts` calls it when something that may resolve one changes:
 
-- **Pane**: at each `change` of a host whose reading is good, for the notices of that host. Resolved when the pane is gone, or when its state is not the one of the notice, unless one is a question and the other a permission request. A host without a good reading resolves nothing. Removing a machine from the panel resolves all of its notices.
+- **Pane**: at each `change` of a host whose reading is good, for the notices of that host. Resolved when the pane is gone, or when its state is not the one of the notice, unless one is a question and the other a permission request. A pane id names a pane only on the tmux server that gave it: when both pids are known and differ, the notice is resolved. A host without a good reading resolves nothing. Removing a machine from the panel resolves all of its notices.
 - **Message**: at each `change` of the messages, and once at start. Resolved when the message is not `pending`.
 - **Activity**: at the panel's `activitySeen`.
 
 The rule compares with the state of the notice because a finished pane may show 🤖 from the first moment: an idle terminal shows its window, so the kit does not mark it ✅, and its notice goes out all the same. That notice is recorded with 🤖 and stays until the agent works again.
+
+**A permission request whose pane shows 🔨** is a doubt, not an answer: the kit goes from 💬 to 🔨 with any tool of the pane, a subagent's included, while the menu still waits. The hub then reads the screen with the agent's `parseChoices`. With a menu on it, or when it cannot be read, the notice stays and the hub looks again 5 seconds later, for as long as the doubt lasts. With no menu, it is resolved. A question has no such doubt: the kit leaves 🙋 alone until it is answered. Fixing the kit instead was rejected: the machines update it one by one, and its hooks do not say which tool asked.
 
 `send()` runs the pane's rule once more after recording a notice, since the owner may have answered while the hub read the question's options. `index.ts` gives it the rule.
 
@@ -89,13 +91,14 @@ The effect of `App.tsx` that closes the notice of the window on screen stays, an
 
 ### D5. The closing push goes only to Google's push service
 
-After a notice is resolved, the hub waits 2 seconds and sends `PushClose`, `{ close: tag, at }`, with the notice's `at`. It goes to the record's endpoints whose host is `fcm.googleapis.com`.
+After a notice is resolved, the hub waits 2 seconds and sends `PushClose`, `{ close: tag, at }`, with the notice's `at`. It goes to the record's endpoints of Google's push service: the hosts `fcm.googleapis.com` and `jmt17.google.com`, which Chrome's Beta, Dev and Canary channels use. Both are compared whole, never by a part of the name.
 
 - **Why 2 seconds**: a connected panel closes the notice and reports it first, which spends none of Chrome's allowance. A device that accepts a newer notice of the tag inside those seconds leaves the record and gets no closing push, since the new notice replaces the old one by itself.
 - **Headers**: the topic of the notice, so it replaces one still pending for a phone without connection; urgency `normal`; TTL of 24 hours, so a phone that was off gets it.
 - **Order**: the pushes of one tag to one endpoint run one after another, and each closing push checks again, when its turn comes, that the endpoint is still in the record. Otherwise a closing push still on its way could replace, by their shared topic, a newer notice pending in the service.
 - **Mute and quiet schedule**: they do not hold it back. It shows nothing and removes something from the screen.
-- **A restart inside the 2 seconds** loses that push. The notice then closes when the panel opens. Accepted: the window is short.
+- **A failure that may pass** (no answer, a network error, 429 or 5xx): the endpoint stays in the record and the hub tries again 1 minute and 10 minutes later, each time through the queue of its tag and with the same check. After the third failure it gives up, and the notice closes when the panel opens. Any other refusal is not tried again.
+- **A restart inside the 2 seconds, or before a retry,** loses that push. The notice then closes when the panel opens. Accepted: the wait is short.
 
 `sw.js` tells the two payloads apart by `close`, closes the notifications of that tag whose `at` is not newer, and shows nothing.
 
@@ -107,9 +110,13 @@ After a notice is resolved, the hub waits 2 seconds and sends `PushClose`, `{ cl
 
 `sw.js` calls it on `notificationclick` and on `notificationclose` (the owner swiped it away), and `web/src/notices.ts` when the panel closes some. A call that fails is dropped: the cost is one closing push that finds nothing to close.
 
-### D7. «Actividad» counts as seen while its sheet is open and visible
+### D7. «Actividad» counts as seen when the owner opens it, comes back to it or touches it
 
-The panel sends `{ t: 'activitySeen' }` when the sheet opens, when a page with the sheet open becomes visible or reconnects, and when an event arrives with it open and visible. The hub then settles every `activity` notice. Every producer adds its event and calls `send()` in the same turn, and `send()` records the notice before it waits for anything. So by the time the panel gets the event and answers `activitySeen`, the notice is already recorded and settles.
+The panel sends `{ t: 'activitySeen' }` when the sheet opens and when a page with the sheet open becomes visible. The hub then settles every `activity` notice.
+
+An event that arrives with the sheet open, live or with a reconnection, may find nobody in front of the screen. The panel remembers it and sends `activitySeen` at the first sign of the owner on that page: a key, a tap, the wheel or a pointer that moves. A `pointermove` counts only when the screen position changed, since a browser may send one after a layout change with the mouse still. Closing the sheet forgets it. An `activitySeen` sent while the socket is not open, or while a ping waits for its answer, may be lost, so the panel sends it again once it reconnects, if the sheet is still open and visible. The owner chose this over closing as the event arrives, which hid from the phone a failure nobody had seen.
+
+Every producer adds its event and calls `send()` in the same turn, and `send()` records the notice before it waits for anything. So by the time the panel gets the event and answers `activitySeen`, the notice is already recorded and settles.
 
 ### D8. The message's notification shows up to 1000 characters and always both buttons
 
