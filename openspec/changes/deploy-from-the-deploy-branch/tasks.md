@@ -56,6 +56,11 @@
 - [x] G.2 R2-02: `design.md` says when the generated rule is updated, as the owner answered
 - [x] G.3 Commit the group with `/ka:commit`
 
+## Fix of round 3
+
+- [x] H.1 R3-01: the release standards ask for two minutes between moving `deploy` back and moving it again to the release that failed, and `design.md` says why
+- [x] H.2 Commit the group with `/ka:commit`
+
 ## 6. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
@@ -105,4 +110,4 @@
 ## Workflow follow-up
 
 - After the approval: `openspec archive deploy-from-the-deploy-branch -y`, `ka pr-check --archived`, commit the archive moves, merge with squash and the harness feedback.
-- After the merge, steps 3 to 5 of the Migration Plan: move `deploy` to the merge commit in place of the usual restore, unregister the runner and clean the host, and propose the release.
+- After the merge, steps 3 to 6 of the Migration Plan: move `deploy` to the merge commit in place of the usual restore, unregister the runner and clean the host, update the harness in a change of its own, and propose the release.

@@ -38,6 +38,22 @@
         "question": 1,
         "nitpick": 0
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "9358cf12b5d372f92df14d5ebe9c2828591374f2",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-24T09:49:29.165Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -166,8 +182,8 @@
       "origin": "introduced",
       "round": 2,
       "sha": "2bd8dac68168f0ff5d0a37de738ddb6140bf5f77",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -191,6 +207,32 @@
       "reopened": 0,
       "reason": "The owner updates the harness in a change of its own right after this merge, which regenerates the rule. Until then the session that merges follows .claude/ka.json and the release standards.",
       "route": null,
+      "followUp": null
+    },
+    {
+      "line": 76,
+      "category": "artifacts",
+      "reasoning": "The deployer remembers only the last commit it tried and looks once a minute. If both moves fall between two looks, it finds the commit it already tried and does nothing: the hub stays on the previous version with no notice, and the agent only learns it when the 10 minutes run out.",
+      "triage": {
+        "holds": true,
+        "harm": "cost",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "The deployer skips a commit equal to the single one saved in `intentado` and its timer looks once a minute, so a move back and forward between two looks is a silent no-op; the document asks for both moves without saying to wait between them, which misleads its reader into a retry that never starts, while the hub keeps serving its previous working version and a later repeat with the wait recovers it."
+      },
+      "id": "R3-01",
+      "severity": "SUGGESTION",
+      "path": "docs/dev-standards/release-standards.md",
+      "symbol": null,
+      "title": "The retry of a failed release does nothing when deploy goes back and forward before the deployer looks at the branch",
+      "origin": "introduced",
+      "round": 3,
+      "sha": "9358cf12b5d372f92df14d5ebe9c2828591374f2",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
       "followUp": null
     }
   ],
