@@ -127,13 +127,15 @@
 ## 16. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 16.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 16.2 Ask the owner who reviews the pull request and record the answer. What only a real phone shows: both buttons on Android, a notice that closes with the panel closed, and one that closes on an iPhone when the panel opens
+- [x] 16.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+  - at fbe7f82: deployed on the hub with the owner's yes; the hub answers with that commit
+- [x] 16.2 Ask the owner who reviews the pull request and record the answer. What only a real phone shows: both buttons on Android, a notice that closes with the panel closed, and one that closes on an iPhone when the panel opens
+  - The owner took it as good after trying it on the hub: on their Android phone, the two buttons and the notice that closes by itself work. Not tried: an iPhone, Firefox, and a real permission with a subagent at work
 
 ## 17. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 17.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+- [x] 17.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
 
 ## Workflow follow-up
 

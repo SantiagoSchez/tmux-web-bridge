@@ -320,27 +320,32 @@
       "followUp": null
     },
     {
+      "line": 113,
+      "category": "process",
+      "reasoning": null,
+      "triage": null,
       "id": "R5-01",
       "severity": "NITPICK",
       "path": "openspec/changes/push-notices-close-when-resolved/tasks.md",
       "symbol": null,
-      "line": 113,
       "title": "La descripción de la PR sigue diciendo que la pasada de Chrome es «sobre el último código», un texto anterior a 62e7234",
-      "reasoning": null,
       "origin": "introduced",
-      "category": "process",
       "round": 5,
       "sha": "62e72348bee7e23dfec8d5cd95979fee22d019bd",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "triage": null,
       "route": null,
       "followUp": null
     }
   ],
   "escapes": [],
   "outcome": null,
-  "humanReview": null
+  "humanReview": {
+    "kind": "taken-as-good",
+    "reviewer": null,
+    "sha": "fbe7f822db769093043d07cd21c488697fcc220d",
+    "at": "2026-12-24T15:47:00.436Z"
+  }
 }
