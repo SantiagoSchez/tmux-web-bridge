@@ -1267,6 +1267,105 @@ test('a window a restarted tmux has not restored after 30 seconds is opened agai
   assert.deepEqual(typed(w, 'mac').filter((c) => c.args.includes('%6')), []);
 }));
 
+test('a receiver that closes while its message waits says accepting it opens the window again', world(async (w) => {
+  w.mac.spaces.api.tests = [{ id: '%9' }];
+  await toWindow(w, 'api', 'tests');
+  delete w.mac.spaces.api.tests;
+  let saved = 0;
+  w.messages.on('change', () => saved++);
+  await w.messenger.check();
+  await w.messenger.check();
+  const m = w.messages.get(1)!;
+  assert.deepEqual([m.status, m.opens, m.to.window, m.to.pane, m.to.serverPid, m.to.agent], ['pending', 'again', null, null, null, 'claude']);
+  const status = w.messenger.status('dev-box', 1);
+  assert.deepEqual([status.opens, status.opened, status.to.address], ['again', undefined, null]);
+  // One write for the one change, no second push and nothing opened.
+  assert.deepEqual([saved, w.pushes.length, opened(w, 'mac').length], [1, 1, 0]);
+
+  w.messenger.decide(1, 'accept');
+  await w.messenger.idle();
+  w.calls.length = 0;
+  starts(w.mac, '%20');
+  await w.messenger.check();
+  assert.equal(w.messages.get(1)!.status, 'delivered');
+  assert.match(typed(w, 'mac')[0].input ?? '', /twb opened this window again for this message/);
+  assert.deepEqual(w.events.map((e) => e.message?.opened), ['again']);
+}));
+
+test('a missing window that appears while its message waits takes it, and one that closes again is opened again', world(async (w) => {
+  await toWindow(w, 'api', 'tests');
+  w.mac.spaces.api.tests = [{ id: '%9' }];
+  let saved = 0;
+  w.messages.on('change', () => saved++);
+  await w.messenger.check();
+  await w.messenger.check();
+  const m = w.messages.get(1)!;
+  assert.deepEqual([m.status, m.opens, m.to.pane, m.to.agent, m.to.serverPid], ['pending', undefined, '%9', 'claude', 100]);
+  assert.equal(w.messenger.status('dev-box', 1).opens, undefined);
+  assert.deepEqual([saved, w.pushes.length, opened(w, 'mac').length], [1, 1, 0]);
+
+  delete w.mac.spaces.api.tests;
+  await w.messenger.check();
+  assert.deepEqual([w.messages.get(1)!.opens, w.messages.get(1)!.to.pane], ['again', null]);
+}));
+
+test("a waiting message follows the agent left in its receiver's window, and stays as it is while that window has none or two", world(async (w) => {
+  await w.messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: 'hola' });
+  w.mac.spaces.api.server.shift();
+  await w.messenger.check();
+  assert.equal(w.messages.get(1)!.to.pane, '%6');
+  const there = w.messages.get(1)!.to;
+  w.mac.spaces.api.server[0] = { id: '%6', command: 'zsh', state: null };
+  await w.messenger.check();
+  assert.deepEqual([w.messages.get(1)!.to, w.messages.get(1)!.opens], [there, undefined]);
+  w.mac.spaces.api.server = [{ id: '%7' }, { id: '%9' }];
+  await w.messenger.check();
+  assert.deepEqual([w.messages.get(1)!.to, w.messages.get(1)!.opens], [there, undefined]);
+}));
+
+test('a waiting message is left as it is while its machine is not connected, or a restarted tmux may still restore its windows', world(async (w) => {
+  await w.messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: 'hola' });
+  delete w.mac.spaces.api;
+  w.mac.status = 'error';
+  await w.messenger.check();
+  assert.equal(w.messages.get(1)!.to.pane, '%2');
+  w.mac.status = 'ok';
+  w.mac.serverPid = 200;
+  await w.messenger.check();
+  w.now.t += 29_999;
+  await w.messenger.check();
+  assert.deepEqual([w.messages.get(1)!.to.pane, w.messages.get(1)!.opens], ['%2', undefined]);
+  w.now.t += 1;
+  await w.messenger.check();
+  assert.deepEqual([w.messages.get(1)!.to.pane, w.messages.get(1)!.opens], [null, 'again']);
+}));
+
+test('a window twb opened that closes before its agent is seen changes a waiting message only a minute later', world(async (w) => {
+  await acceptWindow(w, 'api', 'tests');
+  await w.messenger.send('dev-box', { from: '%3', to: 'mac:%20', text: 'otra' });
+  delete w.mac.spaces.api.tests;
+  await w.messenger.check();
+  assert.deepEqual([w.messages.get(2)!.to.pane, w.messages.get(2)!.opens], ['%20', undefined]);
+  w.now.t += 60_000;
+  await w.messenger.check();
+  assert.deepEqual([w.messages.get(2)!.to.pane, w.messages.get(2)!.opens], [null, 'again']);
+}));
+
+test('a message sent while its window was being opened says it opens one if that window goes away before the decision', world(async (w) => {
+  await toWindow(w, 'api', 'tests', 'primero');
+  let second: Promise<unknown> | undefined;
+  w.mac.onRun = (args) => {
+    if (args[0] === 'send-keys' && args.includes('-l')) second ??= toWindow(w, 'api', 'tests', 'segundo');
+  };
+  w.messenger.decide(1, 'accept');
+  await w.messenger.idle();
+  await second;
+  delete w.mac.spaces.api.tests;
+  w.now.t += 60_000;
+  await w.messenger.check();
+  assert.deepEqual([w.messages.get(2)!.status, w.messages.get(2)!.to.pane, w.messages.get(2)!.opens], ['pending', null, 'new']);
+}));
+
 test('a notice to a sender whose window closed is dropped, and opens none', world(async (w) => {
   await w.messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: 'a' });
   delete w.devBox.spaces.shop.checkout;

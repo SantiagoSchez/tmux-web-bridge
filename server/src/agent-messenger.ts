@@ -41,6 +41,7 @@ import type {
   AgentStatusResult,
   AgentTarget,
   AgentWindowOpening,
+  HostInfo,
   PushPayload,
 } from '../../shared/types.js';
 import type { MachineFolders } from './actions.js';
@@ -414,6 +415,7 @@ export class AgentMessenger {
       this.deps.messages.update(expired);
       this.ended(expired);
     }
+    for (const m of this.deps.messages.list.filter((x) => x.status === 'pending')) this.follow(m);
     // One paste per pane per pass, the oldest first: the next one waits for the agent to take the Enter.
     const touched = new Set<string>();
     const claim = (key: string) => {
@@ -461,10 +463,7 @@ export class AgentMessenger {
     await host.refresh().catch(() => {});
     const snap = host.snapshot;
     if (snap.status !== 'ok') return;
-    const { to } = waiting;
-    const restarted = to.serverPid !== null && to.serverPid !== snap.serverPid;
-    const restoring = restarted && this.restoring(host.id, snap.serverPid);
-    const found = findAgentWindow(snap.sessions, restarted ? { space: to.space, windowName: to.windowName } : to);
+    const { found, restarted, restoring } = this.lookFor(waiting.to, snap);
     if (found.kind !== 'agent') {
       // The restored windows have their time to come back.
       if (restoring) return;
@@ -505,6 +504,49 @@ export class AgentMessenger {
     this.deps.messages.update(done);
     this.ended(done);
     console.log(`[agentes] mensaje ${m.id} entregado en ${logged(m.to)}`);
+  }
+
+  /**
+   * Where the window of a receiver stands in a reading of its machine: by its ids, or by its
+   * names alone once the tmux server that gave them is gone. `restoring`: that server's windows
+   * may still be coming back.
+   */
+  private lookFor(to: AgentRef, snap: HostInfo) {
+    const restarted = to.serverPid !== null && to.serverPid !== snap.serverPid;
+    const restoring = restarted && this.restoring(to.host, snap.serverPid);
+    const found = findAgentWindow(snap.sessions, restarted ? { space: to.space, windowName: to.windowName } : to);
+    return { found, restarted, restoring };
+  }
+
+  /**
+   * Keeps a message the owner has not decided on in step with its receiver's window, as the hub
+   * last read it, so that its card says what accepting it does. Nothing is asked of the machine
+   * and nothing is opened.
+   */
+  private follow(m: AgentMessage): void {
+    const host = this.deps.hosts.get(m.to.host);
+    if (!host || host.snapshot.status !== 'ok') return;
+    const snap = host.snapshot;
+    const { found, restoring } = this.lookFor(m.to, snap);
+    if (found.kind === 'agent') {
+      const { pane, window } = host.findPane(found.pane)!;
+      const serverPid = snap.serverPid ?? null;
+      this.started.add(`${host.id}:${serverPid}:${pane.id}`);
+      return this.place(m, { window: window.id, pane: pane.id, agent: agentOf(pane)!.id, serverPid }, undefined);
+    }
+    if (restoring || found.kind !== 'missing') return;
+    // A window twb is opening, or has just opened, may not be in this reading yet.
+    const opening = this.recentOpening(host, m.to);
+    if (opening && !this.hasStarted(opening)) return;
+    const opens = m.to.pane !== null ? 'again' : (m.opens ?? 'new');
+    this.place(m, { window: null, pane: null, agent: m.to.agent, serverPid: null }, opens);
+  }
+
+  /** Saves where the receiver of a pending message stands and what accepting it opens, if either changed. */
+  private place(m: AgentMessage, at: Pick<AgentRef, 'window' | 'pane' | 'agent' | 'serverPid'>, opens: AgentWindowOpening | undefined): void {
+    if (m.to.window === at.window && m.to.pane === at.pane && m.to.agent === at.agent && m.to.serverPid === at.serverPid && m.opens === opens) return;
+    const { opens: _, ...rest } = m;
+    this.deps.messages.update({ ...rest, to: { ...m.to, ...at }, ...(opens ? { opens } : {}) });
   }
 
   /** Whether a restarted tmux server, first seen by this check or an earlier one, may still be restoring its windows. */

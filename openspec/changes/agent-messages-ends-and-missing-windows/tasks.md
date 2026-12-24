@@ -38,6 +38,7 @@
 - [x] 4.8 Boot smoke test: start the hub with a temporary data folder and an isolated tmux socket, wait for its ready line, call `GET /api/agents` with no token and verify 401, and stop it
 - [x] 4.9 Audit the payloads: list every producer and consumer of the types of 3.2 (hub, store, websocket, panel, `sw.js`, kit) and confirm each one was updated or needs nothing
 - [x] 4.10 Commit the group with `/ka:commit` once the tests and the typecheck of `server` pass
+- [x] 4.11 Test-first, keep `opens` and the receiver of a waiting message up to date while the owner decides (D10): its window closes, a missing one appears, no agent or several, a machine not connected, a tmux server just restarted. Commit it apart
 
 ## 5. The kit's command (host-kit)
 
@@ -67,7 +68,7 @@
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 8.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
+- [x] 8.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
 - [x] 8.2 Run `pnpm --filter web typecheck` and verify it passes
 - [x] 8.3 Run `pnpm --filter browser-extension typecheck` and `pnpm --filter stream-deck-plugin typecheck`, since both import `shared/`, and verify they pass
 - [x] 8.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` and verify they pass
