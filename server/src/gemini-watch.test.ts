@@ -7,6 +7,7 @@ import { DEFAULT_GEMINI_WARNING } from '../../shared/gemini.js';
 import type { GeminiAccount, GeminiAccountsInfo, GeminiBuckets, GeminiWarningSettings, HostInfo, PushPayload } from '../../shared/types.js';
 import { ActivityLog } from './activity.js';
 import { GeminiLimitWatch, geminiRestartNotice, geminiWarningNotice, reportGeminiRestart } from './gemini-watch.js';
+import type { NoticeAbout } from './push.js';
 
 const NOW = 1_800_000_000; // epoch seconds
 const FIVE_RESET = NOW + 3600;
@@ -27,26 +28,31 @@ function machine(id: string, over: Partial<HostInfo> = {}): HostInfo {
   return { id, name: id === 'dev-box' ? 'Dev Box' : id, status: 'ok', sessions: [], ...over };
 }
 
+/** What a push depends on, and the entries of «Actividad» already there as it went. */
+type Noticed = { about: NoticeAbout | undefined; entries: number };
+
 /** A hub's watch over a real activity log in a temporary folder, with the push (a network boundary) recorded. */
 function setup(t: TestContext, state: { accounts: GeminiAccount[]; hosts?: HostInfo[]; settings?: GeminiWarningSettings; now?: number }) {
   const dir = mkdtempSync(join(tmpdir(), 'twb-gemini-watch-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const log = new ActivityLog(dir);
   const pushes: PushPayload[] = [];
+  const noticed: Noticed[] = [];
   const watch = new GeminiLimitWatch({
     settings: () => state.settings ?? DEFAULT_GEMINI_WARNING,
     accounts: (): GeminiAccountsInfo => ({ accounts: state.accounts, machines: [], runners: [] }),
     hosts: () => state.hosts ?? [machine('dev-box')],
     activity: log,
     push: {
-      send: async (p) => {
+      send: async (p, _only, options) => {
         pushes.push(p);
+        noticed.push({ about: options?.about, entries: log.list.length });
         return 1;
       },
     },
     now: () => state.now ?? NOW,
   });
-  return { watch, log, pushes, state };
+  return { watch, log, pushes, noticed, state };
 }
 
 const warnings = (log: ActivityLog) => log.list.filter((e) => e.kind === 'account').map((e) => e.account!);
@@ -221,16 +227,18 @@ function restartSetup(t: TestContext, send: (p: PushPayload) => Promise<number> 
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const log = new ActivityLog(dir);
   const pushes: PushPayload[] = [];
+  const noticed: Noticed[] = [];
   const deps = {
     activity: log,
     push: {
-      send: (p: PushPayload) => {
+      send: (p: PushPayload, _only?: readonly string[], options?: { about?: NoticeAbout }) => {
         pushes.push(p);
+        noticed.push({ about: options?.about, entries: log.list.length });
         return send(p);
       },
     },
   };
-  return { deps, log, pushes };
+  return { deps, log, pushes, noticed };
 }
 
 const ENTRY = { agent: 'agy', restart: true, from: 'personal', to: 'trabajo' } as const;
@@ -278,4 +286,16 @@ test('the restart notice says the machine, the account it can restart on and whe
   // The account it came from, when the machine had none, is not named.
   assert.doesNotMatch(geminiRestartNotice('Dev Box', { ...ENTRY, from: '' }).body, /sigue con/);
   assert.match(notice.body, /sigue con personal/);
+});
+
+test('the push of a Gemini warning closes once «Actividad» is opened, and its entry is there before it', (t) => {
+  const { watch, noticed } = setup(t, { accounts: [read('personal', 91, 10, { activeOn: ['dev-box'] })] });
+  watch.check();
+  assert.deepEqual(noticed, [{ about: { kind: 'activity' }, entries: 1 }]);
+});
+
+test('the push of a switch that can be restarted closes once «Actividad» is opened, and its entry is there before it', (t) => {
+  const { deps, noticed } = restartSetup(t);
+  reportGeminiRestart(deps, { id: 'dev-box', name: 'Dev Box' }, { host: 'dev-box', waited: true, account: ENTRY });
+  assert.deepEqual(noticed, [{ about: { kind: 'activity' }, entries: 1 }]);
 });

@@ -14,7 +14,8 @@ import {
 } from '../../shared/rotation.js';
 import type { AccountRotationSettings, AccountsInfo, AccountUsage, ActivityAccountLimit, ClaudeAccount, HostStatus, RateLimits, UsageWindow } from '../../shared/types.js';
 import { checkLimits } from './limits-check.js';
-import { accountPastReason, AccountRotation, rotationNotice } from './rotation.js';
+import { reporting } from './fixtures/activity-report.js';
+import { accountPastReason, AccountRotation, reportRotation, rotationNotice } from './rotation.js';
 
 // ---------------------------------------------------------------- settings
 
@@ -623,4 +624,11 @@ test('the target of a single machine skips the accounts it is told to', () => {
   assert.equal(removalTarget(accounts, 's1'), 's2');
   assert.equal(removalTarget(accounts, 's1', ['s2']), 's3');
   assert.equal(removalTarget(accounts, 's1', ['s2', 's3']), null);
+});
+
+test('an automatic switch is an entry of «Actividad» and then a push that closes once «Actividad» is opened', (t) => {
+  const { deps, activity, sent } = reporting(t);
+  reportRotation(deps, { id: 'dev-box', name: 'Dev box' }, { from: 'Personal', to: 'Trabajo', limit: 'fiveHour', pct: 91 });
+  assert.deepEqual(activity.list.map((e) => [e.kind, e.host, e.hostName]), [['account', 'dev-box', 'Dev box']]);
+  assert.deepEqual(sent, [{ title: '🔄 Dev box: ahora con Trabajo', about: { kind: 'activity' }, entries: 1 }]);
 });

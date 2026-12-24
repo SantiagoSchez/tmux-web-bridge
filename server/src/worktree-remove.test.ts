@@ -12,6 +12,7 @@ import { runAction } from './actions.js';
 import { ActivityLog } from './activity.js';
 import { shQuote, TmuxError } from './exec.js';
 import type { HostMonitor } from './host.js';
+import type { NoticeAbout, PushService } from './push.js';
 import { readWorktrees, removeWorktree, reportRemoval, WorktreeRemovals, type LinkedWorktree, type RemovalDone, type RemovalTarget } from './worktree-remove.js';
 
 // ---------------------------------------------------------------- fixtures
@@ -1251,6 +1252,20 @@ test('a close still under way as the hub stops starts no deletion, and leaves it
     await removals.close(host(home, oneWindow([wt])), killWindow('@1', [ask(wt)]), async () => removals.stop());
     await sleep(300);
     assert.deepEqual([existsSync(wt), done, notes().length], [true, [], 1]);
+  }));
+
+test('the push of a failed deletion closes once «Actividad» is opened, and its entry is there before it', () =>
+  withHome(async (home) => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    try {
+      const activity = new ActivityLog(home);
+      const noticed: { about: NoticeAbout | undefined; entries: number }[] = [];
+      const push: Pick<PushService, 'send'> = { send: async (_p, _only, options) => noticed.push({ about: options?.about, entries: activity.list.length }) };
+      reportRemoval({ activity, push }, report('/r/.claude/worktrees/login', {}, 'El worktree está bloqueado'));
+      assert.deepEqual(noticed, [{ about: { kind: 'activity' }, entries: 1 }]);
+    } finally {
+      mock.timers.reset();
+    }
   }));
 
 test('a deletion goes to «Actividad», and only a failed one is notified', () =>

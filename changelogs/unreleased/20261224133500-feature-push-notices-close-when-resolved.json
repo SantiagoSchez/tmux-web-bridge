@@ -1,0 +1,7 @@
+{
+  "type": "fixed",
+  "scope": "web",
+  "description": "Corregidas las notificaciones que seguían en el móvil después de resolverlas en otro sitio. Al contestar a un agente, decidir un mensaje entre agentes o abrir «Actividad», su notificación se cierra en todos tus dispositivos: en Android y en Chrome, también con el panel cerrado; en el iPhone y en Firefox, al abrir el panel. Abre el panel una vez en cada dispositivo después de actualizar para que funcione. Las notificaciones que ya estaban en pantalla no se cierran solas",
+  "breaking": false,
+  "pr": "247"
+}

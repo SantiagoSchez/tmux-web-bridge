@@ -644,6 +644,6 @@ export function reportRemoval(deps: { activity: Pick<ActivityLog, 'add' | 'save'
   // service worker: one tag per worktree of each machine, hashed only to keep it short.
   const tag = `worktree:${createHash('sha1').update(`${host}:${worktree.path}`).digest('hex').slice(0, 16)}`;
   deps.push
-    .send({ title: `⚠️ ${hostName}: borrado fallido del worktree ${worktree.name}`, body: reason, tag, url: `/${ACTIVITY_HREF}` })
+    .send({ title: `⚠️ ${hostName}: borrado fallido del worktree ${worktree.name}`, body: reason, tag, url: `/${ACTIVITY_HREF}` }, undefined, { about: { kind: 'activity' } })
     .catch((err: unknown) => console.warn(`[worktrees] no se pudo enviar el aviso de ${worktree.path}: ${(err as Error).message}`));
 }

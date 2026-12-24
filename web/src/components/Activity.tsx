@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { type ActivityGroup, groupActivity } from '../../../shared/activity-groups';
 import type { ActivityAccount, ActivityEvent, ActivityMessage, UsageLimit } from '../../../shared/types';
@@ -7,6 +7,7 @@ import { restartGeminiAgy, useGeminiAccount } from '../geminiAccounts';
 import { openWindow } from '../router';
 import { activity, findWindow, geminiInfo, hosts, multiHost, sheet } from '../state';
 import { ago, clock, duration } from '../time';
+import { hub } from '../ws';
 import { IconChevronDown } from './icons';
 import { Sheet } from './Sheet';
 
@@ -228,6 +229,10 @@ function ActivityList({ close }: { close: () => void }) {
   const [filter, setFilter] = useState<Filter>('all');
   // The expanded groups, by their oldest event's id: a newer equal event leaves it as it is.
   const [expanded, setExpanded] = useState<ReadonlySet<number>>(new Set());
+  useEffect(() => {
+    hub.seeActivity();
+    return () => hub.forgetActivity();
+  }, []);
   const now = clock.value;
   const list = activity.value.filter((e) => filter === 'all' || (filter === 'tasks' ? ['launch', 'skipped', 'error', 'worktree'].includes(e.kind) : ['question', 'attention', 'done', 'message'].includes(e.kind)));
   const days: { label: string; events: ActivityEvent[] }[] = [];

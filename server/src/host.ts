@@ -8,6 +8,7 @@ import { mostUrgent } from '../../shared/window-details.js';
 import type { Config, HostConfig } from './config.js';
 import { TmuxError, TmuxExec } from './exec.js';
 import { GitScanner } from './git.js';
+import { holdPermissions } from './host-permission.js';
 import { kitAtLeast, kitVersionScript } from './kit.js';
 
 /**
@@ -308,7 +309,13 @@ export class HostMonitor extends EventEmitter {
   private nextPoll: Promise<void> | null = null;
   /** The read refreshSoon() put off. */
   private soonTimer: NodeJS.Timeout | null = null;
+  /** The panes whose permission request the kit told of and no reading has taken (see permissionAsked). */
+  private toldAsking = new Set<string>();
   private prefixLoaded = false;
+  /** The panes with a permission notice open for that tmux server: the hub knows they waited (index.ts). */
+  noticedPanes: (serverPid: number | undefined) => Iterable<string> = () => [];
+  /** The panes the last good reading could not tell whether they wait (host-permission.ts). */
+  private unread: ReadonlySet<string> = new Set();
   /** The kit's version as its clone has it, for while tmux has no panes to publish it (see poll). */
   private cloneKit: { at: number; version?: string } | null = null;
   private readonly git: GitScanner;
@@ -388,6 +395,14 @@ export class HostMonitor extends EventEmitter {
   }
 
   /**
+   * The kit told the hub that a pane asks for a permission: the next reading that starts from now
+   * reads its menu, since another agent of the pane may have marked it 🔨 already (host-permission.ts).
+   */
+  permissionAsked(paneId: string): void {
+    this.toldAsking.add(paneId);
+  }
+
+  /**
    * Polls right away (after an action) instead of waiting for the next tick, and resolves with a
    * poll that started after the call: a poll already running may have read tmux before what asks
    * for this one, so one more follows it, shared by every call made meanwhile.
@@ -436,6 +451,9 @@ export class HostMonitor extends EventEmitter {
     let quota: GeminiQuotaReading[] = [];
     let kit: string | undefined;
     let serverPid: number | undefined;
+    // Those told of from here on are the next reading's: this one may have read tmux before.
+    const asked = this.toldAsking;
+    this.toldAsking = new Set();
     try {
       const out = await this.exec.runFormat(['list-panes', '-a', '-F', FORMAT]);
       const parsed = parse(out);
@@ -449,6 +467,7 @@ export class HostMonitor extends EventEmitter {
       }
     } catch (err) {
       if (!(err instanceof TmuxError && err.noServer)) {
+        for (const pane of asked) this.toldAsking.add(pane);
         this.failures++;
         this.offlineSince ??= Date.now();
         // Past the grace, its sessions and its statusline readings are no longer believed.
@@ -468,11 +487,17 @@ export class HostMonitor extends EventEmitter {
     this.offlineSince = null;
     // The kit's version comes with the panes: with none (tmux not started there), from its clone.
     if (!kit && !sessions.length && !webSessions.length) kit = await this.kitFromClone();
+    // A permission whose menu is still on screen keeps 💬, whatever the kit marked since (host-permission.ts).
+    const capture = (pane: string) => this.exec.run(['capture-pane', '-p', '-J', '-t', pane]);
+    const known = { asked, noticed: this.noticedPanes(serverPid), unread: this.unread };
+    const { changed, unread, late } = await holdPermissions({ sessions, serverPid }, this.info, capture, known);
+    this.unread = unread;
+    if (changed) rollUpStates(sessions);
     const prev = this.info;
     this.git.apply(sessions);
     this.stamp(sessions, prev.status === 'ok');
     this.update({ id: this.id, name: this.name, status: 'ok', sessions, prefix: this.info.prefix, limits, quota, kit, home: this.git.home, serverPid });
-    this.detectTransitions(prev, this.info);
+    this.detectTransitions(prev, this.info, late);
     void this.reapWebSessions(webSessions);
   }
 
@@ -508,7 +533,8 @@ export class HostMonitor extends EventEmitter {
     this.stateSince = next;
   }
 
-  private detectTransitions(prev: HostInfo, next: HostInfo): void {
+  /** `untold`: the panes whose new state is no change, only one the hub could not read before. */
+  private detectTransitions(prev: HostInfo, next: HostInfo, untold: ReadonlySet<string>): void {
     if (prev.status !== 'ok') return; // First successful poll: nothing to compare with.
     const before = new Map<string, PaneState | null>();
     for (const s of prev.sessions) for (const w of s.windows) for (const p of w.panes) before.set(p.id, p.state);
@@ -519,7 +545,7 @@ export class HostMonitor extends EventEmitter {
           if (seen.has(pane.id)) continue;
           seen.add(pane.id);
           const from = before.has(pane.id) ? before.get(pane.id)! : null;
-          if (from !== pane.state) this.emit('transition', { host: this, session, window, pane, from, to: pane.state } satisfies PaneTransition);
+          if (from !== pane.state && !untold.has(pane.id)) this.emit('transition', { host: this, session, window, pane, from, to: pane.state } satisfies PaneTransition);
         }
       }
     }

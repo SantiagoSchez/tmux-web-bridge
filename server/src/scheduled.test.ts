@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import type { ExtLaunchRequest, ExtLaunchResult, ScheduledMessage, ScheduledMessageInput } from '../../shared/types.js';
-import { ScheduledError, ScheduledMessages, type ScheduledDeps } from './scheduled.js';
+import { reporting } from './fixtures/activity-report.js';
+import { reportScheduledRun, ScheduledError, ScheduledMessages, type ScheduledDeps } from './scheduled.js';
 
 const at = (s: string) => new Date(s);
 const ms = (s: string) => at(s).getTime();
@@ -341,3 +342,19 @@ test(
     assert.deepEqual(launched.map((r) => r.agent), ['claude', 'claude']);
   }),
 );
+
+const review = { ...base, id: 'm1' } as ScheduledMessage;
+
+test('a scheduled message that could not launch is an entry of «Actividad» and then a push that closes once «Actividad» is opened', (t) => {
+  const { deps, activity, sent } = reporting(t);
+  reportScheduledRun(deps, undefined, { ...review, status: 'error', message: 'sin conexión' });
+  assert.deepEqual(activity.list.map((e) => [e.kind, e.windowName, e.text]), [['error', 'Repasar tests', 'sin conexión']]);
+  assert.deepEqual(sent, [{ title: '⚠️ Repasar tests', about: { kind: 'activity' }, entries: 1 }]);
+});
+
+test('a scheduled message that launched pushes nothing', (t) => {
+  const { deps, activity, sent } = reporting(t);
+  reportScheduledRun(deps, undefined, { ...review, status: 'launched', window: '@1', pane: '%1' });
+  assert.deepEqual(activity.list.map((e) => e.kind), ['launch']);
+  assert.deepEqual(sent, []);
+});

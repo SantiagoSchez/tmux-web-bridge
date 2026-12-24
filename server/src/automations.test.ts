@@ -4,8 +4,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { describeSchedule, nextRun, parseCron, scheduleProblem, type Schedule } from '../../shared/schedule.js';
-import type { ExtLaunchRequest, ExtLaunchResult, PaneState } from '../../shared/types.js';
-import { Automations } from './automations.js';
+import type { Automation, ExtLaunchRequest, ExtLaunchResult, PaneState } from '../../shared/types.js';
+import { reporting } from './fixtures/activity-report.js';
+import { Automations, reportAutomationRun } from './automations.js';
 
 const at = (s: string) => new Date(s);
 const next = (s: Schedule, from: string) => nextRun(s, at(from))?.toString().slice(0, 21);
@@ -218,3 +219,20 @@ test(
     assert.deepEqual(launched.map((r) => r.agent), ['claude', 'claude']);
   }),
 );
+
+const nightly = { id: 'a1', name: 'Nocturna', host: 'dev-box' } as Automation;
+
+test('an automation that could not launch is an entry of «Actividad» and then a push that closes once «Actividad» is opened', (t) => {
+  const { deps, activity, sent } = reporting(t);
+  reportAutomationRun(deps, undefined, nightly, { at: 1, status: 'error', manual: false, message: 'sin conexión' });
+  assert.deepEqual(activity.list.map((e) => [e.kind, e.windowName, e.text]), [['error', 'Nocturna', 'sin conexión']]);
+  assert.deepEqual(sent, [{ title: '⚠️ Nocturna', about: { kind: 'activity' }, entries: 1 }]);
+});
+
+test('an automation that launched or was skipped pushes nothing', (t) => {
+  const { deps, activity, sent } = reporting(t);
+  reportAutomationRun(deps, undefined, nightly, { at: 1, status: 'launched', manual: false, window: '@1', pane: '%1' });
+  reportAutomationRun(deps, undefined, nightly, { at: 2, status: 'skipped', manual: false, message: 'la anterior sigue' });
+  assert.deepEqual(activity.list.map((e) => e.kind), ['skipped', 'launch']);
+  assert.deepEqual(sent, []);
+});

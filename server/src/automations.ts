@@ -6,6 +6,9 @@ import { agentById, agentProblem } from '../../shared/agents.js';
 import { nextRun, scheduleProblem, type Schedule } from '../../shared/schedule.js';
 import type { Automation, AutomationInfo, AutomationRun, ExtLaunchRequest, ExtLaunchResult, PaneState } from '../../shared/types.js';
 import { branchNameProblem, runWorktreeName, worktreeNameProblem } from '../../shared/worktree.js';
+import type { ActivityLog } from './activity.js';
+import type { HostMonitor } from './host.js';
+import type { PushService } from './push.js';
 
 // Automations: prompts the hub launches on its own on a schedule (Settings ›
 // Automatizaciones), as a task in a new window of a folder's space, optionally in a new
@@ -168,6 +171,24 @@ export class Automations extends EventEmitter {
     this.emit('run', a, run);
     return run;
   }
+}
+
+/** A run of `a` into «Actividad», and one that did not launch to a push too: nobody is watching when it should have. */
+export function reportAutomationRun(
+  deps: { activity: Pick<ActivityLog, 'add'>; push: Pick<PushService, 'send'> },
+  host: Pick<HostMonitor, 'name' | 'findPane'> | undefined,
+  a: Automation,
+  run: AutomationRun,
+): void {
+  const hostName = host?.name ?? a.host;
+  if (run.status === 'launched') {
+    const win = run.pane ? host?.findPane(run.pane) : null;
+    deps.activity.add({ kind: 'launch', source: 'automation', host: a.host, hostName, space: win?.session.name, window: run.window, windowName: win?.window.name, pane: run.pane, text: a.name });
+  } else {
+    deps.activity.add({ kind: run.status, source: 'automation', host: a.host, hostName, window: run.window, windowName: a.name, pane: run.pane, text: run.message });
+  }
+  if (run.status !== 'error') return;
+  void deps.push.send({ title: `⚠️ ${a.name}`, body: `La automatización no se ha podido lanzar: ${run.message ?? 'error'}`, tag: `automation:${a.id}`, url: '/' }, undefined, { about: { kind: 'activity' } });
 }
 
 /** An automation as kept, from what the panel sent; null (or, `strict`, an error) when it is not one. */

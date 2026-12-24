@@ -5,9 +5,8 @@ import type { NotifyRequest, PaneState, PushPayload } from '../../shared/types.j
 import type { Config } from './config.js';
 import type { ConnectionRegistry } from './connections.js';
 import type { HostMonitor, PaneContext, PaneTransition } from './host.js';
-import { QUIET_LOG, type PushService, type QuietReason } from './push.js';
-
-type AlertState = 'question' | 'attention' | 'done';
+import { type AlertState, noticeState } from './pane-notice.js';
+import { type NoticeAbout, QUIET_LOG, type PushService, type QuietReason } from './push.js';
 
 const ALERT: Record<AlertState, { icon: string; label: string }> = {
   question: { icon: '🙋', label: 'Pregunta' },
@@ -133,6 +132,8 @@ export class Notifier {
       console.log(`[push] ${ALERT[req.state].icon} ${req.host}: no se envía, la máquina ${req.host} no está en el panel`);
       return { pushed: false, reason: 'unknown host' };
     }
+    // Pushed or not, the machine's next reading looks at the pane: a subagent may have marked it 🔨 already.
+    if (req.state === 'attention') host.permissionAsked(req.pane);
     const key = `${host.id}:${req.pane}`;
     this.scriptAt.set(key, Date.now());
     const pending = this.timers.get(key);
@@ -179,11 +180,11 @@ export class Notifier {
   }
 
   /** Pushes to `only` those endpoints, or to every device when none of them took it (a subscription gone). */
-  private async deliver(payload: PushPayload, only?: readonly string[]): Promise<number> {
-    const n = await this.push.send(payload, only);
+  private async deliver(payload: PushPayload, only?: readonly string[], about?: NoticeAbout): Promise<number> {
+    const n = await this.push.send(payload, only, { about });
     if (n > 0 || !only) return n;
     console.log(`[push] ${payload.title}: no ha llegado al dispositivo donde estás, se envía a todos`);
-    return this.push.send(payload);
+    return this.push.send(payload, undefined, { about });
   }
 
   /**
@@ -230,6 +231,9 @@ export class Notifier {
       tag: `${ctx.host.id}:${ctx.window.id}`,
       url: paneUrl(ctx.host.id, ctx.window.id, ctx.pane.id),
     };
+    // Taken now, with the reading that names the window: the wait for the menu comes after.
+    const { status, serverPid = null } = ctx.host.snapshot;
+    const about: NoticeAbout = { kind: 'pane', host: ctx.host.id, serverPid, pane: ctx.pane.id, state: noticeState(state, ctx.pane.state, status) };
     if (state !== 'done') {
       const prompt = await this.waitForChoices(ctx);
       if (prompt) {
@@ -240,7 +244,7 @@ export class Notifier {
         if (body === ALERT[state].label && prompt.question) payload.body = prompt.question;
       }
     }
-    const n = await this.deliver(payload, only);
+    const n = await this.deliver(payload, only, about);
     console.log(`[push] ${payload.title}: ${payload.body.slice(0, 60)} (${n} destinatarios)`);
   }
 }

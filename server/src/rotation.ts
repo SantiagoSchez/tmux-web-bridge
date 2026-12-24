@@ -5,6 +5,8 @@
 
 import { decideRotation, failureKey, OFFLINE_REASON, RETRY_AFTER, type RotationMemory, rotationAccounts } from '../../shared/rotation.js';
 import type { AccountRotationSettings, AccountsInfo, ActivityAccountLimit, HostStatus, RateLimits, UsageLimit } from '../../shared/types.js';
+import type { ActivityLog } from './activity.js';
+import type { PushService } from './push.js';
 
 /** What the service reads and does, handed in by index.ts (and by the tests). */
 export interface RotationDeps {
@@ -35,6 +37,12 @@ export function rotationNotice(hostName: string, event: ActivityAccountLimit): {
   if (event.error) return { title: `⚠️ ${hostName}: cambio de cuenta fallido`, body: `No se ha podido pasar de ${event.from} a ${event.to}: ${event.error}` };
   if (event.to) return { title: `🔄 ${hostName}: ahora con ${event.to}`, body: `Pasa de ${event.from} a ${event.to}: ${why}.` };
   return { title: `⚠️ ${hostName}: sin cuenta con margen`, body: `Sigue con ${event.from}, porque ninguna otra cuenta tiene margen: ${why}.` };
+}
+
+/** What an automatic switch did on `host`: into «Actividad» and a push. */
+export function reportRotation(deps: { activity: Pick<ActivityLog, 'add'>; push: Pick<PushService, 'send'> }, host: { id: string; name: string }, event: ActivityAccountLimit): void {
+  deps.activity.add({ kind: 'account', host: host.id, hostName: host.name, account: event });
+  void deps.push.send({ ...rotationNotice(host.name, event), tag: `account:${host.id}`, url: '/' }, undefined, { about: { kind: 'activity' } });
 }
 
 /**

@@ -12,7 +12,7 @@ import { UPLOAD_DIR, uploadName } from '../../shared/upload.js';
 import { DEFAULT_COMMAND } from '../../shared/folders.js';
 import { quietReason } from '../../shared/mute.js';
 import { branchNameProblem } from '../../shared/worktree.js';
-import type { AccessLevel, AccessToken, AccountsInfo, ActivityAccountLimit, ActivityEvent, AgentDecideRequest, AgentDecision, AgentReplyRequest, AgentSendRequest, AgentTarget, BoardTask, ChangesResult, HostInfo, AgentImagesResult, DirListing, FileList, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateServerMessage, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FileCreated, FileNew, FilePage, FileSave, FileSaved, FileTrashed, GitHubIssueContext, FileRef, FileReveal, HubStatus, KitReport, MachinesInfo, MachineStats, NotifyRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
+import type { AccessLevel, AccessToken, AccountsInfo, ActivityEvent, AgentDecideRequest, AgentDecision, AgentReplyRequest, AgentSendRequest, AgentTarget, BoardTask, ChangesResult, HostInfo, AgentImagesResult, DirListing, FileList, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateServerMessage, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FileCreated, FileNew, FilePage, FileSave, FileSaved, FileTrashed, GitHubIssueContext, FileRef, FileReveal, HubStatus, KitReport, MachinesInfo, MachineStats, NotifyRequest, PushGoneRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
 import { AccessTokenStore } from './access-tokens.js';
 import { AccountStore, NeedsLoginError } from './account-store.js';
 import { AccountManager } from './accounts.js';
@@ -37,8 +37,8 @@ import { BoardError, TaskBoard } from './board.js';
 import { machineAccountPast } from '../../shared/rotation.js';
 import { isCardRef, TrelloNotFoundError, TrelloService, TrelloSetupError } from './trello.js';
 import { workItemError } from './work-item-errors.js';
-import { Automations } from './automations.js';
-import { ScheduledError, ScheduledMessages } from './scheduled.js';
+import { Automations, reportAutomationRun } from './automations.js';
+import { reportScheduledRun, ScheduledError, ScheduledMessages } from './scheduled.js';
 import { ActivityLog } from './activity.js';
 import { changesScript, parseChangesView } from './change-graph.js';
 import { createHostFile, FileError, findInReposScript, gitChanges, gitDiff, gitStat, hashHostFile, listHostDir, listProjectFiles, paneFolders, parseRange, resolvePath, revealHostFile, saveHostFile, statHostFile, streamHostFile, trashHostFile } from './files.js';
@@ -55,6 +55,7 @@ import { checkLimits, type LimitsCheck, SentLimits } from './limits-check.js';
 import { Notifier, respondToChoice } from './notifications.js';
 import { HostOrder } from './order.js';
 import { healthAnswer } from './health.js';
+import { paneResolved } from './pane-notice.js';
 import { pasteIntoPane } from './paste.js';
 import { pagePath, pageTarget, PageTokens, statPageFile } from './pages.js';
 import { claudeBackend } from './claude-backend.js';
@@ -62,7 +63,7 @@ import { imageLookup, imagesMissing, parseImageQuery } from './agent-images.js';
 import { PreviewCache } from './preview.js';
 import { contextScript, parseContext } from './project-refs.js';
 import { PushService } from './push.js';
-import { accountPastReason, AccountRotation, rotationNotice } from './rotation.js';
+import { accountPastReason, AccountRotation, reportRotation } from './rotation.js';
 import { originOf, ScratchpadError, ScratchpadStore } from './scratchpads.js';
 import { SettingsStore } from './settings.js';
 import { MachineStatsReader, type StatsConfig } from './machine-stats.js';
@@ -154,7 +155,7 @@ const rotation = new AccountRotation({
   readings: () => [...checkNow().kept.values()].flat(),
   machines: () => hostOrder.list.map((id) => ({ id, status: hosts.get(id)?.snapshot.status ?? 'connecting' })),
   switchHost: (host, account) => accounts.switchHost(host, account),
-  report: reportRotation,
+  report: (host, event) => reportRotation({ activity, push }, { id: host, name: hosts.get(host)?.name ?? host }, event),
 });
 // The Gemini limit warning (Ajustes › Antigravity): it only warns, it never switches an account on its own.
 const geminiWatch = new GeminiLimitWatch({
@@ -399,6 +400,7 @@ function attachHost(saved: SavedHost): HostMonitor {
   host.limitsInStatusLine = settings.value.limitsInStatusLine;
   host.windowTitles = settings.value.windowTitles;
   host.openspec = settings.value.openspec;
+  host.noticedPanes = (serverPid) => push.askingPanes(host.id, serverPid);
   new TempFolders(host);
   const reader = new MachineStatsReader(host, (stats) => broadcastStats(host.id, stats));
   reader.configure(statsConfig(settings.value));
@@ -419,6 +421,7 @@ function attachHost(saved: SavedHost): HostMonitor {
     const geminiAdded = feedGeminiQuota(info, geminiAccounts.store, usage, () => geminiAccounts.changed());
     if (agyAccountWatch.differs(info, geminiAccounts.store)) void geminiAccounts.inspect(info.id, true);
     geminiWatch.check();
+    push.settle((a) => a.kind === 'pane' && a.host === info.id && paneResolved(a, info));
     if (added || geminiAdded) broadcast({ t: 'usage', samples: usage.list });
     // A new statusline reading, or a machine that just connected (it may be due a switch).
     const connected = info.status === 'ok' && !wasOk;
@@ -457,8 +460,19 @@ function detachHost(id: string): void {
 }
 
 for (const saved of machines.list) attachHost(saved);
+// The notices close once what they depend on is resolved (open-notices.ts): a pane's as its machine
+// changes (attachHost) or leaves the panel, a message's as the messages do, and those of «Actividad»
+// as a device opens it.
+push.resolvedPane = (about) => paneResolved(about, hosts.get(about.host)?.snapshot);
+push.on('change', () => broadcast({ t: 'openNotices', ...push.openNotices() }));
+const settleMessageNotices = () => push.settle((a) => a.kind === 'message' && agentMessages.get(a.id)?.status !== 'pending');
+// Those the last run left open, decided or expired since.
+settleMessageNotices();
 activity.on('add', (event: ActivityEvent) => broadcast({ t: 'activityAdd', event }));
-agentMessages.on('change', () => broadcast({ t: 'agentMessages', list: awaitingOwner() }));
+agentMessages.on('change', () => {
+  broadcast({ t: 'agentMessages', list: awaitingOwner() });
+  settleMessageNotices();
+});
 agentRules.on('change', () => broadcast({ t: 'agentRules', rules: agentRules.list }));
 scratchpads.on('change', (pads: Scratchpads) => broadcast({ t: 'scratchpads', pads }));
 accounts.on('change', (info: AccountsInfo) => {
@@ -510,12 +524,6 @@ settings.on('change', (value) => {
 const removals = new WorktreeRemovals(config.dataDir);
 removals.on('done', (done: RemovalDone) => reportRemoval({ activity, push }, done));
 
-/** What the automatic account switch did on a machine: into «Actividad» and a push. */
-function reportRotation(hostId: string, event: ActivityAccountLimit): void {
-  const hostName = hosts.get(hostId)?.name ?? hostId;
-  activity.add({ kind: 'account', host: hostId, hostName, account: event });
-  void push.send({ ...rotationNotice(hostName, event), tag: `account:${hostId}`, url: '/' });
-}
 dictation.on('change', (info) => broadcast({ t: 'dictation', info }));
 updates.start();
 
@@ -598,18 +606,7 @@ const automations = new Automations(config.dataDir, {
 });
 automations.start();
 // A run that did not launch says so on the phone: nobody is watching when it should have.
-automations.on('run', (a: Automation, run: AutomationRun) => {
-  const host = hosts.get(a.host);
-  const hostName = host?.name ?? a.host;
-  if (run.status === 'launched') {
-    const win = run.pane ? host?.findPane(run.pane) : null;
-    activity.add({ kind: 'launch', source: 'automation', host: a.host, hostName, space: win?.session.name, window: run.window, windowName: win?.window.name, pane: run.pane, text: a.name });
-  } else {
-    activity.add({ kind: run.status, source: 'automation', host: a.host, hostName, window: run.window, windowName: a.name, pane: run.pane, text: run.message });
-  }
-  if (run.status !== 'error') return;
-  void push.send({ title: `⚠️ ${a.name}`, body: `La automatización no se ha podido lanzar: ${run.message ?? 'error'}`, tag: `automation:${a.id}`, url: '/' });
-});
+automations.on('run', (a: Automation, run: AutomationRun) => reportAutomationRun({ activity, push }, hosts.get(a.host), a, run));
 
 // ---------------------------------------------------------------- scheduled messages
 
@@ -688,17 +685,7 @@ board.on('launch', (t: BoardTask, r: ExtLaunchResult) => {
 board.start();
 scheduled.on('change', (list: ScheduledMessage[]) => broadcast({ t: 'scheduled', list }));
 // A message that did not launch says so on the phone, as an automation does: nobody is watching at its time.
-scheduled.on('run', (m: ScheduledMessage) => {
-  const host = hosts.get(m.host);
-  const hostName = host?.name ?? m.host;
-  if (m.status === 'launched') {
-    const win = m.pane ? host?.findPane(m.pane) : null;
-    activity.add({ kind: 'launch', source: 'scheduled', host: m.host, hostName, space: win?.session.name, window: m.window, windowName: win?.window.name, pane: m.pane, text: m.name });
-    return;
-  }
-  activity.add({ kind: 'error', source: 'scheduled', host: m.host, hostName, windowName: m.name, text: m.message });
-  void push.send({ title: `⚠️ ${m.name}`, body: `El mensaje programado no se ha podido lanzar: ${m.message ?? 'error'}`, tag: `scheduled:${m.id}`, url: '/' });
-});
+scheduled.on('run', (m: ScheduledMessage) => reportScheduledRun({ activity, push }, hosts.get(m.host), m));
 
 app.get('/ws', { websocket: true }, (ws, req) => {
   bindSession(req, ws);
@@ -724,6 +711,7 @@ app.get('/ws', { websocket: true }, (ws, req) => {
   send(ws, { t: 'tasks', tasks: board.list });
   send(ws, { t: 'agentMessages', list: awaitingOwner() });
   send(ws, { t: 'agentRules', rules: agentRules.list });
+  send(ws, { t: 'openNotices', ...push.openNotices() });
 
   ws.on('message', async (raw) => {
     let msg: ClientMessage;
@@ -782,6 +770,9 @@ app.get('/ws', { websocket: true }, (ws, req) => {
           break;
         case 'agentRuleRevoke':
           messenger.revokeRule(msg.id);
+          break;
+        case 'activitySeen':
+          push.settle((a) => a.kind === 'activity');
           break;
         case 'action': {
           if (!host) throw new Error('Máquina desconocida');
@@ -1410,6 +1401,7 @@ app.post('/api/machines/:id/delete', async (req, reply) => {
     if (!kit.ok) return reply.code(409).send({ error: kit.log, kit });
   }
   detachHost(id);
+  push.settle((a) => a.kind === 'pane' && a.host === id);
   geminiAccounts.forget(id);
   copilotUsage.forget(id);
   machines.remove(id);
@@ -1934,6 +1926,14 @@ app.post('/api/push/unsubscribe', async (req) => {
   const { endpoint } = (req.body ?? {}) as { endpoint?: string };
   if (endpoint) push.unsubscribe(endpoint);
   return { ok: true };
+});
+
+/** A browser no longer shows a notice, so it gets no closing push for it. */
+app.post('/api/push/gone', async (req, reply) => {
+  const { endpoint, tag, at } = (req.body ?? {}) as Partial<PushGoneRequest>;
+  if (typeof endpoint !== 'string' || typeof tag !== 'string' || !Number.isFinite(at)) return reply.code(400).send({ error: 'aviso inválido' });
+  push.gone(endpoint, tag, at as number);
+  return reply.code(204).send();
 });
 
 app.post('/api/push/test', async (req) => {
