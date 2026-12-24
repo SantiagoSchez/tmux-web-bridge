@@ -63,7 +63,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Barras de scroll](#barras-de-scroll): cómo se ven las barras de scroll del panel en cada tema y en cada tipo de dispositivo.
 - [Pintado del terminal](#pintado-del-terminal): el terminal se pinta con la tarjeta gráfica cuando el navegador lo permite, qué pasa si se la quita y por qué cambiar de espacio no la agota.
 - [Desplegables del panel](#desplegables-del-panel): la lista propia que abren los desplegables con el ratón, con su buscador, sus grupos y su teclado, y el selector del sistema en las pantallas táctiles.
-- [Versión del servidor central](#versión-del-servidor-central): la rama que ejecuta el servidor central, al pie de la lista lateral, cuando no viene de una release.
+- [Versión del servidor central](#versión-del-servidor-central): la rama que ejecuta el servidor central, al pie de la lista lateral, cuando no viene de una release, y el commit que dice ejecutar a quien lo despliega.
 - [Versión del panel](#versión-del-panel): cómo se mantiene cada dispositivo, también la app instalada en el móvil, en la versión del panel que sirve el servidor central, y cuándo se recarga solo sin hacerte perder nada.
 - [Título de las ventanas](#título-de-las-ventanas): el título que Claude Code, Antigravity o Copilot CLI ponen a su ventana con el primer mensaje de una conversación nueva, qué nombres no se tocan, cómo se hace tuyo y el interruptor que lo apaga.
 - [Ajustes](#ajustes): cómo se abren los ajustes en el móvil y en el ordenador, sus secciones por temas, qué ajuste está en cada una y qué vale para este dispositivo o para todos.
@@ -2958,6 +2958,13 @@ Para un lector de pantalla, la lista de un desplegable que está en un diálogo 
 <!-- capability: hub-version; requirement: the-sidebar-names-the-branch-the-hub-runs -->
 
 Al pie de la lista lateral, bajo la versión y la fecha de su release, el panel dice qué rama ejecuta el servidor central cuando se desplegó desde una rama y no desde una release, como al probar una pull request antes de fusionarla: «rama feature/42-dark-mode». Un servidor central desplegado desde una release, o instalado y actualizado a mano como explica el README, no muestra esa línea. Un nombre que no cabe se corta con «…», y al pasar el ratón por encima se ve entero.
+
+### El commit que ejecuta el servidor central
+<!-- capability: hub-version; requirement: the-hub-tells-which-commit-it-runs -->
+
+La ruta `GET /api/health` responde con el hash completo del commit desde el que se desplegó el servidor central, en `commit`. Así, quien lo despliega, por ejemplo un script, comprueba que ya contesta la versión nueva. Con acceso por contraseña, el commit sale también sin iniciar sesión, pero sin nada sobre las máquinas; con la sesión iniciada, la respuesta trae además el estado de cada una.
+
+En un servidor central instalado o actualizado a mano, como explica el README, `commit` es `null`. También lo es si el registro del despliegue está cortado o no trae ningún commit: el servidor central arranca y funciona como siempre.
 
 ## Versión del panel
 

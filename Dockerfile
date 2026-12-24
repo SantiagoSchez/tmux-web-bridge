@@ -19,7 +19,8 @@ RUN pnpm --filter server --filter web build \
  && cp -r server/dist /out/server/dist \
  && mkdir -p /out/web && cp -r web/dist /out/web/dist \
  && cp VERSION /out/VERSION \
- && if [ -f BRANCH ]; then cp BRANCH /out/BRANCH; fi
+ && if [ -f BRANCH ]; then cp BRANCH /out/BRANCH; fi \
+ && if [ -f deploy.json ]; then cp deploy.json /out/deploy.json; fi
 
 FROM node:24-bookworm-slim
 # ssh para entrar en las máquinas; nc para pasar por el proxy SOCKS5 de Tailscale.
