@@ -28,16 +28,16 @@
 
 ## 4. The hub opens the window and delivers (server)
 
-- [ ] 4.1 Delegate this group to `ka-developer`: layer `server`, tasks 4.2 to 4.9, `design.md` and the spec deltas
-- [ ] 4.2 Test-first, add `openAgentWindow()` in `server/src/agent-window.ts` (D6): open session with and without its folder, session opened from a folder and from a subfolder, no folder, two folders of that name, `-d`, the pinned name with no `@name_auto`, the machine's agent without skipping permissions
-- [ ] 4.3 Test-first, make `send` and `reply` asynchronous and resolve the receiver by D2 and D7, with every refusal of the delta, a machine that does not answer in time included. Verify that `agentRoute` answers the status of a rejected promise
-- [ ] 4.4 Test-first, open the window of an accepted message and deliver to it (D4, D5): one window for two messages, one that appeared meanwhile, the agent that does not start in 60 s, the opening that fails, a hub that restarts between opening and saving, an agent with no state yet
-- [ ] 4.5 Test-first, open again a window that closed (D8): the receiver of an accepted message, the sender of a reply, a tmux server that restarted inside and after the 30 s, an agent that exited in an open window, a notice to a sender that is gone
-- [ ] 4.6 Test-first, name the three parts of both ends in the push notification with one machine and with several, and say when the window is new or closed (D10); add `machines` to `list` and both ends to the answers of `send`, `reply` and `status`
-- [ ] 4.7 Wire the new dependency in `server/src/index.ts` and pass the object form of `to` through the route, field by field
-- [ ] 4.8 Boot smoke test: start the hub with a temporary data folder and an isolated tmux socket, wait for its ready line, call `GET /api/agents` with no token and verify 401, and stop it
-- [ ] 4.9 Audit the payloads: list every producer and consumer of the types of 3.2 (hub, store, websocket, panel, `sw.js`, kit) and confirm each one was updated or needs nothing
-- [ ] 4.10 Commit the group with `/ka:commit` once the tests and the typecheck of `server` pass
+- [x] 4.1 Delegate this group to `ka-developer`: layer `server`, tasks 4.2 to 4.9, `design.md` and the spec deltas
+- [x] 4.2 Test-first, add `openAgentWindow()` in `server/src/agent-window.ts` (D6): open session with and without its folder, session opened from a folder and from a subfolder, no folder, two folders of that name, `-d`, the pinned name with no `@name_auto`, the machine's agent without skipping permissions
+- [x] 4.3 Test-first, make `send` and `reply` asynchronous and resolve the receiver by D2 and D7, with every refusal of the delta, a machine that does not answer in time included. Verify that `agentRoute` answers the status of a rejected promise
+- [x] 4.4 Test-first, open the window of an accepted message and deliver to it (D4, D5): one window for two messages, one that appeared meanwhile, the agent that does not start in 60 s, the opening that fails, a hub that restarts between opening and saving, an agent with no state yet
+- [x] 4.5 Test-first, open again a window that closed (D8): the receiver of an accepted message, the sender of a reply, a tmux server that restarted inside and after the 30 s, an agent that exited in an open window, a notice to a sender that is gone
+- [x] 4.6 Test-first, name the three parts of both ends in the push notification with one machine and with several, and say when the window is new or closed (D10); add `machines` to `list` and both ends to the answers of `send`, `reply` and `status`
+- [x] 4.7 Wire the new dependency in `server/src/index.ts` and pass the object form of `to` through the route, field by field
+- [x] 4.8 Boot smoke test: start the hub with a temporary data folder and an isolated tmux socket, wait for its ready line, call `GET /api/agents` with no token and verify 401, and stop it
+- [x] 4.9 Audit the payloads: list every producer and consumer of the types of 3.2 (hub, store, websocket, panel, `sw.js`, kit) and confirm each one was updated or needs nothing
+- [x] 4.10 Commit the group with `/ka:commit` once the tests and the typecheck of `server` pass
 
 ## 5. The kit's command (host-kit)
 

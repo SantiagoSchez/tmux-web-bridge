@@ -1,0 +1,101 @@
+// The window the hub opens for a message of an agent whose receiver has none: in the open
+// session of that name, or in a new one of a folder the owner added, with the machine's
+// agent started in it. It types that command and nothing else: the message is pasted by
+// the messenger once the agent's box is there.
+
+import { findSession } from '../../shared/agent-messages.js';
+import type { AgentId } from '../../shared/agents.js';
+import { childPath } from '../../shared/folders.js';
+import { spaceName } from '../../shared/launch.js';
+import type { ProjectList } from '../../shared/types.js';
+import { folderWindow, listProjects, openSpace, type MachineFolders } from './actions.js';
+import { tmuxArg } from './exec.js';
+import type { HostMonitor } from './host.js';
+import { machineAgentId, taskCommand } from './tasks.js';
+
+/** A folder that opens a session: an added one, or `sub`, one inside an added folder with subfolders. */
+export interface SessionFolder {
+  folder: string;
+  sub?: string;
+  /** The added folder is not on the machine now (a disk not mounted). */
+  missing: boolean;
+}
+
+/**
+ * The folders of a machine that open the session `space`, those «Nuevo espacio» offers: an
+ * added folder of that name, or one inside an added folder with subfolders (which opens
+ * nothing itself). One folder added twice counts once.
+ */
+export function foldersNamed(list: ProjectList, space: string): SessionFolder[] {
+  const named = spaceName(space);
+  const found = new Map<string, SessionFolder>();
+  const add = (path: string, f: SessionFolder) => {
+    const key = path.replace(/^~(?=\/|$)/, list.home).replace(/(?<=.)\/+$/, '');
+    if (!found.has(key) || !f.missing) found.set(key, f);
+  };
+  for (const f of list.folders) {
+    if (!f.subfolders) {
+      if (spaceName(f.name) === named) add(f.path, { folder: f.path, missing: f.missing });
+      continue;
+    }
+    for (const sub of f.children) if (spaceName(sub) === named) add(childPath(f.path, sub), { folder: f.path, sub, missing: false });
+  }
+  return [...found.values()];
+}
+
+/** The window opened for a message, with the agent started in it. */
+export interface AgentWindowOpened {
+  window: string;
+  pane: string;
+  agent: AgentId;
+  serverPid: number | null;
+}
+
+/** The folders named `space` that are there; with none, those that are not, to say which is gone. */
+async function folderCandidates(host: HostMonitor, machine: MachineFolders, space: string): Promise<SessionFolder[]> {
+  if (!machine.folders.length) return [];
+  const named = foldersNamed(await listProjects(host, machine.folders), space);
+  const there = named.filter((f) => !f.missing);
+  return there.length ? there : named;
+}
+
+/** A new window of an open session: in the folder of its name when there is one, else where the session is. */
+async function windowIn(host: HostMonitor, machine: MachineFolders, session: string, space: string, windowName: string): Promise<string> {
+  const folders = (await folderCandidates(host, machine, space)).filter((f) => !f.missing);
+  if (folders.length === 1) return (await folderWindow(host, machine, { session, ...folders[0] }, windowName, true)).pane;
+  const args = ['new-window', '-d', '-P', '-F', '#{pane_id}', '-t', `${session}:`, '-c', '#{pane_current_path}', '-n', tmuxArg(windowName)];
+  const pane = (await host.exec.run(args)).trim();
+  await host.exec.run(['set-option', '-w', '-t', pane, '@name_pinned', '1']);
+  return pane;
+}
+
+/** A new session of the one folder of that name, its first window the receiver's. */
+async function windowInNewSession(host: HostMonitor, machine: MachineFolders, space: string, windowName: string): Promise<string> {
+  const folders = await folderCandidates(host, machine, space);
+  if (!folders.length) throw new Error(`No hay ninguna carpeta «${space}» en ${host.name}`);
+  if (folders.length > 1) throw new Error(`Hay varias carpetas «${space}» en ${host.name}`);
+  const opened = await openSpace(host, machine, folders[0], windowName);
+  // The session was opened meanwhile: its window goes beside the others.
+  return opened.pane ?? windowIn(host, machine, opened.session, space, windowName);
+}
+
+/**
+ * Opens the window `windowName` of the session `space` on a machine, without moving any
+ * client to it, and starts the machine's agent there with its usual permissions. The
+ * name is pinned: the kit keeps it, and the next message finds the window by it.
+ */
+export async function openAgentWindow(
+  host: HostMonitor,
+  machine: MachineFolders,
+  { space, windowName }: { space: string; windowName: string },
+): Promise<AgentWindowOpened> {
+  const session = findSession(host.snapshot.sessions, space);
+  const pane = session
+    ? await windowIn(host, machine, session.id, space, windowName)
+    : await windowInNewSession(host, machine, space, windowName);
+  const command = taskCommand({ command: machine.command, skipPermissions: false, prompt: '' });
+  await host.exec.run(['send-keys', '-t', pane, '-l', command]);
+  await host.exec.run(['send-keys', '-t', pane, 'Enter']);
+  const [window, pid] = (await host.exec.runFormat(['display-message', '-p', '-t', pane, '#{window_id}\t#{pid}'])).trim().split('\t');
+  return { window, pane, agent: machineAgentId(machine.command), serverPid: Number(pid) || null };
+}

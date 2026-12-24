@@ -224,16 +224,18 @@ export async function openSpace(
 /**
  * A new window in an open space, in an added folder (or `sub`, made first with `create`),
  * with a bare shell. `windowName` names (and pins) it; without one, the kit names it.
+ * `detached` leaves the window a client of the space is on as it is.
  */
 export async function folderWindow(
   host: HostMonitor,
   machine: MachineFolders,
   action: { session: string; folder: string; sub?: string; create?: boolean },
   windowName?: string,
+  detached = false,
 ): Promise<{ window: string; pane: string }> {
   const session = check(String(action.session), SESSION_ID, 'Espacio');
   const abs = await folderOnHost(host, pickFolder(host, machine, action), action.create === true);
-  const args = ['new-window', '-P', '-F', '#{window_id} #{pane_id}', '-t', `${session}:`, '-c', tmuxArg(abs)];
+  const args = ['new-window', ...(detached ? ['-d'] : []), '-P', '-F', '#{window_id} #{pane_id}', '-t', `${session}:`, '-c', tmuxArg(abs)];
   if (windowName) args.push('-n', tmuxArg(windowName));
   const [window, pane] = (await host.exec.run(args)).trim().split(' ');
   if (windowName) await host.exec.run(['set-option', '-w', '-t', window, '@name_pinned', '1']);

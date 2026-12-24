@@ -12,7 +12,7 @@ import { UPLOAD_DIR, uploadName } from '../../shared/upload.js';
 import { DEFAULT_COMMAND } from '../../shared/folders.js';
 import { quietReason } from '../../shared/mute.js';
 import { branchNameProblem } from '../../shared/worktree.js';
-import type { AccessLevel, AccessToken, AccountsInfo, ActivityAccountLimit, ActivityEvent, AgentDecideRequest, AgentDecision, AgentReplyRequest, AgentSendRequest, BoardTask, ChangesResult, HostInfo, AgentImagesResult, DirListing, FileList, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateServerMessage, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FileCreated, FileNew, FilePage, FileSave, FileSaved, FileTrashed, GitHubIssueContext, FileRef, FileReveal, HubStatus, KitReport, MachinesInfo, MachineStats, NotifyRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
+import type { AccessLevel, AccessToken, AccountsInfo, ActivityAccountLimit, ActivityEvent, AgentDecideRequest, AgentDecision, AgentReplyRequest, AgentSendRequest, AgentTarget, BoardTask, ChangesResult, HostInfo, AgentImagesResult, DirListing, FileList, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateServerMessage, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FileCreated, FileNew, FilePage, FileSave, FileSaved, FileTrashed, GitHubIssueContext, FileRef, FileReveal, HubStatus, KitReport, MachinesInfo, MachineStats, NotifyRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
 import { AccessTokenStore } from './access-tokens.js';
 import { AccountStore, NeedsLoginError } from './account-store.js';
 import { AccountManager } from './accounts.js';
@@ -144,7 +144,7 @@ const agentMessages = new AgentMessageStore(config.dataDir);
 /** The messages the panel shows: only those waiting for the owner's decision, not the whole history. */
 const awaitingOwner = () => agentMessages.list.filter((m) => m.status === 'pending');
 const agentRules = new AgentRuleStore(config.dataDir);
-const messenger = new AgentMessenger({ hosts, messages: agentMessages, rules: agentRules, tokens: agentTokens, push, activity });
+const messenger = new AgentMessenger({ hosts, messages: agentMessages, rules: agentRules, tokens: agentTokens, machineFolders, push, activity });
 // The automatic account switch (Ajustes › Claude Code): evaluated when an account's usage,
 // a statusline reading or the settings change (see the handlers below).
 const rotation = new AccountRotation({
@@ -1987,7 +1987,8 @@ const isDecision = (d: unknown): d is AgentDecision => DECISIONS.includes(d as A
 function agentRoute<T>(fn: (host: string, req: FastifyRequest) => T) {
   return async (req: FastifyRequest, reply: FastifyReply) => {
     try {
-      return fn(req.agentHost!, req);
+      // Awaited here: a refusal of a request that takes its time answers with its status too.
+      return await fn(req.agentHost!, req);
     } catch (err) {
       if (err instanceof AgentError) return reply.code(err.status).send({ error: err.message });
       throw err;
@@ -1996,6 +1997,12 @@ function agentRoute<T>(fn: (host: string, req: FastifyRequest) => T) {
 }
 const agentId = (req: FastifyRequest) => Number((req.params as { id: string }).id);
 const pickString = (v: unknown) => (typeof v === 'string' ? v : undefined);
+/** A message's receiver as a request gives it: an address, or a machine, a session and a window. */
+function pickReceiver(v: unknown): string | Partial<AgentTarget> | undefined {
+  if (!v || typeof v !== 'object') return pickString(v);
+  const t = v as Record<string, unknown>;
+  return { machine: pickString(t.machine), session: pickString(t.session), window: pickString(t.window) };
+}
 
 /** The routes of twb-agent.sh, on the panel's listener and on the machines' one. */
 function agentRoutes(server: FastifyInstance): void {
@@ -2004,7 +2011,7 @@ function agentRoutes(server: FastifyInstance): void {
     `${AGENTS_ROUTE}/messages`,
     agentRoute((host, req) => {
       const body = (req.body ?? {}) as Record<string, unknown>;
-      return messenger.send(host, { from: pickString(body.from), to: pickString(body.to), text: pickString(body.text) } as Partial<AgentSendRequest>);
+      return messenger.send(host, { from: pickString(body.from), to: pickReceiver(body.to), text: pickString(body.text) } as Partial<AgentSendRequest>);
     }),
   );
   server.post(

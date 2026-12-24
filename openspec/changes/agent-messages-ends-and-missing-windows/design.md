@@ -54,7 +54,7 @@ An agent just started may have no state until its first hook. For a message with
 
 ### D5. A name lookup and serial checks keep it to one window
 
-`AgentMessenger` never runs two checks at a time, and looks for the window by name right before opening it. tmux creates the window with its name in one command. So two messages to the same window, or a hub that stops between opening and saving, find the window already there. `openedAt` is saved before opening. While any message's `openedAt` is under 60 s old, its window with no agent yet means «wait», not «no agent»; after that the message fails with «the agent did not start». This is read from the store, so it holds after a restart of the hub.
+`AgentMessenger` never runs two checks at a time, and looks for the window by name right before opening it. tmux creates the window with its name in one command. So two messages to the same window, or a hub that stops between opening and saving, find the window already there. `openedAt` is saved before opening. While any message's `openedAt` is under 60 s old, its window with no agent yet means «wait», not «no agent»; after that the message fails with «the agent did not start». This is read from the store, so it holds after a restart of the hub. A window that closed before its agent was seen waits out the same 60 s and then fails, instead of being opened again: an agent that exits at once would otherwise open windows in a loop. Which agents were seen is kept in memory, so after a restart of the hub a later failure may read «did not start» where «no agent» was meant.
 
 ### D6. The window opens in the background, in the project's folder, with its name pinned
 
@@ -68,7 +68,7 @@ The command is `taskCommand()` with the machine's «Comando al abrir», no promp
 
 ### D8. A receiver that closed becomes a missing window; one whose agent exited does not
 
-`reach()` tells `closed` (no pane, or another tmux server) from `no-agent` (the pane is there). `closed` goes through D2 by the session and the name saved at send, and with nothing found the message gets `opens: 'again'`. When it is the tmux server that changed, the messenger waits 30 s from the first check that saw it: `tmux-continuum` restores the windows in those seconds, and opening sooner would leave two of the same name. An agent that exited in an open window still ends the message: the owner may be using that shell.
+`findAgentWindow()` tells `missing` (neither the pane nor the window, or another tmux server) from `no-agent` (one of them is there). A pane that closed in a window that still runs an agent sends the message to that agent. A missing one is looked for by the session and the name saved at send, and with nothing found the message gets `opens: 'again'`. When it is the tmux server that changed, the messenger waits 30 s from the first check that saw it: `tmux-continuum` restores the windows in those seconds, and opening sooner would leave two of the same name. An agent that exited in an open window still ends the message: the owner may be using that shell.
 
 ### D9. The header has one line per end, each marked `[twb]`
 

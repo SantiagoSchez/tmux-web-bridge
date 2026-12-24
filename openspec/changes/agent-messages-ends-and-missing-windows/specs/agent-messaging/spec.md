@@ -106,13 +106,25 @@ Once a message to a window that is not open is accepted, the hub SHALL open one 
 
 ### Requirement: A closed window is opened again for its message
 
-When the window of an accepted message's receiver, or of the sender a reply goes to, closed, the hub SHALL treat it as a window that is not open, by its session and the name it had when the message was sent. The header SHALL tell the agent of a window opened again that it starts without the earlier conversation. When the machine's tmux server restarted, the hub SHALL first give its windows 30 seconds to come back.
+When the window of an accepted message's receiver, or of the sender a reply goes to, closed, the hub SHALL treat it as a window that is not open, by its session and the name it had when the message was sent. The header SHALL tell the agent of a window opened again that it starts without the earlier conversation. When the machine's tmux server restarted, the hub SHALL first give its windows 30 seconds to come back. A window the hub opened that closes before its agent was seen SHALL NOT be opened again for the same message: the message ends as undeliverable.
 
 #### Scenario: A receiver that closed
 
 - **GIVEN** a message to `mac:%2`, in window `tests` of `api`, was accepted, and that window closed before the delivery
 - **WHEN** the hub checks the receiver
 - **THEN** it opens window `tests` in `api` and delivers the message there, with a header that says its agent starts without the earlier conversation
+
+#### Scenario: A window opened for a message that closes before its agent starts
+
+- **GIVEN** the hub opened the window of a message, and it closed before any agent ran in it
+- **WHEN** a minute has passed since the hub opened it
+- **THEN** the message ends as undeliverable and the hub opens no other window for it
+
+#### Scenario: The receiver's pane closed and its window has another agent
+
+- **GIVEN** a message to `mac:%2`, in window `tests` of `api`, was accepted, and that pane closed while another pane of the window runs an agent
+- **WHEN** the hub checks the receiver
+- **THEN** it delivers the message to that agent and opens no window
 
 #### Scenario: A tmux server that restarts and restores its windows
 

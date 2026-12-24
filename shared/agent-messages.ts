@@ -63,6 +63,11 @@ interface SearchedSession extends Pick<SessionInfo, 'name'> {
   windows: readonly (Pick<WindowInfo, 'id' | 'name'> & { panes: readonly Pick<PaneInfo, 'id' | 'agent'>[] })[];
 }
 
+/** The open session of that name, or of the name a folder of that name opens as (`my.app` → `my-app`). */
+export function findSession<S extends { name: string }>(sessions: readonly S[], space: string): S | undefined {
+  return sessions.find((s) => s.name === space) ?? sessions.find((s) => s.name === spaceName(space));
+}
+
 /** Where the window of a receiver stands on its machine. */
 export type AgentWindow<S> =
   | { kind: 'agent'; pane: string }
@@ -87,7 +92,7 @@ export function findAgentWindow<S extends SearchedSession>(
   if (known) return runsAgent(known) ? { kind: 'agent', pane: known.id } : { kind: 'no-agent' };
   let named = windows.filter((w) => w.id === query.window);
   if (!named.length) {
-    const session = sessions.find((s) => s.name === query.space) ?? sessions.find((s) => s.name === spaceName(query.space));
+    const session = findSession(sessions, query.space);
     if (!session) return { kind: 'missing' };
     named = session.windows.filter((w) => w.name === query.windowName);
     if (!named.length) return { kind: 'missing', session };
