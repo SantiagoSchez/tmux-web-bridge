@@ -83,18 +83,18 @@
   - nothing to fix: both requirements are implemented and D1 to D6 followed. The route has no test of its own; the smoke test (3.7) and the rehearsal (5.1) cover it
 - [x] 8.2 Run `/ka:adversarial-review deploy-from-the-deploy-branch`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
 - [x] 8.3 Open the pull request with `/ka:commit --pr`
-- [ ] 8.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [x] 8.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
 ## 9. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 9.1 Run `/ka:update-features deploy-from-the-deploy-branch` and verify `ka features-check --strict` exits 0
-- [ ] 9.2 Run the tests of the layer and commit with `/ka:commit` once they pass
+- [x] 9.1 Run `/ka:update-features deploy-from-the-deploy-branch` and verify `ka features-check --strict` exits 0
+- [x] 9.2 Run the tests of the layer and commit with `/ka:commit` once they pass
 
 ## 10. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 10.1 The project has no E2E suite; this step does not apply
+- [x] 10.1 The project has no E2E suite; this step does not apply
 
 ## 11. Human review
 <!-- ka-step: 9 -->
