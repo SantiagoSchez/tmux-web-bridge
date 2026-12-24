@@ -1202,6 +1202,7 @@ body.list-dragging * {
 /* A message between agents waiting for the owner: its text whole or cut, and the decision. */
 .agent-card {
   --state-color: var(--mauve);
+  flex-wrap: wrap;
   align-items: flex-start;
 }
 /* «Respuesta al mensaje N · hace …» takes two lines in the sidebar instead of losing its end. */
@@ -1253,9 +1254,41 @@ body.list-dragging * {
   align-self: flex-start;
   margin-top: 4px;
 }
+/* The three decisions, in one row: each as wide as its label and a share of what is left. */
 .agent-btns {
-  margin-top: 10px;
-  flex-wrap: wrap;
+  display: flex;
+  flex: 0 0 100%;
+  gap: 4px;
+}
+.agent-btns .btn {
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  padding: 5px 2px;
+  font-size: 13px;
+  line-height: 1.25;
+  text-align: center;
+}
+/* .btn.agent-… so that .btn:active, further down, does not take the colour away. */
+.agent-btns .btn.agent-accept {
+  background: var(--green);
+  color: var(--base);
+}
+/* Red and blue words on a tint of their colour: drawn towards the text's colour to stay at 4.5:1 in both themes. */
+.agent-btns .agent-reject {
+  --decision: var(--red);
+}
+.agent-btns .agent-always {
+  --decision: var(--blue);
+}
+.agent-btns .btn.agent-reject,
+.agent-btns .btn.agent-always {
+  background: color-mix(in srgb, var(--decision) 10%, var(--base));
+  color: color-mix(in srgb, var(--decision) 75%, var(--text));
+}
+/* Pressed: a ring rather than a darker fill, which would take the words under 4.5:1. */
+.agent-btns .btn:active {
+  box-shadow: inset 0 0 0 2px currentColor;
 }
 /* Scrolled to on arrival: keep the "Pendientes" title in view above it. */
 .pending .cards li {

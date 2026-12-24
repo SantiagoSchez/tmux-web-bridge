@@ -82,6 +82,14 @@
 - [x] 7c.2 Test-first, find by its name a window or session whose name tmux 3.4 or older stores with a backslash before a `$` (R2-01, D2)
 - [x] 7c.3 Verify with `/opsx:verify` and commit the group with `/ka:commit` once the tests and the typecheck of `server` pass
 
+## 7d. Fix of the human review (web)
+
+- [x] 7d.1 Delegate this group to `ka-developer`: layer `web`, tasks 7d.2 and 7d.3, D10 of `design.md` and the spec delta
+- [x] 7d.2 Show the card's three decisions in one row, each with its icon and its colour (H1, D10)
+- [x] 7d.3 Check the card in a browser at 320, 360 and 412 px and in the list at 240 and 340 px, in both themes: one row, no label cut, every label at 4.5:1 or more
+- [x] 7d.4 Bring the feature catalogue and the changelog entry of the card up to date with `/ka:update-features` and `/ka:changelog`
+- [x] 7d.5 Verify with `/opsx:verify` and commit the group with `/ka:commit` once the typecheck of `web` passes
+
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
@@ -122,7 +130,8 @@
 
 - [x] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
   - at d48c308: deployed on the owner's go-ahead; the hub answers with that commit
-- [ ] 13.2 Ask the owner who reviews the pull request and record the answer
+- [ ] 13.2 Review the fix of the owner's finding H1 (the buttons of the card, group 7d) with `/ka:review-pr` and record its round with `--source human`
+- [ ] 13.3 Ask the owner who reviews the pull request and record the answer
 
 ## 14. features-check before the archive
 <!-- ka-step: 10 -->

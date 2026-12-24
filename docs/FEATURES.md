@@ -3448,6 +3448,8 @@ Al tocar uno se abre su tarjeta encima del terminal, con el texto entero y los b
 
 Un mensaje se acepta o se rechaza desde su tarjeta en «Pendientes» o desde los botones de su notificación. Una vez decidido, sale de «Pendientes» en todos los dispositivos. Decidir sobre un mensaje que ya no espera, porque lo rechazaste en otro dispositivo o porque caducó, no cambia nada.
 
+En la tarjeta, las decisiones van en una sola fila, también en un móvil estrecho, cada una con su icono sobre el nombre y su propio color: «Aceptar» en verde, «Rechazar» en rojo y «Permitir siempre» en azul.
+
 ### «Permitir siempre» entre dos espacios
 <!-- capability: agent-messaging; requirement: permitir-siempre-lets-two-spaces-message-each-other -->
 

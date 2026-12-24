@@ -3,6 +3,7 @@ import type { AgentDecision, AgentMessage, AgentRef, AgentWindowOpening } from '
 import { agentMessages, dialog } from '../state';
 import { ago } from '../time';
 import { hub } from '../ws';
+import { IconCheck, IconClose, IconShieldCheck } from './icons';
 import { Sheet } from './Sheet';
 
 // A message between two agents that waits for the owner: its card, in «Pendientes» and, on the phone, in the sheet
@@ -54,18 +55,22 @@ export function AgentMessageCard({ message: m, whole }: { message: AgentMessage;
             {expanded ? 'Ver menos' : 'Ver todo'}
           </button>
         )}
-        <span class="row-btns agent-btns">
-          <button class="btn btn-primary" onClick={() => decide('accept')}>
-            Aceptar
-          </button>
-          <button class="btn" onClick={() => decide('reject')}>
-            Rechazar
-          </button>
-          <button class="btn" onClick={() => decide('always')} title={`Acepta este mensaje y los de «${m.from.space}» y «${m.to.space}», en los dos sentidos, sin preguntar`}>
-            Permitir siempre
-          </button>
-        </span>
       </div>
+      {/* Beside the icon and the text they would not fit in one row on a phone: they take the card's whole width. */}
+      <span class="agent-btns">
+        <button class="btn agent-accept" onClick={() => decide('accept')}>
+          <IconCheck />
+          Aceptar
+        </button>
+        <button class="btn agent-reject" onClick={() => decide('reject')}>
+          <IconClose size={18} />
+          Rechazar
+        </button>
+        <button class="btn agent-always" onClick={() => decide('always')} title={`Acepta este mensaje y los de «${m.from.space}» y «${m.to.space}», en los dos sentidos, sin preguntar`}>
+          <IconShieldCheck />
+          Permitir siempre
+        </button>
+      </span>
     </div>
   );
 }

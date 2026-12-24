@@ -318,6 +318,34 @@ The hub SHALL take a message only when its sending pane exists on the token's ma
 - **WHEN** the Claude Code of `%3` sends a message to `dev-box:%9` and the owner accepts it
 - **THEN** the hub pastes the message into `%9` and submits it
 
+### Requirement: The owner accepts or rejects a message
+
+The owner SHALL accept or reject a waiting message from its card in «Pendientes» or from the buttons of its push notification. Once decided, the message SHALL leave «Pendientes» on every device. A decision on a message that is no longer waiting SHALL change nothing. The card's decisions SHALL show in one row, each with its icon and its own colour: green to accept, red to reject and blue to always allow.
+
+#### Scenario: Accepting from the notification
+
+- **GIVEN** a message waits for the owner's decision
+- **WHEN** the owner taps «Aceptar» on its push notification
+- **THEN** the message is accepted and leaves «Pendientes» on every device
+
+#### Scenario: Rejecting from the panel
+
+- **GIVEN** a message waits for the owner's decision
+- **WHEN** the owner presses «Rechazar» on its card
+- **THEN** the message is never delivered and leaves «Pendientes» on every device
+
+#### Scenario: A second decision
+
+- **GIVEN** the owner rejected a message on one device
+- **WHEN** the owner taps «Aceptar» on the same message's notification on another device
+- **THEN** the message stays rejected
+
+#### Scenario: The decisions on a narrow phone
+
+- **GIVEN** a message waits for the owner's decision
+- **WHEN** the owner opens its card on a phone 320 px wide
+- **THEN** «Aceptar», «Rechazar» and «Permitir siempre» show in one row, each label on one line under its icon and in its colour
+
 ### Requirement: «Permitir siempre» lets two spaces message each other
 
 The card of a waiting message SHALL offer «Permitir siempre», which accepts it and saves a rule between the sender's space and the receiver's space, each named by machine and space name. While the rule exists, a message between any pane of one space and any pane of the other, in either direction, SHALL be accepted without asking and without a push notification, also when twb has to open its window.

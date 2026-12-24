@@ -1,7 +1,7 @@
 {
   "type": "changed",
   "scope": "web",
-  "description": "Mejorados los mensajes entre agentes: la tarjeta, la notificación, «Actividad» y el propio mensaje dicen siempre la máquina, el espacio y la ventana del agente que envía y del que recibe",
-  "breaking": false,
-  "pr": "244"
+  "description": "Mejorados los mensajes entre agentes: la tarjeta, la notificación, «Actividad» y el propio mensaje dicen siempre la máquina, el espacio y la ventana del agente que envía y del que recibe. Los botones «Aceptar», «Rechazar» y «Permitir siempre» de la tarjeta caben en una sola fila, cada uno con su icono y su color",
+  "pr": "244",
+  "breaking": false
 }
