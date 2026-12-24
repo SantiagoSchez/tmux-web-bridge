@@ -77,6 +77,18 @@ test('a message or a notice found being pasted after a restart counts as deliver
   });
 });
 
+test('a message to a window that is not open is kept, without a pane, until twb opens it', () => {
+  withDir((dir) => {
+    const store = new AgentMessageStore(dir, () => 5000);
+    const to = { ...ref('mac', 'blog', '%2'), window: null, pane: null };
+    const waiting = store.add(draft({ to, opens: 'new' }));
+    const opening = store.add(draft({ to, opens: 'again', status: 'accepted', by: 'rule', decidedAt: 1000, openedAt: 4000 }));
+    const again = new AgentMessageStore(dir, () => 6000);
+    assert.deepEqual(again.get(waiting.id), waiting);
+    assert.deepEqual(again.get(opening.id), opening);
+  });
+});
+
 test('an unreadable messages file starts empty', () => {
   withDir((dir) => {
     writeFileSync(join(dir, 'agent-messages.json'), 'no');

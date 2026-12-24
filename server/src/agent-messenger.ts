@@ -8,6 +8,7 @@
 
 import {
   agentAddress,
+  agentEnd,
   checkAgentText,
   decideMessage,
   deliveredText,
@@ -24,6 +25,7 @@ import { agentOf, inputBoxFree, type AgentProvider } from '../../shared/agents.j
 import type {
   ActivityEvent,
   AgentDecision,
+  AgentFailure,
   AgentList,
   AgentMessage,
   AgentRef,
@@ -73,9 +75,13 @@ export interface MessengerDeps {
  * Where a delivery stands with its target: a pane to type into, not yet, or never. `waits` says its
  * agent waits or has finished, not working.
  */
-type Reach = { host: HostMonitor; agent: AgentProvider; waits: boolean } | 'wait' | 'gone';
+type Reach = { host: HostMonitor; pane: string; agent: AgentProvider; waits: boolean } | 'wait' | 'gone';
 
 const names = (r: AgentRef) => ({ hostName: r.hostName, space: r.space, windowName: r.windowName });
+/** An end in a log line: its address, or its window while it is not open. */
+const logged = (r: AgentRef) => (r.pane !== null ? agentAddress(r.host, r.pane) : `${r.host} «${r.windowName}»`);
+/** The answer to the kit about a message: its state and its two ends. */
+const answer = (m: AgentMessage): AgentSendResult => ({ id: m.id, status: m.status, from: agentEnd(m.from), to: agentEnd(m.to) });
 
 export class AgentMessenger {
   private readonly now: () => number;
@@ -114,9 +120,11 @@ export class AgentMessenger {
   /** The agents a pane of `host` can message: the agent panes of the connected machines, but its own. */
   list(host: string, from: string | null): AgentList {
     const agents: AgentList['agents'] = [];
+    const machines: AgentList['machines'] = [];
     for (const h of this.deps.hosts.values()) {
       const snap = h.snapshot;
       if (snap.status !== 'ok') continue;
+      machines.push({ host: h.id, hostName: h.name, spaces: snap.sessions.map((s) => s.name) });
       for (const session of snap.sessions)
         for (const window of session.windows)
           for (const pane of window.panes) {
@@ -125,7 +133,7 @@ export class AgentMessenger {
             agents.push({ address: agentAddress(h.id, pane.id), host: h.id, hostName: h.name, space: session.name, windowName: window.name, pane: pane.id, agent: agent.name, state: pane.state });
           }
     }
-    return { agents };
+    return { agents, machines };
   }
 
   /** Takes a message from a pane of `host`, the machine its agent token names. */
@@ -148,16 +156,17 @@ export class AgentMessenger {
     const text = this.text(body.text);
     const back = this.deps.hosts.get(original.from.host);
     const snap = back?.snapshot;
-    const ctx = snap?.status === 'ok' && !changedServer(original.from, snap.serverPid) ? back!.findPane(original.from.pane) : null;
+    const pane = original.from.pane;
+    const ctx = pane !== null && snap?.status === 'ok' && !changedServer(original.from, snap.serverPid) ? back!.findPane(pane) : null;
     if (!ctx || !agentOf(ctx.pane)?.messages) throw new AgentError('El panel que envió el mensaje ya no está', 404);
-    return this.take(from, this.receiver(original.from.host, original.from.pane), text, id);
+    return this.take(from, this.receiver(original.from.host, ctx.pane.id), text, id);
   }
 
   /** Where a message `host` sent is. */
   status(host: string, id: number): AgentStatusResult {
     const m = this.deps.messages.get(id);
     if (!m || m.from.host !== host) throw new AgentError(`No existe el mensaje ${id}`, 404);
-    return { id, status: m.status, ...(m.reason ? { reason: m.reason } : {}) };
+    return { ...answer(m), ...(m.reason ? { reason: m.reason } : {}) };
   }
 
   /** The owner's decision on a waiting message; false when it no longer waits for one. */
@@ -243,10 +252,10 @@ export class AgentMessenger {
       ...(replyTo !== undefined ? { replyTo } : {}),
       ...(allowed ? { status: 'accepted', by: 'rule', decidedAt: now } : { status: 'pending' }),
     });
-    console.log(`[agentes] mensaje ${m.id} de ${agentAddress(from.host, from.pane)} a ${agentAddress(to.host, to.pane)}${allowed ? ': permitido por una regla' : ': espera tu decisión'}`);
+    console.log(`[agentes] mensaje ${m.id} de ${logged(from)} a ${logged(to)}${allowed ? ': permitido por una regla' : ': espera tu decisión'}`);
     if (allowed) this.wake();
     else void this.deps.push.send(this.pushOf(m)).catch((err: Error) => console.warn(`[agentes] push del mensaje ${m.id}: ${err.message}`));
-    return { id: m.id, status: m.status };
+    return answer(m);
   }
 
   private pushOf(m: AgentMessage): PushPayload {
@@ -305,32 +314,32 @@ export class AgentMessenger {
     await host.refresh().catch(() => {});
     const snap = host.snapshot;
     if (snap.status !== 'ok') return 'wait';
-    if (changedServer(ref, snap.serverPid)) return 'gone';
+    if (ref.pane === null || changedServer(ref, snap.serverPid)) return 'gone';
     const ctx = host.findPane(ref.pane);
     const agent = ctx ? agentOf(ctx.pane) : null;
     if (!ctx || !agent?.messages) return 'gone';
     if (!inputBoxFree(ctx.pane)) return 'wait';
-    return { host, agent, waits: ctx.pane.state !== 'busy' };
+    return { host, pane: ctx.pane.id, agent, waits: ctx.pane.state !== 'busy' };
   }
 
   private async deliver(m: AgentMessage): Promise<void> {
     const reach = await this.reach(m.to);
     if (reach === 'wait') return;
-    if (reach === 'gone') return this.fail(m, 'El destino se cerró o ya no ejecuta ningún agente');
-    const { host, agent, waits } = reach;
+    if (reach === 'gone') return this.fail(m, 'no-agent', 'El destino se cerró o ya no ejecuta ningún agente');
+    const { host, pane, agent, waits } = reach;
     const command = this.deps.tokens.has(host.id) ? await kitCommand(host) : null;
     const delivering: AgentMessage = { ...m, status: 'delivering' };
     let current = m;
     let sent: boolean;
     try {
-      sent = await pasteIntoBox(host.exec, m.to.pane, agent, pasteSafe(deliveredText(m, command)), {
+      sent = await pasteIntoBox(host.exec, pane, agent, pasteSafe(deliveredText(m, command)), {
         empty: true,
         waits,
         // Saved right before the paste: a hub that stops in the middle never pastes it twice.
         pasting: () => this.deps.messages.update((current = delivering)),
       });
     } catch (err) {
-      return this.fail(current, `No se pudo escribir en el destino: ${(err as Error).message}`);
+      return this.fail(current, 'not-typed', `No se pudo escribir en el destino: ${(err as Error).message}`);
     }
     if (!sent) {
       // No Enter went: the message still waits.
@@ -341,11 +350,11 @@ export class AgentMessenger {
     const done: AgentMessage = { ...delivering, status: 'delivered', endedAt: this.now() };
     this.deps.messages.update(done);
     this.ended(done);
-    console.log(`[agentes] mensaje ${m.id} entregado en ${agentAddress(m.to.host, m.to.pane)}`);
+    console.log(`[agentes] mensaje ${m.id} entregado en ${logged(m.to)}`);
   }
 
-  private fail(m: AgentMessage, reason: string): void {
-    const failed: AgentMessage = { ...m, status: 'failed', endedAt: this.now(), notice: 'pending', reason };
+  private fail(m: AgentMessage, failure: AgentFailure, reason: string): void {
+    const failed: AgentMessage = { ...m, status: 'failed', endedAt: this.now(), notice: 'pending', failure, reason };
     this.deps.messages.update(failed);
     this.ended(failed);
     console.log(`[agentes] mensaje ${m.id} sin entregar: ${reason}`);
@@ -358,11 +367,11 @@ export class AgentMessenger {
     const reach = await this.reach(m.from);
     if (reach === 'gone' || (reach === 'wait' && late)) return drop();
     if (reach === 'wait') return;
-    const { host, agent, waits } = reach;
+    const { host, pane, agent, waits } = reach;
     let pasting = false;
     let sent: boolean;
     try {
-      sent = await pasteIntoBox(host.exec, m.from.pane, agent, pasteSafe(noticeText(m)), {
+      sent = await pasteIntoBox(host.exec, pane, agent, pasteSafe(noticeText(m)), {
         empty: false,
         waits,
         pasting: () => {
@@ -390,9 +399,10 @@ export class AgentMessenger {
       host: m.to.host,
       hostName: m.to.hostName,
       space: m.to.space,
-      window: m.to.window,
+      // None for a window that never opened.
+      ...(m.to.window !== null ? { window: m.to.window } : {}),
       windowName: m.to.windowName,
-      pane: m.to.pane,
+      ...(m.to.pane !== null ? { pane: m.to.pane } : {}),
       message: { id: m.id, from: names(m.from), to: names(m.to), outcome: m.status, ...(m.by ? { by: m.by } : {}) },
     });
   }

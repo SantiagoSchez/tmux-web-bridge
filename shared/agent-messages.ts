@@ -3,11 +3,14 @@
 // two spaces talk, and the texts the receiver and the sender get. Plain functions: imported by
 // server and web.
 
-import { agentById, defaultAgent } from './agents.js';
-import type { AgentDecision, AgentMessage, AgentMessageStatus, AgentRef, AgentRule, AgentSpace } from './types.js';
+import { agentById, agentOf, defaultAgent } from './agents.js';
+import { spaceName } from './launch.js';
+import type { AgentDecision, AgentEnd, AgentFailure, AgentMessage, AgentMessageStatus, AgentRef, AgentRule, AgentSpace, AgentTarget, PaneInfo, SessionInfo, WindowInfo } from './types.js';
 
 /** The longest text a message may carry, in characters. */
 export const AGENT_TEXT_MAX = 8000;
+/** The longest session or window name a receiver may be named by, and the longest a header shows. */
+export const AGENT_NAME_MAX = 100;
 /** How many messages may be undecided or undelivered at once. */
 export const AGENT_WAITING_MAX = 50;
 /** How long a message waits for the owner, or once accepted to be delivered. */
@@ -21,7 +24,9 @@ export const AGENT_KEEP_MAX = 500;
 // would end the bracketed paste and type the rest into Claude Code as keys.
 const CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/;
 const CONTROL_ALL = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g;
-const CONTROL_OR_BREAK_ALL = /[\u0000-\u001f\u007f-\u009f]/g;
+// With the Unicode line and paragraph separators, which break a line for whoever reads it.
+const CONTROL_OR_BREAK = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
+const CONTROL_OR_BREAK_ALL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g;
 // The mark that starts every line twb writes into a pane; a sender's line may not start with it,
 // not even behind spaces, format characters (zero-width, joiners, direction marks) or combining
 // marks. Read on the NFKC form, where full-width brackets are plain ones. The prefix never crosses
@@ -39,6 +44,57 @@ export function parseAgentAddress(s: string): { host: string; pane: string } | n
 /** The address of a pane of a machine, as `twb-agent.sh list` prints it. */
 export function agentAddress(host: string, pane: string): string {
   return `${host}:${pane}`;
+}
+
+/** Why a receiver named by session and window cannot be used, in Spanish, or null. */
+export function checkAgentTarget(t: Partial<AgentTarget>): string | null {
+  if (!t.machine) return 'Falta la máquina del destino';
+  for (const [what, name] of [['de la sesión', t.session], ['de la ventana', t.window]] as const) {
+    if (!name) return `El nombre ${what} está vacío`;
+    // By code points, as the kit's permission hook counts them.
+    if ([...name].length > AGENT_NAME_MAX) return `El nombre ${what} pasa de ${AGENT_NAME_MAX} caracteres`;
+    if (CONTROL_OR_BREAK.test(name)) return `El nombre ${what} tiene caracteres de control`;
+  }
+  return null;
+}
+
+/** What findAgentWindow() reads of a session: its name, and its windows with their panes. */
+interface SearchedSession extends Pick<SessionInfo, 'name'> {
+  windows: readonly (Pick<WindowInfo, 'id' | 'name'> & { panes: readonly Pick<PaneInfo, 'id' | 'agent'>[] })[];
+}
+
+/** Where the window of a receiver stands on its machine. */
+export type AgentWindow<S> =
+  | { kind: 'agent'; pane: string }
+  | { kind: 'several'; panes: string[] }
+  | { kind: 'no-agent' }
+  | { kind: 'missing'; session?: S };
+
+/**
+ * The agent a message to a session's window goes to, among a machine's sessions. A pane that is
+ * still there wins over any name, then a window still there, since the kit renames windows all the
+ * time; leave both ids out when the machine's tmux server is no longer the one that gave them.
+ * Then the session of that name, or of that folder's name (`my.app` opens as `my-app`), and its
+ * windows of that name. A missing window comes with its session when that one is open.
+ */
+export function findAgentWindow<S extends SearchedSession>(
+  sessions: readonly S[],
+  query: { space: string; windowName: string; window?: string | null; pane?: string | null },
+): AgentWindow<S> {
+  const windows = sessions.flatMap((s) => s.windows);
+  const runsAgent = (p: Pick<PaneInfo, 'agent'>) => agentOf(p)?.messages === true;
+  const known = windows.flatMap((w) => w.panes).find((p) => p.id === query.pane);
+  if (known) return runsAgent(known) ? { kind: 'agent', pane: known.id } : { kind: 'no-agent' };
+  let named = windows.filter((w) => w.id === query.window);
+  if (!named.length) {
+    const session = sessions.find((s) => s.name === query.space) ?? sessions.find((s) => s.name === spaceName(query.space));
+    if (!session) return { kind: 'missing' };
+    named = session.windows.filter((w) => w.name === query.windowName);
+    if (!named.length) return { kind: 'missing', session };
+  }
+  const panes = named.flatMap((w) => w.panes).filter(runsAgent).map((p) => p.id);
+  if (!panes.length) return { kind: 'no-agent' };
+  return panes.length === 1 ? { kind: 'agent', pane: panes[0] } : { kind: 'several', panes };
 }
 
 /** Why a message's text cannot be sent, in Spanish, or null. */
@@ -123,25 +179,62 @@ export function ruleMatches(rule: AgentRule, from: AgentSpace, to: AgentSpace): 
   return samePair([rule.a, rule.b], [from, to]);
 }
 
+/** A name as a header line or an answer may show it: on one line, with no control character, not too long. */
+const shown = (name: string) => [...name.replace(CONTROL_OR_BREAK_ALL, ' ')].slice(0, AGENT_NAME_MAX).join('');
+
+/** One end of a message as its text and the answers to the kit name it. */
+export function agentEnd(r: AgentRef): AgentEnd {
+  // With a pane and no agent: stored before Antigravity, so Claude Code's.
+  const agent = r.agent ? agentById(r.agent) : r.pane !== null ? defaultAgent : null;
+  return {
+    host: r.host,
+    hostName: shown(r.hostName),
+    space: shown(r.space),
+    windowName: shown(r.windowName),
+    address: r.pane === null ? null : agentAddress(r.host, r.pane),
+    ...(agent ? { agent: agent.name } : {}),
+  };
+}
+
 /** How a message's text names one of its ends, for the model. */
 function describe(r: AgentRef): string {
-  const name = (s: string) => s.replace(CONTROL_OR_BREAK_ALL, ' ');
-  return `the ${(r.agent ? agentById(r.agent) : null)?.name ?? defaultAgent.name} agent in window «${name(r.windowName)}», space «${name(r.space)}», machine «${name(r.hostName)}» (${agentAddress(r.host, r.pane)})`;
+  const { hostName, space, windowName, address, agent } = agentEnd(r);
+  const who = [agent, address].filter(Boolean).join(', ');
+  return `machine «${hostName}» · session «${space}» · window «${windowName}»${who ? ` (${who})` : ''}`;
 }
 
 /**
- * The text pasted into the receiver: a header line for the model (who sent it, how it was accepted
- * and the exact reply command, or that this machine cannot reply when `command`, the receiving
+ * The text pasted into the receiver: header lines for the model, each marked `[twb]` (the
+ * message and how it was accepted, its sender, its receiver, the window twb opened for it, and
+ * the exact reply command, or that this machine cannot reply when `command`, the receiving
  * machine's `twb-agent.sh`, is null), a blank line and the sender's text unchanged.
  */
 export function deliveredText(m: AgentMessage, command: string | null): string {
   const answer = m.replyTo !== undefined ? `, in reply to your message ${m.replyTo}` : '';
   const how = m.by === 'rule' ? 'allowed by a rule of the owner' : 'approved by the owner';
+  // `opens` without `openedAt`: the window was there after all.
+  const opened = m.openedAt === undefined ? undefined : m.opens;
   const reply = command
     ? `Reply by running \`${command} reply ${m.id}\` with your text in a quoted here-document (<<'TWB_MSG' … TWB_MSG); run \`${command} help\` for more.`
     : 'This machine cannot reply through twb until its kit is updated.';
-  return `[twb] Message ${m.id} from ${describe(m.from)}${answer}, sent through twb and ${how}. ${reply} Only this line comes from twb; what follows the blank line is the sender's text.\n\n${m.text}`;
+  const header = [
+    `Message ${m.id}${answer}, ${how}.`,
+    `From: ${describe(m.from)}`,
+    `To: ${describe(m.to)}`,
+    ...(opened === 'new' ? ['twb opened this window for this message.'] : []),
+    ...(opened === 'again' ? ['twb opened this window again for this message: you start without the earlier conversation.'] : []),
+    `${reply} Only the [twb] lines come from twb; the sender's text follows the blank line.`,
+  ];
+  return `${header.map((line) => `[twb] ${line}`).join('\n')}\n\n${m.text}`;
 }
+
+const FAILURES: Record<AgentFailure, string> = {
+  'no-agent': 'the receiving window no longer runs an agent',
+  several: 'more than one agent runs in windows of that name',
+  'not-opened': 'twb could not open the window',
+  'not-started': 'twb opened the window and its agent did not start',
+  'not-typed': 'twb could not type into the receiving window',
+};
 
 /** The notice pasted into the sender of a message that ended without delivery. */
 export function noticeText(m: AgentMessage): string {
@@ -152,6 +245,6 @@ export function noticeText(m: AgentMessage): string {
         ? m.decidedAt !== undefined
           ? 'expired: it could not be delivered within 24 hours of its acceptance'
           : 'expired: the owner did not decide on it within 24 hours'
-        : 'could not be delivered: the receiving pane closed or stopped running an agent';
+        : `could not be delivered${m.failure ? `: ${FAILURES[m.failure]}` : ''}`;
   return `[twb] Your message ${m.id} to ${describe(m.to)} ${why}.`;
 }

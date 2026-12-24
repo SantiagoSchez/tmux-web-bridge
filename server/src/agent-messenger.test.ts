@@ -201,6 +201,10 @@ const typed = (w: World, host: string) => w.calls.filter((c) => c.host === host 
 const acts = (w: World, host: string) =>
   typed(w, host).map((c) => (c.args[0] === 'load-buffer' ? 'load' : c.args[0] === 'paste-buffer' ? 'paste' : c.args.includes('Enter') ? 'enter' : c.args.includes('Escape') ? 'escape' : 'empty'));
 const SENT = ['load', 'paste', 'enter'];
+// The ends the answers name: window «checkout» of dev-box (%3) and window «server» of mac (%2).
+const SHOP_END = { host: 'dev-box', hostName: 'Dev box', space: 'shop', windowName: 'checkout', address: 'dev-box:%3', agent: 'Claude Code' };
+const API_END = { host: 'mac', hostName: 'Mac', space: 'api', windowName: 'server', address: 'mac:%2', agent: 'Claude Code' };
+
 /** Accepts, from `from` of dev-box, a message to `to`, and waits for what the hub does at once. */
 async function accept(w: World, to: string, text = 'hola', from = '%3'): Promise<number> {
   const { id } = w.messenger.send('dev-box', { from, to, text });
@@ -231,6 +235,16 @@ test('the list names each pane\'s agent, Claude Code or Antigravity', world(asyn
   );
 }));
 
+test('the list names each connected machine and its open sessions, those without an agent included', world(async (w) => {
+  w.mac.spaces.blog = { sh: [{ id: '%12', command: 'zsh', state: null }] };
+  assert.deepEqual(w.messenger.list('dev-box', '%3').machines, [
+    { host: 'dev-box', hostName: 'Dev box', spaces: ['shop', 'web'] },
+    { host: 'mac', hostName: 'Mac', spaces: ['api', 'blog'] },
+  ]);
+  w.mac.status = 'error';
+  assert.deepEqual(w.messenger.list('dev-box', '%3').machines.map((m) => m.host), ['dev-box']);
+}));
+
 test("a shell that kept the kit's Claude Code session is no agent: not listed, not a receiver, not a sender", world(async (w) => {
   w.mac.pane('%5').agentSession = 'abc'; // Claude Code exited; the kit's mark stays
   w.devBox.pane('%4').agentSession = 'abc';
@@ -243,7 +257,7 @@ test("a shell that kept the kit's Claude Code session is no agent: not listed, n
 
 test('a message from a Claude Code pane to another waits for the owner and pushes once', world(async (w) => {
   const res = w.messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: 'hola' });
-  assert.deepEqual(res, { id: 1, status: 'pending' });
+  assert.deepEqual(res, { id: 1, status: 'pending', from: SHOP_END, to: API_END });
   const m = w.messages.get(1)!;
   assert.deepEqual(m.from, { host: 'dev-box', hostName: 'Dev box', space: 'shop', window: '@1', windowName: 'checkout', pane: '%3', agent: 'claude', serverPid: 100 });
   assert.deepEqual(m.to, { host: 'mac', hostName: 'Mac', space: 'api', window: '@1', windowName: 'server', pane: '%2', agent: 'claude', serverPid: 100 });
@@ -307,7 +321,7 @@ test('the push offers «Aceptar» only when its body shows the whole text', worl
 
 test('a rule between the two spaces accepts the message without a push, in either direction', world(async (w) => {
   w.rules.add({ host: 'mac', space: 'api' }, { host: 'dev-box', space: 'shop' });
-  assert.deepEqual(w.messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: 'hola' }), { id: 1, status: 'accepted' });
+  assert.deepEqual(w.messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: 'hola' }), { id: 1, status: 'accepted', from: SHOP_END, to: API_END });
   assert.equal(w.messages.get(1)!.by, 'rule');
   assert.equal(w.pushes.length, 0);
   // Another space of the same machine asks again.
@@ -456,7 +470,7 @@ test('a tmux call that fails while the box is emptied or pasted ends the message
     };
     const id = await accept(w, 'mac:%2');
     const m = w.messages.get(id)!;
-    assert.deepEqual([m.status, m.notice, m.reason], ['failed', 'pending', 'No se pudo escribir en el destino: sin conexión'], call);
+    assert.deepEqual([m.status, m.notice, m.failure, m.reason], ['failed', 'pending', 'not-typed', 'No se pudo escribir en el destino: sin conexión'], call);
   }
 }));
 
@@ -469,14 +483,15 @@ test('the receiver reads which agent wrote: an agy sender is named Antigravity i
   w.messenger.decide(2, 'accept');
   await w.messenger.check();
   const pasted = (host: string) => typed(w, host).find((c) => c.args[0] === 'load-buffer')?.input ?? '';
-  assert.match(pasted('dev-box'), /^\[twb\] Message 1 from the Antigravity agent in window «server»/);
-  assert.match(pasted('mac'), /^\[twb\] Message 2 from the Claude Code agent in window «checkout»/);
+  assert.match(pasted('dev-box'), /^\[twb\] From: .* window «server» \(Antigravity, mac:%9\)$/m);
+  assert.match(pasted('mac'), /^\[twb\] From: .* window «checkout» \(Claude Code, dev-box:%3\)$/m);
 }));
 
 test('an agy pane sends to an agy pane through the same checks as a Claude Code one', world(async (w) => {
   w.devBox.spaces.shop.checkout.push({ id: '%11', command: 'agy', state: 'busy' });
   w.mac.spaces.api.server.push({ id: '%9', command: 'agy' });
-  assert.deepEqual(w.messenger.send('dev-box', { from: '%11', to: 'mac:%9', text: 'hola' }), { id: 1, status: 'pending' });
+  const { id, status, from, to } = w.messenger.send('dev-box', { from: '%11', to: 'mac:%9', text: 'hola' });
+  assert.deepEqual([id, status, from.agent, to.agent], [1, 'pending', 'Antigravity', 'Antigravity']);
   refuses(() => w.messenger.send('dev-box', { from: '%4', to: 'mac:%9', text: 'x' }), 400, /no ejecuta ningún agente/);
 }));
 
@@ -603,8 +618,8 @@ test('an Antigravity sender whose message was never delivered gets the notice of
   await w.messenger.idle();
   w.devBox.spaces.shop.checkout = [];
   await w.messenger.check();
-  assert.equal(w.messages.get(1)!.status, 'failed');
-  assert.match(typed(w, 'mac')[0].input ?? '', /could not be delivered: the receiving pane closed or stopped running an agent/);
+  assert.deepEqual([w.messages.get(1)!.status, w.messages.get(1)!.failure], ['failed', 'no-agent']);
+  assert.match(typed(w, 'mac')[0].input ?? '', /could not be delivered: the receiving window no longer runs an agent/);
 }));
 
 test('a message nobody decides on expires after 24 hours, with a notice and an activity event', world(async (w) => {
@@ -649,7 +664,7 @@ test('the receiver replies to the sender, as a new message that waits for the ow
   w.messenger.decide(1, 'accept');
   refuses(() => w.messenger.reply('mac', 1, { from: '%2', text: 'pronto' }), 409, /entregado/);
   await w.messenger.check();
-  assert.deepEqual(w.messenger.reply('mac', 1, { from: '%2', text: 'recibido' }), { id: 2, status: 'pending' });
+  assert.deepEqual(w.messenger.reply('mac', 1, { from: '%2', text: 'recibido' }), { id: 2, status: 'pending', from: API_END, to: SHOP_END });
   const reply = w.messages.get(2)!;
   assert.equal(reply.replyTo, 1);
   assert.deepEqual([reply.from.host, reply.from.pane, reply.to.host, reply.to.pane], ['mac', '%2', 'dev-box', '%3']);
@@ -662,11 +677,11 @@ test('the receiver replies to the sender, as a new message that waits for the ow
 
 test('only the sending machine reads a message status', world(async (w) => {
   w.messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: 'hola' });
-  assert.deepEqual(w.messenger.status('dev-box', 1), { id: 1, status: 'pending' });
+  assert.deepEqual(w.messenger.status('dev-box', 1), { id: 1, status: 'pending', from: SHOP_END, to: API_END });
   refuses(() => w.messenger.status('mac', 1), 404, /1/);
   refuses(() => w.messenger.status('dev-box', 7), 404, /7/);
   w.messenger.decide(1, 'reject');
-  assert.deepEqual(w.messenger.status('dev-box', 1), { id: 1, status: 'rejected' });
+  assert.deepEqual(w.messenger.status('dev-box', 1), { id: 1, status: 'rejected', from: SHOP_END, to: API_END });
 }));
 
 test('a check that fails in the background is logged, never left as an unhandled rejection', world(async (w) => {

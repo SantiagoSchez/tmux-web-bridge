@@ -1,0 +1,113 @@
+## 1. Create the branch
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create `feature/agent-messages-ends-and-missing-windows` from `master` in its own worktree with `/ka:git-worktree create`. There is no GitHub issue, so the name carries no number
+
+## 2. Review the existing tests
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read `server/src/agent-messages.test.ts`, `agent-messenger.test.ts`, `agent-store.test.ts` and the tests of `actions.ts` and `tasks.ts`, and write one line per module: up to date, or updated in this change. The one-line header, the 404 of `reply` and the undeliverable end of a closed receiver are outdated by the delta
+  - `agent-messages.test.ts`: updated in this change (header, names in it, notice); the rest up to date
+  - `agent-messenger.test.ts`: updated in this change ("a receiver that closed…", "a message is refused when its ends…", push texts, `send` and `reply` awaited); the rest up to date
+  - `agent-store.test.ts`: up to date; a case for a message whose receiver has no pane is added
+  - `actions.test.ts`: up to date
+  - `tasks.ts` has no test file of its own: its tests are in `ext.test.ts`, up to date
+- [x] 2.2 Do the same with `scripts/test-agent.sh` and the `twb-agent.sh` cases of `scripts/test-window-title.sh`
+  - `test-agent.sh`: updated in this change (output of `send`, `reply`, `status` and `list`, the help); requests by address up to date
+  - `test-window-title.sh`: up to date; the cases of the new form are added
+
+## 3. Rules and texts of the messages (server, shared)
+
+- [x] 3.1 Delegate this group to `ka-developer`: layer `server` (`shared/`), tasks 3.2 to 3.6, `design.md` and the spec deltas
+- [x] 3.2 Change the types of `shared/types.ts` (D1, D3): `AgentRef.pane` and `.window` nullable, `AgentMessage.opens` and `.openedAt`, `AgentSendRequest.to`, the ends in `AgentSendResult` and `AgentStatusResult`, `AgentList.machines`, `ActivityMessage.opened`
+- [x] 3.3 Test-first, add `findAgentWindow()` (D2): one agent, several, no agent, missing with and without its session, a session named by its folder, a pane that is still there under another window name
+- [x] 3.4 Test-first, add the check of a receiver named by session and window (D1, D6): empty, over 100 characters, control characters
+- [x] 3.5 Test-first, rewrite the header of `deliveredText()` (D9): both ends, new, again, a machine that cannot reply, a rule, a reply, a name with an escape or with a line break and `[twb]`
+- [x] 3.6 Test-first, make `noticeText()` name the receiver's machine, session and window, and tell why it was not delivered: no agent, window not opened, agent not started, 24 hours
+- [x] 3.7 Commit the group with `/ka:commit` once the tests of `server` pass
+
+## 4. The hub opens the window and delivers (server)
+
+- [ ] 4.1 Delegate this group to `ka-developer`: layer `server`, tasks 4.2 to 4.9, `design.md` and the spec deltas
+- [ ] 4.2 Test-first, add `openAgentWindow()` in `server/src/agent-window.ts` (D6): open session with and without its folder, session opened from a folder and from a subfolder, no folder, two folders of that name, `-d`, the pinned name with no `@name_auto`, the machine's agent without skipping permissions
+- [ ] 4.3 Test-first, make `send` and `reply` asynchronous and resolve the receiver by D2 and D7, with every refusal of the delta, a machine that does not answer in time included. Verify that `agentRoute` answers the status of a rejected promise
+- [ ] 4.4 Test-first, open the window of an accepted message and deliver to it (D4, D5): one window for two messages, one that appeared meanwhile, the agent that does not start in 60 s, the opening that fails, a hub that restarts between opening and saving, an agent with no state yet
+- [ ] 4.5 Test-first, open again a window that closed (D8): the receiver of an accepted message, the sender of a reply, a tmux server that restarted inside and after the 30 s, an agent that exited in an open window, a notice to a sender that is gone
+- [ ] 4.6 Test-first, name the three parts of both ends in the push notification with one machine and with several, and say when the window is new or closed (D10); add `machines` to `list` and both ends to the answers of `send`, `reply` and `status`
+- [ ] 4.7 Wire the new dependency in `server/src/index.ts` and pass the object form of `to` through the route, field by field
+- [ ] 4.8 Boot smoke test: start the hub with a temporary data folder and an isolated tmux socket, wait for its ready line, call `GET /api/agents` with no token and verify 401, and stop it
+- [ ] 4.9 Audit the payloads: list every producer and consumer of the types of 3.2 (hub, store, websocket, panel, `sw.js`, kit) and confirm each one was updated or needs nothing
+- [ ] 4.10 Commit the group with `/ka:commit` once the tests and the typecheck of `server` pass
+
+## 5. The kit's command (host-kit)
+
+- [ ] 5.1 Delegate this group to `ka-developer`: layer `host-kit`, tasks 5.2 to 5.5, `design.md` and the spec deltas
+- [ ] 5.2 Test-first in `scripts/test-agent.sh`: `send <machine> '<session>' '<window>'` posts the object form, with accents, emoji and double quotes in the names; the address form is unchanged; wrong arguments print the usage
+- [ ] 5.3 Test-first in `scripts/test-agent.sh`: `send`, `reply` and `status` print both ends and what happens with the window, and still print id and state when the hub gives no ends; `list` prints each machine's sessions
+- [ ] 5.4 Update the command's help: the new form, when a window is opened, and that a window opened again does not know the earlier conversation
+- [ ] 5.5 Test-first in `scripts/test-window-title.sh`: `allow_agent` lets the new form through for Claude Code, Antigravity and Copilot CLI, and leaves to their permissions a name in double quotes, unquoted, with `$(…)` outside quotes, with a line break, with an apostrophe closed and opened again, and a command chained after it
+- [ ] 5.6 Commit the group with `/ka:commit` once the tests of `host-kit` pass
+
+## 6. The panel (web)
+
+- [ ] 6.1 Delegate this group to `ka-developer`: layer `web`, tasks 6.2 to 6.5, `design.md` and the spec deltas
+- [ ] 6.2 Move the message card of `Tree.tsx` to a component of its own and give it the «De» and «Para» rows and the line about the window (D10)
+- [ ] 6.3 Show the waiting messages first in `PendingStrip`, and open the card in a sheet that closes once the message is decided (D11)
+- [ ] 6.4 In `Activity.tsx`, name both ends and the new window, and stop saying that every failed message lost its receiver; in `AgentRules.tsx`, say that a rule also lets twb open windows
+- [ ] 6.5 Check every panel scenario of the delta in a browser against an isolated hub, with touch emulation at 360 px and with a mouse at 1280 px: the card with long names, one machine and two, the strip with only a message and with panes, deciding from the sheet, deciding on another device, the back button. Verify with a screenshot of the card, the strip and the sheet
+- [ ] 6.6 Commit the group with `/ka:commit` once the typecheck of `web` passes
+
+## 7. Check with real agents
+
+- [ ] 7.1 With an isolated hub and an isolated tmux (`-S`, `-f /dev/null`), send a message to a missing window for each agent this machine has signed in (Claude Code, Antigravity, Copilot CLI): the window opens, the header arrives whole with its lines, and the reply works. Write which agents were checked and which were not
+- [ ] 7.2 In the same setup, close the window of a delivered message's sender and reply to it: one window opens again, named as before, with the line about the earlier conversation
+
+## 8. Run tests, typecheck and lint
+<!-- ka-step: 4 -->
+
+- [ ] 8.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
+- [ ] 8.2 Run `pnpm --filter web typecheck` and verify it passes
+- [ ] 8.3 Run `pnpm --filter browser-extension typecheck` and `pnpm --filter stream-deck-plugin typecheck`, since both import `shared/`, and verify they pass
+- [ ] 8.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` and verify they pass
+- [ ] 8.5 Run `ka pr-check --before-review` and fix every failure
+
+## 9. Update the documentation and the changelog
+<!-- ka-step: 5 -->
+
+- [ ] 9.1 With `/ka:update-docs`, update the agent messages conventions of `docs/dev-standards/server-standards.md` and `host-kit-standards.md` (window opened first and then pasted, one lookup by name, the forms the hook allows), and the feature and the API of `README.md`
+- [ ] 9.2 Add the changelog entries with `/ka:changelog`
+- [ ] 9.3 Commit the group with `/ka:commit` once the tests of the layers it touched pass
+
+## 10. Review loop
+<!-- ka-step: 6 -->
+
+- [ ] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [ ] 10.2 Run `/ka:adversarial-review agent-messages-ends-and-missing-windows`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+- [ ] 10.3 Open the pull request with `/ka:commit --pr`
+- [ ] 10.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+
+## 11. Update the feature catalogue
+<!-- ka-step: 7 -->
+
+- [ ] 11.1 Run `/ka:update-features agent-messages-ends-and-missing-windows` and verify `ka features-check --strict` exits 0
+- [ ] 11.2 Run the test commands of the layers the change touches and commit with `/ka:commit` once they pass
+
+## 12. Green E2E pipeline run
+<!-- ka-step: 8 -->
+
+- [ ] 12.1 The project has no E2E suite; this step does not apply
+
+## 13. Human review
+<!-- ka-step: 9 -->
+
+- [ ] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 13.2 Ask the owner who reviews the pull request and record the answer
+
+## 14. features-check before the archive
+<!-- ka-step: 10 -->
+
+- [ ] 14.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+
+## Workflow follow-up
+
+- After the approval: `openspec archive agent-messages-ends-and-missing-windows -y`, `ka pr-check --archived`, commit the archive moves, merge with squash, the harness feedback and the post-merge actions.
