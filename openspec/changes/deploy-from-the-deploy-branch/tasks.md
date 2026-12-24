@@ -71,7 +71,7 @@
 - [x] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts
   - nothing to fix: both requirements are implemented and D1 to D6 followed. The route has no test of its own; the smoke test (3.7) and the rehearsal (5.1) cover it
 - [x] 8.2 Run `/ka:adversarial-review deploy-from-the-deploy-branch`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
-- [ ] 8.3 Open the pull request with `/ka:commit --pr`
+- [x] 8.3 Open the pull request with `/ka:commit --pr`
 - [ ] 8.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
 ## 9. Update the feature catalogue

@@ -2,5 +2,6 @@
   "type": "changed",
   "scope": "server",
   "description": "Cambiada la respuesta de `/api/health`: ahora dice también, sin iniciar sesión, el commit con el que se desplegó el hub, para que un script de despliegue compruebe que ya contesta la versión nueva. El commit se lee de un fichero `deploy.json` (`{\"commit\": \"…\"}`) junto a `VERSION`, que la imagen de Docker incluye si existe; sin él, `commit` es `null` y todo sigue igual. El repositorio ya no trae `deploy/docker/deploy.sh`, el script con el que se desplegaba un solo hub: los demás se actualizan como explica el README",
-  "breaking": false
+  "breaking": false,
+  "pr": "243"
 }
