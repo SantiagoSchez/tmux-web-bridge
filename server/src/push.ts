@@ -106,6 +106,11 @@ export class PushService extends EventEmitter {
     return this.notices.list();
   }
 
+  /** The panes of `host` with a permission notice still open for that tmux server. */
+  askingPanes(host: string, serverPid: number | undefined): string[] {
+    return this.notices.panes(host, serverPid, 'attention');
+  }
+
   /** Resolves the open notices `resolved` names: each leaves the list at once and closes after `closeDelay`. */
   settle(resolved: (about: NoticeAbout) => boolean): void {
     for (const { tag, at } of this.notices.settle(resolved)) setTimeout(() => this.close(tag, at), this.closeDelay).unref();

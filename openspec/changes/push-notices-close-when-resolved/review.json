@@ -60,6 +60,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 4,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "2b0228aa62f73004da459a6df2f26068bcd84545",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-24T15:14:15.992Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -188,8 +204,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "eb524325c4557b17799d91727ad7fdf1fc8dc002",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 4,
       "reopened": 0,
       "reason": "The owner asked in the chat to fix it in this pull request",
       "route": "fix",
@@ -256,6 +272,32 @@
       "sha": "93adfdb033ee6259a1b92df51d7d3adc87267d3a",
       "state": "fixed",
       "fixedIn": 3,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    },
+    {
+      "line": 66,
+      "category": "reliability",
+      "reasoning": "Reproducido con HostMonitor, PushService y paneResolved reales: con la primera captura sin menú o fallida, el panel queda en 🔨 para siempre, 0 avisos abiertos y 1 cierre enviado, aunque el menú siga en pantalla. La especificación dice que un reinicio no lo saca; D9 lo acepta porque el hub no sabe que esperaba, pero push-notices.json guarda ese aviso attention. No bloquea porque exige que coincidan el reinicio, el permiso pendiente en 🔨 y esa captura.",
+      "triage": {
+        "holds": true,
+        "harm": "defect",
+        "scope": "diff",
+        "fix": "design",
+        "reason": "In the first reading after a restart the pane is not held, so a single capture without the menu or a failed one publishes it as busy; later polls never look at it again and paneResolved closes its saved attention notice while the menu is still on screen, and D9 explicitly decides to leave the kit's mark there."
+      },
+      "id": "R4-01",
+      "severity": "SUGGESTION",
+      "path": "server/src/host-permission.ts",
+      "symbol": "holdPermissions",
+      "title": "En la primera lectura tras reiniciar el hub, una captura sin menú o fallida saca de «Pendientes» un permiso pendiente y cierra su aviso guardado",
+      "origin": "introduced",
+      "round": 4,
+      "sha": "2b0228aa62f73004da459a6df2f26068bcd84545",
+      "state": "open",
+      "fixedIn": null,
       "reopened": 0,
       "reason": null,
       "route": "fix",

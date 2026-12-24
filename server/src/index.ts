@@ -400,6 +400,7 @@ function attachHost(saved: SavedHost): HostMonitor {
   host.limitsInStatusLine = settings.value.limitsInStatusLine;
   host.windowTitles = settings.value.windowTitles;
   host.openspec = settings.value.openspec;
+  host.noticedPanes = (serverPid) => push.askingPanes(host.id, serverPid);
   new TempFolders(host);
   const reader = new MachineStatsReader(host, (stats) => broadcastStats(host.id, stats));
   reader.configure(statsConfig(settings.value));

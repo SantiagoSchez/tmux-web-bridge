@@ -8,7 +8,7 @@ import { test, type TestContext } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import webpush from 'web-push';
 import type { Config } from './config.js';
-import { PushService, type QuietReason } from './push.js';
+import { PushService, type PaneNotice, type QuietReason } from './push.js';
 
 const PHONE = { endpoint: 'https://push.example/phone', keys: { p256dh: 'p', auth: 'a' } };
 const payload = { title: '⚠️ copia nocturna', body: 'La automatización no se ha podido lanzar', tag: 'automation:1', url: '/' };
@@ -774,4 +774,20 @@ test('a retry still to go does not keep the process alive', async (t) => {
   await delay(20);
 
   assert.equal(timers(), before);
+});
+
+test('the panes with a permission notice open are those of the machine, on that tmux server or an unknown one', async (t) => {
+  const { push } = hub(t);
+  const about = (pane: string, extra: Partial<PaneNotice> = {}): PaneNotice => ({ kind: 'pane', host: 'mac', serverPid: 100, pane, state: 'attention', ...extra });
+  const open = (about: PaneNotice) => push.send({ ...asks, tag: `${about.host}:${about.pane}` }, undefined, { about });
+  await open(about('%1'));
+  await open(about('%2', { serverPid: null }));
+  await open(about('%3', { serverPid: 200 }));
+  await open(about('%4', { host: 'dev-box' }));
+  await open(about('%5', { state: 'question' }));
+  await open(about('%6'));
+  push.settle((a) => a.kind === 'pane' && a.pane === '%6');
+
+  assert.deepEqual(push.askingPanes('mac', 100), ['%1', '%2']);
+  assert.deepEqual(push.askingPanes('mac', undefined), ['%1', '%2', '%3']);
 });

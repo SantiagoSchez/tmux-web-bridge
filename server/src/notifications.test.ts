@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import webpush from 'web-push';
-import type { HostStatus, PaneInfo, PaneState, PushPayload } from '../../shared/types.js';
+import type { HostInfo, HostStatus, PaneInfo, PaneState, PushClose, PushPayload } from '../../shared/types.js';
 import type { Config, HostConfig } from './config.js';
 import { ConnectionRegistry } from './connections.js';
 import { FIELDS, HostMonitor, type PaneContext, type PaneTransition } from './host.js';
@@ -15,6 +15,7 @@ import { type NoticeAbout, PushService, type QuietReason } from './push.js';
 import { plainScreen } from './fixtures/screen.js';
 
 const MAC = 'https://push.example/mac';
+const PHONE = 'https://fcm.googleapis.com/fcm/send/phone';
 
 /** A machine with one Claude pane (%1 in window @1) whose tmux answers every call with `screen` (nothing by default). */
 function fakeHost(pane: Partial<PaneInfo> = {}, screen = '', status: HostStatus = 'ok'): HostMonitor {
@@ -650,39 +651,57 @@ test('only a permission request tells the machine, of a pane the panel has it fo
 });
 
 /**
- * A hub with its real monitor, notifier and push service: tmux has one Claude pane marked 🔨, whose
- * screen is the test's to change, and the Web Push requests are recorded instead of sent. The pane
- * was read while it worked, so it is published 🔨.
+ * A hub with its real monitor, notifier and push service, wired as index.ts does: tmux has one Claude
+ * pane marked 🔨, whose screen is the test's to change (null: it cannot be read), and the Web Push
+ * requests are recorded instead of sent, to a browser of Google's push service, the one that gets
+ * closing pushes. `restart` starts another hub over the same data and the same tmux.
  */
-async function hubAtWork(t: TestContext) {
+function hubs(t: TestContext) {
   const dir = mkdtempSync(join(tmpdir(), 'twb-notify-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const sent: PushPayload[] = [];
+  const sent: (PushPayload | PushClose)[] = [];
   t.mock.method(webpush, 'sendNotification', async (_sub: unknown, body: string) => {
     sent.push(JSON.parse(body) as PushPayload);
     return { statusCode: 201, body: '', headers: {} };
   });
   t.mock.method(console, 'log', () => {});
+  /** The screen of each capture to come, the last one for all those after. */
+  const tmux: { screens: (string | null)[] } = { screens: [claudeScreen('2.1.337-after-turn')] };
 
-  const machine: HostConfig = { id: 'mac', name: 'Mac', local: true, sshOptions: [], tmux: 'tmux', socketArgs: [] };
-  const host = new HostMonitor(machine, { pollIntervalMs: 60_000 } as Config);
-  host.stop();
-  const values: Partial<Record<(typeof FIELDS)[number], string>> = {
-    session_id: '$1', session_name: 'twb', window_id: '@1', window_name: 'claude',
-    pane_id: '%1', pane_current_command: 'claude', '@pane_icon': '🔨',
+  const start = () => {
+    const machine: HostConfig = { id: 'mac', name: 'Mac', local: true, sshOptions: [], tmux: 'tmux', socketArgs: [] };
+    const host = new HostMonitor(machine, { pollIntervalMs: 60_000 } as Config);
+    host.stop();
+    const values: Partial<Record<(typeof FIELDS)[number], string>> = {
+      session_id: '$1', session_name: 'twb', window_id: '@1', window_name: 'claude',
+      pane_id: '%1', pane_current_command: 'claude', '@pane_icon': '🔨', pid: '100',
+    };
+    t.mock.method(host.exec, 'runFormat', async () => FIELDS.map((f) => values[f] ?? '').join('\x1f'));
+    t.mock.method(host.exec, 'run', async (args: string[]) => {
+      if (args[0] !== 'capture-pane') return '';
+      const screen = tmux.screens.length > 1 ? tmux.screens.shift()! : tmux.screens[0]!;
+      if (screen === null) throw new Error('ssh: connection closed');
+      return screen;
+    });
+
+    const push = new PushService({ dataDir: dir, vapidSubject: 'mailto:twb@example.com' } as Config, () => null, 15_000, 5);
+    push.subscribe({ endpoint: PHONE, keys: { p256dh: 'p', auth: 'a' } }, {});
+    push.resolvedPane = (about) => paneResolved(about, host.snapshot);
+    host.noticedPanes = (serverPid) => push.askingPanes(host.id, serverPid);
+    host.on('change', (info: HostInfo) => push.settle((a) => a.kind === 'pane' && a.host === info.id && paneResolved(a, info)));
+    const n = new Notifier({ fallbackDelayMs: 0 } as Config, new Map([['mac', host]]), push, new ConnectionRegistry());
+    host.on('transition', (transition: PaneTransition) => n.onTransition(transition));
+    return { host, n, push, pane: () => host.findPane('%1')!.pane.state };
   };
-  const tmux = { screen: claudeScreen('2.1.337-after-turn') };
-  t.mock.method(host.exec, 'runFormat', async () => FIELDS.map((f) => values[f] ?? '').join('\x1f'));
-  t.mock.method(host.exec, 'run', async (args: string[]) => (args[0] === 'capture-pane' ? tmux.screen : ''));
+  return { start, sent, tmux };
+}
 
-  const push = new PushService({ dataDir: dir, vapidSubject: 'mailto:twb@example.com' } as Config, () => null);
-  push.subscribe({ endpoint: MAC, keys: { p256dh: 'p', auth: 'a' } }, {});
-  push.resolvedPane = (about) => paneResolved(about, host.snapshot);
-  const n = new Notifier({ fallbackDelayMs: 0 } as Config, new Map([['mac', host]]), push, new ConnectionRegistry());
-  host.on('transition', (transition: PaneTransition) => n.onTransition(transition));
-
-  await host.refresh();
-  return { host, n, push, sent, tmux, pane: () => host.findPane('%1')!.pane.state };
+/** A hub that has read the pane while it worked, so it is published 🔨. */
+async function hubAtWork(t: TestContext) {
+  const { start, sent, tmux } = hubs(t);
+  const hub = start();
+  await hub.host.refresh();
+  return { ...hub, restart: start, sent, tmux };
 }
 
 const asks = { host: 'mac', pane: '%1', state: 'attention' as const, message: 'Claude needs your permission' };
@@ -690,7 +709,7 @@ const asks = { host: 'mac', pane: '%1', state: 'attention' as const, message: 'C
 test('a permission whose pane already shows 🔨, with its menu up, is recorded open and pushed once', async (t) => {
   const { host, n, push, sent, tmux, pane } = await hubAtWork(t);
   assert.equal(pane(), 'busy');
-  tmux.screen = claudeScreen('2.1.357-permission-first');
+  tmux.screens = [claudeScreen('2.1.357-permission-first')];
 
   assert.deepEqual(await n.onScriptNotify(asks), { pushed: true });
   await host.refresh();
@@ -704,7 +723,7 @@ test('a permission whose pane already shows 🔨, with its menu up, is recorded 
 
 test('one the owner saw in the terminal pushes nothing, and the pane reads 💬', async (t) => {
   const { host, n, sent, tmux, pane } = await hubAtWork(t);
-  tmux.screen = claudeScreen('2.1.357-permission-first');
+  tmux.screens = [claudeScreen('2.1.357-permission-first')];
 
   assert.deepEqual(await n.onScriptNotify({ ...asks, viewed: true }), { pushed: false, reason: 'viewed' });
   await host.refresh();
@@ -712,4 +731,28 @@ test('one the owner saw in the terminal pushes nothing, and the pane reads 💬'
 
   assert.equal(pane(), 'attention');
   assert.deepEqual(sent, []);
+});
+
+test('after a restart whose first look at the screen fails or shows it half drawn, the open notice stays and nothing is pushed', async (t) => {
+  const menu = claudeScreen('2.1.357-permission-first');
+  for (const [name, first] of [['the capture fails', null], ['the screen is half drawn', claudeScreen('2.1.337-after-turn')]] as const) {
+    await t.test(name, async (t) => {
+      const { n, push, restart, sent, tmux } = await hubAtWork(t);
+      tmux.screens = [menu];
+      await n.onScriptNotify(asks);
+      const open = push.openNotices().open;
+      assert.equal(open.length, 1);
+
+      tmux.screens = [first, menu];
+      const again = restart();
+      await again.host.refresh();
+      await again.host.refresh();
+      // Past the wait of a closing push, and of the notice a transition would have left.
+      await delay(30);
+
+      assert.equal(again.pane(), 'attention');
+      assert.deepEqual(again.push.openNotices().open, open);
+      assert.equal(sent.length, 1);
+    });
+  }
 });

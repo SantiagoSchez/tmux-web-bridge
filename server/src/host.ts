@@ -312,6 +312,10 @@ export class HostMonitor extends EventEmitter {
   /** The panes whose permission request the kit told of and no reading has taken (see permissionAsked). */
   private toldAsking = new Set<string>();
   private prefixLoaded = false;
+  /** The panes with a permission notice open for that tmux server: the hub knows they waited (index.ts). */
+  noticedPanes: (serverPid: number | undefined) => Iterable<string> = () => [];
+  /** The panes the last good reading could not tell whether they wait (host-permission.ts). */
+  private unread: ReadonlySet<string> = new Set();
   /** The kit's version as its clone has it, for while tmux has no panes to publish it (see poll). */
   private cloneKit: { at: number; version?: string } | null = null;
   private readonly git: GitScanner;
@@ -485,12 +489,15 @@ export class HostMonitor extends EventEmitter {
     if (!kit && !sessions.length && !webSessions.length) kit = await this.kitFromClone();
     // A permission whose menu is still on screen keeps 💬, whatever the kit marked since (host-permission.ts).
     const capture = (pane: string) => this.exec.run(['capture-pane', '-p', '-J', '-t', pane]);
-    if (await holdPermissions({ sessions, serverPid }, this.info, capture, { asked })) rollUpStates(sessions);
+    const known = { asked, noticed: this.noticedPanes(serverPid), unread: this.unread };
+    const { changed, unread, late } = await holdPermissions({ sessions, serverPid }, this.info, capture, known);
+    this.unread = unread;
+    if (changed) rollUpStates(sessions);
     const prev = this.info;
     this.git.apply(sessions);
     this.stamp(sessions, prev.status === 'ok');
     this.update({ id: this.id, name: this.name, status: 'ok', sessions, prefix: this.info.prefix, limits, quota, kit, home: this.git.home, serverPid });
-    this.detectTransitions(prev, this.info);
+    this.detectTransitions(prev, this.info, late);
     void this.reapWebSessions(webSessions);
   }
 
@@ -526,7 +533,8 @@ export class HostMonitor extends EventEmitter {
     this.stateSince = next;
   }
 
-  private detectTransitions(prev: HostInfo, next: HostInfo): void {
+  /** `untold`: the panes whose new state is no change, only one the hub could not read before. */
+  private detectTransitions(prev: HostInfo, next: HostInfo, untold: ReadonlySet<string>): void {
     if (prev.status !== 'ok') return; // First successful poll: nothing to compare with.
     const before = new Map<string, PaneState | null>();
     for (const s of prev.sessions) for (const w of s.windows) for (const p of w.panes) before.set(p.id, p.state);
@@ -537,7 +545,7 @@ export class HostMonitor extends EventEmitter {
           if (seen.has(pane.id)) continue;
           seen.add(pane.id);
           const from = before.has(pane.id) ? before.get(pane.id)! : null;
-          if (from !== pane.state) this.emit('transition', { host: this, session, window, pane, from, to: pane.state } satisfies PaneTransition);
+          if (from !== pane.state && !untold.has(pane.id)) this.emit('transition', { host: this, session, window, pane, from, to: pane.state } satisfies PaneTransition);
         }
       }
     }

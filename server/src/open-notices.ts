@@ -139,6 +139,16 @@ export class OpenNotices extends EventEmitter {
     for (const notice of this.notices.values()) this.leave(notice, endpoint);
   }
 
+  /** The panes of `host` with an open notice of `state` for that tmux server: an unknown pid on either side counts as the same one. */
+  panes(host: string, serverPid: number | undefined, state: PaneState): string[] {
+    const found = new Set<string>();
+    for (const { about, resolved } of this.notices.values()) {
+      if (resolved || about.kind !== 'pane' || about.host !== host || about.state !== state) continue;
+      if (about.serverPid === null || serverPid === undefined || about.serverPid === serverPid) found.add(about.pane);
+    }
+    return [...found];
+  }
+
   /** The open notices, by their time, and the time of this list: newer than all of them. */
   list(): { open: number[]; at: number } {
     const open = [...this.notices.values()].filter((n) => !n.resolved).map((n) => n.at);

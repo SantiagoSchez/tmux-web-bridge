@@ -45,7 +45,7 @@ async function read(panes: PaneInfo[], before: HostInfo, screen: string | null =
     if (screen === null) throw new Error('ssh: connection closed');
     return screen;
   };
-  const changed = await holdPermissions({ sessions: spaces(panes), serverPid }, before, capture, { pause: atOnce, ...(asked ? { asked: new Set(asked) } : {}) });
+  const { changed } = await holdPermissions({ sessions: spaces(panes), serverPid }, before, capture, { pause: atOnce, ...(asked ? { asked: new Set(asked) } : {}) });
   return { changed, reads, states: panes.map((p) => p.state), icons: panes.map((p) => p.icon) };
 }
 
@@ -88,8 +88,8 @@ test('a menu on the screen, or a screen that cannot be read, takes one look', as
   assert.deepEqual(await looks(waiting, null), { did: ['read'], state: 'attention' });
 });
 
-test('a pane read only because this is the first reading takes one look', async () => {
-  assert.deepEqual(await looks(fresh(), NO_MENU, MENU), { did: ['read'], state: 'busy' });
+test('a pane read because this is the first reading takes a second look too', async () => {
+  assert.deepEqual(await looks(fresh(), NO_MENU, MENU), { did: ['read', 'pause', 'read'], state: 'attention' });
 });
 
 test('unless told otherwise, the second look waits 150 ms', async (t) => {
@@ -193,6 +193,71 @@ test('an unknown pid on either side counts as the same tmux server', async () =>
   }
 });
 
+/** The rule with what else the hub knows of the panes, and what it says of the ones it could not read. */
+async function rule(panes: PaneInfo[], before: HostInfo, screen: string | null, known: { noticed?: string[]; unread?: string[]; asked?: string[] }, serverPid = 100) {
+  const reads: string[] = [];
+  const capture = async (id: string) => {
+    reads.push(id);
+    if (screen === null) throw new Error('ssh: connection closed');
+    return screen;
+  };
+  const { unread, late } = await holdPermissions({ sessions: spaces(panes), serverPid }, before, capture, {
+    pause: atOnce,
+    noticed: known.noticed,
+    unread: new Set(known.unread),
+    asked: new Set(known.asked),
+  });
+  return { reads, states: panes.map((p) => p.state), unread: [...unread], late: [...late] };
+}
+
+const noticed = { noticed: ['%1'] };
+
+test('in a first reading, a pane with a permission notice open stays 💬 when its screen cannot be read', async () => {
+  for (const before of [fresh(), published([], 'error')]) {
+    assert.deepEqual(await rule([pane('busy')], before, null, noticed), { reads: ['%1'], states: ['attention'], unread: [], late: [] });
+  }
+  assert.deepEqual(await rule([pane('busy', { agent: null })], fresh(), NO_MENU, noticed), { reads: [], states: ['attention'], unread: [], late: [] });
+});
+
+test('one with a notice open is let go once two looks show no menu', async () => {
+  assert.deepEqual(await rule([pane('busy')], fresh(), NO_MENU, noticed), { reads: ['%1', '%1'], states: ['busy'], unread: [], late: [] });
+});
+
+test('a notice open counts in a first reading only', async () => {
+  assert.deepEqual((await rule([pane('busy')], published([pane('busy')]), MENU, noticed)).reads, []);
+});
+
+test('in a first reading, a pane with no notice whose screen cannot be read is left to be read again', async () => {
+  assert.deepEqual(await rule([pane('busy'), pane('busy', { id: '%2' })], fresh(), null, {}), { reads: ['%1', '%2'], states: ['busy', 'busy'], unread: ['%1', '%2'], late: [] });
+  assert.deepEqual((await rule([pane('busy')], fresh(), NO_MENU, {})).unread, []);
+  assert.deepEqual((await rule([pane('busy')], fresh(), MENU, {})).late, []);
+});
+
+// The reading before could not read %1, and published it as the kit marked it.
+const unread = { unread: ['%1'] };
+
+test('one left unread is read at the next reading, and one that waits did already', async () => {
+  assert.deepEqual(await rule([pane('busy')], working, MENU, unread), { reads: ['%1'], states: ['attention'], unread: [], late: ['%1'] });
+  assert.deepEqual(await rule([pane('busy')], working, NO_MENU, unread), { reads: ['%1', '%1'], states: ['busy'], unread: [], late: [] });
+});
+
+test('and again at each one while its screen cannot be read, whether or not its agent is known', async () => {
+  assert.deepEqual(await rule([pane('busy')], working, null, unread), { reads: ['%1'], states: ['busy'], unread: ['%1'], late: [] });
+  assert.deepEqual(await rule([pane('busy', { agent: null })], working, MENU, unread), { reads: [], states: ['busy'], unread: ['%1'], late: [] });
+});
+
+test('one left unread is forgotten once it is not marked 🔨, or on another tmux server', async () => {
+  assert.deepEqual(await rule([pane('idle')], working, MENU, unread), { reads: [], states: ['idle'], unread: [], late: [] });
+  assert.deepEqual(await rule([pane('busy')], working, MENU, unread, 200), { reads: [], states: ['busy'], unread: [], late: [] });
+});
+
+test('one left unread that the kit then tells of is held, as a new request', async () => {
+  const told = { ...unread, asked: ['%1'] };
+
+  assert.deepEqual(await rule([pane('busy')], working, null, told), { reads: ['%1'], states: ['attention'], unread: [], late: [] });
+  assert.deepEqual((await rule([pane('busy')], working, MENU, told)).late, []);
+});
+
 test('a pane shown in two spaces is read once, and both take the 💬', async () => {
   const [one, other] = [pane('busy'), pane('busy')];
   const reads: string[] = [];
@@ -237,7 +302,7 @@ before(async () => {
   // A server of its own: never the developer's (TMUX unset, its own TMUX_TMPDIR and socket), and
   // never their ~/.tmux.conf.
   const wrapper = join(dir, 'tmux');
-  writeFileSync(wrapper, `#!/bin/sh\n[ -e ${join(dir, 'down')} ] && { echo 'ssh: connect to host dev-box: timed out' >&2; exit 255; }\nunset TMUX TMUX_PANE\nexport TMUX_TMPDIR=${dir} HOME=${dir} SHELL=/bin/sh LANG=C.UTF-8\nexec ${realTmux} -f /dev/null "$@"\n`, { mode: 0o755 });
+  writeFileSync(wrapper, `#!/bin/sh\n[ -e ${join(dir, 'down')} ] && { echo 'ssh: connect to host dev-box: timed out' >&2; exit 255; }\n[ -e ${join(dir, 'blind')} ] && case " $* " in *" capture-pane "*) exit 1 ;; esac\nunset TMUX TMUX_PANE\nexport TMUX_TMPDIR=${dir} HOME=${dir} SHELL=/bin/sh LANG=C.UTF-8\nexec ${realTmux} -f /dev/null "$@"\n`, { mode: 0o755 });
   writeFileSync(join(dir, 'menu'), MENU);
   writeFileSync(join(dir, 'after'), NO_MENU);
   machine = { id: 'dev-box', name: 'dev-box', local: true, sshOptions: [], tmux: wrapper, socketArgs: ['-S', join(dir, 's')] };
@@ -376,6 +441,64 @@ test('a good reading takes the request, whatever the pane is marked with', { ski
   await host.refresh();
 
   await mark('busy');
+  await host.refresh();
+
+  assert.deepEqual(seen(host), WORKING);
+});
+
+/** The hub as it starts over a pane marked 🔨 with its menu up, whose screen cannot be read yet. */
+async function startsBlind(noticed: boolean) {
+  await show('menu');
+  await mark('busy');
+  const id = (await exec.run(['display-message', '-p', '-t', 'trabajo', '#{pane_id}'])).trim();
+  writeFileSync(join(dir, 'blind'), '');
+  const started = monitor();
+  const asked: (number | undefined)[] = [];
+  if (noticed) started.host.noticedPanes = (serverPid) => (asked.push(serverPid), [id]);
+  await started.host.refresh();
+  return { ...started, asked };
+}
+
+const see = () => rmSync(join(dir, 'blind'), { force: true });
+
+test('a hub that starts blind keeps 💬 the pane it has a permission notice open for', { skip }, async (t) => {
+  t.after(see);
+  const { host, transitions, asked } = await startsBlind(true);
+
+  assert.deepEqual(seen(host), ASKING);
+  assert.equal(asked[0], host.snapshot.serverPid);
+  see();
+  await host.refresh();
+
+  assert.deepEqual(seen(host), ASKING);
+  assert.deepEqual(transitions, []);
+});
+
+test('one with no notice keeps 🔨 and reads the pane again until it can, telling no transition', { skip }, async (t) => {
+  t.after(see);
+  const { host, transitions } = await startsBlind(false);
+  await host.refresh();
+  writeFileSync(join(dir, 'down'), '');
+  await host.refresh();
+  rmSync(join(dir, 'down'));
+  await host.refresh();
+  assert.deepEqual(seen(host), WORKING);
+
+  see();
+  await host.refresh();
+
+  assert.deepEqual(seen(host), ASKING);
+  assert.deepEqual(transitions, []);
+});
+
+test('once that pane is read without the menu it is read no more', { skip }, async (t) => {
+  t.after(see);
+  const { host } = await startsBlind(false);
+  see();
+  await show('after');
+  await host.refresh();
+
+  await show('menu');
   await host.refresh();
 
   assert.deepEqual(seen(host), WORKING);

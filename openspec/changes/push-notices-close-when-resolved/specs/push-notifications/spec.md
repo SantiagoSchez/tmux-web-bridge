@@ -2,7 +2,7 @@
 
 ### Requirement: A window's notice closes once its pane no longer waits
 
-The push notification of a pane's question, permission or finished turn SHALL close on every device that shows it once the pane leaves the state it had when the notice was sent, wherever the owner settled it, or once the pane closes, the restart of its tmux server included. A permission request SHALL still wait while its menu is on the pane's screen, whatever mark the machine's kit leaves on the pane. A question that becomes a permission request, or a permission request that becomes a question, SHALL still wait.
+The push notification of a pane's question, permission or finished turn SHALL close on every device that shows it once the pane leaves the state it had when the notice was sent, or once the pane closes, the restart of its tmux server included. A permission request SHALL still wait while its menu is on the pane's screen. A question that becomes a permission request, or a permission request that becomes a question, SHALL still wait.
 
 #### Scenario: A question answered at the computer
 
@@ -88,6 +88,12 @@ A pane whose agent asked for a permission SHALL show the attention state (💬) 
 - **GIVEN** a pane that asks for a permission while a subagent of the pane works
 - **WHEN** the hub restarts
 - **THEN** «Pendientes» lists the pane again, with no new notice
+
+#### Scenario: The hub restarts and cannot read the screen at first
+
+- **GIVEN** a pane that asks for a permission while a subagent of the pane works, with its notice open
+- **WHEN** the hub restarts and its first look at the pane's screen fails or catches it half drawn
+- **THEN** «Pendientes» lists the pane and its notice stays
 
 #### Scenario: The screen cannot be read
 
