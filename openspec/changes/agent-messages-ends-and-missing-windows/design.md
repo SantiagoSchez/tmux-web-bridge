@@ -36,7 +36,7 @@ owner accepts ─► pass(): find the window again ─ there ─► to = that pa
 
 ### D1. The receiver's name is written as two single-quoted arguments
 
-**Context:** session and window names carry spaces, accents and emoji, and the `PreToolUse` hook must recognise the command with an anchored expression that lets nothing expand or chain. **Decision:** `send <machine> '<session>' '<window>' <<'DELIM'`, with `[^'[:cntrl:]]{1,100}` inside each pair of quotes, where bash expands nothing. The kit sends `to: {machine, session, window}`; the address form stays. A name with an apostrophe goes through the agent's own permissions, or by address. **Consequences:** a single string such as `machine/session/window` is ruled out, since every separator is valid in a tmux name. An older hub answers 400 to the new form.
+**Context:** session and window names carry spaces, accents and emoji, and the `PreToolUse` hook must recognise the command with an anchored expression that lets nothing expand or chain. **Decision:** `send <machine> '<session>' '<window>' <<'DELIM'`, with `[^'[:cntrl:]]+` inside each pair of quotes, where bash expands nothing. The hub checks the length: a bound in the hook would count bytes in a C locale. The kit sends `to: {machine, session, window}`; the address form stays. A name with an apostrophe goes through the agent's own permissions, or by address. **Consequences:** a single string such as `machine/session/window` is ruled out, since every separator is valid in a tmux name. An older hub answers 400 to the new form.
 
 ### D2. One pure function finds a window, at send and again at delivery
 

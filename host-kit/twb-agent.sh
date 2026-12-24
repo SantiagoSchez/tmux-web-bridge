@@ -9,6 +9,9 @@
 #
 #   twb-agent.sh list                     los agentes a los que puede escribir este panel
 #   twb-agent.sh send <máquina>:%<panel>  envía la entrada estándar a ese agente
+#   twb-agent.sh send <máquina> '<sesión>' '<ventana>'
+#                                         la envía al agente de esa ventana; si no está abierta,
+#                                         twb la abre cuando se acepta el mensaje
 #   twb-agent.sh reply <id>               responde al mensaje <id>, que le llegó a este panel
 #   twb-agent.sh status <id>              en qué quedó el mensaje <id> que envió esta máquina
 #   twb-agent.sh help                     la guía, para el agente
@@ -33,7 +36,7 @@ cmd_help() {
 twb-agent.sh: message the other agents (Claude Code, Antigravity or GitHub Copilot CLI) on the owner's machines through twb.
 
 The owner approves every message in the twb panel before it is delivered, unless they
-allowed the two spaces to talk always. An accepted message is delivered at once, even while
+allowed the two sessions to talk always. An accepted message is delivered at once, even while
 the receiver works, as a prompt that starts with a [twb] header naming the sender and the
 command that replies to it; whatever the receiver's input box held is cleared. It waits only
 while the receiver asks its owner something. Messages nobody accepts expire after 24 hours.
@@ -41,13 +44,26 @@ while the receiver asks its owner something. Messages nobody accepts expire afte
 Commands (run them exactly in these forms):
 
   "$SELF" list
-      The agents you can message: address, which agent it is, machine, space, window and state.
+      The agents you can message: address, which agent it is, machine, session, window and
+      state, and then the open sessions of each machine.
 
   "$SELF" send <machine>:%<pane> <<'TWB_MSG'
   your text, as many lines as you need
   TWB_MSG
       Sends the text to the agent at that address (as \`list\` prints it). Prints the
-      message id and whether it waits for the owner.
+      message id, both ends and whether it waits for the owner.
+
+  "$SELF" send <machine> '<session>' '<window>' <<'TWB_MSG'
+  your text
+  TWB_MSG
+      Sends the text to the agent of the window of that name in that tmux session of the
+      machine (the machine and its sessions as \`list\` prints them). Write both names in single
+      quotes; a name with an apostrophe does not fit that form, so send to its address.
+      When that window is not open, twb opens it once the message is accepted, in the open
+      session of that name or else from the machine's added folder of that name, and starts
+      an agent there. With neither, the send is refused, naming the sessions and folders.
+      A window that closed is opened again for your message (also for a reply), and its new
+      agent does not know the earlier conversation: include the context it needs.
 
   "$SELF" reply <id> <<'TWB_MSG'
   your text
@@ -120,14 +136,50 @@ describe_status() {
     esac
 }
 
+# Los nombres vienen de otras máquinas: sin caracteres de control, que partirían la línea o
+# mandarían secuencias a la terminal.
+JQ_CLEAN='def clean: if type == "string" then gsub("[[:cntrl:]]"; " ") else . end;'
+
+# Los extremos del mensaje de BODY y lo que pasa con la ventana del que recibe, una línea por
+# dato. De un hub que no los manda, nada.
+describe_ends() {
+    jq -r "$JQ_CLEAN"'
+        def side:
+            "machine \"\(.hostName | clean)\", session \"\(.space | clean)\", window \"\(.windowName | clean)\""
+            + ([.agent, .address] | map(select(. != null) | clean) | if length > 0 then " (\(join(", ")))" else "" end);
+        def fresh:
+            if .opens == "again"
+            then "an agent that does not know the earlier conversation, so include the context it needs."
+            else "an agent that starts fresh." end;
+        (if .from and .to then "From: \(.from | side)", "To: \(.to | side)" else empty end),
+        (if .opens == null then empty
+         elif .opened then
+             if .status == "failed" then "twb opened the window for this message."
+             elif .opens == "again" then "The window had closed: twb opened it again, with an agent that does not know the earlier conversation."
+             else "twb opened the window for this message, with an agent that started fresh." end
+         elif .status == "pending" or .status == "accepted" then
+             (if .opens == "again" then "The window closed: twb opens it again" else "The window is not open: twb opens it" end)
+             + (if .status == "accepted" then " now" else " when the message is accepted" end)
+             + ", with \(fresh)"
+         else empty end)' <<< "$BODY"
+}
+
 sent() {  # qué es (Message, Reply)
-    local id status
+    local id status opens
     id="$(jq -r .id <<< "$BODY")"
     status="$(jq -r .status <<< "$BODY")"
+    opens="$(jq -r '.opens // empty' <<< "$BODY")"
     case "$status" in
-        accepted) echo "$1 $id sent: allowed by a rule of the owner, it is delivered at once, even while the receiver works, and waits only while the receiver asks its owner something." ;;
+        accepted)
+            # Con una ventana por abrir, cuándo llega lo dice la línea de la ventana.
+            if [ -n "$opens" ]; then
+                echo "$1 $id sent: allowed by a rule of the owner."
+            else
+                echo "$1 $id sent: allowed by a rule of the owner, it is delivered at once, even while the receiver works, and waits only while the receiver asks its owner something."
+            fi ;;
         *) echo "$1 $id sent: $(describe_status "$status")." ;;
     esac
+    describe_ends
 }
 
 action="${1:-help}"
@@ -142,7 +194,13 @@ case "$action" in
 esac
 
 case "$action" in
-    send) [[ "${1:-}" =~ ^[A-Za-z0-9._-]+:%[0-9]+$ ]] || fail "uso: $(basename "$SELF") send <máquina>:%<panel>, con el texto por la entrada estándar" ;;
+    send)
+        if [ $# = 1 ]; then
+            [[ "$1" =~ ^[A-Za-z0-9._-]+:%[0-9]+$ ]]
+        else
+            [ $# = 3 ] && [[ "$1" =~ ^[A-Za-z0-9._-]+$ ]] && [ -n "$2" ] && [ -n "$3" ]
+        fi || fail "uso: $(basename "$SELF") send <máquina>:%<panel>, o $(basename "$SELF") send <máquina> '<sesión>' '<ventana>', con el texto por la entrada estándar"
+        ;;
     reply) [[ "${1:-}" =~ ^[0-9]+$ ]] || fail "uso: $(basename "$SELF") reply <id>, con el texto por la entrada estándar" ;;
     status) [[ "${1:-}" =~ ^[0-9]+$ ]] || fail "uso: $(basename "$SELF") status <id>" ;;
 esac
@@ -157,12 +215,24 @@ case "$action" in
         if [ "$(jq '.agents | length' <<< "$BODY")" = 0 ]; then
             echo "No other agent is reachable through twb right now."
         else
-            jq -r '.agents[] | "\(.address)  \(if .agent then "\(.agent), " else "" end)machine \"\(.hostName)\", space \"\(.space)\", window \"\(.windowName)\", \(
+            jq -r "$JQ_CLEAN"'.agents[] | map_values(clean) | "\(.address)  \(if .agent then "\(.agent), " else "" end)machine \"\(.hostName)\", session \"\(.space)\", window \"\(.windowName)\", \(
                 {idle: "idle", done: "idle (finished its turn)", busy: "working", question: "asking its owner a question", attention: "waiting for its owner"}[.state // ""] // "state unknown")"' <<< "$BODY"
         fi
+        # Las sesiones abiertas de cada máquina, también las que no tienen agente: a una ventana
+        # suya se puede escribir por su nombre. Un hub que no las manda no añade nada.
+        jq -r "$JQ_CLEAN"'.machines // [] | if length == 0 then empty else
+            "Open sessions of each machine, to send to a window by its name:",
+            (.[] | "\(.host | clean)  machine \"\(.hostName | clean)\", \(.spaces
+                | if length == 0 then "no open session" else "open sessions: " + (map("\"\(clean)\"") | join(", ")) end)")
+            end' <<< "$BODY"
         ;;
     send)
-        post_text /api/agents/messages --arg from "$PANE" --arg to "$1"
+        if [ $# = 1 ]; then
+            post_text /api/agents/messages --arg from "$PANE" --arg to "$1"
+        else
+            TO="$(jq -nc --arg machine "$1" --arg session "$2" --arg window "$3" '$ARGS.named')"
+            post_text /api/agents/messages --arg from "$PANE" --argjson to "$TO"
+        fi
         sent Message
         ;;
     reply)
@@ -171,6 +241,11 @@ case "$action" in
         ;;
     status)
         call GET "/api/agents/messages/$1"
-        echo "Message $1: $(describe_status "$(jq -r .status <<< "$BODY")")$(jq -r 'if .reason then " (\(.reason))" else "" end' <<< "$BODY")."
+        STATE="$(describe_status "$(jq -r .status <<< "$BODY")")"
+        # Con una ventana por abrir, qué la retiene lo dice la línea de la ventana.
+        [ -z "$(jq -r 'select(.status == "accepted") | .opens // empty' <<< "$BODY")" ] ||
+            STATE="accepted; not delivered yet"
+        echo "Message $1: $STATE$(jq -r 'if .reason then " (\(.reason))" else "" end' <<< "$BODY")."
+        describe_ends
         ;;
 esac

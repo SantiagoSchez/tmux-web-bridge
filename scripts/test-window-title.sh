@@ -625,9 +625,19 @@ for cmd in \
     "$AGENT_CMD help" \
     "\"$AGENT_CMD\" status 42" \
     "\"$AGENT_CMD\" send dev-box:%3 <<'TWB_MSG'"$'\n'"Hola, soy el agente de «checkout».\$(no se ejecuta)"$'\n'"TWB_MSG" \
-    "$AGENT_CMD reply 42 <<'FIN'"$'\n'"Hecho."$'\n\n'"Dos párrafos."$'\n'"FIN"; do
+    "$AGENT_CMD reply 42 <<'FIN'"$'\n'"Hecho."$'\n\n'"Dos párrafos."$'\n'"FIN" \
+    "\"$AGENT_CMD\" send mac 'api' 'tests de «pago»' <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "$AGENT_CMD send dev-box 'mi tienda 🚀' '\$(no se ejecuta) \"dobles\"; #1' <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG"; do
     pre_tool Bash "$cmd"
     expect "…$(head -n 1 <<< "${cmd#*twb-agent.sh}")" "$(decision)" '^allow$'
+done
+
+# Los 100 caracteres de un nombre los cuenta el hub: el hook no puede negar uno por sus bytes,
+# tampoco cuando Claude corre sin locale UTF-8.
+LONG_NAME="$(printf '🚀%.0s' $(seq 100))"
+for locale in C C.UTF-8; do
+    LC_ALL="$locale" pre_tool Bash "\"$AGENT_CMD\" send mac '$LONG_NAME' 'diseño ñandú' <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" 2>/dev/null
+    expect "…nombres largos, con acentos y emoji, con LC_ALL=$locale" "$(decision)" '^allow$'
 done
 
 echo "Las de twb-agent.sh que se dejan a los permisos de Claude"
@@ -644,7 +654,25 @@ for cmd in \
     "\"$AGENT_CMD\" list"$'\n'"touch $T/nada" \
     "\"$AGENT_CMD\" borra 42" \
     "\"/otra/carpeta/host-kit/twb-agent.sh\" list" \
-    "bash \"$AGENT_CMD\" list"; do
+    "bash \"$AGENT_CMD\" list" \
+    "\"$AGENT_CMD\" send mac \"\$(touch $T/nada)\" 'tests' <<'TWB_MSG'"$'\n'"hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send mac api 'tests' <<'TWB_MSG'"$'\n'"hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send mac 'api' tests <<'TWB_MSG'"$'\n'"hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send mac 'api' 'tests'\$(touch $T/nada) <<'TWB_MSG'"$'\n'"hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send mac 'api' \$(touch $T/nada) <<'TWB_MSG'"$'\n'"hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send mac 'api' 'te"$'\n'"sts' <<'TWB_MSG'"$'\n'"hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send mac 'api' 'te"$'\t'"sts' <<'TWB_MSG'"$'\n'"hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send mac 'api' 'x'\\''\$(touch $T/nada)' <<'TWB_MSG'"$'\n'"hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send mac 'api' 'x'; touch $T/nada; : 'y' <<'TWB_MSG'"$'\n'"hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send mac 'api' '' <<'TWB_MSG'"$'\n'"hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send mac 'api' <<'TWB_MSG'"$'\n'"hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send mac 'api' 'tests' 'otra' <<'TWB_MSG'"$'\n'"hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send mac:%3 'api' 'tests' <<'TWB_MSG'"$'\n'"hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send mac 'api' 'tests' <<TWB_MSG"$'\n'"\$(touch $T/nada)"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send mac 'api' 'tests' <<'TWB_MSG'"$'\n'"hola"$'\n'"TWB_MSG"$'\n'"touch $T/nada"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send mac 'api' 'tests' <<'TWB_MSG' > $T/nada"$'\n'"hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send mac 'api' 'tests' <<'TWB_MSG'; touch $T/nada"$'\n'"hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send mac 'api' 'tests'"; do
     pre_tool Bash "$cmd"
     expect "…$(tr '\n' ' ' <<< "${cmd#*twb-agent.sh}" | cut -c1-60)" "$PRE_OUT|" '^[|]$'
 done
@@ -1409,6 +1437,10 @@ pre_agy run_command "$(agy_cmd_args "\"$AGENT_CMD\" list")"
 expect "…una forma de su ayuda se aprueba" "$(approved)" '^\{"decision":"auto_approve"\}$'
 pre_agy run_command "$(agy_cmd_args "\"$AGENT_CMD\" send dev-box:%3 <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG")"
 expect "…un send con su here-document también" "$(approved)" '^\{"decision":"auto_approve"\}$'
+pre_agy run_command "$(agy_cmd_args "\"$AGENT_CMD\" send mac 'api' 'tests de «pago»' <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG")"
+expect "…y uno a una ventana por su nombre" "$(approved)" '^\{"decision":"auto_approve"\}$'
+pre_agy run_command "$(agy_cmd_args "\"$AGENT_CMD\" send mac \"\$(touch $T/nada)\" 'tests' <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG")"
+expect "…con un nombre que la shell expandiría, no" "$(approved)" '^\{\}$'
 pre_agy run_command "$(agy_cmd_args "\"$AGENT_CMD\" list; rm -rf $T/nada")"
 expect "…una orden encadenada después, no" "$(approved)" '^\{\}$'
 
@@ -2165,6 +2197,16 @@ echo "Copilot pide una pregunta (PreToolUse de AskUserQuestion, con message en v
 copilot_hook PreToolUse "$(copilot_event PreToolUse '. + {tool_name: "AskUserQuestion", tool_input: {message: "¿Qué color?", choices: ["rojo", "verde"]}}')"
 expect "…el panel queda con la pregunta (🙋)" "$(agy_icon)" '^🙋$'
 expect "…y el hook no deniega la herramienta" "$(printf '%s' "$HOOK_OUT" | tr -d '[:space:]')" '^\{\}$'
+
+echo "Copilot ejecuta twb-agent.sh"
+copilot_bash() {
+    copilot_hook PreToolUse "$(copilot_event PreToolUse | jq -c --arg c "$1" '. + {tool_name: "Bash", tool_input: {command: $c}}')"
+}
+copilot_bash "\"$AGENT_CMD\" send mac 'api' 'tests de «pago»' <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG"
+expect "…un send a una ventana por su nombre se aprueba" \
+    "$(printf '%s' "$HOOK_OUT" | jq -r .permissionDecision 2>/dev/null)" '^allow$'
+copilot_bash "\"$AGENT_CMD\" send mac \"\$(touch $T/nada)\" 'tests' <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG"
+expect "…con un nombre que la shell expandiría, no" "$HOOK_OUT" '^\{\}$'
 
 echo "Copilot con un jq que sale con 0 sin entrada: solo aprueba lo que el kit permite"
 with_jq16 copilot_hook PreToolUse "$(copilot_event PreToolUse '. + {tool_name: "Bash", tool_input: {command: "rm -rf build"}}')"

@@ -41,12 +41,12 @@
 
 ## 5. The kit's command (host-kit)
 
-- [ ] 5.1 Delegate this group to `ka-developer`: layer `host-kit`, tasks 5.2 to 5.5, `design.md` and the spec deltas
-- [ ] 5.2 Test-first in `scripts/test-agent.sh`: `send <machine> '<session>' '<window>'` posts the object form, with accents, emoji and double quotes in the names; the address form is unchanged; wrong arguments print the usage
-- [ ] 5.3 Test-first in `scripts/test-agent.sh`: `send`, `reply` and `status` print both ends and what happens with the window, and still print id and state when the hub gives no ends; `list` prints each machine's sessions
-- [ ] 5.4 Update the command's help: the new form, when a window is opened, and that a window opened again does not know the earlier conversation
-- [ ] 5.5 Test-first in `scripts/test-window-title.sh`: `allow_agent` lets the new form through for Claude Code, Antigravity and Copilot CLI, and leaves to their permissions a name in double quotes, unquoted, with `$(…)` outside quotes, with a line break, with an apostrophe closed and opened again, and a command chained after it
-- [ ] 5.6 Commit the group with `/ka:commit` once the tests of `host-kit` pass
+- [x] 5.1 Delegate this group to `ka-developer`: layer `host-kit`, tasks 5.2 to 5.5, `design.md` and the spec deltas
+- [x] 5.2 Test-first in `scripts/test-agent.sh`: `send <machine> '<session>' '<window>'` posts the object form, with accents, emoji and double quotes in the names; the address form is unchanged; wrong arguments print the usage
+- [x] 5.3 Test-first in `scripts/test-agent.sh`: `send`, `reply` and `status` print both ends and what happens with the window, and still print id and state when the hub gives no ends; `list` prints each machine's sessions
+- [x] 5.4 Update the command's help: the new form, when a window is opened, and that a window opened again does not know the earlier conversation
+- [x] 5.5 Test-first in `scripts/test-window-title.sh`: `allow_agent` lets the new form through for Claude Code, Antigravity and Copilot CLI, and leaves to their permissions a name in double quotes, unquoted, with `$(…)` outside quotes, with a line break, with an apostrophe closed and opened again, and a command chained after it
+- [x] 5.6 Commit the group with `/ka:commit` once the tests of `host-kit` pass
 
 ## 6. The panel (web)
 
