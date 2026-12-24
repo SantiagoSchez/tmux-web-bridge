@@ -68,17 +68,17 @@
 <!-- ka-step: 4 -->
 
 - [ ] 8.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
-- [ ] 8.2 Run `pnpm --filter web typecheck` and verify it passes
-- [ ] 8.3 Run `pnpm --filter browser-extension typecheck` and `pnpm --filter stream-deck-plugin typecheck`, since both import `shared/`, and verify they pass
-- [ ] 8.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` and verify they pass
+- [x] 8.2 Run `pnpm --filter web typecheck` and verify it passes
+- [x] 8.3 Run `pnpm --filter browser-extension typecheck` and `pnpm --filter stream-deck-plugin typecheck`, since both import `shared/`, and verify they pass
+- [x] 8.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` and verify they pass
 - [ ] 8.5 Run `ka pr-check --before-review` and fix every failure
 
 ## 9. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 9.1 With `/ka:update-docs`, update the agent messages conventions of `docs/dev-standards/server-standards.md` and `host-kit-standards.md` (window opened first and then pasted, one lookup by name, the forms the hook allows), and the feature and the API of `README.md`
-- [ ] 9.2 Add the changelog entries with `/ka:changelog`
-- [ ] 9.3 Commit the group with `/ka:commit` once the tests of the layers it touched pass
+- [x] 9.1 With `/ka:update-docs`, update the agent messages conventions of `docs/dev-standards/server-standards.md` and `host-kit-standards.md` (window opened first and then pasted, one lookup by name, the forms the hook allows), and the feature and the API of `README.md`
+- [x] 9.2 Add the changelog entries with `/ka:changelog`
+- [x] 9.3 Commit the group with `/ka:commit` once the tests of the layers it touched pass
 
 ## 10. Review loop
 <!-- ka-step: 6 -->

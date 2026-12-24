@@ -1,0 +1,6 @@
+{
+  "type": "changed",
+  "scope": "web",
+  "description": "Mejorados los mensajes entre agentes: la tarjeta, la notificación, «Actividad» y el propio mensaje dicen siempre la máquina, el espacio y la ventana del agente que envía y del que recibe",
+  "breaking": false
+}
