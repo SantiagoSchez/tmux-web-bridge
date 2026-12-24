@@ -4,6 +4,23 @@ Todos los cambios relevantes del proyecto, del más reciente al más antiguo. La
 
 No edites este fichero a mano: cada cambio registra una entrada con `ka changelog add` (la skill `/ka:changelog`), y `/ka:release` compila las entradas pendientes en una sección nueva.
 
+## 1.55.0 - 2026-12-24
+
+### Añadido
+
+- Los agentes pueden escribir a una ventana que no está abierta, nombrándola por su espacio y su nombre: al aceptar el mensaje, twb la abre con un agente y, si hace falta, abre también el espacio desde su carpeta añadida. También vuelve a abrir una ventana que se cerró, por ejemplo al responderle. Con «Permitir siempre» la abre sin preguntar. Actualiza el kit de cada máquina desde el panel para escribir por nombre.
+- Añadidos los mensajes entre agentes que esperan tu decisión a la franja de atención del móvil, bajo el terminal: al tocar uno se abre su tarjeta, para aceptarlo o rechazarlo sin salir de la ventana.
+
+### Cambiado
+
+- Los mensajes entre agentes dicen siempre la máquina, el espacio y la ventana de quien envía y de quien recibe, en la tarjeta, en la notificación, en «Actividad» y en el propio mensaje. Los botones de la tarjeta caben en una sola fila, cada uno con su icono y su color.
+- El agente se elige ahora arriba del todo en «Nuevo espacio» y «Nueva ventana», junto a «Saltarse los permisos», en un desplegable con la mascota y el nombre de cada uno. El mismo desplegable sale en las tareas, las automatizaciones y los mensajes programados.
+
+### Corregido
+
+- Corregidos los espacios que volvían solos, con sus agentes, después de cerrarlos en las máquinas con tmux-continuum. Tras un apagado con espacios abiertos se restauran como siempre. Actualiza el kit de cada máquina desde el panel para tener este cambio y el siguiente.
+- Corregidos los atajos del kit que cierran un panel, una ventana o un espacio con un agente dentro, que no hacían nada en las máquinas con tmux 3.2: ahora piden confirmación y cierran al aceptarla.
+
 ## 1.54.1 - 2026-12-23
 
 ### Corregido

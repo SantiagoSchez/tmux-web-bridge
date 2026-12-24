@@ -1,7 +1,0 @@
-{
-  "type": "added",
-  "scope": "web",
-  "description": "Añadidos los mensajes entre agentes que esperan tu decisión a la franja de atención del móvil, bajo el terminal: al tocar uno se abre su tarjeta, para aceptarlo o rechazarlo sin salir de la ventana",
-  "breaking": false,
-  "pr": "244"
-}
