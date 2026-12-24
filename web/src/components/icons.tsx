@@ -127,9 +127,21 @@ export const IconExpand = () => (
     <path d="M20 4l-7 7M4 20l7-7" />
   </Svg>
 );
-export const IconClose = () => (
-  <Svg size={16}>
+export const IconClose = ({ size = 16 }: { size?: number }) => (
+  <Svg size={size}>
     <path d="M6 6l12 12M18 6L6 18" />
+  </Svg>
+);
+export const IconCheck = () => (
+  <Svg size={18}>
+    <path d="M4.5 12.5l5 5 10-11" />
+  </Svg>
+);
+/** «Permitir siempre»: a shield with a tick. */
+export const IconShieldCheck = () => (
+  <Svg size={18}>
+    <path d="M12 3l7.5 3v5.5c0 4.6-3.1 8.1-7.5 9.5-4.4-1.4-7.5-4.9-7.5-9.5V6z" />
+    <path d="M8.5 12l2.5 2.5 4.5-5" />
   </Svg>
 );
 /** A handle to drag a row by. */

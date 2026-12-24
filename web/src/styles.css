@@ -1202,11 +1202,40 @@ body.list-dragging * {
 /* A message between agents waiting for the owner: its text whole or cut, and the decision. */
 .agent-card {
   --state-color: var(--mauve);
+  flex-wrap: wrap;
   align-items: flex-start;
 }
-.agent-to {
+/* «Respuesta al mensaje N · hace …» takes two lines in the sidebar instead of losing its end. */
+.agent-card .card-title {
+  white-space: normal;
+}
+.agent-age {
+  white-space: nowrap;
   font-size: 13px;
+  font-weight: normal;
   color: var(--overlay1);
+}
+/* Both ends, one under the other, each wrapping in its own column: a narrow phone has no room for more. */
+.agent-ends {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 8px;
+  margin: 4px 0 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.agent-ends dt {
+  color: var(--overlay1);
+}
+.agent-ends dd {
+  margin: 0;
+  color: var(--subtext1);
+}
+.agent-opens {
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--subtext1);
 }
 .agent-text {
   margin-top: 8px;
@@ -1225,9 +1254,41 @@ body.list-dragging * {
   align-self: flex-start;
   margin-top: 4px;
 }
+/* The three decisions, in one row: each as wide as its label and a share of what is left. */
 .agent-btns {
-  margin-top: 10px;
-  flex-wrap: wrap;
+  display: flex;
+  flex: 0 0 100%;
+  gap: 4px;
+}
+.agent-btns .btn {
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  padding: 5px 2px;
+  font-size: 13px;
+  line-height: 1.25;
+  text-align: center;
+}
+/* .btn.agent-… so that .btn:active, further down, does not take the colour away. */
+.agent-btns .btn.agent-accept {
+  background: var(--green);
+  color: var(--base);
+}
+/* Red and blue words on a tint of their colour: drawn towards the text's colour to stay at 4.5:1 in both themes. */
+.agent-btns .agent-reject {
+  --decision: var(--red);
+}
+.agent-btns .agent-always {
+  --decision: var(--blue);
+}
+.agent-btns .btn.agent-reject,
+.agent-btns .btn.agent-always {
+  background: color-mix(in srgb, var(--decision) 10%, var(--base));
+  color: color-mix(in srgb, var(--decision) 75%, var(--text));
+}
+/* Pressed: a ring rather than a darker fill, which would take the words under 4.5:1. */
+.agent-btns .btn:active {
+  box-shadow: inset 0 0 0 2px currentColor;
 }
 /* Scrolled to on arrival: keep the "Pendientes" title in view above it. */
 .pending .cards li {
@@ -1619,6 +1680,12 @@ body.list-dragging * {
   flex-direction: row;
   align-items: baseline;
   gap: 8px;
+}
+/* A message between agents has its ends, its text and its buttons one under the other in either view. */
+.tree.compact .agent-card .card-body {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
 }
 .tree.compact .card-title {
   flex: 0 1 auto;
@@ -2389,6 +2456,13 @@ body.list-dragging * {
 .pchip-host {
   color: var(--overlay1);
   font-size: 12px;
+}
+/* A waiting message: both windows' names have to show on a narrow phone. */
+.pchip-message {
+  border-color: var(--mauve);
+}
+.pchip-message .pchip-name {
+  max-width: 110px;
 }
 
 /* ------------------------------------------------------------ drawer (phone) */

@@ -1904,17 +1904,21 @@ export type ActivityAccountLimit = ActivityAccount & { limit: UsageLimit; pct: n
 
 /**
  * One end of an agent's message: a pane that runs an agent, with the names the hub saw when it
- * took the message, so the panel can show it after the pane closed.
+ * took the message, so the panel can show it after the pane closed. The receiver may be a window
+ * that is not open yet, which twb opens once the message is accepted: it has no window nor pane
+ * until then.
  */
 export interface AgentRef {
   host: string;
   hostName: string;
   /** The space's (tmux session's) name. */
   space: string;
-  window: string;
+  /** null while the window is not open. */
+  window: string | null;
   windowName: string;
-  pane: string;
-  /** The agent that ran in the pane then; missing in a message stored before Antigravity, which was between Claude Code panes. */
+  /** null while the window is not open. */
+  pane: string | null;
+  /** The agent that ran in the pane then; missing for a window never open, and in a message stored before Antigravity, which was between Claude Code panes. */
   agent?: AgentId;
   /** The pid of the machine's tmux server then: a pane id names a pane only on the server that gave it. */
   serverPid: number | null;
@@ -1932,6 +1936,16 @@ export type AgentDecision = 'accept' | 'reject' | 'always';
 
 /** Where the notice to the sender of a rejected, expired or undeliverable message is. */
 export type AgentNoticeStatus = 'pending' | 'delivering' | 'delivered' | 'dropped';
+
+/** What accepting a message makes twb open: a window that never was (new), or one that closed (again). */
+export type AgentWindowOpening = 'new' | 'again';
+
+/**
+ * Why an accepted message could not be delivered: its receiver's window runs no agent, or more
+ * than one does; twb could not open the window, or its agent did not start; typing into it
+ * failed; or the window twb opened for it closed (it opens one per message at most).
+ */
+export type AgentFailure = 'no-agent' | 'several' | 'not-opened' | 'not-started' | 'not-typed' | 'closed';
 
 /** A message from one agent (a pane running it) to another, carried by the hub. */
 export interface AgentMessage {
@@ -1952,6 +1966,12 @@ export interface AgentMessage {
   endedAt?: number;
   /** expired, failed: why, in Spanish, for the panel. */
   reason?: string;
+  /** failed: the cause, for the notice to its sender; missing in a message stored before the hub kept it. */
+  failure?: AgentFailure;
+  /** The receiver's window was not open when the hub took or checked the message: what accepting it opens, or opened. */
+  opens?: AgentWindowOpening;
+  /** When twb started to open the receiver's window (epoch ms), saved right before it does; missing while it has not. */
+  openedAt?: number;
   /** rejected, expired, failed: the notice from twb to its sender. */
   notice?: AgentNoticeStatus;
 }
@@ -1977,6 +1997,8 @@ export interface ActivityMessage {
   to: Pick<AgentRef, 'hostName' | 'space' | 'windowName'>;
   outcome: 'delivered' | 'rejected' | 'expired' | 'failed';
   by?: 'owner' | 'rule';
+  /** Only when twb opened the receiver's window for it. */
+  opened?: AgentWindowOpening;
 }
 
 /** An agent another agent can message, as `GET /api/agents` lists it. */
@@ -1993,15 +2015,30 @@ export interface AgentInfo {
   state: PaneState | null;
 }
 
-/** Answer of `GET /api/agents`: the agent panes (Claude Code, Antigravity, Copilot CLI) of the connected machines but the caller's own. */
+/**
+ * Answer of `GET /api/agents`: the agent panes (Claude Code, Antigravity, Copilot CLI) of the
+ * connected machines but the caller's own, and the open sessions of each of those machines, where
+ * a window can be named for a message.
+ */
 export interface AgentList {
   agents: AgentInfo[];
+  machines: { host: string; hostName: string; spaces: string[] }[];
 }
 
-/** Body of `POST /api/agents/messages`: the sending pane of the token's machine, the receiver's address and the text. */
+/** A receiver named by its session and window, open or not: `machine` is the id `twb-agent.sh list` prints. */
+export interface AgentTarget {
+  machine: string;
+  session: string;
+  window: string;
+}
+
+/**
+ * Body of `POST /api/agents/messages`: the sending pane of the token's machine, the receiver (its
+ * address, or its session and window) and the text.
+ */
 export interface AgentSendRequest {
   from: string;
-  to: string;
+  to: string | AgentTarget;
   text: string;
 }
 
@@ -2011,16 +2048,36 @@ export interface AgentReplyRequest {
   text: string;
 }
 
-/** Answer of a send or a reply: the new message and whether it waits for the owner or a rule accepted it. */
+/** One end of a message as the answers to the kit name it. */
+export interface AgentEnd {
+  host: string;
+  hostName: string;
+  space: string;
+  windowName: string;
+  /** `<machine id>:%<pane>`, or null while the window is not open. */
+  address: string | null;
+  /** The agent, by its name for people; missing while the window is not open and none is known. */
+  agent?: string;
+}
+
+/**
+ * Answer of a send or a reply: the new message, whether it waits for the owner or a rule accepted
+ * it, its two ends and what twb does with the receiver's window.
+ */
 export interface AgentSendResult {
   id: number;
   status: AgentMessageStatus;
+  from: AgentEnd;
+  to: AgentEnd;
+  /** What accepting the message opens, or opened; missing when its receiver's window is open. */
+  opens?: AgentWindowOpening;
+  /** twb already opened the window. */
+  opened?: boolean;
 }
 
 /** Answer of `GET /api/agents/messages/:id`. */
-export interface AgentStatusResult {
-  id: number;
-  status: AgentMessageStatus;
+export interface AgentStatusResult extends AgentSendResult {
+  /** expired, failed: why, in Spanish. */
   reason?: string;
 }
 

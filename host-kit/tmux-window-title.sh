@@ -716,8 +716,13 @@ allow_rename() {
 # con el delimitador entre comillas simples (nada se expande en él), cuya última línea es el
 # delimitador y ninguna anterior lo es (si no, lo que sigue se ejecutaría). Se mira línea a
 # línea, no con una sola expresión regular. Lo demás lo deciden los permisos de Claude.
+# send toma una dirección, o una máquina y los nombres de la sesión y la ventana, cada uno
+# entre comillas simples (nada se expande en ellas) y sin saltos ni caracteres de control. Su
+# longitud la mira el servidor central: aquí una cota contaría bytes en una locale sin UTF-8, y
+# negaría nombres que caben.
 AGENT_SIMPLE='^(list|help|status [0-9]{1,9})$'
-AGENT_HEREDOC="^(send [A-Za-z0-9._-]+:%[0-9]{1,9}|reply [0-9]{1,9}) <<'([A-Za-z_][A-Za-z0-9_]{0,31})'\$"
+AGENT_NAME="'[^'[:cntrl:]]+'"
+AGENT_HEREDOC="^(send [A-Za-z0-9._-]+:%[0-9]{1,9}|send [A-Za-z0-9._-]+ $AGENT_NAME $AGENT_NAME|reply [0-9]{1,9}) <<'([A-Za-z_][A-Za-z0-9_]{0,31})'\$"
 allow_agent() {
     local cmd line rest="" delim="" n=0 ended=0
     [[ "$PAYLOAD" == *twb-agent.sh* ]] && command -v jq >/dev/null 2>&1 || return 0

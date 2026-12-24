@@ -130,10 +130,15 @@ export function withMachineAgent(body: unknown, command: string): unknown {
   return { ...body, agent: machineAgentId(command) };
 }
 
+/** `ExtHostTargets` with the HOME read with the folders, by which `~/x` and its absolute path are one. */
+export interface HostTargets extends ExtHostTargets {
+  home?: string;
+}
+
 /** Where tasks can go on a machine: its open spaces, and its folders if it answers in time. */
-export async function hostTargets(host: HostMonitor, machine: MachineFolders, timeoutMs = 8000): Promise<ExtHostTargets> {
+export async function hostTargets(host: HostMonitor, machine: MachineFolders, timeoutMs = 8000): Promise<HostTargets> {
   const info = host.snapshot;
-  const out: ExtHostTargets = {
+  const out: HostTargets = {
     id: info.id,
     name: info.name,
     status: info.status,
@@ -153,6 +158,7 @@ export async function hostTargets(host: HostMonitor, machine: MachineFolders, ti
       new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error('La máquina no ha contestado a tiempo')), timeoutMs))),
     ]);
     out.folders = list.folders;
+    out.home = list.home;
   } catch (err) {
     out.foldersError = (err as Error).message;
   } finally {
@@ -163,7 +169,9 @@ export async function hostTargets(host: HostMonitor, machine: MachineFolders, ti
 
 /** What GET /api/ext/targets and GET /api/targets answer: where a task can go on every machine. */
 export async function extTargets(hosts: HostMonitor[], machineOf: (host: HostMonitor) => MachineFolders): Promise<ExtTargets> {
-  return { hosts: await Promise.all(hosts.map((h) => hostTargets(h, machineOf(h)))), tempTasks: true, agents: AGENTS.map((a) => a.id) };
+  const targets = await Promise.all(hosts.map((h) => hostTargets(h, machineOf(h))));
+  // The machine's HOME is for the hub alone.
+  return { hosts: targets.map(({ home: _, ...t }) => t), tempTasks: true, agents: AGENTS.map((a) => a.id) };
 }
 
 const SESSION_ID = /^\$\d+$/;

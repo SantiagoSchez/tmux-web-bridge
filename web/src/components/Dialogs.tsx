@@ -11,6 +11,7 @@ import { agentProposal, choosesAgent, rememberAction, rememberLaunch } from '../
 import { newSession, newWindow, openNewWindow, openSessionWhenReady, openWindowWhenReady } from '../menus';
 import { isDesktop, prefs, setPref } from '../prefs';
 import { accountsInfo, dialog, dialogStep, dismissToast, hosts, hubSettings, multiHost, openFolderSettings, spacePaletteOf, toast, toasts, type Dialog, wsStatus } from '../state';
+import { AgentMessageDialog } from './AgentMessage';
 import { AgentPicker } from './AgentPicker';
 import { Mascot } from './Mascot';
 import { BaseBranchSelect } from './BaseBranch';
@@ -61,6 +62,7 @@ export function Dialogs() {
   if (d.kind === 'quickNote') return <QuickNoteDialog close={close} />;
   if (d.kind === 'scheduled') return <ScheduledDialog d={d} close={close} />;
   if (d.kind === 'mascotPalette') return <MascotPaletteDialog d={d} close={close} />;
+  if (d.kind === 'agentMessage') return <AgentMessageDialog key={d.id} id={d.id} close={close} />;
   return <PromptDialog d={d} close={close} />;
 }
 
