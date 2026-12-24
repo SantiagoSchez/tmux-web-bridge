@@ -132,12 +132,13 @@
   - at d48c308: deployed on the owner's go-ahead; the hub answers with that commit
   - at 387d594: deployed on the owner's go-ahead, with the buttons of the card fixed; the hub answers with that commit
 - [x] 13.2 Review the fix of the owner's finding H1 (the buttons of the card, group 7d) with `/ka:review-pr` and record its round with `--source human`
-- [ ] 13.3 Ask the owner who reviews the pull request and record the answer
+- [x] 13.3 Ask the owner who reviews the pull request and record the answer
+  - The owner took it as good, after trying the branch on the hub: a message by name opened its window, was delivered and got its reply
 
 ## 14. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 14.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+- [x] 14.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
 
 ## Workflow follow-up
 

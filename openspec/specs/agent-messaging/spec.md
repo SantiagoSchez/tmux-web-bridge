@@ -68,7 +68,7 @@ The hub SHALL make a new agent token for a machine each time it installs or upda
 
 ### Requirement: A message goes from one agent to another
 
-The hub SHALL take a message only when its sending pane exists on the token's machine and runs an agent (Claude Code, Antigravity or Copilot CLI), and its receiving pane, named by machine and pane id, exists on a connected machine and runs an agent. It SHALL answer 400 for a missing or invalid sending pane, an empty text or a message to the sender's own pane, 404 for a receiver it cannot find, and 409 for a receiver that runs no agent.
+The hub SHALL take a message only when its sending pane exists on the token's machine and runs an agent (Claude Code, Antigravity or Copilot CLI), and its receiver is on a connected machine: a pane that runs an agent, named by machine and pane id, or a window named by machine, session and name. It SHALL answer 400 for a missing or invalid sending pane, an empty text or a message to the sender's own pane, 404 for a receiver it cannot find, and 409 for one that is open and runs no agent.
 
 #### Scenario: A receiver that is a shell
 
@@ -145,7 +145,7 @@ A message that no space rule allows SHALL wait for the owner's decision: it SHAL
 
 ### Requirement: The owner accepts or rejects a message
 
-The owner SHALL accept or reject a waiting message from its card in «Pendientes» or from the buttons of its push notification. Once decided, the message SHALL leave «Pendientes» on every device. A decision on a message that is no longer waiting SHALL change nothing.
+The owner SHALL accept or reject a waiting message from its card in «Pendientes» or from the buttons of its push notification. Once decided, the message SHALL leave «Pendientes» on every device. A decision on a message that is no longer waiting SHALL change nothing. The card's decisions SHALL show in one row, each with its icon and its own colour: green to accept, red to reject and blue to always allow.
 
 #### Scenario: Accepting from the notification
 
@@ -165,9 +165,15 @@ The owner SHALL accept or reject a waiting message from its card in «Pendientes
 - **WHEN** the owner taps «Aceptar» on the same message's notification on another device
 - **THEN** the message stays rejected
 
+#### Scenario: The decisions on a narrow phone
+
+- **GIVEN** a message waits for the owner's decision
+- **WHEN** the owner opens its card on a phone 320 px wide
+- **THEN** «Aceptar», «Rechazar» and «Permitir siempre» show in one row, each label on one line under its icon and in its colour
+
 ### Requirement: «Permitir siempre» lets two spaces message each other
 
-The card of a waiting message SHALL offer «Permitir siempre», which accepts it and saves a rule between the sender's space and the receiver's space, each named by machine and space name. While the rule exists, a message between any pane of one space and any pane of the other, in either direction, SHALL be accepted without asking and without a push notification.
+The card of a waiting message SHALL offer «Permitir siempre», which accepts it and saves a rule between the sender's space and the receiver's space, each named by machine and space name. While the rule exists, a message between any pane of one space and any pane of the other, in either direction, SHALL be accepted without asking and without a push notification, also when twb has to open its window.
 
 #### Scenario: Allowing the pair
 
@@ -182,6 +188,18 @@ The card of a waiting message SHALL offer «Permitir siempre», which accepts it
 - **WHEN** an agent in space `web` of `dev-box` sends a message to a pane of `api` on `mac`
 - **THEN** the message waits for the owner's decision
 
+#### Scenario: A window that is not open
+
+- **GIVEN** a rule saved before this version allows space `shop` of `dev-box` and space `api` of `mac`, and `api` has no window `tests`
+- **WHEN** an agent of `shop` sends a message to session `api`, window `tests`, of `mac`
+- **THEN** the message is accepted without asking, and twb opens the window and delivers it there
+
+#### Scenario: A space whose name tmux escapes
+
+- **GIVEN** a rule made while space `price $x` of `mac` was not open allows it and space `shop` of `dev-box`, and tmux 3.4 on `mac` stores that name with a backslash before the `$`
+- **WHEN** an agent of `shop` sends a message to a window of that space once it is open
+- **THEN** the message is accepted without asking
+
 ### Requirement: The owner revokes a space rule
 
 «Ajustes › Mensajes entre agentes» SHALL list every space rule, naming both spaces with their machines, and SHALL let the owner revoke each one. After a rule is revoked, messages between its spaces SHALL wait for the owner's decision again. With no rule, the section SHALL say that there is none.
@@ -195,7 +213,7 @@ The card of a waiting message SHALL offer «Permitir siempre», which accepts it
 
 ### Requirement: An accepted message reaches the receiver at once
 
-The hub SHALL paste an accepted message into the receiver's input box and submit it, without waiting for its agent to stop working and without interrupting it. It SHALL first empty the box of whatever it holds. It SHALL wait and try again only while the pane is in tmux's copy mode or shows no input box, as with a permission or a question. If the pane closes or no longer runs an agent before, the message SHALL end as undeliverable and the hub SHALL type nothing into it.
+The hub SHALL paste an accepted message into the receiver's input box and submit it, without waiting for its agent to stop working and without interrupting it. It SHALL first empty the box of whatever it holds. It SHALL wait and try again only while the pane is in tmux's copy mode or shows no input box, as with a permission or a question. If the pane is open and no longer runs an agent, the message SHALL end as undeliverable and the hub SHALL type nothing into it.
 
 #### Scenario: A receiver that is working
 
@@ -268,8 +286,8 @@ The hub SHALL paste an accepted message into the receiver's input box and submit
 #### Scenario: The receiver closes
 
 - **GIVEN** a message to `mac:%2` was accepted and not delivered yet
-- **WHEN** pane `%2` closes
-- **THEN** the message ends as undeliverable
+- **WHEN** the window of pane `%2` closes
+- **THEN** the message stays accepted, and the hub opens the window again to deliver it
 
 #### Scenario: The receiver's Claude Code exits
 
@@ -280,20 +298,22 @@ The hub SHALL paste an accepted message into the receiver's input box and submit
 
 ### Requirement: A delivered message names its sender
 
-The text the receiver gets SHALL start with a header that names the message's id, the sending pane's window, space, machine and address, and the exact reply command, and says that only it comes from twb; the sender's text follows unchanged. The hub SHALL type no control character but line break and tab into a pane, and SHALL refuse with 400 a text with a line that starts with `[twb]`.
+The text the receiver gets SHALL start with a header, each line marked `[twb]`, that names the message's id, on one line the machine, session, window, agent and address of the sender, on another those of the receiver, and the exact reply command, and says that only it comes from twb; the sender's text follows unchanged. The hub SHALL type no control character but line break and tab into a pane, and SHALL refuse with 400 a text with a line that starts with `[twb]`.
 
 #### Scenario: The header
 
-- **GIVEN** the agent in window `checkout` of space `shop` on `dev-box`, pane `%3`, sent message 42 to `mac:%2`
+- **GIVEN** the agent in window `checkout` of space `shop` on `dev-box`, pane `%3`, sent message 42 to `mac:%2`, in window `tests` of space `api`
 - **WHEN** the hub delivers it
-- **THEN** the text pasted into `%2` starts with a header naming message 42, window `checkout`, space `shop`, machine `dev-box`, address `dev-box:%3` and the `twb-agent.sh reply 42` command
+- **THEN** the text pasted into `%2` starts with a header naming message 42 and the `twb-agent.sh reply 42` command
+- **AND** its «From» line names machine `dev-box`, session `shop`, window `checkout` and address `dev-box:%3`
+- **AND** its «To» line names machine `mac`, session `api`, window `tests` and address `mac:%2`
 - **AND** the sender's text follows unchanged
 
 #### Scenario: A window name with control characters
 
-- **GIVEN** the sending pane's window is named with an escape sequence in it
+- **GIVEN** the sending pane's window is named with an escape sequence in it, or with a line break followed by `[twb]`
 - **WHEN** the hub delivers its message
-- **THEN** the text pasted into the receiver holds no control character but line breaks
+- **THEN** the text pasted into the receiver holds no control character but line breaks, and the name stays on its own header line
 
 #### Scenario: A text that imitates the header
 
@@ -307,7 +327,7 @@ The text the receiver gets SHALL start with a header that names the message's id
 
 ### Requirement: The receiver replies to a message
 
-`twb-agent.sh reply <id>`, run in the pane a message was delivered to, SHALL send its text to the pane that sent that message, as a new message that waits for the owner's decision or passes by a space rule like any other. A reply from any other pane, or to a message not delivered, SHALL be refused with 409; a reply whose original sender closed SHALL be refused with 404.
+`twb-agent.sh reply <id>`, run in the pane a message was delivered to, SHALL send its text to the pane that sent that message, as a new message that waits for the owner's decision or passes by a space rule like any other. A reply from any other pane, or to a message not delivered, SHALL be refused with 409. A reply whose original sender's window closed SHALL be taken, to open that window again; one whose sender's window is open and runs no agent SHALL be refused with 409.
 
 #### Scenario: Replying
 
@@ -320,6 +340,24 @@ The text the receiver gets SHALL start with a header that names the message's id
 - **GIVEN** message 42 was delivered to `mac:%2`
 - **WHEN** the agent in `mac:%6` runs `twb-agent.sh reply 42`
 - **THEN** the hub answers 409 and keeps no message
+
+#### Scenario: The sender's window closed
+
+- **GIVEN** message 42 from window `checkout` of `shop` on `dev-box` was delivered to `mac:%2`, and that window closed
+- **WHEN** the agent in `mac:%2` runs `twb-agent.sh reply 42` with a text
+- **THEN** a new message to that window waits for the owner's decision, and the command says that twb opens the window again, with an agent that does not know the earlier conversation
+
+#### Scenario: The sender's agent exited
+
+- **GIVEN** message 42 from `dev-box:%3` was delivered to `mac:%2`, and `%3` now runs a shell
+- **WHEN** the agent in `mac:%2` runs `twb-agent.sh reply 42`
+- **THEN** the hub answers 409 and keeps no message
+
+#### Scenario: The sender's pane closed and only the receiver is left in its window
+
+- **GIVEN** panes `%2` and `%6` of one window run an agent each, message 42 from `%2` was delivered to `%6`, and `%2` closed
+- **WHEN** the agent in `%6` runs `twb-agent.sh reply 42`
+- **THEN** the hub answers 409 and keeps no message, and never sends `%6` its own reply
 
 ### Requirement: The sender learns what became of its message
 
@@ -351,9 +389,9 @@ The text the receiver gets SHALL start with a header that names the message's id
 
 #### Scenario: An Antigravity sender
 
-- **GIVEN** the `agy` in `mac:%2` sent message 43 to `dev-box:%3`, and `%3` closed before it was delivered
+- **GIVEN** the `agy` in `mac:%2` sent message 43 to `dev-box:%3`, and the agent of `%3` exited before it was delivered, its window still open
 - **WHEN** the message ends as undeliverable
-- **THEN** `mac:%2` receives a notice from twb that message 43 could not be delivered because the receiving pane closed or stopped running an agent
+- **THEN** `mac:%2` receives a notice from twb that message 43 could not be delivered because the receiving window no longer runs an agent
 
 ### Requirement: A message nobody decides on expires
 
@@ -402,7 +440,7 @@ On a machine that holds an agent token, the kit's SessionStart hook SHALL add on
 
 ### Requirement: The command runs without a permission prompt only in safe forms
 
-The kit's `PreToolUse` hook SHALL let Claude Code run `twb-agent.sh` without a permission prompt only as `list`, `help`, `status <id>`, or `send <address>` and `reply <id>` with the text in a quoted here-document whose delimiter line appears only at its end. Any other command line SHALL be left to Claude Code's own permissions.
+The kit's `PreToolUse` hook SHALL let Claude Code run `twb-agent.sh` without a permission prompt only as `list`, `help`, `status <id>`, or `send <address>`, `send <machine> '<session>' '<window>'` and `reply <id>` with the text in a quoted here-document whose delimiter line appears only at its end. Any other command line SHALL be left to Claude Code's own permissions.
 
 #### Scenario: A send with a here-document
 
@@ -419,15 +457,31 @@ The kit's `PreToolUse` hook SHALL let Claude Code run `twb-agent.sh` without a p
 - **WHEN** Claude Code runs a `send` whose here-document holds its delimiter line before the end, followed by more lines
 - **THEN** the hook does not allow it
 
+#### Scenario: A send to a window by name
+
+- **WHEN** Claude Code runs `twb-agent.sh send mac 'api' 'tests de «pago»'` with its text in a quoted here-document
+- **THEN** it runs without a permission prompt
+
+#### Scenario: A name the shell would expand
+
+- **WHEN** Claude Code runs `twb-agent.sh send mac "$(touch ~/x)" 'tests'`, or a name outside single quotes, with its text in a quoted here-document
+- **THEN** the hook does not allow it and Claude Code's own permissions decide
+
 ### Requirement: «Actividad» records each message
 
-«Actividad» SHALL show each message once it is delivered, rejected, expires or ends as undeliverable, with its sender and receiver and what became of it, and whether the owner or a space rule accepted it.
+«Actividad» SHALL show each message once it is delivered, rejected, expires or ends as undeliverable, with the machine, space and window of its sender and of its receiver, what became of it, whether twb opened a window for it, and whether the owner or a space rule accepted it.
 
 #### Scenario: A delivered message
 
 - **GIVEN** the owner accepted a message from `dev-box:%3` to `mac:%2`
 - **WHEN** the hub delivers it
 - **THEN** «Actividad» shows the message as delivered, accepted by the owner, with both windows
+
+#### Scenario: Delivered in a window twb opened
+
+- **GIVEN** twb opened window `tests` of `api` on `mac` to deliver a message
+- **WHEN** the message is delivered
+- **THEN** «Actividad» says it was delivered in a new window, and a tap on it opens that window
 
 ### Requirement: An older kit keeps working
 
@@ -499,3 +553,280 @@ The kit's hook SHALL approve `twb-agent.sh` for Copilot CLI without a permission
 
 - **WHEN** Copilot CLI runs `twb-agent.sh list; rm -rf ~/x`
 - **THEN** the hook does not approve it and Copilot CLI asks the owner
+
+### Requirement: A message can name its receiver by session and window
+
+`twb-agent.sh send <machine> '<session>' '<window>'` SHALL send its text to the agent of the window of that name in that tmux session (a space in the panel) of the machine. When that window is open and runs no agent, or more than one agent runs in windows of that name, the hub SHALL answer 409, with the addresses in the second case, and keep no message.
+
+#### Scenario: An open window
+
+- **GIVEN** window `tests` of session `api` on `mac` runs one agent, in pane `%2`
+- **WHEN** an agent runs `twb-agent.sh send mac 'api' 'tests'` with a text
+- **THEN** the message goes to `mac:%2`, as if sent to that address
+
+#### Scenario: Two agents with that window name
+
+- **GIVEN** window `tests` of session `api` on `mac` runs an agent in `%2` and another in `%6`
+- **WHEN** an agent sends a message to session `api`, window `tests`, of `mac`
+- **THEN** the hub answers 409 with `mac:%2` and `mac:%6`, and keeps no message
+
+#### Scenario: An open window without an agent
+
+- **GIVEN** window `logs` of session `api` on `mac` runs a shell
+- **WHEN** an agent sends a message to session `api`, window `logs`, of `mac`
+- **THEN** the hub answers 409, keeps no message and types nothing into that window
+
+### Requirement: A message to a window that is not open is taken when it can be opened
+
+The hub SHALL take a message to a window that does not exist when its session is open on the machine, or one added folder of the machine has that session's name. Otherwise it SHALL answer 404 with the machine's open sessions and folders, or 409 when several folders have that name or the folders cannot be read. A window name that is empty, longer than 100 characters or with control characters SHALL be refused with 400.
+
+#### Scenario: A new window in an open session
+
+- **GIVEN** session `api` is open on `mac`, with no window `tests`
+- **WHEN** an agent sends a message to session `api`, window `tests`, of `mac`, and no rule allows it
+- **THEN** the message waits for the owner's decision, and no window is opened meanwhile
+- **AND** the command, the card and the push notification say that the window is new
+
+#### Scenario: A session that is not open, with a folder
+
+- **GIVEN** `mac` has an added folder `blog` and no session `blog` open
+- **WHEN** an agent sends a message to session `blog`, window `posts`, of `mac`
+- **THEN** the hub takes the message
+
+#### Scenario: Neither a session nor a folder
+
+- **GIVEN** `mac` has session `api` open and a folder `blog`
+- **WHEN** an agent sends a message to session `nope`, window `tests`, of `mac`
+- **THEN** the hub answers 404 with an error that names `api` and `blog`, and keeps no message
+
+#### Scenario: Two folders of that name
+
+- **GIVEN** two folders with subfolders of `mac` each hold a folder `blog`, and no session `blog` is open
+- **WHEN** an agent sends a message to session `blog`, window `posts`, of `mac`
+- **THEN** the hub answers 409 and keeps no message
+
+#### Scenario: One folder added in two forms
+
+- **GIVEN** `mac` has the folder with subfolders `~/Projects`, which holds `blog`, and `blog` itself added by its absolute path
+- **WHEN** an agent sends a message to session `blog`, window `posts`, of `mac`
+- **THEN** the hub takes the message
+
+### Requirement: twb opens the window of an accepted message
+
+Once a message to a window that is not open is accepted, the hub SHALL open one window of that name, without changing the window the owner has in view, start in it the agent the machine starts by default, without skipping permissions, and deliver the message once that agent shows its input box. It SHALL open it in the open session or, with none, in a new one in the folder of that name. The window SHALL keep that name.
+
+#### Scenario: In an open session
+
+- **GIVEN** a message to session `api`, window `tests`, of `mac` waits, `api` is open and the machine's agent is Claude Code
+- **WHEN** the owner accepts it
+- **THEN** `api` gets a window `tests` with Claude Code, asking for permissions as usual, and the message is its first prompt
+- **AND** the window is still named `tests` after that prompt, and whoever is attached to `api` still sees their window
+
+#### Scenario: In a session opened from its folder
+
+- **GIVEN** a message to session `blog`, window `posts`, of `mac` waits, `blog` is not open and is an added folder
+- **WHEN** the owner accepts it
+- **THEN** a session `blog` opens in that folder with one window, `posts`, whose agent gets the message
+
+#### Scenario: Rejected
+
+- **GIVEN** a message to a window that is not open waits for the owner
+- **WHEN** the owner rejects it, or it expires
+- **THEN** no window is opened
+
+#### Scenario: Two messages to the same missing window
+
+- **GIVEN** two messages to session `api`, window `tests`, of `mac` were accepted and that window is not open
+- **WHEN** the hub delivers them
+- **THEN** one window opens and its agent gets both messages, the older first
+
+#### Scenario: The window appeared meanwhile
+
+- **GIVEN** a message to a window that was not open waits, and the owner opens a window of that name with an agent
+- **WHEN** the owner accepts the message
+- **THEN** the hub delivers it to that agent and opens no window
+
+#### Scenario: The agent does not start
+
+- **GIVEN** the hub opened the window of a message and a minute later no agent runs in it
+- **WHEN** the hub checks the message
+- **THEN** it ends as undeliverable, and its sender's notice says that the window opened and its agent did not start
+
+#### Scenario: The window cannot be opened
+
+- **GIVEN** a message to a window of folder `blog` was accepted and that folder is no longer on the machine
+- **WHEN** the hub tries to open the window
+- **THEN** the message ends as undeliverable, and its sender's notice says that the window could not be opened
+
+#### Scenario: The window opens and starting its agent fails
+
+- **GIVEN** the hub opened the window of a message and the machine then refuses the command that starts its agent
+- **WHEN** the hub ends the message as undeliverable
+- **THEN** it closes that window, so that a later message to the same name opens it again
+
+#### Scenario: The folders cannot be read with the session open
+
+- **GIVEN** a message to the new window `tests` of the open session `api` was accepted, and an added folder of `mac` is on a disk that does not answer
+- **WHEN** the hub opens the window
+- **THEN** `tests` opens in the folder `api` is in, and its agent gets the message
+
+#### Scenario: A name with a backslash
+
+- **GIVEN** a message to window `fix a\b` of `api` opened that window
+- **WHEN** another message to that name is accepted
+- **THEN** it goes to the same window, and no other opens
+
+#### Scenario: A name with a dollar sign on an older tmux
+
+- **GIVEN** `mac` runs tmux 3.4, which stores the name `price $x` with a backslash before the `$`, and a message to that window of `api` opened it
+- **WHEN** another message to `price $x` is accepted
+- **THEN** it goes to the same window, and no other opens
+
+#### Scenario: A hub that stops while it opens the window
+
+- **GIVEN** the hub stopped right after opening the window of a message
+- **WHEN** it starts again
+- **THEN** it delivers the message to the agent of that window and opens no other
+
+### Requirement: twb opens at most one window for a message
+
+The hub SHALL open a window for a message at most once. When that window closes before the message is delivered, the message SHALL end as undeliverable, and the notice to its sender SHALL say that the window closed.
+
+#### Scenario: The owner closes the window twb opened
+
+- **GIVEN** the hub opened the window of an accepted message, and its agent asks whether it trusts the folder
+- **WHEN** the owner closes that window
+- **THEN** the message ends as undeliverable, its sender's notice says that the window closed, and the hub opens no other window for it
+
+#### Scenario: A window opened for a message that closes before its agent starts
+
+- **GIVEN** the hub opened the window of a message, and it closed before any agent ran in it
+- **WHEN** a minute has passed since the hub opened it
+- **THEN** the message ends as undeliverable and the hub opens no other window for it
+
+### Requirement: A closed window is opened again for its message
+
+When the window of an accepted message's receiver, or of the sender a reply goes to, closed, the hub SHALL treat it as a window that is not open, by its session and the name it had when the message was sent. The header SHALL tell the agent of a window opened again that it starts without the earlier conversation. Each time the machine's tmux server stops or restarts, the hub SHALL give its windows 30 seconds to come back before it opens any.
+
+#### Scenario: A receiver that closed
+
+- **GIVEN** a message to `mac:%2`, in window `tests` of `api`, was accepted, and that window closed before the delivery
+- **WHEN** the hub checks the receiver
+- **THEN** it opens window `tests` in `api` and delivers the message there, with a header that says its agent starts without the earlier conversation
+
+#### Scenario: The receiver's pane closed and its window has another agent
+
+- **GIVEN** a message to `mac:%2`, in window `tests` of `api`, was accepted, and that pane closed while another pane of the window runs an agent
+- **WHEN** the hub checks the receiver
+- **THEN** it delivers the message to that agent and opens no window
+
+#### Scenario: The receiver's pane closed and only the sender is left in its window
+
+- **GIVEN** panes `%2` and `%6` of one window run an agent each, a message from `%2` to `%6` was accepted, and `%6` closed before the delivery
+- **WHEN** the hub checks the receiver
+- **THEN** the message ends as undeliverable because no agent is left to receive it, and nothing is typed into `%2` but its notice
+
+#### Scenario: tmux stops a second time
+
+- **GIVEN** a message to window `tests` of `api` on `mac` was accepted, and tmux had already stopped and come back on `mac` an hour before
+- **WHEN** tmux stops again on `mac` and comes back with its windows within 30 seconds
+- **THEN** the hub opens no window, and delivers the message to the restored `tests`
+
+#### Scenario: A message by name while tmux restores its windows
+
+- **GIVEN** tmux restarted on `mac` 5 seconds ago, session `api` is back without its window `tests`, and a rule allows the message
+- **WHEN** an agent sends a message to session `api`, window `tests`, of `mac`
+- **THEN** the hub opens no window until the 30 seconds have passed, and delivers it to `tests` if that window comes back with its agent
+
+#### Scenario: A tmux server that restarts and restores its windows
+
+- **GIVEN** a message to window `tests` of `api` on `mac` was accepted, and tmux restarted on `mac`
+- **WHEN** within 30 seconds the restored window `tests` runs its agent again
+- **THEN** the hub delivers the message there and opens no window
+
+#### Scenario: A notice to a sender that closed
+
+- **GIVEN** the owner rejected a message whose sender's window closed
+- **WHEN** the hub checks the sender
+- **THEN** it drops the notice and opens no window
+
+### Requirement: The owner sees the machine, space and window of both ends
+
+Wherever the panel or a push notification shows a message, it SHALL name the machine, the space and the window of its sender and of its receiver, also when the hub has a single machine, and SHALL say when accepting it opens a window, and whether that window is new or closed.
+
+#### Scenario: A hub with one machine
+
+- **GIVEN** the hub has only `dev-box`, and a message from window `checkout` of `shop` to window `tests` of `api` waits
+- **WHEN** the owner reads its card
+- **THEN** it shows, for each end, the machine `dev-box`, the space and the window, labelled as sender and receiver
+
+#### Scenario: The receiver closes while the message waits
+
+- **GIVEN** a message to the open window `tests` of `api` waits for the owner
+- **WHEN** that window closes, before the owner decides
+- **THEN** its card says that the window closed and that accepting the message opens it again
+
+#### Scenario: The missing window appears while the message waits
+
+- **GIVEN** the card of a waiting message says that accepting it opens the window `tests` of `api`
+- **WHEN** the owner opens a window of that name with an agent
+- **THEN** the card no longer says that a window will open
+
+#### Scenario: A push for a new window
+
+- **GIVEN** no rule allows a message from `shop` on `dev-box` to the new window `tests` of `api` on `mac`
+- **WHEN** the hub sends its push notification
+- **THEN** the notification names the machine, space and window of both ends and says that the window is new
+
+### Requirement: A waiting message shows under the terminal
+
+On the phone, with a window open, the strip under the terminal that lists the other panes waiting for the owner SHALL also show each message that waits for the owner's decision, before the panes, with 📨 and the windows of its sender and its receiver. A tap on it SHALL open the message's card over the terminal, with its whole text and the three decisions; the card SHALL close once the message is decided, on this device or another.
+
+#### Scenario: A message arrives with a window open
+
+- **GIVEN** the owner has a window open on the phone and no pane waits for them
+- **WHEN** a message from window `checkout` to window `tests` starts to wait
+- **THEN** the strip appears under the terminal with «📨 checkout → tests»
+
+#### Scenario: Deciding from the strip
+
+- **GIVEN** the strip shows a waiting message
+- **WHEN** the owner taps it and then «Aceptar»
+- **THEN** the message is accepted, the card closes, the message leaves the strip and the same window is still open
+
+#### Scenario: A message about the open window
+
+- **GIVEN** the open window is the receiver of a waiting message
+- **WHEN** the owner looks at the strip
+- **THEN** the message shows in it
+
+#### Scenario: Decided on another device
+
+- **GIVEN** the card of a message is open over the terminal
+- **WHEN** the owner rejects the message on another device
+- **THEN** the card closes and the message leaves the strip
+
+### Requirement: The command says where a message comes from and goes
+
+`twb-agent.sh send`, `reply` and `status` SHALL print, besides the message's id and state, the machine, session and window of its sender and of its receiver, and whether twb opens or opened the receiver's window for it.
+
+#### Scenario: A send to a new window
+
+- **WHEN** an agent of window `checkout` of `shop` on `dev-box` sends a message to the new window `tests` of `api` on `mac`
+- **THEN** the command prints both ends' machine, session and window, and that twb opens the window when the message is accepted
+
+#### Scenario: A hub that answers without the ends
+
+- **GIVEN** a machine whose kit is newer than the hub
+- **WHEN** an agent sends a message to an address
+- **THEN** the command prints the id and the state, with no error
+
+### Requirement: The list names each machine's open sessions
+
+`twb-agent.sh list` SHALL also print, for each connected machine, the id `send` takes, its name and the names of its open sessions, those without an agent included.
+
+#### Scenario: A session with no agent
+
+- **GIVEN** `mac` is connected and its session `blog` runs only a shell
+- **WHEN** an agent runs `twb-agent.sh list`
+- **THEN** it prints `mac` with `blog` among its sessions
