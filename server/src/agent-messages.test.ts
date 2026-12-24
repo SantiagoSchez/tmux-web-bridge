@@ -15,6 +15,7 @@ import {
   noticeText,
   pasteSafe,
   parseAgentAddress,
+  plainName,
   pruneMessages,
   ruleMatches,
   samePair,
@@ -153,6 +154,20 @@ test('a rule matches two spaces in either direction, and no third space', () => 
   assert.equal(ruleMatches(rule, { host: 'dev-box', space: 'web' }, { host: 'mac', space: 'api' }), false);
   // The same space name on another machine is another space.
   assert.equal(ruleMatches(rule, { host: 'mac', space: 'shop' }, { host: 'mac', space: 'api' }), false);
+});
+
+test('a rule matches a space by its name, as typed or as read from tmux', () => {
+  // Made while the session was closed, or open on a tmux that stores its name escaped.
+  for (const [saved, read] of [
+    ['price $x', String.raw`price \$x`],
+    [String.raw`a\b`, String.raw`a\\b`],
+  ]) {
+    const shop = { host: 'dev-box', space: 'shop' };
+    for (const [a, b] of [[saved, read], [read, saved]]) {
+      const rule: AgentRule = { id: 'r1', a: shop, b: { host: 'mac', space: a }, createdAt: 0 };
+      assert.equal(ruleMatches(rule, { host: 'mac', space: b }, shop), true, b);
+    }
+  }
 });
 
 test('two pairs are the same whatever their order', () => {
@@ -383,4 +398,38 @@ test('a name with a backslash is found as typed and as tmux stores it, doubled',
   for (const name of [String.raw`a\b`, String.raw`a\\b`]) assert.deepEqual(findAgentWindow(sessions, { space: name, windowName: `fix ${name}` }), { kind: 'agent', pane: '%2' });
   assert.equal(findSession(sessions, String.raw`a\b`), sessions[0]);
   assert.deepEqual(findAgentWindow(sessions, { space: String.raw`a\b`, windowName: 'fix ab' }), { kind: 'missing', session: sessions[0] });
+});
+
+test('a name tmux 3.4 stores with a backslash before a dollar sign is found by the name it was given', () => {
+  // As tmux 3.4 gives `price $x`, `${y} $_z`, `costs $5` and the session `shop $x`.
+  const sessions = [space(String.raw`shop \$x`, win('@1', String.raw`price \$x`, pane('%2')), win('@2', String.raw`\${y} \$_z`, pane('%3')), win('@3', 'costs $5', pane('%4')))];
+  const found = (windowName: string) => findAgentWindow(sessions, { space: 'shop $x', windowName });
+  for (const [name, stored, id] of [
+    ['price $x', String.raw`price \$x`, '%2'],
+    ['${y} $_z', String.raw`\${y} \$_z`, '%3'],
+    ['costs $5', 'costs $5', '%4'],
+  ]) {
+    assert.deepEqual(found(name), { kind: 'agent', pane: id }, name);
+    assert.deepEqual(found(stored), { kind: 'agent', pane: id }, stored);
+  }
+  assert.equal(findSession(sessions, 'shop $x'), sessions[0]);
+  // Before a digit tmux adds none, so one there is part of the name.
+  assert.equal(found(String.raw`costs \$5`).kind, 'missing');
+});
+
+test('a name typed with a backslash before a dollar sign, or with two backslashes, is found as tmux stores it', () => {
+  // Typed `\$x`: tmux 3.4 stores three backslashes, a later one two. Typed `a\\b`: four.
+  for (const [typed, stored] of [
+    [String.raw`\$x`, String.raw`\\\$x`],
+    [String.raw`\$x`, String.raw`\\$x`],
+    [String.raw`a\\b`, String.raw`a\\\\b`],
+  ]) {
+    const sessions = [space('api', win('@1', stored, pane('%2')))];
+    assert.deepEqual(findAgentWindow(sessions, { space: 'api', windowName: typed }), { kind: 'agent', pane: '%2' }, stored);
+  }
+});
+
+test('the plain form of a plain name is itself', () => {
+  for (const name of ['api', String.raw`a\\b`, String.raw`a\\\\b`, String.raw`price \$x`, String.raw`\\\$x`, String.raw`\\\${y}`, String.raw`costs \\$5`, String.raw`\$$x`, String.raw`end \\`])
+    assert.equal(plainName(plainName(name)), plainName(name), name);
 });

@@ -145,7 +145,7 @@ test('the window keeps the whole name it was given, and tmux expands none of it'
 
 test('a name with a backslash is found again by the name it was given, and opened again under the same one', { skip }, async () => {
   await openedSpace('slashes', folder('slashes'));
-  const name = String.raw`fix a\b`;
+  const name = String.raw`fix a\b for $x`;
   const find = async (windowName: string) => {
     await host.refresh();
     return findAgentWindow(host.snapshot.sessions, { space: 'slashes', windowName }).kind;

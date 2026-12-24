@@ -64,11 +64,13 @@ interface SearchedSession extends Pick<SessionInfo, 'name'> {
 }
 
 /**
- * A session's or a window's name with each doubled backslash read as one: tmux stores `a\b` as
- * `a\\b`. Names are compared, and given to tmux, in this form.
+ * A session's or a window's name in the form the messages compare it, and give it to tmux, which
+ * escapes it when it stores it: `a\b` becomes `a\\b`, and up to tmux 3.4 a `$` before a letter,
+ * `_` or `{` gets a backslash. A run of backslashes reads as one, and as none before such a `$`,
+ * so the plain form of a plain name is itself.
  */
 export function plainName(name: string): string {
-  return name.replaceAll('\\\\', '\\');
+  return name.replace(/\\+(\$(?=[A-Za-z_{]))?/g, (_, dollar?: string) => dollar ?? '\\');
 }
 
 /** The open session of that name, or of the name a folder of that name opens as (`my.app` → `my-app`). */
@@ -183,7 +185,8 @@ export function pruneMessages(list: readonly AgentMessage[], now: number): Agent
   return list.filter((m) => !isEnded(m.status) || kept.has(m));
 }
 
-const sameSpace = (x: AgentSpace, y: AgentSpace) => x.host === y.host && x.space === y.space;
+// A rule keeps a name as typed or as read from tmux, whichever the message that made it had.
+const sameSpace = (x: AgentSpace, y: AgentSpace) => x.host === y.host && plainName(x.space) === plainName(y.space);
 
 /** Whether two pairs of spaces are the same pair, in either order. */
 export function samePair([a, b]: readonly [AgentSpace, AgentSpace], [c, d]: readonly [AgentSpace, AgentSpace]): boolean {

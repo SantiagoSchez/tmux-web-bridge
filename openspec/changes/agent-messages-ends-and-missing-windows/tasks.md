@@ -76,6 +76,12 @@
 - [x] 7b.7 Test-first, open at most one window per message (R1-07, D5)
 - [x] 7b.8 Verify with `/opsx:verify` and commit the group with `/ka:commit` once the tests and the typecheck of `server` pass
 
+## 7c. Fix of round 2 (server)
+
+- [x] 7c.1 Delegate this group to `ka-developer`: layer `server`, finding R2-01, D2 of `design.md` and the spec delta
+- [x] 7c.2 Test-first, find by its name a window or session whose name tmux 3.4 or older stores with a backslash before a `$` (R2-01, D2)
+- [x] 7c.3 Verify with `/opsx:verify` and commit the group with `/ka:commit` once the tests and the typecheck of `server` pass
+
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

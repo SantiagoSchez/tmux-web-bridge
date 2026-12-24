@@ -122,6 +122,12 @@ Once a message to a window that is not open is accepted, the hub SHALL open one 
 - **WHEN** another message to that name is accepted
 - **THEN** it goes to the same window, and no other opens
 
+#### Scenario: A name with a dollar sign on an older tmux
+
+- **GIVEN** `mac` runs tmux 3.4, which stores the name `price $x` with a backslash before the `$`, and a message to that window of `api` opened it
+- **WHEN** another message to `price $x` is accepted
+- **THEN** it goes to the same window, and no other opens
+
 #### Scenario: A hub that stops while it opens the window
 
 - **GIVEN** the hub stopped right after opening the window of a message
@@ -334,6 +340,12 @@ The card of a waiting message SHALL offer «Permitir siempre», which accepts it
 - **GIVEN** a rule saved before this version allows space `shop` of `dev-box` and space `api` of `mac`, and `api` has no window `tests`
 - **WHEN** an agent of `shop` sends a message to session `api`, window `tests`, of `mac`
 - **THEN** the message is accepted without asking, and twb opens the window and delivers it there
+
+#### Scenario: A space whose name tmux escapes
+
+- **GIVEN** a rule made while space `price $x` of `mac` was not open allows it and space `shop` of `dev-box`, and tmux 3.4 on `mac` stores that name with a backslash before the `$`
+- **WHEN** an agent of `shop` sends a message to a window of that space once it is open
+- **THEN** the message is accepted without asking
 
 ### Requirement: An accepted message reaches the receiver at once
 
