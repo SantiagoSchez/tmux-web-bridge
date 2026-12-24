@@ -69,7 +69,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Ajustes](#ajustes): cómo se abren los ajustes en el móvil y en el ordenador, sus secciones por temas, qué ajuste está en cada una y qué vale para este dispositivo o para todos.
 - [Plugin de Stream Deck](#plugin-de-stream-deck): las teclas que enseñan qué agente te espera, con su mascota, las tareas, los límites de una cuenta y la carga de una máquina, qué abren al pulsarlas y cómo se configuran y se publican.
 - [Abrir la app desde fuera](#abrir-la-app-desde-fuera): cómo un enlace de fuera llega a la ventana abierta de la app instalada, y qué hace su icono.
-- [Mensajes entre agentes](#mensajes-entre-agentes): cómo un agente (Claude Code, Antigravity o Copilot CLI) escribe a otro de la misma máquina o de otra, quién lo manda, cómo decides tú cada entrega o permites siempre a dos espacios, cuándo se entrega y qué pasa si no.
+- [Mensajes entre agentes](#mensajes-entre-agentes): cómo un agente (Claude Code, Antigravity o Copilot CLI) escribe a otro de la misma máquina o de otra, quién lo manda, cómo decides tú cada entrega o permites siempre a dos espacios, cuándo se entrega, qué ventanas abre twb para entregarlo y qué pasa si no se puede.
 - [Agentes de los paneles](#agentes-de-los-paneles): qué agente corre en cada panel (Claude Code, Antigravity o Copilot CLI) y qué cambia según cuál sea, el estado de un agente en espera, sus órdenes y sus cuentas, cómo se reanuda cada uno, y cómo pasan sus datos al actualizar el kit de una máquina o volver al anterior.
 - [Mascotas de los agentes](#mascotas-de-los-agentes): cómo dibuja el panel el estado de cada panel, ventana y espacio con la mascota de su agente, sus posturas y su animación, el número de la ventana en una esquina de la lista lateral, dónde siguen los emojis, cómo apagarlas en un dispositivo y la paleta de colores de las mascotas de cada espacio.
 - [Agente de cada lanzamiento](#agente-de-cada-lanzamiento): dónde se elige si un lanzamiento arranca Claude Code, Antigravity o Copilot CLI, qué agente propone el panel según la carpeta y la máquina, y qué agente conservan las tareas, las automatizaciones y los mensajes programados.
@@ -3376,6 +3376,11 @@ Abrir la app desde su icono, sin un sitio concreto del panel, solo trae al frent
 
 Un agente de una máquina con el kit al día ejecuta `twb-agent.sh list` y ve los demás agentes, Claude Code, Antigravity o Copilot CLI, de las máquinas conectadas al servidor central: de cada uno, su dirección (la máquina y el panel, como `dev-box:%7`), el nombre de la máquina, el espacio, el nombre de la ventana, qué agente es y su estado. No sale su propio panel, ni los paneles de una máquina desconectada.
 
+### Ver los espacios abiertos de cada máquina
+<!-- capability: agent-messaging; requirement: the-list-names-each-machine-s-open-sessions -->
+
+Después de los agentes, `twb-agent.sh list` enseña cada máquina conectada, con el identificador que se usa para escribirle, su nombre y los nombres de sus espacios abiertos, también los que no tienen ningún agente, como uno que solo ejecuta un shell. Así un agente sabe a qué espacios puede escribir por su nombre.
+
 ### La máquina que escribe la dice su token
 <!-- capability: agent-messaging; requirement: the-sending-machine-comes-from-its-agent-token -->
 
@@ -3389,7 +3394,23 @@ El servidor central crea un token de mensajes nuevo para la máquina cada vez qu
 ### De un agente a otro
 <!-- capability: agent-messaging; requirement: a-message-goes-from-one-agent-to-another -->
 
-Un mensaje sale de un panel con un agente (Claude Code, Antigravity o Copilot CLI) de la máquina del token y va a otro panel con un agente, de esa misma máquina o de otra conectada, nombrado por su dirección. Los tres se escriben entre sí, por ejemplo un Claude Code a un Antigravity o a un Copilot CLI: el mensaje espera tu decisión igual que entre dos Claude Code, y al entregarse dice qué agente lo manda, con su ventana, su espacio, su máquina y su dirección. El servidor central lo rechaza, y no guarda nada, cuando el panel que envía no existe o no ejecuta ningún agente, cuando el texto está vacío o cuando el mensaje es para el mismo panel (400); cuando no encuentra el destino (404), y cuando el destino no ejecuta ningún agente, por ejemplo un shell (409).
+Un mensaje sale de un panel con un agente (Claude Code, Antigravity o Copilot CLI) de la máquina del token y va a otro agente, de esa misma máquina o de otra conectada, nombrado por su dirección o por su máquina, su espacio y su ventana. Los tres se escriben entre sí, por ejemplo un Claude Code a un Antigravity o a un Copilot CLI: el mensaje espera tu decisión igual que entre dos Claude Code, y al entregarse dice qué agente lo manda, con su ventana, su espacio, su máquina y su dirección. El servidor central lo rechaza, y no guarda nada, cuando el panel que envía no existe o no ejecuta ningún agente, cuando el texto está vacío o cuando el mensaje es para el mismo panel (400); cuando no encuentra el destino (404), y cuando el destino está abierto y no ejecuta ningún agente, por ejemplo un shell (409).
+
+### Escribir a una ventana por su nombre
+<!-- capability: agent-messaging; requirement: a-message-can-name-its-receiver-by-session-and-window -->
+
+Además de por su dirección, un agente puede escribir a otro por el nombre de su ventana: `twb-agent.sh send <máquina> '<espacio>' '<ventana>'` manda el texto al agente de esa ventana, igual que si se usara su dirección. Si la ventana está abierta y no ejecuta ningún agente, el servidor central lo rechaza (409), no guarda nada y no escribe nada en ella. Si hay más de un agente en ventanas con ese nombre, también lo rechaza, y responde con la dirección de cada uno para elegir.
+
+### Escribir a una ventana que no está abierta
+<!-- capability: agent-messaging; requirement: a-message-to-a-window-that-is-not-open-is-taken-when-it-can-be-opened -->
+
+Un agente puede escribir a una ventana que todavía no existe, siempre que twb sepa dónde abrirla: en el espacio de ese nombre, si está abierto en la máquina, o en la carpeta añadida que se llame así, si no lo está. El mensaje espera tu decisión como cualquier otro, sin abrir nada mientras tanto, y la orden, la tarjeta y la notificación dicen que la ventana es nueva.
+
+#### Cuándo se rechaza
+
+- No hay ni un espacio abierto ni una carpeta con ese nombre: la respuesta (404) enumera los espacios abiertos y las carpetas de la máquina.
+- El espacio no está abierto y varias carpetas distintas se llaman así, o las carpetas no se pueden leer (409). Una misma carpeta añadida de dos formas, suelta y dentro de una carpeta con subcarpetas, cuenta como una.
+- El nombre de la ventana está vacío, pasa de 100 caracteres o lleva caracteres de control (400).
 
 ### Límites de un mensaje
 <!-- capability: agent-messaging; requirement: messages-are-bounded -->
@@ -3401,6 +3422,20 @@ Un mensaje lleva como mucho 8000 caracteres, con saltos de línea y tabuladores 
 
 Un mensaje que ninguna regla deja pasar espera tu decisión: sale arriba de «Pendientes», en todos los dispositivos, con la ventana, el espacio y la máquina de quien lo envía y de quien lo recibe, y el texto entero (cortado a unas líneas, con «Ver todo» para leerlo). La pestaña lo cuenta con 📨. A la vez llega una notificación push con los dos extremos, el principio del texto y los botones «Aceptar» y «Rechazar»; si el texto no cabe entero en la notificación, solo trae «Rechazar», y un toque abre «Pendientes» para leerlo antes de aceptarlo. El agente que lo envió recibe el número del mensaje y que espera tu decisión.
 
+### De qué ventana a qué ventana
+<!-- capability: agent-messaging; requirement: the-owner-sees-the-machine-space-and-window-of-both-ends -->
+
+Allí donde sale un mensaje (su tarjeta, la notificación push y «Actividad») se ven siempre la máquina, el espacio y la ventana de quien lo envía y de quien lo recibe, aunque solo tengas una máquina en el panel.
+
+Si aceptar el mensaje va a abrir una ventana, también lo dice, y si es nueva o una que se cerró. La tarjeta se mantiene al día mientras el mensaje espera: si la ventana de destino se cierra, avisa de que al aceptar se volverá a abrir, y si abres tú una con ese nombre y un agente, el aviso desaparece.
+
+### Los mensajes que esperan, bajo el terminal
+<!-- capability: agent-messaging; requirement: a-waiting-message-shows-under-the-terminal -->
+
+En el móvil, con una ventana abierta, la tira bajo el terminal que enseña los demás paneles que te esperan muestra también, y antes que ellos, cada mensaje pendiente de tu decisión: 📨 y las ventanas de los dos extremos, como «📨 checkout → tests». Salen todos, también los que envía o recibe la ventana que tienes abierta.
+
+Al tocar uno se abre su tarjeta encima del terminal, con el texto entero y los botones «Aceptar», «Rechazar» y «Permitir siempre». Una vez decidido, aquí o en otro dispositivo, la tarjeta se cierra, el mensaje sale de la tira y sigues en la misma ventana.
+
 ### Aceptar o rechazar
 <!-- capability: agent-messaging; requirement: the-owner-accepts-or-rejects-a-message -->
 
@@ -3409,7 +3444,7 @@ Un mensaje se acepta o se rechaza desde su tarjeta en «Pendientes» o desde los
 ### «Permitir siempre» entre dos espacios
 <!-- capability: agent-messaging; requirement: permitir-siempre-lets-two-spaces-message-each-other -->
 
-La tarjeta de un mensaje ofrece también «Permitir siempre»: lo acepta y guarda una regla entre el espacio de quien lo envía y el de quien lo recibe, cada uno con su máquina. Mientras exista la regla, los mensajes entre cualquier panel de un espacio y cualquiera del otro, en los dos sentidos, pasan sin preguntarte y sin notificación. Un mensaje desde otro espacio, aunque sea de la misma máquina, vuelve a esperar tu decisión.
+La tarjeta de un mensaje ofrece también «Permitir siempre»: lo acepta y guarda una regla entre el espacio de quien lo envía y el de quien lo recibe, cada uno con su máquina. Mientras exista la regla, los mensajes entre cualquier panel de un espacio y cualquiera del otro, en los dos sentidos, pasan sin preguntarte y sin notificación, también cuando twb tiene que abrir la ventana de destino. Eso vale igual para las reglas que ya tenías guardadas y para las que se crearon con el espacio de destino sin abrir. Un mensaje desde otro espacio, aunque sea de la misma máquina, vuelve a esperar tu decisión.
 
 ### Revocar una regla
 <!-- capability: agent-messaging; requirement: the-owner-revokes-a-space-rule -->
@@ -3427,22 +3462,68 @@ Antes de pegar, el servidor central vacía la caja: un texto que tuvieras a medi
 
 #### Cuándo espera
 
-Solo espera, y lo vuelve a intentar, mientras el panel está en el modo de copia de tmux o no enseña su caja de entrada, como cuando el agente pide un permiso o hace una pregunta: no escribe nada hasta que respondas. Si el permiso aparece justo al pegar el mensaje, tampoco pulsa Enter, así que el permiso queda sin contestar y el mensaje se entrega una vez, después de tu respuesta. Si antes de la entrega el panel se cierra, o ya no ejecuta ningún agente porque salió, el mensaje queda como no entregable y no se escribe nada en él, aunque su última caja de entrada siga en pantalla.
+Solo espera, y lo vuelve a intentar, mientras el panel está en el modo de copia de tmux o no enseña su caja de entrada, como cuando el agente pide un permiso o hace una pregunta: no escribe nada hasta que respondas. Si el permiso aparece justo al pegar el mensaje, tampoco pulsa Enter, así que el permiso queda sin contestar y el mensaje se entrega una vez, después de tu respuesta. Si antes de la entrega el agente sale y su panel sigue abierto, por ejemplo con un shell, el mensaje queda como no entregable y no se escribe nada en él, aunque su última caja de entrada siga en pantalla. Si lo que se cierra es la ventana, el mensaje sigue aceptado y twb la vuelve a abrir para entregarlo.
+
+### twb abre la ventana de destino
+<!-- capability: agent-messaging; requirement: twb-opens-the-window-of-an-accepted-message -->
+
+Al aceptar un mensaje para una ventana que no está abierta, twb la abre con ese nombre, arranca en ella el agente por defecto de la máquina, que pide permisos como siempre, y le entrega el mensaje como primer prompt en cuanto enseña su caja de entrada. La ventana conserva su nombre, y quien esté conectado a ese espacio sigue viendo la suya. Si rechazas el mensaje, o caduca, no se abre nada.
+
+#### Dónde se abre
+
+En el espacio de ese nombre si está abierto. Si no, twb abre un espacio nuevo, con esa única ventana, en la carpeta añadida que se llama así.
+
+#### Una sola ventana por nombre
+
+Dos mensajes aceptados para la misma ventana abren una sola, y su agente recibe los dos, primero el más antiguo. Si entretanto abriste tú una ventana con ese nombre y un agente, el mensaje va a ella y no se abre otra. Tampoco se abre otra si el servidor central se reinicia justo después de abrirla.
+
+#### Si algo falla
+
+El mensaje queda como no entregable, y el aviso a quien lo envió dice el motivo: que la ventana no se pudo abrir, por ejemplo porque la carpeta ya no está en la máquina, o que se abrió pero un minuto después su agente no había arrancado. Si la máquina rechaza la orden que arranca el agente, twb cierra la ventana que acababa de abrir, para que otro mensaje pueda abrirla de nuevo.
+
+### Una ventana como mucho por mensaje
+<!-- capability: agent-messaging; requirement: twb-opens-at-most-one-window-for-a-message -->
+
+twb abre una ventana para un mensaje una sola vez. Si esa ventana se cierra antes de la entrega, por ejemplo porque la cierras tú mientras su agente pregunta si te fías de la carpeta, el mensaje queda como no entregable, el aviso a quien lo envió dice que la ventana se cerró y twb no abre otra. Cerrarla es, por tanto, una forma de cancelar el mensaje.
+
+### Una ventana cerrada se vuelve a abrir
+<!-- capability: agent-messaging; requirement: a-closed-window-is-opened-again-for-its-message -->
+
+Si la ventana a la que va un mensaje aceptado se cerró, o la del remitente al que va una respuesta, twb la vuelve a abrir en su espacio y con el nombre que tenía al enviarse el mensaje. Su agente empieza de cero, y la cabecera del mensaje le dice que no tiene la conversación anterior.
+
+Si solo se cerró el panel y en la ventana queda otro agente, el mensaje va a ese agente y no se abre nada. Si el único que queda es quien lo envió, el mensaje queda como no entregable.
+
+#### Cuando tmux se reinicia
+
+Cada vez que el servidor de tmux de una máquina se para o se reinicia, twb deja 30 segundos para que vuelvan sus ventanas antes de abrir ninguna. Si la ventana de destino se restaura con su agente en ese tiempo, el mensaje se entrega ahí.
+
+#### Los avisos no abren ventanas
+
+Un aviso de twb, como el de que rechazaste un mensaje, no vuelve a abrir la ventana de quien lo envió: si se cerró, el aviso se descarta.
 
 ### El mensaje dice quién lo manda
 <!-- capability: agent-messaging; requirement: a-delivered-message-names-its-sender -->
 
-Lo que recibe el agente de destino (Claude Code, Antigravity o Copilot CLI) empieza con una cabecera de twb: el número del mensaje, la ventana, el espacio, la máquina y la dirección de quien lo manda, la orden exacta para responderle y que solo esa línea viene de twb. Después va el texto del remitente sin cambios. Nunca se escribe en un panel un carácter de control salvo saltos de línea y tabuladores, y un texto con una línea que empiece por `[twb]`, aunque lo intente esconder con caracteres invisibles, se rechaza: ningún agente puede hacerse pasar por twb para nombrar a otro remitente o decir que lo aprobaste.
+Lo que recibe el agente de destino (Claude Code, Antigravity o Copilot CLI) empieza con una cabecera de twb, con cada línea marcada con `[twb]`: el número del mensaje, una línea con la máquina, el espacio, la ventana, el agente y la dirección de quien lo manda, otra con los mismos datos de quien lo recibe, la orden exacta para responder y que solo esa cabecera viene de twb. Después va el texto del remitente sin cambios.
+
+Nunca se escribe en un panel un carácter de control salvo saltos de línea y tabuladores, y el nombre de una ventana no se sale de su línea de la cabecera aunque lleve un salto de línea. Un texto con una línea que empiece por `[twb]`, aunque lo intente esconder con caracteres invisibles, se rechaza: ningún agente puede hacerse pasar por twb para nombrar a otro remitente o decir que lo aprobaste.
 
 ### Responder
 <!-- capability: agent-messaging; requirement: the-receiver-replies-to-a-message -->
 
-El Claude Code que recibió un mensaje responde con `twb-agent.sh reply <número>`: la respuesta va al panel que lo envió, como un mensaje nuevo que espera tu decisión, o pasa directa si una regla une los dos espacios. Solo se puede responder desde el panel al que se entregó el mensaje, y no si el remitente ya no está.
+El agente que recibió un mensaje responde con `twb-agent.sh reply <número>`: la respuesta va al panel que lo envió, como un mensaje nuevo que espera tu decisión, o pasa directa si una regla une los dos espacios. Solo se puede responder desde el panel al que se entregó el mensaje.
+
+Si la ventana del remitente se cerró, la respuesta se acepta igual: twb la vuelve a abrir para entregarla, y la orden avisa de que su agente no conoce la conversación anterior. Se rechaza (409) cuando el panel del remitente sigue abierto pero ya no ejecuta ningún agente, y cuando ese panel se cerró y en su ventana solo queda el agente que responde, que nunca recibe su propia respuesta.
 
 ### Saber en qué quedó
 <!-- capability: agent-messaging; requirement: the-sender-learns-what-became-of-its-message -->
 
-`twb-agent.sh status <número>` dice en qué está un mensaje que envió esa máquina: esperando, aceptado, entregado, rechazado, caducado o no entregable. El de otra máquina no lo ve. Cuando un mensaje se rechaza, caduca o no se puede entregar, el agente que lo envió, Claude Code, Antigravity o Copilot CLI, recibe un aviso de twb con el mensaje y el motivo (por ejemplo, que el panel de destino se cerró o dejó de ejecutar un agente), sin pasar por ti y mientras siga ejecutando su agente. El aviso le llega aunque esté trabajando, pero, a diferencia de un mensaje, nunca borra lo que haya en su caja de entrada: espera a que esté vacía.
+`twb-agent.sh status <número>` dice en qué está un mensaje que envió esa máquina: esperando, aceptado, entregado, rechazado, caducado o no entregable. El de otra máquina no lo ve. Cuando un mensaje se rechaza, caduca o no se puede entregar, el agente que lo envió, Claude Code, Antigravity o Copilot CLI, recibe un aviso de twb con el mensaje y el motivo (por ejemplo, que la ventana de destino ya no ejecuta ningún agente), sin pasar por ti y mientras siga ejecutando su agente. El aviso le llega aunque esté trabajando, pero, a diferencia de un mensaje, nunca borra lo que haya en su caja de entrada: espera a que esté vacía.
+
+### La orden dice de dónde sale y a dónde va
+<!-- capability: agent-messaging; requirement: the-command-says-where-a-message-comes-from-and-goes -->
+
+Al enviar un mensaje, al responder y al preguntar en qué quedó, `twb-agent.sh` enseña, además del número y el estado, la máquina, el espacio y la ventana de quien lo envía y de quien lo recibe, y si twb abre o abrió la ventana de destino para entregarlo. Con un servidor central anterior, que no manda esos datos, la orden enseña solo el número y el estado, sin dar error.
 
 ### Caducidad
 <!-- capability: agent-messaging; requirement: a-message-nobody-decides-on-expires -->
@@ -3457,7 +3538,7 @@ En una máquina con token de mensajes, cada sesión de Claude Code que arranca r
 ### Sin preguntar, solo en sus formas seguras
 <!-- capability: agent-messaging; requirement: the-command-runs-without-a-permission-prompt-only-in-safe-forms -->
 
-Claude Code ejecuta `twb-agent.sh` sin pedirte permiso solo en las formas que enseña su ayuda: `list`, `help`, `status <número>`, y `send <dirección>` o `reply <número>` con el texto en un here-document de delimitador entre comillas, que solo aparece al final. Cualquier otra forma (otra orden encadenada detrás, el delimitador en mitad del texto) pasa por tus permisos de Claude Code como siempre.
+Claude Code ejecuta `twb-agent.sh` sin pedirte permiso solo en las formas que enseña su ayuda: `list`, `help`, `status <número>`, y `send <dirección>`, `send <máquina> '<espacio>' '<ventana>'` o `reply <número>` con el texto en un here-document de delimitador entre comillas, que solo aparece al final. Cualquier otra forma (otra orden encadenada detrás, el delimitador en mitad del texto, un nombre de espacio o de ventana que no vaya entre comillas simples) pasa por tus permisos de Claude Code como siempre.
 
 ### Antigravity sabe que puede escribir
 <!-- capability: agent-messaging; requirement: antigravity-learns-about-the-command-when-its-conversation-starts -->
@@ -3482,7 +3563,7 @@ En una máquina con token de mensajes, cada sesión de Copilot CLI recibe, al em
 ### Los mensajes en «Actividad»
 <!-- capability: agent-messaging; requirement: actividad-records-each-message -->
 
-«Actividad» recoge cada mensaje cuando termina: entregado, rechazado, caducado o no entregable, con sus dos ventanas y si lo aceptaste tú o una regla. Tocar la fila abre la ventana de destino si sigue abierta.
+«Actividad» recoge cada mensaje cuando termina: entregado, rechazado, caducado o no entregable, con la máquina, el espacio y la ventana de quien lo envió y de quien lo recibió, y si lo aceptaste tú o una regla. También dice si twb abrió una ventana para entregarlo, nueva o que se había cerrado. Tocar la fila abre la ventana de destino si está abierta, también la que abrió twb.
 
 ### Con un kit anterior
 <!-- capability: agent-messaging; requirement: an-older-kit-keeps-working -->
