@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "pr": null,
+  "pr": 247,
   "budget": {
     "maxRounds": 3,
     "extensions": [],
@@ -22,6 +22,22 @@
         "question": 1,
         "nitpick": 1
       }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "93adfdb033ee6259a1b92df51d7d3adc87267d3a",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-24T14:44:01.748Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 2,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -38,8 +54,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "eb524325c4557b17799d91727ad7fdf1fc8dc002",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -58,8 +74,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "eb524325c4557b17799d91727ad7fdf1fc8dc002",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -78,8 +94,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "eb524325c4557b17799d91727ad7fdf1fc8dc002",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -98,8 +114,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "eb524325c4557b17799d91727ad7fdf1fc8dc002",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": "The owner answered: with Actividad already open, a new notice closes at the first mouse move, key or touch on that panel, not as it arrives",
       "route": null,
@@ -124,8 +140,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "eb524325c4557b17799d91727ad7fdf1fc8dc002",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": "fix",
@@ -134,7 +150,7 @@
     {
       "line": 225,
       "category": "tests",
-      "reasoning": "La misma función está en automations.test.ts, rotation.test.ts y scheduled.test.ts: un cambio en la forma de send() o de su about obliga a tocar las tres copias. Hoy ningún test falla por ello.",
+      "reasoning": "La misma función sigue en automations.test.ts, rotation.test.ts y scheduled.test.ts: un cambio en send() o en su about obliga a tocar las tres copias.",
       "triage": {
         "holds": true,
         "harm": "cost",
@@ -175,6 +191,52 @@
       "reopened": 0,
       "reason": null,
       "route": null,
+      "followUp": null
+    },
+    {
+      "line": 31,
+      "category": "reliability",
+      "reasoning": "La lista que deja fuera el aviso llega antes que la notificación, y el hub no emite otra ni manda push de cierre a esos navegadores. Reproducido con el PushService real y un servicio de push simulado.",
+      "triage": null,
+      "id": "R2-01",
+      "severity": "REQUIRED",
+      "path": "web/src/notices.ts",
+      "symbol": "closeResolvedNotices",
+      "title": "En Firefox y Safari, un aviso resuelto antes de que aparezca su notificación se queda en pantalla aunque el panel esté conectado",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "93adfdb033ee6259a1b92df51d7d3adc87267d3a",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 155,
+      "category": "reliability",
+      "reasoning": "Una entrada sin about se carga sin aviso y el primer settle(), que corre al arrancar, lanza un TypeError. Las normas del servidor piden validar al cargar; hoy solo el hub escribe el fichero.",
+      "triage": {
+        "holds": true,
+        "harm": "cost",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "load() accepts an entry without about and the top-level settle() at startup then throws, but save() always writes about atomically and no older format exists, so no sequence produces it today; what remains is a store that breaks the server standards' written rule to validate on load, and that would stop the hub at startup after a hand edit or a later change of the record's shape."
+      },
+      "id": "R2-02",
+      "severity": "SUGGESTION",
+      "path": "server/src/open-notices.ts",
+      "symbol": "load",
+      "title": "load() no valida las entradas de push-notices.json, y una sin about impide arrancar el hub",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "93adfdb033ee6259a1b92df51d7d3adc87267d3a",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
       "followUp": null
     }
   ],

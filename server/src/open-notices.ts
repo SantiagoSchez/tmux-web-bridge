@@ -5,6 +5,7 @@ import { EventEmitter } from 'node:events';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { PaneState } from '../../shared/types.js';
+import { PRIO } from '../../shared/window-details.js';
 
 /** What a notice depends on: it is resolved once this no longer waits for the owner. */
 export type NoticeAbout =
@@ -32,6 +33,25 @@ interface Saved {
   tag: string;
   about: NoticeAbout;
   devices: string[];
+}
+
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
+
+function isAbout(about: unknown): about is NoticeAbout {
+  if (!isObject(about)) return false;
+  const { kind, host, serverPid, pane, state, id } = about;
+  if (kind === 'pane') {
+    return typeof host === 'string' && typeof pane === 'string' && (serverPid === null || Number.isFinite(serverPid)) && typeof state === 'string' && Object.hasOwn(PRIO, state);
+  }
+  if (kind === 'message') return Number.isFinite(id);
+  return kind === 'activity';
+}
+
+/** Whether an entry of the file has the shape of a notice. */
+function isSaved(entry: unknown): entry is Saved {
+  if (!isObject(entry)) return false;
+  const { at, tag, about, devices } = entry;
+  return Number.isFinite(at) && typeof tag === 'string' && isAbout(about) && Array.isArray(devices) && devices.every((d) => typeof d === 'string');
 }
 
 /**
@@ -150,17 +170,27 @@ export class OpenNotices extends EventEmitter {
   }
 
   private load(): void {
-    if (!existsSync(this.file)) return;
-    try {
-      for (const { at, tag, about, devices } of JSON.parse(readFileSync(this.file, 'utf8')) as Saved[]) {
-        // One without browsers was on its way when the hub stopped: some may show it, so it stays.
-        this.notices.set(at, { at, tag, about, devices: new Set(devices), resolved: false, goneMeanwhile: null });
-        this.last = Math.max(this.last, at);
-      }
-    } catch {
-      this.notices.clear();
-      console.warn(`[push] ${FILE} ilegible: no hay avisos abiertos`);
+    const saved = this.read();
+    const entries = saved.filter(isSaved);
+    if (entries.length < saved.length) console.warn(`[push] ${FILE}: entradas sin forma de aviso, descartadas: ${saved.length - entries.length}`);
+    for (const { at, tag, about, devices } of entries) {
+      // One without browsers was on its way when the hub stopped: some may show it, so it stays.
+      this.notices.set(at, { at, tag, about, devices: new Set(devices), resolved: false, goneMeanwhile: null });
+      this.last = Math.max(this.last, at);
     }
+  }
+
+  /** The file's entries, as yet unchecked: none when it is missing or cannot be read. */
+  private read(): unknown[] {
+    if (!existsSync(this.file)) return [];
+    try {
+      const saved: unknown = JSON.parse(readFileSync(this.file, 'utf8'));
+      if (Array.isArray(saved)) return saved;
+    } catch {
+      // Told below, as a file that holds no list.
+    }
+    console.warn(`[push] ${FILE} ilegible: no hay avisos abiertos`);
+    return [];
   }
 
   /** The open ones only. A disk that cannot be written never stops a push. */

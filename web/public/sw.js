@@ -22,7 +22,7 @@ self.addEventListener('push', (event) => {
   }
   const { title = 'twb', body = '', tag = 'tmux', url = '/', actions = [], respond = null, agentMessage = null, at } = data;
   event.waitUntil(
-    self.registration.showNotification(title, {
+    showNotice(title, {
       body,
       tag,
       renotify: true,
@@ -33,6 +33,20 @@ self.addEventListener('push', (event) => {
     }),
   );
 });
+
+/**
+ * Shows the notification and, for a notice with a time, tells the panel's windows: the list that
+ * leaves it out may have reached them before it was on screen.
+ */
+async function showNotice(title, options) {
+  await self.registration.showNotification(title, options);
+  if (options.data.at === undefined) return;
+  try {
+    for (const client of await panelWindows()) client.postMessage({ type: 'noticeShown' });
+  } catch {
+    /* the notification is up: it closes with the panel's next list */
+  }
+}
 
 /** Closes the notice of `tag` sent at `at`, and an older one; a newer one, or one without a time, stays. */
 async function closeNotice(tag, at) {
@@ -60,10 +74,14 @@ async function reportGone(notification) {
 // Swiped away by the owner: a close() of ours or of the panel fires no such event.
 self.addEventListener('notificationclose', (event) => event.waitUntil(reportGone(event.notification)));
 
-async function openApp(url) {
+/** The pages of the panel, also those this worker does not control yet. */
+async function panelWindows() {
   const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-  for (const client of windows) {
-    if (new URL(client.url).origin !== self.location.origin) continue;
+  return windows.filter((client) => new URL(client.url).origin === self.location.origin);
+}
+
+async function openApp(url) {
+  for (const client of await panelWindows()) {
     await client.focus();
     client.postMessage({ type: 'navigate', url });
     return;

@@ -45,7 +45,7 @@ The panel's service worker is plain JavaScript that no bundler touches, and `web
 - A device shows one notice per tag. An endpoint that accepts a notice joins its record and leaves the older ones of the tag. The newer notice may go only to the computer: the phone then stays in the record of the earlier one, which closes on its own terms.
 - A record without endpoints, with no push of it on its way, is dropped: nobody accepted it, every device said it is gone, was unsubscribed, or moved to a newer notice. One read from the file without endpoints was on its way when the hub stopped, and some device may show it: it stays listed until it is resolved.
 - `unsubscribe`, and an endpoint its service answers 404 or 410 for, leave every record.
-- A file that is missing or cannot be read counts as no open notices, with a warning when it cannot be read.
+- A file that is missing or cannot be read counts as no open notices, with a warning when it cannot be read. An entry without the shape of a notice is left out, with a warning too, and the others stay.
 
 **Consequence**: a deploy keeps the list. Without the file, the panel would close notices still waiting after each restart, or could never close those sent before it.
 
@@ -84,6 +84,8 @@ The rule compares with the state of the notice because a finished pane may show 
 A new `ServerMessage`, `{ t: 'openNotices', open, at }`, goes to every panel when the list changes and in the snapshot of each connection. `open` holds the `at` of each open notice, which identifies it, and `at` is the hub's time of the list, from the same growing clock.
 
 `shared/notices.ts` holds the pure rule `resolvedNotices(shown, open, at)`: the shown notifications that carry an `at` older than the list's and not in it. `web/src/notices.ts` reads `registration.getNotifications()`, applies it, closes them and reports them (D6). It runs whether the page is visible or not.
+
+A notice may be resolved before its notification shows, and the list that leaves it out finds nothing to close. So `sw.js` posts `{ type: 'noticeShown' }` to its windows after it shows a notice that has `at`, and the panel applies the last list again. Without it, the notice would stay in Firefox and Safari, which get no closing push.
 
 The comparison with `at` is what protects a phone that wakes with an old list still to be read: a notice sent after that list is newer than it.
 

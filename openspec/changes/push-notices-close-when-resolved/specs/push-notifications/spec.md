@@ -92,7 +92,7 @@ The push notification of an event that «Actividad» keeps (an automation or a s
 
 ### Requirement: The panel closes its device's resolved notices
 
-While it is connected, the panel SHALL close on its device each notice the hub says is resolved, whether it shows on screen or not. When it opens or reconnects, it SHALL close those resolved meanwhile. This SHALL work in every browser that takes push notifications. It SHALL leave alone a notice still open, one sent after the hub's last word and the test notification.
+While it is connected, the panel SHALL close on its device each notice the hub says is resolved, whether it shows on screen or not. When it opens or reconnects, it SHALL close those resolved meanwhile. A notice resolved before its notification shows SHALL close as it shows. This SHALL work in every browser that takes push notifications. It SHALL leave alone a notice still open, one sent after the hub's last word and the test notification.
 
 #### Scenario: Resolved while the panel was closed
 
@@ -100,6 +100,12 @@ While it is connected, the panel SHALL close on its device each notice the hub s
 - **AND** the owner answers the question at the computer
 - **WHEN** the owner opens the panel on the iPhone
 - **THEN** the question's notice closes and the permission request's stays
+
+#### Scenario: Resolved before the notification shows
+
+- **GIVEN** a computer with the panel open in Firefox
+- **WHEN** the owner answers a question while the hub prepares its notice, and the notification shows after the hub's list has left it out
+- **THEN** the panel closes the notification
 
 #### Scenario: A notice newer than what the panel knows
 

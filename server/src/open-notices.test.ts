@@ -186,3 +186,59 @@ test('a file that cannot be read counts as no open notices, with a warning; a mi
   assert.equal(warn.mock.callCount(), 2);
   assert.match(String(warn.mock.calls[0]!.arguments[0]), /push-notices\.json ilegible/);
 });
+
+test('an entry without the shape of a notice is left out with one warning, and the others stay', (t) => {
+  const warn = t.mock.method(console, 'warn', () => {});
+  const good = (at: number, about: NoticeAbout) => ({ at, tag: `tag-${at}`, about, devices: [PHONE] });
+  const kept = [good(1, QUESTION), good(2, { ...QUESTION, serverPid: null }), good(3, MESSAGE), good(4, { kind: 'activity' })];
+  const sound = good(9, MESSAGE);
+  const pane = (change: object) => ({ ...sound, about: { ...QUESTION, ...change } });
+  const bad: unknown[] = [
+    null,
+    'a notice',
+    [],
+    {},
+    { ...sound, at: '9' },
+    { ...sound, at: null },
+    { ...sound, tag: 7 },
+    { ...sound, about: undefined },
+    { ...sound, about: null },
+    { ...sound, about: { kind: 'window' } },
+    { ...sound, about: { kind: 'message' } },
+    { ...sound, about: { kind: 'message', id: '7' } },
+    pane({ host: undefined }),
+    pane({ pane: 3 }),
+    pane({ serverPid: undefined }),
+    pane({ serverPid: '100' }),
+    pane({ state: 'asking' }),
+    pane({ state: 'toString' }),
+    { ...sound, devices: undefined },
+    { ...sound, devices: PHONE },
+    { ...sound, devices: [PHONE, 7] },
+  ];
+  const dir = mkdtempSync(join(tmpdir(), 'twb-notices-'));
+  // JSON has no Infinity, and yet a number too large reads as one.
+  const huge = JSON.stringify({ ...sound, at: 0 }).replace('"at":0', '"at":1e999');
+  writeFileSync(join(dir, 'push-notices.json'), `[${[...bad, ...kept].map((e) => JSON.stringify(e)).join(',')},${huge}]`);
+
+  const { notices, open } = store(t, dir);
+
+  assert.deepEqual(open(), [1, 2, 3, 4]);
+  assert.equal(warn.mock.callCount(), 1);
+  assert.match(String(warn.mock.calls[0]!.arguments[0]), /push-notices\.json/);
+  assert.deepEqual(notices.settle(() => true).map((n) => n.tag), ['tag-1', 'tag-2', 'tag-3', 'tag-4']);
+});
+
+test('a file that holds no list counts as unreadable', (t) => {
+  const warn = t.mock.method(console, 'warn', () => {});
+  const files = ['""', '"notices"', '{}', '5', 'null'];
+
+  for (const [i, content] of files.entries()) {
+    const dir = mkdtempSync(join(tmpdir(), 'twb-notices-'));
+    writeFileSync(join(dir, 'push-notices.json'), content);
+
+    assert.deepEqual(store(t, dir).open(), [], content);
+    assert.equal(warn.mock.callCount(), i + 1, content);
+    assert.match(String(warn.mock.calls[i]!.arguments[0]), /push-notices\.json ilegible/);
+  }
+});

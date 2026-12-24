@@ -5,10 +5,14 @@ import type { PushGoneRequest } from '../../shared/types';
 // there is no service worker, subscription or getNotifications() (plain http, an old Safari),
 // nothing closes and nothing fails.
 
+/** The hub's last list of open notices, to apply again to a notification that shows after it. */
+let last: { open: readonly number[]; at: number } | null = null;
+
 function withRegistration(job: (reg: ServiceWorkerRegistration) => Promise<void>): void {
   if (!('serviceWorker' in navigator)) return;
   // `ready`: the hub's first list may arrive before the service worker is there. A failure is
-  // silent: a notification left on screen closes with the next list or the closing push.
+  // silent: a notification left on screen closes with the next list, or with the closing push
+  // where its browser gets one.
   void navigator.serviceWorker.ready.then(job).catch(() => {});
 }
 
@@ -29,6 +33,14 @@ async function close(reg: ServiceWorkerRegistration, notifications: Notification
 
 /** Closes what the hub's list of open notices leaves out (ServerMessage `openNotices`). */
 export function closeResolvedNotices(open: readonly number[], at: number): void {
+  last = { open, at };
+  applyLastList();
+}
+
+/** Closes what the last list leaves out: again when the service worker says a notice has just shown. */
+export function applyLastList(): void {
+  if (!last) return;
+  const { open, at } = last;
   withRegistration(async (reg) => {
     const shown = (await reg.getNotifications()).map((notification) => ({ at: notification.data?.at as number | undefined, notification }));
     await close(reg, resolvedNotices(shown, open, at).map((n) => n.notification));

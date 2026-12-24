@@ -22,9 +22,16 @@ interface Shown {
 type Answer = number | 'offline' | 'silent' | Promise<number>;
 
 /** The browser asks for what is shown in a later task: work left out of `waitUntil` is not done when the event ends. */
-const later = <T>(value: () => T) => new Promise<T>((resolve) => setImmediate(() => resolve(value())));
+const later = <T>(value: () => T) => new Promise<void>((resolve) => setImmediate(resolve)).then(value);
 
-function browser({ answer = () => 204, subscribed = true }: { answer?: (path: string) => Answer; subscribed?: boolean } = {}) {
+/** A page the browser holds. One that is not `controlled` is listed only to who asks for those too. */
+interface Page {
+  url: string;
+  controlled?: boolean;
+  postMessage(message: unknown): void;
+}
+
+function browser({ answer = () => 204, subscribed = true, windows = () => [] }: { answer?: (path: string) => Answer; subscribed?: boolean; windows?: () => Page[] } = {}) {
   const listeners = new Map<string, (event: unknown) => void>();
   /** The notifications on screen. */
   let shown: Shown[] = [];
@@ -39,15 +46,17 @@ function browser({ answer = () => 204, subscribed = true }: { answer?: (path: st
     location: { origin: ORIGIN },
     clients: {
       claim: async () => {},
-      matchAll: async () => [],
+      matchAll: ({ type, includeUncontrolled = false }: { type?: string; includeUncontrolled?: boolean } = {}) =>
+        later(() => (type === 'window' ? windows().filter((w) => includeUncontrolled || w.controlled !== false) : [])),
       openWindow: async (url: string) => void opened.push(url),
     },
     registration: {
-      showNotification: async (title: string, { tag, data }: { tag: string; data: Shown['data'] }) => {
-        const notification: Shown = { title, tag, data, close: () => (shown = shown.filter((n) => n !== notification)) };
-        showCount++;
-        shown = [...shown.filter((n) => n.tag !== tag), notification];
-      },
+      showNotification: (title: string, { tag, data }: { tag: string; data: Shown['data'] }) =>
+        later(() => {
+          const notification: Shown = { title, tag, data, close: () => (shown = shown.filter((n) => n !== notification)) };
+          showCount++;
+          shown = [...shown.filter((n) => n.tag !== tag), notification];
+        }),
       getNotifications: ({ tag }: { tag?: string } = {}) => later(() => shown.filter((n) => !tag || n.tag === tag)),
       pushManager: { getSubscription: async () => (subscribed ? { endpoint: ENDPOINT } : null) },
     },
@@ -92,7 +101,8 @@ const message = () => notice({ tag: 'message:7', agentMessage: { id: 7 } });
 const question = () => notice({ respond: { host: 'dev', pane: '%1', fingerprint: 'f' }, actions: [{ action: 'choice:1', title: 'Sí' }] });
 const GONE: PushGoneRequest = { endpoint: ENDPOINT, tag: 'dev:@1', at: 100 };
 const DECIDE = '/api/agent-messages/7/decide';
-const settle = () => later(() => {});
+/** Past the tasks the browser takes to answer the worker. */
+const settle = () => later(() => {}).then(() => later(() => {}));
 
 test('a notification keeps the tag and the time of its notice', async () => {
   const b = browser();
@@ -188,5 +198,47 @@ test('a report that fails, or has no subscription to name, does not stop the but
     await b.click('agent:accept');
     assert.equal(b.requests.filter((r) => r.path === DECIDE).length, 1);
     assert.deepEqual(b.opened, []);
+  }
+});
+
+/** A page that keeps what it is told, with the times of the notices on screen at that moment. */
+function page(url: string, on: () => Shown[], told: unknown[][], controlled = true): Page {
+  return { url, controlled, postMessage: (message) => told.push([url, structuredClone(message), on().map((n) => n.data.at)]) };
+}
+
+test("once a notice with a time is up, the panel's windows are told", async () => {
+  const told: unknown[][] = [];
+  const b: ReturnType<typeof browser> = browser({
+    windows: () => [page(`${ORIGIN}/#/`, b.shown, told), page(`${ORIGIN}/#/activity`, b.shown, told, false), page('https://other.example/', b.shown, told)],
+  });
+
+  await b.push(notice());
+
+  assert.deepEqual(told, [
+    [`${ORIGIN}/#/`, { type: 'noticeShown' }, [100]],
+    [`${ORIGIN}/#/activity`, { type: 'noticeShown' }, [100]],
+  ]);
+});
+
+test('a notice without a time, and a closing push, tell no window', async () => {
+  const told: unknown[][] = [];
+  const b: ReturnType<typeof browser> = browser({ windows: () => [page(`${ORIGIN}/#/`, b.shown, told)] });
+
+  await b.push(notice({ at: undefined }));
+  await b.push({ close: 'dev:@1', at: 100 });
+
+  assert.deepEqual(told, []);
+});
+
+test('a window that cannot be told does not fail the push', async () => {
+  const gone = () => {
+    throw new Error('the window is gone');
+  };
+  for (const windows of [gone, () => [{ url: `${ORIGIN}/#/`, postMessage: gone }]]) {
+    const b = browser({ windows });
+
+    await b.push(notice());
+
+    assert.equal(b.shown().length, 1);
   }
 });
