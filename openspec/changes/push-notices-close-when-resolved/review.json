@@ -76,6 +76,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 5,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "62e72348bee7e23dfec8d5cd95979fee22d019bd",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-24T15:26:08.706Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 1
+      }
     }
   ],
   "findings": [
@@ -296,11 +312,31 @@
       "origin": "introduced",
       "round": 4,
       "sha": "2b0228aa62f73004da459a6df2f26068bcd84545",
+      "state": "fixed",
+      "fixedIn": 5,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    },
+    {
+      "id": "R5-01",
+      "severity": "NITPICK",
+      "path": "openspec/changes/push-notices-close-when-resolved/tasks.md",
+      "symbol": null,
+      "line": 113,
+      "title": "La descripción de la PR sigue diciendo que la pasada de Chrome es «sobre el último código», un texto anterior a 62e7234",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "process",
+      "round": 5,
+      "sha": "62e72348bee7e23dfec8d5cd95979fee22d019bd",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "route": "fix",
+      "triage": null,
+      "route": null,
       "followUp": null
     }
   ],

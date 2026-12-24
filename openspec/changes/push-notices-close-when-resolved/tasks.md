@@ -111,7 +111,7 @@
 - [x] 13.3 Open the pull request with `/ka:commit --pr`
 - [x] 13.4 Verify the scope the owner widened (groups 9 and 10) with `/opsx:verify` and fix what it reports through the artifacts
 - [x] 13.5 Rewrite the pull request's description to the new scope with `gh pr edit --body-file`
-- [ ] 13.6 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [x] 13.6 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
 ## 14. Update the feature catalogue
 <!-- ka-step: 7 -->
@@ -122,7 +122,7 @@
 ## 15. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 15.1 The project has no E2E suite; this step does not apply
+- [x] 15.1 The project has no E2E suite; this step does not apply
 
 ## 16. Human review
 <!-- ka-step: 9 -->
