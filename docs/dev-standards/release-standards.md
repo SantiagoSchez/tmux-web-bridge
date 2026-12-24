@@ -20,7 +20,7 @@ A deploy is done when the hub answers with the commit `deploy` was moved to. Ask
 timeout 600 bash -c 'until curl -fsS -m 5 "$0/api/health" | grep -qF "\"commit\":\"$1\""; do sleep 5; done' <panel address> <full commit hash>
 ```
 
-When the 10 minutes run out, the deploy failed or never started. A failed deploy (the image does not build, or the hub does not answer with its commit in time) puts the previous version back, sends the owner a notice and is not tried again until `deploy` moves to another commit or someone forces it on the host. The reason is in the deployer's log there.
+When the 10 minutes run out, the deploy failed or never started. A failed deploy (the image does not build, or the hub does not answer with its commit in time) puts the previous version back, sends the owner a notice and is not tried again until `deploy` moves to another commit or someone forces it on the host. The reason is in the deployer's log there. Move `deploy` back at once to the commit the hub still runs, which `/api/health` tells: the branch then says what runs, and the restore after a trial, which reads its moves, does not find the commit that failed.
 
 ### Trying a branch before the merge
 
@@ -31,16 +31,18 @@ git fetch origin
 git push --force origin 'origin/<branch>^{commit}:refs/heads/deploy'   # the hub runs the branch
 ```
 
-Follow it as above. While the hub runs a branch, the footer of the side list names it under the version («rama <branch>»): the deployer writes into `BRANCH`, beside `VERSION`, the branch whose last commit it deploys, or the short hash when no branch ends there. The commit of a release tag writes nothing. A bug the owner finds there is a human reviewer's finding: it is fixed in the same pull request, through the fix path outside the review budget, and the action runs again on the new head. It needs no new issue.
+Follow it as above. While the hub runs a branch, the footer of the side list names it under the version («rama <branch>»): the deployer writes into `BRANCH`, beside `VERSION`, the branch whose last commit it deploys, or one that holds the commit (`master` first) when none ends there. The commit of a release tag writes nothing. A bug the owner finds there is a human reviewer's finding: it is fixed in the same pull request, through the fix path outside the review budget, and the action runs again on the new head. It needs no new issue.
 
 Putting the hub back means the commit it ran before the trial. GitHub keeps every move of `deploy`, newest first; the commit is the newest one `master` contains, since a trial's commits are not in `master` (pull requests are merged with squash). Never the latest release by itself: the hub may have been running `master`, ahead of it, and an older version can misread what newer code stored under `data/`.
 
 ```bash
 git fetch origin
-gh api 'repos/{owner}/{repo}/activity?ref=refs/heads/deploy&per_page=100' --jq '.[].after' |
-  while read -r c; do git merge-base --is-ancestor "$c" origin/master 2>/dev/null && echo "$c" && break; done
-git push --force origin <that commit>:refs/heads/deploy
+c=$(gh api 'repos/{owner}/{repo}/activity?ref=refs/heads/deploy&per_page=100' --jq '.[].after' |
+  while read -r c; do git merge-base --is-ancestor "$c" origin/master 2>/dev/null && echo "$c" && break; done)
+test -n "$c" && git push --force origin "$c:refs/heads/deploy"
 ```
+
+Never push an empty commit there: it deletes `deploy`. When the list gives none, ask the owner. When the hub does not answer with the commit it gave, that commit is one whose deploy had failed: use the next different one of the list that `master` contains.
 
 After the merge, the `afterMerge` action `Restore the hub after a branch trial` does it without asking, but only when `deploy` (`git ls-remote origin refs/heads/deploy`) points at one of the merged pull request's commits (`gh pr view <number> --json commits`), so a branch another session is trying stays. When a pull request is left open or abandoned after a trial, the agent offers it.
 

@@ -22,7 +22,7 @@ When the hub was deployed from a branch, the footer at the bottom of the side li
 - **WHEN** the owner looks at the bottom of the side list
 - **THEN** the footer shows the version and its date, and no branch line
 
-#### Scenario: A hub installed without the deploy workflow
+#### Scenario: A hub installed by hand, with no branch
 
 - **GIVEN** a hub installed or updated by hand, as the README says
 - **WHEN** its owner looks at the bottom of the side list

@@ -77,13 +77,15 @@ Turned down: keeping `deploy.sh` for other people's Docker hubs (the README neve
 
 Turned down: a second branch or a tag with the previous commit (one more thing to move in step, and wrong when a trial follows another); asking the hub before the trial and noting it (lost when the context is compacted).
 
-**Consequences:** the restore goes back to exactly what ran before, as the owner chose for the previous design. When that was a commit of `master` with no release, it is that commit and not the current `master`.
+The record says where the branch was moved, not what came to run. So a deploy that fails, of a release or of a trial, is followed by moving `deploy` back to the commit the hub still runs, and the newest commit of `master` in the list is again one that worked. If nobody did it, the restore's own deploy fails, the hub does not answer with that commit, and the next different one of the list is used. An empty result never reaches the push, which would delete the branch.
+
+**Consequences:** the restore goes back to what ran before, as the owner chose for the previous design. When that was a commit of `master` with no release, it is that commit and not the current `master`.
 
 ### D6. A deploy is followed by asking the hub for its commit
 
 **Context:** there is no run to watch.
 
-**Decision:** after moving `deploy`, the agent asks the panel's `/api/health` every few seconds until `commit` is the expected one, for at most 10 minutes: up to one until the timer looks, the build, and 90 seconds of health check. If the time runs out, the deploy failed or has not started: the hub keeps the previous version, the deployer has sent the owner its notice, and the cause is in the deployer's log on the hub's host. The address is the one the owner opens the panel at, behind the proxy. Port 7681 of the host takes connections only from the proxy, and the port machines use for their notices does not serve this route. The repository is public, so its documents never name the address: the agent keeps it in its own notes, or asks the owner.
+**Decision:** after moving `deploy`, the agent asks the panel's `/api/health` every few seconds until `commit` is the expected one, for at most 10 minutes: up to one until the timer looks, the build, and 90 seconds of health check. If the time runs out, the deploy failed or has not started: the hub keeps the previous version, the deployer has sent the owner its notice, the cause is in the deployer's log on the hub's host, and the agent moves `deploy` back to the commit that still runs (D5). The address is the one the owner opens the panel at, behind the proxy. Port 7681 of the host takes connections only from the proxy, and the port machines use for their notices does not serve this route. The repository is public, so its documents never name the address: the agent keeps it in its own notes, or asks the owner.
 
 **Consequences:** the agent learns that a deploy failed only by the time limit, and needs the owner, or an agent with access to the host, for the reason.
 
@@ -104,4 +106,4 @@ Turned down: a second branch or a tag with the previous commit (one more thing t
 4. Unregister the runner, remove its service from the host, and delete what the old script left there (`app.prev`, the image `twb:previous`).
 5. Propose a release. It is the first one deployed by moving `deploy`.
 
-**Rollback:** before step 3, stop the timer and deploy the latest release's tag with `deploy.yml`. After it, the deployer itself goes back to any commit from this change on.
+**Rollback:** before the merge, stop the timer and deploy the latest release's tag with `deploy.yml`. The merge removes that workflow. From then on the hub already runs this change, and moving `deploy` takes it to any commit that holds it; to a release before it, as D2 says.

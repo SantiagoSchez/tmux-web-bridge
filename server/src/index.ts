@@ -54,6 +54,7 @@ import { HostMonitor } from './host.js';
 import { checkLimits, type LimitsCheck, SentLimits } from './limits-check.js';
 import { Notifier, respondToChoice } from './notifications.js';
 import { HostOrder } from './order.js';
+import { healthAnswer } from './health.js';
 import { pasteIntoPane } from './paste.js';
 import { pagePath, pageTarget, PageTokens, statPageFile } from './pages.js';
 import { claudeBackend } from './claude-backend.js';
@@ -891,13 +892,7 @@ app.post('/api/upload', { bodyLimit: UPLOAD_MAX }, async (req, reply) => {
 /** Screens of every pane for the windows grid, polled while it is open (only what changed since `since`). */
 app.get('/api/previews', async (req) => previews.get(Number((req.query as { since?: string }).since) || 0));
 
-// The commit goes out without a session too: whoever deploys the hub has none, and checks with it that
-// the new version is the one answering. Nothing about the machines goes without one.
-app.get('/api/health', async (req) =>
-  passwordAuth && !req.sessionId
-    ? { ok: true, commit: updates.commit }
-    : { ok: true, commit: updates.commit, hosts: [...hosts.values()].map((h) => ({ id: h.id, status: h.snapshot.status, error: h.snapshot.error })) },
-);
+app.get('/api/health', async (req) => healthAnswer({ commit: updates.commit, passwordAuth, sessionId: req.sessionId, hosts: hosts.values() }));
 
 // ---------------------------------------------------------------- browser extension
 

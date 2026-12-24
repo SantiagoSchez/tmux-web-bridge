@@ -40,6 +40,16 @@
 - [x] 5.2 Deploy a commit whose hub does not answer, and verify the deployer goes back to the previous one; note the result of 5.1 and 5.2 and remove the containers, images and folders of the rehearsal
   - a commit that starts and does not answer, and `v1.54.1` deployed by the deployer, were both refused: the previous version came back, a notice went out and the commit was not tried again
 
+## Fix of the review before the pull request
+
+- [x] F.1 Delegate to `ka-developer` R1-03: layer `server`, a pure function that builds the answer of `/api/health`, with its tests, `design.md` and the spec delta
+  - `healthAnswer` of `server/src/health.ts`, with four tests seen failing first
+- [x] F.2 R1-01: a failed deploy moves `deploy` back to the commit the hub still runs, and the restore skips a commit that did not work and never pushes an empty one (D5, D6 and the release standards)
+- [x] F.3 R1-02: the deployer names the branch that contains the commit, `master` first, when none ends at it, so the footer never shows a hash
+  - changed in the deployer, with its test; the documents here say it
+- [x] F.4 The two nitpicks: the title of the scenario of a hub installed by hand, and the rollback of the Migration Plan
+- [x] F.5 Commit the group with `/ka:commit` once the tests of the layer pass
+
 ## 6. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
@@ -60,7 +70,7 @@
 
 - [x] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts
   - nothing to fix: both requirements are implemented and D1 to D6 followed. The route has no test of its own; the smoke test (3.7) and the rehearsal (5.1) cover it
-- [ ] 8.2 Run `/ka:adversarial-review deploy-from-the-deploy-branch`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+- [x] 8.2 Run `/ka:adversarial-review deploy-from-the-deploy-branch`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
 - [ ] 8.3 Open the pull request with `/ka:commit --pr`
 - [ ] 8.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
