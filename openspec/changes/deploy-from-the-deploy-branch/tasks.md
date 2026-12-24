@@ -99,7 +99,8 @@
 ## 11. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 11.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies). This once it includes step 2 of the Migration Plan: on the owner's yes, create the ruleset of D4, move `deploy` to the branch and have the deployer installed on the hub's host. Verify the hub answers with the branch's commit and that the other containers of the stack were not recreated
+- [x] 11.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies). This once it includes step 2 of the Migration Plan: on the owner's yes, create the ruleset of D4, move `deploy` to the branch and have the deployer installed on the hub's host. Verify the hub answers with the branch's commit and that the other containers of the stack were not recreated
+  - at cd0f057: deployed on the owner's yes. The ruleset of D4 is active, `deploy` points at the commit and the deployer is installed on the hub's host. The hub answers with that commit, and the stack's other containers kept their id and start time
 - [ ] 11.2 Ask the owner who reviews the pull request and record the answer
 
 ## 12. features-check before the archive
