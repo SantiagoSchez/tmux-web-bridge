@@ -1554,6 +1554,8 @@ export type ClientMessage =
   | { t: 'mute'; hours: MuteHours | null }
   /** The bell again: pushes go out from now on. */
   | { t: 'unmute' }
+  /** «Actividad» is open and on screen: the notices about what it keeps are resolved. */
+  | { t: 'activitySeen' }
   /** The palette (1 to 20) of the mascots of a space, named by its machine and its name; the hub keeps it for every device. */
   | { t: 'spacePalette'; host: string; session: string; palette: number }
   /** The owner's decision on an agent's message waiting in «Pendientes». */
@@ -1589,6 +1591,11 @@ export type ServerMessage =
   /** The activity of the last days, newest first (on connect), and each new event. */
   | { t: 'activity'; events: ActivityEvent[] }
   | { t: 'activityAdd'; event: ActivityEvent }
+  /**
+   * The notices still open, by their `at` (on connect, and after every change), and the hub's time of this
+   * list: a shown notification with an older `at` that is not here is resolved.
+   */
+  | { t: 'openNotices'; open: number[]; at: number }
   /** The agents' messages waiting for the owner's decision (on connect, and after every change). */
   | { t: 'agentMessages'; list: AgentMessage[] }
   /** The rules that let two spaces message each other without asking (on connect, and after every change). */
@@ -1677,6 +1684,27 @@ export interface PushPayload {
   respond?: { host: string; pane: string; fingerprint: string };
   /** An agent's message waiting for the owner: the service worker posts its buttons to /api/agent-messages/<id>/decide. */
   agentMessage?: { id: number };
+  /** The hub's time of a notice that closes once resolved; one without it stays until the owner dismisses it. */
+  at?: number;
+}
+
+/**
+ * The Web Push message that shows nothing: the service worker closes the notices of the tag `close`
+ * whose `at` is not newer than this one.
+ */
+export interface PushClose {
+  close: string;
+  at: number;
+}
+
+/**
+ * Body of POST /api/push/gone: the browser subscribed at `endpoint` no longer shows the notice of `tag`
+ * sent at `at` (nor an older one), so it needs no closing push.
+ */
+export interface PushGoneRequest {
+  endpoint: string;
+  tag: string;
+  at: number;
 }
 
 /** Body of POST /api/respond: pick an option of a choice menu from a notification. */

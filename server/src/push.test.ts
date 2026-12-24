@@ -140,3 +140,455 @@ test('two windows of a machine with a name longer than 32 characters carry diffe
   assert.equal(topics.length, 2);
   assert.notEqual(topics[0], topics[1]);
 });
+
+const ANDROID = 'https://fcm.googleapis.com/fcm/send/android';
+const DESK = 'https://fcm.googleapis.com/fcm/send/desk';
+const IPHONE = 'https://web.push.apple.com/iphone';
+const question = { kind: 'pane', host: 'dev-box', pane: '%3', state: 'question' } as const;
+const asks = { title: '🙋 dev-box', body: 'Claude tiene una pregunta', tag: 'dev-box:@1', url: '/' };
+const failed = { title: '⚠️ copia nocturna', body: 'No se ha podido lanzar', tag: 'automation:1', url: '/' };
+
+/** One Web Push request, as it left for the push service. */
+interface Sent {
+  endpoint: string;
+  body: { close?: string; at?: number; body?: string };
+  options: { TTL?: number; urgency?: string; topic?: string; timeout?: number };
+}
+
+/**
+ * A hub's push with these browsers subscribed, the push service (the network boundary) being
+ * `answer`: it takes each request at once unless `answer` waits or throws.
+ */
+function hub(
+  t: TestContext,
+  endpoints: string[] = [ANDROID],
+  { quiet = () => null as QuietReason | null, closeDelay = 20 }: { quiet?: () => QuietReason | null; closeDelay?: number | 'default' } = {},
+) {
+  const dir = mkdtempSync(join(tmpdir(), 'twb-push-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const service = { answer: async (_sent: Sent): Promise<void> => {} };
+  const sent: Sent[] = [];
+  /** The requests the push service has answered, in the order it did. */
+  const delivered: Sent[] = [];
+  t.mock.method(webpush, 'sendNotification', async (sub: { endpoint: string }, body: string, options: Sent['options']) => {
+    const request = { endpoint: sub.endpoint, body: JSON.parse(body), options };
+    sent.push(request);
+    await service.answer(request);
+    delivered.push(request);
+    return { statusCode: 201, body: '', headers: {} };
+  });
+  t.mock.method(console, 'log', () => {});
+  const config = { dataDir: dir, vapidSubject: 'mailto:twb@example.com' } as Config;
+  const start = () => new PushService(config, quiet, 15_000, closeDelay === 'default' ? undefined : closeDelay);
+  const push = start();
+  for (const endpoint of endpoints) push.subscribe({ endpoint, keys: { p256dh: 'p', auth: 'a' } }, {});
+  const closes = () => sent.filter((s) => s.body.close !== undefined);
+  return { push, start, service, sent, delivered, closes, open: () => push.openNotices().open };
+}
+
+/** Waits for what the closing push's delay brings. */
+async function until(done: () => boolean): Promise<void> {
+  for (let i = 0; i < 400 && !done(); i++) await delay(5);
+  assert.ok(done(), 'it did not happen');
+}
+
+/** Long enough for a closing push that had to go to have gone. */
+const afterClosing = () => delay(120);
+
+/** A push service request held until it is released, or failed. */
+function held() {
+  let release!: () => void;
+  let fail!: (status?: number) => void;
+  const answered = new Promise<void>((resolve, reject) => {
+    release = resolve;
+    fail = (statusCode) => reject(Object.assign(new Error('no answer'), { statusCode }));
+  });
+  return { answered, release, fail };
+}
+
+test('a notice that says what it is about carries its time and is listed as open by it', async (t) => {
+  const { push, sent, open } = hub(t);
+
+  await push.send(asks, undefined, { about: question });
+
+  const at = sent[0]!.body.at!;
+  assert.equal(typeof at, 'number');
+  assert.deepEqual(open(), [at]);
+  assert.ok(push.openNotices().at > at, 'the list is newer than the notice it names');
+});
+
+test('a notice without what it is about carries no time and is not listed', async (t) => {
+  const { push, sent, open } = hub(t);
+  await push.send(asks, undefined, { about: question });
+
+  await push.send({ ...payload, tag: 'test' });
+
+  assert.equal(sent[1]!.body.at, undefined);
+  assert.deepEqual(open(), [sent[0]!.body.at]);
+});
+
+test('a notice is listed, and the change told, before any push service answers', async (t) => {
+  const { push, service, sent, open } = hub(t);
+  const slow = held();
+  service.answer = () => slow.answered;
+  const seen: number[][] = [];
+  push.on('change', () => seen.push(open()));
+
+  const sending = push.send(asks, undefined, { about: question });
+
+  assert.equal(seen.length, 1);
+  const listed = seen[0]!;
+  slow.release();
+  assert.equal(await sending, 1);
+  assert.deepEqual(listed, [sent[0]!.body.at]);
+});
+
+test('a notice the mute holds back leaves no record, and the earlier one of its window as it was', async (t) => {
+  let quiet: QuietReason | null = null;
+  const { push, sent, open } = hub(t, [ANDROID], { quiet: () => quiet });
+  await push.send(asks, undefined, { about: question });
+  quiet = 'muted';
+
+  await push.send(asks, undefined, { about: { kind: 'activity' } });
+  await push.send(failed, undefined, { about: { kind: 'activity' } });
+
+  quiet = null;
+  push.settle((about) => about.kind === 'activity');
+  assert.deepEqual(open(), [sent[0]!.body.at], 'it still depends on its pane');
+});
+
+test('a notice no browser accepted is not left open', async (t) => {
+  const { push, service, open } = hub(t);
+  t.mock.method(console, 'warn', () => {});
+  const slow = held();
+  service.answer = () => slow.answered;
+
+  const sending = push.send(asks, undefined, { about: question });
+  assert.equal(open().length, 1);
+  slow.fail(500);
+
+  assert.equal(await sending, 0);
+  assert.deepEqual(open(), []);
+});
+
+test('a resolved notice is closed with a push only to the Google browsers that got it', async (t) => {
+  const { push, sent, closes, open } = hub(t, [ANDROID, DESK, IPHONE]);
+  await push.send(asks, [ANDROID, IPHONE], { about: question });
+  const at = sent[0]!.body.at!;
+
+  push.settle((about) => about.kind === 'pane' && about.pane === '%3');
+  assert.deepEqual(open(), [], 'the list leaves it out at once');
+  await until(() => closes().length > 0);
+  await afterClosing();
+
+  assert.deepEqual(closes().map((s) => s.endpoint), [ANDROID]);
+  assert.deepEqual(closes()[0]!.body, { close: 'dev-box:@1', at });
+});
+
+test('the closing push takes the place of its notice in the push service, without hurry, for a day', async (t) => {
+  const { push, sent, closes } = hub(t);
+  await push.send(asks, undefined, { about: question });
+
+  push.settle(() => true);
+  await until(() => closes().length > 0);
+
+  // Pins the request's headers: they are the contract with the push service.
+  const { TTL, urgency, topic, timeout } = closes()[0]!.options;
+  assert.deepEqual({ TTL, urgency, topic, timeout }, { TTL: 86_400, urgency: 'normal', topic: sent[0]!.options.topic, timeout: 15_000 });
+});
+
+test('unless told otherwise, the closing push waits 2 seconds', async (t) => {
+  const { push, closes } = hub(t, [ANDROID], { closeDelay: 'default' });
+  await push.send(asks, undefined, { about: question });
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const queued = async () => {
+    for (let i = 0; i < 20; i++) await Promise.resolve();
+  };
+
+  push.settle(() => true);
+  t.mock.timers.tick(1999);
+  await queued();
+  assert.equal(closes().length, 0);
+  t.mock.timers.tick(1);
+  await queued();
+  assert.equal(closes().length, 1);
+});
+
+test('a closing push still to go does not keep the process alive', async (t) => {
+  const { push } = hub(t, [ANDROID], { closeDelay: 60_000 });
+  await push.send(asks, undefined, { about: question });
+  const timers = () => process.getActiveResourcesInfo().filter((r) => r === 'Timeout').length;
+  const before = timers();
+
+  push.settle(() => true);
+
+  assert.deepEqual(push.openNotices().open, []);
+  assert.equal(timers(), before);
+});
+
+test('a new notice of the tag inside the wait replaces the old one, and no closing push goes out', async (t) => {
+  const { push, service, sent, closes, open } = hub(t);
+  await push.send(asks, undefined, { about: question });
+  push.settle(() => true);
+  const slow = held();
+  service.answer = () => slow.answered;
+
+  const second = push.send(asks, undefined, { about: question });
+  await afterClosing();
+  slow.release();
+  await second;
+  await afterClosing();
+
+  assert.equal(sent.length, 2);
+  assert.deepEqual(closes(), []);
+  assert.deepEqual(open(), [sent[1]!.body.at]);
+});
+
+test("the window's next notice goes only to the computer: the question leaves the phone, and the finished turn stays", async (t) => {
+  const { push, sent, closes, open } = hub(t, [ANDROID, DESK]);
+  await push.send(asks, undefined, { about: question });
+  const asked = sent[0]!.body.at;
+
+  push.settle((about) => about.kind === 'pane' && about.state === 'question');
+  await push.send({ ...asks, body: 'Claude ha terminado' }, [DESK], { about: { ...question, state: 'done' } });
+  await until(() => closes().length > 0);
+  await afterClosing();
+
+  assert.deepEqual(closes().map((s) => [s.endpoint, s.body.at]), [[ANDROID, asked]]);
+  assert.deepEqual(open(), [sent[2]!.body.at]);
+});
+
+test('the question is closed on the phone also when the next notice is recorded before the answer is seen', async (t) => {
+  const { push, sent, closes, open } = hub(t, [ANDROID, DESK]);
+  await push.send(asks, undefined, { about: question });
+  await push.send(asks, [DESK], { about: { ...question, state: 'done' } });
+
+  push.settle((about) => about.kind === 'pane' && about.state === 'question');
+  await until(() => closes().length > 0);
+  await afterClosing();
+
+  assert.deepEqual(closes().map((s) => [s.endpoint, s.body.at]), [[ANDROID, sent[0]!.body.at]]);
+  assert.deepEqual(open(), [sent[2]!.body.at]);
+});
+
+test('a newer notice no browser takes leaves the resolved one of its tag to be closed', async (t) => {
+  const { push, service, sent, closes, open } = hub(t);
+  t.mock.method(console, 'warn', () => {});
+  await push.send(asks, undefined, { about: question });
+  push.settle(() => true);
+  const slow = held();
+  service.answer = (request) => (request.body.close === undefined ? slow.answered : Promise.resolve());
+
+  const second = push.send(asks, undefined, { about: question });
+  slow.fail(500);
+  await second;
+  await until(() => closes().length > 0);
+
+  assert.equal(closes()[0]!.body.at, sent[0]!.body.at);
+  assert.deepEqual(open(), []);
+});
+
+test('the mute and the quiet schedule do not hold the closing push back', async (t) => {
+  let quiet: QuietReason | null = null;
+  const { push, closes } = hub(t, [ANDROID], { quiet: () => quiet });
+  await push.send(asks, undefined, { about: question });
+  quiet = 'quiet hours';
+
+  push.settle(() => true);
+
+  await until(() => closes().length === 1);
+});
+
+test("a push service that hangs delays only its own browser's next notice of that tag", async (t) => {
+  const { push, service, sent } = hub(t, [ANDROID, DESK]);
+  const slow = held();
+  service.answer = (request) => (request.endpoint === ANDROID && request.body.body === 'primera' ? slow.answered : Promise.resolve());
+  const got = (endpoint: string) => sent.filter((s) => s.endpoint === endpoint).map((s) => s.body.body);
+
+  let done = 0;
+  const first = push.send({ ...asks, body: 'primera' }).finally(() => done++);
+  const second = push.send({ ...asks, body: 'segunda' }).finally(() => done++);
+  await push.send({ ...asks, tag: 'dev-box:@2', body: 'otra ventana' });
+  await delay(20);
+  assert.deepEqual(got(DESK), ['primera', 'otra ventana', 'segunda']);
+  assert.deepEqual(got(ANDROID), ['primera', 'otra ventana']);
+  assert.equal(done, 0, 'a send ends once every browser answered');
+
+  slow.release();
+  assert.deepEqual(await Promise.all([first, second]), [2, 2]);
+  assert.deepEqual(got(ANDROID), ['primera', 'otra ventana', 'segunda']);
+});
+
+test('a browser that unsubscribes while its push waits its turn gets nothing', async (t) => {
+  const { push, service, sent } = hub(t);
+  const slow = held();
+  service.answer = () => slow.answered;
+  const first = push.send(asks);
+  const second = push.send(asks);
+  await delay(20);
+
+  push.unsubscribe(ANDROID);
+  slow.release();
+
+  assert.deepEqual(await Promise.all([first, second]), [1, 0]);
+  assert.equal(sent.length, 1);
+});
+
+test('a closing push still on its way goes before the newer notice of its tag', async (t) => {
+  const { push, service, sent, delivered, closes, open } = hub(t);
+  await push.send(asks, undefined, { about: question });
+  const slow = held();
+  service.answer = (request) => (request.body.close === undefined ? Promise.resolve() : slow.answered);
+  push.settle(() => true);
+  await until(() => closes().length === 1);
+
+  const second = push.send(asks, undefined, { about: question });
+  await delay(20);
+  assert.equal(delivered.length, 1, 'the newer one waits');
+  slow.release();
+  await second;
+
+  assert.deepEqual(delivered.map((s) => s.body.close !== undefined), [false, true, false]);
+  assert.deepEqual(open(), [sent[2]!.body.at]);
+});
+
+test('a browser that accepts a notice already resolved still gets the closing push, after it, and holds no other', async (t) => {
+  const { push, service, delivered, closes } = hub(t, [ANDROID, DESK]);
+  const slow = held();
+  service.answer = (request) => (request.endpoint === ANDROID && request.body.close === undefined ? slow.answered : Promise.resolve());
+  const sending = push.send(asks, undefined, { about: question });
+
+  push.settle(() => true);
+  await until(() => closes().length > 0);
+  await afterClosing();
+  assert.deepEqual(closes().map((s) => s.endpoint), [DESK], 'the phone waits for the notice itself');
+  slow.release();
+  assert.equal(await sending, 2);
+  await until(() => closes().length === 2);
+
+  const phone = delivered.filter((s) => s.endpoint === ANDROID);
+  assert.deepEqual(phone.map((s) => s.body.close !== undefined), [false, true]);
+});
+
+test("a pane's notice already resolved when it is recorded goes out and closes", async (t) => {
+  const { push, sent, closes, open } = hub(t);
+  const asked: unknown[] = [];
+  push.resolvedPane = (about) => {
+    asked.push(about);
+    return true;
+  };
+
+  assert.equal(await push.send(asks, undefined, { about: question }), 1);
+  assert.deepEqual(open(), []);
+  await until(() => closes().length === 1);
+
+  assert.equal(sent.length, 2);
+  assert.deepEqual(asked, [question]);
+});
+
+test('only a pane\'s notice is asked whether it is resolved when recorded', async (t) => {
+  const { push, open } = hub(t);
+  push.resolvedPane = () => true;
+
+  await push.send(failed, undefined, { about: { kind: 'activity' } });
+
+  assert.equal(open().length, 1);
+});
+
+test('after a restart the open notices are still listed, and closed once resolved', async (t) => {
+  const { push, start, sent, closes } = hub(t);
+  await push.send(asks, undefined, { about: question });
+
+  const restarted = start();
+
+  assert.deepEqual(restarted.openNotices().open, [sent[0]!.body.at]);
+  restarted.settle(() => true);
+  await until(() => closes().length === 1);
+});
+
+test('a browser whose push service says it is gone at the closing push is unsubscribed', async (t) => {
+  const { push, service, closes } = hub(t);
+  await push.send(asks, undefined, { about: question });
+  service.answer = async () => {
+    throw Object.assign(new Error('gone'), { statusCode: 410 });
+  };
+
+  push.settle(() => true);
+  await until(() => closes().length === 1);
+  await delay(20);
+
+  assert.equal(push.has(ANDROID), false);
+});
+
+test('a browser that says the notice is gone gets no closing push, and the others do', async (t) => {
+  const { push, sent, closes, open } = hub(t, [ANDROID, DESK]);
+  await push.send(asks, undefined, { about: question });
+
+  push.gone(ANDROID, 'dev-box:@1', sent[0]!.body.at!);
+  assert.deepEqual(open(), [sent[0]!.body.at], 'what it depends on is still waiting');
+  push.settle(() => true);
+  await until(() => closes().length > 0);
+  await afterClosing();
+
+  assert.deepEqual(closes().map((s) => s.endpoint), [DESK]);
+});
+
+test('a browser that says it once the notice is resolved, before the closing push, gets none', async (t) => {
+  const { push, sent, closes } = hub(t, [ANDROID, DESK]);
+  await push.send(asks, undefined, { about: question });
+  push.settle(() => true);
+
+  push.gone(ANDROID, 'dev-box:@1', sent[0]!.body.at!);
+  await until(() => closes().length > 0);
+  await afterClosing();
+
+  assert.deepEqual(closes().map((s) => s.endpoint), [DESK]);
+});
+
+test('a browser that got a newer notice of the tag is not taken out by word about the older one', async (t) => {
+  const { push, sent, closes } = hub(t);
+  await push.send(asks, undefined, { about: question });
+  await push.send(asks, undefined, { about: question });
+
+  push.gone(ANDROID, 'dev-box:@1', sent[0]!.body.at!);
+  push.settle(() => true);
+
+  await until(() => closes().length === 1);
+});
+
+test('a notice every browser says is gone is no longer open', async (t) => {
+  const { push, sent, open } = hub(t);
+  await push.send(asks, undefined, { about: question });
+  let changes = 0;
+  push.on('change', () => changes++);
+
+  push.gone(ANDROID, 'dev-box:@1', sent[0]!.body.at!);
+
+  assert.deepEqual(open(), []);
+  assert.equal(changes, 1);
+});
+
+test('a browser that unsubscribes leaves every open notice', async (t) => {
+  const { push, sent, closes, open } = hub(t, [ANDROID, DESK]);
+  await push.send(asks, undefined, { about: question });
+  await push.send(failed, [ANDROID], { about: { kind: 'activity' } });
+
+  push.unsubscribe(ANDROID);
+
+  assert.deepEqual(open(), [sent[0]!.body.at]);
+  push.settle(() => true);
+  await until(() => closes().length > 0);
+  assert.deepEqual(closes().map((s) => s.endpoint), [DESK]);
+});
+
+test('a browser its push service no longer knows leaves every open notice', async (t) => {
+  const { push, service, open } = hub(t);
+  await push.send(failed, undefined, { about: { kind: 'activity' } });
+  service.answer = async () => {
+    throw Object.assign(new Error('gone'), { statusCode: 410 });
+  };
+
+  await push.send(asks, undefined, { about: question });
+
+  assert.deepEqual(open(), []);
+});

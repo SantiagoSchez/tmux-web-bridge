@@ -1,0 +1,153 @@
+# Design
+
+## Context
+
+Every push leaves through `PushService.send()` (`server/src/push.ts`), which forgets it once the push services accept it. `web/public/sw.js` shows it, tagged so that a newer one of the same tag replaces it. A notification leaves the device only when it is tapped, or when the panel shows its window (`web/src/components/App.tsx`). The hub does not know which notices are still on a device.
+
+What the browsers allow, read in their documentation and source:
+
+- **Chrome** counts each push that shows nothing against an allowance, unless a tab of the site is visible or another notification of the site stays shown. Without allowance, it shows a generic silent notification of its own.
+- **Safari** revokes the subscription of a site whose push shows nothing.
+- **Firefox** counts such pushes against a quota that a visit renews.
+- A push service takes a body of at least 4096 bytes, encryption included.
+
+The panel's service worker is plain JavaScript that no bundler touches, and `web` has no test runner.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- One rule, in the hub, says when a notice is resolved. The panel and the closing push both follow it.
+- A hub restart loses no open notice.
+- Closing never removes a notice newer than the one resolved.
+
+**Non-Goals:**
+
+- See the proposal. This design adds no setting: closing is not optional.
+
+## Flow
+
+1. Something needs the owner. Its producer calls `push.send(payload, only, { about })`, where `about` says what the notice depends on (D2).
+2. `PushService` records the notice as open with its time `at`, broadcasts `openNotices`, and sends the payload with `at` in it. Each endpoint that accepts it is added to the record.
+3. `sw.js` shows it and keeps `tag` and `at` in the notification.
+4. The owner settles it: in the terminal, in any panel, or from a notification. The hub sees the new state and takes the notice off the list (D3).
+5. The hub broadcasts `openNotices` at once. Each connected panel closes its device's notifications that are not in the list and are older than it (D4), and tells the hub which ones it closed (D6).
+6. Two seconds later the hub sends `{ close, at }` to the endpoints of the record that belong to Google's push service and have not told the hub that the notice is gone (D5). `sw.js` closes it and shows nothing.
+
+## Decisions
+
+### D1. The hub keeps each open notice, with its devices, in a file of its own
+
+`server/src/open-notices.ts` holds `OpenNotices`: one record per push that has `about`, `{ at, tag, about, devices }`, saved in `push-notices.json` (mode 0600) of the data directory with a temporary file and a rename. `PushService` owns it.
+
+- `at` identifies the notice. It comes from the hub's clock and always grows: the later of the clock and the last `at` plus one.
+- The record exists before the push leaves, so a list sent meanwhile already names it.
+- A device shows one notice per tag. An endpoint that accepts a notice joins its record and leaves the older ones of the tag. The newer notice may go only to the computer: the phone then stays in the record of the earlier one, which closes on its own terms.
+- A record without endpoints, with no push of it on its way, is dropped: nobody accepted it, every device said it is gone, was unsubscribed, or moved to a newer notice. One read from the file without endpoints was on its way when the hub stopped, and some device may show it: it stays listed until it is resolved.
+- `unsubscribe`, and an endpoint its service answers 404 or 410 for, leave every record.
+- A file that is missing or cannot be read counts as no open notices, with a warning when it cannot be read.
+
+**Consequence**: a deploy keeps the list. Without the file, the panel would close notices still waiting after each restart, or could never close those sent before it.
+
+**Alternatives rejected**: deriving the list from the panes' states at each moment, which cannot tell which devices were sent a notice, so the closing push would go to all of them. One record per tag, taken over by the newest notice: a question on the phone, answered at the computer, would stay there while the finished turn that followed waits only on the computer.
+
+### D2. A notice says what it depends on
+
+`send()` takes `about`, one of:
+
+| `about` | Producers |
+|---|---|
+| `{ kind: 'pane', host, pane, state }` | `Notifier` (question, permission, finished turn), with the state the notice is about |
+| `{ kind: 'message', id }` | `AgentMessenger` |
+| `{ kind: 'activity' }` | account switch, Gemini warning and restart, automation and scheduled message that could not launch, failed deletion of a worktree |
+
+A payload sent without `about` carries no `at` and is neither recorded nor closed: the test notification, the Copilot threshold and the notice of a pane the hub cannot find in its tree. The notifications a device already shows when this version arrives carry no `at` either, so they stay.
+
+### D3. A notice is resolved by the state of things, not by an event
+
+`PushService.settle(resolved: (about) => boolean)` takes off the list the open notices the predicate names. `server/src/index.ts` calls it when something that may resolve one changes:
+
+- **Pane**: at each `change` of a host whose reading is good, for the notices of that host. Resolved when the pane is gone, or when its state is not the one of the notice and is not a question or a permission request. A host without a good reading resolves nothing. Removing a machine from the panel resolves all of its notices.
+- **Message**: at each `change` of the messages, and once at start. Resolved when the message is not `pending`.
+- **Activity**: at the panel's `activitySeen`.
+
+The rule compares with the state of the notice because a finished pane may show 🤖 from the first moment: an idle terminal shows its window, so the kit does not mark it ✅, and its notice goes out all the same. That notice is recorded with 🤖 and stays until the agent works again.
+
+`send()` runs the pane's rule once more after recording a notice, since the owner may have answered while the hub read the question's options. `index.ts` gives it the rule.
+
+**Consequence**: a restart, a closed pane and a missed transition need no code of their own. **Alternative rejected**: resolving on `transition`, which a closed pane and the first reading after a restart do not emit.
+
+### D4. The panel closes what the hub's list leaves out
+
+A new `ServerMessage`, `{ t: 'openNotices', open, at }`, goes to every panel when the list changes and in the snapshot of each connection. `open` holds the `at` of each open notice, which identifies it, and `at` is the hub's time of the list, from the same growing clock.
+
+`shared/notices.ts` holds the pure rule `resolvedNotices(shown, open, at)`: the shown notifications that carry an `at` older than the list's and not in it. `web/src/notices.ts` reads `registration.getNotifications()`, applies it, closes them and reports them (D6). It runs whether the page is visible or not.
+
+The comparison with `at` is what protects a phone that wakes with an old list still to be read: a notice sent after that list is newer than it.
+
+The effect of `App.tsx` that closes the notice of the window on screen stays, and reports what it closes.
+
+### D5. The closing push goes only to Google's push service
+
+After a notice is resolved, the hub waits 2 seconds and sends `PushClose`, `{ close: tag, at }`, with the notice's `at`. It goes to the record's endpoints whose host is `fcm.googleapis.com`.
+
+- **Why 2 seconds**: a connected panel closes the notice and reports it first, which spends none of Chrome's allowance. A device that accepts a newer notice of the tag inside those seconds leaves the record and gets no closing push, since the new notice replaces the old one by itself.
+- **Headers**: the topic of the notice, so it replaces one still pending for a phone without connection; urgency `normal`; TTL of 24 hours, so a phone that was off gets it.
+- **Order**: the pushes of one tag to one endpoint run one after another, and each closing push checks again, when its turn comes, that the endpoint is still in the record. Otherwise a closing push still on its way could replace, by their shared topic, a newer notice pending in the service.
+- **Mute and quiet schedule**: they do not hold it back. It shows nothing and removes something from the screen.
+- **A restart inside the 2 seconds** loses that push. The notice then closes when the panel opens. Accepted: the window is short.
+
+`sw.js` tells the two payloads apart by `close`, closes the notifications of that tag whose `at` is not newer, and shows nothing.
+
+**Alternative rejected**: sending it to every browser. Safari would end the subscription, and with it every notice on the iPhone.
+
+### D6. The device says when a notice has left it
+
+`POST /api/push/gone` with `{ endpoint, tag, at }` takes that endpoint out of the tag's records, resolved or not, whose `at` is not newer than the given one. A device may say so before its push service has answered the hub: a push on its way remembers it. It answers 204, also for an unknown tag or endpoint, and 400 for a malformed body. It sits behind the session, as the other `/api/push` routes.
+
+`sw.js` calls it on `notificationclick` and on `notificationclose` (the owner swiped it away), and `web/src/notices.ts` when the panel closes some. A call that fails is dropped: the cost is one closing push that finds nothing to close.
+
+### D7. «Actividad» counts as seen while its sheet is open and visible
+
+The panel sends `{ t: 'activitySeen' }` when the sheet opens, when a page with the sheet open becomes visible or reconnects, and when an event arrives with it open and visible. The hub then settles every `activity` notice. Every producer adds its event and calls `send()` in the same turn, and `send()` records the notice before it waits for anything. So by the time the panel gets the event and answers `activitySeen`, the notice is already recorded and settles.
+
+### D8. The message's notification shows up to 1000 characters and always both buttons
+
+`pushOf()` of `server/src/agent-messenger.ts` stops choosing the buttons by length. The text, in one line, is cut at 1000 characters (code points, so none is split), or earlier when the whole payload in JSON would pass 3800 bytes, which leaves room for the encryption within 4096. A cut text ends with «… (faltan N caracteres)», N counted on that same one-line text.
+
+The receiver always gets the message whole: the cut is only in the notification. How many lines Android shows when the notification is expanded depends on the phone; the documentation gives no figure.
+
+**Consequence**: the owner can accept a message without having read its end, which the previous rule prevented on purpose. The owner chose it, and the notification says that text is missing.
+
+## Payloads
+
+| Payload | Change | Producers | Consumers |
+|---|---|---|---|
+| `PushPayload` | `at?: number` | `PushService.send` | `sw.js` |
+| `PushClose` | new: `{ close: string; at: number }` | `PushService` | `sw.js` |
+| `ServerMessage` | `{ t: 'openNotices'; open: number[]; at: number }` | `index.ts` | `web/src/ws.ts` |
+| `ClientMessage` | `{ t: 'activitySeen' }` | `web` | `index.ts` |
+| `POST /api/push/gone` | new: `{ endpoint, tag, at }` | `sw.js`, `web/src/notices.ts` | `index.ts` |
+
+The change touches the wiring of `index.ts`, so it needs a boot smoke test, and the audit of every producer and consumer above.
+
+## Tests
+
+- `OpenNotices`, `PushService` with the push service as the only mocked boundary, and `shared/notices.ts`: from `server/src/*.test.ts`.
+- `sw.js`: `server/src/service-worker.test.ts` runs the real file in `node:vm`, with the browser's API (registration, clients, `fetch`) as the mocked boundary.
+- What a real Chrome does with a closing push is checked by hand on a phone, in the trial on the hub.
+
+## Risks / Trade-offs
+
+- **Chrome's allowance runs out** → it shows «Este sitio se ha actualizado en segundo plano» for a moment. The 2 seconds, D6 and the endpoints of the record keep the closing pushes to those a device needs. The owner accepted the rest.
+- **A device with the previous service worker** gets a closing push → it shows an empty notification. It lasts until the panel is opened once on that device after the update. The release notes say so.
+- **`getNotifications()` on an iPhone** is documented but was not tried → check it on a real one. If it returned nothing, notices there would stay as today.
+- **A window with two agents** shares one tag: on a device, the second agent's notice replaces the first's, as today. The first one is not shown again when the second is resolved.
+
+## Migration Plan
+
+Deploying creates `push-notices.json`. Going back to the previous version leaves the file unused, and a page of either version ignores the messages it does not know.
+
+## Open Questions
+
+None.

@@ -1,12 +1,17 @@
 import { createHash } from 'node:crypto';
+import { EventEmitter } from 'node:events';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import webpush, { type PushSubscription } from 'web-push';
 import type { QuietReason } from '../../shared/mute.js';
-import type { PushPayload } from '../../shared/types.js';
+import type { PushClose, PushPayload } from '../../shared/types.js';
 import type { Config } from './config.js';
+import { OpenNotices, type NoticeAbout } from './open-notices.js';
 
-export type { QuietReason };
+export type { NoticeAbout, QuietReason };
+
+/** What a pane's notice depends on. */
+export type PaneNotice = Extract<NoticeAbout, { kind: 'pane' }>;
 
 /**
  * The Topic header that collapses the pending pushes of one tag in the push service: 32 characters of
@@ -24,6 +29,12 @@ interface StoredSubscription extends PushSubscription {
   userAgent?: string;
 }
 
+/** Google's push service, which Chrome subscribes through: the only one a push that shows nothing goes to. */
+const GOOGLE_PUSH_HOST = 'fcm.googleapis.com';
+
+/** How long a closing push is kept for a phone without connection. */
+const CLOSE_TTL = 24 * 60 * 60;
+
 /** What the `[push]` line says after «no se envía, » for each reason. */
 export const QUIET_LOG: Record<QuietReason, string> = {
   muted: 'las notificaciones están silenciadas',
@@ -31,13 +42,21 @@ export const QUIET_LOG: Record<QuietReason, string> = {
 };
 
 /**
- * Web Push: VAPID keys and browser subscriptions, persisted in dataDir. Every push goes
- * through send(), which drops it while muted or inside the quiet schedule.
+ * Web Push: VAPID keys, browser subscriptions and the notices still open, persisted in dataDir.
+ * Every push goes through send(), which drops it while muted or inside the quiet schedule.
+ *
+ * Events: 'change', when the list of open notices does (see openNotices()).
  */
-export class PushService {
+export class PushService extends EventEmitter {
   readonly publicKey: string;
+  private readonly notices: OpenNotices;
   private subs: StoredSubscription[] = [];
   private readonly subsPath: string;
+  /** By browser and tag, the last push queued: they leave one after another. */
+  private readonly queues = new Map<string, Promise<void>>();
+
+  /** Whether what a pane's notice depends on is resolved already, asked as the notice is recorded. */
+  resolvedPane: ((about: PaneNotice) => boolean) | null = null;
 
   /** `quiet`: why pushes are held back right now, or null when they go out. */
   constructor(
@@ -45,7 +64,10 @@ export class PushService {
     readonly quiet: () => QuietReason | null,
     /** How long a push waits for its service: without a limit, one that never answers holds its sender for good. */
     private readonly timeout = 15_000,
+    /** How long a resolved notice waits for its panels to close it before the closing push. */
+    private readonly closeDelay = 2_000,
   ) {
+    super();
     const keysPath = join(config.dataDir, 'vapid.json');
     let keys: { publicKey: string; privateKey: string };
     if (existsSync(keysPath)) {
@@ -59,10 +81,31 @@ export class PushService {
 
     this.subsPath = join(config.dataDir, 'push-subscriptions.json');
     if (existsSync(this.subsPath)) this.subs = JSON.parse(readFileSync(this.subsPath, 'utf8'));
+
+    this.notices = new OpenNotices(config.dataDir);
+    this.notices.on('change', () => this.emit('change'));
   }
 
   private save(): void {
     writeFileSync(this.subsPath, JSON.stringify(this.subs, null, 2), { mode: 0o600 });
+  }
+
+  /** The open notices, by their time, and the time of this list, for the panels. */
+  openNotices(): { open: number[]; at: number } {
+    return this.notices.list();
+  }
+
+  /** Resolves the open notices `resolved` names: each leaves the list at once and closes after `closeDelay`. */
+  settle(resolved: (about: NoticeAbout) => boolean): void {
+    for (const { tag, at } of this.notices.settle(resolved)) setTimeout(() => this.close(tag, at), this.closeDelay).unref();
+  }
+
+  /**
+   * The browser at `endpoint` no longer shows the notice of `tag` sent at `at`, nor an older one, so it
+   * gets no closing push for it. Unknown tags and endpoints are ignored.
+   */
+  gone(endpoint: string, tag: string, at: number): void {
+    this.notices.gone(endpoint, tag, at);
   }
 
   get count(): number {
@@ -80,42 +123,99 @@ export class PushService {
   }
 
   unsubscribe(endpoint: string): void {
-    this.subs = this.subs.filter((s) => s.endpoint !== endpoint);
+    this.forget([endpoint]);
+  }
+
+  /** Takes these browsers out of the subscriptions and of every open notice. */
+  private forget(endpoints: readonly string[]): void {
+    this.subs = this.subs.filter((s) => !endpoints.includes(s.endpoint));
     this.save();
+    for (const endpoint of endpoints) this.notices.remove(endpoint);
   }
 
   /**
    * Sends to every subscribed browser, or `only` to those endpoints. Returns how many accepted it:
    * none while muted or inside the quiet schedule, unless `evenWhenQuiet` (the test notification).
+   * With `about`, what the notice depends on, it stays open until resolved and then closes; it is
+   * recorded before this returns its promise.
    */
-  async send(payload: PushPayload, only?: readonly string[], { evenWhenQuiet = false } = {}): Promise<number> {
+  async send(payload: PushPayload, only?: readonly string[], { evenWhenQuiet = false, about }: { evenWhenQuiet?: boolean; about?: NoticeAbout } = {}): Promise<number> {
     const quiet = evenWhenQuiet ? null : this.quiet();
     if (quiet) {
       console.log(`[push] ${payload.title}: no se envía, ${QUIET_LOG[quiet]}`);
       return 0;
     }
-    const body = JSON.stringify(payload);
+    const { tag } = payload;
+    const at = about && this.notices.open(tag, about);
+    // The owner may have answered while the notice was being prepared.
+    if (about?.kind === 'pane' && this.resolvedPane?.(about)) this.settle((a) => a === about);
+    const body = JSON.stringify(at === undefined ? payload : { ...payload, at });
+    // The topic collapses pending pushes with the same tag in the push service.
+    const options = { TTL: 600, urgency: 'high', topic: tag ? pushTopic(tag) : undefined } as const;
     const targets = only ? this.subs.filter((s) => only.includes(s.endpoint)) : this.subs;
     let ok = 0;
-    const gone: string[] = [];
-    await Promise.all(
-      targets.map(async (sub) => {
-        try {
-          // The topic collapses pending pushes with the same tag in the push service.
-          const topic = payload.tag ? pushTopic(payload.tag) : undefined;
-          await webpush.sendNotification(sub, body, { TTL: 600, urgency: 'high', topic, timeout: this.timeout });
-          ok++;
-        } catch (err) {
-          const status = (err as { statusCode?: number }).statusCode;
-          if (status === 404 || status === 410) gone.push(sub.endpoint);
-          else console.warn(`[push] fallo al enviar a ${new URL(sub.endpoint).host}: ${(err as Error).message}`);
-        }
-      }),
-    );
-    if (gone.length) {
-      this.subs = this.subs.filter((s) => !gone.includes(s.endpoint));
-      this.save();
+    try {
+      await Promise.all(
+        targets.map(({ endpoint }) =>
+          this.inOrder(endpoint, tag, async () => {
+            // Read again at its turn: it may have unsubscribed while it waited.
+            const sub = this.subs.find((s) => s.endpoint === endpoint);
+            if (!sub || !(await this.deliver(sub, body, options))) return;
+            ok++;
+            if (at !== undefined && this.has(endpoint)) this.notices.accepted(at, endpoint);
+          }),
+        ),
+      );
+    } finally {
+      if (at !== undefined) this.notices.sent(at);
     }
     return ok;
+  }
+
+  /** One Web Push request, and whether the service accepted it. A browser it no longer knows is unsubscribed. */
+  private async deliver(sub: StoredSubscription, body: string, options: webpush.RequestOptions): Promise<boolean> {
+    try {
+      await webpush.sendNotification(sub, body, { ...options, timeout: this.timeout });
+      return true;
+    } catch (err) {
+      const status = (err as { statusCode?: number }).statusCode;
+      if (status === 404 || status === 410) this.forget([sub.endpoint]);
+      else console.warn(`[push] fallo al enviar a ${new URL(sub.endpoint).host}: ${(err as Error).message}`);
+      return false;
+    }
+  }
+
+  /** Runs `job` once every push of `tag` to `endpoint` queued before it has ended. */
+  private inOrder(endpoint: string, tag: string, job: () => Promise<void>): Promise<void> {
+    // An endpoint is a URL, without spaces.
+    const key = `${endpoint} ${tag}`;
+    const run = (this.queues.get(key) ?? Promise.resolve()).then(job);
+    const tail: Promise<void> = run
+      .catch(() => {})
+      .then(() => {
+        if (this.queues.get(key) === tail) this.queues.delete(key);
+      });
+    this.queues.set(key, tail);
+    return run;
+  }
+
+  /**
+   * The push that shows nothing and closes the resolved notice of `at`, to the browsers that got it
+   * and still show it. Neither the mute nor the quiet schedule holds it back: it only takes away.
+   */
+  private close(tag: string, at: number): void {
+    const push: PushClose = { close: tag, at };
+    const body = JSON.stringify(push);
+    // Every browser queues: one whose notice is still on its way joins the record before its turn.
+    for (const sub of this.subs) {
+      this.inOrder(sub.endpoint, tag, async () => {
+        // It may have said the notice is gone, or taken a newer one of the tag.
+        if (!this.notices.has(at, sub.endpoint)) return;
+        if (new URL(sub.endpoint).host === GOOGLE_PUSH_HOST) {
+          await this.deliver(sub, body, { TTL: CLOSE_TTL, urgency: 'normal', topic: pushTopic(tag) });
+        }
+        this.notices.closed(at, sub.endpoint);
+      }).catch((err: Error) => console.warn(`[push] no se pudo cerrar el aviso ${tag}: ${err.message}`));
+    }
   }
 }
