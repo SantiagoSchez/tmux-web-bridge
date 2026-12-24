@@ -84,7 +84,7 @@ The fourth line shows only once twb opened the window (`openedAt`): for `again` 
 
 ### D10. The card and the push name each end in the same order
 
-The card has two rows, «De» and «Para», each «máquina X · espacio Y · ventana Z», which wraps on a narrow phone where a three-column table would not fit. The push and «Actividad» use «X › Y › Z», after the «espacio › ventana» of the windows view. The machine always shows: `multiHost` stops deciding it here. A message with `opens` says «ventana nueva: se abrirá al aceptar» or «se cerró: se volverá a abrir al aceptar».
+The card has two rows, «De» and «Para», each «máquina X · espacio Y · ventana Z», which wraps on a narrow phone where a three-column table would not fit. The push and «Actividad» use «X › Y › Z», after the «espacio › ventana» of the windows view. The machine always shows: `multiHost` stops deciding it here. A message with `opens` says «Ventana nueva: se abrirá al aceptar» or «Se cerró: se volverá a abrir al aceptar». The hub keeps `opens` up to date while the message waits, from the snapshot it already has: the receiver's window can close, or a missing one appear, before the owner decides.
 
 ### D11. A message in the strip opens its card in a sheet
 

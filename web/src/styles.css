@@ -1204,9 +1204,37 @@ body.list-dragging * {
   --state-color: var(--mauve);
   align-items: flex-start;
 }
-.agent-to {
+/* «Respuesta al mensaje N · hace …» takes two lines in the sidebar instead of losing its end. */
+.agent-card .card-title {
+  white-space: normal;
+}
+.agent-age {
+  white-space: nowrap;
   font-size: 13px;
+  font-weight: normal;
   color: var(--overlay1);
+}
+/* Both ends, one under the other, each wrapping in its own column: a narrow phone has no room for more. */
+.agent-ends {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 8px;
+  margin: 4px 0 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.agent-ends dt {
+  color: var(--overlay1);
+}
+.agent-ends dd {
+  margin: 0;
+  color: var(--subtext1);
+}
+.agent-opens {
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--subtext1);
 }
 .agent-text {
   margin-top: 8px;
@@ -1619,6 +1647,12 @@ body.list-dragging * {
   flex-direction: row;
   align-items: baseline;
   gap: 8px;
+}
+/* A message between agents has its ends, its text and its buttons one under the other in either view. */
+.tree.compact .agent-card .card-body {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
 }
 .tree.compact .card-title {
   flex: 0 1 auto;
@@ -2389,6 +2423,13 @@ body.list-dragging * {
 .pchip-host {
   color: var(--overlay1);
   font-size: 12px;
+}
+/* A waiting message: both windows' names have to show on a narrow phone. */
+.pchip-message {
+  border-color: var(--mauve);
+}
+.pchip-message .pchip-name {
+  max-width: 110px;
 }
 
 /* ------------------------------------------------------------ drawer (phone) */

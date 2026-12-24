@@ -151,6 +151,18 @@ Wherever the panel or a push notification shows a message, it SHALL name the mac
 - **WHEN** the owner reads its card
 - **THEN** it shows, for each end, the machine `dev-box`, the space and the window, labelled as sender and receiver
 
+#### Scenario: The receiver closes while the message waits
+
+- **GIVEN** a message to the open window `tests` of `api` waits for the owner
+- **WHEN** that window closes, before the owner decides
+- **THEN** its card says that the window closed and that accepting the message opens it again
+
+#### Scenario: The missing window appears while the message waits
+
+- **GIVEN** the card of a waiting message says that accepting it opens the window `tests` of `api`
+- **WHEN** the owner opens a window of that name with an agent
+- **THEN** the card no longer says that a window will open
+
 #### Scenario: A push for a new window
 
 - **GIVEN** no rule allows a message from `shop` on `dev-box` to the new window `tests` of `api` on `mac`

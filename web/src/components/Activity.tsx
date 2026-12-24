@@ -51,13 +51,17 @@ function what(e: ActivityEvent): string {
   }
 }
 
-const OUTCOME: Record<ActivityMessage['outcome'], string> = { delivered: 'entregado', rejected: 'rechazado', expired: 'caducado sin entregar', failed: 'sin entregar: el destino ya no estaba' };
+const OUTCOME: Record<ActivityMessage['outcome'], string> = { delivered: 'entregado', rejected: 'rechazado', expired: 'caducado sin entregar', failed: 'sin entregar' };
+const OPENED: Record<NonNullable<ActivityMessage['opened']>, string> = { new: ' en una ventana nueva', again: ' en su ventana, que twb volvió a abrir' };
 
-/** An agent's message that reached its end: who sent it and what became of it. */
+/** One end of a message, always with its machine. */
+const endPath = (r: ActivityMessage['from']) => `${r.hostName} › ${r.space} › ${r.windowName}`;
+
+/** An agent's message that reached its end: who sent it to whom and what became of it. */
 function messageText(m: ActivityMessage): string {
-  const from = `«${m.from.windowName}» [${m.from.space}]${multiHost.value ? ` de ${m.from.hostName}` : ''}`;
+  const opened = m.opened ? OPENED[m.opened] : '';
   const by = m.outcome === 'delivered' && m.by === 'rule' ? ' (permitido siempre)' : '';
-  return `Mensaje de ${from} ${OUTCOME[m.outcome]}${by}`;
+  return `Mensaje de ${endPath(m.from)} para ${endPath(m.to)}, ${OUTCOME[m.outcome]}${opened}${by}`;
 }
 
 /**
@@ -150,7 +154,7 @@ function RowBody({ event: e, words, count, time, timeTitle }: { event: ActivityE
         </span>
         <span class="project-hint">
           {words}
-          {multiHost.value && e.kind !== 'account' ? ` · ${e.hostName}` : ''}
+          {multiHost.value && e.kind !== 'account' && e.kind !== 'message' ? ` · ${e.hostName}` : ''}
         </span>
         {e.account?.suggest && <SwitchButton event={e} />}
         {e.account?.restart && <RestartButton event={e} />}
@@ -170,7 +174,7 @@ function WindowButton({ event: e, class: extra, close, children }: { event: Acti
       type="button"
       class={`menu-item activity-row ${extra}`}
       disabled={!target}
-      title={target ? 'Abrir la ventana' : e.kind === 'account' ? 'Cambio automático de cuenta' : 'Esa ventana ya no está abierta'}
+      title={target ? 'Abrir la ventana' : e.kind === 'account' ? 'Cambio automático de cuenta' : e.window ? 'Esa ventana ya no está abierta' : 'Esa ventana no está abierta'}
       onClick={() => {
         if (!target || !e.window) return;
         close();

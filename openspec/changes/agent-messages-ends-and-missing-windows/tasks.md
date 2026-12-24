@@ -50,17 +50,19 @@
 
 ## 6. The panel (web)
 
-- [ ] 6.1 Delegate this group to `ka-developer`: layer `web`, tasks 6.2 to 6.5, `design.md` and the spec deltas
-- [ ] 6.2 Move the message card of `Tree.tsx` to a component of its own and give it the «De» and «Para» rows and the line about the window (D10)
-- [ ] 6.3 Show the waiting messages first in `PendingStrip`, and open the card in a sheet that closes once the message is decided (D11)
-- [ ] 6.4 In `Activity.tsx`, name both ends and the new window, and stop saying that every failed message lost its receiver; in `AgentRules.tsx`, say that a rule also lets twb open windows
-- [ ] 6.5 Check every panel scenario of the delta in a browser against an isolated hub, with touch emulation at 360 px and with a mouse at 1280 px: the card with long names, one machine and two, the strip with only a message and with panes, deciding from the sheet, deciding on another device, the back button. Verify with a screenshot of the card, the strip and the sheet
-- [ ] 6.6 Commit the group with `/ka:commit` once the typecheck of `web` passes
+- [x] 6.1 Delegate this group to `ka-developer`: layer `web`, tasks 6.2 to 6.5, `design.md` and the spec deltas
+- [x] 6.2 Move the message card of `Tree.tsx` to a component of its own and give it the «De» and «Para» rows and the line about the window (D10)
+- [x] 6.3 Show the waiting messages first in `PendingStrip`, and open the card in a sheet that closes once the message is decided (D11)
+- [x] 6.4 In `Activity.tsx`, name both ends and the new window, and stop saying that every failed message lost its receiver; in `AgentRules.tsx`, say that a rule also lets twb open windows
+- [x] 6.5 Check every panel scenario of the delta in a browser against an isolated hub, with touch emulation at 360 px and with a mouse at 1280 px: the card with long names, one machine and two, the strip with only a message and with panes, deciding from the sheet, deciding on another device, the back button. Verify with a screenshot of the card, the strip and the sheet
+- [x] 6.6 Commit the group with `/ka:commit` once the typecheck of `web` passes
 
 ## 7. Check with real agents
 
-- [ ] 7.1 With an isolated hub and an isolated tmux (`-S`, `-f /dev/null`), send a message to a missing window for each agent this machine has signed in (Claude Code, Antigravity, Copilot CLI): the window opens, the header arrives whole with its lines, and the reply works. Write which agents were checked and which were not
-- [ ] 7.2 In the same setup, close the window of a delivered message's sender and reply to it: one window opens again, named as before, with the line about the earlier conversation
+- [x] 7.1 With an isolated hub and an isolated tmux (`-S`, `-f /dev/null`), send a message to a missing window for each agent this machine has signed in (Claude Code, Antigravity, Copilot CLI): the window opens, the header arrives whole with its lines, and the reply works. Write which agents were checked and which were not
+  - Checked with Claude Code 2.1.358 (window opened in an open session) and Antigravity 1.6.4 (window opened in a session opened from its folder). The header arrived whole in both and both replied. The folder-trust question of Antigravity held the message past the minute without failing it. Copilot CLI is not installed on this machine: not checked.
+- [x] 7.2 In the same setup, close the window of a delivered message's sender and reply to it: one window opens again, named as before, with the line about the earlier conversation
+  - Checked with Claude Code: the window opened again once, in the background, named and pinned as before.
 
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
