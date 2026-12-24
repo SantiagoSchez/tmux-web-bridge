@@ -27,10 +27,11 @@
 
 ## 4. The repository stops deploying
 
-- [ ] 4.1 Delete `.github/workflows/deploy.yml`, `deploy/docker/deploy.sh` and `deploy/docker/strip-config-hosts.mjs`, and verify `grep -rn "deploy\.sh\|deploy\.yml\|strip-config-hosts\|workflow run deploy"` finds them only in the archive and the changelog
-- [ ] 4.2 Take out of `README.md` the sentence about `deploy.sh` and the `hosts` block
-- [ ] 4.3 Rewrite the two actions of `pullRequests` in `.claude/ka.json` for D5 and D6, and their `paths` (nothing under `deploy/` or `.github/` reaches the image now), and verify `ka scope` says the trial applies to this branch. Do not run `ka sync`: with the plugin installed it would also bring its new version's rules, and the owner leaves that update for later (design, Risks)
-- [ ] 4.4 Commit the group with `/ka:commit` once `pnpm --filter server test` passes
+- [x] 4.1 Delete `.github/workflows/deploy.yml`, `deploy/docker/deploy.sh` and `deploy/docker/strip-config-hosts.mjs`, and verify `grep -rn "deploy\.sh\|deploy\.yml\|strip-config-hosts\|workflow run deploy"` finds them only in the archive and the changelog
+  - the release and server standards still name them; group 7 rewrites those lines
+- [x] 4.2 Take out of `README.md` the sentence about `deploy.sh` and the `hosts` block
+- [x] 4.3 Rewrite the two actions of `pullRequests` in `.claude/ka.json` for D5 and D6, and their `paths` (nothing under `deploy/` or `.github/` reaches the image now), and verify `ka scope` says the trial applies to this branch. Do not run `ka sync`: with the plugin installed it would also bring its new version's rules, and the owner leaves that update for later (design, Risks)
+- [x] 4.4 Commit the group with `/ka:commit` once `pnpm --filter server test` passes
 
 ## 5. Rehearse the deployer
 
