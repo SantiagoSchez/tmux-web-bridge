@@ -50,6 +50,12 @@
 - [x] F.4 The two nitpicks: the title of the scenario of a hub installed by hand, and the rollback of the Migration Plan
 - [x] F.5 Commit the group with `/ka:commit` once the tests of the layer pass
 
+## Fix of round 2
+
+- [x] G.1 R2-01: after a deploy that failed by a cause on the host, `deploy` is moved to the release again instead of forcing the commit it points at, which is already the previous one (the release standards and the risks of `design.md`)
+- [x] G.2 R2-02: `design.md` says when the generated rule is updated, as the owner answered
+- [x] G.3 Commit the group with `/ka:commit`
+
 ## 6. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

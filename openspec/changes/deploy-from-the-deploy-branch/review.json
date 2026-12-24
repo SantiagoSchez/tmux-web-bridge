@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "pr": null,
+  "pr": 243,
   "budget": {
     "maxRounds": 3,
     "extensions": [],
@@ -22,6 +22,22 @@
         "question": 0,
         "nitpick": 2
       }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "2bd8dac68168f0ff5d0a37de738ddb6140bf5f77",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-24T09:44:12.530Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 1,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -38,8 +54,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "9f904aa736938ceb64cb0d994d9ea56cc8d4a537",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -64,8 +80,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "9f904aa736938ceb64cb0d994d9ea56cc8d4a537",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": "follow-up",
@@ -90,8 +106,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "9f904aa736938ceb64cb0d994d9ea56cc8d4a537",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": "fix",
@@ -134,6 +150,46 @@
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 76,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
+      "id": "R2-01",
+      "severity": "REQUIRED",
+      "path": "docs/dev-standards/release-standards.md",
+      "symbol": null,
+      "title": "After a failed release deploy, forcing the same commit redeploys the previous version, because deploy was already moved back",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "2bd8dac68168f0ff5d0a37de738ddb6140bf5f77",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 98,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
+      "id": "R2-02",
+      "severity": "QUESTION",
+      "path": "openspec/changes/deploy-from-the-deploy-branch/design.md",
+      "symbol": null,
+      "title": "The stale generated rule may not fail at once: its restore can read an old deploy run and leave the hub on the trial",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "2bd8dac68168f0ff5d0a37de738ddb6140bf5f77",
+      "state": "withdrawn",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": "The owner updates the harness in a change of its own right after this merge, which regenerates the rule. Until then the session that merges follows .claude/ka.json and the release standards.",
       "route": null,
       "followUp": null
     }

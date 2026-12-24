@@ -94,8 +94,8 @@ The record says where the branch was moved, not what came to run. So a deploy th
 - [The deployer's first deploy of the hub fails] → it rolls back by itself. Until the merge, `master` still has `deploy.yml` and the runner is still registered, so the previous version can be deployed as always.
 - [Both mechanisms deploy at once during the switch] → no release is cut and no other branch is deployed between the first move of `deploy` and the merge.
 - [`docker compose` run by root recreates `tailscale` or `llm`] → the deployer names the service `twb`, and the rehearsal and the first deploy check that the other containers keep running.
-- [A commit pushed to `deploy` that fails is never retried] → moving the branch to another commit, or forcing it on the host, tries again.
-- [`.claude/rules/ka-mandatory-steps.md`, generated from `.claude/ka.json`, still describes the trial and the restore with the deleted workflow until the owner updates the harness] → the owner chose it, to keep the harness update out of this change. `.claude/ka.json` and the release standards hold the right steps, and following the old text fails at once, because the workflow is gone.
+- [A commit that fails is not retried while `deploy` stays on it] → `deploy` goes back to the commit that still runs (D5), and moving it again to the one that failed, once its cause is fixed, tries it again.
+- [`.claude/rules/ka-mandatory-steps.md`, generated from `.claude/ka.json`, still describes the trial and the restore with the deleted workflow] → the owner chose to keep the harness update out of this change and to make it right after the merge, in a change of its own, which regenerates the rule. Until then `.claude/ka.json` and the release standards hold the right steps. The old restore may not fail by itself: it could read an old run of `deploy` and change nothing.
 - [What a trial writes under `data/` stays after the restore] → as before; release-standards keeps its warning.
 
 ## Migration Plan
@@ -104,6 +104,7 @@ The record says where the branch was moved, not what came to run. So a deploy th
 2. In the human review, on the owner's yes to the trial: create the ruleset, move `deploy` to the branch, install the deployer on the hub's host, look at what it would change, and start its timer. That deploy is both the trial and the first real run. The runner stays registered.
 3. After the merge, move `deploy` to the merge commit. The usual restore cannot run this once: what the hub ran before returns no commit (D2).
 4. Unregister the runner, remove its service from the host, and delete what the old script left there (`app.prev`, the image `twb:previous`).
-5. Propose a release. It is the first one deployed by moving `deploy`.
+5. Update the harness in a change of its own, which regenerates `.claude/rules/ka-mandatory-steps.md`.
+6. Propose a release. It is the first one deployed by moving `deploy`.
 
 **Rollback:** before the merge, stop the timer and deploy the latest release's tag with `deploy.yml`. The merge removes that workflow. From then on the hub already runs this change, and moving `deploy` takes it to any commit that holds it; to a release before it, as D2 says.

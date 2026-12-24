@@ -20,7 +20,7 @@ A deploy is done when the hub answers with the commit `deploy` was moved to. Ask
 timeout 600 bash -c 'until curl -fsS -m 5 "$0/api/health" | grep -qF "\"commit\":\"$1\""; do sleep 5; done' <panel address> <full commit hash>
 ```
 
-When the 10 minutes run out, the deploy failed or never started. A failed deploy (the image does not build, or the hub does not answer with its commit in time) puts the previous version back, sends the owner a notice and is not tried again until `deploy` moves to another commit or someone forces it on the host. The reason is in the deployer's log there. Move `deploy` back at once to the commit the hub still runs, which `/api/health` tells: the branch then says what runs, and the restore after a trial, which reads its moves, does not find the commit that failed.
+When the 10 minutes run out, the deploy failed or never started. A failed deploy (the image does not build, or the hub does not answer with its commit in time) puts the previous version back, sends the owner a notice and is not tried again while `deploy` stays on that commit. The reason is in the deployer's log there. Move `deploy` back at once to the commit the hub still runs, which `/api/health` tells: the branch then says what runs, and the restore after a trial, which reads its moves, does not find the commit that failed.
 
 ### Trying a branch before the merge
 
@@ -73,6 +73,6 @@ Follow both:
 - The tag starts `.github/workflows/release.yml`, which publishes the GitHub release. Take the run's id from `gh run list --workflow release --branch vX.Y.Z`, a few seconds after the push, and follow it with `gh run watch <run-id> --exit-status`: without the id it fails outside a terminal, and without `--exit-status` it exits 0 when the run fails. It builds the browser extension, creates the release as a draft with the version's section of `CHANGELOG.md` as its notes, attaches `twb-browser-extension-vX.Y.Z.zip` and `twb-stream-deck-vX.Y.Z.streamDeckPlugin` (the Stream Deck plugin, validated and packed with the locked `@elgato/cli`) and only then publishes it: machines with the extension turned on (Ajustes › Extensión) download it when they update the kit. The plugin is installed by hand, with a double click on its file.
 - The move of `deploy` updates the hub, followed as «Following a deploy» says. The hub looks for the release of its version every 2 minutes and then warns about the kits to update.
 
-If the release workflow fails, the release stays a draft or does not exist: fix the cause and start it again with `gh workflow run release -f tag=vX.Y.Z`. It reuses a release that already exists. If the deploy fails, the hub stays on its previous version: a cause in the code is fixed in a new release, and one on the host is fixed there and the same commit forced.
+If the release workflow fails, the release stays a draft or does not exist: fix the cause and start it again with `gh workflow run release -f tag=vX.Y.Z`. It reuses a release that already exists. If the deploy fails, the hub stays on its previous version: move `deploy` back as «Following a deploy» says. A cause in the code is fixed in a new release; one on the host is fixed there, and then `deploy` is moved to the release again, with the command above.
 
 The sections of `CHANGELOG.md` up to 1.21.0 were copied from the notes of the GitHub releases.
