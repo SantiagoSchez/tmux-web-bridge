@@ -35,23 +35,25 @@
 
 ## 5. Rehearse the deployer
 
-- [ ] 5.1 With the real deployer and a copy of the stack on this machine (only `twb`, on another port, with its own data, under a memory limit), deploy `v1.54.1` by hand, then this branch, and verify that `/api/health` answers with the branch's commit without a session and that the panel's footer names the branch
-- [ ] 5.2 Deploy a commit whose hub does not answer, and verify the deployer goes back to the previous one; note the result of 5.1 and 5.2 and remove the containers, images and folders of the rehearsal
+- [x] 5.1 With the real deployer and a copy of the stack on this machine (only `twb`, on another port, with its own data, under a memory limit), deploy `v1.54.1` by hand, then this branch, and verify that `/api/health` answers with the branch's commit without a session and that the panel's footer names the branch
+  - `v1.54.1` by hand answered with no commit; the deployer then deployed the branch in 34 s, `/api/health` answered with its commit without a session, the footer named the branch, and the other container of the stack was not touched. The same commit with a `v*` tag shows no branch
+- [x] 5.2 Deploy a commit whose hub does not answer, and verify the deployer goes back to the previous one; note the result of 5.1 and 5.2 and remove the containers, images and folders of the rehearsal
+  - a commit that starts and does not answer, and `v1.54.1` deployed by the deployer, were both refused: the previous version came back, a notice went out and the commit was not tried again
 
 ## 6. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 6.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
-- [ ] 6.2 Run `ka pr-check --before-review` and fix every failure
+- [x] 6.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
+- [x] 6.2 Run `ka pr-check --before-review` and fix every failure
 
 ## 7. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 7.1 Rewrite with `/ka:update-docs` the Deployment section of the release standards (the `deploy` branch, following a deploy, the trial and its restore, what a failed deploy leaves, versions with no commit) and «Cutting a release» (D3), with no name or address of the owner's
-- [ ] 7.2 In the same run, correct the server standards (`/api/health` returns the commit without a session and nothing else, and why; a deploy runs no tests) and verify the base standards and `AGENTS.md` still say what is true
-- [ ] 7.3 Correct the Purpose of `openspec/specs/hub-version/spec.md`, which speaks only of the footer
-- [ ] 7.4 Add the changelog entry with `/ka:changelog` and verify it says what someone running their own hub notices
-- [ ] 7.5 Commit the group with `/ka:commit` once the tests of the layer pass
+- [x] 7.1 Rewrite with `/ka:update-docs` the Deployment section of the release standards (the `deploy` branch, following a deploy, the trial and its restore, what a failed deploy leaves, versions with no commit) and «Cutting a release» (D3), with no name or address of the owner's
+- [x] 7.2 In the same run, correct the server standards (`/api/health` returns the commit without a session and nothing else, and why; a deploy runs no tests) and verify the base standards and `AGENTS.md` still say what is true
+- [x] 7.3 Correct the Purpose of `openspec/specs/hub-version/spec.md`, which speaks only of the footer
+- [x] 7.4 Add the changelog entry with `/ka:changelog` and verify it says what someone running their own hub notices
+- [x] 7.5 Commit the group with `/ka:commit` once the tests of the layer pass
 
 ## 8. Review loop
 <!-- ka-step: 6 -->

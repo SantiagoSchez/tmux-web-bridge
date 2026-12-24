@@ -2,7 +2,7 @@
 
 ## Purpose
 
-What the footer at the bottom of the side list says about the code the hub runs: its version, the date of that version's release, and the branch it was deployed from when it does not run a release, so that the owner knows what they are trying.
+What the hub says about the code it runs. The footer at the bottom of the side list gives its version, the date of that version's release, and the branch it was deployed from when it does not run a release, so that the owner knows what they are trying. `/api/health` gives the commit, so that whoever deploys it knows which version answers.
 
 ## Requirements
 
