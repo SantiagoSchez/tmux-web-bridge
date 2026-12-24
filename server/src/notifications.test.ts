@@ -1,20 +1,21 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
-import type { PaneInfo, PushPayload } from '../../shared/types.js';
+import type { HostStatus, PaneInfo, PaneState, PushPayload } from '../../shared/types.js';
 import type { Config } from './config.js';
 import { ConnectionRegistry } from './connections.js';
 import type { HostMonitor, PaneContext } from './host.js';
 import { Notifier, respondToChoice } from './notifications.js';
-import type { PushService, QuietReason } from './push.js';
+import type { NoticeAbout, PushService, QuietReason } from './push.js';
 import { plainScreen } from './fixtures/screen.js';
 
 const MAC = 'https://push.example/mac';
 
 /** A machine with one Claude pane (%1 in window @1) whose tmux answers every call with `screen` (nothing by default). */
-function fakeHost(pane: Partial<PaneInfo> = {}, screen = ''): HostMonitor {
+function fakeHost(pane: Partial<PaneInfo> = {}, screen = '', status: HostStatus = 'ok'): HostMonitor {
   const host = {
     id: 'mac',
     name: 'Mac',
+    snapshot: { status },
     refresh: async () => {},
     exec: { run: async () => screen },
     findPane: (paneId: string): PaneContext | null =>
@@ -31,20 +32,20 @@ function fakeHost(pane: Partial<PaneInfo> = {}, screen = ''): HostMonitor {
  * `quiet`: why pushes are held back right now (the mute or the quiet schedule), or null.
  */
 function fakePush(subscribed: string[], gone: string[] = [], quiet: QuietReason | null = null) {
-  const sent: { payload: PushPayload; only?: readonly string[] }[] = [];
+  const sent: { payload: PushPayload; only?: readonly string[]; about?: NoticeAbout }[] = [];
   const push = {
     quiet: () => quiet,
     has: (e: string) => subscribed.includes(e),
-    send: async (payload: PushPayload, only?: readonly string[]) => {
-      sent.push({ payload, only });
+    send: async (payload: PushPayload, only?: readonly string[], options?: { about?: NoticeAbout }) => {
+      sent.push({ payload, only, about: options?.about });
       return (only ?? subscribed).filter((e) => subscribed.includes(e) && !gone.includes(e)).length;
     },
   };
   return { push: push as unknown as PushService, sent };
 }
 
-function notifier(conns: ConnectionRegistry, push: PushService): Notifier {
-  return new Notifier({ fallbackDelayMs: 4000 } as Config, new Map([['mac', fakeHost()]]), push, conns);
+function notifier(conns: ConnectionRegistry, push: PushService, host = fakeHost()): Notifier {
+  return new Notifier({ fallbackDelayMs: 4000 } as Config, new Map([['mac', host]]), push, conns);
 }
 
 const done = { host: 'mac', pane: '%1', state: 'done' as const, title: '✅ claude [twb]', message: 'Listo' };
@@ -556,4 +557,64 @@ test('a line in the text of a command does not hide what is above it in a narrow
       assert.deepEqual(await pressLater('agy', running('one'), running('two')), REFUSED, `${width}: ${next}`);
     }
   }
+});
+
+// ---------------------------------------------------------------- what a notice depends on
+
+/** The notice the hub records for the pane %1 of the Mac while it waits in `state`. */
+const waits = (state: PaneState): NoticeAbout => ({ kind: 'pane', host: 'mac', pane: '%1', state });
+/** A pane with no agent to read a menu from: its notice goes out at once. */
+const plain = (state: PaneState): Partial<PaneInfo> => ({ state, agent: undefined, command: 'zsh' });
+
+async function aboutOf(host: HostMonitor, state: 'question' | 'attention' | 'done'): Promise<NoticeAbout | undefined> {
+  const { push, sent } = fakePush([MAC]);
+  await notifier(new ConnectionRegistry(), push, host).onScriptNotify({ ...done, state });
+  assert.equal(sent.length, 1);
+  return sent[0].about;
+}
+
+test("a window's notice carries its pane and the state it is about", async () => {
+  for (const state of ['question', 'attention', 'done'] as const) {
+    assert.deepEqual(await aboutOf(fakeHost(plain(state)), state), waits(state), state);
+  }
+});
+
+test('the notice of a finished turn whose pane already shows 🤖 waits on that mark', async () => {
+  assert.deepEqual(await aboutOf(fakeHost(plain('idle')), 'done'), waits('idle'));
+});
+
+test('a finished turn on a machine that cannot be read waits on ✅, whatever the old reading showed', async () => {
+  assert.deepEqual(await aboutOf(fakeHost(plain('idle'), '', 'error'), 'done'), waits('done'));
+});
+
+test('a question answered while its notice was prepared is recorded as a question, to be closed at once', async () => {
+  assert.deepEqual(await aboutOf(fakeHost(plain('busy')), 'question'), waits('question'));
+});
+
+test('a notice resent to every device closes as the first one would', async () => {
+  const conns = new ConnectionRegistry();
+  const mac = conns.add({});
+  conns.update(mac.id, { visible: false, present: true });
+  conns.setPushEndpoint(mac.id, MAC);
+  const { push, sent } = fakePush([MAC, 'https://push.example/phone'], [MAC]);
+
+  await notifier(conns, push).onScriptNotify(done);
+  assert.deepEqual(sent.map((s) => s.about), [waits('done'), waits('done')]);
+});
+
+test('the notice of a pane the hub cannot find never closes on its own', async () => {
+  const { push, sent } = fakePush([MAC]);
+  await notifier(new ConnectionRegistry(), push).onScriptNotify({ ...done, pane: '%9' });
+  assert.deepEqual(sent.map((s) => s.about), [undefined]);
+});
+
+test('the notice of a mark no kit reported carries its pane too', async () => {
+  const { push, sent } = fakePush([MAC]);
+  const host = fakeHost(plain('done'));
+  const n = new Notifier({ fallbackDelayMs: 0 } as Config, new Map([['mac', host]]), push, new ConnectionRegistry());
+  const ctx = host.findPane('%1');
+  assert.ok(ctx);
+  n.onTransition({ ...ctx, from: 'busy', to: 'done' });
+  await new Promise((r) => setTimeout(r, 20));
+  assert.deepEqual(sent.map((s) => s.about), [waits('done')]);
 });

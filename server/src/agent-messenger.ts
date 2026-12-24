@@ -49,6 +49,7 @@ import type { MachineFolders } from './actions.js';
 import type { AgentMessageStore, AgentRuleStore } from './agent-store.js';
 import { foldersNamed, openAgentWindow } from './agent-window.js';
 import type { HostMonitor } from './host.js';
+import type { PushService } from './push.js';
 import { pasteIntoBox } from './paste.js';
 import { hostTargets } from './tasks.js';
 
@@ -67,6 +68,10 @@ const START_MS = 60_000;
 const RESTORE_MS = 30_000;
 /** How many open sessions and folders a refusal names. */
 const NAMES_IN_REFUSAL = 40;
+/** The most characters of a message its notification shows. */
+const NOTICE_TEXT_MAX = 1000;
+/** The most its payload takes in JSON: Web Push carries 4096 bytes, and the rest is for what is added to it. */
+const NOTICE_BYTES_MAX = 3800;
 const NOT_STARTED = 'La ventana se abrió, pero su agente no arrancó';
 const CLOSED = 'La ventana que twb abrió para el mensaje se cerró';
 
@@ -89,7 +94,7 @@ export interface MessengerDeps {
   tokens: { has(host: string): boolean };
   /** A machine's added folders and command: where a window for a message opens, and what starts there. */
   machineFolders: (host: HostMonitor) => MachineFolders;
-  push: { send(payload: PushPayload): Promise<number> };
+  push: Pick<PushService, 'send'>;
   activity: { add(e: Omit<ActivityEvent, 'id' | 'at'>): ActivityEvent };
   now?: () => number;
   /** How long a pane rests between two pastes (tests pass 0). */
@@ -387,7 +392,7 @@ export class AgentMessenger {
     });
     console.log(`[agentes] mensaje ${m.id} de ${logged(from)} a ${logged(to)}${allowed ? ': permitido por una regla' : ': espera tu decisión'}`);
     if (allowed) this.wake();
-    else void this.deps.push.send(this.pushOf(m)).catch((err: Error) => console.warn(`[agentes] push del mensaje ${m.id}: ${err.message}`));
+    else void this.deps.push.send(this.pushOf(m), undefined, { about: { kind: 'message', id: m.id } }).catch((err: Error) => console.warn(`[agentes] push del mensaje ${m.id}: ${err.message}`));
     return answer(m);
   }
 
@@ -398,18 +403,28 @@ export class AgentMessenger {
     };
     // What accepting it opens, when the receiver's window is not there.
     const opening = m.to.pane !== null || !m.opens ? '' : m.opens === 'new' ? ' (ventana nueva)' : ' (se volverá a abrir)';
-    const line = m.text.replace(/\s+/g, ' ').trim();
-    // «Aceptar» only on a text the owner could read whole: a cut one is accepted in the panel.
-    const cut = line.length > 140;
-    const reject = { action: 'agent:reject', title: 'Rechazar' };
-    return {
-      title: `📨 Mensaje de ${where(m.from)}`,
-      body: `Para ${where(m.to)}${opening}: ${cut ? `${line.slice(0, 139)}…` : line}`,
-      tag: `agent-${m.id}`,
-      url: '/',
-      actions: cut ? [reject] : [{ action: 'agent:accept', title: 'Aceptar' }, reject],
-      agentMessage: { id: m.id },
+    const title = `📨 Mensaje de ${where(m.from)}`;
+    const to = `Para ${where(m.to)}${opening}: `;
+    // By code points: a cut never splits a character.
+    const text = [...m.text.replace(/\s+/g, ' ').trim()];
+    const showing = (shown: number): PushPayload => {
+      const missing = text.length - shown;
+      return {
+        title,
+        body: `${to}${text.slice(0, shown).join('')}${missing ? `… (${missing === 1 ? 'falta 1 carácter' : `faltan ${missing} caracteres`})` : ''}`,
+        tag: `agent-${m.id}`,
+        url: '/',
+        actions: [
+          { action: 'agent:accept', title: 'Aceptar' },
+          { action: 'agent:reject', title: 'Rechazar' },
+        ],
+        agentMessage: { id: m.id },
+      };
     };
+    // The names are cut to a length of their own (agentEnd), so some of the text always fits.
+    let shown = Math.min(text.length, NOTICE_TEXT_MAX);
+    while (shown > 0 && Buffer.byteLength(JSON.stringify(showing(shown))) > NOTICE_BYTES_MAX) shown--;
+    return showing(shown);
   }
 
   // ------------------------------------------------------------ delivering

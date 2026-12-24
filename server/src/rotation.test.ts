@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test, type TestContext } from 'node:test';
 import {
   type AccountUsageNow,
   decideRotation,
@@ -14,7 +14,12 @@ import {
 } from '../../shared/rotation.js';
 import type { AccountRotationSettings, AccountsInfo, AccountUsage, ActivityAccountLimit, ClaudeAccount, HostStatus, RateLimits, UsageWindow } from '../../shared/types.js';
 import { checkLimits } from './limits-check.js';
-import { accountPastReason, AccountRotation, rotationNotice } from './rotation.js';
+import { accountPastReason, AccountRotation, reportRotation, rotationNotice } from './rotation.js';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { ActivityLog } from './activity.js';
+import type { NoticeAbout, PushService } from './push.js';
 
 // ---------------------------------------------------------------- settings
 
@@ -623,4 +628,25 @@ test('the target of a single machine skips the accounts it is told to', () => {
   assert.equal(removalTarget(accounts, 's1'), 's2');
   assert.equal(removalTarget(accounts, 's1', ['s2']), 's3');
   assert.equal(removalTarget(accounts, 's1', ['s2', 's3']), null);
+});
+
+/** A real «Actividad» log and a recorded push (a network boundary): what each push depends on, and the entries already there as it went. */
+function reporting(t: TestContext) {
+  // The log's own delayed save must not fire once the folder is gone.
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const dir = mkdtempSync(join(tmpdir(), 'twb-report-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const activity = new ActivityLog(dir);
+  const sent: { title: string; about: NoticeAbout | undefined; entries: number }[] = [];
+  const push: Pick<PushService, 'send'> = {
+    send: async (p, _only, options) => sent.push({ title: p.title, about: options?.about, entries: activity.list.length }),
+  };
+  return { deps: { activity, push }, activity, sent };
+}
+
+test('an automatic switch is an entry of «Actividad» and then a push that closes once «Actividad» is opened', (t) => {
+  const { deps, activity, sent } = reporting(t);
+  reportRotation(deps, { id: 'dev-box', name: 'Dev box' }, { from: 'Personal', to: 'Trabajo', limit: 'fiveHour', pct: 91 });
+  assert.deepEqual(activity.list.map((e) => [e.kind, e.host, e.hostName]), [['account', 'dev-box', 'Dev box']]);
+  assert.deepEqual(sent, [{ title: '🔄 Dev box: ahora con Trabajo', about: { kind: 'activity' }, entries: 1 }]);
 });

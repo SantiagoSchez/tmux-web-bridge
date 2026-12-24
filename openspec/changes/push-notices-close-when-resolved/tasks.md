@@ -28,15 +28,15 @@
 
 ## 4. Producers, resolution and wiring (server)
 
-- [ ] 4.1 Delegate this group to `ka-developer`: layer `server`, tasks 4.2 to 4.8, `design.md` and the spec deltas
-- [ ] 4.2 Test-first, add the rule that says whether a pane's notice is resolved (D3): answered, working again, seen, closed, question turned into permission request, finished with 🤖 from the start, host without a good reading, answered while the notice was prepared
-- [ ] 4.3 Test-first, pass `about` from `Notifier` and `AgentMessenger`, and from the producers of «Actividad»; none from the Copilot threshold, the test notification and a pane not in the tree (D2)
-- [ ] 4.4 Test-first, rewrite the text and the buttons of `pushOf()` (D8): short, 1200 characters, 2000 emojis, a text of quotes and backslashes that JSON lengthens, long names of windows, both buttons always
-- [ ] 4.5 Wire `server/src/index.ts`: `settle` on each host change, on a removed machine, on the messages' change and at start; `openNotices` in the broadcast and in the snapshot; `activitySeen`; `POST /api/push/gone`
-- [ ] 4.6 Boot smoke test: start the hub with a temporary data folder and an isolated tmux socket, wait for its ready line, call `POST /api/push/gone` without a session (401) and with a malformed body (400), read `openNotices` in the snapshot of `/ws`, and stop it
-- [ ] 4.7 Audit the payloads: list every producer and consumer of the table «Payloads», the browser extension and the Stream Deck plugin included, and confirm each one was updated or needs nothing
-- [ ] 4.8 Check that every producer of an «Actividad» notice adds its event before it sends the push (D7)
-- [ ] 4.9 Commit the group with `/ka:commit` once the tests and the typecheck of `server` pass
+- [x] 4.1 Delegate this group to `ka-developer`: layer `server`, tasks 4.2 to 4.8, `design.md` and the spec deltas
+- [x] 4.2 Test-first, add the rule that says whether a pane's notice is resolved (D3): answered, working again, seen, closed, question turned into permission request, finished with 🤖 from the start, host without a good reading, answered while the notice was prepared
+- [x] 4.3 Test-first, pass `about` from `Notifier` and `AgentMessenger`, and from the producers of «Actividad»; none from the Copilot threshold, the test notification and a pane not in the tree (D2)
+- [x] 4.4 Test-first, rewrite the text and the buttons of `pushOf()` (D8): short, 1200 characters, 2000 emojis, a text of quotes and backslashes that JSON lengthens, long names of windows, both buttons always
+- [x] 4.5 Wire `server/src/index.ts`: `settle` on each host change, on a removed machine, on the messages' change and at start; `openNotices` in the broadcast and in the snapshot; `activitySeen`; `POST /api/push/gone`
+- [x] 4.6 Boot smoke test: start the hub with a temporary data folder and an isolated tmux socket, wait for its ready line, call `POST /api/push/gone` without a session (401) and with a malformed body (400), read `openNotices` in the snapshot of `/ws`, and stop it
+- [x] 4.7 Audit the payloads: list every producer and consumer of the table «Payloads», the browser extension and the Stream Deck plugin included, and confirm each one was updated or needs nothing
+- [x] 4.8 Check that every producer of an «Actividad» notice adds its event before it sends the push (D7)
+- [x] 4.9 Commit the group with `/ka:commit` once the tests and the typecheck of `server` pass
 
 ## 5. The service worker and the panel (web)
 

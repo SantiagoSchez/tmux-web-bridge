@@ -65,7 +65,7 @@ export function reportGeminiRestart(deps: Pick<GeminiWatchDeps, 'activity' | 'pu
   deps.activity.add({ kind: 'account', host: host.id, hostName: host.name, account: ready.account });
   if (!ready.waited) return;
   deps.push
-    .send({ ...geminiRestartNotice(host.name, ready.account), tag: `gemini-restart:${host.id}`, url: `/${ACTIVITY_HREF}` })
+    .send({ ...geminiRestartNotice(host.name, ready.account), tag: `gemini-restart:${host.id}`, url: `/${ACTIVITY_HREF}` }, undefined, { about: { kind: 'activity' } })
     .catch((err: unknown) => console.warn(`[gemini] no se pudo enviar el aviso de ${host.id}: ${err instanceof Error ? err.message : String(err)}`));
 }
 
@@ -125,7 +125,7 @@ export class GeminiLimitWatch {
     console.log(`[gemini] ${host.id}: ${event.from} va por el ${event.pct} % de su ${LIMIT_TEXT[event.limit]}${event.suggest ? `; margen en ${event.suggest.alias}` : ''}`);
     this.deps.activity.add({ kind: 'account', host: host.id, hostName: host.name, account: event });
     this.deps.push
-      .send({ ...geminiWarningNotice(host.name, event), tag: `gemini:${host.id}:${event.limit}`, url: `/${ACTIVITY_HREF}` })
+      .send({ ...geminiWarningNotice(host.name, event), tag: `gemini:${host.id}:${event.limit}`, url: `/${ACTIVITY_HREF}` }, undefined, { about: { kind: 'activity' } })
       .catch((err: unknown) => console.warn(`[gemini] no se pudo enviar el aviso de ${host.id}: ${err instanceof Error ? err.message : String(err)}`));
   }
 }

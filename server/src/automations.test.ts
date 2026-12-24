@@ -2,10 +2,12 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { test } from 'node:test';
+import { test, type TestContext } from 'node:test';
 import { describeSchedule, nextRun, parseCron, scheduleProblem, type Schedule } from '../../shared/schedule.js';
-import type { ExtLaunchRequest, ExtLaunchResult, PaneState } from '../../shared/types.js';
-import { Automations } from './automations.js';
+import type { Automation, ExtLaunchRequest, ExtLaunchResult, PaneState } from '../../shared/types.js';
+import { Automations, reportAutomationRun } from './automations.js';
+import { ActivityLog } from './activity.js';
+import type { NoticeAbout, PushService } from './push.js';
 
 const at = (s: string) => new Date(s);
 const next = (s: Schedule, from: string) => nextRun(s, at(from))?.toString().slice(0, 21);
@@ -218,3 +220,34 @@ test(
     assert.deepEqual(launched.map((r) => r.agent), ['claude', 'claude']);
   }),
 );
+
+/** A real «Actividad» log and a recorded push (a network boundary): what each push depends on, and the entries already there as it went. */
+function reporting(t: TestContext) {
+  // The log's own delayed save must not fire once the folder is gone.
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const dir = mkdtempSync(join(tmpdir(), 'twb-report-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const activity = new ActivityLog(dir);
+  const sent: { title: string; about: NoticeAbout | undefined; entries: number }[] = [];
+  const push: Pick<PushService, 'send'> = {
+    send: async (p, _only, options) => sent.push({ title: p.title, about: options?.about, entries: activity.list.length }),
+  };
+  return { deps: { activity, push }, activity, sent };
+}
+
+const nightly = { id: 'a1', name: 'Nocturna', host: 'dev-box' } as Automation;
+
+test('an automation that could not launch is an entry of «Actividad» and then a push that closes once «Actividad» is opened', (t) => {
+  const { deps, activity, sent } = reporting(t);
+  reportAutomationRun(deps, undefined, nightly, { at: 1, status: 'error', manual: false, message: 'sin conexión' });
+  assert.deepEqual(activity.list.map((e) => [e.kind, e.windowName, e.text]), [['error', 'Nocturna', 'sin conexión']]);
+  assert.deepEqual(sent, [{ title: '⚠️ Nocturna', about: { kind: 'activity' }, entries: 1 }]);
+});
+
+test('an automation that launched or was skipped pushes nothing', (t) => {
+  const { deps, activity, sent } = reporting(t);
+  reportAutomationRun(deps, undefined, nightly, { at: 1, status: 'launched', manual: false, window: '@1', pane: '%1' });
+  reportAutomationRun(deps, undefined, nightly, { at: 2, status: 'skipped', manual: false, message: 'la anterior sigue' });
+  assert.deepEqual(activity.list.map((e) => e.kind), ['skipped', 'launch']);
+  assert.deepEqual(sent, []);
+});

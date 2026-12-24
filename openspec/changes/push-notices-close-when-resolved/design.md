@@ -67,7 +67,7 @@ A payload sent without `about` carries no `at` and is neither recorded nor close
 
 `PushService.settle(resolved: (about) => boolean)` takes off the list the open notices the predicate names. `server/src/index.ts` calls it when something that may resolve one changes:
 
-- **Pane**: at each `change` of a host whose reading is good, for the notices of that host. Resolved when the pane is gone, or when its state is not the one of the notice and is not a question or a permission request. A host without a good reading resolves nothing. Removing a machine from the panel resolves all of its notices.
+- **Pane**: at each `change` of a host whose reading is good, for the notices of that host. Resolved when the pane is gone, or when its state is not the one of the notice, unless one is a question and the other a permission request. A host without a good reading resolves nothing. Removing a machine from the panel resolves all of its notices.
 - **Message**: at each `change` of the messages, and once at start. Resolved when the message is not `pending`.
 - **Activity**: at the panel's `activitySeen`.
 
@@ -113,7 +113,7 @@ The panel sends `{ t: 'activitySeen' }` when the sheet opens, when a page with t
 
 ### D8. The message's notification shows up to 1000 characters and always both buttons
 
-`pushOf()` of `server/src/agent-messenger.ts` stops choosing the buttons by length. The text, in one line, is cut at 1000 characters (code points, so none is split), or earlier when the whole payload in JSON would pass 3800 bytes, which leaves room for the encryption within 4096. A cut text ends with «… (faltan N caracteres)», N counted on that same one-line text.
+`pushOf()` of `server/src/agent-messenger.ts` stops choosing the buttons by length. The text, in one line, is cut at 1000 characters (code points, so none is split), or earlier when the whole payload in JSON would pass 3800 bytes, which leaves room for the encryption within 4096. A cut text ends with «… (faltan N caracteres)», or «… (falta 1 carácter)», N counted on that same one-line text.
 
 The receiver always gets the message whole: the cut is only in the notification. How many lines Android shows when the notification is expanded depends on the phone; the documentation gives no figure.
 

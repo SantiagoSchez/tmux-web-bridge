@@ -6,6 +6,9 @@ import { agentById } from '../../shared/agents.js';
 import { parseScheduled } from '../../shared/scheduled.js';
 import type { ExtLaunchRequest, ExtLaunchResult, ScheduledMessage } from '../../shared/types.js';
 import { runWorktreeName } from '../../shared/worktree.js';
+import type { ActivityLog } from './activity.js';
+import type { HostMonitor } from './host.js';
+import type { PushService } from './push.js';
 
 // Scheduled messages: prompts the hub launches once, at a fixed date and time (the right
 // panel's «Programados»), as a task in a new window of a folder's space, optionally in a new
@@ -183,4 +186,20 @@ export class ScheduledMessages extends EventEmitter {
     console.log(`[programados] ${m.name}: ${m.status}${m.late ? ' (tarde)' : ''}${m.message ? ` (${m.message})` : ''}`);
     this.emit('run', { ...m });
   }
+}
+
+/** A message launched or not into «Actividad», and one that did not to a push too: nobody is watching at its time. */
+export function reportScheduledRun(
+  deps: { activity: Pick<ActivityLog, 'add'>; push: Pick<PushService, 'send'> },
+  host: Pick<HostMonitor, 'name' | 'findPane'> | undefined,
+  m: ScheduledMessage,
+): void {
+  const hostName = host?.name ?? m.host;
+  if (m.status === 'launched') {
+    const win = m.pane ? host?.findPane(m.pane) : null;
+    deps.activity.add({ kind: 'launch', source: 'scheduled', host: m.host, hostName, space: win?.session.name, window: m.window, windowName: win?.window.name, pane: m.pane, text: m.name });
+    return;
+  }
+  deps.activity.add({ kind: 'error', source: 'scheduled', host: m.host, hostName, windowName: m.name, text: m.message });
+  void deps.push.send({ title: `⚠️ ${m.name}`, body: `El mensaje programado no se ha podido lanzar: ${m.message ?? 'error'}`, tag: `scheduled:${m.id}`, url: '/' }, undefined, { about: { kind: 'activity' } });
 }

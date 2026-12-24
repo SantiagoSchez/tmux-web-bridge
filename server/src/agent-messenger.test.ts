@@ -11,6 +11,7 @@ import { capture } from './fixtures/screen.js';
 import { AgentError, AgentMessenger } from './agent-messenger.js';
 import { AgentMessageStore, AgentRuleStore } from './agent-store.js';
 import type { HostMonitor } from './host.js';
+import type { NoticeAbout } from './push.js';
 
 // The fake machines record every tmux argument array the messenger runs (a deliberate pin of the
 // command lines) and answer capture-pane with each pane's screen, which the keys, the paste and the
@@ -199,6 +200,8 @@ interface World {
   now: { t: number };
   calls: Call[];
   pushes: PushPayload[];
+  /** What each push said it depends on. */
+  abouts: (NoticeAbout | undefined)[];
   events: ActivityEvent[];
   devBox: FakeMachine;
   mac: FakeMachine;
@@ -218,8 +221,9 @@ function makeMessenger(w: Omit<World, 'messenger'>, tokens: { has(host: string):
     tokens,
     machineFolders: (host) => ({ folders: (host.id === 'mac' ? w.mac : w.devBox).folders, command: 'claude' }),
     push: {
-      send: async (p) => {
+      send: async (p, _only, options) => {
         w.pushes.push(p);
+        w.abouts.push(options?.about);
         return 1;
       },
     },
@@ -248,7 +252,7 @@ function world(fn: (w: World) => Promise<void>): () => Promise<void> {
         ['dev-box', devBox.asHost()],
         ['mac', mac.asHost()],
       ]);
-      const base = { dir, now, calls, pushes: [], events: [], devBox, mac, tokens: new Set(['dev-box', 'mac']), messages: new AgentMessageStore(dir, () => now.t), rules: new AgentRuleStore(dir, () => now.t), hosts };
+      const base = { dir, now, calls, pushes: [], abouts: [], events: [], devBox, mac, tokens: new Set(['dev-box', 'mac']), messages: new AgentMessageStore(dir, () => now.t), rules: new AgentRuleStore(dir, () => now.t), hosts };
       const messenger = makeMessenger(base);
       try {
         await fn({ ...base, messenger });
@@ -392,15 +396,89 @@ test('the 51st message undecided or undelivered is refused', world(async (w) => 
   assert.equal(w.messages.list.length, 50);
 }));
 
-test('the push offers «Aceptar» only when its body shows the whole text', world(async (w) => {
-  const full = 'x'.repeat(138) + '\n  y';
-  await w.messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: full }); // 141 characters, 140 once the spaces collapse
-  await w.messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: 'x'.repeat(141) });
-  assert.match(w.pushes[0].body, /: x{138} y$/);
-  assert.deepEqual(w.pushes[0].actions?.map((a) => a.action), ['agent:accept', 'agent:reject']);
-  assert.match(w.pushes[1].body, /x{139}…$/);
-  assert.deepEqual(w.pushes[1].actions, [{ action: 'agent:reject', title: 'Rechazar' }]);
-  assert.deepEqual(w.pushes[1].agentMessage, { id: 2 });
+test("the push of a message closes once that message is no longer waiting: it carries its id", world(async (w) => {
+  await w.messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: 'hola' });
+  await w.messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: 'adiós' });
+  assert.deepEqual(w.abouts, [{ kind: 'message', id: 1 }, { kind: 'message', id: 2 }]);
+}));
+
+/** What the notification of a message says after the receiver: the text, cut or whole. */
+const saidIn = (p: PushPayload) => p.body.slice(p.body.indexOf(': ') + 2);
+const BOTH = ['agent:accept', 'agent:reject'];
+const offered = (p: PushPayload) => p.actions?.map((a) => a.action);
+const bytes = (p: PushPayload) => Buffer.byteLength(JSON.stringify(p));
+/** The most a payload may take in JSON: Web Push carries 4096 bytes, less what is added to it. */
+const PAYLOAD_MAX = 3800;
+
+/** A cut text: what it shows and how many characters it says are missing. */
+function cutText(p: PushPayload): { shown: string; missing: number } {
+  const [, shown, missing] = /^(.*)… \(faltan (\d+) caracteres\)$/u.exec(saidIn(p))!;
+  return { shown, missing: Number(missing) };
+}
+
+/** The two ends of a message with the longest names a notification can show, all of four bytes a character. */
+function longNames(w: World): void {
+  const name = (emoji: string) => emoji.repeat(100);
+  w.devBox.spaces = { [name('🟥')]: { [name('🟧')]: [{ id: '%3' }] } };
+  w.mac.spaces = { [name('🟨')]: { [name('🟩')]: [{ id: '%2' }] } };
+}
+
+test('a short message is notified whole, in one line, with «Aceptar» and «Rechazar»', world(async (w) => {
+  await w.messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: '  hola,\n\n\tmira   esto\n' });
+  assert.equal(w.pushes[0].body, 'Para Mac › api › server: hola, mira esto');
+  assert.deepEqual(w.pushes[0].actions, [{ action: 'agent:accept', title: 'Aceptar' }, { action: 'agent:reject', title: 'Rechazar' }]);
+}));
+
+test('a message of 1000 characters is notified whole', world(async (w) => {
+  await w.messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: 'x'.repeat(1000) });
+  assert.equal(saidIn(w.pushes[0]), 'x'.repeat(1000));
+}));
+
+test('a longer message shows its first 1000 characters and says how many are missing, with both buttons', world(async (w) => {
+  // 1200 characters in one line: the three line breaks between the halves count as one space.
+  await w.messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: `${'x'.repeat(599)}\n\n\n${'y'.repeat(600)}` });
+  assert.equal(saidIn(w.pushes[0]), `${'x'.repeat(599)} ${'y'.repeat(400)}… (faltan 200 caracteres)`);
+  assert.deepEqual(offered(w.pushes[0]), BOTH);
+  assert.deepEqual(w.pushes[0].agentMessage, { id: 1 });
+}));
+
+test('a text cut by a single character says so in the singular', world(async (w) => {
+  await w.messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: 'x'.repeat(1001) });
+  assert.equal(saidIn(w.pushes[0]), `${'x'.repeat(1000)}… (falta 1 carácter)`);
+}));
+
+test('a message of 2000 emojis shows as many as fit in a push, none split, and says how many are missing', world(async (w) => {
+  await w.messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: '😀'.repeat(2000) });
+  const push = w.pushes[0];
+  const { shown, missing } = cutText(push);
+  assert.match(shown, /^(?:😀)+$/u);
+  assert.equal([...shown].length + missing, 2000);
+  assert.ok(bytes(push) <= PAYLOAD_MAX, `${bytes(push)} bytes`);
+  // One more emoji, four bytes, would not have fitted.
+  assert.ok(bytes(push) + 4 > PAYLOAD_MAX, `${bytes(push)} bytes`);
+  assert.deepEqual(offered(push), BOTH);
+}));
+
+test('a text that JSON lengthens is measured as it is sent', world(async (w) => {
+  longNames(w);
+  const text = '"\\'.repeat(500);
+  await w.messenger.send('dev-box', { from: '%3', to: 'mac:%2', text });
+  const push = w.pushes[0];
+  const { shown, missing } = cutText(push);
+  assert.ok(text.startsWith(shown));
+  assert.equal(shown.length + missing, 1000);
+  assert.ok(bytes(push) <= PAYLOAD_MAX, `${bytes(push)} bytes`);
+  assert.ok(bytes(push) + 2 > PAYLOAD_MAX, `${bytes(push)} bytes`);
+  assert.deepEqual(offered(push), BOTH);
+}));
+
+test('windows of long names still leave room for the text and both buttons', world(async (w) => {
+  longNames(w);
+  await w.messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: '😀'.repeat(2000) });
+  const push = w.pushes[0];
+  assert.ok(cutText(push).shown.length > 0);
+  assert.ok(bytes(push) <= PAYLOAD_MAX, `${bytes(push)} bytes`);
+  assert.deepEqual(offered(push), BOTH);
 }));
 
 test('a rule between the two spaces accepts the message without a push, in either direction', world(async (w) => {
