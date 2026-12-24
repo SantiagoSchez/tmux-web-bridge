@@ -40,12 +40,12 @@
 
 ## 5. The service worker and the panel (web)
 
-- [ ] 5.1 Delegate this group to `ka-developer`: layers `web` and `server` (the test of `sw.js`), tasks 5.2 to 5.5, `design.md` and the spec deltas
-- [ ] 5.2 Test-first in `server/src/service-worker.test.ts`, with the real `web/public/sw.js` (D5, D6): a notice keeps its tag and `at`; a closing push closes that tag's and older ones, not a newer one, and shows nothing; a tap, a button and a swipe report the notice gone; a failed report does not stop the button's action
-- [ ] 5.3 Add `web/src/notices.ts` (D4): close what `openNotices` leaves out and report it, on a page visible or not; make the effect of `App.tsx` report what it closes
-- [ ] 5.4 Send `activitySeen` as D7 says
-- [ ] 5.5 Check in a real Chrome against an isolated hub, with notifications allowed: a question answered in tmux, a message accepted in the panel, «Actividad» opened in a second tab, the hub restarted with a question still waiting, and the test notification that stays
-- [ ] 5.6 Commit the group with `/ka:commit` once the tests of `server` and the typechecks of `server` and `web` pass
+- [x] 5.1 Delegate this group to `ka-developer`: layers `web` and `server` (the test of `sw.js`), tasks 5.2 to 5.5, `design.md` and the spec deltas
+- [x] 5.2 Test-first in `server/src/service-worker.test.ts`, with the real `web/public/sw.js` (D5, D6): a notice keeps its tag and `at`; a closing push closes that tag's and older ones, not a newer one, and shows nothing; a tap, a button and a swipe report the notice gone; a failed report does not stop the button's action
+- [x] 5.3 Add `web/src/notices.ts` (D4): close what `openNotices` leaves out and report it, on a page visible or not; make the effect of `App.tsx` report what it closes
+- [x] 5.4 Send `activitySeen` as D7 says
+- [x] 5.5 Check in a real Chrome against an isolated hub, with notifications allowed: a question answered in tmux, a message accepted in the panel, «Actividad» opened in a second tab, the hub restarted with a question still waiting, and the test notification that stays
+- [x] 5.6 Commit the group with `/ka:commit` once the tests of `server` and the typechecks of `server` and `web` pass
 
 ## 6. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

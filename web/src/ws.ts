@@ -1,6 +1,7 @@
 import type { AccountOp, ActionOp, ClientMessage, GeminiOp, ServerMessage, ViewInfo } from '../../shared/types';
 import { recheck, signedOut } from './auth';
-import { accountsInfo, activity, agentMessages, agentRules, applyHostOrder, clientId, connections, copilotInfo, dictationInfo, geminiInfo, hosts, hubSettings, machinesInfo, machineStats, scheduled, scratchpads, tasks, toast, usageSamples, vapidKey, wsStatus } from './state';
+import { closeResolvedNotices } from './notices';
+import { accountsInfo, activity, agentMessages, agentRules, applyHostOrder, clientId, connections, copilotInfo, dictationInfo, geminiInfo, hosts, hubSettings, machinesInfo, machineStats, scheduled, scratchpads, sheet, tasks, toast, usageSamples, vapidKey, wsStatus } from './state';
 import { updateInfo } from './updates';
 import { closeChangeTabs } from './windowTabs';
 
@@ -184,9 +185,15 @@ class HubSocket {
         break;
       case 'activity':
         activity.value = msg.events;
+        // Comes once per connection: a reconnection with the sheet open sees it from here.
+        this.seeActivity();
         break;
       case 'activityAdd':
         activity.value = [msg.event, ...activity.value.filter((e) => e.id !== msg.event.id)].slice(0, 2000);
+        this.seeActivity();
+        break;
+      case 'openNotices':
+        closeResolvedNotices(msg.open, msg.at);
         break;
       case 'scratchpads':
         scratchpads.value = msg.pads;
@@ -225,6 +232,11 @@ class HubSocket {
 
   sendView(): void {
     this.send({ t: 'view', view: this.view, visible: document.visibilityState === 'visible' });
+  }
+
+  /** While «Actividad» is on screen, the hub closes the notices of what it keeps. */
+  seeActivity(): void {
+    if (sheet.value === 'activity' && document.visibilityState === 'visible') this.send({ t: 'activitySeen' });
   }
 
   /** Whether you are at this device right now (see presence.ts). */
@@ -276,5 +288,6 @@ export const hub = new HubSocket();
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') hub.wake();
   hub.sendView();
+  hub.seeActivity();
 });
 window.addEventListener('online', () => hub.wake());

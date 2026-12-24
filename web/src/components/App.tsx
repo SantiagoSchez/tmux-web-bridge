@@ -1,6 +1,7 @@
 import { useEffect } from 'preact/hooks';
 import { auth } from '../auth';
 import { columnDrag, columnState } from '../columns';
+import { closeWindowNotice } from '../notices';
 import { isDesktop } from '../prefs';
 import { route } from '../router';
 import { findWindow, hosts, wsStatus } from '../state';
@@ -43,9 +44,7 @@ export function App() {
 
   // Close the notification of a window (one per window) once it is on screen.
   useEffect(() => {
-    if (r.name !== 'window' || !('serviceWorker' in navigator)) return;
-    const tag = `${r.host}:${r.window}`;
-    navigator.serviceWorker.getRegistration().then((reg) => reg?.getNotifications({ tag }).then((ns) => ns.forEach((n) => n.close())));
+    if (r.name === 'window') closeWindowNotice(`${r.host}:${r.window}`);
   }, [r.name === 'window' ? `${r.host}:${r.window}` : '']);
 
   // The «Tareas» board takes the whole screen, on a computer as on a phone.
