@@ -2,11 +2,10 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { test, type TestContext } from 'node:test';
+import { test } from 'node:test';
 import type { ExtLaunchRequest, ExtLaunchResult, ScheduledMessage, ScheduledMessageInput } from '../../shared/types.js';
+import { reporting } from './fixtures/activity-report.js';
 import { reportScheduledRun, ScheduledError, ScheduledMessages, type ScheduledDeps } from './scheduled.js';
-import { ActivityLog } from './activity.js';
-import type { NoticeAbout, PushService } from './push.js';
 
 const at = (s: string) => new Date(s);
 const ms = (s: string) => at(s).getTime();
@@ -343,20 +342,6 @@ test(
     assert.deepEqual(launched.map((r) => r.agent), ['claude', 'claude']);
   }),
 );
-
-/** A real «Actividad» log and a recorded push (a network boundary): what each push depends on, and the entries already there as it went. */
-function reporting(t: TestContext) {
-  // The log's own delayed save must not fire once the folder is gone.
-  t.mock.timers.enable({ apis: ['setTimeout'] });
-  const dir = mkdtempSync(join(tmpdir(), 'twb-report-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const activity = new ActivityLog(dir);
-  const sent: { title: string; about: NoticeAbout | undefined; entries: number }[] = [];
-  const push: Pick<PushService, 'send'> = {
-    send: async (p, _only, options) => sent.push({ title: p.title, about: options?.about, entries: activity.list.length }),
-  };
-  return { deps: { activity, push }, activity, sent };
-}
 
 const review = { ...base, id: 'm1' } as ScheduledMessage;
 
