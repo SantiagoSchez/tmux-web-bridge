@@ -130,7 +130,7 @@
 
 - [x] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
   - at d48c308: deployed on the owner's go-ahead; the hub answers with that commit
-- [ ] 13.2 Review the fix of the owner's finding H1 (the buttons of the card, group 7d) with `/ka:review-pr` and record its round with `--source human`
+- [x] 13.2 Review the fix of the owner's finding H1 (the buttons of the card, group 7d) with `/ka:review-pr` and record its round with `--source human`
 - [ ] 13.3 Ask the owner who reviews the pull request and record the answer
 
 ## 14. features-check before the archive
