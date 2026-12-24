@@ -132,6 +132,8 @@ export class Notifier {
       console.log(`[push] ${ALERT[req.state].icon} ${req.host}: no se envía, la máquina ${req.host} no está en el panel`);
       return { pushed: false, reason: 'unknown host' };
     }
+    // Pushed or not, the machine's next reading looks at the pane: a subagent may have marked it 🔨 already.
+    if (req.state === 'attention') host.permissionAsked(req.pane);
     const key = `${host.id}:${req.pane}`;
     this.scriptAt.set(key, Date.now());
     const pending = this.timers.get(key);

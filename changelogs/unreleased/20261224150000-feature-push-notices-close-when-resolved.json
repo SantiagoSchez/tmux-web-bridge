@@ -1,0 +1,7 @@
+{
+  "type": "fixed",
+  "scope": "server",
+  "description": "Corregido que una ventana saliera de «Pendientes» con un permiso sin contestar cuando un subagente seguía trabajando. Se queda en 💬 hasta que contestas, también si el hub se reinicia. La barra de tmux de la máquina puede seguir enseñando 🔨 mientras tanto",
+  "pr": "247",
+  "breaking": false
+}

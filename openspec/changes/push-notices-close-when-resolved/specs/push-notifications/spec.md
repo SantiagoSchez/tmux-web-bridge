@@ -67,6 +67,40 @@ The push notification of a pane's question, permission or finished turn SHALL cl
 - **WHEN** the hub loses the connection with the question's machine
 - **THEN** the notice stays until the machine is back and its pane no longer waits
 
+### Requirement: A pane waits for the owner while its permission menu is on screen
+
+A pane whose agent asked for a permission SHALL show the attention state (💬) in the panel and stay in «Pendientes» for as long as the permission's menu is on its screen, also when another agent of the pane works meanwhile. Once the menu is gone and the agent works, it SHALL show the working state (🔨) and leave «Pendientes». A restart of the hub SHALL NOT take it out while the menu is on screen. A screen that cannot be read SHALL leave in «Pendientes» a pane it already lists.
+
+#### Scenario: A subagent works while a permission waits
+
+- **GIVEN** «Pendientes» lists a pane that asks for a permission
+- **WHEN** a subagent of the pane uses a tool, with the permission's menu still on screen
+- **THEN** «Pendientes» still lists the pane and its window shows 💬
+
+#### Scenario: The permission is answered
+
+- **GIVEN** a pane that asks for a permission while a subagent of the pane works
+- **WHEN** the owner answers the menu and the agent goes on working
+- **THEN** the pane leaves «Pendientes» and its window shows 🔨
+
+#### Scenario: The hub restarts while the permission waits
+
+- **GIVEN** a pane that asks for a permission while a subagent of the pane works
+- **WHEN** the hub restarts
+- **THEN** «Pendientes» lists the pane again, with no new notice
+
+#### Scenario: The screen cannot be read
+
+- **GIVEN** a pane that asks for a permission while a subagent of the pane works
+- **WHEN** the hub cannot read the pane's screen
+- **THEN** «Pendientes» still lists the pane
+
+#### Scenario: A subagent works right after the request
+
+- **GIVEN** a pane has just asked for a permission and the hub has not read its machine since
+- **WHEN** a subagent of the pane uses a tool before the hub reads it
+- **THEN** «Pendientes» lists the pane and its notice stays until the owner answers the menu
+
 ### Requirement: A notice kept in «Actividad» closes when the owner opens «Actividad»
 
 The push notification of an event that «Actividad» keeps (an automation or a scheduled message that could not launch, an account's limit or switch, a worktree that could not be deleted) SHALL close on every device that shows it once the owner opens «Actividad» on any device. A notice that arrives with «Actividad» already open SHALL close once the owner uses that page or comes back to it, not as it arrives.

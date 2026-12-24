@@ -73,7 +73,7 @@ A payload sent without `about` carries no `at` and is neither recorded nor close
 
 The rule compares with the state of the notice because a finished pane may show 🤖 from the first moment: an idle terminal shows its window, so the kit does not mark it ✅, and its notice goes out all the same. That notice is recorded with 🤖 and stays until the agent works again.
 
-**A permission request whose pane shows 🔨** is a doubt, not an answer: the kit goes from 💬 to 🔨 with any tool of the pane, a subagent's included, while the menu still waits. The hub then reads the screen with the agent's `parseChoices`. With a menu on it, or when it cannot be read, the notice stays and the hub looks again 5 seconds later, for as long as the doubt lasts. With no menu, it is resolved. A question has no such doubt: the kit leaves 🙋 alone until it is answered. Fixing the kit instead was rejected: the machines update it one by one, and its hooks do not say which tool asked.
+**A permission request whose pane shows 🔨** needs no rule here: the hub's reading of the machine already says 💬 while the menu is on screen (D9).
 
 `send()` runs the pane's rule once more after recording a notice, since the owner may have answered while the hub read the question's options. `index.ts` gives it the rule.
 
@@ -127,6 +127,19 @@ Every producer adds its event and calls `send()` in the same turn, and `send()` 
 The receiver always gets the message whole: the cut is only in the notification. How many lines Android shows when the notification is expanded depends on the phone; the documentation gives no figure.
 
 **Consequence**: the owner can accept a message without having read its end, which the previous rule prevented on purpose. The owner chose it, and the notification says that text is missing.
+
+### D9. The hub's reading of a pane follows the permission's menu, not only the kit's mark
+
+The kit goes from 💬 to 🔨 with any tool of the pane, a subagent's included, while the menu still waits. The pane then left «Pendientes» with nothing answered. So `HostMonitor` corrects the state as it reads the machine, before it publishes it: a pane marked 🔨 whose agent has a menu on screen (its `parseChoices`) stays 💬. Its window and its space take the corrected state too.
+
+- **Which panes it reads**: the ones the hub last published as 💬, on the same tmux server; the ones whose permission request the kit told the hub of (`POST /api/notify`) since the last reading, whether or not a push followed, since a subagent may change the mark before the hub reads it; and, in the first reading after the hub starts or the machine comes back from having no sessions held, every pane marked 🔨 with an agent. The last case is what keeps the state across a restart of the hub. A pane that works from the start of its life is not read: the kit marks its permission 💬 first.
+- **When**: at each poll, for as long as the pane is marked 🔨 and published 💬. Once the menu is gone, the pane is 🔨. A screen without the menu is read once more, 150 ms later, before the pane is let go: one read while the agent redraws would lose the permission for good. The screens of one poll are read at the same time, and a pane shown in several spaces once.
+- **A screen that cannot be read**, or a pane whose agent is not known, leaves 💬 a pane published so or told of by the kit. In a first reading, it leaves the kit's mark: the hub does not know that the pane waited.
+- **A question** needs none of this: the kit leaves 🙋 alone until it is answered.
+
+Everything that reads the state follows: «Pendientes», the tabs and the tree, the page's icon, the status route with the Stream Deck, «Actividad», and the notices, which no longer read the screen on their own.
+
+**What stays as it is**: tmux's own bar and `prefix + g` on the machine use the kit's mark, so they still show 🔨. **Alternative rejected**: fixing the kit. Claude Code's hooks do not say which agent of the pane asked, rejecting a permission runs none, and each machine would need the new kit.
 
 ## Payloads
 

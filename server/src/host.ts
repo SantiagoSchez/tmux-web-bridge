@@ -8,6 +8,7 @@ import { mostUrgent } from '../../shared/window-details.js';
 import type { Config, HostConfig } from './config.js';
 import { TmuxError, TmuxExec } from './exec.js';
 import { GitScanner } from './git.js';
+import { holdPermissions } from './host-permission.js';
 import { kitAtLeast, kitVersionScript } from './kit.js';
 
 /**
@@ -308,6 +309,8 @@ export class HostMonitor extends EventEmitter {
   private nextPoll: Promise<void> | null = null;
   /** The read refreshSoon() put off. */
   private soonTimer: NodeJS.Timeout | null = null;
+  /** The panes whose permission request the kit told of and no reading has taken (see permissionAsked). */
+  private toldAsking = new Set<string>();
   private prefixLoaded = false;
   /** The kit's version as its clone has it, for while tmux has no panes to publish it (see poll). */
   private cloneKit: { at: number; version?: string } | null = null;
@@ -388,6 +391,14 @@ export class HostMonitor extends EventEmitter {
   }
 
   /**
+   * The kit told the hub that a pane asks for a permission: the next reading that starts from now
+   * reads its menu, since another agent of the pane may have marked it 🔨 already (host-permission.ts).
+   */
+  permissionAsked(paneId: string): void {
+    this.toldAsking.add(paneId);
+  }
+
+  /**
    * Polls right away (after an action) instead of waiting for the next tick, and resolves with a
    * poll that started after the call: a poll already running may have read tmux before what asks
    * for this one, so one more follows it, shared by every call made meanwhile.
@@ -436,6 +447,9 @@ export class HostMonitor extends EventEmitter {
     let quota: GeminiQuotaReading[] = [];
     let kit: string | undefined;
     let serverPid: number | undefined;
+    // Those told of from here on are the next reading's: this one may have read tmux before.
+    const asked = this.toldAsking;
+    this.toldAsking = new Set();
     try {
       const out = await this.exec.runFormat(['list-panes', '-a', '-F', FORMAT]);
       const parsed = parse(out);
@@ -449,6 +463,7 @@ export class HostMonitor extends EventEmitter {
       }
     } catch (err) {
       if (!(err instanceof TmuxError && err.noServer)) {
+        for (const pane of asked) this.toldAsking.add(pane);
         this.failures++;
         this.offlineSince ??= Date.now();
         // Past the grace, its sessions and its statusline readings are no longer believed.
@@ -468,6 +483,9 @@ export class HostMonitor extends EventEmitter {
     this.offlineSince = null;
     // The kit's version comes with the panes: with none (tmux not started there), from its clone.
     if (!kit && !sessions.length && !webSessions.length) kit = await this.kitFromClone();
+    // A permission whose menu is still on screen keeps 💬, whatever the kit marked since (host-permission.ts).
+    const capture = (pane: string) => this.exec.run(['capture-pane', '-p', '-J', '-t', pane]);
+    if (await holdPermissions({ sessions, serverPid }, this.info, capture, { asked })) rollUpStates(sessions);
     const prev = this.info;
     this.git.apply(sessions);
     this.stamp(sessions, prev.status === 'ok');

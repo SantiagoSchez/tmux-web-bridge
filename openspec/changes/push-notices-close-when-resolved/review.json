@@ -4,7 +4,13 @@
   "budget": {
     "maxRounds": 3,
     "extensions": [],
-    "resets": []
+    "resets": [
+      {
+        "reason": "The owner asked in the chat to fix in this pull request that a pane waiting for a permission leaves «Pendientes» when a subagent works",
+        "at": "2026-12-24T14:55:37.776Z",
+        "afterRound": 3
+      }
+    ]
   },
   "rounds": [
     {
@@ -35,6 +41,22 @@
         "critical": 0,
         "required": 1,
         "suggestion": 2,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "4c13700c94e9579e6eccbde395aad74704c40f86",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-24T14:51:37.633Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
         "question": 0,
         "nitpick": 0
       }
@@ -169,8 +191,8 @@
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
-      "reason": null,
-      "route": "follow-up",
+      "reason": "The owner asked in the chat to fix it in this pull request",
+      "route": "fix",
       "followUp": null
     },
     {
@@ -206,8 +228,8 @@
       "origin": "introduced",
       "round": 2,
       "sha": "93adfdb033ee6259a1b92df51d7d3adc87267d3a",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -232,8 +254,8 @@
       "origin": "introduced",
       "round": 2,
       "sha": "93adfdb033ee6259a1b92df51d7d3adc87267d3a",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
       "route": "fix",

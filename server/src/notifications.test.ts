@@ -1,11 +1,17 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
+import webpush from 'web-push';
 import type { HostStatus, PaneInfo, PaneState, PushPayload } from '../../shared/types.js';
-import type { Config } from './config.js';
+import type { Config, HostConfig } from './config.js';
 import { ConnectionRegistry } from './connections.js';
-import type { HostMonitor, PaneContext } from './host.js';
+import { FIELDS, HostMonitor, type PaneContext, type PaneTransition } from './host.js';
 import { Notifier, respondToChoice } from './notifications.js';
-import type { NoticeAbout, PushService, QuietReason } from './push.js';
+import { paneResolved } from './pane-notice.js';
+import { type NoticeAbout, PushService, type QuietReason } from './push.js';
 import { plainScreen } from './fixtures/screen.js';
 
 const MAC = 'https://push.example/mac';
@@ -17,6 +23,7 @@ function fakeHost(pane: Partial<PaneInfo> = {}, screen = '', status: HostStatus 
     name: 'Mac',
     snapshot: { status },
     refresh: async () => {},
+    permissionAsked: () => {},
     exec: { run: async () => screen },
     findPane: (paneId: string): PaneContext | null =>
       paneId === '%1'
@@ -624,4 +631,85 @@ test('the notice of a mark no kit reported carries its pane too', async () => {
   n.onTransition({ ...ctx, from: 'busy', to: 'done' });
   await new Promise((r) => setTimeout(r, 20));
   assert.deepEqual(sent.map((s) => s.about), [waits('done')]);
+});
+
+// ---------------------------------------------------------------- a permission whose pane already shows 🔨
+
+test('only a permission request tells the machine, of a pane the panel has it for', async () => {
+  const told: string[] = [];
+  const host = Object.assign(fakeHost(), { permissionAsked: (pane: string) => void told.push(pane) });
+  const { push } = fakePush([MAC]);
+  const n = notifier(new ConnectionRegistry(), push, host);
+
+  await n.onScriptNotify(done);
+  await n.onScriptNotify({ ...done, state: 'question', pane: '%2' });
+  await n.onScriptNotify({ ...done, state: 'attention', pane: '%3', host: 'gone' });
+  await n.onScriptNotify({ ...done, state: 'attention' });
+
+  assert.deepEqual(told, ['%1']);
+});
+
+/**
+ * A hub with its real monitor, notifier and push service: tmux has one Claude pane marked 🔨, whose
+ * screen is the test's to change, and the Web Push requests are recorded instead of sent. The pane
+ * was read while it worked, so it is published 🔨.
+ */
+async function hubAtWork(t: TestContext) {
+  const dir = mkdtempSync(join(tmpdir(), 'twb-notify-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const sent: PushPayload[] = [];
+  t.mock.method(webpush, 'sendNotification', async (_sub: unknown, body: string) => {
+    sent.push(JSON.parse(body) as PushPayload);
+    return { statusCode: 201, body: '', headers: {} };
+  });
+  t.mock.method(console, 'log', () => {});
+
+  const machine: HostConfig = { id: 'mac', name: 'Mac', local: true, sshOptions: [], tmux: 'tmux', socketArgs: [] };
+  const host = new HostMonitor(machine, { pollIntervalMs: 60_000 } as Config);
+  host.stop();
+  const values: Partial<Record<(typeof FIELDS)[number], string>> = {
+    session_id: '$1', session_name: 'twb', window_id: '@1', window_name: 'claude',
+    pane_id: '%1', pane_current_command: 'claude', '@pane_icon': '🔨',
+  };
+  const tmux = { screen: claudeScreen('2.1.337-after-turn') };
+  t.mock.method(host.exec, 'runFormat', async () => FIELDS.map((f) => values[f] ?? '').join('\x1f'));
+  t.mock.method(host.exec, 'run', async (args: string[]) => (args[0] === 'capture-pane' ? tmux.screen : ''));
+
+  const push = new PushService({ dataDir: dir, vapidSubject: 'mailto:twb@example.com' } as Config, () => null);
+  push.subscribe({ endpoint: MAC, keys: { p256dh: 'p', auth: 'a' } }, {});
+  push.resolvedPane = (about) => paneResolved(about, host.snapshot);
+  const n = new Notifier({ fallbackDelayMs: 0 } as Config, new Map([['mac', host]]), push, new ConnectionRegistry());
+  host.on('transition', (transition: PaneTransition) => n.onTransition(transition));
+
+  await host.refresh();
+  return { host, n, push, sent, tmux, pane: () => host.findPane('%1')!.pane.state };
+}
+
+const asks = { host: 'mac', pane: '%1', state: 'attention' as const, message: 'Claude needs your permission' };
+
+test('a permission whose pane already shows 🔨, with its menu up, is recorded open and pushed once', async (t) => {
+  const { host, n, push, sent, tmux, pane } = await hubAtWork(t);
+  assert.equal(pane(), 'busy');
+  tmux.screen = claudeScreen('2.1.357-permission-first');
+
+  assert.deepEqual(await n.onScriptNotify(asks), { pushed: true });
+  await host.refresh();
+  // Past the wait of the notice a transition would have left.
+  await delay(30);
+
+  assert.equal(pane(), 'attention');
+  assert.equal(push.openNotices().open.length, 1);
+  assert.equal(sent.length, 1);
+});
+
+test('one the owner saw in the terminal pushes nothing, and the pane reads 💬', async (t) => {
+  const { host, n, sent, tmux, pane } = await hubAtWork(t);
+  tmux.screen = claudeScreen('2.1.357-permission-first');
+
+  assert.deepEqual(await n.onScriptNotify({ ...asks, viewed: true }), { pushed: false, reason: 'viewed' });
+  await host.refresh();
+  await delay(30);
+
+  assert.equal(pane(), 'attention');
+  assert.deepEqual(sent, []);
 });

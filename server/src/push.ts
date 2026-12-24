@@ -111,11 +111,6 @@ export class PushService extends EventEmitter {
     for (const { tag, at } of this.notices.settle(resolved)) setTimeout(() => this.close(tag, at), this.closeDelay).unref();
   }
 
-  /** Whether the notice of this very `about` still waits to be resolved. */
-  isOpen(about: NoticeAbout): boolean {
-    return this.notices.isOpen(about);
-  }
-
   /**
    * The browser at `endpoint` no longer shows the notice of `tag` sent at `at`, nor an older one, so it
    * gets no closing push for it. Unknown tags and endpoints are ignored.

@@ -114,12 +114,6 @@ export class OpenNotices extends EventEmitter {
     return named.map(({ tag, at }) => ({ tag, at }));
   }
 
-  /** Whether the notice of this very `about` still waits: not resolved, nor dropped. */
-  isOpen(about: NoticeAbout): boolean {
-    for (const notice of this.notices.values()) if (notice.about === about && !notice.resolved) return true;
-    return false;
-  }
-
   /** Whether `endpoint` may still show the notice of `at`. */
   has(at: number, endpoint: string): boolean {
     return this.notices.get(at)?.devices.has(endpoint) ?? false;

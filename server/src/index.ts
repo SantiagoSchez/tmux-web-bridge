@@ -55,7 +55,7 @@ import { checkLimits, type LimitsCheck, SentLimits } from './limits-check.js';
 import { Notifier, respondToChoice } from './notifications.js';
 import { HostOrder } from './order.js';
 import { healthAnswer } from './health.js';
-import { PaneNoticeWatch } from './pane-notice.js';
+import { paneResolved } from './pane-notice.js';
 import { pasteIntoPane } from './paste.js';
 import { pagePath, pageTarget, PageTokens, statPageFile } from './pages.js';
 import { claudeBackend } from './claude-backend.js';
@@ -126,13 +126,6 @@ const settings = new SettingsStore(config.dataDir);
 const spaceRenames = new SpaceRenames();
 const push = new PushService(config, () => quietReason(settings.value.mute, settings.value.quietHours, new Date()));
 const notifier = new Notifier(config, hosts, push, conns);
-// When the notices of the panes are resolved (pane-notice.ts).
-const paneNotices = new PaneNoticeWatch({
-  host: (id) => hosts.get(id)?.snapshot,
-  capture: async (id, pane) => hosts.get(id)!.exec.run(['capture-pane', '-p', '-J', '-t', pane]),
-  settle: (resolved) => push.settle(resolved),
-  isOpen: (about) => push.isOpen(about),
-});
 // The GitHub Copilot accounts of the machines' Copilot CLI and their month's usage (copilot-usage.ts).
 const copilotUsage = new CopilotUsageWatch({
   hosts: () => hostOrder.list.map((id) => hosts.get(id)).filter((h): h is HostMonitor => !!h),
@@ -427,7 +420,7 @@ function attachHost(saved: SavedHost): HostMonitor {
     const geminiAdded = feedGeminiQuota(info, geminiAccounts.store, usage, () => geminiAccounts.changed());
     if (agyAccountWatch.differs(info, geminiAccounts.store)) void geminiAccounts.inspect(info.id, true);
     geminiWatch.check();
-    paneNotices.hostChanged(info);
+    push.settle((a) => a.kind === 'pane' && a.host === info.id && paneResolved(a, info));
     if (added || geminiAdded) broadcast({ t: 'usage', samples: usage.list });
     // A new statusline reading, or a machine that just connected (it may be due a switch).
     const connected = info.status === 'ok' && !wasOk;
@@ -469,7 +462,7 @@ for (const saved of machines.list) attachHost(saved);
 // The notices close once what they depend on is resolved (open-notices.ts): a pane's as its machine
 // changes (attachHost) or leaves the panel, a message's as the messages do, and those of «Actividad»
 // as a device opens it.
-push.resolvedPane = (about) => paneNotices.resolved(about);
+push.resolvedPane = (about) => paneResolved(about, hosts.get(about.host)?.snapshot);
 push.on('change', () => broadcast({ t: 'openNotices', ...push.openNotices() }));
 const settleMessageNotices = () => push.settle((a) => a.kind === 'message' && agentMessages.get(a.id)?.status !== 'pending');
 // Those the last run left open, decided or expired since.
