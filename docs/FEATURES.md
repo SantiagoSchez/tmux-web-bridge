@@ -1013,6 +1013,48 @@ Los servicios que entregan las notificaciones a cada navegador, como el de Apple
 
 Si el móvil está sin conexión, el servicio de notificaciones guarda solo el último aviso pendiente de cada ventana: si una misma ventana avisa dos veces, el segundo sustituye al primero. Los avisos de otra ventana nunca se pierden por eso, aunque las dos sean de la misma máquina y su nombre sea muy largo.
 
+### El aviso de una ventana se cierra cuando ya no te espera
+<!-- capability: push-notifications; requirement: a-window-s-notice-closes-once-its-pane-no-longer-waits -->
+
+La notificación de una pregunta, de un permiso o de un turno terminado se cierra en todos los dispositivos que la enseñan en cuanto su panel deja de esperarte, lo resuelvas donde lo resuelvas: si contestas en el terminal del ordenador, desaparece del móvil. También se cierra si el turno terminado lo ves en otro dispositivo, si el panel se cierra o si tmux se reinicia en esa máquina.
+
+#### Cuándo se queda
+
+Abrir el panel en otro dispositivo sin contestar no la cierra. La de un permiso sigue mientras su menú esté en pantalla, aunque entretanto trabaje un subagente del mismo panel, y una pregunta que se convierte en permiso, o al revés, sigue esperando. Si el servidor central pierde la conexión con la máquina, la notificación se queda hasta que la máquina vuelva y su panel ya no te espere.
+
+### Un permiso sigue en «Pendientes» mientras su menú está en pantalla
+<!-- capability: push-notifications; requirement: a-pane-waits-for-the-owner-while-its-permission-menu-is-on-screen -->
+
+Cuando un agente te pide permiso, su ventana muestra 💬 y sigue en «Pendientes» mientras el menú del permiso esté en pantalla, aunque entretanto trabaje un subagente del mismo panel, también si empieza justo después de la petición. Al contestar, si el agente sigue trabajando, la ventana pasa a 🔨 y sale de «Pendientes».
+
+Si el servidor central se reinicia con el permiso sin contestar, la ventana vuelve a salir en «Pendientes», sin otra notificación. Y si en algún momento no puede leer la pantalla del panel, no la quita de la lista.
+
+### Los avisos que guarda «Actividad» se cierran al abrirla
+<!-- capability: push-notifications; requirement: a-notice-kept-in-actividad-closes-when-the-owner-opens-actividad -->
+
+Hay avisos que no esperan respuesta y quedan en «Actividad»: una automatización o un mensaje programado que no se ha podido lanzar, el límite o el cambio de una cuenta, un worktree que no se ha podido borrar. Su notificación se cierra en todos los dispositivos al abrir «Actividad» en cualquiera de ellos. Abrir el panel sin entrar en «Actividad» no la cierra.
+
+Si el aviso llega con «Actividad» ya abierta, no se cierra al llegar, por si no estás delante: se cierra cuando vuelves a esa página o la usas, al mover el ratón, pulsar una tecla o tocarla.
+
+### El panel cierra los avisos resueltos de su dispositivo
+<!-- capability: push-notifications; requirement: the-panel-closes-its-device-s-resolved-notices -->
+
+Mientras está conectado, el panel cierra en su dispositivo cada notificación ya resuelta, esté o no a la vista, y al abrirse o reconectarse cierra las que se resolvieron entretanto. Funciona en cualquier navegador que reciba notificaciones, también en el iPhone y en Firefox: si contestas una pregunta en el ordenador, su notificación se cierra al abrir el panel en el iPhone, y la de un permiso que sigue esperando se queda. Si contestas antes de que la notificación llegue a salir, se cierra nada más aparecer.
+
+No toca las que siguen pendientes, tampoco cuando el servidor central se reinicia, ni una recién llegada de la que el panel aún no sabe nada, ni la notificación de prueba.
+
+### Con el panel cerrado, los avisos resueltos también se cierran
+<!-- capability: push-notifications; requirement: a-resolved-notice-closes-on-a-phone-with-the-panel-closed -->
+
+En los navegadores que reciben las notificaciones a través de Google, como Chrome en Android y en el ordenador, una notificación resuelta se cierra aunque el panel esté cerrado: el servidor central manda un aviso que no enseña nada y solo la cierra. Lo recibe cada dispositivo al que se envió la notificación, salvo los que ya han dicho que no la muestran, por ejemplo porque pulsaste en ellos uno de sus botones. Si el servicio de Google falla un momento, el servidor central lo intenta de nuevo.
+
+En los demás, como el iPhone, la notificación se queda hasta que abres el panel. La campana y el horario de descanso no retienen estos cierres: una pregunta contestada de noche también desaparece de un móvil Android.
+
+### Cerrar un aviso nunca se lleva otro más nuevo
+<!-- capability: push-notifications; requirement: closing-a-notice-never-takes-a-newer-one-with-it -->
+
+Al resolver una notificación se cierran solo ella y las anteriores de su misma ventana. Si contestas una pregunta en el ordenador y el agente hace otra enseguida, el móvil acaba enseñando la segunda. Y si el móvil estaba sin conexión cuando contestaste, la notificación que tenía pendiente ya no llega a salir al conectarse, mientras que una más nueva que esté esperando no se pierde.
+
 ## Actividad
 
 ### Los eventos iguales y seguidos, en una fila
@@ -3427,7 +3469,9 @@ Un mensaje lleva como mucho 8000 caracteres, con saltos de línea y tabuladores 
 ### El mensaje espera a que decidas
 <!-- capability: agent-messaging; requirement: a-message-waits-for-the-owner-s-decision -->
 
-Un mensaje que ninguna regla deja pasar espera tu decisión: sale arriba de «Pendientes», en todos los dispositivos, con la ventana, el espacio y la máquina de quien lo envía y de quien lo recibe, y el texto entero (cortado a unas líneas, con «Ver todo» para leerlo). La pestaña lo cuenta con 📨. A la vez llega una notificación push con los dos extremos, el principio del texto y los botones «Aceptar» y «Rechazar»; si el texto no cabe entero en la notificación, solo trae «Rechazar», y un toque abre «Pendientes» para leerlo antes de aceptarlo. El agente que lo envió recibe el número del mensaje y que espera tu decisión.
+Un mensaje que ninguna regla deja pasar espera tu decisión: sale arriba de «Pendientes», en todos los dispositivos, con la ventana, el espacio y la máquina de quien lo envía y de quien lo recibe, y el texto entero (cortado a unas líneas, con «Ver todo» para leerlo). La pestaña lo cuenta con 📨. A la vez llega una notificación push con los dos extremos, el texto y los botones «Aceptar» y «Rechazar». El agente que lo envió recibe el número del mensaje y que espera tu decisión.
+
+Si el texto es largo, la notificación enseña hasta sus primeros 1000 caracteres, o menos si lleva muchos emojis u otros caracteres que ocupan más, y dice cuántos faltan. Los dos botones siguen ahí: un toque en la notificación abre «Pendientes» para leer el mensaje entero, y si pulsas «Aceptar» sin abrirlo, el agente de destino lo recibe completo.
 
 ### De qué ventana a qué ventana
 <!-- capability: agent-messaging; requirement: the-owner-sees-the-machine-space-and-window-of-both-ends -->
@@ -3449,6 +3493,11 @@ Al tocar uno se abre su tarjeta encima del terminal, con el texto entero y los b
 Un mensaje se acepta o se rechaza desde su tarjeta en «Pendientes» o desde los botones de su notificación. Una vez decidido, sale de «Pendientes» en todos los dispositivos. Decidir sobre un mensaje que ya no espera, porque lo rechazaste en otro dispositivo o porque caducó, no cambia nada.
 
 En la tarjeta, las decisiones van en una sola fila, también en un móvil estrecho, cada una con su icono sobre el nombre y su propio color: «Aceptar» en verde, «Rechazar» en rojo y «Permitir siempre» en azul.
+
+### La notificación de un mensaje decidido se cierra
+<!-- capability: agent-messaging; requirement: a-message-s-notice-closes-once-the-message-is-decided -->
+
+Cuando un mensaje deja de esperar tu decisión, porque lo aceptas, lo rechazas o caduca, su notificación se cierra en todos los dispositivos que la enseñan, como la de cualquier otro aviso resuelto. Da igual dónde decidas: al pulsar «Aceptar» en su tarjeta del panel desaparece de ese mismo móvil, y al rechazarlo en el ordenador desaparece de un móvil Android aunque tenga el panel cerrado.
 
 ### «Permitir siempre» entre dos espacios
 <!-- capability: agent-messaging; requirement: permitir-siempre-lets-two-spaces-message-each-other -->

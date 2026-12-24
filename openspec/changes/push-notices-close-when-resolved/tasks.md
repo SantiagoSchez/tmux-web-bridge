@@ -103,15 +103,15 @@
 - [x] 12.1 Run `/opsx:verify` and fix what it reports through the artifacts
 - [x] 12.2 Run `/ka:adversarial-review push-notices-close-when-resolved`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
 - [x] 12.3 Open the pull request with `/ka:commit --pr`
-- [ ] 12.4 Verify the scope the owner widened (group 9) with `/opsx:verify` and fix what it reports through the artifacts
-- [ ] 12.5 Rewrite the pull request's description to the new scope with `gh pr edit --body-file`
+- [x] 12.4 Verify the scope the owner widened (group 9) with `/opsx:verify` and fix what it reports through the artifacts
+- [x] 12.5 Rewrite the pull request's description to the new scope with `gh pr edit --body-file`
 - [ ] 12.6 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
 ## 13. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 13.1 Run `/ka:update-features push-notices-close-when-resolved` and verify `ka features-check --strict` exits 0
-- [ ] 13.2 Run the test commands of the layers the change touches and commit with `/ka:commit` once they pass
+- [x] 13.1 Run `/ka:update-features push-notices-close-when-resolved` and verify `ka features-check --strict` exits 0
+- [x] 13.2 Run the test commands of the layers the change touches and commit with `/ka:commit` once they pass
 
 ## 14. Green E2E pipeline run
 <!-- ka-step: 8 -->

@@ -2,7 +2,7 @@
 
 ### Requirement: A window's notice closes once its pane no longer waits
 
-The push notification of a pane's question, permission or finished turn SHALL close on every device that shows it once the pane leaves the state it had when the notice was sent, wherever the owner settled it, or once the pane closes, the restart of its tmux server included. A permission request SHALL still wait while its menu is on the pane's screen, whatever the window's icon says. A question that becomes a permission request, or a permission request that becomes a question, SHALL still wait.
+The push notification of a pane's question, permission or finished turn SHALL close on every device that shows it once the pane leaves the state it had when the notice was sent, wherever the owner settled it, or once the pane closes, the restart of its tmux server included. A permission request SHALL still wait while its menu is on the pane's screen, whatever mark the machine's kit leaves on the pane. A question that becomes a permission request, or a permission request that becomes a question, SHALL still wait.
 
 #### Scenario: A question answered at the computer
 
@@ -38,7 +38,7 @@ The push notification of a pane's question, permission or finished turn SHALL cl
 #### Scenario: Another agent of the pane works while a permission waits
 
 - **GIVEN** a phone shows the notice of a permission request
-- **WHEN** a subagent of the same pane uses a tool and the window turns 🔨, with the permission's menu still on screen
+- **WHEN** a subagent of the same pane uses a tool and the machine's kit marks the pane 🔨, with the permission's menu still on screen
 - **THEN** the notice stays
 - **AND** it closes once the owner answers the menu
 
