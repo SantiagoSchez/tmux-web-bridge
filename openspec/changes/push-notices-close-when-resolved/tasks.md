@@ -50,17 +50,17 @@
 ## 6. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 6.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
-- [ ] 6.2 Run `pnpm --filter web typecheck` and verify it passes
-- [ ] 6.3 Run `pnpm --filter browser-extension typecheck` and `pnpm --filter stream-deck-plugin typecheck`, since both import `shared/`, and verify they pass
-- [ ] 6.4 Run `ka pr-check --before-review` and fix every failure
+- [x] 6.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
+- [x] 6.2 Run `pnpm --filter web typecheck` and verify it passes
+- [x] 6.3 Run `pnpm --filter browser-extension typecheck` and `pnpm --filter stream-deck-plugin typecheck`, since both import `shared/`, and verify they pass
+- [x] 6.4 Run `ka pr-check --before-review` and fix every failure
 
 ## 7. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 7.1 With `/ka:update-docs`, update `docs/dev-standards/server-standards.md` (every push goes through `PushService`, a new notice says what it is `about`, the closing push and why the mute does not hold it back) and `web-standards.md` (the service worker, its test, and `shared/notices.ts` among the shared logic)
-- [ ] 7.2 Add the changelog entries with `/ka:changelog`, saying that each device needs to open the panel once after the update
-- [ ] 7.3 Commit the group with `/ka:commit` once the tests of the layers it touched pass
+- [x] 7.1 With `/ka:update-docs`, update `docs/dev-standards/server-standards.md` (every push goes through `PushService`, a new notice says what it is `about`, the closing push and why the mute does not hold it back) and `web-standards.md` (the service worker, its test, and `shared/notices.ts` among the shared logic)
+- [x] 7.2 Add the changelog entries with `/ka:changelog`, saying that each device needs to open the panel once after the update
+- [x] 7.3 Commit the group with `/ka:commit` once the tests of the layers it touched pass
 
 ## 8. Review loop
 <!-- ka-step: 6 -->
