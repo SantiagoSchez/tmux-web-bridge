@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "left": [
+    {
+      "capability": "hub-version",
+      "requirement": "the-sidebar-names-the-branch-the-hub-runs",
+      "sha1": "42c3922fac7637eb196e7ae3d993ec27a2ec2506"
+    }
+  ]
+}
