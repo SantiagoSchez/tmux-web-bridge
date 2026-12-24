@@ -57,6 +57,10 @@ Each of these is refused in review.
 - **Fragile timing.** Absolute duration budgets (`< 500 ms`). Compare ratios or count operations.
 - **Dead code tests.** A function with no caller is deleted with its tests.
 
+## Fixtures and shared samples
+
+A fixture that is poorer than production lets a screen or a function pass every test and fail on real data: one short title, one item, no empty or unfinished case. Keep the samples the tests share (fixtures, factories, seed data) as rich as production: the states and sizes it has (many items, long text, empty and not-yet-written ones). A change that adds a content type or a state adds it to the shared samples in the same change, so every test that walks them meets it.
+
 ## Tests that touch the environment
 
 - **HTTP tests run against a listening server.** Start the app on a loopback port the test picked and close it afterwards, rather than letting the test client bind a new wildcard port per request: the kernel can hand out a port another local process already holds, and the request reaches that process instead, failing the suite at random.

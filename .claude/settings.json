@@ -48,7 +48,10 @@
       "Bash(ka signals list *)",
       "Bash(ka signals add *)",
       "Bash(ka review-rounds triage-input *)",
-      "Bash(ka review-eval report *)"
+      "Bash(ka review-eval report *)",
+      "Bash(ka review-rounds check *)",
+      "Bash(ka review-rounds taken-as-good *)",
+      "Bash(ka antigravity status)"
     ]
   }
 }
