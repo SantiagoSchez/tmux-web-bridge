@@ -891,10 +891,12 @@ app.post('/api/upload', { bodyLimit: UPLOAD_MAX }, async (req, reply) => {
 /** Screens of every pane for the windows grid, polled while it is open (only what changed since `since`). */
 app.get('/api/previews', async (req) => previews.get(Number((req.query as { since?: string }).since) || 0));
 
+// The commit goes out without a session too: whoever deploys the hub has none, and checks with it that
+// the new version is the one answering. Nothing about the machines goes without one.
 app.get('/api/health', async (req) =>
   passwordAuth && !req.sessionId
-    ? { ok: true }
-    : { ok: true, hosts: [...hosts.values()].map((h) => ({ id: h.id, status: h.snapshot.status, error: h.snapshot.error })) },
+    ? { ok: true, commit: updates.commit }
+    : { ok: true, commit: updates.commit, hosts: [...hosts.values()].map((h) => ({ id: h.id, status: h.snapshot.status, error: h.snapshot.error })) },
 );
 
 // ---------------------------------------------------------------- browser extension

@@ -9,13 +9,23 @@ const DAY_MS = 24 * 3600_000;
 /** How often it asks while the running version has no release yet (GitHub allows 60 an hour). */
 const WAITING_MS = 2 * 60_000;
 
-/** The image's root: VERSION and BRANCH sit next to server/ (the repo root when run from the code). */
+/** The image's root: VERSION, BRANCH and deploy.json sit next to server/ (the repo root when run from the code). */
 const APP_DIR = fileURLToPath(new URL('../../', import.meta.url));
 
 /** A file of the image's root, trimmed; null when it is missing or empty. */
 function readAppFile(appDir: string, name: string): string | null {
   try {
     return readFileSync(join(appDir, name), 'utf8').trim() || null;
+  } catch {
+    return null;
+  }
+}
+
+/** The commit deploy.json records; null without the file, or when it cannot be read or holds none. */
+function readDeployCommit(appDir: string): string | null {
+  try {
+    const commit: unknown = JSON.parse(readFileSync(join(appDir, 'deploy.json'), 'utf8'))?.commit;
+    return typeof commit === 'string' && commit ? commit : null;
   } catch {
     return null;
   }
@@ -42,8 +52,10 @@ interface Saved {
 export class UpdateChecker extends EventEmitter {
   /** The version this hub was built from: VERSION. */
   readonly current: string;
-  /** The branch it was deployed from: BRANCH, which deploy/docker/deploy.sh writes only for a branch. */
+  /** The branch it was deployed from: BRANCH, which the deploy writes only for a branch. */
   readonly branch: string | null;
+  /** The commit it was deployed from: deploy.json, which whoever deploys the hub writes. */
+  readonly commit: string | null;
   private readonly path: string;
   private state: Saved = { enabled: true, latest: null, checkedAt: 0, dismissed: null, current: null };
 
@@ -51,6 +63,7 @@ export class UpdateChecker extends EventEmitter {
     super();
     this.current = readAppFile(appDir, 'VERSION') ?? '0.0.0';
     this.branch = readAppFile(appDir, 'BRANCH');
+    this.commit = readDeployCommit(appDir);
     this.path = join(dataDir, 'updates.json');
     try {
       if (existsSync(this.path)) this.state = { ...this.state, ...JSON.parse(readFileSync(this.path, 'utf8')) };
