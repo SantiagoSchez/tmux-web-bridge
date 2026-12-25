@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [],
+  "findings": [],
+  "escapes": [
+    {
+      "category": null,
+      "commitLine": 43,
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": "server/src/worktree-base.ts",
+      "line": 45,
+      "commit": "6765c2d5b12cac76c8d1927b5c0f9b97cab358f7",
+      "pr": 29,
+      "reason": "macOS's agent is searched only in /private/tmp",
+      "round": null,
+      "at": "2026-12-25T22:38:20.507Z"
+    },
+    {
+      "id": "E02",
+      "source": "manual",
+      "finding": null,
+      "path": "server/src/actions.ts",
+      "line": 217,
+      "commitLine": 206,
+      "commit": "c817a05f4b5a8bf08bd64d2c3e00552ba4639fce",
+      "pr": 235,
+      "reason": "the tmux server the hub starts inherits an environment with no SSH agent and no UTF-8 locale",
+      "round": null,
+      "category": null,
+      "at": "2026-12-25T22:38:20.673Z"
+    }
+  ],
+  "outcome": null,
+  "humanReview": null
+}

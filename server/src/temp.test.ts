@@ -7,15 +7,18 @@ import { mock, test } from 'node:test';
 import type { HostInfo, WindowInfo } from '../../shared/types.js';
 import { runAction } from './actions.js';
 import type { HostMonitor } from './host.js';
+import { environmentScript } from './tmux-env.js';
 import { isTempDir, makeTempDir, openTempSpace, sweepScript, TempFolders } from './temp.js';
 
 /**
  * A host without tmux whose temp dir is `tmp`: its scripts run here, its tmux commands
- * are noted in `tmux` (a new space or window is $1 @1 %1). Emits nothing by itself.
+ * are noted in `tmux` (a new space or window is $1 @1 %1). Emits nothing by itself. `lacks` is
+ * what the check of its tmux's environment answers (nothing by default; tmux-env.test.ts runs the script).
  */
-function fakeHost(tmp: string, tmux: string[][] = [], path = process.env.PATH): HostMonitor & { shells: Promise<string>[] } {
+function fakeHost(tmp: string, tmux: string[][] = [], path = process.env.PATH, lacks = ''): HostMonitor & { shells: Promise<string>[] } {
   const shells: Promise<string>[] = [];
   const shell = (script: string, _timeout?: number, input?: Buffer) => {
+    if (script === environmentScript('false')) return Promise.resolve(lacks);
     const p = new Promise<string>((resolve, reject) => {
       const child = execFile('/bin/sh', ['-c', script], { env: { PATH: path, HOME: tmp, TMPDIR: tmp } }, (err, out) => (err ? reject(err) : resolve(out)));
       // As TmuxExec.shell does: the script's stdin is its input, closed when there is none.
@@ -74,6 +77,21 @@ test(
     assert.deepEqual(tmux[0], ['new-session', '-d', '-E', '-P', '-F', '#{session_id} #{window_id} #{pane_id}', '-s', `tmp-${suffix}`, '-c', dir]);
     assert.deepEqual(tmux[1], ['set-option', '-w', '-t', '@1', '@twb_temp', dir]);
     assert.deepEqual(tmux[2], ['send-keys', '-t', '%1', 'claude --dangerously-skip-permissions', 'Enter']);
+  }),
+);
+
+test(
+  'a new temporary space first gives tmux what its environment lacks; a window of an open space does not',
+  withTmp(async (tmp) => {
+    const tmux: string[][] = [];
+    const host = fakeHost(tmp, tmux, process.env.PATH, 'LC_CTYPE\tC.UTF-8\n');
+    await openTempSpace(host);
+    await openTempSpace(host, '$3');
+    assert.deepEqual(tmux[0].slice(0, 7), ['set-environment', '-g', 'LC_CTYPE', 'C.UTF-8', ';', 'new-session', '-d']);
+    assert.deepEqual(
+      tmux.map((a) => a[0]),
+      ['set-environment', 'set-option', 'new-window', 'set-option'],
+    );
   }),
 );
 

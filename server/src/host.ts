@@ -10,6 +10,7 @@ import { TmuxError, TmuxExec } from './exec.js';
 import { GitScanner } from './git.js';
 import { holdPermissions } from './host-permission.js';
 import { kitAtLeast, kitVersionScript } from './kit.js';
+import { missingEnvironment, warnEnvironment } from './tmux-env.js';
 
 /**
  * Prefix of the grouped sessions opened by web terminals (hidden from the tree).
@@ -312,6 +313,8 @@ export class HostMonitor extends EventEmitter {
   /** The panes whose permission request the kit told of and no reading has taken (see permissionAsked). */
   private toldAsking = new Set<string>();
   private prefixLoaded = false;
+  /** The pid of the tmux server whose environment was last checked (see repairEnvironment). */
+  private environmentChecked: number | undefined;
   /** The panes with a permission notice open for that tmux server: the hub knows they waited (index.ts). */
   noticedPanes: (serverPid: number | undefined) => Iterable<string> = () => [];
   /** The panes the last good reading could not tell whether they wait (host-permission.ts). */
@@ -499,6 +502,27 @@ export class HostMonitor extends EventEmitter {
     this.update({ id: this.id, name: this.name, status: 'ok', sessions, prefix: this.info.prefix, limits, quota, kit, home: this.git.home, serverPid });
     this.detectTransitions(prev, this.info, late);
     void this.reapWebSessions(webSessions);
+    if (serverPid && serverPid !== this.environmentChecked && !this.stopped) void this.repairEnvironment(serverPid);
+  }
+
+  /**
+   * Gives a tmux server not checked yet what its environment lacks (tmux-env.ts), whoever started
+   * it, without the reading waiting for it. Once per server, so what the owner removes later is not
+   * put back: its pid is noted before the check, for the readings made meanwhile, and forgotten
+   * when SSH could not reach the machine. One that runs out of time is not repeated: it would be on
+   * every reading.
+   */
+  private async repairEnvironment(serverPid: number): Promise<void> {
+    this.environmentChecked = serverPid;
+    try {
+      const missing = await missingEnvironment(this.exec);
+      if (!missing.length || this.stopped) return;
+      await this.exec.run(missing.flatMap((command, i) => (i ? [';', ...command] : command)));
+    } catch (err) {
+      if (this.stopped) return;
+      warnEnvironment(this.name, err);
+      if (err instanceof TmuxError && err.transport && this.environmentChecked === serverPid) this.environmentChecked = undefined;
+    }
   }
 
   private update(next: HostInfo): void {

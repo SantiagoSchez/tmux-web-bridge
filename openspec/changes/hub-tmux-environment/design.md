@@ -1,0 +1,68 @@
+# Design
+
+## Context
+
+See proposal.md for the motivation. The hub runs every tmux command through `TmuxExec` (`exec.ts`): locally, or as `ssh … tmux …`. A `new-session` that finds no server starts one, whose global environment is a copy of that SSH session's. The `-E` of the hub's `new-session` only stops the client's variables from reaching the session; it does not affect the server it starts.
+
+Three calls create a space: `openSpace()` and `newSession` in `actions.ts`, and `openTempSpace()` in `temp.ts`. Tasks, automations, scheduled messages and the agents' messages all reach one of them. The `new-session` of `terminal.ts` joins an open space, so its server is always running.
+
+Reproduced on Linux with zsh and tmux 3.8 on a socket of its own: with no locale, or with one that is not installed, `send-keys -l 'estás'` reaches the command as `est??s`. With `LC_CTYPE=C.UTF-8` alone it arrives unchanged. bash passes the bytes through in every case.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- One place that decides what a tmux server's environment lacks, used when a space is created and when a server is first read.
+- No extra tmux command when nothing is missing.
+
+**Non-Goals:**
+
+- A setting to turn it off.
+- Session environments: a client that attaches without an agent can still mark `SSH_AUTH_SOCK` as removed in its own session, as tmux's `update-environment` does.
+
+## Decisions
+
+### D1. The missing variables are set in the tmux command that opens the space
+
+A new module `server/src/tmux-env.ts` has the script that reports what is missing and a function that turns the answer into `set-environment -g <name> <value>` commands. The three callers put them before their `new-session`, separated by `';'`, in one `exec.run()`. tmux starts the server when any command of the list can start it, and runs them in order, so the first pane is born with the variables. Verified on tmux 3.8.
+
+Alternatives: `new-session -e` sets them only in that session, and the next space would lack them. Setting them after `new-session` leaves the first pane without them, which is the one the task is typed in. Exporting them in the shell that runs tmux only works when the server is not running.
+
+### D2. The script reads the server's environment, or its own when there is no server
+
+With a server running, it reads each variable with `show-environment -g`. Without one, it reads its own environment, which is the one the server would inherit, since `shell()` and `run()` reach the machine over the same connection. It prints one `<name>\t<value>` line per variable to set, and the hub accepts only the two names it knows.
+
+### D3. The encoding is judged by `locale charmap` and repaired with LC_CTYPE
+
+The effective value is `LC_CTYPE`, else `LANG`. It is right when `LC_ALL= LANG=C LC_CTYPE=<value> locale charmap` prints `UTF-8`, which is also false for a locale that is not installed. The value is tried as `LC_CTYPE` alone because macOS's `setlocale()` rejects every category when one fails: its `UTF-8` locale, which some terminals set, has no other category, so as `LC_ALL` it would look broken, and so would any candidate beside a `LANG` that is not installed. The name alone proves nothing: `localEnv()` gives the hub's own machine `en_US.UTF-8` whether or not it is there. The first of `C.UTF-8`, `en_US.UTF-8` and `UTF-8` that passes the same test is used. A machine without the `locale` command is left alone.
+
+`LC_CTYPE` instead of `LANG`: it changes only how characters are read, so the programs of the pane keep their language, sorting and date formats. A `LANG` in the owner's startup files still works. `LC_ALL` wins over `LC_CTYPE`, so when it is set there is nothing to repair without overriding the owner.
+
+### D4. An SSH agent is kept while its socket exists, and macOS's own is taken when it answers
+
+The current value is kept when it names a socket (`-S`) of the user (`-O`); it is not asked anything, so an agent that hangs delays nothing. Otherwise the script tries `/var/run/com.apple.launchd.*/Listeners` and `/private/tmp/com.apple.launchd.*/Listeners`, and takes the first of the user's own for which `ssh-add -l` ends with 0 or 1 within `AGENT_SECONDS`. Exit 1 is an agent with no keys, which is right for a pane: ssh can add the key on its first use. This differs from `sshAgent()`, which needs keys at once for a fetch nobody watches.
+
+The two search the same folders, kept in one exported constant. Reading the path from `launchctl print` was discarded: its output is not meant to be parsed.
+
+### D5. A running server is checked once per server pid
+
+`HostMonitor.poll()` already reads `serverPid`. When it differs from the last one checked, the hub runs the check in the background and sets what is missing with one `exec.run()`. The pid is noted before the check starts, so two polls never run it twice, and dropped when SSH could not reach the machine (exit 255), so the next poll tries again. A check that runs out of time counts as done: repeated on every poll, it would hold a connection and fill the log for ever, and opening a space checks again anyway. The poll does not wait for it.
+
+Checking on every poll was discarded: it adds an SSH call per second and would undo what the owner removes on purpose.
+
+### D6. A failed check never stops the space
+
+The check has a timeout of its own (8 seconds, above what two silent agents take). On any error the space opens with the plain `new-session`, and the hub logs a `[tmux]` warning in Spanish without the values.
+
+## Risks / Trade-offs
+
+- [Opening a space makes one more SSH call] → It goes over the connection already open, and most machines have nothing missing, so nothing else runs.
+- [macOS cannot be tested here] → The tests run the script against fake folders, `ssh-add` and `locale`; the owner checks it on a real Mac when the branch is tried on the hub.
+- [A program reads `LC_CTYPE=C.UTF-8` and passes it over SSH to a machine that lacks it] → That machine falls back to its default, as it does today with no value.
+- [`run()` gives `ssh` a default `LANG` and `shell()` does not, so where SSH passes `LANG` on, the server could get a locale the check did not see] → The hub then also sets an `LC_CTYPE` that is UTF-8, which changes nothing for the panes.
+- [With no server running, an agent forwarded by the hub's SSH connection counts as valid and goes away with that connection] → It is how it works today, and the next space opened replaces the dead socket with macOS's own agent.
+- [Older tmux versions] → `set-environment -g` and command lists predate 3.2, the oldest the kit accepts. Only 3.8 is tested.
+
+## Migration Plan
+
+None. The hub repairs each running server the first time it reads it. Reverting the change leaves the variables set until that tmux server ends.

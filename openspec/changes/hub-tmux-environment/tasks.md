@@ -1,0 +1,81 @@
+# Tasks
+
+## 1. Create the branch
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create `bugfix/115-tmux-del-hub-en-macos-sin-agente-ssh-ni-utf-8` from `master` in its own worktree with `/ka:git-worktree create`
+
+## 2. Review the existing tests
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read `actions.test.ts`, `temp.test.ts`, `ext.test.ts`, `worktree-base.test.ts` and the tests of `host.ts` in `server/src/`, and write one line per module: up to date, or updated in this change. The tests that pin `tmux[0]` as `new-session` stay valid only when nothing is missing
+  - `actions.test.ts`, `temp.test.ts` and `ext.test.ts`: updated in this change. Their fake hosts run the scripts with no locale, so they have to say what the machine lacks
+  - `worktree-base.test.ts`: up to date; the case of the agent in `/var/run` is added
+  - `host.test.ts` and `host-*.test.ts`: up to date; the check of a running server is added
+- [x] 2.2 Before the fix, run `ka review-rounds escape --path server/src/worktree-base.ts --line 45 --reason "macOS's agent is searched only in /private/tmp"` and `ka review-rounds escape --path server/src/actions.ts --line 217 --reason "the tmux server the hub starts inherits an environment with no SSH agent and no UTF-8 locale"`, and verify both are recorded
+  - Recorded as E01 (PR 29) and E02 (PR 235). E02 names the pull request that last rewrote the line; the call itself dates from the initial commit, which has no pull request
+- [x] 2.3 With `/ka:update-docs`, write in `server-standards.md` the question that would have caught it: what environment does a process the hub starts on a machine inherit, and which locale and SSH agent does it have there?
+
+## 3. The environment of the tmux server (server)
+
+- [x] 3.1 Delegate this group to `ka-developer`: layer `server`, tasks 3.2 to 3.6, `design.md` and the spec deltas
+- [x] 3.2 Test-first, add the script of `server/src/tmux-env.ts` (D2, D3), run with `/bin/sh` and fake `tmux` and `locale`: no server, a server with a UTF-8 locale, one not installed, `LC_ALL` set, no `locale` command, no UTF-8 locale on the machine
+- [x] 3.3 Test-first, add the SSH agent to the script (D4), with real sockets in temporary folders and a fake `ssh-add`: missing, kept, gone, an agent with no keys, one that hangs, a socket that is not the user's agent, no agent at all. Both folders of launchd are covered
+- [x] 3.4 Test-first, put the missing variables before `new-session` in the three callers (D1), and open the space when the check fails (D6)
+- [x] 3.5 Test-first, check a running server once per pid in `HostMonitor` (D5): first reading, same pid, another pid, a check that fails, a poll during a check
+- [x] 3.6 Test-first, make `sshAgent()` look in both folders of launchd, from the shared constant (D4)
+- [x] 3.7 Commit the group with `/ka:commit` once the tests and the typecheck of `server` pass
+
+## 4. Check on a real tmux (server)
+
+- [ ] 4.1 Delegate this group to `ka-developer`: layer `server`, task 4.2, `design.md` and the spec delta; the session runs 4.3
+- [ ] 4.2 With a tmux of its own (`-S`, `-f /dev/null`, no `TMUX`) and zsh, add a test that opens a space through the hub's code on a machine with no locale and types «estás aquí»: the command receives it unchanged. Verify it fails without the fix
+- [ ] 4.3 Boot smoke test: start the hub with a temporary data folder and an isolated tmux wrapper, wait for its ready line, launch a task with accented characters on a server started with no locale, read what arrived, and stop it
+- [ ] 4.4 Commit the group with `/ka:commit` once the tests and the typecheck of `server` pass
+
+## 5. Run tests, typecheck and lint
+<!-- ka-step: 4 -->
+
+- [ ] 5.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
+- [ ] 5.2 Run `ka pr-check --before-review` and fix every failure
+
+## 6. Update the documentation and the changelog
+<!-- ka-step: 5 -->
+
+- [ ] 6.1 With `/ka:update-docs`, add to `server-standards.md` that a new space is created through the module of the environment, never with a bare `new-session`
+- [ ] 6.2 Add the changelog entry with `/ka:changelog`, saying that windows already open need to be opened again
+- [ ] 6.3 Commit the group with `/ka:commit` once the tests of `server` pass
+
+## 7. Review loop
+<!-- ka-step: 6 -->
+
+- [ ] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [ ] 7.2 Run `/ka:adversarial-review hub-tmux-environment`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+- [ ] 7.3 Open the pull request with `/ka:commit --pr`
+- [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+
+## 8. Update the feature catalogue
+<!-- ka-step: 7 -->
+
+- [ ] 8.1 Run `/ka:update-features hub-tmux-environment` and verify `ka features-check --strict` exits 0
+- [ ] 8.2 Run the test command of `server` and commit with `/ka:commit` once it passes
+
+## 9. Green E2E pipeline run
+<!-- ka-step: 8 -->
+
+- [ ] 9.1 The project has no E2E suite; this step does not apply
+
+## 10. Human review
+<!-- ka-step: 9 -->
+
+- [ ] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 10.2 Ask the owner who reviews the pull request and record the answer. What only a real Mac shows: with no tmux server running, a space opened from the panel has `SSH_AUTH_SOCK`, `git fetch` works in it, and a task's prompt keeps its accented characters
+
+## 11. features-check before the archive
+<!-- ka-step: 10 -->
+
+- [ ] 11.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+
+## Workflow follow-up
+
+- After the approval: `openspec archive hub-tmux-environment -y`, `ka pr-check --archived`, commit the archive moves, merge with squash, the harness feedback and the post-merge actions.

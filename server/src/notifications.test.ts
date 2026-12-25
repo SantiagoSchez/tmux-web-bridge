@@ -669,7 +669,7 @@ function hubs(t: TestContext) {
   const tmux: { screens: (string | null)[] } = { screens: [claudeScreen('2.1.337-after-turn')] };
 
   const start = () => {
-    const machine: HostConfig = { id: 'mac', name: 'Mac', local: true, sshOptions: [], tmux: 'tmux', socketArgs: [] };
+    const machine: HostConfig = { id: 'mac', name: 'Mac', local: true, sshOptions: [], tmux: 'false', socketArgs: [] };
     const host = new HostMonitor(machine, { pollIntervalMs: 60_000 } as Config);
     host.stop();
     const values: Partial<Record<(typeof FIELDS)[number], string>> = {
