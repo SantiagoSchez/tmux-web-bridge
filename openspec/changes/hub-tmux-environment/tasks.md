@@ -38,14 +38,14 @@
 <!-- ka-step: 4 -->
 
 - [x] 5.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
-- [ ] 5.2 Run `ka pr-check --before-review` and fix every failure
+- [x] 5.2 Run `ka pr-check --before-review` and fix every failure
 
 ## 6. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 6.1 With `/ka:update-docs`, add to `server-standards.md` that a new space is created through the module of the environment, never with a bare `new-session`
-- [ ] 6.2 Add the changelog entry with `/ka:changelog`, saying that windows already open need to be opened again
-- [ ] 6.3 Commit the group with `/ka:commit` once the tests of `server` pass
+- [x] 6.1 With `/ka:update-docs`, add to `server-standards.md` that a new space is created through the module of the environment, never with a bare `new-session`
+- [x] 6.2 Add the changelog entry with `/ka:changelog`, saying that windows already open need to be opened again
+- [x] 6.3 Commit the group with `/ka:commit` once the tests of `server` pass
 
 ## 7. Review loop
 <!-- ka-step: 6 -->
