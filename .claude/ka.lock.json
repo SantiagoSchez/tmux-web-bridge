@@ -1,22 +1,22 @@
 {
   "plugin": {
     "name": "ka",
-    "version": "2.0.0"
+    "version": "2.2.0"
   },
   "managed": {
-    ".claude/agents/ka-evaluator.md": "bbf99c766b67016890e79f464dd706b6b6bfacc41fdccbf2bb661c146a6a8ef8",
+    ".claude/agents/ka-evaluator.md": "0206d610d358290f84c2179ec1a60446bf779be6bd31802328b901935f5d9ae3",
     ".claude/agents/ka-reviewer.md": "e59dc326da68b8c5087c6eb4e797be24d7a353db03a7f4a751ecff3419c37294",
-    ".claude/rules/ka-mandatory-steps.md": "55774a5a37bba9397222510994005c52c7ebace6da9f0404ec76a5ff805b47f1",
-    "docs/dev-standards/ka.md": "b3c5724bf15cd3403139d518ed0a7d15299e44c619d075a0069a9143eea9dea7",
-    ".claude/agents/ka-developer.md": "01f3dbf3d59b0cc75af0d19834d854144fc4da4065d29a87d948fd15761e1e93",
+    ".claude/rules/ka-mandatory-steps.md": "3f8b06a760ebe5d67a2e3734dbe58e2a365a009b233e6e3590b5fb8c59153646",
+    "docs/dev-standards/ka.md": "1472a920c064e2c132c32c84152012148d028478371b4611b2b73e9494ba981b",
+    ".claude/agents/ka-developer.md": "a6bc9fb5e66cf4dda3172764924602b0abcde8ea7c8653bea293904c05072f8d",
     ".claude/agents/ka-eval-judge.md": "b811de5e8bbd290e0815df43ee8acce35fc0a638c5fc6530a5c4c7a1d41fadfe"
   },
   "scaffold": {
     "AGENTS.md": "3d697e1d15a69a49123453a680a8fe800b6e6e03a0386bbbac3edd1806197a78",
-    "docs/dev-standards/base-standards.md": "ef4010c5fd811820a30fa4f4de95bd4aa1049f0da4fdea20f43da408a6f9fe87",
-    "docs/dev-standards/documentation-standards.md": "a1bf805243927b6065ed92123769a3473d66395937ab5d8f2a423ac837413b1b",
+    "docs/dev-standards/base-standards.md": "fc48d9d07ad50277cf7c08470b90c31931fb4b21d4d95c21fcd8625dc82d7aa2",
+    "docs/dev-standards/documentation-standards.md": "83d22c4c3afaf6f590ab22950eeba9f3f05aad71719794b3a6e18af99d8113bb",
     "docs/dev-standards/testing-standards.md": "b37072ce74323d85190f808d8b183b15f424e669f398e8730509e33f310d5be6",
-    "openspec/config.yaml": "b0114f1ebd7ceb5a677d33bd1400546469207e2890544a93cb3df1c649c221d7",
+    "openspec/config.yaml": "78a617f1c3e430252e3e4a616eb35de9bb628af9f347b7a4133ee6890f389145",
     "docs/FEATURES.md": "1d3a94c4263408ebac2b17a519d5c5ca2bfe8373d23ee68999c498c9499c7ae1",
     "CHANGELOG.md": "d24fa810bc2e5295e8334073abc003fe1a5b959b3db621359f243d62c3ab04ec",
     "changelogs/unreleased/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",

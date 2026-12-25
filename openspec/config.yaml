@@ -82,11 +82,11 @@ rules:
 
   tasks:
     - Order the tasks test-first (failing test, minimal implementation, refactor).
-    - Test, typecheck and lint with the commands configured for each layer (the «Run tests, typecheck and lint» step of the mandatory steps), never with the raw tools.
+    - Run the test files a group touches straight in the project's test runner. The test, typecheck and lint commands configured for each layer run in the «Run tests, typecheck and lint» step of the mandatory steps, never replaced there by the raw tools.
     - For schema work, include the exact command that generates the migration.
     - For a dependency-wiring or bootstrap change, add a boot smoke test task (start the application, wait for its ready log line, stop it).
     - For a message or job payload change, add an audit task over every producer and consumer of it.
     - Start every task group of the change's own that changes files in a layer with a task that delegates it to `ka-developer` (its layers, its tasks, design.md and the spec deltas), which neither ticks tasks.md nor commits.
-    - End every task group that changes files with a task that commits it with /ka:commit once the tests of its layers pass.
+    - End every task group that changes files with a task that commits it with /ka:commit once the test files it touched pass, or the layers' test commands in a fix group.
     - Write the review loop as checkboxes of its own task group (verify, the adversarial review, which applies when the change has a spec delta, the pull request, the review rounds), never as bullets of a Workflow follow-up section.
     - Unit and integration tests follow docs/dev-standards/testing-standards.md.

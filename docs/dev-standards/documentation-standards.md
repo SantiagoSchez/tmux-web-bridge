@@ -63,7 +63,7 @@ Each decision is a `### ` heading under the `## Decisions` section, and the head
 `CHANGELOG.md` is generated: **never edit it by hand**. Each change adds one JSON entry under `changelogs/unreleased/`, so two branches never conflict on it, and a release compiles the pending entries into a new version section. A purely internal change adds none: a refactor with no visible effect, tests, tooling, the development harness (`.claude/`, the standards documents, OpenSpec artifacts). Whatever the branch prefix, what decides is whether anything changes for whoever uses, deploys or operates the product.
 
 - Add an entry with `/ka:changelog`, which reads the branch diff and picks the type, scope and description. Without the skill, run `ka changelog add -t <type> -s <scope> -d "<description>"` (`-n` for a dry run).
-- The entry is usually written before the pull request exists. Its number is added once it is opened, with `ka changelog ref --pr <id>`: `/ka:commit` does it when it opens the pull request.
+- The entry is usually written before the pull request exists. Its number is added once it is opened, with `ka changelog ref --pr <id>`: `/ka:commit` does it when it opens the pull request. It leaves alone an entry that holds only another pull request's number, as those a stacked branch carries, unless the command names it.
 - Types: `added`, `changed`, `deprecated`, `removed`, `fixed`, `security`.
 - Scopes: server, web, browser-extension, stream-deck-plugin, host-kit.
 - Descriptions are in `es-ES`.
