@@ -507,10 +507,10 @@ export class HostMonitor extends EventEmitter {
 
   /**
    * Gives a tmux server not checked yet what its environment lacks (tmux-env.ts), whoever started
-   * it, without the reading waiting for it. Once per server, so what the owner removes later is not
-   * put back: its pid is noted before the check, for the readings made meanwhile, and forgotten
-   * when SSH could not reach the machine. One that runs out of time is not repeated: it would be on
-   * every reading.
+   * it, without the reading waiting for it. Once per server, so the readings do not put back what the
+   * owner removes later (opening a space checks again): its pid is noted before the check, for the
+   * readings made meanwhile, and forgotten when SSH could not reach the machine. One that runs out of
+   * time is not repeated: it would be on every reading.
    */
   private async repairEnvironment(serverPid: number): Promise<void> {
     this.environmentChecked = serverPid;

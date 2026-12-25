@@ -43,13 +43,15 @@ The effective value is `LC_CTYPE`, else `LANG`. It is right when `LC_ALL= LANG=C
 
 `LC_CTYPE` instead of `LANG`: it changes only how characters are read, so the programs of the pane keep their language, sorting and date formats. A `LANG` in the owner's startup files still works. `LC_ALL` wins over `LC_CTYPE`, so when it is set there is nothing to repair without overriding the owner.
 
-### D4. An SSH agent is kept while its socket exists, and macOS's own is taken when it answers
+### D4. Only a missing agent or a dead one of a login session is replaced, by macOS's own when it answers
 
-The current value is kept when it names a socket (`-S`) of the user (`-O`); it is not asked anything, so an agent that hangs delays nothing. Otherwise the script tries `/var/run/com.apple.launchd.*/Listeners` and `/private/tmp/com.apple.launchd.*/Listeners`, and takes the first of the user's own for which `ssh-add -l` ends with 0 or 1 within `AGENT_SECONDS`. Exit 1 is an agent with no keys, which is right for a pane: ssh can add the key on its first use. This differs from `sshAgent()`, which needs keys at once for a fetch nobody watches.
+The current value is kept when it names a socket (`-S`) of the user (`-O`); it is not asked anything, so an agent that hangs delays nothing. One that does not is replaced only when its path is of those a login session makes with a random name, which never come back: `*/com.apple.launchd.*/Listeners`, `*/ssh-*/agent.*` and, since OpenSSH 10.1, `*/.ssh/agent/s.*`. Any other path was written by the owner, in `tmux.conf` for example, and its agent (gpg-agent, a password manager) may start later, so it stays; replaced, the owner's agent would not come back to the new windows until tmux is restarted. Filling the variable only when it is missing was discarded: a server left with the socket of a closed session would never get an agent.
+
+When it has to be replaced, or there is none, the script tries `/var/run/com.apple.launchd.*/Listeners` and `/private/tmp/com.apple.launchd.*/Listeners`, and takes the first of the user's own for which `ssh-add -l` ends with 0 or 1 within `AGENT_SECONDS`. Exit 1 is an agent with no keys, which is right for a pane: ssh can add the key on its first use. This differs from `sshAgent()`, which needs keys at once for a fetch nobody watches.
 
 The two search the same folders, kept in one exported constant. Reading the path from `launchctl print` was discarded: its output is not meant to be parsed.
 
-### D5. A running server is checked once per server pid
+### D5. The readings check a running server once per server pid
 
 `HostMonitor.poll()` already reads `serverPid`. When it differs from the last one checked, the hub runs the check in the background and sets what is missing with one `exec.run()`. The pid is noted before the check starts, so two polls never run it twice, and dropped when SSH could not reach the machine (exit 255), so the next poll tries again. A check that runs out of time counts as done: repeated on every poll, it would hold a connection and fill the log for ever, and opening a space checks again anyway. The poll does not wait for it.
 
@@ -67,7 +69,9 @@ The check has a timeout of its own (8 seconds, above what two silent agents take
 - [`run()` gives `ssh` a default `LANG` and `shell()` does not, so where SSH passes `LANG` on, the server could get a locale the check did not see] → The hub then also sets an `LC_CTYPE` that is UTF-8, which changes nothing for the panes.
 - [With no server running, an agent forwarded by the hub's SSH connection counts as valid and goes away with that connection] → It is how it works today, and the next space opened replaces the dead socket with macOS's own agent.
 - [A server that starts or ends between the check and `new-session`] → One that starts meanwhile ignores the client's variables, and the first reading of it repairs it (D5). One that ends meanwhile is started again by a command that sets the variables over its `tmux.conf`, until that server ends.
-- [A `tmux.conf` that sets a value that does not work] → The server keeps it for the first space, and the first reading of that server repairs it (D5).
+- [A `tmux.conf` that sets a locale that is not UTF-8] → The server keeps it for the first space, and the first reading of that server repairs it (D5).
+- [A path the owner chose that looks like a login session's, with a folder `ssh-…` and a file `agent.…` below it] → It is replaced while its agent is not listening. Such names are unlikely, and the pattern has to cover several versions of OpenSSH.
+- [A path the owner chose whose agent never starts] → The panes have no agent, as the owner's configuration says; the hub does not replace it (D4).
 - [Older tmux versions] → `set-environment -g` and command lists predate 3.2, the oldest the kit accepts. Only 3.8 is tested.
 
 ## Migration Plan

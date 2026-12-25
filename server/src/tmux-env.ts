@@ -1,9 +1,10 @@
 // The environment of a machine's tmux server, which every pane it opens inherits. The server a
 // «new-session» of the hub starts gets the environment of the hub's SSH session, where there may be
 // no UTF-8 locale (zsh then turns each byte of an accented character into «?») nor, on macOS, the
-// owner's SSH agent. A variable that works is never replaced, whoever set it, and what the owner's
-// tmux.conf sets wins: a server that is starting takes the hub's values from the environment of the
-// client that starts it, before it loads that file; one already running, from «set-environment».
+// owner's SSH agent. A variable that works is never replaced, whoever set it, nor an agent's socket
+// the owner chose where nothing listens yet, and what the owner's tmux.conf sets wins: a server that
+// is starting takes the hub's values from the environment of the client that starts it, before it
+// loads that file; one already running, from «set-environment».
 
 import { TmuxError, tmuxFunction, tmuxValue, tmuxVariable, type TmuxExec } from './exec.js';
 import type { HostMonitor } from './host.js';
@@ -14,6 +15,13 @@ const ENV_TIMEOUT_MS = 8_000;
 
 /** The variables the script may ask the hub to set. */
 const NAMES = ['LC_CTYPE', 'SSH_AUTH_SOCK'];
+
+/**
+ * The SSH_AUTH_SOCK paths, as `case` patterns, that a login session makes with a random name, so a
+ * dead one never comes back: launchd's, that of `ssh-agent` or of a forwarded agent, and theirs
+ * under `~/.ssh/agent` since OpenSSH 10.1.
+ */
+const SESSION_SOCKETS = ['*/com.apple.launchd.*/Listeners', '*/ssh-*/agent.*', '*/.ssh/agent/s.*'];
 
 /**
  * The line by which the script says which environment it read: a running server's, or its own
@@ -58,14 +66,19 @@ export function environmentScript(tmux: string, launchd: readonly string[] = LAU
     'fi',
     BOUNDED,
     'own() { [ -S "$1" ] && [ -O "$1" ]; }',
-    // The agent the server has is not asked anything: one that hangs delays nothing.
+    // Replaced only when it is not a live socket of the user and is empty or a login session's: any
+    // other path the owner wrote, in tmux.conf for example, and its agent may start later. The agent
+    // the server has is not asked anything: one that hangs delays nothing.
     'if ! own "$sock"; then',
+    'case "$sock" in',
+    `''|${SESSION_SOCKETS.join('|')})`,
     `for a in ${launchd.join(' ')}; do`,
     'own "$a" || continue',
     // 1 is an agent with no keys, which is right for a pane: ssh can add the key on its first use.
     `bounded ${AGENT_SECONDS} env SSH_AUTH_SOCK="$a" ssh-add -l; r=$?`,
     'if [ "$r" -le 1 ]; then printf \'SSH_AUTH_SOCK\\t%s\\n\' "$a"; break; fi',
-    'done',
+    'done ;;',
+    'esac',
     'fi',
   ].join('\n');
 }

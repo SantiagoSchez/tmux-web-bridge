@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "pr": null,
+  "pr": 248,
   "budget": {
     "maxRounds": 3,
     "extensions": [],
@@ -22,26 +22,82 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "e535af08a0af58c595fbe57da6aee3ffb5924ef1",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-25T23:32:39.907Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 1,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
     {
+      "line": 91,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
       "id": "R1-01",
       "severity": "REQUIRED",
       "path": "server/src/tmux-env.ts",
       "symbol": "withEnvironment",
-      "line": 91,
       "title": "On a machine with no tmux server, the values the hub sets override a working SSH_AUTH_SOCK or LC_CTYPE that the owner's tmux.conf sets",
-      "reasoning": null,
       "origin": "introduced",
-      "category": "correctness",
       "round": 1,
       "sha": "c67d60c8651e6e6f751a7d100dbc4161d9a191a2",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 83,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
+      "id": "R2-01",
+      "severity": "REQUIRED",
+      "path": "openspec/changes/hub-tmux-environment/specs/tmux-environment/spec.md",
+      "symbol": null,
+      "title": "The delta says a server is checked again only when another replaces it, but every space opened checks and repairs it again",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "e535af08a0af58c595fbe57da6aee3ffb5924ef1",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 62,
+      "category": "correctness",
+      "reasoning": null,
       "triage": null,
+      "id": "R2-02",
+      "severity": "REQUIRED",
+      "path": "server/src/tmux-env.ts",
+      "symbol": "environmentScript",
+      "title": "The first reading replaces for good an SSH_AUTH_SOCK of the owner's tmux.conf whose agent has not started yet",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "e535af08a0af58c595fbe57da6aee3ffb5924ef1",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": "El dueño quiere que se respete el socket que fija en su tmux.conf aunque su agente no haya arrancado: solo se sustituye uno muerto si es de los que crea una sesión con nombre aleatorio (launchd, el reenvío de ssh)",
       "route": null,
       "followUp": null
     }

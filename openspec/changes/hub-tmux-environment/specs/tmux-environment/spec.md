@@ -36,7 +36,7 @@ When the hub opens a space, or first reads a running tmux server, and the charac
 
 ### Requirement: Panes reach macOS's SSH agent
 
-When the hub opens a space, or first reads a running tmux server, and the server's `SSH_AUTH_SOCK` is missing or names no socket of the machine's user, the hub SHALL set it in the server's global environment to the socket of macOS's own agent, if there is one that answers. An agent that answers with no keys SHALL count. The hub SHALL look for it both in `/var/run` and in `/private/tmp`. It SHALL NOT replace a value that names a socket of the user, and SHALL set nothing when no agent answers.
+When the hub opens a space, or first reads a running tmux server, and that server has no usable `SSH_AUTH_SOCK`, the hub SHALL set it in the server's global environment to the socket of macOS's own agent, if there is one that answers. An agent that answers with no keys SHALL count. The hub SHALL look for it both in `/var/run` and in `/private/tmp`, and SHALL set nothing when no agent answers.
 
 #### Scenario: The first space of a Mac
 
@@ -44,15 +44,9 @@ When the hub opens a space, or first reads a running tmux server, and the server
 - **WHEN** the owner opens a space from the panel
 - **THEN** its first pane has `SSH_AUTH_SOCK` set to that socket
 
-#### Scenario: The agent of the owner's choice is kept
-
-- **GIVEN** a machine whose tmux server has an `SSH_AUTH_SOCK` that names a socket of the user
-- **WHEN** the hub opens a space on it
-- **THEN** `SSH_AUTH_SOCK` is unchanged
-
 #### Scenario: The agent the server had is gone
 
-- **GIVEN** a Mac whose tmux server has an `SSH_AUTH_SOCK` whose socket no longer exists
+- **GIVEN** a Mac whose tmux server has an `SSH_AUTH_SOCK` that a login session made, such as `/tmp/ssh-<random>/agent.<pid>`, and that no longer exists
 - **WHEN** the hub opens a space on it
 - **THEN** `SSH_AUTH_SOCK` is macOS's own agent
 
@@ -62,9 +56,25 @@ When the hub opens a space, or first reads a running tmux server, and the server
 - **WHEN** the hub opens a space on it
 - **THEN** the space opens and `SSH_AUTH_SOCK` is still not set
 
+### Requirement: Only a login session's dead agent is replaced
+
+The hub SHALL replace an `SSH_AUTH_SOCK` that has a value only when it is a socket that a login session made (launchd's, or that of `ssh-agent` or of a forwarded agent) and it is no longer a socket of the machine's user. Any other value SHALL stay as it is.
+
+#### Scenario: The agent of the owner's choice is kept
+
+- **GIVEN** a machine whose tmux server has an `SSH_AUTH_SOCK` that names a socket of the user
+- **WHEN** the hub opens a space on it
+- **THEN** `SSH_AUTH_SOCK` is unchanged
+
+#### Scenario: The owner's agent has not started yet
+
+- **GIVEN** a Mac whose own agent answers, and whose tmux server has an `SSH_AUTH_SOCK` with a path the owner chose, where nothing listens yet
+- **WHEN** the hub reads that server or opens a space on it
+- **THEN** `SSH_AUTH_SOCK` is unchanged
+
 ### Requirement: The owner's tmux.conf wins
 
-When opening a space is what starts the machine's tmux server, an `LC_CTYPE` or an `SSH_AUTH_SOCK` that the owner's `tmux.conf` sets SHALL win over the one the hub would give.
+When opening a space is what starts the machine's tmux server, a UTF-8 `LC_CTYPE` or an `SSH_AUTH_SOCK` that the owner's `tmux.conf` sets SHALL win over the one the hub would give.
 
 #### Scenario: The owner's tmux.conf sets the locale
 
@@ -78,9 +88,9 @@ When opening a space is what starts the machine's tmux server, an `LC_CTYPE` or 
 - **WHEN** the owner opens a space from the panel
 - **THEN** its first pane has the `SSH_AUTH_SOCK` of `tmux.conf`
 
-### Requirement: A running server is repaired once
+### Requirement: The hub's readings repair a running server once
 
-The hub SHALL check the environment of a machine's tmux server the first time it reads that server, and again only when another server replaces it. What it repairs SHALL reach the windows opened afterwards.
+The hub's readings SHALL check the environment of a machine's tmux server the first time they read it, and again only when another server replaces it or when the machine could not be reached. Opening a space SHALL check it each time. What the hub repairs SHALL reach the windows opened afterwards.
 
 #### Scenario: The hub is updated with the servers running
 
@@ -93,6 +103,18 @@ The hub SHALL check the environment of a machine's tmux server the first time it
 - **GIVEN** a tmux server the hub has already checked
 - **WHEN** the owner removes `LC_CTYPE` from its global environment
 - **THEN** the hub's next readings do not put it back
+
+#### Scenario: A space is opened after the owner changes the environment
+
+- **GIVEN** a tmux server the hub has already checked, with no UTF-8 locale because the owner removed `LC_CTYPE`
+- **WHEN** the owner opens a space from the panel
+- **THEN** `LC_CTYPE` is a UTF-8 locale again
+
+#### Scenario: The machine could not be reached
+
+- **GIVEN** a tmux server whose check failed because SSH could not reach the machine
+- **WHEN** the hub reads that server again
+- **THEN** it checks its environment again
 
 ### Requirement: The environment never prevents opening a space
 

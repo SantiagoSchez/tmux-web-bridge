@@ -201,8 +201,26 @@ test("a socket of the user's own the server has is kept, and nothing is asked of
   assert.deepEqual(asked, []);
 });
 
-test('an SSH_AUTH_SOCK whose socket is gone is replaced', async () => {
-  assert.deepEqual(await check(mac({ server: { SSH_AUTH_SOCK: '~/gone.sock' }, agents: { [VAR_RUN]: 0 } })), [['SSH_AUTH_SOCK', VAR_RUN]]);
+/** Paths a login session makes with a random name: launchd's, ssh-agent's (or a forwarded agent's) and OpenSSH 10.1's. */
+const OF_A_SESSION = ['~/private/tmp/com.apple.launchd.x9/Listeners', '~/tmp/ssh-Xq3k/agent.4242', '~/.ssh/agent/s.Xq3k.sshd.Yz'];
+
+/** Paths somebody wrote: gpg-agent's, one of their own under ~/.ssh and any other. */
+const OF_THE_OWNER = ['~/.gnupg/S.gpg-agent.ssh', '~/.ssh/agent.sock', '~/gone.sock'];
+
+test('a dead SSH_AUTH_SOCK with a path a login session made is replaced', async () => {
+  for (const path of OF_A_SESSION) {
+    assert.deepEqual(await check(mac({ server: { SSH_AUTH_SOCK: path }, agents: { [VAR_RUN]: 0 } })), [['SSH_AUTH_SOCK', VAR_RUN]], path);
+    assert.deepEqual(await check({ env: { LANG: 'C.UTF-8', SSH_AUTH_SOCK: path }, agents: { [VAR_RUN]: 0 } }), [['SSH_AUTH_SOCK', VAR_RUN]], path);
+  }
+});
+
+test("a dead SSH_AUTH_SOCK with a path of the owner's stays, on a running server or for a new one: its agent may start later", async () => {
+  for (const path of OF_THE_OWNER) {
+    const asked: string[] = [];
+    assert.deepEqual(await check(mac({ server: { SSH_AUTH_SOCK: path }, agents: { [VAR_RUN]: 0 } }), asked), [], path);
+    assert.deepEqual(await check({ env: { LANG: 'C.UTF-8', SSH_AUTH_SOCK: path }, agents: { [VAR_RUN]: 0 } }, asked), [], path);
+    assert.deepEqual(asked, []);
+  }
 });
 
 test("with no tmux server, the session's own agent is kept: the server will inherit it", async () => {
@@ -227,8 +245,10 @@ test('a launchd socket of another user is never taken', { skip: noForeign }, asy
   assert.deepEqual(asked, [PRIVATE_TMP]);
 });
 
-test("a server's SSH_AUTH_SOCK that is another user's is replaced", { skip: noForeign }, async () => {
-  assert.deepEqual(await check(mac({ server: { SSH_AUTH_SOCK: foreign! }, agents: { [VAR_RUN]: 0 } })), [['SSH_AUTH_SOCK', VAR_RUN]]);
+test("a server's SSH_AUTH_SOCK of a login session that is another user's socket is replaced", { skip: noForeign }, async () => {
+  const path = OF_A_SESSION[1]!;
+  const machine = mac({ server: { SSH_AUTH_SOCK: path }, links: [[path, foreign!]], agents: { [VAR_RUN]: 0 } });
+  assert.deepEqual(await check(machine), [['SSH_AUTH_SOCK', VAR_RUN]]);
 });
 
 test('a socket whose folder has a space in its name is taken whole', async () => {

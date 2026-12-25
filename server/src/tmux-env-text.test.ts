@@ -10,7 +10,8 @@ import { shQuote, TmuxExec } from './exec.js';
 import { HostMonitor } from './host.js';
 
 // What a pane gets on a machine with no locale, against a real tmux: what its zsh does with accented
-// text, and whose values win when opening a space starts the server. Only tmux and zsh can answer.
+// text, whose values win when opening a space starts the server, and what a later reading or a
+// later space gives a server already checked. Only tmux and zsh can answer.
 // tmux-env.test.ts has the decisions of the check.
 
 /** What a command of /bin/sh prints, or null when it fails. */
@@ -226,4 +227,20 @@ test('a server started with no locale is repaired at the first reading: a window
   const pane = (await exec.run(['display-message', '-p', '-t', window, '#{pane_id}'])).trim();
 
   assert.deepEqual(await typed(exec, pane, dir), Buffer.from(TEXT));
+});
+
+test('what the owner removes after the first reading is not put back by the next one, and is back once a space is opened', { skip }, async (t) => {
+  const { dir, host, exec } = machineWithoutLocale(t);
+  await exec.run(['new-session', '-d', '-s', 'base']);
+  const ctype = () => exec.run(['show-environment', '-g', 'LC_CTYPE']).then((line) => line.trim(), () => '');
+  await host.refresh();
+  assert.equal(await until(ctype, Boolean), `LC_CTYPE=${utf8}`);
+
+  await exec.run(['set-environment', '-g', '-u', 'LC_CTYPE']);
+  await host.refresh();
+  // The reading does not wait for a check: one it had started would have set it long before this gives up.
+  assert.equal(await until(ctype, Boolean), '');
+
+  await firstPane(host, dir);
+  assert.equal(await ctype(), `LC_CTYPE=${utf8}`);
 });
