@@ -28,15 +28,16 @@
 
 ## 4. Check on a real tmux (server)
 
-- [ ] 4.1 Delegate this group to `ka-developer`: layer `server`, task 4.2, `design.md` and the spec delta; the session runs 4.3
-- [ ] 4.2 With a tmux of its own (`-S`, `-f /dev/null`, no `TMUX`) and zsh, add a test that opens a space through the hub's code on a machine with no locale and types «estás aquí»: the command receives it unchanged. Verify it fails without the fix
-- [ ] 4.3 Boot smoke test: start the hub with a temporary data folder and an isolated tmux wrapper, wait for its ready line, launch a task with accented characters on a server started with no locale, read what arrived, and stop it
-- [ ] 4.4 Commit the group with `/ka:commit` once the tests and the typecheck of `server` pass
+- [x] 4.1 Delegate this group to `ka-developer`: layer `server`, task 4.2, `design.md` and the spec delta; the session runs 4.3
+- [x] 4.2 With a tmux of its own (`-S`, `-f /dev/null`, no `TMUX`) and zsh, add a test that opens a space through the hub's code on a machine with no locale and types «estás aquí»: the command receives it unchanged. Verify it fails without the fix
+- [x] 4.3 Boot smoke test: start the hub with a temporary data folder and an isolated tmux wrapper, wait for its ready line, launch a task with accented characters on a server started with no locale, read what arrived, and stop it
+  - The machine was reached through a fake `ssh` with an empty environment. The task's «¿estás aquí, señor?» arrived whole both on a server the task started and on one already running with no locale; the code of `master` gave `??est??s aqu??, se??or?` in both
+- [x] 4.4 Commit the group with `/ka:commit` once the tests and the typecheck of `server` pass
 
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 5.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
+- [x] 5.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
 - [ ] 5.2 Run `ka pr-check --before-review` and fix every failure
 
 ## 6. Update the documentation and the changelog
