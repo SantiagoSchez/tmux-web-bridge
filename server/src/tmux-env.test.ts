@@ -7,7 +7,7 @@ import { mock, test, type TestContext } from 'node:test';
 import type { Config, HostConfig } from './config.js';
 import { shQuote, TmuxError } from './exec.js';
 import { FIELDS, HostMonitor } from './host.js';
-import { environmentScript, missingEnvironment, withEnvironment } from './tmux-env.js';
+import { environmentScript, missingEnvironment, runNewSession, setEnvironment } from './tmux-env.js';
 
 /** A machine as the hub reaches it: its tmux, its `locale` and the environment of the hub's session there. */
 interface Machine {
@@ -54,7 +54,10 @@ else full "$LANG" || rejected; [ "$LC_CTYPE" = UTF-8 ] || full "$LC_CTYPE" || re
 fi
 case "$ctype" in ''|C|POSIX) echo US-ASCII ;; *) echo UTF-8 ;; esac`;
 
-/** What the hub sets on that machine's tmux server: `[name, value]` per variable. */
+/**
+ * What the hub gives that machine's tmux server: `[name, value]` per variable. Every case also
+ * checks that the script says whether a server runs there.
+ */
 async function check(machine: Machine, asked: string[] = []): Promise<string[][]> {
   // In /tmp and not in $TMPDIR: a socket path holds about 100 characters.
   const home = realpathSync(mkdtempSync('/tmp/twb-env-'));
@@ -97,12 +100,10 @@ async function check(machine: Machine, asked: string[] = []): Promise<string[][]
       shell: (script: string) =>
         new Promise<string>((resolve, reject) => execFile('/bin/sh', ['-c', script], { env }, (err, out) => (err ? reject(err) : resolve(out)))),
     };
-    const commands = await missingEnvironment(exec, [at('~/var/run/com.apple.launchd.*/Listeners'), at('~/private/tmp/com.apple.launchd.*/Listeners')]);
+    const { running, variables } = await missingEnvironment(exec, [at('~/var/run/com.apple.launchd.*/Listeners'), at('~/private/tmp/com.apple.launchd.*/Listeners')]);
+    assert.equal(running, machine.server !== undefined);
     if (existsSync(log)) asked.push(...readFileSync(log, 'utf8').split('\n').filter(Boolean).map((p) => p.replace(home, '~')));
-    return commands.map(([command, global, name, value]) => {
-      assert.deepEqual([command, global], ['set-environment', '-g']);
-      return [name, value.replace(home, '~')];
-    });
+    return Object.entries(variables).map(([name, value]) => [name, value.replace(home, '~')]);
   } finally {
     for (const server of servers) server.close();
     rmSync(home, { recursive: true, force: true });
@@ -244,33 +245,89 @@ test('both variables are set at once on a machine that lacks both', async () => 
   assert.deepEqual(await check({ agents: { [VAR_RUN]: 0 } }), [['LC_CTYPE', 'C.UTF-8'], ['SSH_AUTH_SOCK', VAR_RUN]]);
 });
 
-/** What the hub sets on a machine whose script printed `out`. */
+// The line by which the script says whether a tmux server runs on the machine.
+const RUNNING = 'tmux-server\trunning\n';
+const NO_SERVER = 'tmux-server\tnone\n';
+
+/** What the hub takes from a machine whose script printed `out`. */
 const accepted = (out: string) => missingEnvironment({ tmuxCommand: 'false', shell: async () => out });
 
 test('only LC_CTYPE and SSH_AUTH_SOCK are taken from the output, and a value with control characters is dropped', async () => {
-  const out = 'LD_PRELOAD\t/tmp/x.so\nLANG\tC\nLC_CTYPE\tC.UTF-8\x1b[31m\nSSH_AUTH_SOCK\t/tmp/a\tb\nSSH_AUTH_SOCK\t\nwarning: something\n';
-  assert.deepEqual(await accepted(out), []);
+  const out = `${RUNNING}LD_PRELOAD\t/tmp/x.so\nLANG\tC\nLC_CTYPE\tC.UTF-8\x1b[31m\nSSH_AUTH_SOCK\t/tmp/a\tb\nSSH_AUTH_SOCK\t\nwarning: something\n`;
+  assert.deepEqual(await accepted(out), { running: true, variables: {} });
 });
 
-test("a socket path that ends in ';' is not taken by tmux as the end of the command", async () => {
-  assert.deepEqual(await accepted('SSH_AUTH_SOCK\t/tmp/agent;\n'), [['set-environment', '-g', 'SSH_AUTH_SOCK', '/tmp/agent\\;']]);
+test('an output that does not say whether a server runs is not a check: nothing is taken from it', async () => {
+  for (const out of ['', 'LC_CTYPE\tC.UTF-8\n', 'tmux-server\tmaybe\n']) await assert.rejects(accepted(out));
 });
 
-test('a check that cannot be done leaves the command as it was, and the log says why without what the machine wrote', async () => {
+test("a socket path that ends in ';' is not taken by tmux as the end of the command", () => {
+  assert.deepEqual(setEnvironment({ SSH_AUTH_SOCK: '/tmp/agent;' }), ['set-environment', '-g', 'SSH_AUTH_SOCK', '/tmp/agent\\;']);
+});
+
+/** A machine whose script prints `out`, or fails with it; `ran` holds the tmux commands and the environment of each. */
+function opening(out: string | Error) {
+  const ran: { args: string[]; env?: Record<string, string> }[] = [];
+  const host = {
+    name: 'Prueba',
+    exec: {
+      tmuxCommand: 'false',
+      shell: () => (out instanceof Error ? Promise.reject(out) : Promise.resolve(out)),
+      run: async (args: string[], _timeout?: number, _input?: string, env?: Record<string, string>) => {
+        ran.push({ args, ...(env && Object.keys(env).length ? { env } : {}) });
+        return '$1 %1\n';
+      },
+    },
+  } as unknown as HostMonitor;
+  return { host, ran };
+}
+
+const NEW_SESSION = ['new-session', '-d'];
+
+test('with no server running, the variables are the environment of the tmux that runs new-session, as they are', async () => {
+  const { host, ran } = opening(`${NO_SERVER}LC_CTYPE\tC.UTF-8\nSSH_AUTH_SOCK\t/tmp/agent;\n`);
+  assert.equal(await runNewSession(host, NEW_SESSION), '$1 %1\n');
+  assert.deepEqual(ran, [{ args: NEW_SESSION, env: { LC_CTYPE: 'C.UTF-8', SSH_AUTH_SOCK: '/tmp/agent;' } }]);
+});
+
+test('with a server running, the variables are set on it before new-session, in the same command', async () => {
+  const { host, ran } = opening(`${RUNNING}LC_CTYPE\tC.UTF-8\nSSH_AUTH_SOCK\t/tmp/agent\n`);
+  assert.equal(await runNewSession(host, NEW_SESSION), '$1 %1\n');
+  assert.deepEqual(ran, [{ args: ['set-environment', '-g', 'LC_CTYPE', 'C.UTF-8', ';', 'set-environment', '-g', 'SSH_AUTH_SOCK', '/tmp/agent', ';', ...NEW_SESSION] }]);
+});
+
+test('a machine that lacks nothing runs new-session alone', async () => {
+  for (const out of [RUNNING, NO_SERVER]) {
+    const { host, ran } = opening(out);
+    await runNewSession(host, NEW_SESSION);
+    assert.deepEqual(ran, [{ args: NEW_SESSION }]);
+  }
+});
+
+test('a check that cannot be done runs new-session as it was, and the log says why without what the machine wrote', async () => {
   const warn = mock.method(console, 'warn', () => {});
   try {
-    for (const error of [new TmuxError('Command failed: ssh SECRET', 'SECRET', 255), new TmuxError('SECRET', '', 'timeout'), new Error('SECRET')]) {
-      const host = { name: 'Prueba', exec: { tmuxCommand: 'false', shell: () => Promise.reject(error) } } as unknown as HostMonitor;
-      assert.deepEqual(await withEnvironment(host, ['new-session', '-d']), ['new-session', '-d']);
+    for (const out of [new TmuxError('Command failed: ssh SECRET', 'SECRET', 255), new TmuxError('SECRET', '', 'timeout'), new Error('SECRET'), 'LC_CTYPE\tSECRET\n']) {
+      const { host, ran } = opening(out);
+      assert.equal(await runNewSession(host, NEW_SESSION), '$1 %1\n');
+      assert.deepEqual(ran, [{ args: NEW_SESSION }]);
     }
     const head = '[tmux] No se ha podido comprobar el entorno de tmux en Prueba: ';
     assert.deepEqual(
       warn.mock.calls.map((c) => c.arguments),
-      [[`${head}no se puede conectar con la máquina`], [`${head}no ha respondido a tiempo`], [`${head}la comprobación ha fallado`]],
+      [[`${head}no se puede conectar con la máquina`], [`${head}no ha respondido a tiempo`], [`${head}la comprobación ha fallado`], [`${head}la comprobación ha fallado`]],
     );
   } finally {
     warn.mock.restore();
   }
+});
+
+test('a new-session that fails is an error, not a check that could not be done', async () => {
+  const { host } = opening(NO_SERVER);
+  host.exec.run = async () => {
+    throw new TmuxError('duplicate session: shop', 'duplicate session: shop', 1);
+  };
+  await assert.rejects(runNewSession(host, NEW_SESSION), /duplicate session/);
 });
 
 /** Waits for what a poll leaves running in the background. */
@@ -288,7 +345,7 @@ function monitor(t: TestContext) {
     pid: '100' as string | undefined,
     checks: 0,
     set: [] as string[][],
-    check: (): Promise<string> => Promise.resolve('LC_CTYPE\tC.UTF-8\n'),
+    check: (): Promise<string> => Promise.resolve(`${RUNNING}LC_CTYPE\tC.UTF-8\n`),
   };
   const values: Partial<Record<(typeof FIELDS)[number], string>> = { session_id: '$1', session_name: 'twb', window_id: '@1', pane_id: '%1' };
   t.mock.method(host.exec, 'runFormat', async () => FIELDS.map((f) => (f === 'pid' ? (server.pid ?? '') : (values[f] ?? ''))).join('\x1f'));
@@ -326,9 +383,17 @@ test('another tmux server is checked again', async (t) => {
   assert.equal(server.checks, 2);
 });
 
+test('when the script finds no server there, the reading sets nothing', async (t) => {
+  const { server, poll } = monitor(t);
+  server.check = () => Promise.resolve(`${NO_SERVER}LC_CTYPE\tC.UTF-8\n`);
+  await poll();
+  assert.equal(server.checks, 1);
+  assert.deepEqual(server.set, []);
+});
+
 test('several variables are set in one command', async (t) => {
   const { server, poll } = monitor(t);
-  server.check = () => Promise.resolve('LC_CTYPE\tC.UTF-8\nSSH_AUTH_SOCK\t/tmp/agent\n');
+  server.check = () => Promise.resolve(`${RUNNING}LC_CTYPE\tC.UTF-8\nSSH_AUTH_SOCK\t/tmp/agent\n`);
   await poll();
   assert.deepEqual(server.set, [[...SET_LC_CTYPE, ';', 'set-environment', '-g', 'SSH_AUTH_SOCK', '/tmp/agent']]);
 });
@@ -341,7 +406,7 @@ test('the reading does not wait for the check, and the readings made meanwhile d
   assert.equal(host.snapshot.status, 'ok');
   await poll();
   assert.equal(server.checks, 1);
-  answer('LC_CTYPE\tC.UTF-8\n');
+  answer(`${RUNNING}LC_CTYPE\tC.UTF-8\n`);
   await settle();
   assert.deepEqual(server.set, [SET_LC_CTYPE]);
 });
@@ -388,7 +453,7 @@ test('a stopped monitor sets nothing, whether it was stopped before the reading 
   server.check = () => new Promise((resolve) => (answer = resolve));
   await poll();
   host.stop();
-  answer('LC_CTYPE\tC.UTF-8\n');
+  answer(`${RUNNING}LC_CTYPE\tC.UTF-8\n`);
   await settle();
   assert.deepEqual(server.set, []);
 });

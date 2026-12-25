@@ -62,6 +62,22 @@ When the hub opens a space, or first reads a running tmux server, and the server
 - **WHEN** the hub opens a space on it
 - **THEN** the space opens and `SSH_AUTH_SOCK` is still not set
 
+### Requirement: The owner's tmux.conf wins
+
+When opening a space is what starts the machine's tmux server, an `LC_CTYPE` or an `SSH_AUTH_SOCK` that the owner's `tmux.conf` sets SHALL win over the one the hub would give.
+
+#### Scenario: The owner's tmux.conf sets the locale
+
+- **GIVEN** a machine with no tmux server, whose SSH sessions have no locale, and whose `tmux.conf` sets `LC_CTYPE` to a UTF-8 locale installed there
+- **WHEN** the owner opens a space from the panel
+- **THEN** its first pane has the `LC_CTYPE` of `tmux.conf`
+
+#### Scenario: The owner's tmux.conf sets the agent
+
+- **GIVEN** a Mac with no tmux server, whose own agent answers, and whose `tmux.conf` sets `SSH_AUTH_SOCK` to another socket of the user
+- **WHEN** the owner opens a space from the panel
+- **THEN** its first pane has the `SSH_AUTH_SOCK` of `tmux.conf`
+
 ### Requirement: A running server is repaired once
 
 The hub SHALL check the environment of a machine's tmux server the first time it reads that server, and again only when another server replaces it. What it repairs SHALL reach the windows opened afterwards.

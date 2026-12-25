@@ -1,7 +1,9 @@
 // The environment of a machine's tmux server, which every pane it opens inherits. The server a
 // «new-session» of the hub starts gets the environment of the hub's SSH session, where there may be
 // no UTF-8 locale (zsh then turns each byte of an accented character into «?») nor, on macOS, the
-// owner's SSH agent. A variable that works is never replaced, whoever set it.
+// owner's SSH agent. A variable that works is never replaced, whoever set it, and what the owner's
+// tmux.conf sets wins: a server that is starting takes the hub's values from the environment of the
+// client that starts it, before it loads that file; one already running, from «set-environment».
 
 import { TmuxError, tmuxFunction, tmuxValue, tmuxVariable, type TmuxExec } from './exec.js';
 import type { HostMonitor } from './host.js';
@@ -14,19 +16,33 @@ const ENV_TIMEOUT_MS = 8_000;
 const NAMES = ['LC_CTYPE', 'SSH_AUTH_SOCK'];
 
 /**
- * The script that reports, one `name\tvalue` line each, what the machine's tmux server has to get.
- * It reads the server's global environment or, with no server, its own, which is the one the
- * server would inherit. `tmux` is TmuxExec.tmuxCommand.
+ * The line by which the script says which environment it read: a running server's, or its own
+ * because there is none. No variable has a name with a '-', so no line of one is taken for it.
+ */
+const SERVER = 'tmux-server';
+
+/** What a machine's tmux server has to get, and whether one is running there. */
+export interface MissingEnvironment {
+  running: boolean;
+  variables: Record<string, string>;
+}
+
+/**
+ * The script that reports whether a tmux server runs on the machine and, one `name\tvalue` line
+ * each, the variables it has to get. It reads the server's global environment or, with no server,
+ * its own, which is the one the server would inherit. `tmux` is TmuxExec.tmuxCommand.
  */
 export function environmentScript(tmux: string, launchd: readonly string[] = LAUNCHD_SOCKETS): string {
   return [
     tmuxFunction('t', tmux),
     'if t show-environment -g >/dev/null; then',
+    `printf '${SERVER}\\trunning\\n'`,
     ...tmuxVariable('all', 'LC_ALL', tmux),
     ...tmuxVariable('ctype', 'LC_CTYPE', tmux),
     ...tmuxVariable('lang', 'LANG', tmux),
     ...tmuxVariable('sock', 'SSH_AUTH_SOCK', tmux),
     'else',
+    `printf '${SERVER}\\tnone\\n'`,
     'all=${LC_ALL:-}; ctype=${LC_CTYPE:-}; lang=${LANG:-}; sock=${SSH_AUTH_SOCK:-}',
     'fi',
     // A locale that is named but not installed answers with another charmap. It is tried as LC_CTYPE
@@ -55,18 +71,26 @@ export function environmentScript(tmux: string, launchd: readonly string[] = LAU
 }
 
 /**
- * The `set-environment` commands that give the machine's tmux server what it lacks; empty when it
- * lacks nothing. It rejects when the machine cannot be asked.
+ * Asks the machine what its tmux server lacks. It rejects when the machine cannot be asked, or
+ * what it answers does not say whether a server runs there.
  */
-export async function missingEnvironment(exec: Pick<TmuxExec, 'shell' | 'tmuxCommand'>, launchd?: readonly string[]): Promise<string[][]> {
-  const out = await exec.shell(environmentScript(exec.tmuxCommand, launchd), ENV_TIMEOUT_MS);
-  return out.split('\n').flatMap((line) => {
+export async function missingEnvironment(exec: Pick<TmuxExec, 'shell' | 'tmuxCommand'>, launchd?: readonly string[]): Promise<MissingEnvironment> {
+  const lines = (await exec.shell(environmentScript(exec.tmuxCommand, launchd), ENV_TIMEOUT_MS)).split('\n');
+  const running = lines.includes(`${SERVER}\trunning`);
+  if (!running && !lines.includes(`${SERVER}\tnone`)) throw new Error('The check of the environment does not say whether a tmux server runs');
+  const variables = lines.flatMap((line) => {
     const at = line.indexOf('\t');
     const name = line.slice(0, at);
     const value = line.slice(at + 1);
-    // Text of the machine that reaches a tmux argument: a value with control characters is dropped.
-    return at > 0 && NAMES.includes(name) && value && !/[\x00-\x1f\x7f]/.test(value) ? [['set-environment', '-g', name, tmuxValue(value)]] : [];
+    // Text of the machine that reaches a command line: a value with control characters is dropped.
+    return at > 0 && NAMES.includes(name) && value && !/[\x00-\x1f\x7f]/.test(value) ? [[name, value]] : [];
   });
+  return { running, variables: Object.fromEntries(variables) };
+}
+
+/** The tmux command that sets `variables` on a running server; empty when there are none. */
+export function setEnvironment(variables: Record<string, string>): string[] {
+  return Object.entries(variables).flatMap(([name, value], i) => [...(i ? [';'] : []), 'set-environment', '-g', name, tmuxValue(value)]);
 }
 
 /** Why the check could not be done, without the command or what it wrote: they name the machine. */
@@ -82,15 +106,19 @@ export function warnEnvironment(name: string, err: unknown): void {
 }
 
 /**
- * `args`, a «new-session», preceded in the same command by what the machine's tmux lacks: a server
- * that this command starts gets it too. It never rejects, a space is opened whatever the check does.
+ * Runs `args`, a «new-session», giving the machine's tmux what it lacks: a server that this
+ * command starts, in the environment of the client; a running one, set on it first, in the same
+ * command. Resolves with what «new-session» prints. A space is opened whatever the check does.
  */
-export async function withEnvironment(host: HostMonitor, args: string[]): Promise<string[]> {
+export async function runNewSession(host: HostMonitor, args: string[]): Promise<string> {
+  let missing: MissingEnvironment | undefined;
   try {
-    const missing = await missingEnvironment(host.exec);
-    return [...missing.flatMap((command) => [...command, ';']), ...args];
+    missing = await missingEnvironment(host.exec);
   } catch (err) {
     warnEnvironment(host.name, err);
-    return args;
   }
+  if (!missing) return host.exec.run(args);
+  if (!missing.running) return host.exec.run(args, undefined, undefined, missing.variables);
+  const set = setEnvironment(missing.variables);
+  return host.exec.run(set.length ? [...set, ';', ...args] : args);
 }

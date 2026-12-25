@@ -8,7 +8,7 @@ On a machine with no tmux server running, the first space opened from the panel 
 
 - When the hub opens a space, it gives the machine's tmux server an SSH agent and a UTF-8 character encoding if it has none that works, in the same tmux command that opens the space, so its first pane has them too.
 - When the hub connects to a machine whose tmux server is already running, it repairs that server's environment in the same way, once per server, so the windows opened from then on are right.
-- A value that works is never replaced, whoever set it.
+- A value that works is never replaced, whoever set it, the owner's `tmux.conf` included.
 - The search for macOS's own SSH agent, used for the hub's own `git fetch`, also looks in `/var/run/com.apple.launchd.*/Listeners`, where recent macOS versions keep it.
 
 ## Non-goals

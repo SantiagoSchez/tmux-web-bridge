@@ -13,9 +13,9 @@ import { isTempDir, makeTempDir, openTempSpace, sweepScript, TempFolders } from 
 /**
  * A host without tmux whose temp dir is `tmp`: its scripts run here, its tmux commands
  * are noted in `tmux` (a new space or window is $1 @1 %1). Emits nothing by itself. `lacks` is
- * what the check of its tmux's environment answers (nothing by default; tmux-env.test.ts runs the script).
+ * what the check of its tmux's environment answers (a running server that lacks nothing, by default; tmux-env.test.ts runs the script).
  */
-function fakeHost(tmp: string, tmux: string[][] = [], path = process.env.PATH, lacks = ''): HostMonitor & { shells: Promise<string>[] } {
+function fakeHost(tmp: string, tmux: string[][] = [], path = process.env.PATH, lacks = 'tmux-server\trunning\n'): HostMonitor & { shells: Promise<string>[] } {
   const shells: Promise<string>[] = [];
   const shell = (script: string, _timeout?: number, input?: Buffer) => {
     if (script === environmentScript('false')) return Promise.resolve(lacks);
@@ -84,7 +84,7 @@ test(
   'a new temporary space first gives tmux what its environment lacks; a window of an open space does not',
   withTmp(async (tmp) => {
     const tmux: string[][] = [];
-    const host = fakeHost(tmp, tmux, process.env.PATH, 'LC_CTYPE\tC.UTF-8\n');
+    const host = fakeHost(tmp, tmux, process.env.PATH, 'tmux-server\trunning\nLC_CTYPE\tC.UTF-8\n');
     await openTempSpace(host);
     await openTempSpace(host, '$3');
     assert.deepEqual(tmux[0].slice(0, 7), ['set-environment', '-g', 'LC_CTYPE', 'C.UTF-8', ';', 'new-session', '-d']);

@@ -132,8 +132,8 @@ function fakeHost(home: string, tmux: string[][], sessions: { id: string; name: 
   // As TmuxExec.shell does: the script's stdin is its input, closed when there is none. The temp dir is `home`: nothing of a test lands in the real one.
   const shell = (script: string, _timeout?: number, input?: Buffer) =>
     new Promise<string>((resolve, reject) => {
-      // The check of tmux's environment finds nothing lacking: tmux-env.test.ts runs that script.
-      if (script === environmentScript('false')) return resolve('');
+      // The check of tmux's environment finds a server that lacks nothing: tmux-env.test.ts runs that script.
+      if (script === environmentScript('false')) return resolve('tmux-server\trunning\n');
       const child = execFile('/bin/sh', ['-c', script], { env: { PATH: process.env.PATH, HOME: home, TMPDIR: home } }, (err, out) => (err ? reject(err) : resolve(out)));
       child.stdin?.on('error', () => {});
       child.stdin?.end(input ?? '');

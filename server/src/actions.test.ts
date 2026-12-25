@@ -18,10 +18,10 @@ import { environmentScript } from './tmux-env.js';
  * A host without tmux: its shell scripts run here, with `home` as $HOME. With `tmux`, the
  * tmux commands are noted there (a new space is $1 with pane %1); without it, none may run.
  * `spaces` are the spaces open there, as `<id>\t<name>` (none by default). `lacks` is what the
- * check of its tmux's environment answers (nothing by default), or the error it fails with: the
+ * check of its tmux's environment answers (a running server that lacks nothing, by default), or the error it fails with: the
  * script itself is tested in tmux-env.test.ts, so what the machine running the tests has plays no part.
  */
-function fakeHost(home: string, tmux?: string[][], spaces: string[] = [], lacks: string | Error = ''): HostMonitor {
+function fakeHost(home: string, tmux?: string[][], spaces: string[] = [], lacks: string | Error = 'tmux-server\trunning\n'): HostMonitor {
   const shell = (script: string) =>
     new Promise<string>((resolve, reject) => {
       if (script === environmentScript('false')) return lacks instanceof Error ? reject(lacks) : resolve(lacks);
@@ -425,7 +425,7 @@ test(
 // ---------------------------------------------------------------- the environment of tmux
 
 // What a machine with no UTF-8 locale and an SSH agent of macOS's to give answers to the check.
-const LACKS = 'LC_CTYPE\tC.UTF-8\nSSH_AUTH_SOCK\t/tmp/agent\n';
+const LACKS = 'tmux-server\trunning\nLC_CTYPE\tC.UTF-8\nSSH_AUTH_SOCK\t/tmp/agent\n';
 const SET_ENVIRONMENT = ['set-environment', '-g', 'LC_CTYPE', 'C.UTF-8', ';', 'set-environment', '-g', 'SSH_AUTH_SOCK', '/tmp/agent', ';'];
 
 test(

@@ -185,9 +185,9 @@ class FakeMachine {
         runFormat: async (args: string[]) => m.act(args),
         tmuxCommand: 'false',
         shell: (script: string) =>
-          // The check of tmux's environment finds nothing lacking: tmux-env.test.ts runs that script.
+          // The check of tmux's environment finds a server that lacks nothing: tmux-env.test.ts runs that script.
           script === environmentScript('false')
-            ? Promise.resolve('')
+            ? Promise.resolve('tmux-server\trunning\n')
             : m.failing === 'shell'
             ? Promise.reject(new Error('timed out'))
             : m.hang

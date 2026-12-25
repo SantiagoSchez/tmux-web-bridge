@@ -6,8 +6,46 @@
     "extensions": [],
     "resets": []
   },
-  "rounds": [],
-  "findings": [],
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "c67d60c8651e6e6f751a7d100dbc4161d9a191a2",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-25T23:21:44.795Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "server/src/tmux-env.ts",
+      "symbol": "withEnvironment",
+      "line": 91,
+      "title": "On a machine with no tmux server, the values the hub sets override a working SSH_AUTH_SOCK or LC_CTYPE that the owner's tmux.conf sets",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "correctness",
+      "round": 1,
+      "sha": "c67d60c8651e6e6f751a7d100dbc4161d9a191a2",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
+      "route": null,
+      "followUp": null
+    }
+  ],
   "escapes": [
     {
       "category": null,
@@ -24,17 +62,17 @@
       "at": "2026-12-25T22:38:20.507Z"
     },
     {
+      "category": null,
+      "commitLine": 206,
       "id": "E02",
       "source": "manual",
       "finding": null,
       "path": "server/src/actions.ts",
       "line": 217,
-      "commitLine": 206,
       "commit": "c817a05f4b5a8bf08bd64d2c3e00552ba4639fce",
       "pr": 235,
       "reason": "the tmux server the hub starts inherits an environment with no SSH agent and no UTF-8 locale",
       "round": null,
-      "category": null,
       "at": "2026-12-25T22:38:20.673Z"
     }
   ],

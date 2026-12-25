@@ -10,7 +10,7 @@ import { TmuxError, TmuxExec } from './exec.js';
 import { GitScanner } from './git.js';
 import { holdPermissions } from './host-permission.js';
 import { kitAtLeast, kitVersionScript } from './kit.js';
-import { missingEnvironment, warnEnvironment } from './tmux-env.js';
+import { missingEnvironment, setEnvironment, warnEnvironment } from './tmux-env.js';
 
 /**
  * Prefix of the grouped sessions opened by web terminals (hidden from the tree).
@@ -515,9 +515,11 @@ export class HostMonitor extends EventEmitter {
   private async repairEnvironment(serverPid: number): Promise<void> {
     this.environmentChecked = serverPid;
     try {
-      const missing = await missingEnvironment(this.exec);
-      if (!missing.length || this.stopped) return;
-      await this.exec.run(missing.flatMap((command, i) => (i ? [';', ...command] : command)));
+      const { running, variables } = await missingEnvironment(this.exec);
+      const set = setEnvironment(variables);
+      // With no server there is nothing to set: the one a new space starts takes it from its client.
+      if (!running || !set.length || this.stopped) return;
+      await this.exec.run(set);
     } catch (err) {
       if (this.stopped) return;
       warnEnvironment(this.name, err);

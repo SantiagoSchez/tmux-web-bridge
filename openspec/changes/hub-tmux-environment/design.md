@@ -22,15 +22,20 @@ Reproduced on Linux with zsh and tmux 3.8 on a socket of its own: with no locale
 
 ## Decisions
 
-### D1. The missing variables are set in the tmux command that opens the space
+### D1. A server that is starting takes the variables from its client; a running one, from `set-environment`
 
-A new module `server/src/tmux-env.ts` has the script that reports what is missing and a function that turns the answer into `set-environment -g <name> <value>` commands. The three callers put them before their `new-session`, separated by `';'`, in one `exec.run()`. tmux starts the server when any command of the list can start it, and runs them in order, so the first pane is born with the variables. Verified on tmux 3.8.
+A new module `server/src/tmux-env.ts` has the script that reports what is missing and the one function that opens a space: the three callers hand it their `new-session` and it runs it, in one `exec.run()`, in one of two ways.
 
-Alternatives: `new-session -e` sets them only in that session, and the next space would lack them. Setting them after `new-session` leaves the first pane without them, which is the one the task is typed in. Exporting them in the shell that runs tmux only works when the server is not running.
+- **No server is running.** The variables go in the environment of the tmux client that runs `new-session`: `exec.run()` takes them and puts `env <name>=<value>…` before tmux over SSH, or adds them to the process's environment on the hub's own machine. The server is born with a copy of them and then loads `tmux.conf`, so what the owner sets there wins, as it does when they start tmux from a terminal.
+- **A server is running.** `set-environment -g <name> <value>` goes before `new-session`, separated by `';'`. The client's environment would not reach that server.
 
-### D2. The script reads the server's environment, or its own when there is no server
+In both, the first pane is born with the variables. Verified on tmux 3.8.
 
-With a server running, it reads each variable with `show-environment -g`. Without one, it reads its own environment, which is the one the server would inherit, since `shell()` and `run()` reach the machine over the same connection. It prints one `<name>\t<value>` line per variable to set, and the hub accepts only the two names it knows.
+Alternatives: `set-environment -g` in both cases runs after `tmux.conf` has been loaded, so it would replace the agent or the locale the owner sets there, which the script cannot see before the server exists. `new-session -e` sets them only in that session, and the next space would lack them. Setting them after `new-session` leaves the first pane without them, which is the one the task is typed in.
+
+### D2. The script reads the server's environment, or its own when there is no server, and says which
+
+With a server running, it reads each variable with `show-environment -g`. Without one, it reads its own environment, which is the one the server would inherit, since `shell()` and `run()` reach the machine over the same connection. It prints which of the two it read, which decides how D1 gives the variables, and one `<name>\t<value>` line per variable to set. The hub accepts only the two names it knows.
 
 ### D3. The encoding is judged by `locale charmap` and repaired with LC_CTYPE
 
@@ -61,6 +66,8 @@ The check has a timeout of its own (8 seconds, above what two silent agents take
 - [A program reads `LC_CTYPE=C.UTF-8` and passes it over SSH to a machine that lacks it] → That machine falls back to its default, as it does today with no value.
 - [`run()` gives `ssh` a default `LANG` and `shell()` does not, so where SSH passes `LANG` on, the server could get a locale the check did not see] → The hub then also sets an `LC_CTYPE` that is UTF-8, which changes nothing for the panes.
 - [With no server running, an agent forwarded by the hub's SSH connection counts as valid and goes away with that connection] → It is how it works today, and the next space opened replaces the dead socket with macOS's own agent.
+- [A server that starts or ends between the check and `new-session`] → One that starts meanwhile ignores the client's variables, and the first reading of it repairs it (D5). One that ends meanwhile is started again by a command that sets the variables over its `tmux.conf`, until that server ends.
+- [A `tmux.conf` that sets a value that does not work] → The server keeps it for the first space, and the first reading of that server repairs it (D5).
 - [Older tmux versions] → `set-environment -g` and command lists predate 3.2, the oldest the kit accepts. Only 3.8 is tested.
 
 ## Migration Plan

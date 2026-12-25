@@ -34,48 +34,57 @@
   - The machine was reached through a fake `ssh` with an empty environment. The task's «¿estás aquí, señor?» arrived whole both on a server the task started and on one already running with no locale; the code of `master` gave `??est??s aqu??, se??or?` in both
 - [x] 4.4 Commit the group with `/ka:commit` once the tests and the typecheck of `server` pass
 
-## 5. Run tests, typecheck and lint
+## 5. Fix of the review before the pull request
+
+- [x] 5.1 Delegate this group to `ka-developer`: layer `server`, tasks 5.2 to 5.4, finding R1-01, `design.md` (D1, D2) and the spec delta
+- [x] 5.2 Against a real tmux of its own (`-S`, no `TMUX`) whose `tmux.conf` sets `SSH_AUTH_SOCK` and `LC_CTYPE`, add a test that opens a space with no server running and finds the owner's values in its first pane. Verify it fails with `set-environment` before `new-session`
+- [x] 5.3 Test-first, make the script say whether a server is running, and give the variables to the client that starts it, over SSH and on the hub's own machine (D1, D2). With a server running, `set-environment -g` stays
+- [x] 5.4 Test-first, make the three callers open their space through the one function of `tmux-env.ts` that runs `new-session`, and keep the reading of `HostMonitor` and the failed check as they are (D5, D6)
+- [x] 5.5 With `/ka:update-docs`, bring the line of `server-standards.md` about a new space up to date
+- [x] 5.6 Commit the group with `/ka:commit` once the tests and the typecheck of `server` pass
+
+## 6. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 5.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
-- [x] 5.2 Run `ka pr-check --before-review` and fix every failure
+- [ ] 6.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
+- [ ] 6.2 Run `ka pr-check --before-review` and fix every failure
 
-## 6. Update the documentation and the changelog
+## 7. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 6.1 With `/ka:update-docs`, add to `server-standards.md` that a new space is created through the module of the environment, never with a bare `new-session`
-- [x] 6.2 Add the changelog entry with `/ka:changelog`, saying that windows already open need to be opened again
-- [x] 6.3 Commit the group with `/ka:commit` once the tests of `server` pass
+- [x] 7.1 With `/ka:update-docs`, add to `server-standards.md` that a new space is created through the module of the environment, never with a bare `new-session`
+- [x] 7.2 Add the changelog entry with `/ka:changelog`, saying that windows already open need to be opened again
+- [x] 7.3 Commit the group with `/ka:commit` once the tests of `server` pass
 
-## 7. Review loop
+## 8. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [ ] 7.2 Run `/ka:adversarial-review hub-tmux-environment`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
-- [ ] 7.3 Open the pull request with `/ka:commit --pr`
-- [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [ ] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 8.2 Run `/ka:adversarial-review hub-tmux-environment`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+- [ ] 8.3 Open the pull request with `/ka:commit --pr`
+- [ ] 8.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
-## 8. Update the feature catalogue
+## 9. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 8.1 Run `/ka:update-features hub-tmux-environment` and verify `ka features-check --strict` exits 0
-- [ ] 8.2 Run the test command of `server` and commit with `/ka:commit` once it passes
+- [ ] 9.1 Run `/ka:update-features hub-tmux-environment` and verify `ka features-check --strict` exits 0
+- [ ] 9.2 Run the test command of `server` and commit with `/ka:commit` once it passes
 
-## 9. Green E2E pipeline run
+## 10. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 9.1 The project has no E2E suite; this step does not apply
+- [ ] 10.1 The project has no E2E suite; this step does not apply
 
-## 10. Human review
+## 11. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 10.2 Ask the owner who reviews the pull request and record the answer. What only a real Mac shows: with no tmux server running, a space opened from the panel has `SSH_AUTH_SOCK`, `git fetch` works in it, and a task's prompt keeps its accented characters
+- [ ] 11.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 11.2 Ask the owner who reviews the pull request and record the answer. What only a real Mac shows: with no tmux server running, a space opened from the panel has `SSH_AUTH_SOCK`, `git fetch` works in it, and a task's prompt keeps its accented characters
 
-## 11. features-check before the archive
+## 12. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 11.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+- [ ] 12.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
 
 ## Workflow follow-up
 
