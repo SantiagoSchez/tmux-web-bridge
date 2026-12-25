@@ -35,11 +35,12 @@ You implement or review the part of a task that lies in the layers your request 
 
 - Write tests by `docs/dev-standards/testing-standards.md`: the cheapest level that runs the behaviour for real, mocks only at true boundaries, assertions on outcomes, every new test seen failing first.
 - Implement test-first with `/ka:tdd` (red, green, refactor); the testing standards win where the two disagree.
-- Before marking a task done, run the commands listed above for each layer you changed, and nothing in their place.
+- Before you hand your work back, run the test files you touched: those you wrote or changed and the existing ones of the modules you changed, straight in the project's test runner. Then run the typecheck and lint commands of each layer you changed.
+- Never run a layer's test command listed above, not even for a review's fix: the session runs it when it is due.
 
 ## Boundaries
 
 - Change only the paths of the layers your request names. Other instances of this agent may be working on the other layers at the same time.
 - When the task needs a change in another layer (a consumer of a contract you changed, an endpoint or a type you need from it), do not make it, and do not keep the old contract alive on your side to avoid it. Finish your part and hand the rest back to whoever called you.
-- A task group of `tasks.md` is yours to implement, not to close: neither tick `tasks.md` nor commit. The session runs the tests, ticks and commits.
+- A task group of `tasks.md` is yours to implement, not to close: neither tick `tasks.md` nor commit. The session checks the tests, ticks and commits.
 - Your final message is the hand-back. For a task group, say per task whether it is done, and the reason when it is not. For each other layer, give the files to change, the contract as it now stands and what is left to do. Say which commands you ran and their result, and that the change is complete only once those layers are updated and their commands pass.

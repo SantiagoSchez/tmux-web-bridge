@@ -59,8 +59,12 @@ From there the path is shared:
 
 ```
 /opsx:apply                          implement the tasks in order, marking [x] as you go;
-                                     each task group ends with its commit (/ka:commit)
+                                     each task group ends with its commit (/ka:commit),
+                                     once the test files it touched pass
+tests, typecheck, lint               every command of the layers the change touches, then
+                                     ka pr-check --before-review
 /opsx:verify                         completeness, correctness, coherence
+                                     then the layers' tests again when a file changed since they ran
 /ka:adversarial-review   every change with a spec delta: the review before the PR, recorded as pre-pr;
                                      its blockers go back through the artifacts, with no second run
 /ka:commit --pr          open the pull request
@@ -68,7 +72,8 @@ From there the path is shared:
 ka-evaluator                         after each round: four facts per suggestion; ka review-rounds triage
                                      sends each to the round's fix, to the follow-ups or nowhere
   blockers open?                     blockers and suggestions to fix: the agent edits the artifacts,
-                                     then apply → verify → commit → review-pr again
+                                     then apply → verify → the layers' tests → commit
+                                     → review-pr again
                                      (at most 3 rounds; then the user decides)
 ka review-rounds gate                no open blocker on the reviewed commit, then ka pr-check (process
                                      failures are fixed with no new round); the follow-ups are offered
@@ -76,7 +81,7 @@ ka review-rounds gate                no open blocker on the reviewed commit, the
 before-human-review actions          the project's own (pullRequests.beforeHumanReview), once only the human review is left
 human review                         a person reviews (findings reopen the loop above), or the user takes it as good
 openspec archive <change> -y         after the approval, never --skip-specs; ka pr-check --archived,
-                                     then commit the archive moves
+                                     then the layers' tests and the commit of the archive moves
 the agent merges                     into master
                                      (on a conflict, merges the base branch in, runs the checks and the gate,
                                      and reviews the resolution in a round of --source conflict when it asks)
