@@ -36,7 +36,7 @@ When the hub opens a space, or first reads a running tmux server, and the charac
 
 ### Requirement: Panes reach macOS's SSH agent
 
-When the hub opens a space, or first reads a running tmux server, and that server has no usable `SSH_AUTH_SOCK`, the hub SHALL set it in the server's global environment to the socket of macOS's own agent, if there is one that answers. An agent that answers with no keys SHALL count. The hub SHALL look for it both in `/var/run` and in `/private/tmp`, and SHALL set nothing when no agent answers.
+When the hub opens a space, or first reads a running tmux server, and that server has no `SSH_AUTH_SOCK` or has one that the requirement «Only a login session's dead agent is replaced» allows replacing, the hub SHALL set it in the server's global environment to the socket of macOS's own agent, if there is one that answers. An agent that answers with no keys SHALL count. The hub SHALL look for it both in `/var/run` and in `/private/tmp`, and SHALL set nothing when no agent answers.
 
 #### Scenario: The first space of a Mac
 

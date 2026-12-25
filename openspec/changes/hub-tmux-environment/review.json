@@ -38,6 +38,22 @@
         "question": 1,
         "nitpick": 0
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "82be5fc6911107a16eacdd31c210e8cba798015d",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-25T23:53:32.862Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -74,8 +90,8 @@
       "origin": "introduced",
       "round": 2,
       "sha": "e535af08a0af58c595fbe57da6aee3ffb5924ef1",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -94,11 +110,37 @@
       "origin": "introduced",
       "round": 2,
       "sha": "e535af08a0af58c595fbe57da6aee3ffb5924ef1",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": "El dueño quiere que se respete el socket que fija en su tmux.conf aunque su agente no haya arrancado: solo se sustituye uno muerto si es de los que crea una sesión con nombre aleatorio (launchd, el reenvío de ssh)",
       "route": null,
+      "followUp": null
+    },
+    {
+      "line": 39,
+      "category": "artifacts",
+      "reasoning": "Read alone, the requirement orders the hub to replace an owner's SSH_AUTH_SOCK whose agent has not started, while the next requirement and the code keep it. Whoever writes the catalogue or a later fix from it can take the right behaviour for a bug and bring R2-02 back.",
+      "triage": {
+        "holds": true,
+        "harm": "cost",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "Spec line 39 orders the hub to set SSH_AUTH_SOCK whenever the server has «no usable» one, which literally includes an owner-chosen path where nothing listens yet, while line 61, its scenario and the `case` on SESSION_SOCKETS in server/src/tmux-env.ts keep that value, so the code is right but the requirement misleads whoever reads it alone; narrowing its wording to match the next requirement changes no behaviour or decision."
+      },
+      "id": "R3-01",
+      "severity": "SUGGESTION",
+      "path": "openspec/changes/hub-tmux-environment/specs/tmux-environment/spec.md",
+      "symbol": null,
+      "title": "The requirement on macOS's agent says «no usable SSH_AUTH_SOCK», which also covers the owner's dead socket the next requirement keeps",
+      "origin": "introduced",
+      "round": 3,
+      "sha": "82be5fc6911107a16eacdd31c210e8cba798015d",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
       "followUp": null
     }
   ],
