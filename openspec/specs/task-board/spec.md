@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The panel's «Tareas» mode: a kanban board of tasks that come from Trello cards and GitHub issues, with Inbox, Doing and Done columns. It defines what a task holds, how it is added and moved, the limits and the pause the owner sets on it, and what the board shows of a task in progress.
+The panel's «Tareas» mode: a kanban board of tasks that come from Trello cards, GitHub issues and emails or that the owner writes by hand, with Inbox, Doing and Done columns. It defines what a task holds, how it is added and moved, the limits and the pause the owner sets on it, and what the board shows of a task in progress.
 
 ## Requirements
 

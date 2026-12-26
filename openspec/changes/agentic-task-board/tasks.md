@@ -125,10 +125,10 @@
 ## 13. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 13.1 `/ka:update-docs`: the server standards (the lock for whatever types into a pane, `freeAnswer` in the providers, the routes only the panel opens) and the web standards (the detail as a layer, the drafts, the pane screen as a shared piece, the table of actions with their icons).
-- [ ] 13.2 Name the tasks written by hand and on emails in the Purpose of `openspec/specs/task-board/spec.md`, which a delta cannot change.
-- [ ] 13.3 `/ka:changelog`: the new board, answering and writing from it, the tasks written by hand, and that a tap on a task now opens its detail.
-- [ ] 13.4 Commit the group with `/ka:commit`.
+- [x] 13.1 `/ka:update-docs`: the server standards (the lock for whatever types into a pane, `freeAnswer` in the providers, the routes only the panel opens) and the web standards (the detail as a layer, the drafts, the pane screen as a shared piece, the table of actions with their icons).
+- [x] 13.2 Name the tasks written by hand and on emails in the Purpose of `openspec/specs/task-board/spec.md`, which a delta cannot change.
+- [x] 13.3 `/ka:changelog`: the new board, answering and writing from it, the tasks written by hand, and that a tap on a task now opens its detail.
+- [x] 13.4 Commit the group with `/ka:commit`.
 
 ## 14. Review loop
 <!-- ka-step: 6 -->

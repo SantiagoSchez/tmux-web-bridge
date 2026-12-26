@@ -1,0 +1,6 @@
+{
+  "type": "added",
+  "scope": "web",
+  "description": "Renovado el tablero «Tareas» para seguir y dirigir a los agentes sin salir de él. Cada tarjeta lleva la mascota de su agente, animada según lo que hace, y las que te esperan van las primeras. Desde la tarjeta contestas a sus preguntas y permisos, con las opciones o con tus palabras. Tocar una tarjeta abre ahora su detalle, con lo que enseña su ventana y un cuadro para escribir al agente, y unas flechas pasan de una tarea que te espera a la siguiente",
+  "breaking": false
+}
