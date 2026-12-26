@@ -962,6 +962,14 @@ button.limit-warn {
 .pending ~ .tree-list {
   min-height: 25%;
 }
+/* With «Espacios» folded, this box still takes the free room, which keeps «Máquinas» at the foot, but
+   needs only what is left in it (its head and the notices). It scrolls that, down to a notice, once
+   «Máquinas» and then «Pendientes» are at their minimums: hence the three shrink factors. */
+.tree.spaces-folded .tree-list {
+  flex: 1 1 auto;
+  min-height: 52px;
+  padding-bottom: 8px;
+}
 /* Under the «Máquinas» block, or at the bottom of the list without it. */
 .version-footer {
   flex-shrink: 0;
@@ -998,6 +1006,26 @@ button.limit-warn {
   color: var(--overlay1);
   flex: 1;
 }
+/* The title of each of the list's blocks: one button, as wide as its block, that folds it. */
+.section-head {
+  flex-shrink: 0;
+  font-size: inherit;
+}
+.section-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 16px;
+  text-align: left;
+}
+.section-aside {
+  font-size: 11px;
+  font-weight: normal;
+  color: var(--overlay1);
+  font-variant-numeric: tabular-nums;
+}
 /* As tall as its cards, up to a third of the list; then they scroll under the title. The line tells a
    card the box cuts from the list that follows. */
 .pending {
@@ -1006,12 +1034,23 @@ button.limit-warn {
   display: flex;
   flex-direction: column;
   border-bottom: 1px solid var(--surface0);
-  padding-top: 8px;
 }
 .pending .section-title {
-  flex: none;
   color: var(--mauve);
-  margin: 0 16px;
+}
+/* With «Espacios» folded it may take three fifths, and gives room back only once «Máquinas» is at its
+   minimum (see .machines), never under its title (41px with the line) and a compact card (64px). */
+.tree.spaces-folded .pending:not(.folded) {
+  flex-shrink: 1000;
+  max-height: 60%;
+  min-height: 105px;
+}
+/* In a low window the title keeps the height of a line, so that a card, detailed above 400px, still fits
+   whole under it. */
+@media (max-height: 450px) {
+  .pending .section-toggle {
+    min-height: 21px;
+  }
 }
 /* The padding is the room of a fresh card's ring, 12px around it, which the box would cut; the
    scroll padding keeps that room when a card is scrolled into view. */
@@ -1024,6 +1063,9 @@ button.limit-warn {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+.cards[hidden] {
+  display: none;
 }
 .card {
   width: 100%;
@@ -1130,7 +1172,16 @@ body.list-dragging * {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 0 0 4px;
+  padding-top: 8px;
+}
+/* The title takes the room up to the head's buttons, and is as tall as them. */
+.space-head .section-head {
+  flex: 1;
+  min-width: 0;
+}
+.space-head .section-toggle {
+  min-height: 36px;
+  padding: 0 0 0 4px;
 }
 /* A machine out of reach whose spaces left the list, at its top: the button that shows its row and,
    beside it, the one that closes the notice. */
@@ -1240,9 +1291,9 @@ body.list-dragging * {
 .machines:has(> ul) {
   min-height: calc(45px + var(--machine-row));
 }
-.machines h2 {
-  flex-shrink: 0;
-  font-size: inherit;
+/* With «Espacios» folded both this block and «Pendientes» can shrink: this one first. */
+.tree.spaces-folded .machines {
+  flex-shrink: 1000000;
 }
 .machines ul {
   list-style: none;
@@ -1250,20 +1301,6 @@ body.list-dragging * {
   max-height: calc(5 * var(--machine-row));
   margin: 0;
   padding: 0 12px;
-}
-.machines-toggle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 40px;
-  padding: 0 12px 0 16px;
-  text-align: left;
-}
-.machines-summary {
-  font-size: 11px;
-  font-weight: normal;
-  color: var(--overlay1);
 }
 .machine-row {
   display: flex;
@@ -1313,7 +1350,7 @@ body.list-dragging * {
   text-overflow: ellipsis;
   cursor: default;
 }
-/* Under «Espacios», lined up with the title, rising into the head to sit close under it, and only as wide as its text. */
+/* Under «Espacios», lined up with its chevron, rising into the head to sit close under it, and only as wide as its text. */
 .machine-line.head {
   position: relative;
   width: fit-content;
@@ -1923,9 +1960,6 @@ body.list-dragging * {
   min-width: 5em;
   font-size: 12px;
 }
-.tree.compact .pending {
-  padding-top: 4px;
-}
 .tree.compact .cards {
   gap: 4px;
 }
@@ -1942,8 +1976,9 @@ body.list-dragging * {
    declarations are those of the `.tree.compact` rules for `.card`, `.card-icon`, `.card-body`,
    `.card-title`, `.card-meta` and `.change-lines` above: keep both alike. */
 @media (max-height: 400px) {
-  .pending {
-    padding-top: 4px;
+  /* The title and line (22px) and the box of one compact card (46px). */
+  .tree.spaces-folded .pending:not(.folded) {
+    min-height: 68px;
   }
   .cards {
     padding-block: 3px;
@@ -2872,6 +2907,9 @@ body.list-dragging * {
   }
   .tasks-layout .sheet-grip {
     display: none;
+  }
+  .tasks-layout .sheet.palette-sheet {
+    max-width: 640px;
   }
 }
 @media (max-width: 899px) {
@@ -7623,16 +7661,15 @@ button.pads-origin:hover {
   /* .menu-icon svg sets a margin of its own, which would leave the box's height in the line. */
   margin-block: calc((var(--line) - var(--side)) / 2);
 }
-/* «Colores de las mascotas»: the 20 palettes of a space's mascots, two columns on the phone, four on a wide sheet. */
+/* «Colores de las mascotas»: the 20 palettes of a space's mascots, in as many columns as the sheet's own
+   width holds. 130px takes three mascots, and leaves two columns at 320px, classic scrollbar included. */
+.layout.desktop .sheet.palette-sheet {
+  max-width: 640px;
+}
 .palette-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
   gap: 8px;
-}
-@media (min-width: 600px) {
-  .palette-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
 }
 .palette-opt {
   display: flex;
@@ -7640,7 +7677,7 @@ button.pads-origin:hover {
   align-items: center;
   gap: 6px;
   min-height: var(--tap);
-  padding: 10px 6px 8px;
+  padding: 10px 2px 8px;
   border-radius: 12px;
   background: var(--crust);
   border: 2px solid transparent;
@@ -7652,8 +7689,10 @@ button.pads-origin:hover {
   color: var(--text);
 }
 .palette-mascots {
-  display: inline-flex;
-  gap: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
 }
 .palette-mascots .mascot {
   --side: 2.6em;

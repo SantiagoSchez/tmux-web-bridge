@@ -61,7 +61,29 @@ The web layer has no test runner; its pure logic lives in `shared/` and is teste
 
 Both take plain numbers (`{ top, bottom }`), not DOM elements.
 
+### D5. «Pendientes» and «Espacios» fold like «Máquinas», with one shared title
+
+The three titles become one component of `Tree.tsx`: a button with `aria-expanded`, the chevron, the title and what goes at its right. «Máquinas» keeps there «N conectadas», only while folded; the other two always show their number, since the owner asked for the number without tying it to the fold. The number is part of the button's text, so a screen reader reads both. The class `.machines-toggle` gives way to a shared one.
+
+The folds are `pendingFolded` and `spacesFolded` in `Prefs` (`web/src/prefs.ts`), false by default, beside `machinesFolded`. `load()` merges the defaults, so a device with stored preferences needs no migration.
+
+«Pendientes» counts what it lists: panes and pending messages between agents. «Espacios» counts `listedSpaces`, the rows it draws. Its button takes the room up to the buttons of the head, which stay outside it. Folded, only the rows of the spaces go: the notices say something is wrong, and the text of an empty list holds the button that fixes it.
+
+A new pending card does not unfold «Pendientes». Unfolding by itself would undo what the owner chose each time an agent finishes, which is the moment the card appears.
+
+The heights with «Espacios» folded: `.tree-list` still takes the free room, so «Máquinas» stays at the bottom, but it needs only what it still shows. `.pending` may then take 60% of the height. When they do not fit, the machines shrink first, down to their title and one row; then `.pending`, down to its title and one card; and last `.tree-list`, which scrolls its head and notices. So on a phone on its side (212 px) one card and one machine still show whole.
+
+In a window up to 450 px high the title of «Pendientes» keeps the height of a line (21 px): with the 40 px of the other titles, a card would not fit whole under it. The button is as wide as the list.
+
+### D6. The palette dialog follows its own width
+
+The grid had four columns from 600 px of window, but the dialog of a computer is 460 px wide at most, so each palette had some 100 px for three mascots of 42 px. The columns now come from the width there is (`repeat(auto-fill, minmax(…, 1fr))`), with the least width in which three mascots fit, and two columns on a phone 320 px wide. On a computer the dialog is wider than the others, for four columns. The mascots wrap as a last resort, if there is ever a fourth agent.
+
+The entry of both menus uses `IconPalette`, the icon of Ajustes › Apariencia, as «Buscar» uses `IconSearch`.
+
 ## Risks / Trade-offs
+
+- [With «Pendientes» folded, a question may wait unseen in the list] → its number stays in view at the top, and the notifications and the count of the header do not depend on the fold.
 
 - [The unfolded block takes up to about 290 px from the spaces on every screen, version included] → the block folds, the device remembers it, and the list keeps at least half of the height.
 - [A swipe that starts on the machines or on «Pendientes» no longer scrolls the spaces] → it is what separate lists mean; `.tree-list` keeps the middle of the screen.

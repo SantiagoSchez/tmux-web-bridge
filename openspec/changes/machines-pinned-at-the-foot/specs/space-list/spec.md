@@ -38,7 +38,7 @@ While a machine without connection has its spaces out of the list, the side list
 
 ### Requirement: The spaces scroll on their own
 
-The spaces, with the notices of machines out of reach above them, SHALL scroll as one list with its own scrollbar, between «Pendientes» and the «Máquinas» block. Scrolling any of the three SHALL NOT move the other two. The list of spaces SHALL take all the height the other two leave, and SHALL keep at least half of the side list's height, or a quarter while «Pendientes» shows.
+The spaces, with the notices of machines out of reach above them, SHALL scroll as one list with its own scrollbar, between «Pendientes» and the «Máquinas» block. Scrolling any of the three SHALL NOT move the other two. The list of spaces SHALL take all the height the other two leave, and SHALL keep at least half of the side list's height, or a quarter while «Pendientes» shows. With «Espacios» folded it SHALL need only the height of what it still shows.
 
 #### Scenario: Scrolling the spaces
 
@@ -54,7 +54,7 @@ The spaces, with the notices of machines out of reach above them, SHALL scroll a
 
 ### Requirement: The pending cards scroll on their own
 
-«Pendientes» SHALL stay in view at the top of the side list while something is pending, wherever the spaces are scrolled. It SHALL grow with its cards up to a third of the side list's height; with more, the cards SHALL scroll under its title, with their own scrollbar. The card of a pane that has just started waiting SHALL scroll into view inside «Pendientes», and SHALL NOT move the spaces.
+«Pendientes» SHALL stay in view at the top of the side list while something is pending, wherever the spaces are scrolled. It SHALL grow with its cards up to a third of the side list's height, or three fifths while «Espacios» is folded; with more, the cards SHALL scroll under its title, with their own scrollbar. The card of a pane that has just started waiting SHALL scroll into view inside «Pendientes», and SHALL NOT move the spaces.
 
 #### Scenario: One card
 
@@ -73,6 +73,12 @@ The spaces, with the notices of machines out of reach above them, SHALL scroll a
 - **GIVEN** ten pending cards scrolled to the first one, and the spaces scrolled halfway
 - **WHEN** a pane whose card goes last asks a question
 - **THEN** «Pendientes» scrolls to that card, and the spaces stay where they were
+
+#### Scenario: The spaces folded
+
+- **GIVEN** ten pending cards, and «Espacios» unfolded
+- **WHEN** the owner folds «Espacios»
+- **THEN** «Pendientes» grows to three fifths of the side list's height, and «Máquinas» stays at the bottom
 
 #### Scenario: Nothing pending
 
@@ -95,3 +101,59 @@ In a window up to 400 px high, the card of a pane SHALL take the one line it tak
 - **GIVEN** the drawer of a phone on its side, in a window 300 px high, with a card whose title does not fit beside its state and whose folder has an active OpenSpec change
 - **WHEN** the owner looks at the card
 - **THEN** the title is cut with «…» and shares its line with the state, and the change goes under that line
+
+### Requirement: The pending cards fold
+
+Pressing the title of «Pendientes» SHALL fold its cards, leaving only the title, and pressing it again SHALL unfold them. At the right of the title, folded or not, SHALL be the number of cards: the panes that wait and the messages between agents to answer. The fold SHALL be kept on each device, starting unfolded, also while nothing is pending. A new card SHALL NOT unfold it.
+
+#### Scenario: Folding the pending cards
+
+- **GIVEN** two panes that wait and a message between agents to answer
+- **WHEN** the owner presses «Pendientes»
+- **THEN** its cards hide, its title says 3, and the spaces take the room
+
+#### Scenario: A new card while folded
+
+- **GIVEN** «Pendientes» folded with 3 cards
+- **WHEN** another pane asks a question
+- **THEN** it stays folded and says 4
+
+#### Scenario: Something pending again
+
+- **GIVEN** «Pendientes» folded, and its last card answered, so that it went away
+- **WHEN** a pane asks a question and the panel is loaded again
+- **THEN** «Pendientes» shows folded and says 1
+
+#### Scenario: A screen reader
+
+- **GIVEN** a screen reader and «Pendientes» folded with 3 cards
+- **WHEN** the reader reaches its title
+- **THEN** it reads a collapsed button with «Pendientes» and 3
+
+### Requirement: The spaces fold
+
+Pressing «Espacios» SHALL fold the spaces of the list, and pressing it again SHALL unfold them. At its right, folded or not, SHALL be the number of spaces of the list. Folded, the buttons of its head, the notices of machines out of reach and the text of an empty list SHALL stay, and the «Máquinas» block SHALL stay at the bottom. The fold SHALL be kept on each device, starting unfolded, and SHALL NOT change which spaces are folded one by one.
+
+#### Scenario: Folding the spaces
+
+- **GIVEN** twelve spaces of two machines
+- **WHEN** the owner presses «Espacios»
+- **THEN** no space shows, the title says 12, «Nuevo espacio» and «Programar mensaje» are still beside it, and «Máquinas» stays at the bottom
+
+#### Scenario: The notice of a machine while folded
+
+- **GIVEN** «Espacios» folded
+- **WHEN** «mac» loses its connection and its spaces leave the list
+- **THEN** the notice about «mac» shows, and the number no longer counts its spaces
+
+#### Scenario: Unfolding again
+
+- **GIVEN** the space «web» folded on its own, and «Espacios» folded
+- **WHEN** the owner unfolds «Espacios»
+- **THEN** the spaces show as they were, with «web» still folded
+
+#### Scenario: Loading the panel again
+
+- **GIVEN** «Espacios» folded on the phone
+- **WHEN** the owner loads the panel again on the phone, and opens it on the computer
+- **THEN** it is folded on the phone and unfolded on the computer

@@ -51,6 +51,17 @@
 - [x] H.3 Check it in the browser: the drawer at 740x300 and 844x390, detailed and compact, and the compact list on an upright phone, with titles from 4 to 60 characters and an OpenSpec change.
 - [x] H.4 Run the full test commands, `ka pr-check --before-review` and `/opsx:verify`, and commit the group with `/ka:commit`.
 
+## Folding, and the palettes of the mascots (new scope)
+
+- [x] I.1 Delegate this group to `ka-developer`: layer web, tasks I.2 to I.4, `design.md` (D2, D5, D6) and the deltas of `space-list` and `agent-mascots`.
+- [x] I.2 `Tree.tsx` and `prefs.ts`: one title component for «Pendientes», «Espacios» and «Máquinas», the two new folds and the two numbers.
+- [x] I.3 `styles.css`: the shared title, the heights with «Espacios» folded, and the title of «Pendientes» in a short window.
+- [x] I.4 `menus.ts`, `Dialogs.tsx` and `styles.css`: `IconPalette` in both menus, and a palette grid whose mascots stay in their box.
+- [x] I.5 Check on the isolated hub every new scenario of both deltas: each fold alone and all together, with none, one and ten pending cards and with a machine out of reach; a wide screen, an upright phone, 740x300 and the drawer; detailed and compact; and the palette dialog at 320, 390, 700 and 1280 px, in both themes.
+  - The checks led to two changes in the heights. The title of «Pendientes» is as tall as a line in windows up to 450 px high, where the first detailed card was cut. With «Espacios» folded, its box scrolls its notices once the other two are at their minimums, where the list overflowed by 45 px at 740x300 with a notice.
+- [x] I.6 Update `README.md`, the web standards (`/ka:update-docs`) and the changelog (`/ka:changelog`).
+- [x] I.7 Run the full test commands and `ka pr-check --before-review`, and commit the group with `/ka:commit`.
+
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
@@ -72,14 +83,16 @@
 - [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts. When a file changed after group 5, run the test commands again and commit with `/ka:commit`.
 - [x] 7.2 Run `/ka:adversarial-review machines-pinned-at-the-foot`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions and fix what blocks.
 - [x] 7.3 Open the pull request with `/ka:commit --pr`.
-- [x] 7.4 Run `/ka:review-pr` in rounds, each recorded with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
+- [ ] 7.4 Run `/opsx:verify` on the new scope (folding and palettes) and fix what it reports through the artifacts.
+- [ ] 7.5 Rewrite the pull request's description to the new scope with `gh pr edit <number> --body-file <file>`.
+- [ ] 7.6 Run `/ka:review-pr` in rounds, each recorded with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
 
 ## 8. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [x] 8.1 Run `/ka:update-features machines-pinned-at-the-foot`.
-- [x] 8.2 Run `ka features-check --strict`, which must exit 0.
-- [x] 8.3 Run the test commands of group 5 and, if a spec delta changed, `ka pr-check --before-review`; commit with `/ka:commit` once they pass.
+- [ ] 8.1 Run `/ka:update-features machines-pinned-at-the-foot`.
+- [ ] 8.2 Run `ka features-check --strict`, which must exit 0.
+- [ ] 8.3 Run the test commands of group 5 and, if a spec delta changed, `ka pr-check --before-review`; commit with `/ka:commit` once they pass.
 
 ## 9. Green E2E pipeline run
 <!-- ka-step: 8 -->
@@ -90,6 +103,7 @@
 <!-- ka-step: 9 -->
 
 - [ ] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+  - at 09fc009: the owner agreed to it, and the hub answers that it runs that commit. It ran 59f9f64 (1.55.1) before.
 - [ ] 10.2 Ask the user with `AskUserQuestion` who reviews the pull request, and wait for the approval or record that the user takes it as good.
 - [ ] 10.3 Record how the review ended with `ka review-rounds human-review`.
 
