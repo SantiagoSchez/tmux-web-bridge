@@ -3,7 +3,7 @@ import { EventEmitter } from 'node:events';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type AgentId, agentById, agentProblem } from '../../shared/agents.js';
-import { duplicateError, expiredDone, inboxOrder, moveProblem, openTaskOf, planQueue, taskError, windowChanges, type MachineWindows, type QueueMachine } from '../../shared/board.js';
+import { duplicateError, expiredDone, inboxOrder, moveProblem, openTaskOf, ownTitle, planQueue, taskError, windowChanges, type MachineWindows, type QueueMachine } from '../../shared/board.js';
 import { parseIssueRef } from '../../shared/github.js';
 import type { BoardTask, ExtLaunchRequest, ExtLaunchResult, GitHubAfterLaunch, HostInfo, TaskAddResult, TaskEdit, TaskOrigin, TaskRequest, TaskSettings, TrelloAfterLaunch, WorkItemKind } from '../../shared/types.js';
 import { branchNameProblem, worktreeNameProblem, worktreeWindowName } from '../../shared/worktree.js';
@@ -11,14 +11,15 @@ import { GitHubPullRequestError, type IssueRead } from './github.js';
 import type { TaskItem } from './tasks.js';
 import type { CardRead } from './trello.js';
 
-// The «Tareas» board: tasks on Trello cards, GitHub issues and emails, in Inbox, Doing and Done, kept
-// in dataDir/tasks.json. The hub launches the Inbox on its own, in arrival order and within
+// The «Tareas» board: tasks on Trello cards, GitHub issues and emails, and tasks written by hand,
+// in Inbox, Doing and Done, kept in dataDir/tasks.json. The hub launches the Inbox on its own, in arrival order and within
 // the limits of HubSettings.tasks (see planQueue in shared/board.ts), one task at a time, on
 // every change and every 20 s; «Ejecutar ya» launches at once. A task is saved as launching
 // before its launch, so a hub that stops in the middle never launches it twice. A launched
 // task moves its card to Doing or assigns its issue; it reaches Done when the owner moves it,
 // its window closes on the same tmux server, or its agent runs the kit's task-done command,
-// and then its card goes to Done or its issue is closed. Done keeps a task 7 days.
+// and then its card goes to Done or its issue is closed. A task written by hand has nothing outside
+// to move or close. Done keeps a task 7 days.
 
 const FILE = 'tasks.json';
 const TICK_MS = 20_000;
@@ -32,6 +33,9 @@ const MAIL_ACCOUNT_MAX = 254;
 const MAIL_MESSAGE_ID_MAX = 998;
 const MAIL_URL_MAX = 2048;
 const CONTROL = /[\x00-\x1f\x7f]/;
+const ALL_KINDS: readonly WorkItemKind[] = ['trello', 'github', 'mail', 'own'];
+/** What an access token may add (/api/ext/tasks): only tasks on something outside twb. */
+export const EXT_KINDS: readonly WorkItemKind[] = ['trello', 'github', 'mail'];
 
 /** A refusal, with the HTTP status the route answers. */
 export class BoardError extends Error {
@@ -51,7 +55,7 @@ export interface BoardDeps {
   snapshot(host: string): HostInfo | undefined;
   /** Opens the task's window on its machine; `item` resolves to the read card or issue (its title). Throws why it could not. */
   launch(host: string, req: Omit<ExtLaunchRequest, 'host'>, item: Promise<TaskItem | null>): Promise<ExtLaunchResult>;
-  /** Throws (a setup error) when the panel has no account for this kind of origin; an email needs none. */
+  /** Throws (a setup error) when the panel has no account for this kind of origin; an email and a task written by hand need none. */
   ready(kind: WorkItemKind): void;
   trello: {
     readCard(id: string): Promise<CardRead>;
@@ -84,7 +88,7 @@ function mailUrl(raw: string): boolean {
   }
 }
 
-/** A card, an issue or an email as a request names it, or why it is not one. */
+/** A card, an issue, an email or a task written by hand as a request names it, or why it is not one. */
 function parseOrigin(raw: unknown): TaskOrigin | string {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const title = str(o.title).replace(/[\x00-\x1f\x7f]+/g, ' ').slice(0, MAX_TITLE);
@@ -112,6 +116,8 @@ function parseOrigin(raw: unknown): TaskOrigin | string {
     if (!title) return 'Falta el asunto del correo';
     return { kind: 'mail', account, messageId, title, url };
   }
+  // Its title is never the caller's: parseTaskRequest takes it from the prompt.
+  if (o.kind === 'own') return { kind: 'own', title: '' };
   return 'No se reconoce la tarea';
 }
 
@@ -150,13 +156,18 @@ function parseFields(o: Record<string, unknown>): TaskEdit | string {
 }
 
 /** A request to add a task (POST /api/tasks, /api/ext/tasks), narrowed field by field, or why it is not valid. */
-export function parseTaskRequest(raw: unknown): TaskRequest | string {
+export function parseTaskRequest(raw: unknown): (TaskRequest & { origin: TaskOrigin }) | string {
   if (!raw || typeof raw !== 'object') return 'No se reconoce la tarea';
   const o = raw as Record<string, unknown>;
   const origin = parseOrigin(o.origin);
   if (typeof origin === 'string') return origin;
   const fields = parseFields(o);
   if (typeof fields === 'string') return fields;
+  if (origin.kind === 'own') {
+    origin.title = ownTitle(fields.prompt);
+    // A new worktree is not enough: with no text there is nothing to do, and nothing to name it after.
+    if (!origin.title) return 'Falta el prompt';
+  }
   if (o.run !== 'queue' && o.run !== 'now') return 'Elige A la cola o Ejecutar ya';
   return { origin, ...fields, run: o.run };
 }
@@ -252,10 +263,10 @@ export class TaskBoard extends EventEmitter {
   }
 
   /** Throws why the board cannot take this new task now: a duplicate, a full board, no account, a target gone. */
-  private admit(req: TaskRequest): void {
+  private admit(req: TaskRequest & { origin: TaskOrigin }): void {
     const open = openTaskOf(this.tasks, req.origin);
     if (open) throw new BoardError(duplicateError(open), 409);
-    if (this.tasks.length >= MAX_TASKS) throw new BoardError(`Como mucho ${MAX_TASKS} tareas en el tablero`, 400);
+    if (this.tasks.filter((t) => t.column !== 'done').length >= MAX_TASKS) throw new BoardError(`Como mucho ${MAX_TASKS} tareas sin terminar en el tablero`, 400);
     this.deps.ready(req.origin.kind);
     this.checkTarget(req);
   }
@@ -264,7 +275,7 @@ export class TaskBoard extends EventEmitter {
    * What adding a task reads from its origin before it is kept: a number that is a pull request
    * never reaches the board, and any other read failure lets the task in (its launch reads the
    * issue again and warns). Whether it read anything, so the board may have changed meanwhile.
-   * A card is not read until its launch, and an email never.
+   * A card is not read until its launch, and an email or a task written by hand never.
    */
   private async readOrigin(o: TaskOrigin): Promise<boolean> {
     switch (o.kind) {
@@ -278,14 +289,16 @@ export class TaskBoard extends EventEmitter {
         return true;
       case 'trello':
       case 'mail':
+      case 'own':
         return false;
     }
   }
 
-  /** A new task: last in the Inbox, or launched at once with «Ejecutar ya». */
-  async add(raw: unknown): Promise<TaskAddResult> {
+  /** A new task, of one of the `kinds` its caller may add: last in the Inbox, or launched at once with «Ejecutar ya». */
+  async add(raw: unknown, kinds: readonly WorkItemKind[] = ALL_KINDS): Promise<TaskAddResult> {
     const req = parseTaskRequest(raw);
     if (typeof req === 'string') throw new BoardError(req, 400);
+    if (!kinds.includes(req.origin.kind)) throw new BoardError('Las tareas escritas a mano solo se añaden desde el panel', 400);
     this.admit(req);
     if (await this.readOrigin(req.origin)) this.admit(req); // the board may have changed during the read
     const { run, ...fields } = req;
@@ -304,9 +317,13 @@ export class TaskBoard extends EventEmitter {
     if (t.column !== 'inbox') throw new BoardError('Solo se edita una tarea del Inbox', 409);
     const fields = parseTaskEdit(raw);
     if (typeof fields === 'string') throw new BoardError(fields, 400);
+    // A task written by hand is named after its new text.
+    const title = t.origin.kind === 'own' ? ownTitle(fields.prompt) : null;
+    if (title === '') throw new BoardError('Falta el prompt', 400);
     this.checkTarget(fields);
     for (const k of ['worktree', 'base', 'error', 'waiting'] as const) delete t[k];
     Object.assign(t, fields);
+    if (title) t.origin = { kind: 'own', title };
     this.save();
     return structuredClone(t);
   }
@@ -397,6 +414,7 @@ export class TaskBoard extends EventEmitter {
         warnings = await this.deps.github.afterDone(o.repo, o.number);
         break;
       case 'mail': // nothing outside the hub to tell
+      case 'own':
         warnings = [];
         break;
     }
@@ -465,7 +483,7 @@ export class TaskBoard extends EventEmitter {
     delete t.waiting;
     this.save();
     const o = t.origin;
-    // What follows the launch in the origin's own service: nothing for an email.
+    // What follows the launch in the origin's own service: nothing for an email or a task written by hand.
     let after: (r: ExtLaunchResult) => Promise<TrelloAfterLaunch | GitHubAfterLaunch | null> = async () => null;
     try {
       let item: Promise<TaskItem | null>;
@@ -483,7 +501,8 @@ export class TaskBoard extends EventEmitter {
           break;
         }
         case 'mail':
-          item = Promise.resolve({ kind: 'mail', title: o.title });
+        case 'own':
+          item = Promise.resolve({ kind: o.kind, title: o.title });
           break;
       }
       const req: Omit<ExtLaunchRequest, 'host'> = { target: t.target, prompt: t.prompt, name: t.worktree ? worktreeWindowName(t.worktree) : o.title };

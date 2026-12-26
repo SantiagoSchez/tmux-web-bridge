@@ -7,6 +7,7 @@ import {
   expiredDone,
   moveProblem,
   openTaskOf,
+  ownTitle,
   planQueue,
   sanitizeTaskSettings,
   taskError,
@@ -170,6 +171,34 @@ test('an email with a task in Inbox or Doing is taken, in another account or in 
   assert.equal(openTaskOf(tasks, mail('ghi@x')), undefined);
   assert.equal(duplicateError(queued), 'El correo ya tiene una tarea en Inbox');
   assert.equal(duplicateError(running), 'El correo ya tiene una tarea en Doing');
+});
+
+const own = (title: string): TaskOrigin => ({ kind: 'own', title });
+
+test('a task written by hand has no key: two with the same text are two tasks, and neither takes the other', () => {
+  const queued = task('mac', { origin: own('Pasa los tests') });
+  const running = task('mac', { origin: own('Pasa los tests'), column: 'doing' });
+  assert.equal(taskKey(own('Pasa los tests')), null);
+  assert.equal(openTaskOf([queued, running], own('Pasa los tests')), undefined);
+});
+
+test('the title of a task written by hand is the first line of its text that is not blank', () => {
+  assert.equal(ownTitle('Quita los avisos del build'), 'Quita los avisos del build');
+  assert.equal(ownTitle('\n  \n\t\n  Quita los avisos del build  \n\nY tres líneas más'), 'Quita los avisos del build');
+  assert.equal(ownTitle('Quita los avisos del build\r\nY otra'), 'Quita los avisos del build');
+  assert.equal(ownTitle('   \n\n'), '');
+});
+
+test('the title of a task written by hand holds no control characters, and a line of only those is blank', () => {
+  assert.equal(ownTitle('Quita\tlos\u0000\u001b avisos\u007f'), 'Quita los avisos');
+  assert.equal(ownTitle('\u0001\u0002\nPasa los tests'), 'Pasa los tests');
+});
+
+test('the title of a task written by hand is cut to 90 characters with «…», counting whole characters', () => {
+  assert.equal(ownTitle('a'.repeat(90)), 'a'.repeat(90));
+  assert.equal(ownTitle('a'.repeat(91)), `${'a'.repeat(89)}…`);
+  assert.equal(ownTitle('🐛'.repeat(120)), `${'🐛'.repeat(89)}…`);
+  assert.equal(ownTitle(`${'a'.repeat(88)} bcdef`), `${'a'.repeat(88)}…`);
 });
 
 test('a task moves from Doing to Done and back, never to the Inbox, and an Inbox task only by launching', () => {

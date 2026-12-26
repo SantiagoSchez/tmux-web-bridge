@@ -26,6 +26,7 @@ const ITEM_WORDS: Record<WorkItemKind, { item: string; number: string | null }> 
   trello: { item: 'esta tarjeta de Trello', number: 'el número de la tarjeta' },
   github: { item: 'este issue de GitHub', number: 'el número del issue' },
   mail: { item: 'este correo', number: null },
+  own: { item: 'esta tarea', number: null },
 };
 
 const MAX_PROMPT = 10_000;
@@ -42,8 +43,8 @@ export function taskWindowName(name: unknown): string {
 }
 
 /**
- * What a task on a work item (a Trello card, a GitHub issue, an email) asks the agent before anything
- * else: to rename the tmux window it runs in with a summary of the item's title. `$TMUX_PANE`
+ * What a task of the board (on a Trello card, a GitHub issue or an email, or written by hand) asks the
+ * agent before anything else: to rename the tmux window it runs in with a summary of the task's title. `$TMUX_PANE`
  * stays literal in the typed text and is expanded by the agent's own shell, so it names the pane
  * the agent runs in, whichever window the owner is looking at. The window was pinned at launch,
  * so the kit keeps the new name.

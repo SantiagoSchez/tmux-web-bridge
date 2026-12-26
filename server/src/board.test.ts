@@ -10,7 +10,9 @@ import { GitHubPullRequestError } from './github.js';
 import type { TaskItem } from './tasks.js';
 
 const CARD_ID = '6af591872c4200f242148384';
-const CARD: TaskOrigin = {
+/** An origin with something outside twb behind it, and its address. */
+type Linked = Exclude<TaskOrigin, { kind: 'own' }>;
+const CARD: Linked = {
   kind: 'trello',
   card: CARD_ID,
   shortLink: 'aB3dE6fG',
@@ -19,12 +21,12 @@ const CARD: TaskOrigin = {
   title: 'Permitir reintentar las subidas',
   url: 'https://trello.com/c/aB3dE6fG',
 };
-const ISSUE: TaskOrigin = { kind: 'github', repo: 'acme/shop', number: 42, title: 'Arreglar el login en móvil', url: 'https://github.com/acme/shop/issues/42' };
-const issue = (n: number): TaskOrigin => ({ ...ISSUE, number: n, url: `https://github.com/acme/shop/issues/${n}` });
-const MAIL: TaskOrigin = { kind: 'mail', account: 'yo@example.com', messageId: 'abc@mail.example.com', title: 'Factura de diciembre', url: 'https://mail.example.com/m/abc' };
-const mail = (id: string, account = 'yo@example.com'): TaskOrigin => ({ kind: 'mail', account, messageId: id, title: 'Factura de diciembre', url: `https://mail.example.com/m/${id}` });
+const ISSUE: Linked = { kind: 'github', repo: 'acme/shop', number: 42, title: 'Arreglar el login en móvil', url: 'https://github.com/acme/shop/issues/42' };
+const issue = (n: number): Linked => ({ ...ISSUE, number: n, url: `https://github.com/acme/shop/issues/${n}` });
+const MAIL: Linked = { kind: 'mail', account: 'yo@example.com', messageId: 'abc@mail.example.com', title: 'Factura de diciembre', url: 'https://mail.example.com/m/abc' };
+const mail = (id: string, account = 'yo@example.com'): Linked => ({ kind: 'mail', account, messageId: id, title: 'Factura de diciembre', url: `https://mail.example.com/m/${id}` });
 
-const request = (origin: TaskOrigin, run: 'queue' | 'now' = 'queue', host = 'linux-box') => ({
+const request = (origin: Linked, run: 'queue' | 'now' = 'queue', host = 'linux-box') => ({
   origin,
   host,
   target: { folder: '~/shop' },
@@ -839,5 +841,126 @@ test(
       r.board.list.map((t) => t.column),
       ['doing', 'doing'],
     );
+  }),
+);
+
+// ---------------------------------------------------------------- tasks written by hand
+
+/** A task written by hand, as the panel sends it: nothing but its kind. */
+const written = (prompt: string, over: { run?: 'queue' | 'now'; worktree?: string } = {}) => ({
+  origin: { kind: 'own' as const },
+  host: 'linux-box',
+  target: { folder: '~/shop' },
+  prompt,
+  run: 'queue' as const,
+  ...over,
+});
+
+test(
+  'a task written by hand is kept under the first line of its prompt, whatever title is sent with it, and two equal ones are two tasks',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    const prompt = '\n  Quita los avisos del build  \n\nUno\nDos\nTres';
+    const { task, place } = await r.board.add({ ...written(prompt), origin: { kind: 'own', title: 'Otro nombre' } });
+    assert.deepEqual(task.origin, { kind: 'own', title: 'Quita los avisos del build' });
+    assert.equal(task.prompt, prompt.trim());
+    assert.equal(place, 1);
+    assert.equal((await r.board.add(written(prompt))).place, 2);
+    assert.deepEqual(new TaskBoard(dir, {} as BoardDeps).list.map((t) => t.origin), r.board.list.map((t) => t.origin));
+  }),
+);
+
+test(
+  'a task written by hand with no text is refused, with a new worktree too, and nothing is kept',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    for (const raw of [written(''), written('  \n '), written('', { worktree: 'feature/quita-los-avisos' }), written('\u0001\u0002')]) {
+      await assert.rejects(r.board.add(raw), (err: unknown) => err instanceof BoardError && err.status === 400 && err.message === 'Falta el prompt', JSON.stringify(raw.prompt));
+    }
+    assert.deepEqual(r.board.list, []);
+  }),
+);
+
+test(
+  'a task written by hand is named after its new text on edit, and an edit that leaves it without text changes nothing',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    const { task } = await r.board.add(written('Quita los avisos del build'));
+    const edit = { host: 'linux-box', target: { folder: '~/shop' } };
+    assert.deepEqual(r.board.edit(task.id, { ...edit, prompt: 'Quita los avisos de los tests\ny nada más' }).origin, { kind: 'own', title: 'Quita los avisos de los tests' });
+    const before = r.board.list;
+    assert.throws(
+      () => r.board.edit(task.id, { ...edit, prompt: '', worktree: 'feature/quita-los-avisos' }),
+      (err: unknown) => err instanceof BoardError && err.status === 400 && err.message === 'Falta el prompt',
+    );
+    assert.deepEqual(r.board.list, before);
+  }),
+);
+
+test(
+  'an edit of a task on a card keeps the title of its card',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    const { task } = await r.board.add(request(CARD));
+    assert.deepEqual(r.board.edit(task.id, { host: 'linux-box', target: { folder: '~/shop' }, prompt: 'Otra cosa' }).origin, CARD);
+  }),
+);
+
+test(
+  'with neither a Trello nor a GitHub account a task written by hand is taken and the queue launches it, reading and telling nothing outside',
+  withDir(async (dir) => {
+    const r = rig(dir, { trelloReady: false, githubReady: false });
+    const { task } = await r.board.add(written('Quita los avisos del build\nen los tres paquetes'));
+    await r.board.check();
+    assert.equal(find(r, task.id).column, 'doing');
+    assert.deepEqual(find(r, task.id).warnings, []);
+    assert.deepEqual(r.launched, [
+      {
+        host: 'linux-box',
+        req: { target: { folder: '~/shop' }, prompt: 'Quita los avisos del build\nen los tres paquetes', name: 'Quita los avisos del build', skipPermissions: false, agent: 'claude' },
+        item: { kind: 'own', title: 'Quita los avisos del build' },
+      },
+    ]);
+    assert.deepEqual(r.calls, []);
+  }),
+);
+
+test(
+  'a task written by hand in Doing reaches Done when its agent marks it, and no card or issue is touched',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    const { task } = await r.board.add(written('Quita los avisos del build', { run: 'now' }));
+    assert.equal(await r.board.doneByPane('linux-box', task.window!.pane), true);
+    const done = find(r, task.id);
+    assert.equal(done.column, 'done');
+    assert.deepEqual(done.warnings, []);
+    assert.deepEqual(r.calls, []);
+  }),
+);
+
+test(
+  'only a caller allowed to write tasks by hand can add one: the others are refused with 400 and the board is unchanged',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await assert.rejects(r.board.add(written('Pasa los tests'), ['trello', 'github', 'mail']), (err: unknown) => err instanceof BoardError && err.status === 400 && /a mano/.test(err.message));
+    assert.deepEqual(r.board.list, []);
+    assert.equal((await r.board.add(request(MAIL), ['trello', 'github', 'mail'])).place, 1);
+  }),
+);
+
+test(
+  'the board takes no new task while Inbox and Doing hold 200 between both, and the tasks in Done do not count',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    const first = await r.board.add(written('Tarea en Doing', { run: 'now' }));
+    for (let i = 1; i < 200; i++) await r.board.add(written(`Tarea ${i}`));
+    const full = (err: unknown) => err instanceof BoardError && err.status === 400 && err.message === 'Como mucho 200 tareas sin terminar en el tablero';
+    await assert.rejects(r.board.add(written('Una más')), full);
+    await assert.rejects(r.board.add(request(issue(7))), full);
+    assert.equal(r.board.list.length, 200);
+    await r.board.move(first.task.id, 'done');
+    assert.equal((await r.board.add(written('Una más'))).place, 200);
+    assert.equal(r.board.list.length, 201);
+    await assert.rejects(r.board.add(written('Y otra')), full);
   }),
 );

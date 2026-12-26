@@ -40,7 +40,7 @@
 - [x] 4.6 Test first, against a listening server: `POST /api/tasks` takes `own` and `POST /api/ext/tasks` answers 400 to it.
 - [x] 4.7 Handle `own` in the web's readers of an origin (`TaskForm.tsx`, `TaskExplorer.tsx`, `Tasks.tsx`), so the panel builds and shows such a task.
 - [x] 4.8 Audit the payload: list every producer and consumer of `TaskOrigin`, `WorkItemKind` and `origin.url` in `shared/`, `server/`, `web/`, `browser-extension/` and `stream-deck-plugin/`, and confirm each one is updated or needs nothing. Verify: the four typechecks pass; the list goes in the hand-back.
-- [ ] 4.9 Commit the group with `/ka:commit`.
+- [x] 4.9 Commit the group with `/ka:commit`.
 
 ## 5. Answering and writing from the hub
 

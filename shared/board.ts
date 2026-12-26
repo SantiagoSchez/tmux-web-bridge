@@ -62,8 +62,27 @@ export function addedNotices(r: TaskAddResult, hostName: string): AddedNotice[] 
   return out;
 }
 
-/** What a work item is known by on the board: a card by its id, an issue by its repository and number, an email by its account and Message-ID. */
-export function taskKey(o: TaskOrigin): string {
+const OWN_TITLE_MAX = 90;
+
+/**
+ * The name of a task written by hand: the first line of its prompt that is not blank, without
+ * control characters, cut to 90 characters with «…». '' when the prompt has no text.
+ */
+export function ownTitle(prompt: string): string {
+  const line =
+    prompt
+      .split(/\r\n|\r|\n/)
+      .map((l) => l.replace(/[\s\x00-\x1f\x7f]+/g, ' ').trim())
+      .find((l) => l !== '') ?? '';
+  const chars = [...line];
+  return chars.length <= OWN_TITLE_MAX ? line : `${chars.slice(0, OWN_TITLE_MAX - 1).join('').trimEnd()}…`;
+}
+
+/**
+ * What a work item is known by on the board: a card by its id, an issue by its repository and number, an email by its
+ * account and Message-ID. Null for a task written by hand, which is no other task's work item.
+ */
+export function taskKey(o: TaskOrigin): string | null {
   switch (o.kind) {
     case 'trello':
       return `trello:${o.card}`;
@@ -71,12 +90,15 @@ export function taskKey(o: TaskOrigin): string {
       return `github:${o.repo}#${o.number}`;
     case 'mail':
       return `mail:${o.account}#${o.messageId}`;
+    case 'own':
+      return null;
   }
 }
 
 /** The task of the card, issue or email still in Inbox or Doing, if any: a second one is refused. */
 export function openTaskOf(tasks: BoardTask[], origin: TaskOrigin): BoardTask | undefined {
   const key = taskKey(origin);
+  if (key === null) return undefined;
   return tasks.find((t) => t.column !== 'done' && taskKey(t.origin) === key);
 }
 
@@ -93,6 +115,8 @@ function originNoun(o: TaskOrigin): string {
       return 'El issue';
     case 'mail':
       return 'El correo';
+    case 'own':
+      return 'La tarea';
   }
 }
 

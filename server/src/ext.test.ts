@@ -398,6 +398,18 @@ test('an email task first asks the agent to rename its window after the subject,
   );
 });
 
+test('a task written by hand first asks the agent to rename its window after its title, and then to mark it done (pins the instructions)', () => {
+  assert.equal(
+    withInstructions('Quita los avisos del build', { kind: 'own', title: 'Quita los avisos del build' }, TASK_DONE_KIT),
+    'Antes de nada, cambia el nombre de la ventana de tmux en la que estás por un resumen del título de esta tarea: ' +
+      '«Quita los avisos del build». De 30 caracteres como máximo. ' +
+      `Ejecuta: tmux rename-window -t "$TMUX_PANE" '<resumen>'` +
+      '\n\nCuando hayas terminado la tarea por completo, y no antes, márcala como hecha en el tablero de twb. ' +
+      `Ejecuta: "$(tmux show-options -gqv @twb_kit_dir)/host-kit/tmux-window-title.sh" task-done` +
+      '\n\nQuita los avisos del build',
+  );
+});
+
 test('a title reaches the instruction on one line, cut when it is very long', () => {
   const title = renameInstruction({ kind: 'github', title: 'dos\nlíneas\tjuntas' });
   assert.ok(title.includes('«dos líneas juntas»'));

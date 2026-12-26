@@ -14,9 +14,9 @@ import { LaunchOptionFields, LaunchTargetFields, useLaunchFields } from './Launc
 import { Sheet } from './Sheet';
 
 // The form that turns a card or an issue into a task of the «Tareas» board, or changes a
-// task still in the Inbox: machine, folder, prompt, worktree and permissions.
+// task still in the Inbox, one written by hand included: machine, folder, prompt, worktree and permissions.
 
-/** What the board knows a card, an issue or an email by, for the form's memory: its board, its repository or its account. */
+/** What a task's place is remembered by, for the form's memory: its board, its repository or its account, or `own` for one written by hand. */
 export function originKey(o: TaskOrigin): string {
   switch (o.kind) {
     case 'trello':
@@ -25,10 +25,12 @@ export function originKey(o: TaskOrigin): string {
       return `github:${o.repo}`;
     case 'mail':
       return `mail:${o.account}`;
+    case 'own':
+      return 'own';
   }
 }
 
-/** A card, an issue or an email as «Trello · board», «GitHub · owner/name» or «Correo · account». */
+/** Where a task comes from: «Trello · board», «GitHub · owner/name», «Correo · account» or «Escrita por ti». */
 export function originPlace(o: TaskOrigin): string {
   switch (o.kind) {
     case 'trello':
@@ -37,10 +39,12 @@ export function originPlace(o: TaskOrigin): string {
       return `GitHub · ${o.repo}`;
     case 'mail':
       return `Correo · ${o.account}`;
+    case 'own':
+      return 'Escrita por ti';
   }
 }
 
-/** Its number as the board shows it: #12. An email has none. */
+/** Its number as the board shows it: #12. An email and a task written by hand have none. */
 export function originNumber(o: TaskOrigin): number | null {
   switch (o.kind) {
     case 'trello':
@@ -48,19 +52,25 @@ export function originNumber(o: TaskOrigin): number | null {
     case 'github':
       return o.number;
     case 'mail':
+    case 'own':
       return null;
   }
 }
 
-/** The button that opens the origin on its own site, short on the board and with its verb in the form. */
-export function originLink(o: TaskOrigin, long: boolean): string {
+/**
+ * The button that opens the origin on its own site, short on the board and with its verb in the
+ * form. Null for a task written by hand, which has nowhere else to open.
+ */
+export function originLink(o: TaskOrigin, long: boolean): { href: string; label: string } | null {
   switch (o.kind) {
     case 'trello':
-      return long ? 'Abrir en Trello' : 'Trello';
+      return { href: o.url, label: long ? 'Abrir en Trello' : 'Trello' };
     case 'github':
-      return long ? 'Abrir en GitHub' : 'GitHub';
+      return { href: o.url, label: long ? 'Abrir en GitHub' : 'GitHub' };
     case 'mail':
-      return long ? 'Abrir el correo' : 'Correo';
+      return { href: o.url, label: long ? 'Abrir el correo' : 'Correo' };
+    case 'own':
+      return null;
   }
 }
 
@@ -75,6 +85,7 @@ function defaultPrompt(o: TaskOrigin): string {
     case 'github':
       return renderIssueTemplate(hubSettings.value?.githubPromptTemplate ?? DEFAULT_GITHUB_TEMPLATE, { url: o.url, title: o.title, number: o.number, repo: o.repo });
     case 'mail':
+    case 'own': // its prompt is what the owner writes
       return '';
   }
 }
@@ -107,6 +118,7 @@ export function TaskForm({
 }) {
   const key = originKey(origin);
   const number = originNumber(origin);
+  const link = originLink(origin, true);
   const remembered = task ? { host: task.host, target: task.target, base: task.base } : storedTaskLaunch(prefs.value.taskLaunch[key]);
   const f = useLaunchFields({
     named: false,
@@ -129,7 +141,8 @@ export function TaskForm({
   const [busy, setBusy] = useState(false);
 
   const problem = f.worktreeOn ? worktreeNameProblem(wtName.trim()) : null;
-  const ready = !!f.hostId && !!f.finalTarget && (!!f.prompt.trim() || f.worktreeOn) && !problem;
+  // A task written by hand is its text: a new worktree alone is not enough.
+  const ready = !!f.hostId && !!f.finalTarget && (!!f.prompt.trim() || (f.worktreeOn && origin.kind !== 'own')) && !problem;
   /** The base branch: the one picked ('' the project's), or the remembered one while the list is not read. */
   const base = f.base === undefined ? remembered?.base : f.base || undefined;
 
@@ -205,9 +218,11 @@ export function TaskForm({
           }
         />
         <div class="sheet-actions">
-          <a class="btn" href={origin.url} target="_blank" rel="noreferrer">
-            {originLink(origin, true)}
-          </a>
+          {link && (
+            <a class="btn" href={link.href} target="_blank" rel="noreferrer">
+              {link.label}
+            </a>
+          )}
           {task ? (
             <button type="submit" class="btn btn-primary" disabled={!ready || busy}>
               {busy ? 'Guardando…' : 'Guardar'}

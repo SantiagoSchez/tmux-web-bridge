@@ -34,7 +34,7 @@ import { SPACE_LIST_CHANGED, SpaceOrder, spaceMove } from './space-order.js';
 import { hubStatus } from './status.js';
 import { GitHubService, GitHubSetupError } from './github.js';
 import { extTargets, launchTask, listBranches, type TaskItem, withMachineAgent } from './tasks.js';
-import { BoardError, TaskBoard } from './board.js';
+import { BoardError, EXT_KINDS, TaskBoard } from './board.js';
 import { machineAccountPast } from '../../shared/rotation.js';
 import { isCardRef, TrelloNotFoundError, TrelloService, TrelloSetupError } from './trello.js';
 import { workItemError } from './work-item-errors.js';
@@ -670,6 +670,7 @@ const board = new TaskBoard(config.dataDir, {
         if (!github.configured) throw new GitHubSetupError('El panel no tiene cuenta de GitHub: añade un token en Ajustes › GitHub.');
         break;
       case 'mail': // the hub never reads an email: no account needed
+      case 'own': // nothing outside twb behind it
         break;
       default: {
         const unhandled: never = kind;
@@ -1007,10 +1008,10 @@ function boardError(reply: FastifyReply, err: unknown) {
   return itemError(reply, err);
 }
 
-/** A task from the extension, on the card or issue it is on: queued or launched at once, as from the panel. */
+/** A task from an access token (the extension, a mail client), on the card, issue or email it is on, never one written by hand: queued or launched at once, as from the panel. */
 app.post('/api/ext/tasks', async (req, reply) => {
   try {
-    return await board.add(withHostAgent(req.body ?? {}));
+    return await board.add(withHostAgent(req.body ?? {}), EXT_KINDS);
   } catch (err) {
     return boardError(reply, err);
   }
@@ -1143,7 +1144,7 @@ app.get('/api/trello/card-url', async (req, reply) => {
 
 app.get('/api/tasks', async () => board.list);
 
-/** A new task from the explorer: last in the Inbox, or launched at once. */
+/** A new task from the panel: last in the Inbox, or launched at once. */
 app.post('/api/tasks', async (req, reply) => {
   try {
     return await board.add(withHostAgent(req.body ?? {}));

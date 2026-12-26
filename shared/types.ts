@@ -915,8 +915,8 @@ export interface ExtLaunchResult {
   notice?: string;
 }
 
-/** Where a work item a task is launched on comes from. */
-export type WorkItemKind = 'trello' | 'github' | 'mail';
+/** Where a work item a task is launched on comes from; `own` is a task written by hand, with nothing outside twb behind it. */
+export type WorkItemKind = 'trello' | 'github' | 'mail' | 'own';
 
 /** A GitHub issue as a launch needs it (never a pull request). */
 export interface GitHubIssue {
@@ -988,7 +988,7 @@ export interface GitHubAfterLaunch {
   warnings: string[];
 }
 
-/** Where a task of the «Tareas» board comes from: a Trello card, a GitHub issue or an email a mail client sent. */
+/** Where a task of the «Tareas» board comes from: a Trello card, a GitHub issue, an email a mail client sent, or the owner, who wrote it by hand. */
 export type TaskOrigin =
   | {
       kind: 'trello';
@@ -1021,6 +1021,11 @@ export type TaskOrigin =
       title: string;
       /** Its address in the mail client: an absolute http: or https: URL. */
       url: string;
+    }
+  | {
+      kind: 'own';
+      /** The first line of its prompt, as the hub named it: it follows the prompt on edit. */
+      title: string;
     };
 
 /** The columns of the «Tareas» board. */
@@ -1074,9 +1079,10 @@ export interface BoardTask {
   warnings: string[];
 }
 
-/** POST /api/tasks and POST /api/ext/tasks: a task on a card or an issue, last in the Inbox or launched at once. */
+/** POST /api/tasks and POST /api/ext/tasks: a new task, last in the Inbox or launched at once. */
 export interface TaskRequest {
-  origin: TaskOrigin;
+  /** A task written by hand is sent with nothing else, and only to /api/tasks: the hub names it after its prompt. */
+  origin: TaskOrigin | { kind: 'own' };
   host: string;
   /** A folder of the machine, or `{ temp: true }` (with no worktree and no base). */
   target: TaskTarget;

@@ -182,6 +182,7 @@ function TaskCard({ t, place, edit }: { t: BoardTask; place: number; edit: () =>
   const folder = isTempTarget(t.target) ? 'Carpeta temporal' : t.target.sub ?? t.target.folder.replace(/\/+$/, '').split('/').pop();
   const win = t.column === 'doing' ? windowState(t) : null;
   const path = `/api/tasks/${t.id}`;
+  const link = originLink(t.origin, false);
 
   const status =
     t.column === 'inbox' ? (
@@ -225,9 +226,11 @@ function TaskCard({ t, place, edit }: { t: BoardTask; place: number; edit: () =>
         )}
       </div>
       <div class="tb-actions">
-        <a class="btn btn-small" href={t.origin.url} target="_blank" rel="noreferrer">
-          {originLink(t.origin, false)}
-        </a>
+        {link && (
+          <a class="btn btn-small" href={link.href} target="_blank" rel="noreferrer">
+            {link.label}
+          </a>
+        )}
         {t.column === 'inbox' && !t.launching && (
           <>
             <button class="btn btn-small" onClick={edit}>
