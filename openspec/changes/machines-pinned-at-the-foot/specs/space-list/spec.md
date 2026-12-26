@@ -38,7 +38,7 @@ While a machine without connection has its spaces out of the list, the side list
 
 ### Requirement: The spaces scroll on their own
 
-The spaces, with the notices of machines out of reach above them, SHALL scroll as one list with its own scrollbar, between «Pendientes» and the «Máquinas» block. Scrolling any of the three SHALL NOT move the other two. The list of spaces SHALL take all the height the other two leave, and SHALL keep at least half of the side list's height, or a quarter while «Pendientes» shows. With «Espacios» folded it SHALL need only the height of what it still shows.
+The spaces, with the notices of machines out of reach above them, SHALL scroll as one list with its own scrollbar, between «Pendientes» and the «Máquinas» block. Scrolling any of the three SHALL NOT move the other two. The list of spaces SHALL take the height the other two leave, at least half of the side list's, or a quarter while «Pendientes» shows. With «Espacios» folded it SHALL need no more than what it still shows, which SHALL scroll in a window too short for it.
 
 #### Scenario: Scrolling the spaces
 
@@ -133,12 +133,17 @@ Pressing the title of «Pendientes» SHALL fold its cards, leaving only the titl
 ### Requirement: The spaces fold
 
 Pressing «Espacios» SHALL fold the spaces of the list, and pressing it again SHALL unfold them. At its right, folded or not, SHALL be the number of spaces of the list. Folded, the buttons of its head, the notices of machines out of reach and the text of an empty list SHALL stay, and the «Máquinas» block SHALL stay at the bottom. The fold SHALL be kept on each device, starting unfolded, and SHALL NOT change which spaces are folded one by one.
-
 #### Scenario: Folding the spaces
 
 - **GIVEN** twelve spaces of two machines
 - **WHEN** the owner presses «Espacios»
 - **THEN** no space shows, the title says 12, «Nuevo espacio» and «Programar mensaje» are still beside it, and «Máquinas» stays at the bottom
+
+#### Scenario: A single machine with its load line
+
+- **GIVEN** a single machine, whose load line shows close under «Espacios»
+- **WHEN** the owner taps the title, at any height of its letters or above them
+- **THEN** the spaces fold, and only a tap on the load line shows the detail of the load
 
 #### Scenario: The notice of a machine while folded
 

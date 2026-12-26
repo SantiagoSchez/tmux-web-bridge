@@ -39,13 +39,14 @@ None.
 
 - `machine-head`: the block stays in view at the bottom of the side list and shows at most five machines at once.
 - `space-list`: «Pendientes» and the spaces scroll each on its own, with the notices of machines out of reach at the top of the spaces; both fold and tell how many they hold.
+- `agent-messaging`: on a device with «Pendientes» folded, a message that waits shows as one more in its number, until it is unfolded.
 - `agent-mascots`: the palette dialog keeps every mascot inside its palette's box, and its menu entry has an icon of the panel's set.
 - `list-order`: a drag scrolls the list of the dragged row and drops only on its visible part.
 - `hub-version`: the footer with the version and the branch does not show in a window up to 400 px high.
 
 ## Impact
 
-- Layers: `web` (`web/src/components/Tree.tsx`, `web/src/components/Dialogs.tsx`, `web/src/menus.ts`, `web/src/prefs.ts`, `web/src/listDrag.ts`, `web/src/styles.css`) and `server` for the pure logic of the drag in `shared/list-order.ts` with its test in `server/src/list-order.test.ts`.
+- Layers: `web` (`web/src/components/Tree.tsx`, `web/src/menus.ts`, `web/src/prefs.ts`, `web/src/listDrag.ts`, `web/src/styles.css`) and `server` for the pure logic of the drag in `shared/list-order.ts` with its test in `server/src/list-order.test.ts`.
 - The side list is one component on a computer's sidebar, a phone's home and a phone's drawer, so the three change alike.
 - Contracts: none. No API, websocket message, stored data or environment variable changes.
 - External services: none.

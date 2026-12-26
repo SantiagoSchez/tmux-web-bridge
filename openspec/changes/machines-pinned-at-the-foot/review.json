@@ -76,6 +76,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 5,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "b18e147b33b0d225287aa56c806277df766d39f9",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-26T14:05:40.937Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -183,6 +199,52 @@
       "reopened": 0,
       "reason": null,
       "route": null,
+      "followUp": null
+    },
+    {
+      "line": 105,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
+      "id": "R5-01",
+      "severity": "REQUIRED",
+      "path": "openspec/changes/machines-pinned-at-the-foot/specs/space-list/spec.md",
+      "symbol": "The pending cards fold",
+      "title": "El pliegue de «Pendientes» condiciona un requisito de agent-messaging que el cambio no incluye como MODIFIED",
+      "origin": "introduced",
+      "round": 5,
+      "sha": "b18e147b33b0d225287aa56c806277df766d39f9",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 1182,
+      "category": "ux",
+      "reasoning": ".machine-line.head (margin-top -10px, position: relative) queda por encima del botón de 36 px que ahora pliega los espacios: en el ancho de la línea solo pliegan 26 px, y en el móvil un toque algo bajo enseña el detalle de la carga en lugar de plegar.",
+      "triage": {
+        "holds": true,
+        "harm": "defect",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "With a single connected machine that has a load reading, .machine-line.head (position: relative, margin-top: -10px) paints over the bottom 10 px of the new unpositioned 36 px .section-toggle, so across the line's width a tap there opens the load detail instead of folding «Espacios», while the neighbouring .head-btns are raised with z-index: 1 to avoid exactly this."
+      },
+      "id": "R5-02",
+      "severity": "SUGGESTION",
+      "path": "web/src/styles.css",
+      "symbol": ".space-head .section-toggle",
+      "title": "Con una sola máquina, la línea de carga tapa los 10 px de abajo del botón «Espacios»",
+      "origin": "introduced",
+      "round": 5,
+      "sha": "b18e147b33b0d225287aa56c806277df766d39f9",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
       "followUp": null
     }
   ],

@@ -69,7 +69,9 @@ The folds are `pendingFolded` and `spacesFolded` in `Prefs` (`web/src/prefs.ts`)
 
 «Pendientes» counts what it lists: panes and pending messages between agents. «Espacios» counts `listedSpaces`, the rows it draws. Its button takes the room up to the buttons of the head, which stay outside it. Folded, only the rows of the spaces go: the notices say something is wrong, and the text of an empty list holds the button that fixes it.
 
-A new pending card does not unfold «Pendientes». Unfolding by itself would undo what the owner chose each time an agent finishes, which is the moment the card appears.
+A new pending card does not unfold «Pendientes». Unfolding by itself would undo what the owner chose each time an agent finishes, which is the moment the card appears. The same holds for a message between agents: a tap on its notification opens the panel with «Pendientes» as it was, its number counting the message, one press away.
+
+With a single machine its load line rises 10 px into the head of «Espacios», where it used to cover only an empty strip. The button of the title takes in exchange the 8 px of padding above it: 34 px of it stay free over the line (30 px in the compact list, whose head has half the padding), the letters of the title whole among them, and the line keeps its own height for its taps.
 
 The heights with «Espacios» folded: `.tree-list` still takes the free room, so «Máquinas» stays at the bottom, but it needs only what it still shows. `.pending` may then take 60% of the height. When they do not fit, the machines shrink first, down to their title and one row; then `.pending`, down to its title and one card; and last `.tree-list`, which scrolls its head and notices. So on a phone on its side (212 px) one card and one machine still show whole.
 
@@ -84,7 +86,6 @@ The entry of both menus uses `IconPalette`, the icon of Ajustes › Apariencia, 
 ## Risks / Trade-offs
 
 - [With «Pendientes» folded, a question may wait unseen in the list] → its number stays in view at the top, and the notifications and the count of the header do not depend on the fold.
-
 - [The unfolded block takes up to about 290 px from the spaces on every screen, version included] → the block folds, the device remembers it, and the list keeps at least half of the height.
 - [A swipe that starts on the machines or on «Pendientes» no longer scrolls the spaces] → it is what separate lists mean; `.tree-list` keeps the middle of the screen.
 - [On a phone, «Pendientes» shows two or three cards at once, and a long message between agents may need a scroll to reach its buttons] → the limit is a share of the height, so a taller screen shows more; checked with such a message in 4.4.

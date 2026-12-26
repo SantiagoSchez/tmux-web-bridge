@@ -1172,16 +1172,21 @@ body.list-dragging * {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding-top: 8px;
+  --head-gap: 8px;
+  padding-top: var(--head-gap);
 }
 /* The title takes the room up to the head's buttons, and is as tall as them. */
 .space-head .section-head {
   flex: 1;
   min-width: 0;
 }
+/* It also takes the padding above the head, moving nothing: the load line of a single machine covers
+   its bottom 10px. The focus ring goes inside, as the list's box would cut it at the top. */
 .space-head .section-toggle {
-  min-height: 36px;
-  padding: 0 0 0 4px;
+  min-height: calc(36px + var(--head-gap));
+  margin-top: calc(-1 * var(--head-gap));
+  padding: var(--head-gap) 0 0 4px;
+  outline-offset: -2px;
 }
 /* A machine out of reach whose spaces left the list, at its top: the button that shows its row and,
    beside it, the one that closes the notice. */
@@ -1909,7 +1914,7 @@ body.list-dragging * {
 /* The condensed list (Ajustes › Apariencia): each row one line, lower, less space between
    spaces; what goes under the name in the detailed one follows it, small, cut if it does not fit. */
 .tree.compact .space-head {
-  padding-top: 4px;
+  --head-gap: 4px;
 }
 .tree.compact .session {
   margin-top: 4px;

@@ -56,11 +56,19 @@
 - [x] I.1 Delegate this group to `ka-developer`: layer web, tasks I.2 to I.4, `design.md` (D2, D5, D6) and the deltas of `space-list` and `agent-mascots`.
 - [x] I.2 `Tree.tsx` and `prefs.ts`: one title component for «Pendientes», «Espacios» and «Máquinas», the two new folds and the two numbers.
 - [x] I.3 `styles.css`: the shared title, the heights with «Espacios» folded, and the title of «Pendientes» in a short window.
-- [x] I.4 `menus.ts`, `Dialogs.tsx` and `styles.css`: `IconPalette` in both menus, and a palette grid whose mascots stay in their box.
+- [x] I.4 `menus.ts` and `styles.css`: `IconPalette` in both menus, and a palette grid whose mascots stay in their box.
 - [x] I.5 Check on the isolated hub every new scenario of both deltas: each fold alone and all together, with none, one and ten pending cards and with a machine out of reach; a wide screen, an upright phone, 740x300 and the drawer; detailed and compact; and the palette dialog at 320, 390, 700 and 1280 px, in both themes.
   - The checks led to two changes in the heights. The title of «Pendientes» is as tall as a line in windows up to 450 px high, where the first detailed card was cut. With «Espacios» folded, its box scrolls its notices once the other two are at their minimums, where the list overflowed by 45 px at 740x300 with a notice.
 - [x] I.6 Update `README.md`, the web standards (`/ka:update-docs`) and the changelog (`/ka:changelog`).
 - [x] I.7 Run the full test commands and `ka pr-check --before-review`, and commit the group with `/ka:commit`.
+
+## Fix of round 5
+
+- [x] J.1 Delegate this group to `ka-developer`: layer web, findings R5-01 and R5-02, task J.3, `design.md` (D5) and the deltas of `space-list` and `agent-messaging`.
+- [x] J.2 R5-01: the delta of `agent-messaging` and the proposal say what a device with «Pendientes» folded shows of a message that waits, and what a tap on its notification opens. The code already does it.
+- [x] J.3 R5-02: `styles.css`: the button of «Espacios» takes the padding above it, so the load line of a single machine leaves it 34 px (30 px in the compact list).
+- [x] J.4 Check in the browser, with a single machine and by touch, where a tap folds and where it shows the load, and that nothing in the head moves, detailed and compact.
+- [x] J.5 Run the full test commands, `ka pr-check --before-review` and `/opsx:verify`, and commit the group with `/ka:commit`.
 
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
@@ -83,8 +91,8 @@
 - [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts. When a file changed after group 5, run the test commands again and commit with `/ka:commit`.
 - [x] 7.2 Run `/ka:adversarial-review machines-pinned-at-the-foot`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions and fix what blocks.
 - [x] 7.3 Open the pull request with `/ka:commit --pr`.
-- [ ] 7.4 Run `/opsx:verify` on the new scope (folding and palettes) and fix what it reports through the artifacts.
-- [ ] 7.5 Rewrite the pull request's description to the new scope with `gh pr edit <number> --body-file <file>`.
+- [x] 7.4 Run `/opsx:verify` on the new scope (folding and palettes) and fix what it reports through the artifacts.
+- [x] 7.5 Rewrite the pull request's description to the new scope with `gh pr edit <number> --body-file <file>`.
 - [ ] 7.6 Run `/ka:review-pr` in rounds, each recorded with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
 
 ## 8. Update the feature catalogue
