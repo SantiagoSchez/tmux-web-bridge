@@ -22,12 +22,12 @@
 
 ## 4. The packages carry them
 
-- [ ] 4.1 Delegate this group to `ka-developer`: layers `server`, `web`, `browser-extension` and `stream-deck-plugin`, tasks 4.2 to 4.4, `design.md` (D1); the change has no spec delta
-- [ ] 4.2 Add `"license": "Apache-2.0"` to the `package.json` of the four layers
-- [ ] 4.3 Copy `LICENSE` and `NOTICE` in `browser-extension/scripts/build.mjs`, and verify `pnpm --filter browser-extension package` leaves both, identical to the root ones, at the root of the zip
-- [ ] 4.4 Copy them in `stream-deck-plugin/scripts/build.mjs`, and verify `pnpm --filter stream-deck-plugin package` validates the plugin and leaves both inside the `.streamDeckPlugin`, with `sdpi-components.LICENSE` still beside its library
-- [ ] 4.5 Copy them in the `Dockerfile` beside `VERSION`, and verify the image builds and holds both in `/app`
-- [ ] 4.6 Commit the group with `/ka:commit` once the tests of `browser-extension` and `stream-deck-plugin` pass
+- [x] 4.1 Delegate this group to `ka-developer`: layers `server`, `web`, `browser-extension` and `stream-deck-plugin`, tasks 4.2 to 4.4, `design.md` (D1); the change has no spec delta
+- [x] 4.2 Add `"license": "Apache-2.0"` to the `package.json` of the four layers
+- [x] 4.3 Copy `LICENSE` and `NOTICE` in `browser-extension/scripts/build.mjs`, and verify `pnpm --filter browser-extension package` leaves both, identical to the root ones, at the root of the zip
+- [x] 4.4 Copy them in `stream-deck-plugin/scripts/build.mjs`, and verify `pnpm --filter stream-deck-plugin package` validates the plugin and leaves both inside the `.streamDeckPlugin`, with `sdpi-components.LICENSE` still beside its library
+- [x] 4.5 Copy them in the `Dockerfile` beside `VERSION`, and verify the image builds and holds both in `/app`
+- [x] 4.6 Commit the group with `/ka:commit` once the tests of `browser-extension` and `stream-deck-plugin` pass
 
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

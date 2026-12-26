@@ -18,7 +18,7 @@ RUN pnpm --filter server --filter web build \
  && pnpm --filter server deploy --prod --legacy /out/server \
  && cp -r server/dist /out/server/dist \
  && mkdir -p /out/web && cp -r web/dist /out/web/dist \
- && cp VERSION /out/VERSION \
+ && cp VERSION LICENSE NOTICE /out/ \
  && if [ -f BRANCH ]; then cp BRANCH /out/BRANCH; fi \
  && if [ -f deploy.json ]; then cp deploy.json /out/deploy.json; fi
 
