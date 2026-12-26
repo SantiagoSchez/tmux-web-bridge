@@ -98,7 +98,7 @@
 ## 10. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts. When a file changed after group 8, run the test commands again and commit with `/ka:commit`.
+- [x] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts. When a file changed after group 8, run the test commands again and commit with `/ka:commit`.
 - [ ] 10.2 Run `/ka:adversarial-review spaces-first-list`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions and fix what blocks.
 - [ ] 10.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 10.4 Run `/ka:review-pr` in rounds, each recorded with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
