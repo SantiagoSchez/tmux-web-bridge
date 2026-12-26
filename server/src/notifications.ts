@@ -234,15 +234,13 @@ export class Notifier {
     const about: NoticeAbout = { kind: 'pane', host: ctx.host.id, serverPid, pane: ctx.pane.id, state: noticeState(state, ctx.pane.state, status) };
     if (state !== 'done') {
       const prompt = await this.waitForChoices(ctx);
-      // Several answers chosen with the arrows: one button would send the question with whatever is ticked.
-      if (prompt?.arrows && prompt.multiple) {
-        if (body === ALERT[state].label && prompt.question) payload.body = prompt.question;
-      } else if (prompt) {
+      if (body === ALERT[state].label && prompt?.question) payload.body = prompt.question;
+      // With several answers, one button would only tick a box or send whatever is ticked.
+      if (prompt && !prompt.multiple) {
         // Android shows two buttons: the first option and the last one (usually "No").
         const picks = prompt.choices.length > 2 ? [prompt.choices[0], prompt.choices[prompt.choices.length - 1]] : prompt.choices;
         payload.actions = picks.map((c) => ({ action: `choice:${c.key}`, title: `${c.key}. ${c.label}`.slice(0, 40) }));
         payload.respond = { host: ctx.host.id, pane: ctx.pane.id, fingerprint: fingerprintOf(prompt) };
-        if (body === ALERT[state].label && prompt.question) payload.body = prompt.question;
       }
     }
     const n = await this.deliver(payload, only, about);

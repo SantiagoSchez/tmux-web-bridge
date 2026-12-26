@@ -174,7 +174,7 @@ function Walk({ id, onStep }: { id: string; onStep: (id: string) => void }) {
 
 /** The actions of the task's column, and the link to where it comes from. */
 function Actions({ t, view }: { t: BoardTask; view: TaskView }) {
-  const link = originLink(t.origin, true);
+  const link = originLink(t.origin);
   const remove = <ActionButton action="remove" onClick={() => taskCalls.remove(t)} />;
   return (
     <div class="tb-detail-acts">

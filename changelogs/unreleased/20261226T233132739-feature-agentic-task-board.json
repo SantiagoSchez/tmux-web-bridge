@@ -1,0 +1,7 @@
+{
+  "type": "fixed",
+  "scope": "server",
+  "description": "Corregidos los botones de las notificaciones que no contestaban de verdad. Una pregunta que admite varias respuestas llega ahora sin botones, porque cada uno solo marcaba una casilla o enviaba lo que ya estuviera marcado: se contesta en el tablero o en su ventana. Las de Claude Code dejan de ofrecer como opción la fila para escribir una respuesta propia",
+  "pr": "256",
+  "breaking": false
+}

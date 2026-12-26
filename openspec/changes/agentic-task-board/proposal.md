@@ -40,7 +40,7 @@ twb is meant to become an ADE, an agentic development environment: the place whe
 - `work-item-explorer`: it opens from «Nueva tarea» instead of from «Añadir».
 - `worktree-base`: the form of a task written by hand also asks for the base branch, and proposes the last one used for its folder.
 - `change-progress`: the card of a task shows the lines of its window's active changes.
-- `push-notifications`: a notice's button picks its option by the same path as the board, so it types nothing into a window in copy mode or being written to; Claude Code's buttons leave out the row to answer in one's own words.
+- `push-notifications`: a notice's button picks its option by the same path as the board, so it types nothing into a window in copy mode or being written to; Claude Code's buttons leave out the row to answer in one's own words, and a question with several answers has no buttons, whatever its agent.
 - `agent-messaging`: a message, and the notice to its sender, wait while the hub types something else into the window.
 - `agent-mascots`: on the board, only the mascots of the tasks at work move.
 - `panel-build`: a text for an agent, or a new task, not sent yet also keeps the panel from reloading.

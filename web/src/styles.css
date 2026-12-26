@@ -4994,8 +4994,8 @@ textarea.text-input {
   justify-content: center;
   gap: 6px;
   flex: none;
-  min-width: 44px;
-  min-height: 44px;
+  min-width: var(--tap);
+  min-height: var(--tap);
   padding: 0 12px;
   border-radius: 10px;
   background: color-mix(in srgb, var(--peach) 16%, transparent);
@@ -5030,7 +5030,7 @@ textarea.text-input {
 .tb-pause {
   display: flex;
   padding: 0 4px;
-  min-height: 44px;
+  min-height: var(--tap);
 }
 /* «Nueva tarea»: the machine and the folder side by side, and under the actions the way to the
    explorer, which brings a card or an issue instead. */
@@ -5084,7 +5084,7 @@ textarea.text-input {
 .tb-tab {
   flex: 1;
   min-width: 0;
-  min-height: 44px;
+  min-height: var(--tap);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -5424,7 +5424,7 @@ textarea.text-input {
 /* On a phone the header keeps its texts for the icons. */
 @media (max-width: 899px) {
   .tb-add {
-    min-width: 44px;
+    min-width: var(--tap);
     padding: 0;
   }
   .tb-add span {

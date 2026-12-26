@@ -58,18 +58,15 @@ export function originNumber(o: TaskOrigin): number | null {
   }
 }
 
-/**
- * The button that opens the origin on its own site, short on the board and with its verb in the
- * form. Null for a task written by hand, which has nowhere else to open.
- */
-export function originLink(o: TaskOrigin, long: boolean): { href: string; label: string } | null {
+/** The button that opens the origin on its own site. Null for a task written by hand, which has nowhere else to open. */
+export function originLink(o: TaskOrigin): { href: string; label: string } | null {
   switch (o.kind) {
     case 'trello':
-      return { href: o.url, label: long ? 'Abrir en Trello' : 'Trello' };
+      return { href: o.url, label: 'Abrir en Trello' };
     case 'github':
-      return { href: o.url, label: long ? 'Abrir en GitHub' : 'GitHub' };
+      return { href: o.url, label: 'Abrir en GitHub' };
     case 'mail':
-      return { href: o.url, label: long ? 'Abrir el correo' : 'Correo' };
+      return { href: o.url, label: 'Abrir el correo' };
     case 'own':
       return null;
   }
@@ -125,7 +122,7 @@ export function TaskForm({
 }) {
   const key = originKey(origin);
   const number = originNumber(origin);
-  const link = originLink(origin, true);
+  const link = originLink(origin);
   const remembered = task ? { host: task.host, target: task.target, base: task.base } : storedTaskLaunch(prefs.value.taskLaunch[key]);
   const f = useLaunchFields({
     named: false,

@@ -471,8 +471,6 @@ test("a permission's button works with the cursor moved to another option", asyn
     ['agy', agyScreen('permission'), ['> 1. Yes', '  1. Yes'], ['  4. No', '> 4. No']],
     // Not its «No», which takes a note: with the cursor there a number is typed into it (answers.test.ts).
     ['copilot', copilotScreen('permission'), ['│ ❯ 1. Yes', '│   1. Yes'], ['│   2. Yes', '│ ❯ 2. Yes']],
-    // Onto the row that moves on of a multiple-choice question, which is no option.
-    ['claude', claudeScreen('2.1.337-question-multi-submit-cursor'), ['❯    Submit', '     Submit'], ['  1. [ ] Manzana', '❯ 1. [ ] Manzana']],
   ];
   for (const [agent, screen, off, on] of cases) assert.deepEqual(await pressLater(agent, screen, edited(edited(screen, ...off), ...on)), TYPED_1, `${agent}: ${on[1]}`);
 });
@@ -830,12 +828,19 @@ test('a Claude Code question its pane shows only some options of offers no butto
   assert.equal((await agentPush('claude', whole, 'question')).actions?.length, 2);
 });
 
-test('a Copilot CLI question with several answers offers no buttons: Enter would send it with what is ticked', async () => {
-  const payload = await agentPush('copilot', copilotScreen('question-multi-checked'), 'question');
-  assert.equal(payload.actions, undefined);
-  assert.equal(payload.respond, undefined);
-  assert.equal(payload.body, 'Cuéntame');
-});
+for (const [agent, screen, question] of [
+  // In Claude Code and Antigravity a digit would only tick its box.
+  ['claude', claudeScreen('2.1.337-question-multi-checked'), '¿Qué frutas te gustan?'],
+  ['claude', claudeScreen('2.1.358-question-dark-multiple-40'), 'Which extras?'],
+  ['agy', agyScreen('question-multi-checked'), 'Question 2/2: ¿Qué frutas te gustan?'],
+  // In Copilot CLI, Enter would send it with what is ticked.
+  ['copilot', copilotScreen('question-multi-checked'), 'Cuéntame'],
+] as const) {
+  test(`the notice of a ${agent} question with several answers carries «${question}» and no buttons`, async () => {
+    const { actions, respond, body } = await agentPush(agent, screen, 'question');
+    assert.deepEqual({ actions, respond, body }, { actions: undefined, respond: undefined, body: question });
+  });
+}
 
 test("a question's notice offers its wrapped options whole, and its button answers that menu", async () => {
   const screen = capture('2.1.358-question-light-second-40');

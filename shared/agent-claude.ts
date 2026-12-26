@@ -241,7 +241,6 @@ function launch(o: LaunchOptions): string {
     .join(' ');
 }
 
-/** Claude Code as the panel's agents describe it. */
 /**
  * The footer of a question, which its other menus and dialogs do not have. A low or narrow pane
  * shortens it to what the row under the cursor takes: an option, a box, or the field to write in.
@@ -366,6 +365,7 @@ const multipleAnswer: MultipleAnswer = {
   dropDraft: (prompt) => (prompt.freeRow?.checked ? [prompt.freeRow.key] : []),
 };
 
+/** Claude Code as the panel's agents describe it. */
 export const claude: AgentProvider = {
   id: 'claude',
   name: 'Claude Code',

@@ -1,8 +1,25 @@
 ## MODIFIED Requirements
 
+### Requirement: agy's notices offer the options on screen as buttons
+
+A notice of an `agy` question with one answer or tool confirmation SHALL offer the numbered options `agy` shows as answer buttons, as for Claude Code, leaving out its free-text option «Write-in...». A button SHALL send the option's number key to the pane only while the same menu is on screen.
+
+#### Scenario: Answering a question from the notice
+
+- **GIVEN** an `agy` question with the options «1. PostgreSQL», «2. SQLite» and «3. Write-in...»
+- **WHEN** the hub sends its notice
+- **THEN** the notice offers «PostgreSQL» and «SQLite» and no «Write-in...»
+- **AND** pressing «SQLite» types `2` into the pane, and `agy` picks SQLite
+
+#### Scenario: A stale button
+
+- **GIVEN** a notice of an `agy` question that the owner already answered in the terminal
+- **WHEN** the owner presses one of its buttons
+- **THEN** the hub types nothing into the pane
+
 ### Requirement: copilot's notices offer the options on screen as buttons
 
-A notice of a Copilot CLI question or permission SHALL offer the options on screen as answer buttons, as for Claude Code, leaving out its last row, «Other (type your answer)». An option or a question wrapped over several rows SHALL count as one text. The hub SHALL answer a permission with the option's number, followed by Enter for «No», and a question with the arrow keys and Enter, only while the same menu is on screen.
+A notice of a Copilot CLI question with one answer or permission SHALL offer the options on screen as answer buttons, as for Claude Code, leaving out its last row, «Other (type your answer)». An option or a question wrapped over several rows SHALL count as one text. The hub SHALL answer a permission with the option's number, followed by Enter for «No», and a question with the arrow keys and Enter, only while the same menu is on screen.
 
 #### Scenario: Answering a question from the notice
 
@@ -64,12 +81,6 @@ A notice of a Copilot CLI question or permission SHALL offer the options on scre
 - **WHEN** the owner presses «No» on the notice
 - **THEN** the hub types `2`, and Enter once the screen shows the cursor on it with no note written
 
-#### Scenario: A question with several answers
-
-- **GIVEN** a Copilot CLI question that takes several answers
-- **WHEN** the notice is sent
-- **THEN** it carries the question and has no answer buttons
-
 ### Requirement: An answer button works while its request waits
 
 A request SHALL count as the same one while it waits, though the cursor moves over its options and the conversation above its box changes, so its notice's buttons keep answering it, unless its window takes no answer then.
@@ -128,9 +139,19 @@ While the pane is in tmux's copy mode, or the hub is typing something else into 
 - **WHEN** the owner presses the first option on the notice
 - **THEN** the hub presses Up and then types `1`, and Claude Code goes on with that option
 
+### Requirement: A notice of a question with several answers has no answer buttons
+
+A question that takes several answers SHALL give a notice with the question and no answer buttons, whatever its agent, since one button could only tick a box or send whatever is ticked. The owner answers it on the board or in its window, where the notice opens.
+
+#### Scenario: Several answers in each agent
+
+- **GIVEN** a question that takes several answers, of Claude Code, of Antigravity or of Copilot CLI
+- **WHEN** the notice is sent
+- **THEN** it carries the question and has no answer buttons
+
 ### Requirement: Claude Code's notices offer only options
 
-A notice of a Claude Code question SHALL offer as answer buttons its own options, and SHALL leave out the row to answer in one's own words. When the pane shows only some of its options, the notice SHALL have no answer buttons.
+A notice of a Claude Code question with one answer SHALL offer as answer buttons its own options, and SHALL leave out the row to answer in one's own words. When the pane shows only some of its options, the notice SHALL have no answer buttons.
 
 #### Scenario: The row to write in
 

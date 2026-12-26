@@ -133,6 +133,13 @@
   - With real agents, a text that starts with «/» does what it does in the terminal. Claude Code and Copilot CLI run «/help» and Claude Code «/clear»; «/noexiste» is answered with «Unknown command»; a word that begins an order runs the one their list offers («/hel» runs «/help»). Antigravity was not tried.
 - [x] F.8 Commit the group with `/ka:commit` once the full test commands pass.
 
+## Fix of round 2
+
+- [x] R2.1 Delegate this group to `ka-developer`: layers server (with `shared/`) and web, finding R2-01 and the nitpicks of round 2, tasks R2.2 and R2.3, and the delta of `push-notifications`.
+- [x] R2.2 R2-01: the notice of a question with several answers has no answer buttons, whatever its agent. Verify in `server/src/notifications.test.ts` for Claude Code, Antigravity and Copilot CLI, failing first.
+- [x] R2.3 The nitpicks: the doc comment left above `QUESTION_FOOTER`, the `long` parameter of `originLink` that every caller passes, and the touch targets of the board that write `44px` instead of `var(--tap)`.
+- [x] R2.4 Commit the group with `/ka:commit` once the full test commands pass.
+
 ## 12. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
