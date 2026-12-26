@@ -138,6 +138,7 @@ async function printed(exec: TmuxExec, pane: string, dir: string, command: strin
   // The prompt of zsh: from here on it reads what is typed.
   await until(() => exec.run(['capture-pane', '-p', '-t', pane]), (screen) => screen.includes('%') || screen.includes('#'));
   const out = join(dir, 'received');
+  rmSync(`${out}.done`, { force: true }); // of a command typed before in this machine
   await exec.run(['send-keys', '-t', pane, '-l', `${command} > ${out}; : > ${out}.done`]);
   await exec.run(['send-keys', '-t', pane, 'Enter']);
   await until(() => existsSync(`${out}.done`), Boolean);
