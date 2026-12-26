@@ -1,4 +1,5 @@
 import { signal } from '@preact/signals';
+import { dropIndex, edgeStep } from '../../shared/list-order';
 import { hideHoverTip } from './components/HoverTip';
 
 // Dragging a row of the list (a machine, a space, a window) to a new place among its
@@ -45,9 +46,6 @@ const LONG_PRESS_MS = 400;
 const TOUCH_SLOP = 8;
 /** How far a mouse moves before the drag starts. */
 const MOUSE_SLOP = 6;
-/** Near the list's top or bottom edge (px), it scrolls by SCROLL_STEP px a frame. */
-const EDGE = 48;
-const SCROLL_STEP = 8;
 /** How long after a touch drop the click Android may send is waited for, to swallow it. */
 const SWALLOW_MS = 500;
 
@@ -59,8 +57,8 @@ const SWALLOW_MS = 500;
 let touchState: 'none' | 'pressed' | 'lifted' = 'none';
 
 /**
- * Stops a touch from scrolling `tree` while a row is lifted, and the long press's browser
- * menu from the moment a finger presses a row (Android's can come with the 400 ms timer).
+ * Stops a touch from scrolling the lists of `tree` while a row is lifted, and the long press's
+ * browser menu from the moment a finger presses a row (Android's can come with the 400 ms timer).
  * Registered once, before any touch: Chrome decides at touchstart whether a touch's scroll
  * can be cancelled, so a listener added when the row lifts may come too late.
  */
@@ -79,12 +77,16 @@ export function guardTouch(tree: HTMLElement): () => void {
   };
 }
 
-/** For a `pointerdown` on a row: drags it among its siblings, if the pointer goes on to drag. */
+/**
+ * For a `pointerdown` on a row: drags it among its siblings, if the pointer goes on to drag.
+ * The list is the row's scrolling box: the only one the drag scrolls, and it drops only on its
+ * visible part.
+ */
 export function startListDrag(down: PointerEvent, item: DragItem): void {
   if (down.button !== 0 || listDrag.value) return;
-  const tree = (down.currentTarget as HTMLElement).closest<HTMLElement>('.tree');
-  if (!tree) return;
-  const siblings = () => [...tree.querySelectorAll<HTMLElement>(`[data-drag="${item.kind}"]`)].filter((e) => e.dataset.group === item.group);
+  const list = (down.currentTarget as HTMLElement).closest<HTMLElement>('.scroll');
+  if (!list) return;
+  const siblings = () => [...list.querySelectorAll<HTMLElement>(`[data-drag="${item.kind}"]`)].filter((e) => e.dataset.group === item.group);
   const from = siblings().findIndex((e) => e.dataset.id === item.id);
   if (from < 0) return;
   const touch = down.pointerType !== 'mouse';
@@ -93,20 +95,10 @@ export function startListDrag(down: PointerEvent, item: DragItem): void {
   let frame = 0;
 
   const follow = () => {
-    const box = tree.getBoundingClientRect();
-    if (y < box.top + EDGE) tree.scrollTop -= SCROLL_STEP;
-    else if (y > box.bottom - EDGE) tree.scrollTop += SCROLL_STEP;
-    const els = siblings();
-    // Only over its own list, the machines' or the spaces', or its own space (windows): elsewhere it lands nowhere.
-    const zone = els[0]?.parentElement?.getBoundingClientRect();
-    let index: number | null = null;
-    if (zone && y >= zone.top && y <= zone.bottom) {
-      const at = els.findIndex((e) => {
-        const r = e.getBoundingClientRect();
-        return y < r.top + r.height / 2;
-      });
-      index = at < 0 ? els.length : at;
-    }
+    const box = list.getBoundingClientRect();
+    const step = edgeStep(y, box);
+    if (step) list.scrollTop += step;
+    const index = dropIndex(y, box, siblings().map((e) => e.getBoundingClientRect()));
     const drag = listDrag.value;
     if (drag && drag.index !== index) listDrag.value = { ...drag, index };
     frame = requestAnimationFrame(follow);

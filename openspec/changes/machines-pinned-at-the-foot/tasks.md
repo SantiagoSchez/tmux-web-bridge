@@ -1,0 +1,82 @@
+# Tasks
+
+## 1. Create the branch
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create the worktree and the branch `feature/machines-pinned-at-the-foot` from `master` with `/ka:git-worktree create`. Verify with `git branch --show-current`.
+
+## 2. Review the existing tests
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read `server/src/list-order.test.ts` and `server/src/space-list.test.ts`, and write one line per module: «tests up to date» or «tests updated/added in this change».
+  - `shared/list-order.ts`: tests added in this change (the geometry of the drag); the existing ones are up to date.
+  - `shared/space-list.ts`: tests up to date.
+
+## 3. The geometry of the drag
+
+- [x] 3.1 Delegate this group to `ka-developer`: layers server (with `shared/`) and web, tasks 3.2 and 3.3, `design.md` (D3, D4) and the delta of `list-order`.
+- [x] 3.2 Test first, then `dropIndex` and `edgeStep` in `shared/list-order.ts`. Verify in `server/src/list-order.test.ts`, failing first: a place between rows, last, above and below the visible part with rows hidden there, no rows; and the scroll at each edge, in the middle, beyond the box, and in a box shorter than two edges.
+- [ ] 3.3 `startListDrag` uses both on the scrolling box of the pressed row (`closest('.scroll')`). Verify with `pnpm --filter web typecheck` and with the drag of a space, a window and a machine in 4.4.
+- [x] 3.4 Commit the group with `/ka:commit` once `server/src/list-order.test.ts` passes. This commit carries the change's artifacts.
+
+## 4. Three lists in the side list
+
+- [ ] 4.1 Delegate this group to `ka-developer`: layer web, tasks 4.2 and 4.3, `design.md` (D1, D2) and the deltas of `machine-head` and `space-list`.
+- [ ] 4.2 `Tree.tsx`: `.tree` without `.scroll`; the banner; «Pendientes» with its `.cards` as `.scroll`; `.tree-list.scroll` with the notices and the spaces; the `ul` of «Máquinas» as `.scroll`; and the footer last. Verify that a new pending card scrolls into view without moving the spaces, and that pressing the notice of a machine out of reach unfolds the block and brings its row into view inside it.
+- [ ] 4.3 `styles.css`: the padding of each box, the five rows, the third for «Pendientes», the minimum of the spaces with and without it, the safe area, the pulse of a new card uncut, and the compact list. Verify with `pnpm --filter web typecheck` and 4.4.
+- [ ] 4.4 On an isolated hub (its own `TMUX_TMPDIR` and tmux wrapper) with fake machines, check in the browser every scenario of the three deltas: 1, 3, 5 and 8 machines, few and many spaces, none, one and ten pending cards (one of them a long message between agents), detailed and compact, both themes; on a wide screen with the mouse at 240 px and at the default width; and by touch at a phone's size, upright and on its side, on the home and in the drawer. Include a machine with the four load values, one with a long name and one with an error.
+- [ ] 4.5 Commit the group with `/ka:commit`.
+
+## 5. Run tests, typecheck and lint
+<!-- ka-step: 4 -->
+
+- [ ] 5.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`.
+- [ ] 5.2 Run `pnpm --filter web typecheck`.
+- [ ] 5.3 Run `ka pr-check --before-review`, fix every failure and commit the fix with `/ka:commit`.
+
+## 6. Update the documentation and the changelog
+<!-- ka-step: 5 -->
+
+- [ ] 6.1 Run `/ka:update-docs`: the web standards say that the side list has three scrolling boxes, that `guardTouch` stays on `.tree`, and that a drag works on the box of its row.
+- [ ] 6.2 Update `README.md` where it describes the side list («Control completo»): «Pendientes» stays in view at the top and the machines at the bottom, five at most, and each list scrolls on its own.
+- [ ] 6.3 Add the changelog entry with `/ka:changelog`.
+- [ ] 6.4 Commit the group with `/ka:commit`.
+
+## 7. Review loop
+<!-- ka-step: 6 -->
+
+- [ ] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts. When a file changed after group 5, run the test commands again and commit with `/ka:commit`.
+- [ ] 7.2 Run `/ka:adversarial-review machines-pinned-at-the-foot`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions and fix what blocks.
+- [ ] 7.3 Open the pull request with `/ka:commit --pr`.
+- [ ] 7.4 Run `/ka:review-pr` in rounds, each recorded with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
+
+## 8. Update the feature catalogue
+<!-- ka-step: 7 -->
+
+- [ ] 8.1 Run `/ka:update-features machines-pinned-at-the-foot`.
+- [ ] 8.2 Run `ka features-check --strict`, which must exit 0.
+- [ ] 8.3 Run the test commands of group 5 and, if a spec delta changed, `ka pr-check --before-review`; commit with `/ka:commit` once they pass.
+
+## 9. Green E2E pipeline run
+<!-- ka-step: 8 -->
+
+- [ ] 9.1 Record that the project has no E2E suite, so this step does not apply.
+
+## 10. Human review
+<!-- ka-step: 9 -->
+
+- [ ] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+- [ ] 10.2 Ask the user with `AskUserQuestion` who reviews the pull request, and wait for the approval or record that the user takes it as good.
+- [ ] 10.3 Record how the review ended with `ka review-rounds human-review`.
+
+## 11. features-check before the archive
+<!-- ka-step: 10 -->
+
+- [ ] 11.1 Run `ka features-check --strict`, which must exit 0.
+
+## Workflow follow-up
+
+- Archive the change with `openspec archive machines-pinned-at-the-foot -y`, run `ka pr-check --archived` and the test commands, and push the archive to the same pull request.
+- Merge with the `squash` strategy after the owner's yes, checking the head commit first.
+- Run `/ka:harness-feedback` and the after-merge action `Restore the hub after a branch trial`.
+- Propose removing the worktree and its branch, and a release.
