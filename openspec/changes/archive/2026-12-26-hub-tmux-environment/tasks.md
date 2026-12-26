@@ -90,13 +90,15 @@
 ## 13. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 13.2 Ask the owner who reviews the pull request and record the answer. What only a real Mac shows: with no tmux server running, a space opened from the panel has `SSH_AUTH_SOCK`, `git fetch` works in it, and a task's prompt keeps its accented characters
+- [x] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+  - at 4fdf4b4: deployed on the owner's yes; the hub answers that it runs that commit
+- [x] 13.2 Ask the owner who reviews the pull request and record the answer. What only a real Mac shows: with no tmux server running, a space opened from the panel has `SSH_AUTH_SOCK`, `git fetch` works in it, and a task's prompt keeps its accented characters
+  - The owner took it as good on 2026-12-26, with the branch running on the hub. The answer does not say what was checked on a real Mac
 
 ## 14. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 14.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+- [x] 14.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
 
 ## Workflow follow-up
 
