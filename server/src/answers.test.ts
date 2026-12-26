@@ -1,0 +1,414 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { PaneInfo } from '../../shared/types.js';
+import { answerQuestion, fingerprintOf, PaneLocks, QuestionReader, readQuestion, taskQuestion } from './answers.js';
+import { BoardError } from './board.js';
+import type { TmuxExec } from './exec.js';
+import { capture, plainScreen } from './fixtures/screen.js';
+
+// The tmux of a machine is the boundary: a pane whose screens are those the agents drew
+// (fixtures/) and change with the keys that reach it, so what is asserted is what was typed.
+
+const FAST = { step: 1, limit: 40 };
+/** A captured screen as `capture-pane -p` gives it, to edit it. */
+const plain = (name: string, agent?: 'agy' | 'copilot') => plainScreen(name, agent).join('\n');
+
+const paneOf = (agent: string, state = 'question'): PaneInfo => ({ id: '%1', agent, state }) as unknown as PaneInfo;
+const CLAUDE = paneOf('claude');
+const AGY = paneOf('agy');
+const COPILOT = paneOf('copilot');
+
+/**
+ * A pane that shows `start`. Each step names what has to reach it (`keys …` or `paste …`) for it to
+ * show the next screen: anything else leaves it as it is. `log` is all that reached it.
+ */
+function fakeTmux(start: string, steps: [string, string][] = []) {
+  let screen = start;
+  let buffer = '';
+  const log: string[] = [];
+  const queue = [...steps];
+  const exec = {
+    run: async (args: string[], _timeout?: number, input?: string): Promise<string> => {
+      if (args[0] === 'capture-pane') return screen;
+      if (args[0] === 'load-buffer') {
+        buffer = input!;
+        return '';
+      }
+      const did = args[0] === 'paste-buffer' ? `paste ${buffer}` : args[0] === 'send-keys' ? `keys ${args.slice(3).join(' ')}` : args.join(' ');
+      log.push(did);
+      if (queue[0]?.[0] === did) screen = queue.shift()![1];
+      return '';
+    },
+  } as unknown as TmuxExec;
+  return { exec, log };
+}
+
+/** The fingerprint the panel holds of the question a screen shows. */
+async function seen(screen: string, pane: PaneInfo): Promise<string> {
+  const asked = await readQuestion(fakeTmux(screen).exec, pane);
+  assert.ok(asked, 'the screen shows no question');
+  return fingerprintOf(asked.prompt);
+}
+
+/** Answers the question of `screen` and gives back what reached the pane, or why it was refused. */
+async function answer(pane: PaneInfo, screen: string, steps: [string, string][], given: { options?: string[]; text?: string; fingerprint?: string }) {
+  const tmux = fakeTmux(screen, steps);
+  const fingerprint = given.fingerprint ?? (await seen(screen, pane));
+  const refused = await answerQuestion(tmux.exec, pane, { ...given, fingerprint }, FAST).then(
+    () => null,
+    (e: unknown) => {
+      assert.ok(e instanceof BoardError, String(e));
+      return `${e.status} ${e.message}`;
+    },
+  );
+  return { log: tmux.log, refused };
+}
+
+const GONE = '409 La pregunta ya no está';
+const FAILED = '502 No se ha podido dar la respuesta: revisa la ventana';
+const DRAFT = '409 Hay algo escrito en el campo de respuesta de la ventana';
+const FIELD_OPEN = '409 El campo de respuesta está abierto en la ventana: contesta allí';
+const NO_TEXT = '409 Esa pregunta no admite otra respuesta';
+
+const CLAUDE_ONE = capture('2.1.358-question-single');
+const CLAUDE_OPEN = capture('2.1.358-question-single-free-open');
+const CLAUDE_TYPED = capture('2.1.358-question-single-free-typed');
+const CLAUDE_TEXT = 'MariaDB 3\nsegunda línea; con "comillas" $HOME `x`\n\ncuarta;';
+const CLAUDE_PERMISSION = capture('2.1.358-permission');
+const CLAUDE_REVIEW = capture('2.1.358-question-review');
+
+/** Claude Code's question with several answers: its ticks, what is under the cursor and what is written in its own row. */
+function claudeMulti(ticks: [boolean, boolean, boolean, boolean], cursor: 1 | 2 | 3 | 4 | 'submit', draft = ''): string {
+  const at = (row: number | 'submit') => (cursor === row ? '❯' : ' ');
+  const box = (i: number) => (ticks[i] ? '[✔]' : '[ ]');
+  const open = cursor === 4;
+  return [
+    '─'.repeat(100),
+    '  Ask · Frutas',
+    '',
+    '  ¿Qué frutas te gustan?',
+    ...['Manzana', 'Plátano', 'Fresa'].flatMap((fruit, i) => [`  ${at(i + 1)} ${i + 1}. ${box(i)} ${fruit}`, '           Una fruta']),
+    `  ${at(4)} 4. ${box(3)} ${draft || '\x1b[2mType something else\x1b[0m'}`,
+    `  ${at('submit')}    Submit`,
+    '',
+    `  ↑/↓ to navigate · enter to confirm · ${open ? 'ctrl+g to edit in Vim · ' : ''}esc to cancel`,
+  ].join('\n');
+}
+
+const AGY_ONE = capture('question', 'agy');
+const AGY_OPEN = capture('question-free-open', 'agy');
+const AGY_MULTI = capture('question-multi-checked', 'agy');
+/** Antigravity's question with several answers, with these ticked. */
+const agyMulti = (ticks: [boolean, boolean, boolean]) =>
+  plain('question-multi-checked', 'agy').replace(/\[[ x]\](?= (Manzana|Plátano|Fresa))/g, (_box, fruit: string) => (ticks[['Manzana', 'Plátano', 'Fresa'].indexOf(fruit)] ? '[x]' : '[ ]'));
+/** The same question with its field open, holding `text`. */
+const agyField = (menu: string, text: string, footer = 'enter Submit All · esc Back') =>
+  menu.replace(/^ {2}↑\/↓ Navigate.*$/m, ['  Your answer:', ...(text || '\n').split('\n').map((l) => `  ${l}`), '', `  ${footer}`].join('\n'));
+
+const COPILOT_ONE = capture('question', 'copilot');
+const COPILOT_OPEN = capture('question-free-open', 'copilot');
+/** The open field of Copilot's question, holding `text`. */
+const copilotField = (text: string) => plain('question-free-open', 'copilot').replace('❯ Type your answer...', `❯ ${text.split('\n').join('\n  ')}`);
+/** Copilot's question with several answers: its ticks and the row under the cursor (4: its own field). */
+function copilotMulti(ticks: [boolean, boolean, boolean], cursor: number): string {
+  const rows = ['Manzana', 'Plátano', 'Fresa', 'Other (type your answer)'].map((label, i) => ` ${cursor === i + 1 ? '❯' : ' '} ${ticks[i] ? '✓' : '•'} ${label}`);
+  const rule = '─'.repeat(100);
+  return [rule, ' Copilot needs information.', ' Cuéntame', '', '  Base  [Frutas]', '', ' Frutas:', ...rows, '', ' ↑/↓ select · space toggle · enter accept · shift+tab prev · ctrl+d decline · esc cancel', rule].join('\n');
+}
+
+// One answer
+
+test('an option is chosen with its number in Claude Code and Antigravity, with the arrows in Copilot CLI', async () => {
+  assert.deepEqual(await answer(CLAUDE, CLAUDE_ONE, [], { options: ['2'] }), { log: ['keys 2'], refused: null });
+  assert.deepEqual(await answer(AGY, AGY_ONE, [], { options: ['2'] }), { log: ['keys 2'], refused: null });
+  assert.deepEqual(await answer(COPILOT, COPILOT_ONE, [], { options: ['3'] }), { log: ['keys Down Down Enter'], refused: null });
+});
+
+test('with the cursor on the row to write in, Claude Code is taken off it before the number', async () => {
+  assert.deepEqual(await answer(CLAUDE, CLAUDE_TYPED, [['keys Up', CLAUDE_ONE]], { options: ['2'] }), { log: ['keys Up', 'keys 2'], refused: null });
+});
+
+test('a cursor that does not leave the row to write in gets no number', async () => {
+  assert.deepEqual(await answer(CLAUDE, CLAUDE_TYPED, [], { options: ['2'] }), { log: ['keys Up'], refused: FAILED });
+});
+
+test('while the field of Antigravity is open no option is picked, and nothing is typed', async () => {
+  assert.deepEqual(await answer(AGY, AGY_OPEN, [], { options: ['1'] }), { log: [], refused: FIELD_OPEN });
+});
+
+test('a question that is no longer the one shown gets nothing', async () => {
+  const fingerprint = await seen(CLAUDE_ONE, CLAUDE);
+  assert.deepEqual(await answer(CLAUDE, CLAUDE_PERMISSION, [], { options: ['2'], fingerprint }), { log: [], refused: GONE });
+  assert.deepEqual(await answer(CLAUDE, capture('2.1.337-empty'), [], { text: 'MariaDB', fingerprint }), { log: [], refused: GONE });
+});
+
+test('an option the question does not offer, both an option and a text, or neither, is a bad request', async () => {
+  for (const given of [{ options: ['7'] }, { options: ['1', '2'] }, { options: ['1'], text: 'hola' }]) {
+    assert.deepEqual(await answer(CLAUDE, CLAUDE_ONE, [], given), { log: [], refused: '400 petición inválida' }, JSON.stringify(given));
+  }
+  for (const given of [{}, { options: [] }, { text: '  \n ' }]) {
+    assert.deepEqual(await answer(CLAUDE, CLAUDE_ONE, [], given), { log: [], refused: '400 Marca alguna opción o escribe una respuesta' }, JSON.stringify(given));
+  }
+});
+
+// A free answer
+
+test('Claude Code: the cursor goes to its field with the arrows, the text is pasted trimmed and submitted', async () => {
+  const steps: [string, string][] = [
+    ['keys Down Down', CLAUDE_OPEN],
+    [`paste ${CLAUDE_TEXT}`, CLAUDE_TYPED],
+  ];
+  assert.deepEqual(await answer(CLAUDE, CLAUDE_ONE, steps, { text: `\n  ${CLAUDE_TEXT}  \n\n` }), { log: ['keys Down Down', `paste ${CLAUDE_TEXT}`, 'keys Enter'], refused: null });
+});
+
+test('Antigravity: its number opens the field, and Enter goes once the field shows the end of the text', async () => {
+  const text = 'primera línea\nsegunda\ntercera\ncuarta\nquinta';
+  const menu = plain('question-free-open', 'agy');
+  const shown = menu.replace(/Your answer:\n[\s\S]*?(?= {2}enter Submit)/, 'Your answer:\n  tercera\n  cuarta\n  quinta\n\n');
+  const steps: [string, string][] = [
+    ['keys 3', AGY_OPEN],
+    [`paste ${text}`, shown],
+  ];
+  assert.deepEqual(await answer(AGY, AGY_ONE, steps, { text }), { log: ['keys 3', `paste ${text}`, 'keys Enter'], refused: null });
+});
+
+test('Copilot CLI: the arrows reach its field, and a long paste it folds is submitted when its lines are those sent', async () => {
+  const text = Array.from({ length: 200 }, (_, i) => `línea ${i + 1}`).join('\n');
+  const steps: [string, string][] = [
+    ['keys Down Down Down', COPILOT_OPEN],
+    [`paste ${text}`, copilotField('[Paste #1 - 200 lines]')],
+  ];
+  const question = plain('question-free-open', 'copilot').split('\n');
+  const menu = question.slice(0, question.findIndex((row) => row.includes('enter accept')) + 2).join('\n').replace('❯ Other (type your answer below)', '  Other (type your answer)').replace('   PostgreSQL', ' ❯ PostgreSQL').replace('   SQLite', '   SQLite\n   MariaDB');
+  assert.deepEqual(await answer(COPILOT, menu, steps, { text }), { log: ['keys Down Down Down', `paste ${text}`, 'keys Enter'], refused: null });
+});
+
+test('a field that does not open gets no text and no Enter', async () => {
+  assert.deepEqual(await answer(CLAUDE, CLAUDE_ONE, [], { text: 'MariaDB' }), { log: ['keys Down Down'], refused: FAILED });
+});
+
+test('a field that does not show the text is not submitted: on an empty one Enter would answer nothing', async () => {
+  const steps: [string, string][] = [['keys 3', AGY_OPEN]];
+  assert.deepEqual(await answer(AGY, AGY_ONE, steps, { text: 'MariaDB' }), { log: ['keys 3', 'paste MariaDB'], refused: FAILED });
+});
+
+test('a permission that takes the place of the field during the paste is not answered', async () => {
+  const steps: [string, string][] = [
+    ['keys Down Down', CLAUDE_OPEN],
+    ['paste MariaDB', CLAUDE_PERMISSION],
+  ];
+  assert.deepEqual(await answer(CLAUDE, CLAUDE_ONE, steps, { text: 'MariaDB' }), { log: ['keys Down Down', 'paste MariaDB'], refused: FAILED });
+});
+
+test('a permission that takes the place of the question stops a free answer at whichever step it comes', async () => {
+  // Before the answer reaches the pane: it is another question.
+  assert.deepEqual(await answer(CLAUDE, CLAUDE_PERMISSION, [], { text: 'MariaDB', fingerprint: await seen(CLAUDE_ONE, CLAUDE) }), { log: [], refused: GONE });
+  // In the place of the field the arrows were for: nothing is pasted on it.
+  assert.deepEqual(await answer(CLAUDE, CLAUDE_ONE, [['keys Down Down', CLAUDE_PERMISSION]], { text: 'MariaDB' }), { log: ['keys Down Down'], refused: FAILED });
+  // Between the Enter that leaves the field of several answers and the one that sends them.
+  const steps: [string, string][] = [
+    ['keys 1', claudeMulti([true, false, false, false], 1)],
+    ['keys Down Down Down', claudeMulti([true, false, false, false], 4)],
+    ['paste MariaDB', claudeMulti([true, false, false, true], 4, 'MariaDB')],
+    ['keys Enter', CLAUDE_PERMISSION],
+  ];
+  assert.deepEqual(await answer(CLAUDE, claudeMulti([false, false, false, false], 1), steps, { options: ['1'], text: 'MariaDB' }), {
+    log: ['keys 1', 'keys Down Down Down', 'paste MariaDB', 'keys Enter'],
+    refused: FAILED,
+  });
+});
+
+test('a draft already in the field is kept: nothing is pasted over it', async () => {
+  assert.deepEqual(await answer(CLAUDE, CLAUDE_TYPED, [], { text: 'MariaDB' }), { log: [], refused: DRAFT });
+  assert.deepEqual(await answer(AGY, agyField(plain('question-free-open', 'agy').replace(/\n {2}Your answer:[\s\S]*?enter Submit · esc Back/, '\n  ↑/↓ Navigate'), 'a medias', 'enter Submit · esc Back'), [], { text: 'MariaDB' }), { log: [], refused: DRAFT });
+});
+
+test('a permission and the review of several answers take no text', async () => {
+  for (const screen of [CLAUDE_PERMISSION, CLAUDE_REVIEW]) {
+    assert.deepEqual(await answer(CLAUDE, screen, [], { text: 'hola' }), { log: [], refused: NO_TEXT });
+  }
+  assert.deepEqual(await answer(CLAUDE, CLAUDE_REVIEW, [], { options: ['1'] }), { log: ['keys 1'], refused: null });
+});
+
+// Several answers
+
+test('Claude Code: only the boxes that differ are pressed, each once seen, and «Submit» sends them', async () => {
+  const steps: [string, string][] = [
+    ['keys 1', claudeMulti([true, true, false, false], 1)],
+    ['keys 2', claudeMulti([true, false, false, false], 1)],
+    ['keys 3', claudeMulti([true, false, true, false], 1)],
+    ['keys Down Down Down Down', claudeMulti([true, false, true, false], 'submit')],
+  ];
+  assert.deepEqual(await answer(CLAUDE, claudeMulti([false, true, false, false], 1), steps, { options: ['1', '3'] }), {
+    log: ['keys 1', 'keys 2', 'keys 3', 'keys Down Down Down Down', 'keys Enter'],
+    refused: null,
+  });
+});
+
+test('a box that does not change stops the answer before it is sent', async () => {
+  assert.deepEqual(await answer(CLAUDE, claudeMulti([false, false, false, false], 1), [], { options: ['1', '3'] }), { log: ['keys 1'], refused: FAILED });
+});
+
+test('a tick made in the terminal after the card was drawn refuses the answer', async () => {
+  const fingerprint = await seen(claudeMulti([false, false, false, false], 1), CLAUDE);
+  assert.deepEqual(await answer(CLAUDE, claudeMulti([false, true, false, false], 1), [], { options: ['1'], fingerprint }), { log: [], refused: GONE });
+});
+
+test('«Submit» that the cursor never reaches gets no Enter', async () => {
+  assert.deepEqual(await answer(CLAUDE, claudeMulti([true, false, false, false], 1), [], { options: ['1'] }), { log: ['keys Down Down Down Down'], refused: FAILED });
+});
+
+test('Claude Code: options and a text, the boxes first and then the field, and Enter twice', async () => {
+  const steps: [string, string][] = [
+    ['keys 1', claudeMulti([true, false, false, false], 1)],
+    ['keys Down Down Down', claudeMulti([true, false, false, false], 4)],
+    ['paste y kiwi', claudeMulti([true, false, false, true], 4, 'y kiwi')],
+    ['keys Enter', claudeMulti([true, false, false, true], 'submit', 'y kiwi')],
+  ];
+  assert.deepEqual(await answer(CLAUDE, claudeMulti([false, false, false, false], 1), steps, { options: ['1'], text: 'y kiwi' }), {
+    log: ['keys 1', 'keys Down Down Down', 'paste y kiwi', 'keys Enter', 'keys Enter'],
+    refused: null,
+  });
+});
+
+test('Claude Code: a draft left ticked in its row is unticked when the card sends no text', async () => {
+  const steps: [string, string][] = [
+    ['keys 4', claudeMulti([true, false, false, false], 1, 'a medias')],
+    ['keys Down Down Down Down', claudeMulti([true, false, false, false], 'submit', 'a medias')],
+  ];
+  assert.deepEqual(await answer(CLAUDE, claudeMulti([true, false, false, true], 1, 'a medias'), steps, { options: ['1'] }), {
+    log: ['keys 4', 'keys Down Down Down Down', 'keys Enter'],
+    refused: null,
+  });
+});
+
+test('Claude Code: a text over a draft ticked in its row is refused before any box is pressed', async () => {
+  assert.deepEqual(await answer(CLAUDE, claudeMulti([false, false, false, true], 1, 'a medias'), [], { options: ['1'], text: 'kiwi' }), { log: [], refused: DRAFT });
+});
+
+test('Antigravity: the boxes with their digits, and Enter sends them', async () => {
+  const steps: [string, string][] = [
+    ['keys 1', agyMulti([true, true, false])],
+    ['keys 2', agyMulti([true, false, false])],
+  ];
+  assert.deepEqual(await answer(AGY, AGY_MULTI, steps, { options: ['1'] }), { log: ['keys 1', 'keys 2', 'keys Enter'], refused: null });
+});
+
+test('Antigravity: a text goes after the boxes, in the field its number opens', async () => {
+  const steps: [string, string][] = [
+    ['keys 1', agyMulti([true, true, false])],
+    ['keys 4', agyField(agyMulti([true, true, false]), '')],
+    ['paste y kiwi', agyField(agyMulti([true, true, false]), 'y kiwi')],
+  ];
+  assert.deepEqual(await answer(AGY, agyMulti([false, true, false]), steps, { options: ['1', '2'], text: 'y kiwi' }), {
+    log: ['keys 1', 'keys 4', 'paste y kiwi', 'keys Enter'],
+    refused: null,
+  });
+});
+
+test('Copilot CLI: space ticks the option under the cursor, and Enter on an option sends them', async () => {
+  const steps: [string, string][] = [
+    ['keys Space', copilotMulti([true, false, false], 1)],
+    ['keys Down Down Space', copilotMulti([true, false, true], 3)],
+  ];
+  assert.deepEqual(await answer(COPILOT, copilotMulti([false, false, false], 1), steps, { options: ['1', '3'] }), {
+    log: ['keys Space', 'keys Down Down Space', 'keys Enter'],
+    refused: null,
+  });
+});
+
+// The question as the board shows it
+
+const asked = async (screen: string, pane: PaneInfo) => {
+  const found = await readQuestion(fakeTmux(screen).exec, pane);
+  assert.ok(found);
+  return taskQuestion(found, pane);
+};
+
+test('a question: its text, its options and that it takes a text of the owner', async () => {
+  const q = await asked(CLAUDE_ONE, CLAUDE);
+  assert.deepEqual({ ...q, fingerprint: q.fingerprint.length }, {
+    fingerprint: 64,
+    kind: 'question',
+    text: '¿Qué base de datos?',
+    options: [
+      { key: '1', label: 'PostgreSQL' },
+      { key: '2', label: 'SQLite' },
+    ],
+    multiple: false,
+    freeText: true,
+  });
+});
+
+test('several answers: each option with its box apart from its label', async () => {
+  const q = await asked(claudeMulti([true, false, true, false], 1), CLAUDE);
+  assert.equal(q.multiple, true);
+  assert.deepEqual(q.options, [
+    { key: '1', label: 'Manzana', checked: true },
+    { key: '2', label: 'Plátano', checked: false },
+    { key: '3', label: 'Fresa', checked: true },
+  ]);
+});
+
+test('a permission: what the agent wants to run, and no text of the owner', async () => {
+  const q = await asked(CLAUDE_PERMISSION, paneOf('claude', 'attention'));
+  assert.equal(q.kind, 'permission');
+  assert.equal(q.freeText, false);
+  assert.equal(q.text, 'Bash command\nCreate empty file uno.txt\n\ntouch uno.txt\n\nDo you want to proceed?');
+  assert.deepEqual(q.options.map((o) => o.key), ['1', '2', '3', '4']);
+
+  const copilot = await asked(capture('permission', 'copilot'), paneOf('copilot', 'attention'));
+  assert.equal(copilot.kind, 'permission');
+  assert.match(copilot.text, /^Create file\n/);
+  assert.match(copilot.text, /hola\.txt[\s\S]*Do you want to create/);
+  assert.doesNotMatch(copilot.text, /[│─╭╰]/);
+
+  const agy = await asked(capture('permission', 'agy'), paneOf('agy', 'attention'));
+  assert.equal(agy.text, 'Requesting permission for:\n   rm junk.txt\nRun this command?');
+});
+
+test('a question wrapped over several rows keeps them all, and the review of the answers has its own text', async () => {
+  const wrapped = CLAUDE_ONE.replace('¿Qué base de datos?', '¿Qué base de datos quieres para\n  el proyecto nuevo de la tienda?');
+  assert.equal((await asked(wrapped, CLAUDE)).text, '¿Qué base de datos quieres para el proyecto nuevo de la tienda?');
+  assert.equal((await asked(CLAUDE_REVIEW, CLAUDE)).text, 'Review your answers');
+});
+
+// The screens shared between devices
+
+test('the screen of a pane is read once for the devices that ask at once, and again when it is old or answered', async () => {
+  let reads = 0;
+  let now = 0;
+  const exec = { run: async () => (reads++, CLAUDE_ONE) } as unknown as TmuxExec;
+  const reader = new QuestionReader(() => now);
+  const both = await Promise.all([reader.read('mac', exec, CLAUDE), reader.read('mac', exec, CLAUDE)]);
+  assert.equal(reads, 1);
+  assert.equal(both[0]?.text, '¿Qué base de datos?');
+  now = 1000;
+  await reader.read('mac', exec, CLAUDE);
+  assert.equal(reads, 1);
+  now = 1600;
+  await reader.read('mac', exec, CLAUDE);
+  assert.equal(reads, 2);
+  reader.forget('mac', '%1');
+  await reader.read('mac', exec, CLAUDE);
+  assert.equal(reads, 3);
+});
+
+test('a screen that cannot be read is no question', async () => {
+  const reader = new QuestionReader();
+  assert.equal(await reader.read('mac', fakeTmux(capture('2.1.354-low-pane-question')).exec, CLAUDE), null);
+  const down = { run: async () => Promise.reject(new Error('ssh: no route to host')) } as unknown as TmuxExec;
+  assert.equal(await reader.read('linux-box', down, CLAUDE), null);
+});
+
+// One at a time
+
+test('a pane is typed into by one at a time, and each machine has its own panes', () => {
+  const locks = new PaneLocks();
+  const release = locks.take('mac', '%1');
+  assert.ok(release);
+  assert.equal(locks.take('mac', '%1'), null);
+  assert.ok(locks.take('linux-box', '%1'));
+  release();
+  assert.ok(locks.take('mac', '%1'));
+});

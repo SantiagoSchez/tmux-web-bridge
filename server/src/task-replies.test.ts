@@ -1,0 +1,260 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { after, before, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import type { BoardTask, TaskColumn, TaskQuestion, TaskQuestionsResponse } from '../../shared/types.js';
+import { shq } from './exec.js';
+import { startHub, type TestHub } from './fixtures/hub.js';
+
+// The routes of the board that read a task's question, answer it and write to its agent, against
+// a listening hub over a tmux server of the test's own, whose panes run fixtures/fake-claude.mjs.
+
+/** The tmux of this machine, if it has one: without it, these tests are skipped. */
+function findTmux(): string | null {
+  try {
+    return execFileSync('/bin/sh', ['-c', 'command -v tmux'], { encoding: 'utf8' }).trim() || null;
+  } catch {
+    return null;
+  }
+}
+
+const realTmux = findTmux();
+const skip = !realTmux && 'no tmux';
+const AGENT = fileURLToPath(new URL('./fixtures/fake-claude.mjs', import.meta.url));
+
+interface Pane {
+  mode: 'single' | 'multi' | 'box';
+  /** The kit's state icon. */
+  icon: string;
+  /** The draft of its box, or how long its field takes to show a paste. */
+  extra?: string;
+  column?: TaskColumn;
+  /** Its task was launched on a tmux server the machine no longer runs. */
+  restarted?: boolean;
+}
+
+const PANES = {
+  option: { mode: 'single', icon: '🙋' },
+  free: { mode: 'single', icon: '🙋' },
+  several: { mode: 'multi', icon: '🙋' },
+  changed: { mode: 'single', icon: '🙋' },
+  slow: { mode: 'single', icon: '🙋', extra: '1500' },
+  working: { mode: 'box', icon: '🔨' },
+  idle: { mode: 'box', icon: '🤖' },
+  draft: { mode: 'box', icon: '🤖', extra: 'revisa el' },
+  copying: { mode: 'box', icon: '🤖' },
+  done: { mode: 'box', icon: '✅', column: 'done' },
+  boxless: { mode: 'single', icon: '🤖' },
+  restarted: { mode: 'single', icon: '🙋', restarted: true },
+} satisfies Record<string, Pane>;
+type Name = keyof typeof PANES;
+
+// In /tmp and not in $TMPDIR: a tmux socket path holds about 100 characters.
+const dir = realTmux ? mkdtempSync('/tmp/twb-replies-') : '';
+const socket = join(dir, 's');
+/** Every call the hub makes to tmux. */
+const calls = join(dir, 'calls');
+let hub: TestHub;
+const paneIds = {} as Record<Name, string>;
+
+/** The test's own server: never the developer's, and never their ~/.tmux.conf. */
+const tmux = (...args: string[]) =>
+  execFileSync(realTmux!, ['-u', '-S', socket, '-f', '/dev/null', ...args], { encoding: 'utf8', env: { PATH: process.env.PATH, HOME: dir, LANG: 'C.UTF-8' } });
+const results = (name: Name) => join(dir, `${name}.jsonl`);
+/** What the pane's program was given. */
+const given = (name: Name): unknown[] =>
+  existsSync(results(name))
+    ? readFileSync(results(name), 'utf8')
+        .split('\n')
+        .filter(Boolean)
+        .map((line) => JSON.parse(line) as unknown)
+    : [];
+const screen = (name: Name) => tmux('capture-pane', '-p', '-J', '-t', paneIds[name]);
+const hubCalls = () => readFileSync(calls, 'utf8').split('\n').filter(Boolean);
+const typed = () => hubCalls().filter((line) => /\b(send-keys|load-buffer|paste-buffer)\b/.test(line));
+const captures = (name: Name) => hubCalls().filter((line) => line.includes('capture-pane') && line.endsWith(`-t ${paneIds[name]}`)).length;
+
+async function until(what: () => boolean, message: string): Promise<void> {
+  for (let i = 0; i < 100; i++) {
+    if (what()) return;
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  assert.fail(message);
+}
+
+before(async () => {
+  if (!realTmux) return;
+  const tasks: BoardTask[] = [];
+  for (const [name, pane] of Object.entries(PANES) as [Name, Pane][]) {
+    const command = [process.execPath, '--title=claude', AGENT, pane.mode, results(name), pane.extra ?? ''].map(shq).join(' ');
+    const [id, window] = tmux('new-session', '-d', '-P', '-F', '#{pane_id} #{window_id}', '-s', name, '-x', '100', '-y', '30', command).trim().split(' ') as [string, string];
+    paneIds[name] = id;
+    tmux('set-option', '-p', '-t', id, '@pane_icon', pane.icon);
+    const serverPid = Number(tmux('display-message', '-p', '#{pid}'));
+    tasks.push({
+      id: name,
+      origin: { kind: 'own', title: name },
+      host: 'linux-box',
+      target: { folder: '~/shop' },
+      prompt: name,
+      skipPermissions: false,
+      agent: 'claude',
+      column: pane.column ?? 'doing',
+      addedAt: 1,
+      doingAt: 2,
+      ...(pane.column === 'done' ? { doneAt: Date.now() } : {}),
+      window: { session: name, space: name, window, windowName: name, pane: id, serverPid: pane.restarted ? serverPid + 1 : serverPid },
+      windowSeen: true,
+      warnings: [],
+    });
+  }
+  for (const name of Object.keys(PANES) as Name[]) await until(() => /auto mode on|esc to cancel/.test(screen(name)), `${name} never drew its screen`);
+  tmux('copy-mode', '-t', paneIds.copying);
+  const wrapper = join(dir, 'tmux');
+  writeFileSync(wrapper, `#!/bin/sh\nunset TMUX TMUX_PANE\necho "$*" >> ${calls}\nexec ${realTmux} -S ${socket} -f /dev/null "$@"\n`, { mode: 0o755 });
+  writeFileSync(calls, '');
+  // One poll, at the start: what the hub captures afterwards is the routes' own.
+  hub = await startHub({ tasks: { maxRunning: 3, maxPerMachine: 2, paused: true } }, { tmux: wrapper, tasks, pollIntervalMs: 600_000 });
+  await until(() => hubCalls().some((line) => line.includes('list-panes')), 'the hub never polled');
+  await new Promise((r) => setTimeout(r, 500));
+});
+
+after(async () => {
+  await hub?.stop();
+  if (!realTmux) return;
+  try {
+    tmux('kill-server');
+  } catch {
+    // Already gone.
+  }
+  rmSync(dir, { recursive: true, force: true });
+});
+
+/** As the panel sends them: from the hub's own origin. */
+async function request(path: string, body?: unknown, headers: Record<string, string> = {}): Promise<{ status: number; body: unknown }> {
+  const res = await fetch(`${hub.url}${path}`, {
+    ...(body === undefined ? {} : { method: 'POST', body: JSON.stringify(body) }),
+    headers: { ...(body === undefined ? {} : { 'content-type': 'application/json' }), origin: hub.url, ...headers },
+  });
+  return { status: res.status, body: await res.json() };
+}
+const answer = (id: string, body: unknown) => request(`/api/tasks/${id}/answer`, body);
+const message = (id: string, body: unknown) => request(`/api/tasks/${id}/message`, body);
+const questions = async () => ((await request('/api/tasks/questions')).body as TaskQuestionsResponse).questions;
+/** The question the card of a task shows. */
+async function question(name: Name): Promise<TaskQuestion> {
+  const found = (await questions())[name];
+  assert.ok(found, `no question for ${name}`);
+  return found;
+}
+
+test('the questions of the tasks that wait are read, one capture for the devices that ask together, and no other pane', { skip }, async () => {
+  writeFileSync(calls, '');
+  const [first, second] = await Promise.all([questions(), questions()]);
+  assert.deepEqual(Object.keys(first).sort(), ['changed', 'free', 'option', 'several', 'slow']);
+  assert.deepEqual(second, first);
+  assert.deepEqual(
+    { ...first.option, fingerprint: '' },
+    { fingerprint: '', kind: 'question', text: '¿Qué base de datos?', options: [{ key: '1', label: 'PostgreSQL' }, { key: '2', label: 'SQLite' }], multiple: false, freeText: true },
+  );
+  assert.deepEqual(first.several?.options.map((o) => o.checked), [false, true, false]);
+  assert.equal(captures('option'), 1);
+  assert.deepEqual([captures('working'), captures('idle'), captures('draft'), captures('done')], [0, 0, 0, 0]);
+});
+
+test('an access token and an agent token are refused on every route, and nothing is typed', { skip }, async () => {
+  const { fingerprint } = await question('option');
+  writeFileSync(calls, '');
+  for (const token of [hub.token, hub.agentToken]) {
+    const headers = { authorization: `Bearer ${token}` };
+    assert.equal((await request('/api/tasks/questions', undefined, headers)).status, 401);
+    assert.equal((await request('/api/tasks/option/answer', { fingerprint, options: ['2'] }, headers)).status, 401);
+    assert.equal((await request('/api/tasks/idle/message', { text: 'hola' }, headers)).status, 401);
+  }
+  assert.deepEqual(typed(), []);
+});
+
+test('an option, a free answer and several answers with a text reach the agent', { skip }, async () => {
+  const option = await answer('option', { fingerprint: (await question('option')).fingerprint, options: ['2'] });
+  assert.deepEqual(option, { status: 200, body: { ok: true } });
+  await until(() => given('option').length > 0, 'the option never arrived');
+  assert.deepEqual(given('option'), [{ option: 'SQLite' }]);
+
+  const free = await answer('free', { fingerprint: (await question('free')).fingerprint, text: '  MariaDB 3, como en producción\ny con réplica  ' });
+  assert.deepEqual(free, { status: 200, body: { ok: true } });
+  await until(() => given('free').length > 0, 'the free answer never arrived');
+  assert.deepEqual(given('free'), [{ text: 'MariaDB 3, como en producción\ny con réplica' }]);
+
+  const several = await answer('several', { fingerprint: (await question('several')).fingerprint, options: ['1', '3'], text: 'y kiwi' });
+  assert.deepEqual(several, { status: 200, body: { ok: true } });
+  await until(() => given('several').length > 0, 'the answers never arrived');
+  assert.deepEqual(given('several'), [{ options: ['Manzana', 'Fresa'], text: 'y kiwi' }]);
+});
+
+test('an answer to a question the pane no longer shows types nothing', { skip }, async () => {
+  writeFileSync(calls, '');
+  const res = await answer('changed', { fingerprint: 'otra', options: ['1'] });
+  assert.deepEqual(res, { status: 409, body: { error: 'La pregunta ya no está' } });
+  assert.deepEqual(typed(), []);
+});
+
+test('an answer with a body of another shape, for no task or for one in Done is refused', { skip }, async () => {
+  writeFileSync(calls, '');
+  for (const body of [{}, { fingerprint: 1, options: ['1'] }, { fingerprint: 'x', options: '1' }, { fingerprint: 'x', options: [1] }, { fingerprint: 'x', text: 5 }])
+    assert.deepEqual(await answer('changed', body), { status: 400, body: { error: 'petición inválida' } }, JSON.stringify(body));
+  assert.deepEqual(await answer('changed', { fingerprint: 'x', text: 'a'.repeat(10_001) }), { status: 400, body: { error: 'El texto no puede pasar de 10.000 caracteres' } });
+  assert.deepEqual(await answer('nada', { fingerprint: 'x', options: ['1'] }), { status: 404, body: { error: 'Esa tarea ya no está en el tablero' } });
+  assert.deepEqual(await answer('done', { fingerprint: 'x', options: ['1'] }), { status: 409, body: { error: 'La tarea no está en Doing' } });
+  assert.deepEqual(typed(), []);
+});
+
+test('after its tmux server was replaced, nothing is typed in the pane that has the same id', { skip }, async () => {
+  writeFileSync(calls, '');
+  const gone = { status: 409, body: { error: 'La ventana de la tarea ya no está' } };
+  assert.deepEqual(await answer('restarted', { fingerprint: 'x', options: ['1'] }), gone);
+  assert.deepEqual(await message('restarted', { text: 'hola' }), gone);
+  assert.deepEqual(typed(), []);
+});
+
+test('while an answer is being typed, its window takes no other answer, notification button or text', { skip }, async () => {
+  const { fingerprint } = await question('slow');
+  writeFileSync(calls, '');
+  const first = answer('slow', { fingerprint, text: 'MariaDB' });
+  await until(() => typed().some((line) => line.includes('paste-buffer')), 'the first answer never pasted');
+  const busy = 'Ya se está enviando algo a esa ventana';
+  assert.deepEqual(await answer('slow', { fingerprint, options: ['1'] }), { status: 409, body: { error: busy } });
+  assert.deepEqual(await message('slow', { text: 'hola' }), { status: 409, body: { error: busy } });
+  assert.deepEqual(await request('/api/respond', { host: 'linux-box', pane: paneIds.slow, key: '1', fingerprint }), {
+    status: 409,
+    body: { ok: false, error: 'ya se está enviando algo a esa ventana' },
+  });
+  assert.deepEqual(await first, { status: 200, body: { ok: true } });
+  await until(() => given('slow').length > 0, 'the answer never arrived');
+  assert.deepEqual(given('slow'), [{ text: 'MariaDB' }]);
+});
+
+test('a text reaches an empty box as written, whether its agent works or waits', { skip }, async () => {
+  for (const name of ['idle', 'working'] as const) {
+    assert.deepEqual(await message(name, { text: 'Usa pnpm, no npm\ny súbelo' }), { status: 200, body: { ok: true } });
+    await until(() => given(name).length > 0, `the text never reached ${name}`);
+    assert.deepEqual(given(name), [{ sent: 'Usa pnpm, no npm\ny súbelo' }]);
+  }
+});
+
+test('a text is not typed over a draft, in copy mode, on a question, out of Doing or past 10,000 characters', { skip }, async () => {
+  writeFileSync(calls, '');
+  const refused = async (id: string, body: unknown, status: number, error: string) => assert.deepEqual(await message(id, body), { status, body: { error } }, id);
+  await refused('draft', { text: 'hola' }, 409, 'Hay algo escrito en su cuadro de texto');
+  await refused('copying', { text: 'hola' }, 409, 'La ventana está en modo copia: no puede recibirlo ahora');
+  await refused('changed', { text: 'hola' }, 409, 'Su agente está preguntando: contesta primero');
+  await refused('done', { text: 'hola' }, 409, 'La tarea no está en Doing');
+  await refused('nada', { text: 'hola' }, 404, 'Esa tarea ya no está en el tablero');
+  await refused('idle', { text: 'a'.repeat(10_001) }, 400, 'El texto no puede pasar de 10.000 caracteres');
+  await refused('idle', { text: '  \n ' }, 400, 'petición inválida');
+  await refused('idle', {}, 400, 'petición inválida');
+  await refused('boxless', { text: 'hola' }, 409, 'No se ve su cuadro de texto: no puede recibirlo ahora');
+  assert.deepEqual(typed(), []);
+  assert.match(screen('draft'), /❯ revisa el/);
+});

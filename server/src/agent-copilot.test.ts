@@ -223,3 +223,62 @@ test('without a box on the screen, an attachment anywhere on it counts: the box 
   assert.equal(boxHoldsAttachment('[Paste #2 - 12 lines]\n$ '), true);
   assert.equal(boxHoldsAttachment('$ ls\n$ '), false);
 });
+
+const menu = (name: string) => copilot.parseChoices(plainScreen(name, 'copilot').join('\n'));
+const field = (name: string) => copilot.freeAnswer!.read(capture(name, 'copilot'));
+const options = (name: string) => menu(name)?.choices.map((c) => [c.key, c.label, c.checked]);
+
+test("a question's row to write an answer is reported apart, under either of its labels", () => {
+  assert.deepEqual(menu('question')!.freeRow, { key: '4', selected: false, away: 3 });
+  const open = menu('question-free-open')!;
+  assert.deepEqual(open.choices.map((c) => c.label), ['PostgreSQL', 'SQLite']);
+  assert.deepEqual(open.freeRow, { key: '3', selected: true, away: 0 });
+  assert.equal(menu('permission')!.freeRow, undefined);
+});
+
+test('a question is still read with a long text in the field under its footer', () => {
+  const prompt = menu('question-free-long');
+  assert.ok(prompt);
+  assert.equal(prompt.question, '¿Qué base de datos?');
+  assert.equal(prompt.identity, menu('question-free-open')!.identity);
+});
+
+test('a question with several answers: each option with its mark, and its field', () => {
+  const prompt = menu('question-multi-checked')!;
+  assert.ok(prompt);
+  assert.equal(prompt.multiple, true);
+  assert.equal(prompt.question, 'Cuéntame');
+  assert.deepEqual(options('question-multi-checked'), [
+    ['1', 'Manzana', true],
+    ['2', 'Plátano', false],
+    ['3', 'Fresa', true],
+  ]);
+  assert.deepEqual(prompt.freeRow, { key: '4', selected: false, away: 1, checked: false });
+  assert.equal(menu('question-multi-free-closed')!.freeRow?.selected, true);
+});
+
+test('the field reads as closed while its box is hidden, as empty on its placeholder, and then what it holds', () => {
+  assert.equal(field('question'), null);
+  assert.equal(field('question-multi-checked'), null);
+  assert.equal(field('question-multi-free-closed'), null);
+  assert.equal(field('empty'), null);
+  assert.deepEqual(field('question-free-open'), { text: '' });
+  assert.deepEqual(field('question-free-typed'), { text: 'MariaDB 3\nsegunda línea; con "comillas" $HOME `x`\n\ncuarta;' });
+  assert.deepEqual(field('question-multi-free-typed'), { text: 'y kiwi,\n"con dos líneas"' });
+});
+
+test('a long paste reads as the number of lines Copilot says it has', () => {
+  assert.deepEqual(field('question-free-collapsed'), { text: '[Paste #1 - 200 lines]', pastedLines: 200 });
+});
+
+test('the field is read in a pane too short for its question', () => {
+  assert.equal(menu('question-free-cut'), null);
+  assert.match(field('question-free-cut')!.text, /final$/);
+});
+
+test("a question's field is no input box: nothing may be pasted there as a message", () => {
+  for (const name of ['question-free-open', 'question-free-typed', 'question-free-long', 'question-free-cut', 'question-multi-free-typed']) {
+    assert.equal(readBox(capture(name, 'copilot')), null, name);
+    assert.equal(findInputBox(plainScreen(name, 'copilot')), null, name);
+  }
+});

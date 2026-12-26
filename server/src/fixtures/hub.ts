@@ -8,16 +8,21 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { HubSettings } from '../../../shared/types.js';
+import type { BoardTask, HubSettings } from '../../../shared/types.js';
 import { AccessTokenStore } from '../access-tokens.js';
+import { AgentTokenStore } from '../agent-tokens.js';
 
 const SERVER_DIR = fileURLToPath(new URL('../..', import.meta.url));
 const START_MS = 30_000;
 
 export interface TestHub {
   url: string;
+  /** Its dataDir. */
+  data: string;
   /** A read and write access token, as the browser extension and a mail client send it. */
   token: string;
+  /** The machine's agent token, as its kit's twb-agent.sh sends it. */
+  agentToken: string;
   stop(): Promise<void>;
 }
 
@@ -31,8 +36,16 @@ const freePort = () =>
     });
   });
 
+/** What else the hub starts with: its machine's `tmux`, the board's tasks and the wait between polls. */
+export interface HubOptions {
+  /** A program in place of the tmux with no server: one of a test's own server. */
+  tmux?: string;
+  tasks?: BoardTask[];
+  pollIntervalMs?: number;
+}
+
 /** Starts a hub with these settings saved; its machine is `linux-box`. */
-export async function startHub(settings: Partial<HubSettings> = {}): Promise<TestHub> {
+export async function startHub(settings: Partial<HubSettings> = {}, options: HubOptions = {}): Promise<TestHub> {
   const dir = mkdtempSync(join(tmpdir(), 'twb-hub-'));
   const [data, home, bin, tmp] = ['data', 'home', 'bin', 'tmp'].map((name) => {
     const path = join(dir, name);
@@ -42,14 +55,17 @@ export async function startHub(settings: Partial<HubSettings> = {}): Promise<Tes
   const tmux = join(bin, 'tmux');
   writeFileSync(tmux, '#!/bin/sh\necho "no server running" >&2\nexit 1\n');
   chmodSync(tmux, 0o755);
-  writeFileSync(join(data, 'hosts.json'), JSON.stringify([{ id: 'linux-box', name: 'linux-box', local: true, tmux }]));
+  writeFileSync(join(data, 'hosts.json'), JSON.stringify([{ id: 'linux-box', name: 'linux-box', local: true, tmux: options.tmux ?? tmux }]));
+  if (options.tasks) writeFileSync(join(data, 'tasks.json'), JSON.stringify({ tasks: options.tasks }));
   writeFileSync(join(data, 'settings.json'), JSON.stringify(settings));
   writeFileSync(join(data, 'updates.json'), JSON.stringify({ enabled: false })); // never asks GitHub
   const { token } = new AccessTokenStore(data).make('tests', 'write');
+  const agentToken = AgentTokenStore.make();
+  new AgentTokenStore(data).set('linux-box', agentToken);
   const port = await freePort();
   // JSON is YAML too.
   const config = join(dir, 'config.yaml');
-  writeFileSync(config, JSON.stringify({ listen: { host: '127.0.0.1', port }, auth: { method: 'tailscale', allowWithoutTailscale: true }, dataDir: data, ssh: { controlDir: join(dir, 'ssh') } }));
+  writeFileSync(config, JSON.stringify({ listen: { host: '127.0.0.1', port }, auth: { method: 'tailscale', allowWithoutTailscale: true }, dataDir: data, ssh: { controlDir: join(dir, 'ssh') }, pollIntervalMs: options.pollIntervalMs }));
   // Nothing of this process's environment: no TMUX, no SSH agent, no setting of a real hub.
   const env = { HOME: home, TMPDIR: tmp, TMUX_TMPDIR: tmp, PATH: `${bin}:/usr/bin:/bin`, TMUX_WEB_CONFIG: config };
   const child = spawn(process.execPath, ['--import', 'tsx', 'src/index.ts'], { cwd: SERVER_DIR, env, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -81,5 +97,5 @@ export async function startHub(settings: Partial<HubSettings> = {}): Promise<Tes
     await stop();
     throw err;
   }
-  return { url: `http://127.0.0.1:${port}`, token, stop };
+  return { url: `http://127.0.0.1:${port}`, data, token, agentToken, stop };
 }

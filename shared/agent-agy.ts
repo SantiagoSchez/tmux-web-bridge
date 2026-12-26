@@ -4,7 +4,7 @@
 // registry of shared/agents.ts.
 
 import { claude } from './agent-claude.js';
-import type { AgentProvider, BoxContent, ImageRef, InputBox, LaunchOptions } from './agents.js';
+import type { AgentProvider, BoxContent, FieldContent, FreeAnswer, ImageRef, InputBox, LaunchOptions, MultipleAnswer } from './agents.js';
 import { parseChoices } from './choices.js';
 import { shellPath, shellWord } from './shell.js';
 
@@ -122,6 +122,50 @@ function imageRefs(line: string): ImageRef[] {
   return [...line.matchAll(SENT)].map((m) => ({ start: m.index, end: m.index + m[0].length, query: { count: Number(m[1]), size: m[2] } }));
 }
 
+/** The row of a question to write an answer of one's own, which keeps its label. */
+const WRITE_IN = /^Write-in\.*$/;
+/** Over the field, once it is open. */
+const YOUR_ANSWER = /^\s*Your answer:$/;
+/** The footer of an open field: «Submit All» on the last question. */
+const FIELD_FOOTER = /enter Submit(?: All)? · esc Back/;
+/** An option's row under the cursor. */
+const CHOSEN = /^> \d{1,2}\. /;
+
+/**
+ * What the field of a question holds, on a screen read with `capture-pane -p -e -J`, or null when it
+ * is not open. It has no placeholder, and shows only the last rows of a long text.
+ */
+function readField(screen: string): FieldContent | null {
+  const rows = plainRows(screen, false).map((r) => r.trimEnd());
+  let footer = rows.length - 1;
+  // Under it, only agy's statusline.
+  while (footer >= 0 && !FIELD_FOOTER.test(rows[footer]!)) footer--;
+  if (footer < 0 || rows.slice(footer + 1).filter(Boolean).length > 3) return null;
+  let i = footer - 1;
+  while (i >= 0 && !YOUR_ANSWER.test(rows[i]!) && !CHOSEN.test(rows[i]!)) i--;
+  if (i < 0 || !YOUR_ANSWER.test(rows[i]!)) return null;
+  const text = rows.slice(i + 1, footer).map((r) => r.replace(/^ {2}/, ''));
+  return { text: text.join('\n').trim() };
+}
+
+/**
+ * agy's field for an answer of one's own: its digit opens it from any row, and there digits and space
+ * are text. Escape would discard what is written in it, so no option is picked while it is open.
+ */
+const freeAnswer: FreeAnswer = {
+  reach: (prompt) => (prompt.freeRow ? [prompt.freeRow.key] : []),
+  read: readField,
+  submit: () => [{ keys: ['Enter'] }],
+  holdsTheMenu: true,
+};
+
+/** A question with several answers: a digit ticks its option and Enter sends them, from any option. */
+const multipleAnswer: MultipleAnswer = {
+  toggle: (_prompt, key) => [key],
+  // On «Write-in...» Enter would open it.
+  submit: (prompt) => [{ keys: prompt.freeRow?.selected ? ['Up', 'Enter'] : ['Enter'] }],
+};
+
 /** A typed command that starts agy: its program is `agy`, by name or by path. */
 const AGY_COMMAND = /^(\S*\/)?agy(\s|$)/;
 
@@ -158,8 +202,10 @@ export const agy: AgentProvider = {
   emptyBoxKeys: claude.emptyBoxKeys,
   boxHoldsAttachment,
   clearKeys: claude.clearKeys,
-  // A number answers a menu's option, but not its «Write-in...» row.
-  parseChoices: (screen) => parseChoices(screen, undefined, (text) => /^Write-in\.*$/.test(text)),
+  // A number answers a menu's option; on «Write-in...» it opens the field.
+  parseChoices: (screen) => parseChoices(screen, undefined, (texts) => texts.findIndex((text) => WRITE_IN.test(text))),
+  freeAnswer,
+  multipleAnswer,
   attach: true,
   imageRefs,
   messages: true,

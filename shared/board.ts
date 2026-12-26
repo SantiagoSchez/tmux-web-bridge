@@ -8,6 +8,8 @@ import type { BoardTask, GitHubIssue, HostInfo, HostStatus, PaneInfo, PaneState,
 export const DEFAULT_TASK_SETTINGS: TaskSettings = { maxRunning: 3, maxPerMachine: 2, paused: false };
 export const TASK_LIMIT_MIN = 1;
 export const TASK_LIMIT_MAX = 20;
+/** The longest text the owner writes to a task's agent from the board, as an answer or as a message. */
+export const TASK_TEXT_MAX = 10_000;
 /** Done empties a task this long after it got there. */
 export const DONE_KEEP_MS = 7 * 86_400_000;
 

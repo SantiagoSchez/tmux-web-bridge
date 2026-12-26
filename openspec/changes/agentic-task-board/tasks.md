@@ -44,18 +44,18 @@
 
 ## 5. Answering and writing from the hub
 
-- [ ] 5.1 Delegate this group to `ka-developer`: layers server, tasks 5.2 to 5.11, `design.md` and the spec deltas.
-- [ ] 5.2 Test first, with the fixtures of group 3: each provider reports `freeRow` and still leaves that row out of `choices`; `freeAnswer` reads a field closed, open and empty, and with text; a permission has no `freeRow`.
-- [ ] 5.3 Test first, with the fixtures of group 3, what the probe found wrong in the parsers (D5): Claude Code's free row left out of `choices` by its place, with text in it too, and a text of its own for the review step; Copilot CLI's «Other (type your answer below)», its questions with several answers, its tab row and a question with a long text in its field; and `readBox` of Copilot CLI null under a question, so that no message pasted into the box answers it.
-- [ ] 5.4 Add `freeRow` to `ChoicePrompt` and `freeAnswer` to `AgentProvider`, and implement them for the agents group 3 found safe.
-- [ ] 5.5 Test first, then move the reading and the fingerprint of `respondToChoice` to `server/src/answers.ts`, with `/api/respond` answering as before.
-- [ ] 5.6 Test first: an answer with one option, with several (only the marks that differ are toggled, and they are read again before submitting) and with free text, on an isolated tmux with a program that draws a menu.
-- [ ] 5.7 Test first, the refusals: another question on the screen, another `serverPid`, a permission that replaces the question before each step of the free text, a field that never opens. In each one, check that no submit key was sent.
-- [ ] 5.8 Test first: the lock per pane, held by an answer and asked for by another answer, by `/api/respond` and by `AgentMessenger`, which leaves its message for the next pass.
-- [ ] 5.9 Test first: `message` with an empty box, a box with a draft, a pane in copy mode, a pane that asks, a task out of Doing, and a text over 10,000 characters.
-- [ ] 5.10 Add `GET /api/tasks/questions`, `POST /api/tasks/:id/answer` and `POST /api/tasks/:id/message` to `server/src/index.ts`, with their types in `shared/types.ts`. Test against a listening server that an access token and an agent token are refused, and that the questions route captures only the panes that wait and shares a recent capture.
-- [ ] 5.11 Boot smoke test: start the hub with its own data folder, port and tmux socket, wait for its ready line, ask `/api/health` and stop it.
-- [ ] 5.12 Commit the group with `/ka:commit`.
+- [x] 5.1 Delegate this group to `ka-developer`: layers server, tasks 5.2 to 5.11, `design.md` and the spec deltas.
+- [x] 5.2 Test first, with the fixtures of group 3: each provider reports `freeRow` and still leaves that row out of `choices`; `freeAnswer` reads a field closed, open and empty, and with text; a permission has no `freeRow`.
+- [x] 5.3 Test first, with the fixtures of group 3, what the probe found wrong in the parsers (D5): Claude Code's free row left out of `choices` by its place, with text in it too, and a text of its own for the review step; Copilot CLI's «Other (type your answer below)», its questions with several answers, its tab row and a question with a long text in its field; and `readBox` of Copilot CLI null under a question, so that no message pasted into the box answers it.
+- [x] 5.4 Add `freeRow` to `ChoicePrompt` and `freeAnswer` to `AgentProvider`, and implement them for the agents group 3 found safe.
+- [x] 5.5 Test first, then move the reading and the fingerprint of `respondToChoice` to `server/src/answers.ts`, with `/api/respond` answering as before.
+- [x] 5.6 Test first: an answer with one option, with several (only the marks that differ are toggled, and they are read again before submitting) and with free text, on an isolated tmux with a program that draws a menu.
+- [x] 5.7 Test first, the refusals: another question on the screen, another `serverPid`, a permission that replaces the question before each step of the free text, a field that never opens. In each one, check that no submit key was sent.
+- [x] 5.8 Test first: the lock per pane, held by an answer and asked for by another answer, by `/api/respond` and by `AgentMessenger`, which leaves its message for the next pass.
+- [x] 5.9 Test first: `message` with an empty box, a box with a draft, a pane in copy mode, a pane that asks, a task out of Doing, and a text over 10,000 characters.
+- [x] 5.10 Add `GET /api/tasks/questions`, `POST /api/tasks/:id/answer` and `POST /api/tasks/:id/message` to `server/src/index.ts`, with their types in `shared/types.ts`. Test against a listening server that an access token and an agent token are refused, and that the questions route captures only the panes that wait and shares a recent capture.
+- [x] 5.11 Boot smoke test: start the hub with its own data folder, port and tmux socket, wait for its ready line, ask `/api/health` and stop it.
+- [x] 5.12 Commit the group with `/ka:commit`.
 
 ## 6. The state of a task and the screen of one pane
 

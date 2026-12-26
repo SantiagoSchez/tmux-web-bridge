@@ -1,0 +1,299 @@
+import { createHash } from 'node:crypto';
+import { markedAgentOf, type AgentProvider, type FieldContent, type KeyStep } from '../../shared/agents.js';
+import { pasteSafe } from '../../shared/agent-messages.js';
+import type { Choice, ChoicePrompt } from '../../shared/choices.js';
+import type { PaneInfo, TaskQuestion } from '../../shared/types.js';
+import { BoardError } from './board.js';
+import type { TmuxExec } from './exec.js';
+import { pasteIntoPane } from './paste.js';
+
+// What the hub types to answer the menu of an agent, for the notification's buttons
+// (notifications.ts) and the «Tareas» board. A free answer goes step by step: nothing is typed,
+// and above all nothing submitted, until the screen shows what the step before was for.
+
+/** How long a screen is given to show what a key did, and how often it is read meanwhile. */
+export interface Timing {
+  step: number;
+  limit: number;
+}
+
+const TIMING: Timing = { step: 100, limit: 4000 };
+/** A question read for the board is served as is until this old: every device polls it. */
+const FRESH_MS = 1500;
+
+const GONE = 'La pregunta ya no está';
+const FAILED = 'No se ha podido dar la respuesta: revisa la ventana';
+const DRAFT = 'Hay algo escrito en el campo de respuesta de la ventana';
+const FIELD_OPEN = 'El campo de respuesta está abierto en la ventana: contesta allí';
+const NO_TEXT = 'Esa pregunta no admite otra respuesta';
+const EMPTY = 'Marca alguna opción o escribe una respuesta';
+const BAD = 'petición inválida';
+
+/** The panes something is being typed into, so two answers, or an answer and a message, never interleave. */
+export class PaneLocks {
+  private readonly held = new Set<string>();
+
+  /** What gives the pane back, or null while someone else types into it. */
+  take(host: string, pane: string): (() => void) | null {
+    const key = `${host} ${pane}`;
+    if (this.held.has(key)) return null;
+    this.held.add(key);
+    return () => void this.held.delete(key);
+  }
+}
+
+/** A menu and the agent that draws it. */
+export interface Asked {
+  agent: AgentProvider;
+  prompt: ChoicePrompt;
+}
+
+/** What ties an answer to its menu: its text can be longer than a push takes. */
+export function fingerprintOf(prompt: ChoicePrompt): string {
+  return createHash('sha256').update(prompt.identity).digest('hex');
+}
+
+/** The menu a pane shows as its agent draws it, or null. */
+export async function readQuestion(exec: TmuxExec, pane: Pick<PaneInfo, 'id' | 'agent' | 'agentMark' | 'state'>): Promise<Asked | null> {
+  const agent = markedAgentOf(pane);
+  if (!agent) return null;
+  const prompt = agent.parseChoices(await exec.run(['capture-pane', '-p', '-J', '-t', pane.id]));
+  return prompt && { agent, prompt };
+}
+
+/** The pane one answer is typed into, and its waits. */
+class Typing {
+  constructor(
+    private readonly exec: TmuxExec,
+    private readonly pane: string,
+    private readonly agent: AgentProvider,
+    private readonly timing: Timing,
+  ) {}
+
+  /** The screen with its styles, which tell a placeholder from a text. */
+  private screen(): Promise<string> {
+    return this.exec.run(['capture-pane', '-p', '-e', '-J', '-t', this.pane]);
+  }
+
+  async keys(keys: readonly string[]): Promise<void> {
+    if (keys.length) await this.exec.run(['send-keys', '-t', this.pane, ...keys]);
+  }
+
+  async field(): Promise<FieldContent | null> {
+    return this.agent.freeAnswer?.read(await this.screen()) ?? null;
+  }
+
+  /** What `look` finds once it finds it; past the wait the answer is given up, with nothing else typed. */
+  private async until<T>(look: () => Promise<T | null>): Promise<T> {
+    const end = Date.now() + this.timing.limit;
+    for (;;) {
+      const found = await look();
+      if (found !== null) return found;
+      if (Date.now() >= end) throw new BoardError(FAILED, 502);
+      await new Promise((r) => setTimeout(r, this.timing.step));
+    }
+  }
+
+  /** The same question, ticks aside, once its screen shows what `done` asks. */
+  private shows(asked: ChoicePrompt, done: (now: ChoicePrompt) => boolean): Promise<ChoicePrompt> {
+    return this.until(async () => {
+      const now = this.agent.parseChoices(await this.screen());
+      return now && sameQuestion(asked, now) && done(now) ? now : null;
+    });
+  }
+
+  /** Takes the cursor off the question's field, where a number pressed would be typed in it. */
+  async leaveField(prompt: ChoicePrompt): Promise<ChoicePrompt> {
+    const keys = this.agent.leaveField?.(prompt) ?? [];
+    if (!keys.length) return prompt;
+    await this.keys(keys);
+    return this.shows(prompt, (now) => !now.freeRow?.selected);
+  }
+
+  /** Ticks and unticks until the boxes are those of `wanted`, each seen before the next. */
+  async tick(asked: ChoicePrompt, wanted: ReadonlySet<string>): Promise<ChoicePrompt> {
+    let prompt = asked;
+    for (const { key, checked } of asked.choices) {
+      const want = wanted.has(key);
+      if (!!checked === want) continue;
+      await this.keys(this.agent.multipleAnswer!.toggle(prompt, key));
+      prompt = await this.shows(asked, (now) => now.choices.some((c) => c.key === key && !!c.checked === want));
+    }
+    return prompt;
+  }
+
+  /** Keeps a draft left in the question's field out of an answer that says nothing there. */
+  async dropDraft(prompt: ChoicePrompt): Promise<ChoicePrompt> {
+    const keys = this.agent.multipleAnswer?.dropDraft?.(prompt) ?? [];
+    if (!keys.length) return prompt;
+    await this.keys(keys);
+    return this.shows(prompt, (now) => !now.freeRow?.checked);
+  }
+
+  async run(steps: KeyStep[]): Promise<void> {
+    for (const { keys, when } of steps) {
+      if (when) await this.until(async () => (when(await this.screen()) ? true : null));
+      await this.keys(keys);
+    }
+  }
+
+  /** Writes `text` in the question's field and submits it, once the field shows it. */
+  async write(prompt: ChoicePrompt, text: string): Promise<void> {
+    const free = this.agent.freeAnswer!;
+    let content = await this.field();
+    if (!content) {
+      await this.keys(free.reach(prompt));
+      content = await this.until(() => this.field());
+    }
+    if (content.text !== '') throw new BoardError(DRAFT, 409);
+    await pasteIntoPane(this.exec, this.pane, text, { submit: false });
+    await this.until(async () => (holds(await this.field(), text) ? true : null));
+    await this.run(free.submit(prompt));
+  }
+}
+
+const bareLabel = (c: Choice) => c.label.replace(/^\[.\]\s*/, '');
+
+function sameQuestion(a: ChoicePrompt, b: ChoicePrompt): boolean {
+  return a.question === b.question && a.choices.length === b.choices.length && a.choices.every((c, i) => c.key === b.choices[i]!.key && bareLabel(c) === bareLabel(b.choices[i]!));
+}
+
+const bare = (text: string) => text.replace(/\s+/g, '');
+
+/** Whether a field shows `text`: whole, its end, or the number of lines of a paste the agent folds. */
+function holds(field: FieldContent | null, text: string): boolean {
+  if (!field) return false;
+  if (field.pastedLines !== undefined) return field.pastedLines === text.split('\n').length;
+  const shown = bare(field.text);
+  return shown !== '' && bare(text).endsWith(shown);
+}
+
+/** Whether no option can be picked now: the field is open and what is pressed would go into it. */
+async function fieldHoldsTheMenu(asked: Asked, typing: Typing): Promise<boolean> {
+  return !!asked.agent.freeAnswer?.holdsTheMenu && (await typing.field()) !== null;
+}
+
+/**
+ * Chooses option `key` of the menu `asked` was read from. Throws a BoardError, with nothing chosen,
+ * when it cannot be picked from where the cursor is.
+ */
+export async function pickChoice(exec: TmuxExec, pane: string, asked: Asked, key: string, timing: Timing = TIMING): Promise<void> {
+  const typing = new Typing(exec, pane, asked.agent, timing);
+  if (await fieldHoldsTheMenu(asked, typing)) throw new BoardError(FIELD_OPEN, 409);
+  const prompt = await typing.leaveField(asked.prompt);
+  await typing.keys(asked.agent.answerKeys?.(prompt, key) ?? [key]);
+}
+
+/**
+ * Gives the answer the owner sent from the board to the question its pane shows, if it is still the
+ * one they saw (`fingerprint`): an option or a text, or for several answers every option ticked, a
+ * text or both. Throws a BoardError saying why when it does not.
+ */
+export async function answerQuestion(
+  exec: TmuxExec,
+  pane: Pick<PaneInfo, 'id' | 'agent' | 'agentMark' | 'state'>,
+  answer: { fingerprint: string; options?: string[]; text?: string },
+  timing: Timing = TIMING,
+): Promise<void> {
+  const asked = await readQuestion(exec, pane);
+  if (!asked || fingerprintOf(asked.prompt) !== answer.fingerprint) throw new BoardError(GONE, 409);
+  const { agent, prompt } = asked;
+  const text = pasteSafe(answer.text ?? '').trim();
+  const options = new Set(answer.options);
+  if ([...options].some((key) => !prompt.choices.some((c) => c.key === key))) throw new BoardError(BAD, 400);
+  if (text && !(agent.freeAnswer && prompt.freeRow)) throw new BoardError(NO_TEXT, 409);
+  if (!text && !options.size) throw new BoardError(EMPTY, 400);
+  const typing = new Typing(exec, pane.id, agent, timing);
+
+  if (!prompt.multiple) {
+    if (options.size + (text ? 1 : 0) !== 1) throw new BoardError(BAD, 400);
+    if (text) return typing.write(prompt, text);
+    return pickChoice(exec, pane.id, asked, [...options][0]!, timing);
+  }
+
+  const multiple = agent.multipleAnswer;
+  if (!multiple) throw new BoardError(FAILED, 502);
+  const changes = prompt.choices.some((c) => !!c.checked !== options.has(c.key));
+  if (changes && (await fieldHoldsTheMenu(asked, typing))) throw new BoardError(FIELD_OPEN, 409);
+  // Its row is ticked: what is written there would be lost under the new text, or sent with it.
+  if (text && prompt.freeRow?.checked) throw new BoardError(DRAFT, 409);
+  let now = await typing.tick(changes ? await typing.leaveField(prompt) : prompt, options);
+  if (text) return typing.write(now, text);
+  now = await typing.dropDraft(multiple.dropDraft?.(now).length ? await typing.leaveField(now) : now);
+  await typing.run(multiple.submit(now));
+}
+
+const OPTION_ONE = /^[\s│┃|❯›>]*1[.)](?= |$)/;
+/** The sides of a box's rows, and a row that is only its rules. */
+const SIDES = /^\s*[│┃]|[│┃]\s*$/g;
+const RULES = /^[\s─━╌┄╭╮╰╯├┤|]*$/;
+
+/** The rows of a menu's box over its first option, without the box itself. */
+function above(prompt: ChoicePrompt): string[] {
+  const rows = prompt.identity.split('\n');
+  let first = rows.length - 1;
+  while (first >= 0 && !OPTION_ONE.test(rows[first]!)) first--;
+  return rows.slice(0, Math.max(0, first)).map((row) => row.replace(SIDES, '').trimEnd());
+}
+
+/** What a permission asks to do: all its box says over the options. */
+function permissionText(prompt: ChoicePrompt): string {
+  const rows = above(prompt).map((row) => (RULES.test(row) ? '' : row));
+  const margin = Math.min(...rows.filter(Boolean).map((row) => row.length - row.trimStart().length));
+  return rows
+    .map((row) => row.slice(margin))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+/** A question's text, whole when it wraps: the rows of its paragraph, over the options. */
+function questionText(prompt: ChoicePrompt): string {
+  const rows = above(prompt).map((row) => row.trim());
+  let end = rows.length;
+  while (end && !rows[end - 1]) end--;
+  let start = end;
+  while (start && rows[start - 1]) start--;
+  const paragraph = rows.slice(start, end).join(' ');
+  const last = prompt.question ?? '';
+  return last && paragraph.endsWith(last) ? paragraph : last;
+}
+
+/** A menu as the board shows it. */
+export function taskQuestion({ agent, prompt }: Asked, pane: Pick<PaneInfo, 'state'>): TaskQuestion {
+  // Copilot lists a question's options without numbers: its text is read with them.
+  const question = !!(prompt.freeRow || prompt.multiple || prompt.arrows) || pane.state !== 'attention';
+  return {
+    fingerprint: fingerprintOf(prompt),
+    kind: question ? 'question' : 'permission',
+    text: !question ? permissionText(prompt) : prompt.arrows ? (prompt.question ?? '') : questionText(prompt),
+    options: prompt.choices.map((c) => ({ key: c.key, label: bareLabel(c), ...(c.checked === undefined ? {} : { checked: c.checked }) })),
+    multiple: !!prompt.multiple,
+    freeText: !!(agent.freeAnswer && prompt.freeRow),
+  };
+}
+
+/** The questions of the panes, read while some board shows them: one capture for the devices that ask at once. */
+export class QuestionReader {
+  private readonly entries = new Map<string, { at: number; question: Promise<TaskQuestion | null> }>();
+
+  constructor(private readonly now: () => number = Date.now) {}
+
+  read(host: string, exec: TmuxExec, pane: Pick<PaneInfo, 'id' | 'agent' | 'agentMark' | 'state'>): Promise<TaskQuestion | null> {
+    const key = `${host} ${pane.id}`;
+    const held = this.entries.get(key);
+    if (held && this.now() - held.at < FRESH_MS) return held.question;
+    const question = readQuestion(exec, pane).then(
+      (asked) => asked && taskQuestion(asked, pane),
+      // A machine that does not answer shows no question.
+      () => null,
+    );
+    this.entries.set(key, { at: this.now(), question });
+    return question;
+  }
+
+  /** After something was typed into the pane: what it showed is old. */
+  forget(host: string, pane: string): void {
+    this.entries.delete(`${host} ${pane}`);
+  }
+}

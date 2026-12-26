@@ -103,7 +103,7 @@ test('a box cut by the pane counts from the top of the screen and holds the numb
 });
 
 test('an option left out of the menu is left out of its identity, wherever it is', () => {
-  const rows = parseChoices(plain('2.1.337-permission'), undefined, (text) => text.startsWith('Yes, allow reading'))?.identity.split('\n') ?? [];
+  const rows = parseChoices(plain('2.1.337-permission'), undefined, (texts) => texts.findIndex((text) => text.startsWith('Yes, allow reading')))?.identity.split('\n') ?? [];
   assert.deepEqual(rows.slice(-3), ['   1. Yes', '   3. Yes, and switch to auto mode · auto mode handles these prompts for you', '   4. No']);
 });
 

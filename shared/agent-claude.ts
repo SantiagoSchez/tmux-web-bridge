@@ -2,8 +2,8 @@
 // and resume it, and how its screen is read (its input box, an attachment in it, its choice menus).
 // Plain functions: imported by web and server through the registry of shared/agents.ts.
 
-import type { AgentProvider, BoxContent, ImageRef, InputBox, LaunchOptions } from './agents.js';
-import { parseChoices } from './choices.js';
+import type { AgentProvider, BoxContent, FieldContent, FreeAnswer, ImageRef, InputBox, LaunchOptions, MultipleAnswer } from './agents.js';
+import { arrowKeys, parseChoices, type ChoicePrompt, type FreeOptionAt } from './choices.js';
 import { shellPath, shellWord } from './shell.js';
 
 const RULE = /^─{10,}$/;
@@ -242,6 +242,109 @@ function launch(o: LaunchOptions): string {
 }
 
 /** Claude Code as the panel's agents describe it. */
+/** The footer of a question, which its other menus and dialogs do not have (a low pane shortens it). */
+const QUESTION_FOOTER = /to navigate|enter to select · esc to cancel/i;
+/** Under the options of a question too tall for its pane: the ones out of sight, the row to write in among them. */
+const HIDDEN_OPTIONS = /\+\d+ more options?\b/;
+/** The last option of an older question, under the row to write in: it leaves the question to talk it over. */
+const CHAT = 'Chat about this';
+/** The options of the step that ends several questions, which reviews their answers. */
+const REVIEW = ['Submit answers', 'Cancel'];
+/** What Claude Code heads that step with, where it heads it. */
+const REVIEW_TEXT = 'Review your answers';
+
+/**
+ * The row to write an answer of one's own, known by its place since its label is whatever is typed in
+ * it: the last numbered row of a question, over «Chat about this» in the older form.
+ */
+const freeOptionAt: FreeOptionAt = (options, below) => {
+  const rest = below.map((row) => row.trim()).join(' ');
+  if (!QUESTION_FOOTER.test(rest) || HIDDEN_OPTIONS.test(rest) || options[0] === REVIEW[0]) return -1;
+  return options.length - (options[options.length - 1] === CHAT ? 2 : 1);
+};
+
+/** The choice menu Claude Code shows at the bottom of a screen, or null. */
+function choices(screen: string): ChoicePrompt | null {
+  const prompt = parseChoices(screen, undefined, freeOptionAt);
+  const review = prompt?.choices.length === REVIEW.length && prompt.choices.every((c, i) => c.label === REVIEW[i]);
+  // Its own text: the rows right over its options are the last answer.
+  return prompt && review ? { ...prompt, question: REVIEW_TEXT } : prompt;
+}
+
+/** The footer of a question with the cursor on the row to write in: it offers to edit it in the owner's editor. */
+const FIELD_OPEN = /ctrl\+g to edit in/;
+/** The first row of a footer of a menu. */
+const FOOTER_START = /(?:↑\/↓|[Ee]nter) to /;
+/** The row to write in under the cursor: its number, its box when it has one, and what is typed in it. */
+const FIELD_ROW = /^ {0,4}❯\s*\d{1,2}\.(?: |$)(?:\[[ ✔✓x×]\](?: |$))?(.*)$/;
+/** Under a field too tall for its pane: the rows out of sight. */
+const MORE_LINES = /^\s*↑ \d+ more lines?\b/;
+const CHAT_ROW = /^\s*\d{1,2}\. Chat about this\s*$/;
+const MOVES_ON = /^\s+(?:Submit|Next)\s*$/;
+/** The row that moves on, under the cursor. */
+const ON_MOVES_ON = /^\s*❯\s+(?:Submit|Next)\s*$/;
+
+/** The text of rows that go on under the first, without the margin they share. */
+function dedent(rows: string[]): string[] {
+  const margin = Math.min(...rows.filter((r) => r.trim()).map((r) => r.length - r.trimStart().length));
+  return rows.map((r) => r.slice(margin));
+}
+
+/**
+ * What the field of a question holds, on a screen read with `capture-pane -p -e -J`, or null when the
+ * cursor is not on it. Its faint placeholder counts as nothing. A text too tall for the pane reads as
+ * the rows in sight, its last ones.
+ */
+function readField(screen: string): FieldContent | null {
+  const rows = plainRows(screen).map((r) => r.trimEnd());
+  let end = rows.length;
+  while (end && !rows[end - 1]) end--;
+  let footer = end - 1;
+  while (footer >= Math.max(0, end - 4) && !FOOTER_START.test(rows[footer]!)) footer--;
+  if (footer < 0 || !FOOTER_START.test(rows[footer] ?? '') || !FIELD_OPEN.test(rows.slice(footer, end).map((r) => r.trim()).join(' '))) return null;
+  let i = footer - 1;
+  const skip = (row: RegExp) => {
+    while (i >= 0 && (!rows[i] || MORE_LINES.test(rows[i]!))) i--;
+    if (i >= 0 && row.test(rows[i]!)) i--;
+  };
+  // Under the field: the row that moves on and, in the older form, the rule and «Chat about this».
+  skip(CHAT_ROW);
+  skip(RULE_LINE);
+  skip(MOVES_ON);
+  while (i >= 0 && (!rows[i] || MORE_LINES.test(rows[i]!))) i--;
+  const under: string[] = [];
+  let first: string | null = null;
+  for (; i >= 0 && first === null; i--) {
+    const row = rows[i]!;
+    const found = FIELD_ROW.exec(row);
+    if (found) first = found[1]!;
+    else if (!row || row.startsWith('     ')) under.unshift(row);
+    else return null;
+  }
+  const lines = [...(first === null ? [] : [first]), ...dedent(under)];
+  return { text: lines.join('\n').trim() };
+}
+
+/** Claude Code's field for an answer of one's own. Digits do not reach it: the arrows do. */
+const freeAnswer: FreeAnswer = {
+  reach: (prompt) => arrowKeys(prompt.freeRow?.away ?? 0),
+  read: readField,
+  submit: (prompt) =>
+    prompt.multiple
+      ? // Enter moves to «Submit» (or «Next»), and Enter there goes on.
+        [{ keys: ['Enter'] }, { keys: ['Enter'], when: onMovesOn }]
+      : [{ keys: ['Enter'] }],
+};
+
+const onMovesOn = (screen: string) => plainRows(screen).some((row) => ON_MOVES_ON.test(row));
+
+/** A question with several answers: a digit ticks its option, and «Submit» (or «Next») sends them. */
+const multipleAnswer: MultipleAnswer = {
+  toggle: (_prompt, key) => [key],
+  submit: (prompt) => [{ keys: arrowKeys(prompt.submitAway ?? 0) }, { keys: ['Enter'], when: onMovesOn }],
+  dropDraft: (prompt) => (prompt.freeRow?.checked ? [prompt.freeRow.key] : []),
+};
+
 export const claude: AgentProvider = {
   id: 'claude',
   name: 'Claude Code',
@@ -257,7 +360,11 @@ export const claude: AgentProvider = {
   emptyBoxKeys,
   boxHoldsAttachment,
   clearKeys,
-  parseChoices: (screen) => parseChoices(screen),
+  parseChoices: choices,
+  // A digit pressed on the field's row is typed in it.
+  leaveField: (prompt) => (prompt.freeRow?.selected ? ['Up'] : []),
+  freeAnswer,
+  multipleAnswer,
   attach: true,
   imageRefs,
   messages: true,

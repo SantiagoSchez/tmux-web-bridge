@@ -1,7 +1,8 @@
-import { createHash } from 'node:crypto';
 import { markedAgentOf } from '../../shared/agents.js';
 import type { ChoicePrompt } from '../../shared/choices.js';
 import type { NotifyRequest, PaneState, PushPayload } from '../../shared/types.js';
+import { fingerprintOf, pickChoice, readQuestion } from './answers.js';
+import { BoardError } from './board.js';
 import type { Config } from './config.js';
 import type { ConnectionRegistry } from './connections.js';
 import type { HostMonitor, PaneContext, PaneTransition } from './host.js';
@@ -18,22 +19,22 @@ function isAlert(s: PaneState | null | undefined): s is AlertState {
   return s === 'question' || s === 'attention' || s === 'done';
 }
 
-/** What ties an answer button to its menu: the push carries this hash, since the menu's text can be longer than a push takes. */
-function fingerprintOf(prompt: ChoicePrompt): string {
-  return createHash('sha256').update(prompt.identity).digest('hex');
-}
-
 /**
- * The answer button of a notification: types the option's number into the pane, only when the pane
- * still shows the very same menu as its agent draws it (a late tap must never type a digit into whatever
- * replaced it) and the option is one the menu offers. False when it types nothing.
+ * The answer button of a notification: chooses the option in the pane, only when the pane still shows
+ * the very same menu as its agent draws it (a late tap must never type a digit into whatever replaced
+ * it) and the option is one the menu offers. False when it chooses nothing.
  */
 export async function respondToChoice(host: HostMonitor, pane: string, key: string, fingerprint: string): Promise<boolean> {
   const ctx = host.findPane(pane);
-  const agent = ctx ? markedAgentOf(ctx.pane) : null;
-  const prompt = agent && agent.parseChoices(await host.exec.run(['capture-pane', '-p', '-J', '-t', pane]).catch(() => ''));
-  if (!prompt || fingerprintOf(prompt) !== fingerprint || !prompt.choices.some((c) => c.key === key)) return false;
-  await host.exec.run(['send-keys', '-t', pane, ...(agent.answerKeys?.(prompt, key) ?? [key])]);
+  const asked = ctx && (await readQuestion(host.exec, ctx.pane).catch(() => null));
+  if (!asked || fingerprintOf(asked.prompt) !== fingerprint || !asked.prompt.choices.some((c) => c.key === key)) return false;
+  try {
+    await pickChoice(host.exec, pane, asked, key);
+  } catch (e) {
+    // It cannot be picked from where the cursor is.
+    if (e instanceof BoardError) return false;
+    throw e;
+  }
   return true;
 }
 
@@ -236,7 +237,10 @@ export class Notifier {
     const about: NoticeAbout = { kind: 'pane', host: ctx.host.id, serverPid, pane: ctx.pane.id, state: noticeState(state, ctx.pane.state, status) };
     if (state !== 'done') {
       const prompt = await this.waitForChoices(ctx);
-      if (prompt) {
+      // Several answers chosen with the arrows: one button would send the question with whatever is ticked.
+      if (prompt?.arrows && prompt.multiple) {
+        if (body === ALERT[state].label && prompt.question) payload.body = prompt.question;
+      } else if (prompt) {
         // Android shows two buttons: the first option and the last one (usually "No").
         const picks = prompt.choices.length > 2 ? [prompt.choices[0], prompt.choices[prompt.choices.length - 1]] : prompt.choices;
         payload.actions = picks.map((c) => ({ action: `choice:${c.key}`, title: `${c.key}. ${c.label}`.slice(0, 40) }));

@@ -195,3 +195,42 @@ test('the folder agy trusts is one quoted word: a quote in its name does not lea
   const line = agy.launch({ command: 'agy', skipPermissions: false, trust: "/tmp/it's" });
   assert.equal(line, `agy --mode auto --settings '{"trustedWorkspaces":["/tmp/it'\\''s"]}'`);
 });
+
+const menu = (name: string) => agy.parseChoices(plainScreen(name, 'agy').join('\n'));
+const field = (name: string) => agy.freeAnswer!.read(capture(name, 'agy'));
+
+test("a question's «Write-in...» row is reported apart, with the digit that reaches it", () => {
+  assert.deepEqual(menu('question')!.freeRow, { key: '3', selected: false, away: 2 });
+  assert.deepEqual(menu('question-free-open')!.freeRow, { key: '3', selected: true, away: 0 });
+  assert.equal(menu('permission')!.freeRow, undefined);
+});
+
+test('a question with several answers: each option with its mark', () => {
+  const prompt = menu('question-multi-checked')!;
+  assert.equal(prompt.multiple, true);
+  assert.deepEqual(
+    prompt.choices.map((c) => [c.key, c.checked]),
+    [
+      ['1', false],
+      ['2', true],
+      ['3', false],
+    ],
+  );
+  assert.equal(prompt.freeRow?.key, '4');
+});
+
+test('the field reads as closed until it opens, as empty on blank rows, and then what it holds', () => {
+  assert.equal(field('question'), null);
+  assert.equal(field('question-multi-checked'), null);
+  assert.equal(field('permission'), null);
+  assert.deepEqual(field('question-free-open'), { text: '' });
+  // Only its last rows: the first line is out of sight.
+  assert.deepEqual(field('question-free-typed'), { text: 'segunda línea; con "comillas" $HOME `x`\n\ncuarta;' });
+  assert.deepEqual(field('question-multi-free-typed'), { text: 'y kiwi,\n"con dos líneas"' });
+});
+
+test('a long text shows only its last rows, which is what the field reads', () => {
+  const rows = field('question-free-long')!.text.split('\n');
+  assert.equal(rows.length, 3);
+  assert.match(rows[2]!, /final$/);
+});

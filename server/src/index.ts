@@ -15,6 +15,7 @@ import { branchNameProblem } from '../../shared/worktree.js';
 import type { AccessLevel, AccessToken, AccountsInfo, ActivityEvent, AgentDecideRequest, AgentDecision, AgentReplyRequest, AgentSendRequest, AgentTarget, BoardTask, ChangesResult, HostInfo, AgentImagesResult, DirListing, FileList, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateServerMessage, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FileCreated, FileNew, FilePage, FileSave, FileSaved, FileTrashed, GitHubIssueContext, FileRef, FileReveal, HubStatus, KitReport, MachinesInfo, MachineStats, NotifyRequest, PushGoneRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
 import { AccessTokenStore } from './access-tokens.js';
 import { AccountStore, NeedsLoginError } from './account-store.js';
+import { PaneLocks } from './answers.js';
 import { AccountManager } from './accounts.js';
 import { READ_ONLY_OPS, runAction, runTitleScript, type MachineFolders } from './actions.js';
 import { shq, TmuxError } from './exec.js';
@@ -35,6 +36,7 @@ import { hubStatus } from './status.js';
 import { GitHubService, GitHubSetupError } from './github.js';
 import { extTargets, launchTask, listBranches, type TaskItem, withMachineAgent } from './tasks.js';
 import { BoardError, EXT_KINDS, TaskBoard } from './board.js';
+import { taskReplyRoutes } from './task-replies.js';
 import { machineAccountPast } from '../../shared/rotation.js';
 import { isCardRef, TrelloNotFoundError, TrelloService, TrelloSetupError } from './trello.js';
 import { workItemError } from './work-item-errors.js';
@@ -152,7 +154,9 @@ const agentMessages = new AgentMessageStore(config.dataDir);
 /** The messages the panel shows: only those waiting for the owner's decision, not the whole history. */
 const awaitingOwner = () => agentMessages.list.filter((m) => m.status === 'pending');
 const agentRules = new AgentRuleStore(config.dataDir);
-const messenger = new AgentMessenger({ hosts, messages: agentMessages, rules: agentRules, tokens: agentTokens, machineFolders, push, activity });
+/** The panes the board, the notification buttons or a message of another agent are typing into. */
+const paneLocks = new PaneLocks();
+const messenger = new AgentMessenger({ hosts, messages: agentMessages, rules: agentRules, tokens: agentTokens, machineFolders, push, activity, locks: paneLocks });
 // The automatic account switch (Ajustes › Claude Code): evaluated when an account's usage,
 // a statusline reading or the settings change (see the handlers below).
 const rotation = new AccountRotation({
@@ -2010,12 +2014,22 @@ app.post('/api/respond', async (req, reply) => {
   if (!host || !/^%\d+$/.test(body.pane ?? '') || !/^\d{1,2}$/.test(body.key ?? '') || !body.fingerprint) {
     return reply.code(400).send({ ok: false, error: 'petición inválida' });
   }
-  if (!(await respondToChoice(host, body.pane!, body.key!, body.fingerprint))) {
-    return reply.code(409).send({ ok: false, error: 'la pregunta ya no está' });
+  const release = paneLocks.take(host.id, body.pane!);
+  if (!release) return reply.code(409).send({ ok: false, error: 'ya se está enviando algo a esa ventana' });
+  try {
+    if (!(await respondToChoice(host, body.pane!, body.key!, body.fingerprint))) {
+      return reply.code(409).send({ ok: false, error: 'la pregunta ya no está' });
+    }
+  } finally {
+    release();
   }
   console.log(`[respond] ${host.id} ${body.pane}: opción ${body.key}`);
   return { ok: true };
 });
+
+// ---------------------------------------------------------------- answering and writing from «Tareas»
+
+taskReplyRoutes(app, { board, hosts, locks: paneLocks });
 
 // ---------------------------------------------------------------- agent messages
 

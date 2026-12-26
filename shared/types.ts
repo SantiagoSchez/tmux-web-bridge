@@ -1121,6 +1121,40 @@ export interface TaskSettings {
   paused: boolean;
 }
 
+/** The question or permission the agent of a task in Doing asks, as read from its pane (GET /api/tasks/questions). */
+export interface TaskQuestion {
+  /** Ties an answer to this very question, with its ticks. */
+  fingerprint: string;
+  kind: 'question' | 'permission';
+  /** Its text, or what a permission asks to do; it may have line breaks. */
+  text: string;
+  /** In the agent's order; `checked` in a question with several answers. */
+  options: { key: string; label: string; checked?: boolean }[];
+  /** Takes several answers: the answer names all the ticked ones. */
+  multiple: boolean;
+  /** The agent draws a field for the owner's words that the hub knows how to fill. */
+  freeText: boolean;
+}
+
+/** GET /api/tasks/questions: each task in Doing that waits for an answer or a permission, null when its screen cannot be read as one. */
+export interface TaskQuestionsResponse {
+  questions: Record<string, TaskQuestion | null>;
+}
+
+/** POST /api/tasks/:id/answer: an option or a text for one answer; every ticked option, a text or both for several. */
+export interface TaskAnswerRequest {
+  /** The `fingerprint` of the question answered. */
+  fingerprint: string;
+  /** Option keys. */
+  options?: string[];
+  text?: string;
+}
+
+/** POST /api/tasks/:id/message: a text for the input box of the task's agent. */
+export interface TaskMessageRequest {
+  text: string;
+}
+
 /** A Trello card as a launch needs it. */
 export interface TrelloCard {
   id: string;

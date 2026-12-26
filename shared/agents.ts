@@ -95,6 +95,11 @@ export interface AgentProvider {
    * key itself, the option's number. An agent whose menu takes no number moves its cursor there and accepts.
    */
   answerKeys?(prompt: ChoicePrompt, key: string): string[];
+  /** The keys that take the cursor off a question's field before another answer, where what is pressed there would be typed in it. */
+  leaveField?(prompt: ChoicePrompt): string[];
+  /** Absent: the panel offers no answer in one's own words for it. */
+  freeAnswer?: FreeAnswer;
+  multipleAnswer?: MultipleAnswer;
   /** It takes files dropped or uploaded into its pane (the 📎). */
   attach: boolean;
   /** The ranges of a terminal line that stand for images it holds (the panel opens them), each with the query that finds them: none for a line that shows none. */
@@ -103,6 +108,40 @@ export interface AgentProvider {
   messages: boolean;
   /** It makes a worktree itself (`--worktree`): when false, the hub prepares the worktree and the agent starts in it. */
   worktrees: boolean;
+}
+
+/** Keys to send to a pane once its screen shows what `when` asks, at once without it. */
+export interface KeyStep {
+  keys: string[];
+  when?(screen: string): boolean;
+}
+
+/** What the field of a question holds, as its screen shows it: of a long text its end, or the number of lines of a paste the agent folds. */
+export interface FieldContent {
+  text: string;
+  pastedLines?: number;
+}
+
+/** How an answer in the owner's words is written into a question of an agent. */
+export interface FreeAnswer {
+  /** The `send-keys` arguments that take the cursor from where the screen of `prompt` has it to the field, and open it. */
+  reach(prompt: ChoicePrompt): string[];
+  /** The field on a screen read with `capture-pane -p -e -J`, or null when no field is open on it. */
+  read(screen: string): FieldContent | null;
+  /** The keys that send what the field holds, from the prompt read before it was opened. */
+  submit(prompt: ChoicePrompt): KeyStep[];
+  /** While its field is open no option can be picked without losing what is written in it. */
+  holdsTheMenu?: boolean;
+}
+
+/** How a question with several answers is answered in an agent. */
+export interface MultipleAnswer {
+  /** The `send-keys` arguments that tick or untick option `key`. */
+  toggle(prompt: ChoicePrompt, key: string): string[];
+  /** The keys that send the question as it is ticked, with nothing written in its field. */
+  submit(prompt: ChoicePrompt): KeyStep[];
+  /** The keys that keep what is left written in the field out of the answer, where it would go with it. */
+  dropDraft?(prompt: ChoicePrompt): string[];
 }
 
 /** Every agent the panel knows, Claude Code first. */

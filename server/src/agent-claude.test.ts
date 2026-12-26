@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { boxHoldsAttachment, claude, clearKeys, findInputBox, readBox } from '../../shared/agent-claude.js';
-import { capture, screen } from './fixtures/screen.js';
+import { capture, plainScreen, screen } from './fixtures/screen.js';
 
 const RULE = /^─{10,}$/;
 
@@ -272,4 +272,88 @@ test('a rule under rows that no box holds is no box, and the older form is not r
   assert.equal(readBox(rows('● Listo.', '  texto', LINE, STATUS)), null);
   assert.equal(readBox(rows('│ > revisa los tests │', '│   y el lint         │', '╰─────────────────────╯')), null);
   assert.equal(readBox(rows('│   y el lint         │', '╰─────────────────────╯')), null);
+});
+
+const menu = (name: string) => claude.parseChoices(plainScreen(name).join('\n'));
+const marks = (name: string) => menu(name)?.choices.map((c) => [c.key, c.label, c.checked]);
+const field = (name: string) => claude.freeAnswer!.read(capture(name));
+
+test("a question's row for an answer of one's own is no option: it is reported apart, with the arrows that reach it", () => {
+  const prompt = menu('2.1.358-question-single')!;
+  assert.deepEqual(prompt.choices.map((c) => c.label), ['PostgreSQL', 'SQLite']);
+  assert.deepEqual(prompt.freeRow, { key: '3', selected: false, away: 2 });
+  assert.equal(prompt.multiple, undefined);
+});
+
+test('the row is known by its place: with text typed in it, under the cursor, it is still no option', () => {
+  const typed = menu('2.1.358-question-single-free-typed')!;
+  assert.deepEqual(typed.choices.map((c) => c.label), ['PostgreSQL', 'SQLite']);
+  assert.deepEqual(typed.freeRow, { key: '3', selected: true, away: 0 });
+  // What is typed in it does not make it another question.
+  assert.equal(typed.identity, menu('2.1.358-question-single-free-open')!.identity);
+});
+
+test('in the older form the row is the one over «Chat about this», which stays an option', () => {
+  const prompt = menu('2.1.337-question-single-free-typed')!;
+  assert.deepEqual(prompt.choices.map((c) => c.label), ['Rojo', 'Verde', 'Azul', 'Chat about this']);
+  assert.equal(prompt.freeRow?.key, '4');
+});
+
+test('a question with several answers: each option with its mark, and the row with a draft left in it', () => {
+  const prompt = menu('2.1.358-question-multi-free-left')!;
+  assert.equal(prompt.multiple, true);
+  assert.deepEqual(marks('2.1.358-question-multi-free-left'), [
+    ['1', '[✔] Manzana', true],
+    ['2', '[ ] Plátano', false],
+    ['3', '[✔] Fresa', true],
+  ]);
+  // The cursor is on «Submit», one row under the field.
+  assert.deepEqual(prompt.freeRow, { key: '4', selected: false, away: -1, checked: true });
+  assert.equal(prompt.submitAway, 0);
+  assert.equal(menu('2.1.358-question-multi-free-open')!.submitAway, 1);
+  assert.equal(menu('2.1.358-question-multi-free-open')!.freeRow?.checked, false);
+});
+
+test('the row that moves on is found under a long draft with empty lines', () => {
+  const screen = plainScreen('2.1.358-question-multi-free-left')
+    .join('\n')
+    .replace('           otra línea, con coma', '           otra línea, con coma\n\n           más\n\n           y más');
+  const prompt = claude.parseChoices(screen);
+  assert.ok(prompt);
+  assert.equal(prompt.submitAway, 0);
+  assert.deepEqual(prompt.choices.map((c) => c.key), ['1', '2', '3']);
+});
+
+test('the step that reviews the answers has a text of its own, and no row to write in', () => {
+  const prompt = menu('2.1.358-question-review')!;
+  assert.equal(prompt.question, 'Review your answers');
+  assert.deepEqual(prompt.choices.map((c) => c.label), ['Submit answers', 'Cancel']);
+  assert.equal(prompt.freeRow, undefined);
+});
+
+test('a permission has no row to write in', () => {
+  for (const name of ['2.1.337-permission', '2.1.358-permission', '2.1.357-permission-first', '2.1.354-low-pane-permission']) {
+    const prompt = menu(name)!;
+    assert.equal(prompt.freeRow, undefined, name);
+    assert.ok(prompt.choices.length >= 3, name);
+  }
+});
+
+test('the field reads as closed while the cursor is elsewhere, and as empty while it shows its placeholder', () => {
+  assert.equal(field('2.1.358-question-single'), null);
+  assert.equal(field('2.1.358-question-multi-free-left'), null);
+  assert.equal(field('2.1.358-permission'), null);
+  assert.deepEqual(field('2.1.358-question-single-free-open'), { text: '' });
+  assert.deepEqual(field('2.1.358-question-multi-free-open'), { text: '' });
+});
+
+test('the field reads what it holds, over several rows', () => {
+  assert.deepEqual(field('2.1.358-question-single-free-typed'), { text: 'MariaDB 3\nsegunda línea; con "comillas" $HOME `x`\n\ncuarta;' });
+  assert.deepEqual(field('2.1.358-question-multi-free-typed'), { text: 'kiwi y 3 piñas\notra línea, con coma' });
+});
+
+test('a text taller than the pane reads as its end', () => {
+  const text = field('2.1.358-question-free-cut')?.text ?? '';
+  assert.match(text, /^línea \d+\nlínea \d+\n/);
+  assert.match(text, /\nlínea 40$/);
 });

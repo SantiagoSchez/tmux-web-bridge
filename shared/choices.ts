@@ -12,6 +12,20 @@ export interface Choice {
   key: string; // the digit that selects it
   label: string;
   selected: boolean;
+  /** Its box is ticked, in a question with several answers. */
+  checked?: boolean;
+}
+
+/** The row of a question where the owner answers in their own words. */
+export interface FreeRow {
+  /** Its number, as an option's. */
+  key: string;
+  /** The cursor is on it. */
+  selected: boolean;
+  /** The arrow presses from the row under the cursor to it: Down when positive, Up when negative. */
+  away: number;
+  /** Its box is ticked, in a question with several answers: what is written in it goes with them. */
+  checked?: boolean;
 }
 
 export interface ChoicePrompt {
@@ -19,6 +33,12 @@ export interface ChoicePrompt {
   choices: Choice[];
   /** Its options take no number: the arrows move the cursor to one and Enter picks it (Copilot CLI's questions). */
   arrows?: boolean;
+  /** Several of its options may be chosen: each has a box. */
+  multiple?: boolean;
+  /** Where to answer in one's own words, when the screen shows it: it is not one of `choices`. */
+  freeRow?: FreeRow;
+  /** The arrow presses from the row under the cursor to the one that moves on (`Submit`, `Next`), when there is one. */
+  submitAway?: number;
   /**
    * What tells this prompt from another: the rows of its box down to its last option, as on screen but
    * for the blanks at their end and the cursor. The hub compares its hash, so a stale answer is never
@@ -71,11 +91,20 @@ interface Found {
   cursor: boolean;
 }
 
+/** The arrow keys that move a cursor `moves` rows down, or up when negative. */
+export const arrowKeys = (moves: number): string[] => Array<string>(Math.abs(moves)).fill(moves > 0 ? 'Down' : 'Up');
+
+/** The menu at the bottom of a screen: its options and the row that moves on, if any. */
+interface Menu {
+  options: Found[];
+  submit: { top: number; cursor: boolean } | null;
+}
+
 /**
  * The options of the menu among the last `bottomLines` rows that are not blank, or null. A menu has
  * a cursor, on an option or on the row `Submit` (or `Next`) of a multiple-choice question.
  */
-function findMenu(rows: string[], bottomLines: number): Found[] | null {
+function findMenu(rows: string[], bottomLines: number): Menu | null {
   const lines = rows.map((l) => l.replace(/\s*[│┃|]\s*$/, ''));
   let end = lines.length;
   while (end && !lines[end - 1].trim()) end--;
@@ -109,16 +138,16 @@ function findMenu(rows: string[], bottomLines: number): Found[] | null {
   }
   if (best.length < 2) return null;
 
-  // The row that moves on sits between the options, or right under the last one.
+  // The row that moves on sits between the options, or under the last one, which may be long with what was typed in it.
   let submit: number | null = null;
   best.forEach((o, k) => {
-    const until = k + 1 < best.length ? best[k + 1].top : Math.min(end, o.top + o.height + 2);
+    const until = k + 1 < best.length ? best[k + 1].top : end;
     for (let r = o.top + o.height; r < until; r++) if (SUBMIT.test(lines[r])) submit = r;
   });
   const submitCursor = submit !== null && /^\s*(?:❯|›|>)/.test(lines[submit]);
   // A numbered list in Claude's prose has no cursor.
   if (!submitCursor && !best.some((o) => o.cursor)) return null;
-  return best;
+  return { options: best, submit: submit === null ? null : { top: submit, cursor: submitCursor } };
 }
 
 /** Whether the rule on row `i`, whole or cut in several rows, is the one over a message of the owner. */
@@ -178,15 +207,34 @@ function identityOf(rows: string[], found: Found[], offered: Found[]): string {
 }
 
 /**
- * The choice menu at the bottom of a pane's screen, or null if there is none. `omit` drops the
- * options whose text it says so for (a row that no number answers, as Antigravity's «Write-in...»);
- * a menu left with none is no menu.
+ * Which of a menu's options is the row to answer in one's own words, from their texts and the rows of
+ * the screen under the last one: -1 when the menu has none.
  */
-export function parseChoices(screen: string, bottomLines = 24, omit?: (text: string) => boolean): ChoicePrompt | null {
+export type FreeOptionAt = (options: string[], below: string[]) => number;
+
+const BOXED = /^\[([ ✔✓x×])\]/;
+
+/** Whether an option's box is ticked, or undefined when it has none. */
+const ticked = (o: Found): boolean | undefined => {
+  const box = BOXED.exec(o.text);
+  return box ? box[1] !== ' ' : undefined;
+};
+
+/**
+ * The choice menu at the bottom of a pane's screen, or null if there is none. The option `freeAt`
+ * names is reported apart (`freeRow`): it is no option, as no number answers it with a choice; a
+ * menu left with none is no menu.
+ */
+export function parseChoices(screen: string, bottomLines = 24, freeAt?: FreeOptionAt): ChoicePrompt | null {
   const rows = screen.replace(ANSI, '').split('\n');
-  const found = findMenu(rows, bottomLines);
-  const best = found && (omit ? found.filter((o) => !omit(o.text)) : found);
-  if (!found || !best?.length) return null;
+  const menu = findMenu(rows, bottomLines);
+  if (!menu) return null;
+  const found = menu.options;
+  const last = found[found.length - 1]!;
+  const at = freeAt?.(found.map((o) => o.text), rows.slice(last.top + last.height)) ?? -1;
+  const free = at >= 0 ? found[at] : undefined;
+  const best = found.filter((o) => o !== free);
+  if (!best.length) return null;
   const lines = rows.map((l) => l.replace(BOX, ''));
 
   let question: string | undefined;
@@ -197,6 +245,19 @@ export function parseChoices(screen: string, bottomLines = 24, omit?: (text: str
       break;
     }
   }
-  const choices = best.map((o) => ({ key: o.key, label: o.text.replace(/\s{2,}/g, ' ').slice(0, 90), selected: o.cursor }));
-  return { question, choices, identity: identityOf(rows, found, best) };
+  const choices = best.map((o) => {
+    const checked = ticked(o);
+    return { key: o.key, label: o.text.replace(/\s{2,}/g, ' ').slice(0, 90), selected: o.cursor, ...(checked === undefined ? {} : { checked }) };
+  });
+  // The rows the cursor goes through, in their order.
+  const stops = [...found, ...(menu.submit ? [menu.submit] : [])].sort((a, b) => a.top - b.top);
+  const cursor = stops.findIndex((s) => s.cursor);
+  const prompt: ChoicePrompt = { question, choices, identity: identityOf(rows, found, best) };
+  if (found.some((o) => ticked(o) !== undefined)) prompt.multiple = true;
+  if (free) {
+    const checked = ticked(free);
+    prompt.freeRow = { key: free.key, selected: free.cursor, away: stops.indexOf(free) - cursor, ...(checked === undefined ? {} : { checked }) };
+  }
+  if (menu.submit) prompt.submitAway = stops.indexOf(menu.submit) - cursor;
+  return prompt;
 }

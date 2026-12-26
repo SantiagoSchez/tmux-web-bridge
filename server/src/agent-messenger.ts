@@ -47,6 +47,7 @@ import type {
 } from '../../shared/types.js';
 import type { MachineFolders } from './actions.js';
 import type { AgentMessageStore, AgentRuleStore } from './agent-store.js';
+import type { PaneLocks } from './answers.js';
 import { foldersNamed, openAgentWindow } from './agent-window.js';
 import type { HostMonitor } from './host.js';
 import type { PushService } from './push.js';
@@ -96,6 +97,8 @@ export interface MessengerDeps {
   machineFolders: (host: HostMonitor) => MachineFolders;
   push: Pick<PushService, 'send'>;
   activity: { add(e: Omit<ActivityEvent, 'id' | 'at'>): ActivityEvent };
+  /** The panes the board is answering or writing to: a paste waits its turn. */
+  locks: PaneLocks;
   now?: () => number;
   /** How long a pane rests between two pastes (tests pass 0). */
   cooldownMs?: number;
@@ -504,6 +507,9 @@ export class AgentMessenger {
     // An agent just started has no state until its first hook: in a window twb opened, its empty box is enough.
     if (!inputBoxFree(pane) && !(pane.state === null && !pane.inMode && m.openedAt !== undefined)) return;
     const command = this.deps.tokens.has(host.id) ? await kitCommand(host) : null;
+    const release = this.deps.locks.take(host.id, pane.id);
+    // Something is being typed into it: the next pass.
+    if (!release) return;
     const delivering: AgentMessage = { ...m, status: 'delivering' };
     let current = m;
     let sent: boolean;
@@ -517,6 +523,8 @@ export class AgentMessenger {
       });
     } catch (err) {
       return this.fail(current, 'not-typed', `No se pudo escribir en el destino: ${(err as Error).message}`);
+    } finally {
+      release();
     }
     if (!sent) {
       // No Enter went: the message still waits.
@@ -680,6 +688,8 @@ export class AgentMessenger {
     if (reach === 'gone' || (reach === 'wait' && late)) return drop();
     if (reach === 'wait') return;
     const { host, pane, agent, waits } = reach;
+    const release = this.deps.locks.take(host.id, pane);
+    if (!release) return;
     let pasting = false;
     let sent: boolean;
     try {
@@ -693,6 +703,8 @@ export class AgentMessenger {
       });
     } catch {
       return drop();
+    } finally {
+      release();
     }
     if (!sent) {
       if (late) return drop();

@@ -756,3 +756,37 @@ test('after a restart whose first look at the screen fails or shows it half draw
     });
   }
 });
+
+test('a button types nothing into an Antigravity question with its field open: the number would be written there', async () => {
+  const menu = agyScreen('question-free-open');
+  const { fingerprint } = (await agyPush(menu, 'question')).respond!;
+  assert.deepEqual(await press('agy', menu, '1', fingerprint), REFUSED);
+});
+
+test('a button on a Claude Code question with the cursor on its field takes it off before the number', async () => {
+  let screen = claudeScreen('2.1.358-question-single-free-open');
+  const menu = claudeScreen('2.1.358-question-single');
+  const { fingerprint } = (await agentPush('claude', screen, 'question')).respond!;
+  const typed: string[] = [];
+  const run = async (args: string[]) => {
+    if (args[0] === 'capture-pane') return screen;
+    typed.push(args.slice(3).join(' '));
+    if (args[3] === 'Up') screen = menu;
+    return '';
+  };
+  const host = { findPane: () => ({ pane: { id: '%1', state: 'question', agent: 'claude', agentMark: 'claude' } }), exec: { run } };
+  assert.equal(await respondToChoice(host as unknown as HostMonitor, '%1', '2', fingerprint), true);
+  assert.deepEqual(typed, ['Up', '2']);
+});
+
+test("a Claude Code question's notice offers no button for the row to write in", async () => {
+  const payload = await agentPush('claude', claudeScreen('2.1.358-question-single'), 'question');
+  assert.deepEqual(payload.actions?.map((a) => a.title), ['1. PostgreSQL', '2. SQLite']);
+});
+
+test('a Copilot CLI question with several answers offers no buttons: Enter would send it with what is ticked', async () => {
+  const payload = await agentPush('copilot', copilotScreen('question-multi-checked'), 'question');
+  assert.equal(payload.actions, undefined);
+  assert.equal(payload.respond, undefined);
+  assert.equal(payload.body, 'Cuéntame');
+});
