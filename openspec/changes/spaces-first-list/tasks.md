@@ -149,8 +149,8 @@
 - [x] 16.1 Run `/opsx:verify` and fix what it reports through the artifacts. When a file changed after group 14, run the test commands again and commit with `/ka:commit`.
 - [x] 16.2 Run `/ka:adversarial-review spaces-first-list`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions and fix what blocks.
 - [x] 16.3 Open the pull request with `/ka:commit --pr`.
-- [ ] 16.4 Verify the new scope (group 13) with `/opsx:verify` and run the commands of group 14 again.
-- [ ] 16.5 Rewrite the pull request's description to the new scope with `gh pr edit`.
+- [x] 16.4 Verify the new scope (group 13) with `/opsx:verify` and run the commands of group 14 again.
+- [x] 16.5 Rewrite the pull request's description to the new scope with `gh pr edit`.
 - [ ] 16.6 Run `/ka:review-pr` in rounds, each recorded with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
 
 ## 17. Update the feature catalogue
