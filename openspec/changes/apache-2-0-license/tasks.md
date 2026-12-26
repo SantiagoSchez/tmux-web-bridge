@@ -32,15 +32,15 @@
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 5.1 Run the test and typecheck commands of `server`, `web`, `browser-extension` and `stream-deck-plugin` and verify they pass
-- [ ] 5.2 Run `ka pr-check --before-review` and fix every failure
+- [x] 5.1 Run the test and typecheck commands of `server`, `web`, `browser-extension` and `stream-deck-plugin` and verify they pass
+- [x] 5.2 Run `ka pr-check --before-review` and fix every failure
 
 ## 6. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 6.1 With `/ka:update-docs`, add `LICENSE` and `NOTICE` to the documents table of the documentation standards, and to the release standards that every package handed out carries both from the root
-- [ ] 6.2 Add the changelog entry with `/ka:changelog` and verify it says what someone who uses or shares twb may do now
-- [ ] 6.3 Commit the group with `/ka:commit`
+- [x] 6.1 With `/ka:update-docs`, add `LICENSE` and `NOTICE` to the documents table of the documentation standards, and to the release standards that every package handed out carries both from the root
+- [x] 6.2 Add the changelog entry with `/ka:changelog` and verify it says what someone who uses or shares twb may do now
+- [x] 6.3 Commit the group with `/ka:commit`
 
 ## 7. Review loop
 <!-- ka-step: 6 -->
