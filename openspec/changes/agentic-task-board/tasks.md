@@ -162,19 +162,19 @@
 - [x] 14.1 Run `/opsx:verify agentic-task-board` and fix what it reports through the artifacts. If a file changed after group 12, run its test commands again and commit with `/ka:commit`.
 - [x] 14.2 Run `/ka:adversarial-review agentic-task-board`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions and ask its questions; its blockers go in a group «Fix of the review before the pull request».
 - [x] 14.3 Open the pull request with `/ka:commit --pr`.
-- [ ] 14.4 Run `/ka:review-pr` in rounds, recording each one, until `ka review-rounds gate` passes; then offer the suggestions routed to `follow-up`.
+- [x] 14.4 Run `/ka:review-pr` in rounds, recording each one, until `ka review-rounds gate` passes; then offer the suggestions routed to `follow-up`.
 
 ## 15. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 15.1 Run `/ka:update-features agentic-task-board`.
-- [ ] 15.2 `ka features-check --strict` exits 0.
-- [ ] 15.3 Run the test commands of group 12 and commit with `/ka:commit` once they pass.
+- [x] 15.1 Run `/ka:update-features agentic-task-board`.
+- [x] 15.2 `ka features-check --strict` exits 0.
+- [x] 15.3 Run the test commands of group 12 and commit with `/ka:commit` once they pass.
 
 ## 16. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 16.1 Not applicable: the project has no E2E suite. Record it here.
+- [x] 16.1 Not applicable: the project has no E2E suite. Record it here.
 
 ## 17. Human review
 <!-- ka-step: 9 -->
