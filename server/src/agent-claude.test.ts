@@ -373,3 +373,25 @@ test('a text taller than the pane reads as its end', () => {
   assert.match(text, /^línea \d+\nlínea \d+\n/);
   assert.match(text, /\nlínea 40$/);
 });
+
+/** What the hub reads of a capture, and what the typing of an answer reads of it, styles included. */
+const readings = (name: string) => [plainScreen(name).join('\n'), capture(name)];
+
+test('an option of a permission that goes on in indented rows is read whole, a word cut mid-row without a space', () => {
+  const repo = '/srv/shared-1000/w/000000000000/workspaces/demo-stores/repo';
+  const commands = `Yes, and don't ask again for npm run *, pnpm --filter storefront-payments typecheck, yarn workspace *, and cargo test * commands in ${repo}/shop/packages/storefront`;
+  const auto = 'Yes, and switch to auto mode · auto mode handles these prompts for you';
+  for (const [name, second] of [
+    ['2.1.358-permission-wrapped-80', commands],
+    ['2.1.358-permission-wrapped-50', commands],
+    ['2.1.358-permission-path-40', `Yes, and always allow access to ${repo}/outside/packages/storefront/src/components/checkout from this project`],
+  ] as const) {
+    for (const screen of readings(name)) {
+      assert.deepEqual(claude.parseChoices(screen)!.choices.map((c) => c.label), ['Yes', second, auto, 'No'], name);
+    }
+  }
+});
+
+test('the rows under the option of a question are its description, out of its label', () => {
+  assert.deepEqual(menu('2.1.358-question-wrapped-40')!.choices.map((c) => c.label), ['Keep the current layout and', 'Rewrite /home/dev/shop/packages']);
+});

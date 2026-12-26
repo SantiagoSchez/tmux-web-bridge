@@ -291,3 +291,46 @@ test('a text that starts with «!» is refused: Copilot CLI runs it as a command
   // The others take such a text as a text, one way or another.
   assert.deepEqual([agentById('claude')?.commandRefusal, agentById('agy')?.commandRefusal], [undefined, undefined]);
 });
+
+const readings = (name: string) => [plainScreen(name, 'copilot').join('\n'), capture(name, 'copilot')];
+
+test('an option of a permission that goes on in the rows below is read whole, a path cut at a slash without a space', () => {
+  const where = 'in this directory (/srv/shared-1000/w/.../copilot)';
+  const many = `Yes, and don't ask again for \`npm run\`, \`pnpm --filter\`, \`yarn workspace\`, \`cargo test\`, and \`docker\` ${where}`;
+  for (const [name, second] of [
+    ['permission-wrapped-80', `Yes, and don't ask again for \`touch\` ${where}`],
+    ['permission-wrapped-50', many],
+    ['permission-wrapped-40', many],
+  ] as const) {
+    for (const screen of readings(name)) {
+      const prompt = parseChoices(screen)!;
+      assert.deepEqual(prompt.choices.map((c) => c.label), ['Yes', second, 'No, and tell Copilot what to do differently (Esc to stop)'], name);
+      assert.deepEqual(prompt.note, { key: '3', selected: false, written: false }, name);
+    }
+  }
+});
+
+test('a permission\'s option broken after the two hyphens of a flag is joined without a space, and after a dash of its own with one', () => {
+  // Made up from a real menu: Copilot breaks its rows after a hyphen, as in the command of the captures.
+  const box = (first: string, second: string) => [
+    `╭${'─'.repeat(38)}╮`,
+    `│ ${'Do you want to run this command?'.padEnd(36)} │`,
+    `│ ${'❯ 1. Yes'.padEnd(36)} │`,
+    `│   ${`2. ${first}`.padEnd(34)} │`,
+    `│   ${second.padEnd(34)} │`,
+    `╰${'─'.repeat(38)}╯`,
+  ].join('\n');
+  assert.equal(parseChoices(box('Yes, and approve cargo test --', 'workspace'))!.choices[1]!.label, 'Yes, and approve cargo test --workspace');
+  assert.equal(parseChoices(box('Yes, and approve git log -', 'and the rest'))!.choices[1]!.label, 'Yes, and approve git log - and the rest');
+});
+
+test('an option of a question wrapped on several rows is read whole, a word cut mid-row without a space', () => {
+  for (const name of ['question-wrapped-80', 'question-wrapped-50', 'question-wrapped-40']) {
+    for (const screen of readings(name)) {
+      assert.deepEqual(parseChoices(screen)!.choices.map((c) => c.label), [
+        'Keep the current layout and only move the header of the shop page to the top so that nothing changes for customers',
+        'Rewrite /home/dev/shop/packages/storefront/src/components/checkout/PaymentMethodSelector.tsx from scratch',
+      ], name);
+    }
+  }
+});

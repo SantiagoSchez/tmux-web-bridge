@@ -11,7 +11,7 @@
 
 import type { AgentProvider, BoxContent, FieldContent, FreeAnswer, InputBox, LaunchOptions, LeaveField, MultipleAnswer } from './agents.js';
 import { claude } from './agent-claude.js';
-import { arrowKeys, parseChoices as parseNumbered, type ChoicePrompt } from './choices.js';
+import { arrowKeys, joinRows, parseChoices as parseNumbered, type ChoicePrompt, type WrappedText } from './choices.js';
 import { shellPath, shellWord } from './shell.js';
 
 /** A rule of `─` that Copilot draws above and below its input box, and around a question. */
@@ -148,7 +148,7 @@ export function parseQuestion(screen: string): ChoicePrompt | null {
       options.push({ label: marked ? marked[2]! : m[2]!.trim(), checked: marked ? marked[1] === '✓' : undefined, selected: m[1] === '❯ ', top: r, end: r + 1 });
     }
     else if (above) {
-      above.label += ` ${rows[r]!.trim()}`;
+      above.label += joinRows(rows[r - 1]!, rows[r]!, rows) + rows[r]!.trim();
       above.end = r + 1;
     }
     // Before the first option: the field's label.
@@ -174,7 +174,7 @@ export function parseQuestion(screen: string): ChoicePrompt | null {
     .slice(i + 1, answerable[answerable.length - 1]!.end)
     .map((row, r) => (i + 1 + r === cursor ? row.replace('❯', ' ') : row))
     .join('\n');
-  const choices = answerable.map((o, i) => ({ key: String(i + 1), label: o.label.slice(0, 90), selected: o.selected, ...(o.checked === undefined ? {} : { checked: o.checked }) }));
+  const choices = answerable.map((o, i) => ({ key: String(i + 1), label: o.label, selected: o.selected, ...(o.checked === undefined ? {} : { checked: o.checked }) }));
   const prompt: ChoicePrompt = { question, choices, arrows: true, identity };
   if (multiple) prompt.multiple = true;
   if (writeIn) {
@@ -209,6 +209,12 @@ function withNote(prompt: ChoicePrompt | null): ChoicePrompt | null {
 }
 
 /**
+ * How the rows of a numbered menu's option go on: a permission wraps its options after a slash or a
+ * hyphen too, where nothing was between the two halves.
+ */
+const numberedRows: WrappedText = (prev, next, rows) => (/\S[/-]$/.test(prev.trimEnd()) ? '' : joinRows(prev, next, rows));
+
+/**
  * A menu at the bottom of Copilot's screen: a question's when its footer is there, else a numbered one
  * (a permission, the folder's trust). The footer names a question without doubt, while a numbered menu
  * is known only by its numbers and cursor, which a message still on screen or the question's own options
@@ -217,7 +223,7 @@ function withNote(prompt: ChoicePrompt | null): ChoicePrompt | null {
  * hides the menu below it.
  */
 export function parseChoices(screen: string): ChoicePrompt | null {
-  return questionFooter(plain(screen)) < 0 ? withNote(parseNumbered(screen)) : parseQuestion(screen);
+  return questionFooter(plain(screen)) < 0 ? withNote(parseNumbered(screen, undefined, undefined, undefined, () => numberedRows)) : parseQuestion(screen);
 }
 
 /**

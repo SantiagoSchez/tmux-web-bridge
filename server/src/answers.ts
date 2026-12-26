@@ -26,6 +26,8 @@ const FRESH_MS = 1500;
  * several takes a moment to be drawn.
  */
 const DRAWN_MS = 3000;
+/** A pane not read for this long was not being looked at: every board polls it every few seconds. */
+const UNWATCHED_MS = 10_000;
 
 /** tmux takes what is typed into a pane in copy mode for itself. */
 export const COPY_MODE = 'La ventana está en modo copia: no puede recibirlo ahora';
@@ -324,7 +326,7 @@ export function taskQuestion({ agent, prompt }: Asked, pane: Pick<PaneInfo, 'sta
 export class QuestionReader {
   private readonly entries = new Map<string, { at: number; question: Promise<TaskQuestion | null | undefined> }>();
   /** Since when each pane has shown no menu that can be read, and the mark it had then. */
-  private readonly unread = new Map<string, { from: number; mark: number | undefined }>();
+  private readonly unread = new Map<string, { from: number; last: number; mark: number | undefined }>();
 
   constructor(private readonly now: () => number = Date.now) {}
 
@@ -348,8 +350,11 @@ export class QuestionReader {
           return read;
         }
         let unread = this.unread.get(key);
-        // A pane marked again is at another question.
-        if (!unread || unread.mark !== pane.since) this.unread.set(key, (unread = { from: this.now(), mark: pane.since }));
+        // A pane marked again is at another question, and one nobody looked at for a while may be drawing its menu again.
+        if (!unread || unread.mark !== pane.since || this.now() - unread.last > UNWATCHED_MS) {
+          this.unread.set(key, (unread = { from: this.now(), last: this.now(), mark: pane.since }));
+        }
+        unread.last = this.now();
         if (this.now() - unread.from >= DRAWN_MS) return null;
         // Not kept for the next one who asks: the menu may be drawn by then.
         if (this.entries.get(key)?.question === question) this.entries.delete(key);

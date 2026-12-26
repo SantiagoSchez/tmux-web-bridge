@@ -468,7 +468,6 @@ test('a screen that cannot be read is no question, once it has been so for a few
   assert.equal(await at(0), undefined);
   assert.equal(await at(2900), undefined);
   assert.equal(await at(3000), null);
-  assert.equal(await at(60_000), null);
 
   let now = 0;
   const other = new QuestionReader(() => now);
@@ -476,6 +475,19 @@ test('a screen that cannot be read is no question, once it has been so for a few
   assert.equal(await other.read('linux-box', down, CLAUDE), undefined);
   now = 3000;
   assert.equal(await other.read('linux-box', down, CLAUDE), null);
+});
+
+test('the time a pane has shown no menu that can be read is counted again after a time with nobody looking', async () => {
+  const { at } = reading(capture('2.1.354-low-pane-question'));
+  await at(0);
+  assert.equal(await at(3000), null);
+  // The boards go on asking, a slow one included.
+  assert.equal(await at(5000), null);
+  assert.equal(await at(12_000), null);
+  // Nobody looked for a while: the screen may be being drawn right now.
+  assert.equal(await at(60_000), undefined);
+  assert.equal(await at(62_000), undefined);
+  assert.equal(await at(63_000), null);
 });
 
 test('a menu about to be drawn is looked for again at once, by one look for the devices that ask together', async () => {
@@ -499,6 +511,19 @@ test('a menu read, a pane marked again or an answer typed give the next menu its
   assert.equal(await at(23_000, 19_000), null);
   reader.forget('mac', '%1');
   assert.equal(await at(30_000, 19_000), undefined, 'after typing');
+});
+
+test('an option that goes on in more rows is read whole, and the hash of its menu still answers it', async () => {
+  for (const [pane, name, agent, label] of [
+    [paneOf('claude', 'attention'), '2.1.358-permission-wrapped-50', undefined, /commands in \/srv\/.*\/shop\/packages\/storefront$/],
+    [paneOf('copilot', 'attention'), 'permission-wrapped-50', 'copilot', /in this directory \(\/srv\/shared-1000\/w\/\.\.\.\/copilot\)$/],
+  ] as const) {
+    // The card is drawn from a plain capture; the answer checks the screen again before typing.
+    const drawn = (await readQuestion(fakeTmux(plain(name, agent as 'copilot' | undefined)).exec, pane))!;
+    assert.match(taskQuestion(drawn, pane).options[1]!.label, label);
+    const styled = agent ? capture(name, agent) : capture(name);
+    assert.deepEqual(await answer(pane, styled, [], { options: ['2'], fingerprint: fingerprintOf(drawn.prompt) }), { log: ['keys 2'], refused: null });
+  }
 });
 
 // One at a time

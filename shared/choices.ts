@@ -92,6 +92,30 @@ const withoutCursor = (row: string): string => row.replace(CURSOR, '$1 ');
  */
 export type WrappedText = (prev: string, next: string, rows: string[]) => string | null;
 
+/** A rule, or the top of a box: how wide what an agent draws under it is. */
+const EDGE_ROW = /^\s*(?:╭─{10,}╮|[─━╌]{10,})\s*$/;
+
+/**
+ * What goes between a row of an option's text and the one under it, on which it goes on: nothing when
+ * the first was cut in the middle of a word, which shows as a row that reaches the edge and two halves
+ * that would not have fitted one row together.
+ */
+export const joinRows: WrappedText = (prev, next, rows) => {
+  let edge = rows.lastIndexOf(prev) - 1;
+  while (edge >= 0 && !EDGE_ROW.test(rows[edge]!)) edge--;
+  if (edge < 0) return ' ';
+  // Inside a box, its side and the blank before it take two columns.
+  const width = rowLength(rows[edge]!) - (rows[edge]!.trimStart().startsWith('╭') ? 2 : 0);
+  const halves = /\S*$/.exec(prev.trimEnd())![0] + /^\S*/.exec(next.replace(MARGIN, ''))![0];
+  return rowLength(prev) >= width - 2 && [...halves].length > width - MARGIN.exec(next)![0].length ? '' : ' ';
+};
+
+/**
+ * For a menu whose options carry no description: how the indented rows under an option's first one go
+ * back into its label, from the rows under the last option; null where those rows may be a description.
+ */
+export type LabelRows = (below: string[]) => WrappedText | null;
+
 /** One option of a choice menu on a pane's rows. */
 interface Found {
   /** The number that picks it, and its digits. */
@@ -112,6 +136,8 @@ export const arrowKeys = (moves: number): string[] => Array<string>(Math.abs(mov
 
 /** The menu at the bottom of a screen: its options and the row that moves on, if any. */
 interface Menu {
+  /** The screen's rows without the side that closes a box. */
+  rows: string[];
   options: Found[];
   submit: { top: number; cursor: boolean } | null;
 }
@@ -178,7 +204,7 @@ function findMenu(rows: string[], bottomLines: number, wrapped?: WrappedText): M
   const submitCursor = submit !== null && /^\s*(?:❯|›|>)/.test(lines[submit]);
   // A numbered list in Claude's prose has no cursor.
   if (!submitCursor && !best.some((o) => o.cursor)) return null;
-  return { options: best, submit: submit === null ? null : { top: submit, cursor: submitCursor } };
+  return { rows: lines, options: best, submit: submit === null ? null : { top: submit, cursor: submitCursor } };
 }
 
 /** Whether the rule on row `i`, whole or cut in several rows, is the one over a message of the owner. */
@@ -254,15 +280,16 @@ const ticked = (o: Found): boolean | undefined => {
 /**
  * The choice menu at the bottom of a pane's screen, or null if there is none. The option `freeAt`
  * names is reported apart (`freeRow`): it is no option, as no number answers it with a choice; a
- * menu left with none is no menu.
+ * menu left with none is no menu. A label is its option's first row, and the rows `labelRows` adds.
  */
-export function parseChoices(screen: string, bottomLines = 24, freeAt?: FreeOptionAt, wrapped?: WrappedText): ChoicePrompt | null {
+export function parseChoices(screen: string, bottomLines = 24, freeAt?: FreeOptionAt, wrapped?: WrappedText, labelRows?: LabelRows): ChoicePrompt | null {
   const rows = screen.replace(ANSI, '').split('\n');
   const menu = findMenu(rows, bottomLines, wrapped);
   if (!menu) return null;
   const found = menu.options;
   const last = found[found.length - 1]!;
-  const at = freeAt?.(found.map((o) => o.text), rows.slice(last.top + last.height)) ?? -1;
+  const below = rows.slice(last.top + last.height);
+  const at = freeAt?.(found.map((o) => o.text), below) ?? -1;
   const free = at >= 0 ? found[at] : undefined;
   const best = found.filter((o) => o !== free);
   if (!best.length) return null;
@@ -276,9 +303,19 @@ export function parseChoices(screen: string, bottomLines = 24, freeAt?: FreeOpti
       break;
     }
   }
+  const join = labelRows?.(below);
+  /** An option's label: its text and, where they are no description, the rows it goes on with. */
+  const labelOf = (o: Found): string => {
+    let text = o.text;
+    for (let r = o.top + 1; join && r < o.top + o.height; r++) {
+      const row = menu.rows[r]!;
+      if (row.trim()) text += join(menu.rows[r - 1]!, row, menu.rows) + row.replace(MARGIN, '').trimEnd();
+    }
+    return text.replace(/\s{2,}/g, ' ');
+  };
   const choices = best.map((o) => {
     const checked = ticked(o);
-    return { key: o.key, label: o.text.replace(/\s{2,}/g, ' '), selected: o.cursor, ...(checked === undefined ? {} : { checked }) };
+    return { key: o.key, label: labelOf(o), selected: o.cursor, ...(checked === undefined ? {} : { checked }) };
   });
   // The rows the cursor goes through, in their order.
   const stops = [...found, ...(menu.submit ? [menu.submit] : [])].sort((a, b) => a.top - b.top);

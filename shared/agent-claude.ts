@@ -3,7 +3,7 @@
 // Plain functions: imported by web and server through the registry of shared/agents.ts.
 
 import type { AgentProvider, BoxContent, FieldContent, FreeAnswer, ImageRef, InputBox, LaunchOptions, MultipleAnswer } from './agents.js';
-import { arrowKeys, parseChoices, type ChoicePrompt, type FreeOptionAt } from './choices.js';
+import { arrowKeys, joinRows, parseChoices, type ChoicePrompt, type FreeOptionAt, type LabelRows } from './choices.js';
 import { shellPath, shellWord } from './shell.js';
 
 const RULE = /^─{10,}$/;
@@ -263,9 +263,15 @@ const freeOptionAt: FreeOptionAt = (options, below) => {
   return options.length - (options[options.length - 1] === CHAT ? 2 : 1);
 };
 
+/**
+ * The indented rows under an option of a permission are the rest of its label; a question's are its
+ * description, in the same column, so a question's label stays its first row.
+ */
+const labelRows: LabelRows = (below) => (QUESTION_FOOTER.test(below.map((row) => row.trim()).join(' ')) ? null : joinRows);
+
 /** The choice menu Claude Code shows at the bottom of a screen, or null. */
 function choices(screen: string): ChoicePrompt | null {
-  const prompt = parseChoices(screen, undefined, freeOptionAt);
+  const prompt = parseChoices(screen, undefined, freeOptionAt, undefined, labelRows);
   const review = prompt?.choices.length === REVIEW.length && prompt.choices.every((c, i) => c.label === REVIEW[i]);
   // Its own text: the rows right over its options are the last answer.
   return prompt && review ? { ...prompt, question: REVIEW_TEXT } : prompt;

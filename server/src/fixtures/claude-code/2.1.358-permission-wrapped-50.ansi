@@ -1,0 +1,25 @@
+[38;5;153m──────────────────────────────────────────────────
+ [1mBash command
+ [0m[38;5;248mRun chained checkout build, typecheck, lint, and
+ cargo tests
+
+[38;5;239m╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+ [2m[39m│ [0mnpm run build-storefront-checkout && pnpm
+ [2m│  [0m--filter storefront-payments typecheck &&
+ [2m│  [0myarn workspace storefront-checkout lint &&
+ [2m│  [0mcargo test --workspace
+[38;5;239m╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+
+ [39mDo you want to proceed?
+ [38;5;153m❯ [38;5;248m1. [38;5;153mYes
+   [38;5;248m2. [39mYes, and don't ask again for [1mnpm run *,
+[0m      [1mpnpm --filter storefront-payments
+[0m      [1mtypecheck, yarn workspace *[0m, and [1mcargo test
+[0m      [1m* [0mcommands in
+      [1m/srv/shared-1000/w/000000000000/workspaces/
+[0m      [1mdemo-stores/repo/shop/packages/storefront
+   [0m[38;5;248m3. [39mYes, and switch to auto mode [38;5;248m· auto mode
+[39m      [38;5;248mhandles these prompts for you
+   4. [39mNo
+
+ [38;5;248mtab to amend · esc to cancel
