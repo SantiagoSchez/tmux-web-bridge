@@ -40,6 +40,19 @@ Both walk the tree with the same loop today. Both read `process_tree` line by li
 
 `scripts/test-window-title.sh` calls the kit from outside the agent's tree, so it passes with the fault, also on a Mac. The new cases put in the pane an agent that itself runs the kit's status line or hook, as the real ones do. On Linux a `pgrep` placed first in the `PATH` leaves its ancestors out of the real one's answer, as macOS's does, so the cases fail there with the previous code. The rest of the kit and the processes are the real ones.
 
+### D5. The whole test script runs on macOS
+
+The fault only shows on macOS, and there `scripts/test-window-title.sh` stopped before the cases of D4, for causes of the script itself:
+
+- **A fake agent is a copy of a program, not a link.** tmux on macOS names a pane's command after the file a link points to, so an `agy` linked to `sleep` is `sleep`. macOS also kills a copy of its own binaries (`/bin/bash`, `/bin/sleep`), so the copy is of the `bash` first in the `PATH`, which has to be one installed apart, as tmux is. When that copy does not start, the script says so at the beginning and stops, instead of failing case by case.
+- **The test folder is used by its physical path**, as the host-kit standards already ask: `/tmp` is a link there.
+- **A variable followed by a character that is not ASCII takes braces** (`${title}»`). In a UTF-8 locale, macOS's Bash takes the first byte of the character as part of the name, and `set -u` ends the script. The kit's scripts have the same fault in two error messages, fixed with it.
+- **A command whose exit code is not 0 on purpose or by a failure does not end the script** under `set -e`: the check reports it and the rest runs.
+
+What only shows on a Mac is found there: an agent on the owner's Mac runs the script and hands back what is left.
+
+Alternative: a separate issue. The owner asked for it here.
+
 ## Risks / Trade-offs
 
 - [On a machine with many processes, listing them all costs more than asking for one] → It replaces two processes started per process of the tree by two in total. Task 3.5 measures both on Linux.

@@ -9,6 +9,8 @@ On macOS, the window of a running Antigravity (`agy`) shows no mascot and no sta
 - The kit finds the processes of a pane in a way that also lists the ancestors of the process that asks, on macOS and Linux. The state of a running `agy` or Copilot CLI stays, whoever asks.
 - The reading of a resumed Copilot CLI's session walks the same tree and uses the same way.
 - A test calls the kit from a process the agent started, and fails with the previous code on Linux too.
+- `scripts/test-window-title.sh` runs to its end on macOS, where it stopped before reaching those cases, with the previous code too.
+- Two error messages of the kit (`twb-agent.sh`, `twb-native-host.sh`) no longer end the script on macOS with an unset variable: Bash there took the quote mark after the variable as part of its name.
 
 No API, payload, stored data or environment variable changes. No external service is touched.
 

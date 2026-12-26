@@ -36,6 +36,15 @@
   - The 18 checks of both blocks pass on macOS with the branch's code and Homebrew's bash 5.2. A copy of the system's `/bin/bash` is killed there (exit 137), so without another bash the fake agents do not start
   - The rest of `scripts/test-window-title.sh` stops before the new cases on macOS, with the previous code as with the branch's: links to `sleep`, the linked `/tmp` and `"$title»"` in a UTF-8 locale. It is older than this change and stays out of it
 
+## Fix of round 2
+
+- [x] F1.1 Delegate this group to `ka-developer`: finding R2-01, layer `host-kit`, tasks F1.2 to F1.4, `design.md` (D5)
+- [x] F1.2 In `scripts/test-window-title.sh`: the physical path of the test folder, the fake agents as copies of bash with a check at the start that such a copy runs, and no `set -e` stop on a check that fails. Verify it passes on Linux
+- [x] F1.3 Put braces around every variable followed by a character that is not ASCII in `host-kit/*.sh` and `scripts/test-*.sh`. Verify none is left
+- [x] F1.4 Write in `host-kit-standards.md` what these faults teach: braces before a character that is not ASCII, and fake programs as copies
+- [ ] F1.5 Run the whole script on macOS through the agent on the owner's Mac, bring back what it had to change there, and write the result under this task
+- [ ] F1.6 Commit the group with `/ka:commit` once the test command of `host-kit` passes
+
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

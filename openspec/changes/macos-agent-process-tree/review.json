@@ -63,8 +63,8 @@
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
-      "reason": null,
-      "route": "follow-up",
+      "reason": "The owner asked for this fix in this pull request",
+      "route": "fix",
       "followUp": null
     }
   ],

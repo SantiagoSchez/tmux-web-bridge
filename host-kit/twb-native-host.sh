@@ -53,7 +53,7 @@ case "$type" in
         exit 0
         ;;
     reveal) ;;
-    *) fail "El ayudante de la extensión de twb no sabe hacer «$type»" ;;
+    *) fail "El ayudante de la extensión de twb no sabe hacer «${type}»" ;;
 esac
 
 # La ruta, entera y sin saltos de línea (la quitarían las sustituciones de abajo); el home, si viene.

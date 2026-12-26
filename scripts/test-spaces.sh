@@ -44,12 +44,13 @@ cleanup() {
         for s in twbspe twbspt twbspc twbspn twbspx twbspv; do tmux -L "$s" -f /dev/null kill-server 2>/dev/null || true; done
         tmd kill-server 2>/dev/null || true
     fi
-    for pid in "${PIDS[@]}"; do kill "$pid" 2>/dev/null || true; done
+    # Con +: el Bash 3.2 de macOS da por sin definir un array vacío.
+    for pid in ${PIDS[@]+"${PIDS[@]}"}; do kill "$pid" 2>/dev/null || true; done
     pkill -P $$ -x sleep 2>/dev/null || true
     # Los hooks del kit que sigan en marcha acaban solos, pero uno que espera el candado de una
     # carpeta de estado ya borrada no acabaría nunca.
     for _ in $(seq 50); do pgrep -f "$REPO/host-kit/tmux-(window-title|spaces)\.sh" >/dev/null || break; sleep 0.2; done
-    for pid in "${SERVER_PID:-none}" "${KIT_PIDS[@]}"; do rm -rf /tmp/tmux-window-state-"$(id -u)"-"$pid"; done
+    for pid in "${SERVER_PID:-none}" ${KIT_PIDS[@]+"${KIT_PIDS[@]}"}; do rm -rf /tmp/tmux-window-state-"$(id -u)"-"$pid"; done
     if [ "${KEEP:-0}" = 1 ]; then echo "Conservado: $T"; else rm -rf "$T"; fi
 }
 trap cleanup EXIT
@@ -185,12 +186,17 @@ typed() {
 expect "…cada uno se reanuda con claude --resume" "$(typed api)|$(typed web)" '^claude --resume s1[|]claude --resume s2$'
 expect "…y el agente desconocido no teclea nada" "$(tm capture-pane -p -t web: | grep -c 's3')" '^0$'
 
-# agy corriendo en un panel: un enlace a sleep llamado agy. El kit solo cree el estado de un agy
-# si el árbol de procesos del panel lo tiene (agy no avisa al salir).
+# agy corriendo en un panel: una copia de bash llamada agy. El kit solo cree el estado de un agy
+# si el árbol de procesos del panel lo tiene (agy no avisa al salir). Una copia y no un enlace, y
+# de un bash instalado aparte: como en test-window-title.sh.
 mkdir -p "$T/fake"
-ln -sf "$(command -v sleep)" "$T/fake/agy"
+cp "$(command -v bash)" "$T/fake/agy"
+"$T/fake/agy" -c : || {
+    echo "Una copia de $(command -v bash) no arranca: pon delante en el PATH un bash instalado aparte, como el de Homebrew." >&2
+    exit 1
+}
 run_agy() {  # sesión
-    tm respawn-pane -k -t "$1:" "$T/fake/agy 600"
+    tm respawn-pane -k -t "$1:" "$T/fake/agy -c 'read -r -t 600 _; :'"
     for _ in $(seq 50); do [ "$(tm display-message -p -t "$1:" '#{pane_current_command}')" = agy ] && break; sleep 0.1; done
 }
 
@@ -466,7 +472,7 @@ tm kill-window -t "$ref"
 # El último cerraría la orden del prompt y colaría otra si tmux sustituyera sus «%%» (3.3).
 for name in "it's #{42} \"x\"; \$HOME" '`id` $(cd; touch marca) #[x] {%%} ~ \ ' \
     '%%"; run-shell "cd; touch marca"; set -g @x "'; do
-    echo "El nombre tecleado «$name»"
+    echo "El nombre tecleado «${name}»"
     typed="${name//\\/\\\\}"  # para printf %b
     # Con sed: bash 3.2 dejaría en el resultado las comillas de un reemplazo entrecomillado.
     stored="$name"
@@ -506,7 +512,7 @@ same "…queda como nombre tuyo: fijado y ya no generado" \
     "$(window_name "$win")|$(window_option @name_pinned)|$(window_option @name_auto)" 'deploy|1|'
 
 for name in 'done;' '-a' 'a,b'; do
-    echo "El nombre tecleado «$name»"
+    echo "El nombre tecleado «${name}»"
     key '\002,' "\025$name\r"
     same "…es el de la ventana" "$(window_name "$win")" "$name"
     key '\002R' "\025$name-espacio\r"
