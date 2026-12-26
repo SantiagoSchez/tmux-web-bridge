@@ -313,6 +313,11 @@ class HubSocket {
     });
   }
 
+  /** Closes, on every device, the notice of a machine out of reach; a failure becomes a toast. */
+  closeOfflineNotice(host: string): void {
+    void this.request((id) => ({ t: 'closeOfflineNotice', id, host })).catch((err: Error) => toast(err.message, 'error'));
+  }
+
   /** An account action. Errors reject with their `code` (needsLogin); the caller shows them. */
   account<T = unknown>(op: AccountOp): Promise<T> {
     return this.request<T>((id) => ({ t: 'account', id, ...op }));

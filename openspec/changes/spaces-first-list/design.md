@@ -110,7 +110,23 @@ The away entries never leave the hub: they have no number, and no device knows o
 
 **Decision.** `HostInfo` gains `offlineSince?: number` (epoch ms), present only in `error`. The notice shows while a machine is in `error` and its `sessions` are empty, so a drop shorter than the grace shows none. The count comes from `hiddenSpaces`. The preference `collapsedHosts` goes and `machinesFolded` (false by default) comes in.
 
-**Consequences.** The time starts again when the hub restarts. A machine that is off most of the day keeps its notice at the top, which is what the owner asked for.
+**Consequences.** The time starts again when the hub restarts. A machine that is off most of the day would keep its notice at the top, so the owner can close it (D11).
+
+### D11. The hub remembers which notices the owner closed
+
+**Context.** The owner wants to close the notice of a machine and not see it again until that machine has connected and been lost once more. A panel that is closed while the machine comes and goes learns nothing of it, and `offlineSince` starts again with the hub, so neither the device nor that time can tell one absence from the next.
+
+**Decision.** A store of the hub, `offline-notices.json` in the data directory, keeps the ids of the machines whose notice is closed. The message `closeOfflineNotice` (`host`) adds one, only while that machine is in `error`; a reading in `ok` takes it out, and so does deleting the machine. `connecting` and `error` leave it, so a restart of the hub keeps it. `HostInfo` gains `offlineNoticeClosed?: true`, which the hub adds where it prepares a machine for the panels, and the panel shows no notice for it. A write that fails is logged and stays in memory, as in D1.
+
+**Consequences.** Closing it on one device closes it on all. Any reading that succeeds counts as a connection, however short.
+
+### D12. The badge goes to the row's top right corner
+
+**Context.** The first version put the badge at the end of the row, before the buttons. On a phone, where the buttons are always in view, it left about 110 px for the name, the folder and the change lines. The owner compared three places in an HTML sample: above the buttons, in a line of its own, and at the start of the second line.
+
+**Decision.** The badge goes to the top right corner. On a touch screen it is above the buttons, whose drawings move down to leave it room while each button keeps the row's whole height as its target; the badge takes no press of its own. With a mouse, where the buttons show only over the row, it closes the line of the name and the lines under it take the whole width. The header of a space with several windows does the same in its single line.
+
+**Consequences.** On a touch screen the badge is as wide as the buttons, so a long machine name is cut there; the «Máquinas» block has it whole. A compact row grows to hold the badge over its buttons.
 
 ### Message flow
 
@@ -118,8 +134,9 @@ The away entries never leave the hub: they have no number, and no device knows o
 2. A device connects: `welcome`, `spaceOrder`, `tree` and the rest as today.
 3. The owner drops a space: the panel applies the order and sends `moveSpace`. `spaceMove` checks it, `SpaceOrder.move` applies it, the hub answers `result` and broadcasts `spaceOrder`.
 4. A machine is deleted: `SpaceOrder.forget(id)`, then `spaceOrder` and `tree`.
+5. The owner closes a machine's notice: the panel sends `closeOfflineNotice`; the hub keeps it, answers `result` and broadcasts that `host`.
 
-This adds a store to the hub's start and a case to its WebSocket handler, so the change needs a boot smoke test.
+This adds two stores to the hub's start and two cases to its WebSocket handler, so the change needs a boot smoke test.
 
 ## Risks / Trade-offs
 

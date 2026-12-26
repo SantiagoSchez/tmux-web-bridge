@@ -19,6 +19,14 @@ export function offlineNoticeText(hidden: number): string {
   return `sin conexión: ${hidden === 1 ? 'su espacio no se ve' : `sus ${hidden} espacios no se ven`}`;
 }
 
+/**
+ * Whether the list tells that a machine is out of reach: once its spaces left it (the hub holds them
+ * for a minute, so a short drop shows none), unless the owner closed that notice.
+ */
+export function showsOfflineNotice(host: Pick<HostInfo, 'status' | 'sessions' | 'offlineNoticeClosed'>): boolean {
+  return host.status === 'error' && host.sessions.length === 0 && !host.offlineNoticeClosed;
+}
+
 /** What the folded «Máquinas» says of its machines. */
 export function connectedSummary(hosts: readonly Pick<HostInfo, 'status'>[]): string {
   const connected = hosts.filter((h) => h.status === 'ok').length;

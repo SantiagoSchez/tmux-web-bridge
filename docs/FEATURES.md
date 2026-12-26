@@ -2419,7 +2419,9 @@ La lista lateral enseña los espacios de todas las máquinas en una sola lista, 
 ### La etiqueta con la máquina de cada espacio
 <!-- capability: space-list; requirement: a-badge-names-the-machine-of-each-space -->
 
-Cuando el panel tiene más de una máquina, cada espacio lleva al final de su fila una etiqueta con el nombre de la suya: en su única fila si tiene una sola ventana, y si no, en su cabecera. Las filas de sus ventanas no la llevan. Si el nombre del espacio es largo, se corta él con «…» y la etiqueta sigue en su sitio; un nombre de máquina que no cabe en la etiqueta también se corta, y sale entero al pasar el ratón. Con una sola máquina no hay etiquetas.
+Cuando el panel tiene más de una máquina, cada espacio lleva en la esquina superior derecha de su fila una etiqueta con el nombre de la suya: en su única fila si tiene una sola ventana, y si no, en su cabecera. Las filas de sus ventanas no la llevan. Si el nombre del espacio es largo, se corta él con «…» y la etiqueta sigue en su esquina; un nombre de máquina que no cabe en la etiqueta también se corta, y sale entero al pasar el ratón. Con una sola máquina no hay etiquetas.
+
+La etiqueta no quita ancho a las líneas que van bajo el nombre. En una pantalla táctil, donde los botones de la fila están siempre a la vista, va encima de ellos: el nombre, la carpeta y los cambios ocupan todo el ancho hasta los botones, que se pulsan igual que sin ella.
 
 ### Un número por espacio en toda la lista
 <!-- capability: space-list; requirement: the-spaces-are-numbered-down-the-whole-list -->
@@ -2434,9 +2436,16 @@ Junto a «Espacios» hay un solo botón «Nuevo espacio» y un solo «Programar 
 ### El aviso de una máquina sin conexión
 <!-- capability: space-list; requirement: a-machine-out-of-reach-is-told-at-the-top-of-the-list -->
 
-Mientras los espacios de una máquina sin conexión no salen en la lista, un aviso encima de los espacios lo dice, esté el bloque «Máquinas» plegado o no: «mac sin conexión: sus 2 espacios no se ven», «mac sin conexión: su espacio no se ve» si tiene uno, o solo «mac sin conexión» si no se le conoce ninguno. Al pulsarlo, el bloque se despliega y deja a la vista la fila de esa máquina.
+Mientras los espacios de una máquina sin conexión no salen en la lista, un aviso encima de los espacios lo dice, esté el bloque «Máquinas» plegado o no y salvo que lo hayas cerrado: «mac sin conexión: sus 2 espacios no se ven», «mac sin conexión: su espacio no se ve» si tiene uno, o solo «mac sin conexión» si no se le conoce ninguno. Al pulsarlo, el bloque se despliega y deja a la vista la fila de esa máquina.
 
 Cuando la máquina vuelve, el aviso se va y sus espacios salen en su sitio. Un corte tan breve que sus espacios no llegan a dejar la lista no muestra ningún aviso.
+
+### Cerrar el aviso de una máquina sin conexión
+<!-- capability: space-list; requirement: the-notice-of-a-machine-out-of-reach-can-be-closed -->
+
+El aviso tiene un botón, «Cerrar aviso», que lo quita de todos tus dispositivos: si lo cierras en el móvil, también se va del ordenador. No vuelve al recargar el panel ni al reiniciarse el servidor central. Solo sale otra vez cuando la máquina conecta y se vuelve a perder, aunque entretanto no hubiera ningún panel abierto.
+
+Cerrar el aviso de una máquina no toca los de las demás ni despliega el bloque «Máquinas», donde la fila de esa máquina sigue diciendo «sin conexión».
 
 ### La lista vacía
 <!-- capability: space-list; requirement: an-empty-list-offers-a-new-space -->

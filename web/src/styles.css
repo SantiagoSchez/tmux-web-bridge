@@ -1094,19 +1094,31 @@ body.list-dragging * {
   gap: 8px;
   padding: 8px 0 0 4px;
 }
-/* A machine out of reach whose spaces left the list, at its top. */
+/* A machine out of reach whose spaces left the list, at its top: the button that shows its row and,
+   beside it, the one that closes the notice. */
 .offline-notice {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
   margin-top: 8px;
-  padding: 8px 12px;
   border-radius: var(--radius);
   background: var(--error-bg);
   color: var(--error-fg);
   font-size: 13px;
+}
+.offline-show {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0 8px 12px;
   text-align: left;
+}
+.offline-close {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  min-height: 40px;
 }
 .space-empty {
   display: flex;
@@ -1123,7 +1135,9 @@ body.list-dragging * {
   flex-shrink: 0;
   white-space: nowrap;
 }
-/* The machine of a space, at the end of its row: whole while the space's name keeps a few letters. */
+/* The machine of a space, at the top right corner of its row. With a mouse it closes the line of the
+   name, whole while the name keeps a few letters; on a touch screen it sits above the row's buttons
+   (see their rules). */
 .machine-badge {
   flex: 0 1 auto;
   min-width: 0;
@@ -1134,17 +1148,27 @@ body.list-dragging * {
   padding: 1px 6px;
   border-radius: 5px;
   border: 1px solid var(--surface1);
-  font: 500 10.5px/1.5 var(--mono);
+  font: 500 10.5px/1.5 var(--sans);
   color: var(--subtext0);
 }
+/* A one-window row's first line, with the badge at its end. */
+.win-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
 /* The name takes what the badge leaves, down to those letters: only then is the badge cut. */
-.session-toggle .session-name {
+.win-head > .win-line {
+  flex: 1 1 0;
+  min-width: 5ch;
+}
+.session-toggle:has(> .machine-badge) > .session-name {
   flex-shrink: 99999;
   min-width: 5ch;
 }
-.session.solo .win-body {
-  flex: 1 1 0;
-  min-width: 5ch;
+.session-toggle:has(> .machine-badge) > .attached {
+  flex-shrink: 0;
 }
 .session-toggle .machine-badge {
   margin-left: auto;
@@ -1469,6 +1493,49 @@ body.list-dragging * {
   }
   .win-act + .win-act {
     margin-left: 0;
+  }
+  /* The machine's badge takes the corner above the row's buttons and takes no press: each button
+     keeps the row's whole height as its target, and only its drawing moves down. In the DOM it stays
+     inside the row's button, so the button's name keeps the machine. */
+  .win .machine-badge,
+  .session-head .machine-badge {
+    position: absolute;
+    top: 5px;
+    max-width: 83px;
+    padding: 0 5px;
+    line-height: 1.4;
+    pointer-events: none;
+  }
+  /* Past the row's button, over the three buttons of a one-window space and the padding after them. */
+  .win .machine-badge {
+    right: calc(5px - 3 * 28px - 4px);
+  }
+  .session-head:has(.machine-badge) {
+    position: relative;
+    padding-block: 0;
+  }
+  .session-head .machine-badge {
+    right: 5px;
+  }
+  /* Wider than the header's two buttons (60px) and the gap before them: the rest is left free. */
+  .session-toggle:has(> .machine-badge) {
+    padding-right: 24px;
+  }
+  .win-row:has(.machine-badge) .win-act,
+  .session-head:has(.machine-badge) .win-act {
+    padding-top: 18px;
+  }
+  /* A compact row grows just enough to hold the badge over its buttons. */
+  .tree.compact .win:has(.machine-badge),
+  .tree.compact .session-head:has(.machine-badge) {
+    min-height: 44px;
+  }
+  .tree.compact .machine-badge {
+    top: 3px;
+  }
+  .tree.compact .win-row:has(.machine-badge) .win-act,
+  .tree.compact .session-head:has(.machine-badge) .win-act {
+    padding-top: 16px;
   }
 }
 /* With a mouse, only on the row under it, over its end: the name and the rest of the row take

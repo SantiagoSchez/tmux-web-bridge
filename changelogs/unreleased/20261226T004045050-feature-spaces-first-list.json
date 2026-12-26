@@ -1,7 +1,7 @@
 {
   "type": "changed",
   "scope": "web",
-  "description": "La lista enseña juntos los espacios de todas las máquinas, en una sola lista numerada, con el nombre de su máquina al final de cada fila. Los ordenas arrastrándolos o desde su menú, mezclando máquinas como quieras, y el orden se guarda en el servidor central. Ctrl+Shift+N, en el panel, va al espacio N de toda la lista; en una terminal fuera del panel, cada tmux sigue con su propia numeración. Las máquinas pasan a «Máquinas», un bloque plegable al pie con su carga y su menú, y si una pierde la conexión, un aviso arriba dice cuántos espacios suyos no se ven",
-  "breaking": false,
-  "pr": "250"
+  "description": "La lista enseña juntos los espacios de todas las máquinas, en una sola lista numerada, con el nombre de su máquina en la esquina de cada fila. Los ordenas arrastrándolos o desde su menú, mezclando máquinas como quieras, y el orden se guarda en el servidor central. Ctrl+Shift+N, en el panel, va al espacio N de toda la lista; en una terminal fuera del panel, cada tmux sigue con su propia numeración. Las máquinas pasan a «Máquinas», un bloque plegable al pie con su carga y su menú, y si una pierde la conexión, un aviso arriba dice cuántos espacios suyos no se ven. Ese aviso se puede cerrar, y no vuelve hasta que la máquina conecte y se pierda otra vez",
+  "pr": "250",
+  "breaking": false
 }

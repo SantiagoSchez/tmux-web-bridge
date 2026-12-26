@@ -99,54 +99,65 @@
 - [x] 10.1 R3-01: the scenario «The order cannot be written» speaks of the file of the order alone, which is what the fix of round 2 covers. The uncaught writes of `board.ts` and `usage.ts` come from before this change and stay out of it. No layer holds the finding's path, so nothing is delegated.
 - [x] 10.2 Commit the group with `/ka:commit` once the full test commands pass.
 
-## 11. Run tests, typecheck and lint
+## 11. Fix of the human review
+
+- [x] 11.1 Delegate this group to `ka-developer`: layers server (with `shared/`) and web, tasks 11.2 to 11.4, `design.md` (D11, D12) and the delta of `space-list`.
+- [x] 11.2 The store of the closed notices, the message `closeOfflineNotice` and `HostInfo.offlineNoticeClosed`. Verify in `server/src/offline-notices.test.ts`, failing first: closed while in `error` only, kept through `connecting`, `error` and a restart, dropped on `ok` and with the machine, and a failed write.
+- [x] 11.3 The notice with its «Cerrar aviso» button, apart from the one that shows the machine's row.
+- [x] 11.4 The badge at the top right corner of the row, above the buttons on a touch screen, in the detailed and compact lists.
+- [x] 11.5 On an isolated hub, at a phone's size by touch, at 240 px and on a wide screen with the mouse, detailed and compact: the badge, the buttons under it, the drag, and the notice closed on one device, after a reload, after a restart of the hub and after the machine comes back and is lost again. The hub starts with the new store (boot smoke test).
+- [x] 11.6 Bring `README.md`, the standards and the changelog entries up to date with both, with `/ka:update-docs`.
+- [x] 11.7 Commit the group with `/ka:commit` once the full test commands pass.
+
+## 12. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 11.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`.
-- [x] 11.2 Run `pnpm --filter web typecheck`.
-- [x] 11.3 Run `pnpm --filter browser-extension typecheck` and `pnpm --filter stream-deck-plugin typecheck`, since both read `shared/types.ts`.
-- [x] 11.4 Run `ka pr-check --before-review`, fix every failure and commit the fix with `/ka:commit`.
+- [x] 12.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`.
+- [x] 12.2 Run `pnpm --filter web typecheck`.
+- [x] 12.3 Run `pnpm --filter browser-extension typecheck` and `pnpm --filter stream-deck-plugin typecheck`, since both read `shared/types.ts`.
+- [x] 12.4 Run `ka pr-check --before-review`, fix every failure and commit the fix with `/ka:commit`.
 
-## 12. Update the documentation and the changelog
+## 13. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 12.1 Run `/ka:update-docs`: the server standards (the space order's store, and `orderWindows` alone as the action that reorders tmux), the web standards (the list's order comes from one computed signal) and the host-kit standards (the hub no longer writes `@space_num`).
-- [x] 12.2 Update `README.md`: the shortcuts, «Nuevo espacio», «Ordenar la lista arrastrando», «Programar mensaje» and, in «Ruta de estado», the order of the panes and what `spaceNum` is.
-- [x] 12.3 Bring the Purpose of `openspec/specs/list-order`, `machine-head` and `new-space-dialog` up to date in their main files.
-- [x] 12.4 Add the changelog entry with `/ka:changelog`.
-- [x] 12.5 Commit the group with `/ka:commit`.
+- [x] 13.1 Run `/ka:update-docs`: the server standards (the space order's store, and `orderWindows` alone as the action that reorders tmux), the web standards (the list's order comes from one computed signal) and the host-kit standards (the hub no longer writes `@space_num`).
+- [x] 13.2 Update `README.md`: the shortcuts, «Nuevo espacio», «Ordenar la lista arrastrando», «Programar mensaje» and, in «Ruta de estado», the order of the panes and what `spaceNum` is.
+- [x] 13.3 Bring the Purpose of `openspec/specs/list-order`, `machine-head` and `new-space-dialog` up to date in their main files.
+- [x] 13.4 Add the changelog entry with `/ka:changelog`.
+- [x] 13.5 Commit the group with `/ka:commit`.
 
-## 13. Review loop
+## 14. Review loop
 <!-- ka-step: 6 -->
 
-- [x] 13.1 Run `/opsx:verify` and fix what it reports through the artifacts. When a file changed after group 11, run the test commands again and commit with `/ka:commit`.
-- [x] 13.2 Run `/ka:adversarial-review spaces-first-list`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions and fix what blocks.
-- [x] 13.3 Open the pull request with `/ka:commit --pr`.
-- [x] 13.4 Run `/ka:review-pr` in rounds, each recorded with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
+- [x] 14.1 Run `/opsx:verify` and fix what it reports through the artifacts. When a file changed after group 12, run the test commands again and commit with `/ka:commit`.
+- [x] 14.2 Run `/ka:adversarial-review spaces-first-list`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions and fix what blocks.
+- [x] 14.3 Open the pull request with `/ka:commit --pr`.
+- [ ] 14.4 Run `/ka:review-pr` in rounds, each recorded with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
 
-## 14. Update the feature catalogue
+## 15. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [x] 14.1 Run `/ka:update-features spaces-first-list`.
-- [x] 14.2 Run `ka features-check --strict`, which must exit 0.
-- [x] 14.3 Run `pnpm --filter server test` and, if a spec delta changed, `ka pr-check --before-review`; commit with `/ka:commit` once they pass.
+- [x] 15.1 Run `/ka:update-features spaces-first-list`.
+- [x] 15.2 Run `ka features-check --strict`, which must exit 0.
+- [x] 15.3 Run `pnpm --filter server test` and, if a spec delta changed, `ka pr-check --before-review`; commit with `/ka:commit` once they pass.
 
-## 15. Green E2E pipeline run
+## 16. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [x] 15.1 Record that the project has no E2E suite, so this step does not apply.
+- [x] 16.1 Record that the project has no E2E suite, so this step does not apply.
 
-## 16. Human review
+## 17. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 16.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
-- [ ] 16.2 Ask the user with `AskUserQuestion` who reviews the pull request, and wait for the approval or record that the user takes it as good.
-- [ ] 16.3 Record how the review ended with `ka review-rounds human-review`.
+- [x] 17.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+  - at 5a693c1: deployed on the hub, which answers with that commit; it ran 9e38503 before.
+- [ ] 17.2 Ask the user with `AskUserQuestion` who reviews the pull request, and wait for the approval or record that the user takes it as good.
+- [ ] 17.3 Record how the review ended with `ka review-rounds human-review`.
 
-## 17. features-check before the archive
+## 18. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 17.1 Run `ka features-check --strict`, which must exit 0.
+- [ ] 18.1 Run `ka features-check --strict`, which must exit 0.
 
 ## Workflow follow-up
 

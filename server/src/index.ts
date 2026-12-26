@@ -54,6 +54,7 @@ import { GeminiLimitWatch, reportGeminiRestart } from './gemini-watch.js';
 import { HostMonitor } from './host.js';
 import { checkLimits, type LimitsCheck, SentLimits } from './limits-check.js';
 import { Notifier, respondToChoice } from './notifications.js';
+import { ClosedNotices } from './offline-notices.js';
 import { HostOrder } from './order.js';
 import { healthAnswer } from './health.js';
 import { paneResolved } from './pane-notice.js';
@@ -110,6 +111,8 @@ const lastStats = new Map<string, MachineStats>();
 const hostOrder = new HostOrder(config.dataDir, () => [...hosts.keys()]);
 /** The panel's one list of every machine's spaces, in the owner's order. */
 const spaceOrder = new SpaceOrder(config.dataDir, () => hostOrder.list);
+/** The machines out of reach whose notice the owner closed. */
+const closedNotices = new ClosedNotices(config.dataDir);
 // Each agent keeps its accounts apart, in its backend's file: Claude Code's are the only ones
 // so far, and the panel's. Removing an account in use picks where its machines go as the
 // automatic switch would: with the statusline readings, in the panel's order.
@@ -357,7 +360,8 @@ function checkNow(): LimitsCheck {
 
 function hostView(info: HostInfo, check: LimitsCheck): HostInfo {
   const kept = check.kept.get(info.id);
-  return info.limits && kept ? { ...info, limits: kept } : info;
+  const view = info.limits && kept ? { ...info, limits: kept } : info;
+  return closedNotices.has(info.id) ? { ...view, offlineNoticeClosed: true } : view;
 }
 
 function treeView(check: LimitsCheck): HostInfo[] {
@@ -417,6 +421,8 @@ function attachHost(saved: SavedHost): HostMonitor {
     const renamed = spaceRenames.see(info);
     if (renamed.length) settings.renameSpacePalettes(info.id, renamed);
     if (spaceOrder.see(info)) broadcastSpaceOrder();
+    // Ahead of the broadcast, which tells whether the machine's notice is closed.
+    closedNotices.see(info);
     const check = checkNow();
     broadcastHost(info, check);
     if (sent.accountsChanged(check)) broadcastAccounts(check);
@@ -761,6 +767,14 @@ app.get('/ws', { websocket: true }, (ws, req) => {
           if (moved) broadcastSpaceOrder();
           break;
         }
+        case 'closeOfflineNotice': {
+          const lost = hosts.get(msg.host);
+          if (!lost) throw new Error('Máquina desconocida');
+          const closed = closedNotices.close(lost.snapshot);
+          send(ws, { t: 'result', id: msg.id, ok: true });
+          if (closed) broadcastHost(lost.snapshot, checkNow());
+          break;
+        }
         case 'updateCheck':
           updates.setEnabled(msg.enabled === true);
           break;
@@ -824,7 +838,7 @@ app.get('/ws', { websocket: true }, (ws, req) => {
           break;
       }
     } catch (err) {
-      if (msg.t === 'action' || msg.t === 'account' || msg.t === 'moveSpace') {
+      if (msg.t === 'action' || msg.t === 'account' || msg.t === 'moveSpace' || msg.t === 'closeOfflineNotice') {
         send(ws, { t: 'result', id: msg.id, ok: false, error: (err as Error).message, code: err instanceof NeedsLoginError ? err.code : undefined });
       } else app.log.warn(err);
     }
@@ -1426,6 +1440,7 @@ app.post('/api/machines/:id/delete', async (req, reply) => {
   settings.forgetHost(id);
   spaceRenames.forget(id);
   spaceOrder.forget(id);
+  closedNotices.forget(id);
   broadcastSpaceOrder();
   for (const a of automations.info.filter((x) => x.host === id && x.enabled)) automations.upsert({ ...a, enabled: false });
   machinesChanged();

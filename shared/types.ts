@@ -436,6 +436,8 @@ export interface HostInfo {
   error?: string;
   /** While `status` is 'error': since when the hub has not reached it (epoch ms), counted again from a restart of the hub. */
   offlineSince?: number;
+  /** The owner closed the notice of this machine out of reach (ClientMessage `closeOfflineNotice`): no panel shows it until the machine connects and is lost again. */
+  offlineNoticeClosed?: true;
   sessions: SessionInfo[];
   /** tmux prefix key as tmux names it (C-a, C-b...). */
   prefix?: string;
@@ -1547,6 +1549,8 @@ export type ClientMessage =
   | { t: 'hostOrder'; hosts: string[] }
   /** Moves a space of the panel's list ahead of `before` (null: last), both named by machine and space name; answered with `result`. */
   | { t: 'moveSpace'; id: number; host: string; session: string; before: SpaceRef | null }
+  /** Closes, for every device, the notice of a machine out of reach; a connected machine has none to close. Answered with `result`. */
+  | { t: 'closeOfflineNotice'; id: number; host: string }
   | { t: 'updateCheck'; enabled: boolean }
   | { t: 'updateDismiss'; version: string }
   | { t: 'settings'; settings: Partial<HubSettings> }

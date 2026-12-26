@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { connectedSummary, machineStatusText, offlineNoticeText, schedulingMachine, spaceMoveTo } from '../../shared/space-list.js';
-import type { HostStatus } from '../../shared/types.js';
+import { connectedSummary, machineStatusText, offlineNoticeText, schedulingMachine, showsOfflineNotice, spaceMoveTo } from '../../shared/space-list.js';
+import type { HostStatus, SessionInfo } from '../../shared/types.js';
 
 const NOW = 1_800_000_000_000;
 const offline = (ago?: number) => machineStatusText({ status: 'error', ...(ago !== undefined && { offlineSince: NOW - ago }) }, NOW);
@@ -24,6 +24,20 @@ test('the notice of a machine out of reach counts the spaces that left the list'
   assert.equal(offlineNoticeText(2), 'sin conexión: sus 2 espacios no se ven');
   assert.equal(offlineNoticeText(1), 'sin conexión: su espacio no se ve');
   assert.equal(offlineNoticeText(0), 'sin conexión');
+});
+
+const SHOP: SessionInfo = { id: '$0', name: 'shop', created: 1, num: 1, icon: '', attached: 0, windows: [] };
+
+test('a machine out of reach shows its notice once its spaces left the list', () => {
+  assert.equal(showsOfflineNotice({ status: 'error', sessions: [] }), true);
+  // A drop shorter than the hub's grace: the spaces are still listed.
+  assert.equal(showsOfflineNotice({ status: 'error', sessions: [SHOP] }), false);
+  assert.equal(showsOfflineNotice({ status: 'ok', sessions: [] }), false);
+  assert.equal(showsOfflineNotice({ status: 'connecting', sessions: [] }), false);
+});
+
+test('a notice the owner closed does not show', () => {
+  assert.equal(showsOfflineNotice({ status: 'error', sessions: [], offlineNoticeClosed: true }), false);
 });
 
 test('the folded «Máquinas» says how many machines are connected', () => {

@@ -8,13 +8,13 @@ There is no GitHub issue: the owner asked for it in the chat and approved an HTM
 
 ## What Changes
 
-- The side list shows every machine's spaces together, with no machine headers. With several machines, each space carries a badge with its machine's name at the end of its row.
+- The side list shows every machine's spaces together, with no machine headers. With several machines, each space carries a badge with its machine's name at the top right corner of its row.
 - The owner orders that list by hand, across machines. The hub keeps the order for every device; each machine's tmux keeps its own order and numbers.
 - The spaces are numbered 1…n down the whole list, and Ctrl+Shift+1…9 goes to the space with that number on any machine. The kit's shortcuts in a machine's tmux still follow that machine's own numbers.
 - A foldable «Máquinas» block at the foot of the list holds one row per machine: connection, load and its «⋯» menu. The machines are reordered there.
-- A machine that lost its connection is told at the top of the list, also with the block folded, and its spaces keep their numbers.
+- A machine that lost its connection is told at the top of the list, also with the block folded, and its spaces keep their numbers. The owner can close that notice, and it does not come back until the machine connects and is lost again.
 - One «Nuevo espacio» button offers the folders of every connected machine, each with its machine's badge. «Otra carpeta», «Temporal» and «Vacío» ask for the machine when there are several. The search's «Acciones» holds one «Nuevo espacio» too, and «Programar mensaje» becomes one button.
-- **BREAKING** (panel ↔ hub WebSocket only): the action `orderSpaces` goes away, since the panel no longer renumbers a machine's tmux. The messages `moveSpace` and `spaceOrder` come in, and `HostInfo` gains `offlineSince`. The hub serves the panel, so both change together.
+- **BREAKING** (panel ↔ hub WebSocket only): the action `orderSpaces` goes away, since the panel no longer renumbers a machine's tmux. The messages `moveSpace`, `spaceOrder` and `closeOfflineNotice` come in, and `HostInfo` gains `offlineSince` and `offlineNoticeClosed`. The hub serves the panel, so both change together.
 - In `GET /api/status` no field changes its name or its meaning. The panes of a machine in the same state, and the first space its `link` opens, follow the new list order.
 
 ## Capabilities
@@ -46,7 +46,7 @@ There is no GitHub issue: the owner asked for it in the chat and approved an HTM
 
 ## Impact
 
-- **server** (with `shared/`): a new store of the order (`space-order.json` in the data directory), two WebSocket messages, `HostInfo.offlineSince`, the order in `server/src/status.ts`, and `orderSpaces` removed from `server/src/actions.ts`.
+- **server** (with `shared/`): a new store of the order (`space-order.json` in the data directory) and one of the closed notices (`offline-notices.json`), three WebSocket messages, `HostInfo.offlineSince` and `HostInfo.offlineNoticeClosed`, the order in `server/src/status.ts`, and `orderSpaces` removed from `server/src/actions.ts`.
 - **web**: `Tree.tsx`, `Dialogs.tsx`, `menus.ts`, `shortcuts.ts`, `state.ts`, `actions.ts`, `Palette.tsx`, `Grid.tsx`, `LimitsBar.tsx`, the preferences and the stylesheet.
 - **host-kit**, **browser-extension** and **stream-deck-plugin**: no code change.
 - Documentation: `README.md`, `docs/FEATURES.md` and the server, web and host-kit standards.

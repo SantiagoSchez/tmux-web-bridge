@@ -3,7 +3,7 @@ import { changeLine } from '../../../shared/change-progress';
 import { homePath } from '../../../shared/folders';
 import { ALL_STATS_SHOWN, statsItems, visibleStats } from '../../../shared/machine-stats';
 import { stateAgent } from '../../../shared/mascots';
-import { connectedSummary, machineStatusText, offlineNoticeText, schedulingMachine } from '../../../shared/space-list';
+import { connectedSummary, machineStatusText, offlineNoticeText, schedulingMachine, showsOfflineNotice } from '../../../shared/space-list';
 import { oneWindowNames } from '../../../shared/space-names';
 import { hiddenSpaces, type ListedSpace } from '../../../shared/space-order';
 import type { HostInfo, PaneInfo, SessionInfo, WindowInfo } from '../../../shared/types';
@@ -15,6 +15,7 @@ import { openWindow, route } from '../router';
 import { activity, agentMessages, hosts, hubSettings, isSolo, listedSpaces, machineStats, multiHost, pending, spaceOrder, spacePaletteOf, stateLabel, toast, wsStatus, type PaneRef } from '../state';
 import { ago, clock, duration } from '../time';
 import { updateInfo } from '../updates';
+import { hub } from '../ws';
 import { AgentMessageCard } from './AgentMessage';
 import { LoadItems, showHoverTip, spaceTip, statsTip, useHoverTip, windowTip } from './HoverTip';
 import { IconBranch, IconClose, IconMore, IconPlus, IconScheduled, IconWorktree } from './icons';
@@ -148,8 +149,8 @@ function PendingCard({ item, fresh, cardRef }: { item: PaneRef; fresh: boolean; 
 }
 
 /**
- * One notice per machine out of reach whose spaces left the list (the hub holds them for a
- * minute, so a short drop shows none). Pressing it unfolds «Máquinas» at the machine's row.
+ * One notice per machine out of reach (`showsOfflineNotice`). Pressing it unfolds «Máquinas» at
+ * the machine's row; its other button closes it on every device, until the machine is lost again.
  */
 function OfflineNotices() {
   const reveal = (tree: Element | null, id: string) => {
@@ -159,16 +160,19 @@ function OfflineNotices() {
   };
   return (
     <>
-      {hosts.value
-        .filter((h) => h.status === 'error' && h.sessions.length === 0)
-        .map((h) => (
-          <button key={h.id} type="button" class="offline-notice" onClick={(e) => reveal(e.currentTarget.closest('.tree'), h.id)}>
+      {hosts.value.filter(showsOfflineNotice).map((h) => (
+        <div key={h.id} class="offline-notice">
+          <button type="button" class="offline-show" onClick={(e) => reveal(e.currentTarget.closest('.tree'), h.id)}>
             <span class="dot dot-closed" aria-hidden="true" />
             <span>
               <b>{h.name}</b> {offlineNoticeText(hiddenSpaces(spaceOrder.value, h))}
             </span>
           </button>
-        ))}
+          <button type="button" class="offline-close" aria-label={`Cerrar el aviso de ${h.name}`} title="Cerrar aviso" onClick={() => hub.closeOfflineNotice(h.id)}>
+            <IconClose />
+          </button>
+        </div>
+      ))}
     </>
   );
 }
@@ -226,7 +230,10 @@ function dragSpace(e: PointerEvent, host: HostInfo, session: SessionInfo): void 
   startListDrag(e, { kind: 'space', id: spaceRowId(host, session), group: '', drop: (i) => moveSpace(host, session, i) });
 }
 
-/** The machine of a space, at the end of its row, whose tip has the whole name. */
+/**
+ * The machine of a space, at the top right corner of its row (styles.css: above the buttons on a
+ * touch screen, at the end of the name's line with a mouse). The row's tip has the whole name.
+ */
 const MachineBadge = ({ name }: { name: string }) => <span class="machine-badge">{name}</span>;
 
 /** «Máquinas», at the foot of the list: one row per machine; a single connected one needs none. */
@@ -437,9 +444,13 @@ function SoloSession({ host, session, window, num, drag }: { host: HostInfo; ses
             )}
           </span>
           <span class="win-body">
-            <span class="win-line">
-              <span class={`session-name ${names.pinned ? 'pinned' : ''}`}>{names.lead}</span>
-              <span class="win-meta">{meta.join(' · ')}</span>
+            {/* The badge stays outside .win-line, which would wrap it out of sight. */}
+            <span class="win-head">
+              <span class="win-line">
+                <span class={`session-name ${names.pinned ? 'pinned' : ''}`}>{names.lead}</span>
+                <span class="win-meta">{meta.join(' · ')}</span>
+              </span>
+              {multiHost.value && <MachineBadge name={host.name} />}
             </span>
             <WhereLine host={host} pane={active} space={other} />
             <ChangeLines pane={active} />
@@ -447,7 +458,6 @@ function SoloSession({ host, session, window, num, drag }: { host: HostInfo; ses
           {session.attached > 0 && <span class="attached" title="Hay un cliente de tmux conectado" />}
           {window.bell && <span class="flag flag-bell" title="Campana" />}
           {window.activity && <span class="flag flag-activity" title="Actividad" />}
-          {multiHost.value && <MachineBadge name={host.name} />}
         </button>
         <span class="win-acts">
           <button class="win-act" aria-label={`Nueva ventana en ${session.name}`} title="Nueva ventana" onClick={() => newWindow(host, session)}>

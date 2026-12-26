@@ -18,13 +18,13 @@ The side list SHALL show the spaces of every machine as one list under the title
 
 ### Requirement: A badge names the machine of each space
 
-When the panel has more than one machine, each space SHALL show its machine's name in a badge at the end of its row: the only row of a one-window space, or the header of any other. The rows of a space's windows SHALL NOT carry it. A name too long for the badge SHALL be cut with «…» and show whole on hover, and the badge SHALL keep its place while a long space name is cut. With a single machine there SHALL be no badge.
+When the panel has more than one machine, each space SHALL show its machine's name in a badge at the top right corner of its row: the only row of a one-window space, or the header of any other. The rows of a space's windows SHALL NOT carry it. The badge SHALL take no width from the lines under the name and, on a touch screen, SHALL sit above the row's buttons. A name too long for it SHALL be cut with «…» and show whole on hover. With a single machine there SHALL be no badge.
 
 #### Scenario: A space with one window
 
 - **GIVEN** the machines «linux-box» and «mac», and the one-window space «shop» on «linux-box»
 - **WHEN** the side list shows it, detailed or compact
-- **THEN** its row ends with the badge «linux-box»
+- **THEN** the badge «linux-box» is at the top right corner of its row
 
 #### Scenario: A space with several windows
 
@@ -36,7 +36,13 @@ When the panel has more than one machine, each space SHALL show its machine's na
 
 - **GIVEN** two machines and a space whose name does not fit beside its badge
 - **WHEN** the side list shows it
-- **THEN** the name is cut with «…» and the badge shows whole at the end of the row
+- **THEN** the name is cut with «…» and the badge stays whole at the corner
+
+#### Scenario: On a phone
+
+- **GIVEN** two machines and the detailed list on a touch screen, where each row keeps its buttons in view
+- **WHEN** the owner looks at a one-window space
+- **THEN** its badge is above the buttons, its name, its folder and its change lines take all the width up to the buttons, and pressing any button does the same as without the badge
 
 #### Scenario: A single machine
 
@@ -78,7 +84,7 @@ Beside «Espacios», the side list SHALL hold one «Nuevo espacio» button and o
 
 ### Requirement: A machine out of reach is told at the top of the list
 
-While a machine without connection has its spaces out of the list, the side list SHALL say so above the spaces, with its name and how many spaces do not show, whether the «Máquinas» block is folded or not. Pressing the notice SHALL unfold the block and bring that machine's row into view. A drop so short that its spaces are still listed SHALL show no notice.
+While a machine without connection has its spaces out of the list, the side list SHALL say so above the spaces, unless the owner closed that notice, with its name and how many spaces do not show, whether the «Máquinas» block is folded or not. Pressing the notice SHALL unfold the block and bring that machine's row into view. A drop so short that its spaces are still listed SHALL show no notice.
 
 #### Scenario: A machine that had spaces
 
@@ -109,6 +115,28 @@ While a machine without connection has its spaces out of the list, the side list
 - **GIVEN** the notice about «mac»
 - **WHEN** «mac» connects again
 - **THEN** the notice goes away and its spaces show in their places
+
+### Requirement: The notice of a machine out of reach can be closed
+
+The notice SHALL hold a button «Cerrar aviso» that takes it away on every device. The hub SHALL remember it, also across a restart of its own, until the machine connects again: the next time that machine is lost, the notice SHALL show. Closing the notice of one machine SHALL leave the others' in place, and the row of the «Máquinas» block SHALL still say that the machine has no connection.
+
+#### Scenario: Closing it
+
+- **GIVEN** the notices about «mac» and «dev-box», both without connection
+- **WHEN** the owner closes the one about «mac» on the phone
+- **THEN** it goes away on the phone and on the computer, the one about «dev-box» stays, the «Máquinas» block does not unfold, and its row of «mac» says «sin conexión»
+
+#### Scenario: The panel or the hub starts again
+
+- **GIVEN** the notice about «mac» closed and «mac» still without connection
+- **WHEN** the owner reloads the panel, or the hub restarts
+- **THEN** the notice does not come back
+
+#### Scenario: The machine comes back and is lost again
+
+- **GIVEN** the notice about «mac» closed
+- **WHEN** «mac» connects, with no panel open, and later loses its connection until its spaces leave the list
+- **THEN** the notice about «mac» shows again
 
 ### Requirement: An empty list offers a new space
 
