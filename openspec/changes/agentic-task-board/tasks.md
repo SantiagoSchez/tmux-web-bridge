@@ -110,7 +110,8 @@
 ## 11. The whole change with real agents
 
 - [ ] 11.1 With a hub, a data folder and a tmux of their own, launch from the board one task written by hand per agent (Claude Code, Antigravity, Copilot CLI) in a temporary folder. For each one, answer from the card a question with an option and with free text, answer a permission, send a text while it works and mark it done. Output: what each agent did in each case, what failed included.
-- [ ] 11.2 Measure the board with 20 cards, 6 of them in Doing, on a phone-sized screen with the processor slowed down: time per frame with and without the mascots. If the mascots cost more than the background does, stop those out of view (D14). Output: the two numbers.
+- [x] 11.2 Measure the board with 20 cards, 6 of them in Doing, on a phone-sized screen with the processor slowed down: time per frame with and without the mascots. If the mascots cost more than the background does, stop those out of view (D14). Output: the two numbers.
+  - At 390x844 with the processor slowed down 6 times, 6 cards in Doing and 3 of them in view (median of 3 runs of 10 s, Chrome without a GPU): 50.0 ms per frame with the mascots, 16.7 ms without them. Main thread on their own: mascots 876 ms/s, background 62 ms/s. The mascots cost more, so those out of view stop: 33.3 ms per frame, and 612 ms/s for the mascots on their own.
 - [ ] 11.3 Fix what 11.1 and 11.2 show, test first, delegated to `ka-developer` when it lies in a layer, and commit it with `/ka:commit`.
 
 ## 12. Run tests, typecheck and lint

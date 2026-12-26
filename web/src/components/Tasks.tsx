@@ -78,7 +78,7 @@ export function Tasks() {
               )}
               <ul class="tb-list" aria-label={columnName(c)}>
                 {view[c].map((t) => (
-                  <TaskCard key={t.id} t={t} open={t.id === open?.id} />
+                  <TaskCard key={t.id} t={t} open={t.id === open?.id} covered={covered} />
                 ))}
               </ul>
               {!view[c].length && <p class="tb-empty">{EMPTY[c]}</p>}

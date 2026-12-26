@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef } from 'preact/hooks';
+import type { RefObject } from 'preact';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { isTempTarget, taskWindow, waitsForOwner, type TaskState } from '../../../shared/board';
 import { stateAgent } from '../../../shared/mascots';
 import type { BoardTask } from '../../../shared/types';
@@ -77,9 +78,40 @@ export function taskView(t: BoardTask) {
 
 export type TaskView = ReturnType<typeof taskView>;
 
-/** The task's mascot: moving in Doing, still in the Inbox and in Done. */
-export function TaskMascot({ view }: { view: TaskView }) {
-  return <Mascot agent={view.agent} state={view.pose} palette={view.palette} still={view.still} />;
+/** The task's mascot: moving in Doing, still in the Inbox and in Done, and wherever it is `unseen`. */
+export function TaskMascot({ view, unseen = false }: { view: TaskView; unseen?: boolean }) {
+  return <Mascot agent={view.agent} state={view.pose} palette={view.palette} still={view.still || unseen} />;
+}
+
+/**
+ * Whether the element is scrolled wholly out of the board's columns, read while `watch`: a moving mascot
+ * costs the main thread every frame, on screen or off it. Not an IntersectionObserver: while one observes,
+ * Chrome runs the main thread for every frame of any animation, the starfield's too.
+ */
+function useScrolledOut(ref: RefObject<HTMLElement | null>, watch: boolean) {
+  const [out, setOut] = useState(false);
+  // After every render, since a card that changes place or grows moves those around it.
+  useLayoutEffect(() => {
+    if (!watch) return;
+    const el = ref.current!;
+    const box = el.closest('.tb-columns')!;
+    const look = () => {
+      const a = el.getBoundingClientRect();
+      const b = box.getBoundingClientRect();
+      setOut(a.bottom <= b.top || a.top >= b.bottom || a.right <= b.left || a.left >= b.right);
+    };
+    look();
+    box.addEventListener('scroll', look, { passive: true });
+    // The columns change size with the window, and a list when another of its cards grows by itself.
+    const sizes = new ResizeObserver(look);
+    sizes.observe(box);
+    sizes.observe(el.closest('.tb-list')!);
+    return () => {
+      box.removeEventListener('scroll', look);
+      sizes.disconnect();
+    };
+  });
+  return out;
 }
 
 /** The machine, the folder and, when the hub knows it, the branch. */
@@ -100,10 +132,12 @@ export function TaskPlaces({ view }: { view: TaskView }) {
   );
 }
 
-/** One card. Tapping it opens its task's detail; `open` while the detail shows it. */
-export function TaskCard({ t, open }: { t: BoardTask; open: boolean }) {
+/** One card. Tapping it opens its task's detail; `open` while the detail shows it, `covered` while something hides the whole board. */
+export function TaskCard({ t, open, covered }: { t: BoardTask; open: boolean; covered: boolean }) {
   const view = taskView(t);
   const root = useRef<HTMLLIElement>(null);
+  const top = useRef<HTMLDivElement>(null);
+  const scrolledOut = useScrolledOut(top, !view.still && !covered);
 
   // What is answered, or an action, takes its own control away, and a card that changes place is
   // moved: the focus it had stays on it.
@@ -117,8 +151,8 @@ export function TaskCard({ t, open }: { t: BoardTask; open: boolean }) {
   return (
     <li ref={root} class={`tb-card ${t.column} ${view.needs ? 'needs' : ''}`} style={`--c:var(${view.color})`} data-task={t.id}>
       <button type="button" class="tb-card-hit" aria-label={`${t.origin.title}. ${view.label}`} aria-current={open || undefined} onClick={() => openDetail(t.id)} />
-      <div class="tb-card-top">
-        <TaskMascot view={view} />
+      <div class="tb-card-top" ref={top}>
+        <TaskMascot view={view} unseen={scrolledOut || covered} />
         <div class="tb-card-body">
           <h3 class="tb-card-title">{t.origin.title}</h3>
           <p class="tb-card-line">

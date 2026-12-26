@@ -247,7 +247,7 @@ Text starting with «!» opens a shell. Claude Code takes it as text when the «
 
 **Alternatives:** Animating all of them: movement in Done would pull the eye to what needs nothing.
 
-**Consequences:** If the measurement shows a cost, the cards out of view stop too, in this same change.
+**Consequences:** Measured with 20 cards, 6 of them in Doing, at 390x844 with the processor slowed down 6 times: 50.0 ms per frame with the mascots and 16.7 ms without them. On their own, the mascots take 876 ms of the main thread per second and the background 62. So the mascots of the cards scrolled out of the columns stop, and so do all of them while the detail covers the board on a phone: 33.3 ms per frame. The scroll position tells which ones are out, since an `IntersectionObserver` makes Chrome run the main thread for every frame of the background too (from 18 to 253 ms per second, slowed down twice). While a mascot moves, Chrome also restyles the background's stars, which stays as it is.
 
 ### D15. The maximum counts what is not done
 
