@@ -29,6 +29,11 @@
 - [x] 4.5 Copy them in the `Dockerfile` beside `VERSION`, and verify the image builds and holds both in `/app`
 - [x] 4.6 Commit the group with `/ka:commit` once the tests of `browser-extension` and `stream-deck-plugin` pass
 
+## Fix of round 1
+
+- [x] F1.1 R1-01: «Licencia» of `README.md` names the fonts and `sdpi-components` with their licenses (D4), and both links point to folders that hold the license files
+- [x] F1.2 Commit the group with `/ka:commit` once the tests of the layers pass
+
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "pr": 253,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "117f1cf0c0ba5bb7a344696bd7a2ca225d9f779b",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-26T13:47:09.265Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 439,
+      "category": "artifacts",
+      "reasoning": "The section presents all of twb as Apache 2.0 and asks to keep only the license and NOTICE, but web/public/fonts/ is SIL OFL 1.1 (OFL.txt, OFL-Noto.txt) and sdpi-components is MIT. Someone who redistributes twb by this paragraph alone can drop those license files or treat the fonts as Apache 2.0, which the OFL forbids.",
+      "triage": {
+        "holds": true,
+        "harm": "cost",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "The new README paragraph grants all of twb under Apache 2.0 and names only LICENSE and NOTICE to keep, and neither it nor NOTICE mentions that the bundled fonts are OFL 1.1 (which must stay under that license with its text) and sdpi-components is MIT, so it misleads whoever redistributes twb, although both parts do ship with their own license files."
+      },
+      "id": "R1-01",
+      "severity": "SUGGESTION",
+      "path": "README.md",
+      "symbol": null,
+      "title": "«Licencia» does not say that bundled third-party parts keep their own license",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "117f1cf0c0ba5bb7a344696bd7a2ca225d9f779b",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null,
+  "humanReview": null
+}

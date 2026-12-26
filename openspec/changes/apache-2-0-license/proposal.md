@@ -10,7 +10,7 @@ The repository is public but has no license, so nobody may legally use, change o
 - New `NOTICE` at the repository root, in es-ES: the product, the copyright line with the author's full name, and the address of the original repository.
 - `"license": "Apache-2.0"` in the root `package.json` and in those of `server`, `web`, `browser-extension` and `stream-deck-plugin`.
 - What is handed out apart from the repository carries both files: the browser extension's zip, the Stream Deck plugin's package and the hub's Docker image. The host kit is a clone of the repository, so it has them already.
-- New last section of the README, «Licencia», with its link in the index at the top.
+- New last section of the README, «Licencia», with its link in the index at the top. It also names what keeps its own license: the fonts and `sdpi-components`.
 - An exception in `AGENTS.md` and in principle 8 of the base standards: the author's name may appear in `NOTICE` and in the README's «Licencia», and nowhere else.
 
 ## Capabilities

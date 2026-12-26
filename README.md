@@ -437,3 +437,5 @@ scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statuslin
 ## Licencia
 
 [Apache 2.0](LICENSE) © 2026 Santiago Sánchez Sobrino. Puedes usar twb, modificarlo y distribuirlo, también con fines comerciales. Si lo distribuyes, con cambios o sin ellos, conserva la licencia y los avisos de [NOTICE](NOTICE), que nombran al autor y enlazan este repositorio, e indica qué ficheros has cambiado.
+
+Lo que trae su propia licencia la conserva, junto a sus ficheros: las fuentes de [`web/public/fonts/`](web/public/fonts/) (SIL OFL 1.1) y `sdpi-components`, en el [plugin de Stream Deck](stream-deck-plugin/static/dev.twb.status.sdPlugin/ui/) (MIT).

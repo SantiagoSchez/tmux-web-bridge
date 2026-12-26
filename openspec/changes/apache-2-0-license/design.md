@@ -37,6 +37,10 @@ The copy fails the build when a file is missing (`cpSync` throws and `cp` exits 
 
 The owner asks for their full name as the author. The exception is written where the prohibition is (`AGENTS.md` and principle 8 of the base standards) and names the two places, `NOTICE` and the README's «Licencia». The rest of the repository, this change's artifacts included, says «the owner» or «the author».
 
+### D4. The README names the third-party parts that keep their own license
+
+«Licencia» covers all of twb, so on its own it would let someone hand out the fonts (SIL OFL 1.1) or `sdpi-components` (MIT) as Apache 2.0. The section names both and links their folders, where their license files already are. `NOTICE` stays as the owner wrote it: neither license asks for a line there.
+
 ## Risks / Trade-offs
 
 - [`streamdeck validate` refuses files it does not know at the plugin's root] → the `package` script validates before it packs, so building the package shows it; the files would then go in a `legal/` folder inside the plugin.
