@@ -70,6 +70,11 @@
 - [x] J.4 Check in the browser, with a single machine and by touch, where a tap folds and where it shows the load, and that nothing in the head moves, detailed and compact.
 - [x] J.5 Run the full test commands, `ka pr-check --before-review` and `/opsx:verify`, and commit the group with `/ka:commit`.
 
+## Fix of round 6
+
+- [x] K.1 R6-01: the delta of `agent-messaging` says that the scenario of a long text has «Pendientes» unfolded, and that the card cuts the text until «Ver todo», as the code already does.
+- [x] K.2 Run the full test commands, `ka pr-check --before-review` and `/opsx:verify`, and commit the group with `/ka:commit`.
+
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

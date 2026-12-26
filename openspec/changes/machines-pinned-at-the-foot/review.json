@@ -92,6 +92,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 6,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "ec9e1021a8e06b7f45377a95f210c06e7b7a49b6",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-26T14:11:50.787Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -214,8 +230,8 @@
       "origin": "introduced",
       "round": 5,
       "sha": "b18e147b33b0d225287aa56c806277df766d39f9",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 6,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -240,6 +256,32 @@
       "origin": "introduced",
       "round": 5,
       "sha": "b18e147b33b0d225287aa56c806277df766d39f9",
+      "state": "fixed",
+      "fixedIn": 6,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    },
+    {
+      "line": 20,
+      "category": "artifacts",
+      "reasoning": "The scenario says a tap on the notification opens «Pendientes», where the card shows the whole 1200-character text. The requirement added below it says the tap leaves «Pendientes» as it was, so on a folded device the archived spec gives two outcomes for the same tap; and unfolded, the list's card cuts any text over 280 characters until «Ver todo» (MESSAGE_CUT in web/src/components/AgentMessage.tsx). Whoever checks the panel against the spec would report a defect that is not one.",
+      "triage": {
+        "holds": true,
+        "harm": "cost",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "Tree.tsx renders the list's card without `whole`, so a 1200-character text stays clamped to 5 lines until «Ver todo», and with «Pendientes» folded no card shows, so the scenario's unconditional «the card shows the whole text» contradicts the requirement added below it and misleads whoever checks the panel against the spec, while the panel itself behaves as designed."
+      },
+      "id": "R6-01",
+      "severity": "SUGGESTION",
+      "path": "openspec/changes/machines-pinned-at-the-foot/specs/agent-messaging/spec.md",
+      "symbol": "A message waits for the owner's decision",
+      "title": "El escenario del texto que no cabe en la notificación no dice que «Pendientes» está desplegado ni que la tarjeta corta el texto",
+      "origin": "introduced",
+      "round": 6,
+      "sha": "ec9e1021a8e06b7f45377a95f210c06e7b7a49b6",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
