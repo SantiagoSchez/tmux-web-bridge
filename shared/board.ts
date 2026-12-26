@@ -1,4 +1,4 @@
-import type { BoardTask, GitHubIssue, HostStatus, TaskAddResult, TaskColumn, TaskOrigin, TaskSettings, TrelloCard } from './types.js';
+import type { BoardTask, GitHubIssue, HostInfo, HostStatus, PaneInfo, PaneState, SessionInfo, TaskAddResult, TaskColumn, TaskOrigin, TaskSettings, TrelloCard, WindowInfo } from './types.js';
 
 // The rules of the «Tareas» board that the hub applies and the panel shows: which Inbox
 // task the queue launches next and why the others wait, the duplicate rule, the moves
@@ -247,4 +247,119 @@ export function windowChanges(tasks: BoardTask[], host: string, m: MachineWindow
 /** The ids of the tasks that have been in Done longer than DONE_KEEP_MS. */
 export function expiredDone(tasks: BoardTask[], now: number): string[] {
   return tasks.filter((t) => t.column === 'done' && t.doneAt !== undefined && now - t.doneAt > DONE_KEEP_MS).map((t) => t.id);
+}
+
+// What the board says of a task: the state of its window, whether it waits for the owner, and
+// the order of the cards. The panel only draws what these answer.
+
+/** A task's state on the board. */
+export type TaskState = 'launching' | 'queued' | 'failed' | 'question' | 'permission' | 'finished' | 'seen' | 'working' | 'lost' | 'offline';
+
+/** A task's state and, when it is its window's and the hub saw it begin, since when (epoch ms). */
+export interface TaskStatus {
+  state: TaskState;
+  since?: number;
+}
+
+/** A machine as taskState reads it, from the panel's snapshot. */
+type TaskMachine = Pick<HostInfo, 'status' | 'sessions' | 'serverPid'>;
+
+const PANE_STATES: Partial<Record<PaneState, TaskState>> = { question: 'question', attention: 'permission', done: 'finished', idle: 'seen', busy: 'working' };
+
+/**
+ * A task's window on its machine, with its space and, while it is there, its pane. Null when the
+ * task has none, its machine does not answer, its window is lost or it is not there: a window id
+ * names the task's window only on the tmux server it was launched on.
+ */
+export function taskWindow(t: Pick<BoardTask, 'window' | 'windowLost'>, machine: TaskMachine | undefined): { session: SessionInfo; window: WindowInfo; pane?: PaneInfo } | null {
+  const w = t.window;
+  if (!w || t.windowLost || machine?.status !== 'ok' || machine.serverPid === undefined || machine.serverPid !== w.serverPid) return null;
+  for (const session of machine.sessions) {
+    const window = session.windows.find((x) => x.id === w.window);
+    if (window) return { session, window, pane: window.panes.find((p) => p.id === w.pane) };
+  }
+  return null;
+}
+
+/**
+ * The state of a task in the Inbox or in Doing. In Doing it is that of its pane, or of its window
+ * when the pane is gone or has none. Null for a task in Done, which has none, and for a window
+ * that shows no agent state (no kit, or a shell or ssh in it).
+ */
+export function taskState(t: BoardTask, machine: TaskMachine | undefined): TaskStatus | null {
+  if (t.column === 'done') return null;
+  if (t.column === 'inbox') return { state: t.launching ? 'launching' : t.error ? 'failed' : 'queued' };
+  if (machine?.status !== 'ok') return { state: 'offline' };
+  const found = taskWindow(t, machine);
+  if (!found) return { state: 'lost' };
+  const { window, pane } = found;
+  const shown = pane?.state ?? window.state;
+  const state = shown ? PANE_STATES[shown] : undefined;
+  if (!state) return null;
+  const since = (pane?.state ? pane : window.panes.find((p) => p.state === shown))?.since;
+  return since === undefined ? { state } : { state, since };
+}
+
+/** The states that wait for the owner, the most urgent first: a question before a permission, as their panes' PRIO. */
+const WAITING: readonly TaskState[] = ['question', 'permission', 'finished', 'failed', 'lost'];
+
+/** Whether a task in this state waits for the owner. */
+export function waitsForOwner(state: TaskState): boolean {
+  return WAITING.includes(state);
+}
+
+/** The tasks of each column as it shows them, and those that wait in the order of «Te esperan». */
+export interface BoardOrder {
+  inbox: BoardTask[];
+  doing: BoardTask[];
+  done: BoardTask[];
+  waiting: BoardTask[];
+}
+
+/** How urgent the states of Doing that do not wait are; one with no state goes before the machines that do not answer. */
+const calm = (state: TaskState | undefined): number => (state === 'working' ? 0 : state === 'seen' ? 1 : state === 'offline' ? 3 : 2);
+
+/**
+ * The order of the board, from each task's state by its id (taskState). Who waits goes by
+ * urgency and, inside each state, by who has waited longest: a state the hub did not see begin
+ * before any it did, and tasks with no time of their own by when they got to their column. Each
+ * column shows those first; then the Inbox follows the queue, Doing goes by the urgency of the
+ * state, and Done, where nothing waits, starts with the last one that got there.
+ */
+export function boardOrder(tasks: BoardTask[], states: ReadonlyMap<string, TaskStatus | null>): BoardOrder {
+  const status = (t: BoardTask) => states.get(t.id) ?? undefined;
+  const rank = (t: BoardTask) => WAITING.indexOf(status(t)!.state);
+  const entered = (t: BoardTask) => t.doingAt ?? t.addedAt;
+  const waits = (t: BoardTask) => {
+    const s = status(t);
+    return t.column !== 'done' && s !== undefined && waitsForOwner(s.state);
+  };
+  const waiting = tasks.filter(waits).sort((a, b) => rank(a) - rank(b) || (status(a)!.since ?? 0) - (status(b)!.since ?? 0) || entered(a) - entered(b));
+  const column = (c: TaskColumn, rest: BoardTask[]) => [...waiting.filter((t) => t.column === c), ...rest.filter((t) => !waits(t))];
+  const doing = tasks.filter((t) => t.column === 'doing').sort((a, b) => calm(status(a)?.state) - calm(status(b)?.state) || entered(a) - entered(b));
+  return {
+    inbox: column('inbox', inboxOrder(tasks)),
+    doing: column('doing', doing),
+    done: tasks.filter((t) => t.column === 'done').sort((a, b) => (b.doneAt ?? 0) - (a.doneAt ?? 0)),
+    waiting,
+  };
+}
+
+/**
+ * The task an arrow of the detail opens, or null when no other one waits. `walked` is who waited,
+ * in order, when the open detail was opened; `waiting` who waits now, in order; `from` the open
+ * task. The arrows walk `walked` and then those that started waiting since, round and round,
+ * skipping who no longer waits: so a task just answered keeps its place, and the current order
+ * moves nothing. From a task in neither, forward opens the most urgent one and back the last.
+ */
+export function stepWaiting(walked: readonly string[], waiting: readonly string[], from: string, step: 1 | -1): string | null {
+  const ring = [...walked, ...waiting.filter((id) => !walked.includes(id))];
+  const at = ring.indexOf(from);
+  if (at < 0) return waiting.at(step === 1 ? 0 : -1) ?? null;
+  const waits = new Set(waiting);
+  for (let i = 1; i < ring.length; i++) {
+    const id = ring[(at + step * i + ring.length) % ring.length];
+    if (waits.has(id)) return id;
+  }
+  return null;
 }

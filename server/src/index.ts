@@ -62,7 +62,7 @@ import { pasteIntoPane } from './paste.js';
 import { pagePath, pageTarget, PageTokens, statPageFile } from './pages.js';
 import { claudeBackend } from './claude-backend.js';
 import { imageLookup, imagesMissing, parseImageQuery } from './agent-images.js';
-import { PreviewCache } from './preview.js';
+import { paneKey, PreviewCache } from './preview.js';
 import { contextScript, parseContext } from './project-refs.js';
 import { PushService } from './push.js';
 import { accountPastReason, AccountRotation, reportRotation } from './rotation.js';
@@ -912,8 +912,15 @@ app.post('/api/upload', { bodyLimit: UPLOAD_MAX }, async (req, reply) => {
   return { path };
 });
 
-/** Screens of every pane for the windows grid, polled while it is open (only what changed since `since`). */
-app.get('/api/previews', async (req) => previews.get(Number((req.query as { since?: string }).since) || 0));
+/** Screens of every pane for the windows grid, or with `pane=<machine>:<pane>` of one for the detail of a task, polled while it is shown (only what changed since `since`). */
+app.get('/api/previews', async (req, reply) => {
+  const q = req.query as { since?: string; pane?: unknown };
+  const since = Number(q.since) || 0;
+  if (q.pane === undefined) return previews.get(since);
+  const only = paneKey(q.pane);
+  if (!only) return reply.code(400).send({ error: 'Panel no válido' });
+  return previews.get(since, only);
+});
 
 app.get('/api/health', async (req) => healthAnswer({ commit: updates.commit, passwordAuth, sessionId: req.sessionId, hosts: hosts.values() }));
 

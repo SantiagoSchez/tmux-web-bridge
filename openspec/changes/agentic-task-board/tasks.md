@@ -59,11 +59,11 @@
 
 ## 6. The state of a task and the screen of one pane
 
-- [ ] 6.1 Delegate this group to `ka-developer`: layers server, tasks 6.2 to 6.4, `design.md` and the spec deltas.
-- [ ] 6.2 Test first, in `board-rules.test.ts`: `taskState` for each row of the table of D9, `waitsForOwner`, `boardOrder` in the three columns, the order «Te esperan» follows, and `stepWaiting` (D16): both ways, going round, from a task that no longer waits, with tasks that arrived meanwhile, with one that waits and with none.
-- [ ] 6.3 Add those functions to `shared/board.ts`.
-- [ ] 6.4 Test first: `/api/previews` with `pane` captures that pane only, answers what changed since `since`, says when the pane is gone, and refuses a badly written one; without `pane` it answers as before.
-- [ ] 6.5 Commit the group with `/ka:commit`.
+- [x] 6.1 Delegate this group to `ka-developer`: layers server, tasks 6.2 to 6.4, `design.md` and the spec deltas.
+- [x] 6.2 Test first, in `board-rules.test.ts`: `taskState` for each row of the table of D9, `waitsForOwner`, `boardOrder` in the three columns, the order «Te esperan» follows, and `stepWaiting` (D16): both ways, going round, from a task that no longer waits, with tasks that arrived meanwhile, with one that waits and with none.
+- [x] 6.3 Add those functions to `shared/board.ts`.
+- [x] 6.4 Test first: `/api/previews` with `pane` captures that pane only, answers what changed since `since`, says when the pane is gone, and refuses a badly written one; without `pane` it answers as before.
+- [x] 6.5 Commit the group with `/ka:commit`.
 
 ## 7. The board, its cards and its header
 

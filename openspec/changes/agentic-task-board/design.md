@@ -176,7 +176,7 @@ The parsers change with it: Claude Code's stops offering its row (today a notice
 
 **Context:** The card, the order, «Te esperan», the tabs and the detail all need to know what state a task is in and whether it waits for the owner.
 
-**Decision:** Pure functions in `shared/board.ts`: `taskState(task, machine)` (one of launching, queued, failed, question, permission, finished, seen, working, lost, offline), `waitsForOwner(state)` and `boardOrder(tasks, states)`. The panel only maps each state to its words, its mascot and its tint.
+**Decision:** Pure functions in `shared/board.ts`: `taskState(task, machine)` (one of launching, queued, failed, question, permission, finished, seen, working, lost, offline), `waitsForOwner(state)` and `boardOrder(tasks, states)`. The panel only maps each state to its words, its mascot and its tint. `taskState` answers with the time the state began when the hub knows it, and with null for a task in Done and for a window with no agent state (no kit, or a shell in it), whose card says «Abierta» as before.
 
 | State | Comes from | Waits for the owner |
 |---|---|---|

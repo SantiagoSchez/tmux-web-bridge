@@ -1436,6 +1436,8 @@ export interface PanePreview {
 /**
  * GET /api/previews?since=<rev>: the panes whose screen changed after that revision
  * (keyed "host:%pane"), and the keys of every pane with a preview, to drop the rest.
+ * With `pane=<machine>:<pane>` it reads that pane only: `alive` holds its key, or nothing
+ * when the pane is gone or its machine does not answer.
  */
 export interface PreviewsResponse {
   rev: number;
