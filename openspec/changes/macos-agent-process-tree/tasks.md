@@ -26,9 +26,14 @@
 
 ## 4. Check on a real Mac
 
-- [ ] 4.1 Push the branch and ask an agent on the owner's Mac, with `twb-agent.sh send`, to run the branch's kit in a tmux of its own (`-S`, `-f /dev/null`), without `install.sh` and without touching the installed kit
-- [ ] 4.2 With a real `agy` there: a trace of the previous code shows the state deleted from its status line, and with the branch's code the state stays after several repaints and goes when `agy` exits. Write the result under this task
-- [ ] 4.3 The same with a real Copilot CLI when that Mac has it; otherwise with the new cases of `scripts/test-window-title.sh` on macOS. Write the result under this task
+- [x] 4.1 Push the branch and ask an agent on the owner's Mac, with `twb-agent.sh send`, to run the branch's kit in a tmux of its own (`-S`, `-f /dev/null`), without `install.sh` and without touching the installed kit
+- [x] 4.2 With a real `agy` there: a trace of the previous code shows the state deleted from its status line, and with the branch's code the state stays after several repaints and goes when `agy` exits. Write the result under this task
+  - macOS 27.2.1, tmux 3.8, `agy` 1.6.4, idle, repainted ten times in each run. Previous code: 3 runs of 4 without mark or state in every repaint; the first run kept them, and why was not found. A trace from inside `agy` shows `write_state idle`, `agent_gone`, an empty `pgrep -P` and `forget_pane`. The branch's code: 3 runs of 3 with the mark and idle in every repaint. All of them clean after `agy` exits
+  - From inside `agy`, `pgrep -P` answered nothing and `pgrep -a -P` gave its pid, in every call
+- [x] 4.3 The same with a real Copilot CLI when that Mac has it; otherwise with the new cases of `scripts/test-window-title.sh` on macOS. Write the result under this task
+  - That Mac has no Copilot CLI. The new cases on macOS, run on their own: the previous code fails 13 of 18, the five states of Copilot CLI among them; the branch's code fails one, «just opened», because tmux named the fake `copilot`, a link to bash, `bash`
+- [ ] 4.4 Make the fake agents of the new cases copies of bash instead of links, run the new cases again on macOS and write the result under this task
+  - The rest of `scripts/test-window-title.sh` stops before the new cases on macOS, with the previous code as with the branch's: links to `sleep`, the linked `/tmp` and `"$title»"` in a UTF-8 locale. It is older than this change and stays out of it
 
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

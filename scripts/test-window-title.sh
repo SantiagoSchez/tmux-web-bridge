@@ -2586,10 +2586,11 @@ EOF
     INSIDE_PATH="$INSIDE/pgrep:$PATH"
 fi
 
-# The fake agent: a link to bash named agy or copilot that runs, as its children, the commands the
-# test leaves in the folder, and exits once quit shows up (or the folder is gone).
-ln -sf "$(command -v bash)" "$INSIDE/agy"
-ln -sf "$(command -v bash)" "$INSIDE/copilot"
+# The fake agent: a bash named agy or copilot that runs, as its children, the commands the test
+# leaves in the folder, and exits once quit shows up (or the folder is gone). A copy and not a
+# link: on macOS tmux names a pane's command after the file a link points to.
+cp "$(command -v bash)" "$INSIDE/agy"
+cp "$(command -v bash)" "$INSIDE/copilot"
 cat > "$INSIDE/agent.sh" <<'EOF'
 dir="$1"
 : > "$dir/ready"
