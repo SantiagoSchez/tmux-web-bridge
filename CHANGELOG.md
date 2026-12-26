@@ -4,6 +4,23 @@ Todos los cambios relevantes del proyecto, del más reciente al más antiguo. La
 
 No edites este fichero a mano: cada cambio registra una entrada con `ka changelog add` (la skill `/ka:changelog`), y `/ka:release` compila las entradas pendientes en una sección nueva.
 
+## 1.55.1 - 2026-12-26
+
+### Cambiado
+
+- La lista enseña juntos los espacios de todas las máquinas, numerados seguidos y con el nombre de su máquina en la esquina de cada uno. Los ordenas como quieras, mezclando máquinas, y Ctrl+Shift+N va al espacio N de toda la lista. En una terminal fuera del panel, cada tmux sigue con su propia numeración.
+- El Stream Deck ordena las ventanas igual de urgentes como la lista del panel.
+- Las máquinas pasan a «Máquinas», un bloque plegable al pie de la lista, con su carga y su menú. Si una pierde la conexión, un aviso arriba dice cuántos espacios suyos no se ven; puedes cerrarlo, y no vuelve hasta que la máquina conecte y se pierda otra vez.
+- «Nuevo espacio» ofrece las carpetas de todas las máquinas conectadas. Una carpeta que está en varias sale una sola vez, y al elegirla te pregunta en cuál abrirla. Para ver solo las de una máquina, usa «Nuevo espacio» en su menú ⋯ de «Máquinas».
+- La notificación de un mensaje entre agentes trae siempre los botones «Aceptar» y «Rechazar», también cuando el mensaje es largo. Si el texto no cabe entero, dice cuántos caracteres faltan, y el mensaje completo se lee en el panel.
+
+### Corregido
+
+- Corregidas las notificaciones que seguían en el móvil después de resolverlas en otro sitio: ahora se cierran en todos tus dispositivos. En el iPhone y en Firefox se cierran al abrir el panel. Abre el panel una vez en cada dispositivo después de actualizar para que funcione.
+- Corregido que una ventana saliera de «Pendientes» con un permiso sin contestar cuando un subagente seguía trabajando.
+- Corregidas las tildes, eñes y signos de apertura que llegaban como «??» al agente en los textos que escribe el panel, en las máquinas donde el panel había arrancado tmux. Las ventanas que ya tenías abiertas siguen como estaban: ciérralas y ábrelas de nuevo.
+- Corregidos `git fetch` y `git push` en macOS con claves protegidas por contraseña, en las ventanas de un tmux arrancado desde el panel.
+
 ## 1.55.0 - 2026-12-24
 
 ### Añadido

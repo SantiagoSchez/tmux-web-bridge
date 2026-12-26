@@ -1,7 +1,0 @@
-{
-  "type": "changed",
-  "scope": "server",
-  "description": "La notificación de un mensaje entre agentes trae siempre los botones «Aceptar» y «Rechazar», también cuando el mensaje es largo. Enseña hasta unos 1000 caracteres del texto y, si no cabe entero, dice cuántos faltan; el mensaje completo se sigue leyendo en el panel",
-  "breaking": false,
-  "pr": "247"
-}

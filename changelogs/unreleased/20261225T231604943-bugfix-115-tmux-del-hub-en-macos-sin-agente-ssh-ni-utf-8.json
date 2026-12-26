@@ -1,8 +1,0 @@
-{
-  "type": "fixed",
-  "scope": "server",
-  "description": "Corregidas las tildes, eñes y signos de apertura que llegaban como «??» al agente en las tareas y demás textos que escribe el panel, en las máquinas donde el panel había arrancado tmux sin una codificación UTF-8. En macOS, las ventanas de un tmux arrancado desde el panel encuentran también el agente SSH del sistema: `git fetch` y `git push` funcionan con claves protegidas por contraseña. El arreglo se aplica solo, también a un tmux que ya esté en marcha, pero las ventanas que ya tenías abiertas siguen como estaban: ciérralas y ábrelas de nuevo",
-  "issue": "115",
-  "breaking": false,
-  "pr": "248"
-}
