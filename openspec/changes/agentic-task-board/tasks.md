@@ -100,12 +100,12 @@
 
 ## 10. «Nueva tarea»
 
-- [ ] 10.1 Delegate this group to `ka-developer`: layers web, tasks 10.2 to 10.5, `design.md` and the spec deltas.
-- [ ] 10.2 Write `NewTask.tsx` over `LaunchFields.tsx` and `AgentPicker`: the text first, the place remembered under its own key, the base branch by folder, the worktree's name following the text until it is changed by hand, and the draft kept.
-- [ ] 10.3 «Añadir» opens it, and its link opens the explorer in its place, on the last board or repository.
-- [ ] 10.4 Edit an Inbox task written by hand with `TaskForm.tsx`, with no link.
-- [ ] 10.5 Verify in a browser: to the queue and at once, a temporary folder, a worktree with its base, going to the explorer and back with a text written, and a panel with no account. `pnpm --filter web typecheck` passes.
-- [ ] 10.6 Commit the group with `/ka:commit`.
+- [x] 10.1 Delegate this group to `ka-developer`: layers web, tasks 10.2 to 10.5, `design.md` and the spec deltas.
+- [x] 10.2 Write `NewTask.tsx` over `LaunchFields.tsx` and `AgentPicker`: the text first, the place remembered under its own key, the base branch by folder, the worktree's name following the text until it is changed by hand, and the draft kept.
+- [x] 10.3 «Añadir» opens it, and its link opens the explorer in its place, on the last board or repository.
+- [x] 10.4 Edit an Inbox task written by hand with `TaskForm.tsx`, with no link.
+- [x] 10.5 Verify in a browser: to the queue and at once, a temporary folder, a worktree with its base, going to the explorer and back with a text written, and a panel with no account. `pnpm --filter web typecheck` passes.
+- [x] 10.6 Commit the group with `/ka:commit`.
 
 ## 11. The whole change with real agents
 

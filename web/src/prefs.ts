@@ -23,13 +23,13 @@ export interface Prefs {
   listView: 'detailed' | 'compact';
   /** An agent's state drawn as its mascot; off, as the state's emoji (Mascot.tsx). */
   mascots: boolean;
-  /** The explorer of «Tareas»: the last board or repository opened, whole, which «Añadir» opens it on. */
+  /** The explorer of «Tareas»: the last board or repository opened, whole, which the link of «Nueva tarea» opens it on. */
   taskPlace: ExplorerPlace | null;
-  /** Where the tasks of each board, repository or email account went last (keyed «trello:<board id>», «github:<owner/name>» or «mail:<account>»): the machine, the folder or the temporary folder, and the last base branch of a worktree. Read through `storedTaskLaunch`. */
+  /** Where the tasks of each board, repository or email account, and those written by hand, went last (keyed «trello:<board id>», «github:<owner/name>», «mail:<account>» or «own»): the machine, the folder or the temporary folder, and the last base branch of a worktree (not for «own», whose base is in `worktreeBases`). Read through `storedTaskLaunch`. */
   taskLaunch: Record<string, TaskLaunchMemory>;
   /** Tasks start in a new worktree. */
   taskWorktree: boolean;
-  /** The last base branch of «Nuevo worktree» per folder, keyed «host\tfolder\tsub». */
+  /** The last base branch of «Nuevo worktree» and «Nueva tarea» per folder, keyed «host\tfolder\tsub». */
   worktreeBases: Record<string, string>;
   /** The agent last launched from this device, keyed «host\tfolder\tsub» per folder and «host» per machine: what the launch dialogs propose (`proposedAgent`). */
   launchAgents: LaunchAgents;

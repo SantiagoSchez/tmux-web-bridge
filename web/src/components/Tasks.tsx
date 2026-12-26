@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'preact/hooks';
 import { columnName, DEFAULT_TASK_SETTINGS } from '../../../shared/board';
 import type { TaskColumn } from '../../../shared/types';
-import { isDesktop, prefs } from '../prefs';
+import { isDesktop } from '../prefs';
 import { closeTasks } from '../router';
 import { hubSettings, taskDetail, taskLayer, tasks } from '../state';
 import { boardView, openDetail, taskStates } from '../taskBoard';
 import { useTaskQuestions } from '../taskReplies';
 import { IconActivity, IconBack, IconBell, IconClose, IconGear, IconPause } from './icons';
+import { NewTask } from './NewTask';
 import { Starfield } from './Starfield';
 import { ActionButton } from './taskActions';
 import { TaskCard } from './TaskCard';
@@ -22,7 +23,7 @@ import { TaskLimits } from './TaskLimits';
 const COLUMNS: TaskColumn[] = ['inbox', 'doing', 'done'];
 
 const EMPTY: Record<TaskColumn, string> = {
-  inbox: 'Nada en la cola. «Añadir» trae una tarjeta de Trello o un issue de GitHub.',
+  inbox: 'Nada en la cola. «Añadir» trae trabajo o te deja escribirlo.',
   doing: 'Nadie trabajando ahora mismo.',
   done: 'Nada terminado en los últimos 7 días.',
 };
@@ -86,6 +87,7 @@ export function Tasks() {
         </div>
         {open && <TaskDetail t={open} />}
       </div>
+      {layer?.kind === 'new' && <NewTask close={() => (taskLayer.value = null)} />}
       {layer?.kind === 'explorer' && <TaskExplorer />}
       {layer?.kind === 'edit' && <TaskForm origin={layer.task.origin} task={layer.task} close={() => (taskLayer.value = null)} />}
       {layer?.kind === 'limits' && <TaskLimits settings={settings} close={() => (taskLayer.value = null)} />}
@@ -137,7 +139,7 @@ function Header({ paused, inert }: { paused: boolean; inert: boolean }) {
         <IconGear />
       </button>
       {/* Its name stays where the stylesheet hides its text, on a phone. */}
-      <ActionButton action="add" class="btn-primary tb-add" aria-label="Añadir" onClick={() => (taskLayer.value = { kind: 'explorer', place: prefs.value.taskPlace ?? undefined })} />
+      <ActionButton action="add" class="btn-primary tb-add" aria-label="Añadir" onClick={() => (taskLayer.value = { kind: 'new' })} />
       {desktop && (
         <button type="button" class="icon-btn" aria-label="Cerrar el tablero" title="Volver a la lista" onClick={closeTasks}>
           <IconClose />

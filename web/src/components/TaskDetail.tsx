@@ -182,7 +182,8 @@ function Actions({ t, view }: { t: BoardTask; view: TaskView }) {
           {remove}
         </>
       )}
-      {t.column === 'doing' && <ActionButton action="done" class="btn-primary" onClick={() => taskCalls.done(t)} />}
+      {/* While its agent asks or works, what to do next is the answer or nothing: «Hecha» stands out once the turn has finished. */}
+      {t.column === 'doing' && <ActionButton action="done" class={view.state === 'finished' || view.state === 'seen' ? 'btn-primary' : undefined} onClick={() => taskCalls.done(t)} />}
       {t.column === 'done' && (
         <>
           <ActionButton action="back" class="btn-primary" onClick={() => taskCalls.back(t)} />

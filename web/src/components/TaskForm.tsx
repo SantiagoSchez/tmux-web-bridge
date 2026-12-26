@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { addedNotices } from '../../../shared/board';
+import { addedNotices, ownTitle } from '../../../shared/board';
 import { DEFAULT_GITHUB_TEMPLATE, renderIssueTemplate } from '../../../shared/github';
 import { DEFAULT_TEMPLATE, renderTemplate } from '../../../shared/trello';
 import { launchPlace } from '../../../shared/launch-agents';
@@ -91,8 +91,14 @@ function defaultPrompt(o: TaskOrigin): string {
   }
 }
 
+/** The worktree of a task written by hand, named after its text; '' while it has none. */
+export function textWorktreeName(prompt: string): string {
+  const title = ownTitle(prompt);
+  return title ? itemWorktreeName({ title }) : '';
+}
+
 /** The answer of a new task, as notices: its place in the queue, where it runs, or why it did not launch; then its warnings. */
-function reportAdded(r: TaskAddResult, hostName: string): void {
+export function reportAdded(r: TaskAddResult, hostName: string): void {
   for (const n of addedNotices(r, hostName)) toast(n.text, n.kind === 'ok' ? 'info' : 'error');
 }
 
@@ -138,12 +144,23 @@ export function TaskForm({
     // An edited task shows its own agent (one saved before agents were chosen launches Claude Code); a new one follows the folder.
     agent: task?.agent,
   });
-  const [wtName, setWtName] = useState(task?.worktree ?? itemWorktreeName({ number: originNumber(origin) ?? undefined, title: origin.title, labels }));
+  const own = origin.kind === 'own';
+  const itemName = () => itemWorktreeName({ number: originNumber(origin) ?? undefined, title: origin.title, labels });
+  /**
+   * The name written by hand. A task written by hand has none until the owner writes one: its
+   * worktree follows its text, also when the task was saved with the name its text gave.
+   */
+  const [handName, setHandName] = useState<string | undefined>(() => {
+    if (!own) return task?.worktree ?? itemName();
+    return task?.worktree === textWorktreeName(task?.prompt ?? '') ? undefined : task?.worktree;
+  });
+  const wtName = handName ?? textWorktreeName(f.prompt);
   const [busy, setBusy] = useState(false);
 
-  const problem = f.worktreeOn ? worktreeNameProblem(wtName.trim()) : null;
+  // With no text yet there is no name to complain about.
+  const problem = f.worktreeOn && (handName !== undefined || wtName) ? worktreeNameProblem(wtName.trim()) : null;
   // A task written by hand is its text: a new worktree alone is not enough.
-  const ready = !!f.hostId && !!f.finalTarget && (!!f.prompt.trim() || (f.worktreeOn && origin.kind !== 'own')) && !problem;
+  const ready = !!f.hostId && !!f.finalTarget && (!!f.prompt.trim() || (f.worktreeOn && !own)) && !problem;
   /** The base branch: the one picked ('' the project's), or the remembered one while the list is not read. */
   const base = f.base === undefined ? remembered?.base : f.base || undefined;
 
@@ -212,7 +229,7 @@ export function TaskForm({
             <>
               <label class="folder-name">
                 <span class="dim small">Worktree (y rama)</span>
-                <input class="text-input mono" value={wtName} autocapitalize="off" autocomplete="off" spellcheck={false} onInput={(e) => setWtName(e.currentTarget.value)} />
+                <input class="text-input mono" value={wtName} autocapitalize="off" autocomplete="off" spellcheck={false} onInput={(e) => setHandName(e.currentTarget.value)} />
               </label>
               {problem && <p class="settings-state small">{problem}</p>}
             </>

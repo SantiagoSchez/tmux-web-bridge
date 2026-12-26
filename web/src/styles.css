@@ -5032,6 +5032,50 @@ textarea.text-input {
   padding: 0 4px;
   min-height: 44px;
 }
+/* «Nueva tarea»: the machine and the folder side by side, and under the actions the way to the
+   explorer, which brings a card or an issue instead. */
+.tb-new-form {
+  gap: 12px;
+}
+.tb-new-form .kb-check,
+.tb .task-form-sheet .kb-check {
+  min-height: var(--tap);
+}
+/* The labels of both windows, read as easily as the board's own small text. */
+.tb .tb-new-form .dim,
+.tb .task-form-sheet .dim {
+  color: var(--tb-dim);
+}
+.tb-new-place {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px 10px;
+}
+.tb-new-place > p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.link-btn.tb-bring {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: var(--tap);
+  text-align: left;
+  color: color-mix(in srgb, var(--mauve) 80%, var(--text));
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tb-bring svg {
+  flex: none;
+}
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .tb-new-form .kb-check,
+  .tb .task-form-sheet .kb-check,
+  .link-btn.tb-bring {
+    min-height: 32px;
+  }
+}
 .tb-tabs {
   display: flex;
   gap: 6px;
@@ -5155,6 +5199,10 @@ textarea.text-input {
 .tb-card.done .mascot {
   --side: 40px;
   --line: 40px;
+}
+/* The one that jumps rises above its box: it gets that room, so it never meets the card's edge. */
+.tb-card .mascot-attention {
+  margin-top: 8px;
 }
 .tb-card-body {
   flex: 1;

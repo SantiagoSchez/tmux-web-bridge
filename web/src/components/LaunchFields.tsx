@@ -40,6 +40,8 @@ export interface LaunchInit {
   temp?: boolean;
   /** Only connected machines can be chosen, and a remembered one is offered only while connected. */
   connectedOnly?: boolean;
+  /** With no folder chosen, or with one the machine no longer offers, its first folder is (else the temporary one). */
+  proposeFirst?: boolean;
 }
 
 /** The fields as the form saves them. */
@@ -94,6 +96,10 @@ export function useLaunchFields(init: LaunchInit) {
   const keptTarget = init.keepTarget !== false && !chosen && init.target && target === targetKey(init.target) && hostId === init.host ? init.target : undefined;
   const finalTarget: TaskTarget | undefined = chosen?.target ?? keptTarget;
   const isTemp = !!finalTarget && isTempTarget(finalTarget);
+  useEffect(() => {
+    if (!init.proposeFirst || chosen || !choices.length) return;
+    setTarget((choices.find((c) => !isTempTarget(c.target)) ?? choices[0]!).key);
+  }, [choices, target]);
   // The worktree is a folder's: while the temporary one is chosen its box, name and base are hidden and nothing of them is saved.
   const worktreeOn = worktree && !isTemp;
   const folderTarget = finalTarget && !isTempTarget(finalTarget) ? finalTarget : undefined;
@@ -104,13 +110,32 @@ export function useLaunchFields(init: LaunchInit) {
       ? { name: name.trim(), host: hostId, target: folderTarget, prompt: prompt.trim(), worktree, base: worktree ? (base === undefined ? init.base : base || undefined) : undefined, skipPermissions: skip, agent }
       : null;
 
-  return { init, name, setName, hostId, setHostId, target, setTarget, prompt, setPrompt, worktree, worktreeOn, setWorktree, base, setBase, skip, setSkip, agent, setAgent: setPicked, targets, host, choices, keptTarget, finalTarget, isTemp, value };
+  return { init, name, setName, hostId, setHostId, target, setTarget, prompt, setPrompt, worktree, worktreeOn, setWorktree, base, setBase, skip, setSkip, agent, picked, setAgent: setPicked, targets, host, choices, keptTarget, finalTarget, isTemp, value };
 }
 
 export type LaunchFields = ReturnType<typeof useLaunchFields>;
 
 /** Name, machine, folder and prompt. */
 export function LaunchTargetFields({ f, namePlaceholder }: { f: LaunchFields; namePlaceholder: string }) {
+  return (
+    <>
+      {f.init.named !== false && (
+        <label class="folder-name">
+          <span class="dim small">Nombre</span>
+          <input class="text-input" value={f.name} placeholder={namePlaceholder} onInput={(e) => f.setName(e.currentTarget.value)} />
+        </label>
+      )}
+      <LaunchPlaceFields f={f} />
+      <label class="folder-name">
+        <span class="dim small">Prompt</span>
+        <textarea class="text-input" rows={4} value={f.prompt} onInput={(e) => f.setPrompt(e.currentTarget.value)} />
+      </label>
+    </>
+  );
+}
+
+/** Machine and folder, with a note on a machine that has no folders. */
+export function LaunchPlaceFields({ f }: { f: LaunchFields }) {
   const groups = [...new Set(f.choices.map((c) => c.group))];
   const machines: SelectOption[] = [
     ...(f.targets && !f.hostId ? [{ value: '', label: 'Ninguna máquina conectada' }] : []),
@@ -123,12 +148,6 @@ export function LaunchTargetFields({ f, namePlaceholder }: { f: LaunchFields; na
   ];
   return (
     <>
-      {f.init.named !== false && (
-        <label class="folder-name">
-          <span class="dim small">Nombre</span>
-          <input class="text-input" value={f.name} placeholder={namePlaceholder} onInput={(e) => f.setName(e.currentTarget.value)} />
-        </label>
-      )}
       <label class="folder-name">
         <span class="dim small">Máquina</span>
         <Select
@@ -146,11 +165,47 @@ export function LaunchTargetFields({ f, namePlaceholder }: { f: LaunchFields; na
         <Select class="text-input" value={f.target} options={folders} onChange={f.setTarget} />
       </label>
       {f.host && f.host.status === 'ok' && !f.choices.some((c) => !isTempTarget(c.target)) && <p class="settings-state small">Esta máquina no tiene carpetas en Ajustes › Carpetas.</p>}
-      <label class="folder-name">
-        <span class="dim small">Prompt</span>
-        <textarea class="text-input" rows={4} value={f.prompt} onInput={(e) => f.setPrompt(e.currentTarget.value)} />
-      </label>
     </>
+  );
+}
+
+/** The new worktree box and, while it is checked, the worktree's name and its base branch. */
+export function LaunchWorktreeFields({
+  f,
+  label,
+  name,
+  remembered,
+  projectOption,
+}: {
+  f: LaunchFields;
+  label: ComponentChildren;
+  /** The field that names the worktree, in the forms that let the owner name it. */
+  name?: ComponentChildren;
+  /** The base branch proposed, while origin has it (see BaseBranchSelect). */
+  remembered?: string;
+  projectOption?: boolean;
+}) {
+  return (
+    <>
+      {!f.isTemp && (
+        <label class="kb-check">
+          <input type="checkbox" checked={f.worktree} onChange={(e) => f.setWorktree(e.currentTarget.checked)} />
+          {label}
+        </label>
+      )}
+      {f.worktreeOn && name}
+      {f.worktreeOn && <BaseBranchSelect hostId={f.hostId} target={f.finalTarget} remembered={remembered} value={f.base} onChange={f.setBase} projectOption={projectOption} />}
+    </>
+  );
+}
+
+/** «Saltarse los permisos». */
+export function LaunchSkipPermissions({ f }: { f: LaunchFields }) {
+  return (
+    <label class="kb-check">
+      <input type="checkbox" checked={f.skip} onChange={(e) => f.setSkip(e.currentTarget.checked)} />
+      Saltarse los permisos
+    </label>
   );
 }
 
@@ -161,20 +216,10 @@ export function LaunchTargetFields({ f, namePlaceholder }: { f: LaunchFields; na
 export function LaunchOptionFields({ f, worktreeLabel, worktreeName }: { f: LaunchFields; worktreeLabel: ComponentChildren; worktreeName?: ComponentChildren }) {
   return (
     <>
-      {!f.isTemp && (
-        <label class="kb-check">
-          <input type="checkbox" checked={f.worktree} onChange={(e) => f.setWorktree(e.currentTarget.checked)} />
-          {worktreeLabel}
-        </label>
-      )}
-      {f.worktreeOn && worktreeName}
-      {f.worktreeOn && <BaseBranchSelect hostId={f.hostId} target={f.finalTarget} remembered={f.init.base} value={f.base} onChange={f.setBase} projectOption />}
+      <LaunchWorktreeFields f={f} label={worktreeLabel} name={worktreeName} remembered={f.init.base} projectOption />
       <div class="launch-choices">
         <AgentPicker value={f.agent} onChange={f.setAgent} />
-        <label class="kb-check">
-          <input type="checkbox" checked={f.skip} onChange={(e) => f.setSkip(e.currentTarget.checked)} />
-          Saltarse los permisos
-        </label>
+        <LaunchSkipPermissions f={f} />
       </div>
     </>
   );

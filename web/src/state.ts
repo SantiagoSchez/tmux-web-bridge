@@ -191,9 +191,9 @@ export interface ExplorerItem {
  * What is open over the «Tareas» board, each step a layer of the phone's back button: the
  * explorer, with the board or repository it shows, the item it shows whole (`viewing`) and
  * the item whose form it shows (`picked`, over the detail when it came from there), the
- * form of an Inbox task, or «Límites de la cola».
+ * form of an Inbox task, «Nueva tarea» or «Límites de la cola».
  */
-export const taskLayer = signal<{ kind: 'explorer'; place?: ExplorerPlace; viewing?: ExplorerItem; picked?: ExplorerItem } | { kind: 'edit'; task: BoardTask } | { kind: 'limits' } | null>(null);
+export const taskLayer = signal<{ kind: 'explorer'; place?: ExplorerPlace; viewing?: ExplorerItem; picked?: ExplorerItem } | { kind: 'edit'; task: BoardTask } | { kind: 'new' } | { kind: 'limits' } | null>(null);
 
 /**
  * The task (its id) whose detail is open beside the «Tareas» board, or over it on a phone. A signal
