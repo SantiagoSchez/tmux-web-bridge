@@ -2,5 +2,6 @@
   "type": "changed",
   "scope": "web",
   "description": "Cambiada la lista de espacios: «Pendientes», los espacios y «Máquinas» tienen ahora cada uno su propia barra de scroll. «Máquinas» queda siempre a la vista al pie de la lista y, desplegada, enseña cinco máquinas como mucho; «Pendientes» se queda arriba y ocupa como mucho un tercio de la altura. Al arrastrar una fila solo se desplaza su lista",
-  "breaking": false
+  "breaking": false,
+  "pr": "252"
 }
