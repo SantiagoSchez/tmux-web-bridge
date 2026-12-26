@@ -266,10 +266,12 @@ function MachineRow({ host, index, last }: { host: HostInfo; index: number; last
         if (multiHost.value) startListDrag(e, { kind: 'host', id: host.id, group: '', drop: (i) => moveHost(host.id, i) });
       }}
     >
-      <span class={`dot dot-${host.status === 'ok' ? 'open' : host.status === 'error' ? 'closed' : 'connecting'}`} aria-hidden="true" />
       <span class="machine-text">
-        <span class="machine-name" {...nameTip}>
-          {host.name}
+        <span class="machine-title">
+          <span class={`dot dot-${host.status === 'ok' ? 'open' : host.status === 'error' ? 'closed' : 'connecting'}`} aria-hidden="true" />
+          <span class="machine-name" {...nameTip}>
+            {host.name}
+          </span>
         </span>
         <MachineLine host={host} />
       </span>
@@ -376,12 +378,14 @@ function SessionBlock({ host, session, num, index, last }: ListedSpace & { index
           {session.attached > 0 && <span class="attached" title="Hay un cliente de tmux conectado" />}
           {multiHost.value && <MachineBadge name={host.name} />}
         </button>
-        <button class="icon-btn small-btn" aria-label={`Nueva ventana en ${session.name}`} title="Nueva ventana" onClick={() => newWindow(host, session)}>
-          <IconPlus />
-        </button>
-        <button class="icon-btn small-btn" aria-label={`Acciones de ${session.name}`} onClick={() => sessionMenu(host, session)}>
-          <IconMore />
-        </button>
+        <span class="win-acts">
+          <button class="win-act" aria-label={`Nueva ventana en ${session.name}`} title="Nueva ventana" onClick={() => newWindow(host, session)}>
+            <IconPlus />
+          </button>
+          <button class="win-act" aria-label={`Acciones de ${session.name}`} title="Acciones" onClick={() => sessionMenu(host, session)}>
+            <IconMore />
+          </button>
+        </span>
       </div>
       {!collapsed && (
         <ul class="windows">

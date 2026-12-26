@@ -1123,9 +1123,10 @@ body.list-dragging * {
   flex-shrink: 0;
   white-space: nowrap;
 }
-/* The machine of a space, at the end of its row: whole beside a long space name, which is cut first. */
+/* The machine of a space, at the end of its row: whole while the space's name keeps a few letters. */
 .machine-badge {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
   max-width: 18ch;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1135,6 +1136,15 @@ body.list-dragging * {
   border: 1px solid var(--surface1);
   font: 500 10.5px/1.5 var(--mono);
   color: var(--subtext0);
+}
+/* The name takes what the badge leaves, down to those letters: only then is the badge cut. */
+.session-toggle .session-name {
+  flex-shrink: 99999;
+  min-width: 5ch;
+}
+.session.solo .win-body {
+  flex: 1 1 0;
+  min-width: 5ch;
 }
 .session-toggle .machine-badge {
   margin-left: auto;
@@ -1174,11 +1184,11 @@ body.list-dragging * {
 .machine-row {
   display: flex;
   align-items: center;
-  gap: 8px;
   min-height: 40px;
   padding-left: 4px;
 }
-/* Beside the «⋯», never under it: the line takes no tap from the button. */
+/* Beside the «⋯», never under it: the line takes no tap from the button. The line starts under the
+   dot, not under the name, so that the four load values fit a desktop sidebar. */
 .machine-text {
   flex: 1;
   min-width: 0;
@@ -1186,8 +1196,17 @@ body.list-dragging * {
   flex-direction: column;
   align-items: flex-start;
 }
-.machine-name {
+.machine-title {
   max-width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.machine-title .dot {
+  flex-shrink: 0;
+}
+.machine-name {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1235,10 +1254,11 @@ body.list-dragging * {
   overflow: hidden;
 }
 .session-head {
+  --row-bg: var(--base);
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 4px 4px 12px;
+  padding: 4px 0 4px 12px;
   min-height: 44px;
   border-bottom: 1px solid var(--surface0);
 }
@@ -1411,6 +1431,7 @@ body.list-dragging * {
 }
 .win-acts {
   flex-shrink: 0;
+  align-self: stretch;
   display: flex;
 }
 .win-act {
@@ -1453,8 +1474,12 @@ body.list-dragging * {
 /* With a mouse, only on the row under it, over its end: the name and the rest of the row take
    the whole width (on a narrow sidebar the buttons would leave them little). */
 @media (hover: hover) and (pointer: fine) {
-  .win-row {
+  .win-row,
+  .session-head {
     position: relative;
+  }
+  .session-head {
+    padding-right: 12px;
   }
   .win-acts {
     position: absolute;
@@ -1467,6 +1492,7 @@ body.list-dragging * {
     pointer-events: none;
   }
   .win-row:hover .win-acts,
+  .session-head:hover .win-acts,
   .win-acts:focus-within {
     opacity: 1;
     pointer-events: auto;
@@ -1709,7 +1735,7 @@ body.list-dragging * {
 }
 .tree.compact .session-head {
   min-height: 34px;
-  padding: 0 4px 0 12px;
+  padding-block: 0;
 }
 .tree.compact .session-toggle {
   min-height: 32px;
