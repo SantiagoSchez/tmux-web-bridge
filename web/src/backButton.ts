@@ -24,7 +24,8 @@ import { dialog, dialogStep, drawerOpen, openDropdown, paletteOpen, scratchpadsO
  * at the end: see leaveTab), an explorer's
  * preview or a graph's details one more over the tab, dialog or sheet that holds it, a dialog's step
  * (`dialogStep`) one per step over its dialog, and the «Tareas» board's explorer one per step
- * (its boards and repositories, a board's or repository's items, an item whole, an item's form).
+ * (its boards and repositories, a board's or repository's items, an item whole, an item's form);
+ * what else opens over the board is one.
  * A drop-down's list counts one more on a touch screen, where the system's picker it stands for
  * closes with back; with a mouse each opening would leave an entry behind for nothing.
  */
@@ -34,7 +35,7 @@ function layers(): number {
   const previews = livePreviews();
   const steps = dialog.value ? (dialogStep.value?.depth ?? 0) : 0;
   const t = taskLayer.value;
-  const board = !t ? 0 : t.kind === 'edit' ? 1 : 1 + Number(!!t.place) + Number(!!t.viewing) + Number(!!t.picked);
+  const board = !t ? 0 : t.kind !== 'explorer' ? 1 : 1 + Number(!!t.place) + Number(!!t.viewing) + Number(!!t.picked);
   return Number(listOpen()) + Number(!!dialog.value) + steps + Number(!!sheet.value) + Number(settingsSection) + Number(paletteOpen.value) + Number(drawerOpen.value) + Number(scratchpadsOpen.value) + tab + previews + board;
 }
 

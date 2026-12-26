@@ -4954,23 +4954,63 @@ textarea.text-input {
     transform: rotate(calc(var(--a) + var(--sw) * var(--p))) translate3d(var(--r), 0, calc(-1800px + 2220px * var(--p)));
   }
 }
-/* What sits over the stars keeps a surface of its own: the header is opaque already, the limits
-   and the phone's tabs get a translucent one, the columns a faint panel, and the cards stay opaque. */
-.tb-limits,
+/* What sits over the stars keeps a surface of its own: the header is opaque already, the phone's
+   tabs get a translucent one, the columns a faint panel, and the cards stay opaque. */
 .tb-tabs {
   background: color-mix(in srgb, var(--mantle) 82%, transparent);
 }
 .tb-column {
+  min-width: 0;
   padding: 10px;
   border: 1px solid color-mix(in srgb, var(--surface0) 60%, transparent);
   border-radius: 12px;
   background: color-mix(in srgb, var(--base) 38%, transparent);
 }
+/* The board's quiet text sits on tinted cards and see-through columns, so it goes a step towards
+   the text colour to keep 4.5:1 in both themes; its warm text does the same from the peach. */
+.tb {
+  --tb-dim: color-mix(in srgb, var(--subtext1) 50%, var(--text));
+  --tb-warm: color-mix(in srgb, var(--peach) 45%, var(--text));
+}
 .tb .wv-head {
   gap: 8px;
 }
-.tb-add {
+.tb .wv-sub {
+  color: var(--tb-dim);
+}
+.tb-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.tb-sub svg {
+  width: 14px;
+  height: 14px;
+}
+/* «Te esperan N»: tinted and worded, the bell beside it. */
+.tb-need {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   gap: 6px;
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--peach) 16%, transparent);
+  color: var(--tb-warm);
+  font-size: 14px;
+  font-weight: 600;
+}
+.btn-act {
+  gap: 7px;
+}
+.btn-act svg {
+  flex: none;
+}
+.tb-add {
+  flex: none;
   padding: 0 14px;
 }
 .btn-small {
@@ -4978,34 +5018,53 @@ textarea.text-input {
   padding: 0 12px;
   font-size: 13px;
 }
-.tb-limits {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 8px 16px;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--surface0);
+.sheet.tb-limits .tb-limit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 90px;
+  align-items: center;
+  gap: 12px;
+  padding: 0 4px;
+  margin-bottom: 10px;
+  font-size: 15px;
 }
-.tb-limit {
+.tb-pause {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.tb-limit input {
-  width: 84px;
+  padding: 0 4px;
+  min-height: 44px;
 }
 .tb-tabs {
   display: flex;
   gap: 6px;
-  padding: 10px 12px 0;
+  padding: 10px 12px;
 }
-.tb-tabs .pchip {
+.tb-tab {
   flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
+  padding: 4px 6px;
+  border: 1px solid var(--surface0);
+  border-radius: 10px;
+  background: var(--mantle);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
 }
-.tb-tabs .pchip.on {
+.tb-tab[aria-selected='true'] {
   border-color: var(--mauve);
-  color: var(--mauve);
+  background: var(--surface0);
+}
+.tb-count {
+  color: var(--tb-dim);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.tb-tab-waits {
+  font-size: 12px;
+  color: var(--tb-warm);
 }
 .tb-columns {
   flex: 1;
@@ -5013,7 +5072,7 @@ textarea.text-input {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
-  padding: 10px 12px calc(32px + var(--safe-bottom));
+  padding: 0 12px calc(32px + var(--safe-bottom));
   align-content: start;
 }
 .layout.tasks-layout .tb-columns {
@@ -5026,7 +5085,7 @@ textarea.text-input {
   }
 }
 .tb-column-head {
-  margin: 0 0 8px;
+  margin: 0 0 10px;
   font-size: 15px;
 }
 .tb-list {
@@ -5035,55 +5094,140 @@ textarea.text-input {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 .tb-empty {
   margin: 4px 2px;
+  font-size: 13px;
+  color: var(--tb-dim);
 }
-.tb-task {
+/* A card: the whole of it is one button under its content (.tb-card-hit), its own action above. --c
+   is its state's colour, which tints the cards that wait for the owner. */
+.tb-card {
+  position: relative;
+  padding: 12px;
   border: 1px solid var(--surface0);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--mantle);
-  padding: 10px 12px;
 }
-.tb-task.doing {
-  border-color: color-mix(in srgb, var(--mauve) 40%, var(--surface0));
+.tb-card.needs {
+  border-color: color-mix(in srgb, var(--c) 55%, var(--surface0));
+  background: color-mix(in srgb, var(--c) 9%, var(--mantle));
 }
-.tb-task-main[role='button'] {
+.tb-card:has(> .tb-card-hit:hover) {
+  border-color: var(--surface2);
+}
+.tb-card-hit {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
   cursor: pointer;
 }
-.tb-task-title {
-  font-weight: 600;
-  overflow-wrap: anywhere;
+.tb-card-hit:focus-visible {
+  outline: 2px solid var(--mauve);
+  outline-offset: 1px;
 }
-.tb-task-title .trello-num {
+.tb-card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.tb-card .mascot {
+  --side: 52px;
+  --line: 52px;
+  margin: 0;
+  vertical-align: top;
+}
+.tb-card.done .mascot {
+  --side: 40px;
+  --line: 40px;
+}
+.tb-card-body {
+  flex: 1;
   min-width: 0;
-  margin-right: 4px;
-}
-.tb-task-where {
-  margin-top: 2px;
   overflow-wrap: anywhere;
 }
-.tb-status {
+.tb-card-title {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.3;
+  text-wrap: pretty;
+}
+.tb-card-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 5px 0 0;
+  font-size: 13px;
+  color: var(--tb-dim);
+}
+.tb-card-state {
+  font-weight: 600;
+  color: color-mix(in srgb, var(--c) 60%, var(--text));
+}
+.tb-card-meta {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--tb-dim);
+}
+.tb-places {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
   margin: 6px 0 0;
   font-size: 13px;
+  color: var(--tb-dim);
 }
-.tb-error {
-  color: var(--red);
+.tb-places > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.tb-places svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.tb-card .change-lines {
+  margin-top: 4px;
+}
+.tb-card .change-line {
+  font-size: 13px;
+  color: var(--tb-dim);
+  white-space: normal;
 }
 .tb-warnings {
   margin: 6px 0 0;
   padding-left: 18px;
-  color: var(--yellow);
+  font-size: 13px;
+  color: color-mix(in srgb, var(--yellow) 60%, var(--text));
 }
-.tb-actions {
+.tb-card-acts {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 6px;
-  margin-top: 8px;
+  gap: 8px;
+  margin-top: 10px;
 }
-
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .tb-card-acts .btn {
+    min-height: 34px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+}
+/* On a phone the header keeps its texts for the icons. */
+@media (max-width: 899px) {
+  .tb-add {
+    min-width: 44px;
+    padding: 0;
+  }
+  .tb-add span {
+    display: none;
+  }
+}
 
 /* ------------------------------------------------------------ automations */
 
@@ -7646,6 +7790,17 @@ button.pads-origin:hover {
   .mascot-done .mascot-bubble {
     animation: mascot-bub-done var(--d) ease-in-out infinite;
   }
+}
+/* A mascot asked to be still (Mascot.tsx `still`): the same frame as with reduced motion, whatever the system says. */
+.mascot-frozen * {
+  animation: none !important;
+}
+.mascot-frozen .mascot-ring,
+.mascot-frozen .mascot-particle {
+  display: none;
+}
+.mascot-frozen .mascot-fixed {
+  display: inline;
 }
 /* The bigger box counts for the default --line, 1.5em: 25.5px at the compact card's 17px, which fits the 26px of content its 40px minimum height leaves (6px padding and 1px border above and below), so the minimum sets the card's height, not the mascot; likewise 33px at 22px against the 34px of a card's 60px minimum. */
 .card-icon .mascot {

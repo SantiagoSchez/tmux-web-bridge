@@ -12,6 +12,7 @@ import { prefs, setPref } from '../prefs';
 import { hubSettings, toast } from '../state';
 import { LaunchOptionFields, LaunchTargetFields, useLaunchFields } from './LaunchFields';
 import { Sheet } from './Sheet';
+import { ActionButton, ActionLabel } from './taskActions';
 
 // The form that turns a card or an issue into a task of the «Tareas» board, or changes a
 // task still in the Inbox, one written by hand included: machine, folder, prompt, worktree and permissions.
@@ -219,22 +220,16 @@ export function TaskForm({
         />
         <div class="sheet-actions">
           {link && (
-            <a class="btn" href={link.href} target="_blank" rel="noreferrer">
-              {link.label}
+            <a class="btn btn-act" href={link.href} target="_blank" rel="noreferrer">
+              <ActionLabel action="open" label={link.label} />
             </a>
           )}
           {task ? (
-            <button type="submit" class="btn btn-primary" disabled={!ready || busy}>
-              {busy ? 'Guardando…' : 'Guardar'}
-            </button>
+            <ActionButton action="save" type="submit" class="btn-primary" disabled={!ready || busy} label={busy ? 'Guardando…' : undefined} />
           ) : (
             <>
-              <button type="submit" class="btn" disabled={!ready || busy} title="La última del Inbox: la cola la lanza cuando haya hueco">
-                A la cola
-              </button>
-              <button type="button" class="btn btn-primary" disabled={!ready || busy} title="La lanza ahora, sin mirar los límites" onClick={() => void add('now')}>
-                {busy ? 'Un momento…' : 'Ejecutar ya'}
-              </button>
+              <ActionButton action="queue" type="submit" disabled={!ready || busy} title="La última del Inbox: la cola la lanza cuando haya hueco" />
+              <ActionButton action="run" class="btn-primary" disabled={!ready || busy} title="La lanza ahora, sin mirar los límites" label={busy ? 'Un momento…' : undefined} onClick={() => void add('now')} />
             </>
           )}
         </div>

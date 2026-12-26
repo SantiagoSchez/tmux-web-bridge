@@ -67,14 +67,14 @@
 
 ## 7. The board, its cards and its header
 
-- [ ] 7.1 Delegate this group to `ka-developer`: layers web, tasks 7.2 to 7.7, `design.md` and the spec deltas.
-- [ ] 7.2 Add to `Mascot.tsx` the option of a still frame.
-- [ ] 7.3 Redraw the card in `Tasks.tsx`: mascot, title, state in words and since when, machine, folder and branch, origin, the lines of its OpenSpec changes, its reason when it waits in the queue, its tint and its own action. Columns as labelled lists, in the order of `boardOrder`, with their empty texts.
-- [ ] 7.4 Add the icons that are missing to `icons.tsx` and the table of actions of D17, and use it in every action button of the board; groups 8, 9 and 10 take theirs from it.
-- [ ] 7.5 Rework the header: how many work, «cola en pausa», «Te esperan N» (it opens the detail once group 8 writes it) and the gear that opens «Límites de la cola» with the limits and the pause.
-- [ ] 7.6 Phone tabs with the number of tasks and of those that wait, in text.
-- [ ] 7.7 Verify in a browser at 1440, 900, 390 and 360 px, in both themes: nothing overflows the page, every button is at least 44 px on a phone, and the texts pass the contrast of the web standards. `pnpm --filter web typecheck` passes.
-- [ ] 7.8 Commit the group with `/ka:commit`.
+- [x] 7.1 Delegate this group to `ka-developer`: layers web, tasks 7.2 to 7.7, `design.md` and the spec deltas.
+- [x] 7.2 Add to `Mascot.tsx` the option of a still frame.
+- [x] 7.3 Redraw the card in `Tasks.tsx`: mascot, title, state in words and since when, machine, folder and branch, origin, the lines of its OpenSpec changes, its reason when it waits in the queue, its tint and its own action. Columns as labelled lists, in the order of `boardOrder`, with their empty texts.
+- [x] 7.4 Add the icons that are missing to `icons.tsx` and the table of actions of D17, and use it in every action button of the board; groups 8, 9 and 10 take theirs from it.
+- [x] 7.5 Rework the header: how many work, «cola en pausa», «Te esperan N» (it opens the detail once group 8 writes it) and the gear that opens «Límites de la cola» with the limits and the pause.
+- [x] 7.6 Phone tabs with the number of tasks and of those that wait, in text.
+- [x] 7.7 Verify in a browser at 1440, 900, 390 and 360 px, in both themes: nothing overflows the page, every button is at least 44 px on a phone, and the texts pass the contrast of the web standards. `pnpm --filter web typecheck` passes.
+- [x] 7.8 Commit the group with `/ka:commit`.
 
 ## 8. The detail of a task
 
