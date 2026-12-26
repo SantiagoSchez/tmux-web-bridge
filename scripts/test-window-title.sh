@@ -2588,7 +2588,8 @@ fi
 
 # The fake agent: a bash named agy or copilot that runs, as its children, the commands the test
 # leaves in the folder, and exits once quit shows up (or the folder is gone). A copy and not a
-# link: on macOS tmux names a pane's command after the file a link points to.
+# link: on macOS tmux names a pane's command after the file a link points to. There bash has to be
+# one installed apart (Homebrew's): macOS kills a copy of its own /bin/bash.
 cp "$(command -v bash)" "$INSIDE/agy"
 cp "$(command -v bash)" "$INSIDE/copilot"
 cat > "$INSIDE/agent.sh" <<'EOF'
