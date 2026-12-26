@@ -86,6 +86,11 @@ export interface AgentProvider {
    */
   splitPaste?(text: string): { first: string; keys: string[]; rest: string } | null;
   /**
+   * Why a text would be run as a command by it however it was pasted, as the owner is told, or null:
+   * the hub then types nothing. Absent: any text reaches it as a text.
+   */
+  commandRefusal?(text: string): string | null;
+  /**
    * The `send-keys` arguments that empty its input box whatever it holds, before and after the cursor,
    * and take it out of its shell mode, without interrupting it. A long draft needs them more than once.
    */

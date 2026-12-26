@@ -304,6 +304,9 @@ function launch(o: LaunchOptions): string {
     .join(' ');
 }
 
+/** Copilot CLI runs whatever starts with «!» as a command, blanks before it included. */
+const commandRefusal = (text: string) => (/^\s*!/.test(text) ? 'Copilot CLI ejecutaría este texto como una orden: no lo empieces por «!»' : null);
+
 /** Copilot CLI as the panel's agents describe it. */
 export const copilot: AgentProvider = {
   id: 'copilot',
@@ -316,6 +319,7 @@ export const copilot: AgentProvider = {
   launch,
   resume: ({ path, session }) => `cd ${shellPath(path)} && ${PROCESS_NAME} copilot ${session ? `--resume=${session}` : '--continue'}`,
   findInputBox,
+  commandRefusal,
   readBox,
   // Ctrl+U and Backspace, Ctrl+K and Delete empty it as they empty Claude Code's.
   emptyBoxKeys: claude.emptyBoxKeys,

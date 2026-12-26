@@ -44,6 +44,12 @@ Pressing an option of a question that takes one answer, or of a permission, SHAL
 - **WHEN** the owner presses its third option
 - **THEN** Copilot CLI takes the third option
 
+#### Scenario: The pane in copy mode when choosing
+
+- **GIVEN** a card with a question, whose pane is in tmux's copy mode
+- **WHEN** the owner presses an option
+- **THEN** nothing is typed and the panel says that the window cannot take it now
+
 #### Scenario: Refusing a permission
 
 - **GIVEN** a card with a permission
@@ -156,13 +162,19 @@ When the agent asks several questions at once, the task SHALL show the one the a
 
 ### Requirement: A question the hub cannot read offers the window
 
-When a window waits for an answer or a permission that the hub cannot read on its screen, the card and the detail SHALL say that the question has to be answered in the terminal, with «Ver ventana», and SHALL show no options.
+When a window waits for an answer or a permission that the hub cannot read on its screen, the card and the detail SHALL say that the question has to be answered in the terminal, with «Ver ventana», and SHALL show no options. When the screen shows no question at all but the agent's input box, as after a refused permission, they SHALL say that it asks nothing any more, and the detail SHALL offer «Escríbele algo».
 
 #### Scenario: A question too long for the pane
 
 - **GIVEN** a question whose options do not fit in the pane
 - **WHEN** the owner looks at the card
 - **THEN** it says that the question has to be answered in the terminal, and «Ver ventana» opens it
+
+#### Scenario: After refusing a permission
+
+- **GIVEN** a task whose Claude asked for a permission, refused by the owner, and which now waits to be told what to do instead
+- **WHEN** the owner opens its detail
+- **THEN** it says that the agent asks nothing any more, and a text sent from «Escríbele algo» makes the agent go on
 
 ### Requirement: The owner writes to the agent of a task
 
@@ -191,6 +203,22 @@ The detail of a task in Doing SHALL have a text box, «Escríbele algo», whose 
 - **GIVEN** the detail of a task in Done whose window is still open
 - **WHEN** the owner looks at it
 - **THEN** it has no «Escríbele algo»
+
+### Requirement: A text is never run as a command by its first character
+
+A text that starts with «!», which the agents take as an order for a shell, SHALL reach the agent as a text. For an agent with no way to take it so, the hub SHALL type nothing and refuse it saying why, and the text SHALL stay in the panel.
+
+#### Scenario: A text that starts with «!»
+
+- **GIVEN** a task whose Copilot CLI finished its turn
+- **WHEN** the owner sends «!rm notas.txt es lo que sobra»
+- **THEN** nothing is typed, the panel says that Copilot CLI would run it as a command, and the text stays in the box
+
+#### Scenario: The same text to an agent that takes it
+
+- **GIVEN** a task whose Claude Code finished its turn
+- **WHEN** the owner sends «!importante: no toques la base de datos»
+- **THEN** Claude Code receives that text as a message, and runs nothing
 
 ### Requirement: What is in the agent's input box is kept
 

@@ -7,7 +7,7 @@ import type { HostInfo, PaneInfo, SessionInfo } from '../../shared/types.js';
 
 /** How long until a pane whose screen shows no menu is looked at again: its agent may be redrawing it. */
 export const REDRAW_MS = 150;
-const redraw = () => new Promise<void>((resolve) => setTimeout(resolve, REDRAW_MS));
+export const redraw = () => new Promise<void>((resolve) => setTimeout(resolve, REDRAW_MS));
 
 /** A reading of a machine's tmux, not published yet. */
 export interface Reading {

@@ -158,6 +158,10 @@ The parsers change with it: Claude Code's stops offering its row (today a notice
 
 **Decision:** `POST /api/tasks/:id/message` with `{ text }`, 1 to 10,000 characters, uses `inputBoxFree` on a fresh snapshot and `pasteIntoBox` with `empty: false`, over `pasteSafe(text)`. It adds no header: the text is the owner's. It is refused with 409 for a task out of Doing, a pane in `question` or `attention`, a box with something in it, and a pane in copy mode, each with its own message.
 
+A pane stays in `attention` after a permission is refused: no hook of the agent says it. So the screen decides for those two states: with no menu on it and the input box drawn, seen so for a few seconds and not only in the instant before the menu shows, the agent asks nothing and takes the text. `GET /api/tasks/questions` names those tasks apart (`answered: string[]`), and the panel says «Ya no pregunta nada» without claiming that the agent stopped: a command just allowed looks the same. The mark of the window does not change.
+
+Text starting with «!» opens a shell. Claude Code takes it as text when the «!» is not the first thing in the box (`splitPaste`), and Antigravity takes it as it is. Copilot CLI runs it whatever comes before, blanks included, so the hub refuses it with 409 before pasting.
+
 **Alternatives:** Emptying the box, as the messages do: it would lose what the owner typed in the terminal. Queueing the text until the box is free: the owner would not know when it goes.
 
 **Consequences:** A forgotten draft in the terminal stops the box until the owner opens the window. The message says it.

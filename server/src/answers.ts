@@ -1,10 +1,11 @@
 import { createHash } from 'node:crypto';
-import { markedAgentOf, type AgentProvider, type FieldContent, type KeyStep } from '../../shared/agents.js';
+import { agentOf, markedAgentOf, type AgentProvider, type FieldContent, type KeyStep } from '../../shared/agents.js';
 import { pasteSafe } from '../../shared/agent-messages.js';
 import type { Choice, ChoicePrompt } from '../../shared/choices.js';
 import type { PaneInfo, TaskQuestion } from '../../shared/types.js';
 import { BoardError } from './board.js';
 import type { TmuxExec } from './exec.js';
+import { redraw } from './host-permission.js';
 import { pasteIntoPane } from './paste.js';
 
 // What the hub types to answer the menu of an agent, for the notification's buttons
@@ -20,6 +21,8 @@ export interface Timing {
 const TIMING: Timing = { step: 100, limit: 4000 };
 /** A question read for the board is served as is until this old: every device polls it. */
 const FRESH_MS = 1500;
+/** How long a pane just marked as asking is not looked at: a hook can mark it before its menu shows. */
+const DRAWN_MS = 3000;
 
 /** tmux takes what is typed into a pane in copy mode for itself. */
 export const COPY_MODE = 'La ventana está en modo copia: no puede recibirlo ahora';
@@ -61,6 +64,23 @@ export async function readQuestion(exec: TmuxExec, pane: Pick<PaneInfo, 'id' | '
   if (!agent) return null;
   const prompt = agent.parseChoices(await exec.run(['capture-pane', '-p', '-J', '-t', pane.id]));
   return prompt && { agent, prompt };
+}
+
+/**
+ * Whether a pane marked as asking asks nothing any more, as after a refused permission, which no hook
+ * of an agent tells: at two looks its screen shows no menu and does show the input box. A pane marked
+ * just now is not looked at; one without `since` had the mark when the hub first saw it.
+ */
+export async function asksNothing(exec: TmuxExec, pane: Pick<PaneInfo, 'id' | 'agent' | 'since'>, pause = redraw): Promise<boolean> {
+  const agent = agentOf(pane);
+  if (!agent || (pane.since && Date.now() - pane.since < DRAWN_MS)) return false;
+  const look = async () => {
+    const screen = await exec.run(['capture-pane', '-p', '-e', '-J', '-t', pane.id]);
+    return !agent.parseChoices(screen) && agent.readBox(screen) !== null;
+  };
+  if (!(await look())) return false;
+  await pause();
+  return look();
 }
 
 /** The pane one answer is typed into, and its waits. */

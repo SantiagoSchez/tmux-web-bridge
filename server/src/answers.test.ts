@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PaneInfo } from '../../shared/types.js';
-import { answerQuestion, fingerprintOf, PaneLocks, QuestionReader, readQuestion, taskQuestion } from './answers.js';
+import { answerQuestion, asksNothing, fingerprintOf, PaneLocks, QuestionReader, readQuestion, taskQuestion } from './answers.js';
 import { BoardError } from './board.js';
 import type { TmuxExec } from './exec.js';
 import { capture, plainScreen } from './fixtures/screen.js';
@@ -468,4 +468,55 @@ test('a pane is typed into by one at a time, and each machine has its own panes'
   assert.ok(locks.take('linux-box', '%1'));
   release();
   assert.ok(locks.take('mac', '%1'));
+});
+
+// A refused permission fires no hook of any agent: the pane stays marked, and only the screen says
+// that it asks nothing any more.
+
+/** A tmux whose pane shows these screens, one per capture, and then the last. */
+function showing(...screens: string[]) {
+  let looks = 0;
+  const exec = { run: async (): Promise<string> => screens[Math.min(looks++, screens.length - 1)]! } as unknown as TmuxExec;
+  return { exec, looks: () => looks };
+}
+const marked = (agent: string, state = 'attention', since: number | undefined = Date.now() - 10_000): PaneInfo => ({ ...paneOf(agent, state), since });
+const atOnce = async () => {};
+
+test('a marked pane asks nothing once its screen shows the input box and no menu, with a draft in it or not', async () => {
+  for (const [agent, screen] of [
+    ['claude', capture('2.1.337-empty')],
+    ['claude', capture('2.1.337-three-lines')],
+    ['agy', capture('empty', 'agy')],
+    ['copilot', capture('empty', 'copilot')],
+  ] as const) {
+    for (const state of ['attention', 'question']) assert.equal(await asksNothing(showing(screen).exec, marked(agent, state), atOnce), true, `${agent} ${state}`);
+  }
+});
+
+test('with a menu on the screen, or with neither a menu nor a box, it goes on asking', async () => {
+  for (const [agent, screen] of [
+    ['claude', capture('2.1.358-permission')],
+    ['claude', CLAUDE_ONE],
+    ['claude', capture('2.1.358-question-free-cut')],
+    ['claude', capture('2.1.354-low-pane-question')],
+    ['agy', capture('permission', 'agy')],
+    ['copilot', capture('permission', 'copilot')],
+    ['copilot', capture('question-free-cut', 'copilot')],
+  ] as const)
+    assert.equal(await asksNothing(showing(screen).exec, marked(agent), atOnce), false, agent);
+});
+
+test('a mark can come before its menu: a pane marked just now is not looked at', async () => {
+  const tmux = showing(capture('2.1.337-empty'));
+  assert.equal(await asksNothing(tmux.exec, marked('claude', 'attention', Date.now()), atOnce), false);
+  assert.equal(tmux.looks(), 0);
+  // It had the mark when the hub first saw it: no one knows since when, and it is not just now.
+  assert.equal(await asksNothing(tmux.exec, { ...paneOf('claude', 'attention') }, atOnce), true);
+});
+
+test('a menu that shows at the second look keeps the pane asking, and a pane with no agent is never free', async () => {
+  const redrawing = showing(capture('2.1.337-empty'), capture('2.1.358-permission'));
+  assert.equal(await asksNothing(redrawing.exec, marked('claude'), atOnce), false);
+  assert.equal(redrawing.looks(), 2);
+  assert.equal(await asksNothing(showing(capture('2.1.337-empty')).exec, { ...marked('claude'), agent: null }, atOnce), false);
 });

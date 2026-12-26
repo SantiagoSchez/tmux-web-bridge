@@ -31,6 +31,8 @@ interface Pane {
   /** The draft of its box, or how long its field takes to show a paste. */
   extra?: string;
   column?: TaskColumn;
+  /** The agent its process is named after, when not Claude Code. */
+  agent?: 'copilot';
   /** Its task was launched on a tmux server the machine no longer runs. */
   restarted?: boolean;
 }
@@ -49,6 +51,11 @@ const PANES = {
   boxless: { mode: 'single', icon: '🤖' },
   restarted: { mode: 'single', icon: '🙋', restarted: true },
   scrolled: { mode: 'single', icon: '🙋' },
+  // As after a refused permission: still marked, its box drawn and no menu.
+  refused: { mode: 'box', icon: '💬' },
+  // Marked by a test after the hub's only poll.
+  marked: { mode: 'box', icon: '🤖' },
+  bang: { mode: 'box', icon: '🤖', agent: 'copilot' },
 } satisfies Record<string, Pane>;
 type Name = keyof typeof PANES;
 
@@ -89,7 +96,7 @@ before(async () => {
   if (!realTmux) return;
   const tasks: BoardTask[] = [];
   for (const [name, pane] of Object.entries(PANES) as [Name, Pane][]) {
-    const command = [process.execPath, '--title=claude', AGENT, pane.mode, results(name), pane.extra ?? ''].map(shq).join(' ');
+    const command = [process.execPath, `--title=${pane.agent ?? 'claude'}`, AGENT, pane.mode, results(name), pane.extra ?? ''].map(shq).join(' ');
     const [id, window] = tmux('new-session', '-d', '-P', '-F', '#{pane_id} #{window_id}', '-s', name, '-x', '100', '-y', '30', command).trim().split(' ') as [string, string];
     paneIds[name] = id;
     tmux('set-option', '-p', '-t', id, '@pane_icon', pane.icon);
@@ -101,7 +108,7 @@ before(async () => {
       target: { folder: '~/shop' },
       prompt: name,
       skipPermissions: false,
-      agent: 'claude',
+      agent: pane.agent ?? 'claude',
       column: pane.column ?? 'doing',
       addedAt: 1,
       doingAt: 2,
@@ -143,7 +150,8 @@ async function request(path: string, body?: unknown, headers: Record<string, str
 }
 const answer = (id: string, body: unknown) => request(`/api/tasks/${id}/answer`, body);
 const message = (id: string, body: unknown) => request(`/api/tasks/${id}/message`, body);
-const questions = async () => ((await request('/api/tasks/questions')).body as TaskQuestionsResponse).questions;
+const read = async () => (await request('/api/tasks/questions')).body as TaskQuestionsResponse;
+const questions = async () => (await read()).questions;
 /** The question the card of a task shows. */
 async function question(name: Name): Promise<TaskQuestion> {
   const found = (await questions())[name];
@@ -154,7 +162,7 @@ async function question(name: Name): Promise<TaskQuestion> {
 test('the questions of the tasks that wait are read, one capture for the devices that ask together, and no other pane', { skip }, async () => {
   writeFileSync(calls, '');
   const [first, second] = await Promise.all([questions(), questions()]);
-  assert.deepEqual(Object.keys(first).sort(), ['changed', 'free', 'option', 'scrolled', 'several', 'slow']);
+  assert.deepEqual(Object.keys(first).sort(), ['changed', 'free', 'option', 'refused', 'scrolled', 'several', 'slow']);
   assert.deepEqual(second, first);
   assert.deepEqual(
     { ...first.option, fingerprint: '' },
@@ -269,4 +277,33 @@ test('a text is not typed over a draft, in copy mode, on a question, out of Doin
   await refused('boxless', { text: 'hola' }, 409, 'No se ve su cuadro de texto: no puede recibirlo ahora');
   assert.deepEqual(typed(), []);
   assert.match(screen('draft'), /❯ revisa el/);
+});
+
+const ASKING = 'Su agente está preguntando: contesta primero';
+
+test('after a refused permission the pane, still marked, takes a text, and its task is named apart', { skip }, async () => {
+  const { questions, answered } = await read();
+  assert.deepEqual(answered, ['refused']);
+  assert.equal(questions.refused, null);
+  assert.deepEqual(await message('refused', { text: 'hazlo sin borrar nada' }), { status: 200, body: { ok: true } });
+  await until(() => given('refused').length > 0, 'the text never arrived');
+  assert.deepEqual(given('refused'), [{ sent: 'hazlo sin borrar nada' }]);
+});
+
+test('a pane just marked as asking takes no text yet: its menu may not be drawn', { skip }, async () => {
+  tmux('set-option', '-p', '-t', paneIds.marked, '@pane_icon', '💬');
+  writeFileSync(calls, '');
+  assert.deepEqual(await message('marked', { text: 'hola' }), { status: 409, body: { error: ASKING } });
+  const { questions, answered } = await read();
+  assert.equal(questions.marked, null);
+  assert.ok(!answered.includes('marked'));
+  assert.deepEqual(typed(), []);
+});
+
+test('Copilot CLI is given no text that starts with «!», which it would run', { skip }, async () => {
+  writeFileSync(calls, '');
+  const error = 'Copilot CLI ejecutaría este texto como una orden: no lo empieces por «!»';
+  for (const text of ['!rm notas.txt es lo que sobra', '  \n!ls']) assert.deepEqual(await message('bang', { text }), { status: 409, body: { error } }, text);
+  assert.deepEqual(typed(), []);
+  assert.deepEqual(given('bang'), []);
 });

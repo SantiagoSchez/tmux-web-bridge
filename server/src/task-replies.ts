@@ -3,7 +3,7 @@ import { agentOf, inputBoxFree } from '../../shared/agents.js';
 import { pasteSafe } from '../../shared/agent-messages.js';
 import { TASK_TEXT_MAX, taskState, taskWindow } from '../../shared/board.js';
 import type { BoardTask, PaneInfo, TaskAnswerRequest, TaskMessageRequest, TaskQuestionsResponse } from '../../shared/types.js';
-import { answerQuestion, COPY_MODE, QuestionReader, type PaneLocks } from './answers.js';
+import { answerQuestion, asksNothing, COPY_MODE, QuestionReader, type PaneLocks } from './answers.js';
 import { BoardError, type TaskBoard } from './board.js';
 import type { TmuxExec } from './exec.js';
 import type { HostMonitor } from './host.js';
@@ -49,12 +49,19 @@ function isAnswer(body: Partial<TaskAnswerRequest>): body is TaskAnswerRequest {
   );
 }
 
+/** Whether the kit marks a pane as asking: a question, or a permission. */
+const isMarked = (state: PaneInfo['state']) => state === 'question' || state === 'attention';
+
 /** Pastes the owner's text into the empty input box of a pane's agent and submits it; the box is never emptied. */
 async function writeTo(exec: TmuxExec, pane: PaneInfo, text: string): Promise<void> {
-  if (pane.state === 'question' || pane.state === 'attention') throw new BoardError(ASKING, 409);
+  const marked = isMarked(pane.state);
+  if (marked && !(await asksNothing(exec, pane))) throw new BoardError(ASKING, 409);
   if (pane.inMode) throw new BoardError(COPY_MODE, 409);
   const agent = agentOf(pane);
-  if (!agent || !inputBoxFree(pane)) throw new BoardError(NO_AGENT, 409);
+  // A marked pane that asks nothing any more has its box as free as a waiting one.
+  if (!agent || !(marked || inputBoxFree(pane))) throw new BoardError(NO_AGENT, 409);
+  const refusal = agent.commandRefusal?.(text);
+  if (refusal) throw new BoardError(refusal, 409);
   const box = agent.readBox(await exec.run(['capture-pane', '-p', '-e', '-J', '-t', pane.id]));
   if (box !== 'empty') throw new BoardError(box === null ? NO_BOX : DRAFT, 409);
   let pasted = false;
@@ -114,8 +121,15 @@ export function taskReplyRoutes(app: FastifyInstance, { board, hosts, locks }: T
       if (!host || (state !== 'question' && state !== 'permission')) return [];
       return [{ id: task.id, host, pane: taskWindow(task, host.snapshot)?.pane }];
     });
-    const read = await Promise.all(waiting.map(async ({ id, host, pane }) => [id, pane ? await questions.read(host.id, host.exec, pane) : null] as const));
-    return { questions: Object.fromEntries(read) };
+    const read = await Promise.all(
+      waiting.map(async ({ id, host, pane }) => {
+        const question = pane ? await questions.read(host.id, host.exec, pane) : null;
+        // A screen that cannot be read says nothing about it.
+        const answered = !question && !!pane && (await asksNothing(host.exec, pane).catch(() => false));
+        return { id, question, answered };
+      }),
+    );
+    return { questions: Object.fromEntries(read.map((t) => [t.id, t.question])), answered: read.filter((t) => t.answered).map((t) => t.id) };
   });
 
   app.post('/api/tasks/:id/answer', panelOnly, async (req, reply) => {

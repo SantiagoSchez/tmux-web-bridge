@@ -1139,6 +1139,11 @@ export interface TaskQuestion {
 /** GET /api/tasks/questions: each task in Doing that waits for an answer or a permission, null when its screen cannot be read as one. */
 export interface TaskQuestionsResponse {
   questions: Record<string, TaskQuestion | null>;
+  /**
+   * Those of them, with null in `questions`, whose agent asks nothing any more though still marked, as
+   * after a refused permission: they take a message.
+   */
+  answered: string[];
 }
 
 /** POST /api/tasks/:id/answer: an option or a text for one answer; every ticked option, a text or both for several. */

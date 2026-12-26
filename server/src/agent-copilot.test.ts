@@ -283,3 +283,11 @@ test("a question's field is no input box: nothing may be pasted there as a messa
     assert.equal(findInputBox(plainScreen(name, 'copilot')), null, name);
   }
 });
+
+test('a text that starts with «!» is refused: Copilot CLI runs it as a command, blanks before it included', () => {
+  const why = 'Copilot CLI ejecutaría este texto como una orden: no lo empieces por «!»';
+  for (const text of ['!rm notas.txt es lo que sobra', '  !ls', '\n\n!ls', '!']) assert.equal(copilot.commandRefusal?.(text), why, JSON.stringify(text));
+  for (const text of ['hola', '¡ojo!', 'no hagas !rm', '/help']) assert.equal(copilot.commandRefusal?.(text), null, text);
+  // The others take such a text as a text, one way or another.
+  assert.deepEqual([agentById('claude')?.commandRefusal, agentById('agy')?.commandRefusal], [undefined, undefined]);
+});
