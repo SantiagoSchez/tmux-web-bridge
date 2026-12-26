@@ -2,7 +2,7 @@
 
 ### Requirement: The drag gesture
 
-With a mouse, a drag SHALL start when the owner presses on a row and moves it a few pixels; a click that does not move SHALL still act as a click. On a touch screen, a drag SHALL start after a long press on the row (about 400 ms) without moving, which lifts the row; a tap SHALL still act as a tap and a swipe SHALL still scroll the list. While dragging, the row SHALL show as lifted, a line SHALL show where it would land, and the list that holds the row (the spaces' or the machines') SHALL scroll, and only it, when the pointer nears its top or bottom edge. A row released outside the visible part of its list SHALL stay where it was.
+With a mouse, a drag SHALL start when the owner presses on a row and moves it a few pixels; a click that does not move SHALL still act as a click. On a touch screen, a drag SHALL start after a long press on the row (about 400 ms) without moving, which lifts the row; a tap SHALL still act as a tap and a swipe SHALL still scroll the list. While dragging, the row SHALL show as lifted and a line SHALL show where it would land.
 
 #### Scenario: A tap still opens the window
 
@@ -34,12 +34,6 @@ With a mouse, a drag SHALL start when the owner presses on a row and moves it a 
 - **WHEN** the pointer stays near the bottom edge of the list
 - **THEN** the list scrolls down until the pointer moves away or the list ends
 
-#### Scenario: A space released over the machines
-
-- **GIVEN** more spaces than fit, and a space being dragged
-- **WHEN** the owner releases it over the «Máquinas» block
-- **THEN** the space stays where it was, whatever spaces the list holds further down
-
 ### Requirement: Machines are dragged the same way
 
 A machine SHALL be dragged by its row of the «Máquinas» block, with a mouse and on a touch screen, with the gesture of «The drag gesture», whenever the panel has more than one machine. The new order SHALL be kept by the hub and shown on every device, and SHALL NOT move any space of the list.
@@ -55,3 +49,21 @@ A machine SHALL be dragged by its row of the «Máquinas» block, with a mouse a
 - **GIVEN** eight machines, with the first five in view in «Máquinas»
 - **WHEN** the owner drags the first one and holds it near the bottom edge of the block
 - **THEN** the block's rows scroll until the last one, the list of spaces does not move, and the machine can be dropped last
+
+## ADDED Requirements
+
+### Requirement: A drag stays in the list of its row
+
+While a row is dragged, the list that holds it (the spaces' or the machines') SHALL scroll, and only it, when the pointer nears its top or bottom edge. A row released outside the visible part of its list SHALL stay where it was.
+
+#### Scenario: Only the row's list scrolls
+
+- **GIVEN** more spaces than fit, eight machines and two pending cards
+- **WHEN** the owner drags a space and holds it near the bottom edge of the list of spaces
+- **THEN** the spaces scroll, and the machines and the pending cards stay where they were
+
+#### Scenario: A space released over the machines
+
+- **GIVEN** more spaces than fit, and a space being dragged
+- **WHEN** the owner releases it over the «Máquinas» block
+- **THEN** the space stays where it was, whatever spaces the list holds further down

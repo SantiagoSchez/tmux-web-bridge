@@ -30,9 +30,9 @@
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 5.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`.
-- [ ] 5.2 Run `pnpm --filter web typecheck`.
-- [ ] 5.3 Run `ka pr-check --before-review`, fix every failure and commit the fix with `/ka:commit`.
+- [x] 5.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`.
+- [x] 5.2 Run `pnpm --filter web typecheck`.
+- [x] 5.3 Run `ka pr-check --before-review`, fix every failure and commit the fix with `/ka:commit`.
 
 ## 6. Update the documentation and the changelog
 <!-- ka-step: 5 -->

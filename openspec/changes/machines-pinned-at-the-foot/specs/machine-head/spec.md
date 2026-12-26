@@ -2,7 +2,7 @@
 
 ### Requirement: The machines sit in a block at the foot of the list
 
-At the bottom of the side list, under the spaces, there SHALL be a «Máquinas» block with one row per machine, in the machines' order. The block SHALL stay in view wherever the list of spaces is scrolled, and at the bottom also when the spaces do not fill the height, with only the hub's version under it. Its title SHALL fold and unfold it, each device SHALL remember which, and it SHALL start unfolded. Folded, it SHALL say how many machines are connected. It SHALL show unless the panel has a single machine and it is connected.
+At the bottom of the side list, under the spaces, there SHALL be a «Máquinas» block with one row per machine, in the machines' order. It SHALL stay in view there whether the spaces scroll or do not fill the height, with only the hub's version under it. Its title SHALL fold and unfold it, each device SHALL remember which, and it SHALL start unfolded. Folded, it SHALL say how many machines are connected. It SHALL show unless the panel has a single machine and it is connected.
 
 #### Scenario: More spaces than fit
 
