@@ -72,19 +72,19 @@
 - [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts. When a file changed after group 5, run the test commands again and commit with `/ka:commit`.
 - [x] 7.2 Run `/ka:adversarial-review machines-pinned-at-the-foot`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions and fix what blocks.
 - [x] 7.3 Open the pull request with `/ka:commit --pr`.
-- [ ] 7.4 Run `/ka:review-pr` in rounds, each recorded with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
+- [x] 7.4 Run `/ka:review-pr` in rounds, each recorded with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
 
 ## 8. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 8.1 Run `/ka:update-features machines-pinned-at-the-foot`.
-- [ ] 8.2 Run `ka features-check --strict`, which must exit 0.
-- [ ] 8.3 Run the test commands of group 5 and, if a spec delta changed, `ka pr-check --before-review`; commit with `/ka:commit` once they pass.
+- [x] 8.1 Run `/ka:update-features machines-pinned-at-the-foot`.
+- [x] 8.2 Run `ka features-check --strict`, which must exit 0.
+- [x] 8.3 Run the test commands of group 5 and, if a spec delta changed, `ka pr-check --before-review`; commit with `/ka:commit` once they pass.
 
 ## 9. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 9.1 Record that the project has no E2E suite, so this step does not apply.
+- [x] 9.1 Record that the project has no E2E suite, so this step does not apply. Recorded: `ka scope` says «the project has no E2E suite».
 
 ## 10. Human review
 <!-- ka-step: 9 -->

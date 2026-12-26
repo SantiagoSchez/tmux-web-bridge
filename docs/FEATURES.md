@@ -2436,7 +2436,7 @@ Junto a «Espacios» hay un solo botón «Nuevo espacio» y un solo «Programar 
 ### El aviso de una máquina sin conexión
 <!-- capability: space-list; requirement: a-machine-out-of-reach-is-told-at-the-top-of-the-list -->
 
-Mientras los espacios de una máquina sin conexión no salen en la lista, un aviso encima de los espacios lo dice, esté el bloque «Máquinas» plegado o no y salvo que lo hayas cerrado: «mac sin conexión: sus 2 espacios no se ven», «mac sin conexión: su espacio no se ve» si tiene uno, o solo «mac sin conexión» si no se le conoce ninguno. Al pulsarlo, el bloque se despliega y deja a la vista la fila de esa máquina.
+Mientras los espacios de una máquina sin conexión no salen en la lista, un aviso lo dice encima de los espacios, debajo de «Pendientes» si hay algo pendiente, esté el bloque «Máquinas» plegado o no y salvo que lo hayas cerrado: «mac sin conexión: sus 2 espacios no se ven», «mac sin conexión: su espacio no se ve» si tiene uno, o solo «mac sin conexión» si no se le conoce ninguno. Al pulsarlo, el bloque se despliega y deja a la vista la fila de esa máquina.
 
 Cuando la máquina vuelve, el aviso se va y sus espacios salen en su sitio. Un corte tan breve que sus espacios no llegan a dejar la lista no muestra ningún aviso.
 
@@ -2461,6 +2461,27 @@ Donde el panel enseña ventanas o paneles de varios espacios, van por el número
 - los resultados de la búsqueda en «Ventanas»;
 - la vista de ventanas;
 - el salto al siguiente panel de un estado desde la franja de límites de uso.
+
+### Los espacios tienen su propio scroll
+<!-- capability: space-list; requirement: the-spaces-scroll-on-their-own -->
+
+La lista lateral tiene tres partes, y cada una se desplaza por su cuenta: «Pendientes» arriba, los espacios en medio y el bloque «Máquinas» abajo. Los espacios, con los avisos de máquinas sin conexión encima, tienen su propia barra de scroll: puedes bajar hasta el último sin perder de vista lo pendiente ni las máquinas.
+
+Los espacios ocupan toda la altura que dejan las otras dos partes, así que al plegar «Máquinas» se ven más. Siempre conservan al menos la mitad de la altura de la lista lateral, o una cuarta parte mientras hay algo pendiente.
+
+### «Pendientes», siempre a la vista
+<!-- capability: space-list; requirement: the-pending-cards-scroll-on-their-own -->
+
+Mientras hay algo pendiente, «Pendientes» sigue a la vista en lo alto de la lista lateral, estés donde estés en los espacios. Crece con sus tarjetas hasta un tercio de la altura de la lista; si no caben, se desplazan bajo su título, con su propia barra de scroll. Con una sola tarjeta corta ocupa solo lo que mide, y cuando no queda nada pendiente desaparece y deja su sitio a los espacios.
+
+Cuando un panel empieza a esperarte y su tarjeta queda fuera de la vista, «Pendientes» se desplaza hasta ella sin mover los espacios.
+
+### Las tarjetas de «Pendientes» en una ventana baja
+<!-- capability: space-list; requirement: a-pending-card-takes-one-line-in-a-short-window -->
+
+En una ventana de hasta 400 px de alto, como la de un móvil tumbado, la tarjeta de un panel ocupa una sola línea, igual que en la lista compacta, aunque uses la detallada. Así se ve entera en el poco sitio que hay. Un título largo se corta con «…» y comparte la línea con el estado.
+
+Si la carpeta del panel tiene cambios de OpenSpec, su estado va debajo de esa línea, y puede que tengas que desplazar las tarjetas para verlo. Los mensajes entre agentes conservan todas sus líneas.
 
 ## Orden de la lista
 
@@ -2514,12 +2535,21 @@ Después de mover una ventana, cada pantalla que mostraba una ventana de ese esp
 
 Con el ratón, el arrastre empieza al pulsar en una fila y moverla unos píxeles; un clic sin mover sigue siendo un clic. En una pantalla táctil, el arrastre empieza con una pulsación larga sobre la fila, de unos 400 ms y sin mover el dedo, que levanta la fila. Un toque sigue abriendo la ventana y deslizar el dedo sin mantenerlo antes sigue desplazando la lista.
 
-Mientras arrastras, la fila se ve levantada y una línea marca dónde caería. La lista no se desplaza bajo el dedo, y cuando el puntero se acerca al borde de arriba o de abajo, la lista se desplaza sola hasta que lo apartas o llega al final. Si levantas el dedo de una fila levantada sin moverla, no se mueve nada, no se abre la ventana y no sale el menú del navegador.
+Mientras arrastras, la fila se ve levantada y una línea marca dónde caería. La lista no se desplaza bajo el dedo; para llegar a un sitio que no se ve, lleva la fila hasta el borde de arriba o de abajo, y la lista se desplaza sola hasta que la apartas o llega al final. Si levantas el dedo de una fila levantada sin moverla, no se mueve nada, no se abre la ventana y no sale el menú del navegador.
 
 ### Las máquinas se arrastran igual
 <!-- capability: list-order; requirement: machines-are-dragged-the-same-way -->
 
 Cuando el panel tiene más de una máquina, cada una se arrastra por su fila del bloque «Máquinas», con el ratón o con el dedo, con el mismo gesto que los espacios y las ventanas. El servidor central guarda el nuevo orden de las máquinas y todos los dispositivos lo ven. Los espacios de la lista no se mueven.
+
+Si hay más máquinas de las que caben en el bloque, mantén la que arrastras cerca de su borde de abajo: las filas del bloque se desplazan hasta la última, y puedes soltarla al final.
+
+### El arrastre no sale de su lista
+<!-- capability: list-order; requirement: a-drag-stays-in-the-list-of-its-row -->
+
+Al arrastrar una fila solo se desplaza la lista a la que pertenece, la de los espacios o la de las máquinas; el resto de la lista lateral se queda donde estaba. Se desplaza cuando el puntero está cerca de su borde de arriba o de abajo, o lo ha pasado, y solo si lo has movido hacia ese borde desde que pulsaste la fila. Por eso, mantener el dedo quieto sobre la última máquina visible no desplaza nada, y tampoco arrastrarla hacia arriba.
+
+Una fila que sueltas fuera de la parte visible de su lista se queda en su sitio: por ejemplo, un espacio que sueltas sobre el bloque «Máquinas».
 
 ### Subir y bajar desde los menús
 <!-- capability: list-order; requirement: the-menus-move-spaces-and-windows -->
@@ -2828,7 +2858,16 @@ En una pantalla táctil, un toque en la línea de carga de una máquina abre el 
 ### Las máquinas, al pie de la lista
 <!-- capability: machine-head; requirement: the-machines-sit-in-a-block-at-the-foot-of-the-list -->
 
-Después de los espacios, la lista lateral lleva el bloque «Máquinas», con una fila por máquina, en su orden. Su título lo pliega y lo despliega; empieza desplegado y cada dispositivo recuerda cómo lo dejaste. Plegado, dice cuántas máquinas están conectadas: «3 conectadas», o «2 de 3 conectadas» si falta alguna. Con una sola máquina, el bloque sale únicamente mientras no está conectada.
+Al pie de la lista lateral, debajo de los espacios, está el bloque «Máquinas», con una fila por máquina, en su orden. Sigue ahí a la vista tanto si los espacios no caben y se desplazan como si son pocos y sobra sitio; debajo solo va, como mucho, la versión del servidor central.
+
+Su título lo pliega y lo despliega; empieza desplegado y cada dispositivo recuerda cómo lo dejaste. Plegado, dice cuántas máquinas están conectadas: «3 conectadas», o «2 de 3 conectadas» si falta alguna. Con una sola máquina, el bloque sale únicamente mientras no está conectada.
+
+### Cinco máquinas a la vista como mucho
+<!-- capability: machine-head; requirement: the-block-shows-five-machines-at-most -->
+
+Desplegado, el bloque «Máquinas» crece hacia arriba para enseñar sus máquinas, hasta cinco a la vez. Si hay más, sus filas se desplazan dentro del bloque, bajo el título, sin mover la lista de espacios.
+
+Cuando la lista lateral es demasiado baja para las cinco, como en un móvil tumbado, el bloque enseña menos, siempre al menos una entera, y se desplaza hasta las demás, para que los espacios conserven su sitio. En una ventana de hasta 400 px de alto tampoco sale la versión del servidor central.
 
 ### La fila de cada máquina
 <!-- capability: machine-head; requirement: a-machine-s-row-holds-its-name-its-line-and-its-menu -->
@@ -3204,7 +3243,7 @@ Para un lector de pantalla, la lista de un desplegable que está en un diálogo 
 ### La rama que ejecuta el servidor central
 <!-- capability: hub-version; requirement: the-sidebar-names-the-branch-the-hub-runs -->
 
-Al pie de la lista lateral, bajo la versión y la fecha de su release, el panel dice qué rama ejecuta el servidor central cuando se desplegó desde una rama y no desde una release, como al probar una pull request antes de fusionarla: «rama feature/42-dark-mode». Un servidor central desplegado desde una release, o instalado y actualizado a mano como explica el README, no muestra esa línea. Un nombre que no cabe se corta con «…», y al pasar el ratón por encima se ve entero.
+Al pie de la lista lateral, bajo la versión y la fecha de su release, el panel dice qué rama ejecuta el servidor central cuando se desplegó desde una rama y no desde una release, como al probar una pull request antes de fusionarla: «rama feature/42-dark-mode». Un servidor central desplegado desde una release, o instalado y actualizado a mano como explica el README, no muestra esa línea. Un nombre que no cabe se corta con «…», y al pasar el ratón por encima se ve entero. En una ventana de hasta 400 px de alto, como la de un móvil tumbado, el pie de la lista no sale; la versión y la rama se siguen viendo en Ajustes.
 
 ### El commit que ejecuta el servidor central
 <!-- capability: hub-version; requirement: the-hub-tells-which-commit-it-runs -->

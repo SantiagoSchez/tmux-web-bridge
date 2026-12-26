@@ -54,6 +54,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 4,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "be17a857898c136254b6c11808645ecc28a54ed0",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-26T13:41:23.635Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -144,22 +160,22 @@
       "followUp": null
     },
     {
+      "line": 1960,
+      "category": "ux",
+      "reasoning": null,
+      "triage": null,
       "id": "R3-01",
       "severity": "REQUIRED",
       "path": "web/src/styles.css",
       "symbol": ".pending .card-body:has(> .change-lines)",
-      "line": 1960,
       "title": "In the drawer of a phone on its side, a pending card with an OpenSpec change and a long title wraps its state to a second, cut line",
-      "reasoning": null,
       "origin": "introduced",
-      "category": "ux",
       "round": 3,
       "sha": "d90735f0289489b63a06ed7b14f5114f2fd3a049",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 4,
       "reopened": 0,
       "reason": null,
-      "triage": null,
       "route": null,
       "followUp": null
     }
