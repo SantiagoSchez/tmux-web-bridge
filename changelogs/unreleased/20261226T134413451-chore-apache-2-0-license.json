@@ -2,5 +2,6 @@
   "type": "added",
   "scope": "server",
   "description": "Añadida la licencia Apache 2.0: puedes usar twb, modificarlo y distribuirlo, también con fines comerciales, si conservas la licencia y los avisos del fichero NOTICE. Los dos ficheros van también dentro de la extensión de navegador, del plugin de Stream Deck y de la imagen de Docker",
-  "breaking": false
+  "breaking": false,
+  "pr": "253"
 }
