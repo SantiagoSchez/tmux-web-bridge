@@ -54,17 +54,18 @@
   - nothing to fix: D1 to D3 followed, and no spec delta to check
 - [x] 7.2 The adversarial review does not apply: the change skips specs
 - [x] 7.3 Open the pull request with `/ka:commit --pr`
-- [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [x] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+  - round 1: approved, one suggestion fixed (R1-01); round 2: approved, nothing open; no follow-up to offer
 
 ## 8. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 8.1 Verify that no requirement changes, so the catalogue needs no update, and that `ka features-check --strict` exits 0
+- [x] 8.1 Verify that no requirement changes, so the catalogue needs no update, and that `ka features-check --strict` exits 0
 
 ## 9. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 9.1 The project has no E2E suite; this step does not apply
+- [x] 9.1 The project has no E2E suite; this step does not apply
 
 ## 10. Human review
 <!-- ka-step: 9 -->
