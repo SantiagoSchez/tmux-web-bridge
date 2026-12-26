@@ -108,7 +108,7 @@
 
 - [x] 11.1 Run `/opsx:verify` and fix what it reports through the artifacts. When a file changed after group 9, run the test commands again and commit with `/ka:commit`.
 - [x] 11.2 Run `/ka:adversarial-review spaces-first-list`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions and fix what blocks.
-- [ ] 11.3 Open the pull request with `/ka:commit --pr`.
+- [x] 11.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 11.4 Run `/ka:review-pr` in rounds, each recorded with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
 
 ## 12. Update the feature catalogue
