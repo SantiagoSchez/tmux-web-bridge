@@ -45,8 +45,9 @@
 ## 7. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [ ] 7.2 The adversarial review does not apply: the change skips specs
+- [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts
+  - nothing to fix: D1 to D3 followed, and no spec delta to check
+- [x] 7.2 The adversarial review does not apply: the change skips specs
 - [ ] 7.3 Open the pull request with `/ka:commit --pr`
 - [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
