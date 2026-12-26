@@ -68,7 +68,19 @@ When the panel has a single machine and it is connected, the side list SHALL sho
 
 ### Requirement: The machines sit in a block at the foot of the list
 
-After the spaces, the side list SHALL hold a «Máquinas» block with one row per machine, in the machines' order. Its title SHALL fold and unfold it, each device SHALL remember which, and it SHALL start unfolded. Folded, it SHALL say how many machines are connected. It SHALL show unless the panel has a single machine and it is connected.
+At the bottom of the side list, under the spaces, there SHALL be a «Máquinas» block with one row per machine, in the machines' order. It SHALL stay in view there whether the spaces scroll or do not fill the height, with at most the hub's version under it. Its title SHALL fold and unfold it, each device SHALL remember which, and it SHALL start unfolded. Folded, it SHALL say how many machines are connected. It SHALL show unless the panel has a single machine and it is connected.
+
+#### Scenario: More spaces than fit
+
+- **GIVEN** three machines and more spaces than fit on the screen
+- **WHEN** the owner opens the side list, without scrolling
+- **THEN** the «Máquinas» block shows whole at the bottom, with the hub's version under it
+
+#### Scenario: Few spaces
+
+- **GIVEN** three machines and a single space
+- **WHEN** the owner looks at the side list
+- **THEN** the «Máquinas» block is at the bottom of the side list, not right under the space
 
 #### Scenario: Folded with every machine connected
 
@@ -119,3 +131,31 @@ The line under a machine's name SHALL NOT take a tap or a click from the row's �
 - **GIVEN** «linux-box» connected, with its line «CPU 23 % · Mem 61 %» under its name
 - **WHEN** the owner taps the bottom edge of its «⋯»
 - **THEN** the menu of «linux-box» opens, and the load detail does not show
+
+### Requirement: The block shows five machines at most
+
+Unfolded, the «Máquinas» block SHALL grow upwards to show its machines, up to five at once; with more, its rows SHALL scroll inside the block, under its title, without moving the list of spaces. When the side list is too short for the five, the block SHALL show fewer, at least one whole, and scroll, so that the spaces keep the room that `space-list` gives them. A window up to 400 px high SHALL leave the hub's version out.
+
+#### Scenario: Three machines
+
+- **GIVEN** three machines and the block folded
+- **WHEN** the owner unfolds it
+- **THEN** the block grows upwards to show the three rows, with nothing to scroll in it
+
+#### Scenario: Eight machines
+
+- **GIVEN** eight machines on a screen with room for five
+- **WHEN** the owner unfolds the block
+- **THEN** it shows the first five rows, and scrolling over them reaches the other three while its title and the list of spaces stay where they were
+
+#### Scenario: A phone on its side
+
+- **GIVEN** eight machines, nothing pending and a phone on its side, with the block unfolded
+- **WHEN** the owner looks at the side list
+- **THEN** the spaces keep at least half of the height, and the block shows the rows that fit and scrolls to the rest
+
+#### Scenario: A phone on its side with something pending
+
+- **GIVEN** eight machines, one of them without connection, a pending card and a phone on its side, in a window 300 px high
+- **WHEN** the owner presses the notice of the machine without connection
+- **THEN** its row shows whole in the block, and the block scrolls to the other machines

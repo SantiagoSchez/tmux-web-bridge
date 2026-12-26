@@ -115,15 +115,17 @@
 ## 10. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+- [x] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
   - at 09fc009: the owner agreed to it, and the hub answers that it runs that commit. It ran 59f9f64 (1.55.1) before.
-- [ ] 10.2 Ask the user with `AskUserQuestion` who reviews the pull request, and wait for the approval or record that the user takes it as good.
-- [ ] 10.3 Record how the review ended with `ka review-rounds human-review`.
+  - at 48706cd: the owner agreed to it, and the hub answers that it runs that commit. It ran 59f9f64 (1.55.1) before: another branch's trial had replaced the first one and put it back.
+- [x] 10.2 Ask the user with `AskUserQuestion` who reviews the pull request, and wait for the approval or record that the user takes it as good.
+  - The owner took it as good, with 48706cd on the hub.
+- [x] 10.3 Record how the review ended with `ka review-rounds human-review`.
 
 ## 11. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 11.1 Run `ka features-check --strict`, which must exit 0.
+- [x] 11.1 Run `ka features-check --strict`, which must exit 0.
 
 ## Workflow follow-up
 

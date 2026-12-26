@@ -308,5 +308,10 @@
   ],
   "escapes": [],
   "outcome": null,
-  "humanReview": null
+  "humanReview": {
+    "kind": "taken-as-good",
+    "reviewer": null,
+    "sha": "48706cd4453c31baa204ac4fe9375834a2c0905c",
+    "at": "2026-12-26T14:18:25.627Z"
+  }
 }
