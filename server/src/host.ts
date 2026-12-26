@@ -479,6 +479,7 @@ export class HostMonitor extends EventEmitter {
           ...this.info,
           status: 'error',
           error: (err as Error).message,
+          offlineSince: this.offlineSince,
           sessions: stale ? [] : this.info.sessions,
           limits: stale ? [] : this.info.limits,
           quota: stale ? [] : this.info.quota,

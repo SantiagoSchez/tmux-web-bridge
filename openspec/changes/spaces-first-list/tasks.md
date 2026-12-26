@@ -1,0 +1,126 @@
+# Tasks
+
+## 1. Create the branch
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create `feature/spaces-first-list` from `master` in its own worktree with `/ka:git-worktree create`. There is no GitHub issue, so the name carries no number.
+
+## 2. Review the existing tests
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read the tests of the modules this change touches (`server/src/actions.test.ts`, `reorder.test.ts`, `list-order.test.ts`, `status.test.ts`, the tests of `host.ts`, `order.ts`, `mascot-palette-renames.ts` and `shared/launch-agents.ts`) and write one line per module: «tests up to date» or «tests updated/added in this change».
+  - `actions.test.ts`: tests updated in this change (the ones of `orderSpaces`); the rest up to date.
+  - `reorder.test.ts`: tests updated in this change (the one of `orderSpaces`); those of `orderWindows` up to date.
+  - `list-order.test.ts`: tests up to date (`bySpaceOrder` still orders a machine's own spaces).
+  - `status.test.ts`: tests updated in this change (the order of panes and the first window); the rest up to date.
+  - `host.test.ts`, `host-refresh.test.ts`: tests up to date.
+  - `host-offline.test.ts`: tests added in this change (`offlineSince`); the rest up to date.
+  - `order.ts`: has no test and does not change.
+  - `mascot-palette-renames.test.ts`: tests up to date.
+  - `launch-agents.test.ts`, `launch-choices.test.ts`: tests up to date; what several machines add gets its own file.
+- [x] 2.2 List the tests that describe what changes (`orderSpaces`, the order of panes and the first window in the status route) with the group of this change that updates or deletes each.
+  - Group 3 updates, in `status.test.ts`, «a connected machine carries the link of its first space's first window, in the panel's order» and «the most urgent pane comes first, then the space number, the window index and the pane index».
+  - Group 4 deletes the tests of `orderSpaces` in `actions.test.ts` and «orderSpaces numbers the machine's spaces in the order received, leaving out the panel's sessions» in `reorder.test.ts`.
+
+## 3. The order in the hub
+
+- [x] 3.1 Delegate this group to `ka-developer`: layers server, tasks 3.2 to 3.7, `design.md` (D1 to D5, D10) and the spec deltas.
+- [x] 3.2 Test first, then write `shared/space-order.ts` with `SpaceRef`, `listSpaces`, `hiddenSpaces` and the move before another space. Verify in `server/src/space-order-list.test.ts`: numbers across machines, a machine out of reach keeps its numbers, an entry a connected machine lacks is skipped, a session with no entry goes last, a move up, down, to the end and to its own place.
+- [x] 3.3 Test first, then write `SpaceOrder` in `server/src/space-order.ts` (`see`, `move`, `forget`, `list`, the file through a temporary one). Verify in `server/src/space-order.test.ts` with sequences of snapshots over a temporary directory: every scenario of the ADDED requirements of `list-order`, a restore in two readings, a second restart, a rename with the hub stopped, and an unreadable file.
+- [x] 3.4 Test first, then write `spaceMove(msg)`. Verify that it refuses an unknown machine, a name that is not a string of 1 to 256 characters and a malformed `before`, and that a move of or before a space not in the order gives «La lista de espacios ha cambiado: vuelve a intentarlo» and changes nothing.
+- [x] 3.5 Add `moveSpace` and `spaceOrder` to `shared/types.ts` and wire the store in `server/src/index.ts`: creation, `see` on `change` before the machine's broadcast, `forget` on deletion, the first send before `tree`, and the `moveSpace` case with its `result`. Verify with 7.1.
+- [x] 3.6 Test first, then add `HostInfo.offlineSince` in `server/src/host.ts`. Verify that it is there from the first failed reading, does not change with the next ones and goes once connected.
+- [x] 3.7 Test first, then pass the order to `hubStatus`. Verify in `server/src/status.test.ts` that panes of the same state and the first window follow the list, and that `spaceNum` is still the machine's.
+- [ ] 3.8 Commit the group with `/ka:commit`, with the change's OpenSpec artifacts.
+
+## 4. One list in the panel
+
+- [ ] 4.1 Delegate this group to `ka-developer`: layers web and server, tasks 4.2 to 4.9, `design.md` (D3, D4, D6, D10) and the spec deltas. The approved sample's markup and styles are described in `space-list` and `machine-head`.
+- [ ] 4.2 Add the order's signal and the computed list to `web/src/state.ts`, and the `spaceOrder` case to `web/src/ws.ts`. Verify with the web typecheck.
+- [ ] 4.3 Rewrite `web/src/components/Tree.tsx`: the head «Espacios» with its buttons, one list of spaces whose rows share a parent, the badge at the end of a one-window row and of a space's header, the notice of a machine out of reach and the empty list. Style them in `web/src/styles.css` with the existing custom properties. Verify with 7.3.
+- [ ] 4.4 Write the «Máquinas» block: rows with dot, name, line and «⋯», the fold with its summary, the drag of a machine by its row, and the view of a single connected machine. Replace `collapsedHosts` with `machinesFolded` in `web/src/prefs.ts` and `web/src/menus.ts`. Verify with 7.3.
+- [ ] 4.5 Move a space over the whole list from the drag and from its menu, sending `moveSpace`, with the order applied at once and put back on failure, and nothing sent without a connection to the hub. Verify with 7.3.
+- [ ] 4.6 Make Ctrl+Shift+1…9 open the space with that number, and a machine's first space the first of its spaces in the list. Verify with 7.3.
+- [ ] 4.7 Read the computed list in `pending`, `Palette.tsx`, `Grid.tsx` and `LimitsBar.tsx`. Verify that `rg "num \?\? 99" web/src` finds nothing.
+- [ ] 4.8 Remove `orderSpaces` from `shared/types.ts` and `server/src/actions.ts` with its tests, keeping those of `orderWindows`. Verify that `rg orderSpaces server shared web` finds nothing and that `actions.test.ts` and `reorder.test.ts` pass.
+- [ ] 4.9 Delete the styles and helpers left without use (`host-head`, `host-toggle` and the machine folding). Verify with `rg` on each name.
+- [ ] 4.10 Commit the group with `/ka:commit`.
+
+## 5. «Nuevo espacio» on every machine
+
+- [ ] 5.1 Delegate this group to `ka-developer`: layers web and server, tasks 5.2 to 5.6, `design.md` (D8, D9) and the spec deltas.
+- [ ] 5.2 Test first, then write `shared/new-space.ts`: the groups and rows of several machines' folders with their search, what Enter opens and the reference machine of the agent selector. Verify in `server/src/new-space.test.ts`: the same folder on two machines, a group found by its own name, «Sueltas» last, Enter with one match, with the name on two machines and with none, and machines whose command starts no agent.
+- [ ] 5.3 Make `ProjectDialog` take several machines: folders that show as each machine answers, the line of a machine that fails, badges, each later step on the folder's machine, and the empty text. Verify with 7.4.
+- [ ] 5.4 Add the step «¿En qué máquina?» for «Otra carpeta», «Temporal» and «Vacío», with the ways back of `FolderStep`. Verify with 7.4.
+- [ ] 5.5 Point the head's button, the empty list and the single «Nuevo espacio» of `web/src/actions.ts` at the dialog with every connected machine, and a machine's «⋯» at the dialog with its own. Verify with 7.4.
+- [ ] 5.6 Open «Programar mensaje» and «Gestionar carpetas» on the machine of the open window, or the first one. Verify with 7.4.
+- [ ] 5.7 Commit the group with `/ka:commit`.
+
+## 6. Audit of the payloads
+
+- [ ] 6.1 List every producer and consumer of `spaceOrder`, `moveSpace`, `HostInfo` and `HubStatus` in `server`, `shared`, `web`, `browser-extension` and `stream-deck-plugin`, and confirm each one is updated or not affected. Write the list under this task.
+- [ ] 6.2 List every place that flattens spaces by machine or reads `SessionInfo.num`, and confirm each one follows the list's order or needs the machine's own number. Write the list under this task.
+
+## 7. Checks on a running hub
+
+- [ ] 7.1 Boot smoke test: start the hub on a free port with a temporary data directory, wait for its ready line, check that a WebSocket client receives `spaceOrder` before `tree`, and stop it.
+- [ ] 7.2 Start an isolated hub with two machines (a fake `ssh` and a tmux of its own for each, with `-f /dev/null` and its socket named in every call) for 7.3 to 7.5. Never the user's tmux.
+- [ ] 7.3 In a browser, at 240 px, on a wide screen and at a phone's size, in the detailed and compact lists: badges and cut names, numbers, drag with the mouse and by touch across machines, the menus, Ctrl+Shift+N across machines, the block folded and unfolded, and the view with a single machine.
+- [ ] 7.4 In the same hub: a folder on two machines, Enter with it, «¿En qué máquina?» and its ways back, the agent selector with two different commands, «Nueva ventana» and a machine's «⋯».
+- [ ] 7.5 Cut one machine for more than a minute, check the notice, the numbers and the block, and bring it back; restart its tmux with the same spaces and check that they take their places.
+
+## 8. Run tests, typecheck and lint
+<!-- ka-step: 4 -->
+
+- [ ] 8.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`.
+- [ ] 8.2 Run `pnpm --filter web typecheck`.
+- [ ] 8.3 Run `pnpm --filter browser-extension typecheck` and `pnpm --filter stream-deck-plugin typecheck`, since both read `shared/types.ts`.
+- [ ] 8.4 Run `ka pr-check --before-review`, fix every failure and commit the fix with `/ka:commit`.
+
+## 9. Update the documentation and the changelog
+<!-- ka-step: 5 -->
+
+- [ ] 9.1 Run `/ka:update-docs`: the server standards (the space order's store, and `orderWindows` alone as the action that reorders tmux), the web standards (the list's order comes from one computed signal) and the host-kit standards (the hub no longer writes `@space_num`).
+- [ ] 9.2 Update `README.md`: the shortcuts, «Nuevo espacio», «Ordenar la lista arrastrando», «Programar mensaje» and, in «Ruta de estado», the order of the panes and what `spaceNum` is.
+- [ ] 9.3 Bring the Purpose of `openspec/specs/list-order`, `machine-head` and `new-space-dialog` up to date in their main files.
+- [ ] 9.4 Add the changelog entry with `/ka:changelog`.
+- [ ] 9.5 Commit the group with `/ka:commit`.
+
+## 10. Review loop
+<!-- ka-step: 6 -->
+
+- [ ] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts. When a file changed after group 8, run the test commands again and commit with `/ka:commit`.
+- [ ] 10.2 Run `/ka:adversarial-review spaces-first-list`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions and fix what blocks.
+- [ ] 10.3 Open the pull request with `/ka:commit --pr`.
+- [ ] 10.4 Run `/ka:review-pr` in rounds, each recorded with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
+
+## 11. Update the feature catalogue
+<!-- ka-step: 7 -->
+
+- [ ] 11.1 Run `/ka:update-features spaces-first-list`.
+- [ ] 11.2 Run `ka features-check --strict`, which must exit 0.
+- [ ] 11.3 Run `pnpm --filter server test` and, if a spec delta changed, `ka pr-check --before-review`; commit with `/ka:commit` once they pass.
+
+## 12. Green E2E pipeline run
+<!-- ka-step: 8 -->
+
+- [ ] 12.1 Record that the project has no E2E suite, so this step does not apply.
+
+## 13. Human review
+<!-- ka-step: 9 -->
+
+- [ ] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+- [ ] 13.2 Ask the user with `AskUserQuestion` who reviews the pull request, and wait for the approval or record that the user takes it as good.
+- [ ] 13.3 Record how the review ended with `ka review-rounds human-review`.
+
+## 14. features-check before the archive
+<!-- ka-step: 10 -->
+
+- [ ] 14.1 Run `ka features-check --strict`, which must exit 0.
+
+## Workflow follow-up
+
+- Archive the change with `openspec archive spaces-first-list -y`, run `ka pr-check --archived` and the test commands, and push the archive to the same pull request.
+- Merge with the `squash` strategy after the owner's yes, checking the head commit first.
+- Run `/ka:harness-feedback` and the after-merge action `Restore the hub after a branch trial`.
+- Propose removing the worktree and its branch, and a release.

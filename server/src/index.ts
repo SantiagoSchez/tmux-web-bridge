@@ -30,6 +30,7 @@ import { AgentTokenStore } from './agent-tokens.js';
 import { AgentError, AgentMessenger } from './agent-messenger.js';
 import { AgentMessageStore, AgentRuleStore } from './agent-store.js';
 import { SpaceRenames, spacePaletteChoice } from './mascot-palette-renames.js';
+import { SPACE_LIST_CHANGED, SpaceOrder, spaceMove } from './space-order.js';
 import { hubStatus } from './status.js';
 import { GitHubService, GitHubSetupError } from './github.js';
 import { extTargets, launchTask, listBranches, type TaskItem, withMachineAgent } from './tasks.js';
@@ -107,6 +108,8 @@ const hosts = new Map<string, HostMonitor>();
 const statsReaders = new Map<string, MachineStatsReader>();
 const lastStats = new Map<string, MachineStats>();
 const hostOrder = new HostOrder(config.dataDir, () => [...hosts.keys()]);
+/** The panel's one list of every machine's spaces, in the owner's order. */
+const spaceOrder = new SpaceOrder(config.dataDir, () => hostOrder.list);
 // Each agent keeps its accounts apart, in its backend's file: Claude Code's are the only ones
 // so far, and the panel's. Removing an account in use picks where its machines go as the
 // automatic switch would: with the statusline readings, in the panel's order.
@@ -377,6 +380,10 @@ function broadcastTree(check: LimitsCheck): void {
   broadcast({ t: 'tree', hosts: list });
 }
 
+function broadcastSpaceOrder(): void {
+  broadcast({ t: 'spaceOrder', spaces: spaceOrder.list });
+}
+
 /** A machine's load to every panel; null once it is no longer read. */
 function broadcastStats(id: string, stats: MachineStats | null): void {
   if (stats) lastStats.set(id, stats);
@@ -409,6 +416,7 @@ function attachHost(saved: SavedHost): HostMonitor {
   host.on('change', (info: HostInfo) => {
     const renamed = spaceRenames.see(info);
     if (renamed.length) settings.renameSpacePalettes(info.id, renamed);
+    if (spaceOrder.see(info)) broadcastSpaceOrder();
     const check = checkNow();
     broadcastHost(info, check);
     if (sent.accountsChanged(check)) broadcastAccounts(check);
@@ -694,6 +702,7 @@ app.get('/ws', { websocket: true }, (ws, req) => {
   clients.set(conn.id, ws);
   send(ws, { t: 'welcome', clientId: conn.id, vapidPublicKey: push.publicKey });
   const check = checkNow();
+  send(ws, { t: 'spaceOrder', spaces: spaceOrder.list });
   send(ws, { t: 'tree', hosts: treeView(check) });
   for (const [host, stats] of lastStats) send(ws, { t: 'machineStats', host, stats });
   send(ws, { t: 'connections', list: conns.list() });
@@ -744,6 +753,14 @@ app.get('/ws', { websocket: true }, (ws, req) => {
           hostOrder.set(msg.hosts.map(String));
           broadcast({ t: 'hostOrder', hosts: hostOrder.list });
           break;
+        case 'moveSpace': {
+          const move = spaceMove(msg, (id) => hosts.has(id));
+          if (!move) throw new Error(SPACE_LIST_CHANGED);
+          const moved = spaceOrder.move(move.space, move.before);
+          send(ws, { t: 'result', id: msg.id, ok: true });
+          if (moved) broadcastSpaceOrder();
+          break;
+        }
         case 'updateCheck':
           updates.setEnabled(msg.enabled === true);
           break;
@@ -807,7 +824,7 @@ app.get('/ws', { websocket: true }, (ws, req) => {
           break;
       }
     } catch (err) {
-      if (msg.t === 'action' || msg.t === 'account') {
+      if (msg.t === 'action' || msg.t === 'account' || msg.t === 'moveSpace') {
         send(ws, { t: 'result', id: msg.id, ok: false, error: (err as Error).message, code: err instanceof NeedsLoginError ? err.code : undefined });
       } else app.log.warn(err);
     }
@@ -926,7 +943,7 @@ function statusHeaders(reply: FastifyReply): FastifyReply {
 app.get(STATUS_ROUTE, async (_req, reply) => {
   statusHeaders(reply);
   const check = checkNow();
-  return hubStatus(treeView(check), board.list, Date.now(), lastStats, accountsView(check).list, settings.value.folders, geminiAccounts.info().accounts, settings.value.mascotPalettes) satisfies HubStatus;
+  return hubStatus(treeView(check), board.list, Date.now(), lastStats, accountsView(check).list, settings.value.folders, geminiAccounts.info().accounts, settings.value.mascotPalettes, spaceOrder.list) satisfies HubStatus;
 });
 /** The CORS preflight of a page that sends the token from another origin. */
 app.options(STATUS_ROUTE, async (_req, reply) =>
@@ -1408,6 +1425,8 @@ app.post('/api/machines/:id/delete', async (req, reply) => {
   agentTokens.revoke(id);
   settings.forgetHost(id);
   spaceRenames.forget(id);
+  spaceOrder.forget(id);
+  broadcastSpaceOrder();
   for (const a of automations.info.filter((x) => x.host === id && x.enabled)) automations.upsert({ ...a, enabled: false });
   machinesChanged();
   console.log(`[máquinas] quitada ${id}${force ? ' (solo del panel)' : ''}`);

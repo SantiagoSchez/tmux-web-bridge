@@ -120,6 +120,26 @@ test("agy's Gemini quota readings follow the same grace: kept through a short ou
   assert.deepEqual(quotaOf(host), ['g1@example.com']);
 });
 
+test('a machine out of reach says since when, from the first failed reading until it connects again', { skip: !realTmux && 'no tmux here' }, async () => {
+  const host = monitor();
+  await host.refresh();
+  assert.equal('offlineSince' in host.snapshot, false);
+
+  const lost = Date.now();
+  mock.timers.enable({ apis: ['Date'], now: lost });
+  writeFileSync(down, '');
+  await host.refresh();
+  assert.equal(host.snapshot.offlineSince, lost);
+  mock.timers.tick(61_000);
+  await host.refresh();
+  assert.equal(host.snapshot.offlineSince, lost);
+
+  unlinkSync(down);
+  await host.refresh();
+  assert.equal(host.snapshot.status, 'ok');
+  assert.equal('offlineSince' in host.snapshot, false);
+});
+
 test('the readings count again from the first poll that reaches the machine', { skip: !realTmux && 'no tmux here' }, async () => {
   const host = monitor();
   await host.refresh();

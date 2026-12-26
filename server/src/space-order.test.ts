@@ -1,0 +1,288 @@
+import assert from 'node:assert/strict';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test, type TestContext } from 'node:test';
+import type { HostInfo } from '../../shared/types.js';
+import { SpaceOrder, spaceMove } from './space-order.js';
+
+const CHANGED = /La lista de espacios ha cambiado: vuelve a intentarlo/;
+
+/**
+ * A connected reading of a machine's tmux: `boot` tells its tmux server apart, and each space is
+ * «session number:name», numbered in tmux in the order given.
+ */
+function snap(host: string, boot: number, ...spaces: string[]): HostInfo {
+  const sessions = spaces.map((s, i) => {
+    const [id, name] = s.split(':');
+    return { id: `$${id}`, name, created: boot * 100 + Number(id), num: i + 1, icon: '', attached: 0, windows: [] };
+  });
+  return { id: host, name: host, status: 'ok', sessions };
+}
+
+/** A data dir of its own, and the hub's order of spaces over it; `open` again is the hub restarting. */
+function hub(t: TestContext, machines = ['linux-box', 'mac', 'dev-box']) {
+  const dir = mkdtempSync(join(tmpdir(), 'twb-spaces-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  return { file: join(dir, 'space-order.json'), open: () => new SpaceOrder(dir, () => machines) };
+}
+
+const read = (order: SpaceOrder) => order.list.map((r) => `${r.host}/${r.name}`);
+const ref = (path: string) => {
+  const [host, name] = path.split('/');
+  return { host, name };
+};
+
+/** «shop» and «api» on linux-box around «my-app» on mac, as the owner left them. */
+function mixed(order: SpaceOrder): void {
+  order.see(snap('linux-box', 1, '0:shop', '1:api'));
+  order.see(snap('mac', 1, '0:my-app'));
+  order.move(ref('mac/my-app'), ref('linux-box/api'));
+}
+const MIXED = ['linux-box/shop', 'mac/my-app', 'linux-box/api'];
+
+test("the first list reads by machine, in the machines' order, whichever connects first", (t) => {
+  const order = hub(t).open();
+  order.see(snap('mac', 1, '0:my-app'));
+  order.see(snap('linux-box', 1, '0:shop', '1:api'));
+  assert.deepEqual(read(order), ['linux-box/shop', 'linux-box/api', 'mac/my-app']);
+});
+
+test("a machine's spaces enter in the order its tmux numbers them", (t) => {
+  const order = hub(t).open();
+  const info = snap('linux-box', 1, '2:web', '0:shop', '1:api');
+  order.see({ ...info, sessions: [...info.sessions].reverse() });
+  assert.deepEqual(read(order), ['linux-box/web', 'linux-box/shop', 'linux-box/api']);
+});
+
+test('a machine seen for the first time enters between the machines listed before and after it', (t) => {
+  const order = hub(t).open();
+  order.see(snap('linux-box', 1, '0:shop'));
+  order.see(snap('dev-box', 1, '0:docs'));
+  order.see(snap('mac', 1, '0:my-app'));
+  assert.deepEqual(read(order), ['linux-box/shop', 'mac/my-app', 'dev-box/docs']);
+});
+
+test('a new space goes last', (t) => {
+  const order = hub(t).open();
+  order.see(snap('linux-box', 1, '0:docs'));
+  order.see(snap('mac', 1, '0:my-app'));
+  assert.equal(order.see(snap('linux-box', 1, '0:docs', '1:tests')), true);
+  assert.deepEqual(read(order), ['linux-box/docs', 'mac/my-app', 'linux-box/tests']);
+});
+
+test('a space closed while its machine has others open leaves the order', (t) => {
+  const order = hub(t).open();
+  order.see(snap('linux-box', 1, '0:docs', '1:my-app', '2:tests'));
+  assert.equal(order.see(snap('linux-box', 1, '1:my-app', '2:tests')), true);
+  assert.deepEqual(read(order), ['linux-box/my-app', 'linux-box/tests']);
+});
+
+test('a renamed space keeps its place', (t) => {
+  const order = hub(t).open();
+  order.see(snap('linux-box', 1, '0:docs', '1:my-app', '2:tests'));
+  assert.equal(order.see(snap('linux-box', 1, '0:manual', '1:my-app', '2:tests')), true);
+  assert.deepEqual(read(order), ['linux-box/manual', 'linux-box/my-app', 'linux-box/tests']);
+});
+
+test('a space renamed while the hub was stopped keeps its place', (t) => {
+  const { open } = hub(t);
+  open().see(snap('linux-box', 1, '0:docs', '1:my-app', '2:tests'));
+  const order = open();
+  order.see(snap('linux-box', 1, '0:manual', '1:my-app', '2:tests'));
+  assert.deepEqual(read(order), ['linux-box/manual', 'linux-box/my-app', 'linux-box/tests']);
+});
+
+test('a space opened with the name another one just left goes last', (t) => {
+  const order = hub(t).open();
+  order.see(snap('linux-box', 1, '0:docs', '1:my-app'));
+  order.see(snap('linux-box', 1, '0:manual', '1:my-app', '2:docs'));
+  assert.deepEqual(read(order), ['linux-box/manual', 'linux-box/my-app', 'linux-box/docs']);
+});
+
+test("the owner's order is the same after the hub restarts", (t) => {
+  const { open } = hub(t);
+  mixed(open());
+  const order = open();
+  assert.deepEqual(read(order), MIXED);
+  order.see(snap('mac', 1, '0:my-app'));
+  order.see(snap('linux-box', 1, '0:shop', '1:api'));
+  assert.deepEqual(read(order), MIXED);
+});
+
+test('a machine out of reach keeps its places, and its spaces come back to them', (t) => {
+  const { open } = hub(t);
+  mixed(open());
+  const order = open();
+  assert.equal(order.see({ ...snap('mac', 1), status: 'error', error: 'timeout' }), false);
+  order.see(snap('linux-box', 1, '0:shop', '1:api', '2:tests'));
+  order.see({ ...snap('mac', 1), status: 'connecting' });
+  assert.deepEqual(read(order), [...MIXED, 'linux-box/tests']);
+  order.see(snap('mac', 1, '0:my-app'));
+  assert.deepEqual(read(order), [...MIXED, 'linux-box/tests']);
+});
+
+test('a machine removed takes its spaces out, and enters as a new one if added again', (t) => {
+  const { open } = hub(t);
+  const order = open();
+  mixed(order);
+  order.see(snap('dev-box', 1, '0:docs'));
+  order.forget('mac');
+  assert.deepEqual(read(order), ['linux-box/shop', 'linux-box/api', 'dev-box/docs']);
+  const reopened = open();
+  assert.deepEqual(read(reopened), ['linux-box/shop', 'linux-box/api', 'dev-box/docs']);
+  reopened.see(snap('mac', 2, '0:my-app'));
+  assert.deepEqual(read(reopened), ['linux-box/shop', 'linux-box/api', 'mac/my-app', 'dev-box/docs']);
+});
+
+test('after a reboot the restored spaces take their places again, also across a hub restart', (t) => {
+  const { open } = hub(t);
+  mixed(open());
+  // No tmux server yet: nothing of it is listed, and it is still the same restart.
+  open().see(snap('linux-box', 2));
+  const order = open();
+  assert.deepEqual(read(order), ['mac/my-app']);
+  assert.equal(order.see(snap('linux-box', 2)), false);
+  order.see(snap('linux-box', 2, '0:api', '1:shop'));
+  assert.deepEqual(read(order), MIXED);
+});
+
+test('spaces restored in two readings take their places', (t) => {
+  const order = hub(t).open();
+  mixed(order);
+  order.see(snap('linux-box', 2, '0:shop'));
+  assert.deepEqual(read(order), ['linux-box/shop', 'mac/my-app']);
+  order.see(snap('linux-box', 2, '0:shop', '1:api'));
+  assert.deepEqual(read(order), MIXED);
+});
+
+test('a temporary space open before the restore does not disturb the places', (t) => {
+  const order = hub(t).open();
+  mixed(order);
+  order.see(snap('linux-box', 2, '0:0'));
+  assert.deepEqual(read(order), ['mac/my-app', 'linux-box/0']);
+  order.see(snap('linux-box', 2, '1:shop', '2:api'));
+  assert.deepEqual(read(order), MIXED);
+});
+
+test('a space not back when the tmux restarts once more loses its place', (t) => {
+  const order = hub(t).open();
+  mixed(order);
+  order.see(snap('linux-box', 2, '0:api'));
+  order.see(snap('linux-box', 3, '0:api'));
+  order.see(snap('linux-box', 3, '0:api', '1:shop'));
+  assert.deepEqual(read(order), ['mac/my-app', 'linux-box/api', 'linux-box/shop']);
+});
+
+test('a space not back when that tmux ends loses its place', (t) => {
+  const order = hub(t).open();
+  mixed(order);
+  order.see(snap('linux-box', 2, '0:api'));
+  order.see(snap('linux-box', 2));
+  order.see(snap('linux-box', 3, '0:shop', '1:api'));
+  assert.deepEqual(read(order), ['mac/my-app', 'linux-box/api', 'linux-box/shop']);
+});
+
+test('a space renamed to the name of one that did not come back keeps its own place', (t) => {
+  const order = hub(t).open();
+  mixed(order);
+  order.see(snap('linux-box', 2, '0:api'));
+  order.see(snap('linux-box', 2, '0:shop'));
+  order.see(snap('linux-box', 3, '0:shop'));
+  assert.deepEqual(read(order), ['mac/my-app', 'linux-box/shop']);
+});
+
+test('a space is moved among the spaces of another machine, for good', (t) => {
+  const { open } = hub(t);
+  const order = open();
+  order.see(snap('linux-box', 1, '0:shop', '1:api'));
+  order.see(snap('mac', 1, '0:my-app'));
+  assert.equal(order.move(ref('mac/my-app'), ref('linux-box/api')), true);
+  assert.deepEqual(read(order), MIXED);
+  assert.deepEqual(read(open()), MIXED);
+  assert.equal(order.move(ref('linux-box/shop'), null), true);
+  assert.deepEqual(read(order), ['mac/my-app', 'linux-box/api', 'linux-box/shop']);
+});
+
+test('a move of or before a space that closed is refused and changes nothing', (t) => {
+  const order = hub(t).open();
+  mixed(order);
+  order.see(snap('linux-box', 1, '1:api'));
+  assert.throws(() => order.move(ref('linux-box/api'), ref('linux-box/shop')), CHANGED);
+  assert.throws(() => order.move(ref('linux-box/shop'), null), CHANGED);
+  assert.deepEqual(read(order), ['mac/my-app', 'linux-box/api']);
+});
+
+test('a move of or before a space a restart took away is refused', (t) => {
+  const order = hub(t).open();
+  mixed(order);
+  order.see(snap('linux-box', 2));
+  assert.throws(() => order.move(ref('linux-box/api'), ref('mac/my-app')), CHANGED);
+  assert.throws(() => order.move(ref('mac/my-app'), ref('linux-box/shop')), CHANGED);
+});
+
+test('a move still works with a space the panel has not heard of', (t) => {
+  const order = hub(t).open();
+  mixed(order);
+  order.see(snap('mac', 1, '0:my-app', '1:docs'));
+  order.move(ref('linux-box/api'), ref('linux-box/shop'));
+  assert.deepEqual(read(order), ['linux-box/api', 'linux-box/shop', 'mac/my-app', 'mac/docs']);
+});
+
+test('a move that leaves the order as it was succeeds without writing', (t) => {
+  const { file, open } = hub(t);
+  const order = open();
+  mixed(order);
+  rmSync(file);
+  assert.equal(order.move(ref('mac/my-app'), ref('linux-box/api')), false);
+  assert.equal(order.move(ref('linux-box/api'), null), false);
+  assert.equal(existsSync(file), false);
+});
+
+test('a reading that changes no space says so and writes nothing', (t) => {
+  const { file, open } = hub(t);
+  const order = open();
+  mixed(order);
+  rmSync(file);
+  assert.equal(order.see(snap('linux-box', 1, '0:shop', '1:api')), false);
+  assert.equal(existsSync(file), false);
+});
+
+test('a file that cannot be read starts an empty order, which the readings fill', (t) => {
+  for (const saved of ['{ not json', 'null', '{"entries":[null,{"host":1,"name":"shop"}],"seen":"mac"}']) {
+    const { file, open } = hub(t);
+    writeFileSync(file, saved);
+    const order = open();
+    assert.deepEqual(read(order), [], saved);
+    order.see(snap('mac', 1, '0:my-app'));
+    order.see(snap('linux-box', 1, '0:shop'));
+    assert.deepEqual(read(open()), ['linux-box/shop', 'mac/my-app'], saved);
+  }
+});
+
+const known = (id: string) => id === 'linux-box' || id === 'mac';
+
+test('a move message gives the space and the one it goes before, or last', () => {
+  const msg = { t: 'moveSpace', id: 7, host: 'mac', session: 'my-app', before: { host: 'linux-box', name: 'api', extra: 1 } };
+  assert.deepEqual(spaceMove(msg, known), { space: ref('mac/my-app'), before: ref('linux-box/api') });
+  assert.deepEqual(spaceMove({ host: 'mac', session: 'x'.repeat(256), before: null }, known), { space: ref(`mac/${'x'.repeat(256)}`), before: null });
+});
+
+test('a move message of an unknown machine, a bad name or a malformed destination is refused', () => {
+  const ok = { host: 'mac', session: 'my-app', before: null };
+  const bad: { host?: unknown; session?: unknown; before?: unknown }[] = [
+    { ...ok, host: 'gone' },
+    { ...ok, host: 3 },
+    { ...ok, session: '' },
+    { ...ok, session: 'x'.repeat(257) },
+    { ...ok, session: ['my-app'] },
+    { ...ok, before: undefined },
+    { ...ok, before: 'api' },
+    { ...ok, before: {} },
+    { ...ok, before: { host: 'gone', name: 'api' } },
+    { ...ok, before: { host: 'linux-box', name: '' } },
+    { ...ok, before: { host: 'linux-box', name: 'x'.repeat(257) } },
+    { ...ok, before: { host: 'linux-box' } },
+  ];
+  for (const msg of bad) assert.equal(spaceMove(msg, known), null, JSON.stringify(msg));
+});

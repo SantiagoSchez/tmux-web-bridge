@@ -8,6 +8,7 @@ import type { GeminiQuotaReading } from './gemini.js';
 import type { KeybarButton } from './keybar.js';
 import type { MuteHours } from './mute.js';
 import type { Schedule } from './schedule.js';
+import type { SpaceRef } from './space-order.js';
 
 /** Agent/tmux pane states set by host-kit/tmux-window-title.sh (most urgent first); idle: an agent waiting with nothing to answer. */
 export type PaneState = 'question' | 'attention' | 'done' | 'busy' | 'idle' | 'ssh';
@@ -433,6 +434,8 @@ export interface HostInfo {
   name: string;
   status: HostStatus;
   error?: string;
+  /** While `status` is 'error': since when the hub has not reached it (epoch ms), counted again from a restart of the hub. */
+  offlineSince?: number;
   sessions: SessionInfo[];
   /** tmux prefix key as tmux names it (C-a, C-b...). */
   prefix?: string;
@@ -1547,6 +1550,8 @@ export type ClientMessage =
   | { t: 'pushEndpoint'; endpoint: string | null }
   /** The machines' order in the list (host ids), kept by the hub for every device. */
   | { t: 'hostOrder'; hosts: string[] }
+  /** Moves a space of the panel's list ahead of `before` (null: last), both named by machine and space name; answered with `result`. */
+  | { t: 'moveSpace'; id: number; host: string; session: string; before: SpaceRef | null }
   | { t: 'updateCheck'; enabled: boolean }
   | { t: 'updateDismiss'; version: string }
   | { t: 'settings'; settings: Partial<HubSettings> }
@@ -1574,6 +1579,8 @@ export type ServerMessage =
   | { t: 'tree'; hosts: HostInfo[] }
   | { t: 'host'; host: HostInfo }
   | { t: 'hostOrder'; hosts: string[] }
+  /** The order of every machine's spaces (on connect, and after every change), those of a machine out of reach included. */
+  | { t: 'spaceOrder'; spaces: SpaceRef[] }
   /** A machine's load (on connect, then at the interval of the hub's settings); null once it is no longer read (disconnected, removed, readings failing, the load turned off). */
   | { t: 'machineStats'; host: string; stats: MachineStats | null }
   /** Usage limit readings of the last hours (on connect and on each new one). */

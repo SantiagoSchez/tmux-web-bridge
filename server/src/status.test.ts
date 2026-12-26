@@ -92,9 +92,9 @@ test('panes at rest, ssh panes and plain shells are left out', () => {
 });
 
 test("a connected machine carries the link of its first space's first window, in the panel's order", () => {
-  const devBox = host('dev-box', [space('shop', 2, [win('@3', 'api', []), win('@5', 'web', [])]), space('blog', 1, [win('@1', 'a', [])])]);
+  const devBox = host('dev-box', [space('api', 1, [win('@1', 'a', [])]), space('shop', 2, [win('@3', 'api', []), win('@5', 'web', [])])]);
   const empty = host('mac', []);
-  const status = hubStatus([devBox, empty], [], NOW);
+  const status = hubStatus([devBox, empty], [], NOW, new Map(), [], {}, [], {}, [{ host: 'dev-box', name: 'shop' }, { host: 'dev-box', name: 'api' }]);
   assert.equal(status.machines[0].link, '#/h/dev-box/w/3');
   assert.equal('link' in status.machines[1], false);
 });
@@ -121,17 +121,27 @@ test('a machine the hub cannot reach is listed with its reason and no pane, even
   assert.deepEqual(status.counts, { question: 0, attention: 0, done: 0, busy: 0 });
 });
 
-test('the most urgent pane comes first, then the space number, the window index and the pane index', () => {
+test("the most urgent pane comes first, then its space's place in the panel's list, the window index and the pane index", () => {
   const box = host('dev-box', [
-    space('web', 3, [win('@2', 'w', [pane('%4', 'question')])]),
     space('shop', 1, [win('@7', 'x', [pane('%9', 'busy'), pane('%8', 'done')]), win('@6', 'y', [pane('%11', 'question'), pane('%10', 'attention')])]),
+    space('web', 3, [win('@2', 'w', [pane('%4', 'question')])]),
     space('docs', null, [win('@1', 'z', [pane('%1', 'question')])]),
   ]);
-  const panes = hubStatus([box], [], NOW).machines[0].panes;
+  // The list starts with a space of another machine, and «docs» is not in it yet: it goes last.
+  const order = [{ host: 'mac', name: 'blog' }, { host: 'dev-box', name: 'web' }, { host: 'dev-box', name: 'shop' }];
+  const mac = host('mac', [space('blog', 1, [])]);
+  const panes = hubStatus([box, mac], [], NOW, new Map(), [], {}, [], {}, order).machines[0].panes;
   assert.deepEqual(
     panes.map((p) => `${p.state} ${p.space} ${p.window} ${p.pane}`),
-    ['question shop @6 %11', 'question web @2 %4', 'question docs @1 %1', 'attention shop @6 %10', 'done shop @7 %8', 'busy shop @7 %9'],
+    ['question web @2 %4', 'question shop @6 %11', 'question docs @1 %1', 'attention shop @6 %10', 'done shop @7 %8', 'busy shop @7 %9'],
   );
+});
+
+test("a pane's space number is its machine's, whatever its space's place in the panel's list", () => {
+  const box = host('linux-box', [space('shop', 1, []), space('api', 2, [win('@1', 'a', [pane('%1', 'done')])])]);
+  const mac = host('mac', [space('blog', 1, [])]);
+  const order = [{ host: 'linux-box', name: 'shop' }, { host: 'mac', name: 'blog' }, { host: 'linux-box', name: 'api' }];
+  assert.equal(hubStatus([box, mac], [], NOW, new Map(), [], {}, [], {}, order).machines[0].panes[0].spaceNum, 2);
 });
 
 test('machines keep the order they come in', () => {
