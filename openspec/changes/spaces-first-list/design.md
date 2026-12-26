@@ -29,7 +29,7 @@ The machine is also what gives the panel its launch context: «Nuevo espacio», 
 
 **Context.** The list mixes machines, some of them out of reach, and every device must show the same one.
 
-**Decision.** A store `SpaceOrder` in `server/src/space-order.ts`, built like `HostOrder`: a class over `dataDir` that writes `space-order.json` to a temporary file and renames it. It holds an ordered list of entries `{ host, name, id, created, away? }` and the machines already seen. `index.ts` calls `see(info)` on every `change` of a machine, before it broadcasts the machine, and `forget(id)` when a machine is deleted.
+**Decision.** A store `SpaceOrder` in `server/src/space-order.ts`, built like `HostOrder`: a class over `dataDir` that writes `space-order.json` to a temporary file and renames it. It holds an ordered list of entries `{ host, name, id, created, away? }` and the machines already seen. A write that fails is logged and leaves the order in memory, as in `settings.ts`: `see` runs in the machine's `change` listener, where an error would end the hub. The next change writes the whole order again. `index.ts` calls `see(info)` on every `change` of a machine, before it broadcasts the machine, and `forget(id)` when a machine is deleted.
 
 **Consequences.** The panel's order and a machine's tmux order can differ: the kit's prefix + Shift+N follows the second. The owner accepted this. Writing a global number into `@space_num` was discarded: `tmux-spaces.sh` renumbers 1…n at each opening and closing, so it would undo it. The device's preferences were discarded because each device would have its own order.
 

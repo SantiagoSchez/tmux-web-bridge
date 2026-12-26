@@ -158,9 +158,14 @@ export class SpaceOrder {
     return JSON.stringify({ entries: this.entries, seen: [...this.seen] }, null, 2);
   }
 
+  /** A failed write stays in memory: `see` runs in a machine's listener, where an error would end the hub. */
   private save(): void {
     const tmp = `${this.path}.tmp`;
-    writeFileSync(tmp, this.state());
-    renameSync(tmp, this.path);
+    try {
+      writeFileSync(tmp, this.state());
+      renameSync(tmp, this.path);
+    } catch (err) {
+      console.warn(`[space-order] no se pudo guardar ${this.path}: ${(err as Error).message}`);
+    }
   }
 }

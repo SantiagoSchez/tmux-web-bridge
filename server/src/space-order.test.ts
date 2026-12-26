@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
@@ -90,6 +90,15 @@ test('a machine whose spaces all closed is still seen: its next one goes last', 
   const order = open();
   order.see(snap('linux-box', 2, '0:tests'));
   assert.deepEqual(read(order), ['mac/my-app', 'linux-box/tests']);
+});
+
+test("a machine's only space keeps its place when it closes, for the next one of its name", (t) => {
+  const order = hub(t).open();
+  mixed(order);
+  assert.equal(order.see(snap('mac', 1)), true);
+  assert.deepEqual(read(order), ['linux-box/shop', 'linux-box/api']);
+  order.see(snap('mac', 2, '0:my-app'));
+  assert.deepEqual(read(order), MIXED);
 });
 
 test('a new space goes last', (t) => {
@@ -287,6 +296,58 @@ test('a file that cannot be read starts an empty order, which the readings fill'
     order.see(snap('linux-box', 1, '0:shop'));
     assert.deepEqual(read(open()), ['linux-box/shop', 'mac/my-app'], saved);
   }
+});
+
+/** No write of the order succeeds until `fix`: a directory sits where its temporary file goes. */
+function unwritable(t: TestContext, file: string) {
+  mkdirSync(`${file}.tmp`);
+  const warn = t.mock.method(console, 'warn', () => {});
+  return {
+    warned: () => {
+      assert.equal(warn.mock.callCount(), 1);
+      assert.match(String(warn.mock.calls[0].arguments[0]), /^\[space-order\] no se pudo guardar .*space-order\.json: /);
+    },
+    fix: () => rmdirSync(`${file}.tmp`),
+  };
+}
+
+test('a reading that cannot be written stays in memory, and the next change writes it all', (t) => {
+  const { file, open } = hub(t);
+  const order = open();
+  mixed(order);
+  const disk = unwritable(t, file);
+  assert.equal(order.see(snap('linux-box', 1, '0:shop', '1:api', '2:tests')), true);
+  assert.deepEqual(read(order), [...MIXED, 'linux-box/tests']);
+  disk.warned();
+  disk.fix();
+  order.see(snap('mac', 1, '0:my-app', '1:docs'));
+  assert.deepEqual(read(open()), [...MIXED, 'linux-box/tests', 'mac/docs']);
+});
+
+test('a move that cannot be written stays in memory, and the next change writes it all', (t) => {
+  const { file, open } = hub(t);
+  const order = open();
+  mixed(order);
+  const disk = unwritable(t, file);
+  assert.equal(order.move(ref('linux-box/api'), ref('linux-box/shop')), true);
+  assert.deepEqual(read(order), ['linux-box/api', 'linux-box/shop', 'mac/my-app']);
+  disk.warned();
+  disk.fix();
+  order.see(snap('mac', 1, '0:my-app', '1:docs'));
+  assert.deepEqual(read(open()), ['linux-box/api', 'linux-box/shop', 'mac/my-app', 'mac/docs']);
+});
+
+test('a machine removed while the order cannot be written leaves it, and the next change writes it all', (t) => {
+  const { file, open } = hub(t);
+  const order = open();
+  mixed(order);
+  const disk = unwritable(t, file);
+  order.forget('mac');
+  assert.deepEqual(read(order), ['linux-box/shop', 'linux-box/api']);
+  disk.warned();
+  disk.fix();
+  order.see(snap('linux-box', 1, '0:shop', '1:api', '2:tests'));
+  assert.deepEqual(read(open()), ['linux-box/shop', 'linux-box/api', 'linux-box/tests']);
 });
 
 const known = (id: string) => id === 'linux-box' || id === 'mac';

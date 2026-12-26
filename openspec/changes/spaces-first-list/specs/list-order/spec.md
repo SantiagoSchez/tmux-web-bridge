@@ -32,7 +32,7 @@ The owner SHALL be able to drag a space up or down the whole list and drop it an
 
 ### Requirement: The hub keeps one order of every machine's spaces
 
-The hub SHALL keep the order of the spaces of every machine as one list, across its restarts, and give it to every device. A space that opens SHALL go last. A space that closes SHALL leave the order. A space renamed, from the panel or in tmux, SHALL keep its place.
+The hub SHALL keep the order of the spaces of every machine as one list, across its restarts, and give it to every device. A space that opens SHALL go last, unless a place waits for its name. A space that closes SHALL leave the order, except a machine's only one, whose place waits as after a tmux restart. A space renamed, from the panel or in tmux, SHALL keep its place. When the order cannot be written, the hub SHALL keep running with it and write it at the next change.
 
 #### Scenario: A new space goes last
 
@@ -45,6 +45,18 @@ The hub SHALL keep the order of the spaces of every machine as one list, across 
 - **GIVEN** the list «1 docs», «2 my-app», «3 tests»
 - **WHEN** «docs» closes while its machine has other spaces open
 - **THEN** the list shows «1 my-app», «2 tests»
+
+#### Scenario: A machine's only space closes
+
+- **GIVEN** the list «1 shop» on «linux-box», «2 my-app» on «mac», «3 api» on «linux-box»
+- **WHEN** «my-app», the only space of «mac», closes, and later a space «my-app» opens on «mac»
+- **THEN** the list shows «1 shop», «2 api» meanwhile, and then «1 shop», «2 my-app», «3 api»
+
+#### Scenario: The order cannot be written
+
+- **GIVEN** a hub whose data folder cannot be written
+- **WHEN** a space opens, closes, is renamed or is moved
+- **THEN** the hub keeps running and shows the new order on every device, and writes it at the first change after the folder can be written again
 
 #### Scenario: A renamed space
 
