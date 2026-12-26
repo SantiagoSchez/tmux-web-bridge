@@ -1,0 +1,7 @@
+{
+  "type": "changed",
+  "scope": "server",
+  "description": "`GET /api/status` ordena los paneles igual de urgentes como la lista del panel. `spaceNum` sigue siendo el número del espacio en el tmux de su máquina, que ya no tiene por qué coincidir con el que enseña el panel",
+  "breaking": false,
+  "pr": "250"
+}

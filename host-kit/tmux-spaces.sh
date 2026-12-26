@@ -39,9 +39,10 @@ CHEATSHEET_FLAG="$HOME/.cache/tmux/cheatsheet-hidden"
 # con un espacio real: no cuentan como espacios ni duplican sus paneles.
 NOT_WEB='#{?#{m:_tw-*,#{session_name}},0,1}'
 
-# Sesiones en su orden: "<session_id>\t<nombre>". Por @space_num, que el panel cambia al
-# reordenarlos; las que aún no tienen (recién creadas), detrás, por orden de creación (el
-# id $N crece al crear). Así renumber conserva el orden elegido y uno nuevo va al final.
+# Sesiones en su orden: "<session_id>\t<nombre>". Por @space_num, el número que les
+# puso el último renumber; las que aún no tienen (recién creadas), detrás, por orden de
+# creación (el id $N crece al crear). Así cada una conserva su sitio y una nueva va al final.
+# El panel tiene un orden propio, con los espacios de todas las máquinas, y no toca este.
 sessions_in_order() {
     tmux list-sessions -f "$NOT_WEB" -F '#{?@space_num,#{@space_num},999999}	#{session_id}	#{session_name}' 2>/dev/null |
         awk -F'\t' -v OFS='\t' '{ sub(/^\$/, "", $2); print }' |

@@ -5,7 +5,7 @@ import { appearance } from '../theme';
 import { killSession, killWindow } from '../menus';
 import { isDesktop } from '../prefs';
 import { openWindow, route, toggleGrid } from '../router';
-import { hosts, multiHost, spacePaletteOf, stateLabel } from '../state';
+import { listedSpaces, multiHost, spacePaletteOf, stateLabel } from '../state';
 import { IconBack, IconClose } from './icons';
 import { StateIcon } from './Mascot';
 
@@ -58,9 +58,7 @@ export function Grid() {
   const desktop = isDesktop.value;
   const previews = usePreviews();
   // Machines without connection have no tiles: what they have open is not known.
-  const tiles = hosts.value.flatMap((host) =>
-    host.status === 'ok' ? host.sessions.flatMap((session) => session.windows.map((window) => ({ host, session, window }))) : [],
-  );
+  const tiles = listedSpaces.value.flatMap(({ host, session }) => (host.status === 'ok' ? session.windows.map((window) => ({ host, session, window })) : []));
   const count = tiles.length;
   return (
     <div class="gv">

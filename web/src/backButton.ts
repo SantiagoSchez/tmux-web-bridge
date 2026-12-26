@@ -23,7 +23,7 @@ import { dialog, dialogStep, drawerOpen, openDropdown, paletteOpen, scratchpadsO
  * the open window one per step of the shown tab's way back (itself, the tabs it was opened from, a drawer
  * at the end: see leaveTab), an explorer's
  * preview or a graph's details one more over the tab, dialog or sheet that holds it, a dialog's step
- * (`dialogStep`) one more over its dialog, and the «Tareas» board's explorer one per step
+ * (`dialogStep`) one per step over its dialog, and the «Tareas» board's explorer one per step
  * (its boards and repositories, a board's or repository's items, an item whole, an item's form).
  * A drop-down's list counts one more on a touch screen, where the system's picker it stands for
  * closes with back; with a mouse each opening would leave an entry behind for nothing.
@@ -32,10 +32,10 @@ function layers(): number {
   const settingsSection = sheet.value === 'settings' && !!settingsTab.value && !isDesktop.value;
   const tab = shownTabSteps();
   const previews = livePreviews();
-  const step = !!dialog.value && !!dialogStep.value;
+  const steps = dialog.value ? (dialogStep.value?.depth ?? 0) : 0;
   const t = taskLayer.value;
   const board = !t ? 0 : t.kind === 'edit' ? 1 : 1 + Number(!!t.place) + Number(!!t.viewing) + Number(!!t.picked);
-  return Number(listOpen()) + Number(!!dialog.value) + Number(step) + Number(!!sheet.value) + Number(settingsSection) + Number(paletteOpen.value) + Number(drawerOpen.value) + Number(scratchpadsOpen.value) + tab + previews + board;
+  return Number(listOpen()) + Number(!!dialog.value) + steps + Number(!!sheet.value) + Number(settingsSection) + Number(paletteOpen.value) + Number(drawerOpen.value) + Number(scratchpadsOpen.value) + tab + previews + board;
 }
 
 /** Whether a drop-down's list is open as a layer: only without a fine pointer. */
@@ -95,9 +95,9 @@ function closeTop(): void {
   else if (dialog.value && dialogStep.value) {
     // Out of the count at once: the step goes only on the next render, and popstate
     // keeps calling this while more layers are counted than entries are left.
-    const leave = dialogStep.value;
+    const { back } = dialogStep.value;
     dialogStep.value = null;
-    leave();
+    back();
   } else if (dialog.value) dialog.value = null;
   else if (paletteOpen.value) paletteOpen.value = false;
   else if (sheet.value === 'settings' && settingsTab.value && !isDesktop.value) settingsTab.value = null;

@@ -1,11 +1,11 @@
 import { agentProblem, type AgentId, launchAgent, machineAgent } from '../../shared/agents.js';
 import { baseName, childPath, DEFAULT_COMMAND, folderNameProblem, folderPathOk, MAX_FOLDERS, sameFolder } from '../../shared/folders.js';
 import { spaceName } from '../../shared/launch.js';
-import { bySpaceOrder, reindexed } from '../../shared/list-order.js';
+import { reindexed } from '../../shared/list-order.js';
 import type { ActionOp, AddedFolderTarget, ProjectList, SavedFolder, WorktreeList } from '../../shared/types.js';
 import { trustTempFolder } from './agent-trust.js';
 import { shPath, tmuxArg, tmuxLiteral, TmuxError } from './exec.js';
-import { WEB_SESSION_PREFIX, type HostMonitor } from './host.js';
+import type { HostMonitor } from './host.js';
 import { setBrowserExtension, updateKit } from './kit.js';
 import { openTempSpace } from './temp.js';
 import { runNewSession } from './tmux-env.js';
@@ -476,26 +476,6 @@ function chain(commands: string[][]): string[] {
 }
 
 /**
- * Numbers the machine's spaces 1…n in the order of `sessions`, which must be all of them
- * (the panel's own `_tw-` sessions aside), so a list made before one opened or closed
- * changes nothing. The kit's renumber keeps this order from then on.
- */
-async function orderSpaces(host: HostMonitor, sessions: unknown): Promise<void> {
-  const ids = checkIds(sessions, SESSION_ID, 'sesión', 'sesiones');
-  // In the list's order; tmux lists them by name.
-  const current = (await host.exec.runFormat(['list-sessions', '-F', '#{session_id}\t#{@space_num}\t#{session_name}']))
-    .split('\n')
-    .map((l) => l.split('\t'))
-    .filter(([id, , name]) => id && !name?.startsWith(WEB_SESSION_PREFIX))
-    .map(([id, num]) => ({ id, num: num ? Number(num) : undefined }))
-    .sort(bySpaceOrder)
-    .map((s) => s.id);
-  if (!sameIds(ids, current)) throw new Error('La lista de espacios ha cambiado: vuelve a intentarlo');
-  if (ids.every((id, i) => id === current[i])) return;
-  await host.exec.run(chain(ids.map((id, i) => ['set-option', '-t', id, '@space_num', String(i + 1)])));
-}
-
-/**
  * The swaps (tmux's `swap-window`, which trades two windows' indices) that put the windows
  * of `current` in the order of `order`, on the indices the space has (`reindexed`). An id
  * not in `current` is skipped.
@@ -596,8 +576,6 @@ export async function runAction(
     case 'killSession':
       await closeTarget(host, 'kill-session', check(action.session, SESSION_ID, 'sesión'));
       return;
-    case 'orderSpaces':
-      return inTurn(host, () => orderSpaces(host, action.sessions));
     case 'orderWindows':
       return inTurn(host, () => orderWindows(host, action.session, action.windows));
     case 'newWindow': {

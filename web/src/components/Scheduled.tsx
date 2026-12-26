@@ -12,8 +12,8 @@ import { machineLimits } from './LimitsBar';
 import { Sheet } from './Sheet';
 
 // Scheduled messages: a prompt the hub launches once, at a fixed date and time, to spend
-// what is left of the limits. The form opens from the clock button of each machine in the
-// list; the «Programados» section, above the scratchpads, shows them while there is any.
+// what is left of the limits. The form opens from the clock button at the head of the list of
+// spaces; the «Programados» section, above the scratchpads, shows them while there is any.
 
 /** «mié 20 nov, 12:00». */
 const when = (t: number) => new Date(t).toLocaleString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });

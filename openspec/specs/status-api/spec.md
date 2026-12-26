@@ -38,7 +38,7 @@ A read-only route that tells a program outside the panel (a button box, a deskto
 
 - **GIVEN** a machine with one pane in state busy, one in state done and one in state question
 - **WHEN** a client asks `GET /api/status` with the status token
-- **THEN** its panes come in the order question, done, busy, and panes of the same state follow the space number, the window index and the pane index
+- **THEN** its panes come in the order question, done, busy, and panes of the same state follow the place of their space in the panel's list, the window index and the pane index
 
 #### Scenario: A Copilot CLI pane
 
@@ -133,11 +133,11 @@ The answer of `GET /api/status` SHALL list every account the hub keeps, Claude C
 
 ### Requirement: The status route gives each machine's first window
 
-`GET /api/status` SHALL give each connected machine that has a window the panel link `#/h/<machine>/w/<window>` of the first window of its first space, in the panel's order, and no link to a machine that is not connected.
+`GET /api/status` SHALL give each connected machine that has a window the panel link `#/h/<machine>/w/<window>` of the first window of the first of its spaces in the panel's list, and no link to a machine that is not connected.
 
 #### Scenario: The machine's first window
 
-- **GIVEN** the connected machine `dev-box`, whose first space in the panel holds the windows `@3` and `@5`, and whose second space holds `@1`
+- **GIVEN** the connected machine `dev-box`, whose spaces are «shop», with the windows `@3` and `@5`, and «api», with `@1`, numbered 2 and 1 in its tmux, and with «shop» ahead of «api» in the panel's list
 - **WHEN** a client asks `GET /api/status` with the status token
 - **THEN** `dev-box` carries the link `#/h/dev-box/w/3`
 
@@ -199,3 +199,13 @@ The answer of `GET /api/status` SHALL list every account the hub keeps, Claude C
 - **GIVEN** the owner made a read-only token and then revoked it
 - **WHEN** a client asks `GET /api/status` with it
 - **THEN** the hub answers 401
+
+### Requirement: A pane's space number is its machine's
+
+In the status route, the `spaceNum` of a pane SHALL be the number that its machine's tmux gives the space, not its number in the panel's list.
+
+#### Scenario: The two numbers differ
+
+- **GIVEN** the space «api», third in the panel's list and second in the tmux of «linux-box»
+- **WHEN** a client asks for the status
+- **THEN** the panes of «api» have `spaceNum` 2

@@ -192,11 +192,30 @@ The right panel SHALL show a «Programados» section above the scratchpads while
 - **WHEN** the owner chooses to open its window
 - **THEN** the panel opens that window
 
-### Requirement: Each machine in the sidebar opens the scheduling form
+### Requirement: The list's head opens the scheduling form
 
-Each machine in the sidebar SHALL have a button, next to the one that opens a new space, that opens the scheduling form with that machine chosen.
+The side list SHALL have one button, beside the one that opens a new space, that opens the scheduling form. The form SHALL start on the machine of the open window, connected or not; with none open, on the first connected machine, or on the first of all when none is connected. The owner SHALL be able to choose another there.
 
 #### Scenario: The sidebar button
 
-- **WHEN** the owner presses the scheduling button next to machine `linux-box` in the sidebar
-- **THEN** the form opens with `linux-box` as its machine
+- **GIVEN** the machines «linux-box» and «mac», with a window of «mac» open
+- **WHEN** the owner presses the scheduling button in the side list
+- **THEN** the form opens with «mac» as its machine
+
+#### Scenario: No window open
+
+- **GIVEN** the machines «linux-box» and «mac», in this order, and no window open
+- **WHEN** the owner presses the scheduling button in the side list
+- **THEN** the form opens with «linux-box» as its machine
+
+#### Scenario: The machine of the open window without connection
+
+- **GIVEN** the machines «linux-box» and «mac», with a window of «mac» open and «mac» without connection
+- **WHEN** the owner presses the scheduling button in the side list
+- **THEN** the form opens with «mac» as its machine
+
+#### Scenario: The first machine without connection
+
+- **GIVEN** «linux-box» without connection, listed before the connected «mac», and no window open
+- **WHEN** the owner presses the scheduling button in the side list
+- **THEN** the form opens with «mac» as its machine

@@ -4,6 +4,7 @@ import { accountLimits, geminiReadings } from '../../shared/limits.js';
 import { spacePalette, type SpacePalettes } from '../../shared/mascot-palettes.js';
 import { stateAgent } from '../../shared/mascots.js';
 import { windowHref } from '../../shared/panel-links.js';
+import { listSpaces, type ListedSpace, type SpaceRef } from '../../shared/space-order.js';
 import { diskUse, memUse } from '../../shared/machine-stats.js';
 import type { BoardTask, ClaudeAccount, GeminiAccount, GeminiBucket, HostInfo, HubStatus, MachineStats, PaneState, SavedFolder, StatusAccount, StatusFolder, StatusLimit, StatusLoad, StatusMachine, StatusPane, StatusPaneState } from '../../shared/types.js';
 import { PRIO } from '../../shared/window-details.js';
@@ -16,11 +17,12 @@ import { PRIO } from '../../shared/window-details.js';
 const REPORTED: readonly PaneState[] = ['question', 'attention', 'done', 'busy'] satisfies StatusPaneState[];
 const reported = (s: PaneState | null): s is StatusPaneState => s !== null && REPORTED.includes(s);
 
-/** A machine's reported panes, most urgent first, then by space number, window index and pane index (as the panel's pending list). */
-function machinePanes(host: HostInfo, palettes: SpacePalettes): StatusPane[] {
+/** A machine's reported panes, most urgent first, then by their space's place in `spaces` (the panel's list), window index and pane index (as the panel's pending list). */
+function machinePanes(host: HostInfo, spaces: ListedSpace[], palettes: SpacePalettes): StatusPane[] {
   if (host.status !== 'ok') return [];
   const panes: StatusPane[] = [];
-  for (const session of host.sessions)
+  const place = new Map(spaces.map((s) => [s.session.name, s.num]));
+  for (const { session } of spaces)
     for (const window of session.windows)
       for (const pane of window.panes) {
         if (!reported(pane.state)) continue;
@@ -42,7 +44,7 @@ function machinePanes(host: HostInfo, palettes: SpacePalettes): StatusPane[] {
         });
       }
   return panes.sort(
-    (a, b) => PRIO[b.state] - PRIO[a.state] || (a.spaceNum ?? 99) - (b.spaceNum ?? 99) || a.windowIndex - b.windowIndex || a.paneIndex - b.paneIndex,
+    (a, b) => PRIO[b.state] - PRIO[a.state] || (place.get(a.space) ?? 0) - (place.get(b.space) ?? 0) || a.windowIndex - b.windowIndex || a.paneIndex - b.paneIndex,
   );
 }
 
@@ -60,6 +62,7 @@ export function statusLoad(s: MachineStats): StatusLoad {
  * The status route's answer: `hosts` in the panel's order (its tree view, which holds only the
  * statusline readings the hub accepts), each connected machine's first window, every machine's folders of «Nuevo espacio», the board's tasks, the time of the answer (epoch ms), the
  * machines' latest load (only of those the panel shows it for) and the hub's accounts. Each pane carries its space's mascot palette (`palettes`, by machine and space name).
+ * A machine's panes and its first window follow `order`, the panel's list of every machine's spaces.
  */
 const statusFolder = (f: SavedFolder): StatusFolder => ({ name: f.name, path: f.path, ...(f.subfolders && { subfolders: true }) });
 
@@ -98,17 +101,20 @@ export function hubStatus(
   folders: Readonly<Record<string, readonly SavedFolder[]>> = {},
   gemini: GeminiAccount[] = [],
   palettes: SpacePalettes = {},
+  order: readonly SpaceRef[] = [],
 ): HubStatus {
+  const listed = listSpaces(order, hosts);
   const machines = hosts.map((h): StatusMachine => {
+    const spaces = listed.filter((s) => s.host === h);
     const s = h.status === 'ok' ? stats.get(h.id) : undefined;
     // The first window of its first space, as the panel lists them: where a press on its key goes.
-    const first = h.status === 'ok' ? h.sessions[0]?.windows[0] : undefined;
+    const first = h.status === 'ok' ? spaces[0]?.session.windows[0] : undefined;
     return {
       id: h.id,
       name: h.name,
       status: h.status,
       ...(h.error !== undefined && { error: h.error }),
-      panes: machinePanes(h, palettes),
+      panes: machinePanes(h, spaces, palettes),
       ...(s && { load: statusLoad(s) }),
       ...(first && { link: windowHref(h.id, first.id) }),
       folders: (folders[h.id] ?? []).map(statusFolder),

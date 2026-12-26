@@ -277,16 +277,20 @@ function ProcList({ title, rows }: { title: string; rows: [string, string, boole
   );
 }
 
-/** A space's details: its full name and how many windows it has. */
+/** A space's details: its full name, how many windows it has and, with several machines, its own. */
 export function spaceTip(hostId: string, sessionId: string): () => ComponentChildren | null {
   return () => {
-    const session = hosts.value.find((h) => h.id === hostId)?.sessions.find((s) => s.id === sessionId);
-    if (!session) return null;
+    const host = hosts.value.find((h) => h.id === hostId);
+    const session = host?.sessions.find((s) => s.id === sessionId);
+    if (!host || !session) return null;
     const d = spaceDetails(session);
     return (
       <>
         <div class="tip-name">{d.name}</div>
-        <div class="tip-meta">{d.windows === 1 ? '1 ventana' : `${d.windows} ventanas`}</div>
+        <div class="tip-meta">
+          <span>{d.windows === 1 ? '1 ventana' : `${d.windows} ventanas`}</span>
+          {multiHost.value && <span>{host.name}</span>}
+        </div>
       </>
     );
   };

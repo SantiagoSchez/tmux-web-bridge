@@ -8,7 +8,7 @@ import { accountReadings, claudeAccountPane, currentGeminiAccount, geminiBucketR
 import { accountMenu, addAccount, mislabelledWarning, spareLabel, useAccount } from '../accounts';
 import { geminiAccountMenu, pendingTexts, useGeminiAccount } from '../geminiAccounts';
 import { openWindow, route } from '../router';
-import { accountsInfo, copilotInfo, dialog, findWindow, geminiInfo, hosts, STATE_LABEL, usageSamples, type PaneRef } from '../state';
+import { accountsInfo, copilotInfo, dialog, findWindow, geminiInfo, hosts, listedSpaces, STATE_LABEL, usageSamples, type PaneRef } from '../state';
 import { Mascot } from './Mascot';
 
 /** "2d23h", "3h37m", "45m": time left until a reset, like the Claude Code statusline. */
@@ -154,11 +154,10 @@ type Group = { state: PaneState; icon: string; panes: PaneRef[] };
 /** Panes of every machine by state, in list order; only the states with any. */
 function groups(): Group[] {
   const by = new Map<PaneState, PaneRef[]>();
-  for (const host of hosts.value) {
+  for (const { host, session } of listedSpaces.value) {
     if (host.status !== 'ok') continue;
-    for (const session of [...host.sessions].sort((a, b) => (a.num ?? 99) - (b.num ?? 99)))
-      for (const window of session.windows)
-        for (const pane of window.panes) if (pane.state) by.set(pane.state, [...(by.get(pane.state) ?? []), { host, session, window, pane }]);
+    for (const window of session.windows)
+      for (const pane of window.panes) if (pane.state) by.set(pane.state, [...(by.get(pane.state) ?? []), { host, session, window, pane }]);
   }
   return SUMMARY.filter((s) => by.has(s.state)).map((s) => ({ ...s, panes: by.get(s.state)! }));
 }

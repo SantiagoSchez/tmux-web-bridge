@@ -2,63 +2,31 @@
 
 ## Purpose
 
-What a machine's head shows in the side list, and the small line under it: the machine's name with its buttons, then its state (its spaces, connecting or offline), so that the name keeps all the room the sidebar leaves it.
+What a machine's row shows in the «Máquinas» block at the foot of the side list: its name with its «⋯», and under it a small line with its load or its connection, so that the name keeps all the room the sidebar leaves it.
 
 ## Requirements
 
-### Requirement: A machine's head holds only its name and its buttons
-
-When the side list shows a machine by its name, its head SHALL hold the fold chevron, the status dot, the name, the count of pending notices while the machine is folded, and its buttons. It SHALL NOT hold the machine's state (its space count, «conectando…», «sin conexión»). A name longer than the room left SHALL still be cut with «…».
-
-#### Scenario: A connected machine with a long name
-
-- **GIVEN** several machines, among them the connected machine «linux-box-with-a-long-name» with 3 spaces
-- **WHEN** the side list shows it
-- **THEN** its head shows the chevron, the dot, «linux-box-with-a-long-name» and its buttons, and no space count
-
-#### Scenario: A folded machine with pending notices
-
-- **GIVEN** the machine «linux-box» folded, with 2 pending notices
-- **WHEN** the side list shows it
-- **THEN** its head shows the pending count «2» after the name
-
-### Requirement: The line under the head takes no tap from the head's buttons
-
-The line under a machine's head SHALL NOT take a tap or a click from any of the head's buttons, over the whole of each button. Beside its text, it SHALL NOT take one from the name's button either.
-
-#### Scenario: A tap on the bottom of a button
-
-- **GIVEN** «linux-box» connected, with its line «⧉ 3 · CPU 23 % · Mem 61 %» under its name, where ⧉ is the spaces icon
-- **WHEN** the owner taps the bottom edge of its «Nuevo espacio» button
-- **THEN** the new space dialog opens for «linux-box», and the load detail does not show
-
-#### Scenario: A tap beside a short line
-
-- **GIVEN** every load value hidden, and «linux-box» connected with the line «⧉ 3»
-- **WHEN** the owner taps the bottom of the head, to the right of «⧉ 3» and left of the buttons
-- **THEN** «linux-box» folds
-
 ### Requirement: The line under the name tells the machine's state
 
-Under the head of a machine shown by its name, the side list SHALL show one small line that starts with its state: when connected, the spaces icon and the number of spaces («⧉ 3»), which a screen reader reads as «N espacios» («1 espacio» for one); «conectando…» while connecting; «sin conexión» when offline. A connected machine with a load reading SHALL go on with the load values after « · ». A connected machine without one SHALL show the space count alone. The line SHALL show whether the machine is folded or not.
+In a machine's row, the line under the name SHALL show the load values of a connected machine with a reading; «conectada» for a connected one without; «conectando…» while connecting; and «sin conexión» when offline, followed, from the first minute on, by how long it has been so («sin conexión hace 3 min»). It SHALL show no space count.
 
 #### Scenario: A connected machine with a reading
 
 - **GIVEN** several machines, among them «linux-box» with 3 spaces at 23 % CPU and 61 % memory
 - **WHEN** the side list shows it
-- **THEN** the line under «linux-box» shows the spaces icon and «3 · CPU 23 % · Mem 61 %», and a screen reader reads «3 espacios · CPU 23 % · Mem 61 %»
+- **THEN** the line under «linux-box» shows «CPU 23 % · Mem 61 %»
 
 #### Scenario: The load turned off
 
 - **GIVEN** every load value hidden, and «linux-box» connected with 3 spaces
 - **WHEN** the side list shows it
-- **THEN** the line under «linux-box» shows the spaces icon and «3»
+- **THEN** the line under «linux-box» reads «conectada»
 
 #### Scenario: One space
 
 - **GIVEN** «linux-box» connected with one space and no reading yet
 - **WHEN** the side list shows it
-- **THEN** the line under «linux-box» shows the spaces icon and «1», and a screen reader reads «1 espacio»
+- **THEN** the line under «linux-box» reads «conectada»
 
 #### Scenario: A machine connecting
 
@@ -68,13 +36,13 @@ Under the head of a machine shown by its name, the side list SHALL show one smal
 
 #### Scenario: A machine offline
 
-- **GIVEN** the machine «mac» offline
+- **GIVEN** the machine «mac», which lost its connection 3 minutes ago
 - **WHEN** the side list shows it
-- **THEN** the line under «mac» reads «sin conexión»
+- **THEN** the line under «mac» reads «sin conexión hace 3 min»
 
 ### Requirement: An offline machine's error shows from its line
 
-When an offline machine has an error, its «sin conexión» SHALL be marked as holding more, SHALL show the error when the mouse rests on it, and SHALL show it as an error notice when tapped on a touch screen. The tap SHALL NOT fold or unfold the machine.
+When an offline machine has an error, its «sin conexión» SHALL be marked as holding more, SHALL show the error when the mouse rests on it, and SHALL show it as an error notice when tapped on a touch screen.
 
 #### Scenario: The mouse rests on «sin conexión»
 
@@ -86,14 +54,68 @@ When an offline machine has an error, its «sin conexión» SHALL be marked as h
 
 - **GIVEN** the panel on a phone, with «mac» offline with the error «ssh: connect timed out»
 - **WHEN** the owner taps its «sin conexión»
-- **THEN** an error notice shows «mac: ssh: connect timed out» and the machine stays as it was
+- **THEN** an error notice shows «mac: ssh: connect timed out»
 
 ### Requirement: The single-machine view keeps its title
 
-When the side list shows a single connected machine without its name, under the title «Espacios», the line under the title SHALL show only the load values, with no space count.
+When the panel has a single machine and it is connected, the side list SHALL show no «Máquinas» block: the machine's «⋯» SHALL sit beside «Espacios», after the other two buttons, and the line under the title SHALL show only the load values, or nothing without a reading.
 
 #### Scenario: A single machine with a reading
 
 - **GIVEN** the hub with only the connected machine «linux-box», with 3 spaces at 23 % CPU
 - **WHEN** the side list shows it
-- **THEN** the line under «Espacios» reads «CPU 23 %»
+- **THEN** the line under «Espacios» reads «CPU 23 %», the title row ends with the machine's «⋯», and no «Máquinas» block shows
+
+### Requirement: The machines sit in a block at the foot of the list
+
+After the spaces, the side list SHALL hold a «Máquinas» block with one row per machine, in the machines' order. Its title SHALL fold and unfold it, each device SHALL remember which, and it SHALL start unfolded. Folded, it SHALL say how many machines are connected. It SHALL show unless the panel has a single machine and it is connected.
+
+#### Scenario: Folded with every machine connected
+
+- **GIVEN** three connected machines
+- **WHEN** the owner folds «Máquinas»
+- **THEN** the title reads «Máquinas» and «3 conectadas», and no machine row shows
+
+#### Scenario: Folded with a machine without connection
+
+- **GIVEN** three machines, one of them without connection, and the block folded
+- **WHEN** the side list shows it
+- **THEN** it says «2 de 3 conectadas»
+
+#### Scenario: Remembered on the device
+
+- **GIVEN** the block folded on a phone
+- **WHEN** the owner opens the panel again on that phone
+- **THEN** the block is folded there, and as it was on the other devices
+
+#### Scenario: A single machine without connection
+
+- **GIVEN** the hub with only «linux-box», without connection
+- **WHEN** the side list shows it
+- **THEN** the «Máquinas» block shows with the row of «linux-box»
+
+### Requirement: A machine's row holds its name, its line and its menu
+
+A machine's row of the «Máquinas» block SHALL hold the status dot, the name with the machine's line under it, and one button, «⋯», that opens the machine's menu. That menu SHALL still offer «Nuevo espacio», which opens the dialog with that machine's folders alone. A name longer than the room left SHALL be cut with «…».
+
+#### Scenario: A connected machine with a long name
+
+- **GIVEN** several machines, among them the connected machine «linux-box-with-a-long-name» with 3 spaces
+- **WHEN** the side list shows its row
+- **THEN** the row shows the dot, the name, cut with «…» if it does not fit, its line and its «⋯», and no space count
+
+#### Scenario: A new space on one machine
+
+- **GIVEN** the connected machines «linux-box» and «mac», both with folders
+- **WHEN** the owner opens the «⋯» of «mac» and chooses «Nuevo espacio»
+- **THEN** the dialog opens with the folders of «mac» only
+
+### Requirement: The line of a machine's row takes no tap from its menu button
+
+The line under a machine's name SHALL NOT take a tap or a click from the row's «⋯», over the whole of the button.
+
+#### Scenario: A tap on the bottom of a button
+
+- **GIVEN** «linux-box» connected, with its line «CPU 23 % · Mem 61 %» under its name
+- **WHEN** the owner taps the bottom edge of its «⋯»
+- **THEN** the menu of «linux-box» opens, and the load detail does not show

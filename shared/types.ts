@@ -8,6 +8,7 @@ import type { GeminiQuotaReading } from './gemini.js';
 import type { KeybarButton } from './keybar.js';
 import type { MuteHours } from './mute.js';
 import type { Schedule } from './schedule.js';
+import type { SpaceRef } from './space-order.js';
 
 /** Agent/tmux pane states set by host-kit/tmux-window-title.sh (most urgent first); idle: an agent waiting with nothing to answer. */
 export type PaneState = 'question' | 'attention' | 'done' | 'busy' | 'idle' | 'ssh';
@@ -433,6 +434,10 @@ export interface HostInfo {
   name: string;
   status: HostStatus;
   error?: string;
+  /** While `status` is 'error': since when the hub has not reached it (epoch ms), counted again from a restart of the hub. */
+  offlineSince?: number;
+  /** The owner closed the notice of this machine out of reach (ClientMessage `closeOfflineNotice`): no panel shows it until the machine connects and is lost again. */
+  offlineNoticeClosed?: true;
   sessions: SessionInfo[];
   /** tmux prefix key as tmux names it (C-a, C-b...). */
   prefix?: string;
@@ -720,7 +725,7 @@ export interface StatusPane {
   /** The machine's id. */
   host: string;
   hostName: string;
-  /** The space: its tmux session's name, and its number when it has one. */
+  /** The space: its tmux session's name, and the number its machine's tmux gives it when it has one (not the panel's list's). */
   space: string;
   spaceNum: number | null;
   /** @3 */
@@ -1498,11 +1503,6 @@ export type ActionOp =
   /** `worktrees` only for a space with one window, as in killWindow. */
   | { op: 'killSession'; session: string; worktrees?: WorktreeRemoval[] }
   /**
-   * The machine's spaces in this order (every space's session id, first to last): their
-   * @space_num becomes 1…n. Refused when the ids are not exactly the machine's spaces.
-   */
-  | { op: 'orderSpaces'; sessions: string[] }
-  /**
    * The space's windows in this order (every window id, first to last), on the indices the
    * space already has. Refused when the ids are not exactly the space's windows.
    */
@@ -1547,6 +1547,10 @@ export type ClientMessage =
   | { t: 'pushEndpoint'; endpoint: string | null }
   /** The machines' order in the list (host ids), kept by the hub for every device. */
   | { t: 'hostOrder'; hosts: string[] }
+  /** Moves a space of the panel's list ahead of `before` (null: last), both named by machine and space name; answered with `result`. */
+  | { t: 'moveSpace'; id: number; host: string; session: string; before: SpaceRef | null }
+  /** Closes, for every device, the notice of a machine out of reach; a connected machine has none to close. Answered with `result`. */
+  | { t: 'closeOfflineNotice'; id: number; host: string }
   | { t: 'updateCheck'; enabled: boolean }
   | { t: 'updateDismiss'; version: string }
   | { t: 'settings'; settings: Partial<HubSettings> }
@@ -1574,6 +1578,8 @@ export type ServerMessage =
   | { t: 'tree'; hosts: HostInfo[] }
   | { t: 'host'; host: HostInfo }
   | { t: 'hostOrder'; hosts: string[] }
+  /** The order of every machine's spaces (on connect, and after every change), those of a machine out of reach included. */
+  | { t: 'spaceOrder'; spaces: SpaceRef[] }
   /** A machine's load (on connect, then at the interval of the hub's settings); null once it is no longer read (disconnected, removed, readings failing, the load turned off). */
   | { t: 'machineStats'; host: string; stats: MachineStats | null }
   /** Usage limit readings of the last hours (on connect and on each new one). */

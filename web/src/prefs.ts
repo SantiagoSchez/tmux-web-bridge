@@ -7,7 +7,8 @@ import type { ExplorerPlace } from './state';
 
 export interface Prefs {
   termFontSize: number;
-  collapsedHosts: string[];
+  /** The «Máquinas» block at the foot of the list is folded. */
+  machinesFolded: boolean;
   /** "host:session name" of the spaces folded in the list. */
   collapsedSessions: string[];
   /** While you are using this device (Idle Detection), pushes go only here, and none while the app is on screen. */
@@ -53,7 +54,7 @@ export interface Prefs {
   wrapLines: boolean;
 }
 
-const DEFAULTS: Prefs = { termFontSize: 13, collapsedHosts: [], collapsedSessions: [], silenceWhilePresent: false, theme: 'dark', skipPermissions: false, listView: 'detailed', mascots: true,
+const DEFAULTS: Prefs = { termFontSize: 13, machinesFolded: false, collapsedSessions: [], silenceWhilePresent: false, theme: 'dark', skipPermissions: false, listView: 'detailed', mascots: true,
   taskPlace: null, taskLaunch: {}, taskWorktree: false, worktreeBases: {}, launchAgents: {}, sidebarCollapsed: false, scratchpadsCollapsed: false, listWidth: COLUMN_DEFAULT.list, padsWidth: COLUMN_DEFAULT.pads, scheduledFolded: false, scratchpad: 0, shortcuts: {},
   padsTab: 'notes', treeHidden: false, changesTree: false, wrapLines: false };
 const KEY = 'tmux-web-bridge:prefs';

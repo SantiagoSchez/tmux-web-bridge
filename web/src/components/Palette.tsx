@@ -7,7 +7,7 @@ import { api } from '../api';
 import { openWindow, route } from '../router';
 import { oneWindowNames } from '../../../shared/space-names';
 import { PRIO } from '../../../shared/window-details';
-import { ALERT_STATES, drawerOpen, findWindow, hosts, isSolo, multiHost, paletteOpen, paneOf, spacePaletteOf } from '../state';
+import { ALERT_STATES, drawerOpen, findWindow, isSolo, listedSpaces, multiHost, paletteOpen, paneOf, spacePaletteOf } from '../state';
 import { branchChoices, rankActions, rankFiles } from '../../../shared/search';
 import { fold } from '../../../shared/text';
 import { shortcutLabel } from '../shortcuts';
@@ -35,29 +35,28 @@ const shortPath = (p: string) => p.replace(/^\/(?:Users|home)\/[^/]+(?=\/|$)/, '
 function entries(): Entry[] {
   const list: Entry[] = [];
   let order = 0;
-  for (const host of hosts.value) {
+  for (const { host, session } of listedSpaces.value) {
     if (host.status !== 'ok') continue;
-    for (const session of [...host.sessions].sort((a, b) => (a.num ?? 99) - (b.num ?? 99)))
-      for (const window of session.windows) {
-        const solo = isSolo(session);
-        const pane = window.panes.find((p) => p.active) ?? window.panes[0];
-        // A one-window space is named as its row names it; a name tmux gave is the command, shown next.
-        const names = solo ? oneWindowNames(session, window) : null;
-        const title = names ? names.lead : `${session.name} › ${window.name}`;
-        const meta = [names && !names.auto ? names.other : '', pane?.command, pane ? shortPath(pane.path) : '', multiHost.value ? host.name : '']
-          .filter(Boolean)
-          .join(' · ');
-        list.push({
-          host,
-          session,
-          window,
-          title,
-          meta,
-          names: fold(`${session.name} ${window.name}`),
-          rest: fold(`${pane?.command ?? ''} ${pane?.path ?? ''} ${host.name}`),
-          order: order++,
-        });
-      }
+    for (const window of session.windows) {
+      const solo = isSolo(session);
+      const pane = window.panes.find((p) => p.active) ?? window.panes[0];
+      // A one-window space is named as its row names it; a name tmux gave is the command, shown next.
+      const names = solo ? oneWindowNames(session, window) : null;
+      const title = names ? names.lead : `${session.name} › ${window.name}`;
+      const meta = [names && !names.auto ? names.other : '', pane?.command, pane ? shortPath(pane.path) : '', multiHost.value ? host.name : '']
+        .filter(Boolean)
+        .join(' · ');
+      list.push({
+        host,
+        session,
+        window,
+        title,
+        meta,
+        names: fold(`${session.name} ${window.name}`),
+        rest: fold(`${pane?.command ?? ''} ${pane?.path ?? ''} ${host.name}`),
+        order: order++,
+      });
+    }
   }
   return list;
 }
@@ -138,7 +137,7 @@ function PaletteSheet() {
   const [origin] = useState(openContext);
   const input = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
-  const all = useMemo(entries, [hosts.value]);
+  const all = useMemo(entries, [listedSpaces.value]);
   const r = route.value;
   const close = () => (paletteOpen.value = false);
 
