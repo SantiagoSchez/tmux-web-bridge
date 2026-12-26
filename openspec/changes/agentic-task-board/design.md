@@ -1,0 +1,294 @@
+# Design
+
+## Context
+
+The board is drawn by `web/src/components/Tasks.tsx` from two broadcast signals: the tasks (`BoardTask[]`, from `server/src/board.ts`) and the machines' snapshots, which already hold each pane's state, since when it has it, its git branch and its OpenSpec changes. So most of what the new cards show is in the browser already. Three things are not: the question on the agent's screen, a way to answer it with free text, and a task with no card, issue or email.
+
+What exists and is reused:
+
+- `respondToChoice` (`server/src/notifications.ts`) answers a push's button: it reads the pane, parses the menu with the provider's `parseChoices`, compares a fingerprint of the whole menu and only then types the option's keys.
+- `pasteIntoBox` (`server/src/paste.ts`) pastes into an agent's input box and presses Enter only once the box shows the text.
+- `PreviewCache` (`/api/previews`) captures screens on demand, and `Grid.tsx` draws them.
+- `LaunchFields.tsx` and `TaskForm.tsx` hold the launch fields; `Mascot.tsx` the animated mascots.
+
+The look was validated by the owner on an HTML mock-up kept outside the repository. This document records what the mock-up settled; the specs hold the behaviour.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- The owner knows from the board alone which agent has each task, what it is doing and who waits for them.
+- A question, a permission or one more instruction never needs the terminal, and never types anything into the wrong place.
+- A task needs no card and no issue.
+- The next change, `delegated-tasks`, can add a parent, a result and an approval to a task without redoing the card, the detail or the reply routes.
+
+**Non-Goals:**
+
+- Fields for that next change: nothing is added to `BoardTask` for it now.
+- A general chat with an agent: the detail shows its screen, not a transcript.
+- Any change in the kit.
+
+## The flow of an answer
+
+```
+board visible and some task's pane in question/attention
+  web   -> GET /api/tasks/questions            every 2 s
+  server   for each such task: pane + serverPid -> capture-pane -> provider.parseChoices
+  web   <- { questions: { <task>: TaskQuestion | null } }
+owner presses an option, or «Enviar» / «Responder»
+  web   -> POST /api/tasks/:id/answer { fingerprint, options?, text? }
+  server   lock of the pane -> capture again -> same fingerprint?
+             no  -> 409, nothing typed
+             yes -> keys of the option | toggles + submit | steps of the free field
+  web   <- 200, or 409/502 with the reason; the text stays unless 200
+  kit      the agent's hook changes the pane's state -> snapshot -> the card
+```
+
+## Decisions
+
+### D1. A task written by hand is a fourth kind of origin
+
+**Context:** `TaskOrigin` is a union discriminated by `kind` (`trello`, `github`, `mail`) and every task has one.
+
+**Decision:** Add `{ kind: 'own'; title: string }`, and `own` to `WorkItemKind`. The panel sends only `{ kind: 'own' }`; the hub derives the title from the prompt when it adds the task and again when it edits it, with a pure function in `shared/board.ts` that the form also uses for the worktree's name. `taskKey` returns `null` for it and `openTaskOf` never matches a `null`. `BoardDeps.ready` needs no account, and `launch` and `done` do nothing outside.
+
+**Alternatives:** An optional `origin`: every reader would need a check the compiler does not name one by one, while the union's exhaustive switches point at each. A title typed by the owner: one more field on a phone for something the first line already says.
+
+**Consequences:** Each `switch` on `kind` stops compiling until it handles `own`. `url` no longer exists on every origin, so readers of `origin.url` must narrow first.
+
+### D2. The extension's route refuses the new kind
+
+**Context:** `POST /api/tasks` and `POST /api/ext/tasks` both end in `board.add`. The second is opened by an access token.
+
+**Decision:** The kinds a caller may send are a parameter of `board.add`: all four from the panel, the three existing ones from `/api/ext/tasks`, which answers 400 to `own`.
+
+**Alternatives:** Taking it in both: it would widen what a token can do with nobody asking for it.
+
+**Consequences:** A mail client that wants a task with no email keeps needing one. Opening it later is one line.
+
+### D3. Questions are read by a route the board polls, not broadcast
+
+**Context:** Reading a question costs one `capture-pane` per waiting pane, over SSH on remote machines. The project's rule is that what only an open tab shows is read when asked.
+
+**Decision:** `GET /api/tasks/questions` answers every waiting task at once: `TaskQuestion` or `null` when the screen cannot be read as a question. The board asks every 2 s while it is visible and the snapshot says that some task's pane is in `question` or `attention`, and at once when one gets there. The hub shares a capture younger than 1.5 s between devices, as `PreviewCache` does.
+
+```ts
+interface TaskQuestion {
+  /** Ties an answer to this very question (hash of ChoicePrompt.identity). */
+  fingerprint: string;
+  kind: 'question' | 'permission';
+  text: string;
+  options: { key: string; label: string; checked?: boolean }[];
+  /** Takes several answers: options carry `checked`, and the answer names all the ticked ones. */
+  multiple: boolean;
+  /** The agent draws a field for the owner's words that the hub knows how to fill. */
+  freeText: boolean;
+}
+```
+
+**Alternatives:** Putting the question in the snapshot: every device would pay for it, board or not. One request per task: more requests for the same captures.
+
+**Consequences:** A question shows on the card up to about 2 s after the state changes. The card says «Te pregunta» meanwhile, from the snapshot.
+
+### D4. The answer route takes the whole answer and retypes nothing it has not checked
+
+**Context:** `respondToChoice` takes one key. A question with several answers needs a set, and the marks may have changed in the terminal.
+
+**Decision:** `POST /api/tasks/:id/answer` with `{ fingerprint, options?: string[], text?: string }`. The hub resolves the task's pane and its `serverPid`, captures, and answers 409 unless the fingerprint is the same. For one answer it sends the keys of `answerKeys`. For several it toggles only the options whose mark on that screen differs from the set asked for, reads again to check the marks, and only then submits. `respondToChoice` and this route share the reading and the fingerprint, moved to a module of their own (`server/src/answers.ts`); `/api/respond` keeps its contract.
+
+**Alternatives:** Sending each tick as it is made: two devices would fight over the marks, and «Cancelar» would not exist.
+
+**Consequences:** The fingerprint of a question with several answers includes its marks, so a tick made in the terminal after the card was drawn refuses the answer once, and the card shows the new marks.
+
+### D5. The free text is driven by the provider, step by step
+
+**Context:** Each agent draws its field differently: Claude Code has a last row «Type something else» in the menu («Type something.» before 2.1.358), Antigravity «Write-in...», Copilot CLI «Other (type your answer)». The three were probed in an isolated tmux (Claude Code 2.1.358, `agy` 1.6.4, Copilot CLI 1.0.129); their screens are fixtures under `server/src/fixtures/`. In all three a bracketed paste arrives whole, keeps its line breaks and never submits.
+
+**Decision:** The free answer is offered for the three. `ChoicePrompt` gains `freeRow`, the row of the field when the screen shows one (and whether the cursor is on it), and `parseChoices` leaves it out of `choices`. `AgentProvider` gains an optional `freeAnswer`: the keys that reach the field, a reader that says from a screen whether the field is open and what it holds, and the keys that submit. `server/src/answers.ts` runs it: go to the field, wait until the reader sees it open and empty, paste the text, trimmed, wait until it holds the text, submit. The field holds the text when what it shows, with every whitespace removed, ends the text sent. Any wait that ends without what it expects stops there and answers 502, with no submit. A provider without `freeAnswer`, or a screen with no `freeRow`, gives `freeText: false`.
+
+Claude Code:
+
+- **Field:** the last numbered row of a question, not of the review or a permission. With text in it, its label is that text, so it is known by its place.
+- **Reach:** arrows from the row under the cursor (from «Submit», one Up). Digits are not used: on the field's row they are typed as text, and with several answers its digit only ticks it.
+- **Reader:** open when the cursor is on the row and the footer says «ctrl+g to edit in». Empty when the row holds the faint placeholder. A closed, empty row is grey. Text stays on the row when the cursor leaves it, its next lines indented under it.
+- **Submit:** one answer: Enter. Several: Enter moves to «Submit» or «Next», and Enter there goes on. Several questions end in «1. Submit answers / 2. Cancel».
+- **Ticks and text:** typing ticks the field's row, and both are sent. A draft left there stays ticked: without a text from the card, the row is unticked with its digit.
+- **Other keys:** Enter on an empty field does nothing. Escape declines the question and moves the draft to the input box.
+- **Limits:** a tall text scrolls the question and its rows out of the pane («↑ N more lines»). Up to 9,891 characters arrived exact.
+
+Antigravity:
+
+- **Field:** «Write-in...», which keeps its label.
+- **Reach:** its digit, from any row.
+- **Reader:** open when «Your answer:» and the footer «enter Submit · esc Back» («Submit All» on the last question) show. There is no placeholder: empty is blank rows between them. It shows only the last 3 or 4 rows of the text.
+- **Submit:** Enter. It goes to the next question, and on the last one sends everything: there is no review.
+- **Ticks and text:** tick with the digits first, then open the field: there digits and space are text. Enter sends both.
+- **Other keys:** Enter on an empty open field submits an empty answer. Escape closes the field and discards its draft. A paste on the menu with the field closed is ignored. While the field is open an option cannot be picked, so the hub refuses that answer and keeps the draft.
+- **Limits:** trailing blank lines are sent and make the field look empty, hence the trim. A result over about 10 KB of UTF-8 is cut in the middle before it reaches the model, which is told of a file with the whole of it. 1,987 characters arrived exact; 9,891 (10,895 bytes) were cut.
+
+Copilot CLI:
+
+- **Field:** «Other (type your answer)», renamed «Other (type your answer below)» under the cursor, which draws a box under the footer (faint rules, `❯`). Both labels stay out of `choices`.
+- **Reach:** arrows only; digits do nothing. Being on the row opens the box. With several answers, Enter on the empty field hides it and a paste is then lost: Up and Down bring it back.
+- **Reader:** open when the box shows. Empty when it reads «Type your answer...», which is not faint. A paste of more than 10 lines shows as `[Paste #N - L lines]`, which counts as the text when L is its number of lines. A draft is out of sight while the cursor is elsewhere.
+- **Submit:** Enter on the row. On an empty field it sends nothing.
+- **Ticks and text:** space toggles an option (on the field it is a space). Enter on the field sends ticks and text; Enter anywhere else drops the draft. Several fields are tabs: Enter goes on and the last one sends everything, with no review.
+- **Other keys:** Escape cancels the question. A paste with the cursor on an option is ignored.
+- **Limits:** the surrounding whitespace is trimmed. In a short pane the question and options scroll out. 9,891 characters arrived exact.
+
+The parsers change with it: Claude Code's stops offering its row (today a notice can offer it as its last button, and typed text changes the identity); Copilot CLI's learns the footer of several answers («space toggle») with its `•` and `✓` marks, and finds the footer above an open box; and Copilot CLI's `readBox` answers null under a question, since today it takes the question's field for the input box and a message pasted there would answer it.
+
+**Alternatives:** One key sequence for the three: they do not share it. Typing blind and trusting the timing: a permission that takes the field's place would be answered by the text. Asking for the whole text on screen before submitting: no agent shows a long one whole.
+
+**Consequences:** A new version of an agent that changes its field loses the free answer on the card, never the options. On a long text the check sees only its end (in Copilot CLI, only its number of lines). Antigravity may cut a very long answer for its model. Tabs and characters outside the basic plane were not probed.
+
+### D6. A stopped answer leaves the field as it is
+
+**Context:** When a wait fails after the paste, the text may be in the field or not.
+
+**Decision:** The hub sends nothing else: no Escape and no erasing. The panel says that the answer could not be given, keeps the text and offers «Ver ventana».
+
+**Alternatives:** Undoing with Escape: in the three agents Escape cancels the whole question.
+
+**Consequences:** The owner may find their text in the terminal's field, unsent.
+
+### D7. Writing to the agent never empties its box
+
+**Context:** Messages between agents empty the receiver's box before pasting. Here the draft in the box is the owner's own.
+
+**Decision:** `POST /api/tasks/:id/message` with `{ text }`, 1 to 10,000 characters, uses `inputBoxFree` on a fresh snapshot and `pasteIntoBox` with `empty: false`, over `pasteSafe(text)`. It adds no header: the text is the owner's. It is refused with 409 for a task out of Doing, a pane in `question` or `attention`, a box with something in it, and a pane in copy mode, each with its own message.
+
+**Alternatives:** Emptying the box, as the messages do: it would lose what the owner typed in the terminal. Queueing the text until the box is free: the owner would not know when it goes.
+
+**Consequences:** A forgotten draft in the terminal stops the box until the owner opens the window. The message says it.
+
+### D8. One lock per pane for everything the board types
+
+**Context:** An answer takes several steps with waits between them. Two devices, or an answer and a message of another agent, could interleave.
+
+**Decision:** `answers.ts` keeps the panes being typed into. The two board routes and `/api/respond` take the lock and answer 409 when it is held. `AgentMessenger` asks for the same lock before it pastes, and leaves the message for its next pass when it is held.
+
+**Alternatives:** A lock for the board's routes only: a message between agents could still land in the middle of a free answer.
+
+**Consequences:** The messenger gains a dependency, passed where `index.ts` builds it. That wiring needs the boot smoke test.
+
+### D9. The state of a card is computed in `shared/`
+
+**Context:** The card, the order, «Te esperan», the tabs and the detail all need to know what state a task is in and whether it waits for the owner.
+
+**Decision:** Pure functions in `shared/board.ts`: `taskState(task, machine)` (one of launching, queued, failed, question, permission, finished, seen, working, lost, offline), `waitsForOwner(state)` and `boardOrder(tasks, states)`. The panel only maps each state to its words, its mascot and its tint.
+
+| State | Comes from | Waits for the owner |
+|---|---|---|
+| failed | Inbox task with `error` | yes |
+| question, permission | pane `question`, `attention` | yes |
+| finished | pane `done` | yes |
+| lost | `windowLost`, or no such window | yes |
+| seen | pane `idle` | no |
+| working | pane `busy` | no |
+| offline | machine not connected | no |
+| launching, queued | Inbox task | no |
+
+«Te esperan» goes in this order: permission and question by `PRIO`, finished, failed, lost; inside each, the one that has waited longest.
+
+**Alternatives:** Working it out in the component: it cannot be tested there, since the web has no test runner.
+
+**Consequences:** `delegated-tasks` adds its states to this table.
+
+### D10. The detail is a layer of the board, a panel on a computer
+
+**Context:** `taskLayer` holds one thing over the board: the explorer or an edit form. The phone's back button counts its steps.
+
+**Decision:** `taskLayer` gains the kinds `new` (the form) and `limits`. The detail is a signal of its own, `taskDetail` (a task id), since a form can be open over it; `backButton.ts` counts it as one step under `taskLayer`. At 900 px or more it is an `aside` of 460 px beside the columns, under the board's header, which stays in use; below, it covers the whole board. Its top bar holds the arrows and the place of the task among those that wait (D16), and the close button. It has no shade and traps no focus on a computer. `shortcuts.ts` lets the board's shortcut work with the detail open and stops it, as now, under a form.
+
+**Alternatives:** A centred window, as the others: the owner could not watch the board while looking at one task, which is what the detail is for. The arrows in the header, at the sides of «Te esperan»: tried on the mock-up and refused by the owner, who wants them on the detail they change.
+
+**Consequences:** The columns shrink when the detail opens on a computer; at 900 px they keep a minimum width and the board scrolls sideways inside itself, never the page.
+
+### D11. The detail reads one screen, with the grid's component
+
+**Context:** `/api/previews` captures every pane of every machine, which is right for the grid and too much for one task.
+
+**Decision:** The route takes `pane=<machine>:<pane>` and captures only that one, with its own freshness. `usePreviews` and `PaneShot` leave `Grid.tsx` for a file of their own and take that pane as an option.
+
+**Alternatives:** Embedding a real terminal: it would count as a window opened, resize the pane to the panel and take the keyboard.
+
+**Consequences:** The screen is a picture of the text, up to 2 s old. Reading it does not mark the turn as seen.
+
+### D12. Drafts live in memory, by task
+
+**Context:** An answer is written in two or three sittings: the owner looks at the terminal in between.
+
+**Decision:** A signal in `web/src/taskDrafts.ts` keeps, per task, the free answer, the ticks and the text for the agent, and one draft of «Nueva tarea». A free answer keeps its text when the question changes; its ticks are dropped. The entry goes when the text is sent, and when the task leaves Doing. `unsavedWork` counts any draft with text.
+
+**Alternatives:** `localStorage`: a text for an agent left on a shared device, for a case (closing the tab) that already loses every other form.
+
+**Consequences:** Closing the browser tab loses the drafts.
+
+### D13. «Nueva tarea» shares the launch fields, and the explorer takes its place
+
+**Context:** `TaskForm.tsx` needs an origin with a board or a repository to remember its place.
+
+**Decision:** `NewTask.tsx` is a form of its own over `LaunchFields.tsx` and `AgentPicker`, with the prompt first. It keeps its place in `prefs.taskLaunch.own` and its base branch in `prefs.worktreeBases`, by folder, as «Nuevo worktree». Editing an Inbox task written by hand uses the existing `TaskForm`, which for `own` shows no link. The link to the explorer replaces `taskLayer`, so the explorer's own steps and its closing do not change.
+
+**Alternatives:** The explorer over the form: closing it would need one more press for whoever only wanted a card.
+
+**Consequences:** Bringing a card takes one more press than today.
+
+### D14. The mascots move only where something happens
+
+**Context:** A board can hold tens of cards over an animated background, on a phone.
+
+**Decision:** Only the cards of Doing, and the detail, run an animated mascot; Inbox and Done draw a still frame. `Mascot.tsx` gains an option for that frame, the one it already shows with reduced motion. What a board with 20 cards costs on a phone-sized screen is measured in the browser checks, not assumed.
+
+**Alternatives:** Animating all of them: movement in Done would pull the eye to what needs nothing.
+
+**Consequences:** If the measurement shows a cost, the cards out of view stop too, in this same change.
+
+### D15. The maximum counts what is not done
+
+**Context:** `MAX_TASKS` is 200 for the whole board, and Done has no maximum but its 7 days.
+
+**Decision:** Count only Inbox and Doing.
+
+**Consequences:** The broadcast list can grow with Done: a prompt is up to 10,000 characters. With 7 days and a person adding the tasks, it stays far from being a problem; `delegated-tasks`, where agents add them, has to send summaries.
+
+### D16. Going through who waits keeps the place of a task that no longer waits
+
+**Context:** «Te esperan» is ordered by urgency and changes under the owner: an answered task leaves it and others arrive. Its place is what tells which one is next.
+
+**Decision:** A pure function in `shared/board.ts`, `stepWaiting(walked, waiting, from, step)`, gives the task an arrow opens. `walked` is the order as it was when the open detail was opened; it looks for the first task that still waits after `from` (or before it), then the ones that arrived since, then goes round. The panel keeps `walked` beside `taskDetail`. The place shown («2/5») is the one in the current order, so it changes when a more urgent task arrives. The two arrows go first in the bar and the text after them, since «1/5» and «Te esperan 4» differ in width and would move an arrow placed after them.
+
+The snapshot takes up to some seconds to say that an answered agent works. So once the hub accepts an answer or a text, the panel leaves that task out of who waits, in this device, until its pane changes state, its question has another fingerprint or 10 s pass. The last one brings back an answer that the agent did not take.
+
+A press on an arrow keeps the focus on it, and the title and state of the task it opens are announced in a `role="status"`; a tap on a card moves the focus to the detail.
+
+**Alternatives:** The index in the current list: after an answer everything moves up one place and the next arrow would skip a task. Going to the next one by itself after an answer: the owner would not see whether the agent took it, and asked for arrows. Leaving out a task once its detail was seen: a question would be lost by looking at it.
+
+**Consequences:** For up to 10 s another device can still count a task answered on this one.
+
+### D17. One icon per action, from the panel's own set
+
+**Context:** `icons.tsx` has the panel's icons, drawn on a 24 px grid in the text's colour. Several actions of the board have none.
+
+**Decision:** The board's actions take their icon from one table in `web/src/components/taskActions.tsx`, which holds the text and the icon of each action, and the missing ones (run, queue, send, edit, open outside, previous, next, pause) are added to `icons.tsx`. Its `IconReload`, `IconCheck`, `IconClose`, `IconTrash`, `IconTerminal` and `IconBell` are reused.
+
+**Alternatives:** An icon written in each button: the same action would end up with two. Icons on an agent's options: the hub does not know what each option means, and its number is the one of the terminal.
+
+**Consequences:** `delegated-tasks` adds its approval actions to that table.
+
+## Risks / Trade-offs
+
+- [The hub types an answer into something that is not the question] → The fingerprint is compared on a capture taken right before; every step of the free text is confirmed on the screen; Enter goes only with the text in the field; the lock keeps others out. Tests drive each provider with real screens of a permission replacing the question at each step.
+- [Between the last capture and the key, the screen can still change] → The window is one tmux command long. The same limit already exists in the answer buttons of the notices.
+- [The three agents' free fields are undocumented and may change] → D5: what is not recognised is not offered.
+- [Tapping a task no longer opens its window, and the owner is used to it] → «Ver ventana» is the first button of the detail, and the changelog says it.
+- [Polling questions over SSH] → Only waiting tasks, only with the board visible, one capture shared by every device.
+- [A test tmux that reaches the owner's real server] → Every `tmux` of the probes and the tests names its socket with `-S`, with `-f /dev/null`, and runs under a memory limit, as the host-kit standards say.
+- [The probes start real agents on this machine's accounts] → Short prompts in a temporary folder, one agent at a time, closed at the end.
+
+## Migration Plan
+
+Nothing to migrate: old tasks load as they are, and the kit does not change. The change goes to the hub with a release, or before it as a branch trial on the owner's yes.
+
+Going back to a version without this change: tasks written by hand stay in `tasks.json`, shown with no origin, and the queue would launch them with their prompt alone, without the instructions to rename the window and to mark the task done. Before going back, remove the ones in the Inbox or let them run.

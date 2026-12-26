@@ -1,0 +1,168 @@
+# Tasks
+
+## 1. Create the branch
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create `feature/agentic-task-board` from `master` in its own worktree with `/ka:git-worktree create`. Verify: `git branch --show-current` prints it.
+
+## 2. Review the existing tests
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read `board.test.ts`, `board-rules.test.ts` and `ext.test.ts` against the deltas of `task-board`. Update what they say of the maximum of tasks and of the kinds of origin. Output: one line per file.
+  - `board.test.ts`: tests up to date. The refusals of an unknown origin, the email origin and the temporary folder stay; nothing tested the maximum of tasks (4.4 adds it) nor the kind `own`.
+  - `board-rules.test.ts`: tests up to date. `taskKey`, `openTaskOf` and `duplicateError` keep what they say of the three existing kinds.
+  - `ext.test.ts`: tests up to date. The instructions per kind and «without a card or an issue the prompt goes alone» stay; 4.5 adds those of `own`.
+- [x] 2.2 Read `notifications.test.ts`, `choices.test.ts`, `agent-claude.test.ts`, `agent-agy.test.ts` and `agent-copilot.test.ts`: the notices still leave out the free-text rows, so what they say of it stays. Output: one line per file.
+  - `notifications.test.ts`: tests up to date. `/api/respond` keeps its contract, and its refusals are what the board's answers start from.
+  - `choices.test.ts`: tests up to date. The free-text row stays out of `choices`; `freeRow` is new beside it.
+  - `agent-claude.test.ts`, `agent-agy.test.ts`, `agent-copilot.test.ts`: tests up to date.
+- [x] 2.3 Read `paste.test.ts` and `agent-messenger.test.ts`, which cover the paste and what the lock touches, `panel-build.test.ts`, `task-explorer.test.ts` and `status.test.ts`. Output: one line per file.
+  - `paste.test.ts`: tests up to date, `pasteIntoBox` with `empty: false` included.
+  - `agent-messenger.test.ts`: tests up to date; the lock adds a case, changes none.
+  - `panel-build.test.ts`, `task-explorer.test.ts`, `status.test.ts`: tests up to date.
+
+## 3. Learn how each agent takes a free answer
+
+- [x] 3.1 Delegate this group to `ka-developer`: layers server, tasks 3.2 to 3.5, `design.md` and the spec deltas.
+- [x] 3.2 In a tmux of its own (`-S <path>`, `-f /dev/null`, without the session's `TMUX`, under a memory limit) and a temporary folder, start Claude Code and make it ask a question with one answer, one with several and two in a row. Record which keys open the free field, whether it takes line breaks, which keys submit it, and what the screen shows at each step. Verify: the screens are saved as test fixtures with no personal data.
+- [x] 3.3 The same with Antigravity.
+- [x] 3.4 The same with Copilot CLI.
+- [x] 3.5 Write the result of each agent in decision D5 of `design.md`: its keys, or why its field is not offered. Verify: `openspec validate agentic-task-board --strict` passes. Tell the owner if an agent is left without a free answer.
+- [x] 3.6 Commit the group with `/ka:commit`.
+
+## 4. Tasks written by hand in the hub
+
+- [x] 4.1 Delegate this group to `ka-developer`: layers server and web, tasks 4.2 to 4.8, `design.md` and the spec deltas.
+- [x] 4.2 Test first, in `board-rules.test.ts`: the title from a prompt (first line that is not blank, 90 characters, control characters), `taskKey` and `openTaskOf` with two equal tasks written by hand.
+- [x] 4.3 Add the kind `own` to `TaskOrigin` and `WorkItemKind` in `shared/types.ts` and the functions of 4.2 in `shared/board.ts`.
+- [x] 4.4 Test first, in `board.test.ts`: adding with and without a prompt, the title after an edit, launching with neither account, `done` touching nothing outside, and 200 tasks counted without Done.
+- [x] 4.5 Handle `own` in `server/src/board.ts`, `server/src/tasks.ts` (`ITEM_WORDS`, with the text of the instructions tested) and the `ready` of `server/src/index.ts`.
+- [x] 4.6 Test first, against a listening server: `POST /api/tasks` takes `own` and `POST /api/ext/tasks` answers 400 to it.
+- [x] 4.7 Handle `own` in the web's readers of an origin (`TaskForm.tsx`, `TaskExplorer.tsx`, `Tasks.tsx`), so the panel builds and shows such a task.
+- [x] 4.8 Audit the payload: list every producer and consumer of `TaskOrigin`, `WorkItemKind` and `origin.url` in `shared/`, `server/`, `web/`, `browser-extension/` and `stream-deck-plugin/`, and confirm each one is updated or needs nothing. Verify: the four typechecks pass; the list goes in the hand-back.
+- [ ] 4.9 Commit the group with `/ka:commit`.
+
+## 5. Answering and writing from the hub
+
+- [ ] 5.1 Delegate this group to `ka-developer`: layers server, tasks 5.2 to 5.11, `design.md` and the spec deltas.
+- [ ] 5.2 Test first, with the fixtures of group 3: each provider reports `freeRow` and still leaves that row out of `choices`; `freeAnswer` reads a field closed, open and empty, and with text; a permission has no `freeRow`.
+- [ ] 5.3 Test first, with the fixtures of group 3, what the probe found wrong in the parsers (D5): Claude Code's free row left out of `choices` by its place, with text in it too, and a text of its own for the review step; Copilot CLI's «Other (type your answer below)», its questions with several answers, its tab row and a question with a long text in its field; and `readBox` of Copilot CLI null under a question, so that no message pasted into the box answers it.
+- [ ] 5.4 Add `freeRow` to `ChoicePrompt` and `freeAnswer` to `AgentProvider`, and implement them for the agents group 3 found safe.
+- [ ] 5.5 Test first, then move the reading and the fingerprint of `respondToChoice` to `server/src/answers.ts`, with `/api/respond` answering as before.
+- [ ] 5.6 Test first: an answer with one option, with several (only the marks that differ are toggled, and they are read again before submitting) and with free text, on an isolated tmux with a program that draws a menu.
+- [ ] 5.7 Test first, the refusals: another question on the screen, another `serverPid`, a permission that replaces the question before each step of the free text, a field that never opens. In each one, check that no submit key was sent.
+- [ ] 5.8 Test first: the lock per pane, held by an answer and asked for by another answer, by `/api/respond` and by `AgentMessenger`, which leaves its message for the next pass.
+- [ ] 5.9 Test first: `message` with an empty box, a box with a draft, a pane in copy mode, a pane that asks, a task out of Doing, and a text over 10,000 characters.
+- [ ] 5.10 Add `GET /api/tasks/questions`, `POST /api/tasks/:id/answer` and `POST /api/tasks/:id/message` to `server/src/index.ts`, with their types in `shared/types.ts`. Test against a listening server that an access token and an agent token are refused, and that the questions route captures only the panes that wait and shares a recent capture.
+- [ ] 5.11 Boot smoke test: start the hub with its own data folder, port and tmux socket, wait for its ready line, ask `/api/health` and stop it.
+- [ ] 5.12 Commit the group with `/ka:commit`.
+
+## 6. The state of a task and the screen of one pane
+
+- [ ] 6.1 Delegate this group to `ka-developer`: layers server, tasks 6.2 to 6.4, `design.md` and the spec deltas.
+- [ ] 6.2 Test first, in `board-rules.test.ts`: `taskState` for each row of the table of D9, `waitsForOwner`, `boardOrder` in the three columns, the order «Te esperan» follows, and `stepWaiting` (D16): both ways, going round, from a task that no longer waits, with tasks that arrived meanwhile, with one that waits and with none.
+- [ ] 6.3 Add those functions to `shared/board.ts`.
+- [ ] 6.4 Test first: `/api/previews` with `pane` captures that pane only, answers what changed since `since`, says when the pane is gone, and refuses a badly written one; without `pane` it answers as before.
+- [ ] 6.5 Commit the group with `/ka:commit`.
+
+## 7. The board, its cards and its header
+
+- [ ] 7.1 Delegate this group to `ka-developer`: layers web, tasks 7.2 to 7.7, `design.md` and the spec deltas.
+- [ ] 7.2 Add to `Mascot.tsx` the option of a still frame.
+- [ ] 7.3 Redraw the card in `Tasks.tsx`: mascot, title, state in words and since when, machine, folder and branch, origin, the lines of its OpenSpec changes, its reason when it waits in the queue, its tint and its own action. Columns as labelled lists, in the order of `boardOrder`, with their empty texts.
+- [ ] 7.4 Add the icons that are missing to `icons.tsx` and the table of actions of D17, and use it in every action button of the board; groups 8, 9 and 10 take theirs from it.
+- [ ] 7.5 Rework the header: how many work, «cola en pausa», «Te esperan N» (it opens the detail once group 8 writes it) and the gear that opens «Límites de la cola» with the limits and the pause.
+- [ ] 7.6 Phone tabs with the number of tasks and of those that wait, in text.
+- [ ] 7.7 Verify in a browser at 1440, 900, 390 and 360 px, in both themes: nothing overflows the page, every button is at least 44 px on a phone, and the texts pass the contrast of the web standards. `pnpm --filter web typecheck` passes.
+- [ ] 7.8 Commit the group with `/ka:commit`.
+
+## 8. The detail of a task
+
+- [ ] 8.1 Delegate this group to `ka-developer`: layers web, tasks 8.2 to 8.7, `design.md` and the spec deltas.
+- [ ] 8.2 Move `usePreviews` and `PaneShot` out of `Grid.tsx` to a file both use, with the option of one pane. Verify: the windows grid works as before.
+- [ ] 8.3 Write the detail: mascot, state, actions of each column, screen with «Ver ventana», what was asked for, link to the origin and warnings. It closes when its task leaves the board.
+- [ ] 8.4 Panel at the right from 900 px, under the board's header, which stays in use; whole screen below that width, with `taskDetail` counted in `backButton.ts` and closed by Escape after any window over the board.
+- [ ] 8.5 The top bar of the detail: the two arrows with `stepWaiting`, the place («1/5») or how many wait, and the close button; the order kept beside `taskDetail`, the focus that stays on the arrow and the announcement of the task it opens.
+- [ ] 8.6 Check who reads `taskLayer` (`panelBuild.ts`, `shortcuts.ts`, `ChangeGraph.tsx`, `TaskExplorer.tsx`) and give each one what it needs of the new kinds and of the detail.
+- [ ] 8.7 Verify in a browser: another card changes the panel on a computer, the arrows stay in the same place of the screen at 1440, 390 and 360 px, back closes one step at a time on a phone (a form opened from the detail included), and a keyboard reaches everything. `pnpm --filter web typecheck` passes.
+- [ ] 8.8 Commit the group with `/ka:commit`.
+
+## 9. Answering and writing from the board
+
+- [ ] 9.1 Delegate this group to `ka-developer`: layers web, tasks 9.2 to 9.7, `design.md` and the spec deltas.
+- [ ] 9.2 Read `/api/tasks/questions` while the board is visible and some task waits, at once when a task starts waiting, and stop otherwise.
+- [ ] 9.3 One component for the question, on the card and in the detail: options, checkboxes with «Enviar», «Otra respuesta…» with its box, the state while it is sent, and the notice with «Ver ventana» when it cannot be read.
+- [ ] 9.4 «Escríbele algo» in the detail, hidden while the agent asks.
+- [ ] 9.5 `web/src/taskDrafts.ts` with the drafts per task, kept when a request is refused, and counted by `unsavedWork`.
+- [ ] 9.6 Leave a task out of who waits once the hub accepts its answer or its text, and bring it back as D16 says.
+- [ ] 9.7 Verify in a browser with a hub, a data folder and a tmux of their own: each kind of answer reaches a program that draws the menu, a question answered in the terminal leaves the card, three tasks that wait are answered one after another with the arrows of the detail and none is visited twice, and a refused text is still there. `pnpm --filter web typecheck` passes.
+- [ ] 9.8 Commit the group with `/ka:commit`.
+
+## 10. «Nueva tarea»
+
+- [ ] 10.1 Delegate this group to `ka-developer`: layers web, tasks 10.2 to 10.5, `design.md` and the spec deltas.
+- [ ] 10.2 Write `NewTask.tsx` over `LaunchFields.tsx` and `AgentPicker`: the text first, the place remembered under its own key, the base branch by folder, the worktree's name following the text until it is changed by hand, and the draft kept.
+- [ ] 10.3 «Añadir» opens it, and its link opens the explorer in its place, on the last board or repository.
+- [ ] 10.4 Edit an Inbox task written by hand with `TaskForm.tsx`, with no link.
+- [ ] 10.5 Verify in a browser: to the queue and at once, a temporary folder, a worktree with its base, going to the explorer and back with a text written, and a panel with no account. `pnpm --filter web typecheck` passes.
+- [ ] 10.6 Commit the group with `/ka:commit`.
+
+## 11. The whole change with real agents
+
+- [ ] 11.1 With a hub, a data folder and a tmux of their own, launch from the board one task written by hand per agent (Claude Code, Antigravity, Copilot CLI) in a temporary folder. For each one, answer from the card a question with an option and with free text, answer a permission, send a text while it works and mark it done. Output: what each agent did in each case, what failed included.
+- [ ] 11.2 Measure the board with 20 cards, 6 of them in Doing, on a phone-sized screen with the processor slowed down: time per frame with and without the mascots. If the mascots cost more than the background does, stop those out of view (D14). Output: the two numbers.
+- [ ] 11.3 Fix what 11.1 and 11.2 show, test first, delegated to `ka-developer` when it lies in a layer, and commit it with `/ka:commit`.
+
+## 12. Run tests, typecheck and lint
+<!-- ka-step: 4 -->
+
+- [ ] 12.1 `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+- [ ] 12.2 `pnpm --filter web typecheck` passes.
+- [ ] 12.3 `pnpm --filter browser-extension test` and `typecheck`, and `pnpm --filter stream-deck-plugin test` and `typecheck`, pass: both compile against the types this change touches.
+- [ ] 12.4 `ka pr-check --before-review` passes. Commit any fix with `/ka:commit`.
+
+## 13. Update the documentation and the changelog
+<!-- ka-step: 5 -->
+
+- [ ] 13.1 `/ka:update-docs`: the server standards (the lock for whatever types into a pane, `freeAnswer` in the providers, the routes only the panel opens) and the web standards (the detail as a layer, the drafts, the pane screen as a shared piece, the table of actions with their icons).
+- [ ] 13.2 Name the tasks written by hand and on emails in the Purpose of `openspec/specs/task-board/spec.md`, which a delta cannot change.
+- [ ] 13.3 `/ka:changelog`: the new board, answering and writing from it, the tasks written by hand, and that a tap on a task now opens its detail.
+- [ ] 13.4 Commit the group with `/ka:commit`.
+
+## 14. Review loop
+<!-- ka-step: 6 -->
+
+- [ ] 14.1 Run `/opsx:verify agentic-task-board` and fix what it reports through the artifacts. If a file changed after group 12, run its test commands again and commit with `/ka:commit`.
+- [ ] 14.2 Run `/ka:adversarial-review agentic-task-board`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions and ask its questions; its blockers go in a group «Fix of the review before the pull request».
+- [ ] 14.3 Open the pull request with `/ka:commit --pr`.
+- [ ] 14.4 Run `/ka:review-pr` in rounds, recording each one, until `ka review-rounds gate` passes; then offer the suggestions routed to `follow-up`.
+
+## 15. Update the feature catalogue
+<!-- ka-step: 7 -->
+
+- [ ] 15.1 Run `/ka:update-features agentic-task-board`.
+- [ ] 15.2 `ka features-check --strict` exits 0.
+- [ ] 15.3 Run the test commands of group 12 and commit with `/ka:commit` once they pass.
+
+## 16. Green E2E pipeline run
+<!-- ka-step: 8 -->
+
+- [ ] 16.1 Not applicable: the project has no E2E suite. Record it here.
+
+## 17. Human review
+<!-- ka-step: 9 -->
+
+- [ ] 17.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies), asked first.
+- [ ] 17.2 Ask who reviews the pull request, wait for the approval or for the owner to take it as good, and record it with `ka review-rounds human-review`. For the owner to try: the board on a real phone, with its keyboard over the free answer and its back button.
+
+## 18. features-check before the archive
+<!-- ka-step: 10 -->
+
+- [ ] 18.1 `ka features-check --strict` exits 0.
+
+## Workflow follow-up
+
+- Archive with `openspec archive agentic-task-board -y`, run `ka pr-check --archived` and the test commands, and push the archive into the same pull request.
+- Merge with squash once the platform shows the last commit, on the owner's yes in the chat.
+- Run `/ka:harness-feedback`, then «Restore the hub after a branch trial».
+- Propose a release, and removing the worktree and its branch.

@@ -1,0 +1,14 @@
+[49m────────────────────────────────────────────────────────────────────────────────────────────────────
+  [1mAsk [0m[38;5;248m· [39mFrutas
+
+  ¿Qué frutas te gustan?
+   [38;5;153m [38;5;248m1. [38;5;114m[✔][39m Manzana
+           [38;5;248mRoja[39m
+    [38;5;248m2. [39m[ ] Plátano
+           [38;5;248mAmarillo[39m
+    [38;5;248m3. [38;5;114m[✔][39m Fresa
+           [38;5;248mPequeña[39m
+  [38;5;153m❯[39m [38;5;248m4. [39m[ ] [2mType something else[0m
+       [1mSubmit[0m
+
+  [38;5;248m↑/↓ to navigate · enter to confirm · ctrl+g to edit in Vim · esc to cancel[39m

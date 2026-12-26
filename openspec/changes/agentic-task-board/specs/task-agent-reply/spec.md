@@ -1,0 +1,251 @@
+# Spec Delta
+
+## Purpose
+
+How the owner answers the agent of a task, and writes to it, from the «Tareas» board without opening its window: what the board offers for each kind of question, what the hub types into the agent's pane and when it types nothing.
+
+## ADDED Requirements
+
+### Requirement: A task shows the question its agent asks
+
+While the agent of a task in Doing asks its owner a question or a permission, the task's card and its detail SHALL show it: its text and its options, in the agent's own words and order. Both SHALL stop showing it within a few seconds of the agent getting its answer, wherever it was given.
+
+#### Scenario: A question on the card
+
+- **GIVEN** a task in Doing whose Claude asks «¿Qué base de datos?» with the options «PostgreSQL» and «SQLite»
+- **WHEN** the owner looks at the board
+- **THEN** the card shows the question and one button per option
+
+#### Scenario: Answered in the terminal
+
+- **GIVEN** a card that shows a question
+- **WHEN** the owner answers it in the window's terminal
+- **THEN** the card stops showing it and says that the agent works
+
+#### Scenario: A permission
+
+- **GIVEN** a task whose agent asks for the permission to run `pnpm test`
+- **WHEN** the owner looks at its card
+- **THEN** it shows what the agent wants to run and the options of that permission
+
+### Requirement: A question with one answer takes an option with one press
+
+Pressing an option of a question that takes one answer, or of a permission, SHALL give that answer to the agent as if the owner had chosen it in the terminal. While the answer is being given, the options SHALL be disabled.
+
+#### Scenario: Choosing
+
+- **GIVEN** a card with the options «PostgreSQL» and «SQLite»
+- **WHEN** the owner presses «SQLite»
+- **THEN** the agent takes «SQLite» as the answer and goes on, and the card says that it works
+
+#### Scenario: An agent that chooses with the arrows
+
+- **GIVEN** a task of Copilot CLI that asks a question, whose menu takes the arrows and Enter
+- **WHEN** the owner presses its third option
+- **THEN** Copilot CLI takes the third option
+
+#### Scenario: Refusing a permission
+
+- **GIVEN** a card with a permission
+- **WHEN** the owner presses the option that refuses it
+- **THEN** the command does not run
+
+### Requirement: A question with several answers is sent with a button
+
+A question that takes several answers SHALL show its options as checkboxes, ticked as they are in the terminal, and an «Enviar» button, disabled with nothing ticked and no text. The hub SHALL give the agent exactly the options ticked when the owner pressed «Enviar».
+
+#### Scenario: Two of four
+
+- **GIVEN** a question with four options, none ticked
+- **WHEN** the owner ticks the first and the third and presses «Enviar»
+- **THEN** the agent receives the first and the third, and neither of the others
+
+#### Scenario: One already ticked in the terminal
+
+- **GIVEN** a question whose second option was ticked in the terminal, and shows ticked on the card
+- **WHEN** the owner unticks it, ticks the first and presses «Enviar»
+- **THEN** the agent receives the first only
+
+### Requirement: A question takes a free answer
+
+When the agent's question has a field for the owner's own words, the card and the detail SHALL offer «Otra respuesta…», which opens a text box with «Responder» and «Cancelar». The text SHALL reach the agent's field whole, without the blank space around it, line breaks included when its field takes them and as spaces when it does not. A permission SHALL offer no free answer, and neither SHALL a question whose field the hub does not recognise.
+
+#### Scenario: An answer in the owner's words
+
+- **GIVEN** a question of Claude Code with two options
+- **WHEN** the owner presses «Otra respuesta…», writes «MariaDB, como en producción» and presses «Responder»
+- **THEN** Claude Code takes «MariaDB, como en producción» as the answer
+
+#### Scenario: With options ticked
+
+- **GIVEN** a question that takes several answers and has a field for the owner's words
+- **WHEN** the owner ticks the first option, writes «y también los tests» and presses «Enviar»
+- **THEN** the agent receives the first option and that text
+
+#### Scenario: A permission
+
+- **GIVEN** a card with a permission
+- **WHEN** the owner looks at it
+- **THEN** it offers its options and no «Otra respuesta…»
+
+#### Scenario: A field the hub does not recognise
+
+- **GIVEN** a version of an agent that draws its field in a way the hub does not know
+- **WHEN** it asks a question
+- **THEN** the card offers the options, no «Otra respuesta…», and «Ver ventana»
+
+### Requirement: An answer goes only to the question it was given to
+
+Right before typing, the hub SHALL read the pane again and type nothing unless it shows the same question, with the same options, that the owner saw. While it types a free answer it SHALL check the screen at each step, and SHALL never press the key that submits unless the field of that question shows the text, or what the agent shows of a long one: its end, or its number of lines. An answer it does not give SHALL be refused with a message, and what the owner wrote SHALL stay.
+
+#### Scenario: The question changed
+
+- **GIVEN** a card with a question, answered in the terminal a moment ago, whose agent now asks for a permission
+- **WHEN** the owner presses an option of the old question
+- **THEN** nothing is typed, the panel says that the question is no longer there, and the card shows the permission
+
+#### Scenario: A text for a question that is gone
+
+- **GIVEN** a free answer written for a question that was answered in the terminal meanwhile
+- **WHEN** the owner presses «Responder»
+- **THEN** nothing is typed and the text is still in the panel for the owner to copy or send
+
+#### Scenario: The machine restarted
+
+- **GIVEN** a task whose tmux server was replaced by another one, with a pane of the same id
+- **WHEN** the owner answers from a card not updated yet
+- **THEN** nothing is typed in that pane
+
+#### Scenario: A long text
+
+- **GIVEN** a free answer of 15 lines, of which the agent shows only the last ones
+- **WHEN** the owner presses «Responder»
+- **THEN** the hub submits it once the field shows its end, and the agent receives the 15 lines
+
+#### Scenario: The field does not open
+
+- **GIVEN** a free answer whose field does not show on the screen after the hub asks for it
+- **WHEN** a few seconds pass
+- **THEN** the hub types no text, submits nothing, and the panel says that the answer could not be given and offers the window
+
+### Requirement: Only one thing is typed into a window at a time
+
+While the hub gives an answer or a text to the agent of a task, it SHALL refuse any other one for the same window, saying that one is on its way.
+
+#### Scenario: Two devices
+
+- **GIVEN** the same question on a phone and on a computer
+- **WHEN** the owner presses «PostgreSQL» on the phone and, at once, «SQLite» on the computer
+- **THEN** the agent receives one answer, and the other device says why its own was not given
+
+### Requirement: Several questions in a row are answered one by one
+
+When the agent asks several questions at once, the task SHALL show the one the agent shows now and, after each answer, the next one. When the agent ends by asking to confirm them all, the task SHALL show that step too; an agent with no such step gets the answers with the last one.
+
+#### Scenario: An agent that asks for no confirmation
+
+- **GIVEN** a task whose Antigravity asks two questions at once
+- **WHEN** the owner answers the second one on the card
+- **THEN** Antigravity gets both answers, and the card says that it works
+
+#### Scenario: Two questions and the confirmation
+
+- **GIVEN** a task whose Claude asks two questions at once
+- **WHEN** the owner answers the first one on the card
+- **THEN** the card shows the second one and, once it is answered, the options to submit the answers or to cancel
+
+### Requirement: A question the hub cannot read offers the window
+
+When a window waits for an answer or a permission that the hub cannot read on its screen, the card and the detail SHALL say that the question has to be answered in the terminal, with «Ver ventana», and SHALL show no options.
+
+#### Scenario: A question too long for the pane
+
+- **GIVEN** a question whose options do not fit in the pane
+- **WHEN** the owner looks at the card
+- **THEN** it says that the question has to be answered in the terminal, and «Ver ventana» opens it
+
+### Requirement: The owner writes to the agent of a task
+
+The detail of a task in Doing SHALL have a text box, «Escríbele algo», whose «Enviar» pastes the text into the input box of the task's agent and submits it, whether the agent works or waits, without interrupting it. The text SHALL be 10,000 characters at most and SHALL reach the agent as the owner wrote it, with nothing added. While the agent asks a question or a permission, the box SHALL not be offered.
+
+#### Scenario: To an agent that finished its turn
+
+- **GIVEN** the detail of a task whose agent finished its turn
+- **WHEN** the owner writes «Ahora súbelo a una rama» and presses «Enviar»
+- **THEN** the agent receives that text and works again, and the box is empty
+
+#### Scenario: To an agent that works
+
+- **GIVEN** the detail of a task whose agent works
+- **WHEN** the owner sends «Usa pnpm, no npm»
+- **THEN** the agent takes it as a message sent while it works, and does not stop what it was doing
+
+#### Scenario: While it asks
+
+- **GIVEN** the detail of a task whose agent asks a question
+- **WHEN** the owner looks at it
+- **THEN** it shows the question and no «Escríbele algo»
+
+#### Scenario: A task in Done
+
+- **GIVEN** the detail of a task in Done whose window is still open
+- **WHEN** the owner looks at it
+- **THEN** it has no «Escríbele algo»
+
+### Requirement: What is in the agent's input box is kept
+
+The hub SHALL paste a text only into an input box it sees empty. When the box holds something, or is not on the screen, it SHALL type nothing and refuse the text saying why, and the text SHALL stay in the panel.
+
+#### Scenario: A draft in the terminal
+
+- **GIVEN** an agent whose input box holds «revisa el», typed by the owner in the terminal
+- **WHEN** the owner sends a text from the task's detail
+- **THEN** the input box still holds only «revisa el», the panel says that there is something written in it, and the text is still in the detail
+
+#### Scenario: The pane in copy mode
+
+- **GIVEN** a task whose pane is in tmux's copy mode
+- **WHEN** the owner sends a text
+- **THEN** nothing is typed and the panel says that the window cannot take it now
+
+### Requirement: A text not sent is kept while the panel is open
+
+What the owner wrote for the agent of a task, as a free answer or as a text, SHALL stay as it was after closing the detail or leaving the board, until it is sent, the owner deletes it or the task leaves Doing. Each task SHALL keep its own.
+
+#### Scenario: Looking at the window before answering
+
+- **GIVEN** a free answer half written on a card
+- **WHEN** the owner opens the task's window and comes back to the board
+- **THEN** the card shows the text as it was left
+
+#### Scenario: Two tasks
+
+- **GIVEN** a text half written in the detail of one task
+- **WHEN** the owner opens the detail of another one
+- **THEN** its box is empty, and the first one's keeps its text
+
+### Requirement: Only the panel answers and writes for the owner
+
+The routes that read a task's question, answer it or write to its agent SHALL be open only to the panel's own session: an access token, a machine's agent token or another site's page SHALL be refused, whatever it asks.
+
+#### Scenario: An access token
+
+- **GIVEN** a read and write access token
+- **WHEN** a client asks with it to answer the question of a task
+- **THEN** the hub refuses it and types nothing
+
+### Requirement: Questions are read only while somebody looks
+
+The hub SHALL read a task's question from its screen only while some device has the board visible, and only for the tasks in Doing whose window waits for an answer or a permission.
+
+#### Scenario: Nobody on the board
+
+- **GIVEN** a task whose agent asks a question, and no device with the board open
+- **WHEN** a minute passes
+- **THEN** the hub has read no screen for the board
+
+#### Scenario: All of them work
+
+- **GIVEN** the board open, with three tasks whose agents work
+- **WHEN** a minute passes
+- **THEN** the hub has read no screen looking for questions
