@@ -157,6 +157,14 @@ function Question({ t, view, q }: { t: BoardTask; view: TaskView; q: TaskQuestio
   );
 }
 
+/**
+ * Brings the buttons under a box into view with it. In a short screen, as with the keyboard up, the
+ * browser reveals only the line being typed, and a box that grows pushes them out of sight.
+ */
+function showActions(box: HTMLTextAreaElement): void {
+  (box.nextElementSibling ?? box.parentElement?.nextElementSibling)?.scrollIntoView({ block: 'nearest' });
+}
+
 /** The box for a text of one of the task's two drafts. */
 function ReplyBox({
   t,
@@ -188,6 +196,15 @@ function ReplyBox({
       onInput={(e) => {
         clearReplyError(t.id);
         editDraft(t.id, { [from]: e.currentTarget.value });
+        showActions(e.currentTarget);
+      }}
+      onFocus={(e) => {
+        const box = e.currentTarget;
+        // The keyboard comes up after the focus, and makes the screen shorter. The focus alone shows nothing:
+        // a card that changes place takes it back, which must not move the board.
+        const onResize = () => showActions(box);
+        addEventListener('resize', onResize);
+        box.addEventListener('blur', () => removeEventListener('resize', onResize), { once: true });
       }}
       onKeyDown={(e) => {
         if (onSend && isSave(e)) {

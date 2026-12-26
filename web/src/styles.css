@@ -5349,11 +5349,21 @@ textarea.text-input {
 .tb-own textarea.text-input {
   min-height: 64px;
 }
+/* In the detail they also leave room in a short one: past this they scroll inside. */
+.tb-detail textarea.text-input {
+  max-height: min(30dvh, 35cqh);
+}
 .tb-ask-acts {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
+}
+/* A card in a short screen has room for a box and one row of buttons: two of them stay side by side. */
+@media (max-height: 360px) {
+  .tb-ask-acts .btn {
+    padding: 0 10px;
+  }
 }
 .tb-ask-note {
   margin: 0;
@@ -5368,6 +5378,7 @@ textarea.text-input {
 }
 /* «Escríbele algo», under the detail's scroll: a phone's keyboard leaves it in view. */
 .tb-write {
+  flex: none;
   display: grid;
   gap: 6px;
   padding: 10px 12px calc(10px + var(--safe-bottom));
@@ -5428,6 +5439,8 @@ textarea.text-input {
   flex-direction: column;
   min-height: 0;
   background: var(--mantle);
+  /* Measured by what is inside: a phone's keyboard leaves it short (interactive-widget=resizes-content). */
+  container: tb-detail / size;
 }
 @media (min-width: 900px) {
   .tb-detail {
@@ -5450,6 +5463,7 @@ textarea.text-input {
   }
 }
 .tb-detail-bar {
+  flex: none;
   display: flex;
   align-items: center;
   min-height: 53px;
@@ -5478,7 +5492,16 @@ textarea.text-input {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+/* The head and the body between the bar and «Escríbele algo», which never give way. With room, only
+   the body scrolls. */
+.tb-detail-scroll {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
 .tb-detail-head {
+  flex: none;
   display: flex;
   align-items: flex-start;
   gap: 14px;
@@ -5501,7 +5524,8 @@ textarea.text-input {
 }
 .tb-detail-body {
   flex: 1;
-  min-height: 0;
+  /* What a long title always leaves of it; past that the head scrolls away. */
+  min-height: 96px;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -5512,8 +5536,15 @@ textarea.text-input {
   flex: none;
   margin: 0;
 }
-.tb-detail-body:has(+ .tb-write) {
+.tb-detail-scroll:has(+ .tb-write) > .tb-detail-body {
   padding-bottom: 24px;
+}
+/* A short one, as with the keyboard up: the head goes with what scrolls. */
+@container tb-detail (max-height: 560px) {
+  .tb-detail-body {
+    flex: 1 0 auto;
+    overflow: visible;
+  }
 }
 .tb-detail-body > .tb-warnings {
   padding-left: 18px;

@@ -73,46 +73,48 @@ export function TaskDetail({ t }: { t: BoardTask }) {
       <p class="visually-hidden" role="status">
         {stepped === t.id ? `${t.origin.title}. ${view.label}` : ''}
       </p>
-      <header class="tb-detail-head">
-        <TaskMascot view={view} />
-        <div class="tb-card-body">
-          <h2 class="tb-detail-title">{t.origin.title}</h2>
-          <p class="tb-card-line">
-            <span class="tb-card-state">{view.label}</span>
-            {view.elapsed && <span>{view.elapsed}</span>}
-          </p>
-          <p class="tb-card-meta">{[agent, view.origin].filter(Boolean).join(' · ')}</p>
-          <TaskPlaces view={view} />
-        </div>
-      </header>
       {/* Its own for each task: it starts at the top, with what was asked for as the task's column has it. */}
-      <div key={t.id} class="tb-detail-body scroll">
-        <TaskAsk t={t} view={view} />
-        <Actions t={t} view={view} />
-        {view.state === 'failed' && <p class="tb-card-meta">{t.error}</p>}
-        {view.queue && <p class="tb-card-meta">{view.queue}</p>}
-        {t.warnings.length > 0 && (
-          <ul class="tb-warnings">
-            {t.warnings.map((w, i) => (
-              <li key={i}>{w}</li>
-            ))}
-          </ul>
-        )}
-        {t.column === 'doing' && <ChangeLines pane={view.found?.pane} always />}
-        {view.openWindow && (
-          <section>
-            <h3>Su terminal</h3>
-            {pane && <TaskScreen key={pane.id} pane={`${t.host}:${pane.id}`} />}
-            <ActionButton action="window" onClick={view.openWindow} />
-          </section>
-        )}
-        {t.prompt && (
-          // In Doing its screen is what matters: what was asked for waits folded.
-          <details open={t.column !== 'doing'}>
-            <summary>Lo que se le pidió</summary>
-            <p class="tb-prompt">{t.prompt}</p>
-          </details>
-        )}
+      <div key={t.id} class="tb-detail-scroll scroll">
+        <header class="tb-detail-head">
+          <TaskMascot view={view} />
+          <div class="tb-card-body">
+            <h2 class="tb-detail-title">{t.origin.title}</h2>
+            <p class="tb-card-line">
+              <span class="tb-card-state">{view.label}</span>
+              {view.elapsed && <span>{view.elapsed}</span>}
+            </p>
+            <p class="tb-card-meta">{[agent, view.origin].filter(Boolean).join(' · ')}</p>
+            <TaskPlaces view={view} />
+          </div>
+        </header>
+        <div class="tb-detail-body scroll">
+          <TaskAsk t={t} view={view} />
+          <Actions t={t} view={view} />
+          {view.state === 'failed' && <p class="tb-card-meta">{t.error}</p>}
+          {view.queue && <p class="tb-card-meta">{view.queue}</p>}
+          {t.warnings.length > 0 && (
+            <ul class="tb-warnings">
+              {t.warnings.map((w, i) => (
+                <li key={i}>{w}</li>
+              ))}
+            </ul>
+          )}
+          {t.column === 'doing' && <ChangeLines pane={view.found?.pane} always />}
+          {view.openWindow && (
+            <section>
+              <h3>Su terminal</h3>
+              {pane && <TaskScreen key={pane.id} pane={`${t.host}:${pane.id}`} />}
+              <ActionButton action="window" onClick={view.openWindow} />
+            </section>
+          )}
+          {t.prompt && (
+            // In Doing its screen is what matters: what was asked for waits folded.
+            <details open={t.column !== 'doing'}>
+              <summary>Lo que se le pidió</summary>
+              <p class="tb-prompt">{t.prompt}</p>
+            </details>
+          )}
+        </div>
       </div>
       {/* Decided here, so that a focus the box takes away with it stays in the detail. */}
       {t.column === 'doing' && !asksOwner(view) && <TaskWrite key={`write-${t.id}`} t={t} view={view} agent={agent} />}
