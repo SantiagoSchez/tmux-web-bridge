@@ -1136,7 +1136,10 @@ export interface TaskQuestion {
   freeText: boolean;
 }
 
-/** GET /api/tasks/questions: each task in Doing that waits for an answer or a permission, null when its screen cannot be read as one. */
+/**
+ * GET /api/tasks/questions: each task in Doing that waits for an answer or a permission, null when its
+ * screen cannot be read as one, and absent until it is read: its menu may be about to be drawn.
+ */
 export interface TaskQuestionsResponse {
   questions: Record<string, TaskQuestion | null>;
   /**

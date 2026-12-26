@@ -85,6 +85,13 @@ const rowLength = (row: string): number => [...row.trimEnd()].length;
 /** An option's first row as it reads with the cursor elsewhere. */
 const withoutCursor = (row: string): string => row.replace(CURSOR, '$1 ');
 
+/**
+ * How an agent that wraps its options itself, with no indent, goes on on the row `next` with the one
+ * whose text reaches the row `prev`: what joins the two, or null when `next` is not the rest of it.
+ * `rows` are the screen's.
+ */
+export type WrappedText = (prev: string, next: string, rows: string[]) => string | null;
+
 /** One option of a choice menu on a pane's rows. */
 interface Found {
   /** The number that picks it, and its digits. */
@@ -113,7 +120,7 @@ interface Menu {
  * The options of the menu among the last `bottomLines` rows that are not blank, or null. A menu has
  * a cursor, on an option or on the row `Submit` (or `Next`) of a multiple-choice question.
  */
-function findMenu(rows: string[], bottomLines: number): Menu | null {
+function findMenu(rows: string[], bottomLines: number, wrapped?: WrappedText): Menu | null {
   const lines = rows.map((l) => l.replace(/\s*[│┃|]\s*$/, ''));
   let end = lines.length;
   while (end && !lines[end - 1].trim()) end--;
@@ -128,12 +135,19 @@ function findMenu(rows: string[], bottomLines: number): Menu | null {
     const column = m[0].length - (m[4] ?? '').length - m[5].length;
     const inside = (row: string) => MARGIN.exec(row)![0].length >= column && !SUBMIT.test(row);
     let height = 1;
+    let text = `${m[4] ?? ''}${m[5]}`;
     while (i + height < end) {
       const next = lines[i + height];
+      const join = next.trim() ? (wrapped?.(lines[i + height - 1], next, lines) ?? null) : null;
+      if (join !== null) {
+        text = text.trimEnd() + join + next.trim();
+        height++;
+        continue;
+      }
       if (!(next.trim() && inside(next)) && (OPTION.test(next) || RULE.test(next) || SUBMIT.test(next) || !CONTINUES.test(next))) break;
       height++;
     }
-    found.push({ n: Number(m[3]), key: m[3], top: i, height, text: `${m[4] ?? ''}${m[5]}`.trim(), cursor: !!m[2] });
+    found.push({ n: Number(m[3]), key: m[3], top: i, height, text: text.trim(), cursor: !!m[2] });
     // Past an empty row of that text too.
     let after = i + height;
     while (after < end && (!lines[after].trim() || inside(lines[after]))) after++;
@@ -242,9 +256,9 @@ const ticked = (o: Found): boolean | undefined => {
  * names is reported apart (`freeRow`): it is no option, as no number answers it with a choice; a
  * menu left with none is no menu.
  */
-export function parseChoices(screen: string, bottomLines = 24, freeAt?: FreeOptionAt): ChoicePrompt | null {
+export function parseChoices(screen: string, bottomLines = 24, freeAt?: FreeOptionAt, wrapped?: WrappedText): ChoicePrompt | null {
   const rows = screen.replace(ANSI, '').split('\n');
-  const menu = findMenu(rows, bottomLines);
+  const menu = findMenu(rows, bottomLines, wrapped);
   if (!menu) return null;
   const found = menu.options;
   const last = found[found.length - 1]!;
@@ -264,7 +278,7 @@ export function parseChoices(screen: string, bottomLines = 24, freeAt?: FreeOpti
   }
   const choices = best.map((o) => {
     const checked = ticked(o);
-    return { key: o.key, label: o.text.replace(/\s{2,}/g, ' ').slice(0, 90), selected: o.cursor, ...(checked === undefined ? {} : { checked }) };
+    return { key: o.key, label: o.text.replace(/\s{2,}/g, ' '), selected: o.cursor, ...(checked === undefined ? {} : { checked }) };
   });
   // The rows the cursor goes through, in their order.
   const stops = [...found, ...(menu.submit ? [menu.submit] : [])].sort((a, b) => a.top - b.top);

@@ -162,7 +162,7 @@ async function question(name: Name): Promise<TaskQuestion> {
 test('the questions of the tasks that wait are read, one capture for the devices that ask together, and no other pane', { skip }, async () => {
   writeFileSync(calls, '');
   const [first, second] = await Promise.all([questions(), questions()]);
-  assert.deepEqual(Object.keys(first).sort(), ['changed', 'free', 'option', 'refused', 'scrolled', 'several', 'slow']);
+  assert.deepEqual(Object.keys(first).sort(), ['changed', 'free', 'option', 'scrolled', 'several', 'slow']);
   assert.deepEqual(second, first);
   assert.deepEqual(
     { ...first.option, fingerprint: '' },
@@ -280,9 +280,18 @@ test('a text is not typed over a draft, in copy mode, on a question, out of Doin
 });
 
 const ASKING = 'Su agente está preguntando: contesta primero';
+/** The first read in which a task's screen, with no menu, has been so long enough. */
+async function settled(name: Name): Promise<TaskQuestionsResponse> {
+  for (let i = 0; i < 100; i++) {
+    const found = await read();
+    if (name in found.questions) return found;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  assert.fail(`${name} was never read`);
+}
 
 test('after a refused permission the pane, still marked, takes a text, and its task is named apart', { skip }, async () => {
-  const { questions, answered } = await read();
+  const { questions, answered } = await settled('refused');
   assert.deepEqual(answered, ['refused']);
   assert.equal(questions.refused, null);
   assert.deepEqual(await message('refused', { text: 'hazlo sin borrar nada' }), { status: 200, body: { ok: true } });
@@ -294,10 +303,13 @@ test('a pane just marked as asking takes no text yet: its menu may not be drawn'
   tmux('set-option', '-p', '-t', paneIds.marked, '@pane_icon', '💬');
   writeFileSync(calls, '');
   assert.deepEqual(await message('marked', { text: 'hola' }), { status: 409, body: { error: ASKING } });
-  const { questions, answered } = await read();
-  assert.equal(questions.marked, null);
-  assert.ok(!answered.includes('marked'));
+  const before = await read();
+  assert.ok(!('marked' in before.questions), 'not read yet');
+  assert.ok(!before.answered.includes('marked'));
   assert.deepEqual(typed(), []);
+  const after = await settled('marked');
+  assert.equal(after.questions.marked, null);
+  assert.ok(after.answered.includes('marked'));
 });
 
 test('Copilot CLI is given no text that starts with «!», which it would run', { skip }, async () => {

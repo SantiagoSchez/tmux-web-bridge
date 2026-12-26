@@ -419,6 +419,9 @@ test('a permission: what the agent wants to run, and no text of the owner', asyn
   assert.match(copilot.text, /^Create file\n/);
   assert.match(copilot.text, /hola\.txt[\s\S]*Do you want to create/);
   assert.doesNotMatch(copilot.text, /[│─╭╰]/);
+  // Its command has a box of its own inside the permission's.
+  const command = await asked(COPILOT_NOTE, paneOf('copilot', 'attention'));
+  assert.match(command.text, /^crea marca\n\n *touch marca-5 && echo hola\n\nDo you want to run this command\?$/);
 
   const agy = await asked(capture('permission', 'agy'), paneOf('agy', 'attention'));
   assert.equal(agy.text, 'Requesting permission for:\n   rm junk.txt\nRun this command?');
@@ -451,11 +454,51 @@ test('the screen of a pane is read once for the devices that ask at once, and ag
   assert.equal(reads, 3);
 });
 
-test('a screen that cannot be read is no question', async () => {
-  const reader = new QuestionReader();
-  assert.equal(await reader.read('mac', fakeTmux(capture('2.1.354-low-pane-question')).exec, CLAUDE), null);
+/** A reader, the clock it looks at and the screen of the pane it reads, which the test changes. */
+function reading(screen: string) {
+  const pane = { screen, reads: 0, now: 0 };
+  const exec = { run: async () => (pane.reads++, pane.screen) } as unknown as TmuxExec;
+  const reader = new QuestionReader(() => pane.now);
+  const at = (now: number, since = 100) => ((pane.now = now), reader.read('mac', exec, { ...CLAUDE, since }));
+  return { pane, reader, at };
+}
+
+test('a screen that cannot be read is no question, once it has been so for a few seconds', async () => {
+  const { at } = reading(capture('2.1.354-low-pane-question'));
+  assert.equal(await at(0), undefined);
+  assert.equal(await at(2900), undefined);
+  assert.equal(await at(3000), null);
+  assert.equal(await at(60_000), null);
+
+  let now = 0;
+  const other = new QuestionReader(() => now);
   const down = { run: async () => Promise.reject(new Error('ssh: no route to host')) } as unknown as TmuxExec;
-  assert.equal(await reader.read('linux-box', down, CLAUDE), null);
+  assert.equal(await other.read('linux-box', down, CLAUDE), undefined);
+  now = 3000;
+  assert.equal(await other.read('linux-box', down, CLAUDE), null);
+});
+
+test('a menu about to be drawn is looked for again at once, by one look for the devices that ask together', async () => {
+  const { pane, at } = reading(capture('2.1.337-empty'));
+  assert.deepEqual(await Promise.all([at(0), at(0)]), [undefined, undefined]);
+  assert.equal(pane.reads, 1);
+  pane.screen = CLAUDE_ONE;
+  assert.equal((await at(100))?.text, '¿Qué base de datos?');
+});
+
+test('a menu read, a pane marked again or an answer typed give the next menu its own time to be drawn', async () => {
+  const empty = capture('2.1.337-empty');
+  const { pane, reader, at } = reading(empty);
+  await at(0);
+  pane.screen = CLAUDE_ONE;
+  await at(2000);
+  pane.screen = empty;
+  assert.equal(await at(10_000), undefined, 'after a menu');
+  assert.equal(await at(13_000), null);
+  assert.equal(await at(20_000, 19_000), undefined, 'marked again');
+  assert.equal(await at(23_000, 19_000), null);
+  reader.forget('mac', '%1');
+  assert.equal(await at(30_000, 19_000), undefined, 'after typing');
 });
 
 // One at a time

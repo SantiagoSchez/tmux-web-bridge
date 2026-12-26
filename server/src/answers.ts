@@ -21,7 +21,10 @@ export interface Timing {
 const TIMING: Timing = { step: 100, limit: 4000 };
 /** A question read for the board is served as is until this old: every device polls it. */
 const FRESH_MS = 1500;
-/** How long a pane just marked as asking is not looked at: a hook can mark it before its menu shows. */
+/**
+ * How long a menu is given to show: a hook can mark a pane before it does, and the next question of
+ * several takes a moment to be drawn.
+ */
 const DRAWN_MS = 3000;
 
 /** tmux takes what is typed into a pane in copy mode for itself. */
@@ -263,13 +266,21 @@ const OPTION_ONE = /^[\s│┃|❯›>]*1[.)](?= |$)/;
 /** The sides of a box's rows, and a row that is only its rules. */
 const SIDES = /^\s*[│┃]|[│┃]\s*$/g;
 const RULES = /^[\s─━╌┄╭╮╰╯├┤|]*$/;
+/** A row still between two sides once those of the menu's box are off: Copilot boxes the command inside it. */
+const BOXED_TWICE = /^\s*[│┃].*[│┃]\s*$/;
+
+/** A row without the sides of the boxes around it. */
+function unboxed(row: string): string {
+  const inner = row.replace(SIDES, '');
+  return BOXED_TWICE.test(inner) ? inner.replace(SIDES, '') : inner;
+}
 
 /** The rows of a menu's box over its first option, without the box itself. */
 function above(prompt: ChoicePrompt): string[] {
   const rows = prompt.identity.split('\n');
   let first = rows.length - 1;
   while (first >= 0 && !OPTION_ONE.test(rows[first]!)) first--;
-  return rows.slice(0, Math.max(0, first)).map((row) => row.replace(SIDES, '').trimEnd());
+  return rows.slice(0, Math.max(0, first)).map((row) => unboxed(row).trimEnd());
 }
 
 /** What a permission asks to do: all its box says over the options. */
@@ -311,19 +322,39 @@ export function taskQuestion({ agent, prompt }: Asked, pane: Pick<PaneInfo, 'sta
 
 /** The questions of the panes, read while some board shows them: one capture for the devices that ask at once. */
 export class QuestionReader {
-  private readonly entries = new Map<string, { at: number; question: Promise<TaskQuestion | null> }>();
+  private readonly entries = new Map<string, { at: number; question: Promise<TaskQuestion | null | undefined> }>();
+  /** Since when each pane has shown no menu that can be read, and the mark it had then. */
+  private readonly unread = new Map<string, { from: number; mark: number | undefined }>();
 
   constructor(private readonly now: () => number = Date.now) {}
 
-  read(host: string, exec: TmuxExec, pane: Pick<PaneInfo, 'id' | 'agent' | 'agentMark' | 'state'>): Promise<TaskQuestion | null> {
+  /**
+   * The question of a pane; null when its screen cannot be read as one, and undefined while it has not
+   * been so for long enough to say it: its menu may be about to be drawn.
+   */
+  read(host: string, exec: TmuxExec, pane: Pick<PaneInfo, 'id' | 'agent' | 'agentMark' | 'state' | 'since'>): Promise<TaskQuestion | null | undefined> {
     const key = `${host} ${pane.id}`;
     const held = this.entries.get(key);
     if (held && this.now() - held.at < FRESH_MS) return held.question;
-    const question = readQuestion(exec, pane).then(
-      (asked) => asked && taskQuestion(asked, pane),
-      // A machine that does not answer shows no question.
-      () => null,
-    );
+    const question: Promise<TaskQuestion | null | undefined> = readQuestion(exec, pane)
+      .then(
+        (asked) => asked && taskQuestion(asked, pane),
+        // A machine that does not answer shows no question.
+        () => null,
+      )
+      .then((read) => {
+        if (read) {
+          this.unread.delete(key);
+          return read;
+        }
+        let unread = this.unread.get(key);
+        // A pane marked again is at another question.
+        if (!unread || unread.mark !== pane.since) this.unread.set(key, (unread = { from: this.now(), mark: pane.since }));
+        if (this.now() - unread.from >= DRAWN_MS) return null;
+        // Not kept for the next one who asks: the menu may be drawn by then.
+        if (this.entries.get(key)?.question === question) this.entries.delete(key);
+        return undefined;
+      });
     this.entries.set(key, { at: this.now(), question });
     return question;
   }
@@ -331,5 +362,6 @@ export class QuestionReader {
   /** After something was typed into the pane: what it showed is old. */
   forget(host: string, pane: string): void {
     this.entries.delete(`${host} ${pane}`);
+    this.unread.delete(`${host} ${pane}`);
   }
 }

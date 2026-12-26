@@ -28,6 +28,12 @@ While the agent of a task in Doing asks its owner a question or a permission, th
 - **WHEN** the owner looks at its card
 - **THEN** it shows what the agent wants to run and the options of that permission
 
+#### Scenario: An option written in two rows
+
+- **GIVEN** a permission of Antigravity whose option «Yes, and always allow in this conversation for commands that start with 'touch'» takes two rows of its window
+- **WHEN** the owner looks at the card
+- **THEN** the option is there whole, with what it allows
+
 ### Requirement: A question with one answer takes an option with one press
 
 Pressing an option of a question that takes one answer, or of a permission, SHALL give that answer to the agent as if the owner had chosen it in the terminal. While the answer is being given, the options SHALL be disabled.
@@ -170,6 +176,12 @@ When a window waits for an answer or a permission that the hub cannot read on it
 - **WHEN** the owner looks at the card
 - **THEN** it says that the question has to be answered in the terminal, and «Ver ventana» opens it
 
+#### Scenario: A question about to be drawn
+
+- **GIVEN** a task whose Claude got an answer and asks another question, whose menu is not on its screen yet
+- **WHEN** the owner looks at the card
+- **THEN** it does not say that the question has to be answered in the terminal, and shows the new question once it is on the screen
+
 #### Scenario: After refusing a permission
 
 - **GIVEN** a task whose Claude asked for a permission, refused by the owner, and which now waits to be told what to do instead
@@ -185,6 +197,12 @@ The detail of a task in Doing SHALL have a text box, «Escríbele algo», whose 
 - **GIVEN** the detail of a task whose agent finished its turn
 - **WHEN** the owner writes «Ahora súbelo a una rama» and presses «Enviar»
 - **THEN** the agent receives that text and works again, and the box is empty
+
+#### Scenario: A long text with the phone's keyboard open
+
+- **GIVEN** the detail of a task with a long title on a phone, with the keyboard open
+- **WHEN** the owner writes a text of 12 lines
+- **THEN** the arrows, the text box and «Enviar» are still on the screen, and the text scrolls inside its box
 
 #### Scenario: To an agent that works
 

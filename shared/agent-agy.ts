@@ -5,7 +5,7 @@
 
 import { claude } from './agent-claude.js';
 import type { AgentProvider, BoxContent, FieldContent, FreeAnswer, ImageRef, InputBox, LaunchOptions, MultipleAnswer } from './agents.js';
-import { parseChoices } from './choices.js';
+import { parseChoices, type WrappedText } from './choices.js';
 import { shellPath, shellWord } from './shell.js';
 
 /** A rule of `─` that agy draws above and below its input box, and between turns. */
@@ -161,6 +161,21 @@ function withoutFieldText(screen: string): string {
   return answer < 0 ? screen : [...rows.slice(0, answer + 1), ...rows.slice(footer)].join('\n');
 }
 
+/** A row from the first column that is neither the cursor's option nor a rule. */
+const UNINDENTED = /^(?!> \d{1,2}\. )[^\s─]/;
+
+/**
+ * agy wraps an option that does not fit itself, onto rows with no indent, which no other row of its
+ * menus has. A word longer than a row is cut where it fills it, two columns short of the pane, as wide
+ * as the rule over the menu.
+ */
+const wrappedText: WrappedText = (prev, next, rows) => {
+  if (!UNINDENTED.test(next)) return null;
+  const rule = rows.findLast((row) => RULE.test(row.trimEnd()));
+  const full = !!rule && [...prev.trimEnd()].length >= rule.trimEnd().length - 2;
+  return full && !/\s/.test(prev.replace(MENU_OPTION, '').trim()) ? '' : ' ';
+};
+
 /**
  * agy's field for an answer of one's own: its digit opens it from any row, and there digits and space
  * are text. Escape would discard what is written in it, so no option is picked while it is open.
@@ -216,7 +231,7 @@ export const agy: AgentProvider = {
   boxHoldsAttachment,
   clearKeys: claude.clearKeys,
   // A number answers a menu's option; on «Write-in...» it opens the field.
-  parseChoices: (screen) => parseChoices(withoutFieldText(screen), undefined, (texts) => texts.findIndex((text) => WRITE_IN.test(text))),
+  parseChoices: (screen) => parseChoices(withoutFieldText(screen), undefined, (texts) => texts.findIndex((text) => WRITE_IN.test(text)), wrappedText),
   freeAnswer,
   multipleAnswer,
   attach: true,

@@ -120,6 +120,47 @@ test('a question gives its options without the write-in row, which a number cann
   assert.deepEqual(prompt?.identity.split('\n'), ['Question 1/1: Do you prefer red or blue?', '  1. Red', '  2. Blue']);
 });
 
+const GRANT = [
+  'Yes, run command',
+  "Yes, and always allow in this conversation for commands that start with 'touch'",
+  "Yes, and always allow for commands that start with 'touch' (Persist to settings.json)",
+  'No, cancel',
+];
+
+/** A capture as the hub reads it for a menu, and with its styles. */
+const readings = (name: string) => [plainScreen(name, 'agy').join('\n'), capture(name, 'agy')];
+
+test('an option agy writes in several rows is read whole, with what it allows', () => {
+  for (const name of ['permission-wrapped-80', 'permission-wrapped-36']) {
+    for (const screen of readings(name)) assert.deepEqual(agy.parseChoices(screen)?.choices.map((c) => c.label), GRANT, name);
+  }
+});
+
+test('the options of a question keep the words agy wraps, joined again where it cut one in two', () => {
+  for (const name of ['question-wrapped-80', 'question-wrapped-40']) {
+    for (const screen of readings(name)) {
+      const prompt = agy.parseChoices(screen);
+      assert.deepEqual(
+        prompt?.choices.map((c) => c.label),
+        [
+          'Keep the current layout and only move the header of the shop page to the top so that nothing else changes for the customers',
+          'Rewrite /home/dev/shop/packages/storefront/src/components/checkout/PaymentMethodSelector.tsx from scratch',
+          'No',
+        ],
+        name,
+      );
+      assert.equal(prompt?.freeRow?.key, '4', name);
+    }
+  }
+});
+
+test('the rest of a wrapped last option is part of its label and of the question', () => {
+  const screen = plainScreen('question-wrapped-80', 'agy').join('\n');
+  const wrapped = (rest: string) => agy.parseChoices(screen.replace(/^ {2}3\. No */m, `  3. No, and leave it as it is until the\n${rest}`));
+  assert.equal(wrapped('next turn')?.choices[2]?.label, 'No, and leave it as it is until the next turn');
+  assert.notEqual(wrapped('next turn')?.identity, wrapped('next week')?.identity);
+});
+
 test('a screen with only the input box has no menu', () => {
   assert.equal(agy.parseChoices(plainScreen('typed', 'agy').join('\n')), null);
   assert.equal(agy.parseChoices(plainScreen('empty', 'agy').join('\n')), null);

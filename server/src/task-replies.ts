@@ -124,12 +124,15 @@ export function taskReplyRoutes(app: FastifyInstance, { board, hosts, locks }: T
     const read = await Promise.all(
       waiting.map(async ({ id, host, pane }) => {
         const question = pane ? await questions.read(host.id, host.exec, pane) : null;
-        // A screen that cannot be read says nothing about it.
-        const answered = !question && !!pane && (await asksNothing(host.exec, pane).catch(() => false));
+        // A screen that cannot be read says nothing about it, nor one not read yet.
+        const answered = question === null && !!pane && (await asksNothing(host.exec, pane).catch(() => false));
         return { id, question, answered };
       }),
     );
-    return { questions: Object.fromEntries(read.map((t) => [t.id, t.question])), answered: read.filter((t) => t.answered).map((t) => t.id) };
+    return {
+      questions: Object.fromEntries(read.flatMap((t) => (t.question === undefined ? [] : [[t.id, t.question]]))),
+      answered: read.filter((t) => t.answered).map((t) => t.id),
+    };
   });
 
   app.post('/api/tasks/:id/answer', panelOnly, async (req, reply) => {

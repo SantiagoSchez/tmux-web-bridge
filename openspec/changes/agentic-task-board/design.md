@@ -70,7 +70,7 @@ owner presses an option, or «Enviar» / «Responder»
 
 **Context:** Reading a question costs one `capture-pane` per waiting pane, over SSH on remote machines. The project's rule is that what only an open tab shows is read when asked.
 
-**Decision:** `GET /api/tasks/questions` answers every waiting task at once: `TaskQuestion` or `null` when the screen cannot be read as a question. The board asks every 2 s while it is visible and the snapshot says that some task's pane is in `question` or `attention`, and at once when one gets there. The hub shares a capture younger than 1.5 s between devices, as `PreviewCache` does.
+**Decision:** `GET /api/tasks/questions` answers every waiting task at once: `TaskQuestion`, or `null` when the screen has not been readable as a question for 3 s. Until then the task is left out of the answer and the card says nothing, since its menu may be about to be drawn. The board asks every 2 s while it is visible and the snapshot says that some task's pane is in `question` or `attention`, and at once when one gets there. The hub shares a capture younger than 1.5 s between devices, as `PreviewCache` does.
 
 ```ts
 interface TaskQuestion {
