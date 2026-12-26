@@ -176,6 +176,7 @@
 
 - [x] 20.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
   - at 5a693c1: deployed on the hub, which answers with that commit; it ran 9e38503 before.
+  - at 98ee723: deployed on the hub, which answers with that commit, after the owner's yes; it ran 5a693c1 before.
 - [ ] 20.2 Ask the user with `AskUserQuestion` who reviews the pull request, and wait for the approval or record that the user takes it as good.
 - [ ] 20.3 Record how the review ended with `ka review-rounds human-review`.
 
