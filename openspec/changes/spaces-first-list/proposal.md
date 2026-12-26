@@ -33,6 +33,8 @@ There is no GitHub issue: the owner asked for it in the chat and approved an HTM
 - `new-space-dialog`: folders of every connected machine, and a step that asks for the machine.
 - `scheduled-messages`: one button in the list's head opens the scheduling form.
 - `status-api`: panes and first window follow the panel's order across machines.
+- `launch-agent`: what the selector proposes, and when it shows, in a dialog of several machines.
+- `window-details`: the tooltip of a space's header names its machine.
 
 ## Non-goals
 

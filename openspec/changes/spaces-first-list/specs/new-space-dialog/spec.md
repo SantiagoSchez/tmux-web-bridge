@@ -60,7 +60,7 @@ With several machines in the dialog, «Otra carpeta», «Temporal» and «Vacío
 
 ### Requirement: The search never picks a machine by itself
 
-Pressing Enter in the search SHALL open the folder named as typed, or the only one left. When folders of that name are on several machines, it SHALL open none and leave the list for the owner to choose.
+Pressing Enter in the search SHALL open the folder named as typed, or the only one left. When folders of that name are on several machines, it SHALL open none and leave the list for the owner to choose. While a machine's folders are still loading, it SHALL open none either, since that machine may have the name too, and SHALL say so when it would have opened one.
 
 #### Scenario: One folder with that name
 
@@ -73,6 +73,13 @@ Pressing Enter in the search SHALL open the folder named as typed, or the only o
 - **GIVEN** «shop» among the folders of «linux-box» and of «mac»
 - **WHEN** the owner types «shop» and presses Enter
 - **THEN** nothing opens, and both rows stay in the list
+
+#### Scenario: A machine still loading
+
+- **GIVEN** «api» among the folders of «linux-box», and «mac», whose folders have not arrived yet
+- **WHEN** the owner types «api» and presses Enter
+- **THEN** nothing opens, and a notice says «Faltan carpetas por cargar: elige una de la lista o espera»
+- **AND** picking the row of «api» opens it at once
 
 ### Requirement: A machine that does not answer does not hold the dialog
 

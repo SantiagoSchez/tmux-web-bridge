@@ -61,7 +61,7 @@ export function openSessionWhenReady(hostId: string, sessionId: string): void {
   });
 }
 
-/** The machine what the list's head opens starts with: the open window's, else the first connected one. */
+/** The machine «Gestionar carpetas» of a dialog of several starts with, which has to be connected: the open window's, else the first such one. */
 export function startingHost(): HostInfo | undefined {
   const r = route.value;
   const connected = hosts.value.filter((h) => h.status === 'ok');

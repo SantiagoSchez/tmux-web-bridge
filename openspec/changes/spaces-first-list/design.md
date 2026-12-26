@@ -68,7 +68,7 @@ The away entries never leave the hub: they have no number, and no device knows o
 
 **Context.** On the first start after the update there is no order, and the machines connect at any time.
 
-**Decision.** For a machine not seen before, `see` inserts its spaces ahead of the first entry of a machine that comes later in `hostOrder`, or last with none, and marks it as seen. A machine added later is the last of `hostOrder`, so its spaces go last with the same rule.
+**Decision.** For a machine not seen before, `see` inserts its spaces ahead of the first entry of a machine that comes later in `hostOrder`, or last with none, and marks it as seen. A reading without spaces does not mark it: a machine that has just restarted connects before tmux-resurrect opens its spaces, and they would join at the end. A machine added later is the last of `hostOrder`, so its spaces go last with the same rule.
 
 **Consequences.** The first list reads as today's. A machine that connects for the first time weeks after the update enters in the middle, once.
 
@@ -94,7 +94,7 @@ The away entries never leave the hub: they have no number, and no device knows o
 
 **Decision.** The dialog's state carries `hosts` (one for «Nueva ventana» and for a machine's «⋯», every connected one from the list's head and «Acciones») and each folder item carries its machine. The steps after the choice receive that machine, so `RepoStep`, `WorktreeStep`, `OtherFolderStep`, `FolderStep` and `NewFolderForm` work as today. With several machines, «Otra carpeta», «Temporal» and «Vacío» go through a new step `machine`, closed by «Atrás», Escape and `dialogStep` like `FolderStep`. `listProjects` goes out once per machine and each answer shows on its own. The rows, the search and what Enter opens move to the pure `shared/new-space.ts`. With one connected machine, `newSession(host)` does what it does today, the plain prompt of a machine without folders included.
 
-**Consequences.** A folder on two machines shows twice, and Enter opens neither. A selector of machine at the top of the dialog was discarded: it asks first for what the owner no longer wants to think about.
+**Consequences.** A folder on two machines shows twice, and Enter opens neither. While a machine has not answered, Enter opens nothing and a notice says why: opening by itself seconds later, when the answers arrive, would surprise an owner who has gone on to something else. A selector of machine at the top of the dialog was discarded: it asks first for what the owner no longer wants to think about.
 
 ### D9. The agent shown is the agent launched, over one proposal per machine
 

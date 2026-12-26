@@ -1,5 +1,5 @@
-// What the panel's one list of spaces and the «Máquinas» block under it say, and what moving a space
-// of the list asks the hub.
+// What the panel's one list of spaces and the «Máquinas» block under it say, which machine its
+// «Programar mensaje» starts on, and what moving a space of the list asks the hub.
 
 import { agoText } from './ago.js';
 import type { SpaceRef } from './space-order.js';
@@ -23,6 +23,14 @@ export function offlineNoticeText(hidden: number): string {
 export function connectedSummary(hosts: readonly Pick<HostInfo, 'status'>[]): string {
   const connected = hosts.filter((h) => h.status === 'ok').length;
   return connected === hosts.length ? `${connected} conectadas` : `${connected} de ${hosts.length} conectadas`;
+}
+
+/**
+ * The machine «Programar mensaje» of the list's head starts on: that of the open window (`open`),
+ * connected or not; with none open, or its machine gone, the first connected one, else the first.
+ */
+export function schedulingMachine<T extends Pick<HostInfo, 'id' | 'status'>>(hosts: readonly T[], open: string | null): T | undefined {
+  return hosts.find((h) => h.id === open) ?? hosts.find((h) => h.status === 'ok') ?? hosts[0];
 }
 
 /**

@@ -63,6 +63,35 @@ test('a machine seen for the first time enters between the machines listed befor
   assert.deepEqual(read(order), ['linux-box/shop', 'mac/my-app', 'dev-box/docs']);
 });
 
+test('a machine that connects before its spaces open still enters at its place', (t) => {
+  const order = hub(t).open();
+  order.see(snap('linux-box', 1));
+  order.see(snap('mac', 1, '0:my-app'));
+  order.see(snap('linux-box', 1, '0:shop', '1:api'));
+  assert.deepEqual(read(order), ['linux-box/shop', 'linux-box/api', 'mac/my-app']);
+});
+
+test('a machine with no space open yet keeps its place across a hub restart', (t) => {
+  const { open } = hub(t);
+  const before = open();
+  before.see(snap('linux-box', 1));
+  before.see(snap('mac', 1, '0:my-app'));
+  const order = open();
+  order.see(snap('linux-box', 1, '0:shop', '1:api'));
+  assert.deepEqual(read(order), ['linux-box/shop', 'linux-box/api', 'mac/my-app']);
+});
+
+test('a machine whose spaces all closed is still seen: its next one goes last', (t) => {
+  const { open } = hub(t);
+  const before = open();
+  before.see(snap('linux-box', 1, '0:shop'));
+  before.see(snap('mac', 1, '0:my-app'));
+  before.see(snap('linux-box', 1));
+  const order = open();
+  order.see(snap('linux-box', 2, '0:tests'));
+  assert.deepEqual(read(order), ['mac/my-app', 'linux-box/tests']);
+});
+
 test('a new space goes last', (t) => {
   const order = hub(t).open();
   order.see(snap('linux-box', 1, '0:docs'));

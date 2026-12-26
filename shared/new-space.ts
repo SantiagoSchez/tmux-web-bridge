@@ -61,15 +61,16 @@ export function folderGroups(machines: readonly MachineFolderList[], query: stri
 
 /**
  * What Enter opens: the folder named as typed, or the only one left. None when the name is on
- * several machines, or while one has not answered (`waiting`): it may hold that name too.
+ * several machines. While a machine has not answered (`waiting`) it may hold that name too, so a
+ * folder that would open gives 'waiting' instead, for the dialog to say why it did not.
  */
-export function enterTarget(groups: readonly FolderGroup[], query: string, waiting = false): FolderItem | undefined {
+export function enterTarget(groups: readonly FolderGroup[], query: string, waiting = false): FolderItem | 'waiting' | undefined {
   const q = query.trim();
-  if (!q || waiting) return undefined;
+  if (!q) return undefined;
   const usable = groups.flatMap((g) => g.children.filter((i) => !i.missing));
   const exact = usable.filter((i) => i.name === q);
-  if (exact.length) return exact.every((i) => i.host === exact[0].host) ? exact[0] : undefined;
-  return usable.length === 1 ? usable[0] : undefined;
+  const found = exact.length ? (exact.every((i) => i.host === exact[0].host) ? exact[0] : undefined) : usable.length === 1 ? usable[0] : undefined;
+  return found && waiting ? 'waiting' : found;
 }
 
 /**

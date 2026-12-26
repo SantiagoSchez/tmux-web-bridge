@@ -92,12 +92,18 @@ When a machine's tmux starts again and its spaces come back by name, each SHALL 
 
 ### Requirement: A machine's spaces enter the order at the machine's place
 
-The first time the hub sees the spaces of a machine, it SHALL put them, in the machine's own order, after the spaces of the machines listed before it and ahead of those of the machines listed after it. So the first list after an update SHALL read as it did by machine.
+The first time the hub sees the spaces of a machine, it SHALL put them, in the machine's own order, after the spaces of the machines listed before it and ahead of those of the machines listed after it. A machine that connects with no space open SHALL count as not seen yet. So the first list after an update SHALL read as it did by machine.
 
 #### Scenario: The first start after the update
 
 - **GIVEN** a hub that has no order of spaces yet, with «linux-box» («1 shop», «2 api») listed before «mac» («1 my-app»)
 - **WHEN** the hub starts and «mac» connects before «linux-box»
+- **THEN** the list shows «1 shop», «2 api», «3 my-app»
+
+#### Scenario: A machine that connects before its spaces open
+
+- **GIVEN** a hub that has no order of spaces yet, with «linux-box» listed before «mac» («my-app»), and «linux-box» just restarted, with no space open
+- **WHEN** both connect, and then «shop» and «api» open on «linux-box»
 - **THEN** the list shows «1 shop», «2 api», «3 my-app»
 
 #### Scenario: A machine added later

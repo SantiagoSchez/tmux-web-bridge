@@ -45,7 +45,7 @@ export function spaceMove(
 export class SpaceOrder {
   private readonly path: string;
   private entries: Entry[] = [];
-  /** Machines whose spaces have entered the order once: later ones go last. */
+  /** Machines a space of which has entered the order: their later ones go last. */
   private seen = new Set<string>();
 
   constructor(
@@ -137,8 +137,13 @@ export class SpaceOrder {
     this.save();
   }
 
-  /** A space goes last, except a machine's first ones: ahead of those of the machines listed after it. */
+  /**
+   * A space goes last, except a machine's first ones: ahead of those of the machines listed after it.
+   * A reading with none does not count as the first: a machine just restarted connects before its
+   * spaces are restored.
+   */
   private insert(host: string, entries: Entry[]): void {
+    if (!entries.length) return;
     let at = -1;
     if (!this.seen.has(host)) {
       const order = this.hostOrder();

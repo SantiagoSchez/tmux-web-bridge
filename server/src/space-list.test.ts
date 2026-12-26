@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { connectedSummary, machineStatusText, offlineNoticeText, spaceMoveTo } from '../../shared/space-list.js';
+import { connectedSummary, machineStatusText, offlineNoticeText, schedulingMachine, spaceMoveTo } from '../../shared/space-list.js';
 import type { HostStatus } from '../../shared/types.js';
 
 const NOW = 1_800_000_000_000;
@@ -31,6 +31,26 @@ test('the folded «Máquinas» says how many machines are connected', () => {
   assert.equal(of('ok', 'ok', 'ok'), '3 conectadas');
   assert.equal(of('ok', 'error', 'ok'), '2 de 3 conectadas');
   assert.equal(of('ok', 'connecting'), '1 de 2 conectadas');
+});
+
+/** Which machine «Programar mensaje» starts on, among these as «machine status», with a window of `open` shown. */
+const scheduling = (open: string | null, ...machines: [string, HostStatus][]) => schedulingMachine(machines.map(([id, status]) => ({ id, status })), open)?.id;
+
+test("«Programar mensaje» starts on the open window's machine, connected or not", () => {
+  assert.equal(scheduling('mac', ['linux-box', 'ok'], ['mac', 'ok']), 'mac');
+  assert.equal(scheduling('mac', ['linux-box', 'ok'], ['mac', 'error']), 'mac');
+  assert.equal(scheduling('mac', ['linux-box', 'ok'], ['mac', 'connecting']), 'mac');
+});
+
+test('with no window open, or one of a machine no longer there, it starts on the first connected one', () => {
+  assert.equal(scheduling(null, ['linux-box', 'error'], ['mac', 'ok'], ['dev-box', 'ok']), 'mac');
+  assert.equal(scheduling('old-box', ['linux-box', 'connecting'], ['mac', 'ok']), 'mac');
+});
+
+test('with none connected it starts on the first machine', () => {
+  assert.equal(scheduling(null, ['linux-box', 'error'], ['mac', 'connecting']), 'linux-box');
+  assert.equal(scheduling('old-box', ['linux-box', 'error'], ['mac', 'error']), 'linux-box');
+  assert.equal(scheduling(null), undefined);
 });
 
 const LIST = [

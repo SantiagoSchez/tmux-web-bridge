@@ -750,7 +750,8 @@ function ProjectDialog({ d, close: closeDialog }: { d: Extract<Dialog, { kind: '
         onSubmit={(e) => {
           e.preventDefault();
           const found = busy ? undefined : enterTarget(rows, q, waiting);
-          if (found) void open(found);
+          if (found === 'waiting') toast('Faltan carpetas por cargar: elige una de la lista o espera');
+          else if (found) void open(found);
         }}
       >
         <input

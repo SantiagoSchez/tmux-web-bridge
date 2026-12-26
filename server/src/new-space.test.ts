@@ -20,7 +20,7 @@ const TWO = [
 /** What Enter opens with `query` typed, as «machine/name». */
 const enter = (machines: MachineFolderList[], query: string, waiting = false) => {
   const i = enterTarget(folderGroups(machines, query), query, waiting);
-  return i && `${i.host}/${i.name}`;
+  return i && i !== 'waiting' ? `${i.host}/${i.name}` : i;
 };
 
 test("the folders with subfolders come in the machines' order, and «Sueltas», with every machine's loose folders, last", () => {
@@ -89,7 +89,8 @@ test('Enter opens none of the folders of that name on two machines', () => {
 test('Enter opens the first folder of a name that only one machine has twice', () => {
   const machines = [machine('linux-box', group('projects', ['shop']), loose('shop'))];
   const found = enterTarget(folderGroups(machines, 'shop'), 'shop');
-  assert.equal(found?.sub, 'shop');
+  assert.ok(found && found !== 'waiting');
+  assert.equal(found.sub, 'shop');
 });
 
 test('Enter never opens a folder that is gone from the disk', () => {
@@ -98,10 +99,19 @@ test('Enter never opens a folder that is gone from the disk', () => {
   assert.equal(enter([machines[0]], 'shop'), undefined);
 });
 
-test('Enter opens nothing while a machine has not answered: it may hold that name too', () => {
-  const machines = [machine('linux-box', loose('shop'))];
-  assert.equal(enter(machines, 'shop'), 'linux-box/shop');
-  assert.equal(enter(machines, 'shop', true), undefined);
+test('Enter waits instead of opening while a machine has not answered: it may hold that name too', () => {
+  const machines = [machine('linux-box', loose('api'), loose('api-docs'))];
+  assert.equal(enter(machines, 'api'), 'linux-box/api');
+  assert.equal(enter(machines, 'api', true), 'waiting', 'named as typed');
+  assert.equal(enter(machines, 'docs', true), 'waiting', 'the only one left');
+});
+
+test('Enter has nothing to wait for when it would open no folder anyway', () => {
+  assert.equal(enter(TWO, 'shop', true), undefined, 'on two machines');
+  assert.equal(enter(TWO, 'nothing', true), undefined);
+  assert.equal(enter(TWO, '  ', true), undefined);
+  assert.equal(enter([], 'shop', true), undefined, 'no machine has answered');
+  assert.equal(enter([machine('linux-box', loose('shop', { missing: true }))], 'shop', true), undefined);
 });
 
 /** Which machine lends the selector its proposal, among machines with these «Comando al abrir». */
