@@ -1,7 +1,7 @@
 import { markedAgentOf } from '../../shared/agents.js';
 import type { ChoicePrompt } from '../../shared/choices.js';
 import type { NotifyRequest, PaneState, PushPayload } from '../../shared/types.js';
-import { fingerprintOf, pickChoice, readQuestion } from './answers.js';
+import { COPY_MODE, fingerprintOf, pickChoice, readQuestion } from './answers.js';
 import { BoardError } from './board.js';
 import type { Config } from './config.js';
 import type { ConnectionRegistry } from './connections.js';
@@ -22,10 +22,12 @@ function isAlert(s: PaneState | null | undefined): s is AlertState {
 /**
  * The answer button of a notification: chooses the option in the pane, only when the pane still shows
  * the very same menu as its agent draws it (a late tap must never type a digit into whatever replaced
- * it) and the option is one the menu offers. False when it chooses nothing.
+ * it) and the option is one the menu offers. False when it chooses nothing; throws a BoardError when
+ * the pane takes no key at all.
  */
 export async function respondToChoice(host: HostMonitor, pane: string, key: string, fingerprint: string): Promise<boolean> {
   const ctx = host.findPane(pane);
+  if (ctx?.pane.inMode) throw new BoardError(COPY_MODE, 409);
   const asked = ctx && (await readQuestion(host.exec, ctx.pane).catch(() => null));
   if (!asked || fingerprintOf(asked.prompt) !== fingerprint || !asked.prompt.choices.some((c) => c.key === key)) return false;
   try {

@@ -26,6 +26,8 @@ export interface FreeRow {
   away: number;
   /** Its box is ticked, in a question with several answers: what is written in it goes with them. */
   checked?: boolean;
+  /** The rows of the screen its field takes, while the cursor is on it and the field shows (Copilot CLI). */
+  height?: number;
 }
 
 export interface ChoicePrompt {
@@ -37,6 +39,11 @@ export interface ChoicePrompt {
   multiple?: boolean;
   /** Where to answer in one's own words, when the screen shows it: it is not one of `choices`. */
   freeRow?: FreeRow;
+  /**
+   * The option that is also a field for a note to the agent (the «No» of a Copilot CLI permission): its
+   * number only puts the cursor on it, and Enter sends it with what is written there.
+   */
+  note?: { key: string; selected: boolean; written: boolean };
   /** The arrow presses from the row under the cursor to the one that moves on (`Submit`, `Next`), when there is one. */
   submitAway?: number;
   /**
@@ -57,6 +64,8 @@ const RULE = /^\s*[─━]{10,}\s*$/;
 const SUBMIT = /^(?:\s{3,}|\s*(?:❯|›|>)\s+)(?:Submit|Next)\s*$/;
 /** A row that goes on with the option above: its description, or its wrapped text. */
 const CONTINUES = /^[│┃|]?\s{3,}\S/;
+/** What a row has before its text: blanks and the side of a box. */
+const MARGIN = /^[\s│┃|]*/;
 /** The cursor on an option's first row. */
 const CURSOR = /^([\s│┃|]*?)(❯|›|>)/;
 /** The top of a box whose rows start with `│`: no row inside it can look like it. */
@@ -114,13 +123,21 @@ function findMenu(rows: string[], bottomLines: number): Menu | null {
   for (let i = start; i < end; i++) {
     const m = OPTION.exec(lines[i]);
     if (!m) continue;
+    // What is written as far in as its label is its text, numbered or not: the owner's words in the
+    // row to answer in may hold a list, which is no menu of its own.
+    const column = m[0].length - (m[4] ?? '').length - m[5].length;
+    const inside = (row: string) => MARGIN.exec(row)![0].length >= column && !SUBMIT.test(row);
     let height = 1;
     while (i + height < end) {
       const next = lines[i + height];
-      if (OPTION.test(next) || RULE.test(next) || SUBMIT.test(next) || !CONTINUES.test(next)) break;
+      if (!(next.trim() && inside(next)) && (OPTION.test(next) || RULE.test(next) || SUBMIT.test(next) || !CONTINUES.test(next))) break;
       height++;
     }
     found.push({ n: Number(m[3]), key: m[3], top: i, height, text: `${m[4] ?? ''}${m[5]}`.trim(), cursor: !!m[2] });
+    // Past an empty row of that text too.
+    let after = i + height;
+    while (after < end && (!lines[after].trim() || inside(lines[after]))) after++;
+    i = after - 1;
   }
 
   // The last run 1, 2, 3... with at most 3 rows between an option's last row and the next option.

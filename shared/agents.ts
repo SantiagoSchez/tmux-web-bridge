@@ -80,6 +80,12 @@ export interface AgentProvider {
   /** What its input box holds, on a screen read with `capture-pane -p -e -J`, or null when no box is drawn there. */
   readBox(screen: string): BoxContent | null;
   /**
+   * How a text reaches an empty box that would not take its start as written (Claude Code's «!» turns
+   * it into a shell), null for any other: what is pasted first, the keys that then leave of it only the
+   * start of the text, and what is pasted behind.
+   */
+  splitPaste?(text: string): { first: string; keys: string[]; rest: string } | null;
+  /**
    * The `send-keys` arguments that empty its input box whatever it holds, before and after the cursor,
    * and take it out of its shell mode, without interrupting it. A long draft needs them more than once.
    */
@@ -95,8 +101,12 @@ export interface AgentProvider {
    * key itself, the option's number. An agent whose menu takes no number moves its cursor there and accepts.
    */
   answerKeys?(prompt: ChoicePrompt, key: string): string[];
-  /** The keys that take the cursor off a question's field before another answer, where what is pressed there would be typed in it. */
-  leaveField?(prompt: ChoicePrompt): string[];
+  /**
+   * What takes the cursor off a menu's field (a question's, or an option that takes a note) before
+   * another answer, where what is pressed would go into the field: null when the cursor is on none.
+   * `left` tells from a screen read afterwards whether it is where the answer goes on from.
+   */
+  leaveField?(prompt: ChoicePrompt): LeaveField | null;
   /** Absent: the panel offers no answer in one's own words for it. */
   freeAnswer?: FreeAnswer;
   multipleAnswer?: MultipleAnswer;
@@ -108,6 +118,12 @@ export interface AgentProvider {
   messages: boolean;
   /** It makes a worktree itself (`--worktree`): when false, the hub prepares the worktree and the agent starts in it. */
   worktrees: boolean;
+}
+
+/** How the cursor is taken off a menu's field: the keys, and whether a screen shows them done. */
+export interface LeaveField {
+  keys: string[];
+  left(now: ChoicePrompt): boolean;
 }
 
 /** Keys to send to a pane once its screen shows what `when` asks, at once without it. */

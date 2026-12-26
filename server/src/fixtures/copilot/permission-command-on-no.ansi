@@ -1,0 +1,45 @@
+ [1m[97m[44m[Current][0m  Sessions  [2m Issues [0m [2m Pull requests [0m  Gists
+
+                                                                                                                                           ┃
+ Listo.                                                                                                                                    ┃
+                                                                                                                                           ┃
+ ❯ EJECUTA                                                                                                                           18:52 ┃
+                                                                                                                                           ┃
+ ● crea marca · failed                                                                                                                     ┃
+                                                                                                                                           ┃
+ [34m●[39m Operation cancelled by user                                                                                                             ┃
+                                                                                                                                           ┃
+ ❯ EJECUTA                                                                                                                           18:53 ┃
+                                                                                                                                           ┃
+ ● crea marca · failed                                                                                                                     ┃
+                                                                                                                                           ┃
+ Listo.                                                                                                                                    ┃
+                                                                                                                                           ┃
+ ❯ EJECUTA                                                                                                                           18:54 ┃
+                                                                                                                                           ┃
+ [31m✗[39m [1mShell [0mcrea marca[31m Operation aborted by user[39m                                                                                              ┃
+   touch marca-4 && echo hola                                                                                                              ┃
+   [1mApproval check[0m                                                                                                                          ┃
+     └ - Confirmation cancelled for shell command (touch)                                                                                  ┃
+                                                                                                                                           [37m┃
+[39m [34m●[39m Operation cancelled by user                                                                                                             [37m┃
+[39m                                                                                                                                           [37m┃
+[39m ❯ EJECUTA                                                                                                                           18:54 [37m┃
+[39m                                                                                                                                           [37m┃
+[39m [33m![39m crea marca[33m · awaiting approval[39m                                                                                                          [37m┃
+[39m                                                                                                                                           [37m┃
+[90m╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│[39m [1mcrea marca[0m                                                                                                                               [90m│
+│[39m [90m────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[39m [90m│
+│[39m [90m╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮[39m [90m│
+│[39m [90m│[39m touch marca-5 && echo hola                                                                                                           [90m│[39m [90m│
+│[39m [90m╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯[39m [90m│
+│[39m                                                                                                                                          [90m│
+│[39m Do you want to run this command?                                                                                                         [90m│
+│[39m                                                                                                                                          [90m│
+│[39m   1. Yes                                                                                                                                 [90m│
+│[39m   2. Yes, and don't ask again for `touch` in this directory (/tmp/cplab-repo)                                                            [90m│
+│[39m [97m[44m❯[39m [97m3. No, and tell Copilot what to do differently[39m [97m(Esc to stop)[39m                                                                          [49m [90m│
+│[39m                                                                                                                                          [90m│
+│[39m [1m↑/↓[0m to navigate · [1menter[0m to select · [1mesc[0m to cancel                                                                                        [90m│
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

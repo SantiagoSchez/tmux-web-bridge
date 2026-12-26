@@ -232,7 +232,8 @@ test("a question's row to write an answer is reported apart, under either of its
   assert.deepEqual(menu('question')!.freeRow, { key: '4', selected: false, away: 3 });
   const open = menu('question-free-open')!;
   assert.deepEqual(open.choices.map((c) => c.label), ['PostgreSQL', 'SQLite']);
-  assert.deepEqual(open.freeRow, { key: '3', selected: true, away: 0 });
+  // With the cursor on it, the rows its field takes, which the arrows go through.
+  assert.deepEqual(open.freeRow, { key: '3', selected: true, away: 0, height: 1 });
   assert.equal(menu('permission')!.freeRow, undefined);
 });
 

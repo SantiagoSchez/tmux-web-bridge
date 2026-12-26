@@ -357,12 +357,14 @@ export const claude: AgentProvider = {
   resume: ({ path, session }) => `cd ${shellPath(path)} && claude ${session ? `--resume ${session}` : '--continue'}`,
   findInputBox,
   readBox,
+  // A «!» that is not typed first stays text, and stays so once what was before it is deleted.
+  splitPaste: (text) => (text.startsWith('!') ? { first: 'x!', keys: ['Home', 'DC', 'End'], rest: text.slice(1) } : null),
   emptyBoxKeys,
   boxHoldsAttachment,
   clearKeys,
   parseChoices: choices,
   // A digit pressed on the field's row is typed in it.
-  leaveField: (prompt) => (prompt.freeRow?.selected ? ['Up'] : []),
+  leaveField: (prompt) => (prompt.freeRow?.selected ? { keys: ['Up'], left: (now) => !now.freeRow?.selected } : null),
   freeAnswer,
   multipleAnswer,
   attach: true,

@@ -48,6 +48,7 @@ const PANES = {
   done: { mode: 'box', icon: '✅', column: 'done' },
   boxless: { mode: 'single', icon: '🤖' },
   restarted: { mode: 'single', icon: '🙋', restarted: true },
+  scrolled: { mode: 'single', icon: '🙋' },
 } satisfies Record<string, Pane>;
 type Name = keyof typeof PANES;
 
@@ -153,7 +154,7 @@ async function question(name: Name): Promise<TaskQuestion> {
 test('the questions of the tasks that wait are read, one capture for the devices that ask together, and no other pane', { skip }, async () => {
   writeFileSync(calls, '');
   const [first, second] = await Promise.all([questions(), questions()]);
-  assert.deepEqual(Object.keys(first).sort(), ['changed', 'free', 'option', 'several', 'slow']);
+  assert.deepEqual(Object.keys(first).sort(), ['changed', 'free', 'option', 'scrolled', 'several', 'slow']);
   assert.deepEqual(second, first);
   assert.deepEqual(
     { ...first.option, fingerprint: '' },
@@ -207,6 +208,17 @@ test('an answer with a body of another shape, for no task or for one in Done is 
   assert.deepEqual(await answer('changed', { fingerprint: 'x', text: 'a'.repeat(10_001) }), { status: 400, body: { error: 'El texto no puede pasar de 10.000 caracteres' } });
   assert.deepEqual(await answer('nada', { fingerprint: 'x', options: ['1'] }), { status: 404, body: { error: 'Esa tarea ya no está en el tablero' } });
   assert.deepEqual(await answer('done', { fingerprint: 'x', options: ['1'] }), { status: 409, body: { error: 'La tarea no está en Doing' } });
+  assert.deepEqual(typed(), []);
+});
+
+test('a pane scrolled back in copy mode gets no answer, from the board or from a notification button', { skip }, async () => {
+  const { fingerprint } = await question('scrolled');
+  // After the hub's only poll: it has to look at the pane again to know.
+  tmux('copy-mode', '-t', paneIds.scrolled);
+  writeFileSync(calls, '');
+  const error = 'La ventana está en modo copia: no puede recibirlo ahora';
+  assert.deepEqual(await request('/api/respond', { host: 'linux-box', pane: paneIds.scrolled, key: '2', fingerprint }), { status: 409, body: { ok: false, error } });
+  assert.deepEqual(await answer('scrolled', { fingerprint, options: ['2'] }), { status: 409, body: { error } });
   assert.deepEqual(typed(), []);
 });
 

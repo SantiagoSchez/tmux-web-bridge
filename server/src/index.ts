@@ -2017,9 +2017,14 @@ app.post('/api/respond', async (req, reply) => {
   const release = paneLocks.take(host.id, body.pane!);
   if (!release) return reply.code(409).send({ ok: false, error: 'ya se está enviando algo a esa ventana' });
   try {
+    // As the machine is now: its pane may have gone into copy mode since the last poll.
+    await host.refresh();
     if (!(await respondToChoice(host, body.pane!, body.key!, body.fingerprint))) {
       return reply.code(409).send({ ok: false, error: 'la pregunta ya no está' });
     }
+  } catch (err) {
+    if (err instanceof BoardError) return reply.code(err.status).send({ ok: false, error: err.message });
+    throw err;
   } finally {
     release();
   }

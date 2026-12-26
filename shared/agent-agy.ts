@@ -149,6 +149,19 @@ function readField(screen: string): FieldContent | null {
 }
 
 /**
+ * The screen of a question without what is written in its open field, whose rows are the owner's: a
+ * numbered list among them would be read as the menu.
+ */
+function withoutFieldText(screen: string): string {
+  const rows = screen.split('\n');
+  let footer = rows.length - 1;
+  while (footer >= 0 && !FIELD_FOOTER.test(rows[footer]!)) footer--;
+  let answer = footer - 1;
+  while (answer >= 0 && !YOUR_ANSWER.test(rows[answer]!.trimEnd())) answer--;
+  return answer < 0 ? screen : [...rows.slice(0, answer + 1), ...rows.slice(footer)].join('\n');
+}
+
+/**
  * agy's field for an answer of one's own: its digit opens it from any row, and there digits and space
  * are text. Escape would discard what is written in it, so no option is picked while it is open.
  */
@@ -203,7 +216,7 @@ export const agy: AgentProvider = {
   boxHoldsAttachment,
   clearKeys: claude.clearKeys,
   // A number answers a menu's option; on «Write-in...» it opens the field.
-  parseChoices: (screen) => parseChoices(screen, undefined, (texts) => texts.findIndex((text) => WRITE_IN.test(text))),
+  parseChoices: (screen) => parseChoices(withoutFieldText(screen), undefined, (texts) => texts.findIndex((text) => WRITE_IN.test(text))),
   freeAnswer,
   multipleAnswer,
   attach: true,

@@ -469,7 +469,8 @@ test("a permission's button works with the cursor moved to another option", asyn
   const cases: [Agent, string, [string, string], [string, string]][] = [
     ['claude', claudeScreen('2.1.357-permission-first'), [' ❯ 1. Yes', '   1. Yes'], ['   4. No', ' ❯ 4. No']],
     ['agy', agyScreen('permission'), ['> 1. Yes', '  1. Yes'], ['  4. No', '> 4. No']],
-    ['copilot', copilotScreen('permission'), ['│ ❯ 1. Yes', '│   1. Yes'], ['│   3. No', '│ ❯ 3. No']],
+    // Not its «No», which takes a note: with the cursor there a number is typed into it (answers.test.ts).
+    ['copilot', copilotScreen('permission'), ['│ ❯ 1. Yes', '│   1. Yes'], ['│   2. Yes', '│ ❯ 2. Yes']],
     // Onto the row that moves on of a multiple-choice question, which is no option.
     ['claude', claudeScreen('2.1.337-question-multi-submit-cursor'), ['❯    Submit', '     Submit'], ['  1. [ ] Manzana', '❯ 1. [ ] Manzana']],
   ];

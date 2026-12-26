@@ -1,6 +1,6 @@
 // An agent's input box for tests on a real tmux: it draws a box as Claude Code or Antigravity do
 // and edits its draft with the keys the hub types, as they do (Ctrl+U and Backspace before the
-// cursor, Ctrl+K and Delete after it, `!` for the shell mode, a bracketed paste, Escape). What
+// cursor, Ctrl+K and Delete after it, `!` for the shell mode, Home, End, a bracketed paste, Escape). What
 // Enter submits, and each Escape, goes to a file, one JSON line each.
 //
 // Run: node fake-box.mjs '<options as JSON>', with the options of `Box` below.
@@ -81,6 +81,13 @@ const KEYS = {
     else if (!text && !o.stuck) shell = false;
   },
   '\x1b[3~': () => remove(cursor, cursor + 1),
+  // Home and End, as tmux sends them.
+  '\x1b[1~': () => {
+    cursor = lineStart();
+  },
+  '\x1b[4~': () => {
+    cursor = lineEnd();
+  },
   '\x1b': () => {
     record({ escape: true });
     attachment = false;
@@ -95,6 +102,13 @@ const KEYS = {
   },
 };
 
+/** Claude Code takes the `!` that starts a paste into its empty box as the key of its shell mode. */
+function paste(s) {
+  const bang = o.agent === 'claude' && !text && !shell && s.startsWith('!');
+  if (bang) shell = true;
+  insert(bang ? s.slice(1) : s);
+}
+
 const PASTE = '\x1b[200~';
 const END = '\x1b[201~';
 let input = '';
@@ -104,13 +118,14 @@ function read() {
       const end = input.indexOf(END);
       if (end < 0) return;
       if (o.permission) asking = true;
-      else insert(input.slice(PASTE.length, end).replace(/\r/g, '\n'));
+      else paste(input.slice(PASTE.length, end).replace(/\r/g, '\n'));
       input = input.slice(end + END.length);
       continue;
     }
     // Part of a longer sequence still on its way.
-    if (input.length > 1 && (PASTE.startsWith(input) || '\x1b[3~'.startsWith(input))) return;
-    const key = ['\x1b[3~', '\x1b', '\r', '\x15', '\x0b', '\x7f'].find((k) => input.startsWith(k));
+    const sequences = ['\x1b[3~', '\x1b[1~', '\x1b[4~'];
+    if (input.length > 1 && [PASTE, ...sequences].some((s) => s.startsWith(input))) return;
+    const key = [...sequences, '\x1b', '\r', '\x15', '\x0b', '\x7f'].find((k) => input.startsWith(k));
     if (key) {
       KEYS[key]();
       input = input.slice(key.length);

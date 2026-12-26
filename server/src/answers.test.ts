@@ -325,6 +325,63 @@ const asked = async (screen: string, pane: PaneInfo) => {
   return taskQuestion(found, pane);
 };
 
+const onRow = (screen: string, row: number) => screen.replace('❯ 3. No', '  3. No').replace(`  ${row}. Yes`, `❯ ${row}. Yes`);
+const COPILOT_PERMISSION = onRow(plain('permission-command-on-no', 'copilot'), 1);
+const COPILOT_ON_NO = capture('permission-command-on-no', 'copilot');
+const COPILOT_NOTE = capture('permission-command-no-typed', 'copilot');
+const ASKING = paneOf('copilot', 'attention');
+
+test('Copilot CLI: the number of a permission\'s «No» only puts the cursor on it, and Enter goes once the screen shows it there', async () => {
+  assert.deepEqual(await answer(ASKING, COPILOT_PERMISSION, [['keys 3', COPILOT_ON_NO]], { options: ['3'] }), { log: ['keys 3', 'keys Enter'], refused: null });
+  assert.deepEqual(await answer(ASKING, COPILOT_PERMISSION, [], { options: ['3'] }), { log: ['keys 3'], refused: FAILED });
+  assert.deepEqual(await answer(ASKING, COPILOT_PERMISSION, [], { options: ['1'] }), { log: ['keys 1'], refused: null });
+});
+
+test('Copilot CLI: with the cursor on «No», which takes a note, it is moved off before another number', async () => {
+  const onTwo = onRow(plain('permission-command-on-no', 'copilot'), 2);
+  assert.deepEqual(await answer(ASKING, COPILOT_ON_NO, [['keys Up', onTwo]], { options: ['1'] }), { log: ['keys Up', 'keys 1'], refused: null });
+  assert.deepEqual(await answer(ASKING, COPILOT_ON_NO, [], { options: ['1'] }), { log: ['keys Up'], refused: FAILED });
+});
+
+test('Copilot CLI: a note left written in «No» is not sent: picking it is refused', async () => {
+  assert.deepEqual(await answer(ASKING, COPILOT_NOTE, [], { options: ['3'] }), { log: [], refused: DRAFT });
+  // Written and left out of sight, with the cursor elsewhere: it shows once the cursor is on the row.
+  assert.deepEqual(await answer(ASKING, COPILOT_PERMISSION, [['keys 3', COPILOT_NOTE]], { options: ['3'] }), { log: ['keys 3'], refused: DRAFT });
+});
+
+test('Copilot CLI: a note in «No» does not stop another option, though it goes out of sight with the cursor', async () => {
+  const left = onRow(plain('permission-command-on-no', 'copilot'), 2);
+  assert.deepEqual(await answer(ASKING, COPILOT_NOTE, [['keys Up', left]], { options: ['1'] }), { log: ['keys Up', 'keys 1'], refused: null });
+  // The same menu whether the note is in sight or not, with its «No» named as such.
+  const [written, empty] = await Promise.all([COPILOT_NOTE, left].map((screen) => readQuestion(fakeTmux(screen).exec, ASKING)));
+  assert.equal(fingerprintOf(written!.prompt), fingerprintOf(empty!.prompt));
+  assert.equal(written!.prompt.choices[2]!.label, 'No, and tell Copilot what to do differently (Esc to stop)');
+});
+
+/** Copilot's menu alone, its field out of sight and the cursor on the option of that row. */
+const copilotOn = (row: 1 | 2 | 3) => {
+  const rows = plain('question-free-list', 'copilot').split('\n');
+  const menu = rows.slice(0, rows.findIndex((r) => r.includes('enter accept')) + 2).join('\n').replace('❯ Other (type your answer below)', '  Other (type your answer)');
+  return menu.replace(`   ${['rojo', 'verde', 'azul'][row - 1]}`, ` ❯ ${['rojo', 'verde', 'azul'][row - 1]}`);
+};
+
+test('Copilot CLI: the arrows climb the lines of a note left in the field before an option is chosen', async () => {
+  // The cursor is on its field, holding three lines: the first Ups move inside the text.
+  const written = capture('question-free-list', 'copilot');
+  const climb = 'keys Up Up Up Up Up Up';
+  assert.deepEqual(await answer(COPILOT, written, [[climb, copilotOn(1)]], { options: ['2'] }), { log: [climb, 'keys Down Enter'], refused: null });
+  // Seen halfway, on the last option, nothing is chosen from there.
+  assert.deepEqual(await answer(COPILOT, written, [[climb, copilotOn(3)]], { options: ['2'] }), { log: [climb], refused: FAILED });
+});
+
+test('Copilot CLI: several answers are sent from an option, never with Enter inside a note of several lines', async () => {
+  const rule = '─'.repeat(100);
+  const written = [copilotMulti([true, false, false], 4).replace('  • Other', '❯ • Other'), rule, '❯ pasos:', '  1. uno', rule].join('\n');
+  const climb = 'keys Up Up Up Up Up';
+  const steps: [string, string][] = [[climb, copilotMulti([true, false, false], 1)]];
+  assert.deepEqual(await answer(COPILOT, written, steps, { options: ['1'] }), { log: [climb, 'keys Enter'], refused: null });
+});
+
 test('a question: its text, its options and that it takes a text of the owner', async () => {
   const q = await asked(CLAUDE_ONE, CLAUDE);
   assert.deepEqual({ ...q, fingerprint: q.fingerprint.length }, {

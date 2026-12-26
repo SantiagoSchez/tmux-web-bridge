@@ -293,6 +293,22 @@ test('the row is known by its place: with text typed in it, under the cursor, it
   assert.equal(typed.identity, menu('2.1.358-question-single-free-open')!.identity);
 });
 
+test('a numbered list typed in the row is its text, not a menu under the question’s', () => {
+  const prompt = menu('2.1.358-question-free-list');
+  assert.deepEqual(prompt?.choices.map((c) => c.label), ['Go', 'Rust']);
+  assert.deepEqual(prompt?.freeRow, { key: '3', selected: true, away: 0 });
+  assert.equal(prompt?.question, '¿Qué motor H?');
+  assert.deepEqual(field('2.1.358-question-free-list'), { text: 'haz esto:\n1. uno\n2. dos' });
+});
+
+test('nor with an empty line before the list, with several answers', () => {
+  const prompt = menu('2.1.358-question-multi-free-list');
+  assert.deepEqual(prompt?.choices.map((c) => [c.key, c.label]), [['1', '[ ] Go'], ['2', '[ ] Rust'], ['3', '[ ] Zig']]);
+  assert.deepEqual(prompt?.freeRow, { key: '4', selected: true, away: 0, checked: true });
+  assert.equal(prompt?.submitAway, 1);
+  assert.deepEqual(field('2.1.358-question-multi-free-list'), { text: 'además:\n\n1. uno\n2. dos' });
+});
+
 test('in the older form the row is the one over «Chat about this», which stays an option', () => {
   const prompt = menu('2.1.337-question-single-free-typed')!;
   assert.deepEqual(prompt.choices.map((c) => c.label), ['Rojo', 'Verde', 'Azul', 'Chat about this']);

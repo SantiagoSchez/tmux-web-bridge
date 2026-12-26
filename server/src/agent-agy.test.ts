@@ -199,6 +199,14 @@ test('the folder agy trusts is one quoted word: a quote in its name does not lea
 const menu = (name: string) => agy.parseChoices(plainScreen(name, 'agy').join('\n'));
 const field = (name: string) => agy.freeAnswer!.read(capture(name, 'agy'));
 
+test('a numbered list written in the field is its text, not a menu under the question’s', () => {
+  const prompt = menu('question-free-list');
+  assert.deepEqual(prompt?.choices.map((c) => c.label), ['A', 'B']);
+  assert.deepEqual(prompt?.freeRow, { key: '3', selected: true, away: 0 });
+  assert.equal(prompt?.question, 'Question 1/1: Pregunta ocho');
+  assert.deepEqual(field('question-free-list'), { text: 'haz esto:\n1. uno\n2. dos' });
+});
+
 test("a question's «Write-in...» row is reported apart, with the digit that reaches it", () => {
   assert.deepEqual(menu('question')!.freeRow, { key: '3', selected: false, away: 2 });
   assert.deepEqual(menu('question-free-open')!.freeRow, { key: '3', selected: true, away: 0 });

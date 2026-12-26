@@ -32,9 +32,12 @@ export async function pasteIntoPane(
   text: string,
   opts: { submit: boolean; confirm?: () => Promise<boolean> },
 ): Promise<boolean> {
-  const buffer = `tw-${randomBytes(4).toString('hex')}`;
-  await exec.run(['load-buffer', '-b', buffer, '-'], 10_000, text);
-  await exec.run(['paste-buffer', '-p', '-r', '-d', '-b', buffer, '-t', pane]);
+  // tmux makes no buffer of nothing, and there would be none to paste.
+  if (text) {
+    const buffer = `tw-${randomBytes(4).toString('hex')}`;
+    await exec.run(['load-buffer', '-b', buffer, '-'], 10_000, text);
+    await exec.run(['paste-buffer', '-p', '-r', '-d', '-b', buffer, '-t', pane]);
+  }
   if (!opts.submit) return false;
   await new Promise((r) => setTimeout(r, SUBMIT_PAUSE_MS));
   if (opts.confirm && !(await opts.confirm())) return false;
@@ -54,7 +57,7 @@ export async function pasteIntoPane(
 export async function pasteIntoBox(
   exec: TmuxExec,
   pane: string,
-  agent: Pick<AgentProvider, 'readBox' | 'emptyBoxKeys'>,
+  agent: Pick<AgentProvider, 'readBox' | 'emptyBoxKeys' | 'splitPaste'>,
   text: string,
   opts: { empty: boolean; waits: boolean; pasting: () => void },
 ): Promise<boolean> {
@@ -85,7 +88,17 @@ export async function pasteIntoBox(
   const stays = box === 'attachment' && opts.empty && !opts.waits;
   if (box !== 'empty' && !stays) return false;
   opts.pasting();
-  return pasteIntoPane(exec, pane, text, { submit: true, confirm: async () => (await until(read, (b) => b === 'text', BOX_WAIT_MS)) === 'text' });
+  const shown = async () => (await until(read, (b) => b === 'text', BOX_WAIT_MS)) === 'text';
+  const split = agent.splitPaste?.(text);
+  if (split) {
+    await pasteIntoPane(exec, pane, split.first, { submit: false });
+    // Keys read in the same chunk as a paste can be taken as part of it, and they go only to the box
+    // seen to hold it.
+    await new Promise((r) => setTimeout(r, SUBMIT_PAUSE_MS));
+    if (!(await shown())) return false;
+    await exec.run(['send-keys', '-t', pane, ...split.keys]);
+  }
+  return pasteIntoPane(exec, pane, split ? split.rest : text, { submit: true, confirm: shown });
 }
 
 /**

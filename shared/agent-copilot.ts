@@ -9,7 +9,7 @@
 // the questions it asks (`Copilot needs information.`) list their options without numbers, under a
 // cursor that the arrows move and Enter accepts.
 
-import type { AgentProvider, BoxContent, FieldContent, FreeAnswer, InputBox, LaunchOptions, MultipleAnswer } from './agents.js';
+import type { AgentProvider, BoxContent, FieldContent, FreeAnswer, InputBox, LaunchOptions, LeaveField, MultipleAnswer } from './agents.js';
 import { claude } from './agent-claude.js';
 import { arrowKeys, parseChoices as parseNumbered, type ChoicePrompt } from './choices.js';
 import { shellPath, shellWord } from './shell.js';
@@ -153,6 +153,7 @@ export function parseQuestion(screen: string): ChoicePrompt | null {
     }
     // Before the first option: the field's label.
   }
+  const field = openField(rows);
   const chosen = options.findIndex((o) => o.selected);
   if (chosen < 0) return null;
   const writeIn = WRITE_IN.includes(options[options.length - 1]!.label) ? options[options.length - 1]! : null;
@@ -178,9 +179,33 @@ export function parseQuestion(screen: string): ChoicePrompt | null {
   if (multiple) prompt.multiple = true;
   if (writeIn) {
     const at = options.length - 1;
-    prompt.freeRow = { key: String(at + 1), selected: writeIn.selected, away: at - chosen, ...(writeIn.checked === undefined ? {} : { checked: writeIn.checked }) };
+    const { selected, checked } = writeIn;
+    prompt.freeRow = { key: String(at + 1), selected, away: at - chosen, ...(checked === undefined ? {} : { checked }), ...(selected && field ? { height: field.box.height } : {}) };
   }
   return prompt;
+}
+
+/** What ends the «No» of a permission, where what to do instead can be typed. */
+const NOTE_END = '(Esc to stop)';
+/** That option with nothing typed in it, and what it is named. */
+const NOTE_EMPTY = /^No, and tell Copilot\b/;
+const NOTE_LABEL = `No, and tell Copilot what to do differently ${NOTE_END}`;
+
+/**
+ * A numbered menu whose last option takes a note, read the same whether the note is in sight or not: it
+ * takes the place of the option's words, and only while the cursor is on its row.
+ */
+function withNote(prompt: ChoicePrompt | null): ChoicePrompt | null {
+  const last = prompt?.choices.at(-1);
+  if (!prompt || !last) return prompt;
+  const at = prompt.identity.lastIndexOf(` ${last.key}. `);
+  if (!prompt.identity.slice(at).replace(/[\s│]+/g, ' ').includes(NOTE_END)) return prompt;
+  return {
+    ...prompt,
+    choices: [...prompt.choices.slice(0, -1), { ...last, label: NOTE_LABEL }],
+    identity: `${prompt.identity.slice(0, at)} ${last.key}. ${NOTE_LABEL}`,
+    note: { key: last.key, selected: last.selected, written: !NOTE_EMPTY.test(last.label) },
+  };
 }
 
 /**
@@ -192,7 +217,7 @@ export function parseQuestion(screen: string): ChoicePrompt | null {
  * hides the menu below it.
  */
 export function parseChoices(screen: string): ChoicePrompt | null {
-  return questionFooter(plain(screen)) < 0 ? parseNumbered(screen) : parseQuestion(screen);
+  return questionFooter(plain(screen)) < 0 ? withNote(parseNumbered(screen)) : parseQuestion(screen);
 }
 
 /**
@@ -242,9 +267,18 @@ const multipleAnswer: MultipleAnswer = {
     const at = prompt.freeRow?.selected ? prompt.choices.length : prompt.choices.findIndex((c) => c.selected);
     return [...arrowKeys(Number(key) - 1 - at), 'Space'];
   },
-  // On the field's row, Enter would send what is left in it, or hide it.
-  submit: (prompt) => [{ keys: prompt.freeRow?.selected ? ['Up', 'Enter'] : ['Enter'] }],
+  submit: () => [{ keys: ['Enter'] }],
 };
+
+function leaveField(prompt: ChoicePrompt): LeaveField | null {
+  // A number pressed on the «No» is typed as its note.
+  if (prompt.note?.selected) return { keys: ['Up'], left: (now) => !now.note?.selected };
+  const field = prompt.freeRow;
+  if (!field?.selected) return null;
+  // What is written in the field takes the Ups first, one per line. They stop at the first option, so
+  // one too many is harmless, and the cursor is only known to have settled once it is there.
+  return { keys: Array<string>((field.height ?? 1) + prompt.choices.length).fill('Up'), left: (now) => !!now.choices[0]?.selected };
+}
 
 /** A typed command that starts Copilot CLI: its program is `copilot`, by name or by path, maybe after environment assignments. */
 const COPILOT_COMMAND = /^(?:\w+=\S*\s+)*(\S*\/)?copilot(\s|$)/;
@@ -289,6 +323,7 @@ export const copilot: AgentProvider = {
   clearKeys: claude.clearKeys,
   parseChoices,
   answerKeys,
+  leaveField,
   freeAnswer,
   multipleAnswer,
   attach: true,

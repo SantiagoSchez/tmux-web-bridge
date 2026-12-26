@@ -21,6 +21,8 @@ const TIMING: Timing = { step: 100, limit: 4000 };
 /** A question read for the board is served as is until this old: every device polls it. */
 const FRESH_MS = 1500;
 
+/** tmux takes what is typed into a pane in copy mode for itself. */
+export const COPY_MODE = 'La ventana está en modo copia: no puede recibirlo ahora';
 const GONE = 'La pregunta ya no está';
 const FAILED = 'No se ha podido dar la respuesta: revisa la ventana';
 const DRAFT = 'Hay algo escrito en el campo de respuesta de la ventana';
@@ -104,10 +106,18 @@ class Typing {
 
   /** Takes the cursor off the question's field, where a number pressed would be typed in it. */
   async leaveField(prompt: ChoicePrompt): Promise<ChoicePrompt> {
-    const keys = this.agent.leaveField?.(prompt) ?? [];
-    if (!keys.length) return prompt;
-    await this.keys(keys);
-    return this.shows(prompt, (now) => !now.freeRow?.selected);
+    const leave = this.agent.leaveField?.(prompt);
+    if (!leave) return prompt;
+    await this.keys(leave.keys);
+    return this.shows(prompt, leave.left);
+  }
+
+  /** Enter on an option that takes a note, whose number only put the cursor on it, once the screen shows it there. */
+  async sendNote(asked: ChoicePrompt): Promise<void> {
+    const now = await this.shows(asked, (now) => !!now.note?.selected);
+    // Written before and left out of sight: it shows once the cursor is back.
+    if (now.note!.written) throw new BoardError(DRAFT, 409);
+    await this.keys(['Enter']);
   }
 
   /** Ticks and unticks until the boxes are those of `wanted`, each seen before the next. */
@@ -180,8 +190,12 @@ async function fieldHoldsTheMenu(asked: Asked, typing: Typing): Promise<boolean>
 export async function pickChoice(exec: TmuxExec, pane: string, asked: Asked, key: string, timing: Timing = TIMING): Promise<void> {
   const typing = new Typing(exec, pane, asked.agent, timing);
   if (await fieldHoldsTheMenu(asked, typing)) throw new BoardError(FIELD_OPEN, 409);
+  const note = asked.prompt.note?.key === key ? asked.prompt.note : null;
+  // A note half written there is not the owner's answer: Enter would send it.
+  if (note?.written) throw new BoardError(DRAFT, 409);
   const prompt = await typing.leaveField(asked.prompt);
   await typing.keys(asked.agent.answerKeys?.(prompt, key) ?? [key]);
+  if (note) await typing.sendNote(prompt);
 }
 
 /**
@@ -191,10 +205,11 @@ export async function pickChoice(exec: TmuxExec, pane: string, asked: Asked, key
  */
 export async function answerQuestion(
   exec: TmuxExec,
-  pane: Pick<PaneInfo, 'id' | 'agent' | 'agentMark' | 'state'>,
+  pane: Pick<PaneInfo, 'id' | 'agent' | 'agentMark' | 'state' | 'inMode'>,
   answer: { fingerprint: string; options?: string[]; text?: string },
   timing: Timing = TIMING,
 ): Promise<void> {
+  if (pane.inMode) throw new BoardError(COPY_MODE, 409);
   const asked = await readQuestion(exec, pane);
   if (!asked || fingerprintOf(asked.prompt) !== answer.fingerprint) throw new BoardError(GONE, 409);
   const { agent, prompt } = asked;
@@ -219,7 +234,8 @@ export async function answerQuestion(
   if (text && prompt.freeRow?.checked) throw new BoardError(DRAFT, 409);
   let now = await typing.tick(changes ? await typing.leaveField(prompt) : prompt, options);
   if (text) return typing.write(now, text);
-  now = await typing.dropDraft(multiple.dropDraft?.(now).length ? await typing.leaveField(now) : now);
+  // Nothing is sent from the field: Enter there sends what is written in it.
+  now = await typing.dropDraft(await typing.leaveField(now));
   await typing.run(multiple.submit(now));
 }
 
