@@ -255,7 +255,7 @@ export function expiredDone(tasks: BoardTask[], now: number): string[] {
 // the order of the cards. The panel only draws what these answer.
 
 /** A task's state on the board. */
-export type TaskState = 'launching' | 'queued' | 'failed' | 'question' | 'permission' | 'finished' | 'seen' | 'working' | 'lost' | 'offline';
+export type TaskState = 'launching' | 'queued' | 'failed' | 'question' | 'permission' | 'answered' | 'finished' | 'seen' | 'working' | 'lost' | 'offline';
 
 /** A task's state and, when it is its window's and the hub saw it begin, since when (epoch ms). */
 export interface TaskStatus {
@@ -302,6 +302,15 @@ export function taskState(t: BoardTask, machine: TaskMachine | undefined): TaskS
   return since === undefined ? { state } : { state, since };
 }
 
+/**
+ * The status the board shows for a task whose agent asks nothing any more while its window is still
+ * marked as asking (`answered` of TaskQuestionsResponse): the mark outlived what was asked. It has no
+ * time of its own, since the mark's is when the agent asked.
+ */
+export function withAnswered(status: TaskStatus | null, answered: boolean): TaskStatus | null {
+  return answered && (status?.state === 'question' || status?.state === 'permission') ? { state: 'answered' } : status;
+}
+
 /** The states that wait for the owner, the most urgent first: a question before a permission, as their panes' PRIO. */
 const WAITING: readonly TaskState[] = ['question', 'permission', 'finished', 'failed', 'lost'];
 
@@ -318,8 +327,8 @@ export interface BoardOrder {
   waiting: BoardTask[];
 }
 
-/** How urgent the states of Doing that do not wait are; one with no state goes before the machines that do not answer. */
-const calm = (state: TaskState | undefined): number => (state === 'working' ? 0 : state === 'seen' ? 1 : state === 'offline' ? 3 : 2);
+/** How urgent the states of Doing that do not wait are: an answered one first, since its agent may be idle, and one with no state before the machines that do not answer. */
+const calm = (state: TaskState | undefined): number => (state === 'answered' ? 0 : state === 'working' ? 1 : state === 'seen' ? 2 : state === 'offline' ? 4 : 3);
 
 /**
  * The order of the board, from each task's state by its id (taskState). Who waits goes by

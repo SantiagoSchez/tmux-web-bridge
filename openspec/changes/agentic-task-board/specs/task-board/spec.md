@@ -365,6 +365,12 @@ When the owner answers or attends to a task that waits, its detail SHALL stay op
 - **WHEN** its agent asks another question
 - **THEN** the header counts it again and the arrows stop at it
 
+#### Scenario: A window that keeps its mark after its question is gone
+
+- **GIVEN** a task whose agent was refused a permission a minute ago, with its window still marked as asking and nothing asked in it
+- **WHEN** the owner looks at the board
+- **THEN** the task says «Ya no pregunta nada» in place of «Pide permiso», the header and the arrows leave it out, and it goes in Doing before the tasks that work
+
 #### Scenario: The last one
 
 - **GIVEN** the detail of the only task that waits

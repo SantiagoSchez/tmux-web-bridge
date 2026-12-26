@@ -265,6 +265,8 @@ Text starting with «!» opens a shell. Claude Code takes it as text when the «
 
 The snapshot takes up to some seconds to say that an answered agent works. So once the hub accepts an answer or a text, the panel leaves that task out of who waits, in this device, until its pane changes state, its question has another fingerprint or 10 s pass. The last one brings back an answer that the agent did not take.
 
+A window can keep its mark after its question is gone: until a long command that was allowed ends, or for as long as an agent waits after a «No». The hub tells those tasks apart (D7), and the board gives them a state of their own, «Ya no pregunta nada», which does not wait and shows no time, since the mark's is when the agent asked. In Doing they go first among those that do not wait, since their agent may be idle. The panel keeps asking for their question by the window's mark, so the next one brings them back.
+
 A press on an arrow keeps the focus on it, and the title and state of the task it opens are announced in a `role="status"`; a tap on a card moves the focus to the detail.
 
 **Alternatives:** The index in the current list: after an answer everything moves up one place and the next arrow would skip a task. Going to the next one by itself after an answer: the owner would not see whether the agent took it, and asked for arrows. Leaving out a task once its detail was seen: a question would be lost by looking at it.

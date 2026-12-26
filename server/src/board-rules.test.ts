@@ -17,6 +17,7 @@ import {
   boardOrder,
   stepWaiting,
   waitsForOwner,
+  withAnswered,
   windowChanges,
   type QueueMachine,
   type TaskState,
@@ -351,8 +352,17 @@ test("a task's window and pane are found only where the task launched them", () 
 });
 
 test('the owner is waited for on a question, a permission, a finished turn, a failed launch and a lost window', () => {
-  const all: TaskState[] = ['launching', 'queued', 'failed', 'question', 'permission', 'finished', 'seen', 'working', 'lost', 'offline'];
+  const all: TaskState[] = ['launching', 'queued', 'failed', 'question', 'permission', 'answered', 'finished', 'seen', 'working', 'lost', 'offline'];
   assert.deepEqual(all.filter(waitsForOwner), ['failed', 'question', 'permission', 'finished', 'lost']);
+});
+
+test('a question or permission mark whose agent asks nothing any more is answered, with no time of its own', () => {
+  assert.deepEqual(withAnswered({ state: 'question', since: 5 }, true), { state: 'answered' });
+  assert.deepEqual(withAnswered({ state: 'permission', since: 5 }, true), { state: 'answered' });
+  assert.deepEqual(withAnswered({ state: 'permission', since: 5 }, false), { state: 'permission', since: 5 });
+  // What was said of an earlier mark says nothing of the one there is now.
+  assert.deepEqual(withAnswered({ state: 'finished', since: 9 }, true), { state: 'finished', since: 9 });
+  assert.equal(withAnswered(null, true), null);
 });
 
 /** The tasks and their states, for boardOrder. */
@@ -394,6 +404,22 @@ test('Doing shows who waits first, then who works, who was seen and who cannot b
     [question, 'question'],
   ]);
   assert.deepEqual(ids(order.doing), ids([question, working, workingLater, seen, unknown, offline]));
+});
+
+test('an answered task does not wait, and goes first among those that do not', () => {
+  const at = (doingAt: number) => inWindow({ doingAt });
+  const working = at(1);
+  const seen = at(2);
+  const answered = at(3);
+  const question = at(4);
+  const order = boardOf([
+    [working, 'working'],
+    [seen, 'seen'],
+    [answered, 'answered'],
+    [question, 'question'],
+  ]);
+  assert.deepEqual(ids(order.waiting), ids([question]));
+  assert.deepEqual(ids(order.doing), ids([question, answered, working, seen]));
 });
 
 test('Done shows the last one that got there first', () => {

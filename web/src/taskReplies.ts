@@ -3,7 +3,7 @@ import { useEffect } from 'preact/hooks';
 import type { TaskAnswerRequest, TaskMessageRequest, TaskQuestion, TaskQuestionsResponse } from '../../shared/types';
 import { api } from './api';
 import { toast } from './state';
-import { holdAnswered, paneStates, sawQuestion } from './taskBoard';
+import { asksNothing, holdAnswered, paneStates, sawQuestion, setAsksNothing } from './taskBoard';
 import { draftOf, editDraft } from './taskDrafts';
 
 // The questions of the agents of the board's tasks, and what the owner answers and writes to them
@@ -40,7 +40,9 @@ let readSoon: (delay: number) => void = () => {};
 
 /**
  * Keeps taskQuestions up to date while the board is on screen: polled while the page is visible
- * and some task waits for an answer or a permission, and at once when one starts to.
+ * and some task's window is marked as waiting for an answer or a permission, and at once when one
+ * starts to be. It follows the mark, not the board's state: an answered task is read too, so that
+ * its agent's next question is seen.
  */
 export function useTaskQuestions(): void {
   const asking = [...paneStates.value]
@@ -51,6 +53,7 @@ export function useTaskQuestions(): void {
     // Who no longer asks keeps no question: its next one is another.
     const ids = new Set(asking.split(' '));
     taskQuestions.value = Object.fromEntries(Object.entries(taskQuestions.peek()).filter(([id]) => ids.has(id)));
+    setAsksNothing([...asksNothing.peek()].filter((id) => ids.has(id)));
     if (!asking) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
@@ -61,9 +64,10 @@ export function useTaskQuestions(): void {
       const mine = ++latest;
       if (document.visibilityState === 'visible') {
         try {
-          const { questions } = await api<TaskQuestionsResponse>('/api/tasks/questions');
+          const { questions, answered } = await api<TaskQuestionsResponse>('/api/tasks/questions');
           if (stopped || mine !== latest) return;
           taskQuestions.value = questions;
+          setAsksNothing(answered);
           for (const [id, q] of Object.entries(questions)) if (q) sawQuestion(id, q.fingerprint);
         } catch {
           /* hub unreachable: try again on the next poll */

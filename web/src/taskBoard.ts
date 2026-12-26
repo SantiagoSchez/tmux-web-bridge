@@ -1,5 +1,5 @@
 import { computed, effect, signal } from '@preact/signals';
-import { boardOrder, inboxOrder, stepWaiting, taskState, waitsForOwner, type TaskStatus } from '../../shared/board';
+import { boardOrder, inboxOrder, stepWaiting, taskState, waitsForOwner, withAnswered, type TaskStatus } from '../../shared/board';
 import { hosts, taskDetail, tasks } from './state';
 
 // The board as it stands now: each task's state and the order of its cards, by the rules of
@@ -24,13 +24,25 @@ interface Held {
 
 const held = signal<ReadonlyMap<string, Held>>(new Map());
 
-/** Each task's state as the board shows it: an answered one works. */
+/** The tasks whose window is still marked as asking while their agent asks nothing any more, as the last read of the questions said (useTaskQuestions). */
+export const asksNothing = signal<ReadonlySet<string>>(new Set());
+
+/** Keeps them; the same ones again change nothing. */
+export function setAsksNothing(ids: string[]): void {
+  const now = asksNothing.peek();
+  if (ids.length !== now.size || ids.some((id) => !now.has(id))) asksNothing.value = new Set(ids);
+}
+
+/**
+ * Each task's state as the board shows it: one just answered from here works and, after that, one
+ * whose mark outlived its question is answered (withAnswered).
+ */
 export const taskStates = computed(
   () =>
     new Map<string, TaskStatus | null>(
       [...paneStates.value].map(([id, status]) => {
-        const answered = held.value.get(id);
-        return [id, answered ? { state: 'working', since: answered.at } : status];
+        const hold = held.value.get(id);
+        return [id, hold ? { state: 'working', since: hold.at } : withAnswered(status, asksNothing.value.has(id))];
       }),
     ),
 );

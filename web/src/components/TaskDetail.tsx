@@ -10,7 +10,7 @@ import { dropdownOpen } from './Select';
 import { ActionButton, ActionLabel, TASK_ACTIONS, taskCalls } from './taskActions';
 import { TaskMascot, TaskPlaces, taskView, type TaskView } from './TaskCard';
 import { originLink } from './TaskForm';
-import { TaskAsk, TaskWrite } from './TaskReply';
+import { asksOwner, TaskAsk, TaskWrite } from './TaskReply';
 import { ChangeLines } from './Tree';
 
 // The detail of a task: a panel at the right of the «Tareas» board on a computer, over the whole
@@ -114,7 +114,8 @@ export function TaskDetail({ t }: { t: BoardTask }) {
           </details>
         )}
       </div>
-      <TaskWrite key={`write-${t.id}`} t={t} view={view} agent={agent} />
+      {/* Decided here, so that a focus the box takes away with it stays in the detail. */}
+      {t.column === 'doing' && !asksOwner(view) && <TaskWrite key={`write-${t.id}`} t={t} view={view} agent={agent} />}
     </div>
   );
 }

@@ -24,6 +24,8 @@ const STATES: Record<TaskState, { label: (machine: string) => string; color: str
   failed: { label: () => 'No se ha podido lanzar', color: '--red', pose: 'rest' },
   question: { label: () => 'Te pregunta', color: '--mauve', pose: 'question' },
   permission: { label: () => 'Pide permiso', color: '--peach', pose: 'attention' },
+  // It tells neither that the agent works nor that it stopped, and its mascot only stands.
+  answered: { label: () => 'Ya no pregunta nada', color: '--overlay1', pose: 'rest' },
   finished: { label: () => 'Turno terminado', color: '--green', pose: 'done' },
   seen: { label: () => 'Turno terminado', color: '--green', pose: 'idle' },
   working: { label: () => 'Trabajando', color: '--yellow', pose: 'busy' },

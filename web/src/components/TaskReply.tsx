@@ -12,10 +12,15 @@ import type { TaskView } from './TaskCard';
 // detail, and «Escríbele algo» at the foot of the detail. Enter sends and Shift+Enter is a new
 // line, as in the notes.
 
+/** Whether the task's agent asks its owner something. While it does, there is no «Escríbele algo». */
+export const asksOwner = (view: TaskView) => view.state === 'question' || view.state === 'permission';
+
 /** What the agent of a task asks and what the owner answers it with. Nothing when there is nothing to tell. */
 export function TaskAsk({ t, view }: { t: BoardTask; view: TaskView }) {
   if (t.column !== 'doing') return null;
-  const asking = view.state === 'question' || view.state === 'permission';
+  const asking = asksOwner(view);
+  // Its window is still marked as asking: there may be something of it to look at there.
+  const answered = view.state === 'answered';
   const q = asking ? taskQuestions.value[t.id] : undefined;
   const draft = draftOf(t.id);
   const busy = sending.value.has(t.id);
@@ -23,9 +28,10 @@ export function TaskAsk({ t, view }: { t: BoardTask; view: TaskView }) {
   const told = error?.from === 'answer' ? error : undefined;
   /** An answer half written whose question no longer takes it: it stays, to be sent as a text or copied. */
   const orphan = draft.answering && !!draft.answer.trim() && (asking ? q !== undefined && !q?.freeText : true);
-  if (q === undefined && !orphan && !told) return null;
+  if (q === undefined && !answered && !orphan && !told) return null;
   return (
     <div class="tb-ask">
+      {answered && <WindowButton view={view} />}
       {q === null && (
         <>
           <p class="tb-ask-note">No se puede leer desde aquí lo que pregunta: contesta en la terminal.</p>
@@ -218,9 +224,8 @@ function Refusal({ error, view }: { error: ReplyError; view: TaskView }) {
   );
 }
 
-/** «Escríbele algo»: a text for the agent of a task in Doing, at the foot of its detail while it asks nothing. */
+/** «Escríbele algo»: a text for the agent of a task in Doing, at the foot of its detail while it asks nothing (`asksOwner`). */
 export function TaskWrite({ t, view, agent }: { t: BoardTask; view: TaskView; agent?: string }) {
-  if (t.column !== 'doing' || view.state === 'question' || view.state === 'permission') return null;
   const busy = sending.value.has(t.id);
   const error = replyErrors.value[t.id];
   const send = () => writeToTask(t.id, 'message');
