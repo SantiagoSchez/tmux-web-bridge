@@ -23,7 +23,8 @@
   <a href="#instalación">Instalación</a> ·
   <a href="#cuentas-de-claude">Cuentas de Claude</a> ·
   <a href="#cuentas-de-gemini">Cuentas de Gemini</a> ·
-  <a href="#seguridad">Seguridad</a>
+  <a href="#seguridad">Seguridad</a> ·
+  <a href="#licencia">Licencia</a>
 </p>
 
 <p align="center">
@@ -432,3 +433,7 @@ scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statuslin
 | 401 al abrir el panel | Con `auth.method: tailscale`, estás entrando sin `tailscale serve`. |
 | «Código incorrecto» en la verificación en dos pasos | La hora del móvil o del servidor va desfasada más de 30 s. |
 | `posix_spawnp failed` | Permisos del `spawn-helper` de node-pty: `node scripts/fix-node-pty.mjs`. |
+
+## Licencia
+
+[Apache 2.0](LICENSE) © 2026 Santiago Sánchez Sobrino. Puedes usar twb, modificarlo y distribuirlo, también con fines comerciales. Si lo distribuyes, con cambios o sin ellos, conserva la licencia y los avisos de [NOTICE](NOTICE), que nombran al autor y enlazan este repositorio, e indica qué ficheros has cambiado.
