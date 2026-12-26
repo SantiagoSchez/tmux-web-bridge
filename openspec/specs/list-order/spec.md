@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines the order of the machines, spaces and windows in the panel's side list: how the owner changes it, by dragging or from the «⋯» menus, where each order is kept so every device sees it, and how a machine keeps the order of its spaces as spaces open and close.
+Defines how the owner changes the order of the spaces, windows and machines in the panel's side list, by dragging or from the «⋯» menus, where each order is kept so every device sees it, and how a machine's tmux numbers its own spaces as they open and close.
 
 ## Requirements
 

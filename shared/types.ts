@@ -723,7 +723,7 @@ export interface StatusPane {
   /** The machine's id. */
   host: string;
   hostName: string;
-  /** The space: its tmux session's name, and its number when it has one. */
+  /** The space: its tmux session's name, and the number its machine's tmux gives it when it has one (not the panel's list's). */
   space: string;
   spaceNum: number | null;
   /** @3 */

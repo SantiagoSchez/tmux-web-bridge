@@ -2,7 +2,7 @@
 
 ## Purpose
 
-How loaded each of the owner's machines is (CPU, memory, temperature) and which processes load it, read by the hub and shown under the machine's name in the side list, with its detail on hover or tap.
+How loaded each of the owner's machines is (CPU, memory, temperature) and which processes load it, read by the hub and shown under the machine's name in the side list's «Máquinas» block (under «Espacios» with a single machine), with its detail on hover or tap.
 
 ## Requirements
 

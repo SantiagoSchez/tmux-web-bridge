@@ -79,7 +79,7 @@ printed() {  # formato y destino: lo que tmux tiene, en PRINTED (entero, con sus
 }
 # Los espacios como «número nombre», por número, en una línea.
 listed() { tm list-sessions -F '#{@space_num} #{session_name}' | grep -v " _tw-" | sort -n | paste -sd " " -; }
-# El panel (orderSpaces) numera los espacios: «num sesión num sesión …».
+# Numera los espacios a mano: «num sesión num sesión …».
 number() { while [ $# -gt 0 ]; do tm set-option -t "$2:" @space_num "$1"; shift 2; done; }
 
 # Un cliente de tmux con su propio pty que se queda conectado. Uso: client <argumentos de tmux>.

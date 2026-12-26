@@ -2,7 +2,7 @@
 
 ## Purpose
 
-How the first screen of «Nuevo espacio» and «Nueva ventana» is laid out, so that the folder list stays the main thing to pick from, and how an added folder is taken out of a machine's list from that dialog.
+How «Nuevo espacio» and «Nueva ventana» are laid out, so that the folder list, of every connected machine in the first, stays the main thing to pick from, how the machine of a new space is chosen, and how an added folder is taken out of a machine's list from that dialog.
 
 ## Requirements
 

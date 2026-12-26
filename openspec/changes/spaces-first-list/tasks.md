@@ -58,33 +58,42 @@
 
 ## 6. Audit of the payloads
 
-- [ ] 6.1 List every producer and consumer of `spaceOrder`, `moveSpace`, `HostInfo` and `HubStatus` in `server`, `shared`, `web`, `browser-extension` and `stream-deck-plugin`, and confirm each one is updated or not affected. Write the list under this task.
-- [ ] 6.2 List every place that flattens spaces by machine or reads `SessionInfo.num`, and confirm each one follows the list's order or needs the machine's own number. Write the list under this task.
+- [x] 6.1 List every producer and consumer of `spaceOrder`, `moveSpace`, `HostInfo` and `HubStatus` in `server`, `shared`, `web`, `browser-extension` and `stream-deck-plugin`, and confirm each one is updated or not affected. Write the list under this task.
+  - `spaceOrder` (server to panel): produced by `broadcastSpaceOrder` and by the first messages of a connection, in `server/src/index.ts`; consumed by `web/src/ws.ts` alone, which fills `spaceOrder` of `state.ts`. Updated.
+  - `moveSpace` (panel to server): produced by `hub.moveSpace` of `web/src/ws.ts`, which `moveSpace` of `menus.ts` calls for the drag and the menu; consumed by `server/src/index.ts` through `spaceMove` of `space-order.ts`. Updated.
+  - `orderSpaces`: no producer or consumer left in the code.
+  - `HostInfo.offlineSince`: produced by `server/src/host.ts`, read by `shared/space-list.ts` for the «Máquinas» block. It is optional, so no other reader of `HostInfo` is affected.
+  - `HubStatus`: produced by `hubStatus` of `server/src/status.ts`, whose panes now follow the list's order; its shape does not change. Consumed by `stream-deck-plugin`, which takes the panes in the order they come and never reads `spaceNum`: not affected. `browser-extension` reads neither `HubStatus` nor `HostInfo`.
+- [x] 6.2 List every place that flattens spaces by machine or reads `SessionInfo.num`, and confirm each one follows the list's order or needs the machine's own number. Write the list under this task.
+  - Follow the list's order, through `listedSpaces` in `web/src`: `Tree.tsx`, `menus.ts`, `pending` of `state.ts`, `Palette.tsx`, `Grid.tsx`, `LimitsBar.tsx` and `shortcuts.ts`. On the server, `status.ts` through `listSpaces`.
+  - Need the machine's own number: `bySpaceOrder` in `host.ts`, `server/src/space-order.ts` and `shared/space-order.ts` (the order in which a machine's spaces join the list), `spaceNum` of `status.ts`, and `web/src/updates.ts` (whether the machine's kit numbers its spaces).
+  - `tasks.ts` offers the spaces of one machine to the extension, in that machine's order.
+  - The rest look up one space or window, or visit all of them with no visible order: not affected.
 
 ## 7. Checks on a running hub
 
-- [ ] 7.1 Boot smoke test: start the hub on a free port with a temporary data directory, wait for its ready line, check that a WebSocket client receives `spaceOrder` before `tree`, and stop it.
-- [ ] 7.2 Start an isolated hub with two machines (a fake `ssh` and a tmux of its own for each, with `-f /dev/null` and its socket named in every call) for 7.3 to 7.5. Never the user's tmux.
-- [ ] 7.3 In a browser, at 240 px, on a wide screen and at a phone's size, in the detailed and compact lists: badges and cut names, numbers, drag with the mouse and by touch across machines, the menus, Ctrl+Shift+N across machines, the block folded and unfolded, and the view with a single machine.
-- [ ] 7.4 In the same hub: a folder on two machines, Enter with it, «¿En qué máquina?» and its ways back, the agent selector with two different commands, «Nueva ventana» and a machine's «⋯».
-- [ ] 7.5 Cut one machine for more than a minute, check the notice, the numbers and the block, and bring it back; restart its tmux with the same spaces and check that they take their places.
+- [x] 7.1 Boot smoke test: start the hub on a free port with a temporary data directory, wait for its ready line, check that a WebSocket client receives `spaceOrder` before `tree`, and stop it.
+- [x] 7.2 Start an isolated hub with two machines (a fake `ssh` and a tmux of its own for each, with `-f /dev/null` and its socket named in every call) for 7.3 to 7.5. Never the user's tmux.
+- [x] 7.3 In a browser, at 240 px, on a wide screen and at a phone's size, in the detailed and compact lists: badges and cut names, numbers, drag with the mouse and by touch across machines, the menus, Ctrl+Shift+N across machines, the block folded and unfolded, and the view with a single machine.
+- [x] 7.4 In the same hub: a folder on two machines, Enter with it, «¿En qué máquina?» and its ways back, the agent selector with two different commands, «Nueva ventana» and a machine's «⋯».
+- [x] 7.5 Cut one machine for more than a minute, check the notice, the numbers and the block, and bring it back; restart its tmux with the same spaces and check that they take their places.
 
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 8.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`.
-- [ ] 8.2 Run `pnpm --filter web typecheck`.
-- [ ] 8.3 Run `pnpm --filter browser-extension typecheck` and `pnpm --filter stream-deck-plugin typecheck`, since both read `shared/types.ts`.
-- [ ] 8.4 Run `ka pr-check --before-review`, fix every failure and commit the fix with `/ka:commit`.
+- [x] 8.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`.
+- [x] 8.2 Run `pnpm --filter web typecheck`.
+- [x] 8.3 Run `pnpm --filter browser-extension typecheck` and `pnpm --filter stream-deck-plugin typecheck`, since both read `shared/types.ts`.
+- [x] 8.4 Run `ka pr-check --before-review`, fix every failure and commit the fix with `/ka:commit`.
 
 ## 9. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 9.1 Run `/ka:update-docs`: the server standards (the space order's store, and `orderWindows` alone as the action that reorders tmux), the web standards (the list's order comes from one computed signal) and the host-kit standards (the hub no longer writes `@space_num`).
-- [ ] 9.2 Update `README.md`: the shortcuts, «Nuevo espacio», «Ordenar la lista arrastrando», «Programar mensaje» and, in «Ruta de estado», the order of the panes and what `spaceNum` is.
-- [ ] 9.3 Bring the Purpose of `openspec/specs/list-order`, `machine-head` and `new-space-dialog` up to date in their main files.
-- [ ] 9.4 Add the changelog entry with `/ka:changelog`.
-- [ ] 9.5 Commit the group with `/ka:commit`.
+- [x] 9.1 Run `/ka:update-docs`: the server standards (the space order's store, and `orderWindows` alone as the action that reorders tmux), the web standards (the list's order comes from one computed signal) and the host-kit standards (the hub no longer writes `@space_num`).
+- [x] 9.2 Update `README.md`: the shortcuts, «Nuevo espacio», «Ordenar la lista arrastrando», «Programar mensaje» and, in «Ruta de estado», the order of the panes and what `spaceNum` is.
+- [x] 9.3 Bring the Purpose of `openspec/specs/list-order`, `machine-head` and `new-space-dialog` up to date in their main files.
+- [x] 9.4 Add the changelog entry with `/ka:changelog`.
+- [x] 9.5 Commit the group with `/ka:commit`.
 
 ## 10. Review loop
 <!-- ka-step: 6 -->

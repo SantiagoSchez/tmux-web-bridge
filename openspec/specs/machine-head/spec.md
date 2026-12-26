@@ -2,7 +2,7 @@
 
 ## Purpose
 
-What a machine's head shows in the side list, and the small line under it: the machine's name with its buttons, then its state (its spaces, connecting or offline), so that the name keeps all the room the sidebar leaves it.
+What a machine's row shows in the «Máquinas» block at the foot of the side list: its name with its «⋯», and under it a small line with its load or its connection, so that the name keeps all the room the sidebar leaves it.
 
 ## Requirements
 
