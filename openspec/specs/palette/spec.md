@@ -55,7 +55,7 @@ The «⋯» menu of an open window SHALL have an entry «Buscar» that opens the
 
 ### Requirement: «Acciones» lists the panel's actions
 
-«Acciones» SHALL list, and run when chosen: «Nuevo espacio» (one per machine when there are several), «Nota rápida», «Vista de ventanas», «Actividad», «Tareas», one «Ajustes › …» per settings section and, on a computer, «Plegar la lista» and «Plegar los scratchpads». With a window open it SHALL also list «Nueva ventana en este espacio», «Ficheros cambiados» and «Explorar la carpeta de la ventana». An action with a shortcut SHALL show it.
+«Acciones» SHALL list, and run when chosen: one «Nuevo espacio», whatever the number of machines, while one is connected, «Nota rápida», «Vista de ventanas», «Actividad», «Tareas», one «Ajustes › …» per settings section and, on a computer, «Plegar la lista» and «Plegar los scratchpads». With a window open it SHALL also list «Nueva ventana en este espacio», «Ficheros cambiados» and «Explorar la carpeta de la ventana». An action with a shortcut SHALL show it.
 
 #### Scenario: A settings section
 
@@ -79,7 +79,7 @@ The «⋯» menu of an open window SHALL have an entry «Buscar» that opens the
 
 - **GIVEN** two connected machines, `linux-box` and `mac-mini`, and no window open
 - **WHEN** the owner types «nuevo espacio» in «Acciones»
-- **THEN** it offers one «Nuevo espacio» for each machine, with the machine's name
+- **THEN** it offers a single «Nuevo espacio», and choosing it opens the dialog with the folders of both machines
 
 ### Requirement: «Acciones» runs an automation
 
