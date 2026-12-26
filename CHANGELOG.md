@@ -4,6 +4,21 @@ Todos los cambios relevantes del proyecto, del más reciente al más antiguo. La
 
 No edites este fichero a mano: cada cambio registra una entrada con `ka changelog add` (la skill `/ka:changelog`), y `/ka:release` compila las entradas pendientes en una sección nueva.
 
+## 1.56.0 - 2026-12-26
+
+### Añadido
+
+- twb se publica ahora con la licencia Apache 2.0: puedes usarlo, modificarlo y distribuirlo, también con fines comerciales, si conservas la licencia y los avisos del fichero NOTICE.
+
+### Cambiado
+
+- «Pendientes», los espacios y «Máquinas» tienen ahora cada uno su propia barra de scroll en la lista. «Pendientes» se queda arriba y «Máquinas», al pie, con cinco máquinas a la vista como mucho al desplegarla.
+- «Pendientes» y «Espacios» se pliegan al pulsar su título, como «Máquinas», y enseñan a la derecha cuántos hay. Cada dispositivo recuerda cómo los dejaste.
+
+### Corregido
+
+- Corregidas las mascotas de «Colores de las mascotas», que se salían de su recuadro. La opción que abre ese diálogo lleva ahora un icono como los del resto de su menú.
+
 ## 1.55.1 - 2026-12-26
 
 ### Cambiado
