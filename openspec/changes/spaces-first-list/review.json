@@ -4,7 +4,13 @@
   "budget": {
     "maxRounds": 3,
     "extensions": [],
-    "resets": []
+    "resets": [
+      {
+        "reason": "The owner asked, while trying the branch, for each folder to show once in the new space dialog, and for the machine to be asked after picking a folder that several machines have",
+        "at": "2026-12-26T02:28:42.378Z",
+        "afterRound": 5
+      }
+    ]
   },
   "rounds": [
     {

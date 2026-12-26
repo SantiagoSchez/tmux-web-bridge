@@ -120,11 +120,11 @@
 
 ## 13. One row for a folder of several machines
 
-- [ ] 13.1 Delegate this group to `ka-developer`: layers server (with `shared/`) and web, tasks 13.2 and 13.3, `design.md` (D13) and the delta of `new-space-dialog`.
-- [ ] 13.2 Test first, then `shared/new-space.ts`: rows and headings with one place per machine, the joining of D13, the search, the folders gone from a disk and what Enter picks. Verify in `server/src/new-space.test.ts`, failing first.
-- [ ] 13.3 The dialog: the badge, the step «¿En qué máquina?» for a row, a «＋» and a «⋯» of several machines, with each path, and the ways back. Verify on the isolated hub at a phone's size by touch and on a wide screen, with a folder on two machines, one kept in different places, one gone from a disk, a git repository, a slow machine, and one machine alone.
-- [ ] 13.4 Bring `README.md`, the changelog entry and the feature catalogue up to date.
-- [ ] 13.5 Commit the group with `/ka:commit`.
+- [x] 13.1 Delegate this group to `ka-developer`: layers server (with `shared/`) and web, tasks 13.2 and 13.3, `design.md` (D13) and the delta of `new-space-dialog`.
+- [x] 13.2 Test first, then `shared/new-space.ts`: rows and headings with one place per machine, the joining of D13, the search, the folders gone from a disk and what Enter picks. Verify in `server/src/new-space.test.ts`, failing first.
+- [x] 13.3 The dialog: the badge, the step «¿En qué máquina?» for a row, a «＋» and a «⋯» of several machines, with each path, and the ways back. Verify on the isolated hub at a phone's size by touch and on a wide screen, with a folder on two machines, one kept in different places, one gone from a disk, a git repository, a slow machine, and one machine alone.
+- [x] 13.4 Bring `README.md`, the changelog entry and the feature catalogue up to date.
+- [x] 13.5 Commit the group with `/ka:commit`.
 
 ## 14. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

@@ -3,7 +3,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
 import { AGENTS, type AgentId } from '../../../shared/agents';
 import { folderNameProblem, homePath, sameFolder } from '../../../shared/folders';
 import { MASCOT_PALETTES, paletteName } from '../../../shared/mascot-palettes';
-import { enterTarget, folderGroups, referenceMachine, type FolderItem } from '../../../shared/new-space';
+import { enterTarget, folderGroups, openablePlaces, referenceMachine, type FolderItem, type FolderPlace } from '../../../shared/new-space';
 import type { ActionOp, AddedFolderTarget, ExtLaunchResult, HostInfo, ProjectList, WindowWorktree, WorktreeList, WorktreeRemoval } from '../../../shared/types';
 import { worktreeNameProblem } from '../../../shared/worktree';
 import { blockedReason, worktreeRemoval, worktreeWarnings } from '../../../shared/worktree-removal';
@@ -411,18 +411,32 @@ type Way = 'where' | 'temp' | 'empty';
 const WAY_NAMES: Record<Way, string> = { where: 'Otra carpeta', temp: 'Carpeta temporal', empty: 'Espacio vacío' };
 
 /**
+ * What a row, a «＋» or a «⋯» does with the folder of one of its machines: open it, make a folder
+ * inside it, or show what to do with it. `places` are the machines it can be asked of.
+ */
+type Deed =
+  | { for: 'open' | 'new'; name: string; places: FolderPlace[] }
+  | { for: 'more'; name: string; places: FolderPlace[]; subfolders: boolean };
+
+/** What «¿En qué máquina?» is asked for: one of the ways without a folder, or a folder that several have. */
+type Ask = { for: 'way'; way: Way } | Deed;
+
+/**
  * What «Nuevo espacio» shows: the folders, «Otra carpeta» (browsing from `at`), the name of
  * a new folder (asked from the list or from «Otra carpeta»), where claude starts in a repo,
- * what to do with an added folder, or which machine one of the ways without a folder is for.
+ * what to do with an added folder, or which machine a way or a folder is for. A step that goes
+ * back to where the owner came from keeps it in `from`.
  */
 type ProjectStep =
   | { kind: 'list' }
-  | { kind: 'machine'; way: Way }
-  | { kind: 'folder'; host: HostInfo; folder: AddedFolder }
+  | { kind: 'machine'; ask: Ask }
+  | { kind: 'folder'; host: HostInfo; folder: AddedFolder; from: ProjectStep }
   | { kind: 'where'; host: HostInfo; at?: string }
-  | { kind: 'name'; host: HostInfo; parent: string; from: 'list' | 'where' }
-  | { kind: 'repo'; item: FolderItem; repo: Repo }
-  | { kind: 'worktree'; item: FolderItem; repo: Repo };
+  | { kind: 'name'; host: HostInfo; parent: string; from: ProjectStep }
+  | { kind: 'repo'; item: FolderPlace; repo: Repo; from: ProjectStep }
+  | { kind: 'worktree'; item: FolderPlace; repo: Repo; from: ProjectStep };
+
+const LIST: ProjectStep = { kind: 'list' };
 
 /**
  * "Nuevo espacio" on machines with folders, like the `c` shell function: pick a folder and the
@@ -430,8 +444,8 @@ type ProjectStep =
  * open space of that name is reused. «Otra carpeta» browses a machine: the folder shown is added
  * to its folders and opened as one of the list, or a new folder is made inside it, as inside a
  * folder with subfolders (its ＋). An added folder can be taken out of the list (its ⋯), the disk
- * untouched. With several machines in `d.hosts`, their folders make one list, and what no folder
- * gives a machine for asks which. From «Nueva ventana» (with `d.session`), the same on its
+ * untouched. With several machines in `d.hosts`, their folders make one list, each folder once
+ * whatever the machines that have it, and what does not give one machine asks which. From «Nueva ventana» (with `d.session`), the same on its
  * machine, but in a new window of that space.
  */
 function ProjectDialog({ d, close: closeDialog }: { d: Extract<Dialog, { kind: 'project' }>; close: () => void }) {
@@ -439,7 +453,9 @@ function ProjectDialog({ d, close: closeDialog }: { d: Extract<Dialog, { kind: '
   const [lists, setLists] = useState<Record<string, ProjectList | null>>({});
   const [query, setQuery] = useState('');
   const [busy, setBusy] = useState(false);
-  const [step, setStep] = useState<ProjectStep>({ kind: 'list' });
+  const [step, setStep] = useState<ProjectStep>(LIST);
+  /** The folder whose repo is being asked for, until it answers or the step that asked is left. */
+  const asking = useRef<object | null>(null);
   const several = d.hosts.length > 1;
   // Once this dialog is closed, what a machine answers late opens nothing and closes nothing else.
   const shown = () => dialog.value === d;
@@ -472,6 +488,7 @@ function ProjectDialog({ d, close: closeDialog }: { d: Extract<Dialog, { kind: '
   });
   const rows = useMemo(() => folderGroups(answered, q), [lists, q]);
   const hostOf = (id: string) => d.hosts.find((h) => h.id === id)!;
+  const names = (places: FolderPlace[]) => places.map((p) => hostOf(p.host).name);
   const abs = (host: HostInfo, path: string) => homePath(path, lists[host.id]?.home ?? '');
 
   const win = d.session;
@@ -483,8 +500,8 @@ function ProjectDialog({ d, close: closeDialog }: { d: Extract<Dialog, { kind: '
   /** What a launch on a machine sends: the agent shown; none where its command starts none, and the hub types that command as it is. */
   const sent = (host: HostInfo) => (choosesAgent(host.id) ? offered : undefined);
   /** A repo's steps know the folder: there the proposal is the folder's own. */
-  const agentFor = (i: FolderItem): AgentId => picked ?? agentProposal(i.host, i);
-  const repoAgent = (i: FolderItem) => (choosesAgent(i.host) ? agentFor(i) : undefined);
+  const agentFor = (i: FolderPlace): AgentId => picked ?? agentProposal(i.host, i);
+  const repoAgent = (i: FolderPlace) => (choosesAgent(i.host) ? agentFor(i) : undefined);
   const run = async (host: HostInfo, op: ActionOp) => {
     setBusy(true);
     try {
@@ -498,7 +515,7 @@ function ProjectDialog({ d, close: closeDialog }: { d: Extract<Dialog, { kind: '
     }
   };
   /** In the folder itself. */
-  const openHere = (i: FolderItem, agent: AgentId | undefined) =>
+  const openHere = (i: FolderPlace, agent: AgentId | undefined) =>
     run(
       hostOf(i.host),
       win
@@ -506,19 +523,21 @@ function ProjectDialog({ d, close: closeDialog }: { d: Extract<Dialog, { kind: '
         : { op: 'openProject', folder: i.folder, sub: i.sub, skipPermissions: prefs.value.skipPermissions, agent },
     );
   /** A repo asks first where the agent starts: in it, in one of its worktrees or in a new one. */
-  const open = async (i: FolderItem) => {
+  const open = async (i: FolderPlace, from: ProjectStep) => {
+    const mine = (asking.current = {});
     setBusy(true);
     let repo: WorktreeList;
     try {
       repo = await hub.action<WorktreeList>(i.host, { op: 'listWorktrees', folder: i.folder, sub: i.sub });
     } catch {
-      setBusy(false); // the error is already a toast
+      if (asking.current === mine) setBusy(false); // the error is already a toast
       return;
     }
-    if (!shown()) return;
+    if (!shown() || asking.current !== mine) return;
+    asking.current = null;
     if (!repo.repo) return openHere(i, sent(hostOf(i.host)));
     setBusy(false);
-    setStep({ kind: 'repo', item: i, repo });
+    setStep({ kind: 'repo', item: i, repo, from });
   };
   /** A new folder with subfolders opens no space: back to the list, where it is a group now, empty. */
   const addGroup = async (host: HostInfo, parent: string, name: string) => {
@@ -527,7 +546,7 @@ function ProjectDialog({ d, close: closeDialog }: { d: Extract<Dialog, { kind: '
       await hub.action(host.id, { op: 'createFolder', parent, name, subfolders: true });
       setQuery('');
       await load(host);
-      setStep({ kind: 'list' });
+      setStep(LIST);
     } catch {
       // the error is already a toast
     } finally {
@@ -555,18 +574,19 @@ function ProjectDialog({ d, close: closeDialog }: { d: Extract<Dialog, { kind: '
     // A folder with subfolders, added now or there already, opens nothing: the list shows it.
     if (target.group) {
       setQuery('');
-      setStep({ kind: 'list' });
+      setStep(LIST);
       setBusy(false);
       return;
     }
-    void open({ key: `${host.id}\t${target.folder}\t${target.sub ?? ''}`, host: host.id, name: target.name, folder: target.folder, sub: target.sub });
+    const at = homePath(target.sub === undefined ? target.folder : `${target.folder}/${target.sub}`, lists[host.id]?.home ?? '');
+    void open({ host: host.id, name: target.name, folder: target.folder, sub: target.sub, path: at, missing: false }, LIST);
   };
 
   const make = (host: HostInfo, parent: string, name: string, subfolders: boolean) =>
     subfolders
       ? addGroup(host, parent, name)
       : run(host, { op: 'createFolder', parent, name, skipPermissions: prefs.value.skipPermissions, session: win?.id, agent: sent(host) });
-  const back = () => setStep({ kind: 'list' });
+  const back = () => setStep(LIST);
   /** Out of the machine's list for every device; here at once, since the hub sends no reply to wait for. */
   const remove = (host: HostInfo, f: AddedFolder) => {
     if (!removeFolder(host.id, f.path, f.subfolders)) return;
@@ -576,7 +596,7 @@ function ProjectDialog({ d, close: closeDialog }: { d: Extract<Dialog, { kind: '
     });
     back();
   };
-  const openWorktree = async (i: FolderItem, path: string) => {
+  const openWorktree = async (i: FolderPlace, path: string) => {
     const agent = repoAgent(i);
     setBusy(true);
     try {
@@ -607,10 +627,19 @@ function ProjectDialog({ d, close: closeDialog }: { d: Extract<Dialog, { kind: '
     }
   };
   /** None of them says which machine: with several, it is asked first. */
-  const choose = (way: Way) => (several ? setStep({ kind: 'machine', way }) : go(way, d.hosts[0]));
+  const choose = (way: Way) => (several ? setStep({ kind: 'machine', ask: { for: 'way', way } }) : go(way, d.hosts[0]));
+  const act = (deed: Deed, place: FolderPlace, from: ProjectStep) => {
+    const host = hostOf(place.host);
+    if (deed.for === 'more') setStep({ kind: 'folder', host, folder: { name: place.name, path: place.folder, subfolders: deed.subfolders }, from });
+    else if (deed.for === 'new') setStep({ kind: 'name', host, parent: place.folder, from });
+    else void open(place, from);
+  };
+  /** A folder that one machine has is acted on at once; one that several have asks which first. */
+  const ask = (deed: Deed) => (deed.places.length === 1 ? act(deed, deed.places[0], LIST) : setStep({ kind: 'machine', ask: deed }));
+  const pick = (row: FolderItem) => ask({ for: 'open', name: row.name, places: openablePlaces(row) });
 
   if (step.kind === 'repo') {
-    const { item, repo } = step;
+    const { item, repo, from } = step;
     return (
       <RepoStep
         d={d}
@@ -620,26 +649,42 @@ function ProjectDialog({ d, close: closeDialog }: { d: Extract<Dialog, { kind: '
         home={lists[item.host]?.home ?? ''}
         busy={busy}
         close={close}
-        back={back}
+        back={() => setStep(from)}
         agent={repoAgent(item)}
         onAgent={setPicked}
         here={() => void openHere(item, repoAgent(item))}
         worktree={(path) => void openWorktree(item, path)}
-        fresh={() => setStep({ kind: 'worktree', item, repo })}
+        fresh={() => setStep({ kind: 'worktree', item, repo, from })}
       />
     );
   }
   if (step.kind === 'worktree') {
-    const { item, repo } = step;
-    return <WorktreeStep d={d} host={hostOf(item.host)} item={item} agent={agentFor(item)} onAgent={setPicked} close={close} back={() => setStep({ kind: 'repo', item, repo })} />;
+    const { item, repo, from } = step;
+    return <WorktreeStep d={d} host={hostOf(item.host)} item={item} agent={agentFor(item)} onAgent={setPicked} close={close} back={() => setStep({ kind: 'repo', item, repo, from })} />;
   }
   if (step.kind === 'machine') {
-    const { way } = step;
-    return <MachineStep machines={d.hosts} way={way} busy={busy} agent={offered} onAgent={setPicked} pick={(host) => go(way, host)} back={back} />;
+    const asked = step.ask;
+    const leave = () => {
+      // A repo still being asked for would otherwise show over the list just gone back to.
+      if (asking.current) {
+        asking.current = null;
+        setBusy(false);
+      }
+      back();
+    };
+    if (asked.for === 'way') {
+      // «Temporal» launches with the tap on a machine.
+      const launch = asked.way === 'temp' ? { agent: offered, onAgent: setPicked } : undefined;
+      return <MachineStep subtitle={WAY_NAMES[asked.way]} machines={d.hosts.map((host) => ({ host }))} busy={busy} launch={launch} pick={(host) => go(asked.way, host)} back={leave} />;
+    }
+    const machines = asked.places.map((p) => ({ host: hostOf(p.host), hint: `${p.path}${p.missing ? ' · no está' : ''}` }));
+    const launch = asked.for === 'open' ? { agent: asked.places.some((p) => choosesAgent(p.host)) ? offered : undefined, onAgent: setPicked } : undefined;
+    const subtitle = asked.for === 'open' ? asked.name : asked.for === 'new' ? `Nueva carpeta en ${asked.name}` : `Opciones de ${asked.name}`;
+    return <MachineStep subtitle={subtitle} machines={machines} busy={busy} launch={launch} pick={(host) => act(asked, asked.places.find((p) => p.host === host.id)!, step)} back={leave} />;
   }
   if (step.kind === 'folder') {
-    const { host, folder } = step;
-    return <FolderStep host={host} folder={folder} path={abs(host, folder.path)} back={back} remove={(f) => remove(host, f)} />;
+    const { host, folder, from } = step;
+    return <FolderStep host={host} folder={folder} path={abs(host, folder.path)} back={() => setStep(from)} depth={from.kind === 'machine' ? 2 : 1} remove={(f) => remove(host, f)} />;
   }
   if (step.kind === 'where') {
     const { host } = step;
@@ -654,73 +699,85 @@ function ProjectDialog({ d, close: closeDialog }: { d: Extract<Dialog, { kind: '
         agent={sent(host)}
         onAgent={setPicked}
         open={(path, subfolders) => void addExisting(host, path, subfolders)}
-        create={(parent) => setStep({ kind: 'name', host, parent, from: 'where' })}
+        create={(parent) => setStep({ kind: 'name', host, parent, from: { kind: 'where', host, at: parent } })}
       />
     );
   }
   if (step.kind === 'name') {
-    const { host, parent } = step;
-    // From «Otra carpeta», back to it on the same folder.
-    const toWhere = step.from === 'where' ? () => setStep({ kind: 'where', host, at: parent }) : back;
+    const { host, parent, from } = step;
     return (
       <Sheet title="Nueva carpeta" subtitle={`en ${abs(host, parent)} · ${host.name}`} onClose={close}>
-        <NewFolderForm hostId={host.id} space={win?.name} parent={parent} value={q} busy={busy} focus agent={sent(host)} onAgent={setPicked} back={toWhere} create={(name, sub) => make(host, parent, name, sub)} />
+        <NewFolderForm hostId={host.id} space={win?.name} parent={parent} value={q} busy={busy} focus agent={sent(host)} onAgent={setPicked} back={() => setStep(from)} create={(name, sub) => make(host, parent, name, sub)} />
       </Sheet>
     );
   }
 
-  /** The ⋯ of an added folder: what to do with it (take it out of the list). */
-  const more = (host: HostInfo, f: AddedFolder) => (
-    <button class="icon-btn small-btn" disabled={busy} aria-label={`Opciones de ${f.name}${several ? ` en ${host.name}` : ''}`} title="Opciones" onClick={() => setStep({ kind: 'folder', host, folder: f })}>
+  /** The ⋯ of an added folder: what to do with it (take it out of the list), on the machines that have it, gone from their disk or not. */
+  const more = (name: string, places: FolderPlace[], subfolders: boolean) => (
+    <button
+      class="icon-btn small-btn"
+      disabled={busy}
+      aria-label={`Opciones de ${name}${several ? ` en ${names(places).join(', ')}` : ''}`}
+      title="Opciones"
+      onClick={() => ask({ for: 'more', name, places, subfolders })}
+    >
       <IconMore />
     </button>
   );
-  // A loose folder (no `sub`) is an added one, with its ⋯; one inside a folder with subfolders is not.
-  const item = (i: FolderItem) => (
-    <li key={i.key} class={i.sub === undefined ? 'project-row' : undefined}>
-      <button class={`menu-item ${i.missing ? 'missing' : ''}`} disabled={busy || i.missing} onClick={() => void open(i)}>
-        <span class="menu-icon">▸</span>
-        <span class="project-text">
-          <span class="project-name">{i.name}</span>
-          {i.hint && <span class="project-hint">{i.hint}</span>}
-        </span>
-        {several && <FolderBadge row={i.key} name={hostOf(i.host).name} />}
-      </button>
-      {i.sub === undefined && more(hostOf(i.host), { name: i.name, path: i.folder, subfolders: false })}
-    </li>
-  );
+  const item = (i: FolderItem) => {
+    // A place with no `sub` is an added folder, with its ⋯; one inside a folder with subfolders is not.
+    const added = i.places.filter((p) => p.sub === undefined);
+    const gone = !openablePlaces(i).length;
+    return (
+      <li key={i.key} class={added.length ? 'project-row' : undefined}>
+        <button class={`menu-item ${gone ? 'missing' : ''}`} disabled={busy || gone} onClick={() => pick(i)}>
+          <span class="menu-icon">▸</span>
+          <span class="project-text">
+            <span class="project-name">{i.name}</span>
+            {i.hint && <span class="project-hint">{i.hint}</span>}
+          </span>
+          {several && <FolderBadge row={i.key} names={names(i.places)} />}
+        </button>
+        {added.length > 0 && more(i.name, added, false)}
+      </li>
+    );
+  };
   const folders = (
     <ul class="menu project-list">
       {waiting && !answered.length && <li class="dim pad">Cargando…</li>}
       {rows.map((r) => {
-        const path = r.path;
-        const host = r.host === undefined ? undefined : hostOf(r.host);
+        const there = openablePlaces(r);
+        // «Sueltas» is no folder: it has no place.
+        const added = r.places.length > 0;
+        const gone = added && !there.length;
+        // One path for the heading only when every machine keeps it there; the step says each one.
+        const path = added && r.places.every((p) => p.path === r.places[0].path) ? r.places[0].path : undefined;
         return (
           <li key={r.key} class="project-group">
-            <div class={`project-parent ${r.missing ? 'missing' : ''}`}>
+            <div class={`project-parent ${gone ? 'missing' : ''}`}>
               <span class="project-parent-text">
                 <span class="project-parent-name">{r.name}</span>
-                {host && path && <span class="project-parent-path"> {abs(host, path)}</span>}
-                {r.missing && ' · no está'}
+                {path && <span class="project-parent-path"> {path}</span>}
+                {gone && ' · no está'}
               </span>
-              {several && host && <FolderBadge row={r.key} name={host.name} />}
-              {host && path && !r.missing && (
+              {several && added && <FolderBadge row={r.key} names={names(r.places)} />}
+              {there.length > 0 && (
                 <button
                   class="icon-btn small-btn"
                   disabled={busy}
-                  aria-label={`Nueva carpeta en ${r.name}${several ? ` en ${host.name}` : ''}`}
-                  title={`Nueva carpeta en ${abs(host, path)}`}
-                  onClick={() => setStep({ kind: 'name', host, parent: path, from: 'list' })}
+                  aria-label={`Nueva carpeta en ${r.name}${several ? ` en ${names(there).join(', ')}` : ''}`}
+                  title={`Nueva carpeta en ${there.length === 1 ? there[0].path : r.name}`}
+                  onClick={() => ask({ for: 'new', name: r.name, places: there })}
                 >
                   ＋
                 </button>
               )}
-              {host && path && more(host, { name: r.name, path, subfolders: true })}
+              {added && more(r.name, r.places, true)}
             </div>
             {r.children.length ? (
               <ul class="menu">{r.children.map(item)}</ul>
             ) : (
-              !r.missing && <div class="project-empty dim small">Vacía</div>
+              added && !gone && <div class="project-empty dim small">Vacía</div>
             )}
           </li>
         );
@@ -751,7 +808,7 @@ function ProjectDialog({ d, close: closeDialog }: { d: Extract<Dialog, { kind: '
           e.preventDefault();
           const found = busy ? undefined : enterTarget(rows, q, waiting);
           if (found === 'waiting') toast('Faltan carpetas por cargar: elige una de la lista o espera');
-          else if (found) void open(found);
+          else if (found) pick(found);
         }}
       >
         <input
@@ -807,52 +864,79 @@ function ProjectDialog({ d, close: closeDialog }: { d: Extract<Dialog, { kind: '
   );
 }
 
-/** The machine of a folder, or of a folder with subfolders, in a dialog of several; a name cut there shows whole on hover. */
-function FolderBadge({ row, name }: { row: string; name: string }) {
-  const tip = useHoverTip(`folder:${row}`, () => <div class="tip-name">{name}</div>);
+/**
+ * The machine of a row or a heading, or how many have it, in a dialog of several. Hovering shows
+ * them all, a name cut there included; a screen reader reads them too.
+ */
+function FolderBadge({ row, names }: { row: string; names: string[] }) {
+  const all = names.join(', ');
+  const tip = useHoverTip(`folder:${row}`, () => <div class="tip-name">{all}</div>);
+  const count = `${names.length} máquinas`;
   return (
     <span class="machine-badge" {...tip}>
-      {name}
+      {names.length === 1 ? (
+        all
+      ) : (
+        <>
+          <span aria-hidden="true">{count}</span>
+          <span class="visually-hidden">
+            {count}: {all}
+          </span>
+        </>
+      )}
     </span>
   );
 }
 
 /**
- * «¿En qué máquina?», which «Otra carpeta», «Temporal» and «Vacío» ask in a dialog of several.
- * Escape, a tap outside, dragging it down or the phone's back button go back to the list, as
- * «Atrás» does, keeping the search.
+ * While a step shows, the phone's back button leaves it as its «Atrás» does, not the dialog.
+ * `depth` as in `dialogStep`: a step reached through another keeps that one's history entry, so
+ * going back to it needs no entry put back without a tap (see backButton.ts).
+ */
+function useDialogStep(back: () => void, depth = 1): void {
+  useEffect(() => {
+    const step = { back, depth };
+    dialogStep.value = step;
+    // Going from one such step to another with the back button, the new one may set its own before this one is gone.
+    return () => {
+      if (dialogStep.peek() === step) dialogStep.value = null;
+    };
+  }, []);
+}
+
+/**
+ * «¿En qué máquina?», which a dialog of several asks for «Otra carpeta», «Temporal» and «Vacío»,
+ * and for a row, a «＋» or a «⋯» that several machines share, with each one's path. Escape, a tap
+ * outside, dragging it down or the phone's back button go back to the list, as «Atrás» does,
+ * keeping the search.
  */
 function MachineStep(props: {
-  machines: HostInfo[];
-  way: Way;
+  subtitle: string;
+  machines: { host: HostInfo; hint?: string }[];
   busy: boolean;
-  /** The agent the selector shows; missing where no machine's command starts one. */
-  agent?: AgentId;
-  onAgent: (a: AgentId) => void;
+  /** The launch choices, where the tap on a machine may launch; no `agent` where no command there starts one. */
+  launch?: { agent?: AgentId; onAgent: (a: AgentId) => void };
   pick: (host: HostInfo) => void;
   back: () => void;
 }) {
-  useEffect(() => {
-    dialogStep.value = props.back;
-    return () => void (dialogStep.value = null);
-  }, []);
+  useDialogStep(props.back);
   return (
-    <Sheet title="¿En qué máquina?" subtitle={WAY_NAMES[props.way]} onClose={props.back}>
+    <Sheet title="¿En qué máquina?" subtitle={props.subtitle} onClose={props.back}>
       <ul class="menu project-list">
-        {props.machines.map((h) => (
-          <li key={h.id}>
-            <button class="menu-item" disabled={props.busy} onClick={() => props.pick(h)}>
+        {props.machines.map(({ host, hint }) => (
+          <li key={host.id}>
+            <button class="menu-item" disabled={props.busy} onClick={() => props.pick(host)}>
               <span class="menu-icon">▸</span>
               <span class="project-text">
-                <span class="project-name">{h.name}</span>
+                <span class="project-name">{host.name}</span>
+                {hint && <span class="project-hint">{hint}</span>}
               </span>
             </button>
           </li>
         ))}
       </ul>
       <div class="sheet-actions">
-        {/* «Temporal» launches with the tap on a machine. */}
-        {props.way === 'temp' && <LaunchChoices agent={props.agent} onAgent={props.onAgent} />}
+        {props.launch && <LaunchChoices {...props.launch} />}
         <button class="btn" onClick={props.back}>
           Atrás
         </button>
@@ -873,14 +957,12 @@ function FolderStep(props: {
   /** Its path, under ~ when it is in the home folder. */
   path: string;
   back: () => void;
+  /** 2 when «¿En qué máquina?» led here (see useDialogStep). */
+  depth: number;
   remove: (f: AddedFolder) => void;
 }) {
   const { host, folder } = props;
-  // The phone's back button goes back to the list too, not out of the dialog.
-  useEffect(() => {
-    dialogStep.value = props.back;
-    return () => void (dialogStep.value = null);
-  }, []);
+  useDialogStep(props.back, props.depth);
   return (
     <Sheet title={folder.name} subtitle={`${props.path} · ${host.name}`} onClose={props.back}>
       <ul class="menu project-list">
@@ -917,7 +999,7 @@ function FolderStep(props: {
 function RepoStep(props: {
   d: Extract<Dialog, { kind: 'project' }>;
   host: HostInfo;
-  item: FolderItem;
+  item: FolderPlace;
   repo: Repo;
   home: string;
   busy: boolean;
@@ -968,7 +1050,7 @@ function RepoStep(props: {
  * folder's space (opened first if it is not), or, from «Nueva ventana», in that space. It always
  * offers the agent: it launches with a prompt, which a machine's own command never takes.
  */
-function WorktreeStep(props: { d: Extract<Dialog, { kind: 'project' }>; host: HostInfo; item: FolderItem; agent: AgentId; onAgent: (a: AgentId) => void; close: () => void; back: () => void }) {
+function WorktreeStep(props: { d: Extract<Dialog, { kind: 'project' }>; host: HostInfo; item: FolderPlace; agent: AgentId; onAgent: (a: AgentId) => void; close: () => void; back: () => void }) {
   const { d, host, item, agent, close, back } = props;
   const [name, setName] = useState('');
   const [prompt, setPrompt] = useState('');

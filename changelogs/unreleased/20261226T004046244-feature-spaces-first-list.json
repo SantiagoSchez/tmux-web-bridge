@@ -1,7 +1,7 @@
 {
   "type": "changed",
   "scope": "web",
-  "description": "«Nuevo espacio» ofrece las carpetas de todas las máquinas conectadas, cada una con el nombre de la suya, sin elegir antes la máquina. «Otra carpeta», «Temporal» y «Vacío» preguntan en cuál. Para ver solo las de una máquina, usa «Nuevo espacio» en su menú ⋯ de «Máquinas»",
+  "description": "«Nuevo espacio» ofrece las carpetas de todas las máquinas conectadas, sin elegir antes la máquina. Una carpeta que está en varias sale una sola vez, por su nombre, y al elegirla te pregunta en cuál de las que la tienen abrirla. «Otra carpeta», «Temporal» y «Vacío» preguntan en cuál. Para ver solo las de una máquina, usa «Nuevo espacio» en su menú ⋯ de «Máquinas»",
   "breaking": false,
   "pr": "250"
 }

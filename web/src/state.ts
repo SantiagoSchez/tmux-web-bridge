@@ -161,10 +161,12 @@ export interface MenuItem {
 
 export const dialog = signal<Dialog | null>(null);
 /**
- * How to leave the step of the open dialog that the phone's back button closes before the
- * dialog (the ⋯ of a folder in «Nuevo espacio»), or null. Set by that step while it shows.
+ * The step of the open dialog that the phone's back button leaves before the dialog
+ * («¿En qué máquina?» and the ⋯ of a folder in «Nuevo espacio»), or null. Set by that step
+ * while it shows: `back` leaves it, and `depth` counts the steps down to the dialog's first
+ * screen (2 for the ⋯ reached through «¿En qué máquina?»), each with its history entry.
  */
-export const dialogStep = signal<(() => void) | null>(null);
+export const dialogStep = signal<{ back: () => void; depth: number } | null>(null);
 export const sheet = signal<'connections' | 'settings' | 'activity' | null>(null);
 
 /** The tasks of the «Tareas» board (from the hub), in every column. */

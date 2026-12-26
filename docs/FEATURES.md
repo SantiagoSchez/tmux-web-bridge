@@ -2421,7 +2421,7 @@ La lista lateral enseña los espacios de todas las máquinas en una sola lista, 
 
 Cuando el panel tiene más de una máquina, cada espacio lleva en la esquina superior derecha de su fila una etiqueta con el nombre de la suya: en su única fila si tiene una sola ventana, y si no, en su cabecera. Las filas de sus ventanas no la llevan. Si el nombre del espacio es largo, se corta él con «…» y la etiqueta sigue en su esquina; un nombre de máquina que no cabe en la etiqueta también se corta, y sale entero al pasar el ratón. Con una sola máquina no hay etiquetas.
 
-La etiqueta no quita ancho a las líneas que van bajo el nombre. En una pantalla táctil, donde los botones de la fila están siempre a la vista, va encima de ellos: el nombre, la carpeta y los cambios ocupan todo el ancho hasta los botones, que se pulsan igual que sin ella.
+La etiqueta no quita ancho a las líneas que van bajo el nombre. En una pantalla táctil, donde los botones de la fila están siempre a la vista, va encima de ellos: el nombre, la carpeta y los cambios ocupan todo el ancho hasta los botones, que se pulsan igual que sin ella. En la cabecera de un espacio plegado, aunque la lista sea muy estrecha, el número de ventanas y la marca de que hay un cliente de tmux conectado se ven enteros, sin que los tapen la etiqueta ni los botones; si falta sitio, se cortan antes los iconos de estado.
 
 ### Un número por espacio en toda la lista
 <!-- capability: space-list; requirement: the-spaces-are-numbered-down-the-whole-list -->
@@ -2888,9 +2888,18 @@ La primera pantalla no tiene pie: termina con la lista de carpetas. El del paso 
 ### Las carpetas de todas las máquinas
 <!-- capability: new-space-dialog; requirement: nuevo-espacio-offers-the-folders-of-every-connected-machine -->
 
-«Nuevo espacio», abierto desde la cabecera de la lista, desde la lista vacía o desde «Acciones», ofrece las carpetas añadidas de todas las máquinas conectadas, en el orden de las máquinas y con un solo buscador para todas. Con varias máquinas, cada carpeta lleva una etiqueta con el nombre de la suya, y elegirla abre el espacio en esa máquina: si «shop» está en dos, sale dos veces, cada una con su etiqueta. El «⋯» de una carpeta la quita solo de su máquina.
+«Nuevo espacio», abierto desde la cabecera de la lista, desde la lista vacía o desde «Acciones», ofrece las carpetas añadidas de todas las máquinas conectadas, con un solo buscador para todas. Una carpeta que está con el mismo nombre en varias máquinas sale una sola vez, aunque cada una la guarde en un sitio distinto: si «shop» está dentro de «projects» en una y añadida suelta en otra, hay un solo «shop», bajo «projects». Dos carpetas con el mismo nombre en la misma máquina sí tienen cada una su fila.
+
+Con varias máquinas, cada carpeta, también la que tiene subcarpetas, lleva una etiqueta con el nombre de la suya o, si está en varias, con cuántas son: «2 máquinas».
 
 Las carpetas de una máquina sin conexión no salen. «Nueva ventana» ofrece solo las de la máquina de su espacio, sin etiqueta.
+
+### Una carpeta que está en varias máquinas
+<!-- capability: new-space-dialog; requirement: a-folder-of-several-machines-asks-in-which -->
+
+Una carpeta que está en una sola máquina se abre en ella sin preguntar. Si está en varias, al elegirla sale el paso «¿En qué máquina?», solo con las que la tienen y con la ruta de la carpeta en cada una. Al elegir una, la carpeta se abre allí o, si es un repositorio de git, sale el paso que pregunta dónde arranca el agente. Una máquina en cuyo disco ya no está la carpeta no se ofrece para abrirla; si solo queda otra, se abre en esa sin preguntar.
+
+El «＋» y el «⋯» de una carpeta que comparten varias máquinas preguntan igual. Así, al quitar «dotfiles» de la lista en una de sus dos máquinas, sigue saliendo con la etiqueta de la otra. Al volver atrás desde el paso, la lista sale con lo que hubieras escrito en el buscador.
 
 ### El paso «¿En qué máquina?»
 <!-- capability: new-space-dialog; requirement: the-machine-is-asked-when-no-folder-gives-it -->
@@ -2902,7 +2911,7 @@ Con varias máquinas en el diálogo, «Otra carpeta», «Temporal» y «Vacío»
 ### Enter en el buscador no elige máquina por ti
 <!-- capability: new-space-dialog; requirement: the-search-never-picks-a-machine-by-itself -->
 
-Enter en el buscador abre la carpeta que se llama como lo escrito, o la única que queda en la lista. Si hay carpetas con ese nombre en varias máquinas, no abre ninguna y las deja en la lista para que elijas.
+Enter en el buscador hace lo mismo que elegir la carpeta que se llama como lo escrito, o la única que queda en la lista. Si esa carpeta está en varias máquinas, no se abre todavía: sale el paso «¿En qué máquina?» para que elijas.
 
 Mientras faltan por llegar las carpetas de alguna máquina, Enter tampoco abre nada, porque esa máquina podría tener otra con el mismo nombre, y si iba a abrir una lo avisa: «Faltan carpetas por cargar: elige una de la lista o espera». Tocar la fila de una carpeta la abre sin esperar.
 

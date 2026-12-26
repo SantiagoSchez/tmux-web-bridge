@@ -10,66 +10,150 @@ export interface MachineFolderList {
   list: ProjectList;
 }
 
-/** A folder to open: an added one, or one inside an added folder with subfolders. */
-export interface FolderItem {
-  key: string;
+/** A folder of one machine: an added one, or one inside an added folder with subfolders. */
+export interface FolderPlace {
   host: string;
+  /** Its name as that machine has it. */
   name: string;
+  /** What that machine takes to open it: the added folder and, inside one with subfolders, `sub`. */
   folder: string;
   sub?: string;
-  /** Its whole path, for an added folder; those inside one go under it without. */
+  /** Where it is, under ~ when it is in that machine's home folder. */
+  path: string;
+  missing: boolean;
+}
+
+/** A row of the list: the folders of one name, at most one of each machine, in the dialog's order. */
+export interface FolderItem {
+  key: string;
+  name: string;
+  places: FolderPlace[];
+  /** In «Sueltas», its path when every machine keeps it there, and that it is gone from all of them. */
   hint?: string;
-  missing?: boolean;
 }
 
 /**
- * A small heading with folders under it: an added folder with subfolders (its `host` and
- * `path`) and the folders inside, or «Sueltas», every machine's added folders without subfolders.
+ * A small heading with rows under it: the added folders with subfolders of one name, or «Sueltas»,
+ * the added folders without subfolders.
  */
 export interface FolderGroup {
   key: string;
   name: string;
-  host?: string;
-  path?: string;
-  missing?: boolean;
+  /** The added folder of each machine that has it, in the dialog's order; none for «Sueltas». */
+  places: FolderPlace[];
   children: FolderItem[];
 }
 
-/** The groups the list shows with `query` typed, `machines` in the dialog's order. */
+/** Where a row or a heading can be opened: the machines whose disk still has it. */
+export function openablePlaces(of: { places: readonly FolderPlace[] }): FolderPlace[] {
+  return of.places.filter((p) => !p.missing);
+}
+
+/** Folders are one whatever the case of their name. */
+const nameKey = (name: string) => name.toLowerCase();
+
+/** The first of `list` named `name` that none of the machines of `places` is in yet. */
+function freeFor<T extends { name: string; places: FolderPlace[] }>(list: readonly T[], name: string, places: readonly FolderPlace[]): T | undefined {
+  return list.find((e) => nameKey(e.name) === nameKey(name) && !e.places.some((p) => places.some((other) => other.host === p.host)));
+}
+
+/**
+ * The groups the list shows with `query` typed, `machines` in the dialog's order. Folders of one
+ * name on several machines are one heading or one row, wherever each machine keeps them; two of
+ * one machine stay apart.
+ */
 export function folderGroups(machines: readonly MachineFolderList[], query: string): FolderGroup[] {
-  const q = query.trim().toLowerCase();
-  const hit = (name: string) => !q || name.toLowerCase().includes(q);
-  const out: FolderGroup[] = [];
+  const headings: FolderGroup[] = [];
   const loose: FolderItem[] = [];
+  /** The headings each row's folders are in on their machines: it is found by those names too. */
+  const under = new Map<FolderItem, string[]>();
+  const newRow = (place: FolderPlace, heading?: string): FolderItem => {
+    const row = { key: `${place.host}\t${place.folder}\t${place.sub ?? ''}`, name: place.name, places: [place] };
+    under.set(row, heading === undefined ? [] : [heading]);
+    return row;
+  };
   for (const { host, list } of machines) {
+    const placeOf = (name: string, folder: string, missing: boolean, sub?: string): FolderPlace => ({
+      host,
+      name,
+      folder,
+      ...(sub !== undefined && { sub }),
+      path: homePath(sub === undefined ? folder : `${folder}/${sub}`, list.home),
+      missing,
+    });
     for (const f of list.folders) {
-      if (f.subfolders) {
-        // Found by its own name, it comes with everything inside.
-        const all = f.children.map((c) => ({ key: `${host}\t${f.path}\t${c}`, host, name: c, folder: f.path, sub: c }));
-        const children = hit(f.name) ? all : all.filter((c) => hit(c.name));
-        if (!q || children.length) out.push({ key: `${host}\t${f.path}\t*`, name: f.name, host, path: f.path, missing: f.missing, children });
-      } else if (hit(f.name)) {
-        const hint = `${homePath(f.path, list.home)}${f.missing ? ' · no está' : ''}`;
-        loose.push({ key: `${host}\t${f.path}\t`, host, name: f.name, hint, folder: f.path, missing: f.missing });
+      const place = placeOf(f.name, f.path, f.missing);
+      if (!f.subfolders) {
+        loose.push(newRow(place));
+        continue;
+      }
+      let heading = freeFor(headings, f.name, [place]);
+      if (!heading) headings.push((heading = { key: `${host}\t${f.path}\t*`, name: f.name, places: [], children: [] }));
+      heading.places.push(place);
+      for (const c of f.children) {
+        const inside = placeOf(c, f.path, false, c);
+        const row = freeFor(heading.children, c, [inside]);
+        if (row) {
+          row.places.push(inside);
+          under.get(row)!.push(f.name);
+        } else heading.children.push(newRow(inside, f.name));
       }
     }
   }
+
+  // A folder kept in another place on another machine joins the first row of its name, as the list shows them.
+  const rows: FolderItem[] = [];
+  const order = machines.map((m) => m.host);
+  const join = (items: FolderItem[]) =>
+    items.filter((row) => {
+      const into = freeFor(rows, row.name, row.places);
+      if (!into) {
+        rows.push(row);
+        return true;
+      }
+      into.places = [...into.places, ...row.places].sort((a, b) => order.indexOf(a.host) - order.indexOf(b.host));
+      under.get(into)!.push(...under.get(row)!);
+      return false;
+    });
+  const joined = headings.map((h) => {
+    // One machine's folders come sorted; those of several, gathered, are sorted again.
+    const children = h.places.length > 1 ? [...h.children].sort((a, b) => a.name.localeCompare(b.name, 'es')) : h.children;
+    return { heading: { ...h, children: join(children) }, empty: !children.length };
+  });
   // After the folders with subfolders: on their own they would read as one of the group above.
-  if (loose.length) out.push({ key: '\tsueltas', name: 'Sueltas', children: loose });
+  const sueltas = join(loose);
+  for (const row of sueltas) {
+    const samePath = row.places.every((p) => p.path === row.places[0].path);
+    const hint = [samePath && row.places[0].path, !openablePlaces(row).length && 'no está'].filter(Boolean).join(' · ');
+    if (hint) row.hint = hint;
+  }
+
+  const q = query.trim().toLowerCase();
+  const hit = (name: string) => nameKey(name).includes(q);
+  const matching = (items: FolderItem[]) => items.filter((row) => hit(row.name) || under.get(row)!.some(hit));
+  // A heading whose folders all show under others is left out; one with none says so, without a search.
+  const out = joined.flatMap(({ heading, empty }) => {
+    const children = matching(heading.children);
+    return children.length || (empty && !q) ? [{ ...heading, children }] : [];
+  });
+  const children = matching(sueltas);
+  if (children.length) out.push({ key: '\tsueltas', name: 'Sueltas', places: [], children });
   return out;
 }
 
 /**
- * What Enter opens: the folder named as typed, or the only one left. None when the name is on
- * several machines. While a machine has not answered (`waiting`) it may hold that name too, so a
- * folder that would open gives 'waiting' instead, for the dialog to say why it did not.
+ * What Enter picks: the row named as typed, or the only one left; a row of several machines asks
+ * in which, as when tapped. Several rows named so give the first when one machine has them all,
+ * else none. While a machine has not answered (`waiting`) it may hold that name too, so a row that
+ * would be picked gives 'waiting' instead, for the dialog to say why it did not.
  */
 export function enterTarget(groups: readonly FolderGroup[], query: string, waiting = false): FolderItem | 'waiting' | undefined {
   const q = query.trim();
   if (!q) return undefined;
-  const usable = groups.flatMap((g) => g.children.filter((i) => !i.missing));
-  const exact = usable.filter((i) => i.name === q);
-  const found = exact.length ? (exact.every((i) => i.host === exact[0].host) ? exact[0] : undefined) : usable.length === 1 ? usable[0] : undefined;
+  const usable = groups.flatMap((g) => g.children.filter((i) => openablePlaces(i).length));
+  const exact = usable.filter((i) => openablePlaces(i).some((p) => p.name === q));
+  const oneMachine = () => new Set(exact.flatMap((i) => openablePlaces(i).map((p) => p.host))).size === 1;
+  const found = exact.length ? (exact.length === 1 || oneMachine() ? exact[0] : undefined) : usable.length === 1 ? usable[0] : undefined;
   return found && waiting ? 'waiting' : found;
 }
 
