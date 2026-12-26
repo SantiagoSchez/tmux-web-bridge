@@ -11,14 +11,14 @@ The «Máquinas» block is the last thing of the side list and scrolls with it, 
 - «Pendientes» stays at the top, always in view, and grows with its cards up to a third of the side list's height. With more, its cards scroll under its title.
 - «Espacios» takes the room between both and scrolls on its own, with the notices of machines out of reach at its top. They used to go above «Pendientes».
 - On a screen too short for everything, the spaces keep at least half of the height, or a quarter while something is pending, and the machines' block shows fewer rows and scrolls.
-- The hub's version stays under the block, in view too.
+- The hub's version stays under the block, in view too, except in a window up to 400 px high (a phone on its side), which leaves it out: Ajustes tells it.
 - Dragging a row scrolls the list that holds it, and only it. A row dropped outside the visible part of its list stays where it was.
 
 ## Non-goals
 
 - What a machine's row shows, its menu, and when the block shows (not with a single connected machine) do not change.
 - The fold of the block keeps its place in each device's preferences and still starts unfolded.
-- What a card of «Pendientes» shows and the order of the cards do not change.
+- The order of the cards of «Pendientes» does not change, nor what they show, but for a window up to 400 px high, where a pane's card takes one line, as in the compact list.
 - Neither the number of rows nor the share of each list is a setting.
 - The folded sidebar (the strip) does not change.
 
@@ -33,6 +33,7 @@ None.
 - `machine-head`: the block stays in view at the bottom of the side list and shows at most five machines at once.
 - `space-list`: «Pendientes» and the spaces scroll each on its own, with the notices of machines out of reach at the top of the spaces.
 - `list-order`: a drag scrolls the list of the dragged row and drops only on its visible part.
+- `hub-version`: the footer with the version and the branch does not show in a window up to 400 px high.
 
 ## Impact
 

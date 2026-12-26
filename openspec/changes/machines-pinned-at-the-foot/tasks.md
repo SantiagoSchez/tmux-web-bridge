@@ -36,6 +36,14 @@
 - [x] F.5 `/ka:update-docs`: the web standards ask the review's three questions about gestures at the edges of a box and about the height of each box.
 - [x] F.6 Run the full test commands, `ka pr-check --before-review` and `/opsx:verify`, and commit the group with `/ka:commit`.
 
+## Fix of round 2
+
+- [x] G.1 Delegate this group to `ka-developer`: layer web, findings R2-01 and R2-02, task G.3, `design.md` (D2) and the deltas of `space-list` and `hub-version`.
+- [x] G.2 R2-01: the delta of `hub-version` and the proposal say that a window up to 400 px high shows no footer. The code already does it, and Ajustes tells the version and the branch.
+- [x] G.3 R2-02: `styles.css`: in a window up to 400 px high, a pane's pending card takes one line, as in the compact list, and shows whole.
+- [x] G.4 Check it in the browser at 740x300, 740x360 and 844x390, detailed and compact, with a card with an OpenSpec change and a message between agents.
+- [x] G.5 Run the full test commands, `ka pr-check --before-review` and `/opsx:verify`, and commit the group with `/ka:commit`.
+
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

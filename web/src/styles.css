@@ -1932,6 +1932,47 @@ body.list-dragging * {
 .tree.compact .card-icon {
   font-size: 17px;
 }
+/* A phone on its side: a pane's pending card takes the compact list's one line, in either view, so it
+   shows whole in the third «Pendientes» has there. A message between agents keeps its lines. The card's
+   declarations are those of the `.tree.compact` rules for `.card`, `.card-icon`, `.card-body`,
+   `.card-title`, `.card-meta` and `.change-lines` above: keep both alike. */
+@media (max-height: 400px) {
+  .pending {
+    padding-top: 4px;
+  }
+  .cards {
+    padding-block: 3px;
+    scroll-padding-block: 3px;
+  }
+  .pending .card:not(.agent-card) {
+    min-height: 40px;
+    padding: 6px 12px;
+    gap: 10px;
+  }
+  .pending .card:not(.agent-card) .card-icon {
+    font-size: 17px;
+  }
+  .pending .card:not(.agent-card) .card-body {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .pending .card:not(.agent-card) .card-body:has(> .change-lines) {
+    flex-wrap: wrap;
+  }
+  .pending .card:not(.agent-card) .card-body .change-lines {
+    flex-basis: 100%;
+  }
+  .pending .card:not(.agent-card) .card-title {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .pending .card:not(.agent-card) .card-meta {
+    flex: 1 1 0;
+    min-width: 5em;
+    font-size: 12px;
+  }
+}
 
 /* ------------------------------------------------------------ windows grid */
 

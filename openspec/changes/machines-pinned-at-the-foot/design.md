@@ -38,7 +38,9 @@ A row's height is a custom property, `--machine-row: 40px`, which the row takes 
 
 `.pending` has `max-height: 33.33%` and does not shrink; its `.cards` takes what the title leaves. `.tree-list` is `flex: 1 1 0` with `min-height: 50%`, or `25%` after `.pending` (`.pending ~ .tree-list`). `.machines` may shrink down to its title (45 px, its line included) and, unfolded, one row, so on a short screen it is the machines that give up rows, all but one.
 
-The headers of a phone on its side leave the side list 212 px of a window 300 px high with something pending. The minimums (a third, a quarter, the title and one row) fit in 204 px, but not with the footer's 31 px, so a window up to 400 px high does not show the version, which is also in Ajustes. A shorter list, or one with the banner of the lost connection besides, makes `.tree` itself scroll (`overflow-y: auto`): nothing overlaps and everything stays within reach.
+The headers of a phone on its side leave the side list 212 px of a window 300 px high with something pending. The minimums (a third, a quarter, the title and one row) fit in 204 px, but not with the footer's 31 px, so a window up to 400 px high does not show the version, which is also in Ajustes. In the same windows a pane's card of «Pendientes» takes the one line of the compact list (40 px) and its box less padding: a detailed card, 65 px, would not fit whole in the 43 px that a third leaves under the title. The ring of a new card may be cut there.
+
+A shorter list, or one with the banner of the lost connection besides, makes `.tree` itself scroll (`overflow-y: auto`): nothing overlaps and everything stays within reach.
 
 With five machines and many pending cards, a side list of 744 px (a phone upright) splits into about 248 px for «Pendientes», 211 px for the spaces and 285 px for the machines with the version. On its side, with 300 px, that is 100, 75 and 125 px, with two machine rows in view and no version.
 

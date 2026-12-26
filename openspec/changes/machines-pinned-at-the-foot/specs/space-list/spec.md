@@ -79,3 +79,13 @@ The spaces, with the notices of machines out of reach above them, SHALL scroll a
 - **GIVEN** a single pending card
 - **WHEN** the owner answers it
 - **THEN** «Pendientes» goes away and the spaces take its room
+
+### Requirement: A pending card takes one line in a short window
+
+In a window up to 400 px high, the card of a pane SHALL take the one line it takes in the compact list, whatever the view of the list, so that it shows whole in the room «Pendientes» has there. The state of its OpenSpec changes, when it has any, SHALL go under that line, where a scroll may be needed to reach it. A message between agents SHALL keep its lines.
+
+#### Scenario: A phone on its side
+
+- **GIVEN** the detailed list, two panes that ask a question and a phone on its side, in a window 300 px high
+- **WHEN** the owner looks at «Pendientes», without scrolling
+- **THEN** the first card shows whole, in one line, and scrolling shows the second one whole
