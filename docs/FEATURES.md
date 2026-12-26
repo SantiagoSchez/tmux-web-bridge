@@ -50,14 +50,15 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Grafo de un cambio](#grafo-de-un-cambio): los cambios de OpenSpec del worktree de una ventana, activos y archivados, en su pestaña «Cambios», cada uno con su plan, sus grupos de tareas, sus rondas de revisión, las marcas del presupuesto y sus hallazgos, los detalles de cada uno, el zoom, la rueda, el pellizco y el arrastre.
 - [Botón de dictado](#botón-de-dictado): qué muestra el botón 🎤 mientras grabas un dictado y mientras se transcribe.
 - [Dictado](#dictado): cómo empiezan y acaban los dictados con el botón 🎤 y con su atajo, y cuándo se envía el texto con Enter.
-- [Orden de la lista](#orden-de-la-lista): cómo se reordenan las máquinas, los espacios y las ventanas de la lista, arrastrándolos o desde sus menús, y cómo conserva cada máquina el orden de sus espacios.
+- [Lista de espacios](#lista-de-espacios): los espacios de todas las máquinas en una sola lista, con su número y una etiqueta que dice su máquina, los botones de la cabecera y el aviso de una máquina sin conexión.
+- [Orden de la lista](#orden-de-la-lista): cómo se reordenan las máquinas, los espacios y las ventanas de la lista, arrastrándolos o desde sus menús, cómo guarda el servidor central un solo orden para los espacios de todas las máquinas y cómo numera cada máquina los suyos.
 - [Espacios de una sola ventana](#espacios-de-una-sola-ventana): qué nombre lleva delante un espacio con una sola ventana (el de la ventana, salvo si lo pone tmux) en la lista, la cabecera, el menú y la paleta, y dónde va el otro.
 - [Persistencia de los espacios](#persistencia-de-los-espacios): cuánto duran los espacios de una máquina y su servidor de tmux, cuáles vuelven al reiniciarla y cuáles no, y cómo queda tmux al quitar el kit.
 - [Entorno de tmux](#entorno-de-tmux): cómo consigue el servidor central que las tildes lleguen bien a los paneles y que `git` encuentre en ellos el agente SSH de macOS, y qué ajustes tuyos no toca.
 - [Botones sobre el terminal](#botones-sobre-el-terminal): dónde flotan los botones 📎 y 🎤, en qué paneles salen y por qué ya no están en la barra de teclas.
 - [Carga de las máquinas](#carga-de-las-máquinas): el uso de CPU, de memoria y la temperatura bajo el nombre de cada máquina, y su detalle con los procesos que más consumen; desde los ajustes se apaga o se lee más o menos a menudo.
-- [Cabecera de las máquinas](#cabecera-de-las-máquinas): qué lleva la cabecera de cada máquina en la lista y la línea de debajo con su estado, para que el nombre no se corte.
-- [Diálogo de «Nuevo espacio»](#diálogo-de-nuevo-espacio): dónde están las formas de abrir de «Nuevo espacio» y «Nueva ventana», el acceso a Ajustes › Carpetas y cómo se quita una carpeta de la lista desde el diálogo.
+- [Bloque «Máquinas»](#bloque-máquinas): el bloque plegable al pie de la lista, con una fila por máquina: su nombre, la línea con su carga o su conexión y su menú «⋯».
+- [Diálogo de «Nuevo espacio»](#diálogo-de-nuevo-espacio): las carpetas de todas las máquinas conectadas en «Nuevo espacio», cómo se elige la máquina, dónde están las formas de abrir de ese diálogo y de «Nueva ventana», el acceso a Ajustes › Carpetas y cómo se quita una carpeta de la lista desde el diálogo.
 - [Carpetas temporales](#carpetas-temporales): dónde crea twb las carpetas para usar y tirar de «Temporal» y de las tareas en una carpeta temporal, cuándo las borra y por qué Claude Code, Antigravity y Copilot CLI arrancan en ellas sin preguntar si te fías de la carpeta.
 - [Carpeta del panel](#carpeta-del-panel): de qué carpeta saca el panel el worktree, la rama, los cambios y los detalles de una ventana con Claude Code, también cuando se lanzó desde un shell sin control de trabajos.
 - [Columnas laterales](#columnas-laterales): cómo se cambia el ancho de la lista y de los scratchpads en una pantalla ancha, arrastrando su borde o con el teclado, y qué guarda cada dispositivo.
@@ -772,7 +773,9 @@ Los atajos de pestaña recorren las pestañas de la ventana abierta. Una pestañ
 ### Los atajos de número no cambian
 <!-- capability: keyboard-shortcuts; requirement: the-number-shortcuts-stay-fixed -->
 
-Ctrl+1…9 (la ventana N del espacio), Ctrl+Shift+1…9 (el espacio N) y Ctrl+Alt+Shift+1…9 (la máquina N) son los de tmux y no se cambian: Ajustes › Atajos los lista sin botón para cambiarlos.
+Ctrl+1…9 (la ventana N del espacio), Ctrl+Shift+1…9 (el espacio N) y Ctrl+Alt+Shift+1…9 (la máquina N) no se cambian: Ajustes › Atajos los lista sin botón para cambiarlos.
+
+El espacio N es el que lleva ese número en la lista lateral, en la máquina que sea, y la máquina N, la que ocupa ese puesto en «Máquinas». Con «1 shop» en una máquina y «2 my-app» en otra, Ctrl+Shift+2 abre «my-app». Si el espacio de ese número no se ve, porque su máquina está sin conexión, el atajo no abre nada.
 
 ### La sección «Atajos» de Ajustes
 <!-- capability: keyboard-shortcuts; requirement: the-atajos-settings-section -->
@@ -826,7 +829,8 @@ Además de con su [atajo](#atajos), la búsqueda se abre con la lupa de la barra
 
 | Cuándo | Acciones |
 |---|---|
-| Siempre | «Nuevo espacio» (una por máquina, con su nombre, cuando hay varias), «Nota rápida», «Vista de ventanas», «Actividad», «Tareas» y «Ajustes › …», una por cada sección de los ajustes |
+| Siempre | «Nota rápida», «Vista de ventanas», «Actividad», «Tareas» y «Ajustes › …», una por cada sección de los ajustes |
+| Con alguna máquina conectada | «Nuevo espacio», una sola aunque haya varias máquinas: abre el diálogo con las carpetas de todas las conectadas |
 | En el ordenador | «Plegar la lista» y «Plegar los scratchpads» |
 | Con una ventana abierta | «Nueva ventana en este espacio», «Ficheros cambiados» y «Explorar la carpeta de la ventana» |
 
@@ -1457,7 +1461,7 @@ Mientras el recuadro está abierto, refleja lo último que el panel sabe de esa 
 El mismo recuadro, con la misma espera de 0,2 segundos, sale en los demás sitios de la lista que cortan texto:
 
 - En un espacio de una sola ventana, que ocupa una fila, muestra el nombre completo del espacio y los detalles de su ventana.
-- En la cabecera de un espacio, muestra su nombre completo y cuántas ventanas tiene.
+- En la cabecera de un espacio, muestra su nombre completo, cuántas ventanas tiene y, cuando el panel tiene varias máquinas, en cuál está.
 - En los iconos de la lista plegada de las pantallas anchas, muestra los detalles de la ventana de ese icono y marca su panel.
 
 ### Sin el tooltip del navegador
@@ -1926,12 +1930,17 @@ Al arrancar, el servidor central pasa a la lista los tokens sueltos de versiones
 
 La ruta de estado, `GET /api/status`, responde con todas las máquinas del servidor central, en el orden de la lista del panel, cada una con su nombre y si está conectada. De cada máquina conectada lista los paneles de agente que preguntan (🙋), piden atención (💬), han terminado (✅) o están trabajando (🔨), sea Claude Code, Antigravity o Copilot CLI: la máquina, el espacio, la ventana con su nombre, el panel, el agente (`claude`, `agy` o `copilot`, el de la mascota que el panel dibuja para él), el estado, desde cuándo cuando se sabe, y el enlace del panel a ese panel (`#/h/<máquina>/w/<ventana>/p/<panel>`). Así, un `agy` terminado sale con el estado `done` y el agente `agy`, y un Copilot CLI que pregunta, con `question` y `copilot`. Los agentes en reposo y las sesiones ssh no salen.
 
-Los paneles van del más urgente al menos: primero las preguntas, luego lo que pide atención, lo terminado y lo que trabaja; a igualdad de estado, por el número del espacio, la ventana y el panel. Una máquina desconectada sale con su error y sin paneles.
+Los paneles van del más urgente al menos: primero las preguntas, luego lo que pide atención, lo terminado y lo que trabaja; a igualdad de estado, por el puesto de su espacio en la lista del panel, la ventana y el panel. Una máquina desconectada sale con su error y sin paneles.
 
 ### La primera ventana de cada máquina
 <!-- capability: status-api; requirement: the-status-route-gives-each-machine-s-first-window -->
 
-Cada máquina conectada de la ruta de estado trae el enlace del panel a la primera ventana de su primer espacio, en el orden del panel (`#/h/<máquina>/w/<ventana>`): un programa de fuera puede abrir esa máquina con un toque, como hace la tecla «Máquina» del plugin de Stream Deck. Una máquina desconectada no trae enlace.
+Cada máquina conectada de la ruta de estado que tenga alguna ventana trae el enlace del panel a la primera ventana del primero de sus espacios en la lista del panel (`#/h/<máquina>/w/<ventana>`): un programa de fuera puede abrir esa máquina con un toque, como hace la tecla «Máquina» del plugin de Stream Deck. Cuenta el orden de la lista, no los números de su tmux: si «shop» va por delante de «api» en la lista, el enlace abre «shop», aunque en el tmux de la máquina «api» sea el 1. Una máquina desconectada no trae enlace.
+
+### El número de espacio de cada panel
+<!-- capability: status-api; requirement: a-pane-s-space-number-is-its-machine-s -->
+
+El número de espacio que la ruta de estado da con cada panel (`spaceNum`) es el que tiene ese espacio en el tmux de su máquina, no el de la lista del panel. Los paneles de «api», tercero en la lista y segundo en el tmux de su máquina, salen con un 2.
 
 ### Las carpetas de cada máquina
 <!-- capability: status-api; requirement: the-status-route-gives-each-machine-s-folders -->
@@ -1977,10 +1986,12 @@ Cada panel de la ruta de estado trae el número de la paleta de colores de las m
 
 ## Mensajes programados
 
-### El botón del reloj de cada máquina
-<!-- capability: scheduled-messages; requirement: each-machine-in-the-sidebar-opens-the-scheduling-form -->
+### El botón del reloj de la lista
+<!-- capability: scheduled-messages; requirement: the-list-s-head-opens-the-scheduling-form -->
 
-Cada máquina de la lista tiene, junto al «+» de «Nuevo espacio», un botón con un reloj despertador: «Programar mensaje». Abre el formulario con esa máquina ya elegida. El formulario tiene los campos de una automatización: nombre, máquina, carpeta, prompt, worktree nuevo con su rama base y saltarse los permisos, y en lugar de un horario, una fecha y una hora.
+La cabecera de la lista tiene, junto al «+» de «Nuevo espacio», un botón con un reloj despertador: «Programar mensaje». Es uno solo para todas las máquinas y abre el formulario con la máquina de la ventana abierta ya elegida, esté conectada o no; sin ninguna ventana abierta, con la primera máquina conectada, o con la primera de todas si no hay ninguna conectada. En el formulario se puede elegir otra.
+
+El formulario tiene los campos de una automatización: nombre, máquina, carpeta, prompt, worktree nuevo con su rama base y saltarse los permisos, y en lugar de un horario, una fecha y una hora.
 
 ### Horas sugeridas por los límites de la cuenta
 <!-- capability: scheduled-messages; requirement: the-form-suggests-times-from-the-machine-s-account-limits -->
@@ -2398,14 +2409,84 @@ El modelo se vuelve a cargar solo, y en unos segundos puedes dictar otra vez. Si
 
 La primera vez que activas el dictado, el servidor central descarga los modelos de voz. Si lo desactivas y lo vuelves a activar a mitad de la descarga, el panel dice que el modelo de voz se está descargando y cuánto ha llegado ya, sin empezar otra descarga. El dictado queda listo cuando termina esa misma.
 
+## Lista de espacios
+
+### Los espacios de todas las máquinas, juntos
+<!-- capability: space-list; requirement: the-side-list-shows-every-machine-s-spaces-together -->
+
+La lista lateral enseña los espacios de todas las máquinas en una sola lista, bajo el título «Espacios» y en el orden que tú les des, sin cabeceras ni grupos por máquina: «shop» de una máquina, «my-app» de otra y «api» de la primera salen seguidos. Así encuentras un espacio sin recordar en qué máquina está. Un espacio con varias ventanas se sigue plegando y desplegando por su cuenta.
+
+### La etiqueta con la máquina de cada espacio
+<!-- capability: space-list; requirement: a-badge-names-the-machine-of-each-space -->
+
+Cuando el panel tiene más de una máquina, cada espacio lleva al final de su fila una etiqueta con el nombre de la suya: en su única fila si tiene una sola ventana, y si no, en su cabecera. Las filas de sus ventanas no la llevan. Si el nombre del espacio es largo, se corta él con «…» y la etiqueta sigue en su sitio; un nombre de máquina que no cabe en la etiqueta también se corta, y sale entero al pasar el ratón. Con una sola máquina no hay etiquetas.
+
+### Un número por espacio en toda la lista
+<!-- capability: space-list; requirement: the-spaces-are-numbered-down-the-whole-list -->
+
+Los espacios se numeran 1, 2, 3… de arriba abajo, sean de la máquina que sean. Los de una máquina que el panel no ve conservan su número, así que los demás no cambian mientras falta: si «my-app» era el 2 y su máquina pierde la conexión, la lista queda en «1 shop» y «3 api». Es el número de la lista del panel y no cambia el que el tmux de cada máquina da a sus espacios.
+
+### Los botones de la cabecera
+<!-- capability: space-list; requirement: the-list-s-head-opens-a-space-and-schedules-a-message -->
+
+Junto a «Espacios» hay un solo botón «Nuevo espacio» y un solo «Programar mensaje» para todas las máquinas. «Nuevo espacio» abre el diálogo con las carpetas de todas las conectadas, y está desactivado mientras no haya ninguna; «Programar mensaje» sigue activo también entonces.
+
+### El aviso de una máquina sin conexión
+<!-- capability: space-list; requirement: a-machine-out-of-reach-is-told-at-the-top-of-the-list -->
+
+Mientras los espacios de una máquina sin conexión no salen en la lista, un aviso encima de los espacios lo dice, esté el bloque «Máquinas» plegado o no: «mac sin conexión: sus 2 espacios no se ven», «mac sin conexión: su espacio no se ve» si tiene uno, o solo «mac sin conexión» si no se le conoce ninguno. Al pulsarlo, el bloque se despliega y deja a la vista la fila de esa máquina.
+
+Cuando la máquina vuelve, el aviso se va y sus espacios salen en su sitio. Un corte tan breve que sus espacios no llegan a dejar la lista no muestra ningún aviso.
+
+### La lista vacía
+<!-- capability: space-list; requirement: an-empty-list-offers-a-new-space -->
+
+Con alguna máquina conectada y ningún espacio que enseñar, la lista dice «No hay ningún espacio abierto.» y ofrece un botón «Nuevo espacio», que hace lo mismo que el de la cabecera. Sin ninguna máquina en el panel, dice «No hay máquinas configuradas.».
+
+### El resto del panel sigue el mismo orden
+<!-- capability: space-list; requirement: what-follows-the-list-follows-its-order -->
+
+Donde el panel enseña ventanas o paneles de varios espacios, van por el número de su espacio en la lista, no por máquinas:
+
+- las tarjetas de «Pendientes» que tienen el mismo estado;
+- los resultados de la búsqueda en «Ventanas»;
+- la vista de ventanas;
+- el salto al siguiente panel de un estado desde la franja de límites de uso.
+
 ## Orden de la lista
 
-### Mover un espacio arrastrándolo
-<!-- capability: list-order; requirement: a-space-is-moved-by-dragging-it -->
+### Mover un espacio a cualquier sitio de la lista
+<!-- capability: list-order; requirement: a-space-is-dragged-to-any-place-of-the-list -->
 
-Un espacio se arrastra arriba o abajo entre los espacios de su máquina y se suelta en su nuevo sitio. Al soltarlo, la máquina numera sus espacios 1, 2, 3… en el nuevo orden, y todos los dispositivos ven ese orden y esos números. Un espacio con una sola ventana, que la lista muestra en una fila, se arrastra por esa fila; los demás, por su cabecera.
+Un espacio se arrastra arriba o abajo por toda la lista y se suelta donde quieras, también entre los espacios de otra máquina. Todos los dispositivos ven el nuevo orden y los nuevos números. Un espacio con una sola ventana, que la lista muestra en una fila, se arrastra por esa fila; los demás, por su cabecera.
 
-Un espacio no puede pasar a otra máquina: sobre los espacios de otra máquina no aparece ningún sitio donde soltarlo, y soltarlo allí no cambia nada. Si se suelta en el mismo sitio, tampoco se envía nada a la máquina.
+Moverlo solo cambia su sitio en la lista: el espacio sigue en su máquina y en el tmux de las máquinas no cambia nada, tampoco los números que cada una da a sus espacios. Si se suelta en el mismo sitio, no se envía nada al servidor central.
+
+### Un solo orden para los espacios de todas las máquinas
+<!-- capability: list-order; requirement: the-hub-keeps-one-order-of-every-machine-s-spaces -->
+
+El servidor central guarda el orden de los espacios de todas las máquinas como una sola lista, la misma en todos los dispositivos, y lo conserva al reiniciarse.
+
+- Un espacio nuevo va al final, salvo que haya un sitio esperando a su nombre.
+- Un espacio que se cierra deja la lista y los de detrás suben un puesto. Si era el único de su máquina, su sitio lo espera: al abrir otro con el mismo nombre, vuelve a donde estaba.
+- Un espacio que cambia de nombre, desde el panel o en tmux, conserva su sitio, también si cambió con el servidor central parado.
+
+Si el servidor central no puede escribir el orden en su disco, sigue funcionando con él y lo guarda en el primer cambio que pueda.
+
+### Una máquina sin conexión no pierde sus sitios
+<!-- capability: list-order; requirement: a-machine-out-of-reach-keeps-its-spaces-places -->
+
+Mientras una máquina está sin conexión, sus espacios conservan su sitio en el orden, y los demás se pueden seguir moviendo. Con «shop», «my-app» y «api» en la lista, si se pierde la máquina de «my-app», al volver «my-app» sale otra vez entre los otros dos. Al quitar una máquina del panel, sus espacios salen del orden.
+
+### Los sitios se conservan al reiniciar tmux
+<!-- capability: list-order; requirement: the-spaces-keep-their-places-through-a-tmux-restart -->
+
+Cuando el tmux de una máquina vuelve a arrancar y sus espacios se abren otra vez con el mismo nombre, por ejemplo al restaurarlos tmux-resurrect después de reiniciar la máquina, cada uno recupera el sitio que tenía en la lista, también entre los de otras máquinas. Que antes se abra otro espacio provisional no cambia nada. Un espacio que no ha vuelto cuando ese tmux se cierra o se reinicia otra vez pierde su sitio.
+
+### Dónde entran los espacios de una máquina nueva
+<!-- capability: list-order; requirement: a-machine-s-spaces-enter-the-order-at-the-machine-s-place -->
+
+La primera vez que el servidor central ve los espacios de una máquina, los pone en el orden que tienen en ella, detrás de los de las máquinas que van antes en «Máquinas» y delante de los de las que van después. Da igual cuál conecte primero, y una máquina que conecta sin ningún espacio abierto cuenta como aún no vista. Así, la primera lista después de actualizar se lee como cuando iba por máquinas, y los espacios de una máquina recién añadida, que va la última, salen al final.
 
 ### Mover una ventana arrastrándola dentro de su espacio
 <!-- capability: list-order; requirement: a-window-is-moved-by-dragging-it-within-its-space -->
@@ -2429,19 +2510,17 @@ Mientras arrastras, la fila se ve levantada y una línea marca dónde caería. L
 ### Las máquinas se arrastran igual
 <!-- capability: list-order; requirement: machines-are-dragged-the-same-way -->
 
-Cuando el panel tiene más de una máquina, cada máquina se arrastra por su cabecera, con el ratón o con el dedo, con el mismo gesto que los espacios y las ventanas. El servidor central guarda el nuevo orden de las máquinas y todos los dispositivos lo ven.
+Cuando el panel tiene más de una máquina, cada una se arrastra por su fila del bloque «Máquinas», con el ratón o con el dedo, con el mismo gesto que los espacios y las ventanas. El servidor central guarda el nuevo orden de las máquinas y todos los dispositivos lo ven. Los espacios de la lista no se mueven.
 
 ### Subir y bajar desde los menús
 <!-- capability: list-order; requirement: the-menus-move-spaces-and-windows -->
 
-El menú «⋯» de un espacio y el de una ventana tienen «Subir», «Bajar» y «Poner arriba del todo»: mueven el espacio entre los de su máquina, o la ventana entre las de su espacio, un puesto arriba, un puesto abajo o al primer puesto. Cada opción sale desactivada donde no movería nada; por ejemplo, en el primer espacio de una máquina, «Subir» y «Poner arriba del todo» están desactivadas. En un espacio que la lista muestra en una sola fila, el menú mueve el espacio.
+El menú «⋯» de un espacio y el de una ventana tienen «Subir», «Bajar» y «Poner arriba del todo»: mueven el espacio por toda la lista, sean de la máquina que sean los demás, o la ventana entre las de su espacio, un puesto arriba, un puesto abajo o al primer puesto. Cada opción sale desactivada donde no movería nada; por ejemplo, en el primer espacio de la lista, «Subir» y «Poner arriba del todo» están desactivadas. En un espacio que la lista muestra en una sola fila, el menú mueve el espacio.
 
 ### Cada máquina conserva el orden de sus espacios
 <!-- capability: list-order; requirement: a-machine-keeps-the-order-of-its-spaces -->
 
-En una máquina con el kit, los espacios se numeran siempre en su orden actual, no en el orden en que se crearon. Un espacio nuevo va al final, y al cerrar uno los de detrás suben un puesto sin cambiar su orden. Los atajos del kit para ir al espacio N y al siguiente o al anterior, y Ctrl+Shift+1…9 en el panel, siguen este orden. El siguiente y el anterior se cuentan desde el espacio en el que estás, también con tmux 3.2 y 3.3: con «api», «web» y «docs», desde «web» el siguiente es «docs».
-
-Una máquina con un kit anterior deja mover los espacios, pero pierde el orden elegido la próxima vez que se abre o se cierra un espacio, hasta que se actualiza su kit.
+En una máquina con el kit, su tmux numera siempre los espacios en su orden actual, no en el orden en que se crearon. Un espacio nuevo va al final, y al cerrar uno los de detrás suben un puesto sin cambiar su orden. Los atajos del kit para ir al espacio N y al siguiente o al anterior siguen este orden, que es el de la máquina: mover un espacio en la lista del panel no lo cambia. El siguiente y el anterior se cuentan desde el espacio en el que estás, también con tmux 3.2 y 3.3: con «api», «web» y «docs», desde «web» el siguiente es «docs».
 
 ### El orden sobrevive a una restauración de tmux
 <!-- capability: list-order; requirement: the-order-survives-a-tmux-restore -->
@@ -2451,7 +2530,7 @@ Cuando tmux-resurrect guarda y restaura las sesiones de una máquina con el kit,
 ### Una lista desfasada no se aplica
 <!-- capability: list-order; requirement: a-stale-order-is-refused -->
 
-Si mientras arrastras se abre o se cierra un espacio o una ventana en la máquina y el panel aún no lo sabe, el orden que envía ya no coincide con el real. En ese caso el servidor central no mueve nada, el panel muestra un error que dice que la lista ha cambiado y vuelve a mostrar el orden real, para que lo intentes otra vez.
+Si mientras arrastras un espacio se cierra o cambia de nombre, él o el que iba a quedar detrás, o se abre o se cierra una ventana del espacio cuyas ventanas mueves, y el panel aún no lo sabe, lo que envía ya no coincide con lo que hay abierto. En ese caso el servidor central no mueve nada, el panel muestra un error que dice que la lista ha cambiado y vuelve a mostrar el orden real, para que lo intentes otra vez. Que entretanto se abra otro espacio no estorba: el movimiento se hace y el nuevo queda al final.
 
 ## Espacios de una sola ventana
 
@@ -2703,9 +2782,9 @@ Si una lectura falla entera o tarda más de la cuenta, se sigue viendo la anteri
 ### La línea bajo cada máquina
 <!-- capability: machine-stats; requirement: the-list-shows-a-machine-s-load-under-its-name -->
 
-Bajo el nombre de cada máquina conectada con lectura, la línea pequeña que empieza por su estado sigue con los valores que se conocen y que se han elegido mostrar, en este orden y redondeados: «⧉ 3 · CPU 23 % · Mem 61 % · 54 °C · Disco 72 %», donde ⧉ es el icono de los espacios y «Disco» es el uso del disco principal. Si falta alguno, la línea sale sin él, como «⧉ 2 · CPU 12 % · Mem 70 % · Disco 40 %» en un Mac sin `macmon`; con «CPU» desmarcada, «⧉ 3 · Mem 61 % · 54 °C · Disco 72 %».
+En el bloque «Máquinas», la línea pequeña bajo el nombre de cada máquina conectada con lectura enseña los valores que se conocen y que se han elegido mostrar, en este orden y redondeados: «CPU 23 % · Mem 61 % · 54 °C · Disco 72 %», donde «Disco» es el uso del disco principal. Si falta alguno, la línea sale sin él, como «CPU 12 % · Mem 70 % · Disco 40 %» en un Mac sin `macmon`; con «CPU» desmarcada, «Mem 61 % · 54 °C · Disco 72 %».
 
-Cuando la lista enseña una sola máquina, sin su nombre, bajo el título «Espacios» salen los valores solos. Una máquina «sin conexión», o que aún no tiene lectura, no muestra valores de carga: su línea se queda con el estado.
+Cuando la lista enseña una sola máquina, sin su nombre, los valores salen bajo el título «Espacios». Una máquina «sin conexión», o que aún no tiene lectura, no muestra valores de carga: su línea se queda con el estado.
 
 ### Valores altos resaltados
 <!-- capability: machine-stats; requirement: high-values-are-set-apart -->
@@ -2733,46 +2812,62 @@ Mientras el detalle está abierto, se actualiza con cada lectura nueva sin que m
 ### Con un toque en el móvil
 <!-- capability: machine-stats; requirement: a-tap-on-the-load-line-shows-its-detail-on-a-touch-screen -->
 
-En una pantalla táctil, un toque en la línea de carga de una máquina abre el mismo detalle a su lado, sin plegar la máquina ni abrir nada más. El siguiente toque, en cualquier sitio, lo cierra.
+En una pantalla táctil, un toque en la línea de carga de una máquina abre el mismo detalle a su lado, sin abrir nada más. El siguiente toque, en cualquier sitio, lo cierra.
 
-## Cabecera de las máquinas
+## Bloque «Máquinas»
 
-### Solo el nombre y los botones
-<!-- capability: machine-head; requirement: a-machine-s-head-holds-only-its-name-and-its-buttons -->
+### Las máquinas, al pie de la lista
+<!-- capability: machine-head; requirement: the-machines-sit-in-a-block-at-the-foot-of-the-list -->
 
-Cuando la lista enseña varias máquinas, la cabecera de cada una lleva solo la flecha para plegarla, el punto de su estado, su nombre, el número de avisos pendientes si está plegada y sus botones («Nuevo espacio», «Programar mensaje» y «⋯»). El estado ya no va al lado del nombre, así que el nombre ocupa todo el ancho hasta los botones sin ensanchar la lista. Un nombre que aun así no cabe se sigue cortando con «…».
+Después de los espacios, la lista lateral lleva el bloque «Máquinas», con una fila por máquina, en su orden. Su título lo pliega y lo despliega; empieza desplegado y cada dispositivo recuerda cómo lo dejaste. Plegado, dice cuántas máquinas están conectadas: «3 conectadas», o «2 de 3 conectadas» si falta alguna. Con una sola máquina, el bloque sale únicamente mientras no está conectada.
+
+### La fila de cada máquina
+<!-- capability: machine-head; requirement: a-machine-s-row-holds-its-name-its-line-and-its-menu -->
+
+Cada máquina ocupa una fila del bloque «Máquinas»: el punto de su estado, su nombre, su línea debajo y un solo botón, «⋯», que abre su menú. La fila no dice cuántos espacios tiene la máquina. Un nombre que no cabe se corta con «…».
+
+El menú «⋯» sigue teniendo «Nuevo espacio», que abre el diálogo solo con las carpetas de esa máquina.
 
 ### La línea con el estado de la máquina
 <!-- capability: machine-head; requirement: the-line-under-the-name-tells-the-machine-s-state -->
 
-Bajo el nombre de cada máquina sale, en pequeño, su estado: si está conectada, el icono de los espacios y su número («⧉ 3»), que un lector de pantalla lee «3 espacios» («1 espacio» si hay uno); «conectando…» mientras se conecta, y «sin conexión» si no responde. Si está conectada y tiene lectura de carga, la línea sigue con los valores: «⧉ 3 · CPU 23 % · Mem 61 %». Con todos los valores ocultos, o antes de la primera lectura, se queda con el icono y el número de espacios. La línea sale también con la máquina plegada y siempre en el mismo sitio, así que la lista no salta cuando llega la carga.
+Bajo el nombre de cada máquina del bloque sale, en pequeño, cómo está:
+
+| Estado | Línea |
+|---|---|
+| Conectada, con lectura de carga | Los valores, como «CPU 23 % · Mem 61 %» |
+| Conectada, sin lectura o con todos los valores ocultos | «conectada» |
+| Conectándose | «conectando…» |
+| Sin conexión | «sin conexión» y, desde el primer minuto, cuánto hace: «sin conexión hace 3 min» |
+
+La línea no lleva el número de espacios.
 
 ### El error de una máquina sin conexión
 <!-- capability: machine-head; requirement: an-offline-machine-s-error-shows-from-its-line -->
 
-Cuando una máquina «sin conexión» tiene un error, la palabra sale subrayada con puntos. Con el ratón encima enseña el error, como «ssh: connect timed out»; en el móvil, un toque lo muestra en un aviso con el nombre de la máquina delante. El toque no pliega ni despliega la máquina.
+Cuando una máquina «sin conexión» tiene un error, la palabra sale subrayada con puntos. Con el ratón encima enseña el error, como «ssh: connect timed out»; en el móvil, un toque lo muestra en un aviso con el nombre de la máquina delante.
 
 ### Una sola máquina
 <!-- capability: machine-head; requirement: the-single-machine-view-keeps-its-title -->
 
-Cuando la lista enseña una sola máquina conectada, sin su nombre y bajo el título «Espacios», la línea de debajo lleva solo los valores de carga, como «CPU 23 %», sin el número de espacios.
+Con una sola máquina, y conectada, la lista no lleva el bloque «Máquinas». Su «⋯» va en la fila del título «Espacios», después de los otros dos botones, y la línea de debajo del título lleva solo los valores de carga, como «CPU 23 %», o nada si no hay lectura.
 
-### Los botones conservan sus toques
-<!-- capability: machine-head; requirement: the-line-under-the-head-takes-no-tap-from-the-head-s-buttons -->
+### El botón «⋯» conserva sus toques
+<!-- capability: machine-head; requirement: the-line-of-a-machine-s-row-takes-no-tap-from-its-menu-button -->
 
-La línea con el estado sube hasta pegarse al nombre, pero no les quita ningún toque a los botones de la cabecera: un toque en el borde de abajo de «Nuevo espacio» abre el espacio nuevo, no el detalle de la carga. Tampoco tapa el nombre más allá de su texto: un toque a la derecha de una línea corta, como «⧉ 3» con todos los valores ocultos, pliega la máquina como siempre.
+La línea que va bajo el nombre de una máquina no le quita ningún toque al «⋯» de su fila, en todo el botón: un toque en su borde de abajo abre el menú de la máquina, no el detalle de la carga.
 
 ## Diálogo de «Nuevo espacio»
 
 ### Las otras formas de abrir, bajo el buscador
 <!-- capability: new-space-dialog; requirement: the-other-ways-to-open-sit-in-one-row-under-the-search -->
 
-Tras el selector del agente y «Saltarse los permisos», la primera pantalla de «Nuevo espacio» y de «Nueva ventana» tiene el buscador y, debajo, una fila con tres botones para abrir sin elegir una carpeta de la lista. «Otra carpeta» recorre la máquina para abrir una carpeta que no está en la lista o crear una nueva; «Temporal» abre en una carpeta para usar y tirar, que se borra al cerrar el espacio o la ventana; «Vacío» (o «Vacía» en «Nueva ventana») abre un espacio o una ventana sin carpeta. Debajo, la lista solo tiene carpetas. Un lector de pantalla lee los botones con su nombre completo: «Otra carpeta», «Carpeta temporal» y «Espacio vacío» o «Ventana vacía». En un móvil estrecho, los tres caben en una línea.
+Tras el selector del agente y «Saltarse los permisos», la primera pantalla de «Nuevo espacio» y de «Nueva ventana» tiene el buscador y, debajo, una fila con tres botones para abrir sin elegir una carpeta de la lista. «Otra carpeta» recorre una máquina para abrir una carpeta que no está en la lista o crear una nueva; «Temporal» abre en una carpeta para usar y tirar, que se borra al cerrar el espacio o la ventana; «Vacío» (o «Vacía» en «Nueva ventana») abre un espacio o una ventana sin carpeta. Debajo, la lista solo tiene carpetas. Un lector de pantalla lee los botones con su nombre completo: «Otra carpeta», «Carpeta temporal» y «Espacio vacío» o «Ventana vacía». En un móvil estrecho, los tres caben en una línea.
 
 ### Las carpetas se gestionan desde la cabecera
 <!-- capability: new-space-dialog; requirement: the-folder-settings-open-from-the-dialog-s-header -->
 
-Un engranaje en la cabecera del diálogo, «Gestionar carpetas», lo cierra y abre Ajustes › Carpetas en la misma máquina, para añadir carpetas, cambiarles el nombre o elegir si ofrecen sus subcarpetas.
+Un engranaje en la cabecera del diálogo, «Gestionar carpetas», lo cierra y abre Ajustes › Carpetas en la misma máquina, para añadir carpetas, cambiarles el nombre o elegir si ofrecen sus subcarpetas. Cuando el diálogo ofrece varias máquinas, abre los ajustes en la de la ventana abierta o, sin ninguna abierta, en la primera conectada, y allí se puede elegir otra.
 
 ### El agente y los permisos, lo primero
 <!-- capability: new-space-dialog; requirement: the-launch-choices-come-before-what-launches-with-one-tap -->
@@ -2780,6 +2875,44 @@ Un engranaje en la cabecera del diálogo, «Gestionar carpetas», lo cierra y ab
 En la primera pantalla de «Nuevo espacio» y de «Nueva ventana», y en el paso que pregunta dónde arranca el agente en un repo, casi todo se abre con un toque. Por eso el selector del agente y «Saltarse los permisos» van lo primero, justo debajo del título, y se eligen antes de tocar nada que lance. El agente elegido en la primera pantalla sigue elegido en el paso del repo. En una máquina cuyo «Comando al abrir» no arranca ningún agente, como `nvim`, en ese sitio solo está «Saltarse los permisos».
 
 La primera pantalla no tiene pie: termina con la lista de carpetas. El del paso del repo solo tiene «Atrás». Los pasos que lanzan con un botón, como «Otra carpeta» con «Abrir esta», llevan el selector y «Saltarse los permisos» en su pie, antes de ese botón.
+
+### Las carpetas de todas las máquinas
+<!-- capability: new-space-dialog; requirement: nuevo-espacio-offers-the-folders-of-every-connected-machine -->
+
+«Nuevo espacio», abierto desde la cabecera de la lista, desde la lista vacía o desde «Acciones», ofrece las carpetas añadidas de todas las máquinas conectadas, en el orden de las máquinas y con un solo buscador para todas. Con varias máquinas, cada carpeta lleva una etiqueta con el nombre de la suya, y elegirla abre el espacio en esa máquina: si «shop» está en dos, sale dos veces, cada una con su etiqueta. El «⋯» de una carpeta la quita solo de su máquina.
+
+Las carpetas de una máquina sin conexión no salen. «Nueva ventana» ofrece solo las de la máquina de su espacio, sin etiqueta.
+
+### El paso «¿En qué máquina?»
+<!-- capability: new-space-dialog; requirement: the-machine-is-asked-when-no-folder-gives-it -->
+
+Con varias máquinas en el diálogo, «Otra carpeta», «Temporal» y «Vacío» no dicen en cuál abrir, así que primero sale un paso, «¿En qué máquina?», con la lista de ellas. Al elegir una, todo sigue como si fuera la única: «Temporal», por ejemplo, abre el espacio en una carpeta temporal de esa máquina con el agente elegido en el diálogo.
+
+«Atrás», Escape, tocar fuera o el botón atrás del móvil vuelven a la lista de carpetas con lo que hubieras escrito en el buscador. Con una sola máquina conectada, el paso no sale.
+
+### Enter en el buscador no elige máquina por ti
+<!-- capability: new-space-dialog; requirement: the-search-never-picks-a-machine-by-itself -->
+
+Enter en el buscador abre la carpeta que se llama como lo escrito, o la única que queda en la lista. Si hay carpetas con ese nombre en varias máquinas, no abre ninguna y las deja en la lista para que elijas.
+
+Mientras faltan por llegar las carpetas de alguna máquina, Enter tampoco abre nada, porque esa máquina podría tener otra con el mismo nombre, y si iba a abrir una lo avisa: «Faltan carpetas por cargar: elige una de la lista o espera». Tocar la fila de una carpeta la abre sin esperar.
+
+### Una máquina que no contesta no bloquea el diálogo
+<!-- capability: new-space-dialog; requirement: a-machine-that-does-not-answer-does-not-hold-the-dialog -->
+
+Con varias máquinas, las carpetas de cada una salen en cuanto llegan: se puede elegir una de las que ya están mientras una línea dice que se están cargando más. Si las de una máquina no se pueden leer, el diálogo sigue abierto con las demás y lo dice: «No se han podido leer las carpetas de mac.».
+
+### Sin ninguna carpeta
+<!-- capability: new-space-dialog; requirement: a-dialog-with-no-folder-says-so -->
+
+Si no has escrito nada en el buscador y ninguna máquina del diálogo tiene carpetas, la primera pantalla sigue ahí, con la fila de «Otra carpeta», «Temporal» y «Vacío». Cuando ofrece varias máquinas, dice «Ninguna máquina conectada tiene carpetas.».
+
+### Un solo selector de agente para varias máquinas
+<!-- capability: new-space-dialog; requirement: one-agent-selector-serves-several-machines -->
+
+En un diálogo con varias máquinas, el selector del agente sale si el «Comando al abrir» de alguna de ellas arranca un agente. El agente elegido se lanza en esas máquinas; las demás ejecutan su comando tal cual. Con `claude` en una y `nvim` en otra, elegir Antigravity lanza Antigravity en la primera y `nvim` en la segunda.
+
+Mientras no elijas uno, propone el agente de la máquina de la ventana abierta o, si no, el de la primera que arranca uno.
 
 ### Quitar una carpeta de la lista desde el diálogo
 <!-- capability: new-space-dialog; requirement: an-added-folder-can-be-taken-out-of-the-list-from-the-dialog -->
@@ -4059,7 +4192,9 @@ Cerrado, el selector enseña entero el agente elegido y, en su lista, todos los 
 ### Qué agente propone
 <!-- capability: launch-agent; requirement: the-selector-proposes-the-folder-s-last-agent-else-the-machine-s -->
 
-El selector propone el último agente que lanzaste desde este dispositivo en la carpeta del diálogo, en esa máquina; si el diálogo aún no tiene carpeta, el último que lanzaste desde este dispositivo en esa máquina; y si no hay ninguno, el agente por defecto de la máquina. En un formulario, elegir una carpeta mueve el selector al agente de esa carpeta, mientras no lo hayas cambiado a mano.
+El selector propone el último agente que lanzaste desde este dispositivo en la carpeta del diálogo; si el diálogo aún no tiene carpeta, el último que lanzaste desde este dispositivo en esa máquina; y si no hay ninguno, el agente por defecto de la máquina. En un formulario, elegir una carpeta mueve el selector al agente de esa carpeta, mientras no lo hayas cambiado a mano.
+
+Cuando «Nuevo espacio» ofrece varias máquinas y aún no has elegido carpeta, propone el agente de la máquina de la ventana abierta o, si no, el de la primera que arranca uno. El paso del repo ya tiene carpeta, así que propone el de esa carpeta.
 
 La memoria es de cada dispositivo, y la extensión tiene la suya: si lanzaste Antigravity en `~/src/api` desde el móvil, el paso del repo sobre esa carpeta lo propone en el móvil, pero en el ordenador, desde el que nunca lanzaste ahí, propone el agente de la máquina.
 
@@ -4073,7 +4208,7 @@ Si el agente elegido es el que arranca el comando de la máquina, se teclea ese 
 ### Sin selector en una máquina sin agente
 <!-- capability: launch-agent; requirement: a-session-dialog-on-a-machine-without-an-agent-command-shows-no-selector -->
 
-En una máquina cuyo «Comando al abrir» no arranca ningún agente (otro programa, como `nvim`, o vacío para quedarse en el shell), «Nuevo espacio», «Nueva ventana», el paso del repo, «Otra carpeta», «Nueva carpeta» y «Temporal» no enseñan el selector y teclean ese comando como siempre. «Nuevo worktree» y los formularios de tarea, de automatización y de mensaje programado lo ofrecen siempre.
+En una máquina cuyo «Comando al abrir» no arranca ningún agente (otro programa, como `nvim`, o vacío para quedarse en el shell), «Nuevo espacio», «Nueva ventana», el paso del repo, «Otra carpeta», «Nueva carpeta» y «Temporal» no enseñan el selector y teclean ese comando tal cual. Mientras «Nuevo espacio» ofrece varias máquinas, el selector sale si alguna de ellas arranca un agente, y en las que no, se teclea igualmente su comando. «Nuevo worktree» y los formularios de tarea, de automatización y de mensaje programado lo ofrecen siempre.
 
 ### Un agente desconocido se rechaza
 <!-- capability: launch-agent; requirement: an-unknown-agent-is-refused -->

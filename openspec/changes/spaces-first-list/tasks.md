@@ -122,19 +122,19 @@
 - [x] 13.1 Run `/opsx:verify` and fix what it reports through the artifacts. When a file changed after group 11, run the test commands again and commit with `/ka:commit`.
 - [x] 13.2 Run `/ka:adversarial-review spaces-first-list`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions and fix what blocks.
 - [x] 13.3 Open the pull request with `/ka:commit --pr`.
-- [ ] 13.4 Run `/ka:review-pr` in rounds, each recorded with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
+- [x] 13.4 Run `/ka:review-pr` in rounds, each recorded with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
 
 ## 14. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 14.1 Run `/ka:update-features spaces-first-list`.
-- [ ] 14.2 Run `ka features-check --strict`, which must exit 0.
-- [ ] 14.3 Run `pnpm --filter server test` and, if a spec delta changed, `ka pr-check --before-review`; commit with `/ka:commit` once they pass.
+- [x] 14.1 Run `/ka:update-features spaces-first-list`.
+- [x] 14.2 Run `ka features-check --strict`, which must exit 0.
+- [x] 14.3 Run `pnpm --filter server test` and, if a spec delta changed, `ka pr-check --before-review`; commit with `/ka:commit` once they pass.
 
 ## 15. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 15.1 Record that the project has no E2E suite, so this step does not apply.
+- [x] 15.1 Record that the project has no E2E suite, so this step does not apply.
 
 ## 16. Human review
 <!-- ka-step: 9 -->

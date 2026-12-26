@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "left": [
+    {
+      "capability": "new-space-dialog",
+      "requirement": "the-launch-choices-come-before-what-launches-with-one-tap",
+      "sha1": "e2221c3a1b217d99964341c68fbf7cc451daa504"
+    }
+  ]
+}
