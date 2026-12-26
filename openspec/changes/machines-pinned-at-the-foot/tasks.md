@@ -98,14 +98,14 @@
 - [x] 7.3 Open the pull request with `/ka:commit --pr`.
 - [x] 7.4 Run `/opsx:verify` on the new scope (folding and palettes) and fix what it reports through the artifacts.
 - [x] 7.5 Rewrite the pull request's description to the new scope with `gh pr edit <number> --body-file <file>`.
-- [ ] 7.6 Run `/ka:review-pr` in rounds, each recorded with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
+- [x] 7.6 Run `/ka:review-pr` in rounds, each recorded with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
 
 ## 8. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 8.1 Run `/ka:update-features machines-pinned-at-the-foot`.
-- [ ] 8.2 Run `ka features-check --strict`, which must exit 0.
-- [ ] 8.3 Run the test commands of group 5 and, if a spec delta changed, `ka pr-check --before-review`; commit with `/ka:commit` once they pass.
+- [x] 8.1 Run `/ka:update-features machines-pinned-at-the-foot`.
+- [x] 8.2 Run `ka features-check --strict`, which must exit 0.
+- [x] 8.3 Run the test commands of group 5 and, if a spec delta changed, `ka pr-check --before-review`; commit with `/ka:commit` once they pass.
 
 ## 9. Green E2E pipeline run
 <!-- ka-step: 8 -->
