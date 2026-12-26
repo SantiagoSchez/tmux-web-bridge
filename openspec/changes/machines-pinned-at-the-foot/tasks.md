@@ -37,10 +37,10 @@
 ## 6. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 6.1 Run `/ka:update-docs`: the web standards say that the side list has three scrolling boxes, that `guardTouch` stays on `.tree`, and that a drag works on the box of its row.
-- [ ] 6.2 Update `README.md` where it describes the side list («Control completo»): «Pendientes» stays in view at the top and the machines at the bottom, five at most, and each list scrolls on its own.
-- [ ] 6.3 Add the changelog entry with `/ka:changelog`.
-- [ ] 6.4 Commit the group with `/ka:commit`.
+- [x] 6.1 Run `/ka:update-docs`: the web standards say that the side list has three scrolling boxes, that `guardTouch` stays on `.tree`, and that a drag works on the box of its row.
+- [x] 6.2 Update `README.md` where it describes the side list («Control completo»): «Pendientes» stays in view at the top and the machines at the bottom, five at most, and each list scrolls on its own.
+- [x] 6.3 Add the changelog entry with `/ka:changelog`.
+- [x] 6.4 Commit the group with `/ka:commit`.
 
 ## 7. Review loop
 <!-- ka-step: 6 -->

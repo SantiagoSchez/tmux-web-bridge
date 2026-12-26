@@ -214,12 +214,9 @@ function Spaces() {
           </button>
         </div>
       )}
-      {/* Only the spaces' rows: a drag takes their parent as where they may be dropped. */}
-      <div>
-        {spaces.map((s, i) => (
-          <SessionBlock key={spaceRowId(s.host, s.session)} {...s} index={i} last={i === spaces.length - 1} />
-        ))}
-      </div>
+      {spaces.map((s, i) => (
+        <SessionBlock key={spaceRowId(s.host, s.session)} {...s} index={i} last={i === spaces.length - 1} />
+      ))}
     </section>
   );
 }
