@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [],
+  "findings": [],
+  "escapes": [
+    {
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": "host-kit/lib.sh",
+      "line": 125,
+      "commitLine": 39,
+      "commit": "f77c6a746e959f83e9c4a48270e5585ab4619154",
+      "pr": 214,
+      "reason": "pgrep -P leaves out its own ancestors on macOS, so an agent that starts the kit counts as gone",
+      "round": null,
+      "category": null,
+      "at": "2026-12-26T18:43:48.867Z"
+    }
+  ],
+  "outcome": null,
+  "humanReview": null
+}

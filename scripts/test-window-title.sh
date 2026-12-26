@@ -1752,7 +1752,7 @@ expect "…y al conocerla, la guarda" "$(agent_options)" "^agy[|]$AGY_CONV[|]$AG
 # Los hooks de agy fallan abiertos: sin jq, sin tmux o con una entrada rota responden {} y
 # terminan bien; la status line termina bien también.
 mkdir -p "$T/nojq"
-for t in cat tmux id sleep basename dirname sed cut tr date head tail ps pgrep mkdir rm; do
+for t in cat tmux id sleep basename dirname sed cut tr date head tail ps pgrep awk mkdir rm; do
     [ -e "$T/nojq/$t" ] || ln -s "$(command -v "$t")" "$T/nojq/$t" 2>/dev/null || true
 done
 echo "agy ejecuta un hook de la máquina sin jq"
@@ -2556,6 +2556,128 @@ copilot_resume() {
 }
 expect "…con id" "$(copilot_resume "$COPILOT_CONV" /home/dev/shop)" "^/home/dev/shop[|]copilot --resume=$COPILOT_CONV\$"
 expect "…sin id" "$(copilot_resume - /home/dev/shop)" '^/home/dev/shop[|]copilot --continue$'
+
+# ------------------------------------------------------------ the agent starts the kit
+# The cases above call the kit from outside the pane. For real it is the agent that starts it (agy
+# its status line and hooks, Copilot CLI its hooks), so whoever checks that the agent is still
+# there descends from it. The pgrep of macOS leaves out its own ancestors and the one of Linux
+# does not: on Linux these calls get first in their PATH one that removes from the real answer what
+# macOS would leave out. On macOS they get the real one.
+INSIDE="$T/inside"
+INSIDE_PATH="$PATH"
+mkdir -p "$INSIDE/pgrep"
+if [ "$OS" = Linux ]; then
+    printf '#!/bin/bash\nREAL=%q\n' "$(command -v pgrep)" > "$INSIDE/pgrep/pgrep"
+    cat >> "$INSIDE/pgrep/pgrep" <<'EOF'
+own=" " pid=$$
+while [ "${pid:-0}" -gt 0 ]; do
+    own="$own$pid "
+    pid="$(ps -o ppid= -p "$pid" | tr -d ' ')"
+done
+code=1
+while read -r found; do
+    case "$own" in *" $found "*) continue ;; esac
+    printf '%s\n' "$found"
+    code=0
+done < <("$REAL" "$@")
+exit "$code"
+EOF
+    chmod +x "$INSIDE/pgrep/pgrep"
+    INSIDE_PATH="$INSIDE/pgrep:$PATH"
+fi
+
+# The fake agent: a link to bash named agy or copilot that runs, as its children, the commands the
+# test leaves in the folder, and exits once quit shows up (or the folder is gone).
+ln -sf "$(command -v bash)" "$INSIDE/agy"
+ln -sf "$(command -v bash)" "$INSIDE/copilot"
+cat > "$INSIDE/agent.sh" <<'EOF'
+dir="$1"
+: > "$dir/ready"
+while [ -d "$dir" ] && [ ! -e "$dir/quit" ]; do
+    if [ -e "$dir/run" ]; then
+        mv "$dir/run" "$dir/running"
+        code=0
+        bash "$dir/running" < "$dir/stdin" > "$dir/stdout" 2> /dev/null || code=$?
+        echo "$code" > "$dir/code.tmp"
+        mv "$dir/code.tmp" "$dir/code"
+    fi
+    sleep 0.05
+done
+EOF
+pane_command_is() { [ "$(tm display-message -p -t "$PANE" '#{pane_current_command}')" = "$1" ]; }
+new_inside() {  # agy|copilot: a new tmux whose pane is a shell that has started that agent
+    new_server
+    rm -f "$INSIDE"/{ready,run,running,stdin,stdout,code,quit}
+    tm respawn-pane -k -t "$PANE" -c "$HOME" bash --norc --noprofile -ic \
+        "$(printf '%q ' "$INSIDE/$1" "$INSIDE/agent.sh" "$INSIDE"); exec /bin/sh"
+    wait_until test -e "$INSIDE/ready" || true
+    wait_until pane_command_is "$1" || true
+}
+# inside <input> <command> [args...]: the pane's agent runs it, with the pane's TMUX and TMUX_PANE.
+# Leaves its exit code in INSIDE_CODE and what it prints in INSIDE_OUT.
+inside() {
+    local input="$1"
+    shift
+    rm -f "$INSIDE/code" "$INSIDE/stdout"
+    printf '%s' "$input" > "$INSIDE/stdin"
+    printf '%q ' env PATH="$INSIDE_PATH" TWB_AGY_WATCH_INTERVAL="$TWB_AGY_WATCH_INTERVAL" "$@" > "$INSIDE/run.tmp"
+    mv "$INSIDE/run.tmp" "$INSIDE/run"
+    wait_until test -e "$INSIDE/code" || true
+    INSIDE_CODE="$(cat "$INSIDE/code" 2>/dev/null || echo 'did not run')"
+    INSIDE_OUT="$(cat "$INSIDE/stdout" 2>/dev/null || true)"
+}
+# What the kit says of the pane: "@agent|@agent_session|@agent_cwd|state|icon".
+marked() { printf '%s|%s|%s' "$(agent_options)" "$(agy_state)" "$(agy_icon)"; }
+
+echo "agy starts its status line and hooks itself, under the shell that started it"
+new_inside agy
+agy_transcript "Listo."
+inside '' pgrep -P "$(tm display-message -p -t "$PANE" '#{pane_pid}')"
+expect "…from inside, pgrep leaves out agy, a child of the pane's shell" "$INSIDE_CODE|$INSIDE_OUT" '^1[|]$'
+inside "$(agy_status idle)" "$KIT_AGY_SL"
+expect "…the first draw marks the pane, idle 🤖" "$INSIDE_CODE|$(marked)" "^0[|]agy[|]$AGY_CONV[|]$AGY_CWD[|]idle[|]🤖\$"
+inside "$(agy_event PreInvocation)" "$KIT_AGY_HOOK" PreInvocation
+expect "…on a message, 🔨" "$(marked)" "^agy[|]$AGY_CONV[|]$AGY_CWD[|]busy[|]🔨\$"
+inside "$(agy_status working "false" "Another title")" "$KIT_AGY_SL"
+expect "…a repaint while it works keeps it" \
+    "$(cat "$(agy_file agytitle)" 2>/dev/null)|$(marked)" "^Another title[|]agy[|]$AGY_CONV[|]$AGY_CWD[|]busy[|]🔨\$"
+inside "$(agy_status tool_use true)" "$KIT_AGY_SL"
+expect "…the one asking to confirm a command, 💬" "$(marked)" "^agy[|]$AGY_CONV[|]$AGY_CWD[|]attention[|]💬\$"
+inside "$(agy_status working)" "$KIT_AGY_SL"
+expect "…and the one that goes on, 🔨" "$(marked)" "^agy[|]$AGY_CONV[|]$AGY_CWD[|]busy[|]🔨\$"
+inside "$(agy_stop true)" "$KIT_AGY_HOOK" Stop
+expect "…at the end of the turn, ✅" "$(marked)" "^agy[|]$AGY_CONV[|]$AGY_CWD[|]done[|]✅\$"
+inside "$(agy_status idle)" "$KIT_AGY_SL"
+expect "…the next repaint draws the line" "$INSIDE_OUT" 'Gemini Neon'
+expect "…and keeps the mark, conversation, folder and ✅" "$(marked)" "^agy[|]$AGY_CONV[|]$AGY_CWD[|]done[|]✅\$"
+expect "…with a live watcher" "$(alive "$(watch_pid)")" '^vivo$'
+: > "$INSIDE/quit"
+wait_until agy_unmarked || true
+expect "…once agy exits, the pane has no mark, conversation, folder, state or icon" \
+    "$(marked)" '^[|][|][|]sin estado[|]$'
+expect "…and none of the adapter's files" "$(adapter_files_left)" '^\[\]$'
+
+echo "Copilot CLI starts its hooks itself, under the shell that started it"
+new_inside copilot
+copilot_transcript "Listo."
+tm select-pane -t "$PANE" -T 'GitHub Copilot'
+title_changed
+expect "…just opened, 🤖" "$(marked)" '^copilot[|][|][|]idle[|]🤖$'
+inside "$(copilot_event SessionStart '. + {source: "new", initial_prompt: "arregla el login"}')" "$KIT_COPILOT_HOOK" SessionStart
+expect "…on the first message, 🔨 with its conversation and folder" \
+    "$INSIDE_CODE|$(marked)" "^0[|]copilot[|]$COPILOT_CONV[|]$COPILOT_CWD[|]busy[|]🔨\$"
+inside "$(copilot_event PreToolUse '. + {tool_name: "AskUserQuestion", tool_input: {message: "¿Qué color?"}}')" "$KIT_COPILOT_HOOK" PreToolUse
+expect "…with a question, 🙋" "$(marked)" "^copilot[|]$COPILOT_CONV[|]$COPILOT_CWD[|]question[|]🙋\$"
+inside "$(copilot_event PostToolUse '. + {tool_name: "AskUserQuestion", tool_input: {message: "¿Qué color?"}}')" "$KIT_COPILOT_HOOK" PostToolUse
+expect "…once answered, 🔨" "$(marked)" "^copilot[|]$COPILOT_CONV[|]$COPILOT_CWD[|]busy[|]🔨\$"
+inside "$(copilot_event Stop '. + {stopReason: "end_turn"}')" "$KIT_COPILOT_HOOK" Stop
+expect "…at the end of the turn, ✅" "$(marked)" "^copilot[|]$COPILOT_CONV[|]$COPILOT_CWD[|]done[|]✅\$"
+: > "$INSIDE/quit"
+wait_until pane_command_is sh || true
+tm select-pane -t "$PANE" -T 'sh'
+title_changed
+expect "…once Copilot exits without SessionEnd and the title changes, the pane is clean" \
+    "$(marked)" '^[|][|][|]sin estado[|]$'
 
 # ------------------------------------------------------------ carpetas y nombres raros
 # Un nombre de carpeta puede llevar órdenes de tmux (#(…)), tabuladores, saltos de línea,

@@ -905,21 +905,17 @@ cmd_agy_watch_loop() {
 # La sesión con la que se reanudó un Copilot CLI: el id de --resume=<id> (o --resume <id>) de un
 # proceso llamado copilot del árbol de $1 (el pid de un panel). No se lee de la línea de la shell
 # que lo lanzó, ni del prompt (lo que sigue a -i o --prompt), y solo vale con la forma de un id
-# (un UUID). Falla si no la hay. Con -ww, ps no recorta la línea al ancho de una terminal.
+# (un UUID). Falla si no la hay.
 copilot_session() {
-    local pid="$1" args="" program="" options="" child
+    local program options
     local re=' --resume[= ]([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}) '
-    args="$(ps -ww -o args= -p "$pid" 2>/dev/null)"
-    read -r program _ <<< "$args"
-    if [ "${program##*/}" = copilot ]; then
-        options="$args "
+    while read -r program options; do
+        [ "${program##*/}" = copilot ] || continue
+        options="$program $options "
         options="${options%% -i *}"
         options="${options%% --prompt*} "
         [[ "$options" =~ $re ]] && { printf '%s' "${BASH_REMATCH[1]}"; return 0; }
-    fi
-    for child in $(pgrep -P "$pid" 2>/dev/null); do
-        copilot_session "$child" && return 0
-    done
+    done < <(process_tree "$1")
     return 1
 }
 
