@@ -60,13 +60,13 @@
 ## 8. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 8.1 Run `/ka:update-features macos-agent-process-tree` and verify `ka features-check --strict` exits 0
-- [ ] 8.2 Run the test command of `host-kit` and commit with `/ka:commit` once it passes
+- [x] 8.1 Run `/ka:update-features macos-agent-process-tree` and verify `ka features-check --strict` exits 0
+- [x] 8.2 Run the test command of `host-kit` and commit with `/ka:commit` once it passes
 
 ## 9. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 9.1 The project has no E2E suite; this step does not apply
+- [x] 9.1 The project has no E2E suite; this step does not apply
 
 ## 10. Human review
 <!-- ka-step: 9 -->

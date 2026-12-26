@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "pr": null,
+  "pr": 255,
   "budget": {
     "maxRounds": 3,
     "extensions": [],
@@ -22,9 +22,52 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "fe7e53afd34488fbd3a5af1278386eb4e18fdb07",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-26T23:16:05.337Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
-  "findings": [],
+  "findings": [
+    {
+      "line": 36,
+      "category": "tests",
+      "reasoning": "tasks.md 4.4 records that the script stops before the new cases on macOS (links to sleep, the linked /tmp, \"$title»\" in a UTF-8 locale), while host-kit-standards.md says it runs there. A later macOS-only regression would pass the project's test command unnoticed.",
+      "triage": {
+        "holds": true,
+        "harm": "cost",
+        "scope": "area",
+        "fix": "local",
+        "reason": "Task 4.4 records that on macOS the script stops before the new cases, and its causes are still in unchanged lines (the unresolved /tmp path at line 36, the links to sleep at 1190, 1274 and 2124, and \"$title»\" at 2250), so although the pgrep stand-in catches this exact bug on Linux, the project's test command cannot reach these cases on a Mac to catch another macOS-only regression, despite the standards saying the tests run there."
+      },
+      "id": "R2-01",
+      "severity": "SUGGESTION",
+      "path": "scripts/test-window-title.sh",
+      "symbol": "T",
+      "title": "scripts/test-window-title.sh stops on macOS before the cases that guard this macOS-only bug",
+      "origin": "pre-existing",
+      "round": 2,
+      "sha": "fe7e53afd34488fbd3a5af1278386eb4e18fdb07",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": "follow-up",
+      "followUp": null
+    }
+  ],
   "escapes": [
     {
       "category": null,
