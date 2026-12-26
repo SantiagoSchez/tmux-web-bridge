@@ -10,11 +10,13 @@ import { dropdownOpen } from './Select';
 import { ActionButton, ActionLabel, TASK_ACTIONS, taskCalls } from './taskActions';
 import { TaskMascot, TaskPlaces, taskView, type TaskView } from './TaskCard';
 import { originLink } from './TaskForm';
+import { TaskAsk, TaskWrite } from './TaskReply';
 import { ChangeLines } from './Tree';
 
 // The detail of a task: a panel at the right of the «Tareas» board on a computer, over the whole
 // board on a phone. Its bar goes through those that wait for the owner; under it, how the task is
-// going, the actions of its column, its agent's screen and what was asked for.
+// going, what its agent asks, the actions of its column, its screen and what was asked for, and at
+// the foot the box to write to it.
 
 /** The open task's detail. It stays mounted while another task is shown in it. */
 export function TaskDetail({ t }: { t: BoardTask }) {
@@ -52,7 +54,8 @@ export function TaskDetail({ t }: { t: BoardTask }) {
     // Caught on its way down: what is over the board closes on the way up, and is still there to see.
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || dropdownOpen() || dialog.value || sheet.value || paletteOpen.value || taskLayer.value || dictating.value) return;
-      if (document.querySelector('.sheet-backdrop, .limit-tip')) return;
+      // The box of a free answer closes itself.
+      if (document.querySelector('.sheet-backdrop, .limit-tip') || (e.target instanceof Element && e.target.closest('.tb-own:not(.orphan)'))) return;
       taskDetail.value = null;
     };
     addEventListener('keydown', onKey, true);
@@ -84,6 +87,7 @@ export function TaskDetail({ t }: { t: BoardTask }) {
       </header>
       {/* Its own for each task: it starts at the top, with what was asked for as the task's column has it. */}
       <div key={t.id} class="tb-detail-body scroll">
+        <TaskAsk t={t} view={view} />
         <Actions t={t} view={view} />
         {view.state === 'failed' && <p class="tb-card-meta">{t.error}</p>}
         {view.queue && <p class="tb-card-meta">{view.queue}</p>}
@@ -110,6 +114,7 @@ export function TaskDetail({ t }: { t: BoardTask }) {
           </details>
         )}
       </div>
+      <TaskWrite key={`write-${t.id}`} t={t} view={view} agent={agent} />
     </div>
   );
 }

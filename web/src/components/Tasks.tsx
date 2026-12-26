@@ -5,6 +5,7 @@ import { isDesktop, prefs } from '../prefs';
 import { closeTasks } from '../router';
 import { hubSettings, taskDetail, taskLayer, tasks } from '../state';
 import { boardView, openDetail, taskStates } from '../taskBoard';
+import { useTaskQuestions } from '../taskReplies';
 import { IconActivity, IconBack, IconBell, IconClose, IconGear, IconPause } from './icons';
 import { Starfield } from './Starfield';
 import { ActionButton } from './taskActions';
@@ -31,6 +32,7 @@ export function Tasks() {
   const desktop = isDesktop.value;
   const [tab, setTab] = useState<TaskColumn>('inbox');
   const layer = taskLayer.value;
+  useTaskQuestions();
   // What is open over the board goes with it.
   useEffect(
     () => () => {

@@ -5218,6 +5218,135 @@ textarea.text-input {
   font-size: 13px;
   color: color-mix(in srgb, var(--yellow) 60%, var(--text));
 }
+/* What a task's agent asks and what it is answered with, on the card and in the detail. Only its
+   controls are above the card's button: its text opens the detail. */
+.tb-ask {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tb-ask button,
+.tb-ask label,
+.tb-ask textarea {
+  position: relative;
+}
+.tb-ask-text {
+  margin: 0 0 2px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: pre-line;
+}
+/* A permission's lines are a command or a change: as the agent writes them. */
+.tb-ask-text.permission {
+  white-space: pre-wrap;
+}
+.tb-opts {
+  display: grid;
+  gap: 6px;
+}
+.tb-opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 4px 12px 4px 6px;
+  border-radius: 9px;
+  background: var(--surface0);
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.tb-opt:hover:not(:disabled) {
+  background: var(--surface1);
+}
+.tb-opt:has(input:disabled) {
+  opacity: 0.4;
+  cursor: default;
+}
+.tb-opt input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0 0 0 4px;
+  accent-color: var(--mauve);
+}
+.tb-opt kbd,
+.tb-opt-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--base);
+  font: 600 13px var(--mono);
+}
+.tb-opt-icon svg {
+  width: 16px;
+  height: 16px;
+}
+.tb-own {
+  display: grid;
+  gap: 6px;
+}
+.tb-own textarea.text-input,
+.tb-write textarea.text-input {
+  min-height: var(--tap);
+  max-height: 30dvh;
+  field-sizing: content;
+}
+.tb-own textarea.text-input {
+  min-height: 64px;
+}
+.tb-ask-acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.tb-ask-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--tb-dim);
+}
+.tb-ask-error {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--red) 60%, var(--text));
+}
+/* «Escríbele algo», under the detail's scroll: a phone's keyboard leaves it in view. */
+.tb-write {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px calc(10px + var(--safe-bottom));
+  border-top: 1px solid var(--surface0);
+}
+.tb-write-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.tb-write-row textarea {
+  flex: 1;
+  min-width: 0;
+}
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .tb-ask .btn,
+  .tb-opt {
+    min-height: 34px;
+    font-size: 13px;
+  }
+  .tb-ask .btn {
+    padding: 0 12px;
+  }
+  .tb-own textarea.text-input {
+    min-height: 56px;
+  }
+}
 .tb-card-acts {
   position: relative;
   display: flex;
@@ -5334,6 +5463,9 @@ textarea.text-input {
 .tb-detail-body > * {
   flex: none;
   margin: 0;
+}
+.tb-detail-body:has(+ .tb-write) {
+  padding-bottom: 24px;
 }
 .tb-detail-body > .tb-warnings {
   padding-left: 18px;

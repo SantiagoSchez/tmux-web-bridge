@@ -83,7 +83,7 @@ function CharCount({ text }: { text: string }) {
 }
 
 /** Enter saves, Shift+Enter is a new line. */
-function isSave(e: KeyboardEvent): boolean {
+export function isSave(e: KeyboardEvent): boolean {
   return e.key === 'Enter' && !e.shiftKey && !e.isComposing;
 }
 

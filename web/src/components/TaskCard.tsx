@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import { isTempTarget, taskWindow, waitsForOwner, type TaskState } from '../../../shared/board';
 import { stateAgent } from '../../../shared/mascots';
 import type { BoardTask } from '../../../shared/types';
@@ -9,6 +10,7 @@ import { IconBranch, IconMachine } from './icons';
 import { Mascot, type MascotPoseName } from './Mascot';
 import { ActionButton, taskCalls } from './taskActions';
 import { originNumber, originPlace } from './TaskForm';
+import { TaskAsk } from './TaskReply';
 import { ChangeLines } from './Tree';
 
 // A task on the board: what it is about, where it runs, how it is going and the one action its
@@ -101,8 +103,19 @@ export function TaskPlaces({ view }: { view: TaskView }) {
 /** One card. Tapping it opens its task's detail; `open` while the detail shows it. */
 export function TaskCard({ t, open }: { t: BoardTask; open: boolean }) {
   const view = taskView(t);
+  const root = useRef<HTMLLIElement>(null);
+
+  // What is answered, or an action, takes its own control away, and a card that changes place is
+  // moved: the focus it had stays on it.
+  const focused = root.current?.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null;
+  useLayoutEffect(() => {
+    if (!focused || document.activeElement !== document.body) return;
+    const back = focused.isConnected ? focused : root.current?.querySelector<HTMLElement>('.tb-card-hit');
+    back?.focus({ preventScroll: true });
+  });
+
   return (
-    <li class={`tb-card ${t.column} ${view.needs ? 'needs' : ''}`} style={`--c:var(${view.color})`} data-task={t.id}>
+    <li ref={root} class={`tb-card ${t.column} ${view.needs ? 'needs' : ''}`} style={`--c:var(${view.color})`} data-task={t.id}>
       <button type="button" class="tb-card-hit" aria-label={`${t.origin.title}. ${view.label}`} aria-current={open || undefined} onClick={() => openDetail(t.id)} />
       <div class="tb-card-top">
         <TaskMascot view={view} />
@@ -126,6 +139,7 @@ export function TaskCard({ t, open }: { t: BoardTask; open: boolean }) {
           )}
         </div>
       </div>
+      <TaskAsk t={t} view={view} />
       <OwnAction t={t} view={view} />
     </li>
   );

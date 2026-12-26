@@ -1,13 +1,71 @@
-import { computed, effect } from '@preact/signals';
-import { boardOrder, inboxOrder, stepWaiting, taskState } from '../../shared/board';
+import { computed, effect, signal } from '@preact/signals';
+import { boardOrder, inboxOrder, stepWaiting, taskState, waitsForOwner, type TaskStatus } from '../../shared/board';
 import { hosts, taskDetail, tasks } from './state';
 
 // The board as it stands now: each task's state and the order of its cards, by the rules of
 // shared/board.ts, and the detail that is open over it. The header, the columns, the tabs and the
 // detail read it from here.
 
-/** Each task's state by its id; null for a task in Done and for a window that shows no agent state. */
-export const taskStates = computed(() => new Map(tasks.value.map((t) => [t.id, taskState(t, hosts.value.find((h) => h.id === t.host))])));
+/** Each task's state by its id, as the hub's snapshot has it; null for a task in Done and for a window that shows no agent state. */
+export const paneStates = computed(() => new Map(tasks.value.map((t) => [t.id, taskState(t, hosts.value.find((h) => h.id === t.host))])));
+
+/** How long an answered task is left out of who waits while nothing says that its agent took the answer. */
+const HELD_MS = 10_000;
+
+/**
+ * The tasks the hub just took an answer or a text for, left out of who waits on this device
+ * (design D16): when it did, what their pane showed then and the question answered, if one was.
+ */
+interface Held {
+  at: number;
+  was: TaskStatus;
+  fingerprint?: string;
+}
+
+const held = signal<ReadonlyMap<string, Held>>(new Map());
+
+/** Each task's state as the board shows it: an answered one works. */
+export const taskStates = computed(
+  () =>
+    new Map<string, TaskStatus | null>(
+      [...paneStates.value].map(([id, status]) => {
+        const answered = held.value.get(id);
+        return [id, answered ? { state: 'working', since: answered.at } : status];
+      }),
+    ),
+);
+
+const samePane = (a: TaskStatus | null | undefined, b: TaskStatus): boolean => a?.state === b.state && a.since === b.since;
+
+function release(id: string, entry: Held): void {
+  if (held.peek().get(id) !== entry) return;
+  const rest = new Map(held.peek());
+  rest.delete(id);
+  held.value = rest;
+}
+
+/**
+ * Leaves a task out of who waits until its pane changes state, its question is another one or
+ * HELD_MS pass. `was`: its pane when the answer or the text was sent; with the fingerprint of the
+ * question answered, when it was an answer.
+ */
+export function holdAnswered(id: string, was: TaskStatus | null | undefined, fingerprint?: string): void {
+  if (!was || !waitsForOwner(was.state) || !samePane(paneStates.peek().get(id), was)) return;
+  const entry: Held = { at: Date.now(), was, fingerprint };
+  held.value = new Map(held.peek()).set(id, entry);
+  setTimeout(() => release(id, entry), HELD_MS);
+}
+
+/** The question a task asks now: another one than the one answered brings the task back. */
+export function sawQuestion(id: string, fingerprint: string): void {
+  const entry = held.peek().get(id);
+  if (entry?.fingerprint && entry.fingerprint !== fingerprint) release(id, entry);
+}
+
+effect(() => {
+  const states = paneStates.value;
+  for (const [id, entry] of held.peek()) if (!samePane(states.get(id), entry.was)) release(id, entry);
+});
 
 /** The columns in the order they show their tasks, and those that wait for the owner, the most urgent first. */
 export const boardView = computed(() => boardOrder(tasks.value, taskStates.value));

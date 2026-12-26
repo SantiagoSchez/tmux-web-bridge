@@ -89,14 +89,14 @@
 
 ## 9. Answering and writing from the board
 
-- [ ] 9.1 Delegate this group to `ka-developer`: layers web, tasks 9.2 to 9.7, `design.md` and the spec deltas.
-- [ ] 9.2 Read `/api/tasks/questions` while the board is visible and some task waits, at once when a task starts waiting, and stop otherwise.
-- [ ] 9.3 One component for the question, on the card and in the detail: options, checkboxes with «Enviar», «Otra respuesta…» with its box, the state while it is sent, and the notice with «Ver ventana» when it cannot be read.
-- [ ] 9.4 «Escríbele algo» in the detail, hidden while the agent asks.
-- [ ] 9.5 `web/src/taskDrafts.ts` with the drafts per task, kept when a request is refused, and counted by `unsavedWork`.
-- [ ] 9.6 Leave a task out of who waits once the hub accepts its answer or its text, and bring it back as D16 says.
-- [ ] 9.7 Verify in a browser with a hub, a data folder and a tmux of their own: each kind of answer reaches a program that draws the menu, a question answered in the terminal leaves the card, three tasks that wait are answered one after another with the arrows of the detail and none is visited twice, and a refused text is still there. `pnpm --filter web typecheck` passes.
-- [ ] 9.8 Commit the group with `/ka:commit`.
+- [x] 9.1 Delegate this group to `ka-developer`: layers web, tasks 9.2 to 9.7, `design.md` and the spec deltas.
+- [x] 9.2 Read `/api/tasks/questions` while the board is visible and some task waits, at once when a task starts waiting, and stop otherwise.
+- [x] 9.3 One component for the question, on the card and in the detail: options, checkboxes with «Enviar», «Otra respuesta…» with its box, the state while it is sent, and the notice with «Ver ventana» when it cannot be read.
+- [x] 9.4 «Escríbele algo» in the detail, hidden while the agent asks.
+- [x] 9.5 `web/src/taskDrafts.ts` with the drafts per task, kept when a request is refused, and counted by `unsavedWork`.
+- [x] 9.6 Leave a task out of who waits once the hub accepts its answer or its text, and bring it back as D16 says.
+- [x] 9.7 Verify in a browser with a hub, a data folder and a tmux of their own: each kind of answer reaches a program that draws the menu, a question answered in the terminal leaves the card, three tasks that wait are answered one after another with the arrows of the detail and none is visited twice, and a refused text is still there. `pnpm --filter web typecheck` passes.
+- [x] 9.8 Commit the group with `/ka:commit`.
 
 ## 10. «Nueva tarea»
 
