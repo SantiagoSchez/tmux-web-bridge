@@ -22,7 +22,7 @@ twb is meant to become an ADE, an agentic development environment: the place whe
 
 - An agent ordering a task from another one, teams on the board, approvals, results and stopped tasks: they are the next change, `delegated-tasks`, which builds on this board.
 - Claude Code's own subagents and teammates on the board.
-- Changing what the notices offer: their buttons still leave out the free answer and the questions with several answers.
+- Answering a question in one's own words, or with several answers, from a notice.
 - Writing to the agent of a task in Done, or to a window that no task launched.
 - Answering a question the hub cannot read: the card says so and offers the window.
 - Editing a task once it launched, a maximum for Done, or reordering the Inbox by hand.
@@ -40,6 +40,9 @@ twb is meant to become an ADE, an agentic development environment: the place whe
 - `work-item-explorer`: it opens from «Nueva tarea» instead of from «Añadir».
 - `worktree-base`: the form of a task written by hand also asks for the base branch, and proposes the last one used for its folder.
 - `change-progress`: the card of a task shows the lines of its window's active changes.
+- `push-notifications`: a notice's button picks its option by the same path as the board, so it types nothing into a window in copy mode or being written to; Claude Code's buttons leave out the row to answer in one's own words.
+- `agent-messaging`: a message, and the notice to its sender, wait while the hub types something else into the window.
+- `agent-mascots`: on the board, only the mascots of the tasks at work move.
 - `panel-build`: a text for an agent, or a new task, not sent yet also keeps the panel from reloading.
 
 ## Impact

@@ -139,6 +139,12 @@ The board SHALL have a button that opens «Límites de la cola», where the owne
 - **WHEN** the owner opens «Límites de la cola» and pauses the queue
 - **THEN** no task leaves the Inbox, and the header of the board shows the queue as paused on every device
 
+#### Scenario: A change from another device
+
+- **GIVEN** «Límites de la cola» open on a phone, and the queue just paused from a computer
+- **WHEN** the owner changes the global limit on the phone before it hears of the pause
+- **THEN** the hub changes the limit and the queue stays paused
+
 #### Scenario: A limit out of range
 
 - **GIVEN** «Límites de la cola» open
@@ -239,7 +245,7 @@ A tap outside the window on top, Escape or dragging it down SHALL close only tha
 
 ### Requirement: Every card shows its agent's mascot
 
-Every task card, in the three columns, SHALL show the mascot of the task's agent: in Doing, in the state its window has now and with the palette of its space; in the Inbox, at rest; in Done, still, in its finished pose. With the mascots turned off in the device's settings, the card SHALL show the emoji of the state instead. The mascot SHALL never be the only sign of the state.
+Every task card, in the three columns, SHALL show the mascot of the task's agent: in Doing, in the state its window has now and with the palette of its space; in the Inbox, at rest and still; in Done, still, in its finished pose. With the mascots turned off in the device's settings, the card SHALL show the emoji of the state instead. The mascot SHALL never be the only sign of the state.
 
 #### Scenario: Three agents at work
 
@@ -312,6 +318,12 @@ While some task waits for the owner, the bar at the top of a task's detail SHALL
 - **GIVEN** five tasks that wait
 - **WHEN** the owner presses «Te esperan 5» and then the arrow to the next one
 - **THEN** the detail shows «1/5» with the most urgent one, and then «2/5» with the second
+
+#### Scenario: From the header with another detail open
+
+- **GIVEN** three tasks that wait, on a computer, with the detail of the first one open, and the second one starts to ask and becomes the most urgent
+- **WHEN** the owner presses «Te esperan 3» and then the arrow to the next one
+- **THEN** the detail shows «1/3» with the one that has just asked, and then «2/3» with the one that was open
 
 #### Scenario: Going round
 

@@ -281,8 +281,7 @@ test('a button types its number into the pane only while the same menu is on scr
 });
 
 /** A button of an `agent` notice pressed while the pane shows `screen`: what the hub answers and what it types. */
-async function press(agent: Agent, screen: string, key: string, fingerprint: string) {
-  const typed: string[][] = [];
+async function press(agent: Agent, screen: string, key: string, fingerprint: string, typed: string[][] = []) {
   const host = { findPane: () => ({ pane: { id: '%1', state: 'question', agent, agentMark: agent } }), exec: { run: async (args: string[]) => (args[0] === 'capture-pane' ? screen : (typed.push(args), '')) } };
   const ok = await respondToChoice(host as unknown as HostMonitor, '%1', key, fingerprint);
   return { ok, typed };
@@ -759,10 +758,44 @@ test('after a restart whose first look at the screen fails or shows it half draw
   }
 });
 
+/** A button of a menu the pane still shows that cannot answer it: the hub says why, and types nothing. */
+async function assertRefusedSaying(error: string, agent: Agent, screen: string, key: string, fingerprint: string) {
+  const typed: string[][] = [];
+  await assert.rejects(press(agent, screen, key, fingerprint, typed), { message: error, status: 409 });
+  assert.deepEqual(typed, []);
+}
+
 test('a button types nothing into an Antigravity question with its field open: the number would be written there', async () => {
   const menu = agyScreen('question-free-open');
   const { fingerprint } = (await agyPush(menu, 'question')).respond!;
-  assert.deepEqual(await press('agy', menu, '1', fingerprint), REFUSED);
+  await assertRefusedSaying('El campo de respuesta está abierto en la ventana: contesta allí', 'agy', menu, '1', fingerprint);
+});
+
+/** The captured Copilot CLI permission to run a command, without its second option: «1. Yes» and «2. No», with the cursor on «No». */
+const copilotYesOrNo = () => edited(edited(copilotScreen('permission-command-on-no'), /^│ {3}2\. Yes, and don't.*\n/m, ''), '3. No, and tell', '2. No, and tell');
+const onYes = (screen: string) => edited(edited(screen, '❯ 2. No', '  2. No'), '  1. Yes', '❯ 1. Yes');
+
+test("a Copilot CLI permission is refused from its notice with the number of «No», and Enter once the screen shows the cursor on it", async () => {
+  const onNo = copilotYesOrNo();
+  let screen = onYes(onNo);
+  const { fingerprint } = (await agentPush('copilot', screen, 'attention')).respond!;
+  const typed: string[] = [];
+  const run = async (args: string[]) => {
+    if (args[0] === 'capture-pane') return screen;
+    typed.push(args.slice(3).join(' '));
+    // As Copilot CLI does with that number: it only takes the cursor there.
+    if (args[3] === '2') screen = onNo;
+    return '';
+  };
+  const host = { findPane: () => ({ pane: { id: '%1', state: 'attention', agent: 'copilot', agentMark: 'copilot' } }), exec: { run } };
+  assert.equal(await respondToChoice(host as unknown as HostMonitor, '%1', '2', fingerprint), true);
+  assert.deepEqual(typed, ['2', 'Enter']);
+});
+
+test('a button of «No» sends no note the owner left half written there', async () => {
+  const written = copilotScreen('permission-command-no-typed');
+  const { fingerprint } = (await agentPush('copilot', copilotScreen('permission-command-on-no'), 'attention')).respond!;
+  await assertRefusedSaying('Hay algo escrito en el campo de respuesta de la ventana', 'copilot', written, '3', fingerprint);
 });
 
 test('a button on a Claude Code question with the cursor on its field takes it off before the number', async () => {
@@ -784,6 +817,17 @@ test('a button on a Claude Code question with the cursor on its field takes it o
 test("a Claude Code question's notice offers no button for the row to write in", async () => {
   const payload = await agentPush('claude', claudeScreen('2.1.358-question-single'), 'question');
   assert.deepEqual(payload.actions?.map((a) => a.title), ['1. PostgreSQL', '2. SQLite']);
+});
+
+test('a Claude Code question its pane shows only some options of offers no buttons', async () => {
+  // Two of five in sight, as in a low pane.
+  const cut = edited(claudeScreen('2.1.354-low-pane-question'), /^ +\+4 more options/m, '    2. Rewrite it from scratch\n\n  +3 more options');
+  const payload = await agentPush('claude', cut, 'question');
+  assert.equal(payload.actions, undefined);
+  assert.equal(payload.respond, undefined);
+  // The same two, once they are all there is above the row to write in.
+  const whole = edited(cut, /^ +\+3 more options/m, '    3. Type something.');
+  assert.equal((await agentPush('claude', whole, 'question')).actions?.length, 2);
 });
 
 test('a Copilot CLI question with several answers offers no buttons: Enter would send it with what is ticked', async () => {

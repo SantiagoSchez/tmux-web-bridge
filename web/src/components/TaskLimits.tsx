@@ -11,7 +11,8 @@ import { TASK_ACTIONS } from './taskActions';
 export function TaskLimits({ settings, close }: { settings: TaskSettings; close: () => void }) {
   const send = (patch: Partial<TaskSettings>) => {
     if (wsStatus.value !== 'open') return toast('Sin conexión con el servidor central: no se ha cambiado', 'error');
-    hub.send({ t: 'settings', settings: { tasks: { ...settings, ...patch } } });
+    // The change alone: the rest may have changed on another device since these were drawn.
+    hub.send({ t: 'settings', settings: { tasks: patch } });
   };
   return (
     <Sheet title={TASK_ACTIONS.limits.label} class="tb-limits" action={{ label: 'Cerrar', icon: <IconClose size={18} />, onClick: close }} onClose={close}>

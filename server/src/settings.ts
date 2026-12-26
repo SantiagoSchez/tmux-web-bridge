@@ -15,7 +15,7 @@ import { DEFAULT_TASK_SETTINGS, sanitizeTaskSettings } from '../../shared/board.
 import { isPalette } from '../../shared/mascot-palettes.js';
 import { sanitizeExplorerHidden } from '../../shared/task-explorer.js';
 import { DEFAULT_TEMPLATE } from '../../shared/trello.js';
-import type { HubAddresses, HubSettings } from '../../shared/types.js';
+import type { HubAddresses, HubSettings, HubSettingsPatch } from '../../shared/types.js';
 
 /** What a glossary starts with: the terms of working with Claude Code, git and this homelab. */
 export const DEFAULT_GLOSSARY = [
@@ -202,7 +202,7 @@ export class SettingsStore extends EventEmitter {
   }
 
   /** Only known keys with a value of the right type are kept. */
-  update(patch: Partial<HubSettings>): void {
+  update(patch: HubSettingsPatch): void {
     const next = { ...this.state };
     if (typeof patch.limitsInStatusLine === 'boolean') next.limitsInStatusLine = patch.limitsInStatusLine;
     if (typeof patch.windowTitles === 'boolean') next.windowTitles = patch.windowTitles;

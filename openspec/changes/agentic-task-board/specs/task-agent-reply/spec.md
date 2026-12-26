@@ -235,7 +235,7 @@ The detail of a task in Doing SHALL have a text box, «Escríbele algo», whose 
 - **WHEN** the owner looks at it
 - **THEN** it has no «Escríbele algo»
 
-### Requirement: A text is never run as a command by its first character
+### Requirement: A text that starts with «!» never runs in a shell
 
 A text that starts with «!», which the agents take as an order for a shell, SHALL reach the agent as a text. For an agent with no way to take it so, the hub SHALL type nothing and refuse it saying why, and the text SHALL stay in the panel.
 
@@ -250,6 +250,16 @@ A text that starts with «!», which the agents take as an order for a shell, SH
 - **GIVEN** a task whose Claude Code finished its turn
 - **WHEN** the owner sends «!importante: no toques la base de datos»
 - **THEN** Claude Code receives that text as a message, and runs nothing
+
+### Requirement: A text that starts with «/» is an order to the agent
+
+The hub SHALL send a text that starts with «/» from «Escríbele algo» as any other, so the agent runs it when it is one of its own orders, as it does with one typed in the terminal.
+
+#### Scenario: An order of the agent
+
+- **GIVEN** a task whose Claude Code finished its turn
+- **WHEN** the owner sends «/clear» from the task's detail
+- **THEN** Claude Code clears its conversation, as if the owner had typed it in the terminal
 
 ### Requirement: What is in the agent's input box is kept
 

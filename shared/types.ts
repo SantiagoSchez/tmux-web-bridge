@@ -649,6 +649,12 @@ export interface HubSettings {
   mascotPalettes: Record<string, Record<string, number>>;
 }
 
+/**
+ * What a panel changes of the settings: only the keys it sends. Of the board's, only those it names:
+ * another device may have changed the others since it last heard of them.
+ */
+export type HubSettingsPatch = Partial<Omit<HubSettings, 'tasks'>> & { tasks?: Partial<TaskSettings> };
+
 /** A Claude account's general usage limit: the 5-hour one or the weekly one. */
 export type UsageLimit = 'fiveHour' | 'sevenDay';
 
@@ -1603,7 +1609,7 @@ export type ClientMessage =
   | { t: 'closeOfflineNotice'; id: number; host: string }
   | { t: 'updateCheck'; enabled: boolean }
   | { t: 'updateDismiss'; version: string }
-  | { t: 'settings'; settings: Partial<HubSettings> }
+  | { t: 'settings'; settings: HubSettingsPatch }
   /** The top bar's bell: no push for that many hours (one of MUTE_HOURS), or until further notice (null). The hub sets the end. */
   | { t: 'mute'; hours: MuteHours | null }
   /** The bell again: pushes go out from now on. */

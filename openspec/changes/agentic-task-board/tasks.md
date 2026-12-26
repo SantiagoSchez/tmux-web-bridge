@@ -120,6 +120,19 @@
   - At 390x844 with the processor slowed down 6 times, 6 cards in Doing and 3 of them in view (median of 3 runs of 10 s, Chrome without a GPU): 50.0 ms per frame with the mascots, 16.7 ms without them. Main thread on their own: mascots 876 ms/s, background 62 ms/s. The mascots cost more, so those out of view stop: 33.3 ms per frame, and 612 ms/s for the mascots on their own.
 - [x] 11.3 Fix what 11.1 and 11.2 show, test first, delegated to `ka-developer` when it lies in a layer, and commit it with `/ka:commit`.
 
+## Fix of the review before the pull request
+
+- [x] F.1 Delegate this group to `ka-developer`: layers web and server, findings R1-04, R1-05 and R1-06, tasks F.3 to F.6, `design.md` (D3, D9) and the deltas of `task-board` and `push-notifications`.
+- [x] F.2 R1-01, R1-02 and R1-03, in the artifacts: the deltas of `agent-messaging`, `push-notifications` and `agent-mascots` say what the lock, the buttons of the notices and the board's still mascots changed, and the proposal no longer says that the notices do not change. Each new scenario has a test that proves it, or the task says why not.
+- [x] F.3 R1-04: opening a detail from the header or from a card records again who waits, also with another detail open; an arrow keeps the order it walks.
+- [x] F.4 R1-05: «Límites de la cola» sends only the field that changed, and the hub keeps the others.
+- [x] F.5 R1-06: the devices share the reading of a pane that asks nothing any more, as they share its question. Verify in `server/src/answers.test.ts` or `server/src/task-replies.test.ts`, failing first.
+- [x] F.6 The nitpick on `respondToChoice`: an answer button that cannot pick its option from where the cursor is answers with that reason, not with «la pregunta ya no está». Verify in `server/src/notifications.test.ts`, failing first.
+- [x] F.7 Check F.3 in the browser on an isolated hub, together with the three fixes of 14.1 that were only typechecked: the text written while another one is sent, the cancelled answer whose question goes away and the icons of the header.
+  - In Chrome without a window, at 1440x900 and 390x844: «Te esperan 3» opened the one that had just asked as 1/3 and the arrow gave the one that was open as 2/3; the second text stayed after the first was sent; the cancelled answer appeared as «Tu respuesta sin enviar»; a limit and the pause changed at once, also from two tabs, were both kept.
+  - With real agents, a text that starts with «/» does what it does in the terminal. Claude Code and Copilot CLI run «/help» and Claude Code «/clear»; «/noexiste» is answered with «Unknown command»; a word that begins an order runs the one their list offers («/hel» runs «/help»). Antigravity was not tried.
+- [x] F.8 Commit the group with `/ka:commit` once the full test commands pass.
+
 ## 12. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

@@ -3,7 +3,7 @@ import { agentById } from '../../../shared/agents';
 import type { BoardTask } from '../../../shared/types';
 import { dictating } from '../dictation';
 import { dialog, paletteOpen, sheet, taskDetail, taskLayer } from '../state';
-import { boardView, detailStep, openDetail } from '../taskBoard';
+import { boardView, detailStep } from '../taskBoard';
 import { IconClose } from './icons';
 import { PaneShot, usePreviews } from './PaneShot';
 import { dropdownOpen } from './Select';
@@ -149,7 +149,7 @@ function Walk({ id, onStep }: { id: string; onStep: (id: string) => void }) {
               if (!to) return;
               e.currentTarget.focus();
               onStep(to);
-              openDetail(to);
+              taskDetail.value = to;
             }}
           >
             <Icon />

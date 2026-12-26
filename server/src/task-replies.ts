@@ -124,8 +124,8 @@ export function taskReplyRoutes(app: FastifyInstance, { board, hosts, locks }: T
     const read = await Promise.all(
       waiting.map(async ({ id, host, pane }) => {
         const question = pane ? await questions.read(host.id, host.exec, pane) : null;
-        // A screen that cannot be read says nothing about it, nor one not read yet.
-        const answered = question === null && !!pane && (await asksNothing(host.exec, pane).catch(() => false));
+        // One not read yet may still draw its menu.
+        const answered = question === null && !!pane && (await questions.asksNothing(host.id, host.exec, pane));
         return { id, question, answered };
       }),
     );

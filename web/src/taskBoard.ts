@@ -85,12 +85,15 @@ export const boardView = computed(() => boardOrder(tasks.value, taskStates.value
 /** Each Inbox task's place in the queue, from 1, by its id. */
 export const queuePlaces = computed(() => new Map(inboxOrder(tasks.value).map((t, i) => [t.id, i + 1])));
 
-/** The tasks that waited when the open detail was opened, in their order: what its arrows walk (stepWaiting). */
+/** The tasks that waited when the header or a card last opened the detail, in their order: what its arrows walk (stepWaiting). */
 let walked: readonly string[] = [];
 
-/** Opens a task's detail, or shows it in the one already open. */
+/**
+ * Opens a task's detail from its card or from «Te esperan», over one already open too: the walk
+ * starts again from who waits now. An arrow of the detail only sets `taskDetail`, which keeps it.
+ */
 export function openDetail(id: string): void {
-  if (taskDetail.peek() === null) walked = boardView.peek().waiting.map((t) => t.id);
+  walked = boardView.peek().waiting.map((t) => t.id);
   taskDetail.value = id;
 }
 

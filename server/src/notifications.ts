@@ -22,21 +22,16 @@ function isAlert(s: PaneState | null | undefined): s is AlertState {
 /**
  * The answer button of a notification: chooses the option in the pane, only when the pane still shows
  * the very same menu as its agent draws it (a late tap must never type a digit into whatever replaced
- * it) and the option is one the menu offers. False when it chooses nothing; throws a BoardError when
- * the pane takes no key at all.
+ * it) and the option is one the menu offers. False when that question is no longer there; throws a
+ * BoardError saying why when it is and takes no key: copy mode, a text half written in it, or a
+ * cursor that cannot be taken to the option.
  */
 export async function respondToChoice(host: HostMonitor, pane: string, key: string, fingerprint: string): Promise<boolean> {
   const ctx = host.findPane(pane);
   if (ctx?.pane.inMode) throw new BoardError(COPY_MODE, 409);
   const asked = ctx && (await readQuestion(host.exec, ctx.pane).catch(() => null));
   if (!asked || fingerprintOf(asked.prompt) !== fingerprint || !asked.prompt.choices.some((c) => c.key === key)) return false;
-  try {
-    await pickChoice(host.exec, pane, asked, key);
-  } catch (e) {
-    // It cannot be picked from where the cursor is.
-    if (e instanceof BoardError) return false;
-    throw e;
-  }
+  await pickChoice(host.exec, pane, asked, key);
   return true;
 }
 

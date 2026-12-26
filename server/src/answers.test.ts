@@ -598,6 +598,30 @@ test('a menu that shows at the second look keeps the pane asking, and a pane wit
   assert.equal(await asksNothing(showing(capture('2.1.337-empty')).exec, { ...marked('claude'), agent: null }, atOnce), false);
 });
 
+test('whether a marked pane asks nothing is looked at once for the devices that ask at once, and again when that is old or answered', async () => {
+  let looks = 0;
+  let now = 0;
+  const exec = { run: async () => (looks++, capture('2.1.337-empty')) } as unknown as TmuxExec;
+  const reader = new QuestionReader(() => now);
+  const pane = marked('claude');
+  const ask = () => reader.asksNothing('mac', exec, pane);
+  assert.deepEqual(await Promise.all([ask(), ask()]), [true, true]);
+  // One reading for both: its two looks.
+  assert.equal(looks, 2);
+  now = 1000;
+  await ask();
+  assert.equal(looks, 2);
+  now = 1600;
+  await ask();
+  assert.equal(looks, 4);
+  reader.forget('mac', '%1');
+  await ask();
+  assert.equal(looks, 6);
+  // A screen that cannot be read says nothing about it.
+  const down = { run: async () => Promise.reject(new Error('ssh: no route to host')) } as unknown as TmuxExec;
+  assert.equal(await reader.asksNothing('linux-box', down, pane), false);
+});
+
 test("the board shows a question's options whole, as their styles tell them from their descriptions", async () => {
   const asked = await readQuestion(fakeTmux(capture('2.1.358-question-light-second-40')).exec, CLAUDE);
   const question = taskQuestion(asked!, CLAUDE);

@@ -445,6 +445,16 @@ test('a board limit out of range keeps the previous one, and a broken value in t
     assert.deepEqual(store.value.tasks, { maxRunning: 3, maxPerMachine: 2, paused: false });
   }));
 
+test('a change of one board setting keeps what another device changed of the others', () =>
+  withDir((dir) => {
+    const store = new SettingsStore(dir);
+    // One device pauses the queue, and another that has not heard of it yet changes a limit.
+    store.update({ tasks: { paused: true } });
+    store.update({ tasks: { maxRunning: 5 } });
+    assert.deepEqual(store.value.tasks, { maxRunning: 5, maxPerMachine: 2, paused: true });
+    assert.deepEqual(new SettingsStore(dir).value.tasks, { maxRunning: 5, maxPerMachine: 2, paused: true });
+  }));
+
 const NOW = new Date(2026, 10, 20, 15, 0).getTime();
 const HOUR = 3_600_000;
 

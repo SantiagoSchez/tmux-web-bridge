@@ -326,6 +326,8 @@ export function taskQuestion({ agent, prompt }: Asked, pane: Pick<PaneInfo, 'sta
 /** The questions of the panes, read while some board shows them: one capture for the devices that ask at once. */
 export class QuestionReader {
   private readonly entries = new Map<string, { at: number; question: Promise<TaskQuestion | null | undefined> }>();
+  /** Whether each pane asks nothing, kept as long as its question. */
+  private readonly nothing = new Map<string, { at: number; answer: Promise<boolean> }>();
   /** Since when each pane has shown no menu that can be read, and the mark it had then. */
   private readonly unread = new Map<string, { from: number; last: number; mark: number | undefined }>();
 
@@ -365,9 +367,21 @@ export class QuestionReader {
     return question;
   }
 
+  /** What `asksNothing` says of a pane, looked at once for the devices that ask at once. */
+  asksNothing(host: string, exec: TmuxExec, pane: Pick<PaneInfo, 'id' | 'agent' | 'since'>): Promise<boolean> {
+    const key = `${host} ${pane.id}`;
+    const held = this.nothing.get(key);
+    if (held && this.now() - held.at < FRESH_MS) return held.answer;
+    // A screen that cannot be read says nothing about it.
+    const answer = asksNothing(exec, pane).catch(() => false);
+    this.nothing.set(key, { at: this.now(), answer });
+    return answer;
+  }
+
   /** After something was typed into the pane: what it showed is old. */
   forget(host: string, pane: string): void {
     this.entries.delete(`${host} ${pane}`);
+    this.nothing.delete(`${host} ${pane}`);
     this.unread.delete(`${host} ${pane}`);
   }
 }

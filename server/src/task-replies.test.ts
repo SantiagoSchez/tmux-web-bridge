@@ -294,6 +294,12 @@ test('after a refused permission the pane, still marked, takes a text, and its t
   const { questions, answered } = await settled('refused');
   assert.deepEqual(answered, ['refused']);
   assert.equal(questions.refused, null);
+  // Past the time a reading is kept: the two devices that ask now share one.
+  await new Promise((r) => setTimeout(r, 1600));
+  writeFileSync(calls, '');
+  await Promise.all([read(), read()]);
+  // The capture of the question and the two looks that tell nothing is asked.
+  assert.equal(captures('refused'), 3);
   assert.deepEqual(await message('refused', { text: 'hazlo sin borrar nada' }), { status: 200, body: { ok: true } });
   await until(() => given('refused').length > 0, 'the text never arrived');
   assert.deepEqual(given('refused'), [{ sent: 'hazlo sin borrar nada' }]);
