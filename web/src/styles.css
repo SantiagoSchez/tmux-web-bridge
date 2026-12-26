@@ -935,17 +935,35 @@ button.limit-warn {
 
 /* ------------------------------------------------------------ tree */
 
+/* The side list: a column that does not scroll. «Pendientes», the spaces and «Máquinas» each scroll in
+   a box of their own, which holds its side padding so that its scrollbar sits at the sidebar's edge.
+   Its height is definite on the three places that show it (sidebar, phone's home and drawer), so the
+   shares below, in %, are of the whole list. */
 .tree {
   flex: 1;
   min-height: 0;
-  padding: 4px 12px calc(16px + var(--safe-bottom));
+  padding: 4px 0 var(--safe-bottom);
   display: flex;
   flex-direction: column;
 }
-/* At the bottom of the list, or of the sidebar when the list is short. */
+.tree > .banner {
+  flex-shrink: 0;
+  margin-inline: 12px;
+}
+/* The spaces take what the others leave, and at least half of the height: on a short screen it is
+   «Máquinas» that gives up rows. With something pending, at least a quarter. */
+.tree-list {
+  flex: 1 1 0;
+  min-height: 50%;
+  padding: 0 12px 12px;
+}
+.pending ~ .tree-list {
+  min-height: 25%;
+}
+/* Under the «Máquinas» block, or at the bottom of the list without it. */
 .version-footer {
-  margin-top: auto;
-  padding: 24px 4px 0;
+  flex-shrink: 0;
+  padding: 8px 16px;
   text-align: center;
   font: 11px/1.4 var(--mono);
   color: var(--overlay0);
@@ -972,17 +990,29 @@ button.limit-warn {
   color: var(--overlay1);
   flex: 1;
 }
+/* As tall as its cards, up to a third of the list; then they scroll under the title. The line tells a
+   card the box cuts from the list that follows. */
 .pending {
-  padding-top: 12px;
+  flex-shrink: 0;
+  max-height: 33.33%;
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid var(--surface0);
+  padding-top: 8px;
 }
 .pending .section-title {
+  flex: none;
   color: var(--mauve);
-  margin: 0 4px 8px;
+  margin: 0 16px;
 }
+/* The padding is the room of a fresh card's ring, 12px around it, which the box would cut; the
+   scroll padding keeps that room when a card is scrolled into view. */
 .cards {
   list-style: none;
+  min-height: 0;
   margin: 0;
-  padding: 0;
+  padding: 12px;
+  scroll-padding-block: 12px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1188,19 +1218,26 @@ body.list-dragging * {
 .session-toggle .session-summary ~ .machine-badge {
   margin-left: 0;
 }
-/* «Máquinas», at the foot of the list. */
+/* «Máquinas», at the foot of the list: as tall as its rows, five at most, and fewer on a short
+   screen; the rest scroll under its title. */
 .machines {
-  margin-top: 20px;
+  --machine-row: 40px;
+  min-height: 45px; /* its title, line included: never under the footer */
+  display: flex;
+  flex-direction: column;
   border-top: 1px solid var(--surface0);
   padding-top: 4px;
 }
 .machines h2 {
+  flex-shrink: 0;
   font-size: inherit;
 }
 .machines ul {
   list-style: none;
+  min-height: 0;
+  max-height: calc(5 * var(--machine-row));
   margin: 0;
-  padding: 0;
+  padding: 0 12px;
 }
 .machines-toggle {
   display: flex;
@@ -1208,7 +1245,7 @@ body.list-dragging * {
   gap: 8px;
   width: 100%;
   min-height: 40px;
-  padding-left: 4px;
+  padding: 0 12px 0 16px;
   text-align: left;
 }
 .machines-summary {
@@ -1219,7 +1256,7 @@ body.list-dragging * {
 .machine-row {
   display: flex;
   align-items: center;
-  min-height: 40px;
+  height: var(--machine-row);
   padding-left: 4px;
 }
 /* Beside the «⋯», never under it: the line takes no tap from the button. The line starts under the
@@ -1408,10 +1445,6 @@ body.list-dragging * {
 /* Pressed: a ring rather than a darker fill, which would take the words under 4.5:1. */
 .agent-btns .btn:active {
   box-shadow: inset 0 0 0 2px currentColor;
-}
-/* Scrolled to on arrival: keep the "Pendientes" title in view above it. */
-.pending .cards li {
-  scroll-margin-top: 44px;
 }
 .card.fresh {
   animation: pending-pulse 1.4s ease-out 7;
@@ -1874,7 +1907,7 @@ body.list-dragging * {
   font-size: 12px;
 }
 .tree.compact .pending {
-  padding-top: 8px;
+  padding-top: 4px;
 }
 .tree.compact .cards {
   gap: 4px;

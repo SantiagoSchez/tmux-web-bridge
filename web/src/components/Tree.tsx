@@ -22,29 +22,31 @@ import { IconBranch, IconClose, IconMore, IconPlus, IconScheduled, IconWorktree 
 import { StateIcon } from './Mascot';
 import { openScheduled } from './Scheduled';
 
-/** Home: the machines out of reach, what needs you, every machine's spaces in one list and, at its foot, the machines. */
+/**
+ * Home: what needs you, every machine's spaces in one list, under the notices of those out of
+ * reach, and, at its foot, the machines. The list itself does not scroll: each of the three
+ * scrolls in a box of its own (`.scroll`; styles.css shares out the height).
+ */
 export function Tree() {
   const list = hosts.value;
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => (ref.current ? guardTouch(ref.current) : undefined), []);
   return (
-    <div ref={ref} class={`tree scroll ${prefs.value.listView === 'compact' ? 'compact' : ''}`}>
+    <div ref={ref} class={`tree ${prefs.value.listView === 'compact' ? 'compact' : ''}`}>
       {wsStatus.value === 'closed' && <div class="banner">Sin conexión con el servidor central. Reintentando…</div>}
-      <OfflineNotices />
       <Pending />
-      {list.length > 0 && (
-        <>
-          <Spaces />
-          <Machines />
-        </>
-      )}
-      {list.length === 0 && wsStatus.value === 'open' && <p class="dim pad">No hay máquinas configuradas.</p>}
+      <div class="tree-list scroll">
+        <OfflineNotices />
+        {list.length > 0 && <Spaces />}
+        {list.length === 0 && wsStatus.value === 'open' && <p class="dim pad">No hay máquinas configuradas.</p>}
+      </div>
+      {list.length > 0 && <Machines />}
       <VersionFooter />
     </div>
   );
 }
 
-/** The hub's version and the date of its release, at the bottom of the list, and the branch it runs, if any. */
+/** The hub's version and the date of its release, under the list's three boxes, and the branch it runs, if any. */
 function VersionFooter() {
   const info = updateInfo.value;
   if (!info) return null;
@@ -97,7 +99,7 @@ function Pending() {
   return (
     <section class="pending">
       <h2 class="section-title">Pendientes</h2>
-      <ul class="cards">
+      <ul class="cards scroll">
         {messages.map((m) => (
           <li key={`agent-${m.id}`}>
             <AgentMessageCard message={m} />
@@ -253,7 +255,7 @@ function Machines() {
         </button>
       </h2>
       {!folded && (
-        <ul>
+        <ul class="scroll">
           {list.map((h, i) => (
             <MachineRow key={h.id} host={h} index={i} last={i === list.length - 1} />
           ))}

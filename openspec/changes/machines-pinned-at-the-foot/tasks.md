@@ -16,16 +16,16 @@
 
 - [x] 3.1 Delegate this group to `ka-developer`: layers server (with `shared/`) and web, tasks 3.2 and 3.3, `design.md` (D3, D4) and the delta of `list-order`.
 - [x] 3.2 Test first, then `dropIndex` and `edgeStep` in `shared/list-order.ts`. Verify in `server/src/list-order.test.ts`, failing first: a place between rows, last, above and below the visible part with rows hidden there, no rows; and the scroll at each edge, in the middle, beyond the box, and in a box shorter than two edges.
-- [ ] 3.3 `startListDrag` uses both on the scrolling box of the pressed row (`closest('.scroll')`). Verify with `pnpm --filter web typecheck` and with the drag of a space, a window and a machine in 4.4.
+- [x] 3.3 `startListDrag` uses both on the scrolling box of the pressed row (`closest('.scroll')`). Verify with `pnpm --filter web typecheck` and with the drag of a space, a window and a machine in 4.4.
 - [x] 3.4 Commit the group with `/ka:commit` once `server/src/list-order.test.ts` passes. This commit carries the change's artifacts.
 
 ## 4. Three lists in the side list
 
-- [ ] 4.1 Delegate this group to `ka-developer`: layer web, tasks 4.2 and 4.3, `design.md` (D1, D2) and the deltas of `machine-head` and `space-list`.
-- [ ] 4.2 `Tree.tsx`: `.tree` without `.scroll`; the banner; «Pendientes» with its `.cards` as `.scroll`; `.tree-list.scroll` with the notices and the spaces; the `ul` of «Máquinas» as `.scroll`; and the footer last. Verify that a new pending card scrolls into view without moving the spaces, and that pressing the notice of a machine out of reach unfolds the block and brings its row into view inside it.
-- [ ] 4.3 `styles.css`: the padding of each box, the five rows, the third for «Pendientes», the minimum of the spaces with and without it, the safe area, the pulse of a new card uncut, and the compact list. Verify with `pnpm --filter web typecheck` and 4.4.
-- [ ] 4.4 On an isolated hub (its own `TMUX_TMPDIR` and tmux wrapper) with fake machines, check in the browser every scenario of the three deltas: 1, 3, 5 and 8 machines, few and many spaces, none, one and ten pending cards (one of them a long message between agents), detailed and compact, both themes; on a wide screen with the mouse at 240 px and at the default width; and by touch at a phone's size, upright and on its side, on the home and in the drawer. Include a machine with the four load values, one with a long name and one with an error.
-- [ ] 4.5 Commit the group with `/ka:commit`.
+- [x] 4.1 Delegate this group to `ka-developer`: layer web, tasks 4.2 and 4.3, `design.md` (D1, D2) and the deltas of `machine-head` and `space-list`.
+- [x] 4.2 `Tree.tsx`: `.tree` without `.scroll`; the banner; «Pendientes» with its `.cards` as `.scroll`; `.tree-list.scroll` with the notices and the spaces; the `ul` of «Máquinas» as `.scroll`; and the footer last. Verify that a new pending card scrolls into view without moving the spaces, and that pressing the notice of a machine out of reach unfolds the block and brings its row into view inside it.
+- [x] 4.3 `styles.css`: the padding of each box, the five rows, the third for «Pendientes», the minimum of the spaces with and without it, the safe area, the pulse of a new card uncut, and the compact list. Verify with `pnpm --filter web typecheck` and 4.4.
+- [x] 4.4 On an isolated hub (its own `TMUX_TMPDIR` and tmux wrapper) with fake machines, check in the browser every scenario of the three deltas: 1, 3, 5 and 8 machines, few and many spaces, none, one and ten pending cards (one of them a long message between agents), detailed and compact, both themes; on a wide screen with the mouse at 240 px and at the default width; and by touch at a phone's size, upright and on its side, on the home and in the drawer. Include a machine with the four load values, one with a long name and one with an error.
+- [x] 4.5 Commit the group with `/ka:commit`.
 
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

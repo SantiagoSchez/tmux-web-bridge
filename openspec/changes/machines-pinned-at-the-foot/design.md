@@ -28,7 +28,7 @@ The notices of machines out of reach go with the spaces, which are what they tal
 
 The effect of `Pending` that brings a new card into view needs no change: `scrollIntoView` scrolls `.cards`, and nothing else has to move. The card's `scroll-margin-top`, there to keep the title in view, goes away. The ring of the pulse (12 px) must not be cut by the box: the side padding holds it, and `.cards` gets some above and below.
 
-The side padding moves from `.tree` to each box, so that each scrollbar sits at the edge of the sidebar. The bottom safe area goes to the last element shown, the footer, or to `.tree` when there is no footer. The scrollbars are the themed ones of every scrollable area, with no new rule.
+The side padding moves from `.tree` to each box, so that each scrollbar sits at the edge of the sidebar. The bottom safe area stays on `.tree`, so it holds with and without the footer. A line under «Pendientes», like the one over «Máquinas», tells a card the box cuts from the list that follows. The scrollbars are the themed ones of every scrollable area, with no new rule.
 
 Alternative considered: `position: sticky; bottom: 0` on `.machines` inside the one box. It needs less markup, but the spaces' scrollbar would run beside the machines, and the block would need an opaque background over the rows passing under it. The owner asked for separate scrollbars.
 
@@ -36,7 +36,7 @@ Alternative considered: `position: sticky; bottom: 0` on `.machines` inside the 
 
 A row's height is a custom property, `--machine-row: 40px`, which the row takes as its height; its two lines and its button fit in it and neither wraps. The `ul` has `max-height: calc(5 * var(--machine-row))`. Nothing is measured in JavaScript.
 
-`.pending` has `max-height: 33.33%` and does not shrink; its `.cards` takes what the title leaves. `.tree-list` is `flex: 1 1 0` with `min-height: 50%`, or `25%` after `.pending` (`.pending ~ .tree-list`). `.machines` and its `ul` may shrink (`min-height: 0`), so on a short screen it is the machines that give up rows.
+`.pending` has `max-height: 33.33%` and does not shrink; its `.cards` takes what the title leaves. `.tree-list` is `flex: 1 1 0` with `min-height: 50%`, or `25%` after `.pending` (`.pending ~ .tree-list`). `.machines` may shrink down to its title (45 px, its line included) and its `ul` to nothing, so on a short screen it is the machines that give up rows. When not even the titles fit (a phone on its side, with cards pending and the banner of the lost connection), the version footer goes out of view and no title covers another.
 
 With five machines and many pending cards, a side list of 744 px (a phone upright) splits into about 248 px for «Pendientes», 211 px for the spaces and 285 px for the machines with the version. On its side, with 300 px, that is 100, 75 and 125 px, with one machine row in view.
 
