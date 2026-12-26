@@ -3038,6 +3038,32 @@ body.list-dragging * {
   flex: 1;
   min-width: 0;
 }
+/* The machine of a folder in «Nuevo espacio» with several, at the end of its row: whole, since the
+   folder's name and path wrap. */
+.project-list .machine-badge {
+  flex: none;
+  margin-left: auto;
+}
+/* Their folders, as each machine answers: one height, so none resizes the dialog, and under the
+   list what is missing or still coming. */
+.project-several {
+  display: flex;
+  flex-direction: column;
+  height: min(50vh, 420px);
+  margin-top: 8px;
+}
+.project-several > .project-list {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  margin-top: 0;
+}
+.project-several p {
+  margin: 6px 8px 0;
+}
+.project-unread {
+  color: var(--red);
+}
 /* «Carpetas» in the settings: the machine's added folders and the folder picker. */
 /* Which machine's folders: one line however many machines there are. */
 .folder-host {

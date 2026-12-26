@@ -6,10 +6,10 @@ import { api } from './api';
 import { auth } from './auth';
 import { openChanges, openExplorer } from './components/Files';
 import { IconActivity, IconBoard, IconFileDiff, IconFolder, IconGear, IconGrid, IconNotes, IconPlus, IconScheduled, IconSidebar, IconSidebarRight } from './components/icons';
-import { newSession, newWindow } from './menus';
+import { newSpace, newWindow } from './menus';
 import { isDesktop, toggleScratchpads, toggleSidebar } from './prefs';
 import { openTasks, route, toggleGrid } from './router';
-import { dialog, hosts, multiHost, settingsTab, sheet, toast } from './state';
+import { dialog, hosts, settingsTab, sheet, toast } from './state';
 
 // What the panel can do, as the search's «Acciones» lists it: a new action of the panel gets its
 // entry here, calling the function that already does it.
@@ -17,7 +17,7 @@ import { dialog, hosts, multiHost, settingsTab, sheet, toast } from './state';
 export interface PanelAction {
   id: string;
   label: string;
-  /** Shown small under the label, and searched with it (the machine of «Nuevo espacio»). */
+  /** Shown small under the label, and searched with it (the space of «Nueva ventana en este espacio»). */
   hint?: string;
   icon: ComponentChildren;
   /** The configurable shortcut that does the same, shown beside it. */
@@ -59,9 +59,8 @@ function confirmRun(a: AutomationInfo): void {
 
 /** The actions of the panel as it is now: those of the open window only with one open, the folds only on a computer. */
 export function panelActions({ open, automations }: ActionContext): PanelAction[] {
-  const actions: PanelAction[] = hosts.value
-    .filter((host) => host.status === 'ok')
-    .map((host) => ({ id: `newSession:${host.id}`, label: 'Nuevo espacio', hint: multiHost.value ? host.name : undefined, icon: h(IconPlus, null), run: () => newSession(host) }));
+  const actions: PanelAction[] = [];
+  if (hosts.value.some((host) => host.status === 'ok')) actions.push({ id: 'newSession', label: 'Nuevo espacio', icon: h(IconPlus, null), run: newSpace });
   if (open) {
     const { host, session, window, pane } = open;
     const origin = { host: host.id, window: window.id, pane };

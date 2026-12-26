@@ -124,8 +124,8 @@ export type Dialog =
   | { kind: 'confirm'; title: string; message: string; points?: string[]; confirm: string; cancel?: string; danger?: boolean; resume?: ClaudeResume[]; permissions?: boolean; worktreesOf?: { host: string; window: string }; onSubmit: (worktrees?: WorktreeRemoval[]) => void }
   /** top: shown above the items, and the menu stays open while it is used (the font size). */
   | { kind: 'menu'; title: string; subtitle?: string; top?: ComponentChildren; items: MenuItem[] }
-  /** «Nuevo espacio» from a folder, or, with `session`, «Nueva ventana» of that space in a folder. */
-  | { kind: 'project'; host: HostInfo; session?: SessionInfo }
+  /** «Nuevo espacio» from a folder of one of `hosts`, or, with `session` (and its machine alone), «Nueva ventana» of that space. */
+  | { kind: 'project'; hosts: HostInfo[]; session?: SessionInfo }
   /**
    * A Claude login from the panel. host: the machine to switch to it right after;
    * account: the account it is meant for (re-login), if any.

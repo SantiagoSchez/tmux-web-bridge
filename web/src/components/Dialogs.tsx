@@ -2,20 +2,22 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
 import { AGENTS, type AgentId } from '../../../shared/agents';
 import { folderNameProblem, homePath, sameFolder } from '../../../shared/folders';
-import type { LaunchPlace } from '../../../shared/launch-agents';
 import { MASCOT_PALETTES, paletteName } from '../../../shared/mascot-palettes';
-import type { ActionOp, AddedFolderTarget, ExtLaunchResult, ProjectList, WindowWorktree, WorktreeList, WorktreeRemoval } from '../../../shared/types';
+import { enterTarget, folderGroups, referenceMachine, type FolderItem } from '../../../shared/new-space';
+import type { ActionOp, AddedFolderTarget, ExtLaunchResult, HostInfo, ProjectList, WindowWorktree, WorktreeList, WorktreeRemoval } from '../../../shared/types';
 import { worktreeNameProblem } from '../../../shared/worktree';
 import { blockedReason, worktreeRemoval, worktreeWarnings } from '../../../shared/worktree-removal';
 import { agentProposal, choosesAgent, rememberAction, rememberLaunch } from '../launchAgent';
-import { newSession, newWindow, openNewWindow, openSessionWhenReady, openWindowWhenReady } from '../menus';
+import { newSession, newWindow, openNewWindow, openSessionWhenReady, openWindowWhenReady, startingHost } from '../menus';
 import { isDesktop, prefs, setPref } from '../prefs';
+import { route } from '../router';
 import { accountsInfo, dialog, dialogStep, dismissToast, hosts, hubSettings, multiHost, openFolderSettings, spacePaletteOf, toast, toasts, type Dialog, wsStatus } from '../state';
 import { AgentMessageDialog } from './AgentMessage';
 import { AgentPicker } from './AgentPicker';
 import { Mascot } from './Mascot';
 import { BaseBranchSelect } from './BaseBranch';
 import { GeminiLoginDialog } from './GeminiAccounts';
+import { useHoverTip } from './HoverTip';
 import { nameProblem, removeFolder, SubfoldersCheck } from './Folders';
 import { Explorer, useExplorer } from './Explorer';
 import { IconBranch, IconClose, IconGear, IconMore, IconTrash, IconWorktree } from './icons';
@@ -394,29 +396,6 @@ function PromptDialog({ d, close }: { d: Extract<Dialog, { kind: 'prompt' }>; cl
   );
 }
 
-/** A folder of «Nuevo espacio» to open: an added one, or one inside an added folder with subfolders. */
-interface FolderItem {
-  key: string;
-  name: string;
-  folder: string;
-  sub?: string;
-  /** Its whole path, for an added folder; those inside one go under it without. */
-  hint?: string;
-  missing?: boolean;
-}
-
-/**
- * A small heading with folders under it: an added folder with subfolders (its `path`)
- * and the folders inside, or «Sueltas», the added folders without subfolders.
- */
-interface FolderGroup {
-  key: string;
-  name: string;
-  path?: string;
-  missing?: boolean;
-  children: FolderItem[];
-}
-
 /** A folder's repo, with its worktrees. */
 type Repo = Extract<WorktreeList, { repo: true }>;
 
@@ -427,108 +406,127 @@ interface AddedFolder {
   subfolders: boolean;
 }
 
+/** The ways to open that take no folder of the list: «Otra carpeta», «Temporal» and «Vacío». */
+type Way = 'where' | 'temp' | 'empty';
+const WAY_NAMES: Record<Way, string> = { where: 'Otra carpeta', temp: 'Carpeta temporal', empty: 'Espacio vacío' };
+
 /**
  * What «Nuevo espacio» shows: the folders, «Otra carpeta» (browsing from `at`), the name of
  * a new folder (asked from the list or from «Otra carpeta»), where claude starts in a repo,
- * or what to do with an added folder.
+ * what to do with an added folder, or which machine one of the ways without a folder is for.
  */
 type ProjectStep =
   | { kind: 'list' }
-  | { kind: 'folder'; folder: AddedFolder }
-  | { kind: 'where'; at?: string }
-  | { kind: 'name'; parent: string; from: 'list' | 'where' }
+  | { kind: 'machine'; way: Way }
+  | { kind: 'folder'; host: HostInfo; folder: AddedFolder }
+  | { kind: 'where'; host: HostInfo; at?: string }
+  | { kind: 'name'; host: HostInfo; parent: string; from: 'list' | 'where' }
   | { kind: 'repo'; item: FolderItem; repo: Repo }
   | { kind: 'worktree'; item: FolderItem; repo: Repo };
 
 /**
- * "Nuevo espacio" on a host with folders, like the `c` shell function: pick a folder and
- * the space opens there with the host's command (claude) running; an open space of
- * that name is reused. «Otra carpeta» browses the machine: the folder shown is added to the
- * host's folders and opened as one of the list, or a new folder is made inside it, as inside
- * a folder with subfolders (its ＋). An added folder
- * can be taken out of the list (its ⋯), the disk untouched. From «Nueva ventana» (with
- * `d.session`), the same, but in a new window of that space.
+ * "Nuevo espacio" on machines with folders, like the `c` shell function: pick a folder and the
+ * space opens there, on the folder's machine, with that machine's command (claude) running; an
+ * open space of that name is reused. «Otra carpeta» browses a machine: the folder shown is added
+ * to its folders and opened as one of the list, or a new folder is made inside it, as inside a
+ * folder with subfolders (its ＋). An added folder can be taken out of the list (its ⋯), the disk
+ * untouched. With several machines in `d.hosts`, their folders make one list, and what no folder
+ * gives a machine for asks which. From «Nueva ventana» (with `d.session`), the same on its
+ * machine, but in a new window of that space.
  */
-function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; close: () => void }) {
-  const [list, setList] = useState<ProjectList | null>(null);
+function ProjectDialog({ d, close: closeDialog }: { d: Extract<Dialog, { kind: 'project' }>; close: () => void }) {
+  /** Each machine's answer: missing while it has not come, null when its folders cannot be read. */
+  const [lists, setLists] = useState<Record<string, ProjectList | null>>({});
   const [query, setQuery] = useState('');
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState<ProjectStep>({ kind: 'list' });
-  const load = () => hub.action<ProjectList>(d.host.id, { op: 'listProjects' }).then(setList, close);
+  const several = d.hosts.length > 1;
+  // Once this dialog is closed, what a machine answers late opens nothing and closes nothing else.
+  const shown = () => dialog.value === d;
+  const close = () => {
+    if (shown()) closeDialog();
+  };
+  const load = (host: HostInfo) =>
+    hub.action<ProjectList>(host.id, { op: 'listProjects' }, { quiet: true }).then(
+      (list) => {
+        if (shown()) setLists((all) => ({ ...all, [host.id]: list }));
+      },
+      (err: Error) => {
+        if (!shown()) return;
+        toast(err.message, 'error');
+        // Alone, there is nothing to show; with others, the dialog says whose folders are missing.
+        if (several) setLists((all) => ({ ...all, [host.id]: null }));
+        else close();
+      },
+    );
   // No focus on the search: on a phone the keyboard would cover the list, which is what
   // you pick from most of the time.
-  useEffect(() => void load(), []);
+  useEffect(() => void d.hosts.forEach(load), []);
 
   const q = query.trim();
-  const abs = (path: string) => homePath(path, list?.home ?? '');
-  const rows = useMemo(() => {
-    const lq = q.toLowerCase();
-    const hit = (name: string) => !lq || name.toLowerCase().includes(lq);
-    const out: FolderGroup[] = [];
-    const loose: FolderItem[] = [];
-    for (const f of list?.folders ?? []) {
-      const gone = f.missing ? ' · no está' : '';
-      if (f.subfolders) {
-        // Found by its own name, it comes with everything inside.
-        const all = f.children.map((c) => ({ key: `${f.path}\t${c}`, name: c, folder: f.path, sub: c }));
-        const children = hit(f.name) ? all : all.filter((c) => hit(c.name));
-        if (!lq || children.length) out.push({ key: `${f.path}\t*`, name: f.name, path: f.path, missing: f.missing, children });
-      } else if (hit(f.name)) {
-        loose.push({ key: `${f.path}\t`, name: f.name, hint: `${abs(f.path)}${gone}`, folder: f.path, missing: f.missing });
-      }
-    }
-    // After the folders with subfolders: on their own they would read as one of the group above.
-    if (loose.length) out.push({ key: '\tsueltas', name: 'Sueltas', children: loose });
-    return out;
-  }, [list, q]);
-  const usable = rows.flatMap((r) => r.children.filter((i) => !i.missing));
-  const exact = usable.filter((i) => i.name === q);
+  const waiting = d.hosts.some((h) => lists[h.id] === undefined);
+  const failed = d.hosts.filter((h) => lists[h.id] === null);
+  const answered = d.hosts.flatMap((h) => {
+    const list = lists[h.id];
+    return list ? [{ host: h.id, list }] : [];
+  });
+  const rows = useMemo(() => folderGroups(answered, q), [lists, q]);
+  const hostOf = (id: string) => d.hosts.find((h) => h.id === id)!;
+  const abs = (host: HostInfo, path: string) => homePath(path, lists[host.id]?.home ?? '');
 
   const win = d.session;
-  // The agent the selector shows: the one picked by hand, else the proposal for the folder (the machine's while none is chosen).
   const [picked, setPicked] = useState<AgentId | null>(null);
-  const offered = choosesAgent(d.host.id);
-  const agentFor = (place?: LaunchPlace): AgentId => picked ?? agentProposal(d.host.id, place);
-  /** What a launch sends: the selector's agent; none where the machine's command starts no agent, and the hub types that command as it is. */
-  const sent = (place?: LaunchPlace): AgentId | undefined => (offered ? agentFor(place) : undefined);
-  const run = async (op: ActionOp) => {
+  const at = route.value;
+  const reference = referenceMachine(d.hosts.map((h) => h.id), at.name === 'window' ? at.host : null, choosesAgent);
+  /** The agent the selector shows: the one picked by hand, else the reference machine's proposal; none where no command starts one. */
+  const offered = reference === undefined ? undefined : (picked ?? agentProposal(reference));
+  /** What a launch on a machine sends: the agent shown; none where its command starts none, and the hub types that command as it is. */
+  const sent = (host: HostInfo) => (choosesAgent(host.id) ? offered : undefined);
+  /** A repo's steps know the folder: there the proposal is the folder's own. */
+  const agentFor = (i: FolderItem): AgentId => picked ?? agentProposal(i.host, i);
+  const repoAgent = (i: FolderItem) => (choosesAgent(i.host) ? agentFor(i) : undefined);
+  const run = async (host: HostInfo, op: ActionOp) => {
     setBusy(true);
     try {
-      const res = await hub.action<{ session: string } | { window: string; pane: string }>(d.host.id, op);
-      rememberAction(d.host.id, op);
+      const res = await hub.action<{ session: string } | { window: string; pane: string }>(host.id, op);
+      rememberAction(host.id, op);
       close();
-      if ('window' in res) openNewWindow(d.host.id, res);
-      else openSessionWhenReady(d.host.id, res.session);
+      if ('window' in res) openNewWindow(host.id, res);
+      else openSessionWhenReady(host.id, res.session);
     } catch {
       setBusy(false); // the error is already a toast
     }
   };
   /** In the folder itself. */
   const openHere = (i: FolderItem, agent: AgentId | undefined) =>
-    win
-      ? run({ op: 'newWindow', session: win.id, folder: i.folder, sub: i.sub, skipPermissions: prefs.value.skipPermissions, agent })
-      : run({ op: 'openProject', folder: i.folder, sub: i.sub, skipPermissions: prefs.value.skipPermissions, agent });
+    run(
+      hostOf(i.host),
+      win
+        ? { op: 'newWindow', session: win.id, folder: i.folder, sub: i.sub, skipPermissions: prefs.value.skipPermissions, agent }
+        : { op: 'openProject', folder: i.folder, sub: i.sub, skipPermissions: prefs.value.skipPermissions, agent },
+    );
   /** A repo asks first where the agent starts: in it, in one of its worktrees or in a new one. */
   const open = async (i: FolderItem) => {
     setBusy(true);
     let repo: WorktreeList;
     try {
-      repo = await hub.action<WorktreeList>(d.host.id, { op: 'listWorktrees', folder: i.folder, sub: i.sub });
+      repo = await hub.action<WorktreeList>(i.host, { op: 'listWorktrees', folder: i.folder, sub: i.sub });
     } catch {
       setBusy(false); // the error is already a toast
       return;
     }
-    if (!repo.repo) return openHere(i, sent());
+    if (!shown()) return;
+    if (!repo.repo) return openHere(i, sent(hostOf(i.host)));
     setBusy(false);
     setStep({ kind: 'repo', item: i, repo });
   };
   /** A new folder with subfolders opens no space: back to the list, where it is a group now, empty. */
-  const addGroup = async (parent: string, name: string) => {
+  const addGroup = async (host: HostInfo, parent: string, name: string) => {
     setBusy(true);
     try {
-      await hub.action(d.host.id, { op: 'createFolder', parent, name, subfolders: true });
+      await hub.action(host.id, { op: 'createFolder', parent, name, subfolders: true });
       setQuery('');
-      await load();
+      await load(host);
       setStep({ kind: 'list' });
     } catch {
       // the error is already a toast
@@ -538,19 +536,22 @@ function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; 
   };
 
   /**
-   * «Abrir esta»: the folder goes into the host's folders (unless it is one, or inside one with
+   * «Abrir esta»: the folder goes into the machine's folders (unless it is one, or inside one with
    * subfolders) and opens as if picked from the list; a folder with subfolders, the list shows it.
    */
-  const addExisting = async (path: string, subfolders: boolean) => {
+  const addExisting = async (host: HostInfo, path: string, subfolders: boolean) => {
+    // The path typed is opened first, and the dialog may be closed by then.
+    if (!shown()) return;
     setBusy(true);
     let target: AddedFolderTarget;
     try {
-      target = await hub.action<AddedFolderTarget>(d.host.id, { op: 'addFolder', path, subfolders });
+      target = await hub.action<AddedFolderTarget>(host.id, { op: 'addFolder', path, subfolders });
     } catch {
       setBusy(false); // the error is already a toast
       return;
     }
-    await load();
+    await load(host);
+    if (!shown()) return;
     // A folder with subfolders, added now or there already, opens nothing: the list shows it.
     if (target.group) {
       setQuery('');
@@ -558,23 +559,28 @@ function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; 
       setBusy(false);
       return;
     }
-    void open({ key: `${target.folder}\t${target.sub ?? ''}`, name: target.name, folder: target.folder, sub: target.sub });
+    void open({ key: `${host.id}\t${target.folder}\t${target.sub ?? ''}`, host: host.id, name: target.name, folder: target.folder, sub: target.sub });
   };
 
-  const make = (parent: string, name: string, subfolders: boolean) =>
-    subfolders ? addGroup(parent, name) : run({ op: 'createFolder', parent, name, skipPermissions: prefs.value.skipPermissions, session: win?.id, agent: sent() });
+  const make = (host: HostInfo, parent: string, name: string, subfolders: boolean) =>
+    subfolders
+      ? addGroup(host, parent, name)
+      : run(host, { op: 'createFolder', parent, name, skipPermissions: prefs.value.skipPermissions, session: win?.id, agent: sent(host) });
   const back = () => setStep({ kind: 'list' });
   /** Out of the machine's list for every device; here at once, since the hub sends no reply to wait for. */
-  const remove = (f: AddedFolder) => {
-    if (!removeFolder(d.host.id, f.path, f.subfolders)) return;
-    setList((l) => l && { ...l, folders: l.folders.filter((o) => !sameFolder(o, f.path, f.subfolders)) });
+  const remove = (host: HostInfo, f: AddedFolder) => {
+    if (!removeFolder(host.id, f.path, f.subfolders)) return;
+    setLists((all) => {
+      const list = all[host.id];
+      return list ? { ...all, [host.id]: { ...list, folders: list.folders.filter((o) => !sameFolder(o, f.path, f.subfolders)) } } : all;
+    });
     back();
   };
   const openWorktree = async (i: FolderItem, path: string) => {
-    const agent = sent(i);
+    const agent = repoAgent(i);
     setBusy(true);
     try {
-      const res = await hub.action<{ session: string; window: string }>(d.host.id, {
+      const res = await hub.action<{ session: string; window: string }>(i.host, {
         op: 'openWorktree',
         folder: i.folder,
         sub: i.sub,
@@ -583,27 +589,41 @@ function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; 
         skipPermissions: prefs.value.skipPermissions,
         agent,
       });
-      if (agent) rememberLaunch(d.host.id, { folder: i.folder, sub: i.sub }, agent);
+      if (agent) rememberLaunch(i.host, { folder: i.folder, sub: i.sub }, agent);
       close();
-      openWindowWhenReady(d.host.id, res.session, res.window);
+      openWindowWhenReady(i.host, res.session, res.window);
     } catch {
       setBusy(false); // the error is already a toast
     }
   };
+  /** «Otra carpeta», «Temporal» and «Vacío» on a machine. */
+  const go = (way: Way, host: HostInfo) => {
+    if (way === 'where') setStep({ kind: 'where', host });
+    else if (way === 'temp') void run(host, { op: 'tempSpace', session: win?.id, skipPermissions: prefs.value.skipPermissions, agent: sent(host) });
+    else {
+      close();
+      if (win) newWindow(host, win, true, true);
+      else newSession(host, true);
+    }
+  };
+  /** None of them says which machine: with several, it is asked first. */
+  const choose = (way: Way) => (several ? setStep({ kind: 'machine', way }) : go(way, d.hosts[0]));
+
   if (step.kind === 'repo') {
     const { item, repo } = step;
     return (
       <RepoStep
         d={d}
+        host={hostOf(item.host)}
         item={item}
         repo={repo}
-        home={list?.home ?? ''}
+        home={lists[item.host]?.home ?? ''}
         busy={busy}
         close={close}
         back={back}
-        agent={offered ? agentFor(item) : undefined}
+        agent={repoAgent(item)}
         onAgent={setPicked}
-        here={() => void openHere(item, sent(item))}
+        here={() => void openHere(item, repoAgent(item))}
         worktree={(path) => void openWorktree(item, path)}
         fresh={() => setStep({ kind: 'worktree', item, repo })}
       />
@@ -611,38 +631,47 @@ function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; 
   }
   if (step.kind === 'worktree') {
     const { item, repo } = step;
-    return <WorktreeStep d={d} item={item} agent={agentFor(item)} onAgent={setPicked} close={close} back={() => setStep({ kind: 'repo', item, repo })} />;
+    return <WorktreeStep d={d} host={hostOf(item.host)} item={item} agent={agentFor(item)} onAgent={setPicked} close={close} back={() => setStep({ kind: 'repo', item, repo })} />;
   }
-  if (step.kind === 'folder') return <FolderStep d={d} folder={step.folder} path={abs(step.folder.path)} back={back} remove={remove} />;
+  if (step.kind === 'machine') {
+    const { way } = step;
+    return <MachineStep machines={d.hosts} way={way} busy={busy} agent={offered} onAgent={setPicked} pick={(host) => go(way, host)} back={back} />;
+  }
+  if (step.kind === 'folder') {
+    const { host, folder } = step;
+    return <FolderStep host={host} folder={folder} path={abs(host, folder.path)} back={back} remove={(f) => remove(host, f)} />;
+  }
   if (step.kind === 'where') {
+    const { host } = step;
     return (
       <OtherFolderStep
         d={d}
+        host={host}
         at={step.at}
         busy={busy}
         close={close}
         back={back}
-        agent={offered ? agentFor() : undefined}
+        agent={sent(host)}
         onAgent={setPicked}
-        open={(path, subfolders) => void addExisting(path, subfolders)}
-        create={(parent) => setStep({ kind: 'name', parent, from: 'where' })}
+        open={(path, subfolders) => void addExisting(host, path, subfolders)}
+        create={(parent) => setStep({ kind: 'name', host, parent, from: 'where' })}
       />
     );
   }
   if (step.kind === 'name') {
-    const parent = step.parent;
+    const { host, parent } = step;
     // From «Otra carpeta», back to it on the same folder.
-    const toWhere = step.from === 'where' ? () => setStep({ kind: 'where', at: parent }) : back;
+    const toWhere = step.from === 'where' ? () => setStep({ kind: 'where', host, at: parent }) : back;
     return (
-      <Sheet title="Nueva carpeta" subtitle={`en ${abs(parent)} · ${d.host.name}`} onClose={close}>
-        <NewFolderForm hostId={d.host.id} space={win?.name} parent={parent} value={q} busy={busy} focus agent={offered ? agentFor() : undefined} onAgent={setPicked} back={toWhere} create={(name, sub) => make(parent, name, sub)} />
+      <Sheet title="Nueva carpeta" subtitle={`en ${abs(host, parent)} · ${host.name}`} onClose={close}>
+        <NewFolderForm hostId={host.id} space={win?.name} parent={parent} value={q} busy={busy} focus agent={sent(host)} onAgent={setPicked} back={toWhere} create={(name, sub) => make(host, parent, name, sub)} />
       </Sheet>
     );
   }
 
   /** The ⋯ of an added folder: what to do with it (take it out of the list). */
-  const more = (f: AddedFolder) => (
-    <button class="icon-btn small-btn" disabled={busy} aria-label={`Opciones de ${f.name}`} title="Opciones" onClick={() => setStep({ kind: 'folder', folder: f })}>
+  const more = (host: HostInfo, f: AddedFolder) => (
+    <button class="icon-btn small-btn" disabled={busy} aria-label={`Opciones de ${f.name}${several ? ` en ${host.name}` : ''}`} title="Opciones" onClick={() => setStep({ kind: 'folder', host, folder: f })}>
       <IconMore />
     </button>
   );
@@ -655,32 +684,73 @@ function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; 
           <span class="project-name">{i.name}</span>
           {i.hint && <span class="project-hint">{i.hint}</span>}
         </span>
+        {several && <FolderBadge row={i.key} name={hostOf(i.host).name} />}
       </button>
-      {i.sub === undefined && more({ name: i.name, path: i.folder, subfolders: false })}
+      {i.sub === undefined && more(hostOf(i.host), { name: i.name, path: i.folder, subfolders: false })}
     </li>
+  );
+  const folders = (
+    <ul class="menu project-list">
+      {waiting && !answered.length && <li class="dim pad">Cargando…</li>}
+      {rows.map((r) => {
+        const path = r.path;
+        const host = r.host === undefined ? undefined : hostOf(r.host);
+        return (
+          <li key={r.key} class="project-group">
+            <div class={`project-parent ${r.missing ? 'missing' : ''}`}>
+              <span class="project-parent-text">
+                <span class="project-parent-name">{r.name}</span>
+                {host && path && <span class="project-parent-path"> {abs(host, path)}</span>}
+                {r.missing && ' · no está'}
+              </span>
+              {several && host && <FolderBadge row={r.key} name={host.name} />}
+              {host && path && !r.missing && (
+                <button
+                  class="icon-btn small-btn"
+                  disabled={busy}
+                  aria-label={`Nueva carpeta en ${r.name}${several ? ` en ${host.name}` : ''}`}
+                  title={`Nueva carpeta en ${abs(host, path)}`}
+                  onClick={() => setStep({ kind: 'name', host, parent: path, from: 'list' })}
+                >
+                  ＋
+                </button>
+              )}
+              {host && path && more(host, { name: r.name, path, subfolders: true })}
+            </div>
+            {r.children.length ? (
+              <ul class="menu">{r.children.map(item)}</ul>
+            ) : (
+              !r.missing && <div class="project-empty dim small">Vacía</div>
+            )}
+          </li>
+        );
+      })}
+      {!waiting && q && answered.length > 0 && !rows.length && <li class="dim pad">Ninguna carpeta con ese nombre.</li>}
+      {!waiting && !q && !failed.length && !rows.length && <li class="dim pad">{several ? 'Ninguna máquina conectada tiene carpetas.' : 'Esta máquina no tiene carpetas.'}</li>}
+    </ul>
   );
 
   return (
     <Sheet
       title={win ? 'Nueva ventana' : 'Nuevo espacio'}
-      subtitle={win ? `En ${win.name} · ${d.host.name}` : d.host.name}
+      subtitle={win ? `En ${win.name} · ${d.hosts[0].name}` : several ? undefined : d.hosts[0].name}
       action={{
         label: 'Gestionar carpetas',
         icon: <IconGear />,
         onClick: () => {
+          const host = (several && startingHost()) || d.hosts[0];
           close();
-          openFolderSettings(d.host.id);
+          openFolderSettings(host.id);
         },
       }}
       onClose={close}
     >
-      <LaunchChoices agent={offered ? agentFor() : undefined} onAgent={setPicked} />
+      <LaunchChoices agent={offered} onAgent={setPicked} />
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (busy || !q) return;
-          if (exact.length) void open(exact[0]);
-          else if (usable.length === 1) void open(usable[0]);
+          const found = busy ? undefined : enterTarget(rows, q, waiting);
+          if (found) void open(found);
         }}
       >
         <input
@@ -694,16 +764,15 @@ function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; 
         />
       </form>
       <div class="project-ways">
-        <button class="btn" disabled={busy} title={`Una carpeta de ${d.host.name} que no está en la lista, o una nueva`} onClick={() => setStep({ kind: 'where' })}>
-          <span aria-hidden="true">＋</span> Otra carpeta
-        </button>
         <button
           class="btn"
           disabled={busy}
-          aria-label="Carpeta temporal"
-          title={`Para usar y tirar: se borra al cerrar ${win ? 'la ventana' : 'el espacio'}`}
-          onClick={() => void run({ op: 'tempSpace', session: win?.id, skipPermissions: prefs.value.skipPermissions, agent: sent() })}
+          title={several ? 'Una carpeta que no está en la lista, o una nueva' : `Una carpeta de ${d.hosts[0].name} que no está en la lista, o una nueva`}
+          onClick={() => choose('where')}
         >
+          <span aria-hidden="true">＋</span> Otra carpeta
+        </button>
+        <button class="btn" disabled={busy} aria-label="Carpeta temporal" title={`Para usar y tirar: se borra al cerrar ${win ? 'la ventana' : 'el espacio'}`} onClick={() => choose('temp')}>
           <span aria-hidden="true">⌛</span> Temporal
         </button>
         <button
@@ -711,51 +780,82 @@ function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; 
           disabled={busy}
           aria-label={win ? 'Ventana vacía' : 'Espacio vacío'}
           title={win ? 'Una ventana sin carpeta ni agente' : 'Un espacio sin carpeta ni agente'}
-          onClick={() => {
-            close();
-            if (win) newWindow(d.host, win, true, true);
-            else newSession(d.host, true);
-          }}
+          onClick={() => choose('empty')}
         >
           {win ? 'Vacía' : 'Vacío'}
         </button>
       </div>
+      {several ? (
+        // One height however many have answered, so a late answer does not resize the dialog under
+        // the finger; what is missing or still coming goes under the list, and moves no row.
+        <div class="project-several">
+          {folders}
+          <div aria-live="polite">
+            {failed.map((h) => (
+              <p key={h.id} class="project-unread small">
+                No se han podido leer las carpetas de {h.name}.
+              </p>
+            ))}
+            {waiting && answered.length > 0 && <p class="dim small">Cargando más carpetas…</p>}
+          </div>
+        </div>
+      ) : (
+        folders
+      )}
+    </Sheet>
+  );
+}
+
+/** The machine of a folder, or of a folder with subfolders, in a dialog of several; a name cut there shows whole on hover. */
+function FolderBadge({ row, name }: { row: string; name: string }) {
+  const tip = useHoverTip(`folder:${row}`, () => <div class="tip-name">{name}</div>);
+  return (
+    <span class="machine-badge" {...tip}>
+      {name}
+    </span>
+  );
+}
+
+/**
+ * «¿En qué máquina?», which «Otra carpeta», «Temporal» and «Vacío» ask in a dialog of several.
+ * Escape, a tap outside, dragging it down or the phone's back button go back to the list, as
+ * «Atrás» does, keeping the search.
+ */
+function MachineStep(props: {
+  machines: HostInfo[];
+  way: Way;
+  busy: boolean;
+  /** The agent the selector shows; missing where no machine's command starts one. */
+  agent?: AgentId;
+  onAgent: (a: AgentId) => void;
+  pick: (host: HostInfo) => void;
+  back: () => void;
+}) {
+  useEffect(() => {
+    dialogStep.value = props.back;
+    return () => void (dialogStep.value = null);
+  }, []);
+  return (
+    <Sheet title="¿En qué máquina?" subtitle={WAY_NAMES[props.way]} onClose={props.back}>
       <ul class="menu project-list">
-        {!list && <li class="dim pad">Cargando…</li>}
-        {rows.map((r) => {
-          const path = r.path;
-          return (
-            <li key={r.key} class="project-group">
-              <div class={`project-parent ${r.missing ? 'missing' : ''}`}>
-                <span class="project-parent-text">
-                  <span class="project-parent-name">{r.name}</span>
-                  {path && <span class="project-parent-path"> {abs(path)}</span>}
-                  {r.missing && ' · no está'}
-                </span>
-                {path && !r.missing && (
-                  <button
-                    class="icon-btn small-btn"
-                    disabled={busy}
-                    aria-label={`Nueva carpeta en ${r.name}`}
-                    title={`Nueva carpeta en ${abs(path)}`}
-                    onClick={() => setStep({ kind: 'name', parent: path, from: 'list' })}
-                  >
-                    ＋
-                  </button>
-                )}
-                {path && more({ name: r.name, path, subfolders: true })}
-              </div>
-              {r.children.length ? (
-                <ul class="menu">{r.children.map(item)}</ul>
-              ) : (
-                !r.missing && <div class="project-empty dim small">Vacía</div>
-              )}
-            </li>
-          );
-        })}
-        {list && q && !rows.length && <li class="dim pad">Ninguna carpeta con ese nombre.</li>}
-        {list && !q && !rows.length && <li class="dim pad">Esta máquina no tiene carpetas.</li>}
+        {props.machines.map((h) => (
+          <li key={h.id}>
+            <button class="menu-item" disabled={props.busy} onClick={() => props.pick(h)}>
+              <span class="menu-icon">▸</span>
+              <span class="project-text">
+                <span class="project-name">{h.name}</span>
+              </span>
+            </button>
+          </li>
+        ))}
       </ul>
+      <div class="sheet-actions">
+        {/* «Temporal» launches with the tap on a machine. */}
+        {props.way === 'temp' && <LaunchChoices agent={props.agent} onAgent={props.onAgent} />}
+        <button class="btn" onClick={props.back}>
+          Atrás
+        </button>
+      </div>
     </Sheet>
   );
 }
@@ -767,21 +867,21 @@ function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; 
  * does, keeping the search.
  */
 function FolderStep(props: {
-  d: Extract<Dialog, { kind: 'project' }>;
+  host: HostInfo;
   folder: AddedFolder;
   /** Its path, under ~ when it is in the home folder. */
   path: string;
   back: () => void;
   remove: (f: AddedFolder) => void;
 }) {
-  const { d, folder } = props;
+  const { host, folder } = props;
   // The phone's back button goes back to the list too, not out of the dialog.
   useEffect(() => {
     dialogStep.value = props.back;
     return () => void (dialogStep.value = null);
   }, []);
   return (
-    <Sheet title={folder.name} subtitle={`${props.path} · ${d.host.name}`} onClose={props.back}>
+    <Sheet title={folder.name} subtitle={`${props.path} · ${host.name}`} onClose={props.back}>
       <ul class="menu project-list">
         <li>
           <button class="menu-item danger" onClick={() => props.remove(folder)}>
@@ -815,6 +915,7 @@ function FolderStep(props: {
  */
 function RepoStep(props: {
   d: Extract<Dialog, { kind: 'project' }>;
+  host: HostInfo;
   item: FolderItem;
   repo: Repo;
   home: string;
@@ -828,7 +929,7 @@ function RepoStep(props: {
   worktree: (path: string) => void;
   fresh: () => void;
 }) {
-  const { d, item, repo, busy } = props;
+  const { d, host, item, repo, busy } = props;
   const row = (key: string, icon: ComponentChildren, name: string, hint: string, onClick: () => void) => (
     <li key={key}>
       <button class="menu-item" disabled={busy} onClick={onClick}>
@@ -841,7 +942,7 @@ function RepoStep(props: {
     </li>
   );
   return (
-    <Sheet title="¿Dónde arranca el agente?" subtitle={`${item.name}${d.session ? ` · en ${d.session.name}` : ''} · ${d.host.name}`} onClose={props.close}>
+    <Sheet title="¿Dónde arranca el agente?" subtitle={`${item.name}${d.session ? ` · en ${d.session.name}` : ''} · ${host.name}`} onClose={props.close}>
       <LaunchChoices agent={props.agent} onAgent={props.onAgent} />
       <ul class="menu project-list">
         {row('\there', <IconBranch />, 'Sin worktree', `En la carpeta del proyecto${repo.branch ? ` · ${repo.branch}` : ''}`, props.here)}
@@ -866,8 +967,8 @@ function RepoStep(props: {
  * folder's space (opened first if it is not), or, from «Nueva ventana», in that space. It always
  * offers the agent: it launches with a prompt, which a machine's own command never takes.
  */
-function WorktreeStep(props: { d: Extract<Dialog, { kind: 'project' }>; item: FolderItem; agent: AgentId; onAgent: (a: AgentId) => void; close: () => void; back: () => void }) {
-  const { d, item, agent, close, back } = props;
+function WorktreeStep(props: { d: Extract<Dialog, { kind: 'project' }>; host: HostInfo; item: FolderItem; agent: AgentId; onAgent: (a: AgentId) => void; close: () => void; back: () => void }) {
+  const { d, host, item, agent, close, back } = props;
   const [name, setName] = useState('');
   const [prompt, setPrompt] = useState('');
   const [base, setBase] = useState<string | undefined>(undefined);
@@ -875,13 +976,13 @@ function WorktreeStep(props: { d: Extract<Dialog, { kind: 'project' }>; item: Fo
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => input.current?.focus(), []);
   const target = useMemo(() => ({ folder: item.folder, sub: item.sub }), [item.folder, item.sub]);
-  const baseKey = `${d.host.id}\t${item.folder}\t${item.sub ?? ''}`;
+  const baseKey = `${host.id}\t${item.folder}\t${item.sub ?? ''}`;
   const problem = name.trim() ? worktreeNameProblem(name.trim()) : null;
   const launch = async () => {
     if (busy || !name.trim() || problem || base === undefined) return;
     setBusy(true);
     try {
-      const res = await hub.action<ExtLaunchResult>(d.host.id, {
+      const res = await hub.action<ExtLaunchResult>(host.id, {
         op: 'launchTask',
         target: d.session ? { session: d.session.id, ...target } : target,
         worktree: name.trim(),
@@ -890,17 +991,17 @@ function WorktreeStep(props: { d: Extract<Dialog, { kind: 'project' }>; item: Fo
         skipPermissions: prefs.value.skipPermissions,
         agent,
       });
-      rememberLaunch(d.host.id, target, agent);
+      rememberLaunch(host.id, target, agent);
       if (base) setPref('worktreeBases', { ...prefs.value.worktreeBases, [baseKey]: base });
       close();
       if (res.notice) toast(res.notice);
-      openWindowWhenReady(d.host.id, res.session, res.window);
+      openWindowWhenReady(host.id, res.session, res.window);
     } catch {
       setBusy(false); // the error is already a toast
     }
   };
   return (
-    <Sheet title="Nuevo worktree" subtitle={`${item.name}${d.session ? ` · en ${d.session.name}` : ''} · ${d.host.name}`} onClose={close}>
+    <Sheet title="Nuevo worktree" subtitle={`${item.name}${d.session ? ` · en ${d.session.name}` : ''} · ${host.name}`} onClose={close}>
       <form
         class="folder-picker"
         onSubmit={(e) => {
@@ -922,7 +1023,7 @@ function WorktreeStep(props: { d: Extract<Dialog, { kind: 'project' }>; item: Fo
           />
         </label>
         {problem && <p class="settings-state small">{problem}</p>}
-        <BaseBranchSelect hostId={d.host.id} target={target} remembered={prefs.value.worktreeBases[baseKey]} value={base} onChange={setBase} />
+        <BaseBranchSelect hostId={host.id} target={target} remembered={prefs.value.worktreeBases[baseKey]} value={base} onChange={setBase} />
         <label class="folder-name">
           <span class="dim small">Prompt (opcional)</span>
           <textarea class="text-input" rows={3} value={prompt} onInput={(e) => setPrompt(e.currentTarget.value)} />
@@ -949,6 +1050,7 @@ function WorktreeStep(props: { d: Extract<Dialog, { kind: 'project' }>; item: Fo
  */
 function OtherFolderStep(props: {
   d: Extract<Dialog, { kind: 'project' }>;
+  host: HostInfo;
   at?: string;
   busy: boolean;
   /** The agent the selector shows; missing where the machine's command starts none. */
@@ -959,10 +1061,10 @@ function OtherFolderStep(props: {
   open: (path: string, subfolders: boolean) => void;
   create: (parent: string) => void;
 }) {
-  const { d } = props;
-  const b = useExplorer({ host: d.host.id }, d, props.at);
+  const { d, host } = props;
+  const b = useExplorer({ host: host.id }, d, props.at);
   const [subfolders, setSubfolders] = useState(false);
-  const saved = hubSettings.value?.folders[d.host.id] ?? [];
+  const saved = hubSettings.value?.folders[host.id] ?? [];
   /** Inside a folder with subfolders: it is one of them already, and opens as one. */
   const inGroup = (path: string) => saved.some((f) => f.subfolders && f.path === path.slice(0, path.lastIndexOf('/')));
   const shown = b.at?.path;
@@ -974,7 +1076,7 @@ function OtherFolderStep(props: {
   };
   const space = d.session ? 'una ventana' : 'un espacio';
   return (
-    <Sheet title="Otra carpeta" subtitle={`${d.session ? `En ${d.session.name} · ` : ''}${d.host.name}`} onClose={props.close}>
+    <Sheet title="Otra carpeta" subtitle={`${d.session ? `En ${d.session.name} · ` : ''}${host.name}`} onClose={props.close}>
       <div class="folder-picker">
         <Explorer x={b} />
         {!(shown && inGroup(shown)) && <SubfoldersCheck checked={subfolders} onChange={setSubfolders} />}

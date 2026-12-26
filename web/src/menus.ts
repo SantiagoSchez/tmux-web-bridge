@@ -68,16 +68,17 @@ export function startingHost(): HostInfo | undefined {
   return connected.find((h) => r.name === 'window' && h.id === r.host) ?? connected[0];
 }
 
-/** «Nuevo espacio» of the list, which is of no machine in particular. */
+/** «Nuevo espacio» of the list and of «Acciones», which is of no machine in particular: with several connected, the folders of all. */
 export function newSpace(): void {
-  const host = startingHost();
-  if (host) newSession(host);
+  const connected = hosts.value.filter((h) => h.status === 'ok');
+  if (connected.length === 1) newSession(connected[0]);
+  else if (connected.length) dialog.value = { kind: 'project', hosts: connected };
 }
 
 export function newSession(host: HostInfo, plain = false): void {
   // Hosts with folders (Settings › Carpetas): pick one, like `c <name>`.
   if (hubSettings.value?.folders[host.id]?.length && !plain) {
-    dialog.value = { kind: 'project', host };
+    dialog.value = { kind: 'project', hosts: [host] };
     return;
   }
   dialog.value = {
@@ -114,7 +115,7 @@ export function openNewWindow(hostId: string, res: { window: string; pane: strin
 export function newWindow(host: HostInfo, session: SessionInfo, open = true, plain = false): void {
   // Hosts with folders: pick one, as «Nuevo espacio» does, and the window opens there.
   if (hubSettings.value?.folders[host.id]?.length && !plain) {
-    dialog.value = { kind: 'project', host, session };
+    dialog.value = { kind: 'project', hosts: [host], session };
     return;
   }
   dialog.value = {

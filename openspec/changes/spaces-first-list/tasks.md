@@ -48,13 +48,13 @@
 
 ## 5. «Nuevo espacio» on every machine
 
-- [ ] 5.1 Delegate this group to `ka-developer`: layers web and server, tasks 5.2 to 5.6, `design.md` (D8, D9) and the spec deltas.
-- [ ] 5.2 Test first, then write `shared/new-space.ts`: the groups and rows of several machines' folders with their search, what Enter opens and the reference machine of the agent selector. Verify in `server/src/new-space.test.ts`: the same folder on two machines, a group found by its own name, «Sueltas» last, Enter with one match, with the name on two machines and with none, and machines whose command starts no agent.
-- [ ] 5.3 Make `ProjectDialog` take several machines: folders that show as each machine answers, the line of a machine that fails, badges, each later step on the folder's machine, and the empty text. Verify with 7.4.
-- [ ] 5.4 Add the step «¿En qué máquina?» for «Otra carpeta», «Temporal» and «Vacío», with the ways back of `FolderStep`. Verify with 7.4.
-- [ ] 5.5 Point the head's button, the empty list and the single «Nuevo espacio» of `web/src/actions.ts` at the dialog with every connected machine, and a machine's «⋯» at the dialog with its own. Verify with 7.4.
-- [ ] 5.6 Open «Programar mensaje» and «Gestionar carpetas» on the machine of the open window, or the first one. Verify with 7.4.
-- [ ] 5.7 Commit the group with `/ka:commit`.
+- [x] 5.1 Delegate this group to `ka-developer`: layers web and server, tasks 5.2 to 5.6, `design.md` (D8, D9) and the spec deltas.
+- [x] 5.2 Test first, then write `shared/new-space.ts`: the groups and rows of several machines' folders with their search, what Enter opens and the reference machine of the agent selector. Verify in `server/src/new-space.test.ts`: the same folder on two machines, a group found by its own name, «Sueltas» last, Enter with one match, with the name on two machines and with none, and machines whose command starts no agent.
+- [x] 5.3 Make `ProjectDialog` take several machines: folders that show as each machine answers, the line of a machine that fails, badges, each later step on the folder's machine, and the empty text. Verify with 7.4.
+- [x] 5.4 Add the step «¿En qué máquina?» for «Otra carpeta», «Temporal» and «Vacío», with the ways back of `FolderStep`. Verify with 7.4.
+- [x] 5.5 Point the head's button, the empty list and the single «Nuevo espacio» of `web/src/actions.ts` at the dialog with every connected machine, and a machine's «⋯» at the dialog with its own. Verify with 7.4.
+- [x] 5.6 Open «Programar mensaje» and «Gestionar carpetas» on the machine of the open window, or the first one. Verify with 7.4.
+- [x] 5.7 Commit the group with `/ka:commit`.
 
 ## 6. Audit of the payloads
 
