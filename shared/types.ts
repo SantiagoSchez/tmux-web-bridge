@@ -1501,11 +1501,6 @@ export type ActionOp =
   /** `worktrees` only for a space with one window, as in killWindow. */
   | { op: 'killSession'; session: string; worktrees?: WorktreeRemoval[] }
   /**
-   * The machine's spaces in this order (every space's session id, first to last): their
-   * @space_num becomes 1…n. Refused when the ids are not exactly the machine's spaces.
-   */
-  | { op: 'orderSpaces'; sessions: string[] }
-  /**
    * The space's windows in this order (every window id, first to last), on the indices the
    * space already has. Refused when the ids are not exactly the space's windows.
    */

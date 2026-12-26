@@ -1,6 +1,7 @@
 import { computed, signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { spacePalette } from '../../shared/mascot-palettes';
+import { listSpaces, type SpaceRef } from '../../shared/space-order';
 import { PRIO } from '../../shared/window-details';
 import type { SettingsSectionId } from '../../shared/settings-sections';
 import type { AccountsInfo, ActivityEvent, AgentMessage, AgentRule, BoardTask, ConnectionInfo, CopilotAccountsInfo, DictationInfo, GeminiAccountsInfo, GitHubRepo, HostInfo, HubSettings, MachinesInfo, MachineStats, PaneInfo, PaneState, ScheduledMessage, Scratchpads, SessionInfo, TaskOrigin, TrelloBoard, UsageSample, WindowInfo, WorktreeRemoval } from '../../shared/types';
@@ -11,6 +12,10 @@ export const wsStatus = signal<WsStatus>('connecting');
 export const clientId = signal<string | null>(null);
 export const vapidKey = signal<string | null>(null);
 export const hosts = signal<HostInfo[]>([]);
+/** The order of every machine's spaces, as the hub keeps it. */
+export const spaceOrder = signal<SpaceRef[]>([]);
+/** The spaces as the side list shows them, each with its number: whatever lists spaces reads this. */
+export const listedSpaces = computed(() => listSpaces(spaceOrder.value, hosts.value));
 export const connections = signal<ConnectionInfo[]>([]);
 /** Recent readings of the usage limits (from the hub), to forecast when they run out. */
 export const usageSamples = signal<UsageSample[]>([]);
@@ -49,23 +54,16 @@ export interface PaneRef {
   pane: PaneInfo;
 }
 
-/** Panes waiting for you (🙋 > 💬 > ✅), most urgent first, like `prefix + g`. */
+/** Panes waiting for you (🙋 > 💬 > ✅), most urgent first and, of the same state, in the list's order. */
 export const pending = computed<PaneRef[]>(() => {
-  const list: PaneRef[] = [];
-  for (const host of hosts.value) {
+  const list: (PaneRef & { num: number })[] = [];
+  for (const { host, session, num } of listedSpaces.value) {
     if (host.status !== 'ok') continue;
-    for (const session of host.sessions)
-      for (const window of session.windows)
-        for (const pane of window.panes) if (pane.state && ALERT_STATES.includes(pane.state)) list.push({ host, session, window, pane });
+    for (const window of session.windows)
+      for (const pane of window.panes) if (pane.state && ALERT_STATES.includes(pane.state)) list.push({ host, session, window, pane, num });
   }
-  const hostOrder = (h: HostInfo) => hosts.value.indexOf(h);
   return list.sort(
-    (a, b) =>
-      PRIO[b.pane.state!] - PRIO[a.pane.state!] ||
-      hostOrder(a.host) - hostOrder(b.host) ||
-      (a.session.num ?? 99) - (b.session.num ?? 99) ||
-      a.window.index - b.window.index ||
-      a.pane.index - b.pane.index,
+    (a, b) => PRIO[b.pane.state!] - PRIO[a.pane.state!] || a.num - b.num || a.window.index - b.window.index || a.pane.index - b.pane.index,
   );
 });
 

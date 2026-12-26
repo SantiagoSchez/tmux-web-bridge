@@ -1,5 +1,7 @@
 import { h, type ComponentChildren } from 'preact';
 import { moveItem, reindexed } from '../../shared/list-order';
+import { spaceMoveTo } from '../../shared/space-list';
+import { moveSpaceBefore } from '../../shared/space-order';
 import { agentById, markedAgentOf } from '../../shared/agents';
 import { stateAgent } from '../../shared/mascots';
 import { agentsPhrase, countAgents, resumableSession, resumeCommand } from '../../shared/panes';
@@ -8,7 +10,7 @@ import type { ActionOp, HostInfo, PaneInfo, SessionInfo, WindowInfo } from '../.
 import { agentProposal, choosesAgent, rememberAction } from './launchAgent';
 import { prefs, setPref } from './prefs';
 import { goHome, openWindow, route } from './router';
-import { applyHostOrder, dialog, hosts, hubSettings, isSolo, multiHost, paletteOpen, toast, wsStatus, type ClaudeResume, type MenuItem } from './state';
+import { applyHostOrder, dialog, hosts, hubSettings, isSolo, listedSpaces, multiHost, paletteOpen, spaceOrder, toast, wsStatus, type ClaudeResume, type MenuItem } from './state';
 import { kitBehind, kitUpdating, latestRelease } from './updates';
 import { hub } from './ws';
 import { openChange, openChanges, openFile } from './components/Files';
@@ -29,13 +31,12 @@ function whenSessionReady(hostId: string, sessionId: string, then: (s: SessionIn
 }
 
 /**
- * A space just created shows unfolded, and so does its machine. Folds are kept by
- * name: a space created again with the name of one folded before would stay folded.
+ * A space just created shows unfolded. Folds are kept by name: a space created again with
+ * the name of one folded before would stay folded.
  */
 function unfold(hostId: string, s: SessionInfo): void {
-  const { collapsedHosts, collapsedSessions } = prefs.value;
+  const { collapsedSessions } = prefs.value;
   const key = `${hostId}:${s.name}`;
-  if (collapsedHosts.includes(hostId)) setPref('collapsedHosts', collapsedHosts.filter((id) => id !== hostId));
   if (collapsedSessions.includes(key)) setPref('collapsedSessions', collapsedSessions.filter((k) => k !== key));
 }
 
@@ -58,6 +59,19 @@ export function openSessionWhenReady(hostId: string, sessionId: string): void {
     unfold(hostId, s);
     openWindow(hostId, (s.windows.find((x) => x.active) ?? s.windows[0]).id);
   });
+}
+
+/** The machine what the list's head opens starts with: the open window's, else the first connected one. */
+export function startingHost(): HostInfo | undefined {
+  const r = route.value;
+  const connected = hosts.value.filter((h) => h.status === 'ok');
+  return connected.find((h) => r.name === 'window' && h.id === r.host) ?? connected[0];
+}
+
+/** «Nuevo espacio» of the list, which is of no machine in particular. */
+export function newSpace(): void {
+  const host = startingHost();
+  if (host) newSession(host);
 }
 
 export function newSession(host: HostInfo, plain = false): void {
@@ -312,7 +326,7 @@ export function windowMenu(
   if (window.panes.length > 1)
     items.push({ label: window.zoomed ? 'Quitar zoom' : 'Zoom al panel', icon: '⤢', run: () => target && void hub.action(host.id, { op: 'zoomPane', pane: target.id }) });
   // A single-row space moves as a space; any other window, among its space's windows.
-  if (solo) items.push(...orderItems(host.sessions.findIndex((s) => s.id === session.id), host.sessions.length, (i) => moveSpace(host, session, i)));
+  if (solo) items.push(...spaceOrderItems(host, session));
   else items.push(...orderItems(session.windows.findIndex((w) => w.id === window.id), session.windows.length, (i) => moveWindow(host, session, window, i)));
   items.push(...extra);
   items.push(
@@ -332,7 +346,7 @@ export function sessionMenu(host: HostInfo, session: SessionInfo): void {
     { label: 'Nueva ventana', icon: '＋', run: () => newWindow(host, session) },
     { label: 'Renombrar espacio', icon: '✎', run: () => renameSession(host, session) },
     { label: 'Colores de las mascotas', icon: '🎨', run: () => mascotPalettes(host, session) },
-    ...orderItems(host.sessions.findIndex((s) => s.id === session.id), host.sessions.length, (i) => moveSpace(host, session, i)),
+    ...spaceOrderItems(host, session),
     { label: 'Cerrar espacio', icon: '✕', danger: true, run: () => killSession(host, session) },
   ];
   dialog.value = { kind: 'menu', title: session.name, subtitle: host.name, items };
@@ -349,6 +363,12 @@ function orderItems(i: number, count: number, move: (index: number) => void): Me
     { label: 'Bajar', icon: '↓', disabled: i === count - 1, run: () => move(i + 2) },
     { label: 'Poner arriba del todo', icon: '⤒', disabled: i === 0, run: () => move(0) },
   ];
+}
+
+/** The order entries of a space: it moves along the whole list, whatever the machine. */
+function spaceOrderItems(host: HostInfo, session: SessionInfo): MenuItem[] {
+  const spaces = listedSpaces.value;
+  return orderItems(spaces.findIndex((s) => s.host.id === host.id && s.session.id === session.id), spaces.length, (i) => moveSpace(host, session, i));
 }
 
 /**
@@ -377,18 +397,26 @@ function reorder(next: HostInfo, op: ActionOp): void {
   });
 }
 
-/** Moves a space so it lands before the one now at `index` of its machine (their count: last), renumbering them. */
+/**
+ * Moves a space so it lands before the one now at `index` of the list (their count: last). The
+ * new order shows at once; on failure (shown by hub.moveSpace) the one before comes back,
+ * unless the hub has sent another since.
+ */
 export function moveSpace(host: HostInfo, session: SessionInfo, index: number): void {
-  const current = hosts.value.find((h) => h.id === host.id);
-  const ids = current && moveItem(current.sessions.map((s) => s.id), session.id, index);
-  if (!current || !ids) return;
+  const space = { host: host.id, name: session.name };
+  const move = spaceMoveTo(
+    listedSpaces.value.map((s) => ({ host: s.host.id, name: s.session.name })),
+    space,
+    index,
+  );
+  if (!move) return;
   if (wsStatus.value !== 'open') return toast('Sin conexión con el servidor', 'error');
-  const byId = new Map(current.sessions.map((s) => [s.id, s]));
-  const sessions = ids.flatMap((id, i) => {
-    const s = byId.get(id);
-    return s ? [{ ...s, num: i + 1 }] : [];
+  const before = spaceOrder.value;
+  const next = moveSpaceBefore(before, space, move.before);
+  if (next) spaceOrder.value = next;
+  void hub.moveSpace(host.id, session.name, move.before).catch(() => {
+    if (spaceOrder.value === next) spaceOrder.value = before;
   });
-  reorder({ ...current, sessions }, { op: 'orderSpaces', sessions: ids });
 }
 
 /**

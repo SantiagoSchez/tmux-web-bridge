@@ -3,23 +3,25 @@ import { changeLine } from '../../../shared/change-progress';
 import { homePath } from '../../../shared/folders';
 import { ALL_STATS_SHOWN, statsItems, visibleStats } from '../../../shared/machine-stats';
 import { stateAgent } from '../../../shared/mascots';
+import { connectedSummary, machineStatusText, offlineNoticeText } from '../../../shared/space-list';
 import { oneWindowNames } from '../../../shared/space-names';
+import { hiddenSpaces, type ListedSpace } from '../../../shared/space-order';
 import type { HostInfo, PaneInfo, SessionInfo, WindowInfo } from '../../../shared/types';
 import { spaceState } from '../../../shared/window-details';
 import { dragAttrs, dropClass, guardTouch, startListDrag } from '../listDrag';
-import { hostMenu, killSession, killWindow, moveHost, moveSpace, moveWindow, newSession, newWindow, sessionMenu, windowMenu } from '../menus';
+import { hostMenu, killSession, killWindow, moveHost, moveSpace, moveWindow, newSpace, newWindow, sessionMenu, startingHost, windowMenu } from '../menus';
 import { isTouch, prefs, setPref } from '../prefs';
 import { openWindow, route } from '../router';
-import { activity, agentMessages, hosts, hubSettings, isSolo, machineStats, multiHost, pending, spacePaletteOf, stateLabel, toast, wsStatus, type PaneRef } from '../state';
-import { ago, duration } from '../time';
+import { activity, agentMessages, hosts, hubSettings, isSolo, listedSpaces, machineStats, multiHost, pending, spaceOrder, spacePaletteOf, stateLabel, toast, wsStatus, type PaneRef } from '../state';
+import { ago, clock, duration } from '../time';
 import { updateInfo } from '../updates';
 import { AgentMessageCard } from './AgentMessage';
 import { LoadItems, showHoverTip, spaceTip, statsTip, useHoverTip, windowTip } from './HoverTip';
-import { IconBranch, IconClose, IconMore, IconPlus, IconScheduled, IconSpaces, IconWorktree } from './icons';
+import { IconBranch, IconClose, IconMore, IconPlus, IconScheduled, IconWorktree } from './icons';
 import { StateIcon } from './Mascot';
 import { openScheduled } from './Scheduled';
 
-/** Home: what needs you first, then every host → space → window. */
+/** Home: the machines out of reach, what needs you, every machine's spaces in one list and, at its foot, the machines. */
 export function Tree() {
   const list = hosts.value;
   const ref = useRef<HTMLDivElement>(null);
@@ -27,10 +29,14 @@ export function Tree() {
   return (
     <div ref={ref} class={`tree scroll ${prefs.value.listView === 'compact' ? 'compact' : ''}`}>
       {wsStatus.value === 'closed' && <div class="banner">Sin conexión con el servidor central. Reintentando…</div>}
+      <OfflineNotices />
       <Pending />
-      {list.map((h, i) => (
-        <HostBlock key={h.id} host={h} index={i} last={i === list.length - 1} />
-      ))}
+      {list.length > 0 && (
+        <>
+          <Spaces />
+          <Machines />
+        </>
+      )}
       {list.length === 0 && wsStatus.value === 'open' && <p class="dim pad">No hay máquinas configuradas.</p>}
       <VersionFooter />
     </div>
@@ -141,136 +147,173 @@ function PendingCard({ item, fresh, cardRef }: { item: PaneRef; fresh: boolean; 
   );
 }
 
-/** A machine is dragged by its header when there is more than one. */
-function dragHost(e: PointerEvent, host: HostInfo): void {
-  if (multiHost.value) startListDrag(e, { kind: 'host', id: host.id, group: '', drop: (i) => moveHost(host.id, i) });
-}
-
-/** A space is dragged among its machine's spaces, by its header or, shown as one row, by that row. */
-function dragSpace(e: PointerEvent, host: HostInfo, session: SessionInfo): void {
-  startListDrag(e, { kind: 'space', id: session.id, group: host.id, drop: (i) => moveSpace(host, session, i) });
-}
-
-/** What a space's windows share as a drag group: session ids repeat across machines. */
-const windowGroup = (host: HostInfo, session: SessionInfo) => `${host.id} ${session.id}`;
-
-function HostBlock({ host, index, last }: { host: HostInfo; index: number; last: boolean }) {
-  const collapsed = prefs.value.collapsedHosts.includes(host.id);
-  const toggle = () => {
-    const list = prefs.value.collapsedHosts.filter((id) => id !== host.id);
-    setPref('collapsedHosts', collapsed ? list : [...list, host.id]);
+/**
+ * One notice per machine out of reach whose spaces left the list (the hub holds them for a
+ * minute, so a short drop shows none). Pressing it unfolds «Máquinas» at the machine's row.
+ */
+function OfflineNotices() {
+  const reveal = (tree: Element | null, id: string) => {
+    setPref('machinesFolded', false);
+    // Once the unfolded rows are drawn.
+    requestAnimationFrame(() => tree?.querySelector(`[data-drag="host"][data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
   };
-  const waiting = pending.value.filter((p) => p.host.id === host.id).length;
   return (
-    <section class={`host ${dropClass('host', '', host.id, index, last)}`} {...dragAttrs('host', '', host.id)}>
-      {multiHost.value || host.status !== 'ok' ? (
-        <div class="host-head" onPointerDown={(e) => dragHost(e, host)}>
-          <button class="host-toggle" onClick={toggle} aria-expanded={!collapsed}>
-            <span class={`chevron ${collapsed ? '' : 'open'}`} aria-hidden="true">
-              ›
+    <>
+      {hosts.value
+        .filter((h) => h.status === 'error' && h.sessions.length === 0)
+        .map((h) => (
+          <button key={h.id} type="button" class="offline-notice" onClick={(e) => reveal(e.currentTarget.closest('.tree'), h.id)}>
+            <span class="dot dot-closed" aria-hidden="true" />
+            <span>
+              <b>{h.name}</b> {offlineNoticeText(hiddenSpaces(spaceOrder.value, h))}
             </span>
-            <span class={`dot dot-${host.status === 'ok' ? 'open' : host.status === 'error' ? 'closed' : 'connecting'}`} />
-            <h2 class="host-name">{host.name}</h2>
-            {collapsed && waiting > 0 && <span class="pill pill-alert">{waiting}</span>}
           </button>
-          <div class="host-btns">
-            {host.status === 'ok' && (
-              <button class="icon-btn host-btn" aria-label={`Nuevo espacio en ${host.name}`} title="Nuevo espacio" onClick={() => newSession(host)}>
-                <IconPlus />
-              </button>
-            )}
-            <button class="icon-btn host-btn" aria-label={`Programar mensaje en ${host.name}`} title="Programar mensaje" onClick={() => openScheduled(host.id)}>
-              <IconScheduled />
-            </button>
-            <button class="icon-btn host-btn" aria-label={`Acciones de ${host.name}`} onClick={() => hostMenu(host)}>
+        ))}
+    </>
+  );
+}
+
+/** The spaces of every machine, in one list, under its head. */
+function Spaces() {
+  const list = hosts.value;
+  const spaces = listedSpaces.value;
+  const connected = list.some((h) => h.status === 'ok');
+  // A single connected machine has no «Máquinas» block: its menu and its load are the head's.
+  const single = list.length === 1 && connected ? list[0] : null;
+  return (
+    <section class="spaces">
+      <div class="space-head">
+        <h2 class="section-title">Espacios</h2>
+        <div class="head-btns">
+          <button class="icon-btn head-btn" aria-label="Nuevo espacio" title="Nuevo espacio" disabled={!connected} onClick={newSpace}>
+            <IconPlus />
+          </button>
+          <button class="icon-btn head-btn" aria-label="Programar mensaje" title="Programar mensaje" onClick={() => openScheduled((startingHost() ?? list[0]).id)}>
+            <IconScheduled />
+          </button>
+          {single && (
+            <button class="icon-btn head-btn" aria-label="Acciones" onClick={() => hostMenu(single)}>
               <IconMore />
             </button>
-          </div>
+          )}
         </div>
-      ) : (
-        <div class="host-head">
-          <h2 class="section-title">Espacios</h2>
-          <div class="host-btns">
-            <button class="icon-btn host-btn" aria-label="Nuevo espacio" title="Nuevo espacio" onClick={() => newSession(host)}>
-              <IconPlus />
-            </button>
-            <button class="icon-btn host-btn" aria-label="Programar mensaje" title="Programar mensaje" onClick={() => openScheduled(host.id)}>
-              <IconScheduled />
-            </button>
-            <button class="icon-btn host-btn" aria-label="Acciones" onClick={() => hostMenu(host)}>
-              <IconMore />
-            </button>
-          </div>
+      </div>
+      {single && <MachineLine host={single} head />}
+      {connected && spaces.length === 0 && (
+        <div class="space-empty">
+          <span class="dim">No hay ningún espacio abierto.</span>
+          <button class="btn" onClick={newSpace}>
+            Nuevo espacio
+          </button>
         </div>
       )}
-      <MachineLine host={host} />
-      {!(collapsed && multiHost.value) && (
-        <>
-          {host.status === 'ok' && host.sessions.length === 0 && (
-            <div class="host-empty">
-              <span class="dim">No hay ningún espacio abierto.</span>
-              <button class="btn" onClick={() => newSession(host)}>
-                Nuevo espacio
-              </button>
-            </div>
-          )}
-          {host.sessions.map((s, i) => (
-            <SessionBlock key={s.id} host={host} session={s} index={i} last={i === host.sessions.length - 1} />
+      {/* Only the spaces' rows: a drag takes their parent as where they may be dropped. */}
+      <div>
+        {spaces.map((s, i) => (
+          <SessionBlock key={spaceRowId(s.host, s.session)} {...s} index={i} last={i === spaces.length - 1} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** A space's row among all of them: session ids repeat across machines. Also its windows' drag group. */
+const spaceRowId = (host: HostInfo, session: SessionInfo) => `${host.id} ${session.id}`;
+
+/** A space is dragged along the whole list, by its header or, shown as one row, by that row. */
+function dragSpace(e: PointerEvent, host: HostInfo, session: SessionInfo): void {
+  startListDrag(e, { kind: 'space', id: spaceRowId(host, session), group: '', drop: (i) => moveSpace(host, session, i) });
+}
+
+/** The machine of a space, at the end of its row, whose tip has the whole name. */
+const MachineBadge = ({ name }: { name: string }) => <span class="machine-badge">{name}</span>;
+
+/** «Máquinas», at the foot of the list: one row per machine; a single connected one needs none. */
+function Machines() {
+  const list = hosts.value;
+  if (list.length === 1 && list[0].status === 'ok') return null;
+  const folded = prefs.value.machinesFolded;
+  return (
+    <section class="machines">
+      <h2>
+        <button class="machines-toggle" aria-expanded={!folded} onClick={() => setPref('machinesFolded', !folded)}>
+          <span class={`chevron ${folded ? '' : 'open'}`} aria-hidden="true">
+            ›
+          </span>
+          <span class="section-title">Máquinas</span>
+          {folded && <span class="machines-summary">{connectedSummary(list)}</span>}
+        </button>
+      </h2>
+      {!folded && (
+        <ul>
+          {list.map((h, i) => (
+            <MachineRow key={h.id} host={h} index={i} last={i === list.length - 1} />
           ))}
-        </>
+        </ul>
       )}
     </section>
   );
 }
 
+/** A machine's row, dragged by it when there is more than one. */
+function MachineRow({ host, index, last }: { host: HostInfo; index: number; last: boolean }) {
+  const nameTip = useHoverTip(`host:${host.id}`, () => <div class="tip-name">{host.name}</div>);
+  return (
+    <li
+      class={`machine-row ${dropClass('host', '', host.id, index, last)}`}
+      {...dragAttrs('host', '', host.id)}
+      onPointerDown={(e) => {
+        if (multiHost.value) startListDrag(e, { kind: 'host', id: host.id, group: '', drop: (i) => moveHost(host.id, i) });
+      }}
+    >
+      <span class={`dot dot-${host.status === 'ok' ? 'open' : host.status === 'error' ? 'closed' : 'connecting'}`} aria-hidden="true" />
+      <span class="machine-text">
+        <span class="machine-name" {...nameTip}>
+          {host.name}
+        </span>
+        <MachineLine host={host} />
+      </span>
+      <button class="icon-btn small-btn" aria-label={`Acciones de ${host.name}`} onClick={() => hostMenu(host)}>
+        <IconMore />
+      </button>
+    </li>
+  );
+}
+
 /**
- * The small line under a machine's head, which leaves the name the head's room: its state first
- * (the spaces icon and their number, read «3 espacios»; «conectando…»; «sin conexión»), then the
- * load values the owner chose to show when connected with a reading: «⧉ 3 · CPU 23 % · Mem 61 % ·
- * 54 °C · Disco 72 %». Under «Espacios» (a single machine, its name not shown) it holds the load
- * alone. With a load, the whole line shows its detail after the mouse rests on it, or on a tap on
- * a touch screen, which neither folds nor drags the machine.
+ * The small line under a machine's name: the load values the owner chose to show when connected
+ * with a reading («CPU 23 % · Mem 61 % · 54 °C · Disco 72 %»), else how it is. Under «Espacios»
+ * (`head`, a single machine) it holds the load alone. The load shows its detail after the mouse
+ * rests on it, or on a tap on a touch screen, which drags nothing.
  */
-function MachineLine({ host }: { host: HostInfo }) {
+function MachineLine({ host, head = false }: { host: HostInfo; head?: boolean }) {
   const key = `stats:${host.id}`;
   const tip = useHoverTip(key, statsTip(host.id));
   const touch = useRef(false);
-  const named = multiHost.value || host.status !== 'ok';
+  const stats = host.status === 'ok' ? machineStats.value[host.id] : undefined;
+  const items = stats ? statsItems(visibleStats(stats, hubSettings.value?.machineStatsShow ?? ALL_STATS_SHOWN)) : [];
   if (host.status === 'error') {
     return (
-      <div class="host-line">
+      <span class="machine-line">
         <span
-          class="host-offline"
+          class="machine-offline"
           title={host.error || undefined}
           onClick={() => {
             // No hover on a phone: a tap shows the error.
             if (isTouch && host.error) toast(`${host.name}: ${host.error}`, 'error');
           }}
         >
-          sin conexión
+          {/* Reading the clock keeps «hace 3 min» up to date. */}
+          {machineStatusText(host, clock.value)}
         </span>
-      </div>
+      </span>
     );
   }
-  const n = host.sessions.length;
-  const state =
-    host.status === 'ok' ? (
-      <span class="host-spaces">
-        <IconSpaces />
-        <span aria-hidden="true">{n}</span>
-        <span class="visually-hidden">{n === 1 ? '1 espacio' : `${n} espacios`}</span>
-      </span>
-    ) : (
-      'conectando…'
-    );
-  const stats = host.status === 'ok' ? machineStats.value[host.id] : undefined;
-  const items = stats ? statsItems(visibleStats(stats, hubSettings.value?.machineStatsShow ?? ALL_STATS_SHOWN)) : [];
-  if (!items.length) return named ? <div class="host-line">{state}</div> : null;
+  if (!items.length) return head ? null : <span class="machine-line">{machineStatusText(host, clock.value)}</span>;
   return (
     <button
       type="button"
-      // Under «Espacios» it lines up with that title.
-      class={`host-line ${named ? '' : 'solo'}`}
+      class={`machine-line ${head ? 'head' : ''}`}
       {...tip}
       onPointerUp={(e) => {
         touch.current = e.pointerType !== 'mouse';
@@ -280,22 +323,17 @@ function MachineLine({ host }: { host: HostInfo }) {
         showHoverTip(key, e.currentTarget, statsTip(host.id));
       }}
     >
-      {named && (
-        <>
-          {state}
-          {' · '}
-        </>
-      )}
       <LoadItems items={items} />
     </button>
   );
 }
 
-function SessionBlock({ host, session, index, last }: { host: HostInfo; session: SessionInfo; index: number; last: boolean }) {
+function SessionBlock({ host, session, num, index, last }: ListedSpace & { index: number; last: boolean }) {
   // Before the solo branch: a space can gain or lose its second window while it is shown.
   const headTip = useHoverTip(`space:${host.id}:${session.id}`, spaceTip(host.id, session.id));
-  const drag = { ...dragAttrs('space', host.id, session.id), class: dropClass('space', host.id, session.id, index, last) };
-  if (isSolo(session)) return <SoloSession host={host} session={session} window={session.windows[0]} drag={drag} />;
+  const id = spaceRowId(host, session);
+  const drag = { ...dragAttrs('space', '', id), class: dropClass('space', '', id, index, last) };
+  if (isSolo(session)) return <SoloSession host={host} session={session} window={session.windows[0]} num={num} drag={drag} />;
   const key = `${host.id}:${session.name}`;
   const collapsed = prefs.value.collapsedSessions.includes(key);
   const toggle = () => {
@@ -320,7 +358,7 @@ function SessionBlock({ host, session, index, last }: { host: HostInfo; session:
           <span class={`chevron ${collapsed ? '' : 'open'}`} aria-hidden="true">
             ›
           </span>
-          <span class="session-num">{session.num ?? '·'}</span>
+          <span class="session-num">{num}</span>
           {session.icon && (
             <span class="session-icon">
               <StateIcon agent={session.agent} state={spaceState(session)} icon={session.icon} palette={spacePaletteOf(host.id, session.name)} />
@@ -336,6 +374,7 @@ function SessionBlock({ host, session, index, last }: { host: HostInfo; session:
             </span>
           )}
           {session.attached > 0 && <span class="attached" title="Hay un cliente de tmux conectado" />}
+          {multiHost.value && <MachineBadge name={host.name} />}
         </button>
         <button class="icon-btn small-btn" aria-label={`Nueva ventana en ${session.name}`} title="Nueva ventana" onClick={() => newWindow(host, session)}>
           <IconPlus />
@@ -356,7 +395,7 @@ function SessionBlock({ host, session, index, last }: { host: HostInfo; session:
 }
 
 /** A space with a single window: one row that is both, instead of a header and a window with the same name. */
-function SoloSession({ host, session, window, drag }: { host: HostInfo; session: SessionInfo; window: WindowInfo; drag: Record<string, string> }) {
+function SoloSession({ host, session, window, num, drag }: { host: HostInfo; session: SessionInfo; window: WindowInfo; num: number; drag: Record<string, string> }) {
   const r = route.value;
   const current = r.name === 'window' && r.host === host.id && r.window === window.id;
   const active = window.panes.find((p) => p.active) ?? window.panes[0];
@@ -384,7 +423,7 @@ function SoloSession({ host, session, window, drag }: { host: HostInfo; session:
         }}
       >
         <button class={`win ${current ? 'current' : ''} ${window.temp ? 'temp' : ''} ${window.state ? `state-${window.state}` : ''}`} onClick={() => openWindow(host.id, window.id)}>
-          <span class="win-num">{session.num ?? '·'}</span>
+          <span class="win-num">{num}</span>
           <span class="win-icon">
             {window.icon ? (
               <StateIcon agent={window.agent} state={window.state} icon={window.icon} palette={spacePaletteOf(host.id, session.name)} />
@@ -403,6 +442,7 @@ function SoloSession({ host, session, window, drag }: { host: HostInfo; session:
           {session.attached > 0 && <span class="attached" title="Hay un cliente de tmux conectado" />}
           {window.bell && <span class="flag flag-bell" title="Campana" />}
           {window.activity && <span class="flag flag-activity" title="Actividad" />}
+          {multiHost.value && <MachineBadge name={host.name} />}
         </button>
         <span class="win-acts">
           <button class="win-act" aria-label={`Nueva ventana en ${session.name}`} title="Nueva ventana" onClick={() => newWindow(host, session)}>
@@ -471,7 +511,7 @@ function WindowRow({ host, session, window, index, last }: { host: HostInfo; ses
   const current = r.name === 'window' && r.host === host.id && r.window === window.id;
   const active = window.panes.find((p) => p.active) ?? window.panes[0];
   const tip = useHoverTip(`win:${host.id}:${window.id}`, windowTip(host.id, window.id));
-  const group = windowGroup(host, session);
+  const group = spaceRowId(host, session);
   return (
     <li
       class={`win-row ${current ? 'current' : ''} ${dropClass('window', group, window.id, index, last)}`}

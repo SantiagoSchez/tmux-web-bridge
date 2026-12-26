@@ -832,15 +832,15 @@ button.limit-warn {
   width: 36px;
   height: 36px;
 }
-/* The buttons at the head of a machine: narrow and touching, so the name keeps the room.
-   Above the line under the name (.host-line), which rises into the head: a tap on their bottom stays theirs. */
-.host-btns {
+/* The buttons at the head of the list of spaces: narrow and touching, so the title keeps the room.
+   Above the load line under the title (.machine-line.head), which rises into the head: a tap on their bottom stays theirs. */
+.head-btns {
   display: flex;
   flex-shrink: 0;
   position: relative;
   z-index: 1;
 }
-.host-btns .host-btn {
+.head-btns .head-btn {
   width: 28px;
   height: 36px;
 }
@@ -1054,9 +1054,6 @@ button.limit-warn {
   --state-color: var(--teal);
 }
 
-.host {
-  padding-top: 8px;
-}
 /* A machine, space or window being dragged (listDrag.ts) fades; a line shows where it would land. */
 [data-drag].dragged {
   opacity: 0.4;
@@ -1080,21 +1077,6 @@ body.list-dragging * {
     user-select: none;
   }
 }
-.host-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 0 4px 4px;
-}
-.host-toggle {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  text-align: left;
-}
 .chevron {
   display: inline-block;
   width: 12px;
@@ -1106,25 +1088,117 @@ body.list-dragging * {
 .chevron.open {
   transform: rotate(90deg);
 }
-.host-name {
-  font-size: 15px;
-  flex: 1;
+.space-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0 0 4px;
+}
+/* A machine out of reach whose spaces left the list, at its top. */
+.offline-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  background: var(--error-bg);
+  color: var(--error-fg);
+  font-size: 13px;
+  text-align: left;
+}
+.space-empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--base);
+}
+/* The text wraps beside it, never the button's own words. */
+.space-empty .btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+/* The machine of a space, at the end of its row: whole beside a long space name, which is cut first. */
+.machine-badge {
+  flex: none;
+  max-width: 18ch;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  padding: 1px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--surface1);
+  font: 500 10.5px/1.5 var(--mono);
+  color: var(--subtext0);
 }
-/*
- * The line under a machine's name, its state and its load: small and quiet, a high value in the warning colour and bold.
- * It rises into the bottom of the name's 40 px button, so that it sits about 2 px under the name,
- * starts under the chevron rather than the name, so that the four load values fit a desktop sidebar,
- * and is only as wide as its text, so that beside it a tap still folds the machine.
- * Under «Espacios» (.solo) it lines up with that title, at the same 4 px.
- */
-.host-line {
+.session-toggle .machine-badge {
+  margin-left: auto;
+}
+/* A folded space's summary already pushes both to the end. */
+.session-toggle .session-summary ~ .machine-badge {
+  margin-left: 0;
+}
+/* «Máquinas», at the foot of the list. */
+.machines {
+  margin-top: 20px;
+  border-top: 1px solid var(--surface0);
+  padding-top: 4px;
+}
+.machines h2 {
+  font-size: inherit;
+}
+.machines ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.machines-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding-left: 4px;
+  text-align: left;
+}
+.machines-summary {
+  font-size: 11px;
+  font-weight: normal;
+  color: var(--overlay1);
+}
+.machine-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding-left: 4px;
+}
+/* Beside the «⋯», never under it: the line takes no tap from the button. */
+.machine-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.machine-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+/* The line under a machine's name, or under «Espacios»: how it is or its load, a high value in the warning colour and bold. */
+.machine-line {
   display: block;
-  width: fit-content;
-  position: relative;
-  margin: -15px 0 4px 4px;
+  max-width: 100%;
   padding: 0;
   font-size: 11px;
   line-height: 1.5;
@@ -1134,33 +1208,23 @@ body.list-dragging * {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: calc(100% - 4px);
   cursor: default;
 }
-/* The spaces icon and their number, at the start of the line (the icon sits on the text's baseline). */
-.host-spaces svg {
-  width: 11px;
-  height: 11px;
-  margin-right: 3px;
-  vertical-align: -1px;
+/* Under «Espacios», lined up with the title, rising into the head to sit close under it, and only as wide as its text. */
+.machine-line.head {
+  position: relative;
+  width: fit-content;
+  max-width: calc(100% - 4px);
+  margin: -10px 0 4px 4px;
 }
 .load-high {
   color: var(--peach);
   font-weight: 700;
 }
-.host-offline[title] {
+.machine-offline[title] {
   cursor: help;
   text-decoration: underline dotted;
   text-underline-offset: 3px;
-}
-.host-empty {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px;
-  border-radius: var(--radius);
-  background: var(--base);
 }
 
 .session {
@@ -1637,15 +1701,8 @@ body.list-dragging * {
 
 /* The condensed list (Ajustes › Apariencia): each row one line, lower, less space between
    spaces; what goes under the name in the detailed one follows it, small, cut if it does not fit. */
-.tree.compact .host {
+.tree.compact .space-head {
   padding-top: 4px;
-}
-.tree.compact .host-toggle {
-  min-height: 34px;
-}
-/* A lower name row (its buttons set it at 36 px): the load line rises less to stay about 2 px under the name. */
-.tree.compact .host-line:not(.solo) {
-  margin-top: -13px;
 }
 .tree.compact .session {
   margin-top: 4px;

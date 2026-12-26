@@ -1,7 +1,8 @@
+import type { SpaceRef } from '../../shared/space-order';
 import type { AccountOp, ActionOp, ClientMessage, GeminiOp, ServerMessage, ViewInfo } from '../../shared/types';
 import { recheck, signedOut } from './auth';
 import { closeResolvedNotices } from './notices';
-import { accountsInfo, activity, agentMessages, agentRules, applyHostOrder, clientId, connections, copilotInfo, dictationInfo, geminiInfo, hosts, hubSettings, machinesInfo, machineStats, scheduled, scratchpads, sheet, tasks, toast, usageSamples, vapidKey, wsStatus } from './state';
+import { accountsInfo, activity, agentMessages, agentRules, applyHostOrder, clientId, connections, copilotInfo, dictationInfo, geminiInfo, hosts, hubSettings, machinesInfo, machineStats, scheduled, scratchpads, sheet, spaceOrder, tasks, toast, usageSamples, vapidKey, wsStatus } from './state';
 import { updateInfo } from './updates';
 import { closeChangeTabs } from './windowTabs';
 
@@ -155,6 +156,9 @@ class HubSocket {
       case 'hostOrder':
         applyHostOrder(msg.hosts);
         break;
+      case 'spaceOrder':
+        spaceOrder.value = msg.spaces;
+        break;
       case 'machineStats': {
         const { [msg.host]: _, ...rest } = machineStats.value;
         machineStats.value = msg.stats ? { ...rest, [msg.host]: msg.stats } : rest;
@@ -297,6 +301,14 @@ class HubSocket {
   action<T = unknown>(host: string, op: ActionOp, opts: { quiet?: boolean } = {}): Promise<T> {
     return this.request<T>((id) => ({ t: 'action', id, host, ...op })).catch((err: Error) => {
       if (!opts.quiet) toast(err.message, 'error');
+      throw err;
+    });
+  }
+
+  /** Moves a space of the list ahead of `before` (null: last); errors reject, and become a toast. */
+  moveSpace(host: string, session: string, before: SpaceRef | null): Promise<unknown> {
+    return this.request((id) => ({ t: 'moveSpace', id, host, session, before })).catch((err: Error) => {
+      toast(err.message, 'error');
       throw err;
     });
   }

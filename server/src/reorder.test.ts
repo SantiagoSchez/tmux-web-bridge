@@ -93,21 +93,3 @@ test('two moves of one space sent at once end on the order the second one asked 
 
   assert.equal(await listed('seguidas'), '0 b\n1 c\n2 a');
 });
-
-test("orderSpaces numbers the machine's spaces in the order received, leaving out the panel's sessions", { skip: !realTmux && 'no tmux here' }, async () => {
-  // Spaces of its own, so the case runs alone too; with the others' as well when they ran.
-  await space('primero', ['sh']);
-  await space('ultimo', ['sh']);
-  await tmux('new-session', '-d', '-t', '=primero', '-s', '_tw-orden');
-  const all = (await tmux('list-sessions', '-F', '#{session_id}\t#{session_name}')).split('\n').map((l) => l.split('\t'));
-  const order = all.filter(([, name]) => !name.startsWith('_tw-')).reverse();
-
-  await runAction(host, { op: 'orderSpaces', sessions: order.map(([id]) => id) });
-
-  const nums = Object.fromEntries((await tmux('list-sessions', '-F', '#{session_name}\t#{@space_num}')).split('\n').map((l) => l.split('\t')));
-  assert.deepEqual(
-    order.map(([, name]) => nums[name]),
-    order.map((_, i) => String(i + 1)),
-  );
-  assert.equal(nums['_tw-orden'], '');
-});

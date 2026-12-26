@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { connectedSummary, machineStatusText, offlineNoticeText, spaceMoveTo } from '../../shared/space-list.js';
+import type { HostStatus } from '../../shared/types.js';
+
+const NOW = 1_800_000_000_000;
+const offline = (ago?: number) => machineStatusText({ status: 'error', ...(ago !== undefined && { offlineSince: NOW - ago }) }, NOW);
+
+test("a machine's line says how it is while it shows no load", () => {
+  assert.equal(machineStatusText({ status: 'ok' }, NOW), 'conectada');
+  assert.equal(machineStatusText({ status: 'connecting' }, NOW), 'conectando…');
+});
+
+test('an offline machine says for how long from the first minute on', () => {
+  assert.equal(offline(), 'sin conexión');
+  assert.equal(offline(59_000), 'sin conexión');
+  assert.equal(offline(3 * 60_000), 'sin conexión hace 3 min');
+  assert.equal(offline(2 * 3_600_000), 'sin conexión hace 2 h');
+  // The device's clock reads every 30 s, so it can be behind the moment the machine dropped.
+  assert.equal(offline(-20_000), 'sin conexión');
+});
+
+test('the notice of a machine out of reach counts the spaces that left the list', () => {
+  assert.equal(offlineNoticeText(2), 'sin conexión: sus 2 espacios no se ven');
+  assert.equal(offlineNoticeText(1), 'sin conexión: su espacio no se ve');
+  assert.equal(offlineNoticeText(0), 'sin conexión');
+});
+
+test('the folded «Máquinas» says how many machines are connected', () => {
+  const of = (...status: HostStatus[]) => connectedSummary(status.map((s) => ({ status: s })));
+  assert.equal(of('ok', 'ok', 'ok'), '3 conectadas');
+  assert.equal(of('ok', 'error', 'ok'), '2 de 3 conectadas');
+  assert.equal(of('ok', 'connecting'), '1 de 2 conectadas');
+});
+
+const LIST = [
+  { host: 'linux-box', name: 'shop' },
+  { host: 'mac', name: 'my-app' },
+  { host: 'linux-box', name: 'api' },
+];
+const [shop, myApp, api] = LIST;
+
+test('a drop asks for the space listed right after the new place, or for none at the end', () => {
+  assert.deepEqual(spaceMoveTo(LIST, api, 0), { before: shop });
+  assert.deepEqual(spaceMoveTo(LIST, api, 1), { before: myApp });
+  assert.deepEqual(spaceMoveTo(LIST, shop, 2), { before: api });
+  assert.deepEqual(spaceMoveTo(LIST, shop, 3), { before: null });
+});
+
+test('a drop that leaves the space where it was asks for nothing', () => {
+  assert.equal(spaceMoveTo(LIST, myApp, 1), null);
+  assert.equal(spaceMoveTo(LIST, myApp, 2), null);
+  assert.equal(spaceMoveTo(LIST, api, 3), null);
+  // The menu's «Subir» on the first space, and «Bajar» on the last.
+  assert.equal(spaceMoveTo(LIST, shop, -1), null);
+  assert.equal(spaceMoveTo(LIST, api, 4), null);
+});
+
+test('a space is told apart from one of the same name on another machine', () => {
+  const two = [...LIST, { host: 'mac', name: 'shop' }];
+  assert.deepEqual(spaceMoveTo(two, { host: 'mac', name: 'shop' }, 0), { before: shop });
+  assert.equal(spaceMoveTo(two, { host: 'mac', name: 'docs' }, 0), null);
+});

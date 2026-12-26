@@ -31,20 +31,20 @@
 - [x] 3.5 Add `moveSpace` and `spaceOrder` to `shared/types.ts` and wire the store in `server/src/index.ts`: creation, `see` on `change` before the machine's broadcast, `forget` on deletion, the first send before `tree`, and the `moveSpace` case with its `result`. Verify with 7.1.
 - [x] 3.6 Test first, then add `HostInfo.offlineSince` in `server/src/host.ts`. Verify that it is there from the first failed reading, does not change with the next ones and goes once connected.
 - [x] 3.7 Test first, then pass the order to `hubStatus`. Verify in `server/src/status.test.ts` that panes of the same state and the first window follow the list, and that `spaceNum` is still the machine's.
-- [ ] 3.8 Commit the group with `/ka:commit`, with the change's OpenSpec artifacts.
+- [x] 3.8 Commit the group with `/ka:commit`, with the change's OpenSpec artifacts.
 
 ## 4. One list in the panel
 
-- [ ] 4.1 Delegate this group to `ka-developer`: layers web and server, tasks 4.2 to 4.9, `design.md` (D3, D4, D6, D10) and the spec deltas. The approved sample's markup and styles are described in `space-list` and `machine-head`.
-- [ ] 4.2 Add the order's signal and the computed list to `web/src/state.ts`, and the `spaceOrder` case to `web/src/ws.ts`. Verify with the web typecheck.
-- [ ] 4.3 Rewrite `web/src/components/Tree.tsx`: the head «Espacios» with its buttons, one list of spaces whose rows share a parent, the badge at the end of a one-window row and of a space's header, the notice of a machine out of reach and the empty list. Style them in `web/src/styles.css` with the existing custom properties. Verify with 7.3.
-- [ ] 4.4 Write the «Máquinas» block: rows with dot, name, line and «⋯», the fold with its summary, the drag of a machine by its row, and the view of a single connected machine. Replace `collapsedHosts` with `machinesFolded` in `web/src/prefs.ts` and `web/src/menus.ts`. Verify with 7.3.
-- [ ] 4.5 Move a space over the whole list from the drag and from its menu, sending `moveSpace`, with the order applied at once and put back on failure, and nothing sent without a connection to the hub. Verify with 7.3.
-- [ ] 4.6 Make Ctrl+Shift+1…9 open the space with that number, and a machine's first space the first of its spaces in the list. Verify with 7.3.
-- [ ] 4.7 Read the computed list in `pending`, `Palette.tsx`, `Grid.tsx` and `LimitsBar.tsx`. Verify that `rg "num \?\? 99" web/src` finds nothing.
-- [ ] 4.8 Remove `orderSpaces` from `shared/types.ts` and `server/src/actions.ts` with its tests, keeping those of `orderWindows`. Verify that `rg orderSpaces server shared web` finds nothing and that `actions.test.ts` and `reorder.test.ts` pass.
-- [ ] 4.9 Delete the styles and helpers left without use (`host-head`, `host-toggle` and the machine folding). Verify with `rg` on each name.
-- [ ] 4.10 Commit the group with `/ka:commit`.
+- [x] 4.1 Delegate this group to `ka-developer`: layers web and server, tasks 4.2 to 4.9, `design.md` (D3, D4, D6, D10) and the spec deltas. The approved sample's markup and styles are described in `space-list` and `machine-head`.
+- [x] 4.2 Add the order's signal and the computed list to `web/src/state.ts`, and the `spaceOrder` case to `web/src/ws.ts`. Verify with the web typecheck.
+- [x] 4.3 Rewrite `web/src/components/Tree.tsx`: the head «Espacios» with its buttons, one list of spaces whose rows share a parent, the badge at the end of a one-window row and of a space's header, the notice of a machine out of reach and the empty list. Style them in `web/src/styles.css` with the existing custom properties. Verify with 7.3.
+- [x] 4.4 Write the «Máquinas» block: rows with dot, name, line and «⋯», the fold with its summary, the drag of a machine by its row, and the view of a single connected machine. Replace `collapsedHosts` with `machinesFolded` in `web/src/prefs.ts` and `web/src/menus.ts`. Verify with 7.3.
+- [x] 4.5 Move a space over the whole list from the drag and from its menu, sending `moveSpace`, with the order applied at once and put back on failure, and nothing sent without a connection to the hub. Verify with 7.3.
+- [x] 4.6 Make Ctrl+Shift+1…9 open the space with that number, and a machine's first space the first of its spaces in the list. Verify with 7.3.
+- [x] 4.7 Read the computed list in `pending`, `Palette.tsx`, `Grid.tsx` and `LimitsBar.tsx`. Verify that `rg "num \?\? 99" web/src` finds nothing.
+- [x] 4.8 Remove `orderSpaces` from `shared/types.ts` and `server/src/actions.ts` with its tests, keeping those of `orderWindows`. Verify that `rg orderSpaces server shared web` finds nothing and that `actions.test.ts` and `reorder.test.ts` pass.
+- [x] 4.9 Delete the styles and helpers left without use (`host-head`, `host-toggle` and the machine folding). Verify with `rg` on each name.
+- [x] 4.10 Commit the group with `/ka:commit`.
 
 ## 5. «Nuevo espacio» on every machine
 

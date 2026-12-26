@@ -1,10 +1,10 @@
 import { effect, signal } from '@preact/signals';
 import { formatShortcut, matchesShortcut, panelShortcut, type PanelShortcutId, type Shortcut } from '../../shared/shortcuts';
-import type { HostInfo } from '../../shared/types';
+import type { HostInfo, SessionInfo } from '../../shared/types';
 import { stepTab } from '../../shared/window-tabs';
 import { isDesktop, prefs, toggleScratchpads, toggleSidebar } from './prefs';
 import { closeTasks, openTasks, openWindow, route } from './router';
-import { dialog, findWindow, hosts, paletteOpen, sheet, taskLayer, terminalFocus, toast } from './state';
+import { dialog, findWindow, hosts, listedSpaces, paletteOpen, sheet, taskLayer, terminalFocus, toast } from './state';
 import { openWindowKey, showTab, windowTabs } from './windowTabs';
 
 /** A Mac (or an iPad with a keyboard): its default shortcuts use ⌘, and they are written with its symbols. */
@@ -59,20 +59,14 @@ effect(() => {
   }
 });
 
-/** Space N of a host: its @space_num, or its order if the host does not number them. */
-function spaceWindow(host: HostInfo, n: number): string | null {
-  const numbered = host.sessions.some((s) => s.num != null);
-  const s = numbered ? host.sessions.find((x) => x.num === n) : host.sessions[n - 1];
-  const w = s && (s.windows.find((x) => x.active) ?? s.windows[0]);
-  return w?.id ?? null;
-}
+/** The window a space opens at: the active one, else its first. */
+const spaceWindow = (s: SessionInfo | undefined): string | null => (s?.windows.find((x) => x.active) ?? s?.windows[0])?.id ?? null;
 
-/** Where to land on a host: the window you last looked at there, else its first space. */
+/** Where to land on a host: the window you last looked at there, else the first of its spaces in the list. */
 function hostWindow(host: HostInfo): string | null {
   const last = lastWindow.get(host.id);
   if (last && findWindow(host.id, last)) return last;
-  const first = [...host.sessions].sort((a, b) => (a.num ?? 99) - (b.num ?? 99))[0];
-  return (first?.windows.find((x) => x.active) ?? first?.windows[0])?.id ?? null;
+  return spaceWindow(listedSpaces.value.find((s) => s.host.id === host.id)?.session);
 }
 
 /**
@@ -106,10 +100,9 @@ function stepWindowTab(step: 1 | -1): void {
  * (Ctrl+Tab / Ctrl+Shift+Tab) show the open window's next or previous tab. The board is checked
  * after search, fold and quick note, and the tab shortcuts after the board, so a combination two
  * of them use acts as the one checked first. The fixed
- * ones are tmux's own (with Ghostty): Ctrl+1..9 goes to window N of the current space and
- * Ctrl+Shift+1..9 to space N (its @space_num, as tmux-spaces.sh numbers them), on the
- * machine you are on (from the list, the last one you were on); Ctrl+Shift+Alt+1..9 goes
- * to machine N, in the list's order.
+ * ones keep tmux's own keys (with Ghostty): Ctrl+1..9 goes to window N of the current space,
+ * Ctrl+Shift+1..9 to the space with that number in the list, on any machine, and
+ * Ctrl+Shift+Alt+1..9 to machine N, in the order of «Máquinas».
  *
  * They move the app like a click in the list, so the web terminal never switches
  * by itself behind the app's back. Capture phase on window: they fire before the
@@ -180,8 +173,9 @@ export function bindShortcuts(): () => void {
       target = hostWindow(host);
       if (!target) return toast(`${host.name} no tiene espacios abiertos`);
     } else if (e.shiftKey) {
-      if (!host) return;
-      target = spaceWindow(host, n);
+      const space = listedSpaces.value.find((s) => s.num === n);
+      if (space) host = space.host;
+      target = spaceWindow(space?.session);
     } else if (current) {
       target = current.session.windows.find((x) => x.index === n)?.id ?? null;
     }

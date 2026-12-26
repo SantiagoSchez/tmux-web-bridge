@@ -11,9 +11,9 @@ export type DragKind = 'host' | 'space' | 'window';
 /** A row that can be dragged: its element carries data-drag, data-group and data-id with these. */
 export interface DragItem {
   kind: DragKind;
-  /** Host id, session id or window id. */
+  /** A machine's id; a space's host and session ids (session ids repeat across machines); a window's id. */
   id: string;
-  /** What its siblings share: '' for machines, the host id for spaces, host and session ids for windows. */
+  /** What its siblings share: '' for machines and for spaces, host and session ids for windows. */
   group: string;
   /** A drop that moves it: it lands before the sibling now at `index` (their count: last). */
   drop: (index: number) => void;
@@ -97,7 +97,7 @@ export function startListDrag(down: PointerEvent, item: DragItem): void {
     if (y < box.top + EDGE) tree.scrollTop -= SCROLL_STEP;
     else if (y > box.bottom - EDGE) tree.scrollTop += SCROLL_STEP;
     const els = siblings();
-    // Only over its own machine (spaces) or space (windows): elsewhere it lands nowhere.
+    // Only over its own list, the machines' or the spaces', or its own space (windows): elsewhere it lands nowhere.
     const zone = els[0]?.parentElement?.getBoundingClientRect();
     let index: number | null = null;
     if (zone && y >= zone.top && y <= zone.bottom) {
