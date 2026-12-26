@@ -1,0 +1,200 @@
+{
+  "version": 1,
+  "pr": 248,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "c67d60c8651e6e6f751a7d100dbc4161d9a191a2",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-25T23:21:44.795Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "e535af08a0af58c595fbe57da6aee3ffb5924ef1",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-25T23:32:39.907Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 1,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "82be5fc6911107a16eacdd31c210e8cba798015d",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-25T23:53:32.862Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 4,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "6c3c2f131c83dcd5977888cd76a5048a348aa7df",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-25T23:55:15.270Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 91,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "server/src/tmux-env.ts",
+      "symbol": "withEnvironment",
+      "title": "On a machine with no tmux server, the values the hub sets override a working SSH_AUTH_SOCK or LC_CTYPE that the owner's tmux.conf sets",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "c67d60c8651e6e6f751a7d100dbc4161d9a191a2",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 83,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
+      "id": "R2-01",
+      "severity": "REQUIRED",
+      "path": "openspec/changes/hub-tmux-environment/specs/tmux-environment/spec.md",
+      "symbol": null,
+      "title": "The delta says a server is checked again only when another replaces it, but every space opened checks and repairs it again",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "e535af08a0af58c595fbe57da6aee3ffb5924ef1",
+      "state": "fixed",
+      "fixedIn": 3,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 62,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
+      "id": "R2-02",
+      "severity": "REQUIRED",
+      "path": "server/src/tmux-env.ts",
+      "symbol": "environmentScript",
+      "title": "The first reading replaces for good an SSH_AUTH_SOCK of the owner's tmux.conf whose agent has not started yet",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "e535af08a0af58c595fbe57da6aee3ffb5924ef1",
+      "state": "fixed",
+      "fixedIn": 3,
+      "reopened": 0,
+      "reason": "El dueño quiere que se respete el socket que fija en su tmux.conf aunque su agente no haya arrancado: solo se sustituye uno muerto si es de los que crea una sesión con nombre aleatorio (launchd, el reenvío de ssh)",
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 39,
+      "category": "artifacts",
+      "reasoning": "Read alone, the requirement orders the hub to replace an owner's SSH_AUTH_SOCK whose agent has not started, while the next requirement and the code keep it. Whoever writes the catalogue or a later fix from it can take the right behaviour for a bug and bring R2-02 back.",
+      "triage": {
+        "holds": true,
+        "harm": "cost",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "Spec line 39 orders the hub to set SSH_AUTH_SOCK whenever the server has «no usable» one, which literally includes an owner-chosen path where nothing listens yet, while line 61, its scenario and the `case` on SESSION_SOCKETS in server/src/tmux-env.ts keep that value, so the code is right but the requirement misleads whoever reads it alone; narrowing its wording to match the next requirement changes no behaviour or decision."
+      },
+      "id": "R3-01",
+      "severity": "SUGGESTION",
+      "path": "openspec/changes/hub-tmux-environment/specs/tmux-environment/spec.md",
+      "symbol": null,
+      "title": "The requirement on macOS's agent says «no usable SSH_AUTH_SOCK», which also covers the owner's dead socket the next requirement keeps",
+      "origin": "introduced",
+      "round": 3,
+      "sha": "82be5fc6911107a16eacdd31c210e8cba798015d",
+      "state": "fixed",
+      "fixedIn": 4,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    }
+  ],
+  "escapes": [
+    {
+      "category": null,
+      "commitLine": 43,
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": "server/src/worktree-base.ts",
+      "line": 45,
+      "commit": "6765c2d5b12cac76c8d1927b5c0f9b97cab358f7",
+      "pr": 29,
+      "reason": "macOS's agent is searched only in /private/tmp",
+      "round": null,
+      "at": "2026-12-25T22:38:20.507Z"
+    },
+    {
+      "category": null,
+      "commitLine": 206,
+      "id": "E02",
+      "source": "manual",
+      "finding": null,
+      "path": "server/src/actions.ts",
+      "line": 217,
+      "commit": "c817a05f4b5a8bf08bd64d2c3e00552ba4639fce",
+      "pr": 235,
+      "reason": "the tmux server the hub starts inherits an environment with no SSH agent and no UTF-8 locale",
+      "round": null,
+      "at": "2026-12-25T22:38:20.673Z"
+    }
+  ],
+  "outcome": null,
+  "humanReview": {
+    "kind": "taken-as-good",
+    "reviewer": null,
+    "sha": "4fdf4b4401a564292d7c71ee34311f023d211e5e",
+    "at": "2026-12-26T00:03:27.803Z"
+  }
+}

@@ -8,6 +8,7 @@ import { shPath, tmuxArg, tmuxLiteral, TmuxError } from './exec.js';
 import { WEB_SESSION_PREFIX, type HostMonitor } from './host.js';
 import { setBrowserExtension, updateKit } from './kit.js';
 import { openTempSpace } from './temp.js';
+import { runNewSession } from './tmux-env.js';
 import { windowWorktrees } from './worktree-remove.js';
 
 const SESSION_ID = /^\$\d+$/;
@@ -216,7 +217,7 @@ export async function openSpace(
   const abs = await folderOnHost(host, f, action.create === true);
   const args = ['new-session', '-d', '-E', '-P', '-F', '#{session_id} #{pane_id}', '-s', tmuxArg(space), '-c', tmuxArg(cwd ?? abs)];
   if (windowName) args.push('-n', tmuxArg(windowName));
-  const [session, pane] = (await host.exec.run(args)).trim().split(' ');
+  const [session, pane] = (await runNewSession(host, args)).trim().split(' ');
   if (windowName) await pinName(host, pane);
   return { session, name: space, dir: abs, pane };
 }
@@ -573,7 +574,7 @@ export async function runAction(
     case 'newSession': {
       const name = action.name ? typedSpaceName(action.name) : '';
       // -E: do not copy the hub's SSH environment (no agent) into the new space.
-      const out = await run(['new-session', '-d', '-E', '-P', '-F', '#{session_id}', ...(name ? ['-s', tmuxArg(name)] : [])]);
+      const out = await runNewSession(host, ['new-session', '-d', '-E', '-P', '-F', '#{session_id}', ...(name ? ['-s', tmuxArg(name)] : [])]);
       return { session: out.trim() };
     }
     case 'listProjects':

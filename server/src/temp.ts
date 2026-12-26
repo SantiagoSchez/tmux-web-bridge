@@ -2,6 +2,7 @@ import { randomInt } from 'node:crypto';
 import type { HostInfo } from '../../shared/types.js';
 import { shQuote as quote, tmuxArg, tmuxValue } from './exec.js';
 import type { HostMonitor } from './host.js';
+import { runNewSession } from './tmux-env.js';
 
 // Throwaway windows: a new folder in twb's own folder of the machine's temp dir, a space or a window there
 // marked with @twb_temp (its folder), and the folder removed once nothing uses it.
@@ -67,7 +68,8 @@ export async function openTempSpace(host: HostMonitor, session?: string): Promis
   const args = session
     ? ['new-window', '-P', '-F', '#{session_id} #{window_id} #{pane_id}', '-t', `${session}:`, '-c', tmuxArg(dir), '-n', tmuxArg(name)]
     : ['new-session', '-d', '-E', '-P', '-F', '#{session_id} #{window_id} #{pane_id}', '-s', tmuxArg(name), '-c', tmuxArg(dir)];
-  const [sid, window, pane] = (await host.exec.run(args)).trim().split(' ');
+  // Only a new space can be what starts the tmux server: with `session` one is running already.
+  const [sid, window, pane] = (await (session ? host.exec.run(args) : runNewSession(host, args))).trim().split(' ');
   await host.exec.run([
     'set-option', '-w', '-t', window, TEMP_OPTION, tmuxValue(dir),
     ...(session ? [';', 'set-option', '-w', '-t', window, '@name_pinned', '1', ';', 'set-option', '-w', '-t', window, '@name_auto', '1'] : []),

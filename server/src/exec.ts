@@ -155,8 +155,10 @@ export class TmuxExec {
     return args;
   }
 
-  private remoteCommand(tmuxArgs: string[]): string {
-    return `PATH="$PATH:${EXTRA_PATH}"; export PATH; exec ${this.tmuxCommand} ${tmuxArgs.map(shq).join(' ')}`;
+  private remoteCommand(tmuxArgs: string[], env: Record<string, string> = {}): string {
+    const vars = Object.entries(env).map(([name, value]) => shq(`${name}=${value}`));
+    const exec = vars.length ? `exec env ${vars.join(' ')}` : 'exec';
+    return `PATH="$PATH:${EXTRA_PATH}"; export PATH; ${exec} ${this.tmuxCommand} ${tmuxArgs.map(shq).join(' ')}`;
   }
 
   /** The shell words that run the host's tmux on its server: `<words> <args>` in a script on the host. */
@@ -164,15 +166,18 @@ export class TmuxExec {
     return [this.host.tmux, '-u', ...this.host.socketArgs].map(shq).join(' ');
   }
 
-  /** Command line that runs `tmux <args>` on the host (for node-pty). */
-  spawnable(tmuxArgs: string[], tty: boolean): Spawnable {
+  /**
+   * Command line that runs `tmux <args>` on the host (for node-pty), with `vars` added to the
+   * environment of that tmux, whose values are given as they are: tmux does not parse them.
+   */
+  spawnable(tmuxArgs: string[], tty: boolean, vars?: Record<string, string>): Spawnable {
     if (this.host.local) {
-      return { file: this.host.tmux, args: ['-u', ...this.host.socketArgs, ...tmuxArgs], env: localEnv() };
+      return { file: this.host.tmux, args: ['-u', ...this.host.socketArgs, ...tmuxArgs], env: { ...localEnv(), ...vars } };
     }
     const env: NodeJS.ProcessEnv = { ...process.env, LANG: process.env.LANG ?? 'en_US.UTF-8' };
     delete env.TMUX;
     delete env.TMUX_PANE;
-    return { file: 'ssh', args: [...this.sshArgs(tty), this.remoteCommand(tmuxArgs)], env };
+    return { file: 'ssh', args: [...this.sshArgs(tty), this.remoteCommand(tmuxArgs, vars)], env };
   }
 
   /** Runs a short POSIX shell script on the host (not through tmux: it may have no server yet). `input` is its stdin. */
@@ -214,9 +219,12 @@ export class TmuxExec {
     return unescapeControls(await this.run(tmuxArgs, timeoutMs));
   }
 
-  /** Runs `tmux <args>` and resolves with its stdout. `input` is written to its stdin. */
-  run(tmuxArgs: string[], timeoutMs = 10_000, input?: string): Promise<string> {
-    const { file, args, env } = this.spawnable(tmuxArgs, false);
+  /**
+   * Runs `tmux <args>` and resolves with its stdout. `input` is written to its stdin, and `vars`
+   * go in the environment of that tmux (see spawnable): a server it starts is born with them.
+   */
+  run(tmuxArgs: string[], timeoutMs = 10_000, input?: string, vars?: Record<string, string>): Promise<string> {
+    const { file, args, env } = this.spawnable(tmuxArgs, false, vars);
     return new Promise((resolve, reject) => {
       const child = execFile(file, args, { env, timeout: timeoutMs, maxBuffer: 32 * 1024 * 1024, encoding: 'utf8' }, (err, stdout, stderr) => {
         if (err) {

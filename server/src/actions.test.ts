@@ -3,26 +3,30 @@ import { execFile, execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { test } from 'node:test';
+import { mock, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { MAX_FOLDERS, sanitizeFolderList } from '../../shared/folders.js';
 import { folderGroups } from '../../shared/launch.js';
 import type { ActionOp, ExtHostTargets, ProjectList, SavedFolder } from '../../shared/types.js';
 import { projectCommand, runAction, windowSwaps } from './actions.js';
 import type { Config, HostConfig } from './config.js';
-import { TmuxExec } from './exec.js';
+import { TmuxError, TmuxExec } from './exec.js';
 import type { HostMonitor } from './host.js';
+import { environmentScript } from './tmux-env.js';
 
 /**
  * A host without tmux: its shell scripts run here, with `home` as $HOME. With `tmux`, the
  * tmux commands are noted there (a new space is $1 with pane %1); without it, none may run.
- * `spaces` are the spaces open there, as `<id>\t<name>` (none by default).
+ * `spaces` are the spaces open there, as `<id>\t<name>` (none by default). `lacks` is what the
+ * check of its tmux's environment answers (a running server that lacks nothing, by default), or the error it fails with: the
+ * script itself is tested in tmux-env.test.ts, so what the machine running the tests has plays no part.
  */
-function fakeHost(home: string, tmux?: string[][], spaces: string[] = []): HostMonitor {
+function fakeHost(home: string, tmux?: string[][], spaces: string[] = [], lacks: string | Error = 'tmux-server\trunning\n'): HostMonitor {
   const shell = (script: string) =>
-    new Promise<string>((resolve, reject) =>
-      execFile('/bin/sh', ['-c', script], { env: { PATH: process.env.PATH, HOME: home } }, (err, out) => (err ? reject(err) : resolve(out))),
-    );
+    new Promise<string>((resolve, reject) => {
+      if (script === environmentScript('false')) return lacks instanceof Error ? reject(lacks) : resolve(lacks);
+      execFile('/bin/sh', ['-c', script], { env: { PATH: process.env.PATH, HOME: home } }, (err, out) => (err ? reject(err) : resolve(out)));
+    });
   // No tmux here: only `spaces` are open, and nothing may be created.
   const runFormat = async (args: string[]) => (args[0] === 'list-sessions' && spaces.length ? spaces.join('\n') + '\n' : '');
   const run = async (args: string[]) => {
@@ -30,7 +34,7 @@ function fakeHost(home: string, tmux?: string[][], spaces: string[] = []): HostM
     tmux.push(args);
     return '$1 %1';
   };
-  return { name: 'Prueba', hostConfig: {}, exec: { shell, runFormat, run } } as unknown as HostMonitor;
+  return { name: 'Prueba', hostConfig: {}, exec: { shell, runFormat, run, tmuxCommand: 'false' } } as unknown as HostMonitor;
 }
 
 function withHome(fn: (home: string) => Promise<void>): () => Promise<void> {
@@ -415,6 +419,47 @@ test(
     // Only the repo's worktrees.
     await assert.rejects(runAction(host, { op: 'openWorktree', folder: '~/Proyectos', sub: 'app', path: '/etc' }, null, machine), /ya no está/);
     await assert.rejects(runAction(host, { op: 'openWorktree', folder: '/etc', path }, null, machine), /no está entre las de Prueba/);
+  }),
+);
+
+// ---------------------------------------------------------------- the environment of tmux
+
+// What a machine with no UTF-8 locale and an SSH agent of macOS's to give answers to the check.
+const LACKS = 'tmux-server\trunning\nLC_CTYPE\tC.UTF-8\nSSH_AUTH_SOCK\t/tmp/agent\n';
+const SET_ENVIRONMENT = ['set-environment', '-g', 'LC_CTYPE', 'C.UTF-8', ';', 'set-environment', '-g', 'SSH_AUTH_SOCK', '/tmp/agent', ';'];
+
+test(
+  'a new space, of a folder or a bare one, first gives tmux what its environment lacks, in the same command',
+  withHome(async (home) => {
+    mkdirSync(join(home, 'work/shop'), { recursive: true });
+    const tmux: string[][] = [];
+    const machine = { folders: [{ name: 'shop', path: '~/work/shop' }], command: '' };
+    await runAction(fakeHost(home, tmux, [], LACKS), { op: 'openProject', folder: '~/work/shop' }, null, machine);
+    await runAction(fakeHost(home, tmux, [], LACKS), { op: 'newSession' }, null, machine);
+    assert.deepEqual(tmux, [
+      [...SET_ENVIRONMENT, 'new-session', '-d', '-E', '-P', '-F', '#{session_id} #{pane_id}', '-s', 'shop', '-c', join(home, 'work/shop')],
+      [...SET_ENVIRONMENT, 'new-session', '-d', '-E', '-P', '-F', '#{session_id}'],
+    ]);
+  }),
+);
+
+test(
+  'a check of the environment that fails opens the space as asked, and says so in the log',
+  withHome(async (home) => {
+    mkdirSync(join(home, 'work/shop'), { recursive: true });
+    const warn = mock.method(console, 'warn', () => {});
+    try {
+      const tmux: string[][] = [];
+      const host = fakeHost(home, tmux, [], new TmuxError('Command failed: sh -c SECRET', '', 1));
+      const machine = { folders: [{ name: 'shop', path: '~/work/shop' }], command: '' };
+      assert.deepEqual(await runAction(host, { op: 'openProject', folder: '~/work/shop' }, null, machine), { session: '$1' });
+      assert.deepEqual(await runAction(host, { op: 'newSession' }, null, machine), { session: '$1 %1' });
+      assert.deepEqual(tmux.map((a) => a[0]), ['new-session', 'new-session']);
+      assert.equal(warn.mock.callCount(), 2);
+      assert.match(String(warn.mock.calls[0].arguments[0]), /^\[tmux\] No se ha podido comprobar el entorno de tmux en Prueba: la comprobación ha fallado$/);
+    } finally {
+      warn.mock.restore();
+    }
   }),
 );
 

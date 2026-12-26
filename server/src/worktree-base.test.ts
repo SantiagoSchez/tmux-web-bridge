@@ -8,6 +8,7 @@ import { test } from 'node:test';
 import type { BranchList } from '../../shared/types.js';
 import { branchNameProblem, pickBase, worktreeNameProblem } from '../../shared/worktree.js';
 import { shQuote } from './exec.js';
+import { environmentScript } from './tmux-env.js';
 import { branchesScript, commandHooks, hookLine, hookScript, parseBranches, parsePrepare, prelude, prepareScript, worktreeHook, type Prepared } from './worktree-base.js';
 
 // ---------------------------------------------------------------- fixtures
@@ -255,6 +256,26 @@ test('an agent that does not answer is asked once and given up for the next one,
       assert.equal(m.seen(), spaced);
     });
   }));
+
+test("with no other agent, the fetch takes macOS's own, in /var/run or in /private/tmp", () =>
+  withHome(async (home) => {
+    const { repo } = fixture(home);
+    const launchd = ['var/run', 'private/tmp'].map((dir) => join(home, dir, 'com.apple.launchd.*', 'Listeners'));
+    for (const dir of ['var/run', 'private/tmp']) {
+      const own = join(home, dir, 'com.apple.launchd.a1', 'Listeners');
+      await withSockets([own], async () => {
+        const m = agents(home, repo, { keys: [own], global: '', session: '' });
+        await sh(branchesScript(repo, m.tmux, launchd), home, m.extra);
+        assert.equal(m.seen(), own);
+      });
+    }
+  }));
+
+test('pins where macOS keeps its agent: the fetch and the environment of tmux search /var/run and /private/tmp', () => {
+  for (const script of [branchesScript('/repo', NO_TMUX), environmentScript(NO_TMUX)]) {
+    assert.match(script, /\/var\/run\/com\.apple\.launchd\.\*\/Listeners \/private\/tmp\/com\.apple\.launchd\.\*\/Listeners/);
+  }
+});
 
 test('a folder outside git has no branches', () =>
   withHome(async (home) => {

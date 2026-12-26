@@ -25,7 +25,22 @@ const BRANCH_SECONDS = 4;
 const BRANCH_FETCH_SECONDS = 6;
 
 /** Seconds an SSH agent may take to say whether it has keys. */
-const AGENT_SECONDS = 2;
+export const AGENT_SECONDS = 2;
+
+/** Where macOS's own SSH agent listens: recent versions keep launchd's sockets in /var/run. */
+export const LAUNCHD_SOCKETS: readonly string[] = ['/var/run/com.apple.launchd.*/Listeners', '/private/tmp/com.apple.launchd.*/Listeners'];
+
+/**
+ * Defines `bounded <seconds> <command…>`, which runs a command with its errors in `$tmp` and kills
+ * it when it takes longer (`timeout` is not on a stock macOS), with its direct children: the ssh
+ * or git-remote-https that hangs on the network. Errors go to a file, not a pipe, so a process
+ * left behind cannot hold the script open.
+ */
+export const BOUNDED =
+  `tmp=$(mktemp 2>/dev/null || echo "/tmp/twb-git-$$"); trap 'rm -f "$tmp"' EXIT; ` +
+  `bounded() { s=$1; shift; "$@" >/dev/null 2>"$tmp" </dev/null & p=$!; ` +
+  `( sleep "$s"; c=$(pgrep -P "$p" 2>/dev/null); kill "$p" 2>/dev/null; [ -n "$c" ] && kill $c 2>/dev/null ) >/dev/null 2>&1 </dev/null & k=$!; ` +
+  `wait "$p"; r=$?; kill "$k" 2>/dev/null; return $r; }; `;
 
 /**
  * The hub reaches a machine over `ssh … sh -c`, a session without the SSH agent of the
@@ -36,13 +51,13 @@ const AGENT_SECONDS = 2;
  * the paths are read one per line, so a path with spaces stays one. `tmux` is the command line that reaches the
  * machine's tmux server. Needs `bounded`.
  */
-function sshAgent(tmux: string): string {
+function sshAgent(tmux: string, launchd: readonly string[]): string {
   return (
     `${tmuxFunction('t', tmux)}; ` +
     `keys() { [ -S "$1" ] && [ -O "$1" ] && bounded ${AGENT_SECONDS} env SSH_AUTH_SOCK="$1" ssh-add -l; }; ` +
     `if ! keys "\${SSH_AUTH_SOCK:-}"; then ` +
     `nl=$(printf '\\nx'); nl=\${nl%x}; ifs=$IFS; IFS=$nl; tried="$nl\${SSH_AUTH_SOCK:-}$nl"; ` +
-    `for a in $( { t show-environment -g SSH_AUTH_SOCK; for s in $(t list-sessions -F '#{session_id}'); do t show-environment -t "$s" SSH_AUTH_SOCK; done; } | sed -n 's/^SSH_AUTH_SOCK=//p' ) /private/tmp/com.apple.launchd.*/Listeners; do ` +
+    `for a in $( { t show-environment -g SSH_AUTH_SOCK; for s in $(t list-sessions -F '#{session_id}'); do t show-environment -t "$s" SSH_AUTH_SOCK; done; } | sed -n 's/^SSH_AUTH_SOCK=//p' ) ${launchd.join(' ')}; do ` +
     `case "$tried" in *"$nl$a$nl"*) continue ;; esac; tried="$tried$a$nl"; ` +
     `keys "$a" && { SSH_AUTH_SOCK=$a; export SSH_AUTH_SOCK; break; }; done; IFS=$ifs; fi; `
   );
@@ -54,27 +69,21 @@ export const ONELINE = `oneline() { tr '\\n\\r\\t' '   '; }; `;
 /**
  * The helpers of the scripts that reach the network or run other programs: no credential prompts,
  * an SSH agent with keys (see `sshAgent`), `oneline` to fit text in one tagged line, `has` for a
- * branch of origin, and `bounded <seconds> <command…>`, which runs a command with its errors in
- * `$tmp` and kills it when it takes longer (`timeout` is not on a stock macOS), with its direct
- * children: the ssh or git-remote-https that hangs on the network. Errors go to a file, not a pipe,
- * so a process left behind cannot hold the script open.
+ * branch of origin, and `bounded` (see BOUNDED).
  */
-export function helpers(tmux: string): string {
+export function helpers(tmux: string, launchd: readonly string[] = LAUNCHD_SOCKETS): string {
   return (
     `export GIT_TERMINAL_PROMPT=0; ` +
     ONELINE +
     `has() { git show-ref --verify --quiet "refs/remotes/origin/$1"; }; ` +
-    `tmp=$(mktemp 2>/dev/null || echo "/tmp/twb-git-$$"); trap 'rm -f "$tmp"' EXIT; ` +
-    `bounded() { s=$1; shift; "$@" >/dev/null 2>"$tmp" </dev/null & p=$!; ` +
-    `( sleep "$s"; c=$(pgrep -P "$p" 2>/dev/null); kill "$p" 2>/dev/null; [ -n "$c" ] && kill $c 2>/dev/null ) >/dev/null 2>&1 </dev/null & k=$!; ` +
-    `wait "$p"; r=$?; kill "$k" 2>/dev/null; return $r; }; ` +
-    sshAgent(tmux)
+    BOUNDED +
+    sshAgent(tmux, launchd)
   );
 }
 
 /** Enters the folder's repository (`top` is its top level) or runs `outside`, then the `helpers`. */
-export function prelude(path: string, outside: string, tmux: string): string {
-  return `cd ${shPath(path)} 2>/dev/null && top=$(git rev-parse --show-toplevel 2>/dev/null) || { ${outside}; }; ` + helpers(tmux);
+export function prelude(path: string, outside: string, tmux: string, launchd?: readonly string[]): string {
+  return `cd ${shPath(path)} 2>/dev/null && top=$(git rev-parse --show-toplevel 2>/dev/null) || { ${outside}; }; ` + helpers(tmux, launchd);
 }
 
 /**
@@ -149,9 +158,9 @@ export function hookScript(event: HookEvent, defs: boolean): string {
  * why the fetch failed, B and each branch, D and the project's base. Nothing outside git.
  * `tmux` reaches the machine's tmux server, for its SSH agent.
  */
-export function branchesScript(path: string, tmux: string): string {
+export function branchesScript(path: string, tmux: string, launchd?: readonly string[]): string {
   return (
-    prelude(path, 'exit 0', tmux) +
+    prelude(path, 'exit 0', tmux, launchd) +
     `printf 'R\\t1\\n'; ` +
     `if git remote get-url origin >/dev/null 2>&1; then ` +
     `if ! bounded ${FETCH_SECONDS} git fetch --prune --quiet origin; then err=$(oneline < "$tmp"); printf 'F\\t%s\\n' "\${err:-sin respuesta en ${FETCH_SECONDS} s}"; fi; ` +

@@ -53,6 +53,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Orden de la lista](#orden-de-la-lista): cómo se reordenan las máquinas, los espacios y las ventanas de la lista, arrastrándolos o desde sus menús, y cómo conserva cada máquina el orden de sus espacios.
 - [Espacios de una sola ventana](#espacios-de-una-sola-ventana): qué nombre lleva delante un espacio con una sola ventana (el de la ventana, salvo si lo pone tmux) en la lista, la cabecera, el menú y la paleta, y dónde va el otro.
 - [Persistencia de los espacios](#persistencia-de-los-espacios): cuánto duran los espacios de una máquina y su servidor de tmux, cuáles vuelven al reiniciarla y cuáles no, y cómo queda tmux al quitar el kit.
+- [Entorno de tmux](#entorno-de-tmux): cómo consigue el servidor central que las tildes lleguen bien a los paneles y que `git` encuentre en ellos el agente SSH de macOS, y qué ajustes tuyos no toca.
 - [Botones sobre el terminal](#botones-sobre-el-terminal): dónde flotan los botones 📎 y 🎤, en qué paneles salen y por qué ya no están en la barra de teclas.
 - [Carga de las máquinas](#carga-de-las-máquinas): el uso de CPU, de memoria y la temperatura bajo el nombre de cada máquina, y su detalle con los procesos que más consumen; desde los ajustes se apaga o se lee más o menos a menudo.
 - [Cabecera de las máquinas](#cabecera-de-las-máquinas): qué lleva la cabecera de cada máquina en la lista y la línea de debajo con su estado, para que el nombre no se corte.
@@ -2531,6 +2532,59 @@ Al quitar una máquina del panel, el tmux que tiene en marcha se queda sin los a
 | Tiene abierto «shop» | «shop» sigue abierto y, al cerrarlo después, tmux se apaga |
 | No tiene espacios | tmux se apaga |
 | No tiene espacios y tu `tmux.conf` pide que siga en marcha (`exit-empty off`) | tmux sigue en marcha |
+
+## Entorno de tmux
+
+### Tildes y eñes llegan bien a los paneles
+<!-- capability: tmux-environment; requirement: panes-read-text-as-utf-8 -->
+
+Lo que el panel web escribe en una máquina llega al agente con sus tildes, eñes y signos de apertura: una tarea con el prompt «estás aquí» llega como «estás aquí», sin ningún «?» en su lugar. Para eso, los programas de los paneles tienen que leer el texto en UTF-8, y una sesión SSH puede arrancar tmux sin esa codificación.
+
+Al abrir un espacio, o la primera vez que lee un tmux en marcha, el servidor central comprueba la codificación que ese tmux da a sus paneles. Si no es UTF-8, o es la de un idioma que no está instalado en la máquina, pone en `LC_CTYPE` una UTF-8 que sí lo esté. No cambia el idioma de los programas (`LANG`).
+
+No toca nada en tres casos:
+
+- La codificación ya es UTF-8.
+- Has puesto `LC_ALL`, que manda sobre las demás.
+- No encuentra ninguna codificación UTF-8 en la máquina.
+
+### Los paneles encuentran el agente SSH de macOS
+<!-- capability: tmux-environment; requirement: panes-reach-macos-s-ssh-agent -->
+
+En un Mac, el agente SSH del sistema guarda las claves protegidas por contraseña, y `git fetch` y `git push` lo necesitan para usarlas. Cuando es el panel web el que arranca tmux, o cuando el agente que tenía tmux era de una sesión que ya terminó, el servidor central busca el de macOS y se lo da a tmux en `SSH_AUTH_SOCK`. Lo tiene ya el primer panel del espacio.
+
+Lo hace al abrir un espacio y la primera vez que lee un tmux en marcha, y busca el agente donde lo dejan tanto las versiones recientes de macOS como las anteriores. Vale también un agente que responde pero aún no tiene claves. Si no responde ninguno, como en un Linux sin agente, el espacio se abre igual y `SSH_AUTH_SOCK` se queda como estaba.
+
+### Tu agente SSH no se cambia
+<!-- capability: tmux-environment; requirement: only-a-login-session-s-dead-agent-is-replaced -->
+
+Si tmux ya tiene un agente SSH, el servidor central solo lo cambia cuando lo creó una sesión (la de macOS, un `ssh-agent` o un agente reenviado por SSH) y ya no existe. Cualquier otro se queda como está, también el que has elegido tú y todavía no ha arrancado, como el de un gestor de contraseñas que abres más tarde.
+
+### Manda tu `tmux.conf`
+<!-- capability: tmux-environment; requirement: the-owner-s-tmux-conf-wins -->
+
+Cuando abrir un espacio arranca el tmux de la máquina, lo que diga tu `tmux.conf` gana a lo que pondría el servidor central. Si fija en `LC_CTYPE` una codificación UTF-8 instalada en la máquina, o en `SSH_AUTH_SOCK` otro agente SSH tuyo, el primer panel del espacio ya sale con tu valor.
+
+### Un tmux en marcha se arregla una vez
+<!-- capability: tmux-environment; requirement: the-hub-s-readings-repair-a-running-server-once -->
+
+Un tmux que ya estaba en marcha, por ejemplo arrancado por una versión anterior del servidor central, se arregla solo cuando el servidor central lo lee por primera vez. El arreglo llega a las ventanas que abras desde entonces, también en los espacios que ya tenías; las que estaban abiertas siguen como estaban.
+
+Después, el servidor central no lo vuelve a comprobar en cada lectura: si quitas `LC_CTYPE` a mano, no lo repone. Solo lo comprueba otra vez en estos casos:
+
+- Abres un espacio en la máquina.
+- Otro tmux sustituye al que había.
+- La comprobación falló porque no se pudo conectar con la máquina.
+
+### El espacio se abre aunque falle la comprobación
+<!-- capability: tmux-environment; requirement: the-environment-never-prevents-opening-a-space -->
+
+Si la comprobación de la codificación y del agente SSH falla o tarda demasiado, el espacio se abre como lo has pedido, con el entorno que tuviera la máquina, y el panel web no muestra ningún error.
+
+### La lista de ramas usa el agente de macOS
+<!-- capability: tmux-environment; requirement: the-hub-s-own-fetch-finds-macos-s-agent -->
+
+Cuando el servidor central trae las ramas de un repositorio, por ejemplo al abrir la lista de ramas de uno al que se llega por SSH, necesita un agente SSH con claves. Si no lo hay ni en su sesión ni en el tmux de la máquina, usa el de macOS, siempre que tenga claves. Lo encuentra tanto en las versiones recientes de macOS como en las anteriores.
 
 ## Botones sobre el terminal
 

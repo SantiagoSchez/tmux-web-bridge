@@ -12,6 +12,7 @@ import { AgentError, AgentMessenger } from './agent-messenger.js';
 import { AgentMessageStore, AgentRuleStore } from './agent-store.js';
 import type { HostMonitor } from './host.js';
 import type { NoticeAbout } from './push.js';
+import { environmentScript } from './tmux-env.js';
 
 // The fake machines record every tmux argument array the messenger runs (a deliberate pin of the
 // command lines) and answer capture-pane with each pane's screen, which the keys, the paste and the
@@ -182,8 +183,12 @@ class FakeMachine {
           return m.act(args, input);
         },
         runFormat: async (args: string[]) => m.act(args),
+        tmuxCommand: 'false',
         shell: (script: string) =>
-          m.failing === 'shell'
+          // The check of tmux's environment finds a server that lacks nothing: tmux-env.test.ts runs that script.
+          script === environmentScript('false')
+            ? Promise.resolve('tmux-server\trunning\n')
+            : m.failing === 'shell'
             ? Promise.reject(new Error('timed out'))
             : m.hang
             ? new Promise<string>(() => {})
