@@ -67,7 +67,8 @@ export function fingerprintOf(prompt: ChoicePrompt): string {
 export async function readQuestion(exec: TmuxExec, pane: Pick<PaneInfo, 'id' | 'agent' | 'agentMark' | 'state'>): Promise<Asked | null> {
   const agent = markedAgentOf(pane);
   if (!agent) return null;
-  const prompt = agent.parseChoices(await exec.run(['capture-pane', '-p', '-J', '-t', pane.id]));
+  // With its styles, as every reading of a menu that is compared: they tell a question's label from its description.
+  const prompt = agent.parseChoices(await exec.run(['capture-pane', '-p', '-e', '-J', '-t', pane.id]));
   return prompt && { agent, prompt };
 }
 
@@ -97,7 +98,7 @@ class Typing {
     private readonly timing: Timing,
   ) {}
 
-  /** The screen with its styles, which tell a placeholder from a text. */
+  /** The screen with its styles, which tell a placeholder from a text, and a label from a description. */
   private screen(): Promise<string> {
     return this.exec.run(['capture-pane', '-p', '-e', '-J', '-t', this.pane]);
   }

@@ -223,7 +223,7 @@ const numberedRows: WrappedText = (prev, next, rows) => (/\S[/-]$/.test(prev.tri
  * hides the menu below it.
  */
 export function parseChoices(screen: string): ChoicePrompt | null {
-  return questionFooter(plain(screen)) < 0 ? withNote(parseNumbered(screen, undefined, undefined, undefined, () => numberedRows)) : parseQuestion(screen);
+  return questionFooter(plain(screen)) < 0 ? withNote(parseNumbered(screen, undefined, undefined, undefined, () => ({ join: numberedRows }))) : parseQuestion(screen);
 }
 
 /**

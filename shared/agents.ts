@@ -99,7 +99,11 @@ export interface AgentProvider {
   boxHoldsAttachment(screen: string): boolean;
   /** The `send-keys` arguments that empty its input box of what a dictation typed, without interrupting it. */
   clearKeys(typed: string, width: number): string[];
-  /** The choice menu it shows at the bottom of a screen, for the answer buttons of a push. */
+  /**
+   * The choice menu it shows at the bottom of a screen, for the answer buttons of a push and the cards
+   * of the board. Menus that are compared are read with their styles (`capture-pane -p -e -J`), which may
+   * be all that tells an option's label from what is under it.
+   */
   parseChoices(screen: string): ChoicePrompt | null;
   /**
    * The `send-keys` arguments that pick the option `key` of a menu `parseChoices` read: without it, the

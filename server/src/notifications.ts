@@ -216,7 +216,7 @@ export class Notifier {
       try {
         const agent = markedAgentOf(ctx.pane);
         if (!agent) return null;
-        const prompt = agent.parseChoices(await ctx.host.exec.run(['capture-pane', '-p', '-J', '-t', ctx.pane.id]));
+        const prompt = agent.parseChoices(await ctx.host.exec.run(['capture-pane', '-p', '-e', '-J', '-t', ctx.pane.id]));
         if (prompt) return prompt;
       } catch {
         return null;

@@ -12,7 +12,7 @@ import { FIELDS, HostMonitor, type PaneContext, type PaneTransition } from './ho
 import { Notifier, respondToChoice } from './notifications.js';
 import { paneResolved } from './pane-notice.js';
 import { type NoticeAbout, PushService, type QuietReason } from './push.js';
-import { plainScreen } from './fixtures/screen.js';
+import { capture, plainScreen } from './fixtures/screen.js';
 
 const MAC = 'https://push.example/mac';
 const PHONE = 'https://fcm.googleapis.com/fcm/send/phone';
@@ -25,7 +25,8 @@ function fakeHost(pane: Partial<PaneInfo> = {}, screen = '', status: HostStatus 
     snapshot: { status },
     refresh: async () => {},
     permissionAsked: () => {},
-    exec: { run: async () => screen },
+    // As tmux does: the styles of a screen come only with `-e`.
+    exec: { run: async (args: string[]) => (args.includes('-e') ? screen : screen.replace(/\x1b\[[0-9;:]*m/g, '')) },
     findPane: (paneId: string): PaneContext | null =>
       paneId === '%1'
         ? ({ host, session: { id: '$1', name: 'twb' }, window: { id: '@1', name: 'claude' }, pane: { id: '%1', state: 'done', agent: 'claude', ...pane } } as unknown as PaneContext)
@@ -790,4 +791,20 @@ test('a Copilot CLI question with several answers offers no buttons: Enter would
   assert.equal(payload.actions, undefined);
   assert.equal(payload.respond, undefined);
   assert.equal(payload.body, 'Cuéntame');
+});
+
+test("a question's notice offers its wrapped options whole, and its button answers that menu", async () => {
+  const screen = capture('2.1.358-question-light-second-40');
+  const payload = await agentPush('claude', screen, 'question');
+  assert.deepEqual(
+    payload.actions?.map((a) => a.title),
+    ['1. Keep the current layout and only move', '2. Rewrite packages/storefront/src/compo'],
+  );
+  // The button's reading of the pane is the notice's: the same menu.
+  const host = fakeHost({ state: 'question', agent: 'claude', agentMark: 'claude' }, screen);
+  const typed: string[][] = [];
+  const read = host.exec.run;
+  host.exec.run = (args: string[]) => (args[0] === 'capture-pane' ? read(args) : (typed.push(args), Promise.resolve('')));
+  assert.equal(await respondToChoice(host, '%1', '1', payload.respond!.fingerprint), true);
+  assert.deepEqual(typed, [['send-keys', '-t', '%1', '1']]);
 });

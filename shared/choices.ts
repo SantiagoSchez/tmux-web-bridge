@@ -110,11 +110,74 @@ export const joinRows: WrappedText = (prev, next, rows) => {
   return rowLength(prev) >= width - 2 && [...halves].length > width - MARGIN.exec(next)![0].length ? '' : ' ';
 };
 
+/** How the indented rows under an option's first one go back into its label. */
+export interface LabelRows {
+  join: WrappedText;
+  /** The rows under an option may be its description too: only those written as its label is are of the label. */
+  described?: boolean;
+}
+
+/** An SGR sequence, with its parameters. */
+const SGR = /^\x1b\[([0-9;:]*)m$/;
+/** The mark of the text each SGR code sets, and those each one takes away. */
+const MARKS: Record<number, string> = { 1: 'bold', 2: 'faint', 3: 'italic', 4: 'underline', 7: 'inverse', 9: 'struck' };
+const UNSETS: Record<number, string[]> = { 22: ['bold', 'faint'], 23: ['italic'], 24: ['underline'], 27: ['inverse'], 29: ['struck'], 39: ['text'], 49: ['fill'] };
+
+/** Changes `style` as an SGR's parameters do. A colour's arguments (38;5;n, 38;2;r;g;b) stay with its code. */
+function restyle(style: Map<string, string>, params: string): void {
+  const codes = params.split(';');
+  for (let i = 0; i < codes.length; i++) {
+    const code = Number(codes[i]!.split(':')[0]) || 0;
+    let value = codes[i]!;
+    if (code === 38 || code === 48 || code === 58) {
+      const more = value.includes(':') ? 0 : codes[i + 1] === '5' ? 2 : codes[i + 1] === '2' ? 4 : 0;
+      value = codes.slice(i, i + more + 1).join(';');
+      i += more;
+    }
+    if (code === 0) style.clear();
+    else if (UNSETS[code]) for (const slot of UNSETS[code]) style.delete(slot);
+    else if (MARKS[code]) style.set(MARKS[code], value);
+    else if ((code >= 30 && code <= 38) || (code >= 90 && code <= 97)) style.set('text', value);
+    else if ((code >= 40 && code <= 48) || (code >= 100 && code <= 107)) style.set('fill', value);
+  }
+}
+
 /**
- * For a menu whose options carry no description: how the indented rows under an option's first one go
- * back into its label, from the rows under the last option; null where those rows may be a description.
+ * How each character of each row is written, on a screen read with its styles (`capture-pane -e`),
+ * which carry over from row to row, as on the terminal. Without them every character is written alike.
  */
-export type LabelRows = (below: string[]) => WrappedText | null;
+function stylesOf(screen: string): string[][] {
+  const style = new Map<string, string>();
+  return screen.split('\n').map((line) => {
+    const cells: string[] = [];
+    let last = 0;
+    let written = [...style].sort().join();
+    const take = (end: number) => {
+      for (let i = last; i < end; i++) cells.push(written);
+    };
+    for (const m of line.matchAll(ANSI)) {
+      take(m.index);
+      last = m.index + m[0].length;
+      const params = SGR.exec(m[0])?.[1];
+      if (params === undefined) continue;
+      restyle(style, params);
+      written = [...style].sort().join();
+    }
+    take(line.length);
+    return cells;
+  });
+}
+
+/** The one style of what a row writes from column `from`: null when it writes nothing there, or in more than one. */
+function styleFrom(row: string, styles: string[], from: number): string | null {
+  let one: string | null = null;
+  for (let i = from; i < row.length; i++) {
+    if (row[i] === ' ') continue;
+    if (one !== null && styles[i] !== one) return null;
+    one = styles[i]!;
+  }
+  return one;
+}
 
 /** One option of a choice menu on a pane's rows. */
 interface Found {
@@ -127,6 +190,8 @@ interface Found {
   height: number;
   /** What follows the number, checkbox included. */
   text: string;
+  /** The column of its first row where its words start, after the number and the checkbox. */
+  from: number;
   /** The cursor (`❯`) is on it. */
   cursor: boolean;
 }
@@ -173,7 +238,7 @@ function findMenu(rows: string[], bottomLines: number, wrapped?: WrappedText): M
       if (!(next.trim() && inside(next)) && (OPTION.test(next) || RULE.test(next) || SUBMIT.test(next) || !CONTINUES.test(next))) break;
       height++;
     }
-    found.push({ n: Number(m[3]), key: m[3], top: i, height, text: text.trim(), cursor: !!m[2] });
+    found.push({ n: Number(m[3]), key: m[3], top: i, height, text: text.trim(), from: m[0].length - m[5].length, cursor: !!m[2] });
     // Past an empty row of that text too.
     let after = i + height;
     while (after < end && (!lines[after].trim() || inside(lines[after]))) after++;
@@ -280,9 +345,10 @@ const ticked = (o: Found): boolean | undefined => {
 /**
  * The choice menu at the bottom of a pane's screen, or null if there is none. The option `freeAt`
  * names is reported apart (`freeRow`): it is no option, as no number answers it with a choice; a
- * menu left with none is no menu. A label is its option's first row, and the rows `labelRows` adds.
+ * menu left with none is no menu. A label is its option's first row, and the rows `labelRows` (told
+ * the rows under the last option) says go back into it.
  */
-export function parseChoices(screen: string, bottomLines = 24, freeAt?: FreeOptionAt, wrapped?: WrappedText, labelRows?: LabelRows): ChoicePrompt | null {
+export function parseChoices(screen: string, bottomLines = 24, freeAt?: FreeOptionAt, wrapped?: WrappedText, labelRows?: (below: string[]) => LabelRows): ChoicePrompt | null {
   const rows = screen.replace(ANSI, '').split('\n');
   const menu = findMenu(rows, bottomLines, wrapped);
   if (!menu) return null;
@@ -303,13 +369,30 @@ export function parseChoices(screen: string, bottomLines = 24, freeAt?: FreeOpti
       break;
     }
   }
-  const join = labelRows?.(below);
-  /** An option's label: its text and, where they are no description, the rows it goes on with. */
+  const wraps = labelRows?.(below);
+  const styles = wraps?.described ? stylesOf(screen) : null;
+  /**
+   * The rows under an option's first one that are of its label: all of them, or, where a description may
+   * follow, those written as the label is. A label and a description written alike cannot be told apart.
+   */
+  const labelEnd = (o: Found): number => {
+    const end = o.top + o.height;
+    if (!styles) return end;
+    const first = menu.rows[o.top]!;
+    const start = first.slice(o.from).search(/\S/);
+    if (start < 0) return o.top + 1;
+    const label = styles[o.top]![o.from + start]!;
+    let r = o.top + 1;
+    while (r < end && styleFrom(menu.rows[r]!, styles[r]!, 0) === label) r++;
+    // With no row under it written otherwise, what goes on may be the description.
+    return menu.rows.slice(r, end).some((row) => row.trim()) ? r : o.top + 1;
+  };
   const labelOf = (o: Found): string => {
     let text = o.text;
-    for (let r = o.top + 1; join && r < o.top + o.height; r++) {
+    const end = wraps ? labelEnd(o) : o.top + 1;
+    for (let r = o.top + 1; r < end; r++) {
       const row = menu.rows[r]!;
-      if (row.trim()) text += join(menu.rows[r - 1]!, row, menu.rows) + row.replace(MARGIN, '').trimEnd();
+      if (row.trim()) text += wraps!.join(menu.rows[r - 1]!, row, menu.rows) + row.replace(MARGIN, '').trimEnd();
     }
     return text.replace(/\s{2,}/g, ' ');
   };

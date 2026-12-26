@@ -242,8 +242,19 @@ function launch(o: LaunchOptions): string {
 }
 
 /** Claude Code as the panel's agents describe it. */
-/** The footer of a question, which its other menus and dialogs do not have (a low pane shortens it). */
-const QUESTION_FOOTER = /to navigate|enter to select · esc to cancel/i;
+/**
+ * The footer of a question, which its other menus and dialogs do not have. A low or narrow pane
+ * shortens it to what the row under the cursor takes: an option, a box, or the field to write in.
+ */
+const QUESTION_FOOTER = /to navigate|enter to select · esc to cancel|space to toggle · esc to cancel|enter to submit · ctrl\+g to edit in/i;
+/** That short footer on the row that moves on, which other dialogs have too: only under that row is it a question's. */
+const CONFIRM_FOOTER = /enter to confirm · esc to cancel/i;
+
+/** Whether the rows under a menu's last option are those of a question. */
+function isQuestion(below: string[]): boolean {
+  const rest = below.map((row) => row.trim()).join(' ');
+  return QUESTION_FOOTER.test(rest) || (CONFIRM_FOOTER.test(rest) && below.some((row) => MOVES_ON.test(row) || ON_MOVES_ON.test(row)));
+}
 /** Under the options of a question too tall for its pane: the ones out of sight, the row to write in among them. */
 const HIDDEN_OPTIONS = /\+\d+ more options?\b/;
 /** The last option of an older question, under the row to write in: it leaves the question to talk it over. */
@@ -258,16 +269,15 @@ const REVIEW_TEXT = 'Review your answers';
  * it: the last numbered row of a question, over «Chat about this» in the older form.
  */
 const freeOptionAt: FreeOptionAt = (options, below) => {
-  const rest = below.map((row) => row.trim()).join(' ');
-  if (!QUESTION_FOOTER.test(rest) || HIDDEN_OPTIONS.test(rest) || options[0] === REVIEW[0]) return -1;
+  if (!isQuestion(below) || HIDDEN_OPTIONS.test(below.map((row) => row.trim()).join(' ')) || options[0] === REVIEW[0]) return -1;
   return options.length - (options[options.length - 1] === CHAT ? 2 : 1);
 };
 
 /**
  * The indented rows under an option of a permission are the rest of its label; a question's are its
- * description, in the same column, so a question's label stays its first row.
+ * description too, in the same column, which only its style tells from the label's.
  */
-const labelRows: LabelRows = (below) => (QUESTION_FOOTER.test(below.map((row) => row.trim()).join(' ')) ? null : joinRows);
+const labelRows = (below: string[]): LabelRows => ({ join: joinRows, described: isQuestion(below) });
 
 /** The choice menu Claude Code shows at the bottom of a screen, or null. */
 function choices(screen: string): ChoicePrompt | null {

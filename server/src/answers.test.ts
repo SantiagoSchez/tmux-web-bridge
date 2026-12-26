@@ -29,7 +29,8 @@ function fakeTmux(start: string, steps: [string, string][] = []) {
   const queue = [...steps];
   const exec = {
     run: async (args: string[], _timeout?: number, input?: string): Promise<string> => {
-      if (args[0] === 'capture-pane') return screen;
+      // As tmux does: the styles of a screen come only with `-e`.
+      if (args[0] === 'capture-pane') return args.includes('-e') ? screen : screen.replace(/\x1b\[[0-9;:]*m/g, '');
       if (args[0] === 'load-buffer') {
         buffer = input!;
         return '';
@@ -587,4 +588,26 @@ test('a menu that shows at the second look keeps the pane asking, and a pane wit
   assert.equal(await asksNothing(redrawing.exec, marked('claude'), atOnce), false);
   assert.equal(redrawing.looks(), 2);
   assert.equal(await asksNothing(showing(capture('2.1.337-empty')).exec, { ...marked('claude'), agent: null }, atOnce), false);
+});
+
+test("the board shows a question's options whole, as their styles tell them from their descriptions", async () => {
+  const asked = await readQuestion(fakeTmux(capture('2.1.358-question-light-second-40')).exec, CLAUDE);
+  const question = taskQuestion(asked!, CLAUDE);
+  assert.deepEqual(question.options.map((o) => o.label), [
+    'Keep the current layout and only move the header of the shop page to the top',
+    'Rewrite packages/storefront/src/components/checkout/PaymentMethodSelector.tsx from scratch',
+  ]);
+  assert.equal(question.freeText, true);
+});
+
+test('a question with several answers and wrapped options is answered in a narrow pane: each tick is seen, the same question', async () => {
+  const steps: [string, string][] = [
+    ['keys 1', capture('2.1.358-question-dark-ticked-40')],
+    ['keys Down Down Down', capture('2.1.358-question-dark-next-40')],
+    ['keys Enter', capture('2.1.358-question-dark-review-40')],
+  ];
+  assert.deepEqual(await answer(CLAUDE, capture('2.1.358-question-dark-multiple-40'), steps, { options: ['1'] }), {
+    log: ['keys 1', 'keys Down Down Down', 'keys Enter'],
+    refused: null,
+  });
 });

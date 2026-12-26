@@ -248,6 +248,10 @@ test('a numbered list written in the field is its text, not a menu under the que
   assert.deepEqual(field('question-free-list'), { text: 'haz esto:\n1. uno\n2. dos' });
 });
 
+test('what is written in the field is no menu on the screen with its styles either, as the hub reads it', () => {
+  assert.deepEqual(agy.parseChoices(capture('question-free-list', 'agy')), menu('question-free-list'));
+});
+
 test("a question's «Write-in...» row is reported apart, with the digit that reaches it", () => {
   assert.deepEqual(menu('question')!.freeRow, { key: '3', selected: false, away: 2 });
   assert.deepEqual(menu('question-free-open')!.freeRow, { key: '3', selected: true, away: 0 });

@@ -109,10 +109,16 @@
 
 ## 11. The whole change with real agents
 
-- [ ] 11.1 With a hub, a data folder and a tmux of their own, launch from the board one task written by hand per agent (Claude Code, Antigravity, Copilot CLI) in a temporary folder. For each one, answer from the card a question with an option and with free text, answer a permission, send a text while it works and mark it done. Output: what each agent did in each case, what failed included.
+- [x] 11.1 With a hub, a data folder and a tmux of their own, launch from the board one task written by hand per agent (Claude Code, Antigravity, Copilot CLI) in a temporary folder. For each one, answer from the card a question with an option and with free text, answer a permission, send a text while it works and mark it done. Output: what each agent did in each case, what failed included.
+  - Claude Code and Antigravity ran on their real services, Copilot CLI against a local fake one. With the three, a task written by hand was launched from the board («Ejecutar ya» for Claude Code and Antigravity, the queue for Antigravity and Copilot CLI) and it took an option, a free text, a permission allowed and refused, a text sent while it worked, and «Hecha», which leaves the window open.
+  - After «No», Claude Code and Copilot CLI show «Trabajando» for some seconds and then «Ya no pregunta nada»; Antigravity shows «Turno terminado». A text sent then is acted on.
+  - Antigravity asked for no permission of its own in auto mode: a `permissions.ask` rule of the trial made it ask.
+  - The arrows went from 1/5 to 5/5 and round, and skipped the task just answered.
+  - Failed, and fixed in 11.3: «Pide permiso» shown together with «Ya no pregunta nada»; «No se puede leer desde aquí lo que pregunta» for a moment between two questions; the text box pushed off the screen by the phone's keyboard; options that wrap onto a second row cut in the questions of Antigravity, in the permissions of Claude Code and Copilot CLI, and in the questions of Claude Code in a narrow window.
+  - Not tried: two questions in a row in Antigravity, a question with several answers from the board, a real phone, Safari and a screen reader.
 - [x] 11.2 Measure the board with 20 cards, 6 of them in Doing, on a phone-sized screen with the processor slowed down: time per frame with and without the mascots. If the mascots cost more than the background does, stop those out of view (D14). Output: the two numbers.
   - At 390x844 with the processor slowed down 6 times, 6 cards in Doing and 3 of them in view (median of 3 runs of 10 s, Chrome without a GPU): 50.0 ms per frame with the mascots, 16.7 ms without them. Main thread on their own: mascots 876 ms/s, background 62 ms/s. The mascots cost more, so those out of view stop: 33.3 ms per frame, and 612 ms/s for the mascots on their own.
-- [ ] 11.3 Fix what 11.1 and 11.2 show, test first, delegated to `ka-developer` when it lies in a layer, and commit it with `/ka:commit`.
+- [x] 11.3 Fix what 11.1 and 11.2 show, test first, delegated to `ka-developer` when it lies in a layer, and commit it with `/ka:commit`.
 
 ## 12. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

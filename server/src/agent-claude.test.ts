@@ -395,3 +395,66 @@ test('an option of a permission that goes on in indented rows is read whole, a w
 test('the rows under the option of a question are its description, out of its label', () => {
   assert.deepEqual(menu('2.1.358-question-wrapped-40')!.choices.map((c) => c.label), ['Keep the current layout and', 'Rewrite /home/dev/shop/packages']);
 });
+
+/** The questions of one menu, as their options read whole. */
+const PLAN = ['Keep the current layout and only move the header of the shop page to the top', 'Rewrite packages/storefront/src/components/checkout/PaymentMethodSelector.tsx from scratch'];
+const extras = (box: string) => [`${box} Send a confirmation email with the invoice attached to every customer`, '[ ] Dark mode'];
+
+const QUESTIONS = [
+  ['question-dark-first-50', PLAN],
+  ['question-dark-field-40', PLAN],
+  ['question-light-first-50', PLAN],
+  ['question-light-second-40', PLAN],
+  ['question-daltonized-first-40', PLAN],
+  ['question-ansi-first-40', PLAN],
+  ['question-ansi-second-50', PLAN],
+  ['question-dark-multiple-40', extras('[ ]')],
+  ['question-dark-ticked-40', extras('[✔]')],
+  ['question-light-ticked-50', extras('[✔]')],
+  ['question-ansi-ticked-50', extras('[✔]')],
+  ['question-dark-next-40', extras('[✔]')],
+  ['question-dark-review-40', ['Submit answers', 'Cancel']],
+] as const;
+
+const labelsOf = (screen: string) => claude.parseChoices(screen)?.choices.map((c) => c.label);
+/** A captured screen without its styles. */
+const unstyled = (screen: string) => screen.replace(/\x1b\[[0-9;:]*m/g, '');
+
+test("an option of a question that goes on in more rows is read whole, by the style its label is written in: under the cursor or not, ticked or not, whatever the theme", () => {
+  for (const [name, labels] of QUESTIONS) assert.deepEqual(labelsOf(capture(`2.1.358-${name}`)), labels, name);
+});
+
+test('the styles change no menu but its labels: the same question, the same hash', () => {
+  for (const [name] of QUESTIONS) {
+    const styled = claude.parseChoices(capture(`2.1.358-${name}`))!;
+    const bare = claude.parseChoices(unstyled(capture(`2.1.358-${name}`)))!;
+    assert.deepEqual([styled.identity, styled.question, styled.freeRow, styled.submitAway], [bare.identity, bare.question, bare.freeRow, bare.submitAway], name);
+  }
+});
+
+test('a description written as its label is leaves the option at its first row', () => {
+  // The descriptions of the dark theme are written in 248, the label under the cursor in 153 and the other with no colour.
+  const described = (as: string) => labelsOf(capture('2.1.358-question-dark-first-50').replaceAll('\x1b[38;5;248m', as));
+  assert.deepEqual(described('\x1b[39m'), [PLAN[0], 'Rewrite packages/storefront/src/component']);
+  assert.deepEqual(described('\x1b[38;5;153m'), ['Keep the current layout and only move the', PLAN[1]]);
+});
+
+test("a row only partly written as the label is is none of it: a description may start as the label is", () => {
+  const screen = capture('2.1.358-question-dark-first-50').replace('\x1b[38;5;248mOnly', '\x1b[38;5;153mOnly\x1b[38;5;248m');
+  assert.deepEqual(labelsOf(screen), PLAN);
+});
+
+test('a question keeps its row to write in, and its labels, whatever its footer says in a narrow pane', () => {
+  // With the cursor on that row, in a question with several answers, and on the row that moves on.
+  for (const name of ['question-dark-field-40', 'question-dark-multiple-40', 'question-dark-next-40']) {
+    const prompt = claude.parseChoices(capture(`2.1.358-${name}`))!;
+    assert.deepEqual([prompt.choices.length, prompt.freeRow?.key], [2, '3'], name);
+  }
+});
+
+test('«enter to confirm» alone is no question: other dialogs say it, and their indented rows are their options', () => {
+  const rows = [' Do you trust the files in this folder?', '', ' ❯ 1. Yes, proceed with the work in this', '      folder', '   2. No, exit', '', ' Enter to confirm · Esc to cancel'];
+  const prompt = claude.parseChoices(rows.join('\n'))!;
+  assert.equal(prompt.freeRow, undefined);
+  assert.deepEqual(prompt.choices.map((c) => c.label), ['Yes, proceed with the work in this folder', 'No, exit']);
+});

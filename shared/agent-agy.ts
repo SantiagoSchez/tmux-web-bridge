@@ -154,10 +154,12 @@ function readField(screen: string): FieldContent | null {
  */
 function withoutFieldText(screen: string): string {
   const rows = screen.split('\n');
+  // Looked for on the plain rows: on a screen with its styles, escapes break up what a row says.
+  const plain = plainRows(screen, false);
   let footer = rows.length - 1;
-  while (footer >= 0 && !FIELD_FOOTER.test(rows[footer]!)) footer--;
+  while (footer >= 0 && !FIELD_FOOTER.test(plain[footer]!)) footer--;
   let answer = footer - 1;
-  while (answer >= 0 && !YOUR_ANSWER.test(rows[answer]!.trimEnd())) answer--;
+  while (answer >= 0 && !YOUR_ANSWER.test(plain[answer]!.trimEnd())) answer--;
   return answer < 0 ? screen : [...rows.slice(0, answer + 1), ...rows.slice(footer)].join('\n');
 }
 

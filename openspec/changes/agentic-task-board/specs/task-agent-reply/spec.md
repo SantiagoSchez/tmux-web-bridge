@@ -16,6 +16,13 @@ While the agent of a task in Doing asks its owner a question or a permission, th
 - **WHEN** the owner looks at the board
 - **THEN** the card shows the question and one button per option
 
+#### Scenario: A question in a narrow window
+
+- **GIVEN** a task whose Claude asks with an option too long for a row of its window, which is as narrow as a phone
+- **WHEN** the owner looks at the card
+- **THEN** the option is there whole, without the description that Claude writes under it
+- **AND** the question takes an answer in the owner's words, as in a wide window
+
 #### Scenario: Answered in the terminal
 
 - **GIVEN** a card that shows a question
