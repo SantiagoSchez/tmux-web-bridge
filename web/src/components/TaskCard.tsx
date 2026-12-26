@@ -3,7 +3,7 @@ import { stateAgent } from '../../../shared/mascots';
 import type { BoardTask } from '../../../shared/types';
 import { openWindow } from '../router';
 import { hosts, spacePaletteOf } from '../state';
-import { taskStates } from '../taskBoard';
+import { openDetail, queuePlaces, taskStates } from '../taskBoard';
 import { ago, clock, duration } from '../time';
 import { IconBranch, IconMachine } from './icons';
 import { Mascot, type MascotPoseName } from './Mascot';
@@ -58,6 +58,8 @@ export function taskView(t: BoardTask) {
     /** How long it has been in that state («12 min»), or how long ago it was done («hace 3 h»); empty when unknown. */
     elapsed: since === undefined ? '' : done ? ago(since) : lasted(since),
     needs: !!status && waitsForOwner(status.state),
+    /** Why it waits in the queue, or its place in it; null for a task that is not queued. */
+    queue: status?.state === 'queued' ? (t.waiting ? `Espera: ${t.waiting}` : `Puesto ${queuePlaces.value.get(t.id)} de la cola`) : null,
     agent: (found && shown ? (found.pane?.state ? stateAgent(found.pane) : found.window.agent) : null) ?? t.agent,
     palette: space ? spacePaletteOf(t.host, space) : 1,
     pose: look.pose,
@@ -96,16 +98,12 @@ export function TaskPlaces({ view }: { view: TaskView }) {
   );
 }
 
-/**
- * One card: `place` is its place in the queue (Inbox), `onOpen` what tapping it does, when it does
- * anything.
- */
-export function TaskCard({ t, place, onOpen }: { t: BoardTask; place: number; onOpen?: () => void }) {
+/** One card. Tapping it opens its task's detail; `open` while the detail shows it. */
+export function TaskCard({ t, open }: { t: BoardTask; open: boolean }) {
   const view = taskView(t);
-  const queued = view.state === 'queued' ? (t.waiting ? `Espera: ${t.waiting}` : `Puesto ${place} de la cola`) : null;
   return (
     <li class={`tb-card ${t.column} ${view.needs ? 'needs' : ''}`} style={`--c:var(${view.color})`} data-task={t.id}>
-      {onOpen && <button type="button" class="tb-card-hit" aria-label={`${t.origin.title}. ${view.label}`} onClick={onOpen} />}
+      <button type="button" class="tb-card-hit" aria-label={`${t.origin.title}. ${view.label}`} aria-current={open || undefined} onClick={() => openDetail(t.id)} />
       <div class="tb-card-top">
         <TaskMascot view={view} />
         <div class="tb-card-body">
@@ -115,7 +113,7 @@ export function TaskCard({ t, place, onOpen }: { t: BoardTask; place: number; on
             {view.elapsed && <span>{view.elapsed}</span>}
           </p>
           {view.state === 'failed' && <p class="tb-card-meta">{t.error}</p>}
-          {queued && <p class="tb-card-meta">{queued}</p>}
+          {view.queue && <p class="tb-card-meta">{view.queue}</p>}
           <p class="tb-card-meta">{view.origin}</p>
           <TaskPlaces view={view} />
           {t.column === 'doing' && <ChangeLines pane={view.found?.pane} always />}

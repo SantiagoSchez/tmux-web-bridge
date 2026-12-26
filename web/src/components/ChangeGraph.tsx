@@ -5,7 +5,7 @@ import { layoutGraph, zoomOffsetY } from '../../../shared/change-graph';
 import { changeFacts } from '../../../shared/change-progress';
 import type { ChangeEntry, ChangeGraph, ChangeGraphNode, ChangeLane, ChangeProgress, ChangesResult, HostInfo } from '../../../shared/types';
 import { api } from '../api';
-import { dialog, hosts, paletteOpen, sheet, taskLayer } from '../state';
+import { dialog, hosts, paletteOpen, sheet, taskDetail, taskLayer } from '../state';
 import { openWindowKey, previewLayers, windowTabs, type FileOrigin, type PreviewLayer, type Tab } from '../windowTabs';
 import { openExplorer, openFile, qs } from './Files';
 import { IconChevronRight } from './icons';
@@ -211,7 +211,7 @@ export function OpenSpecChanges({ tabKey, tab, focus, at }: { tabKey: string; ta
     // Only with nothing over the tab, as the explorer's preview: an open drop-down's list, a sheet,
     // a dialog, the search or the «Tareas» board take Escape first.
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || dropdownOpen() || dialog.value || sheet.value || paletteOpen.value || taskLayer.value) return;
+      if (e.key !== 'Escape' || dropdownOpen() || dialog.value || sheet.value || paletteOpen.value || taskLayer.value || taskDetail.value) return;
       if (root.current?.closest('[inert]') || document.querySelector('.sheet-backdrop')) return;
       e.preventDefault();
       e.stopPropagation();

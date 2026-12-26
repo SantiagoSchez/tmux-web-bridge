@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'preact/hooks';
-import { columnName, DEFAULT_TASK_SETTINGS, inboxOrder } from '../../../shared/board';
-import type { BoardTask, TaskColumn } from '../../../shared/types';
+import { columnName, DEFAULT_TASK_SETTINGS } from '../../../shared/board';
+import type { TaskColumn } from '../../../shared/types';
 import { isDesktop, prefs } from '../prefs';
 import { closeTasks } from '../router';
-import { hubSettings, taskLayer, tasks } from '../state';
-import { boardView, taskStates } from '../taskBoard';
+import { hubSettings, taskDetail, taskLayer, tasks } from '../state';
+import { boardView, openDetail, taskStates } from '../taskBoard';
 import { IconActivity, IconBack, IconBell, IconClose, IconGear, IconPause } from './icons';
 import { Starfield } from './Starfield';
 import { ActionButton } from './taskActions';
-import { TaskCard, taskView } from './TaskCard';
+import { TaskCard } from './TaskCard';
+import { TaskDetail } from './TaskDetail';
 import { TaskExplorer } from './TaskExplorer';
 import { TaskForm } from './TaskForm';
 import { TaskLimits } from './TaskLimits';
@@ -31,27 +32,25 @@ export function Tasks() {
   const [tab, setTab] = useState<TaskColumn>('inbox');
   const layer = taskLayer.value;
   // What is open over the board goes with it.
-  useEffect(() => () => void (taskLayer.value = null), []);
+  useEffect(
+    () => () => {
+      taskLayer.value = null;
+      taskDetail.value = null;
+    },
+    [],
+  );
   const settings = hubSettings.value?.tasks ?? DEFAULT_TASK_SETTINGS;
   const view = boardView.value;
-  const queue = inboxOrder(tasks.value);
-
-  /** What tapping a task does: its window, while it is there. */
-  const opener = (t: BoardTask) => taskView(t).openWindow;
-  /** «Te esperan»: the most urgent one, or its column where it has no window to open. */
-  const openMostUrgent = () => {
-    const first = view.waiting[0];
-    const open = opener(first);
-    if (open) return open();
-    setTab(first.column);
-  };
+  const open = tasks.value.find((t) => t.id === taskDetail.value);
+  /** On a phone the detail covers the whole board, which is then out of reach. */
+  const covered = !desktop && !!open;
 
   return (
     <div class="tb">
       <Starfield />
-      <Header paused={settings.paused} onWaiting={openMostUrgent} />
+      <Header paused={settings.paused} inert={covered} />
       {!desktop && (
-        <div class="tb-tabs" role="tablist" aria-label="Columnas">
+        <div class="tb-tabs" role="tablist" aria-label="Columnas" inert={covered}>
           {COLUMNS.map((c) => {
             const waits = view.waiting.filter((t) => t.column === c).length;
             return (
@@ -65,22 +64,25 @@ export function Tasks() {
           })}
         </div>
       )}
-      <div class="tb-columns scroll">
-        {(desktop ? COLUMNS : [tab]).map((c) => (
-          <section key={c} class="tb-column">
-            {desktop && (
-              <h2 class="tb-column-head">
-                {columnName(c)} <span class="tb-count">{view[c].length}</span>
-              </h2>
-            )}
-            <ul class="tb-list" aria-label={columnName(c)}>
-              {view[c].map((t) => (
-                <TaskCard key={t.id} t={t} place={c === 'inbox' ? queue.findIndex((x) => x.id === t.id) + 1 : 0} onOpen={opener(t)} />
-              ))}
-            </ul>
-            {!view[c].length && <p class="tb-empty">{EMPTY[c]}</p>}
-          </section>
-        ))}
+      <div class="tb-body">
+        <div class="tb-columns scroll" inert={covered}>
+          {(desktop ? COLUMNS : [tab]).map((c) => (
+            <section key={c} class="tb-column">
+              {desktop && (
+                <h2 class="tb-column-head">
+                  {columnName(c)} <span class="tb-count">{view[c].length}</span>
+                </h2>
+              )}
+              <ul class="tb-list" aria-label={columnName(c)}>
+                {view[c].map((t) => (
+                  <TaskCard key={t.id} t={t} open={t.id === open?.id} />
+                ))}
+              </ul>
+              {!view[c].length && <p class="tb-empty">{EMPTY[c]}</p>}
+            </section>
+          ))}
+        </div>
+        {open && <TaskDetail t={open} />}
       </div>
       {layer?.kind === 'explorer' && <TaskExplorer />}
       {layer?.kind === 'edit' && <TaskForm origin={layer.task.origin} task={layer.task} close={() => (taskLayer.value = null)} />}
@@ -90,14 +92,14 @@ export function Tasks() {
 }
 
 /** The board's header: how many work, the paused queue, who waits, the queue's limits and «Añadir». */
-function Header({ paused, onWaiting }: { paused: boolean; onWaiting: () => void }) {
+function Header({ paused, inert }: { paused: boolean; inert: boolean }) {
   const desktop = isDesktop.value;
   const { doing, waiting } = boardView.value;
   const working = doing.filter((t) => taskStates.value.get(t.id)?.state === 'working').length;
   const text = `${working} trabajando${paused ? ', cola en pausa' : ''}`;
   const waits = waiting.length === 1 ? 'Te espera' : 'Te esperan';
   return (
-    <header class="wv-head">
+    <header class="wv-head" inert={inert}>
       {!desktop && (
         <button class="icon-btn" aria-label="Volver a la lista" onClick={closeTasks}>
           <IconBack />
@@ -123,7 +125,7 @@ function Header({ paused, onWaiting }: { paused: boolean; onWaiting: () => void 
         </div>
       </div>
       {waiting.length > 0 && (
-        <button type="button" class="tb-need" aria-label={`${waits} ${waiting.length}: ver la más urgente`} onClick={onWaiting}>
+        <button type="button" class="tb-need" aria-label={`${waits} ${waiting.length}: ver la más urgente`} onClick={() => openDetail(waiting[0].id)}>
           <IconBell />
           {desktop && <span>{waits}</span>}
           <span>{waiting.length}</span>

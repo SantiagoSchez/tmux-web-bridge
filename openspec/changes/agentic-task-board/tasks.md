@@ -78,14 +78,14 @@
 
 ## 8. The detail of a task
 
-- [ ] 8.1 Delegate this group to `ka-developer`: layers web, tasks 8.2 to 8.7, `design.md` and the spec deltas.
-- [ ] 8.2 Move `usePreviews` and `PaneShot` out of `Grid.tsx` to a file both use, with the option of one pane. Verify: the windows grid works as before.
-- [ ] 8.3 Write the detail: mascot, state, actions of each column, screen with «Ver ventana», what was asked for, link to the origin and warnings. It closes when its task leaves the board.
-- [ ] 8.4 Panel at the right from 900 px, under the board's header, which stays in use; whole screen below that width, with `taskDetail` counted in `backButton.ts` and closed by Escape after any window over the board.
-- [ ] 8.5 The top bar of the detail: the two arrows with `stepWaiting`, the place («1/5») or how many wait, and the close button; the order kept beside `taskDetail`, the focus that stays on the arrow and the announcement of the task it opens.
-- [ ] 8.6 Check who reads `taskLayer` (`panelBuild.ts`, `shortcuts.ts`, `ChangeGraph.tsx`, `TaskExplorer.tsx`) and give each one what it needs of the new kinds and of the detail.
-- [ ] 8.7 Verify in a browser: another card changes the panel on a computer, the arrows stay in the same place of the screen at 1440, 390 and 360 px, back closes one step at a time on a phone (a form opened from the detail included), and a keyboard reaches everything. `pnpm --filter web typecheck` passes.
-- [ ] 8.8 Commit the group with `/ka:commit`.
+- [x] 8.1 Delegate this group to `ka-developer`: layers web, tasks 8.2 to 8.7, `design.md` and the spec deltas.
+- [x] 8.2 Move `usePreviews` and `PaneShot` out of `Grid.tsx` to a file both use, with the option of one pane. Verify: the windows grid works as before.
+- [x] 8.3 Write the detail: mascot, state, actions of each column, screen with «Ver ventana», what was asked for, link to the origin and warnings. It closes when its task leaves the board.
+- [x] 8.4 Panel at the right from 900 px, under the board's header, which stays in use; whole screen below that width, with `taskDetail` counted in `backButton.ts` and closed by Escape after any window over the board.
+- [x] 8.5 The top bar of the detail: the two arrows with `stepWaiting`, the place («1/5») or how many wait, and the close button; the order kept beside `taskDetail`, the focus that stays on the arrow and the announcement of the task it opens.
+- [x] 8.6 Check who reads `taskLayer` (`panelBuild.ts`, `shortcuts.ts`, `ChangeGraph.tsx`, `TaskExplorer.tsx`) and give each one what it needs of the new kinds and of the detail.
+- [x] 8.7 Verify in a browser: another card changes the panel on a computer, the arrows stay in the same place of the screen at 1440, 390 and 360 px, back closes one step at a time on a phone (a form opened from the detail included), and a keyboard reaches everything. `pnpm --filter web typecheck` passes.
+- [x] 8.8 Commit the group with `/ka:commit`.
 
 ## 9. Answering and writing from the board
 

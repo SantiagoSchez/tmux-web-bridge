@@ -5078,6 +5078,15 @@ textarea.text-input {
 .layout.tasks-layout .tb-columns {
   overflow-y: auto;
 }
+/* Under the header: the columns and, from 900 px, the open task's detail at their right. */
+.tb-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.tb-body > .tb-columns {
+  min-width: 0;
+}
 @media (min-width: 900px) {
   .tb-columns {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -5126,6 +5135,11 @@ textarea.text-input {
 .tb-card-hit:focus-visible {
   outline: 2px solid var(--mauve);
   outline-offset: 1px;
+}
+/* The card whose detail is open. */
+.tb-card:has(> .tb-card-hit[aria-current]) {
+  border-color: var(--mauve);
+  box-shadow: 0 0 0 1px var(--mauve);
 }
 .tb-card-top {
   display: flex;
@@ -5192,7 +5206,8 @@ textarea.text-input {
 .tb-card .change-lines {
   margin-top: 4px;
 }
-.tb-card .change-line {
+.tb-card .change-line,
+.tb-detail .change-line {
   font-size: 13px;
   color: var(--tb-dim);
   white-space: normal;
@@ -5227,6 +5242,150 @@ textarea.text-input {
   .tb-add span {
     display: none;
   }
+}
+
+/* A task's detail (TaskDetail.tsx): over the whole board on a phone, at its right from 900 px.
+   --c is its state's colour, which tints its head. */
+.tb-detail {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--mantle);
+}
+@media (min-width: 900px) {
+  .tb-detail {
+    flex: 0 0 460px;
+    border-left: 1px solid var(--surface0);
+    border-top: 1px solid var(--surface0);
+  }
+  /* Narrower beside the panel, the columns keep a width that can be read: they scroll sideways. */
+  .tb-body:has(> .tb-detail) > .tb-columns {
+    grid-template-columns: repeat(3, minmax(232px, 1fr));
+    overflow-x: auto;
+  }
+}
+@media (max-width: 899px) {
+  .tb-detail {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    padding-top: var(--safe-top);
+  }
+}
+.tb-detail-bar {
+  display: flex;
+  align-items: center;
+  min-height: 53px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--surface0);
+}
+.tb-detail-close {
+  margin-left: auto;
+}
+.tb-walk {
+  display: flex;
+  align-items: center;
+  color: var(--tb-warm);
+}
+.tb-walk .icon-btn {
+  color: inherit;
+}
+.tb-walk .icon-btn[aria-disabled='true'] {
+  opacity: 0.4;
+  background: none;
+  cursor: default;
+}
+.tb-pos {
+  margin-left: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.tb-detail-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 16px;
+  background: color-mix(in srgb, var(--c) 8%, var(--mantle));
+}
+.tb-detail:focus-visible {
+  outline-offset: -2px;
+}
+.tb-detail-head .mascot {
+  --side: 72px;
+  --line: 72px;
+  margin: 0;
+}
+.tb-detail-title {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.tb-detail-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 16px calc(24px + var(--safe-bottom));
+  overflow-y: auto;
+}
+.tb-detail-body > * {
+  flex: none;
+  margin: 0;
+}
+.tb-detail-body > .tb-warnings {
+  padding-left: 18px;
+}
+.tb-detail-body h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+.tb-detail-body summary {
+  align-content: center;
+  min-height: var(--tap);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tb-prompt {
+  margin: 0;
+  font-size: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tb-detail-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* The agent's screen: as wide as its pane while that can be read, else it scrolls sideways. */
+.tb-screen {
+  container-type: inline-size;
+  margin-bottom: 8px;
+}
+.tb-screen-box {
+  height: min(calc(var(--rows, 8) * 1.2em + 18px), 45dvh);
+  overflow: auto;
+  overscroll-behavior-x: contain;
+  padding: 8px 10px;
+  border: 1px solid var(--surface0);
+  border-radius: 8px;
+  background: var(--base);
+  font-family: var(--mono);
+  /* JetBrains Mono cells are 0.6em wide. */
+  font-size: clamp(10px, calc((100cqw - 22px) / var(--cols, 80) / 0.6), 13px);
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
+}
+/* One pane alone: it flows from the corner, not at its place in the window. */
+.tb-screen .tile-pane {
+  display: block;
+  position: static;
+  width: calc(var(--w) * 0.6em);
+  height: auto;
+  overflow: visible;
 }
 
 /* ------------------------------------------------------------ automations */

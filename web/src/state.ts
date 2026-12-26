@@ -195,6 +195,12 @@ export interface ExplorerItem {
  */
 export const taskLayer = signal<{ kind: 'explorer'; place?: ExplorerPlace; viewing?: ExplorerItem; picked?: ExplorerItem } | { kind: 'edit'; task: BoardTask } | { kind: 'limits' } | null>(null);
 
+/**
+ * The task (its id) whose detail is open beside the «Tareas» board, or over it on a phone. A signal
+ * of its own, since a window of taskLayer can be open over it; opened with openDetail (taskBoard.ts).
+ */
+export const taskDetail = signal<string | null>(null);
+
 /** The activity of the last days, newest first (see ActivityEvent). */
 export const activity = signal<ActivityEvent[]>([]);
 
