@@ -157,7 +157,7 @@
 - [x] 17.3 Open the pull request with `/ka:commit --pr`.
 - [x] 17.4 Verify the new scope (group 13) with `/opsx:verify` and run the commands of group 15 again.
 - [x] 17.5 Rewrite the pull request's description to the new scope with `gh pr edit`.
-- [ ] 17.6 Run `/ka:review-pr` in rounds, each recorded with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
+- [x] 17.6 Run `/ka:review-pr` in rounds, each recorded with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
 
 ## 18. Update the feature catalogue
 <!-- ka-step: 7 -->
