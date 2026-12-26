@@ -44,6 +44,13 @@
 - [x] G.4 Check it in the browser at 740x300, 740x360 and 844x390, detailed and compact, with a card with an OpenSpec change and a message between agents.
 - [x] G.5 Run the full test commands, `ka pr-check --before-review` and `/opsx:verify`, and commit the group with `/ka:commit`.
 
+## Fix of round 3
+
+- [x] H.1 Delegate this group to `ka-developer`: layer web, finding R3-01, task H.2, `design.md` (D2) and the delta of `space-list`.
+- [x] H.2 R3-01: `styles.css`: the title of a card that wraps for its change lines leaves room for the state, in a short window and in the compact list, so both share one line whatever the title's length.
+- [x] H.3 Check it in the browser: the drawer at 740x300 and 844x390, detailed and compact, and the compact list on an upright phone, with titles from 4 to 60 characters and an OpenSpec change.
+- [x] H.4 Run the full test commands, `ka pr-check --before-review` and `/opsx:verify`, and commit the group with `/ka:commit`.
+
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

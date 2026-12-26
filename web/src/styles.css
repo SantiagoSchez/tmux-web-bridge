@@ -1824,6 +1824,11 @@ body.list-dragging * {
 .tree.compact .card-body .change-lines {
   flex-basis: 100%;
 }
+/* A wrapping row breaks on the title's whole text, so a long one would send the state to a line of
+   its own: it leaves the row's 8px gap and the state's least width, 5em of its 12px. */
+.tree.compact .card-body:has(> .change-lines) .card-title {
+  max-width: calc(100% - 8px - 60px);
+}
 /* The window header's change buttons give up their room before anything else: a wrapping row one
    button high, so a button that does not fit goes to a hidden line, whole, instead of showing in half. */
 .wv-changes {
@@ -1962,6 +1967,9 @@ body.list-dragging * {
   }
   .pending .card:not(.agent-card) .card-body .change-lines {
     flex-basis: 100%;
+  }
+  .pending .card:not(.agent-card) .card-body:has(> .change-lines) .card-title {
+    max-width: calc(100% - 8px - 60px);
   }
   .pending .card:not(.agent-card) .card-title {
     flex: 0 1 auto;

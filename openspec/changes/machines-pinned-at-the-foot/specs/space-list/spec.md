@@ -89,3 +89,9 @@ In a window up to 400 px high, the card of a pane SHALL take the one line it tak
 - **GIVEN** the detailed list, two panes that ask a question and a phone on its side, in a window 300 px high
 - **WHEN** the owner looks at «Pendientes», without scrolling
 - **THEN** the first card shows whole, in one line, and scrolling shows the second one whole
+
+#### Scenario: A long title and an OpenSpec change
+
+- **GIVEN** the drawer of a phone on its side, in a window 300 px high, with a card whose title does not fit beside its state and whose folder has an active OpenSpec change
+- **WHEN** the owner looks at the card
+- **THEN** the title is cut with «…» and shares its line with the state, and the change goes under that line

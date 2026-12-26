@@ -38,6 +38,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "d90735f0289489b63a06ed7b14f5114f2fd3a049",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-26T13:37:20.893Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -94,8 +110,8 @@
       "origin": "introduced",
       "round": 2,
       "sha": "1604978cc9fab57e905230c34a0d2822d4b42d0e",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -120,11 +136,31 @@
       "origin": "introduced",
       "round": 2,
       "sha": "1604978cc9fab57e905230c34a0d2822d4b42d0e",
+      "state": "fixed",
+      "fixedIn": 3,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    },
+    {
+      "id": "R3-01",
+      "severity": "REQUIRED",
+      "path": "web/src/styles.css",
+      "symbol": ".pending .card-body:has(> .change-lines)",
+      "line": 1960,
+      "title": "In the drawer of a phone on its side, a pending card with an OpenSpec change and a long title wraps its state to a second, cut line",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "ux",
+      "round": 3,
+      "sha": "d90735f0289489b63a06ed7b14f5114f2fd3a049",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "route": "fix",
+      "triage": null,
+      "route": null,
       "followUp": null
     }
   ],
