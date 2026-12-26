@@ -7,7 +7,9 @@ import type { ExplorerPlace } from './state';
 
 export interface Prefs {
   termFontSize: number;
-  /** The «Máquinas» block at the foot of the list is folded. */
+  /** The blocks of the side list folded to their titles: «Pendientes», «Espacios» and «Máquinas». */
+  pendingFolded: boolean;
+  spacesFolded: boolean;
   machinesFolded: boolean;
   /** "host:session name" of the spaces folded in the list. */
   collapsedSessions: string[];
@@ -54,7 +56,7 @@ export interface Prefs {
   wrapLines: boolean;
 }
 
-const DEFAULTS: Prefs = { termFontSize: 13, machinesFolded: false, collapsedSessions: [], silenceWhilePresent: false, theme: 'dark', skipPermissions: false, listView: 'detailed', mascots: true,
+const DEFAULTS: Prefs = { termFontSize: 13, pendingFolded: false, spacesFolded: false, machinesFolded: false, collapsedSessions: [], silenceWhilePresent: false, theme: 'dark', skipPermissions: false, listView: 'detailed', mascots: true,
   taskPlace: null, taskLaunch: {}, taskWorktree: false, worktreeBases: {}, launchAgents: {}, sidebarCollapsed: false, scratchpadsCollapsed: false, listWidth: COLUMN_DEFAULT.list, padsWidth: COLUMN_DEFAULT.pads, scheduledFolded: false, scratchpad: 0, shortcuts: {},
   padsTab: 'notes', treeHidden: false, changesTree: false, wrapLines: false };
 const KEY = 'tmux-web-bridge:prefs';

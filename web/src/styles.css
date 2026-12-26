@@ -935,17 +935,45 @@ button.limit-warn {
 
 /* ------------------------------------------------------------ tree */
 
+/* The side list: a column in which «Pendientes», the spaces and «Máquinas» each scroll in a box of
+   their own, which holds its side padding so that its scrollbar sits at the sidebar's edge. The list
+   itself scrolls only as a last resort, in a window so short that not even their minimums fit.
+   Its height is definite on the three places that show it (sidebar, phone's home and drawer), so the
+   shares below, in %, are of the whole list. */
 .tree {
   flex: 1;
   min-height: 0;
-  padding: 4px 12px calc(16px + var(--safe-bottom));
+  padding: 4px 0 var(--safe-bottom);
   display: flex;
   flex-direction: column;
+  overflow-y: auto;
 }
-/* At the bottom of the list, or of the sidebar when the list is short. */
+.tree > .banner {
+  flex-shrink: 0;
+  margin-inline: 12px;
+}
+/* The spaces take what the others leave, and at least half of the height: on a short screen it is
+   «Máquinas» that gives up rows. With something pending, at least a quarter. */
+.tree-list {
+  flex: 1 1 0;
+  min-height: 50%;
+  padding: 0 12px 12px;
+}
+.pending ~ .tree-list {
+  min-height: 25%;
+}
+/* With «Espacios» folded, this box still takes the free room, which keeps «Máquinas» at the foot, but
+   needs only what is left in it (its head and the notices). It scrolls that, down to a notice, once
+   «Máquinas» and then «Pendientes» are at their minimums: hence the three shrink factors. */
+.tree.spaces-folded .tree-list {
+  flex: 1 1 auto;
+  min-height: 52px;
+  padding-bottom: 8px;
+}
+/* Under the «Máquinas» block, or at the bottom of the list without it. */
 .version-footer {
-  margin-top: auto;
-  padding: 24px 4px 0;
+  flex-shrink: 0;
+  padding: 8px 16px;
   text-align: center;
   font: 11px/1.4 var(--mono);
   color: var(--overlay0);
@@ -964,6 +992,12 @@ button.limit-warn {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+/* A phone on its side: the lists need the footer's height, and the version is also in «Ajustes». */
+@media (max-height: 400px) {
+  .version-footer {
+    display: none;
+  }
+}
 .section-title {
   font-size: 12px;
   font-weight: 700;
@@ -972,20 +1006,66 @@ button.limit-warn {
   color: var(--overlay1);
   flex: 1;
 }
+/* The title of each of the list's blocks: one button, as wide as its block, that folds it. */
+.section-head {
+  flex-shrink: 0;
+  font-size: inherit;
+}
+.section-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 16px;
+  text-align: left;
+}
+.section-aside {
+  font-size: 11px;
+  font-weight: normal;
+  color: var(--overlay1);
+  font-variant-numeric: tabular-nums;
+}
+/* As tall as its cards, up to a third of the list; then they scroll under the title. The line tells a
+   card the box cuts from the list that follows. */
 .pending {
-  padding-top: 12px;
+  flex-shrink: 0;
+  max-height: 33.33%;
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid var(--surface0);
 }
 .pending .section-title {
   color: var(--mauve);
-  margin: 0 4px 8px;
 }
+/* With «Espacios» folded it may take three fifths, and gives room back only once «Máquinas» is at its
+   minimum (see .machines), never under its title (41px with the line) and a compact card (64px). */
+.tree.spaces-folded .pending:not(.folded) {
+  flex-shrink: 1000;
+  max-height: 60%;
+  min-height: 105px;
+}
+/* In a low window the title keeps the height of a line, so that a card, detailed above 400px, still fits
+   whole under it. */
+@media (max-height: 450px) {
+  .pending .section-toggle {
+    min-height: 21px;
+  }
+}
+/* The padding is the room of a fresh card's ring, 12px around it, which the box would cut; the
+   scroll padding keeps that room when a card is scrolled into view. */
 .cards {
   list-style: none;
+  min-height: 0;
   margin: 0;
-  padding: 0;
+  padding: 12px;
+  scroll-padding-block: 12px;
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+.cards[hidden] {
+  display: none;
 }
 .card {
   width: 100%;
@@ -1092,7 +1172,21 @@ body.list-dragging * {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 0 0 4px;
+  --head-gap: 8px;
+  padding-top: var(--head-gap);
+}
+/* The title takes the room up to the head's buttons, and is as tall as them. */
+.space-head .section-head {
+  flex: 1;
+  min-width: 0;
+}
+/* It also takes the padding above the head, moving nothing: the load line of a single machine covers
+   its bottom 10px. The focus ring goes inside, as the list's box would cut it at the top. */
+.space-head .section-toggle {
+  min-height: calc(36px + var(--head-gap));
+  margin-top: calc(-1 * var(--head-gap));
+  padding: var(--head-gap) 0 0 4px;
+  outline-offset: -2px;
 }
 /* A machine out of reach whose spaces left the list, at its top: the button that shows its row and,
    beside it, the one that closes the notice. */
@@ -1188,38 +1282,35 @@ body.list-dragging * {
 .session-toggle .session-summary ~ .machine-badge {
   margin-left: 0;
 }
-/* «Máquinas», at the foot of the list. */
+/* «Máquinas», at the foot of the list: as tall as its rows, five at most, and fewer on a short
+   screen, at least one whole; the rest scroll under its title. */
 .machines {
-  margin-top: 20px;
+  --machine-row: 40px;
+  min-height: 45px; /* its title, line included: never under the footer */
+  display: flex;
+  flex-direction: column;
   border-top: 1px solid var(--surface0);
   padding-top: 4px;
 }
-.machines h2 {
-  font-size: inherit;
+/* Unfolded: its title and one row. */
+.machines:has(> ul) {
+  min-height: calc(45px + var(--machine-row));
+}
+/* With «Espacios» folded both this block and «Pendientes» can shrink: this one first. */
+.tree.spaces-folded .machines {
+  flex-shrink: 1000000;
 }
 .machines ul {
   list-style: none;
+  min-height: var(--machine-row);
+  max-height: calc(5 * var(--machine-row));
   margin: 0;
-  padding: 0;
-}
-.machines-toggle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 40px;
-  padding-left: 4px;
-  text-align: left;
-}
-.machines-summary {
-  font-size: 11px;
-  font-weight: normal;
-  color: var(--overlay1);
+  padding: 0 12px;
 }
 .machine-row {
   display: flex;
   align-items: center;
-  min-height: 40px;
+  height: var(--machine-row);
   padding-left: 4px;
 }
 /* Beside the «⋯», never under it: the line takes no tap from the button. The line starts under the
@@ -1264,7 +1355,7 @@ body.list-dragging * {
   text-overflow: ellipsis;
   cursor: default;
 }
-/* Under «Espacios», lined up with the title, rising into the head to sit close under it, and only as wide as its text. */
+/* Under «Espacios», lined up with its chevron, rising into the head to sit close under it, and only as wide as its text. */
 .machine-line.head {
   position: relative;
   width: fit-content;
@@ -1408,10 +1499,6 @@ body.list-dragging * {
 /* Pressed: a ring rather than a darker fill, which would take the words under 4.5:1. */
 .agent-btns .btn:active {
   box-shadow: inset 0 0 0 2px currentColor;
-}
-/* Scrolled to on arrival: keep the "Pendientes" title in view above it. */
-.pending .cards li {
-  scroll-margin-top: 44px;
 }
 .card.fresh {
   animation: pending-pulse 1.4s ease-out 7;
@@ -1779,6 +1866,11 @@ body.list-dragging * {
 .tree.compact .card-body .change-lines {
   flex-basis: 100%;
 }
+/* A wrapping row breaks on the title's whole text, so a long one would send the state to a line of
+   its own: it leaves the row's 8px gap and the state's least width, 5em of its 12px. */
+.tree.compact .card-body:has(> .change-lines) .card-title {
+  max-width: calc(100% - 8px - 60px);
+}
 /* The window header's change buttons give up their room before anything else: a wrapping row one
    button high, so a button that does not fit goes to a hidden line, whole, instead of showing in half. */
 .wv-changes {
@@ -1822,7 +1914,7 @@ body.list-dragging * {
 /* The condensed list (Ajustes › Apariencia): each row one line, lower, less space between
    spaces; what goes under the name in the detailed one follows it, small, cut if it does not fit. */
 .tree.compact .space-head {
-  padding-top: 4px;
+  --head-gap: 4px;
 }
 .tree.compact .session {
   margin-top: 4px;
@@ -1873,9 +1965,6 @@ body.list-dragging * {
   min-width: 5em;
   font-size: 12px;
 }
-.tree.compact .pending {
-  padding-top: 8px;
-}
 .tree.compact .cards {
   gap: 4px;
 }
@@ -1886,6 +1975,51 @@ body.list-dragging * {
 }
 .tree.compact .card-icon {
   font-size: 17px;
+}
+/* A phone on its side: a pane's pending card takes the compact list's one line, in either view, so it
+   shows whole in the third «Pendientes» has there. A message between agents keeps its lines. The card's
+   declarations are those of the `.tree.compact` rules for `.card`, `.card-icon`, `.card-body`,
+   `.card-title`, `.card-meta` and `.change-lines` above: keep both alike. */
+@media (max-height: 400px) {
+  /* The title and line (22px) and the box of one compact card (46px). */
+  .tree.spaces-folded .pending:not(.folded) {
+    min-height: 68px;
+  }
+  .cards {
+    padding-block: 3px;
+    scroll-padding-block: 3px;
+  }
+  .pending .card:not(.agent-card) {
+    min-height: 40px;
+    padding: 6px 12px;
+    gap: 10px;
+  }
+  .pending .card:not(.agent-card) .card-icon {
+    font-size: 17px;
+  }
+  .pending .card:not(.agent-card) .card-body {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .pending .card:not(.agent-card) .card-body:has(> .change-lines) {
+    flex-wrap: wrap;
+  }
+  .pending .card:not(.agent-card) .card-body .change-lines {
+    flex-basis: 100%;
+  }
+  .pending .card:not(.agent-card) .card-body:has(> .change-lines) .card-title {
+    max-width: calc(100% - 8px - 60px);
+  }
+  .pending .card:not(.agent-card) .card-title {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .pending .card:not(.agent-card) .card-meta {
+    flex: 1 1 0;
+    min-width: 5em;
+    font-size: 12px;
+  }
 }
 
 /* ------------------------------------------------------------ windows grid */
@@ -2778,6 +2912,9 @@ body.list-dragging * {
   }
   .tasks-layout .sheet-grip {
     display: none;
+  }
+  .tasks-layout .sheet.palette-sheet {
+    max-width: 640px;
   }
 }
 @media (max-width: 899px) {
@@ -7529,16 +7666,15 @@ button.pads-origin:hover {
   /* .menu-icon svg sets a margin of its own, which would leave the box's height in the line. */
   margin-block: calc((var(--line) - var(--side)) / 2);
 }
-/* «Colores de las mascotas»: the 20 palettes of a space's mascots, two columns on the phone, four on a wide sheet. */
+/* «Colores de las mascotas»: the 20 palettes of a space's mascots, in as many columns as the sheet's own
+   width holds. 130px takes three mascots, and leaves two columns at 320px, classic scrollbar included. */
+.layout.desktop .sheet.palette-sheet {
+  max-width: 640px;
+}
 .palette-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
   gap: 8px;
-}
-@media (min-width: 600px) {
-  .palette-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
 }
 .palette-opt {
   display: flex;
@@ -7546,7 +7682,7 @@ button.pads-origin:hover {
   align-items: center;
   gap: 6px;
   min-height: var(--tap);
-  padding: 10px 6px 8px;
+  padding: 10px 2px 8px;
   border-radius: 12px;
   background: var(--crust);
   border: 2px solid transparent;
@@ -7558,8 +7694,10 @@ button.pads-origin:hover {
   color: var(--text);
 }
 .palette-mascots {
-  display: inline-flex;
-  gap: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
 }
 .palette-mascots .mascot {
   --side: 2.6em;

@@ -14,7 +14,7 @@ import { applyHostOrder, dialog, hosts, hubSettings, isSolo, listedSpaces, multi
 import { kitBehind, kitUpdating, latestRelease } from './updates';
 import { hub } from './ws';
 import { openChange, openChanges, openFile } from './components/Files';
-import { IconSearch } from './components/icons';
+import { IconPalette, IconSearch } from './components/icons';
 
 // Tree actions shared by the list and the window view. Anything that destroys
 // something asks first.
@@ -316,7 +316,7 @@ export function windowMenu(
     ...(solo
       ? [
           { label: 'Renombrar espacio', icon: '✎', run: () => renameSession(host, session) },
-          { label: 'Colores de las mascotas', icon: '🎨', run: () => mascotPalettes(host, session) },
+          { label: 'Colores de las mascotas', icon: h(IconPalette, null), run: () => mascotPalettes(host, session) },
         ]
       : []),
     { label: 'Renombrar ventana', icon: '✎', run: () => renameWindow(host, window) },
@@ -346,7 +346,7 @@ export function sessionMenu(host: HostInfo, session: SessionInfo): void {
   const items: MenuItem[] = [
     { label: 'Nueva ventana', icon: '＋', run: () => newWindow(host, session) },
     { label: 'Renombrar espacio', icon: '✎', run: () => renameSession(host, session) },
-    { label: 'Colores de las mascotas', icon: '🎨', run: () => mascotPalettes(host, session) },
+    { label: 'Colores de las mascotas', icon: h(IconPalette, null), run: () => mascotPalettes(host, session) },
     ...spaceOrderItems(host, session),
     { label: 'Cerrar espacio', icon: '✕', danger: true, run: () => killSession(host, session) },
   ];

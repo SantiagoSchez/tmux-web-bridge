@@ -1,0 +1,7 @@
+{
+  "type": "fixed",
+  "scope": "web",
+  "description": "Corregidas las mascotas de «Colores de las mascotas», que se salían de su recuadro e invadían el de al lado. La opción que abre ese diálogo lleva ahora un icono del mismo estilo que el resto de su menú, en lugar de un emoji",
+  "pr": "252",
+  "breaking": false
+}

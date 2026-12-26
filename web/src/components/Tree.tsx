@@ -22,29 +22,32 @@ import { IconBranch, IconClose, IconMore, IconPlus, IconScheduled, IconWorktree 
 import { StateIcon } from './Mascot';
 import { openScheduled } from './Scheduled';
 
-/** Home: the machines out of reach, what needs you, every machine's spaces in one list and, at its foot, the machines. */
+/**
+ * Home: what needs you, every machine's spaces in one list, under the notices of those out of
+ * reach, and, at its foot, the machines. Each of the three folds from its title and scrolls in a
+ * box of its own (`.scroll`; styles.css shares out the height, and scrolls the list itself only when
+ * not even their minimums fit).
+ */
 export function Tree() {
   const list = hosts.value;
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => (ref.current ? guardTouch(ref.current) : undefined), []);
   return (
-    <div ref={ref} class={`tree scroll ${prefs.value.listView === 'compact' ? 'compact' : ''}`}>
+    <div ref={ref} class={`tree ${prefs.value.listView === 'compact' ? 'compact' : ''} ${prefs.value.spacesFolded ? 'spaces-folded' : ''}`}>
       {wsStatus.value === 'closed' && <div class="banner">Sin conexión con el servidor central. Reintentando…</div>}
-      <OfflineNotices />
       <Pending />
-      {list.length > 0 && (
-        <>
-          <Spaces />
-          <Machines />
-        </>
-      )}
-      {list.length === 0 && wsStatus.value === 'open' && <p class="dim pad">No hay máquinas configuradas.</p>}
+      <div class="tree-list scroll">
+        <OfflineNotices />
+        {list.length > 0 && <Spaces />}
+        {list.length === 0 && wsStatus.value === 'open' && <p class="dim pad">No hay máquinas configuradas.</p>}
+      </div>
+      {list.length > 0 && <Machines />}
       <VersionFooter />
     </div>
   );
 }
 
-/** The hub's version and the date of its release, at the bottom of the list, and the branch it runs, if any. */
+/** The hub's version and the date of its release, under the list's three boxes, and the branch it runs, if any. */
 function VersionFooter() {
   const info = updateInfo.value;
   if (!info) return null;
@@ -68,6 +71,25 @@ function VersionFooter() {
   );
 }
 
+/**
+ * The title of one of the list's three blocks: pressing it folds the block, a choice each device
+ * keeps under `pref`. `aside` goes at its right end, inside the button, so a screen reader reads both.
+ */
+function SectionTitle({ title, pref, aside }: { title: string; pref: 'pendingFolded' | 'spacesFolded' | 'machinesFolded'; aside?: string | number }) {
+  const folded = prefs.value[pref];
+  return (
+    <h2 class="section-head">
+      <button type="button" class="section-toggle" aria-expanded={!folded} onClick={() => setPref(pref, !folded)}>
+        <span class={`chevron ${folded ? '' : 'open'}`} aria-hidden="true">
+          ›
+        </span>
+        <span class="section-title">{title}</span>
+        {aside !== undefined && <span class="section-aside">{aside}</span>}
+      </button>
+    </h2>
+  );
+}
+
 /** Panes that just started waiting: highlighted for a few seconds. */
 const FRESH_MS = 10_000;
 
@@ -77,6 +99,9 @@ function Pending() {
   const seen = useRef<Set<string> | null>(null);
   const cards = useRef(new Map<string, HTMLElement>());
   const [fresh, setFresh] = useState<Set<string>>(new Set());
+  // Each highlight ends on its own, whatever changes meanwhile: one left on would pulse again when «Pendientes» unfolds.
+  const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   // A pane that becomes pending (or changes, e.g. from busy to question) scrolls into view and pulses.
   useEffect(() => {
@@ -89,15 +114,20 @@ function Pending() {
     setFresh((f) => new Set([...f, ...added]));
     const el = cards.current.get(added[0]);
     el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    const t = setTimeout(() => setFresh((f) => new Set([...f].filter((k) => !added.includes(k)))), FRESH_MS);
-    return () => clearTimeout(t);
+    const t = setTimeout(() => {
+      timers.current.delete(t);
+      setFresh((f) => new Set([...f].filter((k) => !added.includes(k))));
+    }, FRESH_MS);
+    timers.current.add(t);
   }, [items.map((p) => `${p.host.id}:${p.pane.id}:${p.pane.state}`).join('|')]);
 
   if (items.length === 0 && messages.length === 0) return null;
+  const folded = prefs.value.pendingFolded;
   return (
-    <section class="pending">
-      <h2 class="section-title">Pendientes</h2>
-      <ul class="cards">
+    <section class={`pending ${folded ? 'folded' : ''}`}>
+      <SectionTitle title="Pendientes" pref="pendingFolded" aside={items.length + messages.length} />
+      {/* Hidden, not removed: a message shown whole stays so. */}
+      <ul class="cards scroll" hidden={folded}>
         {messages.map((m) => (
           <li key={`agent-${m.id}`}>
             <AgentMessageCard message={m} />
@@ -188,7 +218,7 @@ function Spaces() {
   return (
     <section class="spaces">
       <div class="space-head">
-        <h2 class="section-title">Espacios</h2>
+        <SectionTitle title="Espacios" pref="spacesFolded" aside={spaces.length} />
         <div class="head-btns">
           <button class="icon-btn head-btn" aria-label="Nuevo espacio" title="Nuevo espacio" disabled={!connected} onClick={newSpace}>
             <IconPlus />
@@ -212,12 +242,9 @@ function Spaces() {
           </button>
         </div>
       )}
-      {/* Only the spaces' rows: a drag takes their parent as where they may be dropped. */}
-      <div>
-        {spaces.map((s, i) => (
-          <SessionBlock key={spaceRowId(s.host, s.session)} {...s} index={i} last={i === spaces.length - 1} />
-        ))}
-      </div>
+      {!prefs.value.spacesFolded && spaces.map((s, i) => (
+        <SessionBlock key={spaceRowId(s.host, s.session)} {...s} index={i} last={i === spaces.length - 1} />
+      ))}
     </section>
   );
 }
@@ -243,17 +270,9 @@ function Machines() {
   const folded = prefs.value.machinesFolded;
   return (
     <section class="machines">
-      <h2>
-        <button class="machines-toggle" aria-expanded={!folded} onClick={() => setPref('machinesFolded', !folded)}>
-          <span class={`chevron ${folded ? '' : 'open'}`} aria-hidden="true">
-            ›
-          </span>
-          <span class="section-title">Máquinas</span>
-          {folded && <span class="machines-summary">{connectedSummary(list)}</span>}
-        </button>
-      </h2>
+      <SectionTitle title="Máquinas" pref="machinesFolded" aside={folded ? connectedSummary(list) : undefined} />
       {!folded && (
-        <ul>
+        <ul class="scroll">
           {list.map((h, i) => (
             <MachineRow key={h.id} host={h} index={i} last={i === list.length - 1} />
           ))}

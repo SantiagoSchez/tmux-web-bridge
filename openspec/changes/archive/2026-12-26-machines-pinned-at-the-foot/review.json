@@ -1,0 +1,317 @@
+{
+  "version": 1,
+  "pr": 252,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": [
+      {
+        "reason": "The owner asked in the chat to fold the spaces and the pending cards, each with its count, to draw the palette entry of the menus as an icon of the set, and to keep the mascots of the palette dialog inside their boxes",
+        "at": "2026-12-26T13:48:36.021Z",
+        "afterRound": 4
+      }
+    ]
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "ac5f0c99160871a527ed3eb6703a33bfac12e06d",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-26T13:22:32.610Z",
+      "counts": {
+        "critical": 0,
+        "required": 2,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "1604978cc9fab57e905230c34a0d2822d4b42d0e",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-26T13:30:29.990Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "d90735f0289489b63a06ed7b14f5114f2fd3a049",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-26T13:37:20.893Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 4,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "be17a857898c136254b6c11808645ecc28a54ed0",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-26T13:41:23.635Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 5,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "b18e147b33b0d225287aa56c806277df766d39f9",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-26T14:05:40.937Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 6,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "ec9e1021a8e06b7f45377a95f210c06e7b7a49b6",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-26T14:11:50.787Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 7,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "d59df9e44cfc795962650751a9306f6add132b0c",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-26T14:14:06.383Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 99,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "web/src/listDrag.ts",
+      "symbol": "startListDrag",
+      "title": "A row lifted near the edge of its box scrolls the list and changes place without the finger moving",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "ac5f0c99160871a527ed3eb6703a33bfac12e06d",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 1235,
+      "category": "contract",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-02",
+      "severity": "REQUIRED",
+      "path": "web/src/styles.css",
+      "symbol": ".machines ul",
+      "title": "On a phone on its side with something pending no machine row fits, so the offline notice cannot bring its row into view",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "ac5f0c99160871a527ed3eb6703a33bfac12e06d",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 35,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
+      "id": "R2-01",
+      "severity": "REQUIRED",
+      "path": "openspec/changes/machines-pinned-at-the-foot/proposal.md",
+      "symbol": "Modified Capabilities",
+      "title": "The delta leaves out hub-version, whose requirement promises the footer that windows up to 400 px high now hide",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "1604978cc9fab57e905230c34a0d2822d4b42d0e",
+      "state": "fixed",
+      "fixedIn": 3,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 1005,
+      "category": "ux",
+      "reasoning": "Measured in Chrome with the real stylesheet: at 740x300 the cards box (.cards) is 43.5 px high and a detailed card 65.2 px, so on a phone on its side the owner sees little more than the window name and cannot scroll the card whole into view. The line this change adds to web-standards.md asks, at that very size with cards pending, whether each box still shows a whole row.",
+      "triage": {
+        "holds": true,
+        "harm": "cost",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "At 740x300 the 33.33% cap on .pending leaves .cards about 43.5 px for a detailed card of at least 60 px, so the owner must scroll within a cut card to read it, though it stays tappable and all its text reachable."
+      },
+      "id": "R2-02",
+      "severity": "SUGGESTION",
+      "path": "web/src/styles.css",
+      "symbol": ".pending",
+      "title": "No detailed pending card fits whole in a window under about 365 px high",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "1604978cc9fab57e905230c34a0d2822d4b42d0e",
+      "state": "fixed",
+      "fixedIn": 3,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    },
+    {
+      "line": 1960,
+      "category": "ux",
+      "reasoning": null,
+      "triage": null,
+      "id": "R3-01",
+      "severity": "REQUIRED",
+      "path": "web/src/styles.css",
+      "symbol": ".pending .card-body:has(> .change-lines)",
+      "title": "In the drawer of a phone on its side, a pending card with an OpenSpec change and a long title wraps its state to a second, cut line",
+      "origin": "introduced",
+      "round": 3,
+      "sha": "d90735f0289489b63a06ed7b14f5114f2fd3a049",
+      "state": "fixed",
+      "fixedIn": 4,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 105,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
+      "id": "R5-01",
+      "severity": "REQUIRED",
+      "path": "openspec/changes/machines-pinned-at-the-foot/specs/space-list/spec.md",
+      "symbol": "The pending cards fold",
+      "title": "El pliegue de «Pendientes» condiciona un requisito de agent-messaging que el cambio no incluye como MODIFIED",
+      "origin": "introduced",
+      "round": 5,
+      "sha": "b18e147b33b0d225287aa56c806277df766d39f9",
+      "state": "fixed",
+      "fixedIn": 6,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 1182,
+      "category": "ux",
+      "reasoning": ".machine-line.head (margin-top -10px, position: relative) queda por encima del botón de 36 px que ahora pliega los espacios: en el ancho de la línea solo pliegan 26 px, y en el móvil un toque algo bajo enseña el detalle de la carga en lugar de plegar.",
+      "triage": {
+        "holds": true,
+        "harm": "defect",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "With a single connected machine that has a load reading, .machine-line.head (position: relative, margin-top: -10px) paints over the bottom 10 px of the new unpositioned 36 px .section-toggle, so across the line's width a tap there opens the load detail instead of folding «Espacios», while the neighbouring .head-btns are raised with z-index: 1 to avoid exactly this."
+      },
+      "id": "R5-02",
+      "severity": "SUGGESTION",
+      "path": "web/src/styles.css",
+      "symbol": ".space-head .section-toggle",
+      "title": "Con una sola máquina, la línea de carga tapa los 10 px de abajo del botón «Espacios»",
+      "origin": "introduced",
+      "round": 5,
+      "sha": "b18e147b33b0d225287aa56c806277df766d39f9",
+      "state": "fixed",
+      "fixedIn": 6,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    },
+    {
+      "line": 20,
+      "category": "artifacts",
+      "reasoning": "The scenario says a tap on the notification opens «Pendientes», where the card shows the whole 1200-character text. The requirement added below it says the tap leaves «Pendientes» as it was, so on a folded device the archived spec gives two outcomes for the same tap; and unfolded, the list's card cuts any text over 280 characters until «Ver todo» (MESSAGE_CUT in web/src/components/AgentMessage.tsx). Whoever checks the panel against the spec would report a defect that is not one.",
+      "triage": {
+        "holds": true,
+        "harm": "cost",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "Tree.tsx renders the list's card without `whole`, so a 1200-character text stays clamped to 5 lines until «Ver todo», and with «Pendientes» folded no card shows, so the scenario's unconditional «the card shows the whole text» contradicts the requirement added below it and misleads whoever checks the panel against the spec, while the panel itself behaves as designed."
+      },
+      "id": "R6-01",
+      "severity": "SUGGESTION",
+      "path": "openspec/changes/machines-pinned-at-the-foot/specs/agent-messaging/spec.md",
+      "symbol": "A message waits for the owner's decision",
+      "title": "El escenario del texto que no cabe en la notificación no dice que «Pendientes» está desplegado ni que la tarjeta corta el texto",
+      "origin": "introduced",
+      "round": 6,
+      "sha": "ec9e1021a8e06b7f45377a95f210c06e7b7a49b6",
+      "state": "fixed",
+      "fixedIn": 7,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null,
+  "humanReview": {
+    "kind": "taken-as-good",
+    "reviewer": null,
+    "sha": "48706cd4453c31baa204ac4fe9375834a2c0905c",
+    "at": "2026-12-26T14:18:25.627Z"
+  }
+}

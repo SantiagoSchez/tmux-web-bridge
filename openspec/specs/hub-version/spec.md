@@ -8,7 +8,7 @@ What the hub says about the code it runs. The footer at the bottom of the side l
 
 ### Requirement: The sidebar names the branch the hub runs
 
-When the hub was deployed from a branch, the footer at the bottom of the side list SHALL show, under the hub's version and the date of its release, a line «rama <branch>» with the branch's name. A hub deployed from a release, or installed or updated by hand, SHALL show no such line. A name longer than the room left SHALL be cut with «…», and the whole name SHALL show on hover.
+When the hub was deployed from a branch, the footer at the bottom of the side list SHALL show, under the hub's version and the date of its release, a line «rama <branch>» with the branch's name. A hub deployed from a release, or installed or updated by hand, SHALL show no such line. A window up to 400 px high SHALL show no footer. A name longer than the room left SHALL be cut with «…», and the whole name SHALL show on hover.
 
 #### Scenario: A hub deployed from a pull request's branch
 
@@ -33,6 +33,12 @@ When the hub was deployed from a branch, the footer at the bottom of the side li
 - **GIVEN** the hub deployed from the branch `feature/276-add-catalan-as-a-generation-language`, in a sidebar narrower than the name
 - **WHEN** the owner looks at the footer
 - **THEN** the branch line is cut with «…», and hovering it shows the whole name
+
+#### Scenario: A phone on its side
+
+- **GIVEN** the hub deployed from the branch `feature/42-dark-mode`, and the side list in a window 360 px high
+- **WHEN** the owner looks at the bottom of the side list
+- **THEN** no footer shows, and Ajustes still tells the version and the branch
 
 ### Requirement: The hub tells which commit it runs
 

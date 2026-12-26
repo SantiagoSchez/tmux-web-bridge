@@ -2436,7 +2436,7 @@ Junto a «Espacios» hay un solo botón «Nuevo espacio» y un solo «Programar 
 ### El aviso de una máquina sin conexión
 <!-- capability: space-list; requirement: a-machine-out-of-reach-is-told-at-the-top-of-the-list -->
 
-Mientras los espacios de una máquina sin conexión no salen en la lista, un aviso encima de los espacios lo dice, esté el bloque «Máquinas» plegado o no y salvo que lo hayas cerrado: «mac sin conexión: sus 2 espacios no se ven», «mac sin conexión: su espacio no se ve» si tiene uno, o solo «mac sin conexión» si no se le conoce ninguno. Al pulsarlo, el bloque se despliega y deja a la vista la fila de esa máquina.
+Mientras los espacios de una máquina sin conexión no salen en la lista, un aviso lo dice encima de los espacios, debajo de «Pendientes» si hay algo pendiente, esté el bloque «Máquinas» plegado o no y salvo que lo hayas cerrado: «mac sin conexión: sus 2 espacios no se ven», «mac sin conexión: su espacio no se ve» si tiene uno, o solo «mac sin conexión» si no se le conoce ninguno. Al pulsarlo, el bloque se despliega y deja a la vista la fila de esa máquina.
 
 Cuando la máquina vuelve, el aviso se va y sus espacios salen en su sitio. Un corte tan breve que sus espacios no llegan a dejar la lista no muestra ningún aviso.
 
@@ -2461,6 +2461,43 @@ Donde el panel enseña ventanas o paneles de varios espacios, van por el número
 - los resultados de la búsqueda en «Ventanas»;
 - la vista de ventanas;
 - el salto al siguiente panel de un estado desde la franja de límites de uso.
+
+### Los espacios tienen su propio scroll
+<!-- capability: space-list; requirement: the-spaces-scroll-on-their-own -->
+
+La lista lateral tiene tres partes, y cada una se desplaza por su cuenta: «Pendientes» arriba, los espacios en medio y el bloque «Máquinas» abajo. Los espacios, con los avisos de máquinas sin conexión encima, tienen su propia barra de scroll: puedes bajar hasta el último sin perder de vista lo pendiente ni las máquinas.
+
+Los espacios ocupan la altura que dejan las otras dos partes, así que al plegar «Máquinas» se ven más. Siempre conservan al menos la mitad de la altura de la lista lateral, o una cuarta parte mientras hay algo pendiente. Con «Espacios» plegado, esa parte solo necesita el sitio de lo que sigue enseñando, y se desplaza si la ventana es demasiado baja para verlo entero.
+
+### «Pendientes», siempre a la vista
+<!-- capability: space-list; requirement: the-pending-cards-scroll-on-their-own -->
+
+Mientras hay algo pendiente, «Pendientes» sigue a la vista en lo alto de la lista lateral, estés donde estés en los espacios. Crece con sus tarjetas hasta un tercio de la altura de la lista, o hasta tres quintos si pliegas «Espacios»; si no caben, se desplazan bajo su título, con su propia barra de scroll. Con una sola tarjeta corta ocupa solo lo que mide, y cuando no queda nada pendiente desaparece y deja su sitio a los espacios.
+
+Cuando un panel empieza a esperarte y su tarjeta queda fuera de la vista, «Pendientes» se desplaza hasta ella sin mover los espacios.
+
+### Las tarjetas de «Pendientes» en una ventana baja
+<!-- capability: space-list; requirement: a-pending-card-takes-one-line-in-a-short-window -->
+
+En una ventana de hasta 400 px de alto, como la de un móvil tumbado, la tarjeta de un panel ocupa una sola línea, igual que en la lista compacta, aunque uses la detallada. Así se ve entera en el poco sitio que hay. Un título largo se corta con «…» y comparte la línea con el estado.
+
+Si la carpeta del panel tiene cambios de OpenSpec, su estado va debajo de esa línea, y puede que tengas que desplazar las tarjetas para verlo. Los mensajes entre agentes conservan todas sus líneas.
+
+### Plegar «Pendientes»
+<!-- capability: space-list; requirement: the-pending-cards-fold -->
+
+El título de «Pendientes» pliega sus tarjetas y las vuelve a desplegar. Plegado, solo queda el título, y los espacios aprovechan el sitio. A su derecha, plegado o no, sale el número de tarjetas: los paneles que te esperan y los mensajes entre agentes por contestar.
+
+Una tarjeta nueva no lo despliega: si estaba plegado con 3, sigue plegado y dice 4. Empieza desplegado y cada dispositivo recuerda cómo lo dejaste, aunque entretanto no quede nada pendiente. Un lector de pantalla lee el título como un botón, dice si está plegado y lee el número.
+
+### Plegar los espacios
+<!-- capability: space-list; requirement: the-spaces-fold -->
+
+El título «Espacios» pliega todos los espacios de la lista y los vuelve a desplegar. A su derecha, plegado o no, sale cuántos espacios hay en la lista; los de una máquina sin conexión que ya no salen en ella no cuentan. Empieza desplegado y cada dispositivo recuerda cómo lo dejaste: puede estar plegado en el móvil y desplegado en el ordenador.
+
+Plegado, siguen a la vista «Nuevo espacio» y «Programar mensaje», los avisos de máquinas sin conexión y el texto de la lista vacía, y el bloque «Máquinas» no se mueve del pie. Al desplegarlo, cada espacio vuelve como estaba, también los que habías plegado uno a uno.
+
+Con una sola máquina, su línea de carga va justo debajo del título: un toque en «Espacios» pliega la lista, y solo un toque en la línea abre el detalle de la carga.
 
 ## Orden de la lista
 
@@ -2514,12 +2551,21 @@ Después de mover una ventana, cada pantalla que mostraba una ventana de ese esp
 
 Con el ratón, el arrastre empieza al pulsar en una fila y moverla unos píxeles; un clic sin mover sigue siendo un clic. En una pantalla táctil, el arrastre empieza con una pulsación larga sobre la fila, de unos 400 ms y sin mover el dedo, que levanta la fila. Un toque sigue abriendo la ventana y deslizar el dedo sin mantenerlo antes sigue desplazando la lista.
 
-Mientras arrastras, la fila se ve levantada y una línea marca dónde caería. La lista no se desplaza bajo el dedo, y cuando el puntero se acerca al borde de arriba o de abajo, la lista se desplaza sola hasta que lo apartas o llega al final. Si levantas el dedo de una fila levantada sin moverla, no se mueve nada, no se abre la ventana y no sale el menú del navegador.
+Mientras arrastras, la fila se ve levantada y una línea marca dónde caería. La lista no se desplaza bajo el dedo; para llegar a un sitio que no se ve, lleva la fila hasta el borde de arriba o de abajo, y la lista se desplaza sola hasta que la apartas o llega al final. Si levantas el dedo de una fila levantada sin moverla, no se mueve nada, no se abre la ventana y no sale el menú del navegador.
 
 ### Las máquinas se arrastran igual
 <!-- capability: list-order; requirement: machines-are-dragged-the-same-way -->
 
 Cuando el panel tiene más de una máquina, cada una se arrastra por su fila del bloque «Máquinas», con el ratón o con el dedo, con el mismo gesto que los espacios y las ventanas. El servidor central guarda el nuevo orden de las máquinas y todos los dispositivos lo ven. Los espacios de la lista no se mueven.
+
+Si hay más máquinas de las que caben en el bloque, mantén la que arrastras cerca de su borde de abajo: las filas del bloque se desplazan hasta la última, y puedes soltarla al final.
+
+### El arrastre no sale de su lista
+<!-- capability: list-order; requirement: a-drag-stays-in-the-list-of-its-row -->
+
+Al arrastrar una fila solo se desplaza la lista a la que pertenece, la de los espacios o la de las máquinas; el resto de la lista lateral se queda donde estaba. Se desplaza cuando el puntero está cerca de su borde de arriba o de abajo, o lo ha pasado, y solo si lo has movido hacia ese borde desde que pulsaste la fila. Por eso, mantener el dedo quieto sobre la última máquina visible no desplaza nada, y tampoco arrastrarla hacia arriba.
+
+Una fila que sueltas fuera de la parte visible de su lista se queda en su sitio: por ejemplo, un espacio que sueltas sobre el bloque «Máquinas».
 
 ### Subir y bajar desde los menús
 <!-- capability: list-order; requirement: the-menus-move-spaces-and-windows -->
@@ -2828,7 +2874,16 @@ En una pantalla táctil, un toque en la línea de carga de una máquina abre el 
 ### Las máquinas, al pie de la lista
 <!-- capability: machine-head; requirement: the-machines-sit-in-a-block-at-the-foot-of-the-list -->
 
-Después de los espacios, la lista lateral lleva el bloque «Máquinas», con una fila por máquina, en su orden. Su título lo pliega y lo despliega; empieza desplegado y cada dispositivo recuerda cómo lo dejaste. Plegado, dice cuántas máquinas están conectadas: «3 conectadas», o «2 de 3 conectadas» si falta alguna. Con una sola máquina, el bloque sale únicamente mientras no está conectada.
+Al pie de la lista lateral, debajo de los espacios, está el bloque «Máquinas», con una fila por máquina, en su orden. Sigue ahí a la vista tanto si los espacios no caben y se desplazan como si son pocos y sobra sitio; debajo solo va, como mucho, la versión del servidor central.
+
+Su título lo pliega y lo despliega; empieza desplegado y cada dispositivo recuerda cómo lo dejaste. Plegado, dice cuántas máquinas están conectadas: «3 conectadas», o «2 de 3 conectadas» si falta alguna. Con una sola máquina, el bloque sale únicamente mientras no está conectada.
+
+### Cinco máquinas a la vista como mucho
+<!-- capability: machine-head; requirement: the-block-shows-five-machines-at-most -->
+
+Desplegado, el bloque «Máquinas» crece hacia arriba para enseñar sus máquinas, hasta cinco a la vez. Si hay más, sus filas se desplazan dentro del bloque, bajo el título, sin mover la lista de espacios.
+
+Cuando la lista lateral es demasiado baja para las cinco, como en un móvil tumbado, el bloque enseña menos, siempre al menos una entera, y se desplaza hasta las demás, para que los espacios conserven su sitio. En una ventana de hasta 400 px de alto tampoco sale la versión del servidor central.
 
 ### La fila de cada máquina
 <!-- capability: machine-head; requirement: a-machine-s-row-holds-its-name-its-line-and-its-menu -->
@@ -3204,7 +3259,7 @@ Para un lector de pantalla, la lista de un desplegable que está en un diálogo 
 ### La rama que ejecuta el servidor central
 <!-- capability: hub-version; requirement: the-sidebar-names-the-branch-the-hub-runs -->
 
-Al pie de la lista lateral, bajo la versión y la fecha de su release, el panel dice qué rama ejecuta el servidor central cuando se desplegó desde una rama y no desde una release, como al probar una pull request antes de fusionarla: «rama feature/42-dark-mode». Un servidor central desplegado desde una release, o instalado y actualizado a mano como explica el README, no muestra esa línea. Un nombre que no cabe se corta con «…», y al pasar el ratón por encima se ve entero.
+Al pie de la lista lateral, bajo la versión y la fecha de su release, el panel dice qué rama ejecuta el servidor central cuando se desplegó desde una rama y no desde una release, como al probar una pull request antes de fusionarla: «rama feature/42-dark-mode». Un servidor central desplegado desde una release, o instalado y actualizado a mano como explica el README, no muestra esa línea. Un nombre que no cabe se corta con «…», y al pasar el ratón por encima se ve entero. En una ventana de hasta 400 px de alto, como la de un móvil tumbado, el pie de la lista no sale; la versión y la rama se siguen viendo en Ajustes.
 
 ### El commit que ejecuta el servidor central
 <!-- capability: hub-version; requirement: the-hub-tells-which-commit-it-runs -->
@@ -3674,9 +3729,14 @@ Un mensaje lleva como mucho 8000 caracteres, con saltos de línea y tabuladores 
 ### El mensaje espera a que decidas
 <!-- capability: agent-messaging; requirement: a-message-waits-for-the-owner-s-decision -->
 
-Un mensaje que ninguna regla deja pasar espera tu decisión: sale arriba de «Pendientes», en todos los dispositivos, con la ventana, el espacio y la máquina de quien lo envía y de quien lo recibe, y el texto entero (cortado a unas líneas, con «Ver todo» para leerlo). La pestaña lo cuenta con 📨. A la vez llega una notificación push con los dos extremos, el texto y los botones «Aceptar» y «Rechazar». El agente que lo envió recibe el número del mensaje y que espera tu decisión.
+Un mensaje que ninguna regla deja pasar espera tu decisión: sale arriba de «Pendientes», en todos los dispositivos, en una tarjeta con la ventana, el espacio y la máquina de quien lo envía y de quien lo recibe, y con su texto: entero si es corto, o cortado a unas líneas, con «Ver todo» para leerlo completo. La pestaña lo cuenta con 📨. A la vez llega una notificación push con los dos extremos, el texto y los botones «Aceptar» y «Rechazar». El agente que lo envió recibe el número del mensaje y que espera tu decisión.
 
-Si el texto es largo, la notificación enseña hasta sus primeros 1000 caracteres, o menos si lleva muchos emojis u otros caracteres que ocupan más, y dice cuántos faltan. Los dos botones siguen ahí: un toque en la notificación abre «Pendientes» para leer el mensaje entero, y si pulsas «Aceptar» sin abrirlo, el agente de destino lo recibe completo.
+Si el texto es largo, la notificación enseña hasta sus primeros 1000 caracteres, o menos si lleva muchos emojis u otros caracteres que ocupan más, y dice cuántos faltan. Los dos botones siguen ahí: un toque en la notificación abre el panel, donde la tarjeta del mensaje en «Pendientes» lo enseña entero con «Ver todo», y si pulsas «Aceptar» sin abrirlo, el agente de destino lo recibe completo.
+
+### Un mensaje con «Pendientes» plegado
+<!-- capability: agent-messaging; requirement: a-waiting-message-while-the-pending-cards-are-folded -->
+
+En un dispositivo con «Pendientes» plegado, un mensaje que espera tu decisión suma uno al número del título, pero no lo despliega. Un toque en su notificación abre el panel con «Pendientes» como lo dejaste; al desplegarlo sale la tarjeta del mensaje, con su texto y sus botones para decidir.
 
 ### De qué ventana a qué ventana
 <!-- capability: agent-messaging; requirement: the-owner-sees-the-machine-space-and-window-of-both-ends -->
@@ -4172,7 +4232,7 @@ Así, si el espacio «web» tiene la paleta 7 y el espacio «blog» nunca ha ele
 ### Elegir la paleta de un espacio
 <!-- capability: agent-mascots; requirement: the-space-menu-chooses-its-mascots-palette -->
 
-El menú de un espacio, y el de la ventana de un espacio de una sola ventana, junto a «Renombrar espacio», ofrecen «Colores de las mascotas». Abre un diálogo con las 20 paletas, cada una con su número, su nombre y las dos mascotas dibujadas en ella, con la actual marcada. Al elegir una, el diálogo se cierra y las mascotas del espacio cambian de color, y cualquier otro dispositivo que lo esté enseñando lo ve al momento, sin recargar. Un lector de pantalla lee cada opción como «Paleta 7: Limón» y dice cuál es la elegida.
+El menú de un espacio, y el de la ventana de un espacio de una sola ventana, junto a «Renombrar espacio», ofrecen «Colores de las mascotas», con un icono de línea como el de las demás opciones. Abre un diálogo con las 20 paletas, cada una con su número, su nombre y la mascota de cada agente dibujada en ella, con la actual marcada. Las mascotas de cada paleta se ven enteras dentro de su recuadro, también en un móvil estrecho. Al elegir una, el diálogo se cierra y las mascotas del espacio cambian de color, y cualquier otro dispositivo que lo esté enseñando lo ve al momento, sin recargar. Un lector de pantalla lee cada opción como «Paleta 7: Limón» y dice cuál es la elegida.
 
 ### La paleta sigue al espacio
 <!-- capability: agent-mascots; requirement: the-hub-keeps-each-space-s-palette-by-machine-and-name -->
