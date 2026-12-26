@@ -94,54 +94,59 @@
 - [x] 9.4 The hover detail of a space's header in `README.md` names its machine too.
 - [x] 9.5 Commit the group with `/ka:commit` once the full test commands pass.
 
-## 10. Run tests, typecheck and lint
+## 10. Fix of round 3
+
+- [x] 10.1 R3-01: the scenario «The order cannot be written» speaks of the file of the order alone, which is what the fix of round 2 covers. The uncaught writes of `board.ts` and `usage.ts` come from before this change and stay out of it. No layer holds the finding's path, so nothing is delegated.
+- [x] 10.2 Commit the group with `/ka:commit` once the full test commands pass.
+
+## 11. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 10.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`.
-- [x] 10.2 Run `pnpm --filter web typecheck`.
-- [x] 10.3 Run `pnpm --filter browser-extension typecheck` and `pnpm --filter stream-deck-plugin typecheck`, since both read `shared/types.ts`.
-- [x] 10.4 Run `ka pr-check --before-review`, fix every failure and commit the fix with `/ka:commit`.
+- [x] 11.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`.
+- [x] 11.2 Run `pnpm --filter web typecheck`.
+- [x] 11.3 Run `pnpm --filter browser-extension typecheck` and `pnpm --filter stream-deck-plugin typecheck`, since both read `shared/types.ts`.
+- [x] 11.4 Run `ka pr-check --before-review`, fix every failure and commit the fix with `/ka:commit`.
 
-## 11. Update the documentation and the changelog
+## 12. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 11.1 Run `/ka:update-docs`: the server standards (the space order's store, and `orderWindows` alone as the action that reorders tmux), the web standards (the list's order comes from one computed signal) and the host-kit standards (the hub no longer writes `@space_num`).
-- [x] 11.2 Update `README.md`: the shortcuts, «Nuevo espacio», «Ordenar la lista arrastrando», «Programar mensaje» and, in «Ruta de estado», the order of the panes and what `spaceNum` is.
-- [x] 11.3 Bring the Purpose of `openspec/specs/list-order`, `machine-head` and `new-space-dialog` up to date in their main files.
-- [x] 11.4 Add the changelog entry with `/ka:changelog`.
-- [x] 11.5 Commit the group with `/ka:commit`.
+- [x] 12.1 Run `/ka:update-docs`: the server standards (the space order's store, and `orderWindows` alone as the action that reorders tmux), the web standards (the list's order comes from one computed signal) and the host-kit standards (the hub no longer writes `@space_num`).
+- [x] 12.2 Update `README.md`: the shortcuts, «Nuevo espacio», «Ordenar la lista arrastrando», «Programar mensaje» and, in «Ruta de estado», the order of the panes and what `spaceNum` is.
+- [x] 12.3 Bring the Purpose of `openspec/specs/list-order`, `machine-head` and `new-space-dialog` up to date in their main files.
+- [x] 12.4 Add the changelog entry with `/ka:changelog`.
+- [x] 12.5 Commit the group with `/ka:commit`.
 
-## 12. Review loop
+## 13. Review loop
 <!-- ka-step: 6 -->
 
-- [x] 12.1 Run `/opsx:verify` and fix what it reports through the artifacts. When a file changed after group 10, run the test commands again and commit with `/ka:commit`.
-- [x] 12.2 Run `/ka:adversarial-review spaces-first-list`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions and fix what blocks.
-- [x] 12.3 Open the pull request with `/ka:commit --pr`.
-- [ ] 12.4 Run `/ka:review-pr` in rounds, each recorded with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
+- [x] 13.1 Run `/opsx:verify` and fix what it reports through the artifacts. When a file changed after group 11, run the test commands again and commit with `/ka:commit`.
+- [x] 13.2 Run `/ka:adversarial-review spaces-first-list`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions and fix what blocks.
+- [x] 13.3 Open the pull request with `/ka:commit --pr`.
+- [ ] 13.4 Run `/ka:review-pr` in rounds, each recorded with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
 
-## 13. Update the feature catalogue
+## 14. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 13.1 Run `/ka:update-features spaces-first-list`.
-- [ ] 13.2 Run `ka features-check --strict`, which must exit 0.
-- [ ] 13.3 Run `pnpm --filter server test` and, if a spec delta changed, `ka pr-check --before-review`; commit with `/ka:commit` once they pass.
+- [ ] 14.1 Run `/ka:update-features spaces-first-list`.
+- [ ] 14.2 Run `ka features-check --strict`, which must exit 0.
+- [ ] 14.3 Run `pnpm --filter server test` and, if a spec delta changed, `ka pr-check --before-review`; commit with `/ka:commit` once they pass.
 
-## 14. Green E2E pipeline run
+## 15. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 14.1 Record that the project has no E2E suite, so this step does not apply.
+- [ ] 15.1 Record that the project has no E2E suite, so this step does not apply.
 
-## 15. Human review
+## 16. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 15.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
-- [ ] 15.2 Ask the user with `AskUserQuestion` who reviews the pull request, and wait for the approval or record that the user takes it as good.
-- [ ] 15.3 Record how the review ended with `ka review-rounds human-review`.
+- [ ] 16.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+- [ ] 16.2 Ask the user with `AskUserQuestion` who reviews the pull request, and wait for the approval or record that the user takes it as good.
+- [ ] 16.3 Record how the review ended with `ka review-rounds human-review`.
 
-## 16. features-check before the archive
+## 17. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 16.1 Run `ka features-check --strict`, which must exit 0.
+- [ ] 17.1 Run `ka features-check --strict`, which must exit 0.
 
 ## Workflow follow-up
 

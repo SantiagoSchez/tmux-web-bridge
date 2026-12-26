@@ -54,9 +54,9 @@ The hub SHALL keep the order of the spaces of every machine as one list, across 
 
 #### Scenario: The order cannot be written
 
-- **GIVEN** a hub whose data folder cannot be written
+- **GIVEN** a hub that cannot write the file of the order, `space-order.json`
 - **WHEN** a space opens, closes, is renamed or is moved
-- **THEN** the hub keeps running and shows the new order on every device, and writes it at the first change after the folder can be written again
+- **THEN** the hub keeps running and shows the new order on every device, and writes it at the first change of the order after the file can be written again
 
 #### Scenario: A renamed space
 

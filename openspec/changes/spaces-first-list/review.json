@@ -38,6 +38,22 @@
         "question": 0,
         "nitpick": 1
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "fbc6a40231f1cba1fea65fe0d47ed2e5b60f3829",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-26T01:21:56.109Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -160,8 +176,8 @@
       "origin": "introduced",
       "round": 2,
       "sha": "9719f7ea7b00caed27d5ee753b9c0dc13fc59f7b",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
       "route": "fix",
@@ -186,8 +202,8 @@
       "origin": "introduced",
       "round": 2,
       "sha": "9719f7ea7b00caed27d5ee753b9c0dc13fc59f7b",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
       "route": "fix",
@@ -210,6 +226,26 @@
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R3-01",
+      "severity": "REQUIRED",
+      "path": "openspec/changes/spaces-first-list/specs/list-order/spec.md",
+      "symbol": "The hub keeps one order of every machine's spaces",
+      "line": 57,
+      "title": "El escenario «The order cannot be written» promete que el servidor central sigue en marcha sin poder escribir en la carpeta de datos, y board.ts y usage.ts lo terminan en ese mismo change",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "artifacts",
+      "round": 3,
+      "sha": "fbc6a40231f1cba1fea65fe0d47ed2e5b60f3829",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
       "route": null,
       "followUp": null
     }
