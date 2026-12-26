@@ -24,8 +24,9 @@ import { openScheduled } from './Scheduled';
 
 /**
  * Home: what needs you, every machine's spaces in one list, under the notices of those out of
- * reach, and, at its foot, the machines. The list itself does not scroll: each of the three
- * scrolls in a box of its own (`.scroll`; styles.css shares out the height).
+ * reach, and, at its foot, the machines. Each of the three scrolls in a box of its own (`.scroll`;
+ * styles.css shares out the height, and scrolls the list itself only when not even their minimums
+ * fit).
  */
 export function Tree() {
   const list = hosts.value;

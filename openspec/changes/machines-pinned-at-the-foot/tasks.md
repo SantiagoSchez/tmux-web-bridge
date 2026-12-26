@@ -27,6 +27,15 @@
 - [x] 4.4 On an isolated hub (its own `TMUX_TMPDIR` and tmux wrapper) with fake machines, check in the browser every scenario of the three deltas: 1, 3, 5 and 8 machines, few and many spaces, none, one and ten pending cards (one of them a long message between agents), detailed and compact, both themes; on a wide screen with the mouse at 240 px and at the default width; and by touch at a phone's size, upright and on its side, on the home and in the drawer. Include a machine with the four load values, one with a long name and one with an error.
 - [x] 4.5 Commit the group with `/ka:commit`.
 
+## Fix of the review before the pull request
+
+- [x] F.1 Delegate this group to `ka-developer`: layer web (with the pure logic of `shared/list-order.ts` and its test, layer server), findings R1-01 and R1-02, tasks F.2 and F.3, `design.md` (D2, D3, D4) and the deltas of `list-order` and `machine-head`.
+- [x] F.2 R1-01: `edgeStep(y, box, from)` scrolls towards an edge only once the pointer has moved more than 8 px towards it from `from`; tests first (still near each edge, moved away from the edge, moved towards it, beyond the box), then `startListDrag` passes the place of the press.
+- [x] F.3 R1-02: `styles.css`: at least one whole machine row while the block is unfolded, no version footer in a window up to 400 px high, and `.tree` scrolls when not even the minimums fit.
+- [x] F.4 Check both in the browser on the isolated hub, by touch: long presses without moving on the fifth of eight machines, on the first in view with the block scrolled, and on the last space in view; the fifth machine dragged up; 740x300 and 740x360 with something pending, and pressing the notice there; 740x340 with the hub's banner.
+- [x] F.5 `/ka:update-docs`: the web standards ask the review's three questions about gestures at the edges of a box and about the height of each box.
+- [x] F.6 Run the full test commands, `ka pr-check --before-review` and `/opsx:verify`, and commit the group with `/ka:commit`.
+
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
@@ -46,7 +55,7 @@
 <!-- ka-step: 6 -->
 
 - [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts. When a file changed after group 5, run the test commands again and commit with `/ka:commit`.
-- [ ] 7.2 Run `/ka:adversarial-review machines-pinned-at-the-foot`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions and fix what blocks.
+- [x] 7.2 Run `/ka:adversarial-review machines-pinned-at-the-foot`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions and fix what blocks.
 - [ ] 7.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 7.4 Run `/ka:review-pr` in rounds, each recorded with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
 

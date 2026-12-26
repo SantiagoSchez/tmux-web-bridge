@@ -96,7 +96,7 @@ export function startListDrag(down: PointerEvent, item: DragItem): void {
 
   const follow = () => {
     const box = list.getBoundingClientRect();
-    const step = edgeStep(y, box);
+    const step = edgeStep(y, box, down.clientY);
     if (step) list.scrollTop += step;
     const index = dropIndex(y, box, siblings().map((e) => e.getBoundingClientRect()));
     const drag = listDrag.value;

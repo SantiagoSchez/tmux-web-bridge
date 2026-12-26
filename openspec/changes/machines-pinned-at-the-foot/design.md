@@ -36,9 +36,11 @@ Alternative considered: `position: sticky; bottom: 0` on `.machines` inside the 
 
 A row's height is a custom property, `--machine-row: 40px`, which the row takes as its height; its two lines and its button fit in it and neither wraps. The `ul` has `max-height: calc(5 * var(--machine-row))`. Nothing is measured in JavaScript.
 
-`.pending` has `max-height: 33.33%` and does not shrink; its `.cards` takes what the title leaves. `.tree-list` is `flex: 1 1 0` with `min-height: 50%`, or `25%` after `.pending` (`.pending ~ .tree-list`). `.machines` may shrink down to its title (45 px, its line included) and its `ul` to nothing, so on a short screen it is the machines that give up rows. When not even the titles fit (a phone on its side, with cards pending and the banner of the lost connection), the version footer goes out of view and no title covers another.
+`.pending` has `max-height: 33.33%` and does not shrink; its `.cards` takes what the title leaves. `.tree-list` is `flex: 1 1 0` with `min-height: 50%`, or `25%` after `.pending` (`.pending ~ .tree-list`). `.machines` may shrink down to its title (45 px, its line included) and, unfolded, one row, so on a short screen it is the machines that give up rows, all but one.
 
-With five machines and many pending cards, a side list of 744 px (a phone upright) splits into about 248 px for «Pendientes», 211 px for the spaces and 285 px for the machines with the version. On its side, with 300 px, that is 100, 75 and 125 px, with one machine row in view.
+The headers of a phone on its side leave the side list 212 px of a window 300 px high with something pending. The minimums (a third, a quarter, the title and one row) fit in 204 px, but not with the footer's 31 px, so a window up to 400 px high does not show the version, which is also in Ajustes. A shorter list, or one with the banner of the lost connection besides, makes `.tree` itself scroll (`overflow-y: auto`): nothing overlaps and everything stays within reach.
+
+With five machines and many pending cards, a side list of 744 px (a phone upright) splits into about 248 px for «Pendientes», 211 px for the spaces and 285 px for the machines with the version. On its side, with 300 px, that is 100, 75 and 125 px, with two machine rows in view and no version.
 
 ### D3. A drag works on the scrolling box of its row
 
@@ -46,12 +48,14 @@ With five machines and many pending cards, a side list of 744 px (a phone uprigh
 
 The place of a drop is limited to the visible part of the box: with separate boxes, the spaces hidden below the fold occupy the same coordinates as the machines, and a space released over «Máquinas» would otherwise move to a place nobody sees.
 
+A row lifted near an edge does not scroll the list by itself. The two edges are almost half of the machines' box, and the fifth row lies whole in one of them: a long press there, without moving, would scroll the block and reorder the machines. So an edge scrolls only once the pointer has moved towards it from where the row was pressed, by more than the wobble of a finger (8 px).
+
 ### D4. The geometry of the drag is pure logic in `shared/list-order.ts`
 
 The web layer has no test runner; its pure logic lives in `shared/` and is tested from `server/src/`. Two functions leave `listDrag.ts`:
 
 - `dropIndex(y, box, rows)`: the index where a row would land, or `null` outside the visible part of the list.
-- `edgeStep(y, box)`: how many pixels to scroll in this frame, negative upwards, 0 away from the edges. The edge is 48 px, and at most a third of the box, so that in a block of two rows there is still a middle where nothing scrolls.
+- `edgeStep(y, box, from)`: how many pixels to scroll in this frame, negative upwards, 0 away from the edges and while the pointer has not moved towards the edge from `from`, where the row was pressed. The edge is 48 px, and at most a third of the box, so that in a block of two rows there is still a middle where nothing scrolls.
 
 Both take plain numbers (`{ top, bottom }`), not DOM elements.
 

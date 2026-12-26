@@ -56,10 +56,16 @@ export function dropIndex(y: number, box: Extent, rows: readonly Extent[]): numb
 /** Near the list's top or bottom edge (px, at most a third of its height), a drag scrolls it by SCROLL_STEP px a frame. */
 const EDGE = 48;
 const SCROLL_STEP = 8;
+/** How far (px) the pointer goes towards an edge before it scrolls: more than the wobble of a finger. */
+const EDGE_SLOP = 8;
 
-/** How many px a drag with the pointer at `y`, near an edge of `box` or beyond it, scrolls the list in one frame: negative upwards. */
-export function edgeStep(y: number, box: Extent): number {
+/**
+ * How many px a drag with the pointer at `y`, near an edge of `box` or beyond it, scrolls the list
+ * in one frame: negative upwards. An edge scrolls only once the pointer has moved towards it from
+ * `from`, where the row was pressed: a row lifted inside an edge and held still moves nothing.
+ */
+export function edgeStep(y: number, box: Extent, from: number): number {
   const edge = Math.min(EDGE, (box.bottom - box.top) / 3);
-  if (y < box.top + edge) return -SCROLL_STEP;
-  return y > box.bottom - edge ? SCROLL_STEP : 0;
+  if (y < box.top + edge && y < from - EDGE_SLOP) return -SCROLL_STEP;
+  return y > box.bottom - edge && y > from + EDGE_SLOP ? SCROLL_STEP : 0;
 }

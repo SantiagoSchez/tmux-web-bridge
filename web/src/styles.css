@@ -935,8 +935,9 @@ button.limit-warn {
 
 /* ------------------------------------------------------------ tree */
 
-/* The side list: a column that does not scroll. «Pendientes», the spaces and «Máquinas» each scroll in
-   a box of their own, which holds its side padding so that its scrollbar sits at the sidebar's edge.
+/* The side list: a column in which «Pendientes», the spaces and «Máquinas» each scroll in a box of
+   their own, which holds its side padding so that its scrollbar sits at the sidebar's edge. The list
+   itself scrolls only as a last resort, in a window so short that not even their minimums fit.
    Its height is definite on the three places that show it (sidebar, phone's home and drawer), so the
    shares below, in %, are of the whole list. */
 .tree {
@@ -945,6 +946,7 @@ button.limit-warn {
   padding: 4px 0 var(--safe-bottom);
   display: flex;
   flex-direction: column;
+  overflow-y: auto;
 }
 .tree > .banner {
   flex-shrink: 0;
@@ -981,6 +983,12 @@ button.limit-warn {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+/* A phone on its side: the lists need the footer's height, and the version is also in «Ajustes». */
+@media (max-height: 400px) {
+  .version-footer {
+    display: none;
+  }
 }
 .section-title {
   font-size: 12px;
@@ -1219,7 +1227,7 @@ body.list-dragging * {
   margin-left: 0;
 }
 /* «Máquinas», at the foot of the list: as tall as its rows, five at most, and fewer on a short
-   screen; the rest scroll under its title. */
+   screen, at least one whole; the rest scroll under its title. */
 .machines {
   --machine-row: 40px;
   min-height: 45px; /* its title, line included: never under the footer */
@@ -1228,13 +1236,17 @@ body.list-dragging * {
   border-top: 1px solid var(--surface0);
   padding-top: 4px;
 }
+/* Unfolded: its title and one row. */
+.machines:has(> ul) {
+  min-height: calc(45px + var(--machine-row));
+}
 .machines h2 {
   flex-shrink: 0;
   font-size: inherit;
 }
 .machines ul {
   list-style: none;
-  min-height: 0;
+  min-height: var(--machine-row);
   max-height: calc(5 * var(--machine-row));
   margin: 0;
   padding: 0 12px;

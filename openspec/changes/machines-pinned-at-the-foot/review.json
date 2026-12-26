@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "ac5f0c99160871a527ed3eb6703a33bfac12e06d",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-26T13:22:32.610Z",
+      "counts": {
+        "critical": 0,
+        "required": 2,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "web/src/listDrag.ts",
+      "symbol": "startListDrag",
+      "line": 99,
+      "title": "A row lifted near the edge of its box scrolls the list and changes place without the finger moving",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "correctness",
+      "round": 1,
+      "sha": "ac5f0c99160871a527ed3eb6703a33bfac12e06d",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R1-02",
+      "severity": "REQUIRED",
+      "path": "web/src/styles.css",
+      "symbol": ".machines ul",
+      "line": 1235,
+      "title": "On a phone on its side with something pending no machine row fits, so the offline notice cannot bring its row into view",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "contract",
+      "round": 1,
+      "sha": "ac5f0c99160871a527ed3eb6703a33bfac12e06d",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
+      "route": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null,
+  "humanReview": null
+}

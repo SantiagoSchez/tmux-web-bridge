@@ -2,7 +2,7 @@
 
 ### Requirement: The machines sit in a block at the foot of the list
 
-At the bottom of the side list, under the spaces, there SHALL be a «Máquinas» block with one row per machine, in the machines' order. It SHALL stay in view there whether the spaces scroll or do not fill the height, with only the hub's version under it. Its title SHALL fold and unfold it, each device SHALL remember which, and it SHALL start unfolded. Folded, it SHALL say how many machines are connected. It SHALL show unless the panel has a single machine and it is connected.
+At the bottom of the side list, under the spaces, there SHALL be a «Máquinas» block with one row per machine, in the machines' order. It SHALL stay in view there whether the spaces scroll or do not fill the height, with at most the hub's version under it. Its title SHALL fold and unfold it, each device SHALL remember which, and it SHALL start unfolded. Folded, it SHALL say how many machines are connected. It SHALL show unless the panel has a single machine and it is connected.
 
 #### Scenario: More spaces than fit
 
@@ -44,7 +44,7 @@ At the bottom of the side list, under the spaces, there SHALL be a «Máquinas»
 
 ### Requirement: The block shows five machines at most
 
-Unfolded, the «Máquinas» block SHALL grow upwards to show its machines, up to five at once; with more, its rows SHALL scroll inside the block, under its title, without moving the list of spaces. When the side list is too short for the five, the block SHALL show fewer and scroll, so that the spaces keep the room that `space-list` gives them.
+Unfolded, the «Máquinas» block SHALL grow upwards to show its machines, up to five at once; with more, its rows SHALL scroll inside the block, under its title, without moving the list of spaces. When the side list is too short for the five, the block SHALL show fewer, at least one whole, and scroll, so that the spaces keep the room that `space-list` gives them. A window up to 400 px high SHALL leave the hub's version out.
 
 #### Scenario: Three machines
 
@@ -63,3 +63,9 @@ Unfolded, the «Máquinas» block SHALL grow upwards to show its machines, up to
 - **GIVEN** eight machines, nothing pending and a phone on its side, with the block unfolded
 - **WHEN** the owner looks at the side list
 - **THEN** the spaces keep at least half of the height, and the block shows the rows that fit and scrolls to the rest
+
+#### Scenario: A phone on its side with something pending
+
+- **GIVEN** eight machines, one of them without connection, a pending card and a phone on its side, in a window 300 px high
+- **WHEN** the owner presses the notice of the machine without connection
+- **THEN** its row shows whole in the block, and the block scrolls to the other machines

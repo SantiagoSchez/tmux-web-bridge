@@ -54,13 +54,25 @@ A machine SHALL be dragged by its row of the «Máquinas» block, with a mouse a
 
 ### Requirement: A drag stays in the list of its row
 
-While a row is dragged, the list that holds it (the spaces' or the machines') SHALL scroll, and only it, when the pointer nears its top or bottom edge. A row released outside the visible part of its list SHALL stay where it was.
+While a row is dragged, the list that holds it (the spaces' or the machines') SHALL scroll, and only it, when the pointer is near its top or bottom edge, or beyond it, and has moved towards that edge since the row was pressed. A row released outside the visible part of its list SHALL stay where it was.
 
 #### Scenario: Only the row's list scrolls
 
 - **GIVEN** more spaces than fit, eight machines and two pending cards
 - **WHEN** the owner drags a space and holds it near the bottom edge of the list of spaces
 - **THEN** the spaces scroll, and the machines and the pending cards stay where they were
+
+#### Scenario: Holding the last visible machine still
+
+- **GIVEN** eight machines, with the first five in view in «Máquinas», on a phone
+- **WHEN** the owner holds a finger still on the fifth one until it lifts, and releases it a second later
+- **THEN** the block does not scroll and the machines keep their order
+
+#### Scenario: Moving the last visible machine up
+
+- **GIVEN** eight machines, with the first five in view in «Máquinas»
+- **WHEN** the owner drags the fifth one upwards from its place
+- **THEN** the block does not scroll down first, and the machine can be dropped above the others in view
 
 #### Scenario: A space released over the machines
 
