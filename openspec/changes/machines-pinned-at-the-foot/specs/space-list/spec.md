@@ -133,7 +133,6 @@ Pressing the title of «Pendientes» SHALL fold its cards, leaving only the titl
 ### Requirement: The spaces fold
 
 Pressing «Espacios» SHALL fold the spaces of the list, and pressing it again SHALL unfold them. At its right, folded or not, SHALL be the number of spaces of the list. Folded, the buttons of its head, the notices of machines out of reach and the text of an empty list SHALL stay, and the «Máquinas» block SHALL stay at the bottom. The fold SHALL be kept on each device, starting unfolded, and SHALL NOT change which spaces are folded one by one.
-
 #### Scenario: Folding the spaces
 
 - **GIVEN** twelve spaces of two machines
