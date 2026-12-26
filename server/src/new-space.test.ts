@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { machineAgent } from '../../shared/agents.js';
-import { enterTarget, folderGroups, openablePlaces, referenceMachine, type FolderGroup, type FolderPlace, type MachineFolderList } from '../../shared/new-space.js';
+import { enterTarget, folderGroups, openablePlaces, referenceMachine, shownPlaces, type FolderGroup, type FolderPlace, type MachineFolderList } from '../../shared/new-space.js';
 import type { ProjectList } from '../../shared/types.js';
 
 type Folder = ProjectList['folders'][number];
@@ -119,6 +119,23 @@ test('a folder is gone only when it is gone from every machine, and is opened on
       ['shop', 'linux-box', '~/shop'],
       ['old-app', '', '~/old-app · no está'],
       ['notes', '', '~/notes · no está'],
+    ],
+  );
+});
+
+test('a folder names the machines whose disk has it, with their path, and all of them when none has it', () => {
+  const gone = { missing: true };
+  const elsewhere = (name: string) => ({ path: `/home/dev/code/${name}`, ...gone });
+  const linux = machine('linux-box', group('projects', []), loose('shop'), loose('old-app', gone), loose('notes', gone));
+  const mac = machine('mac', group('projects', [], elsewhere('projects')), loose('shop', elsewhere('shop')), loose('old-app', gone), loose('notes', elsewhere('notes')));
+  const [projects, sueltas] = folderGroups([linux, mac], '');
+  assert.deepEqual([on(shownPlaces(projects)), shownPlaces(projects).map((p) => p.path)], ['linux-box', ['~/projects']], 'a heading');
+  assert.deepEqual(
+    sueltas.children.map((c) => [c.name, on(shownPlaces(c)), c.hint]),
+    [
+      ['shop', 'linux-box', '~/shop'],
+      ['old-app', 'linux-box+mac', '~/old-app · no está'],
+      ['notes', 'linux-box+mac', 'no está'],
     ],
   );
 });

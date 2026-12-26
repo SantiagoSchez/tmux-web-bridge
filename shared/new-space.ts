@@ -28,7 +28,7 @@ export interface FolderItem {
   key: string;
   name: string;
   places: FolderPlace[];
-  /** In «Sueltas», its path when every machine keeps it there, and that it is gone from all of them. */
+  /** In «Sueltas», its path when every machine of `shownPlaces` keeps it there, and that it is gone from all of them. */
   hint?: string;
 }
 
@@ -47,6 +47,15 @@ export interface FolderGroup {
 /** Where a row or a heading can be opened: the machines whose disk still has it. */
 export function openablePlaces(of: { places: readonly FolderPlace[] }): FolderPlace[] {
   return of.places.filter((p) => !p.missing);
+}
+
+/**
+ * The places a row or a heading speaks of, by machine and path: those whose disk has the folder,
+ * where picking it opens it, or all of them when none has it.
+ */
+export function shownPlaces(of: { places: readonly FolderPlace[] }): FolderPlace[] {
+  const there = openablePlaces(of);
+  return there.length ? there : [...of.places];
 }
 
 /** Folders are one whatever the case of their name. */
@@ -123,8 +132,9 @@ export function folderGroups(machines: readonly MachineFolderList[], query: stri
   // After the folders with subfolders: on their own they would read as one of the group above.
   const sueltas = join(loose);
   for (const row of sueltas) {
-    const samePath = row.places.every((p) => p.path === row.places[0].path);
-    const hint = [samePath && row.places[0].path, !openablePlaces(row).length && 'no está'].filter(Boolean).join(' · ');
+    const places = shownPlaces(row);
+    const samePath = places.every((p) => p.path === places[0].path);
+    const hint = [samePath && places[0].path, !openablePlaces(row).length && 'no está'].filter(Boolean).join(' · ');
     if (hint) row.hint = hint;
   }
 

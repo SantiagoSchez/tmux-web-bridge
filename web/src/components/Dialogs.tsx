@@ -3,7 +3,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
 import { AGENTS, type AgentId } from '../../../shared/agents';
 import { folderNameProblem, homePath, sameFolder } from '../../../shared/folders';
 import { MASCOT_PALETTES, paletteName } from '../../../shared/mascot-palettes';
-import { enterTarget, folderGroups, openablePlaces, referenceMachine, type FolderItem, type FolderPlace } from '../../../shared/new-space';
+import { enterTarget, folderGroups, openablePlaces, referenceMachine, shownPlaces, type FolderItem, type FolderPlace } from '../../../shared/new-space';
 import type { ActionOp, AddedFolderTarget, ExtLaunchResult, HostInfo, ProjectList, WindowWorktree, WorktreeList, WorktreeRemoval } from '../../../shared/types';
 import { worktreeNameProblem } from '../../../shared/worktree';
 import { blockedReason, worktreeRemoval, worktreeWarnings } from '../../../shared/worktree-removal';
@@ -736,7 +736,7 @@ function ProjectDialog({ d, close: closeDialog }: { d: Extract<Dialog, { kind: '
             <span class="project-name">{i.name}</span>
             {i.hint && <span class="project-hint">{i.hint}</span>}
           </span>
-          {several && <FolderBadge row={i.key} names={names(i.places)} />}
+          {several && <FolderBadge row={i.key} names={names(shownPlaces(i))} />}
         </button>
         {added.length > 0 && more(i.name, added, false)}
       </li>
@@ -750,8 +750,9 @@ function ProjectDialog({ d, close: closeDialog }: { d: Extract<Dialog, { kind: '
         // «Sueltas» is no folder: it has no place.
         const added = r.places.length > 0;
         const gone = added && !there.length;
-        // One path for the heading only when every machine keeps it there; the step says each one.
-        const path = added && r.places.every((p) => p.path === r.places[0].path) ? r.places[0].path : undefined;
+        const named = shownPlaces(r);
+        // One path for the heading only when every machine it names keeps it there; the step says each one.
+        const path = added && named.every((p) => p.path === named[0].path) ? named[0].path : undefined;
         return (
           <li key={r.key} class="project-group">
             <div class={`project-parent ${gone ? 'missing' : ''}`}>
@@ -760,7 +761,7 @@ function ProjectDialog({ d, close: closeDialog }: { d: Extract<Dialog, { kind: '
                 {path && <span class="project-parent-path"> {path}</span>}
                 {gone && ' · no está'}
               </span>
-              {several && added && <FolderBadge row={r.key} names={names(r.places)} />}
+              {several && added && <FolderBadge row={r.key} names={names(named)} />}
               {there.length > 0 && (
                 <button
                   class="icon-btn small-btn"

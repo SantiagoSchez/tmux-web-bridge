@@ -4,7 +4,7 @@
 
 ### Requirement: «Nuevo espacio» offers the folders of every connected machine
 
-Opened from the list's head, the empty list or «Acciones», «Nuevo espacio» SHALL list the added folders of every connected machine, with one search over all of them. The folders of one name on several machines SHALL be one row, wherever each machine keeps its own. With several machines, each row and each folder with subfolders SHALL say in a badge its machine, or how many machines have it. «Nueva ventana» SHALL offer only the folders of its space's machine.
+Opened from the list's head, the empty list or «Acciones», «Nuevo espacio» SHALL list the added folders of every connected machine, with one search over all of them. The folders of one name on several machines SHALL be one row, wherever each machine keeps its own. With several machines, each row and each folder with subfolders SHALL say in a badge its machine, or how many have it on their disk. «Nueva ventana» SHALL offer only the folders of its space's machine.
 
 #### Scenario: The same folder on two machines
 
@@ -17,6 +17,12 @@ Opened from the list's head, the empty list or «Acciones», «Nuevo espacio» S
 - **GIVEN** «shop» inside «projects» on «linux-box», and «shop» added on its own on «mac»
 - **WHEN** the owner opens «Nuevo espacio»
 - **THEN** «shop» shows once, under «projects», with the badge «2 máquinas»
+
+#### Scenario: A shared folder gone from one disk
+
+- **GIVEN** «shop» added on «linux-box» and on «mac», and gone from the disk of «mac»
+- **WHEN** the owner opens «Nuevo espacio»
+- **THEN** its badge says «linux-box», where picking it opens it
 
 #### Scenario: Two folders of one name on the same machine
 

@@ -92,6 +92,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 6,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "d69724c84c9aa55dea2ce6c3b3b24d6b978ff7b3",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-26T03:03:58.481Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -300,8 +316,8 @@
       "origin": "introduced",
       "round": 5,
       "sha": "2f282caaf7660657bd887bab9f973452eb3a3f43",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 6,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -326,8 +342,8 @@
       "origin": "introduced",
       "round": 5,
       "sha": "2f282caaf7660657bd887bab9f973452eb3a3f43",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 6,
       "reopened": 0,
       "reason": null,
       "route": "fix",
@@ -357,6 +373,32 @@
       "reopened": 0,
       "reason": null,
       "route": "drop",
+      "followUp": null
+    },
+    {
+      "line": 739,
+      "category": "ux",
+      "reasoning": "The badge names all of i.places, while a tap uses only openablePlaces(i): a folder gone from one of two machines reads «2 máquinas» and opens on the other without asking, and nothing on the row says it is missing there. The delta says «how many machines have it» without settling this case; reproduced in a browser with a stubbed hub.",
+      "triage": {
+        "holds": true,
+        "harm": "cost",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "`FolderBadge` gets `names(i.places)`, which includes places marked `missing`, while `pick` uses `openablePlaces(row)` and `folderGroups` adds «no está» only when every place is missing, so a folder gone from one of two machines reads «2 máquinas» with nothing on the row saying otherwise; the tap still opens on the right machine, as the delta's scenario asks, so the harm is a misleading label, not a wrong launch."
+      },
+      "id": "R6-01",
+      "severity": "SUGGESTION",
+      "path": "web/src/components/Dialogs.tsx",
+      "symbol": "item",
+      "title": "A folder row's badge counts machines whose disk no longer has the folder",
+      "origin": "introduced",
+      "round": 6,
+      "sha": "d69724c84c9aa55dea2ce6c3b3b24d6b978ff7b3",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
       "followUp": null
     }
   ],

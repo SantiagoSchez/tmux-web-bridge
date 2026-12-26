@@ -2890,7 +2890,7 @@ La primera pantalla no tiene pie: termina con la lista de carpetas. El del paso 
 
 «Nuevo espacio», abierto desde la cabecera de la lista, desde la lista vacía o desde «Acciones», ofrece las carpetas añadidas de todas las máquinas conectadas, con un solo buscador para todas. Una carpeta que está con el mismo nombre en varias máquinas sale una sola vez, aunque cada una la guarde en un sitio distinto: si «shop» está dentro de «projects» en una y añadida suelta en otra, hay un solo «shop», bajo «projects». Dos carpetas con el mismo nombre en la misma máquina sí tienen cada una su fila.
 
-Con varias máquinas, cada carpeta, también la que tiene subcarpetas, lleva una etiqueta con el nombre de la suya o, si está en varias, con cuántas son: «2 máquinas».
+Con varias máquinas, cada carpeta, también la que tiene subcarpetas, lleva una etiqueta con el nombre de la suya o, si está en varias, con cuántas son: «2 máquinas». Solo cuentan las que aún la tienen en su disco: si «shop» está añadida en «linux-box» y en «mac», pero ya no está en el disco de «mac», su etiqueta dice «linux-box», que es donde se abre.
 
 Las carpetas de una máquina sin conexión no salen. «Nueva ventana» ofrece solo las de la máquina de su espacio, sin etiqueta.
 

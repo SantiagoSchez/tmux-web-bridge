@@ -126,57 +126,63 @@
 - [x] 13.4 Bring `README.md`, the changelog entry and the feature catalogue up to date.
 - [x] 13.5 Commit the group with `/ka:commit`.
 
-## 14. Run tests, typecheck and lint
+## 14. Fix of round 6
+
+- [x] 14.1 Delegate this group to `ka-developer`: layers server (with `shared/`) and web, finding R6-01, task 14.2, `design.md` (D13) and the scenario «A shared folder gone from one disk» of `new-space-dialog`.
+- [x] 14.2 R6-01: the badge of a row and of a heading, and the path beside them, come from the machines whose disk has the folder, and from all of them when none has it. Verify in `server/src/new-space.test.ts`, failing first, and on the isolated hub.
+- [x] 14.3 Commit the group with `/ka:commit` once the full test commands pass.
+
+## 15. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 14.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`.
-- [x] 14.2 Run `pnpm --filter web typecheck`.
-- [x] 14.3 Run `pnpm --filter browser-extension typecheck` and `pnpm --filter stream-deck-plugin typecheck`, since both read `shared/types.ts`.
-- [x] 14.4 Run `ka pr-check --before-review`, fix every failure and commit the fix with `/ka:commit`.
+- [x] 15.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`.
+- [x] 15.2 Run `pnpm --filter web typecheck`.
+- [x] 15.3 Run `pnpm --filter browser-extension typecheck` and `pnpm --filter stream-deck-plugin typecheck`, since both read `shared/types.ts`.
+- [x] 15.4 Run `ka pr-check --before-review`, fix every failure and commit the fix with `/ka:commit`.
 
-## 15. Update the documentation and the changelog
+## 16. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 15.1 Run `/ka:update-docs`: the server standards (the space order's store, and `orderWindows` alone as the action that reorders tmux), the web standards (the list's order comes from one computed signal) and the host-kit standards (the hub no longer writes `@space_num`).
-- [x] 15.2 Update `README.md`: the shortcuts, «Nuevo espacio», «Ordenar la lista arrastrando», «Programar mensaje» and, in «Ruta de estado», the order of the panes and what `spaceNum` is.
-- [x] 15.3 Bring the Purpose of `openspec/specs/list-order`, `machine-head` and `new-space-dialog` up to date in their main files.
-- [x] 15.4 Add the changelog entry with `/ka:changelog`.
-- [x] 15.5 Commit the group with `/ka:commit`.
+- [x] 16.1 Run `/ka:update-docs`: the server standards (the space order's store, and `orderWindows` alone as the action that reorders tmux), the web standards (the list's order comes from one computed signal) and the host-kit standards (the hub no longer writes `@space_num`).
+- [x] 16.2 Update `README.md`: the shortcuts, «Nuevo espacio», «Ordenar la lista arrastrando», «Programar mensaje» and, in «Ruta de estado», the order of the panes and what `spaceNum` is.
+- [x] 16.3 Bring the Purpose of `openspec/specs/list-order`, `machine-head` and `new-space-dialog` up to date in their main files.
+- [x] 16.4 Add the changelog entry with `/ka:changelog`.
+- [x] 16.5 Commit the group with `/ka:commit`.
 
-## 16. Review loop
+## 17. Review loop
 <!-- ka-step: 6 -->
 
-- [x] 16.1 Run `/opsx:verify` and fix what it reports through the artifacts. When a file changed after group 14, run the test commands again and commit with `/ka:commit`.
-- [x] 16.2 Run `/ka:adversarial-review spaces-first-list`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions and fix what blocks.
-- [x] 16.3 Open the pull request with `/ka:commit --pr`.
-- [x] 16.4 Verify the new scope (group 13) with `/opsx:verify` and run the commands of group 14 again.
-- [x] 16.5 Rewrite the pull request's description to the new scope with `gh pr edit`.
-- [ ] 16.6 Run `/ka:review-pr` in rounds, each recorded with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
+- [x] 17.1 Run `/opsx:verify` and fix what it reports through the artifacts. When a file changed after group 15, run the test commands again and commit with `/ka:commit`.
+- [x] 17.2 Run `/ka:adversarial-review spaces-first-list`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions and fix what blocks.
+- [x] 17.3 Open the pull request with `/ka:commit --pr`.
+- [x] 17.4 Verify the new scope (group 13) with `/opsx:verify` and run the commands of group 15 again.
+- [x] 17.5 Rewrite the pull request's description to the new scope with `gh pr edit`.
+- [ ] 17.6 Run `/ka:review-pr` in rounds, each recorded with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
 
-## 17. Update the feature catalogue
+## 18. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [x] 17.1 Run `/ka:update-features spaces-first-list`.
-- [x] 17.2 Run `ka features-check --strict`, which must exit 0.
-- [x] 17.3 Run `pnpm --filter server test` and, if a spec delta changed, `ka pr-check --before-review`; commit with `/ka:commit` once they pass.
+- [x] 18.1 Run `/ka:update-features spaces-first-list`.
+- [x] 18.2 Run `ka features-check --strict`, which must exit 0.
+- [x] 18.3 Run `pnpm --filter server test` and, if a spec delta changed, `ka pr-check --before-review`; commit with `/ka:commit` once they pass.
 
-## 18. Green E2E pipeline run
+## 19. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [x] 18.1 Record that the project has no E2E suite, so this step does not apply.
+- [x] 19.1 Record that the project has no E2E suite, so this step does not apply.
 
-## 19. Human review
+## 20. Human review
 <!-- ka-step: 9 -->
 
-- [x] 19.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+- [x] 20.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
   - at 5a693c1: deployed on the hub, which answers with that commit; it ran 9e38503 before.
-- [ ] 19.2 Ask the user with `AskUserQuestion` who reviews the pull request, and wait for the approval or record that the user takes it as good.
-- [ ] 19.3 Record how the review ended with `ka review-rounds human-review`.
+- [ ] 20.2 Ask the user with `AskUserQuestion` who reviews the pull request, and wait for the approval or record that the user takes it as good.
+- [ ] 20.3 Record how the review ended with `ka review-rounds human-review`.
 
-## 20. features-check before the archive
+## 21. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 20.1 Run `ka features-check --strict`, which must exit 0.
+- [ ] 21.1 Run `ka features-check --strict`, which must exit 0.
 
 ## Workflow follow-up
 
