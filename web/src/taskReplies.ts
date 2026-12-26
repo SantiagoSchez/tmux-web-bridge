@@ -120,11 +120,19 @@ async function send(id: string, from: ReplyError['from'], path: string, body: un
   }
 }
 
+/** Empties a box whose text the hub took, unless something else was written in it meanwhile. */
+function clearSent(id: string, from: ReplyError['from'], text: string): void {
+  if (draftOf(id)[from] === text) editDraft(id, from === 'answer' ? { answer: '', answering: false } : { message: '' });
+}
+
 /** Answers the question of this fingerprint: an option, a text or, with several answers, every ticked option and a text. */
 export function answerTask(id: string, fingerprint: string, answer: Pick<TaskAnswerRequest, 'options' | 'text'>): void {
   const body: TaskAnswerRequest = { fingerprint, ...answer };
-  // An option leaves alone what was being written: it has not been sent.
-  const taken = () => editDraft(id, { ticks: undefined, ...(answer.text === undefined ? {} : { answer: '', answering: false }) });
+  const taken = () => {
+    editDraft(id, { ticks: undefined });
+    // An option leaves alone what was being written: it has not been sent.
+    if (answer.text !== undefined) clearSent(id, 'answer', answer.text);
+  };
   void send(id, 'answer', `/api/tasks/${id}/answer`, body, taken, fingerprint);
 }
 
@@ -133,5 +141,5 @@ export function writeToTask(id: string, from: ReplyError['from']): void {
   const text = draftOf(id)[from];
   if (!text.trim()) return;
   const body: TaskMessageRequest = { text };
-  void send(id, from, `/api/tasks/${id}/message`, body, () => editDraft(id, from === 'answer' ? { answer: '', answering: false } : { message: '' }));
+  void send(id, from, `/api/tasks/${id}/message`, body, () => clearSent(id, from, text));
 }

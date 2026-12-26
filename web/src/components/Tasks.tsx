@@ -6,10 +6,10 @@ import { closeTasks } from '../router';
 import { hubSettings, taskDetail, taskLayer, tasks } from '../state';
 import { boardView, openDetail, taskStates } from '../taskBoard';
 import { useTaskQuestions } from '../taskReplies';
-import { IconActivity, IconBack, IconBell, IconClose, IconGear, IconPause } from './icons';
+import { IconActivity, IconBack, IconClose, IconPause } from './icons';
 import { NewTask } from './NewTask';
 import { Starfield } from './Starfield';
-import { ActionButton } from './taskActions';
+import { ActionButton, TASK_ACTIONS } from './taskActions';
 import { TaskCard } from './TaskCard';
 import { TaskDetail } from './TaskDetail';
 import { TaskExplorer } from './TaskExplorer';
@@ -101,7 +101,7 @@ function Header({ paused, inert }: { paused: boolean; inert: boolean }) {
   const { doing, waiting } = boardView.value;
   const working = doing.filter((t) => taskStates.value.get(t.id)?.state === 'working').length;
   const text = `${working} trabajando${paused ? ', cola en pausa' : ''}`;
-  const waits = waiting.length === 1 ? 'Te espera' : 'Te esperan';
+  const waits = waiting.length === 1 ? 'Te espera' : TASK_ACTIONS.waiting.label;
   return (
     <header class="wv-head" inert={inert}>
       {!desktop && (
@@ -130,13 +130,13 @@ function Header({ paused, inert }: { paused: boolean; inert: boolean }) {
       </div>
       {waiting.length > 0 && (
         <button type="button" class="tb-need" aria-label={`${waits} ${waiting.length}: ver la más urgente`} onClick={() => openDetail(waiting[0].id)}>
-          <IconBell />
+          <TASK_ACTIONS.waiting.Icon />
           {desktop && <span>{waits}</span>}
           <span>{waiting.length}</span>
         </button>
       )}
-      <button type="button" class="icon-btn" aria-label="Límites de la cola" title="Límites de la cola" onClick={() => (taskLayer.value = { kind: 'limits' })}>
-        <IconGear />
+      <button type="button" class="icon-btn" aria-label={TASK_ACTIONS.limits.label} title={TASK_ACTIONS.limits.label} onClick={() => (taskLayer.value = { kind: 'limits' })}>
+        <TASK_ACTIONS.limits.Icon />
       </button>
       {/* Its name stays where the stylesheet hides its text, on a phone. */}
       <ActionButton action="add" class="btn-primary tb-add" aria-label="Añadir" onClick={() => (taskLayer.value = { kind: 'new' })} />

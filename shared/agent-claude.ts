@@ -255,7 +255,7 @@ function isQuestion(below: string[]): boolean {
   const rest = below.map((row) => row.trim()).join(' ');
   return QUESTION_FOOTER.test(rest) || (CONFIRM_FOOTER.test(rest) && below.some((row) => MOVES_ON.test(row) || ON_MOVES_ON.test(row)));
 }
-/** Under the options of a question too tall for its pane: the ones out of sight, the row to write in among them. */
+/** Under the options of a question too tall for its pane: how many are out of sight. */
 const HIDDEN_OPTIONS = /\+\d+ more options?\b/;
 /** The last option of an older question, under the row to write in: it leaves the question to talk it over. */
 const CHAT = 'Chat about this';
@@ -269,7 +269,7 @@ const REVIEW_TEXT = 'Review your answers';
  * it: the last numbered row of a question, over «Chat about this» in the older form.
  */
 const freeOptionAt: FreeOptionAt = (options, below) => {
-  if (!isQuestion(below) || HIDDEN_OPTIONS.test(below.map((row) => row.trim()).join(' ')) || options[0] === REVIEW[0]) return -1;
+  if (!isQuestion(below) || options[0] === REVIEW[0]) return -1;
   return options.length - (options[options.length - 1] === CHAT ? 2 : 1);
 };
 
@@ -279,9 +279,14 @@ const freeOptionAt: FreeOptionAt = (options, below) => {
  */
 const labelRows = (below: string[]): LabelRows => ({ join: joinRows, described: isQuestion(below) });
 
-/** The choice menu Claude Code shows at the bottom of a screen, or null. */
+/** The choice menu Claude Code shows at the bottom of a screen, or null, also when only some of its options are in sight. */
 function choices(screen: string): ChoicePrompt | null {
-  const prompt = parseChoices(screen, undefined, freeOptionAt, undefined, labelRows);
+  let hidden = false;
+  const prompt = parseChoices(screen, undefined, freeOptionAt, undefined, (below) => {
+    hidden = HIDDEN_OPTIONS.test(below.map((row) => row.trim()).join(' '));
+    return labelRows(below);
+  });
+  if (hidden) return null;
   const review = prompt?.choices.length === REVIEW.length && prompt.choices.every((c, i) => c.label === REVIEW[i]);
   // Its own text: the rows right over its options are the last answer.
   return prompt && review ? { ...prompt, question: REVIEW_TEXT } : prompt;

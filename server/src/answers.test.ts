@@ -478,6 +478,14 @@ test('a screen that cannot be read is no question, once it has been so for a few
   assert.equal(await other.read('linux-box', down, CLAUDE), null);
 });
 
+test('a question with some of its options out of sight is no question: the ones in sight are not all it offers', async () => {
+  const cut = plain('2.1.354-low-pane-question').replace(/^ +\+4 more options/m, '    2. Rewrite it from scratch\n\n  +3 more options');
+  assert.match(cut, /2\. Rewrite it from scratch\n\n  \+3 more options/);
+  assert.equal(await readQuestion(fakeTmux(cut).exec, CLAUDE), null);
+  // The same two options, once they are all of them.
+  assert.equal((await readQuestion(fakeTmux(cut.replace(/^ +\+3 more options/m, '')).exec, CLAUDE))?.prompt.choices.length, 1);
+});
+
 test('the time a pane has shown no menu that can be read is counted again after a time with nobody looking', async () => {
   const { at } = reading(capture('2.1.354-low-pane-question'));
   await at(0);

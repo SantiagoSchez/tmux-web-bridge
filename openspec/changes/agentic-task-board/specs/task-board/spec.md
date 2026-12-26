@@ -147,7 +147,7 @@ The board SHALL have a button that opens «Límites de la cola», where the owne
 
 ### Requirement: A task in Doing shows the state of its window
 
-Every task in Doing SHALL show the state of its window: working, asking a question, asking for a permission, or turn finished. It SHALL say so in words, with how long the window has been in that state when the hub knows it. A task whose window the hub cannot find, or whose machine does not answer, SHALL say so instead of a state. Tapping the task SHALL open its detail, whose «Ver ventana» button SHALL open its window in the terminal mode.
+Every task in Doing SHALL show the state of its window: working, asking a question, asking for a permission, asking nothing any more, turn finished, or just «Abierta» with no agent state. It SHALL say so in words, with for how long when the hub knows it. A task whose window the hub cannot find, or whose machine does not answer, SHALL say so instead of a state. Tapping the task SHALL open its detail, whose «Ver ventana» button SHALL open its window in the terminal mode.
 
 #### Scenario: Waiting for an answer
 
@@ -289,7 +289,7 @@ A task SHALL wait for the owner when its agent asks a question or a permission o
 
 ### Requirement: The header takes the owner to who waits
 
-While some task waits for the owner, the board's header SHALL show how many do («Te esperan 2»). Pressing it SHALL open the detail of the most urgent one. The header SHALL also show how many tasks are working, on a phone with an icon and the number.
+While some task waits for the owner, the board's header SHALL show how many do («Te esperan 2»). Pressing it SHALL open the detail of the most urgent one. The header SHALL also show how many tasks are working. On a phone both counts are an icon and the number.
 
 #### Scenario: Two tasks wait
 
@@ -395,7 +395,7 @@ Every button of the board, of a task's detail, of «Nueva tarea» and of «Lími
 
 ### Requirement: A task has a detail
 
-Tapping a card SHALL open the detail of its task, in any column: its agent's mascot, its state, its machine, folder and branch, its warnings, what was asked for, whole, the link to its card, issue or email when it has one, and the actions of its column. A card SHALL also offer on itself the action its state calls for: «Ejecutar ya» in the Inbox, «Reintentar» when it could not launch, «Hecha» when its turn finished.
+Tapping a card SHALL open the detail of its task, in any column: its agent's mascot, its state, its machine, folder and branch, its warnings, what was asked for, whole (folded in Doing, where a press opens it), the link to its card, issue or email when it has one, and the actions of its column. A card SHALL also offer on itself the action its state calls for: «Ejecutar ya» in the Inbox, «Reintentar» when it could not launch, «Hecha» when its turn finished.
 
 #### Scenario: An Inbox task
 
@@ -423,7 +423,7 @@ Tapping a card SHALL open the detail of its task, in any column: its agent's mas
 
 ### Requirement: The detail of a task in Doing shows its terminal
 
-The detail of a task in Doing SHALL show the screen of its agent's pane with its colours, read again every few seconds while the detail is visible, and read only: a tap or a key on it SHALL send nothing to the pane. The hub SHALL read no screen for a detail that nobody has open.
+The detail of a task in Doing SHALL show the screen of its agent's pane, or of its window's active one once that pane is closed, with its colours, read again every few seconds while the detail is visible, and read only: a tap or a key on it SHALL send nothing to the pane. The hub SHALL read no screen for a detail that nobody has open.
 
 #### Scenario: Watching an agent work
 
@@ -537,7 +537,7 @@ The hub SHALL refuse a new task while Inbox and Doing hold 200 tasks between bot
 
 ### Requirement: A card says what its task is and where it runs
 
-Each column SHALL list its tasks with their title, their origin (with the board, repository or account of a card, an issue or an email; «Escrita por ti» for a task written by hand), their machine and folder, and their branch when the hub knows it.
+Each column SHALL list its tasks with their title, their origin (with the board, repository or account of a card, an issue or an email; «Escrita por ti» for a task written by hand), their machine and folder, and the branch or the worktree they work in when the hub knows it.
 
 #### Scenario: A task written by hand
 

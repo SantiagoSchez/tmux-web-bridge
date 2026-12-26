@@ -26,8 +26,8 @@ export function TaskAsk({ t, view }: { t: BoardTask; view: TaskView }) {
   const busy = sending.value.has(t.id);
   const error = replyErrors.value[t.id];
   const told = error?.from === 'answer' ? error : undefined;
-  /** An answer half written whose question no longer takes it: it stays, to be sent as a text or copied. */
-  const orphan = draft.answering && !!draft.answer.trim() && (asking ? q !== undefined && !q?.freeText : true);
+  /** An answer half written, its box closed or not, whose question no longer takes it: it stays, to be sent as a text or copied. */
+  const orphan = !!draft.answer.trim() && (asking ? q !== undefined && !q?.freeText : true);
   if (q === undefined && !answered && !orphan && !told) return null;
   return (
     <div class="tb-ask">

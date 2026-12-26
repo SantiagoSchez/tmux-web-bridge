@@ -123,10 +123,10 @@
 ## 12. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 12.1 `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
-- [ ] 12.2 `pnpm --filter web typecheck` passes.
-- [ ] 12.3 `pnpm --filter browser-extension test` and `typecheck`, and `pnpm --filter stream-deck-plugin test` and `typecheck`, pass: both compile against the types this change touches.
-- [ ] 12.4 `ka pr-check --before-review` passes. Commit any fix with `/ka:commit`.
+- [x] 12.1 `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+- [x] 12.2 `pnpm --filter web typecheck` passes.
+- [x] 12.3 `pnpm --filter browser-extension test` and `typecheck`, and `pnpm --filter stream-deck-plugin test` and `typecheck`, pass: both compile against the types this change touches.
+- [x] 12.4 `ka pr-check --before-review` passes. Commit any fix with `/ka:commit`.
 
 ## 13. Update the documentation and the changelog
 <!-- ka-step: 5 -->
@@ -139,7 +139,7 @@
 ## 14. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 14.1 Run `/opsx:verify agentic-task-board` and fix what it reports through the artifacts. If a file changed after group 12, run its test commands again and commit with `/ka:commit`.
+- [x] 14.1 Run `/opsx:verify agentic-task-board` and fix what it reports through the artifacts. If a file changed after group 12, run its test commands again and commit with `/ka:commit`.
 - [ ] 14.2 Run `/ka:adversarial-review agentic-task-board`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions and ask its questions; its blockers go in a group «Fix of the review before the pull request».
 - [ ] 14.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 14.4 Run `/ka:review-pr` in rounds, recording each one, until `ka review-rounds gate` passes; then offer the suggestions routed to `follow-up`.

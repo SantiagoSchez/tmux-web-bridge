@@ -183,6 +183,12 @@ When a window waits for an answer or a permission that the hub cannot read on it
 - **WHEN** the owner looks at the card
 - **THEN** it says that the question has to be answered in the terminal, and «Ver ventana» opens it
 
+#### Scenario: Some of its options in sight
+
+- **GIVEN** a question of five options in a low pane, which shows the first two and that there are three more
+- **WHEN** the owner looks at the card
+- **THEN** it says that the question has to be answered in the terminal, and does not offer those two as if they were all
+
 #### Scenario: A question about to be drawn
 
 - **GIVEN** a task whose Claude got an answer and asks another question, whose menu is not on its screen yet
@@ -270,6 +276,18 @@ What the owner wrote for the agent of a task, as a free answer or as a text, SHA
 - **GIVEN** a free answer half written on a card
 - **WHEN** the owner opens the task's window and comes back to the board
 - **THEN** the card shows the text as it was left
+
+#### Scenario: Writing on while a text is being sent
+
+- **GIVEN** a text the owner has just sent, which the hub has not taken yet
+- **WHEN** the owner adds «y pasa los tests» to the box
+- **THEN** the agent gets the text as it was sent, and the box keeps what is in it
+
+#### Scenario: A cancelled answer whose question went away
+
+- **GIVEN** a free answer written on a card and closed with «Cancelar»
+- **WHEN** the question goes away
+- **THEN** the card shows «Tu respuesta sin enviar», with «Descartar» and «Enviar»
 
 #### Scenario: Two tasks
 

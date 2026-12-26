@@ -3,8 +3,9 @@ import { TASK_LIMIT_MAX, TASK_LIMIT_MIN } from '../../../shared/board';
 import type { TaskSettings } from '../../../shared/types';
 import { toast, wsStatus } from '../state';
 import { hub } from '../ws';
-import { IconClose, IconPause } from './icons';
+import { IconClose } from './icons';
 import { Sheet } from './Sheet';
+import { TASK_ACTIONS } from './taskActions';
 
 /** «Límites de la cola»: its limits and its pause, the same on every device: the hub keeps them, and ignores a limit out of range. */
 export function TaskLimits({ settings, close }: { settings: TaskSettings; close: () => void }) {
@@ -13,13 +14,13 @@ export function TaskLimits({ settings, close }: { settings: TaskSettings; close:
     hub.send({ t: 'settings', settings: { tasks: { ...settings, ...patch } } });
   };
   return (
-    <Sheet title="Límites de la cola" class="tb-limits" action={{ label: 'Cerrar', icon: <IconClose size={18} />, onClick: close }} onClose={close}>
+    <Sheet title={TASK_ACTIONS.limits.label} class="tb-limits" action={{ label: 'Cerrar', icon: <IconClose size={18} />, onClick: close }} onClose={close}>
       <LimitField label="Tareas en curso, como mucho" value={settings.maxRunning} onSave={(v) => send({ maxRunning: v })} />
       <LimitField label="Por máquina" value={settings.maxPerMachine} onSave={(v) => send({ maxPerMachine: v })} />
       <label class="kb-check tb-pause">
         <input type="checkbox" checked={settings.paused} onChange={(e) => send({ paused: e.currentTarget.checked })} />
-        <IconPause />
-        Pausar la cola
+        <TASK_ACTIONS.pause.Icon />
+        {TASK_ACTIONS.pause.label}
       </label>
     </Sheet>
   );

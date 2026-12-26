@@ -180,7 +180,7 @@ Text starting with «!» opens a shell. Claude Code takes it as text when the «
 
 **Context:** The card, the order, «Te esperan», the tabs and the detail all need to know what state a task is in and whether it waits for the owner.
 
-**Decision:** Pure functions in `shared/board.ts`: `taskState(task, machine)` (one of launching, queued, failed, question, permission, finished, seen, working, lost, offline), `waitsForOwner(state)` and `boardOrder(tasks, states)`. The panel only maps each state to its words, its mascot and its tint. `taskState` answers with the time the state began when the hub knows it, and with null for a task in Done and for a window with no agent state (no kit, or a shell in it), whose card says «Abierta» as before.
+**Decision:** Pure functions in `shared/board.ts`: `taskState(task, machine)` (one of launching, queued, failed, question, permission, answered, finished, seen, working, lost, offline), `waitsForOwner(state)` and `boardOrder(tasks, states)`. The panel only maps each state to its words, its mascot and its tint. `taskState` answers with the time the state began when the hub knows it, and with null for a task in Done and for a window with no agent state (no kit, or a shell in it), whose card says «Abierta» as before.
 
 | State | Comes from | Waits for the owner |
 |---|---|---|
@@ -190,6 +190,7 @@ Text starting with «!» opens a shell. Claude Code takes it as text when the «
 | lost | `windowLost`, or no such window | yes |
 | seen | pane `idle` | no |
 | working | pane `busy` | no |
+| answered | the question left the screen and the mark did not (D16) | no |
 | offline | machine not connected | no |
 | launching, queued | Inbox task | no |
 
@@ -203,7 +204,7 @@ Text starting with «!» opens a shell. Claude Code takes it as text when the «
 
 **Context:** `taskLayer` holds one thing over the board: the explorer or an edit form. The phone's back button counts its steps.
 
-**Decision:** `taskLayer` gains the kinds `new` (the form) and `limits`. The detail is a signal of its own, `taskDetail` (a task id), since a form can be open over it; `backButton.ts` counts it as one step under `taskLayer`. At 900 px or more it is an `aside` of 460 px beside the columns, under the board's header, which stays in use; below, it covers the whole board. Its top bar holds the arrows and the place of the task among those that wait (D16), and the close button. It has no shade and traps no focus on a computer. `shortcuts.ts` lets the board's shortcut work with the detail open and stops it, as now, under a form.
+**Decision:** `taskLayer` gains the kinds `new` (the form) and `limits`. The detail is a signal of its own, `taskDetail` (a task id), since a form can be open over it; `backButton.ts` counts it as one step under `taskLayer`. At 900 px or more it is a panel of 460 px beside the columns, under the board's header, which stays in use; below, it covers the whole board. Its top bar holds the arrows and the place of the task among those that wait (D16), and the close button. It has no shade and traps no focus on a computer. `shortcuts.ts` lets the board's shortcut work with the detail open and stops it, as now, under a form.
 
 **Alternatives:** A centred window, as the others: the owner could not watch the board while looking at one task, which is what the detail is for. The arrows in the header, at the sides of «Te esperan»: tried on the mock-up and refused by the owner, who wants them on the detail they change.
 
@@ -243,7 +244,7 @@ Text starting with «!» opens a shell. Claude Code takes it as text when the «
 
 **Context:** A board can hold tens of cards over an animated background, on a phone.
 
-**Decision:** Only the cards of Doing, and the detail, run an animated mascot; Inbox and Done draw a still frame. `Mascot.tsx` gains an option for that frame, the one it already shows with reduced motion. What a board with 20 cards costs on a phone-sized screen is measured in the browser checks, not assumed.
+**Decision:** Only a task in Doing whose window shows an agent at something runs an animated mascot, on its card and in its detail; those of Inbox and Done draw a still frame, and so does a window with no agent state. `Mascot.tsx` gains an option for that frame, the one it already shows with reduced motion. What a board with 20 cards costs on a phone-sized screen is measured in the browser checks, not assumed.
 
 **Alternatives:** Animating all of them: movement in Done would pull the eye to what needs nothing.
 
@@ -277,7 +278,7 @@ A press on an arrow keeps the focus on it, and the title and state of the task i
 
 **Context:** `icons.tsx` has the panel's icons, drawn on a 24 px grid in the text's colour. Several actions of the board have none.
 
-**Decision:** The board's actions take their icon from one table in `web/src/components/taskActions.tsx`, which holds the text and the icon of each action, and the missing ones (run, queue, send, edit, open outside, previous, next, pause) are added to `icons.tsx`. Its `IconReload`, `IconCheck`, `IconClose`, `IconTrash`, `IconTerminal` and `IconBell` are reused.
+**Decision:** The board's actions take their icon from one table in `web/src/components/taskActions.tsx`, which holds the text and the icon of each action, and the missing ones (run, queue, send, edit, undo, open outside, previous, next, pause) are added to `icons.tsx`. Its `IconReload`, `IconCheck`, `IconClose`, `IconTrash`, `IconTerminal` and `IconBell` are reused.
 
 **Alternatives:** An icon written in each button: the same action would end up with two. Icons on an agent's options: the hub does not know what each option means, and its number is the one of the terminal.
 
@@ -288,7 +289,7 @@ A press on an arrow keeps the focus on it, and the title and state of the task i
 - [The hub types an answer into something that is not the question] → The fingerprint is compared on a capture taken right before; every step of the free text is confirmed on the screen; Enter goes only with the text in the field; the lock keeps others out. Tests drive each provider with real screens of a permission replacing the question at each step.
 - [Between the last capture and the key, the screen can still change] → The window is one tmux command long. The same limit already exists in the answer buttons of the notices.
 - [The three agents' free fields are undocumented and may change] → D5: what is not recognised is not offered.
-- [Tapping a task no longer opens its window, and the owner is used to it] → «Ver ventana» is the first button of the detail, and the changelog says it.
+- [Tapping a task no longer opens its window, and the owner is used to it] → The detail shows the window's screen with «Ver ventana» under it, and the changelog says it.
 - [Polling questions over SSH] → Only waiting tasks, only with the board visible, one capture shared by every device.
 - [A test tmux that reaches the owner's real server] → Every `tmux` of the probes and the tests names its socket with `-S`, with `-f /dev/null`, and runs under a memory limit, as the host-kit standards say.
 - [The probes start real agents on this machine's accounts] → Short prompts in a temporary folder, one agent at a time, closed at the end.
