@@ -1,6 +1,7 @@
 {
   "name": "stream-deck-plugin",
   "private": true,
+  "license": "Apache-2.0",
   "type": "module",
   "description": "Stream Deck plugin of twb: the hub's status route on the keys",
   "scripts": {

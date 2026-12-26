@@ -15,6 +15,8 @@ mkdirSync(dist, { recursive: true });
 
 function copyStatic() {
   cpSync(`${root}static`, dist, { recursive: true });
+  // The zip is handed out on its own: it carries the repository's license and notice.
+  for (const name of ['LICENSE', 'NOTICE']) cpSync(`${root}../${name}`, `${dist}/${name}`);
   // The extension and the hub are released together: twb's VERSION.
   const version = readFileSync(`${root}../VERSION`, 'utf8').trim();
   const manifest = JSON.parse(readFileSync(`${root}static/manifest.json`, 'utf8'));

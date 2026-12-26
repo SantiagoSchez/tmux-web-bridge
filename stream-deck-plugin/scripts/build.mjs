@@ -11,6 +11,8 @@ const out = `${root}dist/${PLUGIN}`;
 rmSync(`${root}dist`, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 cpSync(`${root}static/${PLUGIN}`, out, { recursive: true });
+// The package is handed out on its own: it carries the repository's license and notice.
+for (const name of ['LICENSE', 'NOTICE']) cpSync(`${root}../${name}`, `${out}/${name}`);
 
 // The plugin and the hub are released together: twb's VERSION, in the app's four parts.
 const version = readFileSync(`${root}../VERSION`, 'utf8').trim();

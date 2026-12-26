@@ -1,6 +1,7 @@
 {
   "name": "browser-extension",
   "private": true,
+  "license": "Apache-2.0",
   "type": "module",
   "description": "Chrome extension of twb: send a Trello card or a GitHub issue to twb as a Claude Code task",
   "scripts": {

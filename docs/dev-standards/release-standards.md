@@ -12,6 +12,8 @@ Only the owner's hub deploys this way. Other hubs update by hand, as the README'
 
 The host kit, the browser extension and the Stream Deck plugin never deploy with the hub: see the Shipping recipe of the [host-kit standards](host-kit-standards.md) and of the [browser-extension standards](browser-extension-standards.md), and the [stream-deck-plugin standards](stream-deck-plugin-standards.md).
 
+Everything that leaves the repository on its own carries its `LICENSE` and `NOTICE`, taken from the root when it is built, never from a second copy: each `build.mjs` writes them beside `manifest.json`, and the `Dockerfile` beside `VERSION`. A new package does the same.
+
 ### Following a deploy
 
 A deploy is done when the hub answers with the commit `deploy` was moved to. Ask it at the address the owner opens the panel at; this repository is public, so that address is never written in it: ask the owner when you do not have it.
