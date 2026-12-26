@@ -54,7 +54,7 @@ The spaces, with the notices of machines out of reach above them, SHALL scroll a
 
 ### Requirement: The pending cards scroll on their own
 
-«Pendientes» SHALL stay in view at the top of the side list while something is pending, wherever the spaces are scrolled. It SHALL grow with its cards up to a third of the side list's height; with more, the cards SHALL scroll under its title, with their own scrollbar. A card that has just started waiting SHALL scroll into view inside «Pendientes», and SHALL NOT move the spaces.
+«Pendientes» SHALL stay in view at the top of the side list while something is pending, wherever the spaces are scrolled. It SHALL grow with its cards up to a third of the side list's height; with more, the cards SHALL scroll under its title, with their own scrollbar. The card of a pane that has just started waiting SHALL scroll into view inside «Pendientes», and SHALL NOT move the spaces.
 
 #### Scenario: One card
 
