@@ -70,6 +70,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 5,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "2f282caaf7660657bd887bab9f973452eb3a3f43",
+      "counted": false,
+      "source": "human",
+      "at": "2026-12-26T02:11:32.855Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 2,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -263,6 +279,78 @@
       "reopened": 0,
       "reason": null,
       "route": null,
+      "followUp": null
+    },
+    {
+      "line": 61,
+      "category": "process",
+      "reasoning": null,
+      "triage": null,
+      "id": "R5-01",
+      "severity": "REQUIRED",
+      "path": "openspec/changes/spaces-first-list/tasks.md",
+      "symbol": null,
+      "title": "The payload audit leaves out closeOfflineNotice and HostInfo.offlineNoticeClosed",
+      "origin": "introduced",
+      "round": 5,
+      "sha": "2f282caaf7660657bd887bab9f973452eb3a3f43",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 1521,
+      "category": "ux",
+      "reasoning": "The badge no longer shrinks and .session-summary cannot, so the row overflows under it: measured in Chrome, the dot is covered with two state icons at 300px and three at 320px, and the count with one icon more, where both showed before 2f282ca. On a tablet with a narrow list the owner cannot read how many windows a folded space has.",
+      "triage": {
+        "holds": true,
+        "harm": "defect",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "On a touch screen the badge is absolute, up to 83px wide at the header's right corner, and the toggle reserves only 24px for it, while .session-summary is nowrap and the name stops shrinking at 5ch; by my reading of the CSS sizes (not measured in a browser), at 300px with two state icons the content overflows about 25px, so the attached dot lands under a full-width badge and one more icon puts the window count there too, at widths the list allows (COLUMN_MIN is 240)."
+      },
+      "id": "R5-02",
+      "severity": "SUGGESTION",
+      "path": "web/src/styles.css",
+      "symbol": ".session-toggle:has(> .machine-badge)",
+      "title": "On a narrow touch column a folded space's count and dot fall under the machine badge",
+      "origin": "introduced",
+      "round": 5,
+      "sha": "2f282caaf7660657bd887bab9f973452eb3a3f43",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    },
+    {
+      "line": 1121,
+      "category": "ux",
+      "reasoning": "The web standards ask for --tap (44px) on touch targets. A tap that misses it lands on the button beside it, which unfolds «Máquinas» instead of closing the notice.",
+      "triage": {
+        "holds": true,
+        "harm": "none",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "A one-line notice is indeed 40px high against the 44px the web standards name, but the button is already 44px wide, so a miss caused by the missing 4px of height falls above or below it, on the 8px margin or the next row, not on the «show» button beside it, and the «Máquinas» toggle and rows in the same list are 40px high too."
+      },
+      "id": "R5-03",
+      "severity": "SUGGESTION",
+      "path": "web/src/styles.css",
+      "symbol": ".offline-close",
+      "title": "The close button of a one-line notice is 40px high, under the 44px touch target",
+      "origin": "introduced",
+      "round": 5,
+      "sha": "2f282caaf7660657bd887bab9f973452eb3a3f43",
+      "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": "drop",
       "followUp": null
     }
   ],

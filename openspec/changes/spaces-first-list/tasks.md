@@ -58,11 +58,13 @@
 
 ## 6. Audit of the payloads
 
-- [x] 6.1 List every producer and consumer of `spaceOrder`, `moveSpace`, `HostInfo` and `HubStatus` in `server`, `shared`, `web`, `browser-extension` and `stream-deck-plugin`, and confirm each one is updated or not affected. Write the list under this task.
+- [x] 6.1 List every producer and consumer of `spaceOrder`, `moveSpace`, `closeOfflineNotice`, `HostInfo` and `HubStatus` in `server`, `shared`, `web`, `browser-extension` and `stream-deck-plugin`, and confirm each one is updated or not affected. Write the list under this task.
   - `spaceOrder` (server to panel): produced by `broadcastSpaceOrder` and by the first messages of a connection, in `server/src/index.ts`; consumed by `web/src/ws.ts` alone, which fills `spaceOrder` of `state.ts`. Updated.
   - `moveSpace` (panel to server): produced by `hub.moveSpace` of `web/src/ws.ts`, which `moveSpace` of `menus.ts` calls for the drag and the menu; consumed by `server/src/index.ts` through `spaceMove` of `space-order.ts`. Updated.
   - `orderSpaces`: no producer or consumer left in the code.
   - `HostInfo.offlineSince`: produced by `server/src/host.ts`, read by `shared/space-list.ts` for the «Máquinas» block. It is optional, so no other reader of `HostInfo` is affected.
+  - `closeOfflineNotice` (panel to server): produced by `hub.closeOfflineNotice` of `web/src/ws.ts`, which the notice's button of `Tree.tsx` calls; consumed by `server/src/index.ts`, through `ClosedNotices` of `offline-notices.ts`. Added by group 11.
+  - `HostInfo.offlineNoticeClosed`: produced by `hostView` of `server/src/index.ts`, read by `showsOfflineNotice` of `shared/space-list.ts`. It is optional, so no other reader of `HostInfo` is affected.
   - `HubStatus`: produced by `hubStatus` of `server/src/status.ts`, whose panes now follow the list's order; its shape does not change. Consumed by `stream-deck-plugin`, which takes the panes in the order they come and never reads `spaceNum`: not affected. `browser-extension` reads neither `HubStatus` nor `HostInfo`.
 - [x] 6.2 List every place that flattens spaces by machine or reads `SessionInfo.num`, and confirm each one follows the list's order or needs the machine's own number. Write the list under this task.
   - Follow the list's order, through `listedSpaces` in `web/src`: `Tree.tsx`, `menus.ts`, `pending` of `state.ts`, `Palette.tsx`, `Grid.tsx`, `LimitsBar.tsx` and `shortcuts.ts`. On the server, `status.ts` through `listSpaces`.
@@ -109,55 +111,72 @@
 - [x] 11.6 Bring `README.md`, the standards and the changelog entries up to date with both, with `/ka:update-docs`.
 - [x] 11.7 Commit the group with `/ka:commit` once the full test commands pass.
 
-## 12. Run tests, typecheck and lint
+## 12. Fix of round 5
+
+- [x] 12.1 Delegate this group to `ka-developer`: layer web, finding R5-02, task 12.3, `design.md` (D12) and the scenario «A folded space in a narrow list» of the delta of `space-list`.
+- [x] 12.2 R5-01: the audit of the payloads (6.1) names `closeOfflineNotice` and `HostInfo.offlineNoticeClosed`, with every producer and consumer.
+- [x] 12.3 R5-02: on a touch screen the header of a folded space keeps its count and its attached dot clear of the badge and the buttons. Verify on the isolated hub by touch, at 240, 300, 320 and 360 px, detailed and compact, with none and with three state icons and a machine name that fills the badge.
+- [x] 12.4 Commit the group with `/ka:commit` once the full test commands pass.
+
+## 13. One row for a folder of several machines
+
+- [ ] 13.1 Delegate this group to `ka-developer`: layers server (with `shared/`) and web, tasks 13.2 and 13.3, `design.md` (D13) and the delta of `new-space-dialog`.
+- [ ] 13.2 Test first, then `shared/new-space.ts`: rows and headings with one place per machine, the joining of D13, the search, the folders gone from a disk and what Enter picks. Verify in `server/src/new-space.test.ts`, failing first.
+- [ ] 13.3 The dialog: the badge, the step «¿En qué máquina?» for a row, a «＋» and a «⋯» of several machines, with each path, and the ways back. Verify on the isolated hub at a phone's size by touch and on a wide screen, with a folder on two machines, one kept in different places, one gone from a disk, a git repository, a slow machine, and one machine alone.
+- [ ] 13.4 Bring `README.md`, the changelog entry and the feature catalogue up to date.
+- [ ] 13.5 Commit the group with `/ka:commit`.
+
+## 14. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 12.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`.
-- [x] 12.2 Run `pnpm --filter web typecheck`.
-- [x] 12.3 Run `pnpm --filter browser-extension typecheck` and `pnpm --filter stream-deck-plugin typecheck`, since both read `shared/types.ts`.
-- [x] 12.4 Run `ka pr-check --before-review`, fix every failure and commit the fix with `/ka:commit`.
+- [x] 14.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`.
+- [x] 14.2 Run `pnpm --filter web typecheck`.
+- [x] 14.3 Run `pnpm --filter browser-extension typecheck` and `pnpm --filter stream-deck-plugin typecheck`, since both read `shared/types.ts`.
+- [x] 14.4 Run `ka pr-check --before-review`, fix every failure and commit the fix with `/ka:commit`.
 
-## 13. Update the documentation and the changelog
+## 15. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 13.1 Run `/ka:update-docs`: the server standards (the space order's store, and `orderWindows` alone as the action that reorders tmux), the web standards (the list's order comes from one computed signal) and the host-kit standards (the hub no longer writes `@space_num`).
-- [x] 13.2 Update `README.md`: the shortcuts, «Nuevo espacio», «Ordenar la lista arrastrando», «Programar mensaje» and, in «Ruta de estado», the order of the panes and what `spaceNum` is.
-- [x] 13.3 Bring the Purpose of `openspec/specs/list-order`, `machine-head` and `new-space-dialog` up to date in their main files.
-- [x] 13.4 Add the changelog entry with `/ka:changelog`.
-- [x] 13.5 Commit the group with `/ka:commit`.
+- [x] 15.1 Run `/ka:update-docs`: the server standards (the space order's store, and `orderWindows` alone as the action that reorders tmux), the web standards (the list's order comes from one computed signal) and the host-kit standards (the hub no longer writes `@space_num`).
+- [x] 15.2 Update `README.md`: the shortcuts, «Nuevo espacio», «Ordenar la lista arrastrando», «Programar mensaje» and, in «Ruta de estado», the order of the panes and what `spaceNum` is.
+- [x] 15.3 Bring the Purpose of `openspec/specs/list-order`, `machine-head` and `new-space-dialog` up to date in their main files.
+- [x] 15.4 Add the changelog entry with `/ka:changelog`.
+- [x] 15.5 Commit the group with `/ka:commit`.
 
-## 14. Review loop
+## 16. Review loop
 <!-- ka-step: 6 -->
 
-- [x] 14.1 Run `/opsx:verify` and fix what it reports through the artifacts. When a file changed after group 12, run the test commands again and commit with `/ka:commit`.
-- [x] 14.2 Run `/ka:adversarial-review spaces-first-list`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions and fix what blocks.
-- [x] 14.3 Open the pull request with `/ka:commit --pr`.
-- [ ] 14.4 Run `/ka:review-pr` in rounds, each recorded with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
+- [x] 16.1 Run `/opsx:verify` and fix what it reports through the artifacts. When a file changed after group 14, run the test commands again and commit with `/ka:commit`.
+- [x] 16.2 Run `/ka:adversarial-review spaces-first-list`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions and fix what blocks.
+- [x] 16.3 Open the pull request with `/ka:commit --pr`.
+- [ ] 16.4 Verify the new scope (group 13) with `/opsx:verify` and run the commands of group 14 again.
+- [ ] 16.5 Rewrite the pull request's description to the new scope with `gh pr edit`.
+- [ ] 16.6 Run `/ka:review-pr` in rounds, each recorded with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
 
-## 15. Update the feature catalogue
+## 17. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [x] 15.1 Run `/ka:update-features spaces-first-list`.
-- [x] 15.2 Run `ka features-check --strict`, which must exit 0.
-- [x] 15.3 Run `pnpm --filter server test` and, if a spec delta changed, `ka pr-check --before-review`; commit with `/ka:commit` once they pass.
+- [x] 17.1 Run `/ka:update-features spaces-first-list`.
+- [x] 17.2 Run `ka features-check --strict`, which must exit 0.
+- [x] 17.3 Run `pnpm --filter server test` and, if a spec delta changed, `ka pr-check --before-review`; commit with `/ka:commit` once they pass.
 
-## 16. Green E2E pipeline run
+## 18. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [x] 16.1 Record that the project has no E2E suite, so this step does not apply.
+- [x] 18.1 Record that the project has no E2E suite, so this step does not apply.
 
-## 17. Human review
+## 19. Human review
 <!-- ka-step: 9 -->
 
-- [x] 17.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+- [x] 19.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
   - at 5a693c1: deployed on the hub, which answers with that commit; it ran 9e38503 before.
-- [ ] 17.2 Ask the user with `AskUserQuestion` who reviews the pull request, and wait for the approval or record that the user takes it as good.
-- [ ] 17.3 Record how the review ended with `ka review-rounds human-review`.
+- [ ] 19.2 Ask the user with `AskUserQuestion` who reviews the pull request, and wait for the approval or record that the user takes it as good.
+- [ ] 19.3 Record how the review ended with `ka review-rounds human-review`.
 
-## 18. features-check before the archive
+## 20. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 18.1 Run `ka features-check --strict`, which must exit 0.
+- [ ] 20.1 Run `ka features-check --strict`, which must exit 0.
 
 ## Workflow follow-up
 

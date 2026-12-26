@@ -13,7 +13,7 @@ There is no GitHub issue: the owner asked for it in the chat and approved an HTM
 - The spaces are numbered 1…n down the whole list, and Ctrl+Shift+1…9 goes to the space with that number on any machine. The kit's shortcuts in a machine's tmux still follow that machine's own numbers.
 - A foldable «Máquinas» block at the foot of the list holds one row per machine: connection, load and its «⋯» menu. The machines are reordered there.
 - A machine that lost its connection is told at the top of the list, also with the block folded, and its spaces keep their numbers. The owner can close that notice, and it does not come back until the machine connects and is lost again.
-- One «Nuevo espacio» button offers the folders of every connected machine, each with its machine's badge. «Otra carpeta», «Temporal» and «Vacío» ask for the machine when there are several. The search's «Acciones» holds one «Nuevo espacio» too, and «Programar mensaje» becomes one button.
+- One «Nuevo espacio» button offers the folders of every connected machine. A folder that several machines have shows once, and picking it asks in which of them. «Otra carpeta», «Temporal» and «Vacío» ask for the machine when there are several. The search's «Acciones» holds one «Nuevo espacio» too, and «Programar mensaje» becomes one button.
 - **BREAKING** (panel ↔ hub WebSocket only): the action `orderSpaces` goes away, since the panel no longer renumbers a machine's tmux. The messages `moveSpace`, `spaceOrder` and `closeOfflineNotice` come in, and `HostInfo` gains `offlineSince` and `offlineNoticeClosed`. The hub serves the panel, so both change together.
 - In `GET /api/status` no field changes its name or its meaning. The panes of a machine in the same state, and the first space its `link` opens, follow the new list order.
 
@@ -30,7 +30,7 @@ There is no GitHub issue: the owner asked for it in the chat and approved an HTM
 - `machine-stats`: the load shows in that row, without the space count.
 - `keyboard-shortcuts`: space N is the one with that number in the whole list.
 - `palette`: one «Nuevo espacio» in «Acciones».
-- `new-space-dialog`: folders of every connected machine, and a step that asks for the machine.
+- `new-space-dialog`: folders of every connected machine, one row for each name, and a step that asks for the machine.
 - `scheduled-messages`: one button in the list's head opens the scheduling form.
 - `status-api`: panes and first window follow the panel's order across machines.
 - `launch-agent`: what the selector proposes, and when it shows, in a dialog of several machines.

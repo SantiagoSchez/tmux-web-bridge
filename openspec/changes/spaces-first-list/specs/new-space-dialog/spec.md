@@ -4,13 +4,25 @@
 
 ### Requirement: «Nuevo espacio» offers the folders of every connected machine
 
-Opened from the list's head, the empty list or «Acciones», «Nuevo espacio» SHALL list the added folders of every connected machine, in the machines' order, with one search over all of them. With several machines, each folder with subfolders and each folder row SHALL carry its machine's badge. Picking a folder SHALL open it on its machine. The folders of a machine without connection SHALL NOT be offered. «Nueva ventana» SHALL offer only those of its space's machine.
+Opened from the list's head, the empty list or «Acciones», «Nuevo espacio» SHALL list the added folders of every connected machine, with one search over all of them. The folders of one name on several machines SHALL be one row, wherever each machine keeps its own. With several machines, each row and each folder with subfolders SHALL say in a badge its machine, or how many machines have it. «Nueva ventana» SHALL offer only the folders of its space's machine.
 
 #### Scenario: The same folder on two machines
 
-- **GIVEN** «shop» among the folders of «linux-box» and of «mac», both connected
-- **WHEN** the owner opens «Nuevo espacio» and types «shop»
-- **THEN** «shop» shows twice, with the badges «linux-box» and «mac», and picking the second opens the space on «mac»
+- **GIVEN** «shop» inside «projects» on «linux-box» and on «mac», both connected
+- **WHEN** the owner opens «Nuevo espacio»
+- **THEN** there is one «projects» and one «shop» in it, both with the badge «2 máquinas»
+
+#### Scenario: The same folder kept in different places
+
+- **GIVEN** «shop» inside «projects» on «linux-box», and «shop» added on its own on «mac»
+- **WHEN** the owner opens «Nuevo espacio»
+- **THEN** «shop» shows once, under «projects», with the badge «2 máquinas»
+
+#### Scenario: Two folders of one name on the same machine
+
+- **GIVEN** «shop» inside «projects» and inside «clients», both on «linux-box»
+- **WHEN** the owner opens «Nuevo espacio»
+- **THEN** each one keeps its row, since they are two folders of that machine
 
 #### Scenario: A machine without connection
 
@@ -24,11 +36,34 @@ Opened from the list's head, the empty list or «Acciones», «Nuevo espacio» S
 - **WHEN** the owner opens «Nueva ventana» on «shop»
 - **THEN** it lists only the folders of «linux-box», with no badge
 
-#### Scenario: A folder of one machine taken out
+### Requirement: A folder of several machines asks in which
 
-- **GIVEN** «dotfiles» among the folders of «linux-box» and of «mac»
-- **WHEN** the owner presses the «⋯» of the one with the badge «mac» and then «Quitar de la lista»
-- **THEN** «dotfiles» of «mac» leaves the list and that of «linux-box» stays
+A row that one machine has SHALL open there. A row that several have SHALL first show the step «¿En qué máquina?» with only the machines that have the folder, each with its path there; choosing one SHALL open it on that machine. The «＋» and the «⋯» shared by several machines SHALL ask in the same way. A machine whose disk no longer has the folder SHALL NOT be offered to open it. Going back from the step SHALL show the list with the search as it was.
+
+#### Scenario: Launching a project that two machines have
+
+- **GIVEN** «linux-box», «dev-box» and «mac» connected, and «shop» on «linux-box» and on «mac»
+- **WHEN** the owner picks «shop»
+- **THEN** the step lists «linux-box» and «mac», each with the path of its «shop», and not «dev-box»
+- **AND** choosing «mac» opens «shop» on «mac», or its repo step when it is a git repository
+
+#### Scenario: A project that one machine has
+
+- **GIVEN** «linux-box» and «mac» connected, and «api» only on «linux-box»
+- **WHEN** the owner picks «api»
+- **THEN** it opens on «linux-box» without asking
+
+#### Scenario: The folder is gone from one of the machines
+
+- **GIVEN** «shop» on «linux-box» and on «mac», where its folder is no longer on the disk
+- **WHEN** the owner picks «shop»
+- **THEN** it opens on «linux-box» without asking
+
+#### Scenario: Taking a shared folder out of the list
+
+- **GIVEN** «dotfiles», added on its own on «linux-box» and on «mac»
+- **WHEN** the owner presses its «⋯», chooses «mac» and then «Quitar de la lista»
+- **THEN** «dotfiles» stays in the list, now with the badge «linux-box»
 
 ### Requirement: The machine is asked when no folder gives it
 
@@ -60,7 +95,7 @@ With several machines in the dialog, «Otra carpeta», «Temporal» and «Vacío
 
 ### Requirement: The search never picks a machine by itself
 
-Pressing Enter in the search SHALL open the folder named as typed, or the only one left. When folders of that name are on several machines, it SHALL open none and leave the list for the owner to choose. While a machine's folders are still loading, it SHALL open none either, since that machine may have the name too, and SHALL say so when it would have opened one.
+Pressing Enter in the search SHALL do what picking the folder named as typed, or the only one left, does: a folder of several machines asks in which. While a machine's folders are still loading, it SHALL open none, since that machine may have the name too, and SHALL say so when it would have opened one.
 
 #### Scenario: One folder with that name
 
@@ -72,7 +107,7 @@ Pressing Enter in the search SHALL open the folder named as typed, or the only o
 
 - **GIVEN** «shop» among the folders of «linux-box» and of «mac»
 - **WHEN** the owner types «shop» and presses Enter
-- **THEN** nothing opens, and both rows stay in the list
+- **THEN** nothing opens yet: the step «¿En qué máquina?» shows with «linux-box» and «mac»
 
 #### Scenario: A machine still loading
 

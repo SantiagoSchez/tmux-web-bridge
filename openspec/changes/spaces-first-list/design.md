@@ -94,7 +94,7 @@ The away entries never leave the hub: they have no number, and no device knows o
 
 **Decision.** The dialog's state carries `hosts` (one for «Nueva ventana» and for a machine's «⋯», every connected one from the list's head and «Acciones») and each folder item carries its machine. The steps after the choice receive that machine, so `RepoStep`, `WorktreeStep`, `OtherFolderStep`, `FolderStep` and `NewFolderForm` work as today. With several machines, «Otra carpeta», «Temporal» and «Vacío» go through a new step `machine`, closed by «Atrás», Escape and `dialogStep` like `FolderStep`. `listProjects` goes out once per machine and each answer shows on its own. The rows, the search and what Enter opens move to the pure `shared/new-space.ts`. With one connected machine, `newSession(host)` does what it does today, the plain prompt of a machine without folders included.
 
-**Consequences.** A folder on two machines shows twice, and Enter opens neither. While a machine has not answered, Enter opens nothing and a notice says why: opening by itself seconds later, when the answers arrive, would surprise an owner who has gone on to something else. A selector of machine at the top of the dialog was discarded: it asks first for what the owner no longer wants to think about.
+**Consequences.** What to do with a folder that two machines have is D13. While a machine has not answered, Enter opens nothing and a notice says why: opening by itself seconds later, when the answers arrive, would surprise an owner who has gone on to something else. A selector of machine at the top of the dialog was discarded: it asks first for what the owner no longer wants to think about.
 
 ### D9. The agent shown is the agent launched, over one proposal per machine
 
@@ -124,9 +124,17 @@ The away entries never leave the hub: they have no number, and no device knows o
 
 **Context.** The first version put the badge at the end of the row, before the buttons. On a phone, where the buttons are always in view, it left about 110 px for the name, the folder and the change lines. The owner compared three places in an HTML sample: above the buttons, in a line of its own, and at the start of the second line.
 
-**Decision.** The badge goes to the top right corner. On a touch screen it is above the buttons, whose drawings move down to leave it room while each button keeps the row's whole height as its target; the badge takes no press of its own. With a mouse, where the buttons show only over the row, it closes the line of the name and the lines under it take the whole width. The header of a space with several windows does the same in its single line.
+**Decision.** The badge goes to the top right corner. On a touch screen it is above the buttons, whose drawings move down to leave it room while each button keeps the row's whole height as its target; the badge takes no press of its own. With a mouse, where the buttons show only over the row, it closes the line of the name and the lines under it take the whole width. The header of a space with several windows does the same in its single line; when a folded one runs out of room there, its state icons are cut first, and its count and attached mark stay whole.
 
 **Consequences.** On a touch screen the badge is as wide as the buttons, so a long machine name is cut there; the «Máquinas» block has it whole. A compact row grows to hold the badge over its buttons.
+
+### D13. A folder of several machines is one row, known by its name
+
+**Context.** The first version gave each machine's folder a row of its own, so a project cloned on two machines showed twice. The owner asked for each project once, and for the machine to be asked after picking it, among those that have it. Nothing in `ProjectList` says that two folders are the same project: it has names and paths, and the paths differ between machines.
+
+**Decision.** Two folders of different machines are the same row when their names match, without telling upper from lower case. `folderGroups` first joins the folders with subfolders of one name, and the folders inside them; then a folder that is left in another place joins the first row of its name that has no folder of its machine yet. Two folders of one machine never join. A row holds one place per machine, in the dialog's order; a heading whose folders all show under others is left out. A row, a «＋» or a «⋯» with one machine acts at once, and with several goes through the step `machine` of D8, which lists those machines with each path. The badge says the machine's name, or «N máquinas».
+
+**Consequences.** Two unrelated projects with the same name share a row, and the paths in the step tell them apart. Comparing git remotes was discarded: it takes a command per folder on every machine each time the dialog opens, and leaves out the folders that are not repositories. A folder that a slow machine has can gain that machine after its row shows; picking it before that opens it on the machine the badge names.
 
 ### Message flow
 

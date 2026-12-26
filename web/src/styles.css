@@ -1173,6 +1173,17 @@ body.list-dragging * {
 .session-toggle .machine-badge {
   margin-left: auto;
 }
+/* A narrow list cuts a folded space's state icons, never its count or its attached mark: the icons'
+   column shrinks to nothing, and the count's keeps its width. */
+.session-toggle:has(> .machine-badge) > .session-summary {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) auto;
+  align-items: baseline;
+  column-gap: 3px;
+}
+.session-states {
+  overflow: hidden;
+}
 /* A folded space's summary already pushes both to the end. */
 .session-toggle .session-summary ~ .machine-badge {
   margin-left: 0;
@@ -1536,6 +1547,22 @@ body.list-dragging * {
   .tree.compact .win-row:has(.machine-badge) .win-act,
   .tree.compact .session-head:has(.machine-badge) .win-act {
     padding-top: 16px;
+  }
+  /* In the narrowest lists, even without icons, the badge keeps to the buttons' width, so that it
+     needs no room left free beside them, and the name gives up more of its own. */
+  .session.collapsed {
+    container: folded-space / inline-size;
+  }
+  @container folded-space (max-width: 270px) {
+    .session-head .machine-badge {
+      max-width: 60px;
+    }
+    .session-toggle:has(> .machine-badge) {
+      padding-right: 0;
+    }
+    .session-toggle:has(> .machine-badge) > .session-name {
+      min-width: 3ch;
+    }
   }
 }
 /* With a mouse, only on the row under it, over its end: the name and the rest of the row take

@@ -377,9 +377,11 @@ function SessionBlock({ host, session, num, index, last }: ListedSpace & { index
           <span class="session-name">{session.name}</span>
           {collapsed && (
             <span class="session-summary">
-              {icons.map((w) => (
-                <StateIcon key={`${w.agent}:${w.state}`} agent={w.agent} state={w.state} icon={w.icon} palette={spacePaletteOf(host.id, session.name)} />
-              ))}{' '}
+              <span class="session-states">
+                {icons.map((w) => (
+                  <StateIcon key={`${w.agent}:${w.state}`} agent={w.agent} state={w.state} icon={w.icon} palette={spacePaletteOf(host.id, session.name)} />
+                ))}
+              </span>{' '}
               {session.windows.length}
             </span>
           )}

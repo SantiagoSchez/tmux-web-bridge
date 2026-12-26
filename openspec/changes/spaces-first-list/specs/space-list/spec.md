@@ -44,6 +44,12 @@ When the panel has more than one machine, each space SHALL show its machine's na
 - **WHEN** the owner looks at a one-window space
 - **THEN** its badge is above the buttons, its name, its folder and its change lines take all the width up to the buttons, and pressing any button does the same as without the badge
 
+#### Scenario: A folded space in a narrow list
+
+- **GIVEN** two machines, a touch screen, the narrowest list and a folded space whose windows are in several states
+- **WHEN** the side list shows it
+- **THEN** its number of windows and the mark of a connected tmux client show whole, clear of the badge and the buttons; the state icons are cut first
+
 #### Scenario: A single machine
 
 - **GIVEN** the hub with only «linux-box»
