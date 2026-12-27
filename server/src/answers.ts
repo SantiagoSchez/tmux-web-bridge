@@ -418,7 +418,7 @@ export class QuestionReader {
   /**
    * The menu of a pane, whole. Its window is made tall to read it again only when its mark is another
    * one, when its screen changes, or while the last reading may not be whole, and the last two ever
-   * less often while they give the same.
+   * less often while they give the same. Never while it shows its input box and no menu.
    */
   private async menu(host: string, exec: TmuxExec, pane: Pick<PaneInfo, 'id' | 'agent' | 'agentMark' | 'state' | 'since'>): Promise<Asked | null> {
     const agent = markedAgentOf(pane);
@@ -430,6 +430,11 @@ export class QuestionReader {
     const own = !held && !this.windows.holds(host, pane.id);
     const last = this.readings.get(key);
     const before = last?.mark === pane.since ? last : undefined;
+    // Its input box and no menu: nothing is asked, so nothing is cut, and what it asks next is read anew.
+    if (own && !agent.parseChoices(screen) && agent.readBox(screen) !== null) {
+      this.readings.delete(key);
+      return null;
+    }
     if (before) {
       if (!own) return before.asked;
       const changed = before.screen !== still(agent, screen);

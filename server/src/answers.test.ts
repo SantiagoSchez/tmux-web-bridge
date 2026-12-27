@@ -808,6 +808,44 @@ test('a window a notice holds at the first reading of the board is made tall onc
   assert.deepEqual(pane.resizes, ['200', '15']);
 });
 
+for (const [after, box] of [
+  ['a refused permission', capture('2.1.337-empty')],
+  ['an allowed command that is running', capture('2.1.358-working-low-10')],
+] as const) {
+  test(`after ${after}, a low pane with its input box makes no window tall, and its next question is read at the first poll`, async () => {
+    const { pane, at } = lowReading(box, `${box}\n`);
+    // A board open for a minute.
+    let read: unknown;
+    for (let now = 0; now <= 60_000; now += 2000) read = await at(now);
+    assert.deepEqual([read, pane.resizes], [null, []]);
+    pane.low = CUT;
+    pane.tall = WHOLE;
+    assert.equal((await at(62_000))?.options.length, 4);
+    assert.deepEqual(pane.resizes, ['200', '15']);
+    // Nothing is kept from before the box: the same question asked once more is read anew.
+    await settled();
+    pane.low = box;
+    await at(64_000);
+    pane.low = CUT;
+    await at(66_000);
+    assert.deepEqual(pane.resizes, ['200', '15', '200', '15']);
+  });
+}
+
+test('a question cut in a low pane, its field open or not, shows no input box: its window is made tall', async () => {
+  const cut = [
+    ...['2.1.354-low-pane-permission', '2.1.354-low-pane-question', '2.1.358-question-tall-15', '2.1.358-question-tall-24', '2.1.358-question-tall-multi-24', '2.1.358-question-free-cut'].map((name) => [name, CLAUDE, capture(name)] as const),
+    ...['question-low-10', 'question-low-15', 'question-long-scrolled-24', 'question-free-cut', 'question-free-typed-low-8'].map((name) => [name, COPILOT, capture(name, 'copilot')] as const),
+  ];
+  await Promise.all(
+    cut.map(async ([name, agent, screen]) => {
+      const { pane, at } = lowReading(screen, `${screen}\n`);
+      await at(0, 100, agent);
+      assert.deepEqual(pane.resizes, ['200', '15'], name);
+    }),
+  );
+});
+
 test('a window a terminal shows is not made tall for its question, and is once the terminal goes', async () => {
   const { pane, at } = lowReading(CUT, WHOLE);
   pane.clients = 1;

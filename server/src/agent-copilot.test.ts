@@ -278,7 +278,8 @@ test('the field is read in a pane too short for its question', () => {
 });
 
 test("a question's field is no input box: nothing may be pasted there as a message", () => {
-  for (const name of ['question-free-open', 'question-free-typed', 'question-free-long', 'question-free-cut', 'question-multi-free-typed']) {
+  // In the last one the footer is out of sight: the rule that closes the question is what tells.
+  for (const name of ['question-free-open', 'question-free-typed', 'question-free-long', 'question-free-cut', 'question-multi-free-typed', 'question-free-typed-low-8']) {
     assert.equal(readBox(capture(name, 'copilot')), null, name);
     assert.equal(findInputBox(plainScreen(name, 'copilot')), null, name);
   }

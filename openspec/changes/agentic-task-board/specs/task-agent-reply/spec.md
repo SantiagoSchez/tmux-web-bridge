@@ -232,6 +232,13 @@ A question SHALL show on the board, and take its answer, with every option, also
 - **WHEN** the board stays open
 - **THEN** the hub tries again, less and less often, and the card offers every option once a try reads them
 
+#### Scenario: A question after a while with none
+
+- **GIVEN** a board open for a minute on a low window still marked as waiting for a permission the owner has answered, which shows the agent's input box
+- **WHEN** the agent asks a question there
+- **THEN** the card offers every option the next time the board asks
+- **AND** the hub did not make the window taller during that minute
+
 #### Scenario: A terminal that comes and goes while the question is read
 
 - **GIVEN** a window the hub made taller to read its question, which the owner opens in a terminal as low as before and closes at once

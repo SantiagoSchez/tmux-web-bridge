@@ -70,6 +70,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 5,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "ee5824e1c6d8ff9620443c75c9a740c8950b5e17",
+      "counted": false,
+      "source": "human",
+      "at": "2026-12-27T02:30:56.342Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -350,8 +366,8 @@
       "origin": "introduced",
       "round": 4,
       "sha": "38ee7a713c031ebe70a831726c5121e1f75929f2",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 5,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -370,8 +386,8 @@
       "origin": "introduced",
       "round": 4,
       "sha": "38ee7a713c031ebe70a831726c5121e1f75929f2",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 5,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -396,11 +412,31 @@
       "origin": "introduced",
       "round": 4,
       "sha": "38ee7a713c031ebe70a831726c5121e1f75929f2",
+      "state": "fixed",
+      "fixedIn": 5,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    },
+    {
+      "id": "R5-01",
+      "severity": "REQUIRED",
+      "path": "server/src/answers.ts",
+      "symbol": "QuestionReader.menu",
+      "line": 438,
+      "title": "Un panel que no pregunta nada acumula esperas: su siguiente pregunta con la misma marca tarda hasta 30 s en leerse, y la ventana se hace alta cada 30 s sin nada que leer",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "correctness",
+      "round": 5,
+      "sha": "ee5824e1c6d8ff9620443c75c9a740c8950b5e17",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "route": "fix",
+      "triage": null,
+      "route": null,
       "followUp": null
     }
   ],

@@ -37,13 +37,16 @@ function boxBetweenRules(rows: string[], prompt: RegExp): InputBox | null {
   return { top: top + 1, height: end - top - 1 };
 }
 
+/** Whether a box has a second rule right over its own, the one that closes a question: it is then the field that question opened. */
+const underAQuestion = (rows: string[], box: InputBox): boolean => box.top >= 2 && RULE.test(rows[box.top - 2]!.trimEnd());
+
 /**
  * The box of the field of a question, open under its footer, and the row of that footer, or null. It
  * reads as an input box but for the rule that closes the question right over it.
  */
 function openField(rows: string[]): { footer: number; box: InputBox } | null {
   const box = boxBetweenRules(rows, PROMPT);
-  if (!box || box.top < 2 || !RULE.test(rows[box.top - 2]!.trimEnd())) return null;
+  if (!box || !underAQuestion(rows, box)) return null;
   // A narrow pane wraps the footer.
   for (let i = box.top - 3; i >= Math.max(0, box.top - 5); i--) {
     if (QUESTION_FOOTER.test(rows[i]!)) return { footer: i, box };
@@ -55,10 +58,12 @@ function openField(rows: string[]): { footer: number; box: InputBox } | null {
  * Copilot's input box on the rows of a pane, or null: the row starting with `❯` between the last two
  * rules. A permission is drawn in a box of its own (`╭─╮`), and a question between two rules whose
  * first row is «Copilot needs information.», so neither is the input box; nor is the field a question
- * opens under its footer, where what is pasted answers it.
+ * opens under its footer, where what is pasted answers it, whether a low pane leaves that footer in
+ * sight or not.
  */
 export function findInputBox(rows: string[]): InputBox | null {
-  return openField(rows) ? null : boxBetweenRules(rows, PROMPT);
+  const box = boxBetweenRules(rows, PROMPT);
+  return box && !underAQuestion(rows, box) ? box : null;
 }
 
 /**
@@ -69,7 +74,7 @@ export function findInputBox(rows: string[]): InputBox | null {
 export function readBox(screen: string): BoxContent | null {
   const rows = plain(screen);
   const box = boxBetweenRules(rows, PROMPT_OR_SHELL);
-  if (!box || openField(rows)) return null;
+  if (!box || underAQuestion(rows, box)) return null;
   if (rows[box.top]!.startsWith('!')) return 'shell';
   const typed = rows.slice(box.top, box.top + box.height).some((row, i) => (i === 0 ? row.replace(/^❯/, '') : row).trim() !== '');
   return typed ? 'text' : 'empty';

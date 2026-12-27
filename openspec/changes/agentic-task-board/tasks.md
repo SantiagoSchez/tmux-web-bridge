@@ -166,6 +166,13 @@ The automated review of the fix above: a failed reading was kept for good, and t
 - [x] R4.5 R4-03: the low screen kept is the one taken right before the resize, whoever asked for it. Verify in `server/src/answers.test.ts`, failing first: a notice holds the window at the board's first poll, and it is made tall once.
 - [x] R4.6 Commit the group with `/ka:commit` once the full test commands pass.
 
+## Fix of round 5
+
+- [x] R5.1 Delegate this group to `ka-developer`: layer server, finding R5-01, task R5.2, `design.md` (D18) and the delta of `task-agent-reply`.
+- [x] R5.2 A low screen with the input box and no menu makes no window tall, counts for no wait and forgets the last reading. Verify in `server/src/answers.test.ts`, failing first: a minute of polls on it with no resize and the next question of the same mark read at the first poll, after a refused permission and after an allowed command.
+  - It showed that Copilot CLI's open field reads as an input box once a low pane hides the question's footer: `readBox` and `findInputBox` of `shared/agent-copilot.ts` now go by the rule over it, with a real capture of 8 rows. Left as it was: a working pane of about 6 rows or fewer that is still marked shows no box, so its next question can take up to 30 s to be read.
+- [x] R5.3 Commit the group with `/ka:commit` once the full test commands pass.
+
 ## 12. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
