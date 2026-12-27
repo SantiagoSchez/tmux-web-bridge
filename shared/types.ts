@@ -1038,6 +1038,12 @@ export type TaskOrigin =
       kind: 'own';
       /** The first line of its prompt, as the hub named it: it follows the prompt on edit. */
       title: string;
+    }
+  | {
+      /** A window where an agent runs that no task launched: the hub writes its task itself, and no route takes one. */
+      kind: 'session';
+      /** The window's name, as it is while it is open and as it was last once it is closed. */
+      title: string;
     };
 
 /** The columns of the «Tareas» board. */
@@ -1055,12 +1061,12 @@ export interface TaskWindow {
   serverPid: number | null;
 }
 
-/** A task of the «Tareas» board (dataDir/tasks.json). Times are epoch milliseconds. */
+/** A task of the «Tareas» board (dataDir/tasks.json, and task-sessions.json for those of kind `session`). Times are epoch milliseconds. */
 export interface BoardTask {
   id: string;
   origin: TaskOrigin;
   host: string;
-  /** A folder of «Nuevo espacio» of the machine (its path), or `sub` inside one with subfolders: its space is opened, or reused when open; or the temporary folder, made when it launches. */
+  /** A folder of «Nuevo espacio» of the machine (its path), or `sub` inside one with subfolders: its space is opened, or reused when open; or the temporary folder, made when it launches. A session's: the folder its agent works in, absolute. */
   target: TaskTarget;
   prompt: string;
   /** Run in a new git worktree of this name. */
@@ -1081,7 +1087,7 @@ export interface BoardTask {
   error?: string;
   /** Why the queue is not launching it yet, for a reason that may pass (a machine offline, at its limit…). */
   waiting?: string;
-  /** Once launched. */
+  /** Once launched; a session's from the start, with the pane its folder and agent are read from (which one it speaks for now: taskWindow). */
   window?: TaskWindow;
   /** A poll has seen its window since the launch: only then can its window's absence mean it was closed. */
   windowSeen?: boolean;
@@ -1089,12 +1095,22 @@ export interface BoardTask {
   windowLost?: boolean;
   /** What went wrong with its card or issue, or with the launch, the last time the hub updated them. */
   warnings: string[];
+  /** A session's: the branch or worktree its agent was last seen in, as the panel showed it. */
+  git?: PaneGit;
+  /**
+   * In Done: what its window has shown since it got there. `idle` once its agent was seen not
+   * working and not asking, `empty` once no agent was seen for 30 s: what its window shows after
+   * that can bring it back to Doing on its own.
+   */
+  rested?: 'idle' | 'empty';
+  /** It came back to Doing on its own: when it reaches Done again, nothing outside the hub is told. */
+  returned?: boolean;
 }
 
 /** POST /api/tasks and POST /api/ext/tasks: a new task, last in the Inbox or launched at once. */
 export interface TaskRequest {
-  /** A task written by hand is sent with nothing else, and only to /api/tasks: the hub names it after its prompt. */
-  origin: TaskOrigin | { kind: 'own' };
+  /** A task written by hand is sent with nothing else, and only to /api/tasks: the hub names it after its prompt. A session is never sent: the hub finds them. */
+  origin: Exclude<TaskOrigin, { kind: 'session' }> | { kind: 'own' };
   host: string;
   /** A folder of the machine, or `{ temp: true }` (with no worktree and no base). */
   target: TaskTarget;
@@ -1139,6 +1155,8 @@ export interface TaskSettings {
 export interface TaskQuestion {
   /** Ties an answer to this very question, with its ticks. */
   fingerprint: string;
+  /** The pane that asks it, which an answer names. */
+  pane: string;
   kind: 'question' | 'permission';
   /** Its text, or what a permission asks to do; it may have line breaks. */
   text: string;
@@ -1165,6 +1183,8 @@ export interface TaskQuestionsResponse {
 
 /** POST /api/tasks/:id/answer: an option or a text for one answer; every ticked option, a text or both for several. */
 export interface TaskAnswerRequest {
+  /** The pane the panel showed: a launched task's own, or one of its window's with an agent for a session. */
+  pane: string;
   /** The `fingerprint` of the question answered. */
   fingerprint: string;
   /** Option keys. */
@@ -1174,6 +1194,8 @@ export interface TaskAnswerRequest {
 
 /** POST /api/tasks/:id/message: a text for the input box of the task's agent. */
 export interface TaskMessageRequest {
+  /** As in TaskAnswerRequest. */
+  pane: string;
   text: string;
 }
 

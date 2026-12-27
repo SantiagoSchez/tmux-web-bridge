@@ -14,6 +14,8 @@ import { AgentTokenStore } from '../agent-tokens.js';
 
 const SERVER_DIR = fileURLToPath(new URL('../..', import.meta.url));
 const START_MS = 30_000;
+/** The token of the kit's notices (POST /api/notify). */
+export const NOTIFY_TOKEN = 'avisos';
 
 export interface TestHub {
   url: string;
@@ -65,7 +67,7 @@ export async function startHub(settings: Partial<HubSettings> = {}, options: Hub
   const port = await freePort();
   // JSON is YAML too.
   const config = join(dir, 'config.yaml');
-  writeFileSync(config, JSON.stringify({ listen: { host: '127.0.0.1', port }, auth: { method: 'tailscale', allowWithoutTailscale: true }, dataDir: data, ssh: { controlDir: join(dir, 'ssh') }, pollIntervalMs: options.pollIntervalMs }));
+  writeFileSync(config, JSON.stringify({ listen: { host: '127.0.0.1', port }, auth: { method: 'tailscale', allowWithoutTailscale: true }, dataDir: data, notifyToken: NOTIFY_TOKEN, ssh: { controlDir: join(dir, 'ssh') }, pollIntervalMs: options.pollIntervalMs }));
   // Nothing of this process's environment: no TMUX, no SSH agent, no setting of a real hub.
   const env = { HOME: home, TMPDIR: tmp, TMUX_TMPDIR: tmp, PATH: `${bin}:/usr/bin:/bin`, TMUX_WEB_CONFIG: config };
   const child = spawn(process.execPath, ['--import', 'tsx', 'src/index.ts'], { cwd: SERVER_DIR, env, stdio: ['ignore', 'pipe', 'pipe'] });

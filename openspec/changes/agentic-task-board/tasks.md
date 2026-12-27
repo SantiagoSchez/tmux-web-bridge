@@ -234,15 +234,15 @@ The owner asked for it while trying the branch (D15, D22, D23).
 
 ## Change of scope: the sessions, in the hub
 
-- [ ] H.1 Delegate this group to `ka-developer`: layer server, and in web only what stops compiling, tasks H.2 to H.8, `design.md` and the spec deltas.
-- [ ] H.2 Read the tests of `server/src/board.ts`, `task-replies.ts` and the task routes. Output: one line per module.
-- [ ] H.3 Test first, in `board-rules.test.ts`: which windows get a session (an agent, a shell, a window of a task in any column, one in two spaces, a machine that does not answer or with no known tmux server), the pane a session speaks for, and which tasks in Done expire or can be removed. Then the pure rules in `shared/board.ts` and the kind `session` of `TaskOrigin`.
-- [ ] H.4 Test first, in `board.test.ts`: the card is created once, follows its window's name, folder and agent, and survives a restart of the hub; a poll in the middle of a launch leaves one card; the sessions go to `task-sessions.json` and never to `tasks.json`; a damaged file is put aside as `tasks.json` is. Then the adoption and the file.
-- [ ] H.5 Test first: the ends of a session (window closed, another tmux server, none, agent gone 30 s, agent back before, machine out of the panel, machine that does not answer, «Hecha»), and that a launched task keeps its own rules. Then the code.
-- [ ] H.6 Test first: the way back to Doing (a new turn, a new agent in an empty window, the turn that marked the task done, a permission for that command), and that the second Done tells nothing to Trello or GitHub unless the owner moved it by hand. Then the code.
-- [ ] H.7 Test first, in `task-replies.test.ts` and `task-routes.test.ts`: the pane in both bodies, and refused when it is another window's, has no agent or is not the launched task's; the questions of a session, with their pane; adding, editing or launching a session refused, with an access token too; the kit's command on a session's pane changes nothing. Then the code.
-- [ ] H.8 Boot smoke test: the hub starts on a data folder with both files, answers `/api/health` and stops. Output: the ready line.
-- [ ] H.9 Commit the group with `/ka:commit`.
+- [x] H.1 Delegate this group to `ka-developer`: layer server, and in web only what stops compiling, tasks H.2 to H.8, `design.md` and the spec deltas.
+- [x] H.2 Read the tests of `server/src/board.ts`, `task-replies.ts` and the task routes. Output: one line per module.
+- [x] H.3 Test first, in `board-rules.test.ts`: which windows get a session (an agent, a shell, a window of a task in any column, one in two spaces, a machine that does not answer or with no known tmux server), the pane a session speaks for, and which tasks in Done expire or can be removed. Then the pure rules in `shared/board.ts` and the kind `session` of `TaskOrigin`.
+- [x] H.4 Test first, in `board.test.ts`: the card is created once, follows its window's name, folder and agent, and survives a restart of the hub; a poll in the middle of a launch leaves one card; the sessions go to `task-sessions.json` and never to `tasks.json`; a damaged file is put aside as `tasks.json` is. Then the adoption and the file.
+- [x] H.5 Test first: the ends of a session (window closed, another tmux server, none, agent gone 30 s, agent back before, machine out of the panel, machine that does not answer, «Hecha»), and that a launched task keeps its own rules. Then the code.
+- [x] H.6 Test first: the way back to Doing (a new turn, a new agent in an empty window, the turn that marked the task done, a permission for that command), and that the second Done tells nothing to Trello or GitHub unless the owner moved it by hand. Then the code.
+- [x] H.7 Test first, in `task-replies.test.ts` and `task-routes.test.ts`: the pane in both bodies, and refused when it is another window's, has no agent or is not the launched task's; the questions of a session, with their pane; adding, editing or launching a session refused, with an access token too; the kit's command on a session's pane changes nothing. Then the code.
+- [x] H.8 Boot smoke test: the hub starts on a data folder with both files, answers `/api/health` and stops. Output: the ready line.
+- [x] H.9 Commit the group with `/ka:commit`.
 
 ## Change of scope: the sessions, on the panel
 

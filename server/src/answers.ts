@@ -341,7 +341,7 @@ function questionText(prompt: ChoicePrompt): string {
 }
 
 /** A menu as the board shows it. */
-export function taskQuestion({ agent, prompt }: Asked, pane: Pick<PaneInfo, 'state'>): TaskQuestion {
+export function taskQuestion({ agent, prompt }: Asked, pane: Pick<PaneInfo, 'state'>): Omit<TaskQuestion, 'pane'> {
   // Copilot lists a question's options without numbers: its text is read with them.
   const question = !!(prompt.freeRow || prompt.multiple || prompt.arrows) || pane.state !== 'attention';
   return {
@@ -390,7 +390,7 @@ async function screenAndWritten(exec: TmuxExec, pane: string): Promise<[screen: 
 
 /** The questions of the panes, read while some board shows them: one capture for the devices that ask at once. */
 export class QuestionReader {
-  private readonly entries = new Map<string, { at: number; question: Promise<TaskQuestion | null | undefined> }>();
+  private readonly entries = new Map<string, { at: number; question: Promise<Omit<TaskQuestion, 'pane'> | null | undefined> }>();
   /** Whether each pane asks nothing, kept as long as its question. */
   private readonly nothing = new Map<string, { at: number; answer: Promise<boolean> }>();
   /** Since when each pane has shown no menu that can be read, and the mark it had then. */
@@ -406,11 +406,11 @@ export class QuestionReader {
    * The question of a pane; null when its screen cannot be read as one, and undefined while it has not
    * been so for long enough to say it: its menu may be about to be drawn.
    */
-  read(host: string, exec: TmuxExec, pane: Pick<PaneInfo, 'id' | 'agent' | 'agentMark' | 'state' | 'since'>): Promise<TaskQuestion | null | undefined> {
+  read(host: string, exec: TmuxExec, pane: Pick<PaneInfo, 'id' | 'agent' | 'agentMark' | 'state' | 'since'>): Promise<Omit<TaskQuestion, 'pane'> | null | undefined> {
     const key = `${host} ${pane.id}`;
     const held = this.entries.get(key);
     if (held && this.now() - held.at < FRESH_MS) return held.question;
-    const question: Promise<TaskQuestion | null | undefined> = this.menu(host, exec, pane)
+    const question: Promise<Omit<TaskQuestion, 'pane'> | null | undefined> = this.menu(host, exec, pane)
       .then(
         (asked) => asked && taskQuestion(asked, pane),
         // A machine that does not answer shows no question.

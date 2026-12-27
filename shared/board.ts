@@ -1,4 +1,6 @@
+import { agentOf } from './agents.js';
 import type { BoardTask, GitHubIssue, HostInfo, HostStatus, PaneInfo, PaneState, SessionInfo, TaskAddResult, TaskColumn, TaskOrigin, TaskSettings, TrelloCard, WindowInfo } from './types.js';
+import { PRIO } from './window-details.js';
 
 // The rules of the «Tareas» board that the hub applies and the panel shows: which Inbox
 // task the queue launches next and why the others wait, the duplicate rule, the moves
@@ -100,6 +102,7 @@ export function taskKey(o: TaskOrigin): string | null {
     case 'mail':
       return `mail:${o.account}#${o.messageId}`;
     case 'own':
+    case 'session':
       return null;
   }
 }
@@ -126,6 +129,8 @@ function originNoun(o: TaskOrigin): string {
       return 'El correo';
     case 'own':
       return 'La tarea';
+    case 'session':
+      return 'La sesión';
   }
 }
 
@@ -283,13 +288,14 @@ export interface MachineWindows {
  * Doing as lost; a machine that does not answer changes nothing. A window no poll has seen
  * yet is not taken as closed: a poll that started before the launch does not have it. A task
  * launched before the hub had read the server's pid is never taken as done: its window is lost.
- * `found` lists the tasks whose window shows up for the first time or again.
+ * `found` lists the tasks whose window shows up for the first time or again. A session has its
+ * own rules (the hub's TaskBoard), since nothing was asked for in it.
  */
 export function windowChanges(tasks: BoardTask[], host: string, m: MachineWindows): { done: string[]; lost: string[]; found: string[] } {
   const out = { done: [] as string[], lost: [] as string[], found: [] as string[] };
   if (m.status !== 'ok') return out;
   for (const t of tasks) {
-    if (t.column !== 'doing' || t.host !== host || !t.window) continue;
+    if (t.column !== 'doing' || t.host !== host || !t.window || t.origin.kind === 'session') continue;
     const sameServer = m.serverPid !== undefined && m.serverPid === t.window.serverPid;
     if (sameServer && m.windows.has(t.window.window)) {
       if (t.windowLost || !t.windowSeen) out.found.push(t.id);
@@ -302,9 +308,57 @@ export function windowChanges(tasks: BoardTask[], host: string, m: MachineWindow
   return out;
 }
 
-/** The ids of the tasks that have been in Done longer than DONE_KEEP_MS. */
-export function expiredDone(tasks: BoardTask[], now: number): string[] {
-  return tasks.filter((t) => t.column === 'done' && t.doneAt !== undefined && now - t.doneAt > DONE_KEEP_MS).map((t) => t.id);
+/** A window with an agent that no task holds: the space it is listed in and the pane its session speaks for. */
+export interface AgentWindow {
+  session: SessionInfo;
+  window: WindowInfo;
+  pane: PaneInfo;
+}
+
+/** The pane of a window's most urgent agent, by the order its own state uses (PRIO), the first one on a tie; undefined when no agent runs in it. */
+export function agentPane(window: WindowInfo): PaneInfo | undefined {
+  const rank = (p: PaneInfo) => (p.state ? PRIO[p.state] : 0);
+  return window.panes.filter(agentOf).reduce<PaneInfo | undefined>((best, p) => (best && rank(best) >= rank(p) ? best : p), undefined);
+}
+
+/**
+ * The windows of machine `host` that get a session: those with an agent that are in no task of
+ * the board, each once however many spaces list it. None from a machine that does not answer or
+ * whose tmux server the hub does not know, where a window id names nothing. A task launched before
+ * the hub had read that server's pid holds its window on it all the same: it never gets a second card.
+ */
+export function newSessions(tasks: BoardTask[], host: string, machine: TaskMachine): AgentWindow[] {
+  const { serverPid } = machine;
+  if (machine.status !== 'ok' || serverPid === undefined) return [];
+  const held = new Set(tasks.flatMap((t) => (t.host === host && t.window && (t.window.serverPid === serverPid || t.window.serverPid === null) ? [t.window.window] : [])));
+  const out: AgentWindow[] = [];
+  for (const session of machine.sessions)
+    for (const window of session.windows) {
+      const pane = agentPane(window);
+      if (!pane || held.has(window.id)) continue;
+      held.add(window.id);
+      out.push({ session, window, pane });
+    }
+  return out;
+}
+
+/** Whether a task's window is there with an agent in it, as far as its machine's snapshot tells. */
+export function openWithAgent(t: BoardTask, machine: TaskMachine | undefined): boolean {
+  return !!taskWindow(t, machine)?.window.panes.some(agentOf);
+}
+
+/**
+ * The ids of the tasks that have been in Done longer than DONE_KEEP_MS and can leave the board:
+ * not one whose window is open with an agent, which would get a session at once, nor one whose
+ * machine does not answer, where that is not known. `machineOf`: a machine's snapshot, undefined
+ * once it is out of the panel.
+ */
+export function expiredDone(tasks: BoardTask[], now: number, machineOf: (host: string) => TaskMachine | undefined): string[] {
+  const held = (t: BoardTask) => {
+    const machine = machineOf(t.host);
+    return !!t.window && !!machine && (machine.status !== 'ok' || openWithAgent(t, machine));
+  };
+  return tasks.filter((t) => t.column === 'done' && t.doneAt !== undefined && now - t.doneAt > DONE_KEEP_MS && !held(t)).map((t) => t.id);
 }
 
 // What the board says of a task: the state of its window, whether it waits for the owner, and
@@ -325,16 +379,17 @@ type TaskMachine = Pick<HostInfo, 'status' | 'sessions' | 'serverPid'>;
 const PANE_STATES: Partial<Record<PaneState, TaskState>> = { question: 'question', attention: 'permission', done: 'finished', idle: 'seen', busy: 'working' };
 
 /**
- * A task's window on its machine, with its space and, while it is there, its pane. Null when the
- * task has none, its machine does not answer, its window is lost or it is not there: a window id
- * names the task's window only on the tmux server it was launched on.
+ * A task's window on its machine, with its space and the pane it speaks for: a launched task's
+ * own, while it is there, and a session's most urgent agent (agentPane). Null when the task has no
+ * window, its machine does not answer, its window is lost or it is not there: a window id names the
+ * task's window only on the tmux server it was launched on.
  */
-export function taskWindow(t: Pick<BoardTask, 'window' | 'windowLost'>, machine: TaskMachine | undefined): { session: SessionInfo; window: WindowInfo; pane?: PaneInfo } | null {
+export function taskWindow(t: Pick<BoardTask, 'origin' | 'window' | 'windowLost'>, machine: TaskMachine | undefined): { session: SessionInfo; window: WindowInfo; pane?: PaneInfo } | null {
   const w = t.window;
   if (!w || t.windowLost || machine?.status !== 'ok' || machine.serverPid === undefined || machine.serverPid !== w.serverPid) return null;
   for (const session of machine.sessions) {
     const window = session.windows.find((x) => x.id === w.window);
-    if (window) return { session, window, pane: window.panes.find((p) => p.id === w.pane) };
+    if (window) return { session, window, pane: t.origin.kind === 'session' ? agentPane(window) : window.panes.find((p) => p.id === w.pane) };
   }
   return null;
 }

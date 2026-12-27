@@ -15,6 +15,9 @@ import type { TaskView } from './TaskCard';
 /** Whether the task's agent asks its owner something. While it does, there is no «Escríbele algo». */
 export const asksOwner = (view: TaskView) => view.state === 'question' || view.state === 'permission';
 
+/** The pane a text goes to: the one the card speaks for, or with its window gone the task's own, which the hub refuses saying why. */
+const paneOf = (t: BoardTask, view: TaskView) => view.found?.pane?.id ?? t.window?.pane ?? '';
+
 /** What the agent of a task asks and what the owner answers it with. Nothing when there is nothing to tell. */
 export function TaskAsk({ t, view }: { t: BoardTask; view: TaskView }) {
   if (t.column !== 'doing') return null;
@@ -42,10 +45,10 @@ export function TaskAsk({ t, view }: { t: BoardTask; view: TaskView }) {
       {orphan && (
         <div class="tb-own orphan">
           <p class="tb-ask-note">Tu respuesta sin enviar</p>
-          <ReplyBox t={t} from="answer" label="Tu respuesta sin enviar" placeholder="Tu respuesta" onSend={asking ? undefined : () => writeToTask(t.id, 'answer')} />
+          <ReplyBox t={t} from="answer" label="Tu respuesta sin enviar" placeholder="Tu respuesta" onSend={asking ? undefined : () => writeToTask(t.id, paneOf(t, view), 'answer')} />
           <div class="tb-ask-acts">
             <ActionButton action="remove" label="Descartar" disabled={busy} onClick={() => editDraft(t.id, { answer: '', answering: false })} />
-            {!asking && <ActionButton action="send" class="btn-primary" disabled={busy} onClick={() => writeToTask(t.id, 'answer')} />}
+            {!asking && <ActionButton action="send" class="btn-primary" disabled={busy} onClick={() => writeToTask(t.id, paneOf(t, view), 'answer')} />}
           </div>
         </div>
       )}
@@ -67,8 +70,8 @@ function Question({ t, view, q }: { t: BoardTask; view: TaskView; q: TaskQuestio
   const text = writing ? draft.answer.trim() : '';
   const respond = () => {
     if (q.multiple) {
-      if (ticks.length || text) answerTask(t.id, q.fingerprint, { options: ticks, ...(text ? { text: draft.answer } : {}) });
-    } else if (text) answerTask(t.id, q.fingerprint, { text: draft.answer });
+      if (ticks.length || text) answerTask(t.id, q, { options: ticks, ...(text ? { text: draft.answer } : {}) });
+    } else if (text) answerTask(t.id, q, { text: draft.answer });
   };
   /** The box was opened here: it takes the focus, and gives it back to its button. */
   const opened = useRef(false);
@@ -97,7 +100,7 @@ function Question({ t, view, q }: { t: BoardTask; view: TaskView; q: TaskQuestio
               <span>{o.label}</span>
             </label>
           ) : (
-            <button key={o.key} type="button" class="tb-opt" disabled={busy} onClick={() => answerTask(t.id, q.fingerprint, { options: [o.key] })}>
+            <button key={o.key} type="button" class="tb-opt" disabled={busy} onClick={() => answerTask(t.id, q, { options: [o.key] })}>
               <kbd>{o.key}</kbd>
               <span>{o.label}</span>
             </button>
@@ -245,7 +248,7 @@ function Refusal({ error, view }: { error: ReplyError; view: TaskView }) {
 export function TaskWrite({ t, view, agent }: { t: BoardTask; view: TaskView; agent?: string }) {
   const busy = sending.value.has(t.id);
   const error = replyErrors.value[t.id];
-  const send = () => writeToTask(t.id, 'message');
+  const send = () => writeToTask(t.id, paneOf(t, view), 'message');
   return (
     <div class="tb-write">
       {error?.from === 'message' && <Refusal error={error} view={view} />}

@@ -89,7 +89,7 @@ export function Tasks() {
       </div>
       {layer?.kind === 'new' && <NewTask close={() => (taskLayer.value = null)} />}
       {layer?.kind === 'explorer' && <TaskExplorer />}
-      {layer?.kind === 'edit' && <TaskForm origin={layer.task.origin} task={layer.task} close={() => (taskLayer.value = null)} />}
+      {layer?.kind === 'edit' && layer.task.origin.kind !== 'session' && <TaskForm origin={layer.task.origin} task={layer.task} close={() => (taskLayer.value = null)} />}
       {layer?.kind === 'limits' && <TaskLimits settings={settings} close={() => (taskLayer.value = null)} />}
     </div>
   );

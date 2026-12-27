@@ -6,7 +6,9 @@ import {
   duplicateError,
   expiredDone,
   moveProblem,
+  newSessions,
   openTaskOf,
+  openWithAgent,
   ownTitle,
   planQueue,
   sanitizeTaskSettings,
@@ -304,7 +306,7 @@ test('Done keeps a task 7 days from when it got there', () => {
   const old = task('mac', { column: 'done', doneAt: now - DONE_KEEP_MS - 60_000 });
   const recent = task('mac', { column: 'done', doneAt: now - DONE_KEEP_MS + 60_000 });
   const doing = task('mac', { column: 'doing', doingAt: now - 30 * DONE_KEEP_MS });
-  assert.deepEqual(expiredDone([old, recent, doing], now), [old.id]);
+  assert.deepEqual(expiredDone([old, recent, doing], now, () => undefined), [old.id]);
 });
 
 const launched = (host: string, window: string, serverPid: number | null, over: Partial<BoardTask> = {}) =>
@@ -443,6 +445,88 @@ test("a task's window and pane are found only where the task launched them", () 
   assert.equal(taskWindow(inWindow(), { ...host, serverPid: 200 }), null);
   assert.equal(taskWindow(inWindow({ windowLost: true }), host), null);
   assert.equal(taskWindow(inWindow(), { ...host, status: 'error' }), null);
+});
+
+// The sessions: the tasks the hub writes by itself for the windows with an agent that no task launched.
+
+const withAgent = (id: string, state: PaneState | null = 'busy', over: Partial<PaneInfo> = {}) => pane(id, state, { agent: 'claude', ...over });
+
+/** A task the hub wrote for the window `@n` of the tmux server 100. */
+const session = (window: string, over: Partial<BoardTask> = {}) =>
+  inWindow({ origin: { kind: 'session', title: 'claude' }, window: { session: '$1', space: 'shop', window, windowName: 'claude', pane: '%1', serverPid: 100 }, ...over });
+
+/** A machine with a second space, `web`, after `shop`. */
+const twoSpaces = (shop: WindowInfo[], web: WindowInfo[]): HostInfo => {
+  const host = hostWith(shop);
+  host.sessions.push({ id: '$2', name: 'web', created: 2, num: 2, icon: '', attached: 0, windows: web });
+  return host;
+};
+const given = (tasks: BoardTask[], machine: HostInfo) => newSessions(tasks, 'linux-box', machine).map((a) => [a.session.name, a.window.id, a.pane.id]);
+
+test('a window with an agent gets a session, once however many spaces list it, and a window with a shell none', () => {
+  const linked = windowOf('@1', [withAgent('%1')]);
+  const machine = twoSpaces([linked, windowOf('@2', [pane('%2', null)])], [linked, windowOf('@3', [pane('%3', null), withAgent('%4', 'idle')])]);
+  assert.deepEqual(given([], machine), [
+    ['shop', '@1', '%1'],
+    ['web', '@3', '%4'],
+  ]);
+});
+
+test('a window of a task in any column gets no session; one of another machine or tmux server is not that task\'s', () => {
+  const machine = hostWith(['@1', '@2', '@3', '@4', '@5'].map((id, i) => windowOf(id, [withAgent(`%${i + 1}`)])));
+  const of = (window: string, serverPid: number | null) => ({ session: '$1', space: 'shop', window, windowName: 'claude', pane: '%9', serverPid });
+  const tasks = [
+    inWindow({ window: of('@1', 100) }),
+    inWindow({ window: of('@2', 100), column: 'done' }),
+    // Launched before the hub had read the server's pid: its window all the same.
+    inWindow({ window: of('@3', null) }),
+    task('mac', { column: 'doing', window: of('@4', 100) }),
+    inWindow({ window: of('@5', 99), windowLost: true }),
+  ];
+  assert.deepEqual(given(tasks, machine).map(([, window]) => window), ['@4', '@5']);
+});
+
+test('a machine that does not answer, or whose tmux server the hub does not know, gets no session', () => {
+  const machine = hostWith([windowOf('@1', [withAgent('%1')])]);
+  for (const over of [{ status: 'error' as const }, { status: 'connecting' as const }, { serverPid: undefined }])
+    assert.deepEqual(given([], { ...machine, ...over }), [], JSON.stringify(over));
+});
+
+test("a session speaks for the most urgent agent of its window, the first one on a tie; a launched task for its own pane", () => {
+  const panes = (...list: PaneInfo[]) => hostWith([windowOf('@1', list, 'question')]);
+  const spoken = (t: BoardTask, machine: HostInfo) => taskWindow(t, machine)?.pane?.id;
+  const one = panes(withAgent('%1', 'busy'), withAgent('%2', 'question'), pane('%3', 'ssh'));
+  assert.equal(spoken(session('@1'), one), '%2');
+  assert.deepEqual(taskState(session('@1'), one), { state: 'question' });
+  assert.equal(spoken(inWindow(), one), '%1');
+  assert.equal(spoken(session('@1'), panes(withAgent('%1', 'busy'), withAgent('%2', 'busy'))), '%1');
+  // An agent that says nothing is after one that says anything, and a shell is no agent.
+  assert.equal(spoken(session('@1'), panes(withAgent('%1', null), withAgent('%2', 'idle'))), '%2');
+  assert.equal(spoken(session('@1'), panes(pane('%1', null))), undefined);
+});
+
+test('a session is left to its own rules by those of the launched windows', () => {
+  const machine = { status: 'ok' as const, serverPid: 200, windows: new Set<string>() };
+  assert.deepEqual(windowChanges([session('@1')], 'linux-box', machine), { done: [], lost: [], found: [] });
+});
+
+test('a task in Done whose window is open with an agent is neither removed nor expired, nor expired while its machine does not answer', () => {
+  const now = 1_000_000_000_000;
+  const old = { column: 'done' as const, doneAt: now - DONE_KEEP_MS - 60_000 };
+  const open = hostWith([windowOf('@1', [withAgent('%5', 'idle')]), windowOf('@2', [pane('%2', null)])]);
+  const launchedThere = inWindow(old);
+  const written = session('@1', old);
+  const shell = session('@2', old);
+  const closed = session('@3', old);
+  const all = [launchedThere, written, shell, closed];
+  assert.deepEqual(all.map((t) => openWithAgent(t, open)), [true, true, false, false]);
+  assert.deepEqual(expiredDone(all, now, () => open), [shell.id, closed.id]);
+  // Another tmux server has none of them, and a machine taken out of the panel has no window.
+  assert.deepEqual(expiredDone(all, now, () => ({ ...open, serverPid: 200 })), all.map((t) => t.id));
+  assert.deepEqual(expiredDone(all, now, () => undefined), all.map((t) => t.id));
+  // What a machine that does not answer has open is not known.
+  assert.deepEqual(expiredDone(all, now, () => ({ ...open, status: 'error' })), []);
+  assert.equal(openWithAgent(written, { ...open, status: 'error' }), false);
 });
 
 test('the owner is waited for on a question, a permission, a finished turn, a failed launch and a lost window', () => {

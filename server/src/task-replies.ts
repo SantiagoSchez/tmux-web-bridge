@@ -18,6 +18,7 @@ const TOO_LONG = `El texto no puede pasar de ${TASK_TEXT_MAX.toLocaleString('es-
 const NOT_DOING = 'La tarea no está en Doing';
 const OFFLINE = 'La máquina de la tarea no responde ahora';
 const NO_WINDOW = 'La ventana de la tarea ya no está';
+const NO_PANE = 'El agente de la tarea ya no está en ese panel';
 const BUSY = 'Ya se está enviando algo a esa ventana';
 const ASKING = 'Su agente está preguntando: contesta primero';
 const NO_AGENT = 'La ventana no tiene un agente que pueda recibirlo';
@@ -41,9 +42,14 @@ const panelOnly = {
 };
 
 const isText = (v: unknown): v is string => typeof v === 'string';
+const isPaneId = (v: unknown): v is string => isText(v) && /^%\d+$/.test(v);
+
+/** Whether a task may type into that pane: a launched one only into its own, a session into any of its window with an agent. */
+const takes = (task: BoardTask, pane: PaneInfo) => (task.origin.kind === 'session' ? !!agentOf(pane) : pane.id === task.window?.pane);
 
 function isAnswer(body: Partial<TaskAnswerRequest>): body is TaskAnswerRequest {
   return (
+    isPaneId(body.pane) &&
     isText(body.fingerprint) &&
     body.fingerprint !== '' &&
     (body.options === undefined || (Array.isArray(body.options) && body.options.every(isText))) &&
@@ -76,23 +82,24 @@ export function taskReplyRoutes(app: FastifyInstance, { board, hosts, locks, win
   const questions = new QuestionReader(windows);
 
   /**
-   * Types into the pane of a task in Doing, as a poll made now shows it, with the pane locked.
-   * `failed`: what the owner is told of a failure nothing else explains.
+   * Types into the pane the panel showed of a task in Doing, as a poll made now shows it, with the
+   * pane locked. `failed`: what the owner is told of a failure nothing else explains.
    */
-  async function intoPane(id: string, failed: string, type: (exec: TmuxExec, pane: PaneInfo, host: string) => Promise<void>): Promise<void> {
+  async function intoPane(id: string, paneId: string, failed: string, type: (exec: TmuxExec, pane: PaneInfo, host: string) => Promise<void>): Promise<void> {
     const task: BoardTask | undefined = board.list.find((t) => t.id === id);
     if (!task) throw new BoardError('Esa tarea ya no está en el tablero', 404);
     if (task.column !== 'doing') throw new BoardError(NOT_DOING, 409);
     const host = hosts.get(task.host);
-    const paneId = task.window?.pane;
-    if (!host || !paneId) throw new BoardError(NO_WINDOW, 409);
+    if (!host) throw new BoardError(NO_WINDOW, 409);
     const release = locks.take(host.id, paneId);
     if (!release) throw new BoardError(BUSY, 409);
     try {
       await host.refresh();
       if (host.snapshot.status !== 'ok') throw new BoardError(OFFLINE, 409);
-      const pane = taskWindow(task, host.snapshot)?.pane;
-      if (!pane) throw new BoardError(NO_WINDOW, 409);
+      const found = taskWindow(task, host.snapshot);
+      if (!found) throw new BoardError(NO_WINDOW, 409);
+      const pane = found.window.panes.find((p) => p.id === paneId);
+      if (!pane || !takes(task, pane)) throw new BoardError(NO_PANE, 409);
       await type(host.exec, pane, host.id);
       console.log(`[tareas] ${host.id} ${paneId}: escrito desde el tablero`);
     } catch (err) {
@@ -128,7 +135,7 @@ export function taskReplyRoutes(app: FastifyInstance, { board, hosts, locks, win
         const question = pane ? await questions.read(host.id, host.exec, pane) : null;
         // One not read yet may still draw its menu.
         const answered = question === null && !!pane && (await questions.asksNothing(host.id, host.exec, pane));
-        return { id, question, answered };
+        return { id, question: question && { ...question, pane: pane!.id }, answered };
       }),
     );
     return {
@@ -144,14 +151,14 @@ export function taskReplyRoutes(app: FastifyInstance, { board, hosts, locks, win
     const { id } = req.params as { id: string };
     // Read, ticked, written and sent in one hold: the question may not fit in its pane.
     const answering = (exec: TmuxExec, pane: PaneInfo, host: string) => windows.hold(host, exec, pane.id, (room) => answerQuestion(exec, pane, body, undefined, room));
-    return typed(reply, intoPane(id, NOT_ANSWERED, answering));
+    return typed(reply, intoPane(id, body.pane, NOT_ANSWERED, answering));
   });
 
   app.post('/api/tasks/:id/message', panelOnly, async (req, reply) => {
-    const { text } = (req.body ?? {}) as Partial<TaskMessageRequest>;
-    if (!isText(text) || !pasteSafe(text).trim()) return reply.code(400).send({ error: BAD });
+    const { pane, text } = (req.body ?? {}) as Partial<TaskMessageRequest>;
+    if (!isPaneId(pane) || !isText(text) || !pasteSafe(text).trim()) return reply.code(400).send({ error: BAD });
     if (text.length > TASK_TEXT_MAX) return reply.code(400).send({ error: TOO_LONG });
     const { id } = req.params as { id: string };
-    return typed(reply, intoPane(id, NOT_SENT, (exec, pane) => writeTo(exec, pane, pasteSafe(text))));
+    return typed(reply, intoPane(id, pane, NOT_SENT, (exec, pane) => writeTo(exec, pane, pasteSafe(text))));
   });
 }

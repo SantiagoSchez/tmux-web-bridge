@@ -4,14 +4,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import type { QueueMachine } from '../../shared/board.js';
-import type { BoardTask, ExtLaunchRequest, ExtLaunchResult, HostInfo, TaskOrigin, TaskSettings } from '../../shared/types.js';
+import type { BoardTask, ExtLaunchRequest, ExtLaunchResult, HostInfo, PaneInfo, PaneState, TaskOrigin, TaskSettings, WindowInfo } from '../../shared/types.js';
 import { BoardError, parseTaskEdit, parseTaskRequest, TaskBoard, type BoardDeps } from './board.js';
 import { GitHubPullRequestError } from './github.js';
 import type { TaskItem } from './tasks.js';
 
 const CARD_ID = '6af591872c4200f242148384';
 /** An origin with something outside twb behind it, and its address. */
-type Linked = Exclude<TaskOrigin, { kind: 'own' }>;
+type Linked = Exclude<TaskOrigin, { kind: 'own' | 'session' }>;
 const CARD: Linked = {
   kind: 'trello',
   card: CARD_ID,
@@ -48,6 +48,8 @@ interface Rig {
   snapshots: Record<string, HostInfo | undefined>;
   /** The pane id the next launch gets, as a new tmux server reuses them; else %<n>. */
   pane: { next: string | null };
+  /** What happens while a launch is under way: its window is open and the hub does not know its id yet. */
+  during: { run: (() => Promise<void>) | null };
 }
 
 /**
@@ -66,6 +68,7 @@ function rig(dir: string, over: { trelloReady?: boolean; githubReady?: boolean; 
   const fail = { message: null as string | null };
   const snapshots: Rig['snapshots'] = { 'linux-box': host([]), mac: { ...host([]), id: 'mac', name: 'mac' } };
   const pane: Rig['pane'] = { next: null };
+  const during: Rig['during'] = { run: null };
   let n = 0;
   const deps: BoardDeps = {
     now: () => clock.now,
@@ -75,6 +78,7 @@ function rig(dir: string, over: { trelloReady?: boolean; githubReady?: boolean; 
     launch: async (host, req, item) => {
       const it = await item;
       launched.push({ host, req, item: it });
+      await during.run?.();
       if (fail.message) throw new Error(fail.message);
       n++;
       return { host, hostName: host, session: '$1', space: 'shop', window: `@${n}`, windowName: req.name ?? '', pane: pane.next ?? `%${n}`, createdSpace: false } satisfies ExtLaunchResult;
@@ -115,7 +119,7 @@ function rig(dir: string, over: { trelloReady?: boolean; githubReady?: boolean; 
       },
     },
   };
-  return { board: new TaskBoard(dir, deps), dir, launched, calls, settings, machines, clock, fail, snapshots, pane };
+  return { board: new TaskBoard(dir, deps), dir, launched, calls, settings, machines, clock, fail, snapshots, pane, during };
 }
 
 function withDir(fn: (dir: string) => Promise<void>): () => Promise<void> {
@@ -972,5 +976,499 @@ test(
     for (let i = 1; i < 200; i++) await r.board.add(written(`Tarea ${i}`));
     assert.equal((await r.board.add(written('Una más'))).place, 200);
     assert.equal(r.board.list.length, 201);
+  }),
+);
+
+// The sessions: the cards the hub writes for the windows with an agent that no task launched.
+
+const agentPane = (id: string, over: Partial<PaneInfo> = {}) => ({ id, agent: 'claude', state: 'busy', path: '/home/dev/shop', ...over }) as PaneInfo;
+const shellPane = (id: string) => ({ id, agent: null, state: null, path: '/home/dev' }) as PaneInfo;
+const win = (id: string, panes: PaneInfo[], name = 'claude'): WindowInfo => ({ id, index: 0, name, active: false, icon: '', state: null, pinned: false, autoName: false, bell: false, activity: false, zoomed: false, panes });
+/** `linux-box` as a poll sees it, with these windows in its space `shop`. */
+const machine = (windows: WindowInfo[], over: Partial<HostInfo> = {}): HostInfo => ({ ...host([]), sessions: [{ id: '$1', name: 'shop', num: 1, icon: '', attached: 0, created: 0, windows }], ...over });
+/** A poll of a machine: its snapshot becomes `info` and the board hears of it. */
+async function poll(r: Rig, info: HostInfo, id = 'linux-box'): Promise<void> {
+  r.snapshots[id] = info;
+  await r.board.machineChanged(id, info);
+}
+const sessionsFile = (dir: string) => join(dir, 'task-sessions.json');
+const saved = (path: string) => (JSON.parse(readFileSync(path, 'utf8')) as { tasks: BoardTask[] }).tasks;
+/** The one card of the board. */
+function only(r: Rig): BoardTask {
+  assert.equal(r.board.list.length, 1, r.board.list.map((t) => t.origin.title).join());
+  return r.board.list[0];
+}
+
+test(
+  'a window with an agent gets one card in Doing, kept apart from the tasks and written only when it changes',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    let changes = 0;
+    r.board.on('change', () => changes++);
+    await poll(r, machine([win('@1', [agentPane('%1')]), win('@2', [shellPane('%2')], 'zsh')]));
+    const card = only(r);
+    assert.deepEqual(card, {
+      id: card.id,
+      origin: { kind: 'session', title: 'claude' },
+      host: 'linux-box',
+      target: { folder: '/home/dev/shop' },
+      prompt: '',
+      skipPermissions: false,
+      agent: 'claude',
+      column: 'doing',
+      addedAt: r.clock.now,
+      doingAt: r.clock.now,
+      window: { session: '$1', space: 'shop', window: '@1', windowName: 'claude', pane: '%1', serverPid: 100 },
+      windowSeen: true,
+      warnings: [],
+    });
+    assert.deepEqual(saved(sessionsFile(dir)), [card]);
+    assert.ok(!existsSync(join(dir, 'tasks.json')), 'the sessions never reach tasks.json');
+    assert.equal(statSync(sessionsFile(dir)).mode & 0o777, 0o600);
+
+    // The same again, with other states, is no change: nothing is written or told.
+    const ino = statSync(sessionsFile(dir)).ino;
+    await poll(r, machine([win('@1', [agentPane('%1', { state: 'idle' })])]));
+    assert.equal(changes, 1);
+    await r.board.add(written('Pasa los tests'));
+    assert.equal(statSync(sessionsFile(dir)).ino, ino);
+    assert.deepEqual(saved(join(dir, 'tasks.json')).map((t) => t.origin.kind), ['own']);
+  }),
+);
+
+test(
+  "a session's card follows its window's name, space, folder, branch and agent",
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await poll(r, machine([win('@1', [agentPane('%1')])]));
+    const id = only(r).id;
+    const renamed = machine([win('@1', [agentPane('%1', { agent: 'copilot', path: '/home/dev/web', git: { branch: 'feat/login' } })], 'Arreglar el login')]);
+    renamed.sessions[0].name = 'web';
+    await poll(r, renamed);
+    const card = only(r);
+    assert.equal(card.id, id);
+    assert.deepEqual(card.origin, { kind: 'session', title: 'Arreglar el login' });
+    assert.deepEqual([card.target, card.agent, card.git, card.window?.space, card.window?.windowName], [{ folder: '/home/dev/web' }, 'copilot', { branch: 'feat/login' }, 'web', 'Arreglar el login']);
+    assert.deepEqual(saved(sessionsFile(dir)), [card]);
+    // The branch is read apart from the panes: a snapshot without it, as after a restart, forgets nothing.
+    renamed.sessions[0].windows[0].panes[0].git = undefined;
+    await poll(r, renamed);
+    assert.deepEqual(only(r).git, { branch: 'feat/login' });
+    // In another folder, the branch is that folder's.
+    renamed.sessions[0].windows[0].panes[0].path = '/home/dev';
+    await poll(r, renamed);
+    assert.equal(only(r).git, undefined);
+  }),
+);
+
+test(
+  'the cards of the sessions are there again after a restart of the hub, with their times and no second one',
+  withDir(async (dir) => {
+    const first = rig(dir);
+    const two = machine([win('@1', [agentPane('%1')]), win('@2', [agentPane('%2')])]);
+    await poll(first, two);
+    const before = first.board.list;
+    assert.equal(before.length, 2);
+    const r = rig(dir);
+    r.clock.now += 3_600_000;
+    assert.deepEqual(r.board.list, before);
+    await poll(r, two);
+    assert.deepEqual(r.board.list, before);
+  }),
+);
+
+test(
+  'a poll in the middle of a launch leaves one card, and the other machines keep getting theirs',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    const launched = machine([win('@1', [agentPane('%1')])]);
+    r.during.run = async () => {
+      await poll(r, launched);
+      await poll(r, { ...machine([win('@7', [agentPane('%7')])]), id: 'mac', name: 'mac' }, 'mac');
+    };
+    const { task } = await r.board.add(request(MAIL, 'now'));
+    assert.deepEqual(r.board.list.map((t) => [t.host, t.origin.kind]), [['linux-box', 'mail'], ['mac', 'session']]);
+    await poll(r, launched);
+    assert.equal(r.board.list.length, 2);
+    assert.equal(find(r, task.id).window?.window, '@1');
+  }),
+);
+
+test(
+  'the end of a launch drops the session that was on its window',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await poll(r, machine([win('@1', [agentPane('%1')])]));
+    const { task } = await r.board.add(request(MAIL, 'now'));
+    assert.equal(only(r).id, task.id);
+    assert.deepEqual(saved(sessionsFile(dir)), []);
+  }),
+);
+
+test(
+  'a launch that fails once its window is open leaves that window a card, with no other poll',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    r.during.run = () => poll(r, machine([win('@1', [agentPane('%1')])]));
+    r.fail.message = 'No se pudo escribir el prompt';
+    await r.board.add(request(MAIL, 'now'));
+    assert.deepEqual(r.board.list.map((t) => [t.column, t.origin.kind]), [['inbox', 'mail'], ['doing', 'session']]);
+  }),
+);
+
+test(
+  'a damaged task-sessions.json is put aside, the tasks stay and the cards come back',
+  withDir(async (dir) => {
+    await rig(dir).board.add(written('Pasa los tests'));
+    writeFileSync(sessionsFile(dir), '{"tasks": [');
+    const r = rig(dir);
+    assert.deepEqual(r.board.list.map((t) => t.origin.kind), ['own']);
+    assert.ok(existsSync(`${sessionsFile(dir)}.corrupt-${r.clock.now}`));
+    await poll(r, machine([win('@1', [agentPane('%1')])]));
+    assert.deepEqual(saved(sessionsFile(dir)).map((t) => t.origin.kind), ['session']);
+  }),
+);
+
+/** Time passes and the hub looks at its machines again, with no new poll. */
+async function wait(r: Rig, ms: number): Promise<void> {
+  r.clock.now += ms;
+  await r.board.look();
+}
+const agentIn = (...ids: string[]) => machine(ids.map((id) => win(id, [agentPane(id.replace('@', '%'))])));
+const shellIn = (...ids: string[]) => machine(ids.map((id) => win(id, [shellPane(id.replace('@', '%'))])));
+const columns = (r: Rig) => r.board.list.map((t) => t.column);
+
+test(
+  'a session whose window closes reaches Done with what it last showed, telling nothing outside',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await poll(r, machine([win('@1', [agentPane('%1', { git: { branch: 'main' } })], 'Arreglar el login')]));
+    r.clock.now += 60_000;
+    await poll(r, machine([]));
+    const card = only(r);
+    assert.deepEqual(
+      [card.column, card.doneAt, card.origin.title, card.target, card.agent, card.git, card.window?.space],
+      ['done', r.clock.now, 'Arreglar el login', { folder: '/home/dev/shop' }, 'claude', { branch: 'main' }, 'shop'],
+    );
+    assert.deepEqual(card.warnings, []);
+    assert.deepEqual(r.calls, []);
+    assert.deepEqual(saved(sessionsFile(dir)), [card]);
+  }),
+);
+
+test(
+  'a session ends when its tmux server is another one, and the windows restored with an agent get new ones; with no server, it ends too',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await poll(r, agentIn('@1', '@2'));
+    await poll(r, { ...agentIn('@1', '@2'), serverPid: 200 });
+    assert.deepEqual(columns(r), ['done', 'done', 'doing', 'doing']);
+    await poll(r, { ...machine([]), serverPid: undefined, sessions: [] });
+    assert.deepEqual(columns(r), ['done', 'done', 'done', 'done']);
+  }),
+);
+
+test(
+  'a session whose agent has been gone for 30 s reaches Done, and one whose agent comes back sooner never leaves Doing',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await poll(r, agentIn('@1'));
+    await poll(r, shellIn('@1'));
+    await wait(r, 29_000);
+    assert.deepEqual(columns(r), ['doing']);
+    await poll(r, agentIn('@1'));
+    await poll(r, shellIn('@1'));
+    // The half minute starts again.
+    await wait(r, 29_000);
+    assert.deepEqual(columns(r), ['doing']);
+    await wait(r, 1000);
+    assert.deepEqual(columns(r), ['done']);
+  }),
+);
+
+test(
+  'a machine that does not answer leaves its sessions in Doing, and the time it is away does not count',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await poll(r, agentIn('@1'));
+    await poll(r, shellIn('@1'));
+    await poll(r, { ...shellIn('@1'), status: 'error' });
+    await wait(r, 600_000);
+    assert.deepEqual(columns(r), ['doing']);
+    await poll(r, shellIn('@1'));
+    await wait(r, 29_000);
+    assert.deepEqual(columns(r), ['doing']);
+    await poll(r, { ...machine([]), status: 'error' });
+    assert.deepEqual(columns(r), ['doing']);
+  }),
+);
+
+test(
+  'the sessions of a machine taken out of the panel reach Done, and the others stay',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await poll(r, agentIn('@1'));
+    await poll(r, { ...agentIn('@7'), id: 'mac', name: 'mac' }, 'mac');
+    delete r.snapshots['linux-box'];
+    r.machines.splice(0, 1);
+    await r.board.look();
+    assert.deepEqual(r.board.list.map((t) => [t.host, t.column]), [['linux-box', 'done'], ['mac', 'doing']]);
+  }),
+);
+
+test(
+  '«Hecha» ends a session, and only one whose window is still open goes back to Doing',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await poll(r, agentIn('@1'));
+    const { id } = only(r);
+    await r.board.move(id, 'done');
+    // Its window goes on as it was: no second card.
+    await poll(r, agentIn('@1'));
+    assert.deepEqual(columns(r), ['done']);
+    assert.equal((await r.board.move(id, 'doing')).column, 'doing');
+    await poll(r, machine([]));
+    await assert.rejects(r.board.move(id, 'doing'), (e: BoardError) => e.status === 409 && e.message === 'Su ventana ya no está abierta');
+    assert.deepEqual(columns(r), ['done']);
+    assert.deepEqual(r.calls, []);
+  }),
+);
+
+test(
+  'a launched task keeps its own rules: an agent gone does not end it, and another tmux server leaves it in Doing',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await r.board.add(request(MAIL, 'now'));
+    await poll(r, shellIn('@1'));
+    await wait(r, 600_000);
+    assert.deepEqual(columns(r), ['doing']);
+    await poll(r, { ...machine([]), serverPid: 200 });
+    assert.deepEqual([only(r).column, only(r).windowLost], ['doing', true]);
+  }),
+);
+
+test(
+  'the queue counts the sessions of a machine as tasks in course',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    r.settings.limits['linux-box'] = 1;
+    await poll(r, agentIn('@1'));
+    const { task } = await r.board.add(request(MAIL));
+    await r.board.check();
+    assert.equal(r.launched.length, 0);
+    assert.match(find(r, task.id).waiting ?? '', /linux-box/);
+  }),
+);
+
+test(
+  'a task in Done whose window is open with an agent is neither removed nor expired, nor expired while its machine does not answer',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await poll(r, agentIn('@1'));
+    const { id } = only(r);
+    await r.board.move(id, 'done');
+    assert.throws(() => r.board.remove(id), (e: BoardError) => e.status === 409 && e.message === 'Su ventana sigue abierta con un agente: ciérrala antes de quitarla');
+    r.clock.now += 8 * 86_400_000;
+    await r.board.check();
+    r.snapshots['linux-box'] = { ...shellIn('@1'), status: 'error' };
+    await r.board.check();
+    assert.deepEqual(columns(r), ['done']);
+    r.snapshots['linux-box'] = shellIn('@1');
+    await r.board.check();
+    assert.deepEqual(columns(r), []);
+    assert.deepEqual(saved(sessionsFile(dir)), []);
+  }),
+);
+
+test(
+  'a launched task in Done whose window is open with an agent is not removed either, and one with a shell is',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    const { task } = await r.board.add(request(MAIL, 'now'));
+    await poll(r, agentIn('@1'));
+    await r.board.move(task.id, 'done');
+    assert.throws(() => r.board.remove(task.id), (e: BoardError) => e.status === 409);
+    await poll(r, shellIn('@1'));
+    r.board.remove(task.id);
+    assert.deepEqual(columns(r), []);
+  }),
+);
+
+/** A poll of a window `@1` whose agent is in that state. */
+const showing = (state: PaneState) => machine([win('@1', [agentPane('%1', { state })])]);
+const outside = (r: Rig) => r.calls.filter((c) => / done /.test(c));
+
+test(
+  'a session in Done goes back to Doing when its agent, after stopping, works or asks again',
+  withDir(async (dir) => {
+    for (const again of ['busy', 'question', 'attention'] as const) {
+      const r = rig(dir);
+      await poll(r, showing('busy'));
+      const { id } = only(r);
+      await r.board.move(id, 'done');
+      // What was under way when it got there brings nothing back.
+      await poll(r, showing('busy'));
+      await poll(r, showing('attention'));
+      assert.equal(find(r, id).column, 'done');
+      await poll(r, showing('done'));
+      assert.equal(find(r, id).column, 'done');
+      await poll(r, showing(again));
+      const back = find(r, id);
+      assert.deepEqual([back.column, back.doneAt, back.rested], ['doing', undefined, undefined], again);
+      await r.board.move(id, 'done');
+      await poll(r, machine([]));
+      r.board.remove(id);
+    }
+  }),
+);
+
+test(
+  'the turn in which an agent marks its own task done does not bring it back, nor the permission for that command',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    const { task } = await r.board.add(request(ISSUE, 'now'));
+    await poll(r, showing('busy'));
+    await poll(r, showing('attention'));
+    assert.equal(await r.board.doneByPane('linux-box', '%1'), true);
+    for (const state of ['attention', 'busy', 'done'] as const) await poll(r, showing(state));
+    await wait(r, 600_000);
+    assert.equal(find(r, task.id).column, 'done');
+  }),
+);
+
+test(
+  'an agent that starts in a window after having none brings its task back, even while it waits',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await poll(r, showing('busy'));
+    const { id } = only(r);
+    await poll(r, shellIn('@1'));
+    await wait(r, 30_000);
+    assert.equal(only(r).column, 'done');
+    await poll(r, showing('idle'));
+    assert.deepEqual([only(r).id, only(r).column], [id, 'doing']);
+    // Done by hand: an agent that restarts is the same one, one that starts after half a minute is not.
+    await r.board.move(id, 'done');
+    await poll(r, showing('idle'));
+    await poll(r, shellIn('@1'));
+    await wait(r, 29_000);
+    await poll(r, showing('idle'));
+    assert.equal(only(r).column, 'done');
+    await poll(r, shellIn('@1'));
+    await wait(r, 30_000);
+    assert.equal(only(r).column, 'done');
+    await poll(r, showing('idle'));
+    assert.equal(only(r).column, 'doing');
+  }),
+);
+
+test(
+  'neither a restart of the hub nor a machine that comes back after not answering brings a task back',
+  withDir(async (dir) => {
+    const first = rig(dir);
+    await poll(first, showing('busy'));
+    await first.board.move(only(first).id, 'done');
+    const r = rig(dir);
+    await poll(r, showing('busy'));
+    await poll(r, { ...showing('busy'), status: 'error' });
+    await poll(r, showing('busy'));
+    assert.equal(only(r).column, 'done');
+    await poll(r, showing('idle'));
+    const again = rig(dir);
+    await poll(again, showing('idle'));
+    assert.equal(only(again).column, 'done');
+    // The time it is away is not time with no agent.
+    await poll(again, shellIn('@1'));
+    await poll(again, { ...shellIn('@1'), status: 'error' });
+    await wait(again, 600_000);
+    await poll(again, shellIn('@1'));
+    await poll(again, showing('idle'));
+    assert.equal(only(again).column, 'done');
+  }),
+);
+
+test(
+  'the tasks in Done of a data folder of an earlier version come back on no first poll',
+  withDir(async (dir) => {
+    const done = (id: string, window: string, pane: string): BoardTask => ({
+      id,
+      origin: ISSUE,
+      host: 'linux-box',
+      target: { folder: '~/shop' },
+      prompt: 'Arregla el login',
+      skipPermissions: false,
+      agent: 'claude',
+      column: 'done',
+      addedAt: 1,
+      doneAt: Date.parse('2026-12-05T10:00:00Z'),
+      window: { session: '$1', space: 'shop', window, windowName: 'Login', pane, serverPid: 100 },
+      windowSeen: true,
+      warnings: [],
+    });
+    writeFileSync(join(dir, 'tasks.json'), JSON.stringify({ tasks: [done('working', '@1', '%1'), done('waiting', '@2', '%2'), done('empty', '@3', '%3')] }));
+    const r = rig(dir);
+    await poll(r, machine([win('@1', [agentPane('%1')]), win('@2', [agentPane('%2', { state: 'idle' })]), win('@3', [shellPane('%3')])]));
+    await wait(r, 600_000);
+    assert.deepEqual(r.board.list.map((t) => [t.id, t.column, t.rested]), [['working', 'done', undefined], ['waiting', 'done', 'idle'], ['empty', 'done', 'empty']]);
+  }),
+);
+
+test(
+  'a task that came back by itself tells its card or issue nothing when it reaches Done again, unless the owner moved it back',
+  withDir(async (dir) => {
+    for (const origin of [CARD, ISSUE]) {
+      const r = rig(dir);
+      r.settings.paused = true;
+      const { task } = await r.board.add(request(origin, 'now'));
+      await poll(r, machine([win('@1', [agentPane('%1')])]));
+      await r.board.move(task.id, 'done');
+      assert.equal(outside(r).length, 1);
+      await poll(r, showing('idle'));
+      await poll(r, showing('busy'));
+      assert.equal(find(r, task.id).column, 'doing');
+      await poll(r, machine([]));
+      assert.equal(find(r, task.id).column, 'done');
+      assert.equal(outside(r).length, 1, origin.kind);
+      // Moved back by the owner, it is as before: its next Done tells.
+      await poll(r, showing('idle'));
+      await r.board.move(task.id, 'doing');
+      await r.board.move(task.id, 'done');
+      assert.equal(outside(r).length, 2, origin.kind);
+      await poll(r, machine([]));
+      r.board.remove(task.id);
+    }
+  }),
+);
+
+test(
+  'a task its agent marked done before any poll showed that turn is not brought back by it',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    const { task } = await r.board.add(request(ISSUE, 'now'));
+    await poll(r, showing('done'));
+    assert.equal(await r.board.doneByPane('linux-box', '%1'), true);
+    await r.board.look();
+    await poll(r, showing('busy'));
+    assert.equal(find(r, task.id).column, 'done');
+    await poll(r, showing('done'));
+    await poll(r, showing('busy'));
+    assert.equal(find(r, task.id).column, 'doing');
+  }),
+);
+
+test(
+  "a window with two agents keeps its card's folder and agent while the pane they come from has one, whichever is the more urgent",
+  withDir(async (dir) => {
+    const r = rig(dir);
+    const two = (first: PaneState, second: PaneState) => machine([win('@1', [agentPane('%1', { state: first }), agentPane('%2', { state: second, agent: 'copilot', path: '/home/dev/blog' })])]);
+    await poll(r, two('busy', 'idle'));
+    let changes = 0;
+    r.board.on('change', () => changes++);
+    for (const [first, second] of [['idle', 'question'], ['busy', 'idle'], ['done', 'busy']] as const) await poll(r, two(first, second));
+    assert.equal(changes, 0);
+    assert.deepEqual([only(r).target, only(r).agent, only(r).window?.pane], [{ folder: '/home/dev/shop' }, 'claude', '%1']);
+    // Its pane gone, the card takes the other agent's.
+    await poll(r, machine([win('@1', [shellPane('%1'), agentPane('%2', { agent: 'copilot', path: '/home/dev/blog' })])]));
+    assert.deepEqual([only(r).target, only(r).agent, only(r).window?.pane], [{ folder: '/home/dev/blog' }, 'copilot', '%2']);
   }),
 );

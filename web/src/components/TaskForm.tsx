@@ -17,8 +17,11 @@ import { ActionButton, ActionLabel } from './taskActions';
 // The form that turns a card or an issue into a task of the «Tareas» board, or changes a
 // task still in the Inbox, one written by hand included: machine, folder, prompt, worktree and permissions.
 
+/** The origins the form takes: a session is never edited, and is added by no one. */
+type FormOrigin = Exclude<TaskOrigin, { kind: 'session' }>;
+
 /** What a task's place is remembered by, for the form's memory: its board, its repository or its account, or `own` for one written by hand. */
-export function originKey(o: TaskOrigin): string {
+export function originKey(o: FormOrigin): string {
   switch (o.kind) {
     case 'trello':
       return `trello:${o.board.id}`;
@@ -31,7 +34,7 @@ export function originKey(o: TaskOrigin): string {
   }
 }
 
-/** Where a task comes from: «Trello · board», «GitHub · owner/name», «Correo · account» or «Escrita por ti». */
+/** Where a task comes from: «Trello · board», «GitHub · owner/name», «Correo · account», «Escrita por ti» or «Sesión». */
 export function originPlace(o: TaskOrigin): string {
   switch (o.kind) {
     case 'trello':
@@ -42,10 +45,12 @@ export function originPlace(o: TaskOrigin): string {
       return `Correo · ${o.account}`;
     case 'own':
       return 'Escrita por ti';
+    case 'session':
+      return 'Sesión';
   }
 }
 
-/** Its number as the board shows it: #12. An email and a task written by hand have none. */
+/** Its number as the board shows it: #12. An email, a task written by hand and a session have none. */
 export function originNumber(o: TaskOrigin): number | null {
   switch (o.kind) {
     case 'trello':
@@ -54,11 +59,12 @@ export function originNumber(o: TaskOrigin): number | null {
       return o.number;
     case 'mail':
     case 'own':
+    case 'session':
       return null;
   }
 }
 
-/** The button that opens the origin on its own site. Null for a task written by hand, which has nowhere else to open. */
+/** The button that opens the origin on its own site. Null for a task written by hand and a session, which have nowhere else to open. */
 export function originLink(o: TaskOrigin): { href: string; label: string } | null {
   switch (o.kind) {
     case 'trello':
@@ -68,6 +74,7 @@ export function originLink(o: TaskOrigin): { href: string; label: string } | nul
     case 'mail':
       return { href: o.url, label: 'Abrir el correo' };
     case 'own':
+    case 'session':
       return null;
   }
 }
@@ -76,7 +83,7 @@ export function originLink(o: TaskOrigin): { href: string; label: string } | nul
  * The prompt of a new task, from the template of Ajustes › Trello or Ajustes › GitHub. An email
  * has none: the panel never adds one, it only edits a task the mail client added, which keeps its prompt.
  */
-function defaultPrompt(o: TaskOrigin): string {
+function defaultPrompt(o: FormOrigin): string {
   switch (o.kind) {
     case 'trello':
       return renderTemplate(hubSettings.value?.trelloPromptTemplate ?? DEFAULT_TEMPLATE, { url: o.url, name: o.title, shortLink: o.shortLink, board: o.board });
@@ -112,7 +119,7 @@ export function TaskForm({
   back,
   close,
 }: {
-  origin: TaskOrigin;
+  origin: FormOrigin;
   labels?: readonly { name: string }[];
   task?: BoardTask;
   /** Back to the explorer's step below (also a tap outside, Escape or a drag down); without it, those close the form. */

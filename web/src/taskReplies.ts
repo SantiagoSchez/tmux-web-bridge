@@ -125,9 +125,9 @@ function clearSent(id: string, from: ReplyError['from'], text: string): void {
   if (draftOf(id)[from] === text) editDraft(id, from === 'answer' ? { answer: '', answering: false } : { message: '' });
 }
 
-/** Answers the question of this fingerprint: an option, a text or, with several answers, every ticked option and a text. */
-export function answerTask(id: string, fingerprint: string, answer: Pick<TaskAnswerRequest, 'options' | 'text'>): void {
-  const body: TaskAnswerRequest = { fingerprint, ...answer };
+/** Answers the question of this pane and fingerprint: an option, a text or, with several answers, every ticked option and a text. */
+export function answerTask(id: string, { pane, fingerprint }: Pick<TaskQuestion, 'pane' | 'fingerprint'>, answer: Pick<TaskAnswerRequest, 'options' | 'text'>): void {
+  const body: TaskAnswerRequest = { pane, fingerprint, ...answer };
   const taken = () => {
     editDraft(id, { ticks: undefined });
     // An option leaves alone what was being written: it has not been sent.
@@ -136,10 +136,10 @@ export function answerTask(id: string, fingerprint: string, answer: Pick<TaskAns
   void send(id, 'answer', `/api/tasks/${id}/answer`, body, taken, fingerprint);
 }
 
-/** Writes to the agent what a box of the task holds: «Escríbele algo», or an answer whose question is gone. */
-export function writeToTask(id: string, from: ReplyError['from']): void {
+/** Writes to the agent of that pane what a box of the task holds: «Escríbele algo», or an answer whose question is gone. */
+export function writeToTask(id: string, pane: string, from: ReplyError['from']): void {
   const text = draftOf(id)[from];
   if (!text.trim()) return;
-  const body: TaskMessageRequest = { text };
+  const body: TaskMessageRequest = { pane, text };
   void send(id, from, `/api/tasks/${id}/message`, body, () => clearSent(id, from, text));
 }

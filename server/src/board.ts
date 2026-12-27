@@ -1,11 +1,11 @@
 import { randomBytes } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { type AgentId, agentById, agentProblem } from '../../shared/agents.js';
-import { duplicateError, expiredDone, moveProblem, openTaskOf, ownTitle, planQueue, queuePlaces, taskError, windowChanges, type MachineWindows, type QueueMachine } from '../../shared/board.js';
+import { basename, join } from 'node:path';
+import { type AgentId, agentById, agentOf, agentProblem } from '../../shared/agents.js';
+import { duplicateError, expiredDone, moveProblem, newSessions, openTaskOf, openWithAgent, ownTitle, planQueue, queuePlaces, taskError, taskWindow, windowChanges, type MachineWindows, type QueueMachine } from '../../shared/board.js';
 import { parseIssueRef } from '../../shared/github.js';
-import type { BoardTask, ExtLaunchRequest, ExtLaunchResult, GitHubAfterLaunch, HostInfo, TaskAddResult, TaskEdit, TaskOrigin, TaskRequest, TaskSettings, TrelloAfterLaunch, WorkItemKind } from '../../shared/types.js';
+import type { BoardTask, ExtLaunchRequest, ExtLaunchResult, GitHubAfterLaunch, HostInfo, PaneState, TaskAddResult, TaskEdit, TaskOrigin, TaskRequest, TaskSettings, TrelloAfterLaunch, WindowInfo, WorkItemKind } from '../../shared/types.js';
 import { branchNameProblem, worktreeNameProblem, worktreeWindowName } from '../../shared/worktree.js';
 import { GitHubPullRequestError, type IssueRead } from './github.js';
 import type { TaskItem } from './tasks.js';
@@ -20,9 +20,21 @@ import type { CardRead } from './trello.js';
 // its window closes on the same tmux server, or its agent runs the kit's task-done command,
 // and then its card goes to Done or its issue is closed. A task written by hand has nothing outside
 // to move or close. Done keeps a task 7 days.
+//
+// Every window with an agent that no task holds has one of its own, a session: it starts in Doing,
+// follows its window, reaches Done when the window or its agent is gone, tells nothing outside and
+// is kept in dataDir/task-sessions.json. A task in Done whose agent is at work again goes back to
+// Doing (see comesBack).
 
 const FILE = 'tasks.json';
+/** The sessions, apart: a hub of an earlier version has no case for their kind, and never reads them. */
+const SESSIONS_FILE = 'task-sessions.json';
 const TICK_MS = 20_000;
+/** How often the machines' last snapshots are read again, and how long a window has no agent before the board believes it gone. */
+const LOOK_MS = 5_000;
+const GONE_MS = 30_000;
+/** The pane states of an agent that works or asks. */
+const AT_WORK: ReadonlySet<PaneState> = new Set(['busy', 'question', 'attention']);
 const MAX_PROMPT = 10_000;
 const MAX_TITLE = 500;
 const CARD_ID = /^[0-9a-f]{24}$/i;
@@ -71,6 +83,9 @@ export interface BoardDeps {
 
 const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
 
+/** What one of the board's files holds for these tasks. */
+const serialize = (tasks: BoardTask[]): string => JSON.stringify({ tasks }, null, 2);
+
 /** A snapshot as windowChanges reads it. */
 function machineWindows(info: HostInfo): MachineWindows {
   return { status: info.status, serverPid: info.serverPid, windows: new Set(info.sessions.flatMap((s) => s.windows.map((w) => w.id))) };
@@ -87,8 +102,11 @@ function mailUrl(raw: string): boolean {
   }
 }
 
+/** An origin a request names: any but a session, which the hub alone finds. */
+type NewOrigin = Exclude<TaskOrigin, { kind: 'session' }>;
+
 /** A card, an issue, an email or a task written by hand as a request names it, or why it is not one. */
-function parseOrigin(raw: unknown): TaskOrigin | string {
+function parseOrigin(raw: unknown): NewOrigin | string {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const title = str(o.title).replace(/[\x00-\x1f\x7f]+/g, ' ').slice(0, MAX_TITLE);
   if (o.kind === 'trello') {
@@ -155,7 +173,7 @@ function parseFields(o: Record<string, unknown>): TaskEdit | string {
 }
 
 /** A request to add a task (POST /api/tasks, /api/ext/tasks), narrowed field by field, or why it is not valid. */
-export function parseTaskRequest(raw: unknown): (TaskRequest & { origin: TaskOrigin }) | string {
+export function parseTaskRequest(raw: unknown): (TaskRequest & { origin: NewOrigin }) | string {
   if (!raw || typeof raw !== 'object') return 'No se reconoce la tarea';
   const o = raw as Record<string, unknown>;
   const origin = parseOrigin(o.origin);
@@ -183,8 +201,19 @@ export function parseTaskEdit(raw: unknown): TaskEdit | string {
  */
 export class TaskBoard extends EventEmitter {
   private readonly file: string;
+  private readonly sessionsFile: string;
+  /** What each file holds, so that neither is written unless its tasks change. */
+  private readonly written = new Map<string, string>();
   private tasks: BoardTask[] = [];
   private timer: NodeJS.Timeout | null = null;
+  private looks: NodeJS.Timeout | null = null;
+  /** Since when each task's window has had no agent (agentGone), by its id: kept in memory, so a hub that restarts counts again. */
+  private readonly gone = new Map<string, number>();
+  /**
+   * Tasks their agent marked done that no look has seen at work since: the last poll may be from
+   * before that turn, so what it shows at rest says nothing yet.
+   */
+  private readonly marking = new Set<string>();
   private checking: Promise<void> | null = null;
   private again = false;
 
@@ -194,19 +223,8 @@ export class TaskBoard extends EventEmitter {
   ) {
     super();
     this.file = join(dataDir, FILE);
-    if (existsSync(this.file)) {
-      try {
-        const data = JSON.parse(readFileSync(this.file, 'utf8')) as { tasks?: unknown };
-        if (!Array.isArray(data.tasks)) throw new Error('sin lista');
-        this.tasks = data.tasks.filter((t): t is BoardTask => !!t && typeof t === 'object' && typeof (t as BoardTask).id === 'string' && typeof (t as BoardTask).column === 'string');
-        // A task saved before agents were chosen (or with one this hub does not know) launched Claude Code, and still does.
-        for (const t of this.tasks) if (!agentById(String(t.agent))) t.agent = 'claude';
-      } catch {
-        const aside = `${this.file}.corrupt-${this.now}`;
-        renameSync(this.file, aside);
-        console.warn(`[tareas] tasks.json ilegible: apartado en ${aside}, el tablero empieza vacío`);
-      }
-    }
+    this.sessionsFile = join(dataDir, SESSIONS_FILE);
+    this.tasks = [...this.read(this.file, 'el tablero empieza vacío'), ...this.read(this.sessionsFile, 'las tarjetas de las sesiones abiertas se crean otra vez')];
     // The hub stopped while launching these: the window may be open already, so never again on its own.
     const interrupted = this.tasks.filter((t) => t.launching);
     for (const t of interrupted) {
@@ -220,14 +238,37 @@ export class TaskBoard extends EventEmitter {
     return this.deps.now?.() ?? Date.now();
   }
 
-  /** Checks every 20 s; the first check is one interval after the start, once the machines have had their first poll. */
+  /** The tasks of one of the board's files; a damaged one is put aside, and `lost` says what that means. */
+  private read(file: string, lost: string): BoardTask[] {
+    let tasks: BoardTask[] = [];
+    if (existsSync(file)) {
+      try {
+        const data = JSON.parse(readFileSync(file, 'utf8')) as { tasks?: unknown };
+        if (!Array.isArray(data.tasks)) throw new Error('sin lista');
+        tasks = data.tasks.filter((t): t is BoardTask => !!t && typeof t === 'object' && typeof (t as BoardTask).id === 'string' && typeof (t as BoardTask).column === 'string');
+      } catch {
+        const aside = `${file}.corrupt-${this.now}`;
+        renameSync(file, aside);
+        console.warn(`[tareas] ${basename(file)} ilegible: apartado en ${aside}, ${lost}`);
+      }
+    }
+    this.written.set(file, serialize(tasks));
+    // A task saved before agents were chosen (or with one this hub does not know) launched Claude Code, and still does.
+    for (const t of tasks) if (!agentById(String(t.agent))) t.agent = 'claude';
+    return tasks;
+  }
+
+  /** Checks every 20 s, and looks at the machines every 5 s; the first of each is one interval after the start, once the machines have had their first poll. */
   start(): void {
     this.timer ??= setInterval(() => void this.check(), TICK_MS);
+    this.looks ??= setInterval(() => void this.look(), LOOK_MS);
   }
 
   stop(): void {
     if (this.timer) clearInterval(this.timer);
+    if (this.looks) clearInterval(this.looks);
     this.timer = null;
+    this.looks = null;
   }
 
   get list(): BoardTask[] {
@@ -235,9 +276,17 @@ export class TaskBoard extends EventEmitter {
   }
 
   private write(): void {
-    const tmp = `${this.file}.tmp`;
-    writeFileSync(tmp, JSON.stringify({ tasks: this.tasks }, null, 2), { mode: 0o600 });
-    renameSync(tmp, this.file);
+    this.put(this.file, this.tasks.filter((t) => t.origin.kind !== 'session'));
+    this.put(this.sessionsFile, this.tasks.filter((t) => t.origin.kind === 'session'));
+  }
+
+  private put(file: string, tasks: BoardTask[]): void {
+    const data = serialize(tasks);
+    if (data === this.written.get(file)) return;
+    const tmp = `${file}.tmp`;
+    writeFileSync(tmp, data, { mode: 0o600 });
+    renameSync(tmp, file);
+    this.written.set(file, data);
   }
 
   private save(): void {
@@ -251,6 +300,11 @@ export class TaskBoard extends EventEmitter {
     return t;
   }
 
+  /** A session is what a window shows: there is nothing in it to write, and it is running already. */
+  private notSession(t: BoardTask): void {
+    if (t.origin.kind === 'session') throw new BoardError('Una sesión no se edita ni se lanza', 400);
+  }
+
   private notLaunching(t: BoardTask): void {
     if (t.launching) throw new BoardError('Esa tarea se está lanzando', 409);
   }
@@ -262,7 +316,7 @@ export class TaskBoard extends EventEmitter {
   }
 
   /** Throws why the board cannot take this new task now: a duplicate, no account, a target gone. */
-  private admit(req: TaskRequest & { origin: TaskOrigin }): void {
+  private admit(req: TaskRequest & { origin: NewOrigin }): void {
     const open = openTaskOf(this.tasks, req.origin);
     if (open) throw new BoardError(duplicateError(open), 409);
     this.deps.ready(req.origin.kind);
@@ -288,6 +342,7 @@ export class TaskBoard extends EventEmitter {
       case 'trello':
       case 'mail':
       case 'own':
+      case 'session': // no request names one
         return false;
     }
   }
@@ -311,6 +366,7 @@ export class TaskBoard extends EventEmitter {
   /** A new machine, folder, prompt or worktree for an Inbox task: its error is cleared and it waits in the queue at its place again. */
   edit(id: string, raw: unknown): BoardTask {
     const t = this.find(id);
+    this.notSession(t);
     this.notLaunching(t);
     if (t.column !== 'inbox') throw new BoardError('Solo se edita una tarea del Inbox', 409);
     const fields = parseTaskEdit(raw);
@@ -329,6 +385,7 @@ export class TaskBoard extends EventEmitter {
   /** «Ejecutar ya» on an Inbox task, or «Reintentar» on one that failed: launched at once, whatever the limits. */
   async run(id: string): Promise<BoardTask> {
     const t = this.find(id);
+    this.notSession(t);
     this.notLaunching(t);
     if (t.column !== 'inbox') throw new BoardError('La tarea ya se ha lanzado', 409);
     this.checkTarget(t);
@@ -340,6 +397,8 @@ export class TaskBoard extends EventEmitter {
     const t = this.find(id);
     this.notLaunching(t);
     if (t.column === 'doing') throw new BoardError('Una tarea en Doing no se quita: pásala a Done', 409);
+    // Gone from the board, its window would get a session at the next poll.
+    if (t.column === 'done' && openWithAgent(t, this.deps.snapshot(t.host))) throw new BoardError('Su ventana sigue abierta con un agente: ciérrala antes de quitarla', 409);
     this.tasks = this.tasks.filter((x) => x !== t);
     this.save();
   }
@@ -351,9 +410,14 @@ export class TaskBoard extends EventEmitter {
     const problem = moveProblem(t, to);
     if (problem) throw new BoardError(problem, 400);
     if (to === 'done') await this.done(t, 'a mano');
-    else {
-      t.column = 'doing';
-      delete t.doneAt;
+    else if (t.origin.kind === 'session') {
+      const info = this.deps.snapshot(t.host);
+      // A session is nothing but its window: closed, there is nothing to take up again.
+      if (!taskWindow(t, info)) throw new BoardError('Su ventana ya no está abierta', 409);
+      this.backToDoing(t);
+      this.save();
+    } else {
+      this.backToDoing(t);
       // It starts over: only a window a poll sees again lets it reach Done by its window, so
       // a window closed while it was in Done never sends it back there, or its origin twice.
       delete t.windowSeen;
@@ -368,40 +432,185 @@ export class TaskBoard extends EventEmitter {
     return structuredClone(t);
   }
 
+  /** A task in Done is in Doing again, with nothing kept of what its window showed while it was there. */
+  private backToDoing(t: BoardTask): void {
+    t.column = 'doing';
+    delete t.doneAt;
+    delete t.rested;
+    delete t.returned;
+    this.gone.delete(t.id);
+    this.marking.delete(t.id);
+  }
+
+  /** A task in Done whose agent is at work again goes back to Doing by itself, and is marked so that its next Done tells nothing outside. */
+  private comeBack(t: BoardTask): void {
+    this.backToDoing(t);
+    t.returned = true;
+    if (t.origin.kind !== 'session') {
+      delete t.windowLost;
+      t.windowSeen = true;
+    }
+    console.log(`[tareas] ${t.origin.title}: vuelve a Doing (su agente está otra vez en marcha)`);
+  }
+
   /** The kit's task-done notice from a pane: its Doing task reaches Done. Whether there was one. */
   async doneByPane(host: string, pane: string): Promise<boolean> {
     // tmux reuses pane ids on a new server: only a task launched on the current one, and not lost.
     const pid = this.deps.snapshot(host)?.serverPid;
-    const t = this.tasks.find((x) => x.column === 'doing' && x.host === host && !x.windowLost && x.window?.pane === pane && pid !== undefined && x.window.serverPid === pid);
+    const t = this.tasks.find((x) => x.origin.kind !== 'session' && x.column === 'doing' && x.host === host && !x.windowLost && x.window?.pane === pane && pid !== undefined && x.window.serverPid === pid);
     if (!t) return false;
+    this.marking.add(t.id);
     await this.done(t, 'su agente la ha marcado');
     return true;
   }
 
-  /** A machine's new poll: its tasks in Doing whose window closed reach Done, and the others learn whether their window is there. */
-  async machineChanged(host: string, info: HostInfo): Promise<void> {
-    const { done, lost, found } = windowChanges(this.tasks, host, machineWindows(info));
-    if (!done.length && !lost.length && !found.length) return;
-    for (const t of this.tasks) {
-      if (lost.includes(t.id)) t.windowLost = true;
-      if (found.includes(t.id)) {
+  /**
+   * A machine's new poll: its launched tasks in Doing whose window closed reach Done, and the
+   * others learn whether their window is there; the sessions follow their windows; and each window
+   * with an agent that no task holds gets a session. A machine that does not answer changes
+   * nothing, and the time it is away counts for nothing; `info` is undefined once it is out of
+   * the panel, where its sessions end.
+   */
+  async machineChanged(host: string, info: HostInfo | undefined): Promise<void> {
+    const own = this.tasks.filter((t) => t.host === host);
+    if (info && info.status !== 'ok') {
+      for (const t of own) this.gone.delete(t.id);
+      return;
+    }
+    const before = JSON.stringify(this.tasks);
+    const changes = info ? windowChanges(own, host, machineWindows(info)) : { done: [], lost: [], found: [] };
+    const ended: { id: string; why: string; rested?: 'empty' }[] = changes.done.map((id) => ({ id, why: 'se ha cerrado su ventana' }));
+    for (const t of own) {
+      if (changes.lost.includes(t.id)) t.windowLost = true;
+      if (changes.found.includes(t.id)) {
         delete t.windowLost;
         t.windowSeen = true;
       }
+      if (info && t.column === 'done' && this.comesBack(t, info)) this.comeBack(t);
+      if (t.origin.kind !== 'session' || t.column !== 'doing') continue;
+      if (info) this.follow(t, info);
+      const end = this.ending(t, info);
+      if (end) ended.push({ id: t.id, ...end });
     }
-    if (lost.length || found.length) this.save();
-    for (const id of done) {
+    if (info) this.adopt(host, info);
+    if (JSON.stringify(this.tasks) !== before) this.save();
+    for (const { id, why, rested } of ended) {
       const t = this.tasks.find((x) => x.id === id);
-      if (t?.column === 'doing') await this.done(t, 'se ha cerrado su ventana');
+      if (t?.column !== 'doing') continue;
+      // It ended by having no agent: that much its window has shown already.
+      if (rested) t.rested = rested;
+      await this.done(t, why);
+    }
+  }
+
+  /**
+   * Reads every machine's last snapshot again, for what no new poll brings: the time an agent has
+   * been gone, a machine taken out of the panel, and what a poll showed while a task launched.
+   */
+  async look(): Promise<void> {
+    for (const host of new Set([...this.deps.machines().map((m) => m.id), ...this.tasks.map((t) => t.host)])) await this.machineChanged(host, this.deps.snapshot(host));
+  }
+
+  /**
+   * Why a session in Doing has ended, with its machine as `info` has it (undefined once it is out
+   * of the panel), or null while it has not.
+   */
+  private ending(t: BoardTask, info: HostInfo | undefined): { why: string; rested?: 'empty' } | null {
+    if (!info) return { why: 'su máquina ya no está en el panel' };
+    const found = taskWindow(t, info);
+    if (!found) return { why: 'se ha cerrado su ventana' };
+    const since = this.agentGone(t, found.window);
+    return since !== null && this.now - since >= GONE_MS ? { why: 'su agente ya no está', rested: 'empty' } : null;
+  }
+
+  /**
+   * What a task in Done learns from its window (`rested`), and whether what it shows brings it back:
+   * with its agent seen at rest since it got there, an agent that works or asks; with none seen for
+   * 30 s, any agent. So the turn that marked it done, permissions and all, never does.
+   */
+  private comesBack(t: BoardTask, info: HostInfo): boolean {
+    const found = taskWindow(t, info);
+    if (!found) return false;
+    const gone = this.agentGone(t, found.window);
+    if (gone !== null) {
+      if (this.now - gone >= GONE_MS) t.rested = 'empty';
+      return false;
+    }
+    const atWork = found.window.panes.some((p) => agentOf(p) && p.state !== null && AT_WORK.has(p.state));
+    if (t.rested === 'empty' || (t.rested === 'idle' && atWork)) return true;
+    if (atWork) this.marking.delete(t.id);
+    else if (!this.marking.has(t.id)) t.rested = 'idle';
+    return false;
+  }
+
+  /** Since when no agent has been seen in a task's window, this look included; null while one is there. */
+  private agentGone(t: BoardTask, window: WindowInfo): number | null {
+    if (window.panes.some(agentOf)) {
+      this.gone.delete(t.id);
+      return null;
+    }
+    const since = this.gone.get(t.id) ?? this.now;
+    this.gone.set(t.id, since);
+    return since;
+  }
+
+  /**
+   * A session's card takes what its window shows now; with its window not there, it keeps the last
+   * it showed. Its folder and agent are read from one pane while that pane has an agent: with two
+   * agents in a window they would change with every change of their states.
+   */
+  private follow(t: BoardTask, info: HostInfo): void {
+    const found = taskWindow(t, info);
+    if (!found || !t.window) return;
+    const { session, window } = found;
+    const pane = window.panes.find((p) => p.id === t.window!.pane && agentOf(p)) ?? found.pane;
+    t.origin = { kind: 'session', title: window.name };
+    t.window = { ...t.window, session: session.id, space: session.name, windowName: window.name, pane: pane?.id ?? t.window.pane };
+    if (!pane) return;
+    t.agent = agentOf(pane)!.id;
+    // The branch is read apart from the panes: only another folder forgets it.
+    if (!('folder' in t.target) || t.target.folder !== pane.path) delete t.git;
+    t.target = { folder: pane.path };
+    if (pane.git) t.git = pane.git;
+  }
+
+  /**
+   * Gives each window with an agent that no task holds its session. None while the machine
+   * launches a task: a launch opens its window before the hub knows its id, and it would get two.
+   */
+  private adopt(host: string, info: HostInfo): void {
+    if (this.tasks.some((t) => t.host === host && t.launching)) return;
+    for (const { session, window, pane } of newSessions(this.tasks, host, info)) {
+      this.tasks.push({
+        id: randomBytes(6).toString('hex'),
+        origin: { kind: 'session', title: window.name },
+        host,
+        target: { folder: pane.path },
+        prompt: '',
+        skipPermissions: false,
+        agent: agentOf(pane)!.id,
+        column: 'doing',
+        addedAt: this.now,
+        doingAt: this.now,
+        window: { session: session.id, space: session.name, window: window.id, windowName: window.name, pane: pane.id, serverPid: info.serverPid! },
+        windowSeen: true,
+        warnings: [],
+        ...(pane.git && { git: pane.git }),
+      });
+      console.log(`[tareas] ${window.name}: sesión en ${host} › ${session.name} (${window.id})`);
     }
   }
 
   private async done(t: BoardTask, why: string): Promise<void> {
+    const returned = t.returned;
     t.column = 'done';
     t.doneAt = this.now;
     delete t.windowLost;
+    delete t.returned;
     this.save();
     console.log(`[tareas] ${t.origin.title}: hecha (${why})`);
+    // It came back by itself: since its first Done the owner may have moved its card or opened its issue again.
+    if (returned) return;
     const o = t.origin;
     let warnings: string[];
     switch (o.kind) {
@@ -413,6 +622,7 @@ export class TaskBoard extends EventEmitter {
         break;
       case 'mail': // nothing outside the hub to tell
       case 'own':
+      case 'session':
         warnings = [];
         break;
     }
@@ -452,7 +662,7 @@ export class TaskBoard extends EventEmitter {
   /** One pass of check(); whether it launched a task. */
   private async round(): Promise<boolean> {
     const before = JSON.stringify(this.tasks);
-    const expired = expiredDone(this.tasks, this.now);
+    const expired = expiredDone(this.tasks, this.now, (host) => this.deps.snapshot(host));
     if (expired.length) this.tasks = this.tasks.filter((t) => !expired.includes(t.id));
     const plan = planQueue(this.tasks, this.deps.settings(), this.deps.machines());
     for (const t of this.tasks) {
@@ -502,6 +712,8 @@ export class TaskBoard extends EventEmitter {
         case 'own':
           item = Promise.resolve({ kind: o.kind, title: o.title });
           break;
+        case 'session':
+          throw new Error('Una sesión no se lanza');
       }
       const req: Omit<ExtLaunchRequest, 'host'> = { target: t.target, prompt: t.prompt, name: t.worktree ? worktreeWindowName(t.worktree) : o.title };
       if (t.worktree) req.worktree = t.worktree;
@@ -516,6 +728,9 @@ export class TaskBoard extends EventEmitter {
       t.doingAt = this.now;
       t.window = { session: r.session, space: r.space, window: r.window, windowName: r.windowName, pane: r.pane, serverPid: this.deps.snapshot(t.host)?.serverPid ?? null };
       t.warnings = r.notice ? [r.notice] : [];
+      // Its window has one card: a session on it goes.
+      const w = t.window;
+      this.tasks = this.tasks.filter((x) => !(x.origin.kind === 'session' && x.host === t.host && x.window?.window === w.window && x.window.serverPid === w.serverPid));
       this.save();
       console.log(`[tareas] ${o.title}: lanzada en ${t.host} › ${r.space} (${r.window})`);
       this.emit('launch', structuredClone(t), r);
@@ -534,6 +749,8 @@ export class TaskBoard extends EventEmitter {
       this.save();
       console.log(`[tareas] ${o.title}: no se pudo lanzar (${t.error})`);
     }
+    // What a poll showed while it launched: a launch that failed with its window open leaves it a session.
+    await this.machineChanged(t.host, this.deps.snapshot(t.host));
     return followed ? { task: structuredClone(t), followed } : { task: structuredClone(t) };
   }
 }

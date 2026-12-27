@@ -11,7 +11,9 @@ let hub: TestHub;
 before(async () => {
   const settings = { tasks: { limits: { 'linux-box': 4 }, paused: true }, folders: { 'linux-box': [{ name: 'shop', path: '~/shop' }] } };
   const doing: BoardTask = { id: 'doing1', origin: { kind: 'own', title: 'En marcha' }, host: 'linux-box', target: { folder: '~/shop' }, prompt: 'x', skipPermissions: false, agent: 'claude', column: 'doing', addedAt: 1, warnings: [] };
-  hub = await startHub(settings, { tasks: [doing] });
+  // In Done, where the hub's machine, which has no tmux server, leaves it as it is.
+  const session: BoardTask = { id: 'sesion1', origin: { kind: 'session', title: 'login' }, host: 'linux-box', target: { folder: '/home/yo/shop' }, prompt: '', skipPermissions: false, agent: 'claude', column: 'done', addedAt: 1, doneAt: Date.now(), window: { session: '$1', space: 'shop', window: '@1', windowName: 'login', pane: '%1', serverPid: 100 }, windowSeen: true, warnings: [] };
+  hub = await startHub(settings, { tasks: [doing, session] });
 });
 after(() => hub?.stop());
 
@@ -54,4 +56,22 @@ test('both routes of the targets give each machine its tasks in course and its l
     const { hosts } = (await res.json()) as ExtTargets;
     assert.deepEqual(hosts.map((h) => [h.id, h.running, h.limit]), [['linux-box', 1, 4]]);
   }
+});
+
+const everyTask = async () => (await (await fetch(`${hub.url}/api/tasks`)).json()) as BoardTask[];
+
+test('no client adds, edits or launches a session: 400, and the board is unchanged', async () => {
+  const before = await everyTask();
+  const post = (path: string, method: string, body: string) => fetch(`${hub.url}${path}`, { method, headers: { 'content-type': 'application/json', origin: hub.url }, body });
+  const added = newTask({ kind: 'session', title: 'login' }, 'x');
+  for (const res of [await fromPanel(added), await fromToken(added)]) {
+    assert.equal(res.status, 400);
+    assert.deepEqual(await res.json(), { error: 'No se reconoce la tarea' });
+  }
+  const edit = JSON.stringify({ host: 'linux-box', target: { folder: '~/shop' }, prompt: 'otra cosa' });
+  for (const res of [await post('/api/tasks/sesion1', 'PATCH', edit), await post('/api/tasks/sesion1/run', 'POST', '{}')]) {
+    assert.equal(res.status, 400);
+    assert.deepEqual(await res.json(), { error: 'Una sesión no se edita ni se lanza' });
+  }
+  assert.deepEqual(await everyTask(), before);
 });
