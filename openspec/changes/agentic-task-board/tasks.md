@@ -329,11 +329,12 @@ What the owner found on the hub: the columns scroll together, a swipe does not c
 - [x] 14.4 For the change of scope: run `/opsx:verify agentic-task-board` again, fix what it reports through the artifacts, and commit once the test commands of group 12 pass.
   - Nothing missing. Fixed: a task marked done by its agent in a short turn needed two requests to come back; a session in Done kept an old name; the specs of the issue, the card and the extension's dialog, and the one-at-a-time rule, now say what the new scope does. The silence of a new card has its test.
 - [x] 14.5 For the change of scope: rewrite the pull request's description with `gh pr edit 256 --body-file`.
-- [ ] 14.6 Run `/ka:review-pr` in rounds, recording each one, until `ka review-rounds gate` passes; then offer the suggestions routed to `follow-up`.
+- [x] 14.6 Run `/ka:review-pr` in rounds, recording each one, until `ka review-rounds gate` passes; then offer the suggestions routed to `follow-up`.
   - Round 11 at d5457ab: one REQUIRED (R11-01, group «Fix of round 11») and a nitpick, the outputs of Q.2, H.2 and H.8, noted under them.
   - Round 12 at 00a1a75: approved, no findings; the gate passed. No follow-ups to offer.
   - The fix of the owner's review took three rounds outside the budget (`--source human`): R4-01 to R4-03, then R5-01, then approved with no findings at 3190a52, where the gate passed. No follow-ups to offer.
   - The fix of windows too low for the input box (groups «Fix of round 7» to «Fix of round 9») took three more rounds of that source: R7-01 to R7-03, then R8-01, then R9-01 to R9-03, and was approved with no findings at f4eeb12, where the gate passed. No follow-ups to offer.
+  - Round 13 (human, `d340a46`), over the owner's trial of 81ddd80: CHANGES REQUIRED, R13-01 and R13-02, fixed in «Fix of round 13». Round 14 (human, `79b5c0b`): APPROVED, no findings. The gate passes and no follow-up is left to offer.
 
 ## 15. Update the feature catalogue
 <!-- ka-step: 7 -->
