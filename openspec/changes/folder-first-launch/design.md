@@ -56,7 +56,7 @@ The proposal is worked out when a row is chosen or first shown. The counts under
 
 ### D5. What is saved adds its own row or machine when they are missing
 
-An edited task, automation or message starts with its row and its machine, as if chosen by hand. When its machine is not connected or lost the folder, the form adds that place to the list as it is saved, and the machine field names it «mac (sin conexión)». Leaving both untouched saves the same machine and target. The options `keepTarget`, `connectedOnly` and `proposeFirst` of the hook become two: `saved` (the place of what is being edited) and `first` («Nueva tarea» proposes the first folder when it remembers none).
+An edited task, automation or message starts with its row and its machine, as if chosen by hand. When its machine is not connected or lost the folder, the form adds that place to the list as it is saved, and the machine field names it «mac (sin conexión)». Leaving both untouched saves the same machine and target. Until the targets arrive, and when their request fails, the form holds that place alone, named from the machines the panel already knows, so a slow machine does not stop an edit. A saved place its machine no longer offers is marked, and the proposal ranks it last. The options `keepTarget`, `connectedOnly` and `proposeFirst` of the hook become two: `saved` (the place of what is being edited) and `first` («Nueva tarea» proposes the first folder when it remembers none).
 
 The text kept in «Nueva tarea» keeps its folder and its machine the same way while a connected machine has them.
 
@@ -66,7 +66,7 @@ The text kept in «Nueva tarea» keeps its folder and its machine the same way w
 
 ### D7. The agent and the base branch follow the place
 
-Both already depend on the machine and the folder chosen (`agentProposal`, `proposedAgent`, the branches read from the place). They are read again when the proposal changes the machine. The remembered base branch is proposed while origin has it, on whatever machine.
+Both already depend on the machine and the folder chosen (`agentProposal`, `proposedAgent`, the branches read from the place). They are read again when the proposal changes the machine. The remembered base branch is proposed while origin has it, on whatever machine. With no folder chosen, the agent is that of the machine «Nuevo espacio» would take (`referenceMachine`): the open window's, else the first that starts an agent; the extension, which knows no open window nor whether a command starts an agent, takes the first connected machine's default agent.
 
 ### D8. No wiring change
 

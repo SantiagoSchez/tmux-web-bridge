@@ -9,14 +9,15 @@ import {
   launchFolders,
   NO_CHOICE,
   placeOn,
+  savedFolders,
   startingChoice,
   type LaunchStart,
   type SavedPlace,
 } from '../../../shared/launch-choices';
 import type { Automation, ScheduledMessage, ExtHostTargets, ExtTargets, TaskTarget } from '../../../shared/types';
 import { api } from '../api';
-import { agentProposal } from '../launchAgent';
-import { toast } from '../state';
+import { agentProposal, proposingMachine } from '../launchAgent';
+import { hosts, toast } from '../state';
 import { loadOf } from '../taskBoard';
 import { AgentPicker } from './AgentPicker';
 import { BaseBranchSelect } from './BaseBranch';
@@ -78,7 +79,9 @@ export interface LaunchValue {
  */
 export function useLaunchFields(init: LaunchInit) {
   const [name, setName] = useState(init.name ?? '');
-  const [choice, setChoice] = useState(NO_CHOICE);
+  const [saved] = useState(init.saved);
+  // What is edited starts on its place before the machines are read.
+  const [choice, setChoice] = useState(() => (saved ? startingChoice(savedFolders(hosts.value, saved), { saved }, loadOf) : NO_CHOICE));
   const [prompt, setPrompt] = useState(init.prompt ?? '');
   const [worktree, setWorktree] = useState(init.worktree ?? false);
   /** '' is the project's base; undefined, the list is not read (the saved one is kept). */
@@ -87,7 +90,7 @@ export function useLaunchFields(init: LaunchInit) {
   /** The agent picked by hand, or the one a saved task has; undefined: the selector follows the folder. */
   const [picked, setPicked] = useState<AgentId | undefined>(init.agent);
   const [targets, setTargets] = useState<ExtHostTargets[] | null>(null);
-  const [saved] = useState(init.saved);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     api<ExtTargets>('/api/targets').then(
@@ -95,12 +98,16 @@ export function useLaunchFields(init: LaunchInit) {
         setTargets(list);
         setChoice(startingChoice(launchFolders(list, !!init.temp, saved), init, loadOf));
       },
-      (err: Error) => toast(err.message, 'error'),
+      (err: Error) => {
+        setFailed(true);
+        toast(err.message, 'error');
+      },
     );
   }, []);
 
-  // Empty until the machines are read: the saved place alone would read as a machine without connection.
-  const rows = useMemo(() => (targets ? launchFolders(targets, !!init.temp, saved) : []), [targets]);
+  // Until the targets arrive, and when their request fails, the list holds only the place of what is being edited.
+  const known = targets ? undefined : hosts.value;
+  const rows = useMemo(() => (targets ? launchFolders(targets, !!init.temp, saved) : saved ? savedFolders(known!, saved) : []), [targets, known]);
   const row = rows.find((r) => r.key === choice.row);
   const place = placeOn(row, choice.host);
   const hostId = place?.host ?? '';
@@ -110,7 +117,9 @@ export function useLaunchFields(init: LaunchInit) {
   const worktreeOn = worktree && !isTemp;
   const folderTarget = finalTarget && !isTempTarget(finalTarget) ? finalTarget : undefined;
   // Until the owner touches the selector, it shows the agent last launched in the folder, else on the machine, else the machine's.
-  const agent = picked ?? agentProposal(hostId, finalTarget && launchPlace(finalTarget));
+  // With no folder chosen there is no place: it is the agent of the machine «Nuevo espacio» would take.
+  const proposer = hostId || (proposingMachine(hosts.value.filter((h) => h.status === 'ok').map((h) => h.id)) ?? '');
+  const agent = picked ?? agentProposal(proposer, finalTarget && launchPlace(finalTarget));
   const value: LaunchValue | null =
     (init.named === false || name.trim()) && hostId && folderTarget && prompt.trim()
       ? { name: name.trim(), host: hostId, target: folderTarget, prompt: prompt.trim(), worktree, base: worktree ? (base === undefined ? init.base : base || undefined) : undefined, skipPermissions: skip, agent }
@@ -118,7 +127,7 @@ export function useLaunchFields(init: LaunchInit) {
   const setFolder = (key: string) => setChoice((now) => chooseFolder(rows, now, key, loadOf));
   const setMachine = (host: string) => setChoice((now) => ({ ...now, host, byHand: true }));
 
-  return { init, name, setName, hostId, prompt, setPrompt, worktree, worktreeOn, setWorktree, base, setBase, skip, setSkip, agent, picked, setAgent: setPicked, targets, rows, row, place, setFolder, setMachine, finalTarget, isTemp, value };
+  return { init, name, setName, hostId, prompt, setPrompt, worktree, worktreeOn, setWorktree, base, setBase, skip, setSkip, agent, picked, setAgent: setPicked, targets, rows, row, place, setFolder, setMachine, finalTarget, isTemp, value, failed };
 }
 
 export type LaunchFields = ReturnType<typeof useLaunchFields>;
@@ -145,7 +154,7 @@ export function LaunchTargetFields({ f, namePlaceholder }: { f: LaunchFields; na
 /** The folder, with a note on the folders the list lacks, then the machine, with its path and load. */
 export function LaunchPlaceFields({ f }: { f: LaunchFields }) {
   const folders: SelectOption[] = [
-    { value: '', label: f.targets ? 'Elige una carpeta…' : 'Cargando…', disabled: true },
+    { value: '', label: f.targets ? 'Elige una carpeta…' : f.failed ? 'No se han podido leer las carpetas' : 'Cargando…', disabled: true },
     ...f.rows.map((r) => ({ value: r.key, label: r.label, group: r.group })),
   ];
   const machines: SelectOption[] = f.row

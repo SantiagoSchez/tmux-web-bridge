@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { folderKey, spaceName } from '../../shared/launch.js';
 import { launchPlace, proposedAgent, rememberAgent } from '../../shared/launch-agents.js';
-import { folderNotes, launchFolders, leastLoaded, missingFolders, machineFor, placeOn, rememberedFolder, rowOf, storedTaskLaunch, TEMP_KEY, targetKey, chooseFolder, NO_CHOICE, rememberedBase, startingChoice, worktreeBaseKey, type LaunchFolder } from '../../shared/launch-choices.js';
+import { folderNotes, launchFolders, leastLoaded, missingFolders, machineFor, placeOn, rememberedFolder, rowOf, storedTaskLaunch, TEMP_KEY, targetKey, chooseFolder, NO_CHOICE, rememberedBase, savedFolders, startingChoice, worktreeBaseKey, type LaunchFolder } from '../../shared/launch-choices.js';
 import type { ExtHostTargets } from '../../shared/types.js';
 
 const host = (over: Partial<ExtHostTargets> = {}): ExtHostTargets => ({ id: 'dev-box', name: 'Dev box', status: 'ok', spaces: [], ...over });
@@ -360,6 +360,59 @@ test('a saved temporary folder keeps its machine without connection, also with n
 test('a saved place on a machine the panel no longer has is named by its id', () => {
   const rows = launchFolders([machine('linux-box', loose('api', '/home/dev/api'))], false, { host: 'old-box', target: { folder: '/srv/shop' } });
   assert.deepEqual(rowOf(rows, 'old-box', { folder: '/srv/shop' })?.places.map((p) => [p.hostName, p.connected]), [['old-box', false]]);
+});
+
+test('a machine that lost the folder of what is being edited is proposed after those that have it', () => {
+  const linux = machine('linux-box', loose('api', '/home/dev/api'));
+  const mac = machine('mac', loose('shop', '/Users/dev/shop'));
+  const saved = { host: 'linux-box', target: { folder: '/home/dev/shop' } };
+  const rows = launchFolders([linux, mac], false, saved);
+  const key = (name: string) => rows.find((r) => r.name === name)!.key;
+  // «linux-box» has the more room and goes first in the panel's order.
+  const room = loads({ 'linux-box': [0, 10], mac: [9, 10] });
+  const byHand = { ...startingChoice(rows, { saved }, room), host: 'mac' };
+  const elsewhere = chooseFolder(rows, byHand, key('api'), room);
+  assert.deepEqual(chosen(rows, elsewhere), ['api', 'linux-box', false]);
+  assert.deepEqual(chosen(rows, chooseFolder(rows, elsewhere, key('shop'), room)), ['shop', 'mac', false]);
+  assert.equal(leastLoaded(rowOf(rows, saved.host, saved.target)!, loads({})), 'mac');
+  // A machine whose folders could not be read is not known to have lost it.
+  const unread = host({ id: 'linux-box', name: 'linux-box', foldersError: 'sin acceso' });
+  assert.equal(leastLoaded(rowOf(launchFolders([unread, mac], false, saved), saved.host, saved.target)!, room), 'linux-box');
+});
+
+// What the panel knows of its machines before /api/targets answers, or when it fails.
+const KNOWN = [
+  { id: 'linux-box', name: 'linux-box', status: 'ok' },
+  { id: 'mac', name: 'Mac', status: 'ok' },
+  { id: 'dev-box', name: 'dev-box', status: 'connecting' },
+] as const;
+
+test('until the targets arrive the form holds the saved place alone, on its connected machine', () => {
+  const rows = savedFolders(KNOWN, SAVED_SHOP);
+  // No machine beside the name: how many have the folder is not known yet.
+  assert.deepEqual(shown(rows), [['Sueltas', 'shop']]);
+  assert.deepEqual(rows[0]!.places, [{ host: 'mac', hostName: 'Mac', connected: true, target: SAVED_SHOP.target, path: '/Users/dev/shop' }]);
+  assert.deepEqual(chosen(rows, startingChoice(rows, { saved: SAVED_SHOP }, loads({}))), ['shop', 'mac', true]);
+});
+
+test('a saved folder inside an added one shows under its heading before the targets arrive', () => {
+  const saved = { host: 'mac', target: { folder: '/Users/dev/projects', sub: 'shop' } };
+  const rows = savedFolders(KNOWN, saved);
+  assert.deepEqual(shown(rows), [['projects', 'shop']]);
+  assert.deepEqual(placeOn(rows[0], 'mac'), { host: 'mac', hostName: 'Mac', connected: true, target: saved.target, path: '/Users/dev/projects/shop' });
+});
+
+test('before the targets arrive a saved temporary folder is «Carpeta temporal» on its machine alone', () => {
+  const saved = { host: 'mac', target: { temp: true as const } };
+  const rows = savedFolders(KNOWN, saved);
+  assert.deepEqual(rows.map((r) => [r.key, r.label, r.group, hostsOf(r)]), [[TEMP_KEY, 'Carpeta temporal', undefined, ['mac']]]);
+});
+
+test('before the targets arrive a machine is without connection only when the panel says so', () => {
+  const places = (host: string) => savedFolders(KNOWN, { host, target: { folder: '/srv/shop' } })[0]!.places.map((p) => [p.hostName, p.connected, p.lost]);
+  assert.deepEqual(places('dev-box'), [['dev-box', false, undefined]]);
+  assert.deepEqual(places('old-box'), [['old-box', false, undefined]]);
+  assert.deepEqual(places('linux-box'), [['linux-box', true, undefined]]);
 });
 
 // ---------------------------------------------------------------- the folders missing from the list

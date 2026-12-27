@@ -54,6 +54,18 @@
 - [x] 6.3 Fix what they show, test-first where it is logic, and commit with `/ka:commit` once the tests touched pass; with nothing to fix, say so here
   - Both faults are of the page alone (`Select.tsx` and `styles.css`), which has no test runner: seen again in Chrome after the fix
 
+## Fix of the review before the pull request
+
+- [x] F.1 Delegate this group to `ka-developer`: layers server (`shared/`), web and browser-extension, findings R1-03, R1-04 and R1-05, tasks F.3 to F.5, `design.md` (D5, D7) and the deltas of `launch-place` and `launch-agent`
+- [x] F.2 R1-01, R1-02 and the nitpick on the machine chosen by hand, in the artifacts: the deltas of `panel-dropdowns` and `worktree-base` say what the forms do, and «A machine chosen by hand stays» speaks of another machine than the one shown. The code already does it, with its tests in `server/src/launch-choices.test.ts`
+- [x] F.3 R1-03: with no folder chosen, the forms of the panel propose the agent of the open window's machine, else of the first connected one that starts an agent, and the extension's dialog the default agent of the first connected one. Verify in `browser-extension/src/logic.test.ts`, failing first; the panel's reuses `referenceMachine`, already tested
+- [x] F.4 R1-04: an edited task, automation or message shows its place and can be saved while `/api/targets` is read and when it fails. Verify in `server/src/launch-choices.test.ts`, failing first
+- [x] F.5 R1-05: a saved place its machine no longer offers is proposed last. Verify in `server/src/launch-choices.test.ts`, failing first
+- [x] F.6 Check F.3 and F.4 in the browser on an isolated hub, with the answer of `/api/targets` held and refused, and write the result under this task
+  - Seen in Chrome at 1280 px. With the request held, a scheduled message, an automation and two queued tasks of a machine without connection, one of them in the temporary folder, show their folder and machine at once and are saved; the text typed before the folders arrive stays. With the request refused, an automation is saved the same, and a new form says «No se han podido leer las carpetas». With a window of a machine of Antigravity open, a new automation shows Antigravity, and Claude Code once a folder of the other machine is chosen.
+  - The extension on a public Trello board: with nothing chosen it shows the agent of the first connected machine, and one picked by hand stays. No fault.
+- [x] F.7 Run the full test commands and commit the group with `/ka:commit`
+
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
@@ -73,7 +85,8 @@
 <!-- ka-step: 6 -->
 
 - [x] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [ ] 9.2 Run `/ka:adversarial-review folder-first-launch`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+- [x] 9.2 Run `/ka:adversarial-review folder-first-launch`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+  - Round 1 at 14a689d: three REQUIRED, two suggestions and a nitpick, all handled in «Fix of the review before the pull request». `/opsx:verify` again: every new scenario has its test or the browser check of F.6; the server has 2948 tests passing and the extension 55
 - [ ] 9.3 Open the pull request with `/ka:commit --pr`
 - [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 

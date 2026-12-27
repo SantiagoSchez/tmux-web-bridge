@@ -28,6 +28,9 @@ The forms that launch an agent ask for the machine first and then show only that
 - `task-board`: «Nueva tarea» and the temporary folder, in the new order and with the new memory.
 - `task-queue`: the load shows in the machine field once a folder is chosen.
 - `scheduled-messages`: the form opens with no machine, and suggests times once one is chosen.
+- `launch-agent`: the agent a form proposes while no folder is chosen.
+- `worktree-base`: «Nueva tarea» takes the base remembered for the folder on another machine.
+- `panel-dropdowns`: the machine field of something saved names a machine removed since, and the folder field holds the folders of every machine.
 
 ## Non-goals
 

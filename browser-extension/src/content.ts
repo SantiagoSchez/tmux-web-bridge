@@ -1,4 +1,4 @@
-import { addedNotices, agentChoices, agentToShow, chooseFolder, dialogStart, folderNotes, hostLoadNote, isTempTarget, issueFromHref, issueFromPath, isIssueList, launchFolders, machineChoices, pickBase, placeAgent, placeOn, targetLoads, taskRequest, worktreeNameProblem } from './logic';
+import { addedNotices, agentChoices, agentToShow, chooseFolder, dialogStart, folderNotes, hostLoadNote, isTempTarget, issueFromHref, issueFromPath, isIssueList, launchFolders, machineChoices, pickBase, placeAgent, placeOn, targetLoads, taskRequest, unplacedAgent, worktreeNameProblem } from './logic';
 import type { AgentId } from '../../shared/agents';
 import type { BranchList, ExtHostTargets, LaunchContext, Reply, Request, Source, TaskAddResult } from './types';
 import { DIALOG_CSS, GITHUB_PAGE_CSS, TRELLO_PAGE_CSS } from './styles';
@@ -267,8 +267,8 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
     hostSel.disabled = !shown;
     path.textContent = shown?.path ?? '';
     showLoad(hosts.find((h) => h.id === shown?.host));
-    // The last agent added there, else the machine's.
-    if (shown) agentSel.value = agentToShow(pickedAgent, placeAgent(ctx.targets, shown, ctx.agents));
+    // The last agent added there, else the machine's; with no folder yet, the first machine's.
+    agentSel.value = agentToShow(pickedAgent, shown ? placeAgent(ctx.targets, shown, ctx.agents) : unplacedAgent(ctx.targets));
   };
   showPlace();
 

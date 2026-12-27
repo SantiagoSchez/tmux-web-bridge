@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addedNotices, agentChoices, agentMemory, agentToShow, commentText, dialogStart, findDoingList, githubItem, hostLoad, hostLoadNote, hubFailure, issueFromHref, isIssueList, launchFolders, machineChoices, normalizeHubUrl, olderHub, pingReport, placeAgent, placeMemory, probesOlderHub, proposedAgent, rememberAgent, rememberPlace, rememberedKey, renderTemplate, spaceName, targetLoads, TEMP_KEY, taskRequest, trelloItem } from './logic';
+import { addedNotices, agentChoices, agentMemory, agentToShow, commentText, dialogStart, findDoingList, githubItem, hostLoad, hostLoadNote, hubFailure, issueFromHref, isIssueList, launchFolders, machineChoices, normalizeHubUrl, olderHub, pingReport, placeAgent, placeMemory, probesOlderHub, proposedAgent, rememberAgent, rememberPlace, rememberedKey, renderTemplate, spaceName, targetLoads, TEMP_KEY, taskRequest, trelloItem, unplacedAgent } from './logic';
 import type { BoardTask, CardInfo, ExtHostTargets, ExtTargets, GitHubIssue, TaskAddResult } from './types';
 
 const card: CardInfo = {
@@ -373,6 +373,18 @@ const fullHub = (...hosts: ExtHostTargets[]): ExtTargets => ({ hosts, agents: ['
 const CLAUDE = { id: 'claude', name: 'Claude Code' };
 const AGY = { id: 'agy', name: 'Antigravity' };
 const COPILOT = { id: 'copilot', name: 'GitHub Copilot CLI' };
+
+test('with no folder chosen the agent shown is that of the first connected machine', () => {
+  const off: ExtHostTargets = { ...claudeHost, id: 'dev-box', status: 'error' };
+  assert.equal(unplacedAgent(fullHub(off, agyHost, claudeHost)), 'agy');
+  assert.equal(unplacedAgent(twoAgentHub(claudeHost, agyHost)), 'claude');
+});
+
+test('with no folder chosen Claude Code is shown when no machine is connected, the hub says no agent or does not launch it', () => {
+  assert.equal(unplacedAgent(fullHub({ ...agyHost, status: 'error' })), 'claude');
+  assert.equal(unplacedAgent(twoAgentHub(host)), 'claude');
+  assert.equal(unplacedAgent({ hosts: [agyHost], agents: ['claude'] }), 'claude');
+});
 
 test('an up-to-date hub offers the three agents, by name, with no note', () => {
   assert.deepEqual(agentChoices(fullHub(claudeHost, agyHost)), { options: [CLAUDE, AGY, COPILOT] });

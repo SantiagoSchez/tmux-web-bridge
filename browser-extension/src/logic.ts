@@ -208,16 +208,27 @@ function agentKey(host: string, folder: string): string {
   return `${host}\t${folder}`;
 }
 
+/** `wanted` while the hub launches it, else Claude Code, which every hub does. */
+function offeredAgent(targets: ExtTargets, wanted: AgentId = 'claude'): AgentId {
+  return agentChoices(targets).options.some((o) => o.id === wanted) ? wanted : 'claude';
+}
+
 /** The agent the dialog proposes for a machine's folder: the one of the last task added there, else the machine's, within what the hub offers. */
 export function proposedAgent(targets: ExtTargets, host: ExtHostTargets, agents: Record<string, AgentId>, folder: string): AgentId {
-  const offered = agentChoices(targets).options.map((o) => o.id);
-  const wanted = agents[agentKey(host.id, folder)] ?? host.agent ?? 'claude';
-  return offered.includes(wanted) ? wanted : 'claude';
+  return offeredAgent(targets, agents[agentKey(host.id, folder)] ?? host.agent);
 }
 
 /** The agent proposed for the folder and the machine shown (`proposedAgent`): `place` is one of `targets`. */
 export function placeAgent(targets: ExtTargets, place: RowPlace, agents: Record<string, AgentId>): AgentId {
   return proposedAgent(targets, targets.hosts.find((h) => h.id === place.host)!, agents, targetKey(place.target));
+}
+
+/**
+ * The agent the dialog shows with no folder chosen: that of the first connected machine that says one,
+ * as the extension knows no open window. A hub says Claude Code for a machine whose command starts none.
+ */
+export function unplacedAgent(targets: ExtTargets): AgentId {
+  return offeredAgent(targets, targets.hosts.find((h) => h.status === 'ok' && h.agent)?.agent);
 }
 
 /** The agent the dialog shows: the one the owner picked by hand, else the proposal for the machine and folder chosen. */

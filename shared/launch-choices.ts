@@ -55,6 +55,8 @@ export interface RowPlace {
   target: TaskTarget;
   /** Where the machine keeps the folder; '' for the temporary folder. */
   path: string;
+  /** Set on the place of what is being edited when its machine's folders were read and this one was not among them. */
+  lost?: true;
 }
 
 /** A row of the folder list: the folders of one name, at most one of each machine. */
@@ -122,9 +124,11 @@ function addSaved(rows: Row[], hosts: readonly ExtHostTargets[], temp: boolean, 
     return;
   }
   const { folder, sub } = target;
-  const place = rowPlace(hosts, host, target, sub === undefined ? folder : childPath(folder, sub));
+  const folders = hosts.find((h) => h.id === host)?.folders;
+  // Only a list that was read says the machine lost the folder.
+  const place: RowPlace = { ...rowPlace(hosts, host, target, sub === undefined ? folder : childPath(folder, sub)), ...(folders && { lost: true }) };
   // The machine's own name for the added folder, while it still lists it.
-  const added = hosts.find((h) => h.id === host)?.folders?.find((f) => f.path === folder && !!f.subfolders === (sub !== undefined));
+  const added = folders?.find((f) => f.path === folder && !!f.subfolders === (sub !== undefined));
   const name = sub ?? added?.name ?? baseName(folder);
   const group = sub === undefined ? LOOSE : (added?.name ?? headingOf(target));
   const same = rowsNamed(rows, name, group).find((row) => !placeOn(row, host));
@@ -161,6 +165,18 @@ export function launchFolders(hosts: readonly ExtHostTargets[], temp: boolean, s
   return rows.map((row) => ({ ...row, label: rowLabel(row, rows, connected.length) }));
 }
 
+/**
+ * The list of a form that edits something until the targets arrive, or when their request fails:
+ * the saved place alone, on its machine as the panel knows it. Its row names no machine, as how
+ * many have the folder is not known yet.
+ */
+export function savedFolders(machines: readonly Pick<ExtHostTargets, 'id' | 'name' | 'status'>[], saved: SavedPlace): LaunchFolder[] {
+  const rows: Row[] = [];
+  // A saved temporary place comes from a form that offers that folder, so it is always listed.
+  addSaved(rows, machines.map(({ id, name, status }) => ({ id, name, status, spaces: [] })), true, saved);
+  return rows.map((row) => ({ ...row, label: row.name }));
+}
+
 /** A machine's load, or undefined when it is not known (a hub that gives none). */
 export type LoadOf = (host: string) => MachineLoad | undefined;
 
@@ -172,12 +188,13 @@ export function placeOn(row: Pick<LaunchFolder, 'places'> | undefined, host: str
 /**
  * The machine proposed for a row: the smallest share of its limit in course, then the fewer tasks
  * in course, then the first in the panel's order. A machine whose load is not known goes last,
- * and one without connection, which a row only holds for what is being edited, after that.
+ * and one that cannot open the folder, without connection or having lost it, after that: a row
+ * only holds one for what is being edited.
  */
 export function leastLoaded(row: LaunchFolder, loadOf: LoadOf): string {
   const rank = (p: RowPlace) => {
     const load = loadOf(p.host);
-    const away = p.connected ? 0 : 1;
+    const away = p.connected && !p.lost ? 0 : 1;
     return load ? [away, 0, load.running / load.limit, load.running] : [away, 1, 0, 0];
   };
   const ranked = row.places.map((p) => ({ host: p.host, rank: rank(p) }));

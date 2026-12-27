@@ -58,7 +58,7 @@ Once a folder is chosen, the machine field SHALL offer the connected machines th
 
 ### Requirement: The least loaded machine is proposed
 
-When a folder is chosen, the form SHALL propose, of the machines it offers, the one with the smallest share of its limit in course; between equal shares, the one with fewer tasks in course, then the first in the panel's order. A machine whose load is not known SHALL come after those whose load is. The proposal SHALL be made when the folder is chosen or first shown and SHALL NOT move while the form is open because the loads change.
+When a folder is chosen, the form SHALL propose, of the machines it offers, the one with the smallest share of its limit in course; between equal shares, the one with fewer tasks in course, then the first in the panel's order. A machine whose load is not known SHALL come after those whose load is, and one that lost the folder of what is being edited, last. The proposal SHALL be made when the folder is chosen or first shown and SHALL NOT move while the form is open because the loads change.
 
 #### Scenario: Different limits
 
@@ -90,9 +90,15 @@ When a folder is chosen, the form SHALL propose, of the machines it offers, the 
 - **WHEN** the owner chooses a folder of several machines
 - **THEN** the dialog proposes the first of them in the panel's order
 
+#### Scenario: The folder is gone from its machine
+
+- **GIVEN** an Inbox task for «shop» of «linux-box», connected and with no load, where that folder was deleted, and «shop» also on «mac»
+- **WHEN** the owner edits it, chooses «mac», then «api», which only «linux-box» has, and then «shop» again
+- **THEN** the form proposes «mac»
+
 ### Requirement: A machine chosen by hand stays
 
-Once the owner chooses a machine by hand, the form SHALL keep it when another folder is chosen, as long as that machine has it; else it SHALL propose the least loaded again. The agent proposed SHALL follow the folder and the machine shown.
+Once the owner chooses by hand another machine than the one shown, the form SHALL keep it when another folder is chosen, as long as that machine has it; else it SHALL propose the least loaded again. The agent proposed SHALL follow the folder and the machine shown.
 
 #### Scenario: Another folder of the same machine
 
@@ -130,13 +136,25 @@ A folder a form remembers SHALL be proposed again while a connected machine has 
 
 ### Requirement: What is saved keeps its place
 
-Editing an Inbox task, an automation or a scheduled message SHALL show its own folder and machine, also when that machine is not connected or no longer offers the folder, and saving without touching them SHALL keep both. Its machine SHALL count as chosen by hand.
+Editing an Inbox task, an automation or a scheduled message SHALL show its own folder and machine, also when that machine is not connected or no longer offers the folder, and saving without touching them SHALL keep both. It SHALL show them, and let the owner save, also while the folders of the machines are being read and when they cannot be read. Its machine SHALL count as chosen by hand.
 
 #### Scenario: Its machine is not connected
 
 - **GIVEN** an automation for «shop» of «mac», which is not connected
 - **WHEN** the owner edits its time and saves
 - **THEN** the form showed «shop» and «mac (sin conexión)», and the automation still launches on «mac»
+
+#### Scenario: Before the folders arrive
+
+- **GIVEN** an automation for «shop» of «mac», connected, and another machine slow to answer with its folders
+- **WHEN** the owner opens the automation, changes its time and saves at once
+- **THEN** the form showed «shop» and «mac» without «sin conexión», and the automation is saved for «mac»
+
+#### Scenario: The folders cannot be read
+
+- **GIVEN** a scheduled message for «shop» of «linux-box», and a request for the folders that fails
+- **WHEN** the owner edits its prompt and saves
+- **THEN** the message is saved for «shop» of «linux-box»
 
 #### Scenario: Moving it to another machine
 
