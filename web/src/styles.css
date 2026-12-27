@@ -5627,7 +5627,7 @@ textarea.text-input {
   flex-wrap: wrap;
   gap: 8px;
 }
-/* Another agent of the window waits while the detail is on this one. */
+/* Another agent of the window waits while its card or detail is on this one. */
 .tb-other {
   font-size: 13px;
   font-weight: 600;
@@ -5638,6 +5638,9 @@ textarea.text-input {
 }
 .tb-other.permission {
   --waits: var(--peach);
+}
+.tb-other.finished {
+  --waits: var(--green);
 }
 /* The agent's screen: as wide as its pane while that can be read, else it scrolls sideways. */
 .tb-screen {

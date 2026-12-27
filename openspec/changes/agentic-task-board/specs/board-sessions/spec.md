@@ -48,7 +48,7 @@ The card of a session SHALL show the name of its window as its title, «Sesión�
 
 ### Requirement: A window with several agents has one card
 
-When a window has several panes with an agent, the card of its session SHALL show the one whose state is the most urgent, and its detail that one's state, question and terminal. An answer or a text SHALL reach only the agent shown when the owner sent it, and SHALL be refused when that agent is no longer there. While the owner has something not sent for one of them, what shows it SHALL stay on that one, and SHALL say when another one waits for an answer.
+When a window has several panes with an agent, the card of its session SHALL show the one whose state is the most urgent, and its detail that one's state, question and terminal. An answer or a text SHALL reach only the agent shown when the owner sent it, and SHALL be refused when that agent is no longer there. While the owner has something not sent for one of them, what shows it SHALL stay on that one, and SHALL say when another one waits for an answer or has finished its turn.
 
 #### Scenario: One of two agents asks
 
@@ -62,6 +62,29 @@ When a window has several panes with an agent, the card of its session SHALL sho
 - **WHEN** the agent on the right asks a question
 - **THEN** the detail still shows the agent on the left, at work, and the text, and says that another agent of the window waits for an answer
 - **AND** «Enviar» sends the text to the one on the left, and then the detail shows the question of the one on the right
+
+### Requirement: The detail stays on the agent whose finished turn it shows
+
+When the detail of a session shows the finished turn of one of the agents of its window, it SHALL stay on that agent once the turn counts as seen, and SHALL say when another one has finished its turn too. It SHALL leave it when that agent works again or is gone, when another one asks something, and when the detail closes or goes to another task.
+
+#### Scenario: Two agents finished
+
+- **GIVEN** a window with two agents that finished their turn, and the detail of its card on the one on the left
+- **WHEN** the owner looks at it for a few seconds
+- **THEN** the detail is still on the one on the left, with «Turno terminado», and says that another agent of the window has finished its turn
+- **AND** the turn of the one on the right does not count as seen, so the task still waits for the owner
+
+#### Scenario: Opening it again
+
+- **GIVEN** that detail, with the turn of the one on the left seen
+- **WHEN** the owner closes it and opens it again
+- **THEN** it shows the finished turn of the one on the right
+
+#### Scenario: Another one asks meanwhile
+
+- **GIVEN** that detail, with the turn of the one on the left seen and nothing written
+- **WHEN** the one on the right asks a question
+- **THEN** the detail shows its question
 
 ### Requirement: A session reaches Done when it ends
 

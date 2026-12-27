@@ -285,12 +285,22 @@ What the owner found on the hub: the columns scroll together, a swipe does not c
 - [x] U.3 Each column scrolls on its own with its name in view, also with the detail open beside them, and the mascots out of view stay still.
 - [x] U.4 On a phone the three columns are a strip that a swipe moves, with the tab that follows it, the columns out of view `inert`, and each one keeping its place.
 - [x] U.5 On an isolated hub with its own tmux server and stand-ins for the agents, in a browser at 390x844 with touch and at 1440x900: the scenarios added to the delta, the detail opened and closed on a phone from each column, a rotation, reduced motion, and the milliseconds per frame with 20 cards as D14 measured them. Output: what each one gave.
-  - Seen turns, at 1440x900: four seconds on the board mark nothing; ten waiting tasks gone through at 250 ms each, none; staying on a finished one takes «Te esperan» from 10 to 9 with its detail open; one that finishes with its detail open, a few seconds later; of two finished agents in a window, only the one the detail is on. «Ver ventana» leaves the window's view set.
+  - Seen turns, at 1440x900: four seconds on the board mark nothing; ten waiting tasks gone through at 250 ms each, none; staying on a finished one takes «Te esperan» from 10 to 9 with its detail open; one that finishes with its detail open, a few seconds later; of two finished agents in the window of a launched task, only its own (a session's was not tried: R13-01). «Ver ventana» leaves the window's view set.
   - Phone, 390x844 with touch events: the strip follows the finger and the tab changes past half way, stops at both ends, and scrolling down changes no tab. Each column keeps its place through swipes and the detail; a rotation and crossing 900 px keep the column. With reduced motion a tab jumps.
   - Computer, 1440x900 and 1000x700: the wheel moves only the column under it, with the names in view; with the detail open at 1000 px the three still scroll sideways together.
   - 20 cards at 390x844, processor slowed 6 times, mean milliseconds per frame before and after: 24.9 and 26.8 at rest, 26.4 and 28.0 scrolling. Without mascots, no change. Not tried: a real phone, Safari and Firefox.
 - [x] U.6 The web standards say when the detail marks a turn as seen and where a card is out of view, and the changelog entry says what changed, if it has to.
 - [x] U.7 Commit the group with `/ka:commit` once the full test commands pass.
+
+## Fix of round 13
+
+- [x] W13.1 Delegate this group to `ka-developer`: layers `web` and `server` (the tests of `shared/board.ts`), tasks W13.2 and W13.3 (R13-01), `design.md` (D21, D24) and the deltas `board-sessions` and `task-board`.
+- [x] W13.2 The detail of a session stays on the agent whose finished turn it shows, and says when another agent of the window has finished too. The rule goes in `shared/board.ts`, with its tests in `server/src/board-rules.test.ts`; the detail only remembers the pane, by task.
+- [x] W13.3 Check in a browser, with the hub isolated and stand-in agents, the three scenarios of «The detail stays on the agent whose finished turn it shows» and «The other one starts to ask», at 1440x900 and 390x844.
+  - All of them right at both sizes, with no page error. Two finished agents, watched for 8.5 s: the hub was told only of the one on the left, and the other stayed unseen. Beside one at work, the detail goes to the one that finishes and stays. A launched task keeps to its own pane. With the memory taken out, the same check fails 9 times with the jumps of R13-01.
+  - The new line has a contrast of 4.71 or more in both themes. Not tried: a real screen reader.
+- [x] W13.4 R13-02: D11 no longer says that reading the pane leaves the turn unseen, and points at D24.
+- [x] W13.5 Commit the group with `/ka:commit` once the full test commands pass.
 
 ## 12. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

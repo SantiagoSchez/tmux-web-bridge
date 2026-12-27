@@ -426,33 +426,48 @@ export function askingPanes(t: BoardTask, machine: TaskMachine | undefined): Pan
 }
 
 /**
- * What an agent of a task's window other than the one on `shown` waits for, which its detail says
- * (design D21): a question before a permission, and undefined when none waits. `asksNothing`: the
- * paneKeys whose mark outlived what was asked.
+ * What an agent of a task's window other than the one on `shown` waits for, which its card and its
+ * detail say (design D21): a question before a permission, then, for a session, a finished turn
+ * (D24), and undefined when none waits. `asksNothing`: the paneKeys whose mark outlived what was
+ * asked.
  */
-export function otherWaits(t: BoardTask, machine: TaskMachine | undefined, shown: string, asksNothing: ReadonlySet<string>): 'question' | 'permission' | undefined {
+export function otherWaits(t: BoardTask, machine: TaskMachine | undefined, shown: string, asksNothing: ReadonlySet<string>): 'question' | 'permission' | 'finished' | undefined {
   const others = askingPanes(t, machine).filter((p) => p.id !== shown && !asksNothing.has(paneKey(t.id, p.id)));
   if (others.length) return others.some((p) => p.state === 'question') ? 'question' : 'permission';
-  return undefined;
+  const window = t.column === 'doing' && t.origin.kind === 'session' ? taskWindow(t, machine)?.window : undefined;
+  return window?.panes.some((p) => p.id !== shown && p.state === 'done' && agentOf(p)) ? 'finished' : undefined;
 }
 
 /**
  * The agent of a task the panel talks to (design D21): the one something not sent holds it on,
- * while it has an agent, and the one the card speaks for otherwise (taskWindow). `drafted` are the
- * panes with something not sent, the one written last at the end. `pane` is that agent's, when it
- * can be seen; `to` is the pane a text goes to, which with no agent to see is where the text was
- * written, so that the hub says why it takes nothing; `gone` are the drafted panes whose agent is
- * no longer in the window while another one is shown.
+ * while it has an agent; else one that asks, when it is the one the card speaks for (taskWindow);
+ * else the one whose finished turn the detail has been showing, while that agent is done or idle
+ * (design D24: a turn counted as seen is no longer the most urgent); else the card's.
+ *
+ * `drafted` are the panes with something not sent, the one written last at the end. `pane` is that
+ * agent's, when it can be seen; `to` is the pane a text goes to, which with no agent to see is where
+ * the text was written, so that the hub says why it takes nothing; `gone` are the drafted panes
+ * whose agent is no longer in the window while another one is shown. `finished` is what the detail
+ * remembers and gives back the next time: the pane whose finished turn it shows, or has shown and
+ * stays on. The card gives none.
  */
-export function talkPane(t: BoardTask, machine: TaskMachine | undefined, drafted: readonly string[]): { pane?: PaneInfo; to: string; gone: string[] } {
+export function talkPane(
+  t: BoardTask,
+  machine: TaskMachine | undefined,
+  drafted: readonly string[],
+  finished?: string,
+): { pane?: PaneInfo; to: string; gone: string[]; finished?: string } {
   const found = taskWindow(t, machine);
   const agents = !found ? [] : t.origin.kind === 'session' ? found.window.panes.filter(agentOf) : found.pane ? [found.pane] : [];
   const held = drafted.findLast((id) => agents.some((p) => p.id === id));
-  const pane = agents.find((p) => p.id === held) ?? found?.pane;
+  const kept = marksAsking(found?.pane?.state) ? undefined : agents.find((p) => p.id === finished && (p.state === 'done' || p.state === 'idle'));
+  const pane = agents.find((p) => p.id === held) ?? kept ?? found?.pane;
   return {
     pane,
     to: pane?.id ?? drafted.at(-1) ?? t.window?.pane ?? '',
     gone: pane ? drafted.filter((id) => !agents.some((p) => p.id === id)) : [],
+    // With no agent to see, as while the machine does not answer, nothing says the turn is left.
+    finished: !pane ? finished : pane.state === 'done' || (pane.id === finished && pane.state === 'idle') ? pane.id : undefined,
   };
 }
 

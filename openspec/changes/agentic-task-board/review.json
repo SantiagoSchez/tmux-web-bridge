@@ -204,6 +204,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 13,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "d340a4694398a4c984037e8bc199e45381a8bfed",
+      "counted": false,
+      "source": "human",
+      "at": "2026-12-27T19:06:40.914Z",
+      "counts": {
+        "critical": 0,
+        "required": 2,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -734,6 +750,46 @@
       "fixedIn": 12,
       "reopened": 0,
       "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R13-01",
+      "severity": "REQUIRED",
+      "path": "web/src/components/TaskDetail.tsx",
+      "symbol": "TaskDetail",
+      "line": 43,
+      "title": "In a session with several agents, the detail jumps to another agent once the turn counts as seen, and marks that one as seen too",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "correctness",
+      "round": 13,
+      "sha": "d340a4694398a4c984037e8bc199e45381a8bfed",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R13-02",
+      "severity": "REQUIRED",
+      "path": "openspec/changes/agentic-task-board/design.md",
+      "symbol": null,
+      "line": 221,
+      "title": "D11 still says that reading the detail does not mark the turn as seen, against D24",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "artifacts",
+      "round": 13,
+      "sha": "d340a4694398a4c984037e8bc199e45381a8bfed",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
       "route": null,
       "followUp": null
     }

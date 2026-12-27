@@ -218,7 +218,7 @@ Text starting with «!» opens a shell. Claude Code takes it as text when the «
 
 **Alternatives:** Embedding a real terminal: it would count as a window opened, resize the pane to the panel and take the keyboard.
 
-**Consequences:** The screen is a picture of the text, up to 2 s old. Reading it does not mark the turn as seen.
+**Consequences:** The screen is a picture of the text, up to 2 s old. Reading it marks nothing: the detail that shows it tells the hub what is on screen (D24).
 
 ### D12. Drafts live in memory, by task
 
@@ -332,7 +332,7 @@ A task in Done whose window is open with an agent is neither removed nor expired
 
 **Context:** A launched task has its pane. The window of a session can have several agents, and the one that matters changes.
 
-**Decision:** A pure function in `shared/board.ts` gives the pane of a task from the snapshot: a launched task's is its own, and a session's is its most urgent agent pane, by the order the windows' state already uses, the first one on a tie. The hub and the panel use the same one. `POST /api/tasks/:id/answer` and `/message` carry the pane the panel showed, and the hub refuses it with 409 unless it is that launched task's pane or, for a session, a pane of its window with an agent. The questions' route reads every asking pane of a session's window, not only the one its card shows, and answers them by task and pane, since the detail may be on another one. The panel keeps a draft per task and pane, and the detail stays on the pane whose draft has text while that pane has an agent.
+**Decision:** A pure function in `shared/board.ts` gives the pane of a task from the snapshot: a launched task's is its own, and a session's is its most urgent agent pane, by the order the windows' state already uses, the first one on a tie. The hub and the panel use the same one. `POST /api/tasks/:id/answer` and `/message` carry the pane the panel showed, and the hub refuses it with 409 unless it is that launched task's pane or, for a session, a pane of its window with an agent. The questions' route reads every asking pane of a session's window, not only the one its card shows, and answers them by task and pane, since the detail may be on another one. The panel keeps a draft per task and pane, and the detail stays on the pane whose draft has text while that pane has an agent. With no draft, it stays on the pane whose finished turn it shows (D24).
 
 **Alternatives:** Letting the hub choose when the text arrives: a text for one agent would reach the other one when it starts to ask in between.
 
@@ -367,6 +367,8 @@ The place in the queue is counted per machine, in `shared/board.ts`, for the not
 **Context:** The hub takes a finished turn (✅) as seen once a connection's `view` stays on its pane for a second and a half (`markSeen` of `index.ts`, which has the kit turn it into 🤖). Only `WindowView` sent a `view`, so the detail, which shows that pane's screen, left the task waiting until its window was opened.
 
 **Decision:** While the detail of a task in Doing shows a pane, the panel sends the same `view` a window sends, with the pane of the agent the detail is on (D21), and clears it when it closes. It sends it again when that pane's turn finishes, since the hub looks at the state only when a `view` arrives. The pane to send comes from a pure function in `shared/board.ts`. The hub does not change.
+
+A seen turn makes its agent the least urgent of a session's window, so the detail would go to the next one that finished, and mark that one too with nobody having looked at it. The detail therefore keeps the pane whose finished turn it shows, until that agent works or goes, another one asks, or the detail closes or changes task. Meanwhile it says that another agent has finished, as it says that another one asks.
 
 **Alternatives:** A message of its own to mark a pane as seen: a second path for the same thing, without the wait that tells looking from passing by with the arrows.
 

@@ -1826,7 +1826,14 @@ Desde ella puedes hacer lo mismo que con una tarea lanzada que está en Doing: v
 
 Si una ventana está dividida y tiene varios agentes, su sesión lleva una sola tarjeta, que enseña el agente con el estado más urgente: si uno trabaja y el otro te pregunta algo, sale la pregunta. El detalle enseña el estado, la pregunta y el terminal de ese mismo agente. Lo que contestas o escribes llega solo al agente que tenías a la vista al enviarlo, y se rechaza si ya no está.
 
-Mientras tengas algo sin enviar para uno de ellos, la tarjeta o el detalle donde lo escribes se queda en ese agente y te avisa si otro espera una respuesta. Al enviarlo, el detalle pasa a la pregunta del otro.
+Mientras tengas algo sin enviar para uno de ellos, la tarjeta o el detalle donde lo escribes se queda en ese agente y te avisa si otro espera una respuesta o ha terminado su turno. Al enviarlo, si otro te ha preguntado algo, el detalle pasa a su pregunta.
+
+### El detalle sigue en el agente que ha terminado su turno
+<!-- capability: board-sessions; requirement: the-detail-stays-on-the-agent-whose-finished-turn-it-shows -->
+
+Si en una ventana hay varios agentes y el detalle de su sesión enseña el turno terminado de uno, se queda en ese agente aunque el turno ya cuente como visto, así que puedes leerlo con calma. Si otro también ha terminado, el detalle lo dice; el turno de ese otro no cuenta como visto, y la tarea te sigue esperando. Al cerrar el detalle y volver a abrirlo, sale el del otro.
+
+El detalle deja a ese agente cuando se pone otra vez a trabajar o ya no está en la ventana, cuando otro te pregunta algo y no tienes nada a medio escribir, y cuando cierras el detalle o pasas a otra tarea.
 
 ### Cuándo pasa una sesión a Done
 <!-- capability: board-sessions; requirement: a-session-reaches-done-when-it-ends -->

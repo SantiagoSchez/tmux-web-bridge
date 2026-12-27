@@ -19,9 +19,10 @@ const asksOwner = (view: TaskView) => view.state === 'question' || view.state ==
 /**
  * Who the card or the detail of a task talks to (talkPane), and the task as that agent has it
  * (`view`). The card is held on an agent by what it draws itself, an answer half written or ticked;
- * the detail also by a text of «Escríbele algo».
+ * the detail also by a text of «Escríbele algo» and by the finished turn it has been showing, which
+ * it gives in `finished` and gets back to remember in the same field.
  */
-export function talkOf(t: BoardTask, view: TaskView, where: 'card' | 'detail') {
+export function talkOf(t: BoardTask, view: TaskView, where: 'card' | 'detail', finished?: string) {
   const drafted = draftsOf(t.id).filter(
     ({ pane, draft }) =>
       draft.answer.trim() ||
@@ -29,13 +30,15 @@ export function talkOf(t: BoardTask, view: TaskView, where: 'card' | 'detail') {
       // Ticks count while the question they are for is there.
       (draft.ticks && taskQuestions.value[paneKey(t.id, pane)]?.fingerprint === draft.ticks.fingerprint),
   );
-  const { pane, to, gone } = talkPane(t, view.host, drafted.map((d) => d.pane));
+  const talk = talkPane(t, view.host, drafted.map((d) => d.pane), finished);
+  const { pane, to, gone } = talk;
   const shown = pane && pane.id !== view.found?.pane?.id ? taskView(t, pane.id) : view;
   return {
     where,
     pane,
     to,
     gone,
+    finished: talk.finished,
     view: shown,
     /** While it asks, there is no «Escríbele algo». */
     asking: asksOwner(shown),
@@ -47,7 +50,11 @@ export function talkOf(t: BoardTask, view: TaskView, where: 'card' | 'detail') {
 export type Talk = ReturnType<typeof talkOf>;
 
 /** What a card or a detail says when another agent of the window than the one it shows waits. */
-export const OTHER_WAITS = { question: 'Otro agente de esta ventana te pregunta', permission: 'Otro agente de esta ventana te pide permiso' };
+export const OTHER_WAITS = {
+  question: 'Otro agente de esta ventana te pregunta',
+  permission: 'Otro agente de esta ventana te pide permiso',
+  finished: 'Otro agente de esta ventana ha terminado su turno',
+};
 
 /** What the agent of a task asks and what the owner answers it with. Nothing when there is nothing to tell. */
 export function TaskAsk({ t, talk }: { t: BoardTask; talk: Talk }) {

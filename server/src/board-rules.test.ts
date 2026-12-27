@@ -36,6 +36,7 @@ import {
   type TaskState,
   type TaskStatus,
 } from '../../shared/board.js';
+import { mostUrgent } from '../../shared/window-details.js';
 import type { BoardTask, HostInfo, PaneInfo, PaneState, TaskOrigin, TaskSettings, WindowInfo } from '../../shared/types.js';
 
 const card = (n: number): TaskOrigin => ({
@@ -543,12 +544,84 @@ test('with no agent to talk to, a text stays with the pane it was written for, a
   assert.deepEqual(talk(session('@1'), away, []), { pane: undefined, to: '%1', gone: [] });
 });
 
+/** A session's window with an agent in each of these states, `%1`, `%2`…, its own state the most urgent of them. */
+const agents = (...states: (PaneState | null)[]): HostInfo => hostWith([windowOf('@1', states.map((state, i) => withAgent(`%${i + 1}`, state)), mostUrgent(states))]);
+
+/** The detail of that session, which gives talkPane back the finished turn it has been showing. */
+function detail(drafted: string[] = []) {
+  const t = session('@1');
+  let finished: string | undefined;
+  return (machine: HostInfo) => {
+    const talk = talkPane(t, machine, drafted, finished);
+    finished = talk.finished;
+    return talk.pane?.id;
+  };
+}
+
+test('the detail stays on the agent whose finished turn it shows once that turn counts as seen', () => {
+  const on = detail();
+  assert.equal(on(agents('done', 'done')), '%1');
+  assert.equal(on(agents('idle', 'done')), '%1');
+  assert.equal(on(agents('idle', 'done')), '%1');
+  // A detail opened now has shown nothing yet.
+  assert.equal(detail()(agents('idle', 'done')), '%2');
+});
+
+test('the detail goes to the agent that finishes beside one at work, and stays on it', () => {
+  const on = detail();
+  assert.equal(on(agents('busy', 'busy')), '%1');
+  assert.equal(on(agents('busy', 'done')), '%2');
+  assert.equal(on(agents('busy', 'idle')), '%2');
+  // Another one finishing does not take it away, even the one before it in the window.
+  assert.equal(on(agents('done', 'idle')), '%2');
+});
+
+test('the detail leaves a seen turn for good once its agent works or goes, or another one asks', () => {
+  const left: [string, HostInfo][] = [
+    ['it works again', agents('busy', 'done')],
+    ['its state is gone', agents(null, 'done')],
+    ['its agent is gone', hostWith([windowOf('@1', [pane('%1', null), withAgent('%2', 'done')], 'done')])],
+    ['its pane is gone', hostWith([windowOf('@1', [withAgent('%2', 'done')], 'done')])],
+    ['another one asks', agents('idle', 'question')],
+    ['another one asks permission', agents('idle', 'attention')],
+  ];
+  for (const [why, machine] of left) {
+    const on = detail();
+    on(agents('done', 'done'));
+    assert.equal(on(machine), '%2', why);
+    // Back to a seen turn beside another finished one: what it showed before holds nothing.
+    assert.equal(on(agents('idle', 'done')), '%2', why);
+  }
+});
+
+test('a turn the detail never showed as finished does not hold it', () => {
+  const on = detail();
+  assert.equal(on(agents('idle', 'busy')), '%2');
+  assert.equal(on(agents('idle', 'idle')), '%1');
+  assert.equal(on(agents('idle', 'done')), '%2');
+});
+
+test('a machine that stops answering for a while does not make the detail forget the turn it shows', () => {
+  const on = detail();
+  on(agents('done', 'done'));
+  assert.equal(on({ ...agents('idle', 'done'), status: 'error' }), undefined);
+  assert.equal(on(agents('idle', 'done')), '%1');
+});
+
+test('something not sent holds the detail before the finished turn it shows does', () => {
+  const t = session('@1');
+  assert.equal(talkPane(t, agents('idle', 'busy'), ['%2'], '%1').pane?.id, '%2');
+  assert.equal(talkPane(t, agents('idle', 'question'), ['%1'], '%1').pane?.id, '%1');
+});
+
 test("a launched task's panel talks to its own pane, whatever else runs in its window", () => {
   const two = hostWith([windowOf('@1', [withAgent('%1', 'busy'), withAgent('%2', 'question')], 'question')]);
   assert.equal(talkPane(inWindow(), two, ['%2']).pane?.id, '%1');
   const closed = hostWith([windowOf('@1', [withAgent('%2', 'busy')])]);
   const { pane: shown, to, gone } = talkPane(inWindow(), closed, ['%1']);
   assert.deepEqual({ pane: shown?.id, to, gone }, { pane: undefined, to: '%1', gone: [] });
+  // Nor does a finished turn of another one hold it.
+  assert.equal(talkPane(inWindow(), agents('idle', 'done'), [], '%2').pane?.id, '%1');
 });
 
 test("the hub reads the question of every agent of a session's window that waits, and of a launched task's own only", () => {
@@ -583,6 +656,22 @@ test('what another agent than the one shown waits for is told, a question before
   // The one shown is not another one, and a launched task has only its own.
   assert.equal(otherWaits(t, hostWith([windowOf('@1', [withAgent('%1', 'question')], 'question')]), '%1', nothing), undefined);
   assert.equal(otherWaits(inWindow(), machine, '%1', nothing), undefined);
+});
+
+test("a session's detail tells of another agent's finished turn, when none of the others asks", () => {
+  const t = session('@1');
+  const nothing = new Set<string>();
+  assert.equal(otherWaits(t, agents('idle', 'done'), '%1', nothing), 'finished');
+  assert.equal(otherWaits(t, agents('question', 'done'), '%1', nothing), 'finished');
+  assert.equal(otherWaits(t, agents('idle', 'done', 'question'), '%1', nothing), 'question');
+  assert.equal(otherWaits(t, agents('idle', 'done', 'attention'), '%1', nothing), 'permission');
+  // One whose mark outlived what it asked leaves the finished one to be told.
+  assert.equal(otherWaits(t, agents('idle', 'done', 'question'), '%1', new Set([paneKey(t.id, '%3')])), 'finished');
+  // The one shown is not another one, a seen turn waits for nothing, and a shell is no agent.
+  assert.equal(otherWaits(t, agents('done', 'idle'), '%1', nothing), undefined);
+  assert.equal(otherWaits(t, hostWith([windowOf('@1', [withAgent('%1', 'idle'), pane('%2', 'done')], 'done')]), '%1', nothing), undefined);
+  assert.equal(otherWaits(inWindow(), agents('idle', 'done'), '%1', nothing), undefined);
+  assert.equal(otherWaits(session('@1', { column: 'done' }), agents('idle', 'done'), '%1', nothing), undefined);
 });
 
 test('a session is left to its own rules by those of the launched windows', () => {

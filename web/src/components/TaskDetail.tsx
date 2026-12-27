@@ -30,9 +30,13 @@ export function TaskDetail({ t }: { t: BoardTask }) {
   shown.current = t.id;
   /** The task an arrow opened: its title and state are announced. */
   const [stepped, setStepped] = useState<string | null>(null);
+  /** The pane whose finished turn it shows, of one task (talkPane): it stays there once the turn counts as seen. */
+  const turn = useRef<{ task: string; pane?: string }>({ task: t.id });
   // Its state, the question, the boxes and the terminal are of one agent of the window (design D21).
   // What is of the task, as its actions, stays as the card has it.
-  const talk = talkOf(t, card, 'detail');
+  const talk = talkOf(t, card, 'detail', turn.current.task === t.id ? turn.current.pane : undefined);
+  // Written as it renders, not in an effect: the render that finds the turn seen must have it already.
+  turn.current = { task: t.id, pane: talk.finished };
   const view = talk.view;
   const agent = agentById(view.agent)?.name;
   const pane = view.found && (view.found.pane ?? view.found.window.panes.find((p) => p.active));
@@ -41,8 +45,8 @@ export function TaskDetail({ t }: { t: BoardTask }) {
   // Looking at a finished turn here counts as seeing it, as in its window (design D24): the hub is
   // told which pane this is, and again when its turn finishes, since it looks only when told.
   const at = detailView(t, view.host, talk.pane?.id);
-  const finished = !!view.found?.window.panes.some((p) => p.id === at?.pane && p.state === 'done');
-  useEffect(() => hub.setView(at), [at?.host, at?.session, at?.window, at?.pane, finished]);
+  const unseen = !!view.found?.window.panes.some((p) => p.id === at?.pane && p.state === 'done');
+  useEffect(() => hub.setView(at), [at?.host, at?.session, at?.window, at?.pane, unseen]);
   useEffect(() => () => hub.setView(null), []);
 
   // An action takes its own button away: the focus it had stays in the detail, on no other action.
