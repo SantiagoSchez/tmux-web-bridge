@@ -110,7 +110,7 @@ Claude Code:
 
 - **Field:** the last numbered row of a question, not of the review or a permission. With text in it, its label is that text, so it is known by its place.
 - **Reach:** arrows from the row under the cursor (from «Submit», one Up). Digits are not used: on the field's row they are typed as text, and with several answers its digit only ticks it.
-- **Reader:** open when the cursor is on the row and the footer says «ctrl+g to edit in». Empty when the row holds the faint placeholder. A closed, empty row is grey. Text stays on the row when the cursor leaves it, its next lines indented under it.
+- **Reader:** open when the cursor is on the row and the footer says «ctrl+g to edit in». Empty when the row holds the faint placeholder, also when Claude Code draws its cursor as one inverse cell on the placeholder's first letter, which is not faint itself. A closed, empty row is grey. Text stays on the row when the cursor leaves it, its next lines indented under it.
 - **Submit:** one answer: Enter. Several: Enter moves to «Submit» or «Next», and Enter there goes on. Several questions end in «1. Submit answers / 2. Cancel».
 - **Ticks and text:** typing ticks the field's row, and both are sent. A draft left there stays ticked: without a text from the card, the row is unticked with its digit.
 - **Other keys:** Enter on an empty field does nothing. Escape declines the question and moves the draft to the input box.
@@ -284,7 +284,21 @@ A press on an arrow keeps the focus on it, and the title and state of the task i
 
 **Consequences:** `delegated-tasks` adds its approval actions to that table.
 
+### D18. A question is read in a tall window, and the window is put back
+
+**Context:** The owner tried the board on a phone: its keyboard had left the agent's window at some 15 rows, tmux keeps that size once the phone is gone, and Claude Code draws there one option of four. Measured with real agents at 48 columns: Claude Code marks what is missing as «+4 more options» or «↓ 3 more» depending on the height, and between 24 and 28 rows the hub took the last option in sight for the row to write in; Copilot CLI shows one option of five and marks nothing. With every option in sight, a question of 32 rows was not read either, since the parser looks at the last 24.
+
+**Decision:** The reading of a question (`readQuestion`), the typing of its answer and the choice of a notice's button run inside a hold that gives the pane rows enough. When `window_active_clients` is 0, the pane is lower than 80 rows and the window has no `window-size` of its own, the hold sends, as one tmux command, `resize-window -y 200` and `set-option -wu window-size`, waits until the agent has drawn the screen again (at least 500 ms, since tmux may hold the new size back for 250 ms, then two equal looks, 2 s at most), runs what it was given, and puts the height and the layout back with another such command, unless a client came meanwhile. One hold per window at a time: a second one joins it. The hub keeps, per pane, the low screen a question was read from and does not make the window taller again while that screen and the pane's mark are the same. What moves on the screen by itself while the agent waits is left out of that comparison by the provider's `steady`: Copilot CLI counts the seconds of its wait, and Claude Code's screen was seen not to change. The previews skip a window in a hold and keep its last screen.
+
+The parser changes too: `↓ N more` under the options counts as hidden options, a question of Claude Code or Antigravity is looked for in the whole screen instead of its last 24 rows when its footer closes the screen, and a Copilot CLI question whose box fills the pane is not taken as whole without its row to write in, or with the cursor past the first option in sight.
+
+**Alternatives:** Reading the options from the hook's payload (`tool_input`): it has all of them, but every machine would need a new kit, Antigravity and permissions would still be read from the screen, and the answer has to be checked on it anyway. Walking the options with the arrow keys: it moves the owner's cursor and takes one capture per row. Zooming or detaching nothing and only fixing the parser: it cannot show what is not drawn.
+
+**Consequences:** `resize-window` sets the window's `window-size` to `manual`; taking that back in the same command means that a hub that stops in the middle leaves a tall window which the next client puts at its own size. The programs in the other panes of that window draw themselves twice per question. A window somebody looks at is never touched, so a question cut there is still answered there, and an answer sent to it is refused saying so. Reading a question for the first time takes one second more. Antigravity in a low pane was checked only with a made-up screen.
+
 ## Risks / Trade-offs
+
+- [Making a window taller disturbs what runs in it] → Only with no client on it, once per question, and the layout is compared and put back. Tests use a real tmux with a split window, a client that arrives in the middle and a hold cut short.
 
 - [The hub types an answer into something that is not the question] → The fingerprint is compared on a capture taken right before; every step of the free text is confirmed on the screen; Enter goes only with the text in the field; the lock keeps others out. Tests drive each provider with real screens of a permission replacing the question at each step.
 - [Between the last capture and the key, the screen can still change] → The window is one tmux command long. The same limit already exists in the answer buttons of the notices.

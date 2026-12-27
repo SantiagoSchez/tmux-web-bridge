@@ -984,7 +984,7 @@ La notificación de una pregunta que admite varias respuestas lleva la pregunta,
 ### Los botones de las notificaciones de Claude Code son sus opciones
 <!-- capability: push-notifications; requirement: claude-code-s-notices-offer-only-options -->
 
-La notificación de una pregunta de Claude Code con una sola respuesta trae como botones las opciones de la pregunta, sin la fila para responder con tus palabras: con «Rojo», «Verde» y «Type something else», los botones son «Rojo» y «Verde». Si el panel es tan bajo que solo enseña algunas de las opciones, la notificación llega sin botones, para no ofrecer unas pocas como si fueran todas.
+La notificación de una pregunta de Claude Code con una sola respuesta trae como botones las opciones de la pregunta, sin la fila para responder con tus palabras: con «Rojo», «Verde» y «Type something else», los botones son «Rojo» y «Verde». Si la pregunta no cabe en su panel, el servidor central la lee entera, igual que para el tablero «Tareas»: en un panel bajo que solo enseña dos de cinco opciones, también puedes pulsar el botón de la última. Cuando no puede leerla entera, por ejemplo porque una terminal muestra ese panel, la notificación llega sin botones, para no ofrecer unas pocas opciones como si fueran todas.
 
 ### Horario de descanso: la franja
 <!-- capability: push-notifications; requirement: the-quiet-window-silences-push-notifications-on-its-days -->
@@ -1736,10 +1736,17 @@ Mientras el servidor central da una respuesta o un texto al agente de una tarea,
 
 Si el agente hace varias preguntas de una vez, la tarea enseña la que el agente tiene en pantalla y, al contestarla, la siguiente. Si al final pide confirmarlas todas, como Claude Code, la tarea enseña también ese paso, con las opciones de enviar las respuestas o cancelar. Un agente sin ese paso, como Antigravity, las recibe todas al contestar la última.
 
+### Una pregunta se lee entera aunque su ventana sea baja
+<!-- capability: task-agent-reply; requirement: a-question-is-read-whole-whatever-the-height-of-its-window -->
+
+Una pregunta sale en el tablero con todas sus opciones, y se puede contestar con cualquiera de ellas, también cuando su ventana es demasiado baja para enseñarlas, como la deja el teclado de un móvil. Si ninguna terminal muestra esa ventana, el servidor central la hace más alta durante el momento que tarda en leer la pregunta o en teclear la respuesta, y después la deja como estaba, con cada panel en su sitio y a su tamaño si está dividida. Con una pregunta de cuatro opciones en una ventana de 15 filas que solo enseña la primera, la tarjeta ofrece las cuatro y, si pulsas la tercera, el agente sigue con ella. Funciona aunque el agente no avise de que hay más opciones, como Copilot CLI, y aunque sus descripciones sean largas: la tarjeta enseña las opciones sin ellas.
+
+Para leer una pregunta, la ventana crece una sola vez, por mucho rato que tengas el tablero abierto, y el detalle de la tarea sigue enseñando su pantalla al tamaño de siempre. El servidor central nunca cambia el tamaño de una ventana que muestra alguna terminal, ni el de una a la que tú le has fijado el tamaño. Si abres la ventana justo en ese momento, toma el tamaño de tu terminal.
+
 ### Una pregunta que no se puede leer desde el tablero
 <!-- capability: task-agent-reply; requirement: a-question-the-hub-cannot-read-offers-the-window -->
 
-Si la ventana espera una respuesta o un permiso que el servidor central no puede leer en su pantalla, la tarjeta y el detalle dicen que hay que contestar en el terminal, con «Ver ventana», y no enseñan ninguna opción. Pasa, por ejemplo, con una pregunta cuyas opciones no caben en un panel bajo: no ofrece las pocas que se ven como si fueran todas.
+Si la ventana espera una respuesta o un permiso que el servidor central no puede leer entero en su pantalla, la tarjeta y el detalle dicen que hay que contestar en el terminal, con «Ver ventana», y no enseñan ninguna opción. Pasa, por ejemplo, con una pregunta cuyas opciones no caben en una ventana que tienes abierta en una terminal: la ventana conserva su tamaño, y la tarjeta no ofrece las pocas que se ven como si fueran todas.
 
 Si en la pantalla ya no hay ninguna pregunta, sino la caja de entrada del agente, como después de rechazar un permiso, la tarea dice que ya no pregunta nada y el detalle ofrece «Escríbele algo» para decirle qué hacer en su lugar.
 

@@ -9,7 +9,10 @@ import type { HostInfo, HostStatus, PaneInfo, PaneState, PushClose, PushPayload 
 import type { Config, HostConfig } from './config.js';
 import { ConnectionRegistry } from './connections.js';
 import { FIELDS, HostMonitor, type PaneContext, type PaneTransition } from './host.js';
+import { BoardError } from './board.js';
+import { lowPane } from './fixtures/low-pane.js';
 import { Notifier, respondToChoice } from './notifications.js';
+import { TallWindows } from './tall-window.js';
 import { paneResolved } from './pane-notice.js';
 import { type NoticeAbout, PushService, type QuietReason } from './push.js';
 import { capture, plainScreen } from './fixtures/screen.js';
@@ -54,7 +57,7 @@ function fakePush(subscribed: string[], gone: string[] = [], quiet: QuietReason 
 }
 
 function notifier(conns: ConnectionRegistry, push: PushService, host = fakeHost()): Notifier {
-  return new Notifier({ fallbackDelayMs: 4000 } as Config, new Map([['mac', host]]), push, conns);
+  return new Notifier({ fallbackDelayMs: 4000 } as Config, new Map([['mac', host]]), push, conns, new TallWindows());
 }
 
 const done = { host: 'mac', pane: '%1', state: 'done' as const, title: '✅ claude [twb]', message: 'Listo' };
@@ -111,7 +114,7 @@ test('a pane icon turning ✅ with no notice from its kit also goes only to the 
   conns.setPushEndpoint(mac.id, MAC);
   const { push, sent } = fakePush([MAC, 'https://push.example/phone']);
   const host = fakeHost();
-  const n = new Notifier({ fallbackDelayMs: 0 } as Config, new Map([['mac', host]]), push, conns);
+  const n = new Notifier({ fallbackDelayMs: 0 } as Config, new Map([['mac', host]]), push, conns, new TallWindows());
 
   const ctx = host.findPane('%1');
   assert.ok(ctx);
@@ -196,7 +199,7 @@ test('the same notice outside the quiet schedule is pushed', async () => {
 test('a pane icon turning ✅ inside the quiet schedule pushes nothing', async (t) => {
   const { push, sent } = fakePush([MAC], [], 'quiet hours');
   const host = fakeHost();
-  const n = new Notifier({ fallbackDelayMs: 0 } as Config, new Map([['mac', host]]), push, new ConnectionRegistry());
+  const n = new Notifier({ fallbackDelayMs: 0 } as Config, new Map([['mac', host]]), push, new ConnectionRegistry(), new TallWindows());
 
   const ctx = host.findPane('%1');
   assert.ok(ctx);
@@ -224,7 +227,7 @@ test("a question's push carries the answer buttons of the menu its agent draws; 
   const question = { host: 'mac', pane: '%1', state: 'question' as const, title: '🙋 claude [twb]', message: 'Pregunta' };
   const buttons = async (pane: Partial<PaneInfo>) => {
     const { push, sent } = fakePush([MAC]);
-    const n = new Notifier({ fallbackDelayMs: 4000 } as Config, new Map([['mac', fakeHost(pane, menu)]]), push, new ConnectionRegistry());
+    const n = new Notifier({ fallbackDelayMs: 4000 } as Config, new Map([['mac', fakeHost(pane, menu)]]), push, new ConnectionRegistry(), new TallWindows());
     await n.onScriptNotify(question);
     return sent.map((s) => s.payload.actions?.map((a) => a.action) ?? []);
   };
@@ -238,7 +241,7 @@ type Agent = 'claude' | 'agy' | 'copilot';
 /** The `[push]` of an `agent` pane in `state` that shows `screen`: its answer buttons and the menu they type into. */
 async function agentPush(agent: Agent, screen: string, state: 'question' | 'attention') {
   const { push, sent } = fakePush([MAC]);
-  const n = new Notifier({ fallbackDelayMs: 4000 } as Config, new Map([['mac', fakeHost({ state, agent, agentMark: agent }, screen)]]), push, new ConnectionRegistry());
+  const n = new Notifier({ fallbackDelayMs: 4000 } as Config, new Map([['mac', fakeHost({ state, agent, agentMark: agent }, screen)]]), push, new ConnectionRegistry(), new TallWindows());
   await n.onScriptNotify({ host: 'mac', pane: '%1', state, title: `🙋 ${agent} [twb]`, message: '' });
   return sent[0].payload;
 }
@@ -266,8 +269,8 @@ test('a button types its number into the pane only while the same menu is on scr
   const fingerprint = (await agyPush(menu, 'question')).respond!.fingerprint;
   const run = async (screen: string, key: string, fp: string) => {
     const typed: string[][] = [];
-    const host = { findPane: () => ({ pane: { id: '%1', state: 'question', agent: 'agy', agentMark: 'agy' } }), exec: { run: async (args: string[]) => (args[0] === 'capture-pane' ? screen : (typed.push(args), '')) } };
-    const ok = await respondToChoice(host as unknown as HostMonitor, '%1', key, fp);
+    const host = { findPane: () => ({ pane: { id: '%1', state: 'question', agent: 'agy', agentMark: 'agy' } }), exec: { run: async (args: string[]) => (args[0] === 'capture-pane' ? screen : args[0] === 'display-message' ? '' : (typed.push(args), '')) } };
+    const ok = await respondToChoice(host as unknown as HostMonitor, '%1', key, fp, new TallWindows());
     return { ok, typed };
   };
   assert.deepEqual(await run(menu, '2', fingerprint), { ok: true, typed: [['send-keys', '-t', '%1', '2']] });
@@ -282,8 +285,8 @@ test('a button types its number into the pane only while the same menu is on scr
 
 /** A button of an `agent` notice pressed while the pane shows `screen`: what the hub answers and what it types. */
 async function press(agent: Agent, screen: string, key: string, fingerprint: string, typed: string[][] = []) {
-  const host = { findPane: () => ({ pane: { id: '%1', state: 'question', agent, agentMark: agent } }), exec: { run: async (args: string[]) => (args[0] === 'capture-pane' ? screen : (typed.push(args), '')) } };
-  const ok = await respondToChoice(host as unknown as HostMonitor, '%1', key, fingerprint);
+  const host = { findPane: () => ({ pane: { id: '%1', state: 'question', agent, agentMark: agent } }), exec: { run: async (args: string[]) => (args[0] === 'capture-pane' ? screen : args[0] === 'display-message' ? '' : (typed.push(args), '')) } };
+  const ok = await respondToChoice(host as unknown as HostMonitor, '%1', key, fingerprint, new TallWindows());
   return { ok, typed };
 }
 
@@ -625,7 +628,7 @@ test('the notice of a pane the hub cannot find never closes on its own', async (
 test('the notice of a mark no kit reported carries its pane too', async () => {
   const { push, sent } = fakePush([MAC]);
   const host = fakeHost(plain('done'));
-  const n = new Notifier({ fallbackDelayMs: 0 } as Config, new Map([['mac', host]]), push, new ConnectionRegistry());
+  const n = new Notifier({ fallbackDelayMs: 0 } as Config, new Map([['mac', host]]), push, new ConnectionRegistry(), new TallWindows());
   const ctx = host.findPane('%1');
   assert.ok(ctx);
   n.onTransition({ ...ctx, from: 'busy', to: 'done' });
@@ -688,7 +691,7 @@ function hubs(t: TestContext) {
     push.resolvedPane = (about) => paneResolved(about, host.snapshot);
     host.noticedPanes = (serverPid) => push.askingPanes(host.id, serverPid);
     host.on('change', (info: HostInfo) => push.settle((a) => a.kind === 'pane' && a.host === info.id && paneResolved(a, info)));
-    const n = new Notifier({ fallbackDelayMs: 0 } as Config, new Map([['mac', host]]), push, new ConnectionRegistry());
+    const n = new Notifier({ fallbackDelayMs: 0 } as Config, new Map([['mac', host]]), push, new ConnectionRegistry(), new TallWindows());
     host.on('transition', (transition: PaneTransition) => n.onTransition(transition));
     return { host, n, push, pane: () => host.findPane('%1')!.pane.state };
   };
@@ -780,13 +783,14 @@ test("a Copilot CLI permission is refused from its notice with the number of «N
   const typed: string[] = [];
   const run = async (args: string[]) => {
     if (args[0] === 'capture-pane') return screen;
+    if (args[0] === 'display-message') return '';
     typed.push(args.slice(3).join(' '));
     // As Copilot CLI does with that number: it only takes the cursor there.
     if (args[3] === '2') screen = onNo;
     return '';
   };
   const host = { findPane: () => ({ pane: { id: '%1', state: 'attention', agent: 'copilot', agentMark: 'copilot' } }), exec: { run } };
-  assert.equal(await respondToChoice(host as unknown as HostMonitor, '%1', '2', fingerprint), true);
+  assert.equal(await respondToChoice(host as unknown as HostMonitor, '%1', '2', fingerprint, new TallWindows()), true);
   assert.deepEqual(typed, ['2', 'Enter']);
 });
 
@@ -803,12 +807,13 @@ test('a button on a Claude Code question with the cursor on its field takes it o
   const typed: string[] = [];
   const run = async (args: string[]) => {
     if (args[0] === 'capture-pane') return screen;
+    if (args[0] === 'display-message') return '';
     typed.push(args.slice(3).join(' '));
     if (args[3] === 'Up') screen = menu;
     return '';
   };
   const host = { findPane: () => ({ pane: { id: '%1', state: 'question', agent: 'claude', agentMark: 'claude' } }), exec: { run } };
-  assert.equal(await respondToChoice(host as unknown as HostMonitor, '%1', '2', fingerprint), true);
+  assert.equal(await respondToChoice(host as unknown as HostMonitor, '%1', '2', fingerprint, new TallWindows()), true);
   assert.deepEqual(typed, ['Up', '2']);
 });
 
@@ -853,7 +858,43 @@ test("a question's notice offers its wrapped options whole, and its button answe
   const host = fakeHost({ state: 'question', agent: 'claude', agentMark: 'claude' }, screen);
   const typed: string[][] = [];
   const read = host.exec.run;
-  host.exec.run = (args: string[]) => (args[0] === 'capture-pane' ? read(args) : (typed.push(args), Promise.resolve('')));
-  assert.equal(await respondToChoice(host, '%1', '1', payload.respond!.fingerprint), true);
+  host.exec.run = (args: string[]) => (args[0] === 'capture-pane' ? read(args) : args[0] === 'display-message' ? Promise.resolve('') : (typed.push(args), Promise.resolve('')));
+  assert.equal(await respondToChoice(host, '%1', '1', payload.respond!.fingerprint, new TallWindows()), true);
   assert.deepEqual(typed, [['send-keys', '-t', '%1', '1']]);
+});
+
+/** The machine of a `lowPane` whose Claude asks a question of four long options. */
+function lowHost() {
+  const { pane, exec } = lowPane(capture('2.1.358-question-tall-15'), capture('2.1.358-question-tall-200'));
+  const host = fakeHost({ state: 'question', agent: 'claude', agentMark: 'claude' });
+  return { pane, host: Object.assign(host, { exec }) };
+}
+
+test('a question too tall for its pane has answer buttons for all of it, and a button answers it with the window tall', async () => {
+  const { pane, host } = lowHost();
+  const windows = new TallWindows();
+  const { push, sent } = fakePush([PHONE]);
+  const n = new Notifier({ fallbackDelayMs: 4000 } as Config, new Map([['mac', host]]), push, new ConnectionRegistry(), windows);
+  await n.onScriptNotify({ host: 'mac', pane: '%1', state: 'question', title: '🙋', message: '' });
+  const { payload } = sent[0]!;
+  assert.deepEqual(payload.actions?.map((a) => a.title), ['1. Por precio, de menor a mayor (Recomme', '4. Como está ahora']);
+  assert.deepEqual([pane.resizes, pane.rows], [['200', '15'], 15]);
+
+  assert.equal(await respondToChoice(host, '%1', '4', payload.respond!.fingerprint, windows), true);
+  assert.deepEqual(pane.typed, ['4 at 200']);
+  assert.deepEqual(pane.rows, 15);
+});
+
+test('a question too tall for a pane a terminal shows has no answer buttons, and one pressed late says where to answer', async () => {
+  const { pane, host } = lowHost();
+  pane.clients = 1;
+  const { push, sent } = fakePush([PHONE]);
+  const n = new Notifier({ fallbackDelayMs: 4000 } as Config, new Map([['mac', host]]), push, new ConnectionRegistry(), new TallWindows());
+  await n.onScriptNotify({ host: 'mac', pane: '%1', state: 'question', title: '🙋', message: '' });
+  assert.deepEqual([sent[0]!.payload.actions, pane.resizes], [undefined, []]);
+  await assert.rejects(
+    respondToChoice(host, '%1', '1', 'x', new TallWindows()),
+    (err: Error) => err instanceof BoardError && err.message === 'La pregunta no cabe en su ventana, abierta en una terminal: contéstala allí',
+  );
+  assert.deepEqual(pane.typed, []);
 });

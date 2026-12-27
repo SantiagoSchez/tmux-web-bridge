@@ -2,7 +2,9 @@
 // the input box as the captured ones of claude-code/ do, takes the keys and the bracketed pastes the
 // hub sends, and writes what it was given to a file, one JSON line each.
 //
-// node --title=claude fake-claude.mjs <single|multi|box> <results file> [draft or paste delay in ms]
+// node --title=claude fake-claude.mjs <single|multi|box|low> <results file> [draft or paste delay in ms]
+//
+// `low` is a `single` question that only shows its first option in a pane under 20 rows.
 
 import { appendFileSync } from 'node:fs';
 
@@ -33,6 +35,9 @@ function rows() {
   const at = (i) => (cursor === i ? '  ❯ ' : '    ');
   const box = (i) => (mode === 'multi' ? `[${checked[i] ? '✔' : ' '}] ` : '');
   const [first = '', ...rest] = text.split('\n');
+  if (mode === 'low' && process.stdout.rows < 20) {
+    return [RULE, '  Ask · Base', '', '  ¿Qué base de datos?', `  ❯ 1. ${options[0]}`, '', '  +2 more options', '', '  ↑/↓ to navigate · enter to select · esc to cancel'];
+  }
   return [
     RULE,
     mode === 'multi' ? '  Ask · Frutas' : '  Ask · Base',
@@ -55,7 +60,7 @@ function enter() {
   if (mode === 'box') {
     given({ sent: text });
     text = '';
-  } else if (mode === 'single') {
+  } else if (mode === 'single' || mode === 'low') {
     if (cursor === free && !text) return;
     given(cursor === free ? { text } : { option: options[cursor] });
     answered = true;
@@ -110,4 +115,6 @@ process.stdin.on('data', (chunk) => {
   draw();
 });
 process.stdout.write('\x1b[?2004h');
+// As the agents do when their pane changes size.
+process.stdout.on('resize', draw);
 draw();

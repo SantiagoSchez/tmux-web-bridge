@@ -7,6 +7,7 @@ import { BoardError } from './board.js';
 import type { TmuxExec } from './exec.js';
 import { redraw } from './host-permission.js';
 import { pasteIntoPane } from './paste.js';
+import type { Room, TallWindows } from './tall-window.js';
 
 // What the hub types to answer the menu of an agent, for the notification's buttons
 // (notifications.ts) and the «Tareas» board. A free answer goes step by step: nothing is typed,
@@ -32,6 +33,7 @@ const UNWATCHED_MS = 10_000;
 /** tmux takes what is typed into a pane in copy mode for itself. */
 export const COPY_MODE = 'La ventana está en modo copia: no puede recibirlo ahora';
 const GONE = 'La pregunta ya no está';
+const CUT = 'La pregunta no cabe en su ventana, abierta en una terminal: contéstala allí';
 const FAILED = 'No se ha podido dar la respuesta: revisa la ventana';
 const DRAFT = 'Hay algo escrito en el campo de respuesta de la ventana';
 const FIELD_OPEN = 'El campo de respuesta está abierto en la ventana: contesta allí';
@@ -63,13 +65,38 @@ export function fingerprintOf(prompt: ChoicePrompt): string {
   return createHash('sha256').update(prompt.identity).digest('hex');
 }
 
+/** With its styles, as every reading of a menu that is compared: they tell a question's label from its description. */
+const screenOf = (exec: TmuxExec, pane: string): Promise<string> => exec.run(['capture-pane', '-p', '-e', '-J', '-t', pane]);
+
+/** The menu of a screen, as its agent draws it, or null. */
+function menuOf(agent: AgentProvider, screen: string): Asked | null {
+  const prompt = agent.parseChoices(screen);
+  return prompt && { agent, prompt };
+}
+
 /** The menu a pane shows as its agent draws it, or null. */
 export async function readQuestion(exec: TmuxExec, pane: Pick<PaneInfo, 'id' | 'agent' | 'agentMark' | 'state'>): Promise<Asked | null> {
   const agent = markedAgentOf(pane);
-  if (!agent) return null;
-  // With its styles, as every reading of a menu that is compared: they tell a question's label from its description.
-  const prompt = agent.parseChoices(await exec.run(['capture-pane', '-p', '-e', '-J', '-t', pane.id]));
-  return prompt && { agent, prompt };
+  return agent && menuOf(agent, await screenOf(exec, pane.id));
+}
+
+/**
+ * For a pane that shows no menu: refuses, saying where to answer, when it is low and a terminal shows
+ * its window, which is then not made tall. Its input box shows once nothing is asked.
+ */
+export async function refuseCut(exec: TmuxExec, pane: Pick<PaneInfo, 'id' | 'agent' | 'agentMark' | 'state'>, room: Room): Promise<void> {
+  const agent = room === 'shown' ? markedAgentOf(pane) : null;
+  if (!agent) return;
+  const screen = await screenOf(exec, pane.id).catch(() => null);
+  if (screen !== null && agent.readBox(screen) === null) throw new BoardError(CUT, 409);
+}
+
+const ANSI = /\x1b(?:\[[0-9;:?]*[A-Za-z]|\][^\x07\x1b]*(?:\x07|\x1b\\)|.)/g;
+
+/** A screen as it is compared to know whether its pane still shows the same: no styles, no trailing blanks, nothing that moves by itself. */
+function still(agent: AgentProvider, screen: string): string {
+  const rows = screen.replace(ANSI, '').split('\n').map((row) => row.trimEnd()).join('\n').trimEnd();
+  return agent.steady?.(rows) ?? rows;
 }
 
 /**
@@ -81,7 +108,7 @@ export async function asksNothing(exec: TmuxExec, pane: Pick<PaneInfo, 'id' | 'a
   const agent = agentOf(pane);
   if (!agent || (pane.since && Date.now() - pane.since < DRAWN_MS)) return false;
   const look = async () => {
-    const screen = await exec.run(['capture-pane', '-p', '-e', '-J', '-t', pane.id]);
+    const screen = await screenOf(exec, pane.id);
     return !agent.parseChoices(screen) && agent.readBox(screen) !== null;
   };
   if (!(await look())) return false;
@@ -100,7 +127,7 @@ class Typing {
 
   /** The screen with its styles, which tell a placeholder from a text, and a label from a description. */
   private screen(): Promise<string> {
-    return this.exec.run(['capture-pane', '-p', '-e', '-J', '-t', this.pane]);
+    return screenOf(this.exec, this.pane);
   }
 
   async keys(keys: readonly string[]): Promise<void> {
@@ -227,16 +254,19 @@ export async function pickChoice(exec: TmuxExec, pane: string, asked: Asked, key
 /**
  * Gives the answer the owner sent from the board to the question its pane shows, if it is still the
  * one they saw (`fingerprint`): an option or a text, or for several answers every option ticked, a
- * text or both. Throws a BoardError saying why when it does not.
+ * text or both. Throws a BoardError saying why when it does not. `room`: what the pane was given to
+ * draw the question in (`TallWindows.hold`), which all of this runs in.
  */
 export async function answerQuestion(
   exec: TmuxExec,
   pane: Pick<PaneInfo, 'id' | 'agent' | 'agentMark' | 'state' | 'inMode'>,
   answer: { fingerprint: string; options?: string[]; text?: string },
   timing: Timing = TIMING,
+  room: Room = 'own',
 ): Promise<void> {
   if (pane.inMode) throw new BoardError(COPY_MODE, 409);
   const asked = await readQuestion(exec, pane);
+  if (!asked) await refuseCut(exec, pane, room);
   if (!asked || fingerprintOf(asked.prompt) !== answer.fingerprint) throw new BoardError(GONE, 409);
   const { agent, prompt } = asked;
   const text = pasteSafe(answer.text ?? '').trim();
@@ -330,8 +360,13 @@ export class QuestionReader {
   private readonly nothing = new Map<string, { at: number; answer: Promise<boolean> }>();
   /** Since when each pane has shown no menu that can be read, and the mark it had then. */
   private readonly unread = new Map<string, { from: number; last: number; mark: number | undefined }>();
+  /** The menu read for each pane, with the screen it showed at its own size then, and its mark. */
+  private readonly asked = new Map<string, { screen: string; mark: number | undefined; asked: Asked | null }>();
 
-  constructor(private readonly now: () => number = Date.now) {}
+  constructor(
+    private readonly windows: TallWindows,
+    private readonly now: () => number = Date.now,
+  ) {}
 
   /**
    * The question of a pane; null when its screen cannot be read as one, and undefined while it has not
@@ -341,7 +376,7 @@ export class QuestionReader {
     const key = `${host} ${pane.id}`;
     const held = this.entries.get(key);
     if (held && this.now() - held.at < FRESH_MS) return held.question;
-    const question: Promise<TaskQuestion | null | undefined> = readQuestion(exec, pane)
+    const question: Promise<TaskQuestion | null | undefined> = this.menu(host, exec, pane)
       .then(
         (asked) => asked && taskQuestion(asked, pane),
         // A machine that does not answer shows no question.
@@ -367,6 +402,28 @@ export class QuestionReader {
     return question;
   }
 
+  /**
+   * The menu of a pane, whole: its window is made tall to read it only when its screen or its mark are
+   * not those of the last time.
+   */
+  private async menu(host: string, exec: TmuxExec, pane: Pick<PaneInfo, 'id' | 'agent' | 'agentMark' | 'state' | 'since'>): Promise<Asked | null> {
+    const agent = markedAgentOf(pane);
+    if (!agent) return null;
+    const key = `${host} ${pane.id}`;
+    const screen = await screenOf(exec, pane.id);
+    const shows = still(agent, screen);
+    const last = this.asked.get(key);
+    // While a window is tall, and a moment after, the screen is not the one of the pane's own size.
+    if (last && last.mark === pane.since && (last.screen === shows || this.windows.holds(host, pane.id))) return last.asked;
+    return this.windows.hold(host, exec, pane.id, async (room) => {
+      const asked = room === 'tall' ? await readQuestion(exec, pane) : menuOf(agent, screen);
+      // A terminal that goes leaves the window as low as it was: it is then made tall.
+      if (room === 'tall' || room === 'own') this.asked.set(key, { screen: shows, mark: pane.since, asked });
+      else this.asked.delete(key);
+      return asked;
+    });
+  }
+
   /** What `asksNothing` says of a pane, looked at once for the devices that ask at once. */
   asksNothing(host: string, exec: TmuxExec, pane: Pick<PaneInfo, 'id' | 'agent' | 'since'>): Promise<boolean> {
     const key = `${host} ${pane.id}`;
@@ -383,5 +440,6 @@ export class QuestionReader {
     this.entries.delete(`${host} ${pane}`);
     this.nothing.delete(`${host} ${pane}`);
     this.unread.delete(`${host} ${pane}`);
+    this.asked.delete(`${host} ${pane}`);
   }
 }

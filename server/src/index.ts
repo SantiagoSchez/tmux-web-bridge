@@ -37,6 +37,7 @@ import { GitHubService, GitHubSetupError } from './github.js';
 import { extTargets, launchTask, listBranches, type TaskItem, withMachineAgent } from './tasks.js';
 import { BoardError, EXT_KINDS, TaskBoard } from './board.js';
 import { taskReplyRoutes } from './task-replies.js';
+import { TallWindows } from './tall-window.js';
 import { machineAccountPast } from '../../shared/rotation.js';
 import { isCardRef, TrelloNotFoundError, TrelloService, TrelloSetupError } from './trello.js';
 import { workItemError } from './work-item-errors.js';
@@ -133,14 +134,16 @@ const settings = new SettingsStore(config.dataDir);
 /** Each machine's last connected spaces: a space seen under another name in a later snapshot was renamed, and its palette follows. */
 const spaceRenames = new SpaceRenames();
 const push = new PushService(config, () => quietReason(settings.value.mute, settings.value.quietHours, new Date()));
-const notifier = new Notifier(config, hosts, push, conns);
+/** The windows made tall to read a question that does not fit in its pane: one for all who read, and for the previews. */
+const tallWindows = new TallWindows();
+const notifier = new Notifier(config, hosts, push, conns, tallWindows);
 // The GitHub Copilot accounts of the machines' Copilot CLI and their month's usage (copilot-usage.ts).
 const copilotUsage = new CopilotUsageWatch({
   hosts: () => hostOrder.list.map((id) => hosts.get(id)).filter((h): h is HostMonitor => !!h),
   push,
   dataDir: config.dataDir,
 });
-const previews = new PreviewCache(hosts);
+const previews = new PreviewCache(hosts, tallWindows);
 const updates = new UpdateChecker(config.dataDir);
 /** The named tokens of Settings › Tokens de acceso: the status route and the extension's API (/api/ext/*), each read-only or read-write. */
 const accessTokens = new AccessTokenStore(config.dataDir);
@@ -2019,7 +2022,7 @@ app.post('/api/respond', async (req, reply) => {
   try {
     // As the machine is now: its pane may have gone into copy mode since the last poll.
     await host.refresh();
-    if (!(await respondToChoice(host, body.pane!, body.key!, body.fingerprint))) {
+    if (!(await respondToChoice(host, body.pane!, body.key!, body.fingerprint, tallWindows))) {
       return reply.code(409).send({ ok: false, error: 'la pregunta ya no está' });
     }
   } catch (err) {
@@ -2034,7 +2037,7 @@ app.post('/api/respond', async (req, reply) => {
 
 // ---------------------------------------------------------------- answering and writing from «Tareas»
 
-taskReplyRoutes(app, { board, hosts, locks: paneLocks });
+taskReplyRoutes(app, { board, hosts, locks: paneLocks, windows: tallWindows });
 
 // ---------------------------------------------------------------- agent messages
 

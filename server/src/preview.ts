@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import type { PanePreview, PreviewsResponse } from '../../shared/types.js';
 import type { HostMonitor } from './host.js';
+import type { TallWindows } from './tall-window.js';
 
 /** A capture younger than this is served as is: the grid polls every 2 s, maybe from several browsers. */
 const FRESH_MS = 1500;
@@ -38,7 +39,10 @@ export class PreviewCache {
   /** Line that precedes each pane's capture; random, so no screen can fake it. */
   private readonly mark = `twb-preview-${randomBytes(6).toString('hex')}`;
 
-  constructor(private readonly hosts: Map<string, HostMonitor>) {}
+  constructor(
+    private readonly hosts: Map<string, HostMonitor>,
+    private readonly windows: TallWindows,
+  ) {}
 
   /** The screens that changed after `since`: of every pane, or of the one of `only`, which is not alive when it is gone. */
   async get(since: number, only?: PaneKey): Promise<PreviewsResponse> {
@@ -106,7 +110,15 @@ export class PreviewCache {
     }
     const screens = await this.screens(host, [...targets]);
     const prev = this.entries.get(host.id);
-    this.entries.set(host.id, new Map([...screens].map(([id, screen]) => [id, this.entry(screen, prev?.get(id))])));
+    const entries = new Map<string, Entry>();
+    for (const id of targets) {
+      const screen = screens.get(id);
+      const old = prev?.get(id);
+      // One left out, its window tall just now, keeps the screen it had.
+      const entry = screen ? this.entry(screen, old) : old;
+      if (entry) entries.set(id, entry);
+    }
+    this.entries.set(host.id, entries);
   }
 
   /** A screen with the revision of its last change: a new one when it differs from the one before. */
@@ -115,10 +127,14 @@ export class PreviewCache {
     return { ...preview, rev: same ? old.rev : ++this.rev };
   }
 
-  /** The screens of these panes, from one tmux command. */
+  /**
+   * The screens of these panes, from one tmux command. A pane whose window is tall to read its question
+   * is left out: what it shows is not its own screen.
+   */
   private async screens(host: HostMonitor, targets: string[]): Promise<Map<string, PanePreview>> {
+    const own = (id: string) => !this.windows.holds(host.id, id);
     const args: string[] = [];
-    for (const id of targets) {
+    for (const id of targets.filter(own)) {
       if (args.length) args.push(';');
       args.push(
         'display-message', '-p', '-t', id, `${this.mark} #{pane_id} #{pane_left} #{pane_top} #{pane_width} #{pane_height} #{window_width} #{window_height}`,
@@ -144,6 +160,8 @@ export class PreviewCache {
       } else cur?.lines.push(line);
     }
     flush();
+    // Made tall while the capture was on the way.
+    for (const id of screens.keys()) if (!own(id)) screens.delete(id);
     return screens;
   }
 }

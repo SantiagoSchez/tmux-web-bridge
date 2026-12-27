@@ -23,6 +23,8 @@ const PROMPT_OR_SHELL = /^[❯!](?:\s|$)/;
 
 const ESCAPE = /\x1b(?:\[[0-9;:?]*[A-Za-z]|\][^\x07\x1b]*(?:\x07|\x1b\\)|.)/g;
 const plain = (screen: string): string[] => screen.replace(ESCAPE, '').split('\n');
+/** The line over a question's box that says for how long it has waited, cut to what the count leaves. */
+const WAITING = /^\s*\S\s+Asking user\b/;
 
 /** The box between the last two rules of the rows, when its first row starts as `prompt` says; the rules have the pane's width. */
 function boxBetweenRules(rows: string[], prompt: RegExp): InputBox | null {
@@ -105,6 +107,11 @@ const QUESTION_ROW = /^ \S/;
  * of the question's own may start with «Other» too.
  */
 const WRITE_IN = ['Other (type your answer)', 'Other (type your answer below)'];
+/**
+ * The most rows Copilot leaves over the box of a question that does not fit in its pane: its tabs, a
+ * blank and a row of the conversation. Nothing else marks a list cut there.
+ */
+const ROWS_OVER_A_FULL_BOX = 3;
 /** What heads every question, which is not the question itself. */
 const QUESTION_HEAD = /^Copilot needs information\.?$/;
 
@@ -128,6 +135,10 @@ function questionFooter(rows: string[]): number {
  * is the row to type an answer of one's own (`Other (type your answer)`). The question is what says
  * something between the head (or the rule above it) and the field's label (`Color:`), its rows joined.
  * Its identity is every row under that rule down to the last option offered, without the cursor.
+ *
+ * A box that takes all the pane gives it may leave options out, and is no menu when it can tell: with no
+ * row to type in under the list, or with the cursor past the first option shown, as a list scrolled to
+ * its end has it. A form of another MCP server has no such row, and is read where its box has room left.
  */
 export function parseQuestion(screen: string): ChoicePrompt | null {
   const rows = plain(screen).map((r) => r.trimEnd());
@@ -168,6 +179,9 @@ export function parseQuestion(screen: string): ChoicePrompt | null {
   const question = asked.join(' ') || undefined;
   // `i` stopped at the box's rule or at the head under it.
   while (i >= 0 && !RULE.test(rows[i]!)) i--;
+  // A rule on the first row is no whole pane of Copilot's, which has its tabs there.
+  const full = i < 0 || (i > 0 && i <= ROWS_OVER_A_FULL_BOX);
+  if (full && (!writeIn || chosen > 0)) return null;
   // These options take no number, so only the cursor's own `❯` goes: any other sign is an option's text.
   const cursor = answerable.find((o) => o.selected)?.top;
   const identity = rows
@@ -332,6 +346,7 @@ export const copilot: AgentProvider = {
   boxHoldsAttachment,
   clearKeys: claude.clearKeys,
   parseChoices,
+  steady: (screen) => screen.split('\n').filter((row) => !WAITING.test(row)).join('\n'),
   answerKeys,
   leaveField,
   freeAnswer,

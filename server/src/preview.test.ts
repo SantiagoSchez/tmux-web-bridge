@@ -2,15 +2,17 @@ import assert from 'node:assert/strict';
 import { after, before, describe, test, type TestContext } from 'node:test';
 import type { PreviewsResponse } from '../../shared/types.js';
 import { startHub, type TestHub } from './fixtures/hub.js';
+import { lowPane } from './fixtures/low-pane.js';
 import type { HostMonitor } from './host.js';
 import { PreviewCache } from './preview.js';
+import { TallWindows } from './tall-window.js';
 
 // The screens of the panes: every one for the windows grid, or one for the detail of a task.
 
 /** A machine whose tmux answers each pane's capture with the text of `screens`, and notes which panes it was asked for. */
-function machine(screens: Record<string, string>) {
+function machine(screens: Record<string, string>, windows = new TallWindows()) {
   const asked: string[][] = [];
-  const state = { status: 'ok', fails: false };
+  const state = { status: 'ok', fails: false, meanwhile: async () => {} };
   const panes = () => Object.keys(screens).map((id, i) => ({ id, active: i === 0 }));
   const host = {
     id: 'linux-box',
@@ -24,11 +26,12 @@ function machine(screens: Record<string, string>) {
         asked.push(captured);
         if (state.fails) throw new Error("can't find pane");
         const mark = args.find((a) => a.startsWith('twb-preview-'))!.split(' ')[0];
+        await state.meanwhile();
         return captured.map((id) => `${mark} ${id} 0 0 80 24 80 24\n${screens[id]}\n`).join('');
       },
     },
   };
-  return { asked, state, cache: new PreviewCache(new Map([['linux-box', host as unknown as HostMonitor]])) };
+  return { asked, state, cache: new PreviewCache(new Map([['linux-box', host as unknown as HostMonitor]]), windows) };
 }
 
 const ONE = { host: 'linux-box', pane: '%2' };
@@ -106,6 +109,50 @@ test('a capture that fails keeps the screen it had', async (t) => {
   state.fails = true;
   t.mock.timers.tick(2000);
   assert.equal((await cache.get(0, ONE)).panes['linux-box:%2']?.text, 'dos');
+});
+
+/** What makes the window of `%1` tall to read its question, and puts it back. */
+const tallFor = (windows: TallWindows, use: () => Promise<unknown>) => windows.hold('linux-box', lowPane('', '').exec, '%1', use);
+const FIRST = { host: 'linux-box', pane: '%1' };
+
+test('a pane whose window is tall to read its question keeps the screen it had, in the grid and alone', async (t) => {
+  clock(t);
+  const screens = { '%1': 'uno', '%2': 'dos' };
+  const windows = new TallWindows();
+  const { cache, asked } = machine(screens, windows);
+  const grid = await cache.get(0);
+  const alone = await cache.get(0, FIRST);
+  await tallFor(windows, async () => {
+    screens['%1'] = 'uno, en alto';
+    screens['%2'] = 'dos y medio';
+    t.mock.timers.tick(2000);
+    const now = await cache.get(grid.rev);
+    assert.deepEqual(Object.keys(now.panes), ['linux-box:%2']);
+    assert.deepEqual(now.alive.sort(), ['linux-box:%1', 'linux-box:%2']);
+    const one = await cache.get(alone.rev, FIRST);
+    assert.deepEqual([one.panes, one.alive], [{}, ['linux-box:%1']]);
+    assert.equal((await cache.get(0, FIRST)).panes['linux-box:%1']?.text, 'uno');
+  });
+  // Not one capture of the pane while its window was tall.
+  assert.deepEqual(asked.slice(2), [['%2']]);
+  // A moment after it is put back, its screen is read again.
+  screens['%1'] = 'uno, otra vez';
+  t.mock.timers.tick(2000);
+  assert.equal((await cache.get(grid.rev)).panes['linux-box:%1']?.text, 'uno, otra vez');
+});
+
+test('a screen captured while the window of its pane was made tall is not taken', async (t) => {
+  clock(t);
+  const screens = { '%1': 'uno' };
+  const windows = new TallWindows();
+  const { cache, state } = machine(screens, windows);
+  await cache.get(0);
+  await cache.get(0, FIRST);
+  screens['%1'] = 'uno, en alto';
+  state.meanwhile = async () => void (await tallFor(windows, async () => {}));
+  t.mock.timers.tick(2000);
+  assert.equal((await cache.get(0)).panes['linux-box:%1']?.text, 'uno');
+  assert.equal((await cache.get(0, FIRST)).panes['linux-box:%1']?.text, 'uno');
 });
 
 describe('GET /api/previews, on a listening hub', () => {

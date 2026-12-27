@@ -78,6 +78,8 @@ const RULE_ROW = /^[─━]+$/;
 const OWNER_MESSAGE = /^> /;
 /** Under the options of a box that does not fit in the pane: how many of its rows are out of sight. */
 const HIDDEN_ROWS = /^\s*↑ \d+ more lines?\s*$/;
+/** Under a list that does not fit in the pane, how many of its options are out of sight: no part of the option over it. */
+const MORE_BELOW = /^\s*↓ \d+ more\s*$/;
 
 /** The length of a row in characters, without the blanks at its end. */
 const rowLength = (row: string): number => [...row.trimEnd()].length;
@@ -229,6 +231,7 @@ function findMenu(rows: string[], bottomLines: number, wrapped?: WrappedText): M
     let text = `${m[4] ?? ''}${m[5]}`;
     while (i + height < end) {
       const next = lines[i + height];
+      if (MORE_BELOW.test(next)) break;
       const join = next.trim() ? (wrapped?.(lines[i + height - 1], next, lines) ?? null) : null;
       if (join !== null) {
         text = text.trimEnd() + join + next.trim();

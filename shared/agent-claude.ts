@@ -116,32 +116,54 @@ function lowestSeenBox(rows: string[]): SeenBox | null {
 
 const ESCAPE = /\x1b(?:\[([0-9;:?]*)([A-Za-z])|\][^\x07\x1b]*(?:\x07|\x1b\\)|.)/g;
 
-/** Whether an SGR's parameters leave the text faint, from `faint` before it. Colour arguments (38;5;n, 38;2;r;g;b) are skipped, so their numbers are never read as codes. */
-function faintAfter(params: string, faint: boolean): boolean {
+/** What of the style of the cells `readBox` and `readField` care about: faint text, and the inverse video of the cursor Claude Code draws. */
+interface CellStyle {
+  faint: boolean;
+  inverse: boolean;
+}
+
+/** The style an SGR's parameters leave, from `style` before it. Colour arguments (38;5;n, 38;2;r;g;b) are skipped, so their numbers are never read as codes. */
+function styleAfter(params: string, style: CellStyle): CellStyle {
+  let { faint, inverse } = style;
   const codes = params.split(';').map((p) => Number(p.split(':')[0]) || 0);
   for (let i = 0; i < codes.length; i++) {
     const c = codes[i];
     if (c === 38 || c === 48 || c === 58) i += codes[i + 1] === 5 ? 2 : codes[i + 1] === 2 ? 4 : 0;
     else if (c === 2) faint = true;
-    else if (c === 0 || c === 22) faint = false;
+    else if (c === 22) faint = false;
+    else if (c === 7) inverse = true;
+    else if (c === 27) inverse = false;
+    else if (c === 0) faint = inverse = false;
   }
-  return faint;
+  return { faint, inverse };
 }
 
-/** A row of `capture-pane -e` as plain text, its faint cells blank. Faintness carries over from row to row, as on the terminal. */
+/**
+ * A row of `capture-pane -e` as plain text, its faint cells blank. Faintness carries over from row to
+ * row, as on the terminal. Claude Code draws its cursor as one inverse cell, which over a faint
+ * placeholder is not faint itself: it is blank too.
+ */
 function plainRows(screen: string): string[] {
-  let faint = false;
+  let style: CellStyle = { faint: false, inverse: false };
   return screen.split('\n').map((line) => {
-    let out = '';
+    const out: string[] = [];
+    // Where a run of one inverse cell was written, until the next run says whether it was the cursor on a placeholder.
+    let cursor: number | null = null;
+    const write = (text: string) => {
+      const cells = [...text];
+      if (!cells.length) return;
+      if (cursor !== null && style.faint) out[cursor] = ' ';
+      cursor = cells.length === 1 && style.inverse && !style.faint ? out.length : null;
+      for (const cell of cells) out.push(style.faint ? ' ' : cell);
+    };
     let last = 0;
     for (const m of line.matchAll(ESCAPE)) {
-      const text = line.slice(last, m.index);
-      out += faint ? ' '.repeat([...text].length) : text;
+      write(line.slice(last, m.index));
       last = m.index + m[0].length;
-      if (m[2] === 'm') faint = faintAfter(m[1] ?? '', faint);
+      if (m[2] === 'm') style = styleAfter(m[1] ?? '', style);
     }
-    const rest = line.slice(last);
-    return out + (faint ? ' '.repeat([...rest].length) : rest);
+    write(line.slice(last));
+    return out.join('');
   });
 }
 
@@ -254,8 +276,8 @@ function isQuestion(below: string[]): boolean {
   const rest = below.map((row) => row.trim()).join(' ');
   return QUESTION_FOOTER.test(rest) || (CONFIRM_FOOTER.test(rest) && below.some((row) => MOVES_ON.test(row) || ON_MOVES_ON.test(row)));
 }
-/** Under the options of a question too tall for its pane: how many are out of sight. */
-const HIDDEN_OPTIONS = /\+\d+ more options?\b/;
+/** Under the options of a question too tall for its pane: how many are out of sight, in either of its forms. */
+const HIDDEN_OPTIONS = /\+\d+ more options?\b|(?:^| )↓ \d+ more(?: |$)/;
 /** The last option of an older question, under the row to write in: it leaves the question to talk it over. */
 const CHAT = 'Chat about this';
 /** The options of the step that ends several questions, which reviews their answers. */
@@ -278,10 +300,19 @@ const freeOptionAt: FreeOptionAt = (options, below) => {
  */
 const labelRows = (below: string[]): LabelRows => ({ join: joinRows, described: isQuestion(below) });
 
+/**
+ * Whether the screen ends in the footer of a question or of a dialog: its menu is then looked for in
+ * every row, as a question with long descriptions takes more than a menu is otherwise looked for in.
+ */
+function endsInMenu(screen: string): boolean {
+  const last = screen.replace(ESCAPE, '').split('\n').map((row) => row.trim()).filter(Boolean).slice(-4).join(' ');
+  return QUESTION_FOOTER.test(last) || CONFIRM_FOOTER.test(last);
+}
+
 /** The choice menu Claude Code shows at the bottom of a screen, or null, also when only some of its options are in sight. */
 function choices(screen: string): ChoicePrompt | null {
   let hidden = false;
-  const prompt = parseChoices(screen, undefined, freeOptionAt, undefined, (below) => {
+  const prompt = parseChoices(screen, endsInMenu(screen) ? Infinity : undefined, freeOptionAt, undefined, (below) => {
     hidden = HIDDEN_OPTIONS.test(below.map((row) => row.trim()).join(' '));
     return labelRows(below);
   });

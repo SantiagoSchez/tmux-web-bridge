@@ -140,6 +140,20 @@
 - [x] R2.3 The nitpicks: the doc comment left above `QUESTION_FOOTER`, the `long` parameter of `originLink` that every caller passes, and the touch targets of the board that write `44px` instead of `var(--tap)`.
 - [x] R2.4 Commit the group with `/ka:commit` once the full test commands pass.
 
+## Fix of the owner's review
+
+The owner tried the branch on a phone and could not answer from the board: the window was too low for the question (D18).
+
+- [x] O.1 Delegate this group to `ka-developer`: layer server (with `shared/`), tasks O.2 to O.6, `design.md` (D18) and the deltas of `task-agent-reply` and `push-notifications`.
+- [x] O.2 The parsers: `↓ N more` is hidden options, a Claude Code question taller than 24 rows is read, and a Copilot CLI question cut without a mark is not taken as whole in a low pane. Verify in the tests of `shared/`'s agents with real screens of both agents at several heights, saved as fixtures with invented texts, failing first.
+- [x] O.3 The hold that makes a window tall (D18), in a module of its own. Verify against a real tmux of its own: the size and the layout come back, a window with a client or with a `window-size` of its own is not touched, a client that arrives keeps its size, and two holds at once resize once.
+- [x] O.4 `readQuestion`, `answerQuestion`, the notice's menu and its button go through the hold, once per question while the board polls. Verify in `server/src/answers.test.ts`, `task-replies.test.ts` and `notifications.test.ts`, failing first.
+- [x] O.5 The previews keep the last screen of a window in a hold. Verify in `server/src/preview.test.ts`, failing first.
+- [x] O.6 With a real Claude Code and Copilot CLI against a local fake model, on an isolated hub: read and answer from the board a question of four long options in a window of 48x15, with one option out of sight, several answers and a free text. Output: what each did and the size of the window after it.
+  - Real Claude Code 2.1.358 and Copilot CLI 1.0.129 at 48x15, through the board's routes: an option out of sight, a free text, and several answers (with a text in Claude Code) were read whole, answered and taken, and each window was 48x15 again. Antigravity was not run.
+- [x] O.7 Commit the group with `/ka:commit` once the full test commands pass.
+- [x] O.8 Run `/opsx:verify`, update `docs/dev-standards/server-standards.md` if the hold is a pattern others must follow, and the changelog entry if what it says changed.
+
 ## 12. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
@@ -162,7 +176,7 @@
 - [x] 14.1 Run `/opsx:verify agentic-task-board` and fix what it reports through the artifacts. If a file changed after group 12, run its test commands again and commit with `/ka:commit`.
 - [x] 14.2 Run `/ka:adversarial-review agentic-task-board`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions and ask its questions; its blockers go in a group «Fix of the review before the pull request».
 - [x] 14.3 Open the pull request with `/ka:commit --pr`.
-- [x] 14.4 Run `/ka:review-pr` in rounds, recording each one, until `ka review-rounds gate` passes; then offer the suggestions routed to `follow-up`.
+- [ ] 14.4 Run `/ka:review-pr` in rounds, recording each one, until `ka review-rounds gate` passes; then offer the suggestions routed to `follow-up`.
 
 ## 15. Update the feature catalogue
 <!-- ka-step: 7 -->
@@ -179,7 +193,8 @@
 ## 17. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 17.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies), asked first.
+- [x] 17.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies), asked first.
+  - at dea9279b1345dac602923168c697e6d731d06073: the owner said yes; `deploy` moved from b5929f5 and the hub answers with that commit
 - [ ] 17.2 Ask who reviews the pull request, wait for the approval or for the owner to take it as good, and record it with `ka review-rounds human-review`. For the owner to try: the board on a real phone, with its keyboard over the free answer and its back button.
 
 ## 18. features-check before the archive

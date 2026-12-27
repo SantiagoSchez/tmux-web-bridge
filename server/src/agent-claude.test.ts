@@ -458,3 +458,47 @@ test('«enter to confirm» alone is no question: other dialogs say it, and their
   assert.equal(prompt.freeRow, undefined);
   assert.deepEqual(prompt.choices.map((c) => c.label), ['Yes, proceed with the work in this folder', 'No, exit']);
 });
+
+// Claude Code 2.1.358 asking four options of six rows each in panes of 48 columns: whole from 34 rows up.
+const tall = (name: string) => claude.parseChoices(capture(`2.1.358-question-tall-${name}`));
+const TALL = ['Por precio, de menor a mayor', 'Por novedad', 'Por nombre', 'Como está ahora'];
+
+test('a question that says it has options out of sight is no menu, as «+N more options» or as «↓ N more»', () => {
+  for (const name of ['15', '24', 'multi-24']) assert.equal(tall(name), null, name);
+});
+
+test('a question of more than 24 rows is read whole, its labels without their descriptions', () => {
+  for (const [name, checked] of [['34', undefined], ['200', undefined], ['multi-34', false], ['multi-200', false]] as const) {
+    const prompt = tall(name);
+    assert.ok(prompt, name);
+    assert.deepEqual(prompt.choices.map((c) => c.label.replace(/^\[ \] | \(Recommended\)/g, '')), TALL, name);
+    assert.deepEqual(prompt.choices.map((c) => c.checked), TALL.map(() => checked), name);
+    assert.equal(prompt.freeRow?.key, '5', name);
+  }
+});
+
+test('a question read low but whole and read in a tall pane is the same one', () => {
+  for (const [low, high] of [['34', '200'], ['multi-60', 'multi-200']] as const) {
+    assert.ok(tall(low), low);
+    assert.equal(tall(low)!.identity, tall(high)!.identity, low);
+  }
+});
+
+test('only the footer of a question makes its menu be looked for further up than the last 24 rows', () => {
+  const echoed = ['❯ 1. lee el código', '  2. pregúntame el color', ...Array<string>(30).fill('● Hecho.'), '─'.repeat(48), '❯ ', '─'.repeat(48), '  ⏵⏵ auto mode on (shift+tab to cycle)'];
+  assert.equal(claude.parseChoices(echoed.join('\n')), null);
+});
+
+test('a placeholder under the cursor Claude Code draws is still a placeholder: its first cell is not typed text', () => {
+  assert.deepEqual(field('2.1.358-question-field-cursor-40'), { text: '' });
+  assert.equal(readBox(current(`❯ ${E}7mT${E}0;2mry "fix lint errors"${E}0m`)), 'empty');
+  assert.equal(readBox(current(`❯ ${E}7m${E}39mT${E}27m${E}2mry "fix lint errors"${E}0m`)), 'empty');
+});
+
+test('the cell under the cursor counts when what follows it was typed, or when something typed comes before', () => {
+  assert.equal(readBox(current(`❯ ${E}7mh${E}27mola`)), 'text');
+  // Nothing but padding follows it.
+  assert.equal(readBox(current(`❯ ${E}7mh${E}27m    `)), 'text');
+  // The cursor on the first cell of a faint suggestion, after what was typed.
+  assert.equal(readBox(current(`❯ /co${E}7mm${E}0;2mmit${E}0m`)), 'text');
+});

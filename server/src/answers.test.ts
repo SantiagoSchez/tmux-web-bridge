@@ -4,7 +4,9 @@ import type { PaneInfo } from '../../shared/types.js';
 import { answerQuestion, asksNothing, fingerprintOf, PaneLocks, QuestionReader, readQuestion, taskQuestion } from './answers.js';
 import { BoardError } from './board.js';
 import type { TmuxExec } from './exec.js';
+import { lowPane } from './fixtures/low-pane.js';
 import { capture, plainScreen } from './fixtures/screen.js';
+import { TallWindows } from './tall-window.js';
 
 // The tmux of a machine is the boundary: a pane whose screens are those the agents drew
 // (fixtures/) and change with the keys that reach it, so what is asserted is what was typed.
@@ -439,8 +441,8 @@ test('a question wrapped over several rows keeps them all, and the review of the
 test('the screen of a pane is read once for the devices that ask at once, and again when it is old or answered', async () => {
   let reads = 0;
   let now = 0;
-  const exec = { run: async () => (reads++, CLAUDE_ONE) } as unknown as TmuxExec;
-  const reader = new QuestionReader(() => now);
+  const exec = { run: async (args: string[]) => (args[0] === 'capture-pane' && reads++, CLAUDE_ONE) } as unknown as TmuxExec;
+  const reader = new QuestionReader(new TallWindows(), () => now);
   const both = await Promise.all([reader.read('mac', exec, CLAUDE), reader.read('mac', exec, CLAUDE)]);
   assert.equal(reads, 1);
   assert.equal(both[0]?.text, '¿Qué base de datos?');
@@ -458,8 +460,8 @@ test('the screen of a pane is read once for the devices that ask at once, and ag
 /** A reader, the clock it looks at and the screen of the pane it reads, which the test changes. */
 function reading(screen: string) {
   const pane = { screen, reads: 0, now: 0 };
-  const exec = { run: async () => (pane.reads++, pane.screen) } as unknown as TmuxExec;
-  const reader = new QuestionReader(() => pane.now);
+  const exec = { run: async (args: string[]) => (args[0] === 'capture-pane' && pane.reads++, pane.screen) } as unknown as TmuxExec;
+  const reader = new QuestionReader(new TallWindows(), () => pane.now);
   const at = (now: number, since = 100) => ((pane.now = now), reader.read('mac', exec, { ...CLAUDE, since }));
   return { pane, reader, at };
 }
@@ -471,7 +473,7 @@ test('a screen that cannot be read is no question, once it has been so for a few
   assert.equal(await at(3000), null);
 
   let now = 0;
-  const other = new QuestionReader(() => now);
+  const other = new QuestionReader(new TallWindows(), () => now);
   const down = { run: async () => Promise.reject(new Error('ssh: no route to host')) } as unknown as TmuxExec;
   assert.equal(await other.read('linux-box', down, CLAUDE), undefined);
   now = 3000;
@@ -602,7 +604,7 @@ test('whether a marked pane asks nothing is looked at once for the devices that 
   let looks = 0;
   let now = 0;
   const exec = { run: async () => (looks++, capture('2.1.337-empty')) } as unknown as TmuxExec;
-  const reader = new QuestionReader(() => now);
+  const reader = new QuestionReader(new TallWindows(), () => now);
   const pane = marked('claude');
   const ask = () => reader.asksNothing('mac', exec, pane);
   assert.deepEqual(await Promise.all([ask(), ask()]), [true, true]);
@@ -642,4 +644,83 @@ test('a question with several answers and wrapped options is answered in a narro
     log: ['keys 1', 'keys Down Down Down', 'keys Enter'],
     refused: null,
   });
+});
+
+// A question that does not fit in its pane: the window is made tall to read it, once per question.
+
+const CUT = capture('2.1.358-question-tall-15');
+const WHOLE = capture('2.1.358-question-tall-200');
+
+/** A reader of the pane `lowPane` gives, and its question at each moment. */
+function lowReading(low: string, tall: string) {
+  const { pane, exec } = lowPane(low, tall);
+  const clock = { now: 0 };
+  const reader = new QuestionReader(new TallWindows(), () => clock.now);
+  const at = (now: number, since = 100, agent = CLAUDE) => ((clock.now = now), reader.read('mac', exec, { ...agent, since }));
+  return { pane, reader, at };
+}
+
+test('a question too tall for its pane is read whole, its window made tall once while its screen stays the same', async () => {
+  const { pane, reader, at } = lowReading(CUT, WHOLE);
+  assert.equal((await at(0))?.options.length, 4);
+  assert.deepEqual([pane.resizes, pane.rows], [['200', '15'], 15]);
+  assert.equal((await at(2000))?.options.length, 4);
+  assert.equal((await at(4000))?.options.length, 4);
+  assert.deepEqual(pane.resizes, ['200', '15']);
+  // Another question in the same mark, then the pane marked again, then an answer typed: each a moment
+  // after the window was put back, which until then may still be drawing itself.
+  const drawn = () => new Promise((r) => setTimeout(r, 600));
+  await drawn();
+  pane.low = CUT.replace('catálogo 1', 'catálogo 2');
+  pane.tall = WHOLE.replace('catálogo 1', 'catálogo 2');
+  assert.match((await at(6000))!.text, /catálogo 2/);
+  assert.equal(pane.resizes.length, 4);
+  await drawn();
+  await at(8000, 7000);
+  assert.equal(pane.resizes.length, 6);
+  reader.forget('mac', '%1');
+  await at(10_000, 7000);
+  assert.equal(pane.resizes.length, 8);
+});
+
+test('a question that cannot be read in a tall window either does not make it tall at every poll', async () => {
+  const { pane, at } = lowReading(CUT, CUT);
+  assert.equal(await at(0), undefined);
+  assert.equal(await at(2000), undefined);
+  assert.equal(await at(4000), null);
+  assert.deepEqual(pane.resizes, ['200', '15']);
+});
+
+test('a window a terminal shows is not made tall for its question, and is once the terminal goes', async () => {
+  const { pane, at } = lowReading(CUT, WHOLE);
+  pane.clients = 1;
+  assert.equal(await at(0), undefined);
+  assert.equal(await at(3000), null);
+  assert.deepEqual(pane.resizes, []);
+  // The window keeps its size when a terminal goes.
+  pane.clients = 0;
+  assert.equal((await at(5000))?.options.length, 4);
+  assert.deepEqual(pane.resizes, ['200', '15']);
+});
+
+test('what moves on its own on the screen of a waiting Copilot CLI does not make its window tall again', async () => {
+  const waiting = (time: string, cut: string) => `○ Asking user ¿Cómo ordeno el catálo${cut}… ${time}\n\n` + capture('question-low-15', 'copilot');
+  const { pane, at } = lowReading(waiting('9s', 'go'), capture('question-tall-200', 'copilot'));
+  assert.equal((await at(0, 100, COPILOT))?.options.length, 4);
+  pane.low = waiting('10s', 'g');
+  assert.equal((await at(2000, 100, COPILOT))?.options.length, 4);
+  assert.deepEqual(pane.resizes, ['200', '15']);
+});
+
+test('an answer to a question a terminal cuts is told to be given there, and one to a question that went says so', async () => {
+  const refused = async (screen: string, room: 'shown' | 'own') => {
+    const tmux = fakeTmux(screen);
+    await assert.rejects(answerQuestion(tmux.exec, CLAUDE, { fingerprint: 'x', options: ['1'] }, FAST, room), (err: Error) => err instanceof BoardError && err.message !== '');
+    assert.deepEqual(tmux.log, []);
+    return answerQuestion(tmux.exec, CLAUDE, { fingerprint: 'x', options: ['1'] }, FAST, room).catch((err: BoardError) => `${err.status} ${err.message}`);
+  };
+  assert.equal(await refused(CUT, 'shown'), '409 La pregunta no cabe en su ventana, abierta en una terminal: contéstala allí');
+  assert.equal(await refused(CUT, 'own'), GONE);
+  // Its input box shows: nothing is asked any more.
+  assert.equal(await refused(capture('2.1.337-empty'), 'shown'), GONE);
 });

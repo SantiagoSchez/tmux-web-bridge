@@ -95,6 +95,12 @@ When the agent's question has a field for the owner's own words, the card and th
 - **WHEN** the owner presses «Otra respuesta…», writes «MariaDB, como en producción» and presses «Responder»
 - **THEN** Claude Code takes «MariaDB, como en producción» as the answer
 
+#### Scenario: The agent's cursor on an empty field
+
+- **GIVEN** a question of Claude Code whose empty field shows its cursor drawn over the first letter of the field's placeholder
+- **WHEN** the owner sends a free answer
+- **THEN** the hub takes the field as empty, and Claude Code gets that answer
+
 #### Scenario: With options ticked
 
 - **GIVEN** a question that takes several answers and has a field for the owner's words
@@ -173,21 +179,69 @@ When the agent asks several questions at once, the task SHALL show the one the a
 - **WHEN** the owner answers the first one on the card
 - **THEN** the card shows the second one and, once it is answered, the options to submit the answers or to cancel
 
+### Requirement: A question is read whole whatever the height of its window
+
+A question SHALL show on the board, and take its answer, with every option, also when its window is too low to draw them all, as a phone's keyboard leaves it. When no terminal shows that window, the hub SHALL make it taller for the moment it takes to read the question or to type the answer, once per question, and SHALL leave it as it was. It SHALL never change the size of a window that some terminal shows, nor of one whose size the owner fixed.
+
+#### Scenario: A question longer than its window
+
+- **GIVEN** a Claude Code question of four options in a window of 48 columns and 15 rows, which shows the first one and that there are more, and that no terminal shows
+- **WHEN** the owner looks at the card
+- **THEN** it offers the four options and the free answer
+- **AND** the window has its 48 columns and 15 rows again
+
+#### Scenario: An option out of sight is picked
+
+- **GIVEN** that same question on the card
+- **WHEN** the owner presses its third option
+- **THEN** Claude Code goes on with the third option, and the window has its size again
+
+#### Scenario: An agent that does not say there is more
+
+- **GIVEN** a Copilot CLI question of four options in a window of 15 rows, which shows only the first one and nothing that tells there are more
+- **WHEN** the owner looks at the card
+- **THEN** it offers the four options
+
+#### Scenario: Long descriptions
+
+- **GIVEN** a Claude Code question whose four options take six rows each, in a window where all of them are in sight
+- **WHEN** the owner looks at the card
+- **THEN** it offers the four options, without their descriptions
+
+#### Scenario: A split window
+
+- **GIVEN** a window split in two panes, one of them with a question that does not fit in it
+- **WHEN** the hub reads that question
+- **THEN** every pane of the window has again the place and the size it had
+
+#### Scenario: A question that stays on the board
+
+- **GIVEN** a board open for a minute on a question longer than its window
+- **WHEN** nothing changes on that window's screen
+- **THEN** the hub made it taller only once
+
+#### Scenario: A terminal opens meanwhile
+
+- **GIVEN** a window the hub made taller to read its question
+- **WHEN** the owner opens it in a terminal before the hub is done, or the hub stops there
+- **THEN** the window takes the size of that terminal
+
+#### Scenario: The screen on the detail
+
+- **GIVEN** the detail of a task open, with its window's screen
+- **WHEN** the hub makes that window taller to read its question
+- **THEN** the detail goes on showing the screen at the window's own size
+
 ### Requirement: A question the hub cannot read offers the window
 
-When a window waits for an answer or a permission that the hub cannot read on its screen, the card and the detail SHALL say that the question has to be answered in the terminal, with «Ver ventana», and SHALL show no options. When the screen shows no question at all but the agent's input box, as after a refused permission, they SHALL say that it asks nothing any more, and the detail SHALL offer «Escríbele algo».
+When a window waits for an answer or a permission that the hub cannot read whole on its screen, the card and the detail SHALL say that the question has to be answered in the terminal, with «Ver ventana», and SHALL show no options. When the screen shows no question at all but the agent's input box, as after a refused permission, they SHALL say that it asks nothing any more, and the detail SHALL offer «Escríbele algo».
 
-#### Scenario: A question too long for the pane
+#### Scenario: A low window that a terminal shows
 
-- **GIVEN** a question whose options do not fit in the pane
-- **WHEN** the owner looks at the card
-- **THEN** it says that the question has to be answered in the terminal, and «Ver ventana» opens it
-
-#### Scenario: Some of its options in sight
-
-- **GIVEN** a question of five options in a low pane, which shows the first two and that there are three more
+- **GIVEN** a question of five options in a window that the owner has open in a terminal, too low for them, which shows the first two and that there are three more
 - **WHEN** the owner looks at the card
 - **THEN** it says that the question has to be answered in the terminal, and does not offer those two as if they were all
+- **AND** the window keeps its size
 
 #### Scenario: A question about to be drawn
 

@@ -122,6 +122,12 @@ function imageRefs(line: string): ImageRef[] {
   return [...line.matchAll(SENT)].map((m) => ({ start: m.index, end: m.index + m[0].length, query: { count: Number(m[1]), size: m[2] } }));
 }
 
+/** The footer of a menu, which has at most a statusline under it. */
+const MENU_FOOTER = /↑\/↓ Navigate/;
+
+/** Whether a menu closes the screen: it is then looked for in every row, as long options take more rows than a menu is otherwise looked for in. */
+const endsInMenu = (screen: string): boolean => plainRows(screen, false).filter((row) => row.trim()).slice(-4).some((row) => MENU_FOOTER.test(row));
+
 /** The row of a question to write an answer of one's own, which keeps its label. */
 const WRITE_IN = /^Write-in\.*$/;
 /** Over the field, once it is open. */
@@ -233,7 +239,7 @@ export const agy: AgentProvider = {
   boxHoldsAttachment,
   clearKeys: claude.clearKeys,
   // A number answers a menu's option; on «Write-in...» it opens the field.
-  parseChoices: (screen) => parseChoices(withoutFieldText(screen), undefined, (texts) => texts.findIndex((text) => WRITE_IN.test(text)), wrappedText),
+  parseChoices: (screen) => parseChoices(withoutFieldText(screen), endsInMenu(screen) ? Infinity : undefined, (texts) => texts.findIndex((text) => WRITE_IN.test(text)), wrappedText),
   freeAnswer,
   multipleAnswer,
   attach: true,

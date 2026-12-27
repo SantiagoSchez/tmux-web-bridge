@@ -1,0 +1,36 @@
+// A tmux with one pane, too low for what its agent draws: what TallWindows asks of it, and the screen
+// of its size. It stands for the machine in the tests of what reads and answers such a question.
+
+import type { TmuxExec } from '../exec.js';
+
+/** The pane `%1` of window `@1`, 15 rows high: it shows `low`, and `tall` while its window is tall. */
+export function lowPane(low: string, tall: string) {
+  const pane = {
+    low,
+    tall,
+    /** The terminals that show its window. */
+    clients: 0,
+    rows: 15,
+    /** The heights its window was asked to have. */
+    resizes: [] as string[],
+    /** What was typed into it, and the height it had then. */
+    typed: [] as string[],
+    screen: () => (pane.rows > 15 ? pane.tall : pane.low),
+  };
+  const run = async (args: string[]): Promise<string> => {
+    if (args[0] === 'resize-window') {
+      const rows = args[args.indexOf('-y') + 1]!;
+      pane.resizes.push(rows);
+      pane.rows = Number(rows);
+      return args.includes('display-message') ? 'layout\n' : '';
+    }
+    if (args[0] === 'display-message') {
+      return args.includes('list-panes') ? `%1 @1 ${pane.clients} ${pane.rows} 1 0 ${pane.rows} layout\n%1\nlatest\n` : `${pane.clients} ${pane.rows}\n`;
+    }
+    // As tmux does: the styles of a screen come only with `-e`.
+    if (args[0] === 'capture-pane') return args.includes('-e') ? pane.screen() : pane.screen().replace(/\x1b\[[0-9;:]*m/g, '');
+    pane.typed.push(`${args.slice(3).join(' ')} at ${pane.rows}`);
+    return '';
+  };
+  return { pane, exec: { run } as unknown as TmuxExec };
+}

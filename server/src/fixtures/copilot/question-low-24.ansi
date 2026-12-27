@@ -1,0 +1,24 @@
+ [1m[97m[44m[Current][0m  Sessions  [2m Issues [0m →
+
+ ○ [1mAsking user [0m¿Cómo ordeno el catálogo de… 7s [37m┃
+[39m                                               [37m┃
+[39m────────────────────────────────────────────────
+ [1mCopilot needs information.
+[0m ¿Cómo ordeno el catálogo de la tienda de
+ ejemplo para que se encuentre antes lo que se
+ busca?
+
+ [1mOrden:
+[0m [1m[36m❯ Por precio, de menor a mayor, con las 
+[0m [1m[36mofertas delante
+[0m   Por novedad, con lo último que ha llegado
+ arriba del todo
+   Por nombre, de la A a la Z, sin contar
+ mayúsculas ni tildes
+   Como está ahora, en el orden en que se dio
+ de alta cada cosa
+   Other (type your answer)
+
+ [1m↑/↓[0m select · [1menter[0m accept · [1mctrl+d[0m decline ·
+ [1mesc[0m cancel
+────────────────────────────────────────────────

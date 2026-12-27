@@ -11,7 +11,7 @@ twb is meant to become an ADE, an agentic development environment: the place whe
 - **The cards show the agent.** Every card, in the three columns, carries its agent's mascot in the state its window has now, the state in words, how long it has been there, its machine, folder and branch, and the progress of its OpenSpec change. Cards that wait for the owner are tinted and come first, and the header counts them («Te esperan 2»).
 - **Going through who waits.** «Te esperan» opens the detail of the most urgent task, whose top bar has two arrows, to the previous and the next one that waits, and its place among them («1/5»). After an answer the detail stays, the arrows go on from there, and the task answered is not visited again unless its agent asks something else.
 - **Buttons with an icon.** Every button of the board that does something carries an icon beside its text, the same one for the same action.
-- **Answering from the card.** A card whose agent asks shows the question with its options, a free answer («Otra respuesta…») and, when the question takes several answers, checkboxes with «Enviar». A permission shows only its options. An answer is typed only while the agent still asks that same question.
+- **Answering from the card.** A card whose agent asks shows the question with its options, a free answer («Otra respuesta…») and, when the question takes several answers, checkboxes with «Enviar». A permission shows only its options. An answer is typed only while the agent still asks that same question. A question too long for its window is read whole: the hub makes the window taller for a moment when nobody looks at it.
 - **Writing to the agent.** The task's detail has a box that sends a text to its agent, by the same path as the messages between agents: only into an empty input box.
 - **A detail for every task.** Tapping a card opens a panel with the mascot, the actions, the live terminal of the window, what was asked for and where it came from. **BREAKING** for the owner's habit: tapping a task in Doing no longer opens its window; the button «Ver ventana» does.
 - **Tasks written by hand.** «Añadir» opens «Nueva tarea»: what to do, who does it, where, and in a new worktree or not, to the queue or at once. Bringing a card or an issue is a link of that form, which opens the explorer as it is today.
@@ -24,7 +24,7 @@ twb is meant to become an ADE, an agentic development environment: the place whe
 - Claude Code's own subagents and teammates on the board.
 - Answering a question in one's own words, or with several answers, from a notice.
 - Writing to the agent of a task in Done, or to a window that no task launched.
-- Answering a question the hub cannot read: the card says so and offers the window.
+- Answering a question the hub cannot read, or one cut in a window somebody has open: the card says so and offers the window.
 - Editing a task once it launched, a maximum for Done, or reordering the Inbox by hand.
 - The browser extension's dialogs, which keep adding tasks as they do.
 

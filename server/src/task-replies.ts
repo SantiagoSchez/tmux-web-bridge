@@ -8,6 +8,7 @@ import { BoardError, type TaskBoard } from './board.js';
 import type { TmuxExec } from './exec.js';
 import type { HostMonitor } from './host.js';
 import { pasteIntoBox } from './paste.js';
+import type { TallWindows } from './tall-window.js';
 
 // The routes of the «Tareas» board that read the question of a task's agent, answer it and write
 // to it. Only the panel's own session uses them: they type into a window for the owner.
@@ -29,6 +30,7 @@ export interface TaskRepliesDeps {
   board: Pick<TaskBoard, 'list'>;
   hosts: ReadonlyMap<string, HostMonitor>;
   locks: PaneLocks;
+  windows: TallWindows;
 }
 
 /** Refuses a bearer token (an access token, a machine's agent token), which the panel never sends. */
@@ -70,14 +72,14 @@ async function writeTo(exec: TmuxExec, pane: PaneInfo, text: string): Promise<vo
   if (!sent) throw pasted ? new BoardError(NOT_SENT, 502) : new BoardError(DRAFT, 409);
 }
 
-export function taskReplyRoutes(app: FastifyInstance, { board, hosts, locks }: TaskRepliesDeps): void {
-  const questions = new QuestionReader();
+export function taskReplyRoutes(app: FastifyInstance, { board, hosts, locks, windows }: TaskRepliesDeps): void {
+  const questions = new QuestionReader(windows);
 
   /**
    * Types into the pane of a task in Doing, as a poll made now shows it, with the pane locked.
    * `failed`: what the owner is told of a failure nothing else explains.
    */
-  async function intoPane(id: string, failed: string, type: (exec: TmuxExec, pane: PaneInfo) => Promise<void>): Promise<void> {
+  async function intoPane(id: string, failed: string, type: (exec: TmuxExec, pane: PaneInfo, host: string) => Promise<void>): Promise<void> {
     const task: BoardTask | undefined = board.list.find((t) => t.id === id);
     if (!task) throw new BoardError('Esa tarea ya no está en el tablero', 404);
     if (task.column !== 'doing') throw new BoardError(NOT_DOING, 409);
@@ -91,7 +93,7 @@ export function taskReplyRoutes(app: FastifyInstance, { board, hosts, locks }: T
       if (host.snapshot.status !== 'ok') throw new BoardError(OFFLINE, 409);
       const pane = taskWindow(task, host.snapshot)?.pane;
       if (!pane) throw new BoardError(NO_WINDOW, 409);
-      await type(host.exec, pane);
+      await type(host.exec, pane, host.id);
       console.log(`[tareas] ${host.id} ${paneId}: escrito desde el tablero`);
     } catch (err) {
       if (err instanceof BoardError) throw err;
@@ -140,7 +142,9 @@ export function taskReplyRoutes(app: FastifyInstance, { board, hosts, locks }: T
     if (!isAnswer(body)) return reply.code(400).send({ error: BAD });
     if ((body.text?.length ?? 0) > TASK_TEXT_MAX) return reply.code(400).send({ error: TOO_LONG });
     const { id } = req.params as { id: string };
-    return typed(reply, intoPane(id, NOT_ANSWERED, (exec, pane) => answerQuestion(exec, pane, body)));
+    // Read, ticked, written and sent in one hold: the question may not fit in its pane.
+    const answering = (exec: TmuxExec, pane: PaneInfo, host: string) => windows.hold(host, exec, pane.id, (room) => answerQuestion(exec, pane, body, undefined, room));
+    return typed(reply, intoPane(id, NOT_ANSWERED, answering));
   });
 
   app.post('/api/tasks/:id/message', panelOnly, async (req, reply) => {

@@ -1,0 +1,40 @@
+[38;5;174m▝▜[48;5;16m█████[49m█▀[39m  [38;5;248mOpus 5.6 · API Usage Billing
+[38;5;174m ▝▝   ▝▝ [39m  [38;5;248m/home/dev/shop[39m     
+
+
+[38;5;248m[48;5;236m❯ [38;5;231mPREGUNTA[39m                                      
+
+[49m────────────────────────────────────────────────
+  [1mAsk[0m [1;7m Catálogo 1 [0m  Catálogo 2   Submit         
+                                       
+  [2m│[0m ¿Cómo ordeno el catálogo 1 de la tienda de
+  [2m│[0m ejemplo para que se encuentre antes?      
+    [38;5;248m1.[39m Por precio, de menor a mayor     
+       (Recommended)                
+       [38;5;248mCambia la consulta del listado y sus 
+[39m       [38;5;248mpruebas, y deja un selector en la [39m   
+       [38;5;248mcabecera que recuerda lo elegido por 
+[39m       [38;5;248mcada visitante. Se comprueba con el [39m 
+       [38;5;248mcatálogo de ejemplo de la tienda.[39m   
+    [38;5;248m2.[39m Por novedad                      
+       [38;5;248mCambia la consulta del listado y sus 
+[39m       [38;5;248mpruebas, y deja un selector en la [39m   
+       [38;5;248mcabecera que recuerda lo elegido por 
+[39m       [38;5;248mcada visitante. Se comprueba con el [39m 
+       [38;5;248mcatálogo de ejemplo de la tienda.[39m   
+    [38;5;248m3.[39m Por nombre                       
+       [38;5;248mCambia la consulta del listado y sus 
+[39m       [38;5;248mpruebas, y deja un selector en la [39m   
+       [38;5;248mcabecera que recuerda lo elegido por 
+[39m       [38;5;248mcada visitante. Se comprueba con el [39m 
+       [38;5;248mcatálogo de ejemplo de la tienda.[39m   
+    [38;5;248m4.[39m Como está ahora                  
+       [38;5;248mCambia la consulta del listado y sus 
+[39m       [38;5;248mpruebas, y deja un selector en la [39m   
+       [38;5;248mcabecera que recuerda lo elegido por [39m  
+       [38;5;248mcada visitante. Se comprueba con el [39m 
+       [38;5;248mcatálogo de ejemplo de la tienda.[39m      
+  [38;5;153m❯[39m [38;5;248m5. [7m[39mT[0;2mype something else[0m                      
+                          
+  [38;5;248menter to submit · ctrl+g to edit in Vim · 
+[39m  [38;5;248mesc to cancel[39m

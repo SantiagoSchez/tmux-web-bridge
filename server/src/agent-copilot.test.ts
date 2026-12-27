@@ -334,3 +334,43 @@ test('an option of a question wrapped on several rows is read whole, a word cut 
     }
   }
 });
+
+// Copilot CLI 1.0.129 in panes of 48 columns, where its dialog takes all but three rows when it does not fit.
+const sized = (name: string) => parseChoices(capture(name, 'copilot'));
+const ORDERS = ['Por precio, de menor a mayor, con las ofertas delante', 'Por novedad, con lo último que ha llegado arriba del todo', 'Por nombre, de la A a la Z, sin contar mayúsculas ni tildes', 'Como está ahora, en el orden en que se dio de alta cada cosa'];
+/** A capture without the row to write one's own answer, as a form of another MCP server draws it. */
+const withoutOther = (name: string) => capture(name, 'copilot').split('\n').filter((row) => !row.includes('Other (type your answer)')).join('\n');
+
+test('a question cut in a low pane, which shows no «Other» row, is not taken as whole', () => {
+  for (const name of ['question-low-10', 'question-low-15']) assert.equal(sized(name), null, name);
+});
+
+test('a cut list scrolled to its end shows «Other» and not its first options: it is not taken as whole', () => {
+  assert.equal(sized('question-long-scrolled-24'), null);
+});
+
+test('a question in sight is read whole, and the same one in a low pane as in a tall one', () => {
+  for (const name of ['question-low-24', 'question-tall-200']) assert.deepEqual(sized(name)?.choices.map((c) => c.label), ORDERS, name);
+  assert.equal(sized('question-low-24')!.identity, sized('question-tall-200')!.identity);
+});
+
+test('a question that fills its pane, the cursor on its first option, is read whole', () => {
+  const rows = capture('question-low-24', 'copilot').split('\n');
+  // The pane as short as the dialog allows: one row over its rule.
+  const top = rows.findIndex((row) => row.includes('Copilot needs information')) - 1;
+  assert.deepEqual(parseChoices(rows.slice(top - 1).join('\n'))?.choices.map((c) => c.label), ORDERS);
+});
+
+test('a question with no «Other» row whose dialog leaves room over it is still offered', () => {
+  for (const name of ['question-low-24', 'question-tall-200']) {
+    const prompt = parseChoices(withoutOther(name));
+    assert.deepEqual(prompt?.choices.map((c) => c.label), ORDERS, name);
+    assert.equal(prompt!.freeRow, undefined, name);
+  }
+});
+
+test('the line that counts how long Copilot CLI has waited does not count in what its screen shows', () => {
+  const at = (line: string) => copilot.steady!(`${line}\n────\n Copilot needs information.`);
+  assert.equal(at('○ Asking user ¿Cómo ordeno el catálogo… 9s'), at('◉ Asking user ¿Cómo ordeno el catálo… 1m 2s'));
+  assert.equal(at('○ Asking user ¿Cómo ordeno el catálogo… 9s'), ' Copilot needs information.'.replace(/^/, '────\n'));
+});

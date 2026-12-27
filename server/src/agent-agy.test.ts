@@ -287,3 +287,12 @@ test('a long text shows only its last rows, which is what the field reads', () =
   assert.equal(rows.length, 3);
   assert.match(rows[2]!, /final$/);
 });
+
+test('a question of more than 24 rows, as a tall pane draws one that did not fit, is read whole', () => {
+  // The captured question with its two options made 15 rows long each, wrapped as agy does: full rows with no indent.
+  const long = (option: string) => [`${option} ${'muy '.repeat(40)}`.slice(0, 138), ...Array<string>(14).fill('largo '.repeat(23))].join('\n');
+  const screen = capture('question', 'agy').replace(/^.*1\. Red.*$/m, long('> 1.')).replace(/^.*2\. Blue.*$/m, long('  2.'));
+  const prompt = agy.parseChoices(screen);
+  assert.deepEqual(prompt?.choices.map((c) => c.key), ['1', '2']);
+  assert.equal(prompt!.freeRow?.key, '3');
+});

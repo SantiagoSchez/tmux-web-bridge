@@ -25,7 +25,9 @@ const skip = !realTmux && 'no tmux';
 const AGENT = fileURLToPath(new URL('./fixtures/fake-claude.mjs', import.meta.url));
 
 interface Pane {
-  mode: 'single' | 'multi' | 'box';
+  mode: 'single' | 'multi' | 'box' | 'low';
+  /** The height of its window, when not 30 rows. */
+  rows?: number;
   /** The kit's state icon. */
   icon: string;
   /** The draft of its box, or how long its field takes to show a paste. */
@@ -56,6 +58,8 @@ const PANES = {
   // Marked by a test after the hub's only poll.
   marked: { mode: 'box', icon: '🤖' },
   bang: { mode: 'box', icon: '🤖', agent: 'copilot' },
+  // As a phone's keyboard leaves a window: too low for its question.
+  low: { mode: 'low', icon: '🙋', rows: 15 },
 } satisfies Record<string, Pane>;
 type Name = keyof typeof PANES;
 
@@ -82,7 +86,14 @@ const given = (name: Name): unknown[] =>
 const screen = (name: Name) => tmux('capture-pane', '-p', '-J', '-t', paneIds[name]);
 const hubCalls = () => readFileSync(calls, 'utf8').split('\n').filter(Boolean);
 const typed = () => hubCalls().filter((line) => /\b(send-keys|load-buffer|paste-buffer)\b/.test(line));
-const captures = (name: Name) => hubCalls().filter((line) => line.includes('capture-pane') && line.endsWith(`-t ${paneIds[name]}`)).length;
+/** The readings of a pane's screen, not the looks that wait for it to be drawn. */
+const captures = (name: Name) => hubCalls().filter((line) => line.includes('capture-pane -p -e -J') && line.endsWith(`-t ${paneIds[name]}`)).length;
+/** The heights the hub asked the window of a pane to have. */
+const resizes = (name: Name) => {
+  const window = tmux('display-message', '-p', '-t', paneIds[name], '#{window_id}').trim();
+  return [...hubCalls().join('\n').matchAll(/resize-window -t (@\d+) -y (\d+)/g)].filter((m) => m[1] === window).map((m) => Number(m[2]));
+};
+const size = (name: Name) => tmux('display-message', '-p', '-t', paneIds[name], '#{window_width}x#{window_height}').trim();
 
 async function until(what: () => boolean, message: string): Promise<void> {
   for (let i = 0; i < 100; i++) {
@@ -97,7 +108,9 @@ before(async () => {
   const tasks: BoardTask[] = [];
   for (const [name, pane] of Object.entries(PANES) as [Name, Pane][]) {
     const command = [process.execPath, `--title=${pane.agent ?? 'claude'}`, AGENT, pane.mode, results(name), pane.extra ?? ''].map(shq).join(' ');
-    const [id, window] = tmux('new-session', '-d', '-P', '-F', '#{pane_id} #{window_id}', '-s', name, '-x', '100', '-y', '30', command).trim().split(' ') as [string, string];
+    const [id, window] = tmux('new-session', '-d', '-P', '-F', '#{pane_id} #{window_id}', '-s', name, '-x', '100', '-y', String(pane.rows ?? 30), command).trim().split(' ') as [string, string];
+    // Its size is the one a client left it, not one the owner fixed.
+    tmux('set-option', '-wu', '-t', id, 'window-size');
     paneIds[name] = id;
     tmux('set-option', '-p', '-t', id, '@pane_icon', pane.icon);
     const serverPid = Number(tmux('display-message', '-p', '#{pid}'));
@@ -162,14 +175,15 @@ async function question(name: Name): Promise<TaskQuestion> {
 test('the questions of the tasks that wait are read, one capture for the devices that ask together, and no other pane', { skip }, async () => {
   writeFileSync(calls, '');
   const [first, second] = await Promise.all([questions(), questions()]);
-  assert.deepEqual(Object.keys(first).sort(), ['changed', 'free', 'option', 'scrolled', 'several', 'slow']);
+  assert.deepEqual(Object.keys(first).sort(), ['changed', 'free', 'low', 'option', 'scrolled', 'several', 'slow']);
   assert.deepEqual(second, first);
   assert.deepEqual(
     { ...first.option, fingerprint: '' },
     { fingerprint: '', kind: 'question', text: '¿Qué base de datos?', options: [{ key: '1', label: 'PostgreSQL' }, { key: '2', label: 'SQLite' }], multiple: false, freeText: true },
   );
   assert.deepEqual(first.several?.options.map((o) => o.checked), [false, true, false]);
-  assert.equal(captures('option'), 1);
+  // One reading for both: the pane as it is, and again with its window tall.
+  assert.deepEqual([captures('option'), resizes('option')], [2, [200, 30]]);
   assert.deepEqual([captures('working'), captures('idle'), captures('draft'), captures('done')], [0, 0, 0, 0]);
 });
 
@@ -200,6 +214,22 @@ test('an option, a free answer and several answers with a text reach the agent',
   assert.deepEqual(several, { status: 200, body: { ok: true } });
   await until(() => given('several').length > 0, 'the answers never arrived');
   assert.deepEqual(given('several'), [{ options: ['Manzana', 'Fresa'], text: 'y kiwi' }]);
+});
+
+test('a question too tall for its pane is read whole and answered, and its window has its size again', { skip }, async () => {
+  writeFileSync(calls, '');
+  const asked = await question('low');
+  assert.deepEqual(asked.options.map((o) => o.label), ['PostgreSQL', 'SQLite']);
+  assert.equal(size('low'), '100x15');
+  // Read again while its screen is the same: as it is.
+  await new Promise((r) => setTimeout(r, 1600));
+  await question('low');
+  assert.ok(resizes('low').length <= 2, `resized ${resizes('low')}`);
+
+  assert.deepEqual(await answer('low', { fingerprint: asked.fingerprint, options: ['2'] }), { status: 200, body: { ok: true } });
+  await until(() => given('low').length > 0, 'the option never arrived');
+  assert.deepEqual(given('low'), [{ option: 'SQLite' }]);
+  assert.equal(size('low'), '100x15');
 });
 
 test('an answer to a question the pane no longer shows types nothing', { skip }, async () => {

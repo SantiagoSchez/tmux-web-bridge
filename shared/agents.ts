@@ -106,6 +106,11 @@ export interface AgentProvider {
    */
   parseChoices(screen: string): ChoicePrompt | null;
   /**
+   * A screen of its pane, without styles, less what moves on it by itself while the agent waits for the
+   * owner: what tells whether it still shows the same. Absent: nothing moves.
+   */
+  steady?(screen: string): string;
+  /**
    * The `send-keys` arguments that pick the option `key` of a menu `parseChoices` read: without it, the
    * key itself, the option's number. An agent whose menu takes no number moves its cursor there and accepts.
    */

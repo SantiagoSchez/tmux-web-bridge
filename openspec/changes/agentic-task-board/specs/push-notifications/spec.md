@@ -151,7 +151,7 @@ A question that takes several answers SHALL give a notice with the question and 
 
 ### Requirement: Claude Code's notices offer only options
 
-A notice of a Claude Code question with one answer SHALL offer as answer buttons its own options, and SHALL leave out the row to answer in one's own words. When the pane shows only some of its options, the notice SHALL have no answer buttons.
+A notice of a Claude Code question with one answer SHALL offer as answer buttons its own options, and SHALL leave out the row to answer in one's own words. A question that does not fit in its pane SHALL be read whole, as for the «Tareas» board; when it cannot be, the notice SHALL have no answer buttons.
 
 #### Scenario: The row to write in
 
@@ -161,6 +161,12 @@ A notice of a Claude Code question with one answer SHALL offer as answer buttons
 
 #### Scenario: A question too tall for its pane
 
-- **GIVEN** a Claude Code question of five options in a low pane, which shows the first two and that there are three more
+- **GIVEN** a Claude Code question of five options in a low pane that no terminal shows, which shows the first two and that there are three more
+- **WHEN** the notice is sent, and the owner presses the button of the last option
+- **THEN** Claude Code goes on with the fifth option, and the pane has its size again
+
+#### Scenario: A question too tall for a pane that a terminal shows
+
+- **GIVEN** that same question in a pane that a terminal shows
 - **WHEN** the notice is sent
 - **THEN** it has no answer buttons
