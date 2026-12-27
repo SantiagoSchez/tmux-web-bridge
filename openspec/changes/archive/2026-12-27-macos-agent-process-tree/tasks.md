@@ -66,7 +66,7 @@
 - [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts
 - [x] 7.2 Run `/ka:adversarial-review macos-agent-process-tree`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
 - [x] 7.3 Open the pull request with `/ka:commit --pr`
-- [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [x] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
 ## 8. Update the feature catalogue
 <!-- ka-step: 7 -->
@@ -82,13 +82,15 @@
 ## 10. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 10.2 Ask the owner who reviews the pull request and record the answer
+- [x] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+  - at 39fa72e: does not apply: no changed path matches its paths
+- [x] 10.2 Ask the owner who reviews the pull request and record the answer
+  - The owner takes it as good, without a manual review, once the fix of R2-01 is in and its round passes
 
 ## 11. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 11.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+- [x] 11.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
 
 ## Workflow follow-up
 

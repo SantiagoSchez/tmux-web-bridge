@@ -38,6 +38,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "39fa72e36eb69d828c7dcdae6d8947174de4926f",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-27T00:55:16.005Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -60,8 +76,8 @@
       "origin": "pre-existing",
       "round": 2,
       "sha": "fe7e53afd34488fbd3a5af1278386eb4e18fdb07",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": "The owner asked for this fix in this pull request",
       "route": "fix",
@@ -85,5 +101,10 @@
     }
   ],
   "outcome": null,
-  "humanReview": null
+  "humanReview": {
+    "kind": "taken-as-good",
+    "reviewer": null,
+    "sha": "39fa72e36eb69d828c7dcdae6d8947174de4926f",
+    "at": "2026-12-27T00:55:19.847Z"
+  }
 }
