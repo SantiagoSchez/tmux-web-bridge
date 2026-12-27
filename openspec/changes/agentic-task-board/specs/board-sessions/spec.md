@@ -1,0 +1,129 @@
+# Spec Delta
+
+## ADDED Requirements
+
+### Requirement: Every window with an agent has a card
+
+A window where an agent runs (Claude Code, Antigravity or Copilot CLI) and that no task on the board launched SHALL have one card in Doing, whoever opened it, on every machine of the panel that answers, the windows open before the hub started included. A window with no agent SHALL have none. While the hub launches a task on a machine, it SHALL give no new card to that machine's windows, so a launched task never has two.
+
+#### Scenario: A session opened by hand
+
+- **GIVEN** the board open and no task on «linux-box»
+- **WHEN** the owner starts Claude Code in a window of «linux-box» from a terminal
+- **THEN** within a few seconds Doing shows a card for that window
+
+#### Scenario: A window with a shell
+
+- **GIVEN** a window of «linux-box» with only a shell
+- **WHEN** the owner looks at the board
+- **THEN** it has no card, and it gets one when an agent starts in it
+
+#### Scenario: A launched task
+
+- **GIVEN** a task in the Inbox for «linux-box»
+- **WHEN** the queue launches it and its agent starts
+- **THEN** Doing shows the task, and no second card for its window
+
+#### Scenario: The hub restarts
+
+- **GIVEN** three cards of sessions in Doing
+- **WHEN** the hub restarts and the machines answer again
+- **THEN** Doing shows the same three cards, each with the time it already had
+
+### Requirement: A session's card follows its window
+
+The card of a session SHALL show the name of its window as its title, «Sesión» and its space as its origin, its agent, its machine, and the folder and branch where the agent works, each as it is now while the window is open and as it was last once it is closed. It SHALL offer what a launched task offers in Doing: its state, its question and its answers, its terminal, the box to write to its agent, «Ver ventana» and «Hecha». It SHALL NOT offer to edit it or show anything asked for.
+
+#### Scenario: The window is renamed
+
+- **GIVEN** the card of a session whose window is called «claude»
+- **WHEN** its agent renames the window to «Arreglar el login»
+- **THEN** the card is called «Arreglar el login»
+
+#### Scenario: Its agent asks
+
+- **GIVEN** a session opened by hand whose agent asks a question with three options
+- **WHEN** the owner presses the second one on its card
+- **THEN** the agent gets it, as with a launched task, and the header no longer counts it among those that wait
+
+### Requirement: A window with several agents has one card
+
+When a window has several panes with an agent, the card of its session SHALL show the one whose state is the most urgent, and its detail that one's terminal. An answer or a text SHALL reach only the agent that was shown when the owner sent it, and SHALL be refused when that agent is no longer there. While the owner has a text not sent for one of them, the detail SHALL stay on it.
+
+#### Scenario: One of two agents asks
+
+- **GIVEN** a window with two agents, the one on the left at work and the one on the right asking a question
+- **WHEN** the owner looks at the board
+- **THEN** the window has one card, with the question of the one on the right
+
+#### Scenario: The other one starts to ask
+
+- **GIVEN** the detail of that window's card, with a text half written for the agent on the left
+- **WHEN** the agent on the right asks a question
+- **THEN** the detail still shows the agent on the left and the text, and «Enviar» sends it to that one
+
+### Requirement: A session reaches Done when it ends
+
+The card of a session SHALL move to Done when the owner presses «Hecha», when its machine answers and its window is closed or its tmux server is another one, when its agent has been gone from the window for 30 seconds, or when its machine leaves the panel. A machine that does not answer SHALL leave it in Doing. Its window SHALL never be closed by it. A closed session SHALL NOT be offered back to Doing.
+
+#### Scenario: Closing the window
+
+- **GIVEN** the card of a session on «linux-box»
+- **WHEN** the owner closes its window
+- **THEN** the card moves to Done with the name the window had
+
+#### Scenario: The agent leaves
+
+- **GIVEN** the card of a session whose window keeps a shell under the agent
+- **WHEN** the owner quits the agent and 30 seconds pass
+- **THEN** the card moves to Done, and the window stays open
+
+#### Scenario: The agent restarts
+
+- **GIVEN** the card of a session whose agent is closed and opened again within 30 seconds, to change its account
+- **WHEN** the hub sees the window without an agent and then with it
+- **THEN** the card never leaves Doing
+
+#### Scenario: The machine restarted
+
+- **GIVEN** the cards of two sessions on «linux-box»
+- **WHEN** «linux-box» restarts and answers with a new tmux server
+- **THEN** both cards move to Done, and the windows restored with an agent get new ones
+
+### Requirement: A task at work again goes back to Doing
+
+A task in Done, launched or a session, whose window is still open SHALL go back to Doing on its own when its agent, after having stopped working since the task got to Done, works or asks again, and when an agent starts in the window after having none. The work that was under way when it got to Done SHALL NOT bring it back. When a task that came back so reaches Done again, the hub SHALL change nothing in its card or issue.
+
+#### Scenario: One more request in the terminal
+
+- **GIVEN** a session in Done by «Hecha», whose agent waits with its window open
+- **WHEN** the owner writes to that agent in the terminal
+- **THEN** its card goes back to Doing
+
+#### Scenario: The agent marks its own task
+
+- **GIVEN** a task on the issue 42 whose agent marks it done and then writes its last summary
+- **WHEN** its turn ends
+- **THEN** the task has stayed in Done all the time
+
+#### Scenario: More work on a finished issue
+
+- **GIVEN** a task in Done on the issue 42, closed by the hub and opened again by the owner on GitHub, whose agent gets another request in its window
+- **WHEN** the task goes back to Doing and later its window is closed
+- **THEN** it reaches Done, and the issue 42 stays open
+
+### Requirement: Only the hub makes the cards of sessions
+
+No route SHALL take a session as a task to add, from the panel's session or from an access token, and none SHALL be launched by the queue. A new card SHALL make no notice and leave nothing in «Actividad». The command that marks a task done SHALL change nothing in the card of a session.
+
+#### Scenario: From an access token
+
+- **GIVEN** a read and write access token
+- **WHEN** a client sends with it a task whose origin is a session
+- **THEN** the hub answers 400 and the board is unchanged
+
+#### Scenario: Ten windows at once
+
+- **GIVEN** a machine that connects with ten agents open
+- **WHEN** their cards appear in Doing
+- **THEN** no device gets a notification for it

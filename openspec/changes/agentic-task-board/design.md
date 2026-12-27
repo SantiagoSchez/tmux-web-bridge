@@ -250,13 +250,13 @@ Text starting with «!» opens a shell. Claude Code takes it as text when the «
 
 **Consequences:** Measured with 20 cards, 6 of them in Doing, at 390x844 with the processor slowed down 6 times: 50.0 ms per frame with the mascots and 16.7 ms without them. On their own, the mascots take 876 ms of the main thread per second and the background 62. So the mascots of the cards scrolled out of the columns stop, and so do all of them while the detail covers the board on a phone: 33.3 ms per frame. The scroll position tells which ones are out, since an `IntersectionObserver` makes Chrome run the main thread for every frame of the background too (from 18 to 253 ms per second, slowed down twice). While a mascot moves, Chrome also restyles the background's stars, which stays as it is.
 
-### D15. The maximum counts what is not done
+### D15. The board has no maximum
 
-**Context:** `MAX_TASKS` is 200 for the whole board, and Done has no maximum but its 7 days.
+**Context:** `MAX_TASKS` was 200 for the whole board. The owner asked for every limit but the queues' to go away.
 
-**Decision:** Count only Inbox and Doing.
+**Decision:** Remove it. The Inbox, Doing and Done hold what gets there; Done still empties after 7 days.
 
-**Consequences:** The broadcast list can grow with Done: a prompt is up to 10,000 characters. With 7 days and a person adding the tasks, it stays far from being a problem; `delegated-tasks`, where agents add them, has to send summaries.
+**Consequences:** The hub broadcasts the whole list on each change, and a prompt is up to 10,000 characters. With one person adding tasks it stays far from being a problem, and a session has no prompt. `delegated-tasks`, where agents add them, has to send summaries.
 
 ### D16. Going through who waits keeps the place of a task that no longer waits
 
@@ -298,6 +298,70 @@ The parser changes too: `↓ N more` under the options counts as hidden options,
 
 **Consequences:** `resize-window` sets the window's `window-size` to `manual`; taking that back in the same command means that a hub that stops in the middle leaves a tall window which the next client puts at its own size. The programs in the other panes of that window draw themselves twice per question. A window somebody looks at is never touched, so a question cut there is still answered there, and an answer sent to it is refused saying so. Reading a question for the first time takes one second more. Antigravity in a low pane was checked only with a made-up screen.
 
+### D19. A session is a task the hub writes by itself
+
+**Context:** Trying the branch, the owner missed the sessions no task launched. The card, the detail, the questions, the answers and «Te esperan» all read a `BoardTask`.
+
+**Decision:** `TaskOrigin` gains `{ kind: 'session'; title: string }`. `WorkItemKind`, the kinds a route may send, does not. On each poll of a machine that answers with a known tmux server, `machineChanged` gives a task in Doing to every window that has an agent's pane (`agentOf`) and whose tmux server and window are in no task of the board. The windows are those the panel lists, so a window in two spaces has one card. The task holds the pane's folder as its target, an empty prompt, its agent and its window, already seen. The title, the folder and the agent are the window's, and the hub saves them when they change, so that a closed window leaves the last ones.
+
+A launch opens its window before the hub knows its id, so a poll in between would take that window for a session. No session is created on a machine while a task launches there, and the end of a launch drops any session on its window.
+
+The sessions are saved in `task-sessions.json`, apart from `tasks.json`, written only when they change. A hub of an earlier version has no case for the kind, and with one file every return to it would find such tasks.
+
+**Alternatives:** Cards drawn by the panel from the snapshot, with nothing saved: no Done, no time kept over a restart, and a second path for each action. One card per pane: the owner thinks in windows, and «Ver ventana» opens one.
+
+**Consequences:** «En curso», the header, the `tasks` of `GET /api/status` and the Stream Deck's «Tareas» key count them too, since all of them say what the board shows.
+
+### D20. When a session ends, and when a task comes back
+
+**Context:** A launched task waits in Doing when its window is lost, since the work asked for may be undone. Nothing was asked for in a session. And a task in Done can go on in its open window, where the board would not show it.
+
+**Decision:** A session goes to Done when its window or its tmux server is gone, when no pane of it has had an agent for 30 s, or when its machine leaves the panel. The 30 s cover an agent that restarts; they are counted in memory, so a hub that restarts counts them again.
+
+For the way back, a task in Done keeps `rested`, what its window has shown since it got there: `'idle'` once its agent was seen not working and not asking, `'empty'` once no agent was seen for 30 s. With `'idle'`, an agent that works or asks brings the task back to Doing; with `'empty'`, any agent does. An agent runs the command that marks its task done in the middle of its turn, and a permission for that very command sets the pane to work again afterwards, so a comparison of times would bring that task back at once.
+
+A task that comes back by itself is marked, and its next Done tells nothing to Trello or GitHub: the owner may have moved the card or opened the issue again since. The owner's own «Volver a Doing» takes the mark away, as today. A session whose window is gone does not offer that button.
+
+A task in Done whose window is open with an agent is neither removed nor expired, or the next poll would make a session of it. Nor does it expire while its machine does not answer.
+
+**Alternatives:** A new session card for the later work: two cards for one window, one of them in Done. Leaving launched tasks out of the way back: their agent could ask with nothing on the board saying so.
+
+**Consequences:** One more message to the agent of a finished task brings its card back to Doing and takes a slot until it is done again. If an agent rests for less time than there is between two polls, its card stays in Done until its next rest.
+
+### D21. Which agent a session's card speaks for
+
+**Context:** A launched task has its pane. The window of a session can have several agents, and the one that matters changes.
+
+**Decision:** A pure function in `shared/board.ts` gives the pane of a task from the snapshot: a launched task's is its own, and a session's is its most urgent agent pane, by the order the windows' state already uses, the first one on a tie. The hub and the panel use the same one. `POST /api/tasks/:id/answer` and `/message` carry the pane the panel showed, and the hub refuses it with 409 unless it is that launched task's pane or, for a session, a pane of its window with an agent. The questions' route says the pane of each question. The panel keeps a draft per task and pane, and the detail stays on the pane whose draft has text while that pane has an agent.
+
+**Alternatives:** Letting the hub choose when the text arrives: a text for one agent would reach the other one when it starts to ask in between.
+
+**Consequences:** The pane is part of both bodies, which only the panel sends.
+
+### D22. A limit per machine and no global one
+
+**Context:** The queue had a global limit of 3 and one of 2 for every machine alike. The owner wants a queue per machine, of 10.
+
+**Decision:** `TaskSettings` becomes `{ limits: Record<string, number>; paused: boolean }`. A machine with no entry has `DEFAULT_TASK_LIMIT`, 10. A patch names only the machines it changes and is merged into what the hub keeps, so two devices do not undo each other. A limit is a whole number from 1; anything else is refused. `planQueue` drops the global check and looks at each machine's limit; it still launches one task at a time, and each machine keeps its order. The old two numbers are not read: they do not say anything about a queue of 10.
+
+The place in the queue is counted per machine, in `shared/board.ts`, for the notice, the card and the extension.
+
+«Ejecutar ya» does not go through `planQueue`, so no limit stops it. The limits only hold back what the hub launches on its own.
+
+**Alternatives:** A limit in each machine's own settings: it would be far from the board and the pause.
+
+**Consequences:** The machine's limit survives if the machine is taken out of the panel and added again with the same id.
+
+### D23. The load of a machine is shown where one is chosen
+
+**Context:** `LaunchPlaceFields` draws the machine field of «Nueva tarea», the explorer's form, the scheduled messages and the automations; `MachineStep` asks for one in «Nuevo espacio» and «Nueva ventana»; the extension draws its own from `GET /api/ext/targets`.
+
+**Decision:** One function in `shared/board.ts` gives a machine's tasks in course and its limit, and another its text («3/10 en curso»). The panel reads the first from the tasks and the settings it already has, and the hub adds `running` and `limit` to each machine of `ExtTargets`. At the limit or over it, the count goes in red with «al límite» or «por encima de su límite». The options of a `<select>` cannot be coloured in every browser, so the chosen machine's count goes in a line under the field, and the options carry only the text. Nothing is disabled and nothing asks for a confirmation: the owner said that the limit is advice when they launch by hand.
+
+**Alternatives:** A list of buttons in place of the field: the next change redraws these forms to ask for the folder first, and can take it from there.
+
+**Consequences:** The extension's numbers are those of when its dialog opened.
+
 ## Risks / Trade-offs
 
 - [Making a window taller disturbs what runs in it] → Only with no client on it, once per question while nothing is written in that window and ever less often otherwise, and the layout is compared and put back. Tests use a real tmux with a split window, a client that arrives in the middle and a hold cut short.
@@ -306,12 +370,15 @@ The parser changes too: `↓ N more` under the options counts as hidden options,
 - [Between the last capture and the key, the screen can still change] → The window is one tmux command long. The same limit already exists in the answer buttons of the notices.
 - [The three agents' free fields are undocumented and may change] → D5: what is not recognised is not offered.
 - [Tapping a task no longer opens its window, and the owner is used to it] → The detail shows the window's screen with «Ver ventana» under it, and the changelog says it.
-- [Polling questions over SSH] → Only waiting tasks, only with the board visible, one capture shared by every device.
+- [A session is taken for a task's window, or gets two cards] → No session is created on a machine that is launching, and the end of the launch drops one on its window. Tests make a poll arrive in the middle of a launch.
+- [An agent that is not detected for a moment ends its session] → 30 s of grace, tested with an agent that goes and comes back.
+- [Hub restarts and machines that sleep] → A machine that does not answer changes nothing, and expiry waits for it.
+- [Polling questions over SSH] → Only waiting tasks, sessions included now, only with the board visible, one capture shared by every device.
 - [A test tmux that reaches the owner's real server] → Every `tmux` of the probes and the tests names its socket with `-S`, with `-f /dev/null`, and runs under a memory limit, as the host-kit standards say.
 - [The probes start real agents on this machine's accounts] → Short prompts in a temporary folder, one agent at a time, closed at the end.
 
 ## Migration Plan
 
-Nothing to migrate: old tasks load as they are, and the kit does not change. The change goes to the hub with a release, or before it as a branch trial on the owner's yes.
+Nothing to migrate: old tasks load as they are, and the kit does not change. The first poll of each machine gives a card to the agents already open. The queue's two old limits are dropped, and each machine starts with 10. The change goes to the hub with a release, or before it as a branch trial on the owner's yes.
 
-Going back to a version without this change: tasks written by hand stay in `tasks.json`, shown with no origin, and the queue would launch them with their prompt alone, without the instructions to rename the window and to mark the task done. Before going back, remove the ones in the Inbox or let them run.
+Going back to a version without this change: the sessions are in a file it does not read, and the limits go back to its own defaults. Tasks written by hand stay in `tasks.json`, shown with no origin, and the queue would launch them with their prompt alone, without the instructions to rename the window and to mark the task done. Before going back, remove the ones in the Inbox or let them run.

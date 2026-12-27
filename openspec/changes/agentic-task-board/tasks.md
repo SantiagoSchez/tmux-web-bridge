@@ -219,13 +219,51 @@ The automated review of the fix above: a program that draws itself more than som
 - [x] R9.3 The measurements of R8.3 are noted under it, and the pull request's description says when a question is read again. Output: the texts changed.
 - [x] R9.4 Commit the group with `/ka:commit` once the full test commands pass.
 
+## Change of scope: a queue per machine
+
+The owner asked for it while trying the branch (D15, D22, D23).
+
+- [ ] Q.1 Delegate this group to `ka-developer`: layers server, web and browser-extension, tasks Q.2 to Q.7, `design.md` and the spec deltas.
+- [ ] Q.2 Read the tests of `shared/board.ts`, `server/src/board.ts`, `settings.ts`, `tasks.ts` and the extension's form. Output: one line per module saying which ones describe the two old limits or the maximum of 200 and change here.
+- [ ] Q.3 Test first, in `board-rules.test.ts` and `settings.test.ts`: a limit per machine with 10 for one with no entry; a patch that changes one machine and keeps the others and the pause; 0, a fraction and a text refused; no limit for all the machines together; sessions and launching tasks counted; each machine's order kept; the pause. Then `TaskSettings`, `sanitizeTaskSettings` and `planQueue`.
+- [ ] Q.4 Test first, in `board.test.ts`: the board takes task 201; «Ejecutar ya» launches on a machine at its limit and over it; the place answered counts only the tasks of its machine that the queue can launch. Then `MAX_TASKS` goes away, and the notice and the card say the place in the machine's queue.
+- [ ] Q.5 Test first: the load of a machine and its text, below its limit, at it and over it, in `board-rules.test.ts`; `running` and `limit` in `GET /api/ext/targets`, in `ext.test.ts`. Then both functions in `shared/board.ts` and the fields of `ExtHostTargets`.
+- [ ] Q.6 The panel: «Límites de la cola» with a row per machine, its load and its limit; the load in `LaunchPlaceFields` and in `MachineStep`, in red and in words at the limit or over it, with nothing disabled.
+- [ ] Q.7 The extension: the load in the options of its machine field and under it, in red and in words at the limit or over it, and only the name with a hub that gives no load; tested in the extension's own tests.
+- [ ] Q.8 Commit the group with `/ka:commit`.
+
+## Change of scope: the sessions, in the hub
+
+- [ ] H.1 Delegate this group to `ka-developer`: layer server, and in web only what stops compiling, tasks H.2 to H.8, `design.md` and the spec deltas.
+- [ ] H.2 Read the tests of `server/src/board.ts`, `task-replies.ts` and the task routes. Output: one line per module.
+- [ ] H.3 Test first, in `board-rules.test.ts`: which windows get a session (an agent, a shell, a window of a task in any column, one in two spaces, a machine that does not answer or with no known tmux server), the pane a session speaks for, and which tasks in Done expire or can be removed. Then the pure rules in `shared/board.ts` and the kind `session` of `TaskOrigin`.
+- [ ] H.4 Test first, in `board.test.ts`: the card is created once, follows its window's name, folder and agent, and survives a restart of the hub; a poll in the middle of a launch leaves one card; the sessions go to `task-sessions.json` and never to `tasks.json`; a damaged file is put aside as `tasks.json` is. Then the adoption and the file.
+- [ ] H.5 Test first: the ends of a session (window closed, another tmux server, none, agent gone 30 s, agent back before, machine out of the panel, machine that does not answer, «Hecha»), and that a launched task keeps its own rules. Then the code.
+- [ ] H.6 Test first: the way back to Doing (a new turn, a new agent in an empty window, the turn that marked the task done, a permission for that command), and that the second Done tells nothing to Trello or GitHub unless the owner moved it by hand. Then the code.
+- [ ] H.7 Test first, in `task-replies.test.ts` and `task-routes.test.ts`: the pane in both bodies, and refused when it is another window's, has no agent or is not the launched task's; the questions of a session, with their pane; adding, editing or launching a session refused, with an access token too; the kit's command on a session's pane changes nothing. Then the code.
+- [ ] H.8 Boot smoke test: the hub starts on a data folder with both files, answers `/api/health` and stops. Output: the ready line.
+- [ ] H.9 Commit the group with `/ka:commit`.
+
+## Change of scope: the sessions, on the panel
+
+- [ ] P.1 Delegate this group to `ka-developer`: layer web, tasks P.2 and P.3, `design.md` and the spec deltas.
+- [ ] P.2 The card and the detail of a session: its title, «Sesión» and its space, its folder and branch, its agent's mascot, no «Editar» and no section of what was asked for, «Volver a Doing» only with its window open; and, on any task in Done with its window open, no «Quitar» and why.
+- [ ] P.3 The pane shown in the detail, its terminal and its drafts, one per agent, held while one has text; both requests carry it.
+- [ ] P.4 Commit the group with `/ka:commit`.
+
+## Change of scope: the whole of it on a real tmux
+
+- [ ] W.1 On an isolated hub with its own tmux server, data folder and port, with stand-ins for the agents: a window opened by hand gets its card, asks and is answered from the board, closes and goes to Done, and comes back when its agent works again; a window with two agents; a task that launches meanwhile. Output: what each one gave.
+- [ ] W.2 In a browser, at 390 and 1440 px, light and dark: the board with sessions and tasks, «Límites de la cola», and the machine field below, at and over the limit in «Nueva tarea», «¿En qué máquina?» and the extension's dialog, with «Ejecutar ya» launching over the limit. Output: the screenshots looked at and what was fixed.
+- [ ] W.3 Commit the group with `/ka:commit`, when something changed.
+
 ## 12. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 12.1 `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
-- [x] 12.2 `pnpm --filter web typecheck` passes.
-- [x] 12.3 `pnpm --filter browser-extension test` and `typecheck`, and `pnpm --filter stream-deck-plugin test` and `typecheck`, pass: both compile against the types this change touches.
-- [x] 12.4 `ka pr-check --before-review` passes. Commit any fix with `/ka:commit`.
+- [ ] 12.1 `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+- [ ] 12.2 `pnpm --filter web typecheck` passes.
+- [ ] 12.3 `pnpm --filter browser-extension test` and `typecheck`, and `pnpm --filter stream-deck-plugin test` and `typecheck`, pass: both compile against the types this change touches.
+- [ ] 12.4 `ka pr-check --before-review` passes. Commit any fix with `/ka:commit`.
 
 ## 13. Update the documentation and the changelog
 <!-- ka-step: 5 -->
@@ -234,6 +272,8 @@ The automated review of the fix above: a program that draws itself more than som
 - [x] 13.2 Name the tasks written by hand and on emails in the Purpose of `openspec/specs/task-board/spec.md`, which a delta cannot change.
 - [x] 13.3 `/ka:changelog`: the new board, answering and writing from it, the tasks written by hand, and that a tap on a task now opens its detail.
 - [x] 13.4 Commit the group with `/ka:commit`.
+- [ ] 13.5 For the change of scope: `/ka:update-docs` (the sessions' file and rules, the limits per machine, the load) and `/ka:changelog` (every session on the board, a queue per machine, the load where a machine is chosen).
+- [ ] 13.6 Commit the group with `/ka:commit`.
 
 ## 14. Review loop
 <!-- ka-step: 6 -->
@@ -241,16 +281,18 @@ The automated review of the fix above: a program that draws itself more than som
 - [x] 14.1 Run `/opsx:verify agentic-task-board` and fix what it reports through the artifacts. If a file changed after group 12, run its test commands again and commit with `/ka:commit`.
 - [x] 14.2 Run `/ka:adversarial-review agentic-task-board`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions and ask its questions; its blockers go in a group «Fix of the review before the pull request».
 - [x] 14.3 Open the pull request with `/ka:commit --pr`.
-- [x] 14.4 Run `/ka:review-pr` in rounds, recording each one, until `ka review-rounds gate` passes; then offer the suggestions routed to `follow-up`.
+- [ ] 14.4 For the change of scope: run `/opsx:verify agentic-task-board` again, fix what it reports through the artifacts, and commit once the test commands of group 12 pass.
+- [ ] 14.5 For the change of scope: rewrite the pull request's description with `gh pr edit 256 --body-file`.
+- [ ] 14.6 Run `/ka:review-pr` in rounds, recording each one, until `ka review-rounds gate` passes; then offer the suggestions routed to `follow-up`.
   - The fix of the owner's review took three rounds outside the budget (`--source human`): R4-01 to R4-03, then R5-01, then approved with no findings at 3190a52, where the gate passed. No follow-ups to offer.
   - The fix of windows too low for the input box (groups «Fix of round 7» to «Fix of round 9») took three more rounds of that source: R7-01 to R7-03, then R8-01, then R9-01 to R9-03, and was approved with no findings at f4eeb12, where the gate passed. No follow-ups to offer.
 
 ## 15. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [x] 15.1 Run `/ka:update-features agentic-task-board`.
-- [x] 15.2 `ka features-check --strict` exits 0.
-- [x] 15.3 Run the test commands of group 12 and commit with `/ka:commit` once they pass.
+- [ ] 15.1 Run `/ka:update-features agentic-task-board`.
+- [ ] 15.2 `ka features-check --strict` exits 0.
+- [ ] 15.3 Run the test commands of group 12 and commit with `/ka:commit` once they pass.
 
 ## 16. Green E2E pipeline run
 <!-- ka-step: 8 -->

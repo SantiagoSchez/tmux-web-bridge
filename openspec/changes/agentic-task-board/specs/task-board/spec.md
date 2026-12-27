@@ -75,7 +75,7 @@ On a phone, the back button SHALL close what is open over the board one step at 
 
 ### Requirement: A task holds its origin, target and launch options
 
-A task SHALL hold its origin (a card, an issue, an email, or none when the owner wrote it), its machine, its target (a folder of «Nuevo espacio», whose space is opened or reused at launch, or a temporary folder), its prompt, its new worktree with its name and base branch when it has one, whether it skips permissions, and its agent. The prompt, the worktree name and the base SHALL follow the rules of a launch on that origin. It SHALL keep when it was added and, once launched, its window.
+A task SHALL hold its origin (a card, an issue, an email, its owner or an open session), its machine, its target (a folder of «Nuevo espacio», whose space is opened or reused at launch, or a temporary folder), its prompt, its new worktree with its name and base branch when it has one, whether it skips permissions, and its agent. The prompt, the worktree name and the base SHALL follow the rules of a launch on that origin. It SHALL keep when it was added and, once launched, its window.
 
 #### Scenario: A task from an issue
 
@@ -103,7 +103,7 @@ A task SHALL hold its origin (a card, an issue, an email, or none when the owner
 
 ### Requirement: A task is added to run now or to the queue
 
-Adding a task, from «Nueva tarea», from the board's explorer or from the extension, SHALL offer two actions: «A la cola», which puts it last in the Inbox, and «Ejecutar ya», which launches it at once, whatever the limits, and puts it in Doing. The hub SHALL refuse a task on a card or an issue that already has a task in Inbox or Doing, saying which column it is in.
+Adding a task, from «Nueva tarea», from the board's explorer or from the extension, SHALL offer two actions: «A la cola», which puts it last in the Inbox, and «Ejecutar ya», which launches it at once, whatever its machine's limit, and puts it in Doing. The hub SHALL refuse a task on a card or an issue that already has a task in Inbox or Doing, saying which column it is in.
 
 #### Scenario: To the queue
 
@@ -113,9 +113,9 @@ Adding a task, from «Nueva tarea», from the board's explorer or from the exten
 
 #### Scenario: Run now
 
-- **GIVEN** the queue at its global limit
-- **WHEN** the owner adds a task with «Ejecutar ya»
-- **THEN** it launches at once and shows in Doing, which now holds one task more than the limit
+- **GIVEN** «linux-box» with 10 tasks in Doing, its limit
+- **WHEN** the owner adds a task for «linux-box» with «Ejecutar ya»
+- **THEN** it launches at once with no further question and shows in Doing, and «linux-box» has 11 tasks in course of 10
 
 #### Scenario: A card already queued
 
@@ -131,7 +131,7 @@ Adding a task, from «Nueva tarea», from the board's explorer or from the exten
 
 ### Requirement: The owner sets the limits and pauses the queue
 
-The board SHALL have a button that opens «Límites de la cola», where the owner sees and changes the global limit (3 by default), the limit per machine (2 by default, the same for every machine), whole numbers from 1 to 20, and a switch that pauses the queue. The hub SHALL keep them for every device. While the queue is paused, the header SHALL say so, and the hub SHALL launch no Inbox task on its own; «Ejecutar ya» SHALL still launch.
+The board SHALL have a button that opens «Límites de la cola», with a row per machine of the panel, its tasks in course and its limit, a whole number from 1 with no maximum, 10 until the owner changes it, and a switch that pauses every queue. The hub SHALL keep them for every device, and changing one machine's limit SHALL leave the others. While paused, the header SHALL say so and the hub SHALL launch no Inbox task on its own; «Ejecutar ya» SHALL still launch.
 
 #### Scenario: Pausing
 
@@ -139,17 +139,73 @@ The board SHALL have a button that opens «Límites de la cola», where the owne
 - **WHEN** the owner opens «Límites de la cola» and pauses the queue
 - **THEN** no task leaves the Inbox, and the header of the board shows the queue as paused on every device
 
+#### Scenario: The limit of one machine
+
+- **GIVEN** «linux-box» and «mac», both with the limit they start with
+- **WHEN** the owner sets the limit of «mac» to 4
+- **THEN** «mac» takes 4 tasks in course at most from the queue, and «linux-box» still 10
+
 #### Scenario: A change from another device
 
-- **GIVEN** «Límites de la cola» open on a phone, and the queue just paused from a computer
-- **WHEN** the owner changes the global limit on the phone before it hears of the pause
-- **THEN** the hub changes the limit and the queue stays paused
+- **GIVEN** «Límites de la cola» open on a phone, and the limit of «mac» just changed from a computer
+- **WHEN** the owner changes the limit of «linux-box» on the phone before it hears of the other change
+- **THEN** the hub keeps both limits
 
 #### Scenario: A limit out of range
 
 - **GIVEN** «Límites de la cola» open
-- **WHEN** the owner sets the global limit to 0
+- **WHEN** the owner sets the limit of «linux-box» to 0
 - **THEN** the hub refuses it and keeps the limit it had
+
+#### Scenario: A machine over its limit
+
+- **GIVEN** «linux-box» with 11 tasks in course and a limit of 10
+- **WHEN** the owner opens «Límites de la cola»
+- **THEN** its row shows 11/10 in red and says in words that it is over its limit
+
+### Requirement: Done keeps its tasks for 7 days
+
+The hub SHALL remove a task from Done 7 days after it got there, without changing its card or issue, but not while its machine does not answer or its window is still open with an agent in it. A task that goes back to Doing SHALL start its 7 days again when it returns to Done.
+
+#### Scenario: An old task
+
+- **GIVEN** a task that reached Done 7 days and 1 minute ago, whose window is closed
+- **WHEN** the hub checks the board
+- **THEN** the task is no longer on the board
+
+#### Scenario: An old task whose window is still open
+
+- **GIVEN** a task that reached Done 8 days ago, whose agent is still open in its window
+- **WHEN** the hub checks the board
+- **THEN** the task stays in Done
+
+#### Scenario: An old task on a machine turned off
+
+- **GIVEN** a task that reached Done 8 days ago on «mac», which does not answer
+- **WHEN** the hub checks the board
+- **THEN** the task stays in Done until «mac» answers and its window is known to be closed
+
+### Requirement: The owner moves tasks between columns
+
+The owner SHALL be able to launch an Inbox task at once («Ejecutar ya»), edit it or remove it, move a Doing task to Done, move a Done task back to Doing, and remove a Done one. The board SHALL NOT move a task back to the Inbox. Removing a task SHALL change nothing in its card or issue. A Done task whose window is open with an agent SHALL NOT be removed: its detail SHALL say that the window has to be closed first, and the hub SHALL refuse it.
+
+#### Scenario: Back to Doing
+
+- **GIVEN** a task in Done whose window is still open
+- **WHEN** the owner moves it back to Doing
+- **THEN** it shows in Doing with its window, and counts against its machine's limit again
+
+#### Scenario: Removing a queued task
+
+- **GIVEN** a task in the Inbox on the issue 42
+- **WHEN** the owner removes it
+- **THEN** it leaves the board, and the issue 42 is neither assigned nor commented
+
+#### Scenario: Removing a done task with its window open
+
+- **GIVEN** a task in Done whose agent is still open in its window
+- **WHEN** the owner opens its detail
+- **THEN** it offers no «Quitar» and says that its window is still open
 
 ### Requirement: A task in Doing shows the state of its window
 
@@ -531,25 +587,19 @@ The hub SHALL take a task written by hand only from the panel's session. A reque
 - **WHEN** a client sends with it a task written by hand to the extension's route
 - **THEN** the hub answers 400 and the board is unchanged
 
-### Requirement: The board holds up to 200 tasks not done yet
+### Requirement: The board has no maximum of tasks
 
-The hub SHALL refuse a new task while Inbox and Doing hold 200 tasks between both, saying so. The tasks in Done SHALL NOT count.
+The hub SHALL take a new task however many the board holds.
 
-#### Scenario: A long week
-
-- **GIVEN** a board with 190 tasks in Done and 12 between Inbox and Doing
-- **WHEN** the owner adds a task
-- **THEN** the hub takes it
-
-#### Scenario: Full
+#### Scenario: A long queue
 
 - **GIVEN** a board with 200 tasks between Inbox and Doing
 - **WHEN** the owner adds a task
-- **THEN** the hub refuses it, says that the board holds 200 tasks at most, and keeps the 200 it had
+- **THEN** the hub takes it and the board holds 201
 
 ### Requirement: A card says what its task is and where it runs
 
-Each column SHALL list its tasks with their title, their origin (with the board, repository or account of a card, an issue or an email; «Escrita por ti» for a task written by hand), their machine and folder, and the branch or the worktree they work in when the hub knows it.
+Each column SHALL list its tasks with their title, their origin (with the board, repository or account of a card, an issue or an email; «Escrita por ti» for a task written by hand; «Sesión» and its space for a session), their machine and folder, and the branch or the worktree they work in when the hub knows it.
 
 #### Scenario: A task written by hand
 

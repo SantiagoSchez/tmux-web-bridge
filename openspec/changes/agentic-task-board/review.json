@@ -4,7 +4,13 @@
   "budget": {
     "maxRounds": 3,
     "extensions": [],
-    "resets": []
+    "resets": [
+      {
+        "reason": "Change of scope asked by the owner while trying the branch: every window with an agent gets a card on the board, the global limit and the 200-task maximum go away, each machine has its own queue limit (10 by default) and every place that chooses a machine shows its tasks in course against it",
+        "at": "2026-12-27T14:17:09.090Z",
+        "afterRound": 10
+      }
+    ]
   },
   "rounds": [
     {

@@ -1652,10 +1652,10 @@ Como con las carpetas, el formulario recuerda la carpeta temporal para cada tabl
 
 Al añadir una tarea, desde «Nueva tarea», desde el explorador del tablero o desde la extensión, hay dos botones: «A la cola», que la pone la última del Inbox, y «Ejecutar ya», que la lanza en ese momento, sin mirar los límites, y la pasa a Doing. Una tarjeta o un issue solo pueden tener una tarea en Inbox o en Doing: si ya la tienen, el panel no añade otra y dice en qué columna está. Las tareas escritas a mano no tienen ese límite: puede haber dos con el mismo texto.
 
-### Hasta 200 tareas sin terminar
-<!-- capability: task-board; requirement: the-board-holds-up-to-200-tasks-not-done-yet -->
+### El tablero no tiene un máximo de tareas
+<!-- capability: task-board; requirement: the-board-has-no-maximum-of-tasks -->
 
-El tablero admite hasta 200 tareas entre Inbox y Doing. Con 200, el servidor central rechaza una nueva, dice que ese es el máximo y conserva las que había. Las de Done no cuentan, así que una semana con muchas tareas terminadas no impide añadir más.
+El tablero admite todas las tareas que añadas, sea cual sea el número de las que ya hay en Inbox y en Doing.
 
 ### Mover las tareas entre columnas
 <!-- capability: task-board; requirement: the-owner-moves-tasks-between-columns -->
