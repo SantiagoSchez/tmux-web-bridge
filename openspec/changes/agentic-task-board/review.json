@@ -172,6 +172,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 11,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "d5457aba2c55f91902a1af3962bdf648c7da9573",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-27T17:14:17.190Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 1
+      }
     }
   ],
   "findings": [
@@ -662,6 +678,46 @@
       "fixedIn": 10,
       "reopened": 0,
       "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R11-01",
+      "severity": "REQUIRED",
+      "path": "server/src/board.ts",
+      "symbol": "TaskBoard.comesBack",
+      "line": 542,
+      "title": "A task in Done comes back, or stays, by the work of any agent of its window instead of its own",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "correctness",
+      "round": 11,
+      "sha": "d5457aba2c55f91902a1af3962bdf648c7da9573",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R11-02",
+      "severity": "NITPICK",
+      "path": "openspec/changes/agentic-task-board/tasks.md",
+      "symbol": null,
+      "line": 227,
+      "title": "Q.2, H.2 and H.8 are ticked without the output they ask for",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "process",
+      "round": 11,
+      "sha": "d5457aba2c55f91902a1af3962bdf648c7da9573",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
       "route": null,
       "followUp": null
     }

@@ -3,9 +3,9 @@ import { EventEmitter } from 'node:events';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { type AgentId, agentById, agentOf, agentProblem } from '../../shared/agents.js';
-import { duplicateError, expiredDone, moveProblem, newSessions, openTaskOf, openWithAgent, ownTitle, planQueue, queuePlaces, taskError, taskWindow, windowChanges, type MachineWindows, type QueueMachine } from '../../shared/board.js';
+import { duplicateError, expiredDone, moveProblem, newSessions, openTaskOf, openWithAgent, ownTitle, planQueue, queuePlaces, taskAgents, taskError, taskWindow, windowChanges, type MachineWindows, type QueueMachine } from '../../shared/board.js';
 import { parseIssueRef } from '../../shared/github.js';
-import type { BoardTask, ExtLaunchRequest, ExtLaunchResult, GitHubAfterLaunch, HostInfo, PaneState, TaskAddResult, TaskEdit, TaskOrigin, TaskRequest, TaskSettings, TrelloAfterLaunch, WindowInfo, WorkItemKind } from '../../shared/types.js';
+import type { BoardTask, ExtLaunchRequest, ExtLaunchResult, GitHubAfterLaunch, HostInfo, PaneInfo, PaneState, TaskAddResult, TaskEdit, TaskOrigin, TaskRequest, TaskSettings, TrelloAfterLaunch, WindowInfo, WorkItemKind } from '../../shared/types.js';
 import { branchNameProblem, worktreeNameProblem, worktreeWindowName } from '../../shared/worktree.js';
 import { GitHubPullRequestError, type IssueRead } from './github.js';
 import type { TaskItem } from './tasks.js';
@@ -35,7 +35,7 @@ const LOOK_MS = 5_000;
 const GONE_MS = 30_000;
 /** The pane states of an agent that works or asks. */
 const AT_WORK: ReadonlySet<PaneState> = new Set(['busy', 'question', 'attention']);
-const agentAtWork = (window: WindowInfo): boolean => window.panes.some((p) => agentOf(p) && p.state !== null && AT_WORK.has(p.state));
+const atWork = (p: PaneInfo): boolean => !!agentOf(p) && p.state !== null && AT_WORK.has(p.state);
 const MAX_PROMPT = 10_000;
 const MAX_TITLE = 500;
 const CARD_ID = /^[0-9a-f]{24}$/i;
@@ -212,7 +212,7 @@ export class TaskBoard extends EventEmitter {
   private readonly gone = new Map<string, number>();
   /**
    * Tasks their agent marked done in a turn no look has seen yet: the last poll is from before it,
-   * so what it shows at rest says nothing.
+   * so their pane counts as under way until a look sees it at work.
    */
   private readonly marking = new Set<string>();
   private checking: Promise<void> | null = null;
@@ -437,7 +437,8 @@ export class TaskBoard extends EventEmitter {
   private backToDoing(t: BoardTask): void {
     t.column = 'doing';
     delete t.doneAt;
-    delete t.rested;
+    delete t.underway;
+    delete t.emptied;
     delete t.returned;
     this.gone.delete(t.id);
     this.marking.delete(t.id);
@@ -460,8 +461,8 @@ export class TaskBoard extends EventEmitter {
     const pid = this.deps.snapshot(host)?.serverPid;
     const t = this.tasks.find((x) => x.origin.kind !== 'session' && x.column === 'doing' && x.host === host && !x.windowLost && x.window?.pane === pane && pid !== undefined && x.window.serverPid === pid);
     if (!t) return false;
-    const found = taskWindow(t, this.deps.snapshot(host)!);
-    if (!found || !agentAtWork(found.window)) this.marking.add(t.id);
+    const own = taskWindow(t, this.deps.snapshot(host)!)?.pane;
+    if (!own || !atWork(own)) this.marking.add(t.id);
     await this.done(t, 'su agente la ha marcado');
     return true;
   }
@@ -481,7 +482,7 @@ export class TaskBoard extends EventEmitter {
     }
     const before = JSON.stringify(this.tasks);
     const changes = info ? windowChanges(own, host, machineWindows(info)) : { done: [], lost: [], found: [] };
-    const ended: { id: string; why: string; rested?: 'empty' }[] = changes.done.map((id) => ({ id, why: 'se ha cerrado su ventana' }));
+    const ended: { id: string; why: string; emptied?: boolean }[] = changes.done.map((id) => ({ id, why: 'se ha cerrado su ventana' }));
     for (const t of own) {
       if (changes.lost.includes(t.id)) t.windowLost = true;
       if (changes.found.includes(t.id)) {
@@ -497,11 +498,11 @@ export class TaskBoard extends EventEmitter {
     }
     if (info) this.adopt(host, info);
     if (JSON.stringify(this.tasks) !== before) this.save();
-    for (const { id, why, rested } of ended) {
+    for (const { id, why, emptied } of ended) {
       const t = this.tasks.find((x) => x.id === id);
       if (t?.column !== 'doing') continue;
       // It ended by having no agent: that much its window has shown already.
-      if (rested) t.rested = rested;
+      if (emptied) t.emptied = true;
       await this.done(t, why);
     }
   }
@@ -518,31 +519,43 @@ export class TaskBoard extends EventEmitter {
    * Why a session in Doing has ended, with its machine as `info` has it (undefined once it is out
    * of the panel), or null while it has not.
    */
-  private ending(t: BoardTask, info: HostInfo | undefined): { why: string; rested?: 'empty' } | null {
+  private ending(t: BoardTask, info: HostInfo | undefined): { why: string; emptied?: boolean } | null {
     if (!info) return { why: 'su máquina ya no está en el panel' };
     const found = taskWindow(t, info);
     if (!found) return { why: 'se ha cerrado su ventana' };
     const since = this.agentGone(t, found.window);
-    return since !== null && this.now - since >= GONE_MS ? { why: 'su agente ya no está', rested: 'empty' } : null;
+    return since !== null && this.now - since >= GONE_MS ? { why: 'su agente ya no está', emptied: true } : null;
   }
 
   /**
-   * What a task in Done learns from its window (`rested`), and whether what it shows brings it back:
-   * with its agent seen at rest since it got there, an agent that works or asks; with none seen for
-   * 30 s, any agent. So the turn that marked it done, permissions and all, never does.
+   * What a task in Done learns from its window (`underway`, `emptied`), and whether what it shows
+   * brings it back (design D20): an agent of the task (taskAgents) at work, or asking, that is not
+   * under way; with none seen for 30 s, any agent. Each pane is followed on its own, so the turn
+   * that marked it done, permissions and all, never brings it back.
    */
   private comesBack(t: BoardTask, info: HostInfo): boolean {
     const found = taskWindow(t, info);
     if (!found) return false;
     const gone = this.agentGone(t, found.window);
     if (gone !== null) {
-      if (this.now - gone >= GONE_MS) t.rested = 'empty';
+      if (this.now - gone >= GONE_MS) t.emptied = true;
       return false;
     }
-    const atWork = agentAtWork(found.window);
-    if (t.rested === 'empty' || (t.rested === 'idle' && atWork)) return true;
-    if (atWork) this.marking.delete(t.id);
-    else if (!this.marking.has(t.id)) t.rested = 'idle';
+    if (t.emptied) return true;
+    const counting = new Set(taskAgents(t, found).map((p) => p.id));
+    const working = found.window.panes.filter(atWork).map((p) => p.id);
+    const seen = t.underway;
+    if (seen && working.some((id) => counting.has(id) && !seen.includes(id))) return true;
+    // The first look takes all the work it sees. Later, an agent that does not count brought nothing
+    // back by starting, so its work is under way too by the time it counts.
+    const underway = working.filter((id) => !seen || seen.includes(id) || !counting.has(id));
+    if (this.marking.has(t.id)) {
+      // Only a launched task is marked, by its own pane.
+      const marked = t.window!.pane;
+      if (working.includes(marked)) this.marking.delete(t.id);
+      else underway.push(marked);
+    }
+    t.underway = underway;
     return false;
   }
 

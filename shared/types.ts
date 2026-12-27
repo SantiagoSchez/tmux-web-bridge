@@ -1098,11 +1098,13 @@ export interface BoardTask {
   /** A session's: the branch or worktree its agent was last seen in, as the panel showed it. */
   git?: PaneGit;
   /**
-   * In Done: what its window has shown since it got there. `idle` once its agent was seen not
-   * working and not asking, `empty` once no agent was seen for 30 s: what its window shows after
-   * that can bring it back to Doing on its own.
+   * In Done: the panes of its window whose agent has been at work, or asking, in every look since it
+   * got there, those that did not count for the task then included (taskAgents); missing until the
+   * first look. What is under way does not bring it back to Doing.
    */
-  rested?: 'idle' | 'empty';
+  underway?: string[];
+  /** In Done: no agent was seen in its window for 30 s, so any agent brings it back to Doing. */
+  emptied?: boolean;
   /** It came back to Doing on its own: when it reaches Done again, nothing outside the hub is told. */
   returned?: boolean;
 }

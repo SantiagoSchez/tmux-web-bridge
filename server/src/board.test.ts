@@ -1351,7 +1351,7 @@ test(
       assert.equal(find(r, id).column, 'done');
       await poll(r, showing(again));
       const back = find(r, id);
-      assert.deepEqual([back.column, back.doneAt, back.rested], ['doing', undefined, undefined], again);
+      assert.deepEqual([back.column, back.doneAt, back.underway, back.emptied], ['doing', undefined, undefined, undefined], again);
       await r.board.move(id, 'done');
       await poll(r, machine([]));
       r.board.remove(id);
@@ -1460,7 +1460,7 @@ test(
     const r = rig(dir);
     await poll(r, machine([win('@1', [agentPane('%1')]), win('@2', [agentPane('%2', { state: 'idle' })]), win('@3', [shellPane('%3')])]));
     await wait(r, 600_000);
-    assert.deepEqual(r.board.list.map((t) => [t.id, t.column, t.rested]), [['working', 'done', undefined], ['waiting', 'done', 'idle'], ['empty', 'done', 'empty']]);
+    assert.deepEqual(r.board.list.map((t) => [t.id, t.column, t.underway, t.emptied]), [['working', 'done', ['%1'], undefined], ['waiting', 'done', [], undefined], ['empty', 'done', undefined, true]]);
   }),
 );
 
@@ -1521,5 +1521,166 @@ test(
     // Its pane gone, the card takes the other agent's.
     await poll(r, machine([win('@1', [shellPane('%1'), agentPane('%2', { agent: 'copilot', path: '/home/dev/blog' })])]));
     assert.deepEqual([only(r).target, only(r).agent, only(r).window?.pane], [{ folder: '/home/dev/blog' }, 'copilot', '%2']);
+  }),
+);
+
+// A window with several agents, on the way back to Doing.
+
+/** A poll of window `@1` with these panes: the state of each one's agent, or a shell. */
+const panes = (states: Record<string, PaneState | 'shell'>) => machine([win('@1', Object.entries(states).map(([id, s]) => (s === 'shell' ? shellPane(id) : agentPane(id, { state: s }))))]);
+
+/** The hub of `r` started again: the same data folder, clock and machines. */
+function restarted(r: Rig): Rig {
+  const next = rig(r.dir);
+  next.clock.now = r.clock.now;
+  Object.assign(next.snapshots, r.snapshots);
+  return next;
+}
+
+/** A board whose every poll of window `@1` comes, with `restarts`, after a restart of the hub. */
+function watched(dir: string, restarts: boolean) {
+  let r = rig(dir);
+  return {
+    get r() {
+      return r;
+    },
+    async see(states: Record<string, PaneState | 'shell'>): Promise<void> {
+      if (restarts) r = restarted(r);
+      await poll(r, panes(states));
+    },
+    column: () => only(r).column,
+  };
+}
+
+/** The scenario with one hub, and with one that restarts before every poll: what it learns of a task in Done is saved. */
+const restartsOrNot = (fn: (w: ReturnType<typeof watched>, restarts: string) => Promise<void>) => async () => {
+  for (const restarts of [false, true]) await withDir((dir) => fn(watched(dir, restarts), restarts ? 'with restarts' : 'one hub'))();
+};
+
+test(
+  'a session in Done comes back when one of its agents asks or works again, though another never stops',
+  restartsOrNot(async (w, how) => {
+    for (const again of ['busy', 'question', 'attention'] as const) {
+      await w.see({ '%1': 'busy', '%2': 'busy' });
+      const { id } = only(w.r);
+      await w.r.board.move(id, 'done');
+      // The first look reads what the owner saw, and what was under way then brings nothing back.
+      await w.r.board.look();
+      await w.see({ '%1': 'busy', '%2': 'busy' });
+      await w.see({ '%1': 'busy', '%2': 'done' });
+      assert.equal(w.column(), 'done', how);
+      await w.see({ '%1': 'busy', '%2': again });
+      assert.equal(w.column(), 'doing', `${how}, ${again}`);
+      await w.r.board.move(id, 'done');
+      await w.see({});
+      w.r.board.remove(id);
+    }
+  }),
+);
+
+test(
+  'a launched task in Done stays there while another agent of its window works, and comes back when its own works again',
+  restartsOrNot(async (w, how) => {
+    await w.r.board.add(request(MAIL, 'now'));
+    await w.see({ '%1': 'idle' });
+    await w.r.board.move(only(w.r).id, 'done');
+    await w.r.board.look();
+    // The owner opens another agent beside it.
+    for (const beside of ['busy', 'question', 'done', 'busy'] as const) {
+      await w.see({ '%1': 'idle', '%2': beside });
+      assert.equal(w.column(), 'done', `${how}, ${beside}`);
+    }
+    await w.see({ '%1': 'busy', '%2': 'busy' });
+    assert.equal(w.column(), 'doing', how);
+  }),
+);
+
+test(
+  'a launched task whose pane has no agent any more comes back by the new work of another one, not by the work under way',
+  async () => {
+    for (const own of ['shell', 'closed'] as const) {
+      // The other one has been at work since before Done, or started a turn after it.
+      for (const since of ['before', 'after'] as const) {
+        await restartsOrNot(async (w, how) => {
+          const about = `${how}, ${own}, ${since}`;
+          const without = (two: PaneState): Record<string, PaneState | 'shell'> => (own === 'shell' ? { '%1': 'shell', '%2': two } : { '%2': two });
+          await w.r.board.add(request(MAIL, 'now'));
+          await w.see({ '%1': 'idle', '%2': since === 'before' ? 'busy' : 'idle' });
+          await w.r.board.move(only(w.r).id, 'done');
+          await w.r.board.look();
+          await w.see({ '%1': 'idle', '%2': 'busy' });
+          await w.see(without('busy'));
+          assert.equal(w.column(), 'done', about);
+          await w.see(without('done'));
+          assert.equal(w.column(), 'done', about);
+          await w.see(without('busy'));
+          assert.equal(w.column(), 'doing', about);
+        })();
+      }
+    }
+  },
+);
+
+test(
+  'a task marked done by its agent with another one at work comes back at its agent\'s next request, and not in that same turn',
+  restartsOrNot(async (w, how) => {
+    await w.r.board.add(request(ISSUE, 'now'));
+    await w.see({ '%1': 'busy', '%2': 'busy' });
+    assert.equal(await w.r.board.doneByPane('linux-box', '%1'), true);
+    for (const [own, other] of [['attention', 'busy'], ['busy', 'done'], ['done', 'busy']] as const) {
+      await w.see({ '%1': own, '%2': other });
+      assert.equal(w.column(), 'done', `${how}, ${own} ${other}`);
+    }
+    // The other one never stops again: its own next request is enough.
+    await w.see({ '%1': 'busy', '%2': 'busy' });
+    assert.equal(w.column(), 'doing', how);
+  }),
+);
+
+test(
+  'a turn that marked its task done before any poll showed it does not bring it back, whatever the other agents of the window do',
+  withDir(async (dir) => {
+    const w = watched(dir, false);
+    await w.r.board.add(request(ISSUE, 'now'));
+    await w.see({ '%1': 'done', '%2': 'busy' });
+    assert.equal(await w.r.board.doneByPane('linux-box', '%1'), true);
+    await w.r.board.look();
+    for (const [own, other] of [['done', 'done'], ['busy', 'done'], ['done', 'busy']] as const) {
+      await w.see({ '%1': own, '%2': other });
+      assert.equal(w.column(), 'done', `${own} ${other}`);
+    }
+    await w.see({ '%1': 'busy', '%2': 'busy' });
+    assert.equal(w.column(), 'doing');
+  }),
+);
+
+test(
+  'an agent in a new pane that is already at work brings a session back, also in the place of one that was at work',
+  restartsOrNot(async (w, how) => {
+    const others: Record<string, PaneState>[] = [{ '%1': 'idle' }, {}];
+    for (const rest of others) {
+      await w.see({ '%1': 'busy' });
+      const { id } = only(w.r);
+      await w.r.board.move(id, 'done');
+      await w.r.board.look();
+      await w.see({ ...rest, '%3': 'busy' });
+      assert.equal(w.column(), 'doing', how);
+      await w.r.board.move(id, 'done');
+      await w.see({});
+      w.r.board.remove(id);
+    }
+  }),
+);
+
+test(
+  'an agent that restarts in a window with no other one is the same one: its work does not bring the task back',
+  withDir(async (dir) => {
+    const w = watched(dir, false);
+    await w.see({ '%1': 'busy' });
+    await w.r.board.move(only(w.r).id, 'done');
+    await w.r.board.look();
+    await w.see({ '%1': 'shell' });
+    await w.see({ '%1': 'busy' });
+    assert.equal(w.column(), 'done');
   }),
 );

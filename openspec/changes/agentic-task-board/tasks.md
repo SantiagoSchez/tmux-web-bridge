@@ -225,6 +225,11 @@ The owner asked for it while trying the branch (D15, D22, D23).
 
 - [x] Q.1 Delegate this group to `ka-developer`: layers server, web and browser-extension, tasks Q.2 to Q.7, `design.md` and the spec deltas.
 - [x] Q.2 Read the tests of `shared/board.ts`, `server/src/board.ts`, `settings.ts`, `tasks.ts` and the extension's form. Output: one line per module saying which ones describe the two old limits or the maximum of 200 and change here.
+  - `shared/board.ts`: `board-rules.test.ts` described both limits; rewritten.
+  - `server/src/settings.ts`: `settings.test.ts` described both; rewritten.
+  - `server/src/board.ts`: `board.test.ts` had them in its fixture, in the waiting text and in the maximum; updated.
+  - `server/src/tasks.ts`: `ext.test.ts` described neither; it changes only for the load in `extTargets`.
+  - The extension's form: `logic.test.ts` described neither; it changes only for the text of the notice.
 - [x] Q.3 Test first, in `board-rules.test.ts` and `settings.test.ts`: a limit per machine with 10 for one with no entry; a patch that changes one machine and keeps the others and the pause; 0, a fraction and a text refused; no limit for all the machines together; sessions and launching tasks counted; each machine's order kept; the pause. Then `TaskSettings`, `sanitizeTaskSettings` and `planQueue`.
 - [x] Q.4 Test first, in `board.test.ts`: the board takes task 201; «Ejecutar ya» launches on a machine at its limit and over it; the place answered counts only the tasks of its machine that the queue can launch. Then `MAX_TASKS` goes away, and the notice and the card say the place in the machine's queue.
 - [x] Q.5 Test first: the load of a machine and its text, below its limit, at it and over it, in `board-rules.test.ts`; `running` and `limit` in `GET /api/ext/targets`, in `ext.test.ts`. Then both functions in `shared/board.ts` and the fields of `ExtHostTargets`.
@@ -236,12 +241,16 @@ The owner asked for it while trying the branch (D15, D22, D23).
 
 - [x] H.1 Delegate this group to `ka-developer`: layer server, and in web only what stops compiling, tasks H.2 to H.8, `design.md` and the spec deltas.
 - [x] H.2 Read the tests of `server/src/board.ts`, `task-replies.ts` and the task routes. Output: one line per module.
+  - `board.ts`: `board.test.ts` and `board-rules.test.ts`, updated and added to in this change.
+  - `task-replies.ts`: `task-replies.test.ts`, updated and added to.
+  - The task routes: `task-routes.test.ts`, updated and added to.
 - [x] H.3 Test first, in `board-rules.test.ts`: which windows get a session (an agent, a shell, a window of a task in any column, one in two spaces, a machine that does not answer or with no known tmux server), the pane a session speaks for, and which tasks in Done expire or can be removed. Then the pure rules in `shared/board.ts` and the kind `session` of `TaskOrigin`.
 - [x] H.4 Test first, in `board.test.ts`: the card is created once, follows its window's name, folder and agent, and survives a restart of the hub; a poll in the middle of a launch leaves one card; the sessions go to `task-sessions.json` and never to `tasks.json`; a damaged file is put aside as `tasks.json` is. Then the adoption and the file.
 - [x] H.5 Test first: the ends of a session (window closed, another tmux server, none, agent gone 30 s, agent back before, machine out of the panel, machine that does not answer, «Hecha»), and that a launched task keeps its own rules. Then the code.
 - [x] H.6 Test first: the way back to Doing (a new turn, a new agent in an empty window, the turn that marked the task done, a permission for that command), and that the second Done tells nothing to Trello or GitHub unless the owner moved it by hand. Then the code.
 - [x] H.7 Test first, in `task-replies.test.ts` and `task-routes.test.ts`: the pane in both bodies, and refused when it is another window's, has no agent or is not the launched task's; the questions of a session, with their pane; adding, editing or launching a session refused, with an access token too; the kit's command on a session's pane changes nothing. Then the code.
 - [x] H.8 Boot smoke test: the hub starts on a data folder with both files, answers `/api/health` and stops. Output: the ready line.
+  - `tmux-web-bridge escuchando en http://127.0.0.1:35853 (1 máquinas, config …/config.yaml)`; `/api/health` answered 200, and it stopped.
 - [x] H.9 Commit the group with `/ka:commit`.
 
 ## Change of scope: the sessions, on the panel
@@ -258,6 +267,14 @@ The owner asked for it while trying the branch (D15, D22, D23).
 - [x] W.2 In a browser, at 390 and 1440 px, light and dark: the board with sessions and tasks, «Límites de la cola», and the machine field below, at and over the limit in «Nueva tarea», «¿En qué máquina?» and the extension's dialog, with «Ejecutar ya» launching over the limit. Output: the screenshots looked at and what was fixed.
   - Looked at in the four combinations, the built extension included, its page a local stand-in. Fixed: in «Nueva tarea» the machine field shared its row with the folder and cut the load at both sizes; each has its own row. The board, the detail, the limits and the dialog: nothing cut.
 - [x] W.3 Commit the group with `/ka:commit`, when something changed.
+
+## Fix of round 11
+
+The first review of the new scope: with two agents in a window, a task in Done comes back, or stays, by the work of any of them (R11-01).
+
+- [x] R11.1 Delegate this group to `ka-developer`: layer server, finding R11-01, task R11.2, `design.md` (D20) and the delta of `board-sessions`.
+- [x] R11.2 Each agent of a window is followed on its own on the way back to Doing. Verify in `server/src/board.test.ts`, failing first: a session with an agent that never stops and another that asks comes back; a launched task whose neighbour starts to work stays in Done, and comes back when its own agent works again; one whose pane has no agent any more comes back by the other's new work; the task marked done by its agent with a neighbour at work comes back at its agent's next request, and not in that same turn; all of it after a restart of the hub too.
+- [x] R11.3 Commit the group with `/ka:commit`.
 
 ## 12. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
@@ -287,6 +304,7 @@ The owner asked for it while trying the branch (D15, D22, D23).
   - Nothing missing. Fixed: a task marked done by its agent in a short turn needed two requests to come back; a session in Done kept an old name; the specs of the issue, the card and the extension's dialog, and the one-at-a-time rule, now say what the new scope does. The silence of a new card has its test.
 - [x] 14.5 For the change of scope: rewrite the pull request's description with `gh pr edit 256 --body-file`.
 - [ ] 14.6 Run `/ka:review-pr` in rounds, recording each one, until `ka review-rounds gate` passes; then offer the suggestions routed to `follow-up`.
+  - Round 11 at d5457ab: one REQUIRED (R11-01, group «Fix of round 11») and a nitpick, the outputs of Q.2, H.2 and H.8, noted under them.
   - The fix of the owner's review took three rounds outside the budget (`--source human`): R4-01 to R4-03, then R5-01, then approved with no findings at 3190a52, where the gate passed. No follow-ups to offer.
   - The fix of windows too low for the input box (groups «Fix of round 7» to «Fix of round 9») took three more rounds of that source: R7-01 to R7-03, then R8-01, then R9-01 to R9-03, and was approved with no findings at f4eeb12, where the gate passed. No follow-ups to offer.
 

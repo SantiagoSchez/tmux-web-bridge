@@ -395,6 +395,15 @@ export function taskWindow(t: Pick<BoardTask, 'origin' | 'window' | 'windowLost'
 }
 
 /**
+ * The agents of a task's window whose work is the task's, from what taskWindow found: all of them
+ * for a session; a launched task's own while its pane has one, and any of them without it, since
+ * its card then shows the window's state (taskState).
+ */
+export function taskAgents(t: Pick<BoardTask, 'origin'>, { window, pane }: { window: WindowInfo; pane?: PaneInfo }): PaneInfo[] {
+  return t.origin.kind !== 'session' && pane && agentOf(pane) ? [pane] : window.panes.filter(agentOf);
+}
+
+/**
  * What is of one agent of a task (design D21) goes under this: its question, as the hub answers it,
  * and what the panel keeps of it (a draft, a send on its way). No task id has a space.
  */

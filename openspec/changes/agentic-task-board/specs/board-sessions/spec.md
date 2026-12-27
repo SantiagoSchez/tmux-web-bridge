@@ -93,7 +93,7 @@ The card of a session SHALL move to Done when the owner presses «Hecha», when 
 
 ### Requirement: A task at work again goes back to Doing
 
-A task in Done, launched or a session, whose window is still open SHALL go back to Doing on its own when its agent, after having stopped working since the task got to Done, works or asks again, and when an agent starts in the window after having none. The work that was under way when it got to Done SHALL NOT bring it back. When a task that came back so reaches Done again, the hub SHALL change nothing in its card or issue.
+A task in Done whose window is still open SHALL go back to Doing on its own when its agent, after having stopped working since the task got to Done, works or asks again, and when an agent starts in the window after having none. In a window with several agents each one SHALL count on its own: any of them for a session, and for a launched task only its own while its pane has one. The work under way when it got to Done SHALL NOT bring it back.
 
 #### Scenario: One more request in the terminal
 
@@ -107,11 +107,17 @@ A task in Done, launched or a session, whose window is still open SHALL go back 
 - **WHEN** its turn ends
 - **THEN** the task has stayed in Done all the time
 
-#### Scenario: More work on a finished issue
+#### Scenario: Another agent never stops
 
-- **GIVEN** a task in Done on the issue 42, closed by the hub and opened again by the owner on GitHub, whose agent gets another request in its window
-- **WHEN** the task goes back to Doing and later its window is closed
-- **THEN** it reaches Done, and the issue 42 stays open
+- **GIVEN** a session in Done by «Hecha», with one agent of its window that has worked all the time since and another one that waits
+- **WHEN** the one that waits asks a question
+- **THEN** the card goes back to Doing with that question
+
+#### Scenario: Another agent works beside a finished task
+
+- **GIVEN** a launched task in Done whose agent waits, and another agent the owner opened beside it in the same window
+- **WHEN** the other agent starts to work
+- **THEN** the task stays in Done
 
 ### Requirement: Only the hub makes the cards of sessions
 
