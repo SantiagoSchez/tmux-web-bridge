@@ -34,7 +34,7 @@
   - Producers: `server/src/terminal.ts` (a refused mix, a process that does not start, the end of the client), all through `TerminalExit`. Consumer: `web/src/components/TerminalView.tsx`, through the same type. `browser-extension` and `stream-deck-plugin` do not open `/ws/term`
 - [x] 4.4 Run a hub of its own on a tmux of its own (`TMUX_TMPDIR`, `-f /dev/null`) with two mixed spaces and a clash of names, and check in a browser at 390 px and at a computer's width: the notice, the copy, «Reconectar» after the command, and the right window for the clash. Write the result under this task
   - At 390x844 and 1280x800: the clash of names opens its own window; the mixed space shows the reason, «notes» and the whole command, with no sideways scroll; «Copiar» copies it; «Reconectar» repeats the notice while mixed and opens the terminal once the mix is gone; with the command run while the notice is on screen, the panel follows the window to `shop-2` by itself
-- [ ] 4.5 Commit the group with `/ka:commit` once the typecheck passes
+- [x] 4.5 Commit the group with `/ka:commit` once the typecheck passes
 
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
