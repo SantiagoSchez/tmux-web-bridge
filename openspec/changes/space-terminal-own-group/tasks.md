@@ -54,50 +54,55 @@
 - [x] 6.2 R2-01: write the failing case in `server/src/terminal.test.ts` (the notice names the space the command makes and says that a terminal with the old one open is disconnected), then have `mixedReason` say it
 - [x] 6.3 Commit the group with `/ka:commit` once the full test commands of the layers the change touches pass
 
-## 7. Run tests, typecheck and lint
+## 7. Fix of round 3
+
+- [x] 7.1 R3-01: say in the spec delta that only a hub that has not read the machine yet reads it before it opens a terminal, as D2 decides and the code does. No layer holds the path: the session writes it
+- [x] 7.2 Commit the group with `/ka:commit` once the full test commands of the layers the change touches pass
+
+## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 7.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
-- [x] 7.2 Run `pnpm --filter web typecheck` and, since `shared/` changes, the typecheck and tests of `browser-extension` and `stream-deck-plugin`, and verify they pass
-- [x] 7.3 Run `ka pr-check --before-review` and fix every failure
+- [x] 8.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
+- [x] 8.2 Run `pnpm --filter web typecheck` and, since `shared/` changes, the typecheck and tests of `browser-extension` and `stream-deck-plugin`, and verify they pass
+- [x] 8.3 Run `ka pr-check --before-review` and fix every failure
 
-## 8. Update the documentation and the changelog
+## 9. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 8.1 With `/ka:update-docs`, write in `server-standards.md` how a session is grouped with a space
+- [x] 9.1 With `/ka:update-docs`, write in `server-standards.md` how a session is grouped with a space
   - Written with task 2.3, in the same rule: a session is grouped with a space only through the command of `terminal.ts`; the list of tests on a real tmux names `terminal.test.ts` and `reorder.test.ts`
-- [x] 8.2 Add the changelog entry with `/ka:changelog`
-- [x] 8.3 Commit the group with `/ka:commit`
+- [x] 9.2 Add the changelog entry with `/ka:changelog`
+- [x] 9.3 Commit the group with `/ka:commit`
 
-## 9. Review loop
+## 10. Review loop
 <!-- ka-step: 6 -->
 
-- [x] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [x] 9.2 Run `/ka:adversarial-review space-terminal-own-group`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
-- [x] 9.3 Open the pull request with `/ka:commit --pr`
-- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [x] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 10.2 Run `/ka:adversarial-review space-terminal-own-group`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+- [x] 10.3 Open the pull request with `/ka:commit --pr`
+- [ ] 10.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
-## 10. Update the feature catalogue
+## 11. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 10.1 Run `/ka:update-features space-terminal-own-group` and verify `ka features-check --strict` exits 0
-- [ ] 10.2 Run the test command of each layer the change touches and commit with `/ka:commit` once they pass
+- [ ] 11.1 Run `/ka:update-features space-terminal-own-group` and verify `ka features-check --strict` exits 0
+- [ ] 11.2 Run the test command of each layer the change touches and commit with `/ka:commit` once they pass
 
-## 11. Green E2E pipeline run
+## 12. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 11.1 The project has no E2E suite; this step does not apply
+- [ ] 12.1 The project has no E2E suite; this step does not apply
 
-## 12. Human review
+## 13. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 12.2 Ask the owner who reviews the pull request and record the answer
+- [ ] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 13.2 Ask the owner who reviews the pull request and record the answer
 
-## 13. features-check before the archive
+## 14. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 13.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+- [ ] 14.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
 
 ## Workflow follow-up
 
