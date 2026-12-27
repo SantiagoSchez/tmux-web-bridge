@@ -87,7 +87,7 @@
 - [x] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts
 - [x] 9.2 Run `/ka:adversarial-review folder-first-launch`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
   - Round 1 at 14a689d: three REQUIRED, two suggestions and a nitpick, all handled in «Fix of the review before the pull request». `/opsx:verify` again: every new scenario has its test or the browser check of F.6; the server has 2948 tests passing and the extension 55
-- [ ] 9.3 Open the pull request with `/ka:commit --pr`
+- [x] 9.3 Open the pull request with `/ka:commit --pr`
 - [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
 ## 10. Update the feature catalogue
