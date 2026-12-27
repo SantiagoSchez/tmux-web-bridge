@@ -43,7 +43,7 @@ The panel's terminal SHALL show the window the owner opened, whatever names the 
 
 ### Requirement: A space mixed with another is not opened on the other's window
 
-When a space shares its tmux group with a space whose windows are not the same, and tmux would show that other one's, the panel SHALL NOT open the terminal. It SHALL name the other space, warn that opening or closing windows in either closes the other's, and give a command that separates them. A space whose group holds only sessions with its same windows SHALL open as any other.
+When a space shares its tmux group with a space whose windows are not the same, and tmux would show that other one's, the panel SHALL NOT open the terminal. It SHALL name the other space, warn that opening or closing windows in either closes the other's, and give a command that separates them. A hub that has not read the machine yet SHALL read it before it opens a terminal, and open none when it cannot. A space whose group holds only sessions with its same windows SHALL open as any other.
 
 #### Scenario: Two spaces already mixed
 
@@ -52,18 +52,42 @@ When a space shares its tmux group with a space whose windows are not the same, 
 - **THEN** the panel shows no window of «notes», names «notes» and gives the command that separates them
 - **AND** the window of «notes» still opens when the owner taps it
 
-#### Scenario: The command separates them
+#### Scenario: The hub has just started
 
-- **GIVEN** the two mixed spaces, «shop» with two windows and a process running in each
-- **WHEN** the owner runs the given command on that machine
-- **THEN** a new space, whose name no other space has, holds both windows in their order with their processes running
-- **AND** a window opened later in «notes» closes none of them
+- **GIVEN** the space «shop» mixed with «notes», and a hub that has not read the machine since it started
+- **WHEN** the panel asks for the terminal of «shop»
+- **THEN** the hub reads the machine first and gives the notice, with no window of «notes» shown
+- **AND** when it cannot read the machine, it opens no terminal and says so
 
 #### Scenario: A group made on purpose
 
 - **GIVEN** the session «shop-tv» the owner opened with `tmux new-session -t shop`, so both show the same windows
 - **WHEN** the owner opens a window of «shop-tv» in the panel
 - **THEN** the terminal shows it
+
+### Requirement: The command that separates two spaces closes no window
+
+The command SHALL move every window of the mixed space, with what runs in it, to a new space no other shares windows with. When the space's windows are no longer the ones the command was made for, it SHALL change nothing and say so.
+
+#### Scenario: The command separates them
+
+- **GIVEN** the two mixed spaces, «shop» with two windows and a process running in each
+- **WHEN** the owner runs the given command on that machine
+- **THEN** a new space, whose name no other space has, holds both windows in their order with their processes running
+- **AND** a window opened later in «notes» closes none of them
+- **AND** a window opened later in the new space has the SSH agent that the machine's other spaces have, wherever the command ran
+
+#### Scenario: The command of a name with signs
+
+- **GIVEN** a mixed space whose name holds `:`, `.`, quotes, `$`, `;` or `#{pid}`
+- **WHEN** the owner runs the given command
+- **THEN** its windows move to the new space, and no other space is made
+
+#### Scenario: A window opened after the notice
+
+- **GIVEN** the notice of the mixed space «shop» on screen, and a window opened or closed in «shop» since
+- **WHEN** the owner runs the command of that notice
+- **THEN** every window of «shop» stays open with what runs in it, no space is made, and the command says that the windows have changed and to try again in the panel
 
 ### Requirement: A terminal that is not opened says why
 

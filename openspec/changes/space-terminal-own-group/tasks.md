@@ -36,50 +36,62 @@
   - At 390x844 and 1280x800: the clash of names opens its own window; the mixed space shows the reason, «notes» and the whole command, with no sideways scroll; «Copiar» copies it; «Reconectar» repeats the notice while mixed and opens the terminal once the mix is gone; with the command run while the notice is on screen, the panel follows the window to `shop-2` by itself
 - [x] 4.5 Commit the group with `/ka:commit` once the typecheck passes
 
-## 5. Run tests, typecheck and lint
+## 5. Fix of the review before the pull request
+
+- [x] 5.1 Delegate this group to `ka-developer`: layer `server`, findings R1-01 to R1-04, tasks 5.2 to 5.5, `design.md` (D2, D3) and the spec delta
+- [x] 5.2 R1-01, R1-04: write failing cases in `server/src/terminal.test.ts` (names with `:` and `.`; a window opened later in the new space when the command ran in a shell without `SSH_AUTH_SOCK`), then name the new space with letters, digits, spaces, `_` and `-` only and make it with `-E`
+- [x] 5.3 R1-02: write failing cases for a window opened, and another closed, after the notice: nothing changes, no space is made and the command says why; then have tmux compare the space's windows before anything else
+- [x] 5.4 R1-03: write failing cases for a hub that has not read the machine: a mixed space is refused after the reading, a healthy one opens with the size and window asked for meanwhile, a panel that leaves gets no terminal, and a failed reading is told; then wait for the first reading in `openTerminal`
+- [x] 5.5 Run the new cases on tmux 3.2a, 3.4 and 3.8
+  - `terminal.test.ts` and `host.test.ts`: 41 of 41 on the three. Red before the fix: `can't find session: web` with «web: api»; the window opened after the notice closed; `[]` in place of the agent's socket; the terminal of a mixed space opened with no reading
+- [x] 5.6 The Impact of `proposal.md` names the files the rules live in; check the notice with the new command at 390 px
+  - At 390x844 the longer command is read whole, with no sideways scroll; run after a window was opened, it changes nothing and says so
+- [x] 5.7 Commit the group with `/ka:commit` once the full test commands of the layers the change touches pass
+
+## 6. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 5.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
-- [x] 5.2 Run `pnpm --filter web typecheck` and, since `shared/` changes, the typecheck and tests of `browser-extension` and `stream-deck-plugin`, and verify they pass
-- [x] 5.3 Run `ka pr-check --before-review` and fix every failure
+- [x] 6.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
+- [x] 6.2 Run `pnpm --filter web typecheck` and, since `shared/` changes, the typecheck and tests of `browser-extension` and `stream-deck-plugin`, and verify they pass
+- [x] 6.3 Run `ka pr-check --before-review` and fix every failure
 
-## 6. Update the documentation and the changelog
+## 7. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 6.1 With `/ka:update-docs`, write in `server-standards.md` how a session is grouped with a space
+- [x] 7.1 With `/ka:update-docs`, write in `server-standards.md` how a session is grouped with a space
   - Written with task 2.3, in the same rule: a session is grouped with a space only through the command of `terminal.ts`; the list of tests on a real tmux names `terminal.test.ts` and `reorder.test.ts`
-- [x] 6.2 Add the changelog entry with `/ka:changelog`
-- [x] 6.3 Commit the group with `/ka:commit`
+- [x] 7.2 Add the changelog entry with `/ka:changelog`
+- [x] 7.3 Commit the group with `/ka:commit`
 
-## 7. Review loop
+## 8. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [ ] 7.2 Run `/ka:adversarial-review space-terminal-own-group`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
-- [ ] 7.3 Open the pull request with `/ka:commit --pr`
-- [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [x] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 8.2 Run `/ka:adversarial-review space-terminal-own-group`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+- [ ] 8.3 Open the pull request with `/ka:commit --pr`
+- [ ] 8.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
-## 8. Update the feature catalogue
+## 9. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 8.1 Run `/ka:update-features space-terminal-own-group` and verify `ka features-check --strict` exits 0
-- [ ] 8.2 Run the test command of each layer the change touches and commit with `/ka:commit` once they pass
+- [ ] 9.1 Run `/ka:update-features space-terminal-own-group` and verify `ka features-check --strict` exits 0
+- [ ] 9.2 Run the test command of each layer the change touches and commit with `/ka:commit` once they pass
 
-## 9. Green E2E pipeline run
+## 10. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 9.1 The project has no E2E suite; this step does not apply
+- [ ] 10.1 The project has no E2E suite; this step does not apply
 
-## 10. Human review
+## 11. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 10.2 Ask the owner who reviews the pull request and record the answer
+- [ ] 11.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 11.2 Ask the owner who reviews the pull request and record the answer
 
-## 11. features-check before the archive
+## 12. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 11.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+- [ ] 12.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
 
 ## Workflow follow-up
 

@@ -31,6 +31,6 @@ None.
 
 ## Impact
 
-- Layer `server`: `server/src/terminal.ts` (the command that opens the terminal), `server/src/host.ts` (the poll reads each session's group), a new module for the group's rules, and their tests.
+- Layer `server`: `server/src/terminal.ts` (the command that opens the terminal), `server/src/host.ts` (the poll reads each session's group and tells which spaces are mixed), and their tests.
 - Layer `web`: the notice of a closed terminal in `web/src/components/TerminalView.tsx` and its styles.
 - The fix reaches the machines with the hub: their kit needs no update.

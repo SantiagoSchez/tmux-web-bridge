@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { EventEmitter } from 'node:events';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, afterEach, test } from 'node:test';
 import type { WebSocket } from 'ws';
@@ -63,6 +63,8 @@ interface Machine {
   host: HostMonitor;
   /** Runs tmux on the machine's server, always as a local command. */
   tmux: (...args: string[]) => Promise<string>;
+  /** The same machine for a hub that has just started, which has not read it yet. */
+  justStarted: () => Machine;
 }
 
 /**
@@ -75,10 +77,14 @@ function machine({ env = '', remote = false } = {}): Machine {
   writeFileSync(wrapper, `#!/bin/sh\nunset TMUX TMUX_PANE\nexport TMUX_TMPDIR=${dir}\n${env}\nexec ${realTmux} -f /dev/null "$@"\n`, { mode: 0o755 });
   const local: HostConfig = { id: 'prueba', name: 'Prueba', local: true, sshOptions: [], tmux: wrapper, socketArgs: ['-S', join(dir, `s${n}`)] };
   const config = { pollIntervalMs: 60_000, sshControlDir: dir } as Config;
-  const host = new HostMonitor(remote ? { ...local, local: false, ssh: 'box' } : local, config);
-  host.stop(); // no polling: a test reads the machine when it needs to
   const exec = new TmuxExec(local, config);
-  const made_ = { host, tmux: async (...args: string[]) => (await exec.run(args)).replace(/\n$/, '') };
+  const tmux = async (...args: string[]) => (await exec.run(args)).replace(/\n$/, '');
+  const onHub = (): Machine => {
+    const host = new HostMonitor(remote ? { ...local, local: false, ssh: 'box.invalid' } : local, config);
+    host.stop(); // no polling: a test reads the machine when it needs to
+    return { host, tmux, justStarted: onHub };
+  };
+  const made_ = onHub();
   machines.push(made_);
   return made_;
 }
@@ -89,7 +95,8 @@ afterEach(async () => {
 });
 
 after(() => {
-  if (dir) rmSync(dir, { recursive: true, force: true });
+  // The retries: a tmux server told to exit, or a hub's late reading, may still be at work in there.
+  if (dir) rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
 });
 
 interface Space {
@@ -118,17 +125,18 @@ interface Terminal {
 }
 
 /** Asks for the terminal of a window, as the panel does, without waiting for it. */
-function ask(m: Machine, session: string, window: string): { ws: FakeSocket; name: () => string | undefined } {
+function ask(m: Machine, session: string, window: string, conns = new ConnectionRegistry()): { ws: FakeSocket; name: () => string | undefined } {
   const ws = new FakeSocket();
   sockets.push(ws);
   const before = new Set(m.host.liveWebSessions);
-  openTerminal(ws as unknown as WebSocket, m.host, { session, window, cols: 80, rows: 24 }, new ConnectionRegistry());
+  openTerminal(ws as unknown as WebSocket, m.host, { session, window, cols: 80, rows: 24, clientId: 'phone' }, conns);
   const name = [...m.host.liveWebSessions].find((n) => !before.has(n));
   return { ws, name: () => name };
 }
 
-/** Opens the terminal of a window and waits for its tmux client to be attached. */
+/** Opens the terminal of a window, on a hub that has read the machine, and waits for its client. */
 async function open(m: Machine, session: string, window: string): Promise<Terminal> {
+  await m.host.refresh();
   const asked = ask(m, session, window);
   const name = asked.name();
   assert.ok(name, `no terminal: ${JSON.stringify(asked.ws.control)}`);
@@ -259,7 +267,7 @@ test('a space mixed with another is not opened: the hub names the other and give
 
   assert.equal(said.t, 'exit');
   assert.match(String(said.reason), /comparte ventanas con «notes»/);
-  assert.match(String(said.command), / new-session -d -s shop-2 /);
+  assert.match(String(said.command), /new-session -d -E -s "shop-2" ;/);
   assert.deepEqual(await webSessions(m), []);
   const terminal = await open(m, notes.id, notes.windows[0]);
   assert.equal(await terminal.shows(), 'old');
@@ -279,7 +287,7 @@ test("the command moves a mixed space's windows, in their order and with what ru
     const pids = await pidsOf(m, shop.id);
     const command = String(refused(m, shop).command);
 
-    execFileSync(shell, shell === 'zsh' ? ['-f', '-c', command] : ['-c', command]);
+    run(shell, command);
     const created = await idOf(m, 'shop-3');
     await m.tmux('new-window', '-d', '-t', `${notes.id}:`, '-n', 'later', 'sleep 600');
 
@@ -295,8 +303,17 @@ test("the command moves a mixed space's windows, in their order and with what ru
   }
 });
 
+/** Runs the given command as the owner would, pasted in a shell of the machine, and returns what it prints. */
+const run = (shell: string, command: string, env = process.env) =>
+  execFileSync(shell, shell === 'zsh' ? ['-f', '-c', command] : ['-c', command], { encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'pipe'] });
+
+const sessionsOf = async (m: Machine) => (await m.tmux('list-sessions', '-F', '#{session_id}')).split('\n');
+
+// Before 3.5, tmux writes a «_» for the «:» and the «.» of a name: these only reach a command on newer ones.
+const COMMAND_NAMES = ['web: api', 'a.b:c', 'tail:', "my 'shop' \"x\" $HOME ;#{pid} \\z;", '$1', '-shop', '=x ~y', '0', 'diseño año'];
+
 test('the command separates spaces whatever their names hold', { skip }, async () => {
-  for (const name of ["my 'shop' \"x\" $HOME ;#{pid} \\z;", '$1', '-shop', '=x ~y', '0']) {
+  for (const name of COMMAND_NAMES) {
     for (const shell of SHELLS) {
       const m = machine();
       const { notes, shop } = await mixed(m, name, 'notes');
@@ -304,15 +321,182 @@ test('the command separates spaces whatever their names hold', { skip }, async (
       const pids = await pidsOf(m, shop.id);
       const command = String(refused(m, shop).command);
 
-      execFileSync(shell, shell === 'zsh' ? ['-f', '-c', command] : ['-c', command]);
+      run(shell, command);
 
-      const sessions = (await m.tmux('list-sessions', '-F', '#{session_id}')).split('\n');
-      const created = sessions.filter((id) => id !== notes.id);
+      const created = (await sessionsOf(m)).filter((id) => id !== notes.id);
       assert.equal(created.length, 1, `${shell}: ${name}`);
-      assert.equal(await nameOf(m, created[0]), `${stored.replace(/[$\\]+/g, '-')}-2`, `${shell}: ${name}`);
+      assert.equal(await nameOf(m, created[0]), `${stored.replace(/[^\p{L}\p{N} _-]+/gu, '-')}-2`, `${shell}: ${name}`);
       assert.deepEqual((await pidsOf(m, created[0])).slice(-2), pids, `${shell}: ${name}`);
     }
   }
+});
+
+/** Every session with its windows, as tmux has them. */
+const layout = (m: Machine) => m.tmux('list-windows', '-a', '-F', '#{session_name} #{window_id} #{window_name}');
+
+const CHANGES: [string, (m: Machine, shop: Space) => Promise<unknown>][] = [
+  ['a window opened', (m, shop) => m.tmux('new-window', '-d', '-t', `${shop.id}:`, '-n', 'three', 'sleep 600')],
+  ['a window closed', (m, shop) => m.tmux('kill-window', '-t', `${shop.id}:${shop.windows[0]}`)],
+  [
+    'a window closed and another opened',
+    async (m, shop) => {
+      await m.tmux('new-window', '-d', '-t', `${shop.id}:`, '-n', 'three', 'sleep 600');
+      await m.tmux('kill-window', '-t', `${shop.id}:${shop.windows[1]}`);
+    },
+  ],
+];
+
+test("the command changes nothing, and says why, once the space's windows are not those of the notice", { skip }, async () => {
+  for (const [change, make] of CHANGES) {
+    for (const shell of SHELLS) {
+      const m = machine();
+      const { shop } = await mixed(m);
+      const command = String(refused(m, shop).command);
+      await make(m, shop);
+      const before = await layout(m);
+      const pids = await pidsOf(m, shop.id);
+
+      const printed = run(shell, command);
+
+      assert.match(printed, /han cambiado.*«Reconectar»/, `${shell}: ${change}`);
+      assert.equal(await layout(m), before, `${shell}: ${change}`);
+      for (const pid of pids) process.kill(pid, 0); // throws when the process is gone
+    }
+  }
+});
+
+test('a command of the list that fails stops the rest: nothing is moved nor closed', { skip }, async () => {
+  const m = machine();
+  const { shop } = await mixed(m);
+  const command = String(refused(m, shop).command);
+  await space(m, 'shop-2', ['taken since']);
+  const before = await layout(m);
+
+  assert.throws(() => run('sh', command), /duplicate session/);
+
+  assert.equal(await layout(m), before);
+});
+
+test('the command pasted again once the space is separated changes nothing', { skip }, async () => {
+  const m = machine();
+  const { shop } = await mixed(m);
+  const command = String(refused(m, shop).command);
+  run('sh', command);
+  const created = await idOf(m, 'shop-2');
+  // The new space left with the moved windows alone, under another name: what the command was made for, in another session.
+  await m.tmux('kill-window', '-t', `${created}:^`);
+  await rename(m, created, 'shop');
+  const before = await layout(m);
+
+  const printed = run('sh', command);
+
+  assert.match(printed, /han cambiado/);
+  assert.equal(await layout(m), before);
+});
+
+test('a window opened later in the new space has the SSH agent, though the command ran in a shell without one', { skip }, async () => {
+  const m = machine();
+  const { shop } = await mixed(m);
+  await m.tmux('set-environment', '-g', 'SSH_AUTH_SOCK', '/tmp/the-agent.sock');
+  const { SSH_AUTH_SOCK: _, ...without } = process.env;
+
+  run('sh', String(refused(m, shop).command), without);
+  const seen = join(dir, 'agent');
+  await m.tmux('new-window', '-d', '-t', `${await idOf(m, 'shop-2')}:`, `echo "[$SSH_AUTH_SOCK]" > ${seen}; sleep 600`);
+
+  await until(() => existsSync(seen) && readFileSync(seen, 'utf8').endsWith('\n'), 'the new window');
+  assert.equal(readFileSync(seen, 'utf8'), '[/tmp/the-agent.sock]\n');
+});
+
+/** What the panel sends over the terminal's socket. */
+const says = (ws: FakeSocket, message: Record<string, unknown>) => ws.emit('message', Buffer.from(JSON.stringify(message)), false);
+
+test('a hub that has not read the machine reads it first, and refuses a mixed space', { skip }, async () => {
+  const m = machine();
+  const { shop } = await mixed(m);
+  const hub = m.justStarted();
+
+  const { ws } = ask(hub, shop.id, shop.windows[0]);
+  await until(() => ws.control.length > 0, 'the notice');
+
+  assert.match(String(ws.control[0].reason), /comparte ventanas con «notes»/);
+  assert.match(String(ws.control[0].command), /new-session -d -E -s "shop-2" ;/);
+  assert.equal(ws.readyState, 3);
+  assert.equal(hub.host.liveWebSessions.size, 0);
+  assert.deepEqual(await webSessions(m), []);
+});
+
+test('a healthy space asked of a hub that has not read the machine opens with the size and window asked for meanwhile', { skip }, async () => {
+  const m = machine();
+  const shop = await space(m, 'shop', ['one', 'two']);
+  const pane = await m.tmux('split-window', '-d', '-P', '-F', '#{pane_id}', '-t', shop.windows[1], 'sleep 600');
+  const hub = m.justStarted();
+
+  const { ws } = ask(hub, shop.id, shop.windows[0]);
+  says(ws, { t: 'ping' });
+  assert.deepEqual(ws.control, [{ t: 'pong' }], 'a ping is answered while it waits');
+  says(ws, { t: 'r', cols: 101, rows: 31 });
+  says(ws, { t: 'sel', window: shop.windows[1], pane });
+  says(ws, { t: 'i', d: 'lost' });
+
+  const client = () => m.tmux('list-clients', '-F', '#{client_session} #{client_width}x#{client_height}');
+  await until(async () => (await client()) !== '', 'the terminal');
+  const [name] = hub.host.liveWebSessions;
+  assert.equal(await client(), `${name} 101x31`);
+  assert.equal(await m.tmux('display-message', '-p', '-t', `=${name}:`, '#{window_name} #{pane_id}'), `two ${pane}`);
+  assert.deepEqual(ws.control, [{ t: 'pong' }]);
+});
+
+/** The panels' count of terminals: what the hub adds and takes from it. */
+function counting(): { conns: ConnectionRegistry; counted: number[] } {
+  const conns = new ConnectionRegistry();
+  const counted: number[] = [];
+  conns.terminalDelta = (_id, delta) => void counted.push(delta);
+  return { conns, counted };
+}
+
+test('a panel that leaves while the hub reads the machine gets no terminal', { skip }, async () => {
+  const m = machine();
+  const shop = await space(m, 'shop', ['one']);
+  const hub = m.justStarted();
+  const { conns, counted } = counting();
+
+  const { ws } = ask(hub, shop.id, shop.windows[0], conns);
+  ws.close();
+  await hub.host.refresh();
+
+  assert.equal(hub.host.liveWebSessions.size, 0);
+  assert.deepEqual(counted, []);
+  assert.deepEqual(await webSessions(m), []);
+});
+
+test('when the machine cannot be read, no terminal is opened and the panel is told why', { skip }, async () => {
+  const lost = join(dir, 'lost');
+  const m = machine({ env: `if [ -e ${lost} ]; then echo 'connection lost' >&2; exit 1; fi` });
+  const shop = await space(m, 'shop', ['one']);
+  const hub = m.justStarted();
+  writeFileSync(lost, '');
+  try {
+    const { ws } = ask(hub, shop.id, shop.windows[0]);
+    await until(() => ws.control.length > 0, 'the reason');
+
+    assert.equal(ws.control[0].t, 'exit');
+    assert.match(String(ws.control[0].reason), /^No se han podido leer los espacios de esta máquina/);
+    assert.equal(ws.control[0].command, undefined);
+    assert.equal(ws.readyState, 3);
+    assert.equal(hub.host.liveWebSessions.size, 0);
+  } finally {
+    rmSync(lost);
+  }
+});
+
+test('a machine with no tmux server is read: its terminal is tried, and ends as tmux ends it', { skip }, async () => {
+  const hub = machine();
+
+  const { ws } = ask(hub, '$0', '@0');
+  await until(() => ws.control.length > 0, 'the end of the terminal');
+
+  assert.deepEqual([ws.control[0].t, ws.control[0].reason], ['exit', undefined]);
 });
 
 test('a space mixed with a session that no space of the owner holds the windows of is refused without a name', { skip }, async () => {

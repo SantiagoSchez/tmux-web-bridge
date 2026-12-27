@@ -3,7 +3,7 @@ import * as pty from 'node-pty';
 import type { WebSocket } from 'ws';
 import type { TerminalExit } from '../../shared/types.js';
 import type { ConnectionRegistry } from './connections.js';
-import { shq, tmuxArg } from './exec.js';
+import { shq } from './exec.js';
 import { WEB_SESSION_PREFIX, type HostMonitor, type MixedSpace } from './host.js';
 
 export interface TerminalParams {
@@ -46,25 +46,35 @@ function mixedReason(other: string | null): string {
   return `Este espacio comparte ventanas con ${shared} por un fallo de una versión anterior: si abres o cierras una ventana en cualquiera de los dos, se cierran las del otro. Lo que se ejecuta en él sigue en marcha. Para separarlos, ejecuta esto en la máquina:`;
 }
 
+/** What the separation command prints instead of running, once the space's windows are others. */
+const WINDOWS_CHANGED = 'Las ventanas de este espacio han cambiado y no se ha tocado nada. Vuelve al panel y pulsa «Reconectar».';
+
 /**
  * What the owner runs on the machine to take a mixed space out of its group, which tmux cannot do:
  * its windows are linked into a new session, with what runs in them, and only then is it closed
- * (the first command that fails stops the rest). The hub does not run it: it replaces their space.
+ * (the first command that fails stops the rest). It may be run long after the notice, and a window
+ * opened since would close with the space: so all of it runs only while the space has the windows it
+ * was made for; with the session gone there are none to read, and nothing runs either.
+ * The hub does not run it: it replaces their space.
  */
 function separationCommand(tmux: string, id: string, mix: MixedSpace): string {
-  // No `$` nor backslash: tmux reads a target starting with `$` as an id and stores a backslash
-  // doubled, so the new session could not be found by the name it was given.
-  const base = mix.name.replace(/[$\\]+/g, '-');
+  // Only signs that tmux stores as given and reads as a name in a target and inside a command string:
+  // `:` ends a target's session part (before 3.5 tmux writes `_` for it and for `.`), `$` starts an id,
+  // a backslash is stored doubled, and `#`, `;` and quotes mean something to the command's parser.
+  const base = mix.name.replace(/[^\p{L}\p{N} _-]+/gu, '-');
   let n = 2;
   while (mix.taken.has(`${base}-${n}`)) n++;
   const created = `${base}-${n}`;
   const commands = [
-    ['new-session', '-d', '-s', tmuxArg(created)],
+    // -E: the shell it runs in may have no SSH agent, and tmux would remove it from the new space.
+    `new-session -d -E -s "${created}"`,
     // Without -d each linked window becomes the current one, and the next goes after it.
-    ...mix.windows.map((window) => ['link-window', '-a', '-s', `${id}:${window}`, '-t', `=${created}:`]),
-    ['kill-session', '-t', id],
-  ];
-  return `${tmux} ${commands.map((words) => words.map(shq).join(' ')).join(' \\; ')}`;
+    ...mix.windows.map((window) => `link-window -a -s "${id}:${window}" -t "=${created}:"`),
+    `kill-session -t "${id}"`,
+  ].join(' ; ');
+  const asTold = `#{==:#{W:#{window_id} },${mix.windows.map((window) => `${window} `).join('')}}`;
+  const words = ['if-shell', '-F', '-t', `${id}:`, asTold, commands, `display-message -p "${WINDOWS_CHANGED}"`];
+  return `${tmux} ${words.map(shq).join(' ')}`;
 }
 
 /**
@@ -83,37 +93,11 @@ export function openTerminal(ws: WebSocket, host: HostMonitor, params: TerminalP
     ws.send(JSON.stringify({ t: 'exit', ...exit } satisfies TerminalExit));
     ws.close();
   };
-  // Its terminal would show the other space's windows, and what is done in them would close its own.
-  const mix = host.mixedWith(params.session);
-  if (mix) {
-    end({ reason: mixedReason(mix.other), command: separationCommand(host.exec.tmuxCommand, params.session, mix) });
-    return;
-  }
   const suffix = randomBytes(4).toString('hex');
   const name = `${WEB_SESSION_PREFIX}${suffix}`;
-  // -E: the web client comes over SSH from the hub, without an agent; with tmux's
-  // update-environment it would mark SSH_AUTH_SOCK as removed (and set SSH_CONNECTION)
-  // in the group, and every pane started afterwards could not git push.
-  // status off: the app has its own spaces/windows list; the computer's tmux keeps its bar
-  // (session option of this web session only).
-  // With `new-session` refused, the current session would be another one: what follows names the web session.
-  const args = [...groupCommands(params.session, name, suffix), ';', 'set-option', '-t', `=${name}:`, 'destroy-unattached', 'on', ';', 'set-option', '-t', `=${name}:`, 'status', 'off'];
-  if (params.window && /^@\d+$/.test(params.window)) args.push(';', 'select-window', '-t', `=${name}:${params.window}`);
-  if (params.pane && /^%\d+$/.test(params.pane)) args.push(';', 'select-pane', '-t', params.pane);
-
-  const cmd = host.exec.spawnable(args, true);
-  let term: pty.IPty;
-  try {
-    term = pty.spawn(cmd.file, cmd.args, {
-      name: 'xterm-256color',
-      cols: clamp(params.cols, 10, 500),
-      rows: clamp(params.rows, 4, 300),
-      env: { ...cmd.env, TERM: 'xterm-256color', COLORTERM: 'truecolor' } as Record<string, string>,
-    });
-  } catch (err) {
-    end({ reason: `No se pudo abrir la terminal: ${(err as Error).message}` });
-    return;
-  }
+  // What the panel says before there is a terminal counts for the one opened.
+  let { cols, rows, window, pane } = params;
+  let term: pty.IPty | null = null;
 
   /**
    * Shows another window of the space. It must be switch-client on this pty's own
@@ -125,7 +109,7 @@ export function openTerminal(ws: WebSocket, host: HostMonitor, params: TerminalP
   const retarget = async (window: string, pane?: string) => {
     try {
       clientName ??= (await host.exec.run(['list-clients', '-t', `=${name}`, '-F', '#{client_name}'])).trim().split('\n')[0] || null;
-      // -E: same as new-session above, never copy this client's environment into the session.
+      // -E: same as new-session below, never copy this client's environment into the session.
       const args = clientName ? ['switch-client', '-E', '-c', clientName, '-t', `=${name}:${window}`] : ['select-window', '-t', `=${name}:${window}`];
       if (pane && /^%\d+$/.test(pane)) args.push(';', 'select-pane', '-t', pane);
       await host.exec.run(args);
@@ -137,32 +121,6 @@ export function openTerminal(ws: WebSocket, host: HostMonitor, params: TerminalP
     }
   };
 
-  host.liveWebSessions.add(name);
-  // Attaching resizes the window to this terminal: the panel finds the pane under a link by the window's size.
-  host.refreshSoon();
-  if (params.clientId) conns.terminalDelta(params.clientId, +1);
-
-  // Backpressure: stop reading from the pty while the browser is behind.
-  let paused = false;
-  const drain = () => {
-    if (ws.bufferedAmount < 256 * 1024) {
-      paused = false;
-      term.resume();
-    } else setTimeout(drain, 50);
-  };
-  term.onData((data) => {
-    if (ws.readyState !== ws.OPEN) return;
-    ws.send(Buffer.from(data, 'utf8'));
-    if (!paused && ws.bufferedAmount > 2 * 1024 * 1024) {
-      paused = true;
-      term.pause();
-      setTimeout(drain, 50);
-    }
-  });
-  term.onExit(({ exitCode }) => {
-    if (ws.readyState === ws.OPEN) end({ code: exitCode });
-  });
-
   ws.on('message', (raw, isBinary) => {
     if (isBinary) return;
     let msg: TermInput;
@@ -173,24 +131,96 @@ export function openTerminal(ws: WebSocket, host: HostMonitor, params: TerminalP
     }
     // The app checks the socket is still alive when it comes back to the front.
     if (msg.t === 'ping') ws.send(JSON.stringify({ t: 'pong' }));
-    else if (msg.t === 'i' && typeof msg.d === 'string') term.write(msg.d);
+    else if (msg.t === 'i' && typeof msg.d === 'string') term?.write(msg.d);
     else if (msg.t === 'r') {
-      term.resize(clamp(msg.cols, 10, 500), clamp(msg.rows, 4, 300));
+      ({ cols, rows } = msg);
+      if (!term) return;
+      term.resize(clamp(cols, 10, 500), clamp(rows, 4, 300));
       // The window takes the new size: read it again soon, not at the next poll (the panel finds the pane under a link by it).
       host.refreshSoon();
+    } else if (msg.t === 'sel' && /^@\d+$/.test(msg.window)) {
+      if (term) void retarget(msg.window, msg.pane);
+      else ({ window, pane } = msg);
     }
-    else if (msg.t === 'sel' && /^@\d+$/.test(msg.window)) void retarget(msg.window, msg.pane);
   });
 
-  ws.on('close', () => {
-    host.liveWebSessions.delete(name);
-    if (params.clientId) conns.terminalDelta(params.clientId, -1);
-    try {
-      term.kill();
-    } catch {
-      /* already gone */
+  const open = () => {
+    // Its terminal would show the other space's windows, and what is done in them would close its own.
+    const mix = host.mixedWith(params.session);
+    if (mix) {
+      end({ reason: mixedReason(mix.other), command: separationCommand(host.exec.tmuxCommand, params.session, mix) });
+      return;
     }
-    // Normally destroy-unattached already removed it; this covers a pty that never attached.
-    setTimeout(() => host.exec.run(['kill-session', '-t', `=${name}`]).catch(() => {}), 1500);
-  });
+    // -E: the web client comes over SSH from the hub, without an agent; with tmux's
+    // update-environment it would mark SSH_AUTH_SOCK as removed (and set SSH_CONNECTION)
+    // in the group, and every pane started afterwards could not git push.
+    // status off: the app has its own spaces/windows list; the computer's tmux keeps its bar
+    // (session option of this web session only).
+    // With `new-session` refused, the current session would be another one: what follows names the web session.
+    const args = [...groupCommands(params.session, name, suffix), ';', 'set-option', '-t', `=${name}:`, 'destroy-unattached', 'on', ';', 'set-option', '-t', `=${name}:`, 'status', 'off'];
+    if (window && /^@\d+$/.test(window)) args.push(';', 'select-window', '-t', `=${name}:${window}`);
+    if (pane && /^%\d+$/.test(pane)) args.push(';', 'select-pane', '-t', pane);
+
+    const cmd = host.exec.spawnable(args, true);
+    let opened: pty.IPty;
+    try {
+      opened = pty.spawn(cmd.file, cmd.args, {
+        name: 'xterm-256color',
+        cols: clamp(cols, 10, 500),
+        rows: clamp(rows, 4, 300),
+        env: { ...cmd.env, TERM: 'xterm-256color', COLORTERM: 'truecolor' } as Record<string, string>,
+      });
+    } catch (err) {
+      end({ reason: `No se pudo abrir la terminal: ${(err as Error).message}` });
+      return;
+    }
+    term = opened;
+
+    host.liveWebSessions.add(name);
+    // Attaching resizes the window to this terminal: the panel finds the pane under a link by the window's size.
+    host.refreshSoon();
+    if (params.clientId) conns.terminalDelta(params.clientId, +1);
+
+    // Backpressure: stop reading from the pty while the browser is behind.
+    let paused = false;
+    const drain = () => {
+      if (ws.bufferedAmount < 256 * 1024) {
+        paused = false;
+        opened.resume();
+      } else setTimeout(drain, 50);
+    };
+    opened.onData((data) => {
+      if (ws.readyState !== ws.OPEN) return;
+      ws.send(Buffer.from(data, 'utf8'));
+      if (!paused && ws.bufferedAmount > 2 * 1024 * 1024) {
+        paused = true;
+        opened.pause();
+        setTimeout(drain, 50);
+      }
+    });
+    opened.onExit(({ exitCode }) => {
+      if (ws.readyState === ws.OPEN) end({ code: exitCode });
+    });
+
+    ws.on('close', () => {
+      host.liveWebSessions.delete(name);
+      if (params.clientId) conns.terminalDelta(params.clientId, -1);
+      try {
+        opened.kill();
+      } catch {
+        /* already gone */
+      }
+      // Normally destroy-unattached already removed it; this covers a pty that never attached.
+      setTimeout(() => host.exec.run(['kill-session', '-t', `=${name}`]).catch(() => {}), 1500);
+    });
+  };
+
+  // Not read is not «not mixed»: a panel left open asks for its terminals again as soon as the hub starts.
+  if (host.hasReading) open();
+  else
+    void host.firstReading().then((read) => {
+      if (ws.readyState !== ws.OPEN) return;
+      if (read) open();
+      else end({ reason: 'No se han podido leer los espacios de esta máquina, así que no se ha abierto la terminal. Pulsa «Reconectar» para volver a intentarlo.' });
+    });
 }

@@ -374,8 +374,8 @@ export class HostMonitor extends EventEmitter {
   noticedPanes: (serverPid: number | undefined) => Iterable<string> = () => [];
   /** The panes the last good reading could not tell whether they wait (host-permission.ts). */
   private unread: ReadonlySet<string> = new Set();
-  /** The spaces the last good reading found mixed with another (see mixedSpaces); not part of HostInfo: only the terminal asks. */
-  private mixed: ReadonlyMap<string, MixedSpace> = new Map();
+  /** The spaces the last good reading found mixed with another (see mixedSpaces), null before the first one; not part of HostInfo: only the terminal asks. */
+  private mixed: ReadonlyMap<string, MixedSpace> | null = null;
   /** The kit's version as its clone has it, for while tmux has no panes to publish it (see poll). */
   private cloneKit: { at: number; version?: string } | null = null;
   private readonly git: GitScanner;
@@ -646,9 +646,20 @@ export class HostMonitor extends EventEmitter {
     }
   }
 
-  /** What a space is mixed with as of the last good reading; null when its terminal can be opened. */
+  /** What a space is mixed with as of the last good reading; null when with nothing, or while there is none (hasReading). */
   mixedWith(session: string): MixedSpace | null {
-    return this.mixed.get(session) ?? null;
+    return this.mixed?.get(session) ?? null;
+  }
+
+  /** Whether the machine has been read well at least once: until then «mixed with nothing» is not known. */
+  get hasReading(): boolean {
+    return this.mixed !== null;
+  }
+
+  /** With no good reading yet, waits for the one under way, or asks for one; false when it failed. */
+  async firstReading(): Promise<boolean> {
+    if (!this.hasReading) await (this.polling ?? this.refresh()).catch(() => {});
+    return this.hasReading;
   }
 
   findPane(paneId: string): PaneContext | null {

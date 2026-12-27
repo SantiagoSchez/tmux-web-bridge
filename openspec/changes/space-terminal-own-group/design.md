@@ -37,15 +37,17 @@ Alternatives: looking for a group with the space's name and renaming only then n
 
 `session_group_list` separates the names with commas, and a name may hold commas: the first session is the one of the group, by `session_group`, whose name starts the list and is followed by a comma or by its end, the longest when several do.
 
-`HostMonitor` answers it (`mixedWith(session)`) from its last good reading, with no trip to the machine. It stays out of `HostInfo`: only the terminal asks.
+`HostMonitor` answers it (`mixedWith(session)`) from its last good reading, with no trip to the machine. A hub that has just started has none, and a panel left open asks for its terminals again at once: the first terminal waits for a reading, and is refused with a reason when it fails, since «not read» is not «not mixed». What the panel sends meanwhile (its size, another window) counts, and a panel that leaves gets no terminal. It stays out of `HostInfo`: only the terminal asks.
 
 ### D3. The notice carries a command the owner runs
 
 ```
-tmux new-session -d -s '<name>-2' \; link-window -a -s '$5:@9' -t '=<name>-2:' \; … \; kill-session -t '$5'
+tmux if-shell -F -t '$5:' '<its windows are still @9 @12>' \
+  'new-session -d -E -s "<name>-2" ; link-window -a -s "$5:@9" -t "=<name>-2:" ; … ; kill-session -t "$5"' \
+  'display-message -p "<the windows have changed: try again in the panel>"'
 ```
 
-A window linked into the new session survives the end of the old one, with its processes. The first command that fails stops the rest, and `kill-session` is the last, so nothing closes unless every window has its new place. The name takes the first number no session of the machine has, with `-` in place of `$` and `\`, which a tmux target cannot hold. The hub writes it with the machine's own tmux and socket (`tmuxCommand`), quoted for the shell with the helpers of `exec.ts`. The new space also holds the empty shell it was made with.
+A window linked into the new session survives the end of the old one, with its processes. The first command that fails stops the rest, and `kill-session` is the last, so nothing closes unless every window has its new place. The command can be run long after the notice, so tmux first compares the space's windows with the ones it was made for: a window opened since would close with the old space. `-E` keeps the environment of the shell it runs in, which may have no SSH agent, out of the new space. The name takes the first number no session of the machine has, with `-` in place of every sign but letters, digits, spaces, `_` and `-`: `:` ends the session's part of a target, `$` and `\` cannot be in one, a `.` becomes `_` in tmux 3.4 and earlier, and `#`, `;` and quotes mean something inside a command within a command. The hub writes it with the machine's own tmux and socket (`tmuxCommand`), quoted for the shell with the helpers of `exec.ts`. The new space also holds the empty shell it was made with.
 
 The hub does not run it: it replaces the owner's session (its id, its place in the list, the terminals attached to it), so it is their decision.
 
