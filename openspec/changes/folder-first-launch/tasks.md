@@ -117,8 +117,9 @@ The owner tried the branch on a phone, approved the folder-first forms and asked
 - [x] 9.2 Run `/ka:adversarial-review folder-first-launch`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
   - Round 1 at 14a689d: three REQUIRED, two suggestions and a nitpick, all handled in «Fix of the review before the pull request». `/opsx:verify` again: every new scenario has its test or the browser check of F.6; the server has 2948 tests passing and the extension 55
 - [x] 9.3 Open the pull request with `/ka:commit --pr`
-- [ ] 9.5 Run `/opsx:verify` on the new scope and fix what it reports through the artifacts
-- [ ] 9.6 Rewrite the pull request's description to the new scope with `gh pr edit`
+- [x] 9.5 Run `/opsx:verify` on the new scope and fix what it reports through the artifacts
+  - Every requirement of the new scope has its code and its test or the check of H.7; no divergence from D1 and D9. Server 2958 tests pass, extension 56
+- [x] 9.6 Rewrite the pull request's description to the new scope with `gh pr edit`
 - [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
   - Round 1 at 836a072: one suggestion, fixed in «Fix of round 2». Round 2 at 57dafa8: nothing. The gate passes, with no follow-up to offer
 
