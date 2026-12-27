@@ -1,5 +1,6 @@
-import { addedNotices, agentChoices, agentToShow, chooseFolder, dialogStart, folderNotes, hostLoadNote, isTempTarget, issueFromHref, issueFromPath, isIssueList, launchFolders, machineChoices, pickBase, placeAgent, placeOn, targetLoads, taskRequest, unplacedAgent, worktreeNameProblem } from './logic';
+import { addedNotices, agentChoices, agentToShow, chooseFolder, dialogStart, folderChoices, folderNotes, hostLoadNote, isTempTarget, issueFromHref, issueFromPath, isIssueList, launchFolders, machineChoices, pickBase, placeAgent, placeOn, targetLoads, taskRequest, unplacedAgent, worktreeNameProblem } from './logic';
 import type { AgentId } from '../../shared/agents';
+import { optionText } from '../../shared/dropdown';
 import type { BranchList, ExtHostTargets, LaunchContext, Reply, Request, Source, TaskAddResult } from './types';
 import { DIALOG_CSS, GITHUB_PAGE_CSS, TRELLO_PAGE_CSS } from './styles';
 
@@ -154,9 +155,10 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
   let choice = dialogStart(rows, ctx.remembered, loadOf);
   const destSel = el('select', { id: 'twb-dest' });
   destSel.append(el('option', { value: '', disabled: true }, 'Elige una carpeta…'));
-  for (const group of new Set(rows.map((r) => r.group))) {
+  const folders = folderChoices(rows);
+  for (const group of new Set(folders.map((f) => f.group))) {
     const parent = group ? el('optgroup', { label: group }) : destSel;
-    for (const r of rows.filter((x) => x.group === group)) parent.append(el('option', { value: r.key }, r.label));
+    for (const f of folders.filter((x) => x.group === group)) parent.append(el('option', { value: f.value }, f.label));
     if (group) destSel.append(parent);
   }
   destSel.value = choice.row;
@@ -233,7 +235,7 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
         if (!list.branches.length) {
           return withoutBase(list.fetchError ? `No hay ramas de origin: ${list.fetchError.replace(/\.$/, '')}.` : 'origin no tiene ramas de las que partir.');
         }
-        for (const b of list.branches) baseSel.append(el('option', { value: b }, b === list.base ? `${b} · base del proyecto` : b));
+        for (const b of list.branches) baseSel.append(el('option', { value: b }, optionText({ label: b, detail: b === list.base ? 'base del proyecto' : undefined })));
         baseSel.value = pickBase(ctx.remembered?.base, list) ?? list.branches[0];
         baseSel.disabled = false;
         baseReady = true;

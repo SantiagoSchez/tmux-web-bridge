@@ -1,13 +1,33 @@
-// The panel's own drop-down list: where it opens and whether it stays open, how the keys move
-// through it, and its search.
+// The panel's drop-down: the text and the groups of its options, where the list of a mouse opens,
+// how the keys move through it, and its search.
 import { fold } from './text.js';
 
 /** An option of a drop-down. Options of one group come one after another. */
 export interface SelectOption {
   value: string;
   label: string;
+  /** What tells it apart besides its name (a folder's machine, a machine's count): shown apart where there is room. */
+  detail?: string;
+  /** Its detail is a warning: a machine with no room left. */
+  warn?: boolean;
   disabled?: boolean;
   group?: string;
+}
+
+/** An option as one text, for whatever holds no more: «shop · mac». */
+export function optionText({ label, detail }: Pick<SelectOption, 'label' | 'detail'>): string {
+  return detail ? `${label} · ${detail}` : label;
+}
+
+/** The options of one group that come together, each run with where it starts in the list. */
+export function optionRuns<T extends SelectOption>(options: readonly T[]): { group?: string; from: number; options: T[] }[] {
+  const runs: { group?: string; from: number; options: T[] }[] = [];
+  options.forEach((o, i) => {
+    const last = runs[runs.length - 1];
+    if (last && last.group === o.group) last.options.push(o);
+    else runs.push({ group: o.group, from: i, options: [o] });
+  });
+  return runs;
 }
 
 /** The margin between the list and the screen's edges. */
@@ -46,24 +66,6 @@ export function dropdownPlacement(
   return { left, top: anchor.top - GAP - height, width, maxHeight: roomAbove, above: true };
 }
 
-/**
- * Whether the open list follows its drop-down, or closes, when the window's size changes or
- * something scrolls. On a touch screen opening the list takes the focus from a text field, so
- * the keyboard hides, which may change the window's height (Android) and scroll what holds the
- * drop-down: the list follows. It closes when the width changes (the phone was turned), when
- * nothing of the drop-down is left in the window, and always with a mouse. `opened` is the
- * window's size when the list opened or was last placed.
- */
-export function listFollows(
-  finePointer: boolean,
-  anchor: { top: number; bottom: number },
-  opened: { width: number; height: number },
-  viewport: { width: number; height: number },
-): boolean {
-  if (finePointer || viewport.width !== opened.width) return false;
-  return anchor.bottom > 0 && anchor.top < viewport.height;
-}
-
 /** The next option that can be chosen from `from` in the direction of `dir`; `from` when there is none. */
 export function stepOption(options: readonly SelectOption[], from: number, dir: 1 | -1): number {
   for (let i = from + dir; i >= 0 && i < options.length; i += dir) if (!options[i].disabled) return i;
@@ -89,10 +91,10 @@ export function typeAhead(options: readonly SelectOption[], from: number, letter
   return from;
 }
 
-/** The options whose label holds the query, accents and case ignored, in their order: a group with no match goes. */
+/** The options whose text (label and detail) holds the query, accents and case ignored, in their order: a group with no match goes. */
 export function filterOptions<T extends SelectOption>(options: readonly T[], query: string): T[] {
   const q = fold(query.trim());
-  return q ? options.filter((o) => fold(o.label).includes(q)) : [...options];
+  return q ? options.filter((o) => fold(optionText(o)).includes(q)) : [...options];
 }
 
 /** The option whose value is the drop-down's, or none: no other option stands in for a value they lack. */

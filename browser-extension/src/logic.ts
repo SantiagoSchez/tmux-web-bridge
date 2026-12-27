@@ -1,5 +1,6 @@
 import { AGENTS, agentById, type AgentId } from '../../shared/agents';
 import { githubOrigin, isTempTarget, loadLine, loadWarning, machineOption, trelloOrigin, type MachineLoad } from '../../shared/board';
+import { optionText } from '../../shared/dropdown';
 import { issueFromPath, renderIssueTemplate } from '../../shared/github';
 import { renderTemplate } from '../../shared/trello';
 import { startingChoice, targetKey, TEMP_KEY, type LaunchChoice, type LaunchFolder, type LoadOf, type RowPlace } from '../../shared/launch-choices';
@@ -29,10 +30,15 @@ export function targetLoads(hosts: readonly ExtHostTargets[]): LoadOf {
   return (id) => hostLoad(hosts.find((h) => h.id === id));
 }
 
+/** The folder field: the rows of the list, each with its machine or how many have it, under its heading. */
+export function folderChoices(rows: readonly LaunchFolder[]): { value: string; label: string; group?: string }[] {
+  return rows.map((r) => ({ value: r.key, label: optionText(r), group: r.group }));
+}
+
 /** The machine field: the machines that have the folder, each with its load; with no folder, only the request to choose it. */
 export function machineChoices(row: LaunchFolder | undefined, loadOf: LoadOf): { value: string; label: string; disabled?: true }[] {
   if (!row) return [{ value: '', label: 'Elige primero la carpeta', disabled: true }];
-  return row.places.map((p) => ({ value: p.host, label: machineOption(p.hostName, p.connected, loadOf(p.host)) }));
+  return row.places.map((p) => ({ value: p.host, label: optionText(machineOption(p.hostName, p.connected, loadOf(p.host))) }));
 }
 
 /**

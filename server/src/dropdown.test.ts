@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chosenOption, dropdownPlacement, edgeOption, filterOptions, listFollows, showsSearch, stepOption, typeAhead, type SelectOption } from '../../shared/dropdown.js';
+import { chosenOption, dropdownPlacement, edgeOption, filterOptions, optionRuns, optionText, showsSearch, stepOption, typeAhead, type SelectOption } from '../../shared/dropdown.js';
 
 const opt = (label: string, extra: Partial<SelectOption> = {}): SelectOption => ({ value: label, label, ...extra });
 const viewport = { width: 1000, height: 800 };
@@ -57,37 +57,6 @@ test('the list is at least as wide as the drop-down and stays inside the screen 
   assert.equal(huge.width, viewport.width - 16);
 });
 
-const phone = { width: 360, height: 420 };
-// A drop-down in a phone's window, 30 px high and 300 px wide.
-const onPhone = (top: number) => trigger(top, 30, 300, 30);
-
-test('on a touch screen the open list follows its drop-down when the height of the window changes', () => {
-  // The keyboard hides, and then it shows again.
-  assert.equal(listFollows(false, onPhone(480), phone, { width: 360, height: 740 }), true);
-  assert.equal(listFollows(false, onPhone(180), { width: 360, height: 740 }, phone), true);
-});
-
-test('on a touch screen the open list closes when the width of the window changes', () => {
-  assert.equal(listFollows(false, onPhone(180), phone, { width: 740, height: 360 }), false);
-  assert.equal(listFollows(false, onPhone(180), phone, { width: 340, height: 420 }), false);
-});
-
-test('on a touch screen the open list follows its drop-down when what holds it scrolls', () => {
-  assert.equal(listFollows(false, onPhone(180), phone, phone), true);
-});
-
-test('on a touch screen the open list closes once its drop-down has left the window', () => {
-  assert.equal(listFollows(false, onPhone(-29), phone, phone), true, 'a part still shows at the top');
-  assert.equal(listFollows(false, onPhone(419), phone, phone), true, 'a part still shows at the bottom');
-  assert.equal(listFollows(false, onPhone(-30), phone, phone), false, 'above the top');
-  assert.equal(listFollows(false, onPhone(420), phone, phone), false, 'below the bottom');
-});
-
-test('with a mouse the open list closes on a resize and on a scroll', () => {
-  assert.equal(listFollows(true, onPhone(180), phone, { width: 360, height: 740 }), false);
-  assert.equal(listFollows(true, onPhone(180), phone, phone), false);
-});
-
 const list = [opt('Alfa'), opt('Beta', { disabled: true }), opt('Gamma'), opt('Delta', { disabled: true })];
 
 test('the arrows skip the options that cannot be chosen and stop at the ends', () => {
@@ -123,6 +92,32 @@ test('the search keeps the options whose label holds the query, with accents and
   );
   assert.deepEqual(filterOptions([opt('uno')], 'dos'), []);
   assert.equal(filterOptions(list, '').length, list.length);
+});
+
+test('an option reads as its label and its detail, and as its label alone without one', () => {
+  assert.equal(optionText(opt('shop', { detail: '2 máquinas' })), 'shop · 2 máquinas');
+  assert.equal(optionText(opt('shop')), 'shop');
+  assert.equal(optionText(opt('shop', { detail: '' })), 'shop');
+});
+
+test('the search looks in the detail too, so the name of a machine finds its folders', () => {
+  const folders = [opt('shop', { detail: '2 máquinas' }), opt('blog', { detail: 'Mac' }), opt('macros', { detail: 'linux-box' }), opt('api', { detail: 'linux-box' })];
+  assert.deepEqual(filterOptions(folders, 'mac').map((o) => o.label), ['blog', 'macros']);
+  assert.deepEqual(filterOptions(folders, 'shop · 2').map((o) => o.label), ['shop']);
+});
+
+test('the options of one group go together under it, each at its place in the list', () => {
+  const rows = [opt('temporal'), opt('api', { group: 'projects' }), opt('web', { group: 'projects' }), opt('notes', { group: 'Sueltas' }), opt('otra')];
+  assert.deepEqual(
+    optionRuns(rows).map((r) => [r.group, r.from, r.options.map((o) => o.label)]),
+    [
+      [undefined, 0, ['temporal']],
+      ['projects', 1, ['api', 'web']],
+      ['Sueltas', 3, ['notes']],
+      [undefined, 4, ['otra']],
+    ],
+  );
+  assert.deepEqual(optionRuns([]), []);
 });
 
 test('the search keeps only the groups that have a match, in their order', () => {

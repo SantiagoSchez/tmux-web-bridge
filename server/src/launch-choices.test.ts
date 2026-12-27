@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { optionText } from '../../shared/dropdown.js';
 import { folderKey, spaceName } from '../../shared/launch.js';
 import { launchPlace, proposedAgent, rememberAgent } from '../../shared/launch-agents.js';
 import { folderNotes, launchFolders, leastLoaded, missingFolders, machineFor, placeOn, rememberedFolder, rowOf, storedTaskLaunch, TEMP_KEY, targetKey, chooseFolder, NO_CHOICE, rememberedBase, savedFolders, startingChoice, worktreeBaseKey, isSavedFolder, launchBase, type LaunchFolder } from '../../shared/launch-choices.js';
@@ -59,9 +60,9 @@ const loose = (name: string, path: string, over: Partial<Folder> = {}): Folder =
 const holding = (path: string, ...children: string[]): Folder => ({ name: path.split('/').pop()!, path, subfolders: true, missing: false, children });
 const machine = (id: string, ...list: Folder[]) => host({ id, name: id, folders: list });
 const offline = (id: string) => host({ id, name: id, status: 'error' });
-const shown = (rows: LaunchFolder[]) => rows.map((r) => [r.group, r.label]);
+const shown = (rows: LaunchFolder[]) => rows.map((r) => [r.group, optionText(r)]);
 const rowLabelled = (rows: LaunchFolder[], label: string, group?: string) => {
-  const row = rows.find((r) => r.label === label && (group === undefined || r.group === group));
+  const row = rows.find((r) => optionText(r) === label && (group === undefined || r.group === group));
   assert.ok(row, `no row «${label}» in ${JSON.stringify(shown(rows))}`);
   return row;
 };
@@ -69,10 +70,27 @@ const hostsOf = (row: LaunchFolder) => row.places.map((p) => p.host);
 
 test('a folder of two machines is one row that says how many have it, and one of a single machine says which', () => {
   const rows = launchFolders([machine('linux-box', holding('/home/dev/projects', 'shop')), machine('mac', holding('/Users/dev/projects', 'blog', 'shop'))], false);
-  assert.deepEqual(shown(rows), [
-    ['projects', 'blog · mac'],
-    ['projects', 'shop · 2 máquinas'],
-  ]);
+  // The machine or the count is the row's detail, apart from its name.
+  assert.deepEqual(
+    rows.map((r) => [r.group, r.label, r.detail]),
+    [
+      ['projects', 'blog', 'mac'],
+      ['projects', 'shop', '2 máquinas'],
+    ],
+  );
+});
+
+test('a twin\'s path is part of its name, the machine apart; with one machine, or in the temporary folder, there is no detail', () => {
+  const twins = launchFolders([machine('linux-box', loose('Shop', '/srv/Shop'), loose('shop', '/home/dev/shop')), machine('mac')], true);
+  assert.deepEqual(
+    twins.map((r) => [r.label, r.detail]),
+    [
+      ['Carpeta temporal', undefined],
+      ['Shop · /srv/Shop', 'linux-box'],
+      ['shop · /home/dev/shop', 'linux-box'],
+    ],
+  );
+  assert.equal(launchFolders([machine('linux-box', loose('api', '/home/dev/api'))], false)[0]!.detail, undefined);
 });
 
 test('a folder kept in different places on two machines is one row, for both', () => {
@@ -120,7 +138,7 @@ test('each machine of a row says where it keeps the folder, and what it takes to
 
 test('a row names a machine as the panel does, not by its id', () => {
   const rows = launchFolders([machine('linux-box', loose('shop', '/home/dev/shop')), host({ id: 'm-2', name: 'Mac mini', folders: [loose('blog', '/Users/dev/blog')] })], false);
-  assert.deepEqual(rows.map((r) => r.label), ['shop · linux-box', 'blog · Mac mini']);
+  assert.deepEqual(rows.map((r) => [r.label, r.detail]), [['shop', 'linux-box'], ['blog', 'Mac mini']]);
 });
 
 test('a folder gone from the disk is left out, also of the machines of its row, and so is a heading with nothing under it', () => {

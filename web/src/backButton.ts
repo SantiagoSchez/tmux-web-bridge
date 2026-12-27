@@ -3,7 +3,7 @@ import { finePointer, isDesktop } from './prefs';
 import { closePreviewLayer, previewLayers, leaveTab, shownTab, shownTabSteps } from './windowTabs';
 import { dialog, dialogStep, drawerOpen, openDropdown, paletteOpen, scratchpadsOpen, settingsTab, sheet, taskDetail, taskLayer } from './state';
 
-// The phone's back button closes what is open on top (a drop-down's list, a dialog, a menu, a
+// The phone's back button closes what is open on top (a drop-down's sheet, a dialog, a menu, a
 // sheet, a section of the settings, the search, a drawer) instead of leaving the page. Each
 // of those layers has a history entry of ours, with the same URL and its depth in the
 // state (1 for the bottom one), pushed when it opens: going back from it closes it.
@@ -26,8 +26,8 @@ import { dialog, dialogStep, drawerOpen, openDropdown, paletteOpen, scratchpadsO
  * (`dialogStep`) one per step over its dialog, and the «Tareas» board's explorer one per step
  * (its boards and repositories, a board's or repository's items, an item whole, an item's form);
  * what else opens over the board is one, and the detail of a task under it is one more.
- * A drop-down's list counts one more on a touch screen, where the system's picker it stands for
- * closes with back; with a mouse each opening would leave an entry behind for nothing.
+ * A drop-down counts one more on a touch screen, where it is a sheet; with a mouse each opening
+ * of its list would leave an entry behind for nothing.
  */
 function layers(): number {
   const settingsSection = sheet.value === 'settings' && !!settingsTab.value && !isDesktop.value;
@@ -39,7 +39,7 @@ function layers(): number {
   return Number(listOpen()) + Number(!!dialog.value) + steps + Number(!!sheet.value) + Number(settingsSection) + Number(paletteOpen.value) + Number(drawerOpen.value) + Number(scratchpadsOpen.value) + tab + previews + board + Number(!!taskDetail.value);
 }
 
-/** Whether a drop-down's list is open as a layer: only without a fine pointer. */
+/** Whether a drop-down is open as a layer: only without a fine pointer, where it is a sheet. */
 function listOpen(): boolean {
   return !finePointer.value && !!openDropdown.value;
 }
@@ -80,7 +80,7 @@ function topOwner(): unknown {
 }
 
 /**
- * Closes the one on top; a drop-down's list before anything, a preview layer (an explorer's preview, a graph's details) before what holds it, and the settings on
+ * Closes the one on top; a drop-down before anything, a preview layer (an explorer's preview, a graph's details) before what holds it, and the settings on
  * the phone go from a section back to their list first. The tab shown is under all the
  * rest: it closes (or, with changes not saved, stays) and where it was opened from shows.
  */

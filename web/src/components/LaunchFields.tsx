@@ -159,16 +159,16 @@ export function LaunchTargetFields({ f, namePlaceholder }: { f: LaunchFields; na
 export function LaunchPlaceFields({ f }: { f: LaunchFields }) {
   const folders: SelectOption[] = [
     { value: '', label: f.targets ? 'Elige una carpeta…' : f.failed ? 'No se han podido leer las carpetas' : 'Cargando…', disabled: true },
-    ...f.rows.map((r) => ({ value: r.key, label: r.label, group: r.group })),
+    ...f.rows.map((r) => ({ value: r.key, label: r.label, detail: r.detail, group: r.group })),
   ];
   const machines: SelectOption[] = f.row
-    ? f.row.places.map((p) => ({ value: p.host, label: machineOption(p.hostName, p.connected, loadOf(p.host)) }))
+    ? f.row.places.map((p) => ({ value: p.host, ...machineOption(p.hostName, p.connected, loadOf(p.host)) }))
     : [{ value: '', label: 'Elige primero la carpeta', disabled: true }];
   return (
     <>
       <label class="folder-name">
         <span class="dim small">Carpeta</span>
-        <Select class="text-input" value={f.row?.key ?? ''} options={folders} onChange={f.setFolder} />
+        <Select class="text-input" name="Carpeta" value={f.row?.key ?? ''} options={folders} onChange={f.setFolder} />
       </label>
       {f.targets &&
         folderNotes(f.targets).map((note) => (
@@ -179,10 +179,10 @@ export function LaunchPlaceFields({ f }: { f: LaunchFields }) {
       <div class="folder-name">
         <label class="folder-name">
           <span class="dim small">Máquina</span>
-          <Select class="text-input" value={f.hostId} options={machines} disabled={!f.row} onChange={f.setMachine} />
+          <Select class="text-input" name="Máquina" value={f.hostId} options={machines} disabled={!f.row} onChange={f.setMachine} />
         </label>
         {f.place?.path && <p class="launch-path dim small">{f.place.path}</p>}
-        {/* A list's options cannot be coloured everywhere: the chosen machine's count is said again here. */}
+        {/* The closed drop-down cannot colour its count nor say what it means: the chosen machine's is said again here. */}
         <p class="machine-load-line small" aria-live="polite">
           {f.place && <MachineLoad host={f.place.host} />}
         </p>

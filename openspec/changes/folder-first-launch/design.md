@@ -19,7 +19,7 @@ See `proposal.md` for the motivation. What shapes the approach:
 
 **Non-Goals:**
 
-- A new widget. The folder and the machine stay as the drop-downs the forms have: the panel's searches by typing when it is long and opens the system's picker on a phone; the extension's is a `<select>`.
+- A new widget. The folder and the machine stay as the drop-downs the forms have: the panel's searches by typing when it is long, and opens a sheet on a phone (D9); the extension's is a `<select>`.
 - Any change in the hub's routes.
 
 ## Decisions
@@ -28,7 +28,7 @@ See `proposal.md` for the motivation. What shapes the approach:
 
 `shared/launch-choices.ts` gets `launchFolders(hosts, temp)`, which turns the `ExtHostTargets` of the connected machines into `MachineFolderList` and calls that function with no search. Each row becomes a `LaunchFolder`: its key, its label, its heading and its places, one per machine, each with the `TaskTarget` that machine takes and its path. Folders gone from the disk are dropped before merging, so a row holds only machines where it opens. Headings with no row are left out. «Carpeta temporal» is a row with one place per connected machine, first and without heading.
 
-The label carries the machines when more than one is connected («shop · mac», «shop · 2 máquinas»): the options of a system picker hold only text.
+With more than one machine connected the row also has a `detail`, the machine that has it or how many do. Where an option is one text it reads «shop · mac», «shop · 2 máquinas»; the phone's sheet shows the detail apart (D9).
 
 *Alternatives*: merging in the forms by the folder's path fails between machines with different homes, which is the normal case; merging by git remote would need a read per folder on each machine and would disagree with «Nuevo espacio».
 
@@ -72,7 +72,21 @@ Both already depend on the machine and the folder chosen (`agentProposal`, `prop
 
 No route, bootstrap or payload changes, so there is no boot smoke test nor payload audit. The flow of requests is the present one: the form reads the targets once, when it opens, then the branches of the chosen place, then adds the task with its machine and folder.
 
+### D9. On a touch screen every drop-down opens the panel's own sheet
+
+The owner tried the branch on a phone and the folder list was hard to read. The system's picker takes only text: long names broke under the group's indent, and nothing separates the folder from its machines. `Select` stops rendering `<select>`. With a fine pointer it opens the list beside the drop-down, as it is. Without one it opens a sheet with the same options and the same rules of `shared/dropdown.ts` (search, chosen option, keys), drawings included. The two presentations share the state and the keys: one component, not two copies.
+
+- **The sheet** is `Sheet`, with its grip, its drag to close and its shade. It is drawn over whatever holds the drop-down, outside it, since an ancestor with a transform (a sheet rising or dragged) would become what `fixed` is measured from. The search field and the title stay; only the options scroll. It opens with the chosen option in the middle. While a search filters, it keeps its height, so nothing jumps under the finger. It stays above the on-screen keyboard: on Android the window shrinks by itself (`interactive-widget=resizes-content`), and on iOS it follows `visualViewport`.
+- **An option** has `label`, and optionally `detail` and `warn`. `optionText` joins label and detail with « · » for whatever holds one text: the closed drop-down, the mouse list and the extension's `<select>`, which do not change. The search looks in that whole text, so a machine's name still finds its folders. The sheet puts the detail at the right, dimmed, in the warning colour with `warn` (a machine at or over its limit). A name wraps and is never cut.
+- **The field's name** becomes a required property of `Select`, for the sheet's title and for the accessible name, which some drop-downs took from their `<label>` and others from `aria-label`.
+- **The layer** is `openDropdown`, already one step of the back button on a touch screen, so back, Escape and a tap outside close only the sheet.
+- **What goes away**: `NativeSelect`, and the touch branch of `listFollows` with the code that kept a finger's list beside its drop-down, which a sheet does not need.
+
+*Alternatives*: the mouse list on a touch screen too, as the agent selector did with mascots, is narrower and has little height with the keyboard up. The owner chose the sheet.
+
 ## Risks / Trade-offs
+
+- [Every drop-down of the panel changes on phones, not only those of the launch forms] → One component draws them all; the check on real screens opens each one.
 
 - [A slow machine delays the whole list: the targets answer when every machine has, 8 s at most] → It is as today; the form says «Cargando…» meanwhile, and the machine that did not answer is named with the reason.
 - [A different agent is proposed for the same folder because the machine proposed changes] → The agent remembered is per machine and folder, as in every launch dialog, and the selector sits in view under the machine.

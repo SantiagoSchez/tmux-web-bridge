@@ -75,20 +75,40 @@
   - Seen in Chrome at 1280 px, with a second repository whose origin has only `main`. An automation from `release/2.0` shows «Base del proyecto (main)» on the other folder, `release/2.0` again on its own and on its folder's other machine, and is saved on the other folder with no base. A task whose `release/1.9` is gone from origin shows «release/1.9 (ya no está en origin)» and keeps it when only its text changes; moved to the other folder, it is saved with none. A message moved while the branches of the other folder never arrive is saved with none. No fault.
 - [x] G.5 Run the full test commands and commit the group with `/ka:commit`
 
+## Change of scope: the drop-downs on a touch screen
+
+The owner tried the branch on a phone, approved the folder-first forms and asked for this in the same pull request.
+
+- [x] H.1 Read `server/src/dropdown.test.ts` and `launch-choices.test.ts` against the new behaviour, and write one line per file under this task
+  - `dropdown.test.ts`: updated in this change (`listFollows` loses its touch branch; the search reads the detail)
+  - `launch-choices.test.ts`: updated in this change (a row's machines leave its label for `detail`)
+- [x] H.2 Delegate this group to `ka-developer`: layers server (`shared/`), web and browser-extension, tasks H.3 to H.6, `design.md` (D1, D9) and the delta of `panel-dropdowns`
+- [x] H.3 In `shared/`, test-first: `detail` and `warn` of an option, `optionText`, the search over both texts, the `detail` of a folder row and of a machine with its load, and the end of the touch branch of `listFollows`. Verify with `dropdown.test.ts`, `launch-choices.test.ts` and `board-rules.test.ts`
+- [x] H.4 `Select` opens the sheet on a touch screen (D9), with the field's name required, and `NativeSelect` and the code of the finger's list go away. Verify with `pnpm --filter web typecheck` and in H.7
+- [x] H.5 Every drop-down passes its name and, where its text was «a · b», its detail. Verify with a search that none joins them by hand
+- [x] H.6 The extension's dialog keeps its texts, joined by `optionText`. Verify with `browser-extension/src/logic.test.ts`
+- [x] H.7 On an isolated hub in Chrome with touch emulation, at 360 and 412 px and on a tablet's width, light and dark: go through the scenarios of the delta, open every drop-down of the panel, change the window's height with the sheet open, and look at the mouse list at 1280 px. Write the result under this task and fix what it shows
+  - Chrome with touch emulation, 32 folders, long names included: at 320, 360, 390 and 412 px the sheet fits with no sideways scroll, each option is at least 44 px high, the chosen one is centred and marked and the group's name stays on top; at 1024 px it is a centred card. Light and dark looked at
+  - Opened: folder and machine (task form, automation, settings), agent, base branch, «Tecla», «Horas» and «Comparar con la rama». Not opened: the hub's address, which the isolated hub hides because it cannot install the kit, and the Gemini accounts; both use the same component
+  - It closes with a tap outside, Escape, the back button and a drag, and only the sheet closes. The search takes the focus only when tapped, finds folders by machine too, and the sheet stays whole with the window shrunk to 480 px as by a keyboard, and open when turned
+  - A machine at its limit (1/1) shows its count in the warning colour. The mouse list at 1280 px keeps its look, its texts and its keyboard
+  - Not looked at: Safari, Firefox and a real phone's keyboard
+- [x] H.8 Commit the group with `/ka:commit` once the tests it touched and the typechecks pass
+
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 7.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify they pass
-- [x] 7.2 Run `pnpm --filter web typecheck` and verify it passes
-- [x] 7.3 Run `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck`, and verify they pass
-- [x] 7.4 Run `ka pr-check --before-review` and fix every failure
+- [ ] 7.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify they pass
+- [ ] 7.2 Run `pnpm --filter web typecheck` and verify it passes
+- [ ] 7.3 Run `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck`, and verify they pass
+- [ ] 7.4 Run `ka pr-check --before-review` and fix every failure
 
 ## 8. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 8.1 With `/ka:update-docs`, bring the standards of `server`, `web` and `browser-extension` and the READMEs that describe the dialog up to date with the new order and the functions that went away
-- [x] 8.2 Add the changelog entry with `/ka:changelog`
-- [x] 8.3 Commit the group with `/ka:commit`
+- [ ] 8.1 With `/ka:update-docs`, bring the standards of `server`, `web` and `browser-extension` and the READMEs that describe the dialog up to date with the new order and the functions that went away
+- [ ] 8.2 Add the changelog entry with `/ka:changelog`
+- [ ] 8.3 Commit the group with `/ka:commit`
 
 ## 9. Review loop
 <!-- ka-step: 6 -->
@@ -97,14 +117,16 @@
 - [x] 9.2 Run `/ka:adversarial-review folder-first-launch`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
   - Round 1 at 14a689d: three REQUIRED, two suggestions and a nitpick, all handled in «Fix of the review before the pull request». `/opsx:verify` again: every new scenario has its test or the browser check of F.6; the server has 2948 tests passing and the extension 55
 - [x] 9.3 Open the pull request with `/ka:commit --pr`
-- [x] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [ ] 9.5 Run `/opsx:verify` on the new scope and fix what it reports through the artifacts
+- [ ] 9.6 Rewrite the pull request's description to the new scope with `gh pr edit`
+- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
   - Round 1 at 836a072: one suggestion, fixed in «Fix of round 2». Round 2 at 57dafa8: nothing. The gate passes, with no follow-up to offer
 
 ## 10. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [x] 10.1 Run `/ka:update-features folder-first-launch` and verify `ka features-check --strict` exits 0
-- [x] 10.2 Run the test commands of `server` and `browser-extension` and commit with `/ka:commit` once they pass
+- [ ] 10.1 Run `/ka:update-features folder-first-launch` and verify `ka features-check --strict` exits 0
+- [ ] 10.2 Run the test commands of `server` and `browser-extension` and commit with `/ka:commit` once they pass
 
 ## 11. Green E2E pipeline run
 <!-- ka-step: 8 -->
@@ -114,7 +136,8 @@
 ## 12. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [x] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+  - at c0049bef: the owner said yes; the hub answers with that commit. Before the trial it ran 75e6fd3c (1.57.0)
 - [ ] 12.2 Ask the owner who reviews the pull request and record the answer
 
 ## 13. features-check before the archive

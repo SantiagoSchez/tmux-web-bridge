@@ -14,6 +14,7 @@ The forms that launch an agent ask for the machine first and then show only that
 - The scheduled message form opens with nothing chosen instead of on the machine of the open window, and suggests times once there is a machine.
 - Editing an Inbox task, an automation or a scheduled message keeps its folder and its machine.
 - The form names the machines whose folders are missing from the list, and why.
+- On a touch screen **every drop-down of the panel opens a sheet of its own** instead of the system's picker: the folder's name and, apart, its machines or a machine's tasks in course, the group in view while it scrolls, and a search field on long lists. The owner asked for it after trying the folder list on a phone.
 
 ## Capabilities
 
@@ -30,10 +31,11 @@ The forms that launch an agent ask for the machine first and then show only that
 - `scheduled-messages`: the form opens with no machine, and suggests times once one is chosen.
 - `launch-agent`: the agent a form proposes while no folder is chosen.
 - `worktree-base`: «Nueva tarea» takes the base remembered for the folder on another machine, and what is edited keeps its saved base only while its folder stays chosen.
-- `panel-dropdowns`: the machine field of something saved names a machine removed since, and the folder field holds the folders of every machine.
+- `panel-dropdowns`: on a touch screen the drop-downs open a sheet of the panel, never the system's picker; the machine field of something saved names a machine removed since, and the folder field holds the folders of every machine.
 
 ## Non-goals
 
+- The drop-downs with a mouse, and those of the extension's dialog, look as they do.
 - The queue does not choose the machine: a task, an automation or a scheduled message keeps the machine chosen when it was saved, whatever the loads are when it launches.
 - «Nuevo espacio» and «Nueva ventana» do not change: they already ask for the folder first and show the load in «¿En qué máquina?», with no machine proposed.
 - The machine's load stays the count of its queue. CPU and memory do not enter into the proposal.
@@ -43,7 +45,7 @@ The forms that launch an agent ask for the machine first and then show only that
 
 ## Impact
 
-- **Layers**: `server` (only `shared/`: `launch-choices.ts`, `launch.ts`, `space-list.ts` and their tests), `web` (`LaunchFields.tsx` and its four forms, `Tree.tsx`, the drafts and the preferences) and `browser-extension` (the dialog and its memory).
+- **Layers**: `server` (only `shared/`: `dropdown.ts`, `launch-choices.ts`, `launch.ts`, `space-list.ts` and their tests), `web` (`Select.tsx`, `LaunchFields.tsx` and its four forms, `Tree.tsx`, the drafts and the preferences) and `browser-extension` (the dialog and its memory).
 - **Contracts**: none change. `GET /api/targets` and `GET /api/ext/targets` already answer each machine's folders, `running` and `limit`; `POST /api/tasks` and `POST /api/ext/tasks` keep receiving a machine and a folder. An extension with an older hub proposes the first machine in order.
 - **Stored on the device**: the place remembered per board, repository or account (`taskLaunch` of the panel, `places` of the extension) gains the folder's name, optional. What earlier versions saved is still read, and an earlier version still reads what this one saves.
 - **External services**: none.

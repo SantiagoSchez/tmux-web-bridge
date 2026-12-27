@@ -161,11 +161,14 @@ test('a load below its limit says only its count; at it and over it, that too', 
   assert.equal(loadWarning(over), 'por encima de su límite');
 });
 
-test('a machine is named in a drop-down with its count, and only its name when there is none; the line under it says it too', () => {
-  assert.equal(machineOption('linux-box', true, { running: 3, limit: 10 }), 'linux-box · 3/10 en curso');
-  assert.equal(machineOption('mac', false, { running: 0, limit: 4 }), 'mac (sin conexión) · 0/4 en curso');
-  assert.equal(machineOption('mac', true), 'mac');
-  assert.equal(machineOption('mac', false), 'mac (sin conexión)');
+test('a machine is named in a drop-down with its count as a detail, and only its name when there is none; the line under it says it too', () => {
+  assert.deepEqual(machineOption('linux-box', true, { running: 3, limit: 10 }), { label: 'linux-box', detail: '3/10 en curso', warn: false });
+  assert.deepEqual(machineOption('mac', false, { running: 0, limit: 4 }), { label: 'mac (sin conexión)', detail: '0/4 en curso', warn: false });
+  assert.deepEqual(machineOption('mac', true), { label: 'mac' });
+  assert.deepEqual(machineOption('mac', false), { label: 'mac (sin conexión)' });
+  // With no room left, at its limit or over it, the count is warned about.
+  assert.equal(machineOption('mac', true, { running: 4, limit: 4 }).warn, true);
+  assert.equal(machineOption('mac', true, { running: 12, limit: 10 }).warn, true);
   assert.equal(loadLine({ running: 3, limit: 10 }), '3/10 en curso');
   assert.equal(loadLine({ running: 4, limit: 4 }), '4/4 en curso · al límite');
   assert.equal(loadLine({ running: 12, limit: 10 }), '12/10 en curso · por encima de su límite');

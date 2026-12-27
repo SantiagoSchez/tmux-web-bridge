@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { isDesktop } from '../prefs';
 
 /** How far down (px), or how fast (px/ms), a sheet has to be dragged for it to close. */
@@ -91,16 +91,40 @@ export function Sheet(props: {
    * its children draw (the settings' pages). On a big screen it changes nothing.
    */
   screen?: boolean;
+  /**
+   * A drop-down's sheet (Select): over whatever else is open, within what is visible above the
+   * on-screen keyboard, and a press inside moves no focus but into a text field.
+   */
+  picker?: boolean;
   onClose: () => void;
   children: ComponentChildren;
 }) {
-  const { title, subtitle, back, action, stacked, inert, onClose, children } = props;
+  const { title, subtitle, back, action, stacked, inert, picker, onClose, children } = props;
   const screen = !!props.screen && !isDesktop.value;
   const backdrop = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (backdrop.current) backdrop.current.inert = !!inert;
   }, [inert]);
+  // On iOS the keyboard covers the page without resizing it, so a fixed backdrop reaches under it:
+  // it takes the visible viewport instead. Not one the owner pinched into. A layout effect, so
+  // whoever places something inside measures it as it shows.
+  useLayoutEffect(() => {
+    const vv = window.visualViewport;
+    const el = backdrop.current;
+    if (!picker || !vv || !el) return;
+    const fit = () => {
+      const zoomed = vv.scale > 1.01;
+      Object.assign(el.style, zoomed ? { top: '', bottom: '', height: '' } : { top: `${vv.offsetTop}px`, bottom: 'auto', height: `${vv.height}px` });
+    };
+    fit();
+    vv.addEventListener('resize', fit);
+    vv.addEventListener('scroll', fit);
+    return () => {
+      vv.removeEventListener('resize', fit);
+      vv.removeEventListener('scroll', fit);
+    };
+  }, [picker]);
   useEffect(() => {
     // Only the one on top (the last one) closes: a dialog over the settings leaves them open.
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && [...document.querySelectorAll('.sheet-backdrop')].pop() === backdrop.current && onClose();
@@ -108,8 +132,13 @@ export function Sheet(props: {
     return () => removeEventListener('keydown', onKey);
   }, [onClose]);
   return (
-    <div class={`sheet-backdrop ${stacked ? 'stacked' : ''} ${screen ? 'screen' : ''}`} ref={backdrop} onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div class={`sheet ${screen ? 'screen' : ''} ${props.class ?? ''}`} ref={panel} role="dialog" aria-modal="true" aria-label={title}>
+    <div
+      class={`sheet-backdrop ${stacked ? 'stacked' : ''} ${screen ? 'screen' : ''} ${picker ? 'picker' : ''}`}
+      ref={backdrop}
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onMouseDown={picker ? (e) => !(e.target instanceof HTMLInputElement) && e.preventDefault() : undefined}
+    >
+      <div class={`sheet ${screen ? 'screen' : ''} ${picker ? 'picker' : ''} ${props.class ?? ''}`} ref={panel} role="dialog" aria-modal="true" aria-label={title}>
         {!screen && (
           <div class="sheet-top" onPointerDown={(e) => dragToClose(e, panel.current!, stacked ? null : backdrop.current!, onClose)}>
             <div class="sheet-grip" />

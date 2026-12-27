@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addedNotices, agentChoices, agentMemory, agentToShow, commentText, dialogStart, findDoingList, githubItem, hostLoad, hostLoadNote, hubFailure, issueFromHref, isIssueList, launchFolders, machineChoices, normalizeHubUrl, olderHub, pingReport, placeAgent, placeMemory, probesOlderHub, proposedAgent, rememberAgent, rememberPlace, rememberedKey, renderTemplate, spaceName, targetLoads, TEMP_KEY, taskRequest, trelloItem, unplacedAgent } from './logic';
+import { addedNotices, agentChoices, agentMemory, agentToShow, commentText, dialogStart, findDoingList, folderChoices, githubItem, hostLoad, hostLoadNote, hubFailure, issueFromHref, isIssueList, launchFolders, machineChoices, normalizeHubUrl, olderHub, pingReport, placeAgent, placeMemory, probesOlderHub, proposedAgent, rememberAgent, rememberPlace, rememberedKey, renderTemplate, spaceName, targetLoads, TEMP_KEY, taskRequest, trelloItem, unplacedAgent } from './logic';
 import type { BoardTask, CardInfo, ExtHostTargets, ExtTargets, GitHubIssue, TaskAddResult } from './types';
 
 const card: CardInfo = {
@@ -169,6 +169,20 @@ test('the machine field offers only the machines that have the folder, each with
     { value: 'linux-box', label: 'linux-box · 3/10 en curso' },
     { value: 'mac', label: 'mac · 1/10 en curso' },
   ]);
+});
+
+test('the folder field says in one text each folder with the machine that has it or how many do, under its heading', () => {
+  const rows = launchFolders([linux, mac], true);
+  const choices = folderChoices(rows);
+  assert.deepEqual(
+    choices.map((c) => [c.group, c.label]),
+    [
+      [undefined, 'Carpeta temporal'],
+      ['Sueltas', 'api · linux-box'],
+      ['Sueltas', 'shop · 2 máquinas'],
+    ],
+  );
+  assert.deepEqual(choices.map((c) => c.value), rows.map((r) => r.key));
 });
 
 test('with no folder chosen the machine field offers none and asks for the folder', () => {

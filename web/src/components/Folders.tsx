@@ -86,8 +86,9 @@ export function FolderSettings() {
           <span class="dim small">Máquina</span>
           <Select
             class="text-input"
+            name="Máquina"
             value={host.id}
-            options={all.map((h) => ({ value: h.id, label: `${h.name} · ${folderCount(s.folders[h.id]?.length ?? 0)}` }))}
+            options={all.map((h) => ({ value: h.id, label: h.name, detail: folderCount(s.folders[h.id]?.length ?? 0) }))}
             onChange={(v) => (folderHost.value = v)}
           />
         </label>

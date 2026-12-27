@@ -4,7 +4,13 @@
   "budget": {
     "maxRounds": 3,
     "extensions": [],
-    "resets": []
+    "resets": [
+      {
+        "reason": "Change of scope: the owner tried the branch on a phone and asked for the panel's drop-downs to open a sheet of its own instead of the system's picker, in this pull request",
+        "at": "2026-12-27T22:31:22.479Z",
+        "afterRound": 3
+      }
+    ]
   },
   "rounds": [
     {

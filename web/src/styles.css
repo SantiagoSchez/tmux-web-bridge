@@ -3447,7 +3447,8 @@ body.list-dragging * {
  * A machine's tasks in course against its limit, where a machine is chosen. At the limit or over
  * it, in words too and in red, mixed with the text colour to keep its contrast in both themes.
  */
-.machine-load.full {
+.machine-load.full,
+.dropdown-detail.warn {
   color: color-mix(in srgb, var(--red) 60%, var(--text));
   font-weight: 600;
 }
@@ -4304,7 +4305,6 @@ kbd.shortcut {
   gap: 4px;
 }
 .kb-field input,
-.kb-field select,
 .kb-field .select-trigger {
   width: 100%;
   min-height: 48px;
@@ -4317,20 +4317,16 @@ kbd.shortcut {
   outline: none;
 }
 .kb-field input:focus,
-.kb-field select:focus,
 .kb-field .select-trigger:focus,
 .kb-field .select-trigger[aria-expanded='true'] {
   border-color: var(--mauve);
 }
 
 /*
- * Every drop-down draws its own chevron instead of the system's arrow, whose place and
- * size depend on the browser: it sits as far from the right edge as the text is from the
- * left. After `.text-input` and `.kb-field select`, whose `background` and `padding`
- * shorthands would reset it.
+ * A drop-down that looks like a form field draws its chevron as far from the right edge as
+ * its text is from the left. After `.text-input` and `.kb-field .select-trigger`, whose
+ * `background` and `padding` shorthands would reset it.
  */
-select.text-input,
-.kb-field select,
 .select-trigger.text-input,
 .kb-field .select-trigger {
   appearance: none;
@@ -4341,14 +4337,13 @@ select.text-input,
   background-repeat: no-repeat;
   text-overflow: ellipsis;
 }
-.kb-field select,
 .kb-field .select-trigger {
   background-position: right 12px center;
 }
 
 /* ------------------------------------------------------------ the panel's own drop-down */
 
-/* Its trigger: closed, it looks like the drop-down it replaces; its text ends in an ellipsis. */
+/* Its trigger: closed, its text ends in an ellipsis. */
 .select-trigger {
   display: flex;
   align-items: center;
@@ -4404,12 +4399,19 @@ select.text-input,
   margin-bottom: 4px;
   font: 14px var(--sans);
 }
+/* Positioned: where an option is within it is what scrolling to it reads. */
 .dropdown-list {
+  position: relative;
   list-style: none;
   margin: 0;
   padding: 0;
   min-height: 0;
   overflow-y: auto;
+}
+.dropdown-section ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 .dropdown-option {
   display: flex;
@@ -4454,6 +4456,77 @@ select.text-input,
   color: var(--overlay1);
 }
 /*
+ * The sheet a drop-down opens on a touch screen: over everything, as its list. Only its options
+ * scroll, under the title and the search field. An option has its name, which wraps, and its
+ * detail at the right; the name of a group stays at the top while its options scroll.
+ */
+.sheet-backdrop.picker {
+  z-index: 80;
+}
+.sheet.picker {
+  display: flex;
+  flex-direction: column;
+  /* Of the backdrop, which is what is visible above the on-screen keyboard. */
+  max-height: 88%;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.sheet.picker > * {
+  flex-shrink: 0;
+}
+.sheet.picker > .dropdown-list {
+  flex-shrink: 1;
+  /* Its options' text stands level with the title. */
+  margin-inline: -6px;
+  overscroll-behavior: contain;
+  font-size: 15px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.sheet.picker > .dropdown-list:focus {
+  outline: none;
+}
+.sheet.picker > .dropdown-list.mono {
+  font: 14px var(--mono);
+}
+/* 16px: under it, iOS zooms in on the field. */
+.sheet.picker > .dropdown-search.text-input {
+  height: var(--tap);
+  margin-bottom: 8px;
+  font-size: 16px;
+}
+.sheet.picker .dropdown-option {
+  padding-block: 10px;
+  line-height: 1.35;
+}
+.sheet.picker .dropdown-group {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-top: 12px;
+  padding-bottom: 6px;
+  background: var(--mantle);
+}
+.dropdown-label {
+  flex: 1;
+  min-width: 0;
+}
+.dropdown-detail {
+  max-width: 42%;
+  color: var(--overlay1);
+  font: 13px var(--sans);
+  text-align: right;
+}
+/* The tick's room, kept on every option so the details end in line. */
+.sheet.picker .dropdown-option:not(.chosen)::after {
+  content: '';
+  flex: none;
+  width: 13px;
+}
+.sheet.picker .dropdown-option.chosen::after {
+  margin-left: 3px;
+}
+/*
  * With a mouse, form fields and the options of a drop-down need no finger-sized height. On
  * touch they keep it, and fields 16px text, which also keeps iOS from zooming in on focus.
  * A textarea keeps its own height.
@@ -4467,7 +4540,6 @@ select.text-input,
     font-size: 14px;
   }
   .kb-field input,
-  .kb-field select,
   .kb-field .select-trigger {
     min-height: 38px;
     padding-block: 6px;
@@ -4559,10 +4631,6 @@ textarea.text-input {
   align-items: center;
   gap: 8px;
   margin-bottom: 10px;
-}
-.trello-top select {
-  flex: 1;
-  min-width: 0;
 }
 .trello-found {
   margin: 0;

@@ -77,7 +77,7 @@ export function BaseBranchSelect(props: {
     );
   else if (!list)
     body = (
-      <Select class="text-input" aria-label="Rama base" value="" options={[{ value: '', label: 'Cargando ramas…' }]} onChange={() => {}} disabled />
+      <Select class="text-input" name="Rama base" value="" options={[{ value: '', label: 'Cargando ramas…' }]} onChange={() => {}} disabled />
     );
   else if (!list.repo) body = <p class="settings-state small">La carpeta no es un repositorio git: no se puede lanzar en un worktree.</p>;
   else if (!list.branches.length && !projectOption)
@@ -95,12 +95,12 @@ export function BaseBranchSelect(props: {
     body = (
       <Select
         class="text-input mono"
-        aria-label="Rama base"
+        name="Rama base"
         value={value ?? ''}
         options={[
           ...(projectOption ? [{ value: '', label: `Base del proyecto${list.base ? ` (${list.base})` : ''}` }] : []),
           ...(gone ? [{ value: gone, label: `${gone} (ya no está en origin)` }] : []),
-          ...list.branches.map((b) => ({ value: b, label: `${b}${b === list.base && !projectOption ? ' · base del proyecto' : ''}` })),
+          ...list.branches.map((b) => ({ value: b, label: b, detail: b === list.base && !projectOption ? 'base del proyecto' : undefined })),
         ]}
         onChange={onChange}
       />

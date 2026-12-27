@@ -103,8 +103,8 @@ export function toggleScratchpads(): void {
 export const isTouch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
 
 /**
- * A mouse or a trackpad is the main pointer: the panel's own drop-down lists instead of the
- * system's picker. The same query as the stylesheet's mouse-sized fields.
+ * A mouse or a trackpad is the main pointer: a drop-down opens its list beside it, else in a
+ * sheet (`Select.tsx`). The same query as the stylesheet's mouse-sized fields.
  */
 const FINE_POINTER = matchMedia('(hover: hover) and (pointer: fine)');
 export const finePointer = signal(FINE_POINTER.matches);

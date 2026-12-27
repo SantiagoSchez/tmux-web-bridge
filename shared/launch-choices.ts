@@ -63,7 +63,10 @@ export interface RowPlace {
 export interface LaunchFolder {
   key: string;
   name: string;
+  /** What the list calls it: its name, with its path when another row of its heading has that name. */
   label: string;
+  /** With several machines connected, the machine that has it or how many do; the temporary folder names none. */
+  detail?: string;
   /** The heading it shows under; the temporary folder has none. */
   group?: string;
   places: RowPlace[];
@@ -76,24 +79,21 @@ const TEMP_NAME = 'Carpeta temporal';
 /** Names are one whatever their case, as `folderGroups` of new-space.ts merges them. */
 const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
-/** A row before it has its label, which depends on the other rows and on the machines. */
-type Row = Omit<LaunchFolder, 'label'>;
+/** A row before it has its texts, which depend on the other rows and on the machines. */
+type Row = Omit<LaunchFolder, 'label' | 'detail'>;
 
 function rowPlace(hosts: readonly ExtHostTargets[], host: string, target: TaskTarget, path: string): RowPlace {
   const h = hosts.find((x) => x.id === host);
   return { host, hostName: h?.name ?? host, connected: h?.status === 'ok', target, path };
 }
 
-/**
- * A row's name, with its path when another row of its heading has that name, and, with several
- * machines connected, the machine that has it or how many do. The temporary folder names none.
- */
-function rowLabel(row: Row, rows: readonly Row[], connected: number): string {
-  if (row.key === TEMP_KEY) return row.name;
+/** A row's texts in the list, among the other rows and with this many machines connected (`label` and `detail` of `LaunchFolder`). */
+function rowTexts(row: Row, rows: readonly Row[], connected: number): Pick<LaunchFolder, 'label' | 'detail'> {
+  if (row.key === TEMP_KEY) return { label: row.name };
   const twin = rows.some((o) => o !== row && o.group === row.group && sameName(o.name, row.name));
-  const name = twin ? `${row.name} · ${row.places[0]!.path}` : row.name;
-  if (connected < 2) return name;
-  return `${name} · ${row.places.length === 1 ? row.places[0]!.hostName : `${row.places.length} máquinas`}`;
+  const label = twin ? `${row.name} · ${row.places[0]!.path}` : row.name;
+  if (connected < 2) return { label };
+  return { label, detail: row.places.length === 1 ? row.places[0]!.hostName : `${row.places.length} máquinas` };
 }
 
 /** Where a task that is being edited opens, as it was saved. */
@@ -162,7 +162,7 @@ export function launchFolders(hosts: readonly ExtHostTargets[], temp: boolean, s
     }
   }
   if (saved) addSaved(rows, hosts, temp, saved);
-  return rows.map((row) => ({ ...row, label: rowLabel(row, rows, connected.length) }));
+  return rows.map((row) => ({ ...row, ...rowTexts(row, rows, connected.length) }));
 }
 
 /**

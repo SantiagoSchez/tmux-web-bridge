@@ -2,7 +2,7 @@ import { useSignal, type Signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import { route } from '../router';
-import { dialog, drawerOpen, paletteOpen, scratchpadsOpen, sheet } from '../state';
+import { dialog, drawerOpen, openDropdown, paletteOpen, scratchpadsOpen, sheet } from '../state';
 import { Header } from './Header';
 import { RightColumn } from './SideTabs';
 import { Tree } from './Tree';
@@ -56,8 +56,8 @@ function EdgeDrawer({ side, open, other, class: cls, children }: EdgeDrawerProps
     const onStart = (e: TouchEvent) => {
       const t = e.touches[0];
       if (e.touches.length !== 1 || other.value) return;
-      // What sits above the drawers (a sheet, a dialog, the palette, the file viewer) keeps its touches.
-      if (sheet.value || dialog.value || paletteOpen.value) return;
+      // What sits above the drawers (a sheet, a dialog, the palette, the file viewer, a drop-down) keeps its touches.
+      if (sheet.value || dialog.value || paletteOpen.value || openDropdown.value) return;
       // Dragging a terminal selection handle near the edge, or a gesture of the 📎 and 🎤 over the terminal.
       if ((e.target as Element | null)?.closest?.('.sel-handle, .term-actions')) return;
       if (!open.value && fromEdge(t.clientX) > EDGE) return;

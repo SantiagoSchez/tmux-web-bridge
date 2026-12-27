@@ -212,7 +212,7 @@ function AutomationForm(props: { initial: Partial<Automation>; onSave: (a: Parti
             <Select
               class="text-input auto-small"
               value={String(hours)}
-              aria-label="Horas"
+              name="Horas"
               options={EVERY_HOURS.map((h) => ({ value: String(h), label: `${h} h` }))}
               onChange={(v) => setHours(Number(v))}
             />
