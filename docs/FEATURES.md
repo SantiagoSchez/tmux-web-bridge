@@ -56,6 +56,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Orden de la lista](#orden-de-la-lista): cómo se reordenan las máquinas, los espacios y las ventanas de la lista, arrastrándolos o desde sus menús, cómo guarda el servidor central un solo orden para los espacios de todas las máquinas y cómo numera cada máquina los suyos.
 - [Espacios de una sola ventana](#espacios-de-una-sola-ventana): qué nombre lleva delante un espacio con una sola ventana (el de la ventana, salvo si lo pone tmux) en la lista, la cabecera, el menú y la paleta, y dónde va el otro.
 - [Persistencia de los espacios](#persistencia-de-los-espacios): cuánto duran los espacios de una máquina y su servidor de tmux, cuáles vuelven al reiniciarla y cuáles no, y cómo queda tmux al quitar el kit.
+- [Terminal de cada espacio](#terminal-de-cada-espacio): por qué el terminal del panel enseña siempre las ventanas del espacio que abres, qué pasa con dos espacios que ya estaban mezclados, cómo se separan sin cerrar nada y qué ves cuando un terminal no se puede abrir.
 - [Entorno de tmux](#entorno-de-tmux): cómo consigue el servidor central que las tildes lleguen bien a los paneles y que `git` encuentre en ellos el agente SSH de macOS, y qué ajustes tuyos no toca.
 - [Botones sobre el terminal](#botones-sobre-el-terminal): dónde flotan los botones 📎 y 🎤, en qué paneles salen y por qué ya no están en la barra de teclas.
 - [Carga de las máquinas](#carga-de-las-máquinas): el uso de CPU, de memoria y la temperatura bajo el nombre de cada máquina, y su detalle con los procesos que más consumen; desde los ajustes se apaga o se lee más o menos a menudo.
@@ -2994,6 +2995,40 @@ Al quitar una máquina del panel, el tmux que tiene en marcha se queda sin los a
 | Tiene abierto «shop» | «shop» sigue abierto y, al cerrarlo después, tmux se apaga |
 | No tiene espacios | tmux se apaga |
 | No tiene espacios y tu `tmux.conf` pide que siga en marcha (`exit-empty off`) | tmux sigue en marcha |
+
+## Terminal de cada espacio
+
+### Cada espacio enseña sus propias ventanas
+<!-- capability: space-terminal; requirement: a-space-s-terminal-shows-the-windows-of-that-space -->
+
+Al tocar una ventana en el panel web, el terminal enseña esa ventana, se llamen como se llamen, ahora o antes, los demás espacios de la máquina. Por ejemplo, si abres «shop» en el panel, lo renombras a «notes» y creas otro «shop», cada uno conserva su nombre y sus ventanas, y abrir o cerrar una ventana en «notes» no cambia nada en «shop». Vale también para un nombre con espacios, comillas o signos como `$` y `;`, que se queda tal cual.
+
+Puedes tener el mismo espacio abierto en varios dispositivos, cada uno en una ventana distinta: el ordenador en la primera y el móvil en la segunda. Una ventana que se abra después en ese espacio aparece en los dos.
+
+Si tmux no consigue abrir el terminal, el espacio conserva su nombre.
+
+### Un espacio mezclado con otro avisa en lugar de abrirse
+<!-- capability: space-terminal; requirement: a-space-mixed-with-another-is-not-opened-on-the-other-s-window -->
+
+Dos espacios de una máquina pueden haber quedado mezclados por un fallo de una versión anterior: tmux los trata como uno solo, y abrir o cerrar una ventana en cualquiera de los dos cierra las del otro. Si al abrir uno tmux fuese a enseñar las ventanas del otro, el panel web no abre el terminal. En su lugar dice con qué espacio está mezclado, avisa de ese riesgo y da la orden que los separa, con lo que hace: a qué espacio nuevo pasan las ventanas, como «shop-2», y que la terminal de la máquina donde tengas abierto ese espacio se desconecta. El otro espacio se abre como siempre.
+
+Si el servidor central acaba de arrancar y aún no ha leído la máquina, la lee antes de abrir el terminal. Si no puede leerla, no abre ninguno y lo dice.
+
+Las sesiones que agrupas tú a propósito, por ejemplo con `tmux new-session -t shop`, enseñan las mismas ventanas y se abren como cualquier otro espacio.
+
+### Separar dos espacios no cierra ninguna ventana
+<!-- capability: space-terminal; requirement: the-command-that-separates-two-spaces-closes-no-window -->
+
+La orden que da el aviso la ejecutas tú en la máquina de esos espacios. Pasa todas las ventanas del espacio mezclado, en su orden y con lo que se ejecuta en ellas, a un espacio nuevo con un nombre que no tiene ningún otro. Desde entonces, abrir una ventana en uno de los dos no cierra las del otro, y las ventanas que abras en el nuevo tienen el mismo agente SSH que las de los demás espacios de la máquina. Funciona también si el nombre del espacio lleva dos puntos, comillas u otros signos.
+
+Si has abierto o cerrado alguna ventana del espacio después de salir el aviso, la orden no cambia nada: dice que las ventanas han cambiado y que vuelvas a intentarlo en el panel web.
+
+### Un terminal que no se abre dice por qué
+<!-- capability: space-terminal; requirement: a-terminal-that-is-not-opened-says-why -->
+
+Cuando el servidor central no puede abrir un terminal y sabe el motivo, el panel web lo enseña en el sitio del terminal. Si hay una orden que lo resuelve, sale entera debajo, con el botón «Copiar». En el móvil, el motivo y la orden se leen sin salir de esa pantalla.
+
+«Reconectar» lo intenta otra vez: si el problema ya está resuelto, por ejemplo porque has separado los dos espacios, el terminal se abre y el aviso se va. Un terminal abierto que termina sin dar un motivo sigue mostrando «Terminal desconectada», también con «Reconectar».
 
 ## Entorno de tmux
 

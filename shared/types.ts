@@ -1625,6 +1625,20 @@ export type ActionOp =
   /** Moves the host's kit to the last release the hub knows of (the hub picks the version). */
   | { op: 'updateKit' };
 
+/**
+ * The last message of the terminal's socket (`/ws/term`): its tmux client ended, or the hub opened
+ * no terminal.
+ */
+export interface TerminalExit {
+  t: 'exit';
+  /** The tmux client's exit code, when a terminal ran. */
+  code?: number;
+  /** Why no terminal was opened, in Spanish, for the panel. */
+  reason?: string;
+  /** What the owner runs on the machine to solve it. */
+  command?: string;
+}
+
 /** Messages from the browser to the hub over /ws. */
 export type ClientMessage =
   | { t: 'hello'; visible: boolean }
