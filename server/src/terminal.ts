@@ -1,8 +1,10 @@
 import { randomBytes } from 'node:crypto';
 import * as pty from 'node-pty';
 import type { WebSocket } from 'ws';
+import type { TerminalExit } from '../../shared/types.js';
 import type { ConnectionRegistry } from './connections.js';
-import { WEB_SESSION_PREFIX, type HostMonitor } from './host.js';
+import { shq, tmuxArg } from './exec.js';
+import { WEB_SESSION_PREFIX, type HostMonitor, type MixedSpace } from './host.js';
 
 export interface TerminalParams {
   session: string;
@@ -18,6 +20,54 @@ type TermInput = { t: 'ping' } | { t: 'i'; d: string } | { t: 'r'; cols: number;
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, Math.floor(n) || lo));
 
 /**
+ * The tmux commands that open `name`, a session grouped with the space `id`, in a group no other
+ * space can join. tmux names a group after the session it is made from, keeps that name when the
+ * session is renamed and puts a later session of that name into it, with no error: both spaces then
+ * keep each other's windows equal and close the ones left over. So a space with no group yet takes a
+ * name of its own (`<name>~<suffix>`) while the group is made, and gets its name back, all in one
+ * command line, which tmux runs without attending any other client in between.
+ */
+function groupCommands(id: string, name: string, suffix: string): string[] {
+  return [
+    'if-shell', '-F', '-t', id, '#{?session_grouped,,1}',
+    `set-option -F -t '${id}' @twb_space_name '#{session_name}' ; rename-session -t '${id}' -- '#{session_name}~${suffix}'`,
+    // An error ends only the command list it happens in: in one of its own, so the name comes back when it fails.
+    ';', 'if-shell', '-F', '1', `new-session -E -t '${id}' -s ${name}`,
+    // Not `#{?@twb_space_name,…}`: a space named «0» would count as no name. tmux escapes what it stores
+    // (`\` as `\\`, and before 3.5 a `$` as `\$`) and would do it again to the name given back: undo it first.
+    ';', 'if-shell', '-F', '-t', id, '#{!=:#{@twb_space_name},}',
+    `rename-session -t '${id}' -- '#{s|\\\\([\\\\$])|\\1|:@twb_space_name}' ; set-option -u -t '${id}' @twb_space_name`,
+  ];
+}
+
+/** Why a mixed space has no terminal, for the panel: a phone shows it whole, with the command below. */
+function mixedReason(other: string | null): string {
+  const shared = other === null ? 'otra sesión' : `«${other}»`;
+  return `Este espacio comparte ventanas con ${shared} por un fallo de una versión anterior: si abres o cierras una ventana en cualquiera de los dos, se cierran las del otro. Lo que se ejecuta en él sigue en marcha. Para separarlos, ejecuta esto en la máquina:`;
+}
+
+/**
+ * What the owner runs on the machine to take a mixed space out of its group, which tmux cannot do:
+ * its windows are linked into a new session, with what runs in them, and only then is it closed
+ * (the first command that fails stops the rest). The hub does not run it: it replaces their space.
+ */
+function separationCommand(tmux: string, id: string, mix: MixedSpace): string {
+  // No `$` nor backslash: tmux reads a target starting with `$` as an id and stores a backslash
+  // doubled, so the new session could not be found by the name it was given.
+  const base = mix.name.replace(/[$\\]+/g, '-');
+  let n = 2;
+  while (mix.taken.has(`${base}-${n}`)) n++;
+  const created = `${base}-${n}`;
+  const commands = [
+    ['new-session', '-d', '-s', tmuxArg(created)],
+    // Without -d each linked window becomes the current one, and the next goes after it.
+    ...mix.windows.map((window) => ['link-window', '-a', '-s', `${id}:${window}`, '-t', `=${created}:`]),
+    ['kill-session', '-t', id],
+  ];
+  return `${tmux} ${commands.map((words) => words.map(shq).join(' ')).join(' \\; ')}`;
+}
+
+/**
  * A full terminal for the browser (xterm.js): a pty running a tmux client on a
  * new session grouped with the target one. The group shares the windows but
  * each web tab picks its own current window, so browsing on the phone never
@@ -29,14 +79,26 @@ export function openTerminal(ws: WebSocket, host: HostMonitor, params: TerminalP
     ws.close(1008, 'sesión inválida');
     return;
   }
-  const name = `${WEB_SESSION_PREFIX}${randomBytes(4).toString('hex')}`;
+  const end = (exit: Omit<TerminalExit, 't'>) => {
+    ws.send(JSON.stringify({ t: 'exit', ...exit } satisfies TerminalExit));
+    ws.close();
+  };
+  // Its terminal would show the other space's windows, and what is done in them would close its own.
+  const mix = host.mixedWith(params.session);
+  if (mix) {
+    end({ reason: mixedReason(mix.other), command: separationCommand(host.exec.tmuxCommand, params.session, mix) });
+    return;
+  }
+  const suffix = randomBytes(4).toString('hex');
+  const name = `${WEB_SESSION_PREFIX}${suffix}`;
   // -E: the web client comes over SSH from the hub, without an agent; with tmux's
   // update-environment it would mark SSH_AUTH_SOCK as removed (and set SSH_CONNECTION)
   // in the group, and every pane started afterwards could not git push.
   // status off: the app has its own spaces/windows list; the computer's tmux keeps its bar
   // (session option of this web session only).
-  const args = ['new-session', '-E', '-t', params.session, '-s', name, ';', 'set-option', 'destroy-unattached', 'on', ';', 'set-option', 'status', 'off'];
-  if (params.window && /^@\d+$/.test(params.window)) args.push(';', 'select-window', '-t', `:${params.window}`);
+  // With `new-session` refused, the current session would be another one: what follows names the web session.
+  const args = [...groupCommands(params.session, name, suffix), ';', 'set-option', '-t', `=${name}:`, 'destroy-unattached', 'on', ';', 'set-option', '-t', `=${name}:`, 'status', 'off'];
+  if (params.window && /^@\d+$/.test(params.window)) args.push(';', 'select-window', '-t', `=${name}:${params.window}`);
   if (params.pane && /^%\d+$/.test(params.pane)) args.push(';', 'select-pane', '-t', params.pane);
 
   const cmd = host.exec.spawnable(args, true);
@@ -49,8 +111,7 @@ export function openTerminal(ws: WebSocket, host: HostMonitor, params: TerminalP
       env: { ...cmd.env, TERM: 'xterm-256color', COLORTERM: 'truecolor' } as Record<string, string>,
     });
   } catch (err) {
-    ws.send(JSON.stringify({ t: 'exit', reason: (err as Error).message }));
-    ws.close();
+    end({ reason: `No se pudo abrir la terminal: ${(err as Error).message}` });
     return;
   }
 
@@ -99,10 +160,7 @@ export function openTerminal(ws: WebSocket, host: HostMonitor, params: TerminalP
     }
   });
   term.onExit(({ exitCode }) => {
-    if (ws.readyState === ws.OPEN) {
-      ws.send(JSON.stringify({ t: 'exit', code: exitCode }));
-      ws.close();
-    }
+    if (ws.readyState === ws.OPEN) end({ code: exitCode });
   });
 
   ws.on('message', (raw, isBinary) => {

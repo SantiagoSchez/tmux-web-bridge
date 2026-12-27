@@ -229,6 +229,53 @@ test("🤖 is an agent waiting, idle, also under the window state a previous kit
   assert.equal(sessions[0].icon, '🤖');
 });
 
+/** The rows of a session of a tmux group, one per window, in the order given. */
+function grouped(session_id: string, session_name: string, list: string, windows: string[], group = 'shop'): string[] {
+  return windows.map((window_id, i) => row({ session_id, session_name, session_group: group, session_group_list: list, window_id, window_index: String(i), pane_id: `%${window_id.slice(1)}` }));
+}
+
+const mixesOf = (rows: string[]) => [...parse(rows.join('\n')).mixed].map(([id, { name, windows, other }]) => ({ id, name, windows, other }));
+
+test("a space whose group would give its terminal another space's windows is mixed, with its windows in their order", () => {
+  const list = 'notes,shop';
+  assert.deepEqual(mixesOf([...grouped('$1', 'notes', list, ['@1']), ...grouped('$2', 'shop', list, ['@3', '@2'])]), [{ id: '$2', name: 'shop', windows: ['@3', '@2'], other: 'notes' }]);
+});
+
+test('a group made on purpose, whose sessions show the same windows, is no mix', () => {
+  const list = 'shop,shop-tv';
+  assert.deepEqual(mixesOf([...grouped('$1', 'shop', list, ['@1', '@2']), ...grouped('$2', 'shop-tv', list, ['@1', '@2'])]), []);
+});
+
+test('the first session of a group is told from a list of names that hold commas: the longest that starts it', () => {
+  const list = 'a,b,a,shop';
+  const rows = [...grouped('$1', 'a', list, ['@2']), ...grouped('$2', 'a,b', list, ['@1']), ...grouped('$3', 'shop', list, ['@2'])];
+  assert.deepEqual(
+    mixesOf(rows).map(({ name, other }) => [name, other]),
+    [
+      ['a', 'a,b'],
+      ['shop', 'a,b'],
+    ],
+  );
+  // «no» starts the list but is not a whole name of it, and «notes» of another group is not this one's.
+  const other = 'notes,shop';
+  assert.deepEqual(mixesOf([...grouped('$4', 'no', other, ['@9']), ...grouped('$5', 'notes', other, ['@5']), ...grouped('$6', 'shop', other, ['@6']), ...grouped('$7', 'notes', 'notes', ['@7'], 'elsewhere')]).map(({ name, other }) => [name, other]), [
+    ['no', 'notes'],
+    ['shop', 'notes'],
+  ]);
+});
+
+test("a terminal's session at the head of a group is told as a space with those windows, or as none when none is left", () => {
+  const owned = '_tw-1,notes,shop';
+  const rows = [...grouped('$1', '_tw-1', owned, ['@1']), ...grouped('$2', 'notes', owned, ['@1']), ...grouped('$3', 'shop', owned, ['@2'])];
+  assert.deepEqual(mixesOf(rows), [{ id: '$3', name: 'shop', windows: ['@2'], other: 'notes' }]);
+
+  const alone = '_tw-1,shop';
+  const left = [...grouped('$1', '_tw-1', alone, ['@1']), ...grouped('$3', 'shop', alone, ['@2'])];
+  assert.deepEqual(mixesOf(left), [{ id: '$3', name: 'shop', windows: ['@2'], other: null }]);
+  // The names its separation must stay clear of: every session of the machine, the hidden ones too.
+  assert.deepEqual([...parse(left.join('\n')).mixed.get('$3')!.taken].sort(), ['_tw-1', 'shop']);
+});
+
 const ON = { limitsInStatusLine: true, windowTitles: true };
 
 test('the hub turns the window titles off on a machine whose tmux lacks it, and back on', () => {

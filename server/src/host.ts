@@ -36,6 +36,8 @@ const SEP = '\x1f';
  *  automatic-rename: the window option, 1 while tmux names the window, empty on a tmux whose formats cannot read it). */
 export const FIELDS = [
   'session_id', 'session_name', '@space_num', '@space_icon', 'session_attached', 'session_created',
+  // A grouped session's group and the names of its sessions, comma separated (see mixedSpaces).
+  'session_group', 'session_group_list',
   'window_id', 'window_index', 'window_name', 'window_active', '@win_icon', '@win_state', '@name_pinned', '@name_auto', 'automatic-rename', '@twb_temp',
   'window_bell_flag', 'window_activity_flag', 'window_zoomed_flag',
   'pane_id', 'pane_index', 'pane_active', 'pane_current_command', 'pane_current_path', 'pane_title',
@@ -166,8 +168,53 @@ export function globalOptionWrites(want: MachineSettings, held: HeldOptions): st
   return writes;
 }
 
+/** A space that shares its tmux group with a session with other windows, which its terminal would show in their place. */
+export interface MixedSpace {
+  name: string;
+  /** Its windows, in their order. */
+  windows: string[];
+  /** The space of the owner's it is mixed with; null when none with those windows is left. */
+  other: string | null;
+  /** The names of every session of the machine, the hidden ones too. */
+  taken: ReadonlySet<string>;
+}
+
+/** A session in a tmux group, a space or a terminal's, with its windows. */
+interface GroupMember {
+  id: string;
+  name: string;
+  group: string;
+  list: string;
+  windows: Set<string>;
+}
+
+/**
+ * The spaces whose terminal would show another session's windows, by id. A session that joins a group
+ * (the panel's terminal) takes the windows of the group's first other session: the first of
+ * `session_group_list`, whose names may hold commas themselves. One reading tells a healthy group,
+ * whose sessions always have the same windows, from two spaces tied together by their names (see
+ * openTerminal).
+ */
+function mixedSpaces(members: GroupMember[], spaces: SessionInfo[], names: ReadonlySet<string>): Map<string, MixedSpace> {
+  const mixed = new Map<string, MixedSpace>();
+  const sameWindows = (a: Set<string>, b: Set<string>) => a.size === b.size && [...a].every((w) => b.has(w));
+  for (const space of spaces) {
+    const own = members.find((m) => m.id === space.id);
+    if (!own) continue;
+    const group = members.filter((m) => m.group === own.group);
+    const [head] = group.filter((m) => own.list === m.name || own.list.startsWith(`${m.name},`)).sort((a, b) => b.name.length - a.name.length);
+    if (!head || sameWindows(own.windows, head.windows)) continue;
+    // A terminal's session is named to nobody: a space that holds its windows is.
+    const other = group.find((m) => !m.name.startsWith(WEB_SESSION_PREFIX) && sameWindows(m.windows, head.windows));
+    const owner = head.name.startsWith(WEB_SESSION_PREFIX) ? other : head;
+    mixed.set(space.id, { name: space.name, windows: space.windows.map((w) => w.id), other: owner?.name ?? null, taken: names });
+  }
+  return mixed;
+}
+
 interface Parsed extends HeldOptions {
   sessions: SessionInfo[];
+  mixed: Map<string, MixedSpace>;
   webSessions: WebSessionRow[];
   limits: RateLimits[];
   quota: GeminiQuotaReading[];
@@ -199,6 +246,7 @@ export function parse(output: string): Parsed {
   const sessions = new Map<string, SessionInfo>();
   const windows = new Map<string, WindowInfo>();
   const webSessions = new Map<string, WebSessionRow>();
+  const members = new Map<string, GroupMember>();
   for (const line of output.split('\n')) {
     if (!line) continue;
     const v = line.split(SEP);
@@ -212,6 +260,12 @@ export function parse(output: string): Parsed {
     limitsInStatus ??= r['@agent_limits_in_status'];
     windowTitlesOff ??= r['@twb_window_titles_off'];
     serverPid ??= Number(r.pid) || undefined;
+
+    if (r.session_group) {
+      let member = members.get(r.session_id);
+      if (!member) members.set(r.session_id, (member = { id: r.session_id, name: r.session_name, group: r.session_group, list: r.session_group_list, windows: new Set() }));
+      member.windows.add(r.window_id);
+    }
 
     if (r.session_name.startsWith(WEB_SESSION_PREFIX)) {
       webSessions.set(r.session_name, { name: r.session_name, attached: Number(r.session_attached), created: Number(r.session_created) });
@@ -286,7 +340,8 @@ export function parse(output: string): Parsed {
     for (const w of s.windows) w.panes.sort((a, b) => a.index - b.index);
   }
   rollUpStates(list);
-  return { sessions: list, webSessions: [...webSessions.values()], limits: limits ?? [], quota: quota ?? [], kit, limitsInStatus, windowTitlesOff, serverPid };
+  const mixed = mixedSpaces([...members.values()], list, new Set([...list.map((s) => s.name), ...webSessions.keys()]));
+  return { sessions: list, mixed, webSessions: [...webSessions.values()], limits: limits ?? [], quota: quota ?? [], kit, limitsInStatus, windowTitlesOff, serverPid };
 }
 
 /**
@@ -319,6 +374,8 @@ export class HostMonitor extends EventEmitter {
   noticedPanes: (serverPid: number | undefined) => Iterable<string> = () => [];
   /** The panes the last good reading could not tell whether they wait (host-permission.ts). */
   private unread: ReadonlySet<string> = new Set();
+  /** The spaces the last good reading found mixed with another (see mixedSpaces); not part of HostInfo: only the terminal asks. */
+  private mixed: ReadonlyMap<string, MixedSpace> = new Map();
   /** The kit's version as its clone has it, for while tmux has no panes to publish it (see poll). */
   private cloneKit: { at: number; version?: string } | null = null;
   private readonly git: GitScanner;
@@ -454,13 +511,14 @@ export class HostMonitor extends EventEmitter {
     let quota: GeminiQuotaReading[] = [];
     let kit: string | undefined;
     let serverPid: number | undefined;
+    let mixed = new Map<string, MixedSpace>();
     // Those told of from here on are the next reading's: this one may have read tmux before.
     const asked = this.toldAsking;
     this.toldAsking = new Set();
     try {
       const out = await this.exec.runFormat(['list-panes', '-a', '-F', FORMAT]);
       const parsed = parse(out);
-      ({ sessions, webSessions, limits, quota, kit, serverPid } = parsed);
+      ({ sessions, mixed, webSessions, limits, quota, kit, serverPid } = parsed);
       const writes = globalOptionWrites({ limitsInStatusLine: this.limitsInStatusLine, windowTitles: this.windowTitles }, parsed);
       if (writes.length) await this.exec.run(writes.flatMap((w, i) => (i ? [';', ...w] : w))).catch(() => {});
       if (!this.prefixLoaded) {
@@ -489,6 +547,7 @@ export class HostMonitor extends EventEmitter {
     }
     this.failures = 0;
     this.offlineSince = null;
+    this.mixed = mixed;
     // The kit's version comes with the panes: with none (tmux not started there), from its clone.
     if (!kit && !sessions.length && !webSessions.length) kit = await this.kitFromClone();
     // A permission whose menu is still on screen keeps 💬, whatever the kit marked since (host-permission.ts).
@@ -585,6 +644,11 @@ export class HostMonitor extends EventEmitter {
       if (row.attached > 0 || this.liveWebSessions.has(row.name) || now - row.created < 30) continue;
       await this.exec.run(['kill-session', '-t', `=${row.name}`]).catch(() => {});
     }
+  }
+
+  /** What a space is mixed with as of the last good reading; null when its terminal can be opened. */
+  mixedWith(session: string): MixedSpace | null {
+    return this.mixed.get(session) ?? null;
   }
 
   findPane(paneId: string): PaneContext | null {

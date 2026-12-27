@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [],
+  "findings": [],
+  "escapes": [
+    {
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": "server/src/terminal.ts",
+      "line": 38,
+      "commitLine": 38,
+      "commit": "0a3de0e150e0a78f1203207cbebf11d84fc5003a",
+      "pr": null,
+      "reason": "new-session -t joins an existing tmux group that has the space's name, left by a renamed space",
+      "round": null,
+      "category": null,
+      "at": "2026-12-27T20:47:05.538Z"
+    }
+  ],
+  "outcome": null,
+  "humanReview": null
+}
