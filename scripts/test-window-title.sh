@@ -34,6 +34,8 @@ REAL_DATE="$(command -v date)"
 
 # En /tmp y no en $TMPDIR: la ruta del socket de tmux tiene un límite de ~100 caracteres.
 T="$(mktemp -d /tmp/twbwt.XXXXXX)"
+# Por su ruta física: en macOS /tmp enlaza a /private/tmp y tmux da las carpetas sin el enlace.
+T="$(cd "$T" && pwd -P)"
 
 # ------------------------------------------------------------ aislamiento
 export HOME="$T/home" TMUX_TMPDIR="$T/tmux" XDG_CONFIG_HOME="$T/config"
@@ -56,13 +58,15 @@ kill_watchers() {
 }
 # Después del aislamiento, y solo con él: un kill-server sin él cerraría el tmux de verdad.
 cleanup() {
+    trap - ERR
     if [ "${TMUX_TMPDIR:-}" = "$T/tmux" ]; then
         kill_watchers
         tm kill-server 2>/dev/null || true
         tmux -L twbwtv -f /dev/null kill-server 2>/dev/null || true
         tmd kill-server 2>/dev/null || true
     fi
-    for pid in "${PIDS[@]}"; do kill "$pid" 2>/dev/null || true; done
+    # Con +: el Bash 3.2 de macOS da por sin definir un array vacío.
+    for pid in ${PIDS[@]+"${PIDS[@]}"}; do kill "$pid" 2>/dev/null || true; done
     [ -z "${LOCK_PID:-}" ] || kill "$LOCK_PID" 2>/dev/null || true
     # Los sleep que mantenían abierta la entrada de cada cliente (hijos de este script).
     pkill -P $$ -x sleep 2>/dev/null || true
@@ -73,6 +77,24 @@ cleanup() {
 }
 trap cleanup EXIT
 mkdir -p "$HOME" "$TMUX_TMPDIR" "$XDG_CONFIG_HOME/tmux-web-bridge" "$T/bin"
+
+# Los agentes falsos: $T/fake/<agente> <segundos> arranca una copia de bash con el nombre del
+# agente, que espera sin hijos y sin leer de la terminal, como un sleep. Una copia y no un
+# enlace: en macOS tmux llama a la orden de un panel como el fichero al que lleva el enlace. Y
+# de un bash instalado aparte (Homebrew), porque macOS mata la copia de sus propios programas.
+AGENT_BASH="$(command -v bash)"
+mkdir -p "$T/fake/bin"
+mkfifo "$T/fake/never"
+printf 'exec 3<> "${0%%/*}/never"\nread -r -t "$1" -u 3 _\nexit 0\n' > "$T/fake/idle.sh"
+for agent in claude agy copilot; do
+    cp "$AGENT_BASH" "$T/fake/bin/$agent"
+    printf '#!/bin/sh\nexec %q %q "$@"\n' "$T/fake/bin/$agent" "$T/fake/idle.sh" > "$T/fake/$agent"
+    chmod +x "$T/fake/$agent"
+done
+"$T/fake/bin/agy" -c : || {
+    echo "Una copia de ${AGENT_BASH} no arranca: pon delante en el PATH un bash instalado aparte, como el de Homebrew (macOS mata la copia del suyo)." >&2
+    exit 1
+}
 : > "$T/hub.log"
 
 # Un tmux en el socket por defecto (también aislado): el script no debe tocarlo.
@@ -186,7 +208,7 @@ wait_clients() {
         sleep 0.1
     done
     echo "No se conectaron $1 clientes de tmux" >&2
-    exit 1
+    return 1
 }
 
 # Claude termina el turno en el panel: el hook Stop, con el reloj de $1 (real o adelantado)
@@ -220,6 +242,22 @@ STOP_CRON='{"last_assistant_message":"Vuelvo en 20 min","background_tasks":[],"s
 STOP_SHELL='{"last_assistant_message":"Servidor arrancado","background_tasks":[{"id":"b1","type":"shell","status":"running","description":"pnpm dev","command":"pnpm dev"}],"session_crons":[]}'
 
 # ------------------------------------------------------------ casos
+# Desde aquí una orden que falla no corta la prueba: cuenta como una comprobación fallida y las
+# demás corren. La de un subshell la cuenta quien lo abre, por su código de salida, y va al fd 9
+# para que no acabe en el fichero al que la orden mandaba su salida.
+set +e
+set -E
+exec 9>&1
+# shellcheck disable=SC2154  # _code se asigna dentro del propio trap
+trap '_code=$?; [ "$BASH_SUBSHELL" != 0 ] || ko "Falló la orden de la línea $LINENO (salió con $_code): $BASH_COMMAND" >&9' ERR
+
+echo "Las variables del kit y de sus pruebas delante de un carácter que no es ASCII"
+# En una locale UTF-8, el Bash de macOS toma su primer byte como parte del nombre y, con set -u,
+# el script muere («title?: unbound variable»). Sin grep -P, que BSD no tiene; comentarios aparte.
+unbraced="$(cd "$REPO" && LC_ALL=C grep -nE '\$[A-Za-z_][A-Za-z0-9_]*[^ -~'$'\t'']' host-kit/*.sh scripts/test-*.sh |
+    grep -v '^[^:]*:[0-9]*:[[:space:]]*#' || true)"
+if [ -z "$unbraced" ]; then ok "…todas llevan llaves"; else ko "…sin llaves:"$'\n'"$unbraced"; fi
+
 echo "La terminal web del panel tiene delante el panel y acabas de escribir en ella"
 new_server
 client new-session -t main -s _tw-prueba \; select-window -t :0
@@ -741,6 +779,7 @@ printf '{"session_id":"s1","cwd":"%s","source":"startup"}' "$CWD_A" | hook start
 expect "…con @agent, @agent_session y @agent_cwd" "$(agent_options)" "^claude[|]s1[|]$CWD_A\$"
 expect "…el fichero de estado lleva el estado idle, y <panel>.agent el agente" \
     "$(tr '\t' '|' < "$(state_file)")|$(cat "$(state_file).agent")" '^idle[|]prueba[|]s1[|]claude$'
+old_sid=''  # con set -u, una lectura fallida no corta la prueba
 IFS=$'\t' read -r _ _ old_sid < "$(state_file)"
 expect "…y un kit anterior, que lo lee con IFS de tabulador, toma el session_id entero" "$old_sid" '^s1$'
 expect "…y la ventana queda en idle" "$(win_option @win_state)" '^idle$'
@@ -1182,12 +1221,10 @@ expect "…guarda la lectura nueva de esa cuenta y las demás cuentas de antes" 
     '^45 2000000000 22 2000500000 1900000100 s1@example[.]com;70 2000000000 30 2000500000 1900000000 s2@example[.]com[|]$'
 
 # Reanudar al recargar el panel y al cerrarlo: el comando del agente (agent_resume). Un
-# Claude falso apunta en resumed.log su carpeta y sus argumentos; otro, un enlace a sleep
-# llamado claude, es un Claude en marcha sin conversación guardada.
-mkdir -p "$T/fake"
+# Claude falso apunta en resumed.log su carpeta y sus argumentos; otro, el agente falso claude,
+# es un Claude en marcha sin conversación guardada.
 printf '#!/bin/sh\nprintf "%%s %%s\\n" "$PWD" "$*" >> %q\n' "$T/resumed.log" > "$T/fake/claude-rec"
 chmod +x "$T/fake/claude-rec"
-ln -sf "$(command -v sleep)" "$T/fake/claude"
 resumed() {
     for _ in $(seq 50); do [ -s "$T/resumed.log" ] && break; sleep 0.1; done
     tail -n 1 "$T/resumed.log" 2>/dev/null
@@ -1260,8 +1297,8 @@ expect "…copia cómo reanudarlo con claude --continue" "$(close_pane)" '^cd ~ 
 # los verbos de tmux-window-title.sh y host-kit/agy-statusline.sh (su status line) avisa de lo
 # que los hooks no ven (un permiso por confirmar, Esc, una conversación reanudada). Los JSON
 # tienen la forma de los que capturó agy 1.6.1, con carpetas genéricas. El panel tiene que
-# tener un agy corriendo (un enlace a sleep llamado agy): agy no avisa al salir, así que el kit
-# no cree el estado de un agy que ya no corre en el panel.
+# tener un agy corriendo (el agente falso agy): agy no avisa al salir, así que el kit no cree el
+# estado de un agy que ya no corre en el panel.
 KIT_AGY_HOOK="$REPO/host-kit/agy-hook.sh"
 KIT_AGY_SL="$REPO/host-kit/agy-statusline.sh"
 # El vigilante de agy mira cada 2 s si agy sigue en el panel; la prueba, cada 0,3 s.
@@ -1270,8 +1307,7 @@ AGY_CONV=f22e01a2-453e-4e3a-b1db-c161a7f41730
 AGY_CWD=/home/dev/shop
 AGY_TRANSCRIPT="$T/agy/transcript_full.jsonl"
 AGY_PROMPT='arregla el login en el móvil, que no guarda la sesión'
-mkdir -p "$T/agy" "$T/fake"
-ln -sf "$(command -v sleep)" "$T/fake/agy"
+mkdir -p "$T/agy"
 
 # El transcript de la conversación: lo último que dijo agy es el content del último
 # PLANNER_RESPONSE que lo tiene (el turno cancelado de después no lo tiene).
@@ -1718,6 +1754,7 @@ expect "…con la cuenta y los usos igual, no llama a tmux" "$(quota_option)|$(p
 agy_line "$(quota_line ana@example.com '.quota["gemini-weekly"].remaining_fraction = 0.5')"
 expect "…con un uso distinto, publica" "$(entry_of ana@example.com | awk '{print $5}')" '^50$'
 tm set-option -g @agent_quota "centinela"
+q_key=''
 IFS=$'\036' read -r q_key _ < "$(quota_file)"
 printf '%s\036%s\n' "$q_key" "$(( $("$REAL_DATE" +%s) - 120 ))" > "$(quota_file)"
 agy_line "$(quota_line ana@example.com '.quota["gemini-weekly"].remaining_fraction = 0.5')"
@@ -1752,7 +1789,7 @@ expect "…y al conocerla, la guarda" "$(agent_options)" "^agy[|]$AGY_CONV[|]$AG
 # Los hooks de agy fallan abiertos: sin jq, sin tmux o con una entrada rota responden {} y
 # terminan bien; la status line termina bien también.
 mkdir -p "$T/nojq"
-for t in cat tmux id sleep basename dirname sed cut tr date head tail ps pgrep mkdir rm; do
+for t in cat tmux id sleep basename dirname sed cut tr date head tail ps pgrep awk mkdir rm; do
     [ -e "$T/nojq/$t" ] || ln -s "$(command -v "$t")" "$T/nojq/$t" 2>/dev/null || true
 done
 echo "agy ejecuta un hook de la máquina sin jq"
@@ -2006,7 +2043,7 @@ expect "…ni deja un vigilante" "$(adapter_files_left)" '^\[\]$'
 # agent_of_command de lib.sh). Un agy falso que apunta en resumed.log su carpeta y sus
 # argumentos va delante en el PATH de la shell que lanza reload (la shell por defecto de tmux es
 # un envoltorio que lo pone: tmux no pasa a los paneles el PATH de su entorno); el agy en
-# marcha del panel es el enlace a sleep de antes.
+# marcha del panel es el agente falso de siempre.
 mkdir -p "$T/rec"
 printf '#!/bin/sh\nPATH=%q:"$PATH"; export PATH\nexec /bin/sh "$@"\n' "$T/rec" > "$T/rec/sh"
 chmod +x "$T/rec/sh"
@@ -2121,7 +2158,6 @@ COPILOT_CONV=6f1c2d3e-4a5b-4c6d-8e7f-90123456789a
 COPILOT_CWD=/home/dev/shop
 COPILOT_TRANSCRIPT="$T/copilot/events.jsonl"
 mkdir -p "$T/copilot"
-ln -sf "$(command -v sleep)" "$T/fake/copilot"
 copilot_transcript() {  # último mensaje
     {
         jq -nc --arg p "arregla el login" '{type: "user.message", data: {content: $p}}'
@@ -2247,7 +2283,7 @@ for title in 'vim notas.md' 'GitHub Copilot'; do
     tm select-pane -t "$PANE" -T "$title"
     env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" title-changed "$PANE" </dev/null && CODE=0 || CODE=$?
     # Esperarlo acaba robándolo (y soltándolo al salir): si sigue ahí, no se ha puesto a la cola.
-    expect "…con el título «$title», sale sin esperarlo y el candado sigue siendo del otro" \
+    expect "…con el título «${title}», sale sin esperarlo y el candado sigue siendo del otro" \
         "$CODE $([ -e "$kit_lock/otro" ] && echo sigue || echo robado)" '^0 sigue$'
 done
 rm -rf "$kit_lock"
@@ -2394,13 +2430,13 @@ done
 
 # La sesión de un Copilot reanudado se sabe desde su título, por la línea de órdenes de sus
 # procesos. Un Copilot falso con su mismo árbol: la shell (con su línea), el lanzador, cuyos
-# argumentos son solo «copilot», y su hijo, el binario, con las opciones. Los dos son un enlace a
-# bash llamado copilot; el hijo se queda leyendo de la terminal y, con Ctrl+C, sale sin error (como
+# argumentos son solo «copilot», y su hijo, el binario, con las opciones. Los dos son una copia de
+# bash llamada copilot (como los agentes falsos del principio); el hijo se queda leyendo de la terminal y, con Ctrl+C, sale sin error (como
 # Copilot, que lee la tecla y se cierra solo: la shell sigue con lo que venga después).
 OTHER_CONV=0a1b2c3d-4e5f-4a6b-8c7d-9e8f7a6b5c4d
 mkdir -p "$T/resume/bin" "$T/resume/native"
-ln -sf "$(command -v bash)" "$T/resume/bin/copilot"
-ln -sf "$(command -v bash)" "$T/resume/native/copilot"
+cp "$AGENT_BASH" "$T/resume/bin/copilot"
+cp "$AGENT_BASH" "$T/resume/native/copilot"
 cat > "$T/resume/launch" <<EOF
 #!/usr/bin/env bash
 {
@@ -2557,6 +2593,129 @@ copilot_resume() {
 expect "…con id" "$(copilot_resume "$COPILOT_CONV" /home/dev/shop)" "^/home/dev/shop[|]copilot --resume=$COPILOT_CONV\$"
 expect "…sin id" "$(copilot_resume - /home/dev/shop)" '^/home/dev/shop[|]copilot --continue$'
 
+# ------------------------------------------------------------ the agent starts the kit
+# The cases above call the kit from outside the pane. For real it is the agent that starts it (agy
+# its status line and hooks, Copilot CLI its hooks), so whoever checks that the agent is still
+# there descends from it. The pgrep of macOS leaves out its own ancestors and the one of Linux
+# does not: on Linux these calls get first in their PATH one that removes from the real answer what
+# macOS would leave out. On macOS they get the real one.
+INSIDE="$T/inside"
+INSIDE_PATH="$PATH"
+mkdir -p "$INSIDE/pgrep"
+if [ "$OS" = Linux ]; then
+    printf '#!/bin/bash\nREAL=%q\n' "$(command -v pgrep)" > "$INSIDE/pgrep/pgrep"
+    cat >> "$INSIDE/pgrep/pgrep" <<'EOF'
+own=" " pid=$$
+while [ "${pid:-0}" -gt 0 ]; do
+    own="$own$pid "
+    pid="$(ps -o ppid= -p "$pid" | tr -d ' ')"
+done
+code=1
+while read -r found; do
+    case "$own" in *" $found "*) continue ;; esac
+    printf '%s\n' "$found"
+    code=0
+done < <("$REAL" "$@")
+exit "$code"
+EOF
+    chmod +x "$INSIDE/pgrep/pgrep"
+    INSIDE_PATH="$INSIDE/pgrep:$PATH"
+fi
+
+# The fake agent: a copy of bash named agy or copilot (a copy, like the fake agents at the top)
+# that runs, as its children, the commands the test leaves in the folder, and exits once quit
+# shows up (or the folder is gone).
+cp "$AGENT_BASH" "$INSIDE/agy"
+cp "$AGENT_BASH" "$INSIDE/copilot"
+cat > "$INSIDE/agent.sh" <<'EOF'
+dir="$1"
+: > "$dir/ready"
+while [ -d "$dir" ] && [ ! -e "$dir/quit" ]; do
+    if [ -e "$dir/run" ]; then
+        mv "$dir/run" "$dir/running"
+        code=0
+        bash "$dir/running" < "$dir/stdin" > "$dir/stdout" 2> /dev/null || code=$?
+        echo "$code" > "$dir/code.tmp"
+        mv "$dir/code.tmp" "$dir/code"
+    fi
+    sleep 0.05
+done
+EOF
+pane_command_is() { [ "$(tm display-message -p -t "$PANE" '#{pane_current_command}')" = "$1" ]; }
+new_inside() {  # agy|copilot: a new tmux whose pane is a shell that has started that agent
+    new_server
+    rm -f "$INSIDE"/{ready,run,running,stdin,stdout,code,quit}
+    tm respawn-pane -k -t "$PANE" -c "$HOME" bash --norc --noprofile -ic \
+        "$(printf '%q ' "$INSIDE/$1" "$INSIDE/agent.sh" "$INSIDE"); exec /bin/sh"
+    wait_until test -e "$INSIDE/ready" || true
+    wait_until pane_command_is "$1" || true
+}
+# inside <input> <command> [args...]: the pane's agent runs it, with the pane's TMUX and TMUX_PANE.
+# Leaves its exit code in INSIDE_CODE and what it prints in INSIDE_OUT.
+inside() {
+    local input="$1"
+    shift
+    rm -f "$INSIDE/code" "$INSIDE/stdout"
+    printf '%s' "$input" > "$INSIDE/stdin"
+    printf '%q ' env PATH="$INSIDE_PATH" TWB_AGY_WATCH_INTERVAL="$TWB_AGY_WATCH_INTERVAL" "$@" > "$INSIDE/run.tmp"
+    mv "$INSIDE/run.tmp" "$INSIDE/run"
+    wait_until test -e "$INSIDE/code" || true
+    INSIDE_CODE="$(cat "$INSIDE/code" 2>/dev/null || echo 'did not run')"
+    INSIDE_OUT="$(cat "$INSIDE/stdout" 2>/dev/null || true)"
+}
+# What the kit says of the pane: "@agent|@agent_session|@agent_cwd|state|icon".
+marked() { printf '%s|%s|%s' "$(agent_options)" "$(agy_state)" "$(agy_icon)"; }
+
+echo "agy starts its status line and hooks itself, under the shell that started it"
+new_inside agy
+agy_transcript "Listo."
+inside '' pgrep -P "$(tm display-message -p -t "$PANE" '#{pane_pid}')"
+expect "…from inside, pgrep leaves out agy, a child of the pane's shell" "$INSIDE_CODE|$INSIDE_OUT" '^1[|]$'
+inside "$(agy_status idle)" "$KIT_AGY_SL"
+expect "…the first draw marks the pane, idle 🤖" "$INSIDE_CODE|$(marked)" "^0[|]agy[|]$AGY_CONV[|]$AGY_CWD[|]idle[|]🤖\$"
+inside "$(agy_event PreInvocation)" "$KIT_AGY_HOOK" PreInvocation
+expect "…on a message, 🔨" "$(marked)" "^agy[|]$AGY_CONV[|]$AGY_CWD[|]busy[|]🔨\$"
+inside "$(agy_status working "false" "Another title")" "$KIT_AGY_SL"
+expect "…a repaint while it works keeps it" \
+    "$(cat "$(agy_file agytitle)" 2>/dev/null)|$(marked)" "^Another title[|]agy[|]$AGY_CONV[|]$AGY_CWD[|]busy[|]🔨\$"
+inside "$(agy_status tool_use true)" "$KIT_AGY_SL"
+expect "…the one asking to confirm a command, 💬" "$(marked)" "^agy[|]$AGY_CONV[|]$AGY_CWD[|]attention[|]💬\$"
+inside "$(agy_status working)" "$KIT_AGY_SL"
+expect "…and the one that goes on, 🔨" "$(marked)" "^agy[|]$AGY_CONV[|]$AGY_CWD[|]busy[|]🔨\$"
+inside "$(agy_stop true)" "$KIT_AGY_HOOK" Stop
+expect "…at the end of the turn, ✅" "$(marked)" "^agy[|]$AGY_CONV[|]$AGY_CWD[|]done[|]✅\$"
+inside "$(agy_status idle)" "$KIT_AGY_SL"
+expect "…the next repaint draws the line" "$INSIDE_OUT" 'Gemini Neon'
+expect "…and keeps the mark, conversation, folder and ✅" "$(marked)" "^agy[|]$AGY_CONV[|]$AGY_CWD[|]done[|]✅\$"
+expect "…with a live watcher" "$(alive "$(watch_pid)")" '^vivo$'
+: > "$INSIDE/quit"
+wait_until agy_unmarked || true
+expect "…once agy exits, the pane has no mark, conversation, folder, state or icon" \
+    "$(marked)" '^[|][|][|]sin estado[|]$'
+expect "…and none of the adapter's files" "$(adapter_files_left)" '^\[\]$'
+
+echo "Copilot CLI starts its hooks itself, under the shell that started it"
+new_inside copilot
+copilot_transcript "Listo."
+tm select-pane -t "$PANE" -T 'GitHub Copilot'
+title_changed
+expect "…just opened, 🤖" "$(marked)" '^copilot[|][|][|]idle[|]🤖$'
+inside "$(copilot_event SessionStart '. + {source: "new", initial_prompt: "arregla el login"}')" "$KIT_COPILOT_HOOK" SessionStart
+expect "…on the first message, 🔨 with its conversation and folder" \
+    "$INSIDE_CODE|$(marked)" "^0[|]copilot[|]$COPILOT_CONV[|]$COPILOT_CWD[|]busy[|]🔨\$"
+inside "$(copilot_event PreToolUse '. + {tool_name: "AskUserQuestion", tool_input: {message: "¿Qué color?"}}')" "$KIT_COPILOT_HOOK" PreToolUse
+expect "…with a question, 🙋" "$(marked)" "^copilot[|]$COPILOT_CONV[|]$COPILOT_CWD[|]question[|]🙋\$"
+inside "$(copilot_event PostToolUse '. + {tool_name: "AskUserQuestion", tool_input: {message: "¿Qué color?"}}')" "$KIT_COPILOT_HOOK" PostToolUse
+expect "…once answered, 🔨" "$(marked)" "^copilot[|]$COPILOT_CONV[|]$COPILOT_CWD[|]busy[|]🔨\$"
+inside "$(copilot_event Stop '. + {stopReason: "end_turn"}')" "$KIT_COPILOT_HOOK" Stop
+expect "…at the end of the turn, ✅" "$(marked)" "^copilot[|]$COPILOT_CONV[|]$COPILOT_CWD[|]done[|]✅\$"
+: > "$INSIDE/quit"
+wait_until pane_command_is sh || true
+tm select-pane -t "$PANE" -T 'sh'
+title_changed
+expect "…once Copilot exits without SessionEnd and the title changes, the pane is clean" \
+    "$(marked)" '^[|][|][|]sin estado[|]$'
+
 # ------------------------------------------------------------ carpetas y nombres raros
 # Un nombre de carpeta puede llevar órdenes de tmux (#(…)), tabuladores, saltos de línea,
 # comillas o acabar en ;: se usa entero y como texto, y nada de él se ejecuta. Las órdenes de
@@ -2673,7 +2832,7 @@ expect "…el popup le pone ? por nombre y no descuadra sus columnas" "$(popup_o
 # Un id de sesión lo escribe el hook del agente, y también cualquier programa de la máquina: solo
 # se usa el que tiene la forma de un id.
 for bad in 'abc;cd;touch marca' '--dangerously-skip-permissions'; do
-    echo "Recargar y cerrar un Claude con el id de sesión «$bad»"
+    echo "Recargar y cerrar un Claude con el id de sesión «${bad}»"
     dir="$ODD/tienda"
     in_folder "$dir"
     claude_session "$dir" "$bad"
@@ -2758,7 +2917,7 @@ AGY_CWD=/home/dev/shop
 
 # Los nombres que pone el kit quedan como se dan: tmux no los expande como formato.
 for name in 'x#{pane_id}y' 'semi;' '-a'; do
-    echo "Claude empieza en una carpeta llamada «$name»"
+    echo "Claude empieza en una carpeta llamada «${name}»"
     new_server
     printf '{"session_id":"s1","source":"startup"}' | hook start "$name"
     same "…la ventana se llama así" "$(window_name)" "$name"
@@ -2767,11 +2926,11 @@ done
 echo "Renombrar una ventana con el verbo rename"
 for name in 'issue #{42} #(date)' 'done;' 'notas #[x];' ';'; do
     hook rename "$(window_of_pane)" "$name" </dev/null
-    same "…queda «$name»" "$(window_name)" "$name"
+    same "…queda «${name}»" "$(window_name)" "$name"
 done
 
 for name in 'Fix #{42}' 'Fix it;' '-a fix'; do
-    echo "El título de agy es «$name»"
+    echo "El título de agy es «${name}»"
     new_agy
     first_turn "$name"
     end_turn

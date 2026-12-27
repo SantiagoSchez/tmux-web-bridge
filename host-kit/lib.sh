@@ -115,16 +115,39 @@ pane_path() {
     PANE_PATH="$TMUX_TEXT"
 }
 
+# The command lines of the process tree of $1 (a pane's pid), one per line, each parent before its
+# children, from one ps of every process. Not pgrep -P: the one of macOS leaves out its own
+# ancestors, and the agent itself starts the kit (its status line or a hook), so it would not be
+# listed. Each column has its own -o (an empty header in a comma list is not read the same by every
+# ps), and -ww keeps the lines whole. LC_ALL=C: the awk of macOS stops at a line, of any process,
+# that is not valid UTF-8.
+process_tree() {
+    ps -A -ww -o pid= -o ppid= -o args= 2>/dev/null | LC_ALL=C awk -v root="$1" '
+        {
+            pid = $1
+            children[$2] = children[$2] " " pid
+            sub(/^ *[0-9]+ +[0-9]+ */, "")
+            line[pid] = $0
+        }
+        END {
+            if (!(root in line)) exit
+            queue[last = 1] = root
+            for (i = 1; i <= last; i++) {
+                print line[queue[i]]
+                n = split(children[queue[i]], kids, " ")
+                for (j = 1; j <= n; j++) if (kids[j] != root) queue[++last] = kids[j]
+            }
+        }'
+}
+
 # ¿Corre en el árbol de procesos de $1 (el pid de un panel) un programa llamado $2? Se mira su
 # nombre en las dos primeras palabras de su línea de órdenes, porque un agente escrito en node
 # aparece como «node /ruta/agy».
 tree_runs() {
-    local pid="$1" name="$2" w1="" w2="" child
-    read -r w1 w2 _ <<< "$(ps -o args= -p "$pid" 2>/dev/null)"
-    [ "${w1##*/}" = "$name" ] || [ "${w2##*/}" = "$name" ] && return 0
-    for child in $(pgrep -P "$pid" 2>/dev/null); do
-        tree_runs "$child" "$name" && return 0
-    done
+    local name="$2" w1 w2
+    while read -r w1 w2 _; do
+        [ "${w1##*/}" = "$name" ] || [ "${w2##*/}" = "$name" ] && return 0
+    done < <(process_tree "$1")
     return 1
 }
 

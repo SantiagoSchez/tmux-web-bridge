@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "pr": 255,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "976c1b1aed8fe7a3b9cf73da19835270aea31d17",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-26T19:28:49.712Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "fe7e53afd34488fbd3a5af1278386eb4e18fdb07",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-26T23:16:05.337Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "39fa72e36eb69d828c7dcdae6d8947174de4926f",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-27T00:55:16.005Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 36,
+      "category": "tests",
+      "reasoning": "tasks.md 4.4 records that the script stops before the new cases on macOS (links to sleep, the linked /tmp, \"$title»\" in a UTF-8 locale), while host-kit-standards.md says it runs there. A later macOS-only regression would pass the project's test command unnoticed.",
+      "triage": {
+        "holds": true,
+        "harm": "cost",
+        "scope": "area",
+        "fix": "local",
+        "reason": "Task 4.4 records that on macOS the script stops before the new cases, and its causes are still in unchanged lines (the unresolved /tmp path at line 36, the links to sleep at 1190, 1274 and 2124, and \"$title»\" at 2250), so although the pgrep stand-in catches this exact bug on Linux, the project's test command cannot reach these cases on a Mac to catch another macOS-only regression, despite the standards saying the tests run there."
+      },
+      "id": "R2-01",
+      "severity": "SUGGESTION",
+      "path": "scripts/test-window-title.sh",
+      "symbol": "T",
+      "title": "scripts/test-window-title.sh stops on macOS before the cases that guard this macOS-only bug",
+      "origin": "pre-existing",
+      "round": 2,
+      "sha": "fe7e53afd34488fbd3a5af1278386eb4e18fdb07",
+      "state": "fixed",
+      "fixedIn": 3,
+      "reopened": 0,
+      "reason": "The owner asked for this fix in this pull request",
+      "route": "fix",
+      "followUp": null
+    }
+  ],
+  "escapes": [
+    {
+      "category": null,
+      "commitLine": 39,
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": "host-kit/lib.sh",
+      "line": 125,
+      "commit": "f77c6a746e959f83e9c4a48270e5585ab4619154",
+      "pr": 214,
+      "reason": "pgrep -P leaves out its own ancestors on macOS, so an agent that starts the kit counts as gone",
+      "round": null,
+      "at": "2026-12-26T18:43:48.867Z"
+    }
+  ],
+  "outcome": null,
+  "humanReview": {
+    "kind": "taken-as-good",
+    "reviewer": null,
+    "sha": "39fa72e36eb69d828c7dcdae6d8947174de4926f",
+    "at": "2026-12-27T00:55:19.847Z"
+  }
+}

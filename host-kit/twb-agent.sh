@@ -190,7 +190,7 @@ case "$action" in
         exit 0
         ;;
     list|send|reply|status) ;;
-    *) fail "no existe la orden «$action»: $(basename "$SELF") help dice cuáles hay" ;;
+    *) fail "no existe la orden «${action}»: $(basename "$SELF") help dice cuáles hay" ;;
 esac
 
 case "$action" in

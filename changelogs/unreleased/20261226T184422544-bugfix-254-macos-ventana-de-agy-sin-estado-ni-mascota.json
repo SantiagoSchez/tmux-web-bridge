@@ -1,0 +1,8 @@
+{
+  "type": "fixed",
+  "scope": "host-kit",
+  "description": "Corregida la ventana de Antigravity (agy) en macOS, que se quedaba sin mascota ni estado mientras trabajaba: tampoco enviaba avisos, y los mensajes de otros agentes no llegaban a entregarse. Copilot CLI tenía el mismo fallo. Actualiza el kit de cada Mac desde el panel",
+  "issue": "254",
+  "breaking": false,
+  "pr": "255"
+}

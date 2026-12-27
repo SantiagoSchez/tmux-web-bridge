@@ -4133,6 +4133,13 @@ Los procesos del kit apuntan el estado de los agentes por turnos, y ninguno espe
 
 Si `agy` sale de un panel mientras no se puede escribir en la carpeta, el kit quita su marca del panel cuando se puede escribir otra vez.
 
+### La marca sigue mientras el agente trabaja
+<!-- capability: agent-providers; requirement: a-running-agent-keeps-its-mark-whoever-starts-the-kit -->
+
+Mientras Antigravity o Copilot CLI corren en un panel, este conserva su marca, su estado, su conversación y su carpeta, en macOS igual que en Linux. También es así cuando es el propio agente quien pone en marcha el kit, al pintar su status line o al ejecutar uno de sus hooks.
+
+Así, en un Mac, un `agy` que repinta su status line varias veces mientras responde sigue saliendo en el panel con la mascota de Antigravity, en la postura de lo que hace en cada momento. Un Copilot CLI que usa varias herramientas en un turno sale trabajando (🔨) hasta que acaba, y entonces, terminado (✅). Unos segundos después de que `agy` salga y vuelva el shell, en el panel no queda nada suyo.
+
 ## Mascotas de los agentes
 
 ### Cada agente con su mascota
