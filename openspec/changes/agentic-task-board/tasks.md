@@ -195,7 +195,8 @@ The automated review of the fix above: a failed reading was kept for good, and t
 - [x] 14.1 Run `/opsx:verify agentic-task-board` and fix what it reports through the artifacts. If a file changed after group 12, run its test commands again and commit with `/ka:commit`.
 - [x] 14.2 Run `/ka:adversarial-review agentic-task-board`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions and ask its questions; its blockers go in a group «Fix of the review before the pull request».
 - [x] 14.3 Open the pull request with `/ka:commit --pr`.
-- [ ] 14.4 Run `/ka:review-pr` in rounds, recording each one, until `ka review-rounds gate` passes; then offer the suggestions routed to `follow-up`.
+- [x] 14.4 Run `/ka:review-pr` in rounds, recording each one, until `ka review-rounds gate` passes; then offer the suggestions routed to `follow-up`.
+  - The fix of the owner's review took three rounds outside the budget (`--source human`): R4-01 to R4-03, then R5-01, then approved with no findings at 3190a52, where the gate passed. No follow-ups to offer.
 
 ## 15. Update the feature catalogue
 <!-- ka-step: 7 -->

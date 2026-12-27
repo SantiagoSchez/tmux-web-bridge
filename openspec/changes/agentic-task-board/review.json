@@ -86,6 +86,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 6,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "3190a5240fcb3dbba163ff039cc9c6e4d8e5ad0e",
+      "counted": false,
+      "source": "human",
+      "at": "2026-12-27T02:50:37.219Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -420,22 +436,22 @@
       "followUp": null
     },
     {
+      "line": 438,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
       "id": "R5-01",
       "severity": "REQUIRED",
       "path": "server/src/answers.ts",
       "symbol": "QuestionReader.menu",
-      "line": 438,
       "title": "Un panel que no pregunta nada acumula esperas: su siguiente pregunta con la misma marca tarda hasta 30 s en leerse, y la ventana se hace alta cada 30 s sin nada que leer",
-      "reasoning": null,
       "origin": "introduced",
-      "category": "correctness",
       "round": 5,
       "sha": "ee5824e1c6d8ff9620443c75c9a740c8950b5e17",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 6,
       "reopened": 0,
       "reason": null,
-      "triage": null,
       "route": null,
       "followUp": null
     }
