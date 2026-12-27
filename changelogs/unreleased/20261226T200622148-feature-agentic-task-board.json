@@ -1,7 +1,0 @@
-{
-  "type": "added",
-  "scope": "web",
-  "description": "Añadidas las tareas escritas a mano: «Añadir» abre en el tablero «Nueva tarea», donde escribes qué hay que hacer y eliges el agente, la máquina y la carpeta, sin necesidad de una tarjeta de Trello ni de un issue de GitHub. El explorador de tarjetas e issues se abre desde ahí",
-  "breaking": false,
-  "pr": "256"
-}

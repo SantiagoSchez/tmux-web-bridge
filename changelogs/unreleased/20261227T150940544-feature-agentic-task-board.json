@@ -1,7 +1,0 @@
-{
-  "type": "changed",
-  "scope": "web",
-  "description": "Cambiados los límites del tablero «Tareas»: cada máquina tiene ahora su cola, con 10 tareas en curso si no eliges otro número, y desaparecen el límite total, el margen de 1 a 20 y el máximo de 200 tareas. Los límites que tuvieras puestos no se conservan. Al elegir la máquina de una tarea, en el panel y en la extensión, ves cuántas tiene en curso y su límite, en rojo si ya ha llegado a él, y «Ejecutar ya» lanza igualmente",
-  "pr": "256",
-  "breaking": false
-}

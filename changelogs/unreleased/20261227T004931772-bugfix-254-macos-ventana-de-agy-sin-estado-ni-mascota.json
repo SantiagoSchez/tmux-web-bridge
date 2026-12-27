@@ -1,8 +1,0 @@
-{
-  "type": "fixed",
-  "scope": "host-kit",
-  "description": "Corregidos en macOS dos mensajes de error del kit que no llegaban a verse: el de twb-agent.sh ante una orden que no existe y el del ayudante de la extensión del navegador ante una petición que no conoce. En su lugar, el script se cortaba con un error de Bash",
-  "pr": "255",
-  "issue": "254",
-  "breaking": false
-}

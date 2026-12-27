@@ -4,6 +4,30 @@ Todos los cambios relevantes del proyecto, del más reciente al más antiguo. La
 
 No edites este fichero a mano: cada cambio registra una entrada con `ka changelog add` (la skill `/ka:changelog`), y `/ka:release` compila las entradas pendientes en una sección nueva.
 
+## 1.57.0 - 2026-12-27
+
+### Añadido
+
+- El tablero «Tareas» sirve ahora para seguir y dirigir a los agentes sin salir de él. Cada tarjeta lleva la mascota de su agente, animada según lo que hace, y las que te esperan van las primeras.
+- Desde la tarjeta contestas a las preguntas y los permisos del agente, con sus opciones o con tus palabras.
+- Tocar una tarjeta abre su detalle: lo que enseña su ventana, un cuadro para escribir al agente y unas flechas para pasar por las tareas que te esperan. Abrir el detalle de un turno terminado lo da por visto.
+- Las ventanas con un agente que abres tú salen también en el tablero, en todas las máquinas. Pasan a Done al cerrar la ventana, al salir del agente o con «Hecha», y cualquier tarea de Done vuelve a Doing si su agente trabaja otra vez en su ventana.
+- «Nueva tarea» crea una tarea escrita a mano, sin tarjeta de Trello ni issue de GitHub: escribes qué hay que hacer y eliges el agente, la máquina y la carpeta. Se abre con «Añadir», y desde ahí sigues llegando al explorador de tarjetas e issues.
+
+### Cambiado
+
+- Cada máquina tiene ahora su propia cola, con 10 tareas en curso si no eliges otro número, y desaparecen el límite total y el máximo de 200 tareas. Los límites que tuvieras puestos no se conservan.
+- Al elegir la máquina de una tarea, en el panel y en la extensión, ves cuántas tiene en curso y su límite, en rojo si ya ha llegado a él. «Ejecutar ya» la lanza igualmente.
+- El número de tareas en Doing del Stream Deck cuenta también las ventanas que abres tú.
+- Cada columna del tablero se desplaza por su cuenta y, en el móvil, deslizar el dedo pasa de una a otra.
+
+### Corregido
+
+- Corregida en macOS la ventana de Antigravity (agy) y la de Copilot CLI, que se quedaban sin mascota ni estado mientras el agente trabajaba, sin avisos y sin recibir los mensajes de otros agentes. Actualiza el kit de cada Mac desde el panel.
+- Corregidos en macOS dos mensajes de error del kit que no llegaban a verse.
+- Corregidos los botones de las notificaciones que no contestaban de verdad. Una pregunta que admite varias respuestas llega ahora sin botones: se contesta en el tablero o en su ventana.
+- Una pregunta de Claude Code que no cabe en su ventana llega a la notificación con todas sus opciones, si no la tienes abierta en una terminal.
+
 ## 1.56.0 - 2026-12-26
 
 ### Añadido

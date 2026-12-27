@@ -1,7 +1,0 @@
-{
-  "type": "added",
-  "scope": "web",
-  "description": "Añadidas al tablero «Tareas» las ventanas con un agente que abres tú, en todas las máquinas: cada una sale en Doing y se maneja como una tarea más, con su estado, sus preguntas, su terminal y el cuadro para escribirle. Pasa a Done al cerrar su ventana, al salir de su agente o con «Hecha». Toda tarea de Done, también las que lanza el panel, vuelve sola a Doing si su agente trabaja otra vez en su ventana. El número de tareas en Doing de la ruta de estado y del Stream Deck las cuenta también",
-  "pr": "256",
-  "breaking": false
-}
