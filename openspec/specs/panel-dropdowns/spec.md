@@ -2,7 +2,7 @@
 
 ## Purpose
 
-How the panel's drop-downs open, look and are operated: the panel's own list on a computer with a mouse, the system's picker on a touch screen, the keyboard, the search on long lists, and where the list shows on screen.
+How the panel's drop-downs open, look and are operated: the panel's own list on a computer with a mouse, a sheet of the panel on a touch screen, the keyboard, the search on long lists, and where the list shows on screen.
 
 ## Requirements
 

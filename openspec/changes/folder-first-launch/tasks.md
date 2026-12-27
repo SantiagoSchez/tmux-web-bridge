@@ -98,17 +98,17 @@ The owner tried the branch on a phone, approved the folder-first forms and asked
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 7.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify they pass
-- [ ] 7.2 Run `pnpm --filter web typecheck` and verify it passes
-- [ ] 7.3 Run `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck`, and verify they pass
-- [ ] 7.4 Run `ka pr-check --before-review` and fix every failure
+- [x] 7.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify they pass
+- [x] 7.2 Run `pnpm --filter web typecheck` and verify it passes
+- [x] 7.3 Run `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck`, and verify they pass
+- [x] 7.4 Run `ka pr-check --before-review` and fix every failure
 
 ## 8. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 8.1 With `/ka:update-docs`, bring the standards of `server`, `web` and `browser-extension` and the READMEs that describe the dialog up to date with the new order and the functions that went away
-- [ ] 8.2 Add the changelog entry with `/ka:changelog`
-- [ ] 8.3 Commit the group with `/ka:commit`
+- [x] 8.1 With `/ka:update-docs`, bring the standards of `server`, `web` and `browser-extension` and the READMEs that describe the dialog up to date with the new order and the functions that went away
+- [x] 8.2 Add the changelog entry with `/ka:changelog`
+- [x] 8.3 Commit the group with `/ka:commit`
 
 ## 9. Review loop
 <!-- ka-step: 6 -->
