@@ -92,6 +92,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 6,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "52deb3e5d59b82a36fdc0509d9ea45014e1a9279",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-27T23:11:57.448Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -274,42 +290,42 @@
       "followUp": null
     },
     {
+      "line": 87,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
       "id": "R5-01",
       "severity": "REQUIRED",
       "path": "openspec/specs/panel-dropdowns/spec.md",
       "symbol": "Tab out of the list",
-      "line": 87,
       "title": "The scenario «Tab out of the list» says Tab goes from the machine list to the folder drop-down, but the folder now comes before the machine; no delta covers it and the catalogue repeats it",
-      "reasoning": null,
       "origin": "introduced",
-      "category": "artifacts",
       "round": 5,
       "sha": "b727aa1e4bb3375a187876abc80c8abcdddecf03",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 6,
       "reopened": 0,
       "reason": null,
-      "triage": null,
       "route": null,
       "followUp": null
     },
     {
+      "line": 121,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
       "id": "R5-02",
       "severity": "REQUIRED",
       "path": "openspec/specs/panel-dropdowns/spec.md",
       "symbol": "A machine offline",
-      "line": 121,
       "title": "«Options that cannot be chosen» says an offline machine of the task form is skipped and cannot be clicked, but it is now left out of the list or, when saved, can be chosen; no delta covers it and the catalogue repeats it",
-      "reasoning": null,
       "origin": "introduced",
-      "category": "artifacts",
       "round": 5,
       "sha": "b727aa1e4bb3375a187876abc80c8abcdddecf03",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 6,
       "reopened": 0,
       "reason": null,
-      "triage": null,
       "route": null,
       "followUp": null
     }
