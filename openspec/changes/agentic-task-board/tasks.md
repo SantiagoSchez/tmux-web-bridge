@@ -272,8 +272,8 @@ The owner asked for it while trying the branch (D15, D22, D23).
 - [x] 13.2 Name the tasks written by hand and on emails in the Purpose of `openspec/specs/task-board/spec.md`, which a delta cannot change.
 - [x] 13.3 `/ka:changelog`: the new board, answering and writing from it, the tasks written by hand, and that a tap on a task now opens its detail.
 - [x] 13.4 Commit the group with `/ka:commit`.
-- [ ] 13.5 For the change of scope: `/ka:update-docs` (the sessions' file and rules, the limits per machine, the load) and `/ka:changelog` (every session on the board, a queue per machine, the load where a machine is chosen).
-- [ ] 13.6 Commit the group with `/ka:commit`.
+- [x] 13.5 For the change of scope: `/ka:update-docs` (the sessions' file and rules, the limits per machine, the load) and `/ka:changelog` (every session on the board, a queue per machine, the load where a machine is chosen).
+- [x] 13.6 Commit the group with `/ka:commit`.
 
 ## 14. Review loop
 <!-- ka-step: 6 -->
