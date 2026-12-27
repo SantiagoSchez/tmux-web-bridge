@@ -22,6 +22,10 @@ import {
   taskKey,
   taskState,
   taskWindow,
+  talkPane,
+  askingPanes,
+  otherWaits,
+  paneKey,
   boardOrder,
   stepWaiting,
   waitsForOwner,
@@ -503,6 +507,81 @@ test("a session speaks for the most urgent agent of its window, the first one on
   // An agent that says nothing is after one that says anything, and a shell is no agent.
   assert.equal(spoken(session('@1'), panes(withAgent('%1', null), withAgent('%2', 'idle'))), '%2');
   assert.equal(spoken(session('@1'), panes(pane('%1', null))), undefined);
+});
+
+test('the panel talks to the agent the card speaks for while nothing is drafted for another', () => {
+  const two = hostWith([windowOf('@1', [withAgent('%1', 'busy'), withAgent('%2', 'question')], 'question')]);
+  const talk = (drafted: string[]) => {
+    const { pane, to, gone } = talkPane(session('@1'), two, drafted);
+    return { pane: pane?.id, to, gone };
+  };
+  assert.deepEqual(talk([]), { pane: '%2', to: '%2', gone: [] });
+  // Something not sent for the other one holds it, whatever starts to ask.
+  assert.deepEqual(talk(['%1']), { pane: '%1', to: '%1', gone: [] });
+  // With something for both, the one written last.
+  assert.deepEqual(talk(['%2', '%1']), { pane: '%1', to: '%1', gone: [] });
+  assert.deepEqual(talk(['%1', '%2']), { pane: '%2', to: '%2', gone: [] });
+});
+
+test('what was drafted for an agent that is no longer there does not hold the panel, and is told apart', () => {
+  const machine = hostWith([windowOf('@1', [pane('%1', null), withAgent('%2', 'busy')], 'busy')]);
+  const { pane: shown, to, gone } = talkPane(session('@1'), machine, ['%1', '%9']);
+  assert.deepEqual({ pane: shown?.id, to, gone }, { pane: '%2', to: '%2', gone: ['%1', '%9'] });
+});
+
+test('with no agent to talk to, a text stays with the pane it was written for, and nothing is told gone', () => {
+  const talk = (t: BoardTask, machine: HostInfo, drafted: string[]) => {
+    const { pane: shown, to, gone } = talkPane(t, machine, drafted);
+    return { pane: shown?.id, to, gone };
+  };
+  const shells = hostWith([windowOf('@1', [pane('%2', null)], null)]);
+  assert.deepEqual(talk(session('@1'), shells, ['%2']), { pane: undefined, to: '%2', gone: [] });
+  const away = hostWith([windowOf('@1', [withAgent('%2')])], { status: 'error' });
+  assert.deepEqual(talk(session('@1'), away, ['%2']), { pane: undefined, to: '%2', gone: [] });
+  // With nothing written, the pane the task was last read from: the hub says why it takes nothing.
+  assert.deepEqual(talk(session('@1'), away, []), { pane: undefined, to: '%1', gone: [] });
+});
+
+test("a launched task's panel talks to its own pane, whatever else runs in its window", () => {
+  const two = hostWith([windowOf('@1', [withAgent('%1', 'busy'), withAgent('%2', 'question')], 'question')]);
+  assert.equal(talkPane(inWindow(), two, ['%2']).pane?.id, '%1');
+  const closed = hostWith([windowOf('@1', [withAgent('%2', 'busy')])]);
+  const { pane: shown, to, gone } = talkPane(inWindow(), closed, ['%1']);
+  assert.deepEqual({ pane: shown?.id, to, gone }, { pane: undefined, to: '%1', gone: [] });
+});
+
+test("the hub reads the question of every agent of a session's window that waits, and of a launched task's own only", () => {
+  const asks = (t: BoardTask, machine: HostInfo) => askingPanes(t, machine).map((p) => p.id);
+  const panes = hostWith([windowOf('@1', [withAgent('%1', 'question'), withAgent('%2', 'attention'), withAgent('%3', 'busy'), pane('%4', 'question')], 'question')]);
+  assert.deepEqual(asks(session('@1'), panes), ['%1', '%2']);
+  assert.deepEqual(asks(inWindow(), panes), ['%1']);
+  assert.deepEqual(asks(inWindow(), hostWith([windowOf('@1', [withAgent('%1', 'busy'), withAgent('%2', 'question')], 'question')])), []);
+  assert.deepEqual(asks(session('@1', { column: 'done' }), panes), []);
+  // The pane a card speaks for stands for its window's state, as the card does.
+  assert.deepEqual(asks(inWindow(), hostWith([windowOf('@1', [withAgent('%1', null), pane('%2', 'question')], 'question')])), ['%1']);
+});
+
+test("another agent of a window has its own state and time, not the card's", () => {
+  const machine = hostWith([windowOf('@1', [withAgent('%1', 'busy', { since: 10 }), withAgent('%2', 'question', { since: 20 }), withAgent('%3', null)], 'question')]);
+  const of = (pane?: string) => taskState(session('@1'), machine, pane);
+  assert.deepEqual(of(), { state: 'question', since: 20 });
+  assert.deepEqual(of('%2'), { state: 'question', since: 20 });
+  assert.deepEqual(of('%1'), { state: 'working', since: 10 });
+  assert.equal(of('%3'), null);
+});
+
+test('what another agent than the one shown waits for is told, a question before a permission', () => {
+  const t = session('@1');
+  const machine = hostWith([windowOf('@1', [withAgent('%1', 'busy'), withAgent('%2', 'attention'), withAgent('%3', 'question')], 'question')]);
+  const nothing = new Set<string>();
+  assert.equal(otherWaits(t, machine, '%1', nothing), 'question');
+  assert.equal(otherWaits(t, machine, '%3', nothing), 'permission');
+  // One whose mark outlived what it asked waits for nothing.
+  assert.equal(otherWaits(t, machine, '%1', new Set([paneKey(t.id, '%3')])), 'permission');
+  assert.equal(otherWaits(t, machine, '%1', new Set([paneKey(t.id, '%2'), paneKey(t.id, '%3')])), undefined);
+  // The one shown is not another one, and a launched task has only its own.
+  assert.equal(otherWaits(t, hostWith([windowOf('@1', [withAgent('%1', 'question')], 'question')]), '%1', nothing), undefined);
+  assert.equal(otherWaits(inWindow(), machine, '%1', nothing), undefined);
 });
 
 test('a session is left to its own rules by those of the launched windows', () => {

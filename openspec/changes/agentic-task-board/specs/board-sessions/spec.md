@@ -48,7 +48,7 @@ The card of a session SHALL show the name of its window as its title, «Sesión�
 
 ### Requirement: A window with several agents has one card
 
-When a window has several panes with an agent, the card of its session SHALL show the one whose state is the most urgent, and its detail that one's terminal. An answer or a text SHALL reach only the agent that was shown when the owner sent it, and SHALL be refused when that agent is no longer there. While the owner has a text not sent for one of them, the detail SHALL stay on it.
+When a window has several panes with an agent, the card of its session SHALL show the one whose state is the most urgent, and its detail that one's state, question and terminal. An answer or a text SHALL reach only the agent shown when the owner sent it, and SHALL be refused when that agent is no longer there. While the owner has something not sent for one of them, what shows it SHALL stay on that one, and SHALL say when another one waits for an answer.
 
 #### Scenario: One of two agents asks
 
@@ -60,7 +60,8 @@ When a window has several panes with an agent, the card of its session SHALL sho
 
 - **GIVEN** the detail of that window's card, with a text half written for the agent on the left
 - **WHEN** the agent on the right asks a question
-- **THEN** the detail still shows the agent on the left and the text, and «Enviar» sends it to that one
+- **THEN** the detail still shows the agent on the left, at work, and the text, and says that another agent of the window waits for an answer
+- **AND** «Enviar» sends the text to the one on the left, and then the detail shows the question of the one on the right
 
 ### Requirement: A session reaches Done when it ends
 

@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { agentById } from '../../../shared/agents';
+import { openWithAgent } from '../../../shared/board';
 import type { BoardTask } from '../../../shared/types';
 import { dictating } from '../dictation';
+import { openWindow } from '../router';
 import { dialog, paletteOpen, sheet, taskDetail, taskLayer } from '../state';
 import { boardView, detailStep } from '../taskBoard';
 import { IconClose } from './icons';
@@ -10,7 +12,7 @@ import { dropdownOpen } from './Select';
 import { ActionButton, ActionLabel, TASK_ACTIONS, taskCalls } from './taskActions';
 import { TaskMascot, TaskPlaces, taskView, type TaskView } from './TaskCard';
 import { originLink } from './TaskForm';
-import { asksOwner, TaskAsk, TaskWrite } from './TaskReply';
+import { OTHER_WAITS, talkOf, TaskAsk, TaskWrite } from './TaskReply';
 import { ChangeLines } from './Tree';
 
 // The detail of a task: a panel at the right of the «Tareas» board on a computer, over the whole
@@ -20,15 +22,20 @@ import { ChangeLines } from './Tree';
 
 /** The open task's detail. It stays mounted while another task is shown in it. */
 export function TaskDetail({ t }: { t: BoardTask }) {
-  const view = taskView(t);
+  const card = taskView(t);
   const root = useRef<HTMLDivElement>(null);
   const close = useRef<HTMLButtonElement>(null);
   const shown = useRef(t.id);
   shown.current = t.id;
   /** The task an arrow opened: its title and state are announced. */
   const [stepped, setStepped] = useState<string | null>(null);
+  // Its state, the question, the boxes and the terminal are of one agent of the window (design D21).
+  // What is of the task, as its actions, stays as the card has it.
+  const talk = talkOf(t, card, 'detail');
+  const view = talk.view;
   const agent = agentById(view.agent)?.name;
   const pane = view.found && (view.found.pane ?? view.found.window.panes.find((p) => p.active));
+  const other = talk.other;
 
   // An action takes its own button away: the focus it had stays in the detail, on no other action.
   const held = !!root.current?.contains(document.activeElement);
@@ -88,10 +95,14 @@ export function TaskDetail({ t }: { t: BoardTask }) {
           </div>
         </header>
         <div class="tb-detail-body scroll">
-          <TaskAsk t={t} view={view} />
-          <Actions t={t} view={view} />
-          {view.state === 'failed' && <p class="tb-card-meta">{t.error}</p>}
-          {view.queue && <p class="tb-card-meta">{view.queue}</p>}
+          {/* There before it has anything to say, so that a screen reader is told when it does. */}
+          <p class={other ? `tb-other ${other}` : 'visually-hidden'} role="status">
+            {other && OTHER_WAITS[other]}
+          </p>
+          <TaskAsk t={t} talk={talk} />
+          <Actions t={t} view={card} />
+          {card.state === 'failed' && <p class="tb-card-meta">{t.error}</p>}
+          {card.queue && <p class="tb-card-meta">{card.queue}</p>}
           {t.warnings.length > 0 && (
             <ul class="tb-warnings">
               {t.warnings.map((w, i) => (
@@ -117,7 +128,7 @@ export function TaskDetail({ t }: { t: BoardTask }) {
         </div>
       </div>
       {/* Decided here, so that a focus the box takes away with it stays in the detail. */}
-      {t.column === 'doing' && !asksOwner(view) && <TaskWrite key={`write-${t.id}`} t={t} view={view} agent={agent} />}
+      {t.column === 'doing' && !talk.asking && <TaskWrite key={`write-${t.id}`} t={t} talk={talk} agent={agent} />}
     </div>
   );
 }
@@ -176,6 +187,9 @@ function Walk({ id, onStep }: { id: string; onStep: (id: string) => void }) {
 function Actions({ t, view }: { t: BoardTask; view: TaskView }) {
   const link = originLink(t.origin);
   const remove = <ActionButton action="remove" onClick={() => taskCalls.remove(t)} />;
+  // A session goes back only to a window that is there, and a window with an agent keeps its task.
+  const goesBack = t.origin.kind !== 'session' || !!view.found;
+  const open = t.column === 'done' && openWithAgent(t, view.host);
   return (
     <div class="tb-detail-acts">
       {t.column === 'inbox' && !t.launching && (
@@ -189,14 +203,20 @@ function Actions({ t, view }: { t: BoardTask; view: TaskView }) {
       {t.column === 'doing' && <ActionButton action="done" class={view.state === 'finished' || view.state === 'seen' ? 'btn-primary' : undefined} onClick={() => taskCalls.done(t)} />}
       {t.column === 'done' && (
         <>
-          <ActionButton action="back" class="btn-primary" onClick={() => taskCalls.back(t)} />
-          {remove}
+          {goesBack && <ActionButton action="back" class="btn-primary" onClick={() => taskCalls.back(t)} />}
+          {!open && remove}
         </>
       )}
       {link && (
         <a class="btn btn-act" href={link.href} target="_blank" rel="noreferrer">
           <ActionLabel action="open" label={link.label} />
         </a>
+      )}
+      {open && (
+        <>
+          <ActionButton action="window" onClick={() => openWindow(t.host, t.window!.window, view.found?.pane?.id ?? null)} />
+          <p class="tb-card-meta">Su ventana sigue abierta con un agente: ciérrala antes de quitarla.</p>
+        </>
       )}
     </div>
   );

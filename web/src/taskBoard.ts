@@ -1,5 +1,6 @@
 import { computed, effect, signal } from '@preact/signals';
-import { boardOrder, DEFAULT_TASK_SETTINGS, machineLoad, queuePlaces as placesInQueue, stepWaiting, taskState, waitsForOwner, withAnswered, type TaskStatus } from '../../shared/board';
+import { boardOrder, DEFAULT_TASK_SETTINGS, machineLoad, paneKey, queuePlaces as placesInQueue, stepWaiting, taskState, taskWindow, waitsForOwner, withAnswered, type TaskStatus } from '../../shared/board';
+import type { BoardTask, TaskQuestion } from '../../shared/types';
 import { hosts, hubSettings, taskDetail, tasks } from './state';
 
 // The board as it stands now: each task's state and the order of its cards, by the rules of
@@ -7,7 +8,9 @@ import { hosts, hubSettings, taskDetail, tasks } from './state';
 // detail read it from here.
 
 /** Each task's state by its id, as the hub's snapshot has it; null for a task in Done and for a window that shows no agent state. */
-export const paneStates = computed(() => new Map(tasks.value.map((t) => [t.id, taskState(t, hosts.value.find((h) => h.id === t.host))])));
+export const paneStates = computed(() => new Map(tasks.value.map((t) => [t.id, taskState(t, machineOf(t))])));
+
+const machineOf = (t: BoardTask) => hosts.value.find((h) => h.id === t.host);
 
 /** How long an answered task is left out of who waits while nothing says that its agent took the answer. */
 const HELD_MS = 10_000;
@@ -19,19 +22,22 @@ const HELD_MS = 10_000;
 interface Held {
   at: number;
   was: TaskStatus;
-  fingerprint?: string;
+  question?: Pick<TaskQuestion, 'pane' | 'fingerprint'>;
 }
 
 const held = signal<ReadonlyMap<string, Held>>(new Map());
 
-/** The tasks whose window is still marked as asking while their agent asks nothing any more, as the last read of the questions said (useTaskQuestions). */
+/** The agents (paneKey) still marked as asking that ask nothing any more, as the last read of the questions said (useTaskQuestions). */
 export const asksNothing = signal<ReadonlySet<string>>(new Set());
 
 /** Keeps them; the same ones again change nothing. */
-export function setAsksNothing(ids: string[]): void {
+export function setAsksNothing(keys: string[]): void {
   const now = asksNothing.peek();
-  if (ids.length !== now.size || ids.some((id) => !now.has(id))) asksNothing.value = new Set(ids);
+  if (keys.length !== now.size || keys.some((key) => !now.has(key))) asksNothing.value = new Set(keys);
 }
+
+/** A state as the board shows that of an agent whose mark may have outlived its question (withAnswered). */
+const read = (t: BoardTask, pane: string | undefined, status: TaskStatus | null) => withAnswered(status, !!pane && asksNothing.value.has(paneKey(t.id, pane)));
 
 /**
  * Each task's state as the board shows it: one just answered from here works and, after that, one
@@ -40,12 +46,15 @@ export function setAsksNothing(ids: string[]): void {
 export const taskStates = computed(
   () =>
     new Map<string, TaskStatus | null>(
-      [...paneStates.value].map(([id, status]) => {
-        const hold = held.value.get(id);
-        return [id, hold ? { state: 'working', since: hold.at } : withAnswered(status, asksNothing.value.has(id))];
+      tasks.value.map((t) => {
+        const hold = held.value.get(t.id);
+        return [t.id, hold ? { state: 'working', since: hold.at } : read(t, taskWindow(t, machineOf(t))?.pane?.id, paneStates.value.get(t.id) ?? null)];
       }),
     ),
 );
+
+/** The state of another agent of a task's window than the one its card speaks for, which its detail is on (design D21). */
+export const otherState = (t: BoardTask, pane: string): TaskStatus | null => read(t, pane, taskState(t, machineOf(t), pane));
 
 const samePane = (a: TaskStatus | null | undefined, b: TaskStatus): boolean => a?.state === b.state && a.since === b.since;
 
@@ -58,20 +67,20 @@ function release(id: string, entry: Held): void {
 
 /**
  * Leaves a task out of who waits until its pane changes state, its question is another one or
- * HELD_MS pass. `was`: its pane when the answer or the text was sent; with the fingerprint of the
- * question answered, when it was an answer.
+ * HELD_MS pass. `was`: its pane when the answer or the text was sent; with the question answered,
+ * when it was an answer.
  */
-export function holdAnswered(id: string, was: TaskStatus | null | undefined, fingerprint?: string): void {
+export function holdAnswered(id: string, was: TaskStatus | null | undefined, question?: Held['question']): void {
   if (!was || !waitsForOwner(was.state) || !samePane(paneStates.peek().get(id), was)) return;
-  const entry: Held = { at: Date.now(), was, fingerprint };
+  const entry: Held = { at: Date.now(), was, question };
   held.value = new Map(held.peek()).set(id, entry);
   setTimeout(() => release(id, entry), HELD_MS);
 }
 
-/** The question a task asks now: another one than the one answered brings the task back. */
-export function sawQuestion(id: string, fingerprint: string): void {
+/** A question a task's agent asks now: another one than the one answered, in its pane, brings the task back. */
+export function sawQuestion(id: string, { pane, fingerprint }: Pick<TaskQuestion, 'pane' | 'fingerprint'>): void {
   const entry = held.peek().get(id);
-  if (entry?.fingerprint && entry.fingerprint !== fingerprint) release(id, entry);
+  if (entry?.question?.pane === pane && entry.question.fingerprint !== fingerprint) release(id, entry);
 }
 
 effect(() => {

@@ -5597,6 +5597,18 @@ textarea.text-input {
   flex-wrap: wrap;
   gap: 8px;
 }
+/* Another agent of the window waits while the detail is on this one. */
+.tb-other {
+  font-size: 13px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--waits) 60%, var(--text));
+}
+.tb-other.question {
+  --waits: var(--mauve);
+}
+.tb-other.permission {
+  --waits: var(--peach);
+}
 /* The agent's screen: as wide as its pane while that can be read, else it scrolls sideways. */
 .tb-screen {
   container-type: inline-size;

@@ -5,13 +5,13 @@ import { stateAgent } from '../../../shared/mascots';
 import type { BoardTask } from '../../../shared/types';
 import { openWindow } from '../router';
 import { hosts, spacePaletteOf } from '../state';
-import { openDetail, queuePlaces, taskStates } from '../taskBoard';
+import { openDetail, otherState, queuePlaces, taskStates } from '../taskBoard';
 import { ago, clock, duration } from '../time';
 import { IconBranch, IconMachine } from './icons';
 import { Mascot, type MascotPoseName } from './Mascot';
 import { ActionButton, taskCalls } from './taskActions';
 import { originNumber, originPlace } from './TaskForm';
-import { TaskAsk } from './TaskReply';
+import { OTHER_WAITS, talkOf, TaskAsk } from './TaskReply';
 import { ChangeLines } from './Tree';
 
 // A task on the board: what it is about, where it runs, how it is going and the one action its
@@ -41,18 +41,29 @@ function lasted(since: number) {
   return ms < 60_000 ? 'ahora' : duration(ms);
 }
 
-/** Everything the card and the detail show of a task, read from the hub's snapshot. */
-export function taskView(t: BoardTask) {
+/**
+ * Everything the card and the detail show of a task, read from the hub's snapshot. `paneId`: another
+ * agent of its window than the card's, to tell of that one (the detail may be on it, design D21).
+ */
+export function taskView(t: BoardTask, paneId?: string) {
   const host = hosts.value.find((h) => h.id === t.host);
   const machine = host?.name ?? t.host;
-  const found = taskWindow(t, host);
-  const status = taskStates.value.get(t.id) ?? null;
+  const own = taskWindow(t, host);
+  const aside = own?.window.panes.find((p) => p.id === paneId && p.id !== own.pane?.id);
+  const found = own && aside ? { ...own, pane: aside } : own;
+  const status = aside ? otherState(t, aside.id) : (taskStates.value.get(t.id) ?? null);
   const done = t.column === 'done';
   const since = done ? t.doneAt : (status?.since ?? (status?.state === 'queued' ? t.addedAt : undefined));
   const look = done ? { label: () => 'Hecha', color: '--green', pose: 'done' as const } : status ? STATES[status.state] : OPEN;
-  const shown = found?.pane?.state ?? found?.window.state;
-  const git = found?.pane?.git;
+  // The card's pane stands for its window's state and agent; another one says only its own.
+  const running = aside
+    ? aside.state ? stateAgent(aside) : aside.agent
+    : found && (found.pane?.state ?? found.window.state) ? (found.pane?.state ? stateAgent(found.pane) : found.window.agent) : null;
+  // A session is wherever its agent is, and once that cannot be seen, where one was last.
+  const session = t.origin.kind === 'session';
+  const git = found?.pane ? found.pane.git : t.git;
   const space = found?.session.name ?? t.window?.space;
+  const folderName = (path: string) => path.replace(/\/+$/, '').split('/').pop();
   return {
     host,
     machine,
@@ -65,16 +76,18 @@ export function taskView(t: BoardTask) {
     needs: !!status && waitsForOwner(status.state),
     /** Its place in its machine's queue, and why it waits when the queue says so; null for a task that is not queued. */
     queue: status?.state === 'queued' ? [`Puesto ${queuePlaces.value.get(t.id)} de la cola de ${machine}`, t.waiting && `Espera: ${t.waiting}`].filter(Boolean).join(' · ') : null,
-    agent: (found && shown ? (found.pane?.state ? stateAgent(found.pane) : found.window.agent) : null) ?? t.agent,
+    agent: running ?? t.agent,
     palette: space ? spacePaletteOf(t.host, space) : 1,
     pose: look.pose,
     /** Only what is going on moves: a task in Doing whose window shows an agent. */
     still: t.column !== 'doing' || look.pose === 'rest',
-    folder: isTempTarget(t.target) ? 'Carpeta temporal' : (t.target.sub ?? t.target.folder.replace(/\/+$/, '').split('/').pop()),
+    folder: isTempTarget(t.target) ? 'Carpeta temporal' : (t.target.sub ?? folderName((session && found?.pane?.path) || t.target.folder)),
     branch: t.worktree ?? git?.branch ?? git?.worktree,
-    origin: [originPlace(t.origin), originNumber(t.origin) === null ? null : `#${originNumber(t.origin)}`].filter(Boolean).join(' '),
+    origin: session
+      ? [originPlace(t.origin), space].filter(Boolean).join(' · ')
+      : [originPlace(t.origin), originNumber(t.origin) === null ? null : `#${originNumber(t.origin)}`].filter(Boolean).join(' '),
     /** The window «Ver ventana» opens, while it is there. */
-    openWindow: t.column === 'doing' && found && t.window ? () => openWindow(t.host, t.window!.window, found.pane ? t.window!.pane : null) : undefined,
+    openWindow: t.column === 'doing' && found && t.window ? () => openWindow(t.host, t.window!.window, found.pane?.id ?? null) : undefined,
   };
 }
 
@@ -136,7 +149,10 @@ export function TaskPlaces({ view }: { view: TaskView }) {
 
 /** One card. Tapping it opens its task's detail; `open` while the detail shows it, `covered` while something hides the whole board. */
 export function TaskCard({ t, open, covered }: { t: BoardTask; open: boolean; covered: boolean }) {
-  const view = taskView(t);
+  const own = taskView(t);
+  const talk = talkOf(t, own, 'card');
+  // An answer half written holds the whole card on its agent, not only its box.
+  const view = talk.view;
   const root = useRef<HTMLLIElement>(null);
   const top = useRef<HTMLDivElement>(null);
   const scrolledOut = useScrolledOut(top, !view.still && !covered);
@@ -151,7 +167,7 @@ export function TaskCard({ t, open, covered }: { t: BoardTask; open: boolean; co
   });
 
   return (
-    <li ref={root} class={`tb-card ${t.column} ${view.needs ? 'needs' : ''}`} style={`--c:var(${view.color})`} data-task={t.id}>
+    <li ref={root} class={`tb-card ${t.column} ${own.needs ? 'needs' : ''}`} style={`--c:var(${view.color})`} data-task={t.id}>
       <button type="button" class="tb-card-hit" aria-label={`${t.origin.title}. ${view.label}`} aria-current={open || undefined} onClick={() => openDetail(t.id)} />
       <div class="tb-card-top" ref={top}>
         <TaskMascot view={view} unseen={scrolledOut || covered} />
@@ -175,8 +191,9 @@ export function TaskCard({ t, open, covered }: { t: BoardTask; open: boolean; co
           )}
         </div>
       </div>
-      <TaskAsk t={t} view={view} />
-      <OwnAction t={t} view={view} />
+      {talk.other && <p class={`tb-other ${talk.other}`}>{OTHER_WAITS[talk.other]}</p>}
+      <TaskAsk t={t} talk={talk} />
+      <OwnAction t={t} view={own} />
     </li>
   );
 }

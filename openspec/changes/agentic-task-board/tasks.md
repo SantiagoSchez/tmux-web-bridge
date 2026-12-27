@@ -246,10 +246,10 @@ The owner asked for it while trying the branch (D15, D22, D23).
 
 ## Change of scope: the sessions, on the panel
 
-- [ ] P.1 Delegate this group to `ka-developer`: layer web, tasks P.2 and P.3, `design.md` and the spec deltas.
-- [ ] P.2 The card and the detail of a session: its title, «Sesión» and its space, its folder and branch, its agent's mascot, no «Editar» and no section of what was asked for, «Volver a Doing» only with its window open; and, on any task in Done with its window open, no «Quitar» and why.
-- [ ] P.3 The pane shown in the detail, its terminal and its drafts, one per agent, held while one has text; both requests carry it.
-- [ ] P.4 Commit the group with `/ka:commit`.
+- [x] P.1 Delegate this group to `ka-developer`: layer web, tasks P.2 and P.3, `design.md` and the spec deltas.
+- [x] P.2 The card and the detail of a session: its title, «Sesión» and its space, its folder and branch, its agent's mascot, no «Editar» and no section of what was asked for, «Volver a Doing» only with its window open; and, on any task in Done with its window open, no «Quitar» and why.
+- [x] P.3 The pane shown in the detail, its terminal and its drafts, one per agent, held while one has text; both requests carry it.
+- [x] P.4 Commit the group with `/ka:commit`.
 
 ## Change of scope: the whole of it on a real tmux
 

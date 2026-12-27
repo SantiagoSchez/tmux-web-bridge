@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { agentOf, inputBoxFree } from '../../shared/agents.js';
 import { pasteSafe } from '../../shared/agent-messages.js';
-import { TASK_TEXT_MAX, taskState, taskWindow } from '../../shared/board.js';
+import { askingPanes, marksAsking, paneKey, TASK_TEXT_MAX, taskWindow } from '../../shared/board.js';
 import type { BoardTask, PaneInfo, TaskAnswerRequest, TaskMessageRequest, TaskQuestionsResponse } from '../../shared/types.js';
 import { answerQuestion, asksNothing, COPY_MODE, QuestionReader, type PaneLocks } from './answers.js';
 import { BoardError, type TaskBoard } from './board.js';
@@ -57,12 +57,9 @@ function isAnswer(body: Partial<TaskAnswerRequest>): body is TaskAnswerRequest {
   );
 }
 
-/** Whether the kit marks a pane as asking: a question, or a permission. */
-const isMarked = (state: PaneInfo['state']) => state === 'question' || state === 'attention';
-
 /** Pastes the owner's text into the empty input box of a pane's agent and submits it; the box is never emptied. */
 async function writeTo(exec: TmuxExec, pane: PaneInfo, text: string): Promise<void> {
-  const marked = isMarked(pane.state);
+  const marked = marksAsking(pane.state);
   if (marked && !(await asksNothing(exec, pane))) throw new BoardError(ASKING, 409);
   if (pane.inMode) throw new BoardError(COPY_MODE, 409);
   const agent = agentOf(pane);
@@ -125,22 +122,20 @@ export function taskReplyRoutes(app: FastifyInstance, { board, hosts, locks, win
 
   app.get('/api/tasks/questions', panelOnly, async (): Promise<TaskQuestionsResponse> => {
     const waiting = board.list.flatMap((task) => {
-      const host = task.column === 'doing' ? hosts.get(task.host) : undefined;
-      const state = host && taskState(task, host.snapshot)?.state;
-      if (!host || (state !== 'question' && state !== 'permission')) return [];
-      return [{ id: task.id, host, pane: taskWindow(task, host.snapshot)?.pane }];
+      const host = hosts.get(task.host);
+      return host ? askingPanes(task, host.snapshot).map((pane) => ({ key: paneKey(task.id, pane.id), host, pane })) : [];
     });
     const read = await Promise.all(
-      waiting.map(async ({ id, host, pane }) => {
-        const question = pane ? await questions.read(host.id, host.exec, pane) : null;
+      waiting.map(async ({ key, host, pane }) => {
+        const question = await questions.read(host.id, host.exec, pane);
         // One not read yet may still draw its menu.
-        const answered = question === null && !!pane && (await questions.asksNothing(host.id, host.exec, pane));
-        return { id, question: question && { ...question, pane: pane!.id }, answered };
+        const answered = question === null && (await questions.asksNothing(host.id, host.exec, pane));
+        return { key, question: question && { ...question, pane: pane.id }, answered };
       }),
     );
     return {
-      questions: Object.fromEntries(read.flatMap((t) => (t.question === undefined ? [] : [[t.id, t.question]]))),
-      answered: read.filter((t) => t.answered).map((t) => t.id),
+      questions: Object.fromEntries(read.flatMap((p) => (p.question === undefined ? [] : [[p.key, p.question]]))),
+      answered: read.filter((p) => p.answered).map((p) => p.key),
     };
   });
 

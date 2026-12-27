@@ -1169,14 +1169,15 @@ export interface TaskQuestion {
 }
 
 /**
- * GET /api/tasks/questions: each task in Doing that waits for an answer or a permission, null when its
- * screen cannot be read as one, and absent until it is read: its menu may be about to be drawn.
+ * GET /api/tasks/questions: each agent of a task in Doing that waits for an answer or a permission (a
+ * launched task's own, every one of a session's window), by task and pane (paneKey of board.ts): null
+ * when its screen cannot be read as one, and absent until it is read: its menu may be about to be drawn.
  */
 export interface TaskQuestionsResponse {
   questions: Record<string, TaskQuestion | null>;
   /**
-   * Those of them, with null in `questions`, whose agent asks nothing any more though still marked, as
-   * after a refused permission: they take a message.
+   * The keys of those, with null in `questions`, whose agent asks nothing any more though still marked,
+   * as after a refused permission: they take a message.
    */
   answered: string[];
 }

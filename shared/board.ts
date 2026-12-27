@@ -1,5 +1,5 @@
 import { agentOf } from './agents.js';
-import type { BoardTask, GitHubIssue, HostInfo, HostStatus, PaneInfo, PaneState, SessionInfo, TaskAddResult, TaskColumn, TaskOrigin, TaskSettings, TrelloCard, WindowInfo } from './types.js';
+import type { BoardTask, GitHubIssue, HostInfo, HostStatus, PaneInfo, PaneState, SessionInfo, TaskAddResult, TaskColumn, TaskOrigin, TaskQuestion, TaskSettings, TrelloCard, WindowInfo } from './types.js';
 import { PRIO } from './window-details.js';
 
 // The rules of the «Tareas» board that the hub applies and the panel shows: which Inbox
@@ -395,18 +395,75 @@ export function taskWindow(t: Pick<BoardTask, 'origin' | 'window' | 'windowLost'
 }
 
 /**
+ * What is of one agent of a task (design D21) goes under this: its question, as the hub answers it,
+ * and what the panel keeps of it (a draft, a send on its way). No task id has a space.
+ */
+export const paneKey = (task: string, pane: string): string => `${task} ${pane}`;
+
+/** Whether the kit marks a pane as asking: a question, or a permission. */
+export const marksAsking = (state: PaneState | null | undefined): boolean => state === 'question' || state === 'attention';
+
+/**
+ * The panes of a task in Doing whose agent is marked as asking, whose questions the hub reads: a
+ * launched task's own, and that of every agent of a session's window, since its detail may be on any
+ * of them. The pane the card speaks for stands for its window's state, as in taskState.
+ */
+export function askingPanes(t: BoardTask, machine: TaskMachine | undefined): PaneInfo[] {
+  const found = t.column === 'doing' ? taskWindow(t, machine) : null;
+  if (!found) return [];
+  const { window, pane: spoken } = found;
+  const panes = t.origin.kind === 'session' ? window.panes.filter(agentOf) : spoken ? [spoken] : [];
+  return panes.filter((p) => marksAsking(p === spoken ? (p.state ?? window.state) : p.state));
+}
+
+/**
+ * What an agent of a task's window other than the one on `shown` waits for, which its detail says
+ * (design D21): a question before a permission, and undefined when none waits. `asksNothing`: the
+ * paneKeys whose mark outlived what was asked.
+ */
+export function otherWaits(t: BoardTask, machine: TaskMachine | undefined, shown: string, asksNothing: ReadonlySet<string>): 'question' | 'permission' | undefined {
+  const others = askingPanes(t, machine).filter((p) => p.id !== shown && !asksNothing.has(paneKey(t.id, p.id)));
+  if (others.length) return others.some((p) => p.state === 'question') ? 'question' : 'permission';
+  return undefined;
+}
+
+/**
+ * The agent of a task the panel talks to (design D21): the one something not sent holds it on,
+ * while it has an agent, and the one the card speaks for otherwise (taskWindow). `drafted` are the
+ * panes with something not sent, the one written last at the end. `pane` is that agent's, when it
+ * can be seen; `to` is the pane a text goes to, which with no agent to see is where the text was
+ * written, so that the hub says why it takes nothing; `gone` are the drafted panes whose agent is
+ * no longer in the window while another one is shown.
+ */
+export function talkPane(t: BoardTask, machine: TaskMachine | undefined, drafted: readonly string[]): { pane?: PaneInfo; to: string; gone: string[] } {
+  const found = taskWindow(t, machine);
+  const agents = !found ? [] : t.origin.kind === 'session' ? found.window.panes.filter(agentOf) : found.pane ? [found.pane] : [];
+  const held = drafted.findLast((id) => agents.some((p) => p.id === id));
+  const pane = agents.find((p) => p.id === held) ?? found?.pane;
+  return {
+    pane,
+    to: pane?.id ?? drafted.at(-1) ?? t.window?.pane ?? '',
+    gone: pane ? drafted.filter((id) => !agents.some((p) => p.id === id)) : [],
+  };
+}
+
+/**
  * The state of a task in the Inbox or in Doing. In Doing it is that of its pane, or of its window
  * when the pane is gone or has none. Null for a task in Done, which has none, and for a window
- * that shows no agent state (no kit, or a shell or ssh in it).
+ * that shows no agent state (no kit, or a shell or ssh in it). With `paneId`, the state of that
+ * agent of its window instead, which the detail may be on (design D21).
  */
-export function taskState(t: BoardTask, machine: TaskMachine | undefined): TaskStatus | null {
+export function taskState(t: BoardTask, machine: TaskMachine | undefined, paneId?: string): TaskStatus | null {
   if (t.column === 'done') return null;
   if (t.column === 'inbox') return { state: t.launching ? 'launching' : t.error ? 'failed' : 'queued' };
   if (machine?.status !== 'ok') return { state: 'offline' };
   const found = taskWindow(t, machine);
   if (!found) return { state: 'lost' };
-  const { window, pane } = found;
-  const shown = pane?.state ?? window.state;
+  const { window, pane: spoken } = found;
+  // Another agent than the card's says only what its own pane does.
+  const other = paneId === spoken?.id ? undefined : window.panes.find((p) => p.id === paneId);
+  const pane = other ?? spoken;
+  const shown = other ? other.state : (pane?.state ?? window.state);
   const state = shown ? PANE_STATES[shown] : undefined;
   if (!state) return null;
   const since = (pane?.state ? pane : window.panes.find((p) => p.state === shown))?.since;

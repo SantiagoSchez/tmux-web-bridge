@@ -187,7 +187,7 @@ The hub SHALL remove a task from Done 7 days after it got there, without changin
 
 ### Requirement: The owner moves tasks between columns
 
-The owner SHALL be able to launch an Inbox task at once («Ejecutar ya»), edit it or remove it, move a Doing task to Done, move a Done task back to Doing, and remove a Done one. The board SHALL NOT move a task back to the Inbox. Removing a task SHALL change nothing in its card or issue. A Done task whose window is open with an agent SHALL NOT be removed: its detail SHALL say that the window has to be closed first, and the hub SHALL refuse it.
+The owner SHALL be able to launch an Inbox task at once («Ejecutar ya»), edit it or remove it, move a Doing task to Done, move a Done task back to Doing, and remove a Done one. The board SHALL NOT move a task back to the Inbox. Removing a task SHALL change nothing in its card or issue. A Done task whose window is open with an agent SHALL NOT be removed: its detail SHALL say that the window has to be closed first, with «Ver ventana», and the hub SHALL refuse it.
 
 #### Scenario: Back to Doing
 
@@ -205,7 +205,7 @@ The owner SHALL be able to launch an Inbox task at once («Ejecutar ya»), edit 
 
 - **GIVEN** a task in Done whose agent is still open in its window
 - **WHEN** the owner opens its detail
-- **THEN** it offers no «Quitar» and says that its window is still open
+- **THEN** it offers no «Quitar», says that its window is still open and offers «Ver ventana»
 
 ### Requirement: A task in Doing shows the state of its window
 

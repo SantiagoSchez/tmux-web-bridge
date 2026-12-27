@@ -4,6 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { paneKey } from '../../shared/board.js';
 import type { BoardTask, TaskColumn, TaskQuestion, TaskQuestionsResponse } from '../../shared/types.js';
 import { shq } from './exec.js';
 import { NOTIFY_TOKEN, startHub, type TestHub } from './fixtures/hub.js';
@@ -39,8 +40,9 @@ interface Pane {
   restarted?: boolean;
   /** No task: the agent the owner opened by hand, which the hub gives a session. */
   own?: boolean;
-  /** Its window has a second pane beside it, with another agent waiting, and a shell under that one. */
+  /** Its window has a second pane beside it, with another agent: at work at its box, unless `beside` says otherwise. */
   split?: boolean;
+  beside?: { mode: Pane['mode']; icon: string };
 }
 
 const PANES = {
@@ -65,7 +67,10 @@ const PANES = {
   // As a phone's keyboard leaves a window: too low for its question.
   low: { mode: 'low', icon: '🙋', rows: 15 },
   own: { mode: 'single', icon: '🙋', own: true, split: true },
-  two: { mode: 'box', icon: '🤖', split: true },
+  two: { mode: 'single', icon: '🙋', split: true, beside: { mode: 'single', icon: '🙋' } },
+  both: { mode: 'single', icon: '🙋', own: true, split: true, beside: { mode: 'single', icon: '🙋' } },
+  // Its second agent's permission was refused: still marked, its box drawn and no menu.
+  mixed: { mode: 'single', icon: '🙋', own: true, split: true, beside: { mode: 'box', icon: '💬' } },
 } satisfies Record<string, Pane>;
 type Name = keyof typeof PANES;
 
@@ -77,7 +82,7 @@ const calls = join(dir, 'calls');
 let hub: TestHub;
 const paneIds = {} as Record<Name, string>;
 /** The other panes of the split windows: their agent's, and their shell's. */
-const asides = {} as Record<'own' | 'two', string>;
+const asides = {} as Record<'own' | 'two' | 'both' | 'mixed', string>;
 let shell = '';
 /** The ids the hub gave the sessions, by the name of their window's tmux session. */
 const sessions: Record<string, string> = {};
@@ -86,6 +91,10 @@ const sessions: Record<string, string> = {};
 const tmux = (...args: string[]) =>
   execFileSync(realTmux!, ['-u', '-S', socket, '-f', '/dev/null', ...args], { encoding: 'utf8', env: { PATH: process.env.PATH, HOME: dir, LANG: 'C.UTF-8' } });
 const results = (name: Name) => join(dir, `${name}.jsonl`);
+const asideResults = (name: Name) => join(dir, `${name}-aside.jsonl`);
+/** What the questions route says of an agent of a task, or of the session the hub wrote for its window. */
+const key = (name: Name, pane: string = paneIds[name]) => paneKey(sessions[name] ?? name, pane);
+const asideKey = (name: keyof typeof asides) => key(name, asides[name]);
 /** What the pane's program was given. */
 const given = (name: Name): unknown[] =>
   existsSync(results(name))
@@ -126,9 +135,10 @@ before(async () => {
     paneIds[name] = id;
     tmux('set-option', '-p', '-t', id, '@pane_icon', pane.icon);
     if (pane.split) {
-      const split = name as 'own' | 'two';
-      asides[split] = tmux('split-window', '-d', '-h', '-l', '110', '-P', '-F', '#{pane_id}', '-t', id, agent(pane, 'box', join(dir, `${name}-aside.jsonl`))).trim();
-      tmux('set-option', '-p', '-t', asides[split], '@pane_icon', '🤖');
+      const split = name as keyof typeof asides;
+      const beside = pane.beside ?? { mode: 'box', icon: '🤖' };
+      asides[split] = tmux('split-window', '-d', '-h', '-l', '110', '-P', '-F', '#{pane_id}', '-t', id, agent(pane, beside.mode, asideResults(name))).trim();
+      tmux('set-option', '-p', '-t', asides[split], '@pane_icon', beside.icon);
       if (split === 'own') shell = tmux('split-window', '-d', '-v', '-l', '5', '-P', '-F', '#{pane_id}', '-t', asides.own, 'sleep 1000').trim();
     }
     if (pane.own) continue;
@@ -151,7 +161,7 @@ before(async () => {
     });
   }
   for (const name of Object.keys(PANES) as Name[]) await until(() => /auto mode on|esc to cancel/.test(screen(name)), `${name} never drew its screen`);
-  for (const id of Object.values(asides)) await until(() => /auto mode on/.test(tmux('capture-pane', '-p', '-J', '-t', id)), `${id} never drew its screen`);
+  for (const id of Object.values(asides)) await until(() => /auto mode on|esc to cancel/.test(tmux('capture-pane', '-p', '-J', '-t', id)), `${id} never drew its screen`);
   tmux('copy-mode', '-t', paneIds.copying);
   const wrapper = join(dir, 'tmux');
   writeFileSync(wrapper, `#!/bin/sh\nunset TMUX TMUX_PANE\necho "$*" >> ${calls}\nexec ${realTmux} -S ${socket} -f /dev/null "$@"\n`, { mode: 0o755 });
@@ -192,7 +202,7 @@ const read = async () => (await request('/api/tasks/questions')).body as TaskQue
 const questions = async () => (await read()).questions;
 /** The question the card of a task shows. */
 async function question(name: Name): Promise<TaskQuestion> {
-  const found = (await questions())[name];
+  const found = (await questions())[key(name)];
   assert.ok(found, `no question for ${name}`);
   return found;
 }
@@ -200,15 +210,17 @@ async function question(name: Name): Promise<TaskQuestion> {
 test('the questions of the tasks that wait are read, one capture for the devices that ask together, and no other pane', { skip }, async () => {
   writeFileSync(calls, '');
   const [first, second] = await Promise.all([questions(), questions()]);
-  // `own` has no task and `restarted` one of another server: both windows have a session.
-  const asking = ['changed', 'free', 'low', 'option', 'scrolled', 'several', 'slow', sessions.own!, sessions.restarted!];
-  assert.deepEqual(Object.keys(first).sort(), asking.sort());
+  // `own`, `both` and `mixed` have no task and `restarted` one of another server: their windows have a
+  // session, whose every agent that waits is read. A launched task's window is read in its own pane only.
+  const tasks: Name[] = ['changed', 'free', 'low', 'option', 'scrolled', 'several', 'slow', 'two'];
+  const written: Name[] = ['own', 'restarted', 'both', 'mixed'];
+  assert.deepEqual(Object.keys(first).sort(), [...tasks, ...written].map((name) => key(name)).concat(asideKey('both')).sort());
   assert.deepEqual(second, first);
   assert.deepEqual(
-    { ...first.option, fingerprint: '' },
+    { ...first[key('option')], fingerprint: '' },
     { fingerprint: '', pane: paneIds.option, kind: 'question', text: '¿Qué base de datos?', options: [{ key: '1', label: 'PostgreSQL' }, { key: '2', label: 'SQLite' }], multiple: false, freeText: true },
   );
-  assert.deepEqual(first.several?.options.map((o) => o.checked), [false, true, false]);
+  assert.deepEqual(first[key('several')]?.options.map((o) => o.checked), [false, true, false]);
   // One reading for both: the pane as it is, once more right before the resize, and with its window tall.
   assert.deepEqual([captures('option'), resizes('option')], [3, [200, 30]]);
   assert.deepEqual([captures('working'), captures('idle'), captures('draft'), captures('done')], [0, 0, 0, 0]);
@@ -288,15 +300,34 @@ test('a pane scrolled back in copy mode gets no answer, from the board or from a
 });
 
 test('the question of a session says its pane and is answered there, and a text reaches another agent of its window', { skip }, async () => {
-  const asked = (await questions())[sessions.own!];
+  const asked = (await questions())[key('own')];
   assert.equal(asked?.pane, paneIds.own);
   assert.deepEqual(await toSession('answer', 'own', paneIds.own, { fingerprint: asked!.fingerprint, options: ['2'] }), { status: 200, body: { ok: true } });
   await until(() => given('own').length > 0, 'the option never arrived');
   assert.deepEqual(given('own'), [{ option: 'SQLite' }]);
   assert.deepEqual(await toSession('message', 'own', asides.own, { text: 'revisa el README' }), { status: 200, body: { ok: true } });
-  const aside = join(dir, 'own-aside.jsonl');
+  const aside = asideResults('own');
   await until(() => existsSync(aside), 'the text never arrived');
   assert.deepEqual(JSON.parse(readFileSync(aside, 'utf8')), { sent: 'revisa el README' });
+});
+
+test("both agents of a session's window are asked, and each is answered in its own pane", { skip }, async () => {
+  const read = await questions();
+  const beside = read[asideKey('both')];
+  assert.equal(beside?.pane, asides.both);
+  assert.equal(read[key('both')]?.pane, paneIds.both);
+  assert.deepEqual(await toSession('answer', 'both', asides.both, { fingerprint: beside!.fingerprint, options: ['2'] }), { status: 200, body: { ok: true } });
+  await until(() => existsSync(asideResults('both')), 'the option never arrived');
+  assert.deepEqual(JSON.parse(readFileSync(asideResults('both'), 'utf8')), { option: 'SQLite' });
+  assert.deepEqual(given('both'), []);
+});
+
+test('an agent beside the one that asks whose mark asks nothing is told apart by its pane', { skip }, async () => {
+  const found = await settled(asideKey('mixed'));
+  assert.equal(found.questions[key('mixed')]?.pane, paneIds.mixed);
+  assert.equal(found.questions[asideKey('mixed')], null);
+  assert.ok(found.answered.includes(asideKey('mixed')));
+  assert.ok(!found.answered.includes(key('mixed')));
 });
 
 test('a pane of another window, with no agent or that is not the launched task\'s is refused, and nothing is typed', { skip }, async () => {
@@ -374,20 +405,21 @@ test('a text is not typed over a draft, in copy mode, on a question, out of Doin
 });
 
 const ASKING = 'Su agente está preguntando: contesta primero';
-/** The first read in which a task's screen, with no menu, has been so long enough. */
-async function settled(name: Name): Promise<TaskQuestionsResponse> {
+/** The first read in which a pane's screen, with no menu, has been so long enough. */
+async function settled(of: string): Promise<TaskQuestionsResponse> {
   for (let i = 0; i < 100; i++) {
     const found = await read();
-    if (name in found.questions) return found;
+    if (of in found.questions) return found;
     await new Promise((r) => setTimeout(r, 100));
   }
-  assert.fail(`${name} was never read`);
+  assert.fail(`${of} was never read`);
 }
 
 test('after a refused permission the pane, still marked, takes a text, and its task is named apart', { skip }, async () => {
-  const { questions, answered } = await settled('refused');
-  assert.deepEqual(answered, ['refused']);
-  assert.equal(questions.refused, null);
+  const { questions, answered } = await settled(key('refused'));
+  // `mixed` has one too, beside its question.
+  assert.deepEqual(answered.filter((of) => of !== asideKey('mixed')), [key('refused')]);
+  assert.equal(questions[key('refused')], null);
   // Past the time a reading is kept: the two devices that ask now share one.
   await new Promise((r) => setTimeout(r, 1600));
   writeFileSync(calls, '');
@@ -405,12 +437,12 @@ test('a pane just marked as asking takes no text yet: its menu may not be drawn'
   writeFileSync(calls, '');
   assert.deepEqual(await message('marked', { text: 'hola' }), { status: 409, body: { error: ASKING } });
   const before = await read();
-  assert.ok(!('marked' in before.questions), 'not read yet');
-  assert.ok(!before.answered.includes('marked'));
+  assert.ok(!(key('marked') in before.questions), 'not read yet');
+  assert.ok(!before.answered.includes(key('marked')));
   assert.deepEqual(typed(), []);
-  const after = await settled('marked');
-  assert.equal(after.questions.marked, null);
-  assert.ok(after.answered.includes('marked'));
+  const after = await settled(key('marked'));
+  assert.equal(after.questions[key('marked')], null);
+  assert.ok(after.answered.includes(key('marked')));
 });
 
 test('Copilot CLI is given no text that starts with «!», which it would run', { skip }, async () => {
