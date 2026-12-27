@@ -654,6 +654,9 @@ const WHOLE = capture('2.1.358-question-tall-200');
 /** A moment after a window is put back, which until then may still be drawing itself. */
 const settled = () => new Promise((r) => setTimeout(r, 600));
 
+/** Every poll of a board between two moments. */
+const polls = (from: number, to: number) => Array.from({ length: (to - from) / 2000 + 1 }, (_, i) => from + i * 2000);
+
 /** A reader of the pane `lowPane` gives, and its question at each moment. */
 function lowReading(low: string, tall: string) {
   const { pane, exec } = lowPane(low, tall);
@@ -662,10 +665,13 @@ function lowReading(low: string, tall: string) {
   const reader = new QuestionReader(windows, () => clock.now);
   const at = (now: number, since = 100, agent = CLAUDE) => ((clock.now = now), reader.read('mac', exec, { ...agent, since }));
   /** Asks at each moment, after `before`: those at which the window was made tall. */
+  let asSettled = 0;
   const madeTall = async (moments: number[], before: (now: number) => void = () => {}, since = 100) => {
     const made: number[] = [];
     for (const now of moments) {
-      await settled();
+      // Only a window just put back may still be drawing itself.
+      if (pane.resizes.length > asSettled) await settled();
+      asSettled = pane.resizes.length;
       before(now);
       const resizes = pane.resizes.length;
       await at(now, since);
@@ -699,8 +705,7 @@ test('a question too tall for its pane is read whole, its window made tall once 
 
 test('a question that cannot be read in a tall window either is tried again after waits that double, up to 30 s', async () => {
   const { at, madeTall } = lowReading(CUT, `${CUT}\n`);
-  const made = await madeTall([0, 2000, 4400, 6000, 12_000, 14_000, 28_000, 30_000, 58_000, 60_000, 88_000, 90_000]);
-  assert.deepEqual(made, [0, 2000, 6000, 14_000, 30_000, 60_000, 90_000]);
+  assert.deepEqual(await madeTall(polls(0, 90_000)), [0, 2000, 6000, 14_000, 30_000, 60_000, 90_000]);
   assert.equal(await at(92_000), null);
 });
 
@@ -714,7 +719,7 @@ test('a question its program had not drawn yet when it was read is read whole at
 
 test('a question read from a screen that was not seen to be drawn again is read until it has come out the same three times', async () => {
   const { at, madeTall } = lowReading(WHOLE, WHOLE);
-  assert.deepEqual(await madeTall([0, 2000, 4400, 6000, 20_000, 60_000]), [0, 2000, 6000]);
+  assert.deepEqual(await madeTall(polls(0, 60_000)), [0, 2000, 6000]);
   assert.equal((await at(62_000))?.options.length, 4);
 });
 
@@ -725,10 +730,11 @@ test('a screen that keeps changing around the same question makes its window tal
     pane.low = `${now}\n${CUT.replace('catálogo 1', question)}`;
     pane.tall = WHOLE.replace('catálogo 1', question);
   };
-  const made = await madeTall([0, 2000, 4000, 6000, 8000, 14_000, 16_000, 30_000, 32_000, 60_000, 62_000], changing);
+  const made = await madeTall(polls(0, 62_000), changing);
   assert.deepEqual(made, [0, 2000, 4000, 8000, 16_000, 32_000, 62_000]);
   // The last reading is served while it waits.
   assert.match((await at(70_000))!.text, /catálogo 1/);
+  assert.deepEqual(await madeTall(polls(72_000, 90_000), changing), []);
   question = 'catálogo 2';
   assert.deepEqual(await madeTall([92_000, 93_600], changing), [92_000, 93_600]);
   assert.match((await at(95_000))!.text, /catálogo 2/);
@@ -831,6 +837,94 @@ for (const [after, box] of [
     assert.deepEqual(pane.resizes, ['200', '15', '200', '15']);
   });
 }
+
+// A pane of a few rows shows no input box while its command runs: its screen moves, and a question does not.
+
+/** A permission, the second as the first: 5 rows hold the same options of both. */
+const LOW_PERMISSION = capture('2.1.358-permission-low-5');
+/** The running command at each moment: it counts its seconds. */
+const lowWorking = (now: number) => capture('2.1.358-working-low-5').replace('(2s', `(${now / 1000}s`);
+const TALL_WORKING = capture('2.1.358-working-low-10');
+const NEXT_PERMISSION = capture('2.1.358-permission').replaceAll('uno.txt', 'dos.txt');
+
+/** A pane of 5 rows whose allowed command has run for a minute, polled by a board all along. */
+async function lowCommand() {
+  const reading = lowReading(LOW_PERMISSION, capture('2.1.358-permission'));
+  const first = (await reading.at(0))!;
+  reading.pane.tall = TALL_WORKING;
+  const made = await reading.madeTall(polls(2000, 64_000), (now) => (reading.pane.low = lowWorking(now)));
+  return { ...reading, first, made };
+}
+
+test('a low pane with no room for its input box, whose screen changes at every poll, makes its window tall by the same waits', async () => {
+  const { made } = await lowCommand();
+  assert.deepEqual(made, [2000, 4000, 6000, 10_000, 18_000, 34_000, 64_000]);
+});
+
+test('the next question of a low pane with no room for its input box is read at the second poll that shows it', async () => {
+  const { pane, at, first } = await lowCommand();
+  await settled();
+  pane.low = LOW_PERMISSION;
+  pane.tall = NEXT_PERMISSION;
+  assert.equal(await at(66_000), null);
+  const next = (await at(68_000))!;
+  assert.equal(next.options.length, 4);
+  assert.notEqual(next.fingerprint, first.fingerprint);
+});
+
+test('a low screen that moved after a reading with no question and then stays is read at once, and by waits that start over', async () => {
+  const { pane, madeTall } = lowReading(lowWorking(0), TALL_WORKING);
+  await madeTall(polls(0, 32_000), (now) => (pane.low = lowWorking(now)));
+  pane.low = capture('2.1.358-refused-low-3');
+  assert.deepEqual(await madeTall(polls(34_000, 80_000)), [36_000, 38_000, 42_000, 50_000, 66_000]);
+});
+
+test('a low screen that moves and then stays around a question keeps its waits', async () => {
+  const { pane, madeTall } = lowReading(CUT, WHOLE);
+  assert.deepEqual(await madeTall(polls(0, 8000), (now) => (pane.low = `${now}\n${CUT}`)), [0, 2000, 4000, 8000]);
+  pane.low = `as before\n${CUT}`;
+  assert.deepEqual(await madeTall(polls(10_000, 16_000)), [16_000]);
+});
+
+test('neither two devices asking one right after the other nor a poll during a hold count as a second poll of a low screen', async () => {
+  const { pane, exec, windows, at } = lowReading(lowWorking(0), TALL_WORKING);
+  await at(0);
+  await settled();
+  pane.low = lowWorking(100);
+  await at(100);
+  assert.equal(pane.resizes.length, 4);
+  await settled();
+  pane.low = LOW_PERMISSION;
+  pane.tall = NEXT_PERMISSION;
+  await at(200);
+  await at(300);
+  assert.equal(pane.resizes.length, 4);
+  // A notice's button holds the window as the board asks again.
+  await windows.hold('mac', exec, '%1', async () => assert.ok(!(await at(1750))));
+  assert.equal(pane.resizes.length, 6);
+  await settled();
+  assert.equal((await at(1900))?.options.length, 4);
+});
+
+test('a question nobody asked for in a while is read again, though the low screen is the one of the permission before', async () => {
+  const { pane, at } = lowReading(LOW_PERMISSION, capture('2.1.358-permission'));
+  const first = (await at(0))!;
+  await settled();
+  pane.tall = NEXT_PERMISSION;
+  const next = (await at(12_000))!;
+  assert.notEqual(next.fingerprint, first.fingerprint);
+  assert.deepEqual(pane.resizes, ['200', '15', '200', '15']);
+});
+
+test('a board that keeps asking makes the window of a question tall once, a poll during a hold counting too', async () => {
+  const { pane, exec, windows, at, madeTall } = lowReading(LOW_PERMISSION, capture('2.1.358-permission'));
+  assert.deepEqual(await madeTall(polls(0, 60_000)), [0]);
+  await windows.hold('mac', exec, '%1', () => at(68_000));
+  await settled();
+  assert.equal((await at(76_000))?.options.length, 4);
+  // The second pair is the hold's.
+  assert.deepEqual(pane.resizes, ['200', '15', '200', '15']);
+});
 
 test('a question cut in a low pane, its field open or not, shows no input box: its window is made tall', async () => {
   const cut = [

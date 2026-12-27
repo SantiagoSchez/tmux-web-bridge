@@ -239,6 +239,18 @@ A question SHALL show on the board, and take its answer, with every option, also
 - **THEN** the card offers every option the next time the board asks
 - **AND** the hub did not make the window taller during that minute
 
+#### Scenario: A question after a while with none, in a window of a few rows
+
+- **GIVEN** a board open for a minute on a window of 5 rows still marked as waiting for a permission the owner has allowed, whose command runs and which has no room for the agent's input box
+- **WHEN** the agent asks a question there
+- **THEN** the card offers every option within the next two times the board asks
+
+#### Scenario: Back to the board after another question that looks the same
+
+- **GIVEN** a permission in a window of 5 rows, read on the board, that the owner allows in the terminal with the board closed, and a second permission there that leaves the same 5 rows
+- **WHEN** the owner opens the board again after more than 10 seconds
+- **THEN** the card shows what the second permission asks for
+
 #### Scenario: A terminal that comes and goes while the question is read
 
 - **GIVEN** a window the hub made taller to read its question, which the owner opens in a terminal as low as before and closes at once

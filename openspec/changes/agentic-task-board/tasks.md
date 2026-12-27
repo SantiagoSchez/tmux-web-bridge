@@ -173,6 +173,19 @@ The automated review of the fix above: a failed reading was kept for good, and t
   - It showed that Copilot CLI's open field reads as an input box once a low pane hides the question's footer: `readBox` and `findInputBox` of `shared/agent-copilot.ts` now go by the rule over it, with a real capture of 8 rows. Left as it was: a working pane of about 6 rows or fewer that is still marked shows no box, so its next question can take up to 30 s to be read.
 - [x] R5.3 Commit the group with `/ka:commit` once the full test commands pass.
 
+## Fix of the owner's second review
+
+The owner asked to remove the limit R5.2 left: in a pane too low for the input box, a question could take up to 30 s to be read.
+
+- [x] P.1 Measure a real Claude Code at 48 columns and 3 to 8 rows: a permission, its command running, the next permission and a refused one. Output: what tells them apart.
+  - Claude Code 2.1.358: a permission stays still at every height; while the command runs, the row «Forming… (5s · ↓ 1 tokens)» is in sight at every height and changes every second; the whole input box shows only from 8 rows.
+- [x] P.2 Delegate this group to `ka-developer`: layer server, tasks P.3 to P.5, `design.md` (D18) and the delta of `task-agent-reply`.
+- [x] P.3 After a reading with no question, a low screen that changed and is the same at two polls running is read at once, and the waits start over. Verify in `server/src/answers.test.ts`, failing first, with captures of the real screens of P.1: the next question of the same mark is read within two polls after a minute of work, a screen that changes at every poll keeps its waits, and one that stays still after a reading with no question is not read at every poll.
+- [x] P.4 With a real Claude Code against a local fake model, at 48x5 and 48x3: how long the second question takes to be read after 40 s of an allowed command, and how many times the window was made tall. Copilot CLI the same way when its pane can stay marked while it works. Output: both numbers before and after the change.
+  - From the second permission drawn to its question read: Claude Code 2.1.358 at 48x5, from 23.6 to 29.5 s before and 3.5 to 4.4 s after; at 48x3, from 29.5 s to 3.5 s. Copilot CLI 1.0.129 at 48x5 and 48x3, from 13 s to 3 s. The window was made tall as many times as before, but for one more in a run at 48x3. Antigravity was not run.
+- [x] P.5 A reading is not kept for a pane no poll has asked about for `UNWATCHED_MS`. Verify in `server/src/answers.test.ts`, failing first: two permissions with the same 5 rows and mark, with no poll in between, and a board that keeps polling still makes the window tall once.
+- [x] P.6 Commit the group with `/ka:commit` once the full test commands pass.
+
 ## 12. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
@@ -195,7 +208,7 @@ The automated review of the fix above: a failed reading was kept for good, and t
 - [x] 14.1 Run `/opsx:verify agentic-task-board` and fix what it reports through the artifacts. If a file changed after group 12, run its test commands again and commit with `/ka:commit`.
 - [x] 14.2 Run `/ka:adversarial-review agentic-task-board`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions and ask its questions; its blockers go in a group «Fix of the review before the pull request».
 - [x] 14.3 Open the pull request with `/ka:commit --pr`.
-- [x] 14.4 Run `/ka:review-pr` in rounds, recording each one, until `ka review-rounds gate` passes; then offer the suggestions routed to `follow-up`.
+- [ ] 14.4 Run `/ka:review-pr` in rounds, recording each one, until `ka review-rounds gate` passes; then offer the suggestions routed to `follow-up`.
   - The fix of the owner's review took three rounds outside the budget (`--source human`): R4-01 to R4-03, then R5-01, then approved with no findings at 3190a52, where the gate passed. No follow-ups to offer.
 
 ## 15. Update the feature catalogue

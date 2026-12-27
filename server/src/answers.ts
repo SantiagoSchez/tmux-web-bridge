@@ -365,6 +365,10 @@ interface Reading {
   /** How many readings running in a tall window have given the same. */
   times: number;
   at: number;
+  /** The screen at its own size as last polled, and since when it has shown it. */
+  polled: { screen: string; since: number };
+  /** When the pane was last asked about. */
+  wanted: number;
 }
 
 /** The questions of the panes, read while some board shows them: one capture for the devices that ask at once. */
@@ -418,12 +422,19 @@ export class QuestionReader {
   /**
    * The menu of a pane, whole. Its window is made tall to read it again only when its mark is another
    * one, when its screen changes, or while the last reading may not be whole, and the last two ever
-   * less often while they give the same. Never while it shows its input box and no menu.
+   * less often while they give the same. After a reading with no question, a screen that changes and
+   * then stays is read without that wait: in a pane with no room for the input box, only movement
+   * tells a running command from the next question. Never while it shows its input box and no menu.
+   * A reading of a pane nobody has asked about for a while is read again: the next permission can leave
+   * the same low screen.
    */
   private async menu(host: string, exec: TmuxExec, pane: Pick<PaneInfo, 'id' | 'agent' | 'agentMark' | 'state' | 'since'>): Promise<Asked | null> {
+    const key = `${host} ${pane.id}`;
+    const kept = this.readings.get(key);
+    if (kept && this.now() - kept.wanted > UNWATCHED_MS) this.readings.delete(key);
+    else if (kept) kept.wanted = this.now();
     const agent = markedAgentOf(pane);
     if (!agent) return null;
-    const key = `${host} ${pane.id}`;
     // While a window is tall, and a moment after, the screen is not the one of the pane's own size.
     const held = this.windows.holds(host, pane.id);
     const screen = await screenOf(exec, pane.id);
@@ -435,12 +446,18 @@ export class QuestionReader {
       this.readings.delete(key);
       return null;
     }
+    /** Whether the screen moved after a reading with no question, and has stopped. */
+    let stopped = false;
     if (before) {
       if (!own) return before.asked;
-      const changed = before.screen !== still(agent, screen);
+      const now = still(agent, screen);
+      const changed = before.screen !== now;
       if (!changed && before.sure) return before.asked;
+      if (before.polled.screen !== now) before.polled = { screen: now, since: this.now() };
+      // Not a look right after another, as two devices give: a command at work has not moved yet then.
+      stopped = !before.asked && changed && this.now() - before.polled.since >= FRESH_MS;
       // A change is looked into at once the first time.
-      if (this.now() - before.at < retryAfter(changed ? before.times - 1 : before.times)) return before.asked;
+      if (!stopped && this.now() - before.at < retryAfter(changed ? before.times - 1 : before.times)) return before.asked;
     }
     return this.windows.hold(host, exec, pane.id, async (room, tall) => {
       const read = tall ? await readQuestion(exec, pane) : null;
@@ -454,9 +471,11 @@ export class QuestionReader {
         return asked;
       }
       const same = before && (before.asked && fingerprintOf(before.asked.prompt)) === (asked && fingerprintOf(asked.prompt));
-      const times = !tall ? 0 : same ? before.times + 1 : 1;
+      // What stopped moving starts the waits over.
+      const times = !tall ? 0 : same && !stopped ? before.times + 1 : 1;
       const sure = !tall || (asked !== null && (tall.drawn || times >= SURE_AFTER));
-      this.readings.set(key, { screen: still(agent, low), mark: pane.since, asked, sure, times, at: this.now() });
+      const shown = still(agent, low);
+      this.readings.set(key, { screen: shown, mark: pane.since, asked, sure, times, at: this.now(), polled: { screen: shown, since: this.now() }, wanted: this.now() });
       return asked;
     });
   }
