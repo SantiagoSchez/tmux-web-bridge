@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "pr": null,
+  "pr": 259,
   "budget": {
     "maxRounds": 3,
     "extensions": [],
@@ -22,6 +22,22 @@
         "question": 0,
         "nitpick": 1
       }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "836a072cc34ba3cfd82d32884b248987d642a942",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-27T21:28:07.381Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -38,8 +54,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "14a689d5bd41368cfd1d820f72e7e2b79dfb27fa",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -58,8 +74,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "14a689d5bd41368cfd1d820f72e7e2b79dfb27fa",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -78,8 +94,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "14a689d5bd41368cfd1d820f72e7e2b79dfb27fa",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -104,8 +120,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "14a689d5bd41368cfd1d820f72e7e2b79dfb27fa",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": "fix",
@@ -130,8 +146,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "14a689d5bd41368cfd1d820f72e7e2b79dfb27fa",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": "fix",
@@ -155,6 +171,32 @@
       "reopened": 0,
       "reason": null,
       "route": null,
+      "followUp": null
+    },
+    {
+      "line": 94,
+      "category": "correctness",
+      "reasoning": "`saved` is true for the whole edit form, not only for the saved folder, so pickSavedBase returns the saved branch for any repository (a script gave 'release/2.0' for a list with only 'main'). The drop-down says «ya no está en origin», which is false there, and a launch saved that way fails with `E base`. It is a SUGGESTION because the behaviour predates this pull request and the option is marked on screen.",
+      "triage": {
+        "holds": true,
+        "harm": "defect",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "`LaunchWorktreeFields` passes `saved={!!f.init.saved}` whatever folder is now chosen, so after moving an edited task or automation to another repository `pickSavedBase` still selects the old branch, the option wrongly says «ya no está en origin», and saving it unchanged makes the launch fail with «No existe la rama base … en origin» (unless the worktree's branch already exists)."
+      },
+      "id": "R2-01",
+      "severity": "SUGGESTION",
+      "path": "web/src/components/BaseBranch.tsx",
+      "symbol": "BaseBranchSelect",
+      "title": "Moving an edited task to a folder of another repository keeps its saved base branch chosen, though that origin never had it",
+      "origin": "pre-existing",
+      "round": 2,
+      "sha": "836a072cc34ba3cfd82d32884b248987d642a942",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
       "followUp": null
     }
   ],

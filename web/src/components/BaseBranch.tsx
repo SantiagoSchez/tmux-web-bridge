@@ -13,9 +13,9 @@ import { Select } from './Select';
  * has it, else the project's base; '' when the list is empty or could not be read, and the
  * task launches without a base. With `projectOption`, the first option, '', is «the
  * project's base at each run» (automations, tasks), and a list that could not be read leaves
- * `value` undefined (the saved base is kept). With `saved` too, `remembered` is the branch of
- * what is being edited: one origin no longer has is still offered, marked, so editing does not
- * drop it unseen.
+ * `value` undefined (see `launchBase`). With `saved` too, the target is the folder of what is
+ * being edited and `remembered` its saved branch: one origin no longer has is still offered,
+ * marked, so editing does not drop it unseen.
  */
 export function BaseBranchSelect(props: {
   hostId: string;

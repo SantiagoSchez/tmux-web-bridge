@@ -103,7 +103,8 @@ export function pickBase(remembered: string | undefined, list: BranchList): stri
 
 /**
  * The same where «the project's base at each run» can be chosen ('', the one offered with nothing
- * remembered). `saved`: the branch is that of a task being edited, which stays though origin lost it.
+ * remembered). `saved`: the folder is that of what is being edited and `remembered` its saved
+ * branch, which stays though origin lost it.
  */
 export function pickSavedBase(remembered: string | undefined, list: BranchList, saved: boolean): string | undefined {
   if (!list.repo) return undefined;

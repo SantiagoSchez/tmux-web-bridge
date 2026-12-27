@@ -211,6 +211,24 @@ export function machineFor(row: LaunchFolder, current: string, byHand: boolean, 
   return byHand && placeOn(row, current) ? { host: current, byHand: true } : { host: leastLoaded(row, loadOf), byHand: false };
 }
 
+/**
+ * Whether `row` is the folder of what is being edited, on whichever of its machines. The saved base
+ * branch of a new worktree belongs to it: another folder may be another repository.
+ */
+export function isSavedFolder(row: LaunchFolder | undefined, saved: SavedPlace | undefined): boolean {
+  return !!row && !!saved && !!rowOf([row], saved.host, saved.target);
+}
+
+/**
+ * The base branch a form saves for a new worktree: the one of its list (`listed`, where '' is the
+ * project's base and saves none), else, while the list is not read, `start`, the one the form started
+ * with: the remembered one of a new form, or the saved one of an edit, which only its own folder keeps.
+ */
+export function launchBase(listed: string | undefined, start: string | undefined, row: LaunchFolder | undefined, saved: SavedPlace | undefined): string | undefined {
+  if (listed !== undefined) return listed || undefined;
+  return !saved || isSavedFolder(row, saved) ? start : undefined;
+}
+
 /** The row where a machine opens a target; undefined when the list does not have it. */
 export function rowOf(rows: readonly LaunchFolder[], host: string, target: TaskTarget): LaunchFolder | undefined {
   return rowWith(rows, host, targetKey(target));

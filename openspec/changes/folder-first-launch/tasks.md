@@ -66,6 +66,15 @@
   - The extension on a public Trello board: with nothing chosen it shows the agent of the first connected machine, and one picked by hand stays. No fault.
 - [x] F.7 Run the full test commands and commit the group with `/ka:commit`
 
+## Fix of round 2
+
+- [x] G.1 Delegate this group to `ka-developer`: layers server (`shared/`) and web, finding R2-01, tasks G.2 and G.3, `design.md` (D7) and the delta of `worktree-base`
+- [x] G.2 R2-01: the saved base branch is kept, marked or unread, only while the folder of what is edited stays chosen. The rule is a function of `shared/launch-choices.ts`. Verify in `server/src/launch-choices.test.ts`, failing first
+- [x] G.3 The three forms that edit (an Inbox task, an automation, a scheduled message) use it, in the list of branches and in what they save when the list is not read
+- [x] G.4 Check the four scenarios of the requirement in the browser on an isolated hub, and write the result under this task
+  - Seen in Chrome at 1280 px, with a second repository whose origin has only `main`. An automation from `release/2.0` shows «Base del proyecto (main)» on the other folder, `release/2.0` again on its own and on its folder's other machine, and is saved on the other folder with no base. A task whose `release/1.9` is gone from origin shows «release/1.9 (ya no está en origin)» and keeps it when only its text changes; moved to the other folder, it is saved with none. A message moved while the branches of the other folder never arrive is saved with none. No fault.
+- [x] G.5 Run the full test commands and commit the group with `/ka:commit`
+
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

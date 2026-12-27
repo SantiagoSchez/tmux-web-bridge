@@ -164,16 +164,13 @@ export function TaskForm({
   const problem = f.worktreeOn && (handName !== undefined || wtName) ? worktreeNameProblem(wtName.trim()) : null;
   // A task written by hand is its text: a new worktree alone is not enough.
   const ready = !!f.finalTarget && (!!f.prompt.trim() || (f.worktreeOn && !own)) && !problem;
-  /** The base branch: the one picked ('' the project's), or the remembered one while the list is not read. */
-  const base = f.base === undefined ? keptBase : f.base || undefined;
-
   const fields = (): TaskEdit => {
     const worktree = f.worktreeOn ? wtName.trim() : undefined;
     return {
       host: f.hostId,
       target: f.finalTarget!,
       prompt: f.prompt.trim(),
-      ...(worktree ? { worktree, ...(base ? { base } : {}) } : {}),
+      ...(worktree ? { worktree, ...(f.finalBase ? { base: f.finalBase } : {}) } : {}),
       skipPermissions: f.skip,
       agent: f.agent,
     };
@@ -181,7 +178,7 @@ export function TaskForm({
 
   const remember = () => {
     if (task) return;
-    setPref('taskLaunch', { ...prefs.value.taskLaunch, [key]: { host: f.hostId, target: f.finalTarget!, name: f.row!.name, base: f.worktreeOn && base ? base : keptBase } });
+    setPref('taskLaunch', { ...prefs.value.taskLaunch, [key]: { host: f.hostId, target: f.finalTarget!, name: f.row!.name, base: f.worktreeOn && f.finalBase ? f.finalBase : keptBase } });
     // The box is hidden for the temporary folder: the choice it had before stays.
     if (!f.isTemp) setPref('taskWorktree', f.worktree);
     rememberLaunch(f.hostId, launchPlace(f.finalTarget!), f.agent);

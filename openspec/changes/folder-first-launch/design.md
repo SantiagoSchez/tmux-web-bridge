@@ -66,7 +66,7 @@ The text kept in «Nueva tarea» keeps its folder and its machine the same way w
 
 ### D7. The agent and the base branch follow the place
 
-Both already depend on the machine and the folder chosen (`agentProposal`, `proposedAgent`, the branches read from the place). They are read again when the proposal changes the machine. The remembered base branch is proposed while origin has it, on whatever machine. With no folder chosen, the agent is that of the machine «Nuevo espacio» would take (`referenceMachine`): the open window's, else the first that starts an agent; the extension, which knows no open window nor whether a command starts an agent, takes the first connected machine's default agent.
+Both already depend on the machine and the folder chosen (`agentProposal`, `proposedAgent`, the branches read from the place). They are read again when the proposal changes the machine. The remembered base branch is proposed while origin has it, on whatever machine. The saved base of what is edited is kept, marked when origin lost it, only while its own folder is chosen: on another folder it is one more remembered branch, and none is sent when the branches cannot be read. Without this, the form called «ya no está en origin» a branch the other repository never had, and the launch failed. With no folder chosen, the agent is that of the machine «Nuevo espacio» would take (`referenceMachine`): the open window's, else the first that starts an agent; the extension, which knows no open window nor whether a command starts an agent, takes the first connected machine's default agent.
 
 ### D8. No wiring change
 

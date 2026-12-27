@@ -6,6 +6,8 @@ import { launchPlace } from '../../../shared/launch-agents';
 import {
   chooseFolder,
   folderNotes,
+  isSavedFolder,
+  launchBase,
   launchFolders,
   NO_CHOICE,
   placeOn,
@@ -84,7 +86,7 @@ export function useLaunchFields(init: LaunchInit) {
   const [choice, setChoice] = useState(() => (saved ? startingChoice(savedFolders(hosts.value, saved), { saved }, loadOf) : NO_CHOICE));
   const [prompt, setPrompt] = useState(init.prompt ?? '');
   const [worktree, setWorktree] = useState(init.worktree ?? false);
-  /** '' is the project's base; undefined, the list is not read (the saved one is kept). */
+  /** What the base branch list shows: '' is the project's base; undefined, the list is not read. */
   const [base, setBase] = useState<string | undefined>(undefined);
   const [skip, setSkip] = useState(init.skipPermissions ?? false);
   /** The agent picked by hand, or the one a saved task has; undefined: the selector follows the folder. */
@@ -120,14 +122,16 @@ export function useLaunchFields(init: LaunchInit) {
   // With no folder chosen there is no place: it is the agent of the machine «Nuevo espacio» would take.
   const proposer = hostId || (proposingMachine(hosts.value.filter((h) => h.status === 'ok').map((h) => h.id)) ?? '');
   const agent = picked ?? agentProposal(proposer, finalTarget && launchPlace(finalTarget));
+  const onSavedFolder = isSavedFolder(row, saved);
+  const finalBase = launchBase(base, init.base, row, saved);
   const value: LaunchValue | null =
     (init.named === false || name.trim()) && hostId && folderTarget && prompt.trim()
-      ? { name: name.trim(), host: hostId, target: folderTarget, prompt: prompt.trim(), worktree, base: worktree ? (base === undefined ? init.base : base || undefined) : undefined, skipPermissions: skip, agent }
+      ? { name: name.trim(), host: hostId, target: folderTarget, prompt: prompt.trim(), worktree, base: worktree ? finalBase : undefined, skipPermissions: skip, agent }
       : null;
   const setFolder = (key: string) => setChoice((now) => chooseFolder(rows, now, key, loadOf));
   const setMachine = (host: string) => setChoice((now) => ({ ...now, host, byHand: true }));
 
-  return { init, name, setName, hostId, prompt, setPrompt, worktree, worktreeOn, setWorktree, base, setBase, skip, setSkip, agent, picked, setAgent: setPicked, targets, rows, row, place, setFolder, setMachine, finalTarget, isTemp, value, failed };
+  return { init, name, setName, hostId, prompt, setPrompt, worktree, worktreeOn, setWorktree, base, setBase, finalBase, onSavedFolder, skip, setSkip, agent, picked, setAgent: setPicked, targets, rows, row, place, setFolder, setMachine, finalTarget, isTemp, value, failed };
 }
 
 export type LaunchFields = ReturnType<typeof useLaunchFields>;
@@ -199,7 +203,7 @@ export function LaunchWorktreeFields({
   label: ComponentChildren;
   /** The field that names the worktree, in the forms that let the owner name it. */
   name?: ComponentChildren;
-  /** The base branch proposed, while origin has it (see BaseBranchSelect). */
+  /** The base branch proposed, while origin has it, and on the folder it was saved for also when not (see BaseBranchSelect). */
   remembered?: string;
   projectOption?: boolean;
 }) {
@@ -212,7 +216,7 @@ export function LaunchWorktreeFields({
         </label>
       )}
       {f.worktreeOn && name}
-      {f.worktreeOn && <BaseBranchSelect hostId={f.hostId} target={f.finalTarget} remembered={remembered} value={f.base} onChange={f.setBase} projectOption={projectOption} saved={!!f.init.saved} />}
+      {f.worktreeOn && <BaseBranchSelect hostId={f.hostId} target={f.finalTarget} remembered={remembered} value={f.base} onChange={f.setBase} projectOption={projectOption} saved={f.onSavedFolder} />}
     </>
   );
 }

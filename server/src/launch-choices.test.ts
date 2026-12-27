@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { folderKey, spaceName } from '../../shared/launch.js';
 import { launchPlace, proposedAgent, rememberAgent } from '../../shared/launch-agents.js';
-import { folderNotes, launchFolders, leastLoaded, missingFolders, machineFor, placeOn, rememberedFolder, rowOf, storedTaskLaunch, TEMP_KEY, targetKey, chooseFolder, NO_CHOICE, rememberedBase, savedFolders, startingChoice, worktreeBaseKey, type LaunchFolder } from '../../shared/launch-choices.js';
+import { folderNotes, launchFolders, leastLoaded, missingFolders, machineFor, placeOn, rememberedFolder, rowOf, storedTaskLaunch, TEMP_KEY, targetKey, chooseFolder, NO_CHOICE, rememberedBase, savedFolders, startingChoice, worktreeBaseKey, isSavedFolder, launchBase, type LaunchFolder } from '../../shared/launch-choices.js';
 import type { ExtHostTargets } from '../../shared/types.js';
+import { pickSavedBase } from '../../shared/worktree.js';
 
 const host = (over: Partial<ExtHostTargets> = {}): ExtHostTargets => ({ id: 'dev-box', name: 'Dev box', status: 'ok', spaces: [], ...over });
 test('a target has one key: the temporary folder\'s, or its folder\'s, which the extension stores', () => {
@@ -546,4 +547,88 @@ test('the base remembered for a row is that of the chosen machine, else of anoth
   assert.equal(rememberedBase({}, shop, 'mac'), undefined);
   assert.equal(rememberedBase({ [onLinux]: 'develop' }, undefined, 'mac'), undefined);
   assert.equal(rememberedBase({ [onLinux]: 'develop' }, launchFolders(TWO, true)[0], 'mac'), undefined);
+});
+
+// ---------------------------------------------------------------- the base branch of what is being edited
+
+/** An automation for «shop», saved on «mac», with the list it opens with. */
+const EDITED = { host: 'mac', target: { folder: '/Users/dev/shop' } };
+const editedRows = () => launchFolders(TWO, true, EDITED);
+const shopRow = (rows: LaunchFolder[]) => rowLabelled(rows, 'shop · 2 máquinas');
+const apiRow = (rows: LaunchFolder[]) => rowLabelled(rows, 'api · 2 máquinas');
+const ONLY_MAIN = { repo: true, base: 'main', branches: ['main'] };
+
+test('the folder of what is being edited is its own on whichever of its machines it shows', () => {
+  const row = shopRow(editedRows());
+  assert.deepEqual(hostsOf(row), ['linux-box', 'mac']);
+  assert.equal(isSavedFolder(row, EDITED), true);
+  assert.equal(isSavedFolder(row, { host: 'linux-box', target: { folder: '/home/dev/shop' } }), true);
+});
+
+test('another folder is not that of what is being edited, on its machine or on another', () => {
+  const rows = editedRows();
+  assert.equal(isSavedFolder(apiRow(rows), EDITED), false);
+  assert.equal(isSavedFolder(rowLabelled(rows, 'blog · mac'), EDITED), false);
+});
+
+test('the same path on another machine is not the saved folder when it is another row', () => {
+  const saved = { host: 'mac', target: { folder: '/srv/site' } };
+  const rows = launchFolders([machine('linux-box', loose('web', '/srv/site')), machine('mac', loose('shop', '/srv/site'))], false, saved);
+  assert.equal(isSavedFolder(rowLabelled(rows, 'shop · mac'), saved), true);
+  assert.equal(isSavedFolder(rowLabelled(rows, 'web · linux-box'), saved), false);
+});
+
+test('a saved place on a machine without connection makes the row it joins its own folder', () => {
+  const saved = { host: 'old-box', target: { folder: '/srv/shop' } };
+  const rows = launchFolders(TWO, false, saved);
+  const row = rows.find((r) => hostsOf(r).includes('old-box'))!;
+  assert.deepEqual(hostsOf(row), ['linux-box', 'mac', 'old-box']);
+  assert.equal(isSavedFolder(row, saved), true);
+});
+
+test('before the targets arrive the only row is the folder of what is being edited', () => {
+  for (const saved of [EDITED, { host: 'mac', target: { folder: '/Users/dev/projects', sub: 'shop' } }]) {
+    assert.equal(isSavedFolder(savedFolders(KNOWN, saved)[0], saved), true, JSON.stringify(saved));
+  }
+});
+
+test('the temporary folder is the saved one only for what was saved in it', () => {
+  const inTemp = { host: 'mac', target: { temp: true as const } };
+  const rows = launchFolders(TWO, true, inTemp);
+  assert.equal(isSavedFolder(rows.find((r) => r.key === TEMP_KEY), inTemp), true);
+  assert.equal(isSavedFolder(apiRow(rows), inTemp), false);
+  assert.equal(isSavedFolder(editedRows().find((r) => r.key === TEMP_KEY), EDITED), false);
+});
+
+test('with nothing chosen, or nothing being edited, there is no saved folder', () => {
+  assert.equal(isSavedFolder(undefined, EDITED), false);
+  assert.equal(isSavedFolder(shopRow(editedRows()), undefined), false);
+});
+
+test('moved to another folder the saved base is one more remembered branch, and back on its own it stays', () => {
+  const rows = editedRows();
+  const loadsOf = loads({});
+  const own = startingChoice(rows, { saved: EDITED }, loadsOf);
+  const moved = chooseFolder(rows, own, apiRow(rows).key, loadsOf);
+  const back = chooseFolder(rows, moved, shopRow(rows).key, loadsOf);
+  const offered = [own, moved, back].map((c) => pickSavedBase('release/2.0', ONLY_MAIN, isSavedFolder(rows.find((r) => r.key === c.row), EDITED)));
+  assert.deepEqual(offered, ['release/2.0', '', 'release/2.0']);
+});
+
+test('the base picked in the list is the one saved, the project\'s being none', () => {
+  const rows = editedRows();
+  assert.equal(launchBase('develop', 'release/2.0', apiRow(rows), EDITED), 'develop');
+  assert.equal(launchBase('', 'release/2.0', shopRow(rows), EDITED), undefined);
+});
+
+test('while the branches are not read an edit keeps its saved base only on its own folder', () => {
+  const rows = editedRows();
+  assert.equal(launchBase(undefined, 'release/2.0', shopRow(rows), EDITED), 'release/2.0');
+  assert.equal(launchBase(undefined, 'release/2.0', apiRow(rows), EDITED), undefined);
+});
+
+test('while the branches are not read a new form keeps the remembered base on any folder', () => {
+  const rows = launchFolders(TWO, true);
+  assert.equal(launchBase(undefined, 'develop', apiRow(rows), undefined), 'develop');
+  assert.equal(launchBase(undefined, 'develop', shopRow(rows), undefined), 'develop');
 });
