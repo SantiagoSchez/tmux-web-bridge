@@ -45,9 +45,14 @@
 
 ## 6. Check on real screens
 
-- [ ] 6.1 With a hub of its own (its data folder, port and `TMUX_TMPDIR`), two machines that share some folders and one without connection: go through the scenarios of `launch-place` in the four forms of the panel, at 1280 px and at 360 px, and write the result under this task
-- [ ] 6.2 With the same hub and the extension built from the branch in Chrome: the dialog on a card, with a memory saved by the released version, and against a hub that gives no loads. Write the result under this task
-- [ ] 6.3 Fix what they show, test-first where it is logic, and commit with `/ka:commit` once the tests touched pass; with nothing to fix, say so here
+- [x] 6.1 With a hub of its own (its data folder, port and `TMUX_TMPDIR`), two machines that share some folders and one without connection: go through the scenarios of `launch-place` in the four forms of the panel, at 1280 px and at 360 px, and write the result under this task
+  - Seen in Chrome on «Nueva tarea», the form of a card, the edit of a queued task, «Programar mensaje» and an automation, at both widths: the grouped folders, the least loaded machine proposed, the machine chosen by hand kept while the next folder is on it, the path and count of each machine, the limit exceeded in red, the notes of the machines left out, and nothing chosen when no machine is connected. A task and an automation of a machine that lost its connection show it and are saved on it.
+  - The last place of a card's board was written by hand in the browser's memory, as the test hub has no Trello account: the task of a card was not added from the panel. The machines without a connection, or whose folders could not be read, came in part from an answer replaced in the page.
+  - Two faults: with no folder chosen the machine field of the system's selector showed blank, and at 360 px the folder path of an automation's card made the settings scroll sideways.
+- [x] 6.2 With the same hub and the extension built from the branch in Chrome: the dialog on a card, with a memory saved by the released version, and against a hub that gives no loads. Write the result under this task
+  - Seen on a public Trello board, with a stand-in between the extension and the test hub that answered the card and the added task: no folder at first, the same choices as the panel, the task sent with the folder of the chosen machine, and the next card with the folder and the base branch remembered on the least loaded machine. A memory of the released version finds its folder, with its machine connected or not, and the temporary one. Without loads the machines show no count. Not seen on a GitHub issue. No fault.
+- [x] 6.3 Fix what they show, test-first where it is logic, and commit with `/ka:commit` once the tests touched pass; with nothing to fix, say so here
+  - Both faults are of the page alone (`Select.tsx` and `styles.css`), which has no test runner: seen again in Chrome after the fix
 
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

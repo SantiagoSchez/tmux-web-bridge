@@ -5680,6 +5680,10 @@ textarea.text-input {
 .automation .setting-text p {
   margin: 2px 0 0;
 }
+/* A long folder path breaks instead of making the settings scroll sideways. */
+.automation .setting-text {
+  overflow-wrap: anywhere;
+}
 .auto-run.auto-error {
   color: var(--red);
 }

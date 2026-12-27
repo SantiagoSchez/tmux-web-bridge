@@ -47,8 +47,10 @@ function NativeSelect(p: SelectProps) {
     if (o.group && last && 'items' in last && last.group === o.group) last.items.push(o);
     else parts.push(o.group ? { group: o.group, items: [o] } : o);
   }
+  // The option says that it is the chosen one, and not only the select: a select with nothing chosen
+  // already reads as '', so its value '' is never set and a disabled option stays unshown.
   const option = (o: SelectOption, i: number) => (
-    <option key={`${i}:${o.value}`} value={o.value} disabled={o.disabled}>
+    <option key={`${i}:${o.value}`} value={o.value} disabled={o.disabled} selected={o.value === p.value}>
       {o.label}
     </option>
   );
