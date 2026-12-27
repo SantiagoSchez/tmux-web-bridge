@@ -966,14 +966,18 @@ test('a board that keeps asking makes the window of a question tall once, a poll
 
 // Two permissions in a row can leave the same rows in a low pane: only tmux tells that the window wrote.
 
-for (const [board, moments] of [
-  ['that keeps asking', polls(10_000, 14_000)],
-  ['closed for a few seconds', [11_000, 13_000, 15_000]],
+for (const [board, quiet, moments] of [
+  ['that keeps asking', polls(2000, 4000), polls(10_000, 14_000)],
+  ['closed for a few seconds', polls(2000, 4000), [11_000, 13_000, 15_000]],
+  ['back 8 s after the reading', [], [8000, 10_000, 12_000]],
+  ['that has not asked again since the reading', [], polls(2000, 6000)],
 ] as const) {
   test(`a second permission that leaves the same rows is read by a board ${board}, once the window stops writing`, async () => {
     const { pane, at, madeTall } = lowReading(LOW_PERMISSION, capture('2.1.358-permission'));
     const first = (await at(0))!;
-    assert.deepEqual(await madeTall(polls(2000, 4000)), []);
+    // The window is back, and its program has drawn itself there.
+    await settled();
+    assert.deepEqual(await madeTall([...quiet]), []);
     pane.written = Number(pane.written) + 1;
     pane.tall = NEXT_PERMISSION;
     assert.deepEqual(await madeTall([...moments]), [moments[1]]);
@@ -981,6 +985,53 @@ for (const [board, moments] of [
     assert.deepEqual(await madeTall(polls(18_000, 60_000)), []);
   });
 }
+
+test('a program that draws itself late once its window is put back has not asked another question', async () => {
+  const { pane, madeTall } = lowReading(LOW_PERMISSION, capture('2.1.358-permission'));
+  // tmux tells a program of its new size up to 250 ms late.
+  pane.drawsAfter = 250;
+  assert.deepEqual(await madeTall(polls(0, 30_000)), [0]);
+});
+
+test('a window made tall again right after a reading, as by a button of a notice, is put back before the reading looks at it', async () => {
+  const { pane, exec, windows, at, madeTall } = lowReading(LOW_PERMISSION, capture('2.1.358-permission'));
+  pane.drawsAfter = 250;
+  await at(0);
+  await windows.hold('mac', exec, '%1', async () => {});
+  assert.equal(pane.resizes.length, 4);
+  assert.deepEqual(await madeTall(polls(2000, 30_000)), []);
+});
+
+/** The look at when a window wrote that follows a reading, on its way to tmux and back. */
+function lookingAfter(exec: TmuxExec, look: (out: string) => Promise<string>) {
+  const run = exec.run.bind(exec);
+  exec.run = async (args: string[]) => (args.at(-1) === '#{window_activity}' ? look(await run(args)) : run(args));
+}
+
+test('a look after the reading that fails leaves it to the next poll to say when the window had written', async () => {
+  const { pane, exec, at, madeTall } = lowReading(LOW_PERMISSION, capture('2.1.358-permission'));
+  lookingAfter(exec, () => Promise.reject(new Error('ssh: timed out')));
+  await at(0);
+  await settled();
+  assert.deepEqual(await madeTall(polls(2000, 4000)), []);
+  pane.written = Number(pane.written) + 1;
+  pane.tall = NEXT_PERMISSION;
+  assert.deepEqual(await madeTall(polls(6000, 10_000)), [8000]);
+});
+
+test('a second permission is told apart though the look after the reading is answered after the next poll', async () => {
+  const { pane, exec, at, madeTall } = lowReading(LOW_PERMISSION, capture('2.1.358-permission'));
+  let answer!: () => void;
+  const answered = new Promise<void>((resolve) => (answer = resolve));
+  lookingAfter(exec, (out) => answered.then(() => out));
+  await at(0);
+  await settled();
+  pane.written = Number(pane.written) + 1;
+  pane.tall = NEXT_PERMISSION;
+  assert.deepEqual(await madeTall([2000]), []);
+  answer();
+  assert.deepEqual(await madeTall(polls(4000, 8000)), [4000]);
+});
 
 test('a window that writes all the time is not made tall again for the same rows', async () => {
   const { pane, madeTall } = lowReading(LOW_PERMISSION, capture('2.1.358-permission'));

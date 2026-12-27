@@ -99,6 +99,12 @@ export class TallWindows {
     return (this.back.get(`${host} ${pane}`) ?? 0) > Date.now();
   }
 
+  /** Resolves once a pane is at its own size and has had its time to draw itself there. It keeps no process alive. */
+  async drawnBack(host: string, pane: string): Promise<void> {
+    do await new Promise<void>((resolve) => setTimeout(resolve, REDRAW.step).unref());
+    while (this.holds(host, pane));
+  }
+
   private turn<T>(host: string, run: () => Promise<T>): Promise<T> {
     const next = (this.turns.get(host) ?? Promise.resolve()).then(run, run);
     this.turns.set(host, next);

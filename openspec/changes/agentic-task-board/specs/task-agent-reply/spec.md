@@ -181,7 +181,7 @@ When the agent asks several questions at once, the task SHALL show the one the a
 
 ### Requirement: A question is read whole whatever the height of its window
 
-A question SHALL show on the board, and take its answer, with every option, also when its window is too low to draw them all, as a phone's keyboard leaves it. When no terminal shows that window, the hub SHALL make it taller while it reads the question, once per question unless the reading fails, or types the answer, and SHALL leave it as it was. It SHALL never change the size of a window that some terminal shows, nor of one whose size the owner fixed.
+A question SHALL show on the board, and take its answer, with every option, also when its window is too low to draw them all. When no terminal shows that window, the hub SHALL make it taller while it reads or types there, and then leave it as it was. It SHALL read a question again only when the reading may have failed, its window changed since or no board asked for 10 seconds, ever less often while it is the same. It SHALL never resize a window a terminal shows or whose size the owner fixed.
 
 #### Scenario: A question longer than its window
 
@@ -248,7 +248,7 @@ A question SHALL show on the board, and take its answer, with every option, also
 #### Scenario: Back to the board after another question that looks the same
 
 - **GIVEN** a permission in a window of 5 rows, read on the board, that the owner allows in the terminal with the board closed, and a second permission there that leaves the same 5 rows
-- **WHEN** the owner opens the board again
+- **WHEN** the owner opens the board again 4 seconds after the first permission was read
 - **THEN** the card shows what the second permission asks for within the next three times the board asks
 
 #### Scenario: The same rows while the board is open
@@ -257,6 +257,18 @@ A question SHALL show on the board, and take its answer, with every option, also
 - **WHEN** no time the board asks finds other rows in between
 - **THEN** the card shows what the second permission asks for within the next three times the board asks
 - **AND** the hub makes the window taller once for it
+
+#### Scenario: Another pane of the window never stops writing
+
+- **GIVEN** a permission in a low pane of a split window whose other pane writes every second, allowed with the board closed, and a second permission there that leaves the same rows
+- **WHEN** the owner opens the board again 10 seconds or more after it last asked
+- **THEN** the card shows what the second permission asks for
+
+#### Scenario: Another pane of the window writes now and then
+
+- **GIVEN** a board open on a permission in a low pane of a split window
+- **WHEN** the program of the other pane writes something every few seconds
+- **THEN** the hub makes the window taller again for that permission ever less often, until 30 seconds pass between two times
 
 #### Scenario: A terminal that comes and goes while the question is read
 

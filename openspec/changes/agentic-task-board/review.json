@@ -118,6 +118,22 @@
         "question": 1,
         "nitpick": 1
       }
+    },
+    {
+      "n": 8,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "d07bca0bbe57a6368e0de71af3b2ded64162ebad",
+      "counted": false,
+      "source": "human",
+      "at": "2026-12-27T12:05:57.743Z",
+      "counts": {
+        "critical": 0,
+        "required": 2,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -484,15 +500,15 @@
       "origin": "introduced",
       "round": 7,
       "sha": "d3d084c5ce09537299d7d2060a76772bfe744b2f",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 8,
       "reopened": 0,
       "reason": null,
       "route": null,
       "followUp": null
     },
     {
-      "line": 434,
+      "line": 469,
       "category": "correctness",
       "reasoning": null,
       "triage": null,
@@ -500,7 +516,7 @@
       "severity": "REQUIRED",
       "path": "server/src/answers.ts",
       "symbol": "QuestionReader.menu",
-      "title": "¿Es aceptable que la tarjeta siga con el permiso anterior si el tablero vuelve antes de 10 s y las filas son las mismas?",
+      "title": "La tarjeta sigue con el permiso anterior si ninguna consulta cae entre su lectura y el segundo permiso",
       "origin": "introduced",
       "round": 7,
       "sha": "d3d084c5ce09537299d7d2060a76772bfe744b2f",
@@ -524,10 +540,30 @@
       "origin": "introduced",
       "round": 7,
       "sha": "d3d084c5ce09537299d7d2060a76772bfe744b2f",
+      "state": "fixed",
+      "fixedIn": 8,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R8-01",
+      "severity": "REQUIRED",
+      "path": "openspec/changes/agentic-task-board/specs/task-agent-reply/spec.md",
+      "symbol": "A question is read whole whatever the height of its window",
+      "line": 184,
+      "title": "El requisito y server-standards.md dicen que la ventana se agranda una vez por pregunta, y ahora también se relee cuando la ventana escribe",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "artifacts",
+      "round": 8,
+      "sha": "d07bca0bbe57a6368e0de71af3b2ded64162ebad",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
+      "triage": null,
       "route": null,
       "followUp": null
     }

@@ -13,6 +13,8 @@ export function lowPane(low: string, tall: string) {
     rows: 15,
     /** When its window last wrote, as tmux gives it: another value each time it does. */
     written: 100 as number | '',
+    /** How long after a resize its program draws itself, in ms: at once unless a test says otherwise. */
+    drawsAfter: 0,
     /** The heights its window was asked to have. */
     resizes: [] as string[],
     /** What was typed into it, and the height it had then. */
@@ -27,10 +29,13 @@ export function lowPane(low: string, tall: string) {
       pane.resizes.push(rows);
       pane.rows = Number(rows);
       // Its program draws itself in the new size.
-      if (pane.written !== '') pane.written++;
+      const draws = () => pane.written !== '' && pane.written++;
+      if (pane.drawsAfter) setTimeout(draws, pane.drawsAfter);
+      else draws();
       return args.includes('capture-pane') ? before : args.includes('display-message') ? 'layout\n' : '';
     }
     if (args[0] === 'display-message') {
+      if (args.at(-1) === '#{window_activity}') return `${pane.written}\n`;
       if (args.includes('capture-pane')) return `${pane.written}\n${await run(args.slice(args.indexOf('capture-pane')))}`;
       return args.includes('list-panes') ? `%1 @1 ${pane.clients} ${pane.rows} 1 0 ${pane.rows} layout\n%1\nlatest\n` : `${pane.clients} ${pane.rows}\n`;
     }

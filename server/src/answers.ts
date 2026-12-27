@@ -367,8 +367,13 @@ interface Reading {
   at: number;
   /** The screen at its own size as last polled, and since when it has shown it. */
   polled: { screen: string; since: number };
-  /** When its window wrote last, as polled first and last since the reading, and since when tmux has said the latter. */
-  written?: { first: string; last: string; since: number };
+  /**
+   * When its window had written last once it was back at its size and drawn: null while the hub looks,
+   * and with none the next poll gives it.
+   */
+  baseline?: string | null;
+  /** What the polls since the reading have said of when it wrote last, and since when they say it. */
+  written?: { at: string; since: number };
   /** When the pane was last asked about. */
   wanted: number;
 }
@@ -465,11 +470,10 @@ export class QuestionReader {
       if (!own) return before.asked;
       const now = still(agent, screen);
       const changed = before.screen !== now;
-      // Its first value is taken a poll after the reading: putting the window back made the program write.
-      before.written ??= { first: written, last: written, since: this.now() };
-      if (before.written.last !== written) Object.assign(before.written, { last: written, since: this.now() });
+      if (before.written?.at !== written) before.written = { at: written, since: this.now() };
+      if (before.baseline === undefined) before.baseline = written;
       // A low pane can show the same rows for another question: its window wrote, and has stopped.
-      const wrote = !!before.asked && !changed && written !== before.written.first && this.now() - before.written.since >= FRESH_MS;
+      const wrote = !!before.asked && !changed && before.baseline !== null && written !== before.baseline && this.now() - before.written.since >= FRESH_MS;
       if (!changed && !wrote && before.sure) return before.asked;
       if (before.polled.screen !== now) before.polled = { screen: now, since: this.now() };
       // Not a look right after another, as two devices give: a command at work has not moved yet then.
@@ -477,7 +481,9 @@ export class QuestionReader {
       // A change is looked into at once the first time.
       if (!stopped && this.now() - before.at < retryAfter(changed || wrote ? before.times - 1 : before.times)) return before.asked;
     }
-    return this.windows.hold(host, exec, pane.id, async (room, tall) => {
+    /** The reading kept of a window made tall. */
+    let made: Reading | undefined;
+    const menu = await this.windows.hold(host, exec, pane.id, async (room, tall) => {
       const drawn = tall ? await screenOf(exec, pane.id) : null;
       const read = drawn === null ? null : menuOf(agent, drawn);
       // A terminal may have come to the window while it was read.
@@ -496,9 +502,26 @@ export class QuestionReader {
       const times = !tall ? 0 : same && (!stopped || nothingAsked) ? before.times + 1 : 1;
       const sure = !tall || (asked !== null && (tall.drawn || times >= SURE_AFTER));
       const shown = still(agent, low);
-      this.readings.set(key, { screen: shown, mark: pane.since, asked, sure, times, at: this.now(), polled: { screen: shown, since: this.now() }, wanted: this.now() });
+      const reading: Reading = { screen: shown, mark: pane.since, asked, sure, times, at: this.now(), polled: { screen: shown, since: this.now() }, wanted: this.now(), baseline: tall ? null : undefined };
+      this.readings.set(key, reading);
+      if (tall) made = reading;
       return asked;
     });
+    // Not waited for: the question is read, and the window is back.
+    if (made) void this.lookBack(host, exec, pane.id, made);
+    return menu;
+  }
+
+  /**
+   * Gives a reading when its window had written last once it was back at its size and drawn, with no
+   * poll to wait for: another question that is there by the next one is then told apart.
+   */
+  private async lookBack(host: string, exec: TmuxExec, pane: string, reading: Reading): Promise<void> {
+    await this.windows.drawnBack(host, pane);
+    reading.baseline = await exec.run(['display-message', '-p', '-t', pane, '#{window_activity}']).then(
+      (out) => out.trim(),
+      () => undefined,
+    );
   }
 
   /** What `asksNothing` says of a pane, looked at once for the devices that ask at once. */

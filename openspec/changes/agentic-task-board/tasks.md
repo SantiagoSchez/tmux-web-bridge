@@ -198,6 +198,16 @@ The automated review of the fix above: every stop of the screen started the wait
   - Claude Code 2.1.358 at 48x5 and 48x3, from the first permission allowed to the second one read, with a command of 1 s: 4.7 s with the board open and 9.7 s with it closed for 7 s, where it never came in 60 s before; the window was made tall once. A permission that waits 60 s: once. Left as it is: a first permission allowed in the 2 s between its reading and the next poll, whose second leaves the same rows, stays on the card until the window writes again or nobody asks for 10 s; its answer is refused.
 - [x] R7.4 Commit the group with `/ka:commit` once the full test commands pass.
 
+## Fix of round 8
+
+The automated review of the fix above: the time the window wrote was first taken at the poll after the reading, so a second permission already there at that poll was not told apart (R7-02, still open), and the requirement and the server standards said that a window is made taller once per question (R8-01).
+
+- [x] R8.1 Delegate this group to `ka-developer`: layer server, findings R7-02 and R8-01, tasks R8.2 and R8.3, `design.md` (D18) and the delta of `task-agent-reply`.
+- [x] R8.2 The first value of `window_activity` is taken when the window is back at its size and drawn again, with no poll needed. Verify in `server/src/answers.test.ts`, failing first: a board that comes back after 8 s with no poll between, and one that stays open while the permission is allowed before its first poll, both show the second permission; the question is still read once while nothing else is written.
+- [x] R8.3 Measure with a real Claude Code at 48x5 (board back after 4 and 8 s, permission allowed right after the reading) and with a real Copilot CLI (whether two permissions in a row leave the same low rows). Output: when the second permission is read, and how many times the window was made taller.
+- [x] R8.4 The requirement, D18, the server standards and the catalogue say when a question is read again. Output: the texts changed.
+- [x] R8.5 Commit the group with `/ka:commit` once the full test commands pass.
+
 ## 12. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
