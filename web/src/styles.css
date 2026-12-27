@@ -5072,15 +5072,6 @@ textarea.text-input {
 .tb .task-form-sheet .dim {
   color: var(--tb-dim);
 }
-.tb-new-place {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 8px 10px;
-}
-.tb-new-place > p {
-  grid-column: 1 / -1;
-  margin: 0;
-}
 .link-btn.tb-bring {
   align-self: flex-start;
   display: inline-flex;

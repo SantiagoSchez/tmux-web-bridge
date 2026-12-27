@@ -259,7 +259,7 @@ export function planQueue(tasks: BoardTask[], settings: TaskSettings, machines: 
       continue;
     }
     if (plan.launch) continue;
-    if (settings.paused) plan.waiting[t.id] = 'La cola está en pausa';
+    if (settings.paused) plan.waiting[t.id] = 'la cola está en pausa';
     else plan.launch = t.id;
   }
   return plan;

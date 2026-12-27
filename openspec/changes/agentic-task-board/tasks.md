@@ -253,9 +253,11 @@ The owner asked for it while trying the branch (D15, D22, D23).
 
 ## Change of scope: the whole of it on a real tmux
 
-- [ ] W.1 On an isolated hub with its own tmux server, data folder and port, with stand-ins for the agents: a window opened by hand gets its card, asks and is answered from the board, closes and goes to Done, and comes back when its agent works again; a window with two agents; a task that launches meanwhile. Output: what each one gave.
-- [ ] W.2 In a browser, at 390 and 1440 px, light and dark: the board with sessions and tasks, «Límites de la cola», and the machine field below, at and over the limit in «Nueva tarea», «¿En qué máquina?» and the extension's dialog, with «Ejecutar ya» launching over the limit. Output: the screenshots looked at and what was fixed.
-- [ ] W.3 Commit the group with `/ka:commit`, when something changed.
+- [x] W.1 On an isolated hub with its own tmux server, data folder and port, with stand-ins for the agents: a window opened by hand gets its card, asks and is answered from the board, closes and goes to Done, and comes back when its agent works again; a window with two agents; a task that launches meanwhile. Output: what each one gave.
+  - Every scenario of board-sessions, and those of the limits, the queue and Done, on the real hub with two machines (one through a fake ssh) and stand-ins for the agents: as written. One fault: once its agent quit, the card of a session took the name of the shell («bash»). It now keeps the last one it had with its agent.
+- [x] W.2 In a browser, at 390 and 1440 px, light and dark: the board with sessions and tasks, «Límites de la cola», and the machine field below, at and over the limit in «Nueva tarea», «¿En qué máquina?» and the extension's dialog, with «Ejecutar ya» launching over the limit. Output: the screenshots looked at and what was fixed.
+  - Looked at in the four combinations, the built extension included, its page a local stand-in. Fixed: in «Nueva tarea» the machine field shared its row with the folder and cut the load at both sizes; each has its own row. The board, the detail, the limits and the dialog: nothing cut.
+- [x] W.3 Commit the group with `/ka:commit`, when something changed.
 
 ## 12. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

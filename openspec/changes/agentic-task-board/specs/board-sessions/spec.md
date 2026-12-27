@@ -32,7 +32,7 @@ A window where an agent runs (Claude Code, Antigravity or Copilot CLI) and that 
 
 ### Requirement: A session's card follows its window
 
-The card of a session SHALL show the name of its window as its title, «Sesión» and its space as its origin, its agent, its machine, and the folder and branch where the agent works, each as it is now while the window is open and as it was last once it is closed. It SHALL offer what a launched task offers in Doing: its state, its question and its answers, its terminal, the box to write to its agent, «Ver ventana» and «Hecha». It SHALL NOT offer to edit it or show anything asked for.
+The card of a session SHALL show the name of its window as its title, «Sesión» and its space as its origin, its agent, its machine, and the folder and branch where the agent works, each as it is now while its agent is in the window and as it was last after that. It SHALL offer what a launched task offers in Doing: its state, its question and its answers, its terminal, the box to write to its agent, «Ver ventana» and «Hecha». It SHALL NOT offer to edit it or show anything asked for.
 
 #### Scenario: The window is renamed
 
@@ -77,7 +77,7 @@ The card of a session SHALL move to Done when the owner presses «Hecha», when 
 
 - **GIVEN** the card of a session whose window keeps a shell under the agent
 - **WHEN** the owner quits the agent and 30 seconds pass
-- **THEN** the card moves to Done, and the window stays open
+- **THEN** the card moves to Done with the name the window had while the agent was there, and the window stays open
 
 #### Scenario: The agent restarts
 

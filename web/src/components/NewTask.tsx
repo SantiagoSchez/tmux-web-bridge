@@ -120,9 +120,7 @@ export function NewTask({ close }: { close: () => void }) {
           <span class="dim small">Quién la hace</span>
           <AgentPicker label="Quién la hace" value={f.agent} onChange={f.setAgent} />
         </div>
-        <div class="tb-new-place">
-          <LaunchPlaceFields f={f} />
-        </div>
+        <LaunchPlaceFields f={f} />
         {f.host?.foldersError && <p class="settings-state small">No se han podido leer las carpetas: {f.host.foldersError}</p>}
         <LaunchWorktreeFields
           f={f}

@@ -848,7 +848,7 @@ test(
     await r.board.add(request(issue(1)));
     await r.board.add(request(issue(2), 'queue', 'mac'));
     await Promise.all(settled);
-    assert.equal(find(r, r.board.list[0].id).waiting, 'La cola está en pausa');
+    assert.equal(find(r, r.board.list[0].id).waiting, 'la cola está en pausa');
     // Resuming clears the waiting reasons, a change saved before the launch.
     r.settings.paused = false;
     await r.board.check();
@@ -1183,6 +1183,18 @@ test(
     assert.deepEqual(columns(r), ['doing']);
     await wait(r, 1000);
     assert.deepEqual(columns(r), ['done']);
+  }),
+);
+
+test(
+  "a session whose agent quit keeps the name its window had with it, not that of the shell left there",
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await poll(r, machine([win('@1', [agentPane('%1')], 'Arreglar el login')]));
+    await poll(r, machine([win('@1', [shellPane('%1')], 'bash')]));
+    assert.equal(only(r).origin.title, 'Arreglar el login');
+    await wait(r, 30_000);
+    assert.deepEqual([only(r).column, only(r).origin.title], ['done', 'Arreglar el login']);
   }),
 );
 

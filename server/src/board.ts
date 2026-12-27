@@ -564,9 +564,10 @@ export class TaskBoard extends EventEmitter {
     if (!found || !t.window) return;
     const { session, window } = found;
     const pane = window.panes.find((p) => p.id === t.window!.pane && agentOf(p)) ?? found.pane;
-    t.origin = { kind: 'session', title: window.name };
     t.window = { ...t.window, session: session.id, space: session.name, windowName: window.name, pane: pane?.id ?? t.window.pane };
+    // The shell an agent leaves behind gives the window its own name, which says nothing of the work.
     if (!pane) return;
+    t.origin = { kind: 'session', title: window.name };
     t.agent = agentOf(pane)!.id;
     // The branch is read apart from the panes: only another folder forgets it.
     if (!('folder' in t.target) || t.target.folder !== pane.path) delete t.git;
