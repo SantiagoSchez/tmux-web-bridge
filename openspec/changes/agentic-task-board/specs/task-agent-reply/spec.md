@@ -258,6 +258,12 @@ A question SHALL show on the board, and take its answer, with every option, also
 - **THEN** the card shows what the second permission asks for within the next three times the board asks
 - **AND** the hub makes the window taller once for it
 
+#### Scenario: A program slow to draw itself again
+
+- **GIVEN** a board open on a permission in a low pane whose program takes a second to draw itself once its window is put back
+- **WHEN** two minutes go by with the same permission
+- **THEN** the hub has made the window taller twice at most
+
 #### Scenario: Another pane of the window never stops writing
 
 - **GIVEN** a permission in a low pane of a split window whose other pane writes every second, allowed with the board closed, and a second permission there that leaves the same rows

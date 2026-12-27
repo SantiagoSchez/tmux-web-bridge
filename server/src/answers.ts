@@ -368,10 +368,10 @@ interface Reading {
   /** The screen at its own size as last polled, and since when it has shown it. */
   polled: { screen: string; since: number };
   /**
-   * When its window had written last once it was back at its size and drawn: null while the hub looks,
-   * and with none the next poll gives it.
+   * When its window had written last once it was back at its size and drawn: what the hub sees when it
+   * looks then, or else the next poll.
    */
-  baseline?: string | null;
+  baseline?: string;
   /** What the polls since the reading have said of when it wrote last, and since when they say it. */
   written?: { at: string; since: number };
   /** When the pane was last asked about. */
@@ -473,7 +473,7 @@ export class QuestionReader {
       if (before.written?.at !== written) before.written = { at: written, since: this.now() };
       if (before.baseline === undefined) before.baseline = written;
       // A low pane can show the same rows for another question: its window wrote, and has stopped.
-      const wrote = !!before.asked && !changed && before.baseline !== null && written !== before.baseline && this.now() - before.written.since >= FRESH_MS;
+      const wrote = !!before.asked && !changed && written !== before.baseline && this.now() - before.written.since >= FRESH_MS;
       if (!changed && !wrote && before.sure) return before.asked;
       if (before.polled.screen !== now) before.polled = { screen: now, since: this.now() };
       // Not a look right after another, as two devices give: a command at work has not moved yet then.
@@ -502,9 +502,11 @@ export class QuestionReader {
       const times = !tall ? 0 : same && (!stopped || nothingAsked) ? before.times + 1 : 1;
       const sure = !tall || (asked !== null && (tall.drawn || times >= SURE_AFTER));
       const shown = still(agent, low);
-      const reading: Reading = { screen: shown, mark: pane.since, asked, sure, times, at: this.now(), polled: { screen: shown, since: this.now() }, wanted: this.now(), baseline: tall ? null : undefined };
+      const reading: Reading = { screen: shown, mark: pane.since, asked, sure, times, at: this.now(), polled: { screen: shown, since: this.now() }, wanted: this.now() };
       this.readings.set(key, reading);
-      if (tall) made = reading;
+      // One that gives the same question leaves that time to the next poll: a program slow to draw itself
+      // would otherwise pass, each time, for one that asked something else.
+      if (tall && !same) made = reading;
       return asked;
     });
     // Not waited for: the question is read, and the window is back.

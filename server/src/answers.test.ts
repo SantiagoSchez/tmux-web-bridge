@@ -1002,6 +1002,51 @@ test('a window made tall again right after a reading, as by a button of a notice
   assert.deepEqual(await madeTall(polls(2000, 30_000)), []);
 });
 
+/**
+ * A board on a permission in a low pane whose program takes `drawsAfter` ms to draw itself in a new
+ * size: the real clock goes with the reader's until it has. `madeTall` gives the moments at which the
+ * window was made tall.
+ */
+function slowDrawing(drawsAfter: number) {
+  const reading = lowReading(LOW_PERMISSION, capture('2.1.358-permission'));
+  reading.pane.drawsAfter = drawsAfter;
+  let last: { now: number; real: number } | undefined;
+  const madeTall = async (moments: number[]) => {
+    const made: number[] = [];
+    for (const now of moments) {
+      if (last) {
+        const wait = Math.min(now - last.now, drawsAfter + 100) - (performance.now() - last.real);
+        await new Promise((r) => setTimeout(r, Math.max(0, wait)));
+      }
+      const resizes = reading.pane.resizes.length;
+      await reading.at(now);
+      if (reading.pane.resizes.length === resizes) continue;
+      made.push(now);
+      last = { now, real: performance.now() };
+    }
+    return made;
+  };
+  return { ...reading, madeTall };
+}
+
+for (const drawsAfter of [700, 1200]) {
+  test(`a program that takes ${drawsAfter} ms to draw itself once its window is put back has it made tall twice at most`, async () => {
+    const { madeTall } = slowDrawing(drawsAfter);
+    // The second time, for a write that came after the hub had looked.
+    assert.deepEqual(await madeTall(polls(0, 120_000)), [0, 4000]);
+  });
+}
+
+test('a second permission is told apart after a reading that gave the same question, once a poll has said when the window had written', async () => {
+  const { pane, at, madeTall } = slowDrawing(700);
+  assert.deepEqual(await madeTall(polls(0, 6000)), [0, 4000]);
+  const first = (await at(6000))!;
+  pane.written = Number(pane.written) + 1;
+  pane.tall = NEXT_PERMISSION;
+  assert.deepEqual(await madeTall(polls(8000, 12_000)), [10_000]);
+  assert.notEqual((await at(12_000))!.fingerprint, first.fingerprint);
+});
+
 /** The look at when a window wrote that follows a reading, on its way to tmux and back. */
 function lookingAfter(exec: TmuxExec, look: (out: string) => Promise<string>) {
   const run = exec.run.bind(exec);

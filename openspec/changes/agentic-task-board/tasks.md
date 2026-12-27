@@ -205,8 +205,19 @@ The automated review of the fix above: the time the window wrote was first taken
 - [x] R8.1 Delegate this group to `ka-developer`: layer server, findings R7-02 and R8-01, tasks R8.2 and R8.3, `design.md` (D18) and the delta of `task-agent-reply`.
 - [x] R8.2 The first value of `window_activity` is taken when the window is back at its size and drawn again, with no poll needed. Verify in `server/src/answers.test.ts`, failing first: a board that comes back after 8 s with no poll between, and one that stays open while the permission is allowed before its first poll, both show the second permission; the question is still read once while nothing else is written.
 - [x] R8.3 Measure with a real Claude Code at 48x5 (board back after 4 and 8 s, permission allowed right after the reading) and with a real Copilot CLI (whether two permissions in a row leave the same low rows). Output: when the second permission is read, and how many times the window was made taller.
+  - Claude Code 2.1.358 at 48x5, seconds from the first card to the second permission read, window made taller once for it (never read before this fix): board back after 4 s, 6.7; after 8 s, 10.7; allowed right after the reading with a command of 1 s, 4.7; an instant command allowed after 800 ms, 4.7; the same allowed after 0 ms, never (the limit D18 gives).
+  - Copilot CLI 1.0.129 at 48x5: two permissions leave the same low rows when neither was seen whole; one already read whole has another footer. It writes nothing while a permission waits. Board back after 4 s, 6.7; after 8 s, 10.7; allowed after 1 s, 4.7; after 0 and 300 ms, never. With the real hub and hooks, read 2.6 s after an instant command is allowed and 8.2 s after one of 8 s. With the board open each new permission makes the window taller twice, since its footer changes once it was seen whole.
 - [x] R8.4 The requirement, D18, the server standards and the catalogue say when a question is read again. Output: the texts changed.
 - [x] R8.5 Commit the group with `/ka:commit` once the full test commands pass.
+
+## Fix of round 9
+
+The automated review of the fix above: a program that draws itself more than some 600 ms after its window is put back passes for one that asked something else, so the window is made taller again and again for the same question (R9-01), and R8.3 was ticked without the measurements it asks for (R9-02).
+
+- [x] R9.1 Delegate this group to `ka-developer`: layer server, finding R9-01, task R9.2, `design.md` (D18) and the delta of `task-agent-reply`.
+- [x] R9.2 A reading that gives the same question again leaves the first value of `window_activity` to the next poll. Verify in `server/src/answers.test.ts`, failing first: with a program that draws itself 700 and 1200 ms late, a board open for two minutes makes the window taller twice at most; a second permission after such a reading is still told apart; and the wait for that value (`null`), which no test told from its absence, goes away or gets a test that does.
+- [x] R9.3 The measurements of R8.3 are noted under it, and the pull request's description says when a question is read again. Output: the texts changed.
+- [x] R9.4 Commit the group with `/ka:commit` once the full test commands pass.
 
 ## 12. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
