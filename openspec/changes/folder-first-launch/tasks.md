@@ -120,14 +120,15 @@ The owner tried the branch on a phone, approved the folder-first forms and asked
 - [x] 9.5 Run `/opsx:verify` on the new scope and fix what it reports through the artifacts
   - Every requirement of the new scope has its code and its test or the check of H.7; no divergence from D1 and D9. Server 2958 tests pass, extension 56
 - [x] 9.6 Rewrite the pull request's description to the new scope with `gh pr edit`
-- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [x] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
   - Round 1 at 836a072: one suggestion, fixed in «Fix of round 2». Round 2 at 57dafa8: nothing. The gate passes, with no follow-up to offer
+  - New budget after the change of scope. Round 1 at 347fbb8: one nitpick, a stale line of the web standards, corrected with the catalogue. The gate passes, with no follow-up to offer
 
 ## 10. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 10.1 Run `/ka:update-features folder-first-launch` and verify `ka features-check --strict` exits 0
-- [ ] 10.2 Run the test commands of `server` and `browser-extension` and commit with `/ka:commit` once they pass
+- [x] 10.1 Run `/ka:update-features folder-first-launch` and verify `ka features-check --strict` exits 0
+- [x] 10.2 Run the test commands of `server` and `browser-extension` and commit with `/ka:commit` once they pass
 
 ## 11. Green E2E pipeline run
 <!-- ka-step: 8 -->

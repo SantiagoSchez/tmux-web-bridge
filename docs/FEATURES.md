@@ -66,7 +66,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Columnas laterales](#columnas-laterales): cómo se cambia el ancho de la lista y de los scratchpads en una pantalla ancha, arrastrando su borde o con el teclado, y qué guarda cada dispositivo.
 - [Barras de scroll](#barras-de-scroll): cómo se ven las barras de scroll del panel en cada tema y en cada tipo de dispositivo.
 - [Pintado del terminal](#pintado-del-terminal): el terminal se pinta con la tarjeta gráfica cuando el navegador lo permite, qué pasa si se la quita y por qué cambiar de espacio no la agota.
-- [Desplegables del panel](#desplegables-del-panel): la lista propia que abren los desplegables con el ratón, con su buscador, sus grupos y su teclado, y el selector del sistema en las pantallas táctiles.
+- [Desplegables del panel](#desplegables-del-panel): la lista propia que abren los desplegables con el ratón, con su buscador, sus grupos y su teclado, y la hoja que abren en las pantallas táctiles.
 - [Versión del servidor central](#versión-del-servidor-central): la rama que ejecuta el servidor central, al pie de la lista lateral, cuando no viene de una release, y el commit que dice ejecutar a quien lo despliega.
 - [Versión del panel](#versión-del-panel): cómo se mantiene cada dispositivo, también la app instalada en el móvil, en la versión del panel que sirve el servidor central, y cuándo se recarga solo sin hacerte perder nada.
 - [Título de las ventanas](#título-de-las-ventanas): el título que Claude Code, Antigravity o Copilot CLI ponen a su ventana con el primer mensaje de una conversación nueva, qué nombres no se tocan, cómo se hace tuyo y el interruptor que lo apaga.
@@ -3516,7 +3516,7 @@ Una letra que termina de cargarse cuando el terminal ya ha pintado el texto, com
 ### Con ratón, el desplegable abre la lista del panel
 <!-- capability: panel-dropdowns; requirement: with-a-mouse-a-drop-down-opens-the-panel-s-own-list -->
 
-En un ordenador con ratón, cada desplegable del panel abre al hacer clic una lista propia, con el mismo estilo que los menús «⋯», en vez de la lista del sistema. La lista marca la opción elegida; elegir otra la cierra y la fija, y un clic fuera la cierra sin cambiar nada. Si el valor del desplegable no está entre sus opciones, el desplegable no muestra ninguna y la lista no marca ninguna, igual que el selector del sistema.
+En un ordenador con ratón, cada desplegable del panel abre al hacer clic una lista propia, con el mismo estilo que los menús «⋯», en vez de la lista del sistema. La lista marca la opción elegida; elegir otra la cierra y la fija, y un clic fuera la cierra sin cambiar nada. Si el valor del desplegable no está entre sus opciones, el desplegable no muestra ninguna y la lista no marca ninguna.
 
 La máquina de algo ya guardado sí está siempre entre las opciones, aunque se haya quitado del panel: al editar una automatización de una máquina «viejo» que ya no existe, el desplegable enseña «viejo (sin conexión)», la lista la marca y la automatización la conserva hasta que eliges otra.
 
@@ -3525,17 +3525,24 @@ La máquina de algo ya guardado sí está siempre entre las opciones, aunque se 
 
 Funcionan así todos los desplegables del panel: la máquina y la carpeta del formulario de una tarea y de los demás formularios que lanzan en una carpeta, «Rama base», la máquina de Ajustes › Carpetas, la dirección de Ajustes › Máquinas, la tecla de un botón de la barra de teclas, las horas de las automatizaciones, la rama con la que se comparan los cambios y el selector del agente. Un desplegable nuevo funciona igual.
 
-### En pantalla táctil, el selector del sistema
-<!-- capability: panel-dropdowns; requirement: on-a-touch-screen-a-drop-down-opens-the-system-s-picker -->
+### En pantalla táctil, el desplegable abre una hoja
+<!-- capability: panel-dropdowns; requirement: on-a-touch-screen-a-drop-down-opens-a-sheet -->
 
-En un móvil o una tableta, cada desplegable abre el selector propio del sistema, con las mismas opciones, la misma elegida y el mismo efecto que la lista del panel: al tocar la carpeta en el formulario de una tarea, por ejemplo, el selector del móvil ofrece las carpetas de todas las máquinas conectadas. La única excepción es un desplegable cuyas opciones llevan un dibujo, que el selector del sistema no puede enseñar.
+En un móvil o una tableta, cada desplegable abre una hoja del panel con el nombre del campo como título: sube desde el borde inferior en el móvil y sale centrada en una pantalla ancha, como las demás hojas del panel. Nunca se abre el selector del sistema. La hoja ofrece las mismas opciones que la lista del ordenador, cada una de al menos 44 px de alto para el dedo y con su dibujo si lo tiene, como la mascota de cada agente. La elegida sale marcada y a la vista, aunque esté en mitad de una lista larga, y un toque en una opción la elige y cierra la hoja.
 
-### Las opciones con dibujo abren siempre la lista del panel
-<!-- capability: panel-dropdowns; requirement: a-drop-down-whose-options-carry-a-drawing-opens-the-panel-s-list-everywhere -->
+Al tocar la carpeta en el formulario de una tarea, por ejemplo, sube la hoja «Carpeta» con las carpetas de todas las máquinas conectadas. Con pocas opciones, como dos máquinas, la hoja ocupa solo lo que miden su título y sus opciones.
 
-Un desplegable cuyas opciones llevan un dibujo, como el selector del agente con sus mascotas, abre la lista del panel también en un móvil o una tableta: cada opción con su dibujo junto al texto y al menos 44 px de alto para el dedo. Cerrado, enseña el dibujo de la opción elegida. Un toque en una opción la elige y cierra la lista; un toque fuera la cierra sin elegir y sin abrir lo que haya debajo. El botón atrás del móvil cierra solo la lista, y una segunda pulsación, el diálogo.
+### Las opciones de la hoja se leen de un vistazo
+<!-- capability: panel-dropdowns; requirement: the-sheet-s-options-are-easy-to-scan -->
 
-Con «Mascotas de los agentes» apagado no hay nada que dibujar, así que el selector del agente abre en el móvil el del sistema, con los tres nombres.
+En la hoja, lo que una opción dice además de su nombre, como las máquinas que tienen una carpeta o las tareas en curso de una máquina, sale aparte, a la derecha y en letra más pequeña. Un nombre que no cabe sigue en otra línea, alineada con el principio del nombre, y nunca se corta. Al desplazar una lista con grupos, el nombre del grupo que estás leyendo se queda a la vista encima de sus opciones.
+
+Una máquina sin sitio para más tareas enseña su recuento en el color de aviso, por ejemplo «12/10 en curso», y se puede elegir igual.
+
+### Cerrar la hoja sin elegir
+<!-- capability: panel-dropdowns; requirement: the-sheet-closes-without-choosing -->
+
+La hoja se cierra sin cambiar el valor del desplegable con un toque fuera, con el botón atrás del móvil, con Escape o, cuando sube desde abajo, arrastrándola hacia abajo por su parte de arriba. No hace nada más, y lo que hay detrás se queda como estaba: un toque fuera, encima de una carpeta de «Nuevo espacio», no la abre, y el formulario de una tarea conserva su carpeta y su texto. El botón atrás cierra solo la hoja; una segunda pulsación cierra el diálogo.
 
 ### Manejar la lista con el teclado
 <!-- capability: panel-dropdowns; requirement: the-list-is-operated-with-the-keyboard -->
@@ -3557,7 +3564,7 @@ Cuando la lista se cierra, al elegir, con Escape o con un clic fuera, el foco vu
 ### Un buscador en las listas largas
 <!-- capability: panel-dropdowns; requirement: a-long-list-has-a-search-field -->
 
-La lista de un desplegable con más de 10 opciones empieza con un buscador, que tiene el foco al abrirla. Lo que escribes deja solo las opciones que lo contienen, sin distinguir acentos ni mayúsculas, y resalta la primera: «camion» encuentra «Camión» y no «camino». ↑, ↓ y Enter siguen funcionando desde el buscador. Si no queda ninguna opción, la lista lo dice y Enter no elige nada. Una lista de 10 opciones o menos no tiene buscador.
+La lista de un desplegable con más de 10 opciones empieza con un buscador. Con ratón, el buscador tiene el foco al abrirla; en una pantalla táctil lo recibe al tocarlo, así que la hoja se abre sin que salga el teclado. Lo que escribes deja solo las opciones que lo contienen, sin distinguir acentos ni mayúsculas, y resalta la primera: «camion» encuentra «Camión» y no «camino». En el móvil, las opciones encontradas quedan a la vista encima del teclado. ↑, ↓ y Enter funcionan desde el buscador. Si no queda ninguna opción, la lista lo dice y Enter no elige nada. Una lista de 10 opciones o menos no tiene buscador.
 
 ### Los grupos se conservan
 <!-- capability: panel-dropdowns; requirement: grouped-options-keep-their-groups -->
@@ -3572,17 +3579,17 @@ Una opción que no se puede elegir, como una máquina sin conexión o el aviso �
 ### La lista no se sale de la pantalla
 <!-- capability: panel-dropdowns; requirement: the-list-stays-on-screen -->
 
-La lista se abre debajo de su desplegable, por lo menos igual de ancha, y encima cuando abajo no cabe. Si es más larga que el sitio que tiene, se desplaza dentro de sí misma y mantiene a la vista la opción resaltada. Con ratón, desplazar la página que tiene debajo o cambiar el tamaño de la ventana la cierra sin elegir. Sale por encima del diálogo o la hoja en la que está su desplegable, sin que sus bordes la corten.
+Con ratón, la lista se abre debajo de su desplegable, por lo menos igual de ancha, y encima cuando abajo no cabe. Si es más larga que el sitio que tiene, se desplaza dentro de sí misma y mantiene a la vista la opción resaltada. Desplazar la página que tiene debajo o cambiar el tamaño de la ventana la cierra sin elegir. Sale por encima del diálogo o la hoja en la que está su desplegable, sin que sus bordes la corten.
 
 ### En el móvil, la lista aguanta el teclado
 <!-- capability: panel-dropdowns; requirement: on-a-touch-screen-the-panel-s-list-survives-the-keyboard -->
 
-En una pantalla táctil, la lista del panel sigue abierta junto a su desplegable cuando el teclado del móvil aparece o se esconde, o cuando lo que contiene el desplegable se desplaza solo. Así, en «Nuevo worktree», con el teclado abierto para escribir el nombre, un toque en el selector del agente esconde el teclado y deja la lista abierta y entera en la pantalla. Se cierra sin elegir si cambia el ancho de la ventana, como al girar el móvil, o si el desplegable sale de la pantalla.
+En una pantalla táctil, la hoja de un desplegable sigue abierta y entera en la pantalla cuando cambia el tamaño de la ventana: al aparecer o esconderse el teclado del móvil y al girarlo, sin que se elija nada. Así, en «Nuevo worktree», con el teclado abierto para escribir el nombre, un toque en el selector del agente esconde el teclado y deja la hoja abierta, lista para elegir.
 
 ### La lista sigue a su desplegable
 <!-- capability: panel-dropdowns; requirement: the-open-list-stays-beside-its-drop-down -->
 
-Si el desplegable cambia de sitio con la lista abierta, sin que nadie desplace nada ni cambie el tamaño de la ventana, la lista se mueve con él y sigue abierta. Pasa, por ejemplo, al abrir el selector del agente en «Nuevo espacio» mientras se cargan las carpetas: cuando llegan y el diálogo crece, la lista sigue pegada al selector, en el ordenador y en el móvil.
+Con ratón, si el desplegable cambia de sitio con la lista abierta, sin que nadie desplace nada ni cambie el tamaño de la ventana, la lista se mueve con él y sigue abierta. Pasa, por ejemplo, al abrir el selector del agente en «Nuevo espacio» mientras se cargan las carpetas: cuando llegan y el diálogo crece, la lista sigue pegada al selector. En el móvil, la hoja sigue abierta.
 
 ### Cerrar la lista cuesta una sola pulsación
 <!-- capability: panel-dropdowns; requirement: closing-the-list-costs-one-press -->
@@ -3592,7 +3599,9 @@ La pulsación fuera que cierra la lista no hace nada más, y la siguiente funcio
 ### La lista forma parte de su diálogo
 <!-- capability: panel-dropdowns; requirement: the-list-belongs-to-its-dialog -->
 
-Para un lector de pantalla, la lista de un desplegable que está en un diálogo forma parte de ese diálogo. Al recorrer «Nuevo espacio» con la lista del selector del agente abierta, la encuentra con los tres agentes por su nombre y el elegido marcado.
+Con ratón, la lista de un desplegable que está en un diálogo forma parte de ese diálogo para un lector de pantalla. Al recorrer «Nuevo espacio» con la lista del selector del agente abierta, la encuentra con los tres agentes por su nombre y el elegido marcado.
+
+En una pantalla táctil, la hoja es un diálogo propio, encima del otro y con el nombre del campo: el lector de pantalla lo anuncia y recorre sus opciones, con la elegida marcada, sin pasar por lo que hay detrás.
 
 ## Versión del servidor central
 
