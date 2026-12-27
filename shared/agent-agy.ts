@@ -240,6 +240,8 @@ export const agy: AgentProvider = {
   clearKeys: claude.clearKeys,
   // A number answers a menu's option; on «Write-in...» it opens the field.
   parseChoices: (screen) => parseChoices(withoutFieldText(screen), endsInMenu(screen) ? Infinity : undefined, (texts) => texts.findIndex((text) => WRITE_IN.test(text)), wrappedText),
+  // The rows of a spinner, which turns and counts the seconds of what runs.
+  steady: (screen) => screen.replace(/^[\u2800-\u28ff].*$/gm, ''),
   freeAnswer,
   multipleAnswer,
   attach: true,

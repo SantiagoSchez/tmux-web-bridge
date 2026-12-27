@@ -182,8 +182,8 @@ test('the questions of the tasks that wait are read, one capture for the devices
     { fingerprint: '', kind: 'question', text: '¿Qué base de datos?', options: [{ key: '1', label: 'PostgreSQL' }, { key: '2', label: 'SQLite' }], multiple: false, freeText: true },
   );
   assert.deepEqual(first.several?.options.map((o) => o.checked), [false, true, false]);
-  // One reading for both: the pane as it is, and again with its window tall.
-  assert.deepEqual([captures('option'), resizes('option')], [2, [200, 30]]);
+  // One reading for both: the pane as it is, once more right before the resize, and with its window tall.
+  assert.deepEqual([captures('option'), resizes('option')], [3, [200, 30]]);
   assert.deepEqual([captures('working'), captures('idle'), captures('draft'), captures('done')], [0, 0, 0, 0]);
 });
 
@@ -328,8 +328,9 @@ test('after a refused permission the pane, still marked, takes a text, and its t
   await new Promise((r) => setTimeout(r, 1600));
   writeFileSync(calls, '');
   await Promise.all([read(), read()]);
-  // The capture of the question and the two looks that tell nothing is asked.
-  assert.equal(captures('refused'), 3);
+  // The capture of the question and the two looks that tell nothing is asked, besides the two of
+  // each time its window is made tall to try the reading again: that may fall here or not.
+  assert.equal(captures('refused') - resizes('refused').length, 3);
   assert.deepEqual(await message('refused', { text: 'hazlo sin borrar nada' }), { status: 200, body: { ok: true } });
   await until(() => given('refused').length > 0, 'the text never arrived');
   assert.deepEqual(given('refused'), [{ sent: 'hazlo sin borrar nada' }]);

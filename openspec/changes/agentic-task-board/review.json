@@ -54,6 +54,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 4,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "38ee7a713c031ebe70a831726c5121e1f75929f2",
+      "counted": false,
+      "source": "human",
+      "at": "2026-12-27T01:34:10.784Z",
+      "counts": {
+        "critical": 0,
+        "required": 2,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -319,6 +335,72 @@
       "reopened": 0,
       "reason": null,
       "route": null,
+      "followUp": null
+    },
+    {
+      "line": 421,
+      "category": "reliability",
+      "reasoning": null,
+      "triage": null,
+      "id": "R4-01",
+      "severity": "REQUIRED",
+      "path": "server/src/answers.ts",
+      "symbol": "QuestionReader.menu",
+      "title": "Una lectura fallida con la ventana alta se guarda para siempre: un agente que redibuja tarde o un terminal que entra y se va dejan la pregunta sin poder contestarse",
+      "origin": "introduced",
+      "round": 4,
+      "sha": "38ee7a713c031ebe70a831726c5121e1f75929f2",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 99,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
+      "id": "R4-02",
+      "severity": "REQUIRED",
+      "path": "server/src/answers.ts",
+      "symbol": "still",
+      "title": "Claude Code no tiene steady: los segundos de un permiso hacen alta la ventana en cada consulta del tablero, contra «once per question» y D18",
+      "origin": "introduced",
+      "round": 4,
+      "sha": "38ee7a713c031ebe70a831726c5121e1f75929f2",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 413,
+      "category": "correctness",
+      "reasoning": "Reproducido: con el hold de un aviso en curso, la primera consulta del tablero deja los cambios de tamaño en 200, 15, 200, 15. El daño es un único cambio de más por pregunta, sin pérdida de datos ni respuesta equivocada, y se evita no guardando la captura mientras windows.holds() es cierto.",
+      "triage": {
+        "holds": true,
+        "harm": "cost",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "With no earlier entry, menu() captures the already tall screen, joins the notice's hold and stores that capture as the own-size one, so the first poll after the window is put back mismatches and makes it tall once more: the question read is still right, but every pane of the window redraws again and that read takes about a second longer (skipping the store while windows.holds() is true would not by itself avoid it, since the next poll would then find no entry and hold again)."
+      },
+      "id": "R4-03",
+      "severity": "SUGGESTION",
+      "path": "server/src/answers.ts",
+      "symbol": "QuestionReader.menu",
+      "title": "La pantalla capturada mientras otro hold tiene la ventana alta se guarda como la de tamaño propio, y la ventana se hace alta una vez más",
+      "origin": "introduced",
+      "round": 4,
+      "sha": "38ee7a713c031ebe70a831726c5121e1f75929f2",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
       "followUp": null
     }
   ],

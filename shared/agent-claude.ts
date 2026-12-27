@@ -415,6 +415,9 @@ export const claude: AgentProvider = {
   boxHoldsAttachment,
   clearKeys,
   parseChoices: choices,
+  // While a permission waits, the bullet of the tool it is for blinks, and the row over the tool's
+  // output counts its seconds. Nothing of a question or its options is at the edge or over a `⎿`.
+  steady: (screen) => screen.replace(/^[●⏺]/gm, ' ').replace(/ · (?:\d+[hm] )*\d+s(?=\n {2}⎿)/g, ''),
   // A digit pressed on the field's row is typed in it.
   leaveField: (prompt) => (prompt.freeRow?.selected ? { keys: ['Up'], left: (now) => !now.freeRow?.selected } : null),
   freeAnswer,

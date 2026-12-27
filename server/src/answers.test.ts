@@ -651,13 +651,29 @@ test('a question with several answers and wrapped options is answered in a narro
 const CUT = capture('2.1.358-question-tall-15');
 const WHOLE = capture('2.1.358-question-tall-200');
 
+/** A moment after a window is put back, which until then may still be drawing itself. */
+const settled = () => new Promise((r) => setTimeout(r, 600));
+
 /** A reader of the pane `lowPane` gives, and its question at each moment. */
 function lowReading(low: string, tall: string) {
   const { pane, exec } = lowPane(low, tall);
+  const windows = new TallWindows();
   const clock = { now: 0 };
-  const reader = new QuestionReader(new TallWindows(), () => clock.now);
+  const reader = new QuestionReader(windows, () => clock.now);
   const at = (now: number, since = 100, agent = CLAUDE) => ((clock.now = now), reader.read('mac', exec, { ...agent, since }));
-  return { pane, reader, at };
+  /** Asks at each moment, after `before`: those at which the window was made tall. */
+  const madeTall = async (moments: number[], before: (now: number) => void = () => {}, since = 100) => {
+    const made: number[] = [];
+    for (const now of moments) {
+      await settled();
+      before(now);
+      const resizes = pane.resizes.length;
+      await at(now, since);
+      if (pane.resizes.length > resizes) made.push(now);
+    }
+    return made;
+  };
+  return { pane, exec, windows, reader, at, madeTall };
 }
 
 test('a question too tall for its pane is read whole, its window made tall once while its screen stays the same', async () => {
@@ -667,15 +683,13 @@ test('a question too tall for its pane is read whole, its window made tall once 
   assert.equal((await at(2000))?.options.length, 4);
   assert.equal((await at(4000))?.options.length, 4);
   assert.deepEqual(pane.resizes, ['200', '15']);
-  // Another question in the same mark, then the pane marked again, then an answer typed: each a moment
-  // after the window was put back, which until then may still be drawing itself.
-  const drawn = () => new Promise((r) => setTimeout(r, 600));
-  await drawn();
+  // Another question in the same mark, then the pane marked again, then an answer typed.
+  await settled();
   pane.low = CUT.replace('catálogo 1', 'catálogo 2');
   pane.tall = WHOLE.replace('catálogo 1', 'catálogo 2');
   assert.match((await at(6000))!.text, /catálogo 2/);
   assert.equal(pane.resizes.length, 4);
-  await drawn();
+  await settled();
   await at(8000, 7000);
   assert.equal(pane.resizes.length, 6);
   reader.forget('mac', '%1');
@@ -683,11 +697,114 @@ test('a question too tall for its pane is read whole, its window made tall once 
   assert.equal(pane.resizes.length, 8);
 });
 
-test('a question that cannot be read in a tall window either does not make it tall at every poll', async () => {
+test('a question that cannot be read in a tall window either is tried again after waits that double, up to 30 s', async () => {
+  const { at, madeTall } = lowReading(CUT, `${CUT}\n`);
+  const made = await madeTall([0, 2000, 4400, 6000, 12_000, 14_000, 28_000, 30_000, 58_000, 60_000, 88_000, 90_000]);
+  assert.deepEqual(made, [0, 2000, 6000, 14_000, 30_000, 60_000, 90_000]);
+  assert.equal(await at(92_000), null);
+});
+
+test('a question its program had not drawn yet when it was read is read whole at the next try', async () => {
   const { pane, at } = lowReading(CUT, CUT);
   assert.equal(await at(0), undefined);
-  assert.equal(await at(2000), undefined);
-  assert.equal(await at(4000), null);
+  pane.tall = WHOLE;
+  await settled();
+  assert.equal((await at(2000))?.options.length, 4);
+});
+
+test('a question read from a screen that was not seen to be drawn again is read until it has come out the same three times', async () => {
+  const { at, madeTall } = lowReading(WHOLE, WHOLE);
+  assert.deepEqual(await madeTall([0, 2000, 4400, 6000, 20_000, 60_000]), [0, 2000, 6000]);
+  assert.equal((await at(62_000))?.options.length, 4);
+});
+
+test('a screen that keeps changing around the same question makes its window tall by the same waits, and another question starts them over', async () => {
+  const { pane, at, madeTall } = lowReading(CUT, WHOLE);
+  let question = 'catálogo 1';
+  const changing = (now: number) => {
+    pane.low = `${now}\n${CUT.replace('catálogo 1', question)}`;
+    pane.tall = WHOLE.replace('catálogo 1', question);
+  };
+  const made = await madeTall([0, 2000, 4000, 6000, 8000, 14_000, 16_000, 30_000, 32_000, 60_000, 62_000], changing);
+  assert.deepEqual(made, [0, 2000, 4000, 8000, 16_000, 32_000, 62_000]);
+  // The last reading is served while it waits.
+  assert.match((await at(70_000))!.text, /catálogo 1/);
+  question = 'catálogo 2';
+  assert.deepEqual(await madeTall([92_000, 93_600], changing), [92_000, 93_600]);
+  assert.match((await at(95_000))!.text, /catálogo 2/);
+  // A pane marked again is read at once, however long the wait was.
+  assert.deepEqual(await madeTall([97_000, 99_000], changing), [97_000]);
+  assert.deepEqual(await madeTall([101_000], changing, 200), [101_000]);
+});
+
+for (const [moves, first, later] of [
+  ['counts the seconds of its tool', '2.1.357-permission-first', '2.1.357-permission-first-later'],
+  ['blinks the bullet of its tool', '2.1.358-permission-blink-on', '2.1.358-permission-blink-off'],
+] as const) {
+  test(`a permission of Claude Code whose screen ${moves} makes its window tall once`, async () => {
+    const { pane, at } = lowReading(capture(first), `${capture(first)}\n`);
+    assert.equal((await at(0))?.options.length, 4);
+    pane.low = capture(later);
+    await settled();
+    assert.equal((await at(2000))?.options.length, 4);
+    assert.deepEqual(pane.resizes, ['200', '15']);
+  });
+}
+
+test('two permissions that differ only in a time written in what they ask are not taken for one', async () => {
+  const asking = (time: string) => capture('2.1.357-permission-first').replace('Crear uno.txt con touch', `Esperar · ${time}`);
+  const { pane, at } = lowReading(asking('10s'), `${asking('10s')}\n`);
+  await at(0);
+  pane.low = asking('19s');
+  await settled();
+  await at(2000);
+  assert.deepEqual(pane.resizes, ['200', '15', '200', '15']);
+});
+
+test('the spinner of Antigravity, with the seconds of what it runs, does not make its window tall again', async () => {
+  const running = (spinner: string) => `${spinner}\n${capture('permission', 'agy')}`;
+  const { pane, at } = lowReading(running('⣯  Running command... 5s'), running('⣯  Running command... 5s\n'));
+  const agy = paneOf('agy', 'attention');
+  assert.equal((await at(0, 100, agy))?.options.length, 4);
+  pane.low = running('⣻  Running command... 7s');
+  await settled();
+  assert.equal((await at(2000, 100, agy))?.options.length, 4);
+  assert.deepEqual(pane.resizes, ['200', '15']);
+});
+
+test('a reading during which a terminal came to the window is not kept', async () => {
+  const { pane, exec, at } = lowReading(CUT, WHOLE);
+  const run = exec.run.bind(exec);
+  let visit = true;
+  exec.run = (args: string[]) => {
+    // It takes the window to its own size just as it is read, and goes.
+    if (visit && args.includes('-J') && pane.rows > 15) {
+      visit = false;
+      pane.clients = 1;
+      pane.rows = 15;
+    }
+    return run(args);
+  };
+  assert.equal(await at(0), undefined);
+  pane.clients = 0;
+  await settled();
+  assert.equal((await at(2000))?.options.length, 4);
+});
+
+test('a window a notice holds at the first reading of the board is made tall once', async () => {
+  const { pane, exec, windows, at } = lowReading(CUT, WHOLE);
+  let done: () => void = () => {};
+  const read = new Promise<void>((resolve) => (done = resolve));
+  let held: () => void = () => {};
+  const holding = new Promise<void>((resolve) => (held = resolve));
+  const notice = windows.hold('mac', exec, '%1', () => (held(), read));
+  await holding;
+  const card = at(0);
+  setTimeout(done, 50);
+  assert.equal((await card)?.options.length, 4);
+  await notice;
+  await settled();
+  assert.equal((await at(2000))?.options.length, 4);
   assert.deepEqual(pane.resizes, ['200', '15']);
 });
 

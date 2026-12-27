@@ -154,6 +154,18 @@ The owner tried the branch on a phone and could not answer from the board: the w
 - [x] O.7 Commit the group with `/ka:commit` once the full test commands pass.
 - [x] O.8 Run `/opsx:verify`, update `docs/dev-standards/server-standards.md` if the hold is a pattern others must follow, and the changelog entry if what it says changed.
 
+## Fix of round 4
+
+The automated review of the fix above: a failed reading was kept for good, and the seconds on Claude Code's screen made the window tall at every poll.
+
+- [x] R4.1 Delegate this group to `ka-developer`: layer server (with `shared/`), findings R4-01, R4-02 and R4-03, tasks R4.2 to R4.5, `design.md` (D18) and the delta of `task-agent-reply`.
+- [x] R4.2 R4-01: a redraw is a screen other than the one right after the resize, and the window is looked at again after the reading. Verify in `server/src/tall-window.test.ts` against a real tmux, failing first: a program that draws at 700 ms, one that never draws again, and a client of the same size that comes and goes.
+- [x] R4.3 R4-01: a reading that failed or is not sure is tried again with growing waits, and the same waits hold back a screen that keeps changing around the same question. Verify in `server/src/answers.test.ts`, failing first.
+- [x] R4.4 R4-02: `steady` of Claude Code and Antigravity. Verify with `2.1.357-permission-first` and `2.1.357-permission-first-later`, failing first, and with captures of a real Claude Code waiting at a permission for 20 s; Antigravity, which needs the owner's Google account, with the captures in the fixtures. Output: what moves on each screen.
+  - Claude Code 2.1.358 blinks the bullet of the tool's row and counts nothing in 45 s (2.1.357 counted the seconds); its questions do not move. Copilot CLI 1.0.129 counts the seconds of «Asking user». Antigravity's permission captures show nothing that moves; its spinner row is left out as a precaution. Polled every 2 s for 25 s, each real question made its window tall once. The redraw was seen every time but in a Copilot CLI that had stopped drawing on its own.
+- [x] R4.5 R4-03: the low screen kept is the one taken right before the resize, whoever asked for it. Verify in `server/src/answers.test.ts`, failing first: a notice holds the window at the board's first poll, and it is made tall once.
+- [x] R4.6 Commit the group with `/ka:commit` once the full test commands pass.
+
 ## 12. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

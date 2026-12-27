@@ -7,7 +7,7 @@ import { BoardError } from './board.js';
 import type { TmuxExec } from './exec.js';
 import { redraw } from './host-permission.js';
 import { pasteIntoPane } from './paste.js';
-import type { Room, TallWindows } from './tall-window.js';
+import { screenOf, type Room, type TallWindows } from './tall-window.js';
 
 // What the hub types to answer the menu of an agent, for the notification's buttons
 // (notifications.ts) and the «Tareas» board. A free answer goes step by step: nothing is typed,
@@ -29,6 +29,10 @@ const FRESH_MS = 1500;
 const DRAWN_MS = 3000;
 /** A pane not read for this long was not being looked at: every board polls it every few seconds. */
 const UNWATCHED_MS = 10_000;
+/** A question a window made tall has given this many times running is taken as whole. */
+const SURE_AFTER = 3;
+/** The wait before a window is made tall again, after it gave the same that many times running: 2 s, then doubling. */
+const retryAfter = (times: number): number => (times > 0 ? Math.min(1000 * 2 ** times, 30_000) : 0);
 
 /** tmux takes what is typed into a pane in copy mode for itself. */
 export const COPY_MODE = 'La ventana está en modo copia: no puede recibirlo ahora';
@@ -64,9 +68,6 @@ export interface Asked {
 export function fingerprintOf(prompt: ChoicePrompt): string {
   return createHash('sha256').update(prompt.identity).digest('hex');
 }
-
-/** With its styles, as every reading of a menu that is compared: they tell a question's label from its description. */
-const screenOf = (exec: TmuxExec, pane: string): Promise<string> => exec.run(['capture-pane', '-p', '-e', '-J', '-t', pane]);
 
 /** The menu of a screen, as its agent draws it, or null. */
 function menuOf(agent: AgentProvider, screen: string): Asked | null {
@@ -353,6 +354,19 @@ export function taskQuestion({ agent, prompt }: Asked, pane: Pick<PaneInfo, 'sta
   };
 }
 
+/** The last reading of a pane's menu. */
+interface Reading {
+  /** The screen the pane showed at its own size then, and its mark. */
+  screen: string;
+  mark: number | undefined;
+  asked: Asked | null;
+  /** Whether it is whole. With no menu, or from a screen not seen to be drawn again, it may not be. */
+  sure: boolean;
+  /** How many readings running in a tall window have given the same. */
+  times: number;
+  at: number;
+}
+
 /** The questions of the panes, read while some board shows them: one capture for the devices that ask at once. */
 export class QuestionReader {
   private readonly entries = new Map<string, { at: number; question: Promise<TaskQuestion | null | undefined> }>();
@@ -360,8 +374,7 @@ export class QuestionReader {
   private readonly nothing = new Map<string, { at: number; answer: Promise<boolean> }>();
   /** Since when each pane has shown no menu that can be read, and the mark it had then. */
   private readonly unread = new Map<string, { from: number; last: number; mark: number | undefined }>();
-  /** The menu read for each pane, with the screen it showed at its own size then, and its mark. */
-  private readonly asked = new Map<string, { screen: string; mark: number | undefined; asked: Asked | null }>();
+  private readonly readings = new Map<string, Reading>();
 
   constructor(
     private readonly windows: TallWindows,
@@ -403,23 +416,42 @@ export class QuestionReader {
   }
 
   /**
-   * The menu of a pane, whole: its window is made tall to read it only when its screen or its mark are
-   * not those of the last time.
+   * The menu of a pane, whole. Its window is made tall to read it again only when its mark is another
+   * one, when its screen changes, or while the last reading may not be whole, and the last two ever
+   * less often while they give the same.
    */
   private async menu(host: string, exec: TmuxExec, pane: Pick<PaneInfo, 'id' | 'agent' | 'agentMark' | 'state' | 'since'>): Promise<Asked | null> {
     const agent = markedAgentOf(pane);
     if (!agent) return null;
     const key = `${host} ${pane.id}`;
-    const screen = await screenOf(exec, pane.id);
-    const shows = still(agent, screen);
-    const last = this.asked.get(key);
     // While a window is tall, and a moment after, the screen is not the one of the pane's own size.
-    if (last && last.mark === pane.since && (last.screen === shows || this.windows.holds(host, pane.id))) return last.asked;
-    return this.windows.hold(host, exec, pane.id, async (room) => {
-      const asked = room === 'tall' ? await readQuestion(exec, pane) : menuOf(agent, screen);
+    const held = this.windows.holds(host, pane.id);
+    const screen = await screenOf(exec, pane.id);
+    const own = !held && !this.windows.holds(host, pane.id);
+    const last = this.readings.get(key);
+    const before = last?.mark === pane.since ? last : undefined;
+    if (before) {
+      if (!own) return before.asked;
+      const changed = before.screen !== still(agent, screen);
+      if (!changed && before.sure) return before.asked;
+      // A change is looked into at once the first time.
+      if (this.now() - before.at < retryAfter(changed ? before.times - 1 : before.times)) return before.asked;
+    }
+    return this.windows.hold(host, exec, pane.id, async (room, tall) => {
+      const read = tall ? await readQuestion(exec, pane) : null;
+      // A terminal may have come to the window while it was read.
+      const roomAfter = tall ? await tall.room() : room;
+      const low = tall?.low ?? (own ? screen : undefined);
+      const asked = roomAfter === 'tall' ? read : menuOf(agent, low ?? screen);
       // A terminal that goes leaves the window as low as it was: it is then made tall.
-      if (room === 'tall' || room === 'own') this.asked.set(key, { screen: shows, mark: pane.since, asked });
-      else this.asked.delete(key);
+      if ((roomAfter !== 'tall' && roomAfter !== 'own') || low === undefined) {
+        this.readings.delete(key);
+        return asked;
+      }
+      const same = before && (before.asked && fingerprintOf(before.asked.prompt)) === (asked && fingerprintOf(asked.prompt));
+      const times = !tall ? 0 : same ? before.times + 1 : 1;
+      const sure = !tall || (asked !== null && (tall.drawn || times >= SURE_AFTER));
+      this.readings.set(key, { screen: still(agent, low), mark: pane.since, asked, sure, times, at: this.now() });
       return asked;
     });
   }
@@ -440,6 +472,6 @@ export class QuestionReader {
     this.entries.delete(`${host} ${pane}`);
     this.nothing.delete(`${host} ${pane}`);
     this.unread.delete(`${host} ${pane}`);
-    this.asked.delete(`${host} ${pane}`);
+    this.readings.delete(`${host} ${pane}`);
   }
 }

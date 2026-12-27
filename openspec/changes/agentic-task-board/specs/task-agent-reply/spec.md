@@ -181,7 +181,7 @@ When the agent asks several questions at once, the task SHALL show the one the a
 
 ### Requirement: A question is read whole whatever the height of its window
 
-A question SHALL show on the board, and take its answer, with every option, also when its window is too low to draw them all, as a phone's keyboard leaves it. When no terminal shows that window, the hub SHALL make it taller for the moment it takes to read the question or to type the answer, once per question, and SHALL leave it as it was. It SHALL never change the size of a window that some terminal shows, nor of one whose size the owner fixed.
+A question SHALL show on the board, and take its answer, with every option, also when its window is too low to draw them all, as a phone's keyboard leaves it. When no terminal shows that window, the hub SHALL make it taller while it reads the question, once per question unless the reading fails, or types the answer, and SHALL leave it as it was. It SHALL never change the size of a window that some terminal shows, nor of one whose size the owner fixed.
 
 #### Scenario: A question longer than its window
 
@@ -219,6 +219,30 @@ A question SHALL show on the board, and take its answer, with every option, also
 - **GIVEN** a board open for a minute on a question longer than its window
 - **WHEN** nothing changes on that window's screen
 - **THEN** the hub made it taller only once
+
+#### Scenario: A permission whose screen counts the seconds
+
+- **GIVEN** a board open for a minute on a Claude Code permission in a low window, whose screen shows the seconds its command has been waiting
+- **WHEN** nothing else changes on that screen
+- **THEN** the hub made the window taller only once
+
+#### Scenario: An agent slow to draw
+
+- **GIVEN** a question longer than its window, on a busy machine whose agent takes longer than the hub waits to draw itself in the taller window
+- **WHEN** the board stays open
+- **THEN** the hub tries again, less and less often, and the card offers every option once a try reads them
+
+#### Scenario: A terminal that comes and goes while the question is read
+
+- **GIVEN** a window the hub made taller to read its question, which the owner opens in a terminal as low as before and closes at once
+- **WHEN** the board asks again
+- **THEN** the hub reads the question whole
+
+#### Scenario: A notice reads the question first
+
+- **GIVEN** a window the hub made taller to prepare the notice of its question
+- **WHEN** the board asks for that question meanwhile, and goes on asking
+- **THEN** the window is made taller only that once
 
 #### Scenario: A terminal opens meanwhile
 

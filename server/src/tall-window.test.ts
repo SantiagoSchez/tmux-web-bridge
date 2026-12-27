@@ -52,12 +52,21 @@ const ownSize = async (target: string) => (await exec.run(['show-options', '-wqv
 /** The rows the program of a pane says it has drawn itself for. */
 const drawn = async (pane: string) => Number(/rows (\d+)/.exec(await exec.run(['capture-pane', '-p', '-t', pane]))?.[1]);
 
-/** A window of 48 × `rows` that no client shows, running the program: its first pane. */
-async function window(name: string, rows = 15): Promise<string> {
-  const pane = (await exec.run(['new-session', '-d', '-P', '-F', '#{pane_id}', '-s', name, '-x', '48', '-y', String(rows), 'sh', program])).trim();
+/** A window of 48 × `rows` that no client shows, running a program: its first pane, once it has drawn. */
+async function window(name: string, rows = 15, runs = program): Promise<string> {
+  const pane = (await exec.run(['new-session', '-d', '-P', '-F', '#{pane_id}', '-s', name, '-x', '48', '-y', String(rows), 'sh', runs])).trim();
   await exec.run(['set-option', '-wu', '-t', pane, 'window-size']);
-  await sleep(300);
+  for (let i = 0; i < 50 && !(await drawn(pane)); i++) await sleep(100);
+  await sleep(100);
   return pane;
+}
+
+/** A program like `program` that takes `seconds` to draw itself, or that never draws again. */
+function slow(name: string, seconds: number | 'never'): string {
+  const path = join(dir, name);
+  const redraw = seconds === 'never' ? '' : `trap 'sleep ${seconds}; draw' WINCH\n`;
+  writeFileSync(path, `draw() { printf "\\033[H\\033[2Jrows %s" "$(stty size | cut -d" " -f1)"; }\n${redraw}draw\nwhile :; do sleep 0.05; done\n`);
+  return path;
 }
 
 /** Another pane under `pane`, in its window. */
@@ -105,6 +114,32 @@ test('a window no client shows is tall while the hold lasts, redrawn, and then a
   assert.deepEqual([tall.holds('h', pane), tall.holds('h', other)], [false, false]);
 });
 
+test('a program slow to draw itself in its new size is waited for, and said to have drawn', real, async () => {
+  const pane = await window('slow', 15, slow('slow.sh', 0.7));
+  const seen = await new TallWindows().hold('h', exec, pane, async (room, tall) => [room, await drawn(pane), tall?.drawn]);
+  assert.deepEqual(seen, ['tall', 200, true]);
+});
+
+test('a program that does not draw again is waited for up to the limit, and said not to have drawn', real, async () => {
+  const pane = await window('still', 15, slow('still.sh', 'never'));
+  const start = Date.now();
+  const seen = await new TallWindows().hold('h', exec, pane, async (_, tall) => [await drawn(pane), tall?.drawn, Date.now() - start >= 2000]);
+  assert.deepEqual(seen, [15, false, true]);
+  assert.equal(await size(pane), '48x15');
+});
+
+test('a hold gives the screen of the pane it was made for as it was right before, and none of another pane', real, async () => {
+  const pane = await window('low');
+  const other = await split(pane);
+  const tall = new TallWindows();
+  const rows = (screen: string | undefined) => screen && Number(/rows (\d+)/.exec(screen)?.[1]);
+  const own = await drawn(pane);
+  const seen = await Promise.all(
+    [pane, pane, other].map((of) => tall.hold('h', exec, of, async (_, given) => rows(given?.low))),
+  );
+  assert.deepEqual(seen, [own, own, undefined]);
+});
+
 test('the window is put back when what ran in the hold fails', real, async () => {
   const pane = await window('fails');
   await assert.rejects(new TallWindows().hold('h', exec, pane, async () => Promise.reject(new Error('no capture'))), /no capture/);
@@ -146,6 +181,22 @@ test('a terminal that opens the window during the hold gives it its size, which 
   const tmux = watched();
   await new TallWindows().hold('h', tmux.exec, pane, async () => attach(pane, 60, 30));
   assert.equal(await size(pane), '60x29');
+  assert.deepEqual(tmux.resizes, ['200']);
+});
+
+test('a terminal that comes and goes during the hold is told of when the window is looked at again', real, async () => {
+  const pane = await window('visit');
+  const tmux = watched();
+  const rooms = await new TallWindows().hold('h', tmux.exec, pane, async (_, tall) => {
+    const before = await tall?.room();
+    // Of the size the window had: it leaves it as low as it was.
+    await attach(pane, 48, 16);
+    const during = await tall?.room();
+    clients.at(-1)!.kill();
+    for (let i = 0; i < 50 && (await show(pane, '#{window_active_clients}')) !== '0'; i++) await sleep(100);
+    return [before, during, await tall?.room(), await size(pane)];
+  });
+  assert.deepEqual(rooms, ['tall', 'shown', 'later', '48x15']);
   assert.deepEqual(tmux.resizes, ['200']);
 });
 

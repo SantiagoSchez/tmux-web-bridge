@@ -19,10 +19,12 @@ export function lowPane(low: string, tall: string) {
   };
   const run = async (args: string[]): Promise<string> => {
     if (args[0] === 'resize-window') {
+      // As tmux does, what is captured in the same command is still the screen from before: the program draws later.
+      const before = pane.screen();
       const rows = args[args.indexOf('-y') + 1]!;
       pane.resizes.push(rows);
       pane.rows = Number(rows);
-      return args.includes('display-message') ? 'layout\n' : '';
+      return args.includes('capture-pane') ? before : args.includes('display-message') ? 'layout\n' : '';
     }
     if (args[0] === 'display-message') {
       return args.includes('list-panes') ? `%1 @1 ${pane.clients} ${pane.rows} 1 0 ${pane.rows} layout\n%1\nlatest\n` : `${pane.clients} ${pane.rows}\n`;

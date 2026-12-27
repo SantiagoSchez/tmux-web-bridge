@@ -54,7 +54,11 @@ function rows() {
   ];
 }
 
-const draw = () => process.stdout.write(`\x1b[2J\x1b[H${rows().join('\r\n')}`);
+// At the foot of its pane: in another size it is another screen, as that of an agent is.
+const draw = () => {
+  const lines = rows();
+  process.stdout.write(`\x1b[2J\x1b[H${'\r\n'.repeat(Math.max(0, process.stdout.rows - lines.length))}${lines.join('\r\n')}`);
+};
 
 function enter() {
   if (mode === 'box') {

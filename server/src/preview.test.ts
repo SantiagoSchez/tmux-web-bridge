@@ -112,7 +112,7 @@ test('a capture that fails keeps the screen it had', async (t) => {
 });
 
 /** What makes the window of `%1` tall to read its question, and puts it back. */
-const tallFor = (windows: TallWindows, use: () => Promise<unknown>) => windows.hold('linux-box', lowPane('', '').exec, '%1', use);
+const tallFor = (windows: TallWindows, use: () => Promise<unknown>) => windows.hold('linux-box', lowPane('bajo', 'alto').exec, '%1', use);
 const FIRST = { host: 'linux-box', pane: '%1' };
 
 test('a pane whose window is tall to read its question keeps the screen it had, in the grid and alone', async (t) => {

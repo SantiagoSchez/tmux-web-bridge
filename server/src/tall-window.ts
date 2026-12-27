@@ -10,10 +10,10 @@ const ROOM_ROWS = 80;
 const TALL_ROWS = 200;
 
 /**
- * How long a program is given to draw itself in its new size: `min`, since tmux brings lines of the
- * scrollback back at once, and tells the program of a size up to 250 ms late when another came just
- * before, so two looks say nothing yet; then until two looks `step` apart are the same, up to
- * `limit`. Put back, it is left `settle` to draw itself again.
+ * How long a program is given to draw itself in its new size: `min`, since tmux tells the program of a
+ * size up to 250 ms late when another came just before, so two looks say nothing yet; then until two
+ * looks `step` apart are the same and not what tmux left as it resized, up to `limit`. Put back, it
+ * is left `settle` to draw itself again.
  */
 const REDRAW = { min: 500, step: 100, limit: 2000, settle: 500 };
 
@@ -24,6 +24,22 @@ const REDRAW = { min: 500, step: 100, limit: 2000, settle: 500 };
  */
 export type Room = 'tall' | 'own' | 'shown' | 'later';
 
+/** What a hold knows of the window it has tall, for what runs in it. */
+export interface Tall {
+  /** Whether the program of the pane was seen to draw itself in its new size. */
+  drawn: boolean;
+  /** The screen of the pane, as `screenOf` reads it, right before the resize; only of the pane it was made for. */
+  low?: string;
+  /** The room there is now: a terminal may have opened the window since, or someone resized it. */
+  room(): Promise<Room>;
+}
+
+/** With its styles, as every reading of a menu that is compared: they tell a question's label from its description. */
+export const screenOf = (exec: TmuxExec, pane: string): Promise<string> => exec.run(['capture-pane', '-p', '-e', '-J', '-t', pane]);
+
+/** A look at a screen while its program draws it. */
+const look = (pane: string) => ['capture-pane', '-p', '-e', '-t', pane];
+
 /** A window made tall, and what it was before. */
 interface Hold {
   window: string;
@@ -33,7 +49,10 @@ interface Hold {
   panes: string[];
   /** How many are inside: the last one out puts the window back. */
   users: number;
-  drawn: Promise<void>;
+  /** The pane it was made for, its screen before, and whether it was seen to draw itself again. */
+  pane: string;
+  low: string;
+  drawn: Promise<boolean>;
 }
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -58,12 +77,17 @@ export class TallWindows {
    * as it is otherwise: what it is given says which. A window some terminal shows, or whose size the
    * owner fixed, is never touched. Nothing tmux refuses of the resizing makes this fail.
    */
-  async hold<T>(host: string, exec: TmuxExec, pane: string, use: (room: Room) => Promise<T>): Promise<T> {
+  async hold<T>(host: string, exec: TmuxExec, pane: string, use: (room: Room, tall?: Tall) => Promise<T>): Promise<T> {
     const entered = await this.turn(host, () => this.enter(host, exec, pane)).catch(() => 'later' as const);
     if (typeof entered === 'string') return use(entered);
     try {
-      await entered.drawn;
-      return await use('tall');
+      const drawn = await entered.drawn;
+      const first = entered.pane === pane;
+      return await use('tall', {
+        drawn: first && drawn,
+        low: first ? entered.low : undefined,
+        room: () => this.roomNow(exec, entered).catch(() => 'later' as const),
+      });
     } finally {
       await this.turn(host, () => this.leave(host, exec, entered)).catch(() => {});
     }
@@ -107,41 +131,53 @@ export class TallWindows {
     if (clients !== '0') return 'shown';
     // A zoom hides the other panes, whose size the window's then does not change.
     if (zoomed === '1' && active !== '1') return 'later';
-    const hold: Hold = { window, height, layout: layout.join(' '), zoomed: zoomed === '1', panes: rest.filter((line) => line.startsWith('%')), users: 1, drawn: Promise.resolve() };
+    const panes = rest.filter((line) => line.startsWith('%'));
+    const low = await screenOf(exec, pane);
+    const hold: Hold = { window, height, layout: layout.join(' '), zoomed: zoomed === '1', panes, users: 1, pane, low, drawn: Promise.resolve(false) };
     this.held.set(key, hold);
+    let resized: string;
     try {
-      await exec.run(resize(window, String(TALL_ROWS)));
+      // Looked at in the same command: the program cannot have drawn yet.
+      resized = await exec.run([...resize(window, String(TALL_ROWS)), ';', ...look(pane)]);
     } catch (err) {
       // A machine that stopped answering may have done it.
       await this.leave(host, exec, hold).catch(() => {});
       throw err;
     }
-    hold.drawn = this.redrawn(exec, pane);
+    hold.drawn = this.redrawn(exec, pane, resized);
     return hold;
   }
 
-  private async redrawn(exec: TmuxExec, pane: string): Promise<void> {
-    const look = () => exec.run(['capture-pane', '-p', '-e', '-t', pane]);
+  /** Whether two looks running show the same, and not `resized`, the screen tmux left as it made the window tall. */
+  private async redrawn(exec: TmuxExec, pane: string, resized: string): Promise<boolean> {
     try {
-      const end = Date.now() + REDRAW.limit;
+      // Not `Date`: a clock that is set back, or faked, would keep the hold for ever.
+      const end = performance.now() + REDRAW.limit;
       await sleep(REDRAW.min);
-      for (let last = await look(); Date.now() < end; ) {
+      for (let last = await exec.run(look(pane)); performance.now() < end; ) {
         await sleep(REDRAW.step);
-        const now = await look();
-        if (now === last) return;
+        const now = await exec.run(look(pane));
+        if (now === last && now !== resized) return true;
         last = now;
       }
     } catch {
       // What runs in the hold reads the pane itself, and tells what fails.
     }
+    return false;
+  }
+
+  /** Whether a window made tall is so still: a terminal may show it, or it may have another size. */
+  private async roomNow(exec: TmuxExec, hold: Hold): Promise<Room> {
+    const [clients, height] = (await exec.run(['display-message', '-p', '-t', hold.window, '#{window_active_clients} #{window_height}'])).trim().split(' ');
+    if (clients !== '0') return 'shown';
+    return height === String(TALL_ROWS) ? 'tall' : 'later';
   }
 
   private async leave(host: string, exec: TmuxExec, hold: Hold): Promise<void> {
     if (--hold.users) return;
     try {
-      const [clients, height] = (await exec.run(['display-message', '-p', '-t', hold.window, '#{window_active_clients} #{window_height}'])).trim().split(' ');
       // A terminal that opened the window gave it its size, and so did whoever resized it since.
-      if (clients !== '0' || height !== String(TALL_ROWS)) return;
+      if ((await this.roomNow(exec, hold)) !== 'tall') return;
       const layout = await exec.run([...resize(hold.window, hold.height), ';', 'display-message', '-p', '-t', hold.window, '#{window_layout}']);
       if (layout.trim() === hold.layout) return;
       // Choosing a layout undoes a zoom.
