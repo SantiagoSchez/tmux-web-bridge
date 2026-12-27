@@ -95,6 +95,13 @@ The owner tried the branch on a phone, approved the folder-first forms and asked
   - Not looked at: Safari, Firefox and a real phone's keyboard
 - [x] H.8 Commit the group with `/ka:commit` once the tests it touched and the typechecks pass
 
+## Fix of round 5
+
+- [x] I.1 R5-01 and R5-02, by the session, since no finding lies in a layer: the delta of `panel-dropdowns` brings up to date «The focus goes back to the drop-down» (Tab goes from the folder to the machine) and «Options that cannot be chosen» (a machine without connection is no longer listed, or can be chosen when it is the saved one), and with them «Grouped options keep their groups», which still spoke of one machine's folders. The code does not change
+- [x] I.2 Check the scenarios «Tab out of the list» and «The placeholder of the folder list» in the browser at 1280 px with a mouse, and write the result under this task
+  - Seen in Chrome at 1280 px with a fine pointer, on an isolated hub with a third machine that never connects. With a folder chosen, Tab closes its list and focuses the machine drop-down; the machine list holds only the two connected ones, and ↓ goes from one to the other; with «Carpeta temporal» highlighted, ↑ stays on it, and a click on the dimmed placeholder does nothing
+- [x] I.3 Bring the sections of the three requirements up to date with `/ka:update-features folder-first-launch`, run `/opsx:verify` and the full test commands, and commit the group with `/ka:commit`
+
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
@@ -120,9 +127,9 @@ The owner tried the branch on a phone, approved the folder-first forms and asked
 - [x] 9.5 Run `/opsx:verify` on the new scope and fix what it reports through the artifacts
   - Every requirement of the new scope has its code and its test or the check of H.7; no divergence from D1 and D9. Server 2958 tests pass, extension 56
 - [x] 9.6 Rewrite the pull request's description to the new scope with `gh pr edit`
-- [x] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
   - Round 1 at 836a072: one suggestion, fixed in «Fix of round 2». Round 2 at 57dafa8: nothing. The gate passes, with no follow-up to offer
-  - New budget after the change of scope. Round 1 at 347fbb8: one nitpick, a stale line of the web standards, corrected with the catalogue. The gate passes, with no follow-up to offer
+  - New budget after the change of scope. Round 1 at 347fbb8: one nitpick, a stale line of the web standards, corrected with the catalogue. Round 2 at b727aa1: two REQUIRED on scenarios of the main spec that the new order left behind, fixed in «Fix of round 5»
 
 ## 10. Update the feature catalogue
 <!-- ka-step: 7 -->

@@ -24,6 +24,16 @@ On a device with a mouse, every drop-down of the panel SHALL open, when clicked,
 - **WHEN** the owner looks at its machine drop-down and opens it
 - **THEN** the drop-down shows «viejo (sin conexión)», its list marks it, and the automation keeps «viejo» until the owner picks another machine
 
+### Requirement: The focus goes back to the drop-down
+
+When the panel's list closes, by a choice, Escape or a click outside, the focus SHALL go back to its drop-down. A Tab SHALL close the list and move the focus on to the next field.
+
+#### Scenario: Tab out of the list
+
+- **GIVEN** the task form open on a computer with «shop» chosen, and its folder list open with the keyboard
+- **WHEN** the owner presses Tab
+- **THEN** the list closes without choosing and the machine drop-down has the focus
+
 ### Requirement: A long list has a search field
 
 The panel's list of a drop-down with more than 10 options SHALL start with a search field, which has the focus when the list opens, but on a touch screen only once tapped. Typing in it SHALL leave only the options whose text contains what was typed, ignoring accents and case, and highlight the first of them; ↑, ↓ and Enter SHALL work from the field. A search that leaves no option SHALL say so. A list of 10 options or fewer SHALL have no search field.
@@ -46,6 +56,32 @@ The panel's list of a drop-down with more than 10 options SHALL start with a sea
 - **WHEN** the owner taps the folder drop-down
 - **THEN** the sheet opens with its search field and the keyboard stays hidden
 - **AND** once the owner taps the field and types «camion», only «Camión» is listed, in sight above the keyboard, and a tap on it chooses it
+
+### Requirement: Grouped options keep their groups
+
+A drop-down whose options are grouped (the folders of the launch forms, under each folder with subfolders) SHALL show each group's name above its options in the panel's list, and the name SHALL not be an option. A search SHALL keep the name of each group that still has an option listed, and drop the others.
+
+#### Scenario: Searching among groups
+
+- **GIVEN** the folder list of the task form with 12 folders, among them the group «proyectos» (with «shop» and «blog») and the group «clientes» (with «acme»)
+- **WHEN** the owner types «shop» in its search field
+- **THEN** the list shows «proyectos» with «shop» under it, and nothing of «clientes»
+
+### Requirement: Options that cannot be chosen
+
+An option that cannot be chosen (a placeholder such as «Elige una carpeta…») SHALL show dimmed in the panel's list, SHALL be skipped by the arrows and the letters, and SHALL do nothing when clicked. A drop-down that cannot be used while it loads SHALL not open.
+
+#### Scenario: A machine offline
+
+- **GIVEN** a new task in the task form, with «shop» chosen, which «linux-box», «dev-box» and «mac» have, and «mac» not connected
+- **WHEN** the owner moves through the machine list with ↓
+- **THEN** it goes from «linux-box» to «dev-box», both can be chosen, and «mac» is not in the list
+
+#### Scenario: The placeholder of the folder list
+
+- **GIVEN** the task form open on a computer, with 5 folders, and «Carpeta temporal», the first that can be chosen, chosen
+- **WHEN** the owner opens the folder list and presses ↑
+- **THEN** «Carpeta temporal» stays highlighted, «Elige una carpeta…» shows dimmed above it, and clicking it does not choose it
 
 ### Requirement: The list stays on screen
 

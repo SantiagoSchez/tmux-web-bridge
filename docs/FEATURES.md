@@ -3559,7 +3559,7 @@ Escape cierra solo la lista, no el diálogo ni la pantalla en la que está: dent
 ### El foco vuelve al desplegable
 <!-- capability: panel-dropdowns; requirement: the-focus-goes-back-to-the-drop-down -->
 
-Cuando la lista se cierra, al elegir, con Escape o con un clic fuera, el foco vuelve a su desplegable. Tab cierra la lista y pasa el foco al campo siguiente: desde la lista de máquinas del formulario de una tarea, a la carpeta.
+Cuando la lista se cierra, al elegir, con Escape o con un clic fuera, el foco vuelve a su desplegable. Tab cierra la lista sin elegir y pasa el foco al campo siguiente: desde la lista de carpetas del formulario de una tarea, con una carpeta ya elegida, a la máquina.
 
 ### Un buscador en las listas largas
 <!-- capability: panel-dropdowns; requirement: a-long-list-has-a-search-field -->
@@ -3569,12 +3569,12 @@ La lista de un desplegable con más de 10 opciones empieza con un buscador. Con 
 ### Los grupos se conservan
 <!-- capability: panel-dropdowns; requirement: grouped-options-keep-their-groups -->
 
-En un desplegable con opciones agrupadas, como las carpetas de una máquina bajo cada carpeta con subcarpetas, la lista enseña el nombre de cada grupo encima de sus opciones, y ese nombre no se puede elegir. Al buscar, se queda el nombre de cada grupo que aún tiene alguna opción en la lista y desaparecen los demás.
+En un desplegable con opciones agrupadas, como las carpetas de los formularios de lanzamiento, que salen bajo cada carpeta con subcarpetas, la lista enseña el nombre de cada grupo encima de sus opciones, y ese nombre no se puede elegir. Al buscar, se queda el nombre de cada grupo que aún tiene alguna opción en la lista y desaparecen los demás: con «shop» y «blog» en «proyectos» y «acme» en «clientes», buscar «shop» deja «proyectos» con «shop» debajo y nada de «clientes».
 
 ### Opciones que no se pueden elegir
 <!-- capability: panel-dropdowns; requirement: options-that-cannot-be-chosen -->
 
-Una opción que no se puede elegir, como una máquina sin conexión o el aviso «Elige una carpeta…», sale atenuada en la lista: las flechas y las letras se la saltan, y un clic en ella no hace nada. Un desplegable que no se puede usar mientras carga no se abre.
+Una opción que no se puede elegir, como el aviso «Elige una carpeta…», sale atenuada en la lista: las flechas y las letras se la saltan, y un clic en ella no hace nada. Con la primera carpeta resaltada, por ejemplo, ↑ no sube al aviso que tiene encima. Un desplegable que no se puede usar mientras carga no se abre.
 
 ### La lista no se sale de la pantalla
 <!-- capability: panel-dropdowns; requirement: the-list-stays-on-screen -->
