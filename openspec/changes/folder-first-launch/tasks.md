@@ -97,18 +97,19 @@
 - [x] 9.2 Run `/ka:adversarial-review folder-first-launch`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
   - Round 1 at 14a689d: three REQUIRED, two suggestions and a nitpick, all handled in «Fix of the review before the pull request». `/opsx:verify` again: every new scenario has its test or the browser check of F.6; the server has 2948 tests passing and the extension 55
 - [x] 9.3 Open the pull request with `/ka:commit --pr`
-- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [x] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+  - Round 1 at 836a072: one suggestion, fixed in «Fix of round 2». Round 2 at 57dafa8: nothing. The gate passes, with no follow-up to offer
 
 ## 10. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 10.1 Run `/ka:update-features folder-first-launch` and verify `ka features-check --strict` exits 0
-- [ ] 10.2 Run the test commands of `server` and `browser-extension` and commit with `/ka:commit` once they pass
+- [x] 10.1 Run `/ka:update-features folder-first-launch` and verify `ka features-check --strict` exits 0
+- [x] 10.2 Run the test commands of `server` and `browser-extension` and commit with `/ka:commit` once they pass
 
 ## 11. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 11.1 The project has no E2E suite; this step does not apply
+- [x] 11.1 The project has no E2E suite; this step does not apply
 
 ## 12. Human review
 <!-- ka-step: 9 -->

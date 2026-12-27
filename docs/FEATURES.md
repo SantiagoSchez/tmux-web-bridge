@@ -77,6 +77,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Agentes de los paneles](#agentes-de-los-paneles): qué agente corre en cada panel (Claude Code, Antigravity o Copilot CLI) y qué cambia según cuál sea, el estado de un agente en espera, sus órdenes y sus cuentas, cómo se reanuda cada uno, y cómo pasan sus datos al actualizar el kit de una máquina o volver al anterior.
 - [Mascotas de los agentes](#mascotas-de-los-agentes): cómo dibuja el panel el estado de cada panel, ventana y espacio con la mascota de su agente, sus posturas y su animación, el número de la ventana en una esquina de la lista lateral, dónde siguen los emojis, cómo apagarlas en un dispositivo y la paleta de colores de las mascotas de cada espacio.
 - [Agente de cada lanzamiento](#agente-de-cada-lanzamiento): dónde se elige si un lanzamiento arranca Claude Code, Antigravity o Copilot CLI, qué agente propone el panel según la carpeta y la máquina, y qué agente conservan las tareas, las automatizaciones y los mensajes programados.
+- [Sitio de cada lanzamiento](#sitio-de-cada-lanzamiento): cómo se elige la carpeta y después la máquina al encargar una tarea, una automatización o un mensaje programado, también desde la extensión, qué máquina se propone según su carga, qué se recuerda y qué carpetas faltan en la lista.
 
 ## Terminal
 
@@ -145,7 +146,16 @@ Al crear un worktree, el panel pregunta de qué rama parte: en el paso «Nuevo w
 ### Qué rama propone primero
 <!-- capability: worktree-base; requirement: the-base-branch-offered-first-is-the-last-one-used-else-the-project-s -->
 
-La rama propuesta es la última que usaste: por tablero de Trello o por repositorio de GitHub, en la extensión y en el explorador del tablero «Tareas», cada uno con su propia memoria; y por carpeta en «Nuevo worktree» y en «Nueva tarea», que comparten la suya en cada dispositivo: si creas un worktree de una carpeta desde `feature/login`, «Nueva tarea» propone esa misma rama para esa carpeta. Si no hay ninguna recordada, o la recordada ya no está en el remoto, propone la base del proyecto: `git.baseBranch` de la configuración del harness del repositorio (`.claude/ka.json`) o, si no indica ninguna, la rama por defecto del remoto. Un `git.baseBranch` que solo esté en `.claude/koalarnes.json`, el nombre antiguo de la configuración, no cuenta. Así, otro tablero empieza desde la base del proyecto aunque en el primero usaras `release/2.0`.
+La rama propuesta es la última que usaste: por tablero de Trello o por repositorio de GitHub, en la extensión y en el explorador del tablero «Tareas», cada uno con su propia memoria; y por carpeta en «Nuevo worktree» y en «Nueva tarea», que comparten la suya en cada dispositivo: si creas un worktree de una carpeta desde `feature/login`, «Nueva tarea» propone esa misma rama para esa carpeta. Si «Nueva tarea» no recuerda ninguna para la carpeta en la máquina elegida, toma la de esa carpeta en otra máquina: con `develop` recordada para «shop» en «linux-box», la propone también para «shop» en «mac», si su remoto la tiene.
+
+Si no hay ninguna recordada, o la recordada ya no está en el remoto, propone la base del proyecto: `git.baseBranch` de la configuración del harness del repositorio (`.claude/ka.json`) o, si no indica ninguna, la rama por defecto del remoto. Un `git.baseBranch` que solo esté en esa configuración bajo su nombre antiguo no cuenta. Así, otro tablero empieza desde la base del proyecto aunque en el primero usaras `release/2.0`.
+
+### La rama base guardada es de su carpeta
+<!-- capability: worktree-base; requirement: an-edited-base-branch-belongs-to-its-folder -->
+
+Al editar una tarea del Inbox, una automatización o un mensaje programado que va en un worktree nuevo, su rama base se conserva mientras no cambies de carpeta, aunque elijas otra de las máquinas que la tienen. También se conserva si las ramas no se pueden leer o si la rama ya no está en el remoto; en ese caso, el formulario lo dice: «release/1.9 (ya no está en origin)».
+
+Si eliges otra carpeta, que puede ser de otro repositorio, la rama guardada solo sigue si el remoto de esa carpeta la tiene. Si no la tiene, el formulario propone la base del proyecto, y si sus ramas no se pueden leer, se guarda sin rama base. Al volver a la carpeta de antes, vuelve a salir la rama guardada.
 
 ### El worktree parte de la rama elegida
 <!-- capability: worktree-base; requirement: the-worktree-starts-from-the-chosen-base -->
@@ -1617,7 +1627,7 @@ Una tarea en una carpeta temporal enseña «Carpeta temporal» donde las demás 
 ### Escribir una tarea a mano
 <!-- capability: task-board; requirement: the-owner-writes-a-task-by-hand -->
 
-El botón «Añadir» del tablero abre «Nueva tarea», para encargar un trabajo sin que exista antes una tarjeta, un issue o un correo. Ahí dices qué hay que hacer y eliges el agente, la máquina, una de sus carpetas o «Carpeta temporal», si va en un worktree nuevo, con su nombre y su rama base, y si se salta los permisos. Se añade con «A la cola» o «Ejecutar ya», que no se pueden pulsar mientras no haya texto. No hace falta tener cuenta de Trello ni de GitHub.
+El botón «Añadir» del tablero abre «Nueva tarea», para encargar un trabajo sin que exista antes una tarjeta, un issue o un correo. Ahí dices qué hay que hacer y eliges el agente, la carpeta o «Carpeta temporal», la máquina, si va en un worktree nuevo, con su nombre y su rama base, y si se salta los permisos. Se añade con «A la cola» o «Ejecutar ya», que no se pueden pulsar mientras no haya texto. No hace falta tener cuenta de Trello ni de GitHub.
 
 Al marcar «En un worktree nuevo», el formulario propone un nombre sacado del texto, como «feature/quita-los-avisos-del-build», que lo va siguiendo hasta que lo cambias a mano.
 
@@ -1631,7 +1641,7 @@ Una tarea escrita a mano se llama como la primera línea con texto de lo que has
 ### «Nueva tarea» recuerda el último sitio
 <!-- capability: task-board; requirement: nueva-tarea-remembers-where-the-last-one-went -->
 
-En cada dispositivo, «Nueva tarea» propone la máquina y la carpeta, o la carpeta temporal, de la última tarea que escribiste a mano en él, mientras sigan existiendo; si esa carpeta ya no está en «Nuevo espacio», propone otra que sí exista. El agente lo propone como los demás diálogos de lanzamiento. Lo que se recuerda para cada tablero de Trello, cada repositorio de GitHub y cada cuenta de correo va aparte y no se mezcla con esto.
+En cada dispositivo, «Nueva tarea» propone la carpeta, o la carpeta temporal, de la última tarea que escribiste a mano en él, mientras la tenga alguna máquina conectada; si no la tiene ninguna, por ejemplo porque la quitaste de «Nuevo espacio», propone la primera carpeta de la lista. La máquina no se recuerda: propone la menos cargada de las que tienen la carpeta. El agente lo propone como los demás diálogos de lanzamiento. Lo que se recuerda para cada tablero de Trello, cada repositorio de GitHub y cada cuenta de correo va aparte y no se mezcla con esto.
 
 ### Solo el panel escribe tareas a mano
 <!-- capability: task-board; requirement: only-the-panel-writes-tasks-by-hand -->
@@ -1653,11 +1663,11 @@ Una tarea en una carpeta temporal no va en un worktree. El servidor central rech
 ### «Carpeta temporal» en el formulario de la tarea
 <!-- capability: task-board; requirement: the-task-form-offers-the-temporary-folder -->
 
-El formulario de la tarea del panel ofrece «Carpeta temporal» junto a las carpetas de la máquina elegida, en cualquier máquina conectada. Al elegirla se ocultan la casilla «En un worktree nuevo», su nombre y su rama base, y «A la cola» añade la tarea con la carpeta temporal y sin worktree.
+El formulario de la tarea del panel ofrece «Carpeta temporal» junto a las carpetas, en cualquier máquina conectada. Al elegirla se ocultan la casilla «En un worktree nuevo», su nombre y su rama base, y «A la cola» añade la tarea con la carpeta temporal y sin worktree.
 
 Al editar una tarea del Inbox se puede pasar de una carpeta a la carpeta temporal y al revés. Con la carpeta temporal, la tarea enseña «Carpeta temporal», se queda sin worktree y sigue esperando en su puesto del Inbox; con una carpeta, como «shop», enseña su nombre y se lanza en ella.
 
-Como con las carpetas, el formulario recuerda la carpeta temporal para cada tablero, repositorio o cuenta de correo: después de añadir una tarea del repositorio «acme/shop» en una carpeta temporal de «linux-box», al abrirlo sobre otro issue de ese repositorio propone «linux-box» y «Carpeta temporal».
+Como con las carpetas, el formulario recuerda la carpeta temporal para cada tablero, repositorio o cuenta de correo: después de añadir una tarea del repositorio «acme/shop» en una carpeta temporal de «linux-box», al abrirlo sobre otro issue de ese repositorio propone «Carpeta temporal» y la máquina conectada con menos carga, sea o no «linux-box».
 
 ### A la cola o ejecutar ya
 <!-- capability: task-board; requirement: a-task-is-added-to-run-now-or-to-the-queue -->
@@ -1943,7 +1953,7 @@ Cada tarjeta o issue enseña su título, su número, sus etiquetas, sus miembros
 ### Elegir una tarjeta o un issue abre el formulario
 <!-- capability: work-item-explorer; requirement: choosing-an-item-opens-the-task-form -->
 
-Al elegir una tarjeta o un issue se abre el formulario de la tarea: la máquina y la carpeta (las carpetas de «Nuevo espacio» de cada máquina; una máquina desconectada no se puede elegir), el prompt sacado de la plantilla de ⚙️ Ajustes › Trello o ⚙️ Ajustes › GitHub, la opción de un worktree nuevo con su nombre y su rama base, y «Saltarse los permisos», con los botones «A la cola» y «Ejecutar ya». El formulario recuerda la última máquina, carpeta y rama base de cada tablero de Trello y de cada repositorio de GitHub. En la pantalla ancha de un ordenador, el formulario no pasa del ancho de la rejilla de tableros y repositorios, en vez de ocupar toda la pantalla.
+Al elegir una tarjeta o un issue se abre el formulario de la tarea: la carpeta y, después, la máquina (ver [Sitio de cada lanzamiento](#sitio-de-cada-lanzamiento)), el prompt sacado de la plantilla de ⚙️ Ajustes › Trello o ⚙️ Ajustes › GitHub, la opción de un worktree nuevo con su nombre y su rama base, y «Saltarse los permisos», con los botones «A la cola» y «Ejecutar ya». El formulario recuerda la última carpeta y la última rama base de cada tablero de Trello y de cada repositorio de GitHub, pero no la máquina: tras añadir una tarjeta de «Producto» en «shop», la siguiente propone «shop» y, de las máquinas que la tienen, la menos cargada. En la pantalla ancha de un ordenador, el formulario no pasa del ancho de la rejilla de tableros y repositorios, en vez de ocupar toda la pantalla.
 
 ### Ver entera una tarjeta o un issue
 <!-- capability: work-item-explorer; requirement: the-owner-can-open-a-card-or-an-issue-whole -->
@@ -2116,7 +2126,7 @@ En github.com, la extensión pone un botón junto al título de la página de ca
 ### Lo que recuerda por repositorio
 <!-- capability: browser-extension; requirement: the-dialog-remembers-its-choices-per-repository -->
 
-El diálogo recuerda, para cada repositorio de GitHub, la máquina, la carpeta y la rama base de la última tarea que añadió, igual que hace por tablero de Trello. Al abrirlo sobre otro issue del mismo repositorio, propone esas mismas opciones; la rama base, solo si sigue en el remoto.
+El diálogo recuerda, para cada repositorio de GitHub, la carpeta y la rama base de la última tarea que añadió, igual que hace por tablero de Trello. Al abrirlo sobre otro issue del mismo repositorio, propone esas mismas opciones; la rama base, solo si sigue en el remoto. La máquina no la recuerda: propone cada vez la menos cargada de las que tienen la carpeta. Si la última tarea de «acme/shop» fue a «shop» en «linux-box» y ahora «mac», que también la tiene, está menos cargada, propone «mac».
 
 ### El agente que recuerda por carpeta
 <!-- capability: browser-extension; requirement: the-dialog-remembers-the-agent-per-folder -->
@@ -2131,7 +2141,7 @@ Mientras el diálogo está abierto sobre una página de GitHub, ninguna tecla ll
 ### El diálogo añade la tarea al tablero
 <!-- capability: browser-extension; requirement: the-dialog-adds-a-task-to-the-board -->
 
-El diálogo de la extensión, sobre una tarjeta de Trello o un issue de GitHub, no lanza el agente directamente: añade una tarea al tablero «Tareas». Su formulario tiene la máquina, la carpeta, el agente, el prompt, el worktree nuevo con su nombre y su rama base, y «Saltar permisos», y dos botones: «A la cola», que pone la tarea la última del Inbox, y «Ejecutar ya», que la lanza en ese momento. Al terminar dice dónde ha ido la tarea (su puesto en la cola de su máquina, o la máquina y la ventana en la que se lanzó) y los avisos de su tarjeta o su issue.
+El diálogo de la extensión, sobre una tarjeta de Trello o un issue de GitHub, no lanza el agente directamente: añade una tarea al tablero «Tareas». Su formulario tiene la carpeta y, después, la máquina, el agente, el prompt, el worktree nuevo con su nombre y su rama base, y «Saltar permisos», y dos botones: «A la cola», que pone la tarea la última del Inbox, y «Ejecutar ya», que la lanza en ese momento. Al terminar dice dónde ha ido la tarea (su puesto en la cola de su máquina, o la máquina y la ventana en la que se lanzó) y los avisos de su tarjeta o su issue.
 
 Con Antigravity elegido, la ventana de la tarea arranca `agy`, y su prompt sigue pidiendo que renombre la ventana con el nombre del issue o la tarjeta y que marque la tarea como hecha.
 
@@ -2143,9 +2153,9 @@ El diálogo de la extensión enseña, junto a cada máquina, sus tareas en curso
 ### «Carpeta temporal» en el diálogo
 <!-- capability: browser-extension; requirement: the-dialog-offers-the-temporary-folder -->
 
-Cuando el panel dice que acepta tareas en una carpeta temporal, el diálogo de la extensión ofrece «Carpeta temporal» junto a las carpetas de la máquina elegida; con un panel de una versión anterior, la lista solo tiene las carpetas de la máquina, como antes. Al elegirla se ocultan el worktree nuevo, su nombre y su rama base, y la tarea llega al Inbox del tablero con «Carpeta temporal» y sin worktree.
+Cuando el panel dice que acepta tareas en una carpeta temporal y hay alguna máquina conectada, el diálogo de la extensión ofrece «Carpeta temporal» junto a las carpetas; con un panel de una versión anterior, la lista solo tiene las carpetas de las máquinas, como antes. Al elegirla se ocultan el worktree nuevo, su nombre y su rama base, y la tarea llega al Inbox del tablero con «Carpeta temporal» y sin worktree.
 
-El diálogo recuerda esta elección por tablero de Trello o por repositorio de GitHub, igual que una carpeta: después de añadir una tarea del repositorio «acme/shop» en una carpeta temporal de «linux-box», al abrirlo sobre otro issue de ese repositorio propone «linux-box» y «Carpeta temporal».
+El diálogo recuerda esta elección por tablero de Trello o por repositorio de GitHub, igual que una carpeta: después de añadir una tarea del repositorio «acme/shop» en una carpeta temporal de «linux-box», al abrirlo sobre otro issue de ese repositorio propone «Carpeta temporal» y la máquina conectada con menos carga, sea o no «linux-box».
 
 ### Solo los agentes que lanza el panel
 <!-- capability: browser-extension; requirement: the-dialog-offers-only-the-agents-the-hub-launches -->
@@ -2310,16 +2320,16 @@ Cada panel de la ruta de estado trae el número de la paleta de colores de las m
 ## Mensajes programados
 
 ### El botón del reloj de la lista
-<!-- capability: scheduled-messages; requirement: the-list-s-head-opens-the-scheduling-form -->
+<!-- capability: scheduled-messages; requirement: a-new-message-starts-with-no-place-chosen -->
 
-La cabecera de la lista tiene, junto al «+» de «Nuevo espacio», un botón con un reloj despertador: «Programar mensaje». Es uno solo para todas las máquinas y abre el formulario con la máquina de la ventana abierta ya elegida, esté conectada o no; sin ninguna ventana abierta, con la primera máquina conectada, o con la primera de todas si no hay ninguna conectada. En el formulario se puede elegir otra.
+La cabecera de la lista tiene, junto al «+» de «Nuevo espacio», un botón con un reloj despertador: «Programar mensaje». Es uno solo para todas las máquinas y abre el formulario sin carpeta ni máquina elegidas, sea cual sea la ventana abierta. Al elegir la carpeta, propone la menos cargada de las máquinas que la tienen y sugiere las horas de la cuenta de esa máquina. Sin ninguna máquina conectada, el formulario se abre igual, pero dice que no hay ninguna y no deja programar nada.
 
-El formulario tiene los campos de una automatización: nombre, máquina, carpeta, prompt, worktree nuevo con su rama base y saltarse los permisos, y en lugar de un horario, una fecha y una hora.
+El formulario tiene los campos de una automatización: nombre, carpeta, máquina, prompt, worktree nuevo con su rama base y saltarse los permisos, y en lugar de un horario, una fecha y una hora.
 
 ### Horas sugeridas por los límites de la cuenta
 <!-- capability: scheduled-messages; requirement: the-form-suggests-times-from-the-machine-s-account-limits -->
 
-Para gastar el límite semanal que queda al final de la semana, el formulario propone horas a partir de la última lectura de los límites de la cuenta de Claude que usa la máquina: 1 día, 12 horas y 3 horas antes de que se reinicie el límite semanal, y el momento en que se reinicia el límite de 5 horas. Solo salen las que aún no han pasado. Elegir una solo rellena la fecha y la hora, que se guardan tal cual: si después se reinicia el límite en otro momento o la máquina cambia de cuenta, el mensaje se lanza a la hora guardada. Si el panel no sabe qué cuenta usa la máquina, no sugiere nada y la fecha y la hora se escriben a mano.
+Para gastar el límite semanal que queda al final de la semana, el formulario propone horas a partir de la última lectura de los límites de la cuenta de Claude que usa la máquina elegida: 1 día, 12 horas y 3 horas antes de que se reinicie el límite semanal, y el momento en que se reinicia el límite de 5 horas. Solo salen las que aún no han pasado. Elegir una solo rellena la fecha y la hora, que se guardan tal cual: si después se reinicia el límite en otro momento o la máquina cambia de cuenta, el mensaje se lanza a la hora guardada. Mientras no haya una máquina elegida, o si el panel no sabe qué cuenta usa o cuándo se reinician sus límites, no sugiere nada y la fecha y la hora se escriben a mano.
 
 ### Lo que se comprueba al guardar
 <!-- capability: scheduled-messages; requirement: a-scheduled-message-is-checked-when-saved -->
@@ -3506,7 +3516,9 @@ Una letra que termina de cargarse cuando el terminal ya ha pintado el texto, com
 ### Con ratón, el desplegable abre la lista del panel
 <!-- capability: panel-dropdowns; requirement: with-a-mouse-a-drop-down-opens-the-panel-s-own-list -->
 
-En un ordenador con ratón, cada desplegable del panel abre al hacer clic una lista propia, con el mismo estilo que los menús «⋯», en vez de la lista del sistema. La lista marca la opción elegida; elegir otra la cierra y la fija, y un clic fuera la cierra sin cambiar nada. Si el valor del desplegable no está entre sus opciones, como la máquina de una tarea que se quitó del panel después de guardarla, el desplegable no muestra ninguna y la lista no marca ninguna, igual que el selector del sistema. La tarea conserva esa máquina hasta que eliges otra.
+En un ordenador con ratón, cada desplegable del panel abre al hacer clic una lista propia, con el mismo estilo que los menús «⋯», en vez de la lista del sistema. La lista marca la opción elegida; elegir otra la cierra y la fija, y un clic fuera la cierra sin cambiar nada. Si el valor del desplegable no está entre sus opciones, el desplegable no muestra ninguna y la lista no marca ninguna, igual que el selector del sistema.
+
+La máquina de algo ya guardado sí está siempre entre las opciones, aunque se haya quitado del panel: al editar una automatización de una máquina «viejo» que ya no existe, el desplegable enseña «viejo (sin conexión)», la lista la marca y la automatización la conserva hasta que eliges otra.
 
 ### Qué desplegables son
 <!-- capability: panel-dropdowns; requirement: every-drop-down-of-the-panel-follows-this-capability -->
@@ -3516,7 +3528,7 @@ Funcionan así todos los desplegables del panel: la máquina y la carpeta del fo
 ### En pantalla táctil, el selector del sistema
 <!-- capability: panel-dropdowns; requirement: on-a-touch-screen-a-drop-down-opens-the-system-s-picker -->
 
-En un móvil o una tableta, cada desplegable abre el selector propio del sistema, con las mismas opciones, la misma elegida y el mismo efecto que la lista del panel. La única excepción es un desplegable cuyas opciones llevan un dibujo, que el selector del sistema no puede enseñar.
+En un móvil o una tableta, cada desplegable abre el selector propio del sistema, con las mismas opciones, la misma elegida y el mismo efecto que la lista del panel: al tocar la carpeta en el formulario de una tarea, por ejemplo, el selector del móvil ofrece las carpetas de todas las máquinas conectadas. La única excepción es un desplegable cuyas opciones llevan un dibujo, que el selector del sistema no puede enseñar.
 
 ### Las opciones con dibujo abren siempre la lista del panel
 <!-- capability: panel-dropdowns; requirement: a-drop-down-whose-options-carry-a-drawing-opens-the-panel-s-list-everywhere -->
@@ -4608,7 +4620,7 @@ Cerrado, el selector enseña entero el agente elegido y, en su lista, todos los 
 
 El selector propone el último agente que lanzaste desde este dispositivo en la carpeta del diálogo; si el diálogo aún no tiene carpeta, el último que lanzaste desde este dispositivo en esa máquina; y si no hay ninguno, el agente por defecto de la máquina. En un formulario, elegir una carpeta mueve el selector al agente de esa carpeta, mientras no lo hayas cambiado a mano.
 
-Cuando «Nuevo espacio» ofrece varias máquinas y aún no has elegido carpeta, propone el agente de la máquina de la ventana abierta o, si no, el de la primera que arranca uno. El paso del repo ya tiene carpeta, así que propone el de esa carpeta.
+Con varias máquinas y sin carpeta elegida, «Nuevo espacio» y los formularios del panel, como el de una automatización nueva, proponen el agente de la máquina de la ventana abierta o, si no, el de la primera que arranca uno; el diálogo de la extensión, el agente por defecto de la primera máquina conectada. El paso del repo ya tiene carpeta, así que propone el de esa carpeta.
 
 La memoria es de cada dispositivo, y la extensión tiene la suya: si lanzaste Antigravity en `~/src/api` desde el móvil, el paso del repo sobre esa carpeta lo propone en el móvil, pero en el ordenador, desde el que nunca lanzaste ahí, propone el agente de la máquina.
 
@@ -4638,3 +4650,50 @@ Una tarea del tablero «Tareas», una automatización y un mensaje programado gu
 <!-- capability: launch-agent; requirement: the-launch-texts-do-not-assume-claude -->
 
 Los textos de los diálogos y de los ajustes que hablan del agente que se lanza dicen «el agente» o nombran el elegido, no «Claude»: el paso del repo pregunta dónde arranca el agente, y lo mismo dicen la ayuda de los permisos, «Temporal», la ventana o el espacio vacíos, «Recargar ventana» (que habla de la configuración del shell y del agente) y la ayuda de Ajustes › Carpetas, Automatizaciones, Trello, GitHub y Extensión. Lo que solo tiene Claude Code, como sus cuentas, sus límites o sus ajustes, lo sigue nombrando.
+
+## Sitio de cada lanzamiento
+
+### Primero la carpeta, luego la máquina
+<!-- capability: launch-place; requirement: launch-forms-choose-the-folder-first -->
+
+El formulario de la tarea, «Nueva tarea», el de las automatizaciones, «Programar mensaje» y el diálogo de la extensión preguntan primero en qué carpeta y después en qué máquina. La lista de carpetas junta las de todas las máquinas conectadas, agrupadas como en «Nuevo espacio» (ver [Diálogo de «Nuevo espacio»](#diálogo-de-nuevo-espacio)): una carpeta que está con el mismo nombre en varias máquinas sale una sola vez, aunque cada una la guarde en un sitio distinto. Las que ya no están en el disco no salen.
+
+Con varias máquinas, cada carpeta dice cuál la tiene o cuántas son: bajo «projects» salen, por ejemplo, «blog · mac» y «shop · 2 máquinas». Con una sola, sale solo el nombre. Dos carpetas con el mismo nombre en la misma máquina, como un «shop» dentro de «projects» y otro dentro de «old», tienen cada una su fila bajo su grupo.
+
+### Solo las máquinas que tienen la carpeta
+<!-- capability: launch-place; requirement: the-machine-list-holds-the-machines-that-have-the-folder -->
+
+Una vez elegida la carpeta, el campo de la máquina ofrece solo las máquinas conectadas que la tienen, en el orden del panel y cada una con sus tareas en curso y su límite. Debajo, el formulario enseña la ruta de la carpeta en la máquina elegida: «shop» puede estar en `/home/dev/shop` en «linux-box» y en `/Users/dev/code/shop` en «mac», y la tarea se lanza en la que ves.
+
+Mientras no hay carpeta, el campo no ofrece ninguna máquina, pide «Elige primero la carpeta» y el formulario no se puede guardar.
+
+### Propone la máquina menos cargada
+<!-- capability: launch-place; requirement: the-least-loaded-machine-is-proposed -->
+
+Al elegir una carpeta, el formulario propone, de las máquinas que la tienen, la que tiene ocupada una parte menor de su límite: con 3 tareas en curso de 10 en «linux-box» y 2 de 4 en «mac», propone «linux-box». Si empatan, la que tiene menos tareas en curso y, si también empatan en eso, la primera en el orden del panel. Una máquina cuya carga no se conoce va detrás de las demás, así que, con un servidor central de una versión anterior que no da la carga, la extensión propone la primera. Si editas algo guardado en una máquina que ya no tiene su carpeta, esa máquina va la última.
+
+Si la única que tiene la carpeta ha pasado su límite, la propone igual, con el recuento en rojo, y «Ejecutar ya» lanza en ella. La propuesta se hace al elegir la carpeta o al abrir el formulario con una ya puesta: si la carga cambia mientras está abierto, cambian los números, pero no la máquina elegida.
+
+### La máquina que eliges a mano se queda
+<!-- capability: launch-place; requirement: a-machine-chosen-by-hand-stays -->
+
+Si eliges a mano otra máquina que la propuesta, se queda aunque cambies de carpeta, siempre que también tenga la nueva. Si no la tiene, el formulario vuelve a proponer la menos cargada de las que sí. El agente propuesto sigue a la carpeta y a la máquina que se ven en cada momento.
+
+### La carpeta recordada, en cualquier máquina
+<!-- capability: launch-place; requirement: a-remembered-folder-is-found-on-any-machine -->
+
+La carpeta que recuerda un formulario se vuelve a proponer mientras la tenga alguna máquina conectada, aunque la última vez fuera en otra que ahora no tiene conexión o que ya no la tiene. Si la última tarea del tablero «Producto» fue a «shop» en «linux-box» y esa máquina está sin conexión, la siguiente propone «shop» en «mac», si también está allí. La máquina se propone siempre por su carga.
+
+Si ninguna máquina conectada tiene la carpeta, no sale ninguna elegida, salvo en «Nueva tarea», que propone la primera de la lista. Lo que cada dispositivo y la extensión recordaban de versiones anteriores sigue valiendo.
+
+### Lo guardado conserva su sitio
+<!-- capability: launch-place; requirement: what-is-saved-keeps-its-place -->
+
+Al editar una tarea del Inbox, una automatización o un mensaje programado, el formulario enseña su carpeta y su máquina, y guardar sin tocarlas las conserva. Vale también si la máquina no está conectada, y entonces sale como «mac (sin conexión)», o si ya no ofrece esa carpeta. No hace falta esperar a que se lean las carpetas de las máquinas: se puede guardar antes de que lleguen y también si no se pueden leer.
+
+Para llevarla a otra máquina que tenga la misma carpeta, basta con elegirla: una tarea del Inbox para «shop» en «linux-box» pasa a esperar para «mac», en la carpeta que «mac» tiene para «shop». Su máquina cuenta como elegida a mano, así que se queda al cambiar a otra carpeta que también tenga.
+
+### Qué carpetas faltan en la lista
+<!-- capability: launch-place; requirement: the-form-says-which-folders-are-missing -->
+
+Debajo de la lista de carpetas, el formulario nombra las máquinas cuyas carpetas no ofrece y dice por qué: «No se listan las carpetas de mac porque no está conectada.», o que no se han podido leer, con el motivo. Las de las demás máquinas se pueden elegir igual. Si ninguna máquina conectada tiene carpetas, lo dice e indica que se añaden en Ajustes › Carpetas; si no hay ninguna máquina conectada, dice eso.
