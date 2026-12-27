@@ -13,7 +13,7 @@ import { type IBufferRange, type ILink, type ILinkProvider, Terminal } from '@xt
 import '@xterm/xterm/css/xterm.css';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { AgentImagesResult, HostInfo, PaneInfo, SessionInfo, TrelloCardUrl, WindowInfo } from '../../../shared/types';
+import type { AgentImagesResult, HostInfo, PaneInfo, SessionInfo, TerminalExit, TrelloCardUrl, WindowInfo } from '../../../shared/types';
 import { cleanCopy } from '../../../shared/copy';
 import { agentOf, markedAgentOf, type ImageRef } from '../../../shared/agents';
 import { paneAt, terminalActions } from '../../../shared/panes';
@@ -835,6 +835,8 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
   /** lost: the socket dropped on its own (the phone suspends the app in the background), it reconnects by itself. */
   const [state, setState] = useState<'connecting' | 'open' | 'lost' | 'closed'>('connecting');
   const [attempt, setAttempt] = useState(0);
+  /** What the hub said when it did not open this attempt's terminal. */
+  const [refusal, setRefusal] = useState<TerminalExit | null>(null);
   /** Automatic reconnections in a row without the socket opening. */
   const retries = useRef(0);
   /** The xterm exists (it waits for the fonts): sockets can be opened. */
@@ -1233,6 +1235,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
     ws.binaryType = 'arraybuffer';
     wsRef.current = ws;
     setState('connecting');
+    setRefusal(null);
     /** The pty ended (the space was closed, tmux could not start...): reconnecting would not bring it back. */
     let exited = false;
     let disposed = false;
@@ -1272,8 +1275,11 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
       clearTimeout(probeTimer);
       probeTimer = undefined;
       if (typeof ev.data === 'string') {
-        // Control message: {t:'exit'} when the pty ended, {t:'pong'}.
-        if ((JSON.parse(ev.data) as { t: string }).t === 'exit') exited = true;
+        const msg = JSON.parse(ev.data) as TerminalExit | { t: 'pong' };
+        if (msg.t === 'exit') {
+          exited = true;
+          if (msg.reason) setRefusal(msg);
+        }
         return;
       }
       // The new tmux client redraws everything: the old screen and its modes go first, in the same
@@ -1514,6 +1520,14 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
   const keybar = hubSettings.value?.keybar ?? DEFAULT_KEYBAR;
   const actions = terminalActions({ host: host.id, pane, scrolledBack, dictating: dictating.value });
   const keyScale = (hubSettings.value?.keybarScale ?? KEYBAR_SCALE_DEFAULT) / 100;
+  const reconnect = () => {
+    retries.current = 0;
+    lostAt.current = performance.now();
+    setAttempt(attempt + 1);
+  };
+  const refused = state === 'closed' ? refusal : null;
+  const command = refused?.command;
+
   /** A socket again after one that worked: the screen keeps the old one's, dimmed, under a small notice. */
   const reconnecting = attempt > 0 && (state === 'connecting' || state === 'lost');
 
@@ -1544,6 +1558,28 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
             <button class="fab" aria-label="Ir al final" title="Ir al final" onPointerDown={keepFocus} onClick={scrollToEnd}>
               <IconEnd />
             </button>
+          </div>
+        )}
+        {refused && (
+          <div class="term-refused">
+            <div class="term-refused-card">
+              <p role="alert">{refused.reason}</p>
+              {command && (
+                <pre>
+                  <code>{command}</code>
+                </pre>
+              )}
+              <div class="term-refused-acts">
+                {command && (
+                  <button class="btn btn-primary" onClick={() => void copyText(command)}>
+                    Copiar
+                  </button>
+                )}
+                <button class="btn" onClick={reconnect}>
+                  Reconectar
+                </button>
+              </div>
+            </div>
           </div>
         )}
         {range && handle(0)}
@@ -1579,21 +1615,14 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
           Reconectando… <Elapsed from={Math.max(lostAt.current, shownAt)} />
         </div>
       )}
-      {state !== 'open' && !reconnecting && (
+      {state !== 'open' && !reconnecting && !refused && (
         <div class="term-overlay">
           {state === 'connecting' || state === 'lost' ? (
             <span class="dim">Abriendo terminal…</span>
           ) : (
             <>
               <span>Terminal desconectada</span>
-              <button
-                class="btn"
-                onClick={() => {
-                  retries.current = 0;
-                  lostAt.current = performance.now();
-                  setAttempt(attempt + 1);
-                }}
-              >
+              <button class="btn" onClick={reconnect}>
                 Reconectar
               </button>
             </>

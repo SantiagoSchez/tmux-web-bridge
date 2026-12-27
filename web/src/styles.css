@@ -2706,6 +2706,54 @@ body.list-dragging * {
 .term-overlay .btn {
   pointer-events: auto;
 }
+/*
+ * The hub did not open the terminal: why, and the command that solves it. Inside .term-main, so it
+ * ends above the key bar, and over the 📎, the 🎤 and the page buttons; it scrolls when it does not fit.
+ */
+.term-refused {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  padding: 12px;
+  pointer-events: none;
+}
+.term-refused-card {
+  margin: auto;
+  width: 100%;
+  max-width: 560px;
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  background: var(--mantle);
+  border: 1px solid var(--surface1);
+  border-radius: 12px;
+  box-shadow: 0 6px 20px var(--shadow);
+  pointer-events: auto;
+}
+.term-refused p,
+.term-refused pre {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.term-refused pre {
+  padding: 10px;
+  border-radius: var(--radius);
+  background: var(--crust);
+  font-family: var(--mono);
+  font-size: 12px;
+  white-space: pre-wrap;
+  user-select: text;
+}
+.term-refused-acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
 /* Reconnecting: the last screen stays, dimmed, until the new tmux client redraws it. */
 .term-box.stale {
   opacity: 0.4;
