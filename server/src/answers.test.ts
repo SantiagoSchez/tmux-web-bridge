@@ -33,6 +33,8 @@ function fakeTmux(start: string, steps: [string, string][] = []) {
     run: async (args: string[], _timeout?: number, input?: string): Promise<string> => {
       // As tmux does: the styles of a screen come only with `-e`.
       if (args[0] === 'capture-pane') return args.includes('-e') ? screen : screen.replace(/\x1b\[[0-9;:]*m/g, '');
+      // The screen with the time its window last wrote on the row before it.
+      if (args[0] === 'display-message' && args.includes('capture-pane')) return `100\n${screen}`;
       if (args[0] === 'load-buffer') {
         buffer = input!;
         return '';
@@ -438,10 +440,13 @@ test('a question wrapped over several rows keeps them all, and the review of the
 
 // The screens shared between devices
 
+/** A screen as a tmux command gives it: under the time its window last wrote, when it asked for that too. */
+const withWritten = (args: string[], screen: string) => (args[0] === 'display-message' ? `100\n${screen}` : screen);
+
 test('the screen of a pane is read once for the devices that ask at once, and again when it is old or answered', async () => {
   let reads = 0;
   let now = 0;
-  const exec = { run: async (args: string[]) => (args[0] === 'capture-pane' && reads++, CLAUDE_ONE) } as unknown as TmuxExec;
+  const exec = { run: async (args: string[]) => (args.includes('capture-pane') && reads++, withWritten(args, CLAUDE_ONE)) } as unknown as TmuxExec;
   const reader = new QuestionReader(new TallWindows(), () => now);
   const both = await Promise.all([reader.read('mac', exec, CLAUDE), reader.read('mac', exec, CLAUDE)]);
   assert.equal(reads, 1);
@@ -460,7 +465,7 @@ test('the screen of a pane is read once for the devices that ask at once, and ag
 /** A reader, the clock it looks at and the screen of the pane it reads, which the test changes. */
 function reading(screen: string) {
   const pane = { screen, reads: 0, now: 0 };
-  const exec = { run: async (args: string[]) => (args[0] === 'capture-pane' && pane.reads++, pane.screen) } as unknown as TmuxExec;
+  const exec = { run: async (args: string[]) => (args.includes('capture-pane') && pane.reads++, withWritten(args, pane.screen)) } as unknown as TmuxExec;
   const reader = new QuestionReader(new TallWindows(), () => pane.now);
   const at = (now: number, since = 100) => ((pane.now = now), reader.read('mac', exec, { ...CLAUDE, since }));
   return { pane, reader, at };
@@ -664,8 +669,8 @@ function lowReading(low: string, tall: string) {
   const clock = { now: 0 };
   const reader = new QuestionReader(windows, () => clock.now);
   const at = (now: number, since = 100, agent = CLAUDE) => ((clock.now = now), reader.read('mac', exec, { ...agent, since }));
-  /** Asks at each moment, after `before`: those at which the window was made tall. */
   let asSettled = 0;
+  /** Asks at each moment, after `before`: those at which the window was made tall. */
   const madeTall = async (moments: number[], before: (now: number) => void = () => {}, since = 100) => {
     const made: number[] = [];
     for (const now of moments) {
@@ -872,12 +877,45 @@ test('the next question of a low pane with no room for its input box is read at 
   assert.notEqual(next.fingerprint, first.fingerprint);
 });
 
-test('a low screen that moved after a reading with no question and then stays is read at once, and by waits that start over', async () => {
+test('a low screen that moved after a reading with no question and then stays is read at once, and the waits go on when the agent shows it asks nothing', async () => {
   const { pane, madeTall } = lowReading(lowWorking(0), TALL_WORKING);
   await madeTall(polls(0, 32_000), (now) => (pane.low = lowWorking(now)));
   pane.low = capture('2.1.358-refused-low-3');
-  assert.deepEqual(await madeTall(polls(34_000, 80_000)), [36_000, 38_000, 42_000, 50_000, 66_000]);
+  assert.deepEqual(await madeTall(polls(34_000, 80_000)), [36_000, 66_000]);
 });
+
+/** A tip Claude Code shows now and then where its count of seconds was: the rows stay as they are. */
+const TIP = '  ⎿  Tip: Use /btw to ask a side question\n     without interrupting Claude\n';
+
+test('two minutes of work in a low pane cost one reading more for each time its screen stops', async () => {
+  const made = async (stops: number[]) => {
+    const { pane, madeTall } = lowReading(lowWorking(0), TALL_WORKING);
+    return (await madeTall(polls(0, 120_000), (now) => (pane.low = stops.some((at) => now >= at && now < at + 8000) ? TIP : lowWorking(now))));
+  };
+  assert.deepEqual(await made([]), [0, 2000, 4000, 8000, 16_000, 32_000, 62_000, 92_000]);
+  // One more at each stop, at its second poll: 42 000, 78 000 and 112 000.
+  assert.deepEqual(await made([40_000, 76_000, 110_000]), [0, 2000, 4000, 8000, 16_000, 32_000, 42_000, 72_000, 78_000, 108_000, 112_000]);
+});
+
+for (const [fails, left, tall] of [
+  // Grown, a pane gets rows of its history back, an old input box among them.
+  ['is not drawn again, over an input box tmux brought back', TALL_WORKING, TALL_WORKING],
+  ['is drawn with neither the question nor the input box', null, `${LOW_PERMISSION}\n`],
+] as const) {
+  test(`a question a low pane stops at, whose tall window ${fails}, is read again after 2 s`, async () => {
+    const { pane, exec, madeTall } = lowReading(lowWorking(0), TALL_WORKING);
+    await madeTall(polls(0, 32_000), (now) => (pane.low = lowWorking(now)));
+    const run = exec.run.bind(exec);
+    // What tmux shows as it resizes, before the program draws.
+    exec.run = async (args: string[]) => {
+      const out = await run(args);
+      return left !== null && args[0] === 'resize-window' && args.includes('capture-pane') ? left : out;
+    };
+    pane.low = LOW_PERMISSION;
+    pane.tall = tall;
+    assert.deepEqual(await madeTall(polls(34_000, 38_000)), [36_000, 38_000]);
+  });
+}
 
 test('a low screen that moves and then stays around a question keeps its waits', async () => {
   const { pane, madeTall } = lowReading(CUT, WHOLE);
@@ -924,6 +962,44 @@ test('a board that keeps asking makes the window of a question tall once, a poll
   assert.equal((await at(76_000))?.options.length, 4);
   // The second pair is the hold's.
   assert.deepEqual(pane.resizes, ['200', '15', '200', '15']);
+});
+
+// Two permissions in a row can leave the same rows in a low pane: only tmux tells that the window wrote.
+
+for (const [board, moments] of [
+  ['that keeps asking', polls(10_000, 14_000)],
+  ['closed for a few seconds', [11_000, 13_000, 15_000]],
+] as const) {
+  test(`a second permission that leaves the same rows is read by a board ${board}, once the window stops writing`, async () => {
+    const { pane, at, madeTall } = lowReading(LOW_PERMISSION, capture('2.1.358-permission'));
+    const first = (await at(0))!;
+    assert.deepEqual(await madeTall(polls(2000, 4000)), []);
+    pane.written = Number(pane.written) + 1;
+    pane.tall = NEXT_PERMISSION;
+    assert.deepEqual(await madeTall([...moments]), [moments[1]]);
+    assert.notEqual((await at(16_000))!.fingerprint, first.fingerprint);
+    assert.deepEqual(await madeTall(polls(18_000, 60_000)), []);
+  });
+}
+
+test('a window that writes all the time is not made tall again for the same rows', async () => {
+  const { pane, madeTall } = lowReading(LOW_PERMISSION, capture('2.1.358-permission'));
+  assert.deepEqual(await madeTall(polls(0, 60_000), () => (pane.written = Number(pane.written) + 1)), [0]);
+});
+
+test('a tmux that does not tell when a window wrote leaves its questions read as they were', async () => {
+  const { pane, at, madeTall } = lowReading(LOW_PERMISSION, capture('2.1.358-permission'));
+  pane.written = '';
+  assert.deepEqual(await madeTall(polls(0, 30_000)), [0]);
+  assert.ok((await at(30_000))?.options.length);
+});
+
+test('a window that writes now and then around the same question is made tall ever less often', async () => {
+  const { pane, madeTall } = lowReading(LOW_PERMISSION, capture('2.1.358-permission'));
+  const made = await madeTall(polls(0, 180_000), (now) => {
+    if (now % 8000 === 4000) pane.written = Number(pane.written) + 1;
+  });
+  assert.deepEqual(made, [0, 6000, 14_000, 22_000, 30_000, 46_000, 78_000, 110_000, 142_000, 174_000]);
 });
 
 test('a question cut in a low pane, its field open or not, shows no input box: its window is made tall', async () => {

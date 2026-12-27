@@ -367,8 +367,20 @@ interface Reading {
   at: number;
   /** The screen at its own size as last polled, and since when it has shown it. */
   polled: { screen: string; since: number };
+  /** When its window wrote last, as polled first and last since the reading, and since when tmux has said the latter. */
+  written?: { first: string; last: string; since: number };
   /** When the pane was last asked about. */
   wanted: number;
+}
+
+/**
+ * The screen of a pane and when its window last wrote, in one tmux command. That time is by the clock
+ * of the pane's machine, so it only tells that it is another one; empty when tmux does not give it.
+ */
+async function screenAndWritten(exec: TmuxExec, pane: string): Promise<[screen: string, written: string]> {
+  const out = await exec.run(['display-message', '-p', '-t', pane, '#{window_activity}', ';', 'capture-pane', '-p', '-e', '-J', '-t', pane]);
+  const end = out.indexOf('\n');
+  return [out.slice(end + 1), out.slice(0, end)];
 }
 
 /** The questions of the panes, read while some board shows them: one capture for the devices that ask at once. */
@@ -425,8 +437,9 @@ export class QuestionReader {
    * less often while they give the same. After a reading with no question, a screen that changes and
    * then stays is read without that wait: in a pane with no room for the input box, only movement
    * tells a running command from the next question. Never while it shows its input box and no menu.
-   * A reading of a pane nobody has asked about for a while is read again: the next permission can leave
-   * the same low screen.
+   * The next permission can leave the same low screen: a reading of a pane nobody has asked about for a
+   * while is read again, and so is one whose window wrote and then stopped, by the waits of a screen
+   * that changed.
    */
   private async menu(host: string, exec: TmuxExec, pane: Pick<PaneInfo, 'id' | 'agent' | 'agentMark' | 'state' | 'since'>): Promise<Asked | null> {
     const key = `${host} ${pane.id}`;
@@ -437,7 +450,7 @@ export class QuestionReader {
     if (!agent) return null;
     // While a window is tall, and a moment after, the screen is not the one of the pane's own size.
     const held = this.windows.holds(host, pane.id);
-    const screen = await screenOf(exec, pane.id);
+    const [screen, written] = await screenAndWritten(exec, pane.id);
     const own = !held && !this.windows.holds(host, pane.id);
     const last = this.readings.get(key);
     const before = last?.mark === pane.since ? last : undefined;
@@ -452,15 +465,21 @@ export class QuestionReader {
       if (!own) return before.asked;
       const now = still(agent, screen);
       const changed = before.screen !== now;
-      if (!changed && before.sure) return before.asked;
+      // Its first value is taken a poll after the reading: putting the window back made the program write.
+      before.written ??= { first: written, last: written, since: this.now() };
+      if (before.written.last !== written) Object.assign(before.written, { last: written, since: this.now() });
+      // A low pane can show the same rows for another question: its window wrote, and has stopped.
+      const wrote = !!before.asked && !changed && written !== before.written.first && this.now() - before.written.since >= FRESH_MS;
+      if (!changed && !wrote && before.sure) return before.asked;
       if (before.polled.screen !== now) before.polled = { screen: now, since: this.now() };
       // Not a look right after another, as two devices give: a command at work has not moved yet then.
       stopped = !before.asked && changed && this.now() - before.polled.since >= FRESH_MS;
       // A change is looked into at once the first time.
-      if (!stopped && this.now() - before.at < retryAfter(changed ? before.times - 1 : before.times)) return before.asked;
+      if (!stopped && this.now() - before.at < retryAfter(changed || wrote ? before.times - 1 : before.times)) return before.asked;
     }
     return this.windows.hold(host, exec, pane.id, async (room, tall) => {
-      const read = tall ? await readQuestion(exec, pane) : null;
+      const drawn = tall ? await screenOf(exec, pane.id) : null;
+      const read = drawn === null ? null : menuOf(agent, drawn);
       // A terminal may have come to the window while it was read.
       const roomAfter = tall ? await tall.room() : room;
       const low = tall?.low ?? (own ? screen : undefined);
@@ -471,8 +490,10 @@ export class QuestionReader {
         return asked;
       }
       const same = before && (before.asked && fingerprintOf(before.asked.prompt)) === (asked && fingerprintOf(asked.prompt));
-      // What stopped moving starts the waits over.
-      const times = !tall ? 0 : same && !stopped ? before.times + 1 : 1;
+      // With its input box and no menu, in a tall window it drew, the agent asks nothing for sure.
+      const nothingAsked = !!tall?.drawn && drawn !== null && !read && agent.readBox(drawn) !== null;
+      // Otherwise what stopped moving may be a question not read yet: its waits start over.
+      const times = !tall ? 0 : same && (!stopped || nothingAsked) ? before.times + 1 : 1;
       const sure = !tall || (asked !== null && (tall.drawn || times >= SURE_AFTER));
       const shown = still(agent, low);
       this.readings.set(key, { screen: shown, mark: pane.since, asked, sure, times, at: this.now(), polled: { screen: shown, since: this.now() }, wanted: this.now() });

@@ -11,6 +11,8 @@ export function lowPane(low: string, tall: string) {
     /** The terminals that show its window. */
     clients: 0,
     rows: 15,
+    /** When its window last wrote, as tmux gives it: another value each time it does. */
+    written: 100 as number | '',
     /** The heights its window was asked to have. */
     resizes: [] as string[],
     /** What was typed into it, and the height it had then. */
@@ -24,9 +26,12 @@ export function lowPane(low: string, tall: string) {
       const rows = args[args.indexOf('-y') + 1]!;
       pane.resizes.push(rows);
       pane.rows = Number(rows);
+      // Its program draws itself in the new size.
+      if (pane.written !== '') pane.written++;
       return args.includes('capture-pane') ? before : args.includes('display-message') ? 'layout\n' : '';
     }
     if (args[0] === 'display-message') {
+      if (args.includes('capture-pane')) return `${pane.written}\n${await run(args.slice(args.indexOf('capture-pane')))}`;
       return args.includes('list-panes') ? `%1 @1 ${pane.clients} ${pane.rows} 1 0 ${pane.rows} layout\n%1\nlatest\n` : `${pane.clients} ${pane.rows}\n`;
     }
     // As tmux does: the styles of a screen come only with `-e`.

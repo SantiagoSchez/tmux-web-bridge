@@ -248,8 +248,15 @@ A question SHALL show on the board, and take its answer, with every option, also
 #### Scenario: Back to the board after another question that looks the same
 
 - **GIVEN** a permission in a window of 5 rows, read on the board, that the owner allows in the terminal with the board closed, and a second permission there that leaves the same 5 rows
-- **WHEN** the owner opens the board again after more than 10 seconds
-- **THEN** the card shows what the second permission asks for
+- **WHEN** the owner opens the board again
+- **THEN** the card shows what the second permission asks for within the next three times the board asks
+
+#### Scenario: The same rows while the board is open
+
+- **GIVEN** a board open on a permission in a window of 5 rows, that the owner allows in the terminal and closes it, and a second permission there that leaves the same 5 rows
+- **WHEN** no time the board asks finds other rows in between
+- **THEN** the card shows what the second permission asks for within the next three times the board asks
+- **AND** the hub makes the window taller once for it
 
 #### Scenario: A terminal that comes and goes while the question is read
 

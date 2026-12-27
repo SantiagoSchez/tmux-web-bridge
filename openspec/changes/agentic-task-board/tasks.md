@@ -186,6 +186,18 @@ The owner asked to remove the limit R5.2 left: in a pane too low for the input b
 - [x] P.5 A reading is not kept for a pane no poll has asked about for `UNWATCHED_MS`. Verify in `server/src/answers.test.ts`, failing first: two permissions with the same 5 rows and mark, with no poll in between, and a board that keeps polling still makes the window tall once.
 - [x] P.6 Commit the group with `/ka:commit` once the full test commands pass.
 
+## Fix of round 7
+
+The automated review of the fix above: every stop of the screen started the waits over, so it cost four readings more and not the one D18 said.
+
+- [x] R7.1 Delegate this group to `ka-developer`: layer server, findings R7-01, R7-02 and R7-03, tasks R7.2 and R7.3, `design.md` (D18).
+- [x] R7.2 A reading forced by a screen that stopped starts the waits over only when the tall window was not seen drawn with the input box and no menu. Verify in `server/src/answers.test.ts`, failing first: two minutes of work with three fixed tips cost one reading more per tip, and a question whose reading failed after a stop is tried again after 2 s.
+  - Two minutes of work with three stops: 11 readings, 8 with no stop and 20 before the fix.
+- [x] R7.3 R7-02, which the owner asked to fix: a question whose low screen is the same is read again when the window wrote something since its reading and has stopped (`window_activity`), by the growing waits. Verify in `server/src/answers.test.ts`, failing first: two permissions with the same rows and mark under a board that never sees others, a window that writes all the time, and one that writes now and then around the same question; and with a real Claude Code at 48x5. Output: how long the second permission takes and how many times the window was made tall.
+  - Measured before: with Claude Code 2.1.358 at 3, 5, 8 and 15 rows `window_activity` stands still for the 15 s of a permission and changes with the next one; at 30 it changes every second. At 3 and 5 rows both permissions leave the same screen.
+  - Claude Code 2.1.358 at 48x5 and 48x3, from the first permission allowed to the second one read, with a command of 1 s: 4.7 s with the board open and 9.7 s with it closed for 7 s, where it never came in 60 s before; the window was made tall once. A permission that waits 60 s: once. Left as it is: a first permission allowed in the 2 s between its reading and the next poll, whose second leaves the same rows, stays on the card until the window writes again or nobody asks for 10 s; its answer is refused.
+- [x] R7.4 Commit the group with `/ka:commit` once the full test commands pass.
+
 ## 12. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
