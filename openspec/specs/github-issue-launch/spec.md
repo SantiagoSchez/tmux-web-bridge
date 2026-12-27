@@ -6,7 +6,6 @@ What a Claude task launched on a GitHub issue gets from that issue (its prompt, 
 
 ## Requirements
 
-
 ### Requirement: The hub keeps one GitHub account
 
 The hub SHALL keep one GitHub personal access token, set in «Ajustes › GitHub». It SHALL check the token with GitHub before keeping it, and refuse it, keeping the one before, when GitHub does not accept it. The section SHALL show the account's user, and SHALL let the owner forget the token. The token SHALL never reach the panel, the extension or a log.
@@ -139,7 +138,7 @@ The hub SHALL refuse to read, or to add a task on, a pull request, an issue whos
 
 ### Requirement: A done task closes its issue
 
-When an issue's task reaches Done, the hub SHALL close the issue, unless it is already closed (for example by the pull request that fixed it). A close GitHub refuses SHALL leave a warning on the task and change nothing else. Moving a task back from Done to Doing SHALL NOT reopen its issue.
+When an issue's task reaches Done, the hub SHALL close the issue, unless it is already closed (for example by the pull request that fixed it) or the task had come back from Done to Doing on its own. A close GitHub refuses SHALL leave a warning on the task and change nothing else. Moving a task back from Done to Doing SHALL NOT reopen its issue.
 
 #### Scenario: The task is done
 
@@ -158,3 +157,9 @@ When an issue's task reaches Done, the hub SHALL close the issue, unless it is a
 - **GIVEN** a task on an open issue and a token that cannot write its issues
 - **WHEN** the task reaches Done
 - **THEN** the issue stays open, and the task shows a warning that GitHub did not close it
+
+#### Scenario: More work on a finished issue
+
+- **GIVEN** a task in Done on the issue 42, which the owner opened again, and whose agent goes back to work, so the task is in Doing
+- **WHEN** the task reaches Done again
+- **THEN** the issue 42 stays open, and no warning is shown

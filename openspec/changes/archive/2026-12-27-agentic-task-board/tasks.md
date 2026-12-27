@@ -355,12 +355,14 @@ What the owner found on the hub: the columns scroll together, a swipe does not c
   - at dea9279b1345dac602923168c697e6d731d06073: the owner said yes; `deploy` moved from b5929f5 and the hub answers with that commit
   - at 3780560c6bf2104ca113b7bb08d6842170e56a4b: the owner said yes; `deploy` moved from dea9279 and the hub answers with that commit
   - at 81ddd80ba3d7a5244be5e3ec273738d999171671: the owner said yes; `deploy` moved from 3780560 and the hub answers with that commit
-- [ ] 17.2 Ask who reviews the pull request, wait for the approval or for the owner to take it as good, and record it with `ka review-rounds human-review`. For the owner to try: the board on a real phone, with its keyboard over the free answer and its back button.
+  - at 59e7657715ccb341a1c92d85090dcd73fcc5ddb2: the owner said yes; `deploy` moved from 81ddd80 and the hub answers with that commit
+- [x] 17.2 Ask who reviews the pull request, wait for the approval or for the owner to take it as good, and record it with `ka review-rounds human-review`. For the owner to try: the board on a real phone, with its keyboard over the free answer and its back button.
+  - The owner tried the board on the hub at 59e7657 and approved the pull request; recorded as their review.
 
 ## 18. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 18.1 `ka features-check --strict` exits 0.
+- [x] 18.1 `ka features-check --strict` exits 0.
 
 ## Workflow follow-up
 

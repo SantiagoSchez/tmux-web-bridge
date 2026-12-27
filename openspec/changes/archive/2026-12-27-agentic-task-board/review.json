@@ -812,5 +812,10 @@
   ],
   "escapes": [],
   "outcome": null,
-  "humanReview": null
+  "humanReview": {
+    "kind": "reviewer",
+    "reviewer": "SantiagoSchez",
+    "sha": "59e7657715ccb341a1c92d85090dcd73fcc5ddb2",
+    "at": "2026-12-27T19:54:16.441Z"
+  }
 }

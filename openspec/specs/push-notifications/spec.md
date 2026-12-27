@@ -436,7 +436,7 @@ When the owner interrupts `agy`, which then reports no end of turn, and its stat
 
 ### Requirement: agy's notices offer the options on screen as buttons
 
-A notice of an `agy` question or tool confirmation SHALL offer the numbered options `agy` shows as answer buttons, as for Claude Code, leaving out its free-text option «Write-in...». A button SHALL send the option's number key to the pane only while the same menu is on screen.
+A notice of an `agy` question with one answer or tool confirmation SHALL offer the numbered options `agy` shows as answer buttons, as for Claude Code, leaving out its free-text option «Write-in...». A button SHALL send the option's number key to the pane only while the same menu is on screen.
 
 #### Scenario: Answering a question from the notice
 
@@ -501,7 +501,7 @@ When Copilot CLI ends its turn, its pane SHALL show the finished mark (✅), or 
 
 ### Requirement: copilot's notices offer the options on screen as buttons
 
-A notice of a Copilot CLI question or permission SHALL offer the options on screen as answer buttons, as for Claude Code, leaving out its last row, «Other (type your answer)». An option or a question wrapped over several rows SHALL count as one text. The hub SHALL answer a permission with the option's number, and a question, whatever numbers its screen shows, with the arrow keys from the option under the cursor and Enter. It SHALL send the keys only while the same menu is on screen.
+A notice of a Copilot CLI question with one answer or permission SHALL offer the options on screen as answer buttons, as for Claude Code, leaving out its last row, «Other (type your answer)». An option or a question wrapped over several rows SHALL count as one text. The hub SHALL answer a permission with the option's number, followed by Enter for «No», and a question with the arrow keys and Enter, only while the same menu is on screen.
 
 #### Scenario: Answering a question from the notice
 
@@ -556,6 +556,12 @@ A notice of a Copilot CLI question or permission SHALL offer the options on scre
 - **GIVEN** a notice of a Copilot CLI question the owner already answered in the terminal
 - **WHEN** the owner presses one of its buttons
 - **THEN** the hub sends no key to the pane
+
+#### Scenario: Refusing a permission from the notice
+
+- **GIVEN** a Copilot CLI permission with the options «1. Yes» and «2. No», whose «No» also takes a note
+- **WHEN** the owner presses «No» on the notice
+- **THEN** the hub types `2`, and Enter once the screen shows the cursor on it with no note written
 
 ### Requirement: copilot's hooks never block it
 
@@ -761,7 +767,7 @@ The hub SHALL send the keys of an answer button only while the pane shows the sa
 
 ### Requirement: An answer button works while its request waits
 
-A request SHALL count as the same one while it waits, though the cursor moves over its options and the conversation above its box changes, so its notice's buttons keep answering it.
+A request SHALL count as the same one while it waits, though the cursor moves over its options and the conversation above its box changes, so its notice's buttons keep answering it, unless its window takes no answer then.
 
 #### Scenario: The conversation above goes on
 
@@ -1002,3 +1008,63 @@ A closing push SHALL close only the notice it is about and older ones of the sam
 - **GIVEN** a phone without connection, with the notice of a question pending in Google's push service
 - **WHEN** the question is answered at the computer and the phone connects
 - **THEN** the phone shows no notice of that question
+
+### Requirement: An answer button types nothing into a window that takes no answer
+
+While the pane is in tmux's copy mode, or the hub is typing something else into it, an answer button SHALL type nothing and SHALL open the pane in the panel. When the option would send or join a text of the owner half written in the question, that text SHALL stay unsent and the pane SHALL open too. With the cursor on the row to answer in one's own words, the hub SHALL take it off that row before it types an option's number.
+
+#### Scenario: A window in copy mode
+
+- **GIVEN** a notice of a permission still on screen, in a pane the owner scrolled back in the terminal
+- **WHEN** the owner presses «Yes» on the notice
+- **THEN** the hub types nothing into the pane, and the panel opens on it
+
+#### Scenario: While the board answers
+
+- **GIVEN** a notice of a question, whose answer the hub is typing from the «Tareas» board
+- **WHEN** the owner presses a button of the notice
+- **THEN** the hub types nothing more into the pane
+
+#### Scenario: A note half written
+
+- **GIVEN** a Copilot CLI permission whose «No» holds a note the owner started in the terminal
+- **WHEN** the owner presses «No» on its notice
+- **THEN** the hub sends no Enter, and the note stays there, unsent
+
+#### Scenario: The cursor on the row to write in
+
+- **GIVEN** a Claude Code question with the cursor on its last row, «Type something else», with nothing written
+- **WHEN** the owner presses the first option on the notice
+- **THEN** the hub presses Up and then types `1`, and Claude Code goes on with that option
+
+### Requirement: A notice of a question with several answers has no answer buttons
+
+A question that takes several answers SHALL give a notice with the question and no answer buttons, whatever its agent, since one button could only tick a box or send whatever is ticked. The owner answers it on the board or in its window, where the notice opens.
+
+#### Scenario: Several answers in each agent
+
+- **GIVEN** a question that takes several answers, of Claude Code, of Antigravity or of Copilot CLI
+- **WHEN** the notice is sent
+- **THEN** it carries the question and has no answer buttons
+
+### Requirement: Claude Code's notices offer only options
+
+A notice of a Claude Code question with one answer SHALL offer as answer buttons its own options, and SHALL leave out the row to answer in one's own words. A question that does not fit in its pane SHALL be read whole, as for the «Tareas» board; when it cannot be, the notice SHALL have no answer buttons.
+
+#### Scenario: The row to write in
+
+- **GIVEN** a Claude Code question with the options «Rojo», «Verde» and the row «Type something else»
+- **WHEN** the notice is sent
+- **THEN** its buttons are «Rojo» and «Verde»
+
+#### Scenario: A question too tall for its pane
+
+- **GIVEN** a Claude Code question of five options in a low pane that no terminal shows, which shows the first two and that there are three more
+- **WHEN** the notice is sent, and the owner presses the button of the last option
+- **THEN** Claude Code goes on with the fifth option, and the pane has its size again
+
+#### Scenario: A question too tall for a pane that a terminal shows
+
+- **GIVEN** that same question in a pane that a terminal shows
+- **WHEN** the notice is sent
+- **THEN** it has no answer buttons
