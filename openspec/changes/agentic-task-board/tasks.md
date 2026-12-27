@@ -262,6 +262,7 @@ The automated review of the fix above: a program that draws itself more than som
 
 - [x] 17.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies), asked first.
   - at dea9279b1345dac602923168c697e6d731d06073: the owner said yes; `deploy` moved from b5929f5 and the hub answers with that commit
+  - at 3780560c6bf2104ca113b7bb08d6842170e56a4b: the owner said yes; `deploy` moved from dea9279 and the hub answers with that commit
 - [ ] 17.2 Ask who reviews the pull request, wait for the approval or for the owner to take it as good, and record it with `ka review-rounds human-review`. For the owner to try: the board on a real phone, with its keyboard over the free answer and its back button.
 
 ## 18. features-check before the archive
