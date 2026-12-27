@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import type { BoardTask, TaskAddResult } from '../../shared/types.js';
+import type { BoardTask, ExtTargets, TaskAddResult } from '../../shared/types.js';
 import { startHub, type TestHub } from './fixtures/hub.js';
 
 // The two routes that add a task of «Tareas», against a listening hub. Its queue is paused, so
@@ -9,7 +9,9 @@ import { startHub, type TestHub } from './fixtures/hub.js';
 let hub: TestHub;
 
 before(async () => {
-  hub = await startHub({ tasks: { maxRunning: 3, maxPerMachine: 2, paused: true }, folders: { 'linux-box': [{ name: 'shop', path: '~/shop' }] } });
+  const settings = { tasks: { limits: { 'linux-box': 4 }, paused: true }, folders: { 'linux-box': [{ name: 'shop', path: '~/shop' }] } };
+  const doing: BoardTask = { id: 'doing1', origin: { kind: 'own', title: 'En marcha' }, host: 'linux-box', target: { folder: '~/shop' }, prompt: 'x', skipPermissions: false, agent: 'claude', column: 'doing', addedAt: 1, warnings: [] };
+  hub = await startHub(settings, { tasks: [doing] });
 });
 after(() => hub?.stop());
 
@@ -21,7 +23,7 @@ const fromPanel = (body: string) => fetch(`${hub.url}/api/tasks`, { method: 'POS
 /** As the browser extension or a mail client sends it: with an access token. */
 const fromToken = (body: string) => fetch(`${hub.url}/api/ext/tasks`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${hub.token}` }, body });
 
-const board = async () => (await (await fetch(`${hub.url}/api/tasks`)).json()) as BoardTask[];
+const board = async () => ((await (await fetch(`${hub.url}/api/tasks`)).json()) as BoardTask[]).filter((t) => t.column === 'inbox');
 
 test('the panel adds a task written by hand, named after its text', async () => {
   const res = await fromPanel(newTask({ kind: 'own' }, 'Quita los avisos del build\n\nEn los tres paquetes'));
@@ -44,4 +46,12 @@ test('an access token still adds a task on something outside twb', async () => {
   const res = await fromToken(newTask(email, 'Revisa el correo'));
   assert.equal(res.status, 200, await res.clone().text());
   assert.equal(((await res.json()) as TaskAddResult).task.origin.kind, 'mail');
+});
+
+test('both routes of the targets give each machine its tasks in course and its limit', async () => {
+  for (const res of [await fetch(`${hub.url}/api/ext/targets`, { headers: { authorization: `Bearer ${hub.token}` } }), await fetch(`${hub.url}/api/targets`)]) {
+    assert.equal(res.status, 200, await res.clone().text());
+    const { hosts } = (await res.json()) as ExtTargets;
+    assert.deepEqual(hosts.map((h) => [h.id, h.running, h.limit]), [['linux-box', 1, 4]]);
+  }
 });

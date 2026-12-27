@@ -1,5 +1,5 @@
 import { AGENTS, agentById, type AgentId } from '../../shared/agents';
-import { githubOrigin, isTempTarget, trelloOrigin } from '../../shared/board';
+import { githubOrigin, isTempTarget, loadLine, loadWarning, machineOption, trelloOrigin, type MachineLoad } from '../../shared/board';
 import { issueFromPath, renderIssueTemplate } from '../../shared/github';
 import { renderTemplate } from '../../shared/trello';
 import { TEMP_KEY } from '../../shared/launch-choices';
@@ -18,6 +18,22 @@ export { DEFAULT_TEMPLATE, findDoingList, renderTemplate } from '../../shared/tr
 export { DEFAULT_GITHUB_TEMPLATE, issueFromPath, parseIssueRef, renderIssueTemplate } from '../../shared/github';
 export { itemWorktreeName, pickBase, worktreeNameProblem, worktreeWindowName } from '../../shared/worktree';
 export { isPanelToExt, localRevealResult } from '../../shared/local-folder';
+
+/** A machine's tasks in course and its limit, as they were when the dialog opened; undefined with a hub that gives none. */
+export function hostLoad(h: ExtHostTargets | undefined): MachineLoad | undefined {
+  return h?.running === undefined || h.limit === undefined ? undefined : { running: h.running, limit: h.limit };
+}
+
+/** A machine in the dialog's machine field. */
+export function hostOption(h: ExtHostTargets): string {
+  return machineOption(h.name, h.status === 'ok', hostLoad(h));
+}
+
+/** What goes under the machine field: the chosen one's count, `full` (shown in red) at its limit or over it; empty with no count. */
+export function hostLoadNote(h: ExtHostTargets | undefined): { text: string; full: boolean } {
+  const load = hostLoad(h);
+  return load ? { text: loadLine(load), full: loadWarning(load) !== null } : { text: '', full: false };
+}
 
 /** The panel's address as the extension keeps it: http(s), origin and path, no trailing slash. */
 export function normalizeHubUrl(value: string): string {

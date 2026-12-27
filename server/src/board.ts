@@ -3,7 +3,7 @@ import { EventEmitter } from 'node:events';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type AgentId, agentById, agentProblem } from '../../shared/agents.js';
-import { duplicateError, expiredDone, inboxOrder, moveProblem, openTaskOf, ownTitle, planQueue, taskError, windowChanges, type MachineWindows, type QueueMachine } from '../../shared/board.js';
+import { duplicateError, expiredDone, moveProblem, openTaskOf, ownTitle, planQueue, queuePlaces, taskError, windowChanges, type MachineWindows, type QueueMachine } from '../../shared/board.js';
 import { parseIssueRef } from '../../shared/github.js';
 import type { BoardTask, ExtLaunchRequest, ExtLaunchResult, GitHubAfterLaunch, HostInfo, TaskAddResult, TaskEdit, TaskOrigin, TaskRequest, TaskSettings, TrelloAfterLaunch, WorkItemKind } from '../../shared/types.js';
 import { branchNameProblem, worktreeNameProblem, worktreeWindowName } from '../../shared/worktree.js';
@@ -23,7 +23,6 @@ import type { CardRead } from './trello.js';
 
 const FILE = 'tasks.json';
 const TICK_MS = 20_000;
-const MAX_TASKS = 200;
 const MAX_PROMPT = 10_000;
 const MAX_TITLE = 500;
 const CARD_ID = /^[0-9a-f]{24}$/i;
@@ -262,11 +261,10 @@ export class TaskBoard extends EventEmitter {
     if (error) throw new BoardError(error, 400);
   }
 
-  /** Throws why the board cannot take this new task now: a duplicate, a full board, no account, a target gone. */
+  /** Throws why the board cannot take this new task now: a duplicate, no account, a target gone. */
   private admit(req: TaskRequest & { origin: TaskOrigin }): void {
     const open = openTaskOf(this.tasks, req.origin);
     if (open) throw new BoardError(duplicateError(open), 409);
-    if (this.tasks.filter((t) => t.column !== 'done').length >= MAX_TASKS) throw new BoardError(`Como mucho ${MAX_TASKS} tareas sin terminar en el tablero`, 400);
     this.deps.ready(req.origin.kind);
     this.checkTarget(req);
   }
@@ -307,7 +305,7 @@ export class TaskBoard extends EventEmitter {
     this.save();
     console.log(`[tareas] ${task.origin.title}: añadida ${run === 'now' ? 'para ejecutar ya' : 'a la cola'} en ${task.host}`);
     if (run === 'now') return this.launch(task);
-    return { task: structuredClone(task), place: inboxOrder(this.tasks).findIndex((t) => t.id === task.id) + 1 };
+    return { task: structuredClone(task), place: queuePlaces(this.tasks).get(task.id) };
   }
 
   /** A new machine, folder, prompt or worktree for an Inbox task: its error is cleared and it waits in the queue at its place again. */

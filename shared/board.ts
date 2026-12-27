@@ -5,9 +5,11 @@ import type { BoardTask, GitHubIssue, HostInfo, HostStatus, PaneInfo, PaneState,
 // between columns, and how long Done keeps a task. Pure: the hub's TaskBoard
 // (server/src/board.ts) feeds them its tasks, its settings and its machines.
 
-export const DEFAULT_TASK_SETTINGS: TaskSettings = { maxRunning: 3, maxPerMachine: 2, paused: false };
+export const DEFAULT_TASK_SETTINGS: TaskSettings = { limits: {}, paused: false };
+/** The limit of a machine the owner has set none for. */
+export const DEFAULT_TASK_LIMIT = 10;
+/** The least a limit can be; there is no maximum. */
 export const TASK_LIMIT_MIN = 1;
-export const TASK_LIMIT_MAX = 20;
 /** The longest text the owner writes to a task's agent from the board, as an answer or as a message. */
 export const TASK_TEXT_MAX = 10_000;
 /** Done empties a task this long after it got there. */
@@ -20,14 +22,19 @@ export function columnName(c: TaskColumn): string {
   return COLUMN_NAMES[c];
 }
 
-const isLimit = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= TASK_LIMIT_MIN && v <= TASK_LIMIT_MAX;
+export const isTaskLimit = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= TASK_LIMIT_MIN;
 
-/** The board's settings from a saved value or a patch: each field kept from `previous` when missing or not valid. */
+/**
+ * The board's settings from a saved value or a patch: each field kept from `previous` when
+ * missing or not valid. The limits are merged machine by machine, so a patch names only the
+ * machines it changes.
+ */
 export function sanitizeTaskSettings(raw: unknown, previous: TaskSettings): TaskSettings {
   const r = raw && typeof raw === 'object' ? (raw as Partial<Record<keyof TaskSettings, unknown>>) : {};
+  const named = r.limits && typeof r.limits === 'object' && !Array.isArray(r.limits) ? Object.entries(r.limits).filter((e): e is [string, number] => isTaskLimit(e[1])) : [];
   return {
-    maxRunning: isLimit(r.maxRunning) ? r.maxRunning : previous.maxRunning,
-    maxPerMachine: isLimit(r.maxPerMachine) ? r.maxPerMachine : previous.maxPerMachine,
+    // fromEntries, not assignment: a machine's id may be «__proto__».
+    limits: Object.fromEntries([...Object.entries(previous.limits), ...named]),
     paused: typeof r.paused === 'boolean' ? r.paused : previous.paused,
   };
 }
@@ -49,14 +56,14 @@ export interface AddedNotice {
 }
 
 /**
- * What adding a task tells the owner, in the panel and in the extension: its place in the
- * Inbox, or where it launched and what its card or issue went through, or why it did not
+ * What adding a task tells the owner, in the panel and in the extension: its place in its
+ * machine's queue, or where it launched and what its card or issue went through, or why it did not
  * launch; then the warnings of its card or issue.
  */
 export function addedNotices(r: TaskAddResult, hostName: string): AddedNotice[] {
   const t = r.task;
   const out: AddedNotice[] = [];
-  if (r.place !== undefined) out.push({ text: `En la cola de ${hostName}: puesto ${r.place} del Inbox`, kind: 'ok' });
+  if (r.place !== undefined) out.push({ text: `En la cola de ${hostName}: puesto ${r.place}`, kind: 'ok' });
   else if (t.column === 'doing' && t.window) {
     out.push({ text: `Lanzada en ${hostName} › ${t.window.space} · ventana «${t.window.windowName}»${r.followed ? ` · ${r.followed}` : ''}`, kind: 'ok' });
   } else if (t.error) out.push({ text: `No se ha podido lanzar: ${t.error.replace(/\.$/, '')}. Sigue en el Inbox.`, kind: 'error' });
@@ -125,6 +132,41 @@ function originNoun(o: TaskOrigin): string {
 /** A task counts against the limits from the moment it is launching until it reaches Done. */
 export const running = (t: BoardTask): boolean => t.column === 'doing' || (t.column === 'inbox' && t.launching === true);
 
+/** A machine's tasks in course against its limit. */
+export interface MachineLoad {
+  running: number;
+  limit: number;
+}
+
+export function machineLoad(tasks: BoardTask[], settings: TaskSettings, host: string): MachineLoad {
+  return {
+    running: tasks.filter((t) => t.host === host && running(t)).length,
+    // Only an entry of its own: a machine may be called «constructor».
+    limit: Object.hasOwn(settings.limits, host) ? settings.limits[host]! : DEFAULT_TASK_LIMIT,
+  };
+}
+
+/** «3/10 en curso», as every place that names a machine says it. */
+export const loadText = (load: MachineLoad): string => `${load.running}/${load.limit} en curso`;
+
+/** What a machine with no room left says after its count, or null below its limit. */
+export function loadWarning({ running, limit }: MachineLoad): 'al límite' | 'por encima de su límite' | null {
+  if (running < limit) return null;
+  return running === limit ? 'al límite' : 'por encima de su límite';
+}
+
+/** The count and, with no room left, that too: «4/4 en curso · al límite». */
+export function loadLine(load: MachineLoad): string {
+  const warning = loadWarning(load);
+  return warning ? `${loadText(load)} · ${warning}` : loadText(load);
+}
+
+/** A machine as a drop-down names it, with its count: «mac (sin conexión) · 1/4 en curso»; its name alone with no count. */
+export function machineOption(name: string, connected: boolean, load?: MachineLoad): string {
+  const named = connected ? name : `${name} (sin conexión)`;
+  return load ? `${named} · ${loadText(load)}` : named;
+}
+
 /** A machine as the queue sees it. */
 export interface QueueMachine {
   id: string;
@@ -165,16 +207,30 @@ export function inboxOrder(tasks: BoardTask[]): BoardTask[] {
 }
 
 /**
+ * The place (from 1) of each Inbox task the queue can still launch, among those of its machine:
+ * not of one that failed, which waits for the owner, nor of one being launched.
+ */
+export function queuePlaces(tasks: BoardTask[]): Map<string, number> {
+  const last = new Map<string, number>();
+  const places = new Map<string, number>();
+  for (const t of inboxOrder(tasks)) {
+    if (t.launching || t.error) continue;
+    const place = (last.get(t.host) ?? 0) + 1;
+    last.set(t.host, place);
+    places.set(t.id, place);
+  }
+  return places;
+}
+
+/**
  * One check of the queue. It walks the Inbox in arrival order: a task with an error is
  * skipped; a task whose machine cannot take it now (offline, its account past a threshold,
  * at its limit) waits, and every later task of that machine waits for the same reason, so
- * each machine keeps its order; the first task that can run is the one to launch, unless the queue is paused or
- * at its global limit. A task being launched counts as Doing.
+ * each machine keeps its order; the first task that can run is the one to launch, unless the
+ * queue is paused. No limit holds the machines together. A task being launched counts as Doing.
  */
 export function planQueue(tasks: BoardTask[], settings: TaskSettings, machines: QueueMachine[]): QueuePlan {
   const plan: QueuePlan = { launch: null, waiting: {}, errors: {} };
-  const active = tasks.filter(running);
-  const full = active.length >= settings.maxRunning;
   for (const t of inboxOrder(tasks)) {
     if (t.launching) continue;
     if (t.error) continue;
@@ -184,13 +240,14 @@ export function planQueue(tasks: BoardTask[], settings: TaskSettings, machines: 
       continue;
     }
     const m = machines.find((x) => x.id === t.host)!;
-    const onIt = active.filter((x) => x.host === t.host).length;
+    const load = machineLoad(tasks, settings, t.host);
+    const full = loadWarning(load);
     const reason = !m.connected
       ? `${m.name} no está conectada`
       : m.accountPast
         ? m.accountPast
-        : onIt >= settings.maxPerMachine
-          ? `${m.name} ya tiene ${onIt} tareas en curso, su límite`
+        : full
+          ? `${m.name} está ${full} (${loadText(load)})`
           : null;
     if (reason) {
       plan.waiting[t.id] = reason;
@@ -198,7 +255,6 @@ export function planQueue(tasks: BoardTask[], settings: TaskSettings, machines: 
     }
     if (plan.launch) continue;
     if (settings.paused) plan.waiting[t.id] = 'La cola está en pausa';
-    else if (full) plan.waiting[t.id] = `Hay ${active.length} tareas en curso, el límite`;
     else plan.launch = t.id;
   }
   return plan;

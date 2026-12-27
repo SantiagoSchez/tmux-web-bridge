@@ -8,6 +8,7 @@ import fastifyWebsocket from '@fastify/websocket';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import type { WebSocket } from 'ws';
 import { markedAgentOf } from '../../shared/agents.js';
+import { machineLoad } from '../../shared/board.js';
 import { UPLOAD_DIR, uploadName } from '../../shared/upload.js';
 import { DEFAULT_COMMAND } from '../../shared/folders.js';
 import { quietReason } from '../../shared/mute.js';
@@ -984,8 +985,12 @@ app.options(STATUS_ROUTE, async (_req, reply) =>
     .send(),
 );
 
+/** Where a task can go on every machine, with each one's tasks in course against its limit. */
+const launchTargets = () =>
+  extTargets(hostOrder.list.map((id) => hosts.get(id)!), machineFolders, (id) => machineLoad(board.list, settings.value.tasks, id));
+
 /** Where the extension can launch a task: every machine's open spaces and folders, and `tempTasks` when a task can go in a temporary folder. */
-app.get('/api/ext/targets', async () => extTargets(hostOrder.list.map((id) => hosts.get(id)!), machineFolders));
+app.get('/api/ext/targets', launchTargets);
 
 /** The branches of origin of a launch target's repository (?host&session&folder&sub), for a new worktree's base. */
 app.get('/api/ext/branches', async (req, reply) => {
@@ -1843,7 +1848,7 @@ app.get('/api/git/diff', async (req, reply) => {
 });
 
 /** Where a task can go, for the panel (as /api/ext/targets for the extension). */
-app.get('/api/targets', async () => extTargets(hostOrder.list.map((id) => hosts.get(id)!), machineFolders));
+app.get('/api/targets', launchTargets);
 
 // ---------------------------------------------------------------- password login
 

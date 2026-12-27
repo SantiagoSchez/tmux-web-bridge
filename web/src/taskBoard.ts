@@ -1,6 +1,6 @@
 import { computed, effect, signal } from '@preact/signals';
-import { boardOrder, inboxOrder, stepWaiting, taskState, waitsForOwner, withAnswered, type TaskStatus } from '../../shared/board';
-import { hosts, taskDetail, tasks } from './state';
+import { boardOrder, DEFAULT_TASK_SETTINGS, machineLoad, queuePlaces as placesInQueue, stepWaiting, taskState, waitsForOwner, withAnswered, type TaskStatus } from '../../shared/board';
+import { hosts, hubSettings, taskDetail, tasks } from './state';
 
 // The board as it stands now: each task's state and the order of its cards, by the rules of
 // shared/board.ts, and the detail that is open over it. The header, the columns, the tabs and the
@@ -82,8 +82,11 @@ effect(() => {
 /** The columns in the order they show their tasks, and those that wait for the owner, the most urgent first. */
 export const boardView = computed(() => boardOrder(tasks.value, taskStates.value));
 
-/** Each Inbox task's place in the queue, from 1, by its id. */
-export const queuePlaces = computed(() => new Map(inboxOrder(tasks.value).map((t, i) => [t.id, i + 1])));
+/** Each Inbox task's place in the queue of its machine, from 1, by its id. */
+export const queuePlaces = computed(() => placesInQueue(tasks.value));
+
+/** A machine's tasks in course against its limit, as the board and its settings stand on this device. */
+export const loadOf = (host: string) => machineLoad(tasks.value, hubSettings.value?.tasks ?? DEFAULT_TASK_SETTINGS, host);
 
 /** The tasks that waited when the header or a card last opened the detail, in their order: what its arrows walk (stepWaiting). */
 let walked: readonly string[] = [];

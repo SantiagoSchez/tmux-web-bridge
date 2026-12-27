@@ -223,14 +223,14 @@ The automated review of the fix above: a program that draws itself more than som
 
 The owner asked for it while trying the branch (D15, D22, D23).
 
-- [ ] Q.1 Delegate this group to `ka-developer`: layers server, web and browser-extension, tasks Q.2 to Q.7, `design.md` and the spec deltas.
-- [ ] Q.2 Read the tests of `shared/board.ts`, `server/src/board.ts`, `settings.ts`, `tasks.ts` and the extension's form. Output: one line per module saying which ones describe the two old limits or the maximum of 200 and change here.
-- [ ] Q.3 Test first, in `board-rules.test.ts` and `settings.test.ts`: a limit per machine with 10 for one with no entry; a patch that changes one machine and keeps the others and the pause; 0, a fraction and a text refused; no limit for all the machines together; sessions and launching tasks counted; each machine's order kept; the pause. Then `TaskSettings`, `sanitizeTaskSettings` and `planQueue`.
-- [ ] Q.4 Test first, in `board.test.ts`: the board takes task 201; «Ejecutar ya» launches on a machine at its limit and over it; the place answered counts only the tasks of its machine that the queue can launch. Then `MAX_TASKS` goes away, and the notice and the card say the place in the machine's queue.
-- [ ] Q.5 Test first: the load of a machine and its text, below its limit, at it and over it, in `board-rules.test.ts`; `running` and `limit` in `GET /api/ext/targets`, in `ext.test.ts`. Then both functions in `shared/board.ts` and the fields of `ExtHostTargets`.
-- [ ] Q.6 The panel: «Límites de la cola» with a row per machine, its load and its limit; the load in `LaunchPlaceFields` and in `MachineStep`, in red and in words at the limit or over it, with nothing disabled.
-- [ ] Q.7 The extension: the load in the options of its machine field and under it, in red and in words at the limit or over it, and only the name with a hub that gives no load; tested in the extension's own tests.
-- [ ] Q.8 Commit the group with `/ka:commit`.
+- [x] Q.1 Delegate this group to `ka-developer`: layers server, web and browser-extension, tasks Q.2 to Q.7, `design.md` and the spec deltas.
+- [x] Q.2 Read the tests of `shared/board.ts`, `server/src/board.ts`, `settings.ts`, `tasks.ts` and the extension's form. Output: one line per module saying which ones describe the two old limits or the maximum of 200 and change here.
+- [x] Q.3 Test first, in `board-rules.test.ts` and `settings.test.ts`: a limit per machine with 10 for one with no entry; a patch that changes one machine and keeps the others and the pause; 0, a fraction and a text refused; no limit for all the machines together; sessions and launching tasks counted; each machine's order kept; the pause. Then `TaskSettings`, `sanitizeTaskSettings` and `planQueue`.
+- [x] Q.4 Test first, in `board.test.ts`: the board takes task 201; «Ejecutar ya» launches on a machine at its limit and over it; the place answered counts only the tasks of its machine that the queue can launch. Then `MAX_TASKS` goes away, and the notice and the card say the place in the machine's queue.
+- [x] Q.5 Test first: the load of a machine and its text, below its limit, at it and over it, in `board-rules.test.ts`; `running` and `limit` in `GET /api/ext/targets`, in `ext.test.ts`. Then both functions in `shared/board.ts` and the fields of `ExtHostTargets`.
+- [x] Q.6 The panel: «Límites de la cola» with a row per machine, its load and its limit; the load in `LaunchPlaceFields` and in `MachineStep`, in red and in words at the limit or over it, with nothing disabled.
+- [x] Q.7 The extension: the load in the options of its machine field and under it, in red and in words at the limit or over it, and only the name with a hub that gives no load; tested in the extension's own tests.
+- [x] Q.8 Commit the group with `/ka:commit`.
 
 ## Change of scope: the sessions, in the hub
 

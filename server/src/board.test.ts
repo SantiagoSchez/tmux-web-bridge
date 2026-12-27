@@ -57,7 +57,7 @@ interface Rig {
 function rig(dir: string, over: { trelloReady?: boolean; githubReady?: boolean; pullRequest?: number; assigned?: boolean } = {}): Rig {
   const launched: Rig['launched'] = [];
   const calls: string[] = [];
-  const settings: TaskSettings = { maxRunning: 3, maxPerMachine: 2, paused: false };
+  const settings: TaskSettings = { limits: { 'linux-box': 2, mac: 2 }, paused: false };
   const machines: QueueMachine[] = [
     { id: 'linux-box', name: 'linux-box', connected: true, folders: ['~/shop'] },
     { id: 'mac', name: 'mac', connected: true, folders: ['~/shop'] },
@@ -295,7 +295,7 @@ test(
   'a task keeps the agent it was added with and launches it, run now or from the queue; one added without goes to Claude Code',
   withDir(async (dir) => {
     const r = rig(dir);
-    r.settings.maxPerMachine = 5;
+    r.settings.limits['linux-box'] = 5;
     const now = await r.board.add({ ...request(issue(1), 'now'), agent: 'agy' });
     assert.equal(now.task.agent, 'agy');
     assert.equal(r.launched[0].req.agent, 'agy');
@@ -331,7 +331,7 @@ test(
     saved.tasks[2].agent = 'gemini';
     writeFileSync(join(dir, 'tasks.json'), JSON.stringify(saved));
     const r = rig(dir);
-    r.settings.maxPerMachine = 5;
+    r.settings.limits['linux-box'] = 5;
     assert.deepEqual(r.board.list.map((t) => t.agent), ['claude', 'agy', 'claude']);
     await r.board.check();
     assert.deepEqual(r.launched.map((l) => l.req.agent), ['claude', 'agy', 'claude']);
@@ -414,17 +414,33 @@ test(
 );
 
 test(
-  '«Ejecutar ya» launches at once whatever the limits, and the task shows in Doing with its window',
+  '«Ejecutar ya» launches at once on a machine at its limit and over it, and the task shows in Doing with its window',
   withDir(async (dir) => {
     const r = rig(dir);
-    r.settings.maxRunning = 1;
+    r.settings.limits['linux-box'] = 1;
     r.settings.paused = true;
     await r.board.add(request(issue(1), 'now'));
-    const { task } = await r.board.add(request(CARD, 'now'));
-    assert.equal(task.column, 'doing');
-    assert.equal(task.window?.window, '@2');
-    assert.equal(task.window?.serverPid, 100);
-    assert.equal(r.board.list.filter((t) => t.column === 'doing').length, 2);
+    const atLimit = (await r.board.add(request(CARD, 'now'))).task;
+    const over = (await r.board.add(request(issue(2), 'now'))).task;
+    assert.equal(atLimit.column, 'doing');
+    assert.equal(atLimit.window?.window, '@2');
+    assert.equal(atLimit.window?.serverPid, 100);
+    assert.equal(over.column, 'doing');
+    assert.equal(r.board.list.filter((t) => t.column === 'doing').length, 3);
+  }),
+);
+
+test(
+  'the place answered to a queued task counts only the tasks of its machine that the queue can launch',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    r.fail.message = 'linux-box no está conectada';
+    const failed = (await r.board.add(request(issue(1), 'now'))).task;
+    assert.equal(failed.column, 'inbox');
+    r.fail.message = null;
+    assert.equal((await r.board.add(request(issue(2)))).place, 1);
+    assert.equal((await r.board.add(request(issue(3), 'queue', 'mac'))).place, 1);
+    assert.equal((await r.board.add(request(issue(4)))).place, 2);
   }),
 );
 
@@ -641,14 +657,14 @@ test(
   'the queue keeps the limits, and a machine at its limit lets a task of another one through',
   withDir(async (dir) => {
     const r = rig(dir);
-    r.settings.maxPerMachine = 1;
+    r.settings.limits['linux-box'] = 1;
     const a = (await r.board.add(request(issue(1)))).task;
     const b = (await r.board.add(request(issue(2)))).task;
     const c = (await r.board.add(request(issue(3), 'queue', 'mac'))).task;
     await r.board.check();
     assert.equal(find(r, a.id).column, 'doing');
     assert.equal(find(r, b.id).column, 'inbox');
-    assert.match(find(r, b.id).waiting ?? '', /linux-box ya tiene 1 tareas en curso/);
+    assert.equal(find(r, b.id).waiting, 'linux-box está al límite (1/1 en curso)');
     assert.equal(find(r, c.id).column, 'doing');
   }),
 );
@@ -949,18 +965,12 @@ test(
 );
 
 test(
-  'the board takes no new task while Inbox and Doing hold 200 between both, and the tasks in Done do not count',
+  'the board has no maximum: it takes a task with 200 already between Inbox and Doing',
   withDir(async (dir) => {
     const r = rig(dir);
-    const first = await r.board.add(written('Tarea en Doing', { run: 'now' }));
+    await r.board.add(written('Tarea en Doing', { run: 'now' }));
     for (let i = 1; i < 200; i++) await r.board.add(written(`Tarea ${i}`));
-    const full = (err: unknown) => err instanceof BoardError && err.status === 400 && err.message === 'Como mucho 200 tareas sin terminar en el tablero';
-    await assert.rejects(r.board.add(written('Una más')), full);
-    await assert.rejects(r.board.add(request(issue(7))), full);
-    assert.equal(r.board.list.length, 200);
-    await r.board.move(first.task.id, 'done');
     assert.equal((await r.board.add(written('Una más'))).place, 200);
     assert.equal(r.board.list.length, 201);
-    await assert.rejects(r.board.add(written('Y otra')), full);
   }),
 );

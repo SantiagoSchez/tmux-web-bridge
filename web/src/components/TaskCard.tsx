@@ -63,8 +63,8 @@ export function taskView(t: BoardTask) {
     /** How long it has been in that state («12 min»), or how long ago it was done («hace 3 h»); empty when unknown. */
     elapsed: since === undefined ? '' : done ? ago(since) : lasted(since),
     needs: !!status && waitsForOwner(status.state),
-    /** Why it waits in the queue, or its place in it; null for a task that is not queued. */
-    queue: status?.state === 'queued' ? (t.waiting ? `Espera: ${t.waiting}` : `Puesto ${queuePlaces.value.get(t.id)} de la cola`) : null,
+    /** Its place in its machine's queue, and why it waits when the queue says so; null for a task that is not queued. */
+    queue: status?.state === 'queued' ? [`Puesto ${queuePlaces.value.get(t.id)} de la cola de ${machine}`, t.waiting && `Espera: ${t.waiting}`].filter(Boolean).join(' · ') : null,
     agent: (found && shown ? (found.pane?.state ? stateAgent(found.pane) : found.window.agent) : null) ?? t.agent,
     palette: space ? spacePaletteOf(t.host, space) : 1,
     pose: look.pose,

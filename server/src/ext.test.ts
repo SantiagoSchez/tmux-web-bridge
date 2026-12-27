@@ -346,7 +346,7 @@ test(
   withHome(async (home) => {
     const mac = fakeHost(home, [], [{ id: '$3', name: 'shop' }]);
     const off = fakeHost(home, [], [], 'error');
-    const out = await extTargets([mac, off], () => ({ folders: [], command: 'agy' }));
+    const out = await extTargets([mac, off], () => ({ folders: [], command: 'agy' }), () => ({ running: 0, limit: 10 }));
     assert.equal(out.tempTasks, true);
     // The extension offers only these: pins the ids of the payload.
     assert.deepEqual(out.agents, ['claude', 'agy', 'copilot']);
@@ -355,6 +355,16 @@ test(
     assert.equal(out.hosts[1].folders, undefined);
     // A machine with no folders is a target of the temporary folder all the same: tempTasks is the hub's, not a machine's.
     assert.deepEqual(Object.keys(out).sort(), ['agents', 'hosts', 'tempTasks']);
+  }),
+);
+
+test(
+  'the targets answer each machine with its tasks in course and its limit, one that does not answer too',
+  withHome(async (home) => {
+    const mac = fakeHost(home, []);
+    const off = fakeHost(home, [], [], 'error');
+    const out = await extTargets([mac, off], () => ({ folders: [], command: '' }), (id) => (id === 'mac' ? { running: 4, limit: 4 } : { running: 0, limit: 10 }));
+    assert.deepEqual(out.hosts.map((h) => [h.status, h.running, h.limit]), [['ok', 4, 4], ['error', 4, 4]]);
   }),
 );
 

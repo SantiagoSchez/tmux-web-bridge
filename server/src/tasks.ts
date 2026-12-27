@@ -1,5 +1,5 @@
 import { type AgentId, agentProblem, AGENTS, defaultAgent, launchAgent, machineAgent } from '../../shared/agents.js';
-import { isTempTarget } from '../../shared/board.js';
+import { isTempTarget, type MachineLoad } from '../../shared/board.js';
 import type { BranchList, ExtHostTargets, ExtTargets, ExtLaunchRequest, ExtLaunchResult, WorkItemKind } from '../../shared/types.js';
 import { branchNameProblem, worktreeNameProblem } from '../../shared/worktree.js';
 import { folderLine, folderPath, folderWindow, listProjects, openSpace, type MachineFolders } from './actions.js';
@@ -168,11 +168,14 @@ export async function hostTargets(host: HostMonitor, machine: MachineFolders, ti
   return out;
 }
 
-/** What GET /api/ext/targets and GET /api/targets answer: where a task can go on every machine. */
-export async function extTargets(hosts: HostMonitor[], machineOf: (host: HostMonitor) => MachineFolders): Promise<ExtTargets> {
+/**
+ * What GET /api/ext/targets and GET /api/targets answer: where a task can go on every machine,
+ * and each one's tasks in course against its limit (`loadOf`).
+ */
+export async function extTargets(hosts: HostMonitor[], machineOf: (host: HostMonitor) => MachineFolders, loadOf: (id: string) => MachineLoad): Promise<ExtTargets> {
   const targets = await Promise.all(hosts.map((h) => hostTargets(h, machineOf(h))));
-  // The machine's HOME is for the hub alone.
-  return { hosts: targets.map(({ home: _, ...t }) => t), tempTasks: true, agents: AGENTS.map((a) => a.id) };
+  // The machine's HOME is for the hub alone. The loads are read once the machines have answered.
+  return { hosts: targets.map(({ home: _, ...t }) => ({ ...t, ...loadOf(t.id) })), tempTasks: true, agents: AGENTS.map((a) => a.id) };
 }
 
 const SESSION_ID = /^\$\d+$/;

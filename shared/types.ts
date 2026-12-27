@@ -847,6 +847,12 @@ export interface ExtHostTargets {
    * Antigravity: the extension offers only Claude Code then.
    */
   agent?: AgentId;
+  /**
+   * Its tasks in course, and those the queue allows on it (MachineLoad of shared/board.ts).
+   * Advice only: nothing refuses a launch for them. Missing from a hub with no queue per machine.
+   */
+  running?: number;
+  limit?: number;
 }
 
 export interface ExtTargets {
@@ -1119,10 +1125,12 @@ export interface TaskMoveRequest {
 
 /** The board's limits and its pause, the same for every device (HubSettings.tasks). */
 export interface TaskSettings {
-  /** Tasks in Doing at most, on every machine together (1 to 20). */
-  maxRunning: number;
-  /** Tasks in Doing at most on each machine (1 to 20). */
-  maxPerMachine: number;
+  /**
+   * Tasks in course the queue allows on each machine, by id: a whole number from 1. A machine
+   * with no entry has DEFAULT_TASK_LIMIT of shared/board.ts. In a patch, only the machines it
+   * changes.
+   */
+  limits: Record<string, number>;
   /** The queue launches nothing on its own; «Ejecutar ya» still does. */
   paused: boolean;
 }

@@ -3443,6 +3443,18 @@ body.list-dragging * {
   flex-direction: column;
   gap: 4px;
 }
+/*
+ * A machine's tasks in course against its limit, where a machine is chosen. At the limit or over
+ * it, in words too and in red, mixed with the text colour to keep its contrast in both themes.
+ */
+.machine-load.full {
+  color: color-mix(in srgb, var(--red) 60%, var(--text));
+  font-weight: 600;
+}
+.machine-load-line {
+  margin: 0;
+  color: var(--subtext1);
+}
 .menu-icon {
   flex: none;
   width: 24px;
@@ -5017,6 +5029,20 @@ textarea.text-input {
   min-height: 34px;
   padding: 0 12px;
   font-size: 13px;
+}
+.sheet.tb-limits > .settings-state {
+  margin: 0 0 12px;
+  padding: 0 4px;
+}
+.tb-limit-name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tb-limit-name .small {
+  color: var(--subtext1);
 }
 .sheet.tb-limits .tb-limit {
   display: grid;

@@ -1,13 +1,19 @@
 import { useEffect, useState } from 'preact/hooks';
-import { TASK_LIMIT_MAX, TASK_LIMIT_MIN } from '../../../shared/board';
+import { isTaskLimit, TASK_LIMIT_MIN } from '../../../shared/board';
 import type { TaskSettings } from '../../../shared/types';
-import { toast, wsStatus } from '../state';
+import { hosts, toast, wsStatus } from '../state';
+import { loadOf } from '../taskBoard';
 import { hub } from '../ws';
 import { IconClose } from './icons';
+import { MachineLoad } from './MachineLoad';
 import { Sheet } from './Sheet';
 import { TASK_ACTIONS } from './taskActions';
 
-/** «Límites de la cola»: its limits and its pause, the same on every device: the hub keeps them, and ignores a limit out of range. */
+/**
+ * «Límites de la cola»: a row per machine with its tasks in course and its limit, and the pause
+ * of every queue. The same on every device: the hub keeps them, and ignores a limit that is not
+ * a whole number from 1.
+ */
 export function TaskLimits({ settings, close }: { settings: TaskSettings; close: () => void }) {
   const send = (patch: Partial<TaskSettings>) => {
     if (wsStatus.value !== 'open') return toast('Sin conexión con el servidor central: no se ha cambiado', 'error');
@@ -16,8 +22,10 @@ export function TaskLimits({ settings, close }: { settings: TaskSettings; close:
   };
   return (
     <Sheet title={TASK_ACTIONS.limits.label} class="tb-limits" action={{ label: 'Cerrar', icon: <IconClose size={18} />, onClick: close }} onClose={close}>
-      <LimitField label="Tareas en curso, como mucho" value={settings.maxRunning} onSave={(v) => send({ maxRunning: v })} />
-      <LimitField label="Por máquina" value={settings.maxPerMachine} onSave={(v) => send({ maxPerMachine: v })} />
+      <p class="settings-state small">La cola lanza en cada máquina hasta su límite de tareas en curso. «Ejecutar ya» lanza también por encima.</p>
+      {hosts.value.map((h) => (
+        <LimitField key={h.id} name={h.name} host={h.id} value={loadOf(h.id).limit} onSave={(v) => send({ limits: { [h.id]: v } })} />
+      ))}
       <label class="kb-check tb-pause">
         <input type="checkbox" checked={settings.paused} onChange={(e) => send({ paused: e.currentTarget.checked })} />
         <TASK_ACTIONS.pause.Icon />
@@ -27,28 +35,32 @@ export function TaskLimits({ settings, close }: { settings: TaskSettings; close:
   );
 }
 
-/** A limit: a whole number from 1 to 20, sent when it changes; anything else goes back to the hub's value. */
-function LimitField({ label, value, onSave }: { label: string; value: number; onSave: (v: number) => void }) {
+/** A machine's limit, sent when it changes; anything but a whole number from 1 goes back to the hub's value. */
+function LimitField({ name, host, value, onSave }: { name: string; host: string; value: number; onSave: (v: number) => void }) {
   const [text, setText] = useState(String(value));
   useEffect(() => setText(String(value)), [value]);
   const commit = () => {
     const v = Number(text);
-    if (Number.isInteger(v) && v >= TASK_LIMIT_MIN && v <= TASK_LIMIT_MAX) {
+    if (isTaskLimit(v)) {
       if (v !== value) onSave(v);
       return;
     }
-    toast(`Un número entero de ${TASK_LIMIT_MIN} a ${TASK_LIMIT_MAX}`, 'error');
+    toast(`El límite es un número entero de ${TASK_LIMIT_MIN} en adelante`, 'error');
     setText(String(value));
   };
   return (
     <label class="tb-limit">
-      <span>{label}</span>
+      <span class="tb-limit-name">
+        <span>{name}</span>
+        <span class="small">
+          <MachineLoad host={host} />
+        </span>
+      </span>
       <input
         class="text-input"
         type="number"
         inputMode="numeric"
         min={TASK_LIMIT_MIN}
-        max={TASK_LIMIT_MAX}
         value={text}
         onInput={(e) => setText(e.currentTarget.value)}
         onBlur={commit}

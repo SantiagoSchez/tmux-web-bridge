@@ -1,15 +1,17 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { AgentId } from '../../../shared/agents';
-import { isTempTarget } from '../../../shared/board';
+import { isTempTarget, machineOption } from '../../../shared/board';
 import { launchPlace } from '../../../shared/launch-agents';
 import { folderChoices, targetKey } from '../../../shared/launch-choices';
 import type { ExtHostTargets, ExtTargets, TaskTarget } from '../../../shared/types';
 import { api } from '../api';
 import { agentProposal } from '../launchAgent';
 import { toast } from '../state';
+import { loadOf } from '../taskBoard';
 import { AgentPicker } from './AgentPicker';
 import { BaseBranchSelect } from './BaseBranch';
+import { MachineLoad } from './MachineLoad';
 import { Select, type SelectOption } from './Select';
 
 // The fields of a task the hub launches on its own later (an automation, a scheduled
@@ -139,7 +141,7 @@ export function LaunchPlaceFields({ f }: { f: LaunchFields }) {
   const groups = [...new Set(f.choices.map((c) => c.group))];
   const machines: SelectOption[] = [
     ...(f.targets && !f.hostId ? [{ value: '', label: 'Ninguna máquina conectada' }] : []),
-    ...(f.targets ?? []).map((h) => ({ value: h.id, label: h.status === 'ok' ? h.name : `${h.name} (sin conexión)`, disabled: f.init.connectedOnly && h.status !== 'ok' })),
+    ...(f.targets ?? []).map((h) => ({ value: h.id, label: machineOption(h.name, h.status === 'ok', loadOf(h.id)), disabled: f.init.connectedOnly && h.status !== 'ok' })),
   ];
   const folders: SelectOption[] = [
     { value: '', label: f.targets ? 'Elige una carpeta…' : 'Cargando…', disabled: true },
@@ -148,18 +150,24 @@ export function LaunchPlaceFields({ f }: { f: LaunchFields }) {
   ];
   return (
     <>
-      <label class="folder-name">
-        <span class="dim small">Máquina</span>
-        <Select
-          class="text-input"
-          value={f.hostId}
-          options={machines}
-          onChange={(v) => {
-            f.setHostId(v);
-            f.setTarget('');
-          }}
-        />
-      </label>
+      <div class="folder-name">
+        <label class="folder-name">
+          <span class="dim small">Máquina</span>
+          <Select
+            class="text-input"
+            value={f.hostId}
+            options={machines}
+            onChange={(v) => {
+              f.setHostId(v);
+              f.setTarget('');
+            }}
+          />
+        </label>
+        {/* A list's options cannot be coloured everywhere: the chosen machine's count is said again here. */}
+        <p class="machine-load-line small" aria-live="polite">
+          {f.host && <MachineLoad host={f.host.id} />}
+        </p>
+      </div>
       <label class="folder-name">
         <span class="dim small">Carpeta</span>
         <Select class="text-input" value={f.target} options={folders} onChange={f.setTarget} />

@@ -428,31 +428,46 @@ test('a machine that leaves the hub loses its automatic switch', () =>
     assert.deepEqual(new SettingsStore(dir).value.accountRotation.hosts, ['mac']);
   }));
 
-test('the board starts at 3 tasks in all and 2 per machine, not paused, and a change survives a restart', () =>
+test('the board starts with no limit of its own for any machine, not paused, and a change survives a restart', () =>
   withDir((dir) => {
     const store = new SettingsStore(dir);
-    assert.deepEqual(store.value.tasks, { maxRunning: 3, maxPerMachine: 2, paused: false });
-    store.update({ tasks: { maxRunning: 5, maxPerMachine: 1, paused: true } });
-    assert.deepEqual(new SettingsStore(dir).value.tasks, { maxRunning: 5, maxPerMachine: 1, paused: true });
+    assert.deepEqual(store.value.tasks, { limits: {}, paused: false });
+    store.update({ tasks: { limits: { mac: 4 }, paused: true } });
+    assert.deepEqual(new SettingsStore(dir).value.tasks, { limits: { mac: 4 }, paused: true });
   }));
 
-test('a board limit out of range keeps the previous one, and a broken value in the file keeps only its valid fields', () =>
+test('a limit that is not a whole number from 1 is refused, and a broken value in the file keeps only its valid fields', () =>
   withDir((dir) => {
-    writeFileSync(join(dir, 'settings.json'), JSON.stringify({ tasks: { maxRunning: 0, maxPerMachine: 4, paused: 'no' } }));
+    writeFileSync(join(dir, 'settings.json'), JSON.stringify({ tasks: { limits: { mac: 0, 'linux-box': 4 }, paused: 'no' } }));
     const store = new SettingsStore(dir);
-    assert.deepEqual(store.value.tasks, { maxRunning: 3, maxPerMachine: 4, paused: false });
-    store.update({ tasks: { maxRunning: 21, maxPerMachine: 2, paused: false } });
-    assert.deepEqual(store.value.tasks, { maxRunning: 3, maxPerMachine: 2, paused: false });
+    assert.deepEqual(store.value.tasks, { limits: { 'linux-box': 4 }, paused: false });
+    for (const bad of [0, 1.5, '3']) store.update({ tasks: { limits: { 'linux-box': bad as number } } });
+    assert.deepEqual(store.value.tasks, { limits: { 'linux-box': 4 }, paused: false });
+  }));
+
+test('the two limits of an older hub are dropped, and its pause kept', () =>
+  withDir((dir) => {
+    writeFileSync(join(dir, 'settings.json'), JSON.stringify({ tasks: { maxRunning: 3, maxPerMachine: 2, paused: true } }));
+    assert.deepEqual(new SettingsStore(dir).value.tasks, { limits: {}, paused: true });
   }));
 
 test('a change of one board setting keeps what another device changed of the others', () =>
   withDir((dir) => {
     const store = new SettingsStore(dir);
-    // One device pauses the queue, and another that has not heard of it yet changes a limit.
+    // One device pauses the queue, and two that have not heard of it yet change a limit each.
     store.update({ tasks: { paused: true } });
-    store.update({ tasks: { maxRunning: 5 } });
-    assert.deepEqual(store.value.tasks, { maxRunning: 5, maxPerMachine: 2, paused: true });
-    assert.deepEqual(new SettingsStore(dir).value.tasks, { maxRunning: 5, maxPerMachine: 2, paused: true });
+    store.update({ tasks: { limits: { mac: 5 } } });
+    store.update({ tasks: { limits: { 'linux-box': 2 } } });
+    assert.deepEqual(store.value.tasks, { limits: { mac: 5, 'linux-box': 2 }, paused: true });
+    assert.deepEqual(new SettingsStore(dir).value.tasks, { limits: { mac: 5, 'linux-box': 2 }, paused: true });
+  }));
+
+test('a machine taken out of the panel keeps its limit for when it is added again', () =>
+  withDir((dir) => {
+    const store = new SettingsStore(dir);
+    store.update({ tasks: { limits: { mac: 4 } } });
+    store.forgetHost('mac');
+    assert.deepEqual(new SettingsStore(dir).value.tasks.limits, { mac: 4 });
   }));
 
 const NOW = new Date(2026, 10, 20, 15, 0).getTime();

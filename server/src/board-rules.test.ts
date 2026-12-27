@@ -10,6 +10,12 @@ import {
   ownTitle,
   planQueue,
   sanitizeTaskSettings,
+  loadText,
+  loadWarning,
+  loadLine,
+  machineOption,
+  machineLoad,
+  queuePlaces,
   taskError,
   taskKey,
   taskState,
@@ -57,7 +63,9 @@ function task(host: string, over: Partial<BoardTask> = {}): BoardTask {
 
 const machine = (id: string, over: Partial<QueueMachine> = {}): QueueMachine => ({ id, name: id, connected: true, folders: ['~/shop'], ...over });
 const MACHINES = [machine('mac'), machine('linux-box')];
-const LIMITS: TaskSettings = { maxRunning: 3, maxPerMachine: 2, paused: false };
+const LIMITS: TaskSettings = { limits: { mac: 2, 'linux-box': 2 }, paused: false };
+/** `n` tasks of a machine already in course. */
+const busy = (host: string, n: number) => Array.from({ length: n }, () => task(host, { column: 'doing' }));
 
 test('the queue launches the first Inbox task in arrival order', () => {
   const a = task('linux-box', { addedAt: 20 });
@@ -66,29 +74,103 @@ test('the queue launches the first Inbox task in arrival order', () => {
 });
 
 test('a machine at its limit is skipped for the next task of another machine, which keeps its place', () => {
-  const doing = [task('mac', { column: 'doing' }), task('mac', { column: 'doing' })];
   const forMac = task('mac');
   const forLinux = task('linux-box');
-  const plan = planQueue([...doing, forMac, forLinux], LIMITS, MACHINES);
+  const plan = planQueue([...busy('mac', 2), forMac, forLinux], LIMITS, MACHINES);
   assert.equal(plan.launch, forLinux.id);
-  assert.match(plan.waiting[forMac.id], /mac ya tiene 2 tareas en curso/);
+  assert.equal(plan.waiting[forMac.id], 'mac está al límite (2/2 en curso)');
 });
 
-test('a task waiting for an answer keeps its slot: the global limit counts every task in Doing', () => {
-  const plan = planQueue([task('mac', { column: 'doing' }), task('linux-box')], { ...LIMITS, maxRunning: 1 }, MACHINES);
+test('a task for a machine over its limit waits, and says that the machine is over it', () => {
+  const next = task('mac');
+  const plan = planQueue([...busy('mac', 3), next], LIMITS, MACHINES);
   assert.equal(plan.launch, null);
+  assert.equal(plan.waiting[next.id], 'mac está por encima de su límite (3/2 en curso)');
 });
 
-test('a task being launched counts against both limits', () => {
+test('a machine with no limit of its own takes ten tasks at once', () => {
+  const none: TaskSettings = { limits: {}, paused: false };
+  const tenth = task('mac');
+  assert.equal(planQueue([...busy('mac', 9), tenth], none, MACHINES).launch, tenth.id);
+  const eleventh = task('mac');
+  const plan = planQueue([...busy('mac', 10), eleventh], none, MACHINES);
+  assert.equal(plan.launch, null);
+  assert.equal(plan.waiting[eleventh.id], 'mac está al límite (10/10 en curso)');
+});
+
+test('no limit holds the machines together: a free machine takes a task with many in course on the others', () => {
+  const next = task('spare');
+  const tasks = [...busy('mac', 10), ...busy('linux-box', 10), ...busy('third', 10), next];
+  assert.equal(planQueue(tasks, { limits: {}, paused: false }, [...MACHINES, machine('third'), machine('spare')]).launch, next.id);
+});
+
+test('each machine keeps its own order, whatever the others hold', () => {
+  const forMac = task('mac', { addedAt: 10 });
+  const later = task('mac', { addedAt: 30 });
+  const forLinux = task('linux-box', { addedAt: 20 });
+  const tasks = [later, forLinux, forMac];
+  assert.equal(planQueue(tasks, LIMITS, MACHINES).launch, forMac.id);
+  assert.equal(planQueue([...tasks, ...busy('mac', 2)], LIMITS, MACHINES).launch, forLinux.id);
+});
+
+test('a task being launched counts against the limit of its machine', () => {
   const launching = task('mac', { launching: true });
   const next = task('mac');
-  assert.equal(planQueue([launching, next], { ...LIMITS, maxPerMachine: 1 }, MACHINES).launch, null);
-  assert.equal(planQueue([launching, next], { ...LIMITS, maxRunning: 1 }, MACHINES).launch, null);
+  assert.equal(planQueue([launching, next], { ...LIMITS, limits: { mac: 1 } }, MACHINES).launch, null);
 });
 
 test('tasks in Done count against no limit', () => {
-  const plan = planQueue([task('mac', { column: 'done' }), task('mac')], { ...LIMITS, maxRunning: 1, maxPerMachine: 1 }, MACHINES);
+  const plan = planQueue([task('mac', { column: 'done' }), task('mac')], { ...LIMITS, limits: { mac: 1 } }, MACHINES);
   assert.notEqual(plan.launch, null);
+});
+
+test('a machine named after a property of every object is a machine like the others', () => {
+  for (const id of ['constructor', '__proto__']) {
+    const next = task(id);
+    assert.equal(planQueue([...busy(id, 9), next], { limits: {}, paused: false }, [machine(id)]).launch, next.id, id);
+    const limited = sanitizeTaskSettings(JSON.parse(`{"limits":{"${id}":1}}`), DEFAULT_TASK_SETTINGS);
+    assert.equal(planQueue([...busy(id, 1), next], limited, [machine(id)]).launch, null, id);
+  }
+});
+
+test('the load of a machine counts its tasks in course, sessions and launching ones too, against its limit', () => {
+  const session = task('mac', { column: 'doing', origin: { kind: 'own', title: 'Abierta a mano' } });
+  const tasks = [session, task('mac', { launching: true }), task('mac'), task('mac', { column: 'done' }), task('linux-box', { column: 'doing' })];
+  assert.deepEqual(machineLoad(tasks, LIMITS, 'mac'), { running: 2, limit: 2 });
+  assert.deepEqual(machineLoad(tasks, { limits: {}, paused: false }, 'linux-box'), { running: 1, limit: 10 });
+  assert.deepEqual(machineLoad(tasks, LIMITS, 'spare'), { running: 0, limit: 10 });
+});
+
+test('a load below its limit says only its count; at it and over it, that too', () => {
+  const below = { running: 3, limit: 10 };
+  assert.equal(loadText(below), '3/10 en curso');
+  assert.equal(loadWarning(below), null);
+  const at = { running: 4, limit: 4 };
+  assert.equal(loadText(at), '4/4 en curso');
+  assert.equal(loadWarning(at), 'al límite');
+  const over = { running: 12, limit: 10 };
+  assert.equal(loadText(over), '12/10 en curso');
+  assert.equal(loadWarning(over), 'por encima de su límite');
+});
+
+test('a machine is named in a drop-down with its count, and only its name when there is none; the line under it says it too', () => {
+  assert.equal(machineOption('linux-box', true, { running: 3, limit: 10 }), 'linux-box · 3/10 en curso');
+  assert.equal(machineOption('mac', false, { running: 0, limit: 4 }), 'mac (sin conexión) · 0/4 en curso');
+  assert.equal(machineOption('mac', true), 'mac');
+  assert.equal(machineOption('mac', false), 'mac (sin conexión)');
+  assert.equal(loadLine({ running: 3, limit: 10 }), '3/10 en curso');
+  assert.equal(loadLine({ running: 4, limit: 4 }), '4/4 en curso · al límite');
+  assert.equal(loadLine({ running: 12, limit: 10 }), '12/10 en curso · por encima de su límite');
+});
+
+test('a place in the queue counts the Inbox tasks of its machine that the queue can launch, in arrival order', () => {
+  const second = task('mac', { addedAt: 20 });
+  const first = task('mac', { addedAt: 10 });
+  const elsewhere = task('linux-box', { addedAt: 1 });
+  const failed = task('mac', { addedAt: 2, error: 'No se pudo lanzar' });
+  const launching = task('mac', { addedAt: 3, launching: true });
+  const doing = task('mac', { addedAt: 4, column: 'doing' });
+  assert.deepEqual([...queuePlaces([second, first, elsewhere, failed, launching, doing])].sort(), [[elsewhere.id, 1], [first.id, 1], [second.id, 2]].sort());
 });
 
 test('a machine offline is skipped, its tasks keep their order and say why', () => {
@@ -262,12 +344,24 @@ test('a task launched before the hub read the server pid reaches Done only once 
   assert.deepEqual(windowChanges([t], 'mac', { status: 'ok', serverPid: 100, windows: new Set() }), { done: [], lost: [t.id], found: [] });
 });
 
-test('the limits are whole numbers from 1 to 20, and a value out of range keeps the previous one', () => {
-  const prev: TaskSettings = { maxRunning: 4, maxPerMachine: 2, paused: false };
-  assert.deepEqual(sanitizeTaskSettings(undefined, DEFAULT_TASK_SETTINGS), { maxRunning: 3, maxPerMachine: 2, paused: false });
-  assert.deepEqual(sanitizeTaskSettings({ maxRunning: 0, maxPerMachine: 21 }, prev), prev);
-  assert.deepEqual(sanitizeTaskSettings({ maxRunning: 2.5, paused: 'yes' }, prev), prev);
-  assert.deepEqual(sanitizeTaskSettings({ maxRunning: 20, maxPerMachine: 1, paused: true }, prev), { maxRunning: 20, maxPerMachine: 1, paused: true });
+test('a limit is a whole number from 1 with no maximum, and anything else keeps the one there was', () => {
+  const prev: TaskSettings = { limits: { mac: 4 }, paused: false };
+  assert.deepEqual(sanitizeTaskSettings(undefined, DEFAULT_TASK_SETTINGS), { limits: {}, paused: false });
+  for (const bad of [0, -1, 2.5, '3', null, NaN, Infinity, 2 ** 53]) {
+    assert.deepEqual(sanitizeTaskSettings({ limits: { mac: bad, 'linux-box': bad }, paused: 'yes' }, prev), prev, String(bad));
+  }
+  for (const bad of [5, 'mac', null, [7]]) assert.deepEqual(sanitizeTaskSettings({ limits: bad }, prev), prev, JSON.stringify(bad));
+  assert.deepEqual(sanitizeTaskSettings({ limits: { mac: 500, 'linux-box': 1 } }, prev), { limits: { mac: 500, 'linux-box': 1 }, paused: false });
+});
+
+test('a change names only the machines it changes: the others keep their limit and the queue its pause', () => {
+  const prev: TaskSettings = { limits: { mac: 4, 'linux-box': 6 }, paused: true };
+  assert.deepEqual(sanitizeTaskSettings({ limits: { mac: 2 } }, prev), { limits: { mac: 2, 'linux-box': 6 }, paused: true });
+  assert.deepEqual(sanitizeTaskSettings({ paused: false }, prev), { limits: { mac: 4, 'linux-box': 6 }, paused: false });
+});
+
+test('the two limits the queue had before are not read', () => {
+  assert.deepEqual(sanitizeTaskSettings({ maxRunning: 3, maxPerMachine: 2, paused: true }, DEFAULT_TASK_SETTINGS), { limits: {}, paused: true });
 });
 
 // The state of a task, the order of the cards and the arrows of the detail.

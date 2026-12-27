@@ -137,7 +137,7 @@ before(async () => {
   writeFileSync(wrapper, `#!/bin/sh\nunset TMUX TMUX_PANE\necho "$*" >> ${calls}\nexec ${realTmux} -S ${socket} -f /dev/null "$@"\n`, { mode: 0o755 });
   writeFileSync(calls, '');
   // One poll, at the start: what the hub captures afterwards is the routes' own.
-  hub = await startHub({ tasks: { maxRunning: 3, maxPerMachine: 2, paused: true } }, { tmux: wrapper, tasks, pollIntervalMs: 600_000 });
+  hub = await startHub({ tasks: { limits: {}, paused: true } }, { tmux: wrapper, tasks, pollIntervalMs: 600_000 });
   await until(() => hubCalls().some((line) => line.includes('list-panes')), 'the hub never polled');
   await new Promise((r) => setTimeout(r, 500));
 });
