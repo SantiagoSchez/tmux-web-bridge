@@ -1727,7 +1727,7 @@ Justo antes de teclear, el servidor central vuelve a leer la pantalla y no escri
 Con una respuesta escrita, comprueba la pantalla en cada paso y solo la envía cuando el campo de esa pregunta enseña el texto o, si es largo, lo que el agente enseña de él: el final o su número de líneas. Si no puede darla, lo dice, ofrece la ventana cuando hace falta y tu texto se queda en el panel para copiarlo o volver a enviarlo.
 
 ### Una sola cosa a la vez en cada ventana
-<!-- capability: task-agent-reply; requirement: only-one-thing-is-typed-into-a-window-at-a-time -->
+<!-- capability: task-agent-reply; requirement: only-one-thing-is-typed-to-an-agent-at-a-time -->
 
 Mientras el servidor central da una respuesta o un texto al agente de una tarea, rechaza cualquier otro para la misma ventana y dice que ya hay uno en camino. Si contestas la misma pregunta casi a la vez en el móvil y en el ordenador, el agente recibe una sola respuesta y el otro dispositivo te explica por qué no se ha dado la suya.
 

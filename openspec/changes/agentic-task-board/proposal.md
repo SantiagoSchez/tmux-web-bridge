@@ -41,7 +41,8 @@ twb is meant to become an ADE, an agentic development environment: the place whe
 
 - `task-board`: cards with the agent's mascot, state and progress, ordered by who waits for the owner; the detail of a task; tasks written by hand; the limits in their own window, one per machine; Done keeps a card while its window is open.
 - `task-queue`: a limit per machine and no global one; the load of each machine where one is chosen.
-- `browser-extension`: the dialog shows the load of each machine.
+- `browser-extension`: the dialog shows the load of each machine, and says the place of a task in the queue of its machine.
+- `github-issue-launch` and `trello-card-launch`: a task that came back to Doing on its own leaves its issue or its card as it is when it reaches Done again.
 - `work-item-explorer`: it opens from «Nueva tarea» instead of from «Añadir».
 - `worktree-base`: the form of a task written by hand also asks for the base branch, and proposes the last one used for its folder.
 - `change-progress`: the card of a task shows the lines of its window's active changes.

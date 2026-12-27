@@ -35,6 +35,7 @@ const LOOK_MS = 5_000;
 const GONE_MS = 30_000;
 /** The pane states of an agent that works or asks. */
 const AT_WORK: ReadonlySet<PaneState> = new Set(['busy', 'question', 'attention']);
+const agentAtWork = (window: WindowInfo): boolean => window.panes.some((p) => agentOf(p) && p.state !== null && AT_WORK.has(p.state));
 const MAX_PROMPT = 10_000;
 const MAX_TITLE = 500;
 const CARD_ID = /^[0-9a-f]{24}$/i;
@@ -210,8 +211,8 @@ export class TaskBoard extends EventEmitter {
   /** Since when each task's window has had no agent (agentGone), by its id: kept in memory, so a hub that restarts counts again. */
   private readonly gone = new Map<string, number>();
   /**
-   * Tasks their agent marked done that no look has seen at work since: the last poll may be from
-   * before that turn, so what it shows at rest says nothing yet.
+   * Tasks their agent marked done in a turn no look has seen yet: the last poll is from before it,
+   * so what it shows at rest says nothing.
    */
   private readonly marking = new Set<string>();
   private checking: Promise<void> | null = null;
@@ -459,7 +460,8 @@ export class TaskBoard extends EventEmitter {
     const pid = this.deps.snapshot(host)?.serverPid;
     const t = this.tasks.find((x) => x.origin.kind !== 'session' && x.column === 'doing' && x.host === host && !x.windowLost && x.window?.pane === pane && pid !== undefined && x.window.serverPid === pid);
     if (!t) return false;
-    this.marking.add(t.id);
+    const found = taskWindow(t, this.deps.snapshot(host)!);
+    if (!found || !agentAtWork(found.window)) this.marking.add(t.id);
     await this.done(t, 'su agente la ha marcado');
     return true;
   }
@@ -487,8 +489,9 @@ export class TaskBoard extends EventEmitter {
         t.windowSeen = true;
       }
       if (info && t.column === 'done' && this.comesBack(t, info)) this.comeBack(t);
-      if (t.origin.kind !== 'session' || t.column !== 'doing') continue;
+      if (t.origin.kind !== 'session') continue;
       if (info) this.follow(t, info);
+      if (t.column !== 'doing') continue;
       const end = this.ending(t, info);
       if (end) ended.push({ id: t.id, ...end });
     }
@@ -536,7 +539,7 @@ export class TaskBoard extends EventEmitter {
       if (this.now - gone >= GONE_MS) t.rested = 'empty';
       return false;
     }
-    const atWork = found.window.panes.some((p) => agentOf(p) && p.state !== null && AT_WORK.has(p.state));
+    const atWork = agentAtWork(found.window);
     if (t.rested === 'empty' || (t.rested === 'idle' && atWork)) return true;
     if (atWork) this.marking.delete(t.id);
     else if (!this.marking.has(t.id)) t.rested = 'idle';

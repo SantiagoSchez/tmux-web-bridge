@@ -1187,6 +1187,31 @@ test(
 );
 
 test(
+  'a session in Done follows its window too while its agent is there',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await poll(r, machine([win('@1', [agentPane('%1', { state: 'idle' })])]));
+    await r.board.move(only(r).id, 'done');
+    await poll(r, machine([win('@1', [agentPane('%1', { state: 'idle' })], 'Arreglar el login')]));
+    assert.deepEqual([only(r).column, only(r).origin.title], ['done', 'Arreglar el login']);
+  }),
+);
+
+test(
+  'the card of a new session is no launch, so it makes no notice and leaves nothing in «Actividad»',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    let launches = 0;
+    r.board.on('launch', () => launches++);
+    await r.board.add(request(ISSUE, 'now'));
+    assert.equal(launches, 1);
+    await poll(r, machine([win('@1', [agentPane('%1')]), win('@7', [agentPane('%7')])]));
+    assert.equal(r.board.list.length, 2);
+    assert.equal(launches, 1);
+  }),
+);
+
+test(
   "a session whose agent quit keeps the name its window had with it, not that of the shell left there",
   withDir(async (dir) => {
     const r = rig(dir);
@@ -1345,6 +1370,20 @@ test(
     for (const state of ['attention', 'busy', 'done'] as const) await poll(r, showing(state));
     await wait(r, 600_000);
     assert.equal(find(r, task.id).column, 'done');
+  }),
+);
+
+test(
+  'a task marked done by an agent already seen at work comes back with its next request, though no later look saw that turn',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    const { task } = await r.board.add(request(ISSUE, 'now'));
+    await poll(r, showing('busy'));
+    assert.equal(await r.board.doneByPane('linux-box', '%1'), true);
+    await poll(r, showing('done'));
+    assert.equal(find(r, task.id).column, 'done');
+    await poll(r, showing('busy'));
+    assert.equal(find(r, task.id).column, 'doing');
   }),
 );
 

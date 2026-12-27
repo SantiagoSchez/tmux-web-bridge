@@ -153,9 +153,9 @@ Right before typing, the hub SHALL read the pane again and type nothing unless i
 - **WHEN** a few seconds pass
 - **THEN** the hub types no text, submits nothing, and the panel says that the answer could not be given and offers the window
 
-### Requirement: Only one thing is typed into a window at a time
+### Requirement: Only one thing is typed to an agent at a time
 
-While the hub gives an answer or a text to the agent of a task, it SHALL refuse any other one for the same window, saying that one is on its way.
+While the hub gives an answer or a text to an agent, it SHALL refuse any other one for that agent, saying that one is on its way. Another agent of the same window SHALL get its own meanwhile.
 
 #### Scenario: Two devices
 

@@ -395,7 +395,7 @@ La usa el panel, con su sesión, para la vista «Tareas» (las tres rutas que le
 | `POST /api/tasks/:id/message` | `{ pane, text }`, hasta 10 000 caracteres: lo escribe en el cuadro de texto del agente del panel `pane` y lo envía. 409 si el agente está preguntando, si ya hay algo escrito en el cuadro, si la ventana está en modo copia o si no tiene un agente que pueda recibirlo; 502 si no se pudo escribir. |
 | `PATCH /api/tasks/:id` | Otra máquina, carpeta (o `{ temp: true }`, la carpeta temporal), prompt o worktree para una tarea del Inbox: se borra su error y vuelve a esperar en su puesto. |
 | `POST /api/tasks/:id/run` | «Ejecutar ya» en una tarea del Inbox, o «Reintentar» en una que falló: la lanza sin mirar los límites. |
-| `POST /api/tasks/:id/move` | `{ to: 'done' \| 'doing' }`: de Doing a Done (la tarjeta pasa a la lista Done, el issue se cierra) o de vuelta a Doing (sin tocar la tarjeta ni el issue). Del Inbox solo se sale al lanzarse: 400. |
+| `POST /api/tasks/:id/move` | `{ to: 'done' \| 'doing' }`: de Doing a Done (la tarjeta pasa a la lista Done, el issue se cierra) o de vuelta a Doing (sin tocar la tarjeta ni el issue). Una tarea que volvió sola a Doing, porque su agente siguió trabajando, tampoco los toca al llegar otra vez a Done. Del Inbox solo se sale al lanzarse: 400. |
 | `DELETE /api/tasks/:id` | Quita una tarea del Inbox o de Done, sin tocar su tarjeta ni su issue; una en Doing, o una de Done con su ventana abierta con un agente, responde 409. |
 | `GET /api/github/repos` | Los repositorios de la cuenta de GitHub del panel, el último actualizado primero. |
 | `GET /api/github/repos/:owner/:repo/issues` | Los issues abiertos de un repositorio, sin las pull requests, el último actualizado primero. |
