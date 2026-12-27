@@ -54,6 +54,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 4,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "d81e88b45f85cf5746ea2d976cea329fb2f0b516",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-27T21:39:05.599Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -184,22 +200,22 @@
       "followUp": null
     },
     {
+      "line": 46,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
       "id": "R3-01",
       "severity": "REQUIRED",
       "path": "openspec/changes/space-terminal-own-group/specs/space-terminal/spec.md",
       "symbol": null,
-      "line": 46,
       "title": "The requirement asks for a reading before every terminal and none opened when it fails; the hub only does so before its first good reading",
-      "reasoning": null,
       "origin": "introduced",
-      "category": "artifacts",
       "round": 3,
       "sha": "c542db20e43757bf1cc130eef99ee4ae84a8c7a2",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 4,
       "reopened": 0,
       "reason": null,
-      "triage": null,
       "route": null,
       "followUp": null
     }
