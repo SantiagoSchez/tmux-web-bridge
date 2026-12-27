@@ -43,13 +43,14 @@ The panel's terminal SHALL show the window the owner opened, whatever names the 
 
 ### Requirement: A space mixed with another is not opened on the other's window
 
-When a space shares its tmux group with a space whose windows are not the same, and tmux would show that other one's, the panel SHALL NOT open the terminal. It SHALL name the other space, warn that opening or closing windows in either closes the other's, and give a command that separates them. A hub that has not read the machine yet SHALL read it before it opens a terminal, and open none when it cannot. A space whose group holds only sessions with its same windows SHALL open as any other.
+When a space shares its tmux group with a space whose windows are not the same, and tmux would show that other one's, the panel SHALL NOT open the terminal. It SHALL name the other space, warn that opening or closing windows in either closes the other's and give a command that separates them, with what it does. A hub SHALL read the machine before it opens a terminal in it, and open none when it cannot. A space whose group holds only sessions with its same windows SHALL open as any other.
 
 #### Scenario: Two spaces already mixed
 
 - **GIVEN** the space «shop» in the tmux group of «notes», each with its own window
 - **WHEN** the owner opens the window of «shop» in the panel
 - **THEN** the panel shows no window of «notes», names «notes» and gives the command that separates them
+- **AND** it says that the windows go to the new space «shop-2» and that a terminal of the machine with «shop» open is disconnected
 - **AND** the window of «notes» still opens when the owner taps it
 
 #### Scenario: The hub has just started

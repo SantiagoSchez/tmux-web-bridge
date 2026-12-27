@@ -41,9 +41,20 @@ function groupCommands(id: string, name: string, suffix: string): string[] {
 }
 
 /** Why a mixed space has no terminal, for the panel: a phone shows it whole, with the command below. */
-function mixedReason(other: string | null): string {
+function mixedReason(other: string | null, created: string): string {
   const shared = other === null ? 'otra sesión' : `«${other}»`;
-  return `Este espacio comparte ventanas con ${shared} por un fallo de una versión anterior: si abres o cierras una ventana en cualquiera de los dos, se cierran las del otro. Lo que se ejecuta en él sigue en marcha. Para separarlos, ejecuta esto en la máquina:`;
+  return `Este espacio comparte ventanas con ${shared} por un fallo de una versión anterior: si abres o cierras una ventana en cualquiera de los dos, se cierran las del otro. Para separarlos, ejecuta en la máquina la orden de abajo. Sus ventanas pasan al espacio «${created}» con lo que se ejecuta en ellas, y la terminal donde tengas abierto este se desconecta.`;
+}
+
+/** The space a mixed one's windows move to: a name no session of the machine has. */
+function separatedName(mix: MixedSpace): string {
+  // Only signs that tmux stores as given and reads as a name in a target and inside a command string:
+  // `:` ends a target's session part (before 3.5 tmux writes `_` for it and for `.`), `$` starts an id,
+  // a backslash is stored doubled, and `#`, `;` and quotes mean something to the command's parser.
+  const base = mix.name.replace(/[^\p{L}\p{N} _-]+/gu, '-');
+  let n = 2;
+  while (mix.taken.has(`${base}-${n}`)) n++;
+  return `${base}-${n}`;
 }
 
 /** What the separation command prints instead of running, once the space's windows are others. */
@@ -57,22 +68,15 @@ const WINDOWS_CHANGED = 'Las ventanas de este espacio han cambiado y no se ha to
  * was made for; with the session gone there are none to read, and nothing runs either.
  * The hub does not run it: it replaces their space.
  */
-function separationCommand(tmux: string, id: string, mix: MixedSpace): string {
-  // Only signs that tmux stores as given and reads as a name in a target and inside a command string:
-  // `:` ends a target's session part (before 3.5 tmux writes `_` for it and for `.`), `$` starts an id,
-  // a backslash is stored doubled, and `#`, `;` and quotes mean something to the command's parser.
-  const base = mix.name.replace(/[^\p{L}\p{N} _-]+/gu, '-');
-  let n = 2;
-  while (mix.taken.has(`${base}-${n}`)) n++;
-  const created = `${base}-${n}`;
+function separationCommand(tmux: string, id: string, windows: string[], created: string): string {
   const commands = [
     // -E: the shell it runs in may have no SSH agent, and tmux would remove it from the new space.
     `new-session -d -E -s "${created}"`,
     // Without -d each linked window becomes the current one, and the next goes after it.
-    ...mix.windows.map((window) => `link-window -a -s "${id}:${window}" -t "=${created}:"`),
+    ...windows.map((window) => `link-window -a -s "${id}:${window}" -t "=${created}:"`),
     `kill-session -t "${id}"`,
   ].join(' ; ');
-  const asTold = `#{==:#{W:#{window_id} },${mix.windows.map((window) => `${window} `).join('')}}`;
+  const asTold = `#{==:#{W:#{window_id} },${windows.map((window) => `${window} `).join('')}}`;
   const words = ['if-shell', '-F', '-t', `${id}:`, asTold, commands, `display-message -p "${WINDOWS_CHANGED}"`];
   return `${tmux} ${words.map(shq).join(' ')}`;
 }
@@ -148,7 +152,8 @@ export function openTerminal(ws: WebSocket, host: HostMonitor, params: TerminalP
     // Its terminal would show the other space's windows, and what is done in them would close its own.
     const mix = host.mixedWith(params.session);
     if (mix) {
-      end({ reason: mixedReason(mix.other), command: separationCommand(host.exec.tmuxCommand, params.session, mix) });
+      const created = separatedName(mix);
+      end({ reason: mixedReason(mix.other, created), command: separationCommand(host.exec.tmuxCommand, params.session, mix.windows, created) });
       return;
     }
     // -E: the web client comes over SSH from the hub, without an agent; with tmux's

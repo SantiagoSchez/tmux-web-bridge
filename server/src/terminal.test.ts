@@ -267,8 +267,14 @@ test('a space mixed with another is not opened: the hub names the other and give
 
   assert.equal(said.t, 'exit');
   assert.match(String(said.reason), /comparte ventanas con «notes»/);
+  assert.match(String(said.reason), /Sus ventanas pasan al espacio «shop-2» .*la terminal donde tengas abierto este se desconecta\./);
   assert.match(String(said.command), /new-session -d -E -s "shop-2" ;/);
   assert.deepEqual(await webSessions(m), []);
+  await space(m, 'shop-2', ['taken']);
+  await m.host.refresh();
+  const again = refused(m, shop);
+  assert.match(String(again.reason), /al espacio «shop-3» /, 'the name no session has');
+  assert.match(String(again.command), /new-session -d -E -s "shop-3" ;/);
   const terminal = await open(m, notes.id, notes.windows[0]);
   assert.equal(await terminal.shows(), 'old');
   await close(m, terminal);
@@ -512,7 +518,7 @@ test('a space mixed with a session that no space of the owner holds the windows 
   const said = refused(m, shop);
 
   assert.match(String(said.reason), /comparte ventanas con otra sesión/);
-  assert.doesNotMatch(String(said.reason), /_tw-|«/);
+  assert.doesNotMatch(String(said.reason), /_tw-|ventanas con «/);
 });
 
 test('a session the owner grouped with a space on purpose opens', { skip }, async () => {
