@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { BranchList, ExtLaunchTarget } from '../../../shared/types';
-import { pickBase } from '../../../shared/worktree';
+import { pickBase, pickSavedBase } from '../../../shared/worktree';
 import { hub } from '../ws';
 import { Select } from './Select';
 
@@ -12,9 +12,10 @@ import { Select } from './Select';
  * with (loading, a folder outside git); once loaded it is the remembered branch while origin
  * has it, else the project's base; '' when the list is empty or could not be read, and the
  * task launches without a base. With `projectOption`, the first option, '', is «the
- * project's base at each run» (automations), a remembered branch origin no longer has is
- * still offered, marked, so editing does not drop it unseen, and a list that could not be
- * read leaves `value` undefined (the saved base is kept).
+ * project's base at each run» (automations, tasks), and a list that could not be read leaves
+ * `value` undefined (the saved base is kept). With `saved` too, `remembered` is the branch of
+ * what is being edited: one origin no longer has is still offered, marked, so editing does not
+ * drop it unseen.
  */
 export function BaseBranchSelect(props: {
   hostId: string;
@@ -23,8 +24,9 @@ export function BaseBranchSelect(props: {
   value: string | undefined;
   onChange: (base: string | undefined) => void;
   projectOption?: boolean;
+  saved?: boolean;
 }) {
-  const { hostId, target, remembered, value, onChange, projectOption } = props;
+  const { hostId, target, remembered, value, onChange, projectOption, saved } = props;
   // Keyed by the target's content: callers may build a new object each render.
   const key = hostId && target ? `${hostId}\n${JSON.stringify(target)}` : '';
   const [reads, setReads] = useState(0);
@@ -41,7 +43,7 @@ export function BaseBranchSelect(props: {
         if (!live) return;
         setState({ key, list });
         if (!projectOption) onChange(list.repo ? (pickBase(remembered, list) ?? '') : undefined);
-        else onChange(list.repo && remembered ? remembered : list.repo ? '' : undefined);
+        else onChange(pickSavedBase(remembered, list, !!saved));
       },
       (err: Error) => {
         if (!live) return;
@@ -89,7 +91,7 @@ export function BaseBranchSelect(props: {
       </>
     );
   else {
-    const gone = projectOption && remembered && !list.branches.includes(remembered) ? remembered : undefined;
+    const gone = projectOption && saved && remembered && !list.branches.includes(remembered) ? remembered : undefined;
     body = (
       <Select
         class="text-input mono"

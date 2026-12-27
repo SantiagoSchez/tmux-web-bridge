@@ -27,12 +27,13 @@
 
 ## 4. The forms of the panel (web)
 
-- [ ] 4.1 Delegate this group to `ka-developer`: layers `web` and `server` (`shared/space-list.ts` and its test), tasks 4.2 to 4.5, `design.md` (D2, D5, D6, D7) and the spec deltas `launch-place`, `task-board`, `work-item-explorer`, `task-queue` and `scheduled-messages`
-- [ ] 4.2 `useLaunchFields` and `LaunchPlaceFields`: the folder, then the machines that have it with their load, the path and the live count under the field, and the note on the folders missing. Verify with `pnpm --filter web typecheck` and in 6.1
-- [ ] 4.3 `TaskForm` and `NewTask`: the memory without the machine, the draft, the first folder of «Nueva tarea» and an edited task keeping its place. Verify in 6.1
-- [ ] 4.4 `Automations` and `Scheduled`: the new fields, an edited one keeping its place, and the scheduling form opening with nothing chosen and suggesting times once there is a machine. Remove `schedulingMachine` and its tests. Verify with `server/src/space-list.test.ts` and in 6.1
-- [ ] 4.5 Remove the options of the hook that nothing uses any more (D5) and verify with a search that none is left
-- [ ] 4.6 Commit the group with `/ka:commit` once the tests it touched and the typecheck of `web` pass
+- [x] 4.1 Delegate this group to `ka-developer`: layers `web` and `server` (`shared/space-list.ts` and its test), tasks 4.2 to 4.5, `design.md` (D2, D5, D6, D7) and the spec deltas `launch-place`, `task-board`, `work-item-explorer`, `task-queue` and `scheduled-messages`
+- [x] 4.2 `useLaunchFields` and `LaunchPlaceFields`: the folder, then the machines that have it with their load, the path and the live count under the field, and the note on the folders missing. Verify with `pnpm --filter web typecheck` and in 6.1
+- [x] 4.3 `TaskForm` and `NewTask`: the memory without the machine, the draft, the first folder of «Nueva tarea» and an edited task keeping its place. Verify in 6.1
+- [x] 4.4 `Automations` and `Scheduled`: the new fields, an edited one keeping its place, and the scheduling form opening with nothing chosen and suggesting times once there is a machine. Remove `schedulingMachine` and its tests. Verify with `server/src/space-list.test.ts` and in 6.1
+- [x] 4.5 Remove the options of the hook that nothing uses any more (D5) and verify with a search that none is left
+- [x] 4.6 In a new task the remembered base branch gives way to the project's base once origin has lost it (D7, scenario «Remembered branch gone from the remote» of `worktree-base`), and a task being edited keeps its own. Verify with `server/src/worktree-base.test.ts`, test-first
+- [x] 4.7 Commit the group with `/ka:commit` once the tests it touched and the typecheck of `web` pass
 
 ## 5. The extension's dialog (browser-extension)
 

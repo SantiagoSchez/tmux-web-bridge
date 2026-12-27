@@ -7,7 +7,7 @@ import { api } from '../api';
 import { isDesktop, prefs, setPref } from '../prefs';
 import { openWindow } from '../router';
 import { dialog, findWindow, hosts, hubSettings, scheduled, scratchpadsOpen, toast, type Dialog } from '../state';
-import { LaunchOptionFields, LaunchTargetFields, useLaunchFields } from './LaunchFields';
+import { LaunchOptionFields, LaunchTargetFields, launchInit, useLaunchFields } from './LaunchFields';
 import { machineLimits } from './LimitsBar';
 import { Sheet } from './Sheet';
 
@@ -25,9 +25,9 @@ function localInput(t: number): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-/** Opens the form for a new message on `host`, or to change a pending one. */
-export function openScheduled(host: string, message?: ScheduledMessage): void {
-  dialog.value = { kind: 'scheduled', host, message };
+/** Opens the form for a new message, with no folder or machine chosen, or to change a pending one. */
+export function openScheduled(message?: ScheduledMessage): void {
+  dialog.value = { kind: 'scheduled', message };
 }
 
 /** The resets of the machine's account, in epoch ms (its readings come in seconds; 0 is unknown). */
@@ -39,7 +39,7 @@ function resets(hostId: string): { five: number | null; seven: number | null } {
 
 export function ScheduledDialog({ d, close }: { d: Extract<Dialog, { kind: 'scheduled' }>; close: () => void }) {
   const m = d.message;
-  const f = useLaunchFields(m ?? { host: d.host });
+  const f = useLaunchFields(launchInit(m));
   const [at, setAt] = useState(m ? localInput(m.at) : '');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -156,7 +156,7 @@ function ScheduledRow({ m }: { m: ScheduledMessage }) {
       <div class="sched-actions">
         {m.status === 'pending' && (
           <>
-            <button class="btn sched-btn" onClick={() => openScheduled(m.host, m)}>
+            <button class="btn sched-btn" onClick={() => openScheduled(m)}>
               Editar
             </button>
             <button class="btn sched-btn" onClick={() => cancel(m)}>

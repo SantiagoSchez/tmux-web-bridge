@@ -3,6 +3,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
 import { AGENTS, type AgentId } from '../../../shared/agents';
 import { folderNameProblem, homePath, sameFolder } from '../../../shared/folders';
 import { MASCOT_PALETTES, paletteName } from '../../../shared/mascot-palettes';
+import { worktreeBaseKey } from '../../../shared/launch-choices';
 import { enterTarget, folderGroups, openablePlaces, referenceMachine, shownPlaces, type FolderItem, type FolderPlace } from '../../../shared/new-space';
 import type { ActionOp, AddedFolderTarget, ExtLaunchResult, HostInfo, ProjectList, WindowWorktree, WorktreeList, WorktreeRemoval } from '../../../shared/types';
 import { worktreeNameProblem } from '../../../shared/worktree';
@@ -1064,7 +1065,7 @@ function WorktreeStep(props: { d: Extract<Dialog, { kind: 'project' }>; host: Ho
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => input.current?.focus(), []);
   const target = useMemo(() => ({ folder: item.folder, sub: item.sub }), [item.folder, item.sub]);
-  const baseKey = `${host.id}\t${item.folder}\t${item.sub ?? ''}`;
+  const baseKey = worktreeBaseKey(host.id, item);
   const problem = name.trim() ? worktreeNameProblem(name.trim()) : null;
   const launch = async () => {
     if (busy || !name.trim() || problem || base === undefined) return;

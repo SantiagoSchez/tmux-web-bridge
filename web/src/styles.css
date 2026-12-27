@@ -3455,6 +3455,11 @@ body.list-dragging * {
   margin: 0;
   color: var(--subtext1);
 }
+/* Where the chosen machine keeps the folder, whole: it tells apart folders of one name. */
+.launch-path {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
 .menu-icon {
   flex: none;
   width: 24px;
@@ -5057,8 +5062,8 @@ textarea.text-input {
   padding: 0 4px;
   min-height: var(--tap);
 }
-/* «Nueva tarea»: the machine and the folder side by side, and under the actions the way to the
-   explorer, which brings a card or an issue instead. */
+/* «Nueva tarea»: its fields, and under the actions the way to the explorer, which brings a card
+   or an issue instead. */
 .tb-new-form {
   gap: 12px;
 }

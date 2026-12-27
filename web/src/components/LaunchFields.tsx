@@ -3,8 +3,17 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { AgentId } from '../../../shared/agents';
 import { isTempTarget, machineOption } from '../../../shared/board';
 import { launchPlace } from '../../../shared/launch-agents';
-import { folderChoices, targetKey } from '../../../shared/launch-choices';
-import type { ExtHostTargets, ExtTargets, TaskTarget } from '../../../shared/types';
+import {
+  chooseFolder,
+  folderNotes,
+  launchFolders,
+  NO_CHOICE,
+  placeOn,
+  startingChoice,
+  type LaunchStart,
+  type SavedPlace,
+} from '../../../shared/launch-choices';
+import type { Automation, ScheduledMessage, ExtHostTargets, ExtTargets, TaskTarget } from '../../../shared/types';
 import { api } from '../api';
 import { agentProposal } from '../launchAgent';
 import { toast } from '../state';
@@ -15,35 +24,38 @@ import { MachineLoad } from './MachineLoad';
 import { Select, type SelectOption } from './Select';
 
 // The fields of a task the hub launches on its own later (an automation, a scheduled
-// message, a task of the «Tareas» board): its name, machine, folder and prompt, and its
+// message, a task of the «Tareas» board): its name, folder, machine and prompt, and its
 // options (the agent, new worktree, its base branch, skipping permissions). Each form puts its own
-// «when» between the two groups.
+// «when» between the two groups. The folder is chosen first, in one list over every machine, then
+// one of the machines that have it (shared/launch-choices.ts).
 
 /** Where the task opens: an added folder, or `sub`, one inside a folder with subfolders. */
 export type LaunchTarget = { folder: string; sub?: string };
 
-/** What a form starts from: a new task, or the one being edited. */
-export interface LaunchInit {
+/**
+ * What a form starts from: a new task, or the one being edited. Its place is `saved` (what is
+ * edited: chosen as it is, by hand, also when its machine is not connected or lost the folder) or
+ * `remembered`; `first` proposes the first folder when there is nothing else («Nueva tarea»).
+ */
+export interface LaunchInit extends LaunchStart {
   /** false: the form has no name field (a task of the board is named after its card or issue). */
   named?: boolean;
   name?: string;
-  host?: string;
-  /** The temporary folder only where `temp` is set. */
-  target?: TaskTarget;
   prompt?: string;
   worktree?: boolean;
   base?: string;
   skipPermissions?: boolean;
   /** The agent a saved task launches, shown when editing it; missing in a new one, which follows the folder. */
   agent?: AgentId;
-  /** false: a folder the machine no longer offers is not kept (a remembered choice, not a saved task). */
-  keepTarget?: boolean;
   /** Offers «Carpeta temporal» beside the folders, and hides the worktree fields while it is chosen: only a task of the board goes in one. */
   temp?: boolean;
-  /** Only connected machines can be chosen, and a remembered one is offered only while connected. */
-  connectedOnly?: boolean;
-  /** With no folder chosen, or with one the machine no longer offers, its first folder is (else the temporary one). */
-  proposeFirst?: boolean;
+}
+
+/** What the form of an automation or a scheduled message starts from: the saved one, or nothing for a new one. */
+export function launchInit(item: Partial<Automation> | ScheduledMessage = {}): LaunchInit {
+  const { name, host, target, prompt, worktree, base, skipPermissions, agent } = item;
+  const saved: SavedPlace | undefined = host && target ? { host, target } : undefined;
+  return { name, saved, prompt, worktree, base, skipPermissions, agent };
 }
 
 /** The fields as the form saves them. */
@@ -61,12 +73,12 @@ export interface LaunchValue {
 /**
  * The state of the launch fields, the machines and folders read from /api/targets, and the value to save once they are
  * complete: `value` is for a folder (null while the temporary folder is chosen, which only a form with `temp` offers, and
- * reads `finalTarget` and `worktreeOn` instead).
+ * reads `finalTarget` and `worktreeOn` instead). The place is a row of the folder list and a machine, and the target is
+ * that row's on that machine. The machine proposed is worked out when a row is chosen or first shown, never as the loads change.
  */
 export function useLaunchFields(init: LaunchInit) {
   const [name, setName] = useState(init.name ?? '');
-  const [hostId, setHostId] = useState(init.host ?? '');
-  const [target, setTarget] = useState(init.target ? targetKey(init.target) : '');
+  const [choice, setChoice] = useState(NO_CHOICE);
   const [prompt, setPrompt] = useState(init.prompt ?? '');
   const [worktree, setWorktree] = useState(init.worktree ?? false);
   /** '' is the project's base; undefined, the list is not read (the saved one is kept). */
@@ -75,33 +87,25 @@ export function useLaunchFields(init: LaunchInit) {
   /** The agent picked by hand, or the one a saved task has; undefined: the selector follows the folder. */
   const [picked, setPicked] = useState<AgentId | undefined>(init.agent);
   const [targets, setTargets] = useState<ExtHostTargets[] | null>(null);
+  const [saved] = useState(init.saved);
 
   useEffect(() => {
     api<ExtTargets>('/api/targets').then(
       ({ hosts: list }) => {
         setTargets(list);
-        const first = list.find((h) => h.status === 'ok')?.id ?? (init.connectedOnly ? '' : (list[0]?.id ?? ''));
-        if (!hostId) setHostId(first);
-        else if (init.connectedOnly && !list.some((h) => h.id === hostId && h.status === 'ok')) {
-          setHostId(first);
-          setTarget('');
-        }
+        setChoice(startingChoice(launchFolders(list, !!init.temp, saved), init, loadOf));
       },
       (err: Error) => toast(err.message, 'error'),
     );
   }, []);
 
-  const host = targets?.find((h) => h.id === hostId);
-  const choices = useMemo(() => folderChoices(host, !!init.temp), [host]);
-  const chosen = choices.find((c) => c.key === target);
-  // A task kept with a folder this machine no longer offers still saves with it.
-  const keptTarget = init.keepTarget !== false && !chosen && init.target && target === targetKey(init.target) && hostId === init.host ? init.target : undefined;
-  const finalTarget: TaskTarget | undefined = chosen?.target ?? keptTarget;
+  // Empty until the machines are read: the saved place alone would read as a machine without connection.
+  const rows = useMemo(() => (targets ? launchFolders(targets, !!init.temp, saved) : []), [targets]);
+  const row = rows.find((r) => r.key === choice.row);
+  const place = placeOn(row, choice.host);
+  const hostId = place?.host ?? '';
+  const finalTarget: TaskTarget | undefined = place?.target;
   const isTemp = !!finalTarget && isTempTarget(finalTarget);
-  useEffect(() => {
-    if (!init.proposeFirst || chosen || !choices.length) return;
-    setTarget((choices.find((c) => !isTempTarget(c.target)) ?? choices[0]!).key);
-  }, [choices, target]);
   // The worktree is a folder's: while the temporary one is chosen its box, name and base are hidden and nothing of them is saved.
   const worktreeOn = worktree && !isTemp;
   const folderTarget = finalTarget && !isTempTarget(finalTarget) ? finalTarget : undefined;
@@ -111,13 +115,15 @@ export function useLaunchFields(init: LaunchInit) {
     (init.named === false || name.trim()) && hostId && folderTarget && prompt.trim()
       ? { name: name.trim(), host: hostId, target: folderTarget, prompt: prompt.trim(), worktree, base: worktree ? (base === undefined ? init.base : base || undefined) : undefined, skipPermissions: skip, agent }
       : null;
+  const setFolder = (key: string) => setChoice((now) => chooseFolder(rows, now, key, loadOf));
+  const setMachine = (host: string) => setChoice((now) => ({ ...now, host, byHand: true }));
 
-  return { init, name, setName, hostId, setHostId, target, setTarget, prompt, setPrompt, worktree, worktreeOn, setWorktree, base, setBase, skip, setSkip, agent, picked, setAgent: setPicked, targets, host, choices, keptTarget, finalTarget, isTemp, value };
+  return { init, name, setName, hostId, prompt, setPrompt, worktree, worktreeOn, setWorktree, base, setBase, skip, setSkip, agent, picked, setAgent: setPicked, targets, rows, row, place, setFolder, setMachine, finalTarget, isTemp, value };
 }
 
 export type LaunchFields = ReturnType<typeof useLaunchFields>;
 
-/** Name, machine, folder and prompt. */
+/** Name, folder, machine and prompt. */
 export function LaunchTargetFields({ f, namePlaceholder }: { f: LaunchFields; namePlaceholder: string }) {
   return (
     <>
@@ -136,43 +142,38 @@ export function LaunchTargetFields({ f, namePlaceholder }: { f: LaunchFields; na
   );
 }
 
-/** Machine and folder, with a note on a machine that has no folders. */
+/** The folder, with a note on the folders the list lacks, then the machine, with its path and load. */
 export function LaunchPlaceFields({ f }: { f: LaunchFields }) {
-  const groups = [...new Set(f.choices.map((c) => c.group))];
-  const machines: SelectOption[] = [
-    ...(f.targets && !f.hostId ? [{ value: '', label: 'Ninguna máquina conectada' }] : []),
-    ...(f.targets ?? []).map((h) => ({ value: h.id, label: machineOption(h.name, h.status === 'ok', loadOf(h.id)), disabled: f.init.connectedOnly && h.status !== 'ok' })),
-  ];
   const folders: SelectOption[] = [
     { value: '', label: f.targets ? 'Elige una carpeta…' : 'Cargando…', disabled: true },
-    ...(f.keptTarget ? [{ value: f.target, label: isTempTarget(f.keptTarget) ? 'Carpeta temporal' : (f.keptTarget.sub ?? f.keptTarget.folder) }] : []),
-    ...groups.flatMap((g) => f.choices.filter((c) => c.group === g).map((c) => ({ value: c.key, label: c.label, group: g }))),
+    ...f.rows.map((r) => ({ value: r.key, label: r.label, group: r.group })),
   ];
+  const machines: SelectOption[] = f.row
+    ? f.row.places.map((p) => ({ value: p.host, label: machineOption(p.hostName, p.connected, loadOf(p.host)) }))
+    : [{ value: '', label: 'Elige primero la carpeta', disabled: true }];
   return (
     <>
+      <label class="folder-name">
+        <span class="dim small">Carpeta</span>
+        <Select class="text-input" value={f.row?.key ?? ''} options={folders} onChange={f.setFolder} />
+      </label>
+      {f.targets &&
+        folderNotes(f.targets).map((note) => (
+          <p key={note} class="settings-state small">
+            {note}
+          </p>
+        ))}
       <div class="folder-name">
         <label class="folder-name">
           <span class="dim small">Máquina</span>
-          <Select
-            class="text-input"
-            value={f.hostId}
-            options={machines}
-            onChange={(v) => {
-              f.setHostId(v);
-              f.setTarget('');
-            }}
-          />
+          <Select class="text-input" value={f.hostId} options={machines} disabled={!f.row} onChange={f.setMachine} />
         </label>
+        {f.place?.path && <p class="launch-path dim small">{f.place.path}</p>}
         {/* A list's options cannot be coloured everywhere: the chosen machine's count is said again here. */}
         <p class="machine-load-line small" aria-live="polite">
-          {f.host && <MachineLoad host={f.host.id} />}
+          {f.place && <MachineLoad host={f.place.host} />}
         </p>
       </div>
-      <label class="folder-name">
-        <span class="dim small">Carpeta</span>
-        <Select class="text-input" value={f.target} options={folders} onChange={f.setTarget} />
-      </label>
-      {f.host && f.host.status === 'ok' && !f.choices.some((c) => !isTempTarget(c.target)) && <p class="settings-state small">Esta máquina no tiene carpetas en Ajustes › Carpetas.</p>}
     </>
   );
 }
@@ -202,7 +203,7 @@ export function LaunchWorktreeFields({
         </label>
       )}
       {f.worktreeOn && name}
-      {f.worktreeOn && <BaseBranchSelect hostId={f.hostId} target={f.finalTarget} remembered={remembered} value={f.base} onChange={f.setBase} projectOption={projectOption} />}
+      {f.worktreeOn && <BaseBranchSelect hostId={f.hostId} target={f.finalTarget} remembered={remembered} value={f.base} onChange={f.setBase} projectOption={projectOption} saved={!!f.init.saved} />}
     </>
   );
 }

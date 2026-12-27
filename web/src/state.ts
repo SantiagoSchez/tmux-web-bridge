@@ -135,8 +135,8 @@ export type Dialog =
   | { kind: 'geminiLogin'; account?: string }
   /** A note written and placed from the keyboard (the quick note shortcut). */
   | { kind: 'quickNote' }
-  /** «Programar mensaje» on a machine, or, with `message`, a change to that pending one. */
-  | { kind: 'scheduled'; host: string; message?: ScheduledMessage }
+  /** «Programar mensaje», or, with `message`, a change to that pending one. */
+  | { kind: 'scheduled'; message?: ScheduledMessage }
   /** «Colores de las mascotas» of a space: its machine's id and the space's name (what the hub keeps the choice under). */
   | { kind: 'mascotPalette'; host: string; session: string }
   /** A waiting message between agents, its card over the terminal (a tap on it in the strip under it). */

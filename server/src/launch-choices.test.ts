@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { folderGroups, folderKey } from '../../shared/launch.js';
 import { launchPlace, proposedAgent, rememberAgent } from '../../shared/launch-agents.js';
-import { choiceTarget, folderChoices, folderNotes, launchFolders, leastLoaded, missingFolders, machineFor, placeOn, rememberedFolder, rowOf, storedTaskLaunch, TEMP_KEY, targetKey, type LaunchFolder } from '../../shared/launch-choices.js';
+import { choiceTarget, folderChoices, folderNotes, launchFolders, leastLoaded, missingFolders, machineFor, placeOn, rememberedFolder, rowOf, storedTaskLaunch, TEMP_KEY, targetKey, chooseFolder, NO_CHOICE, rememberedBase, startingChoice, worktreeBaseKey, type LaunchFolder } from '../../shared/launch-choices.js';
 import type { ExtHostTargets } from '../../shared/types.js';
 
 const host = (over: Partial<ExtHostTargets> = {}): ExtHostTargets => ({ id: 'dev-box', name: 'Dev box', status: 'ok', spaces: [], ...over });
@@ -456,4 +456,96 @@ test('with every machine connected, read and with folders, nothing is said', () 
   const hosts = [machine('linux-box', loose('api', '/home/dev/api')), machine('mac')];
   assert.deepEqual(missingFolders(hosts), []);
   assert.deepEqual(folderNotes(hosts), []);
+});
+
+// ---------------------------------------------------------------- what a form holds
+
+/** Two machines with «api» and «shop», and «blog» on «mac» alone; «mac» has the more room. */
+const TWO = [
+  machine('linux-box', loose('api', '/home/dev/api'), loose('shop', '/home/dev/shop')),
+  machine('mac', loose('api', '/Users/dev/api'), loose('shop', '/Users/dev/shop'), loose('blog', '/Users/dev/blog')),
+];
+const ROOMY_MAC = loads({ 'linux-box': [5, 10], mac: [1, 10] });
+/** The row, machine and whether by hand of a choice, with the row by its name. */
+const chosen = (rows: LaunchFolder[], c: { row: string; host: string; byHand: boolean }) => [rows.find((r) => r.key === c.row)?.name, c.host, c.byHand];
+
+test('a new form has no folder and no machine chosen', () => {
+  const rows = launchFolders(TWO, true);
+  assert.deepEqual(startingChoice(rows, {}, ROOMY_MAC), { row: '', host: '', byHand: false });
+  assert.deepEqual(NO_CHOICE, { row: '', host: '', byHand: false });
+});
+
+test('a form that proposes a folder takes the first of the list that is not the temporary one', () => {
+  const rows = launchFolders(TWO, true);
+  assert.deepEqual(chosen(rows, startingChoice(rows, { first: true }, ROOMY_MAC)), ['api', 'mac', false]);
+});
+
+test('with no folder on any machine, a form that proposes one takes the temporary folder', () => {
+  const rows = launchFolders([machine('linux-box')], true);
+  assert.deepEqual(chosen(rows, startingChoice(rows, { first: true }, ROOMY_MAC)), ['Carpeta temporal', 'linux-box', false]);
+});
+
+test('a remembered folder starts chosen on the least loaded machine, not on the one it was used on', () => {
+  const rows = launchFolders(TWO, false);
+  const remembered = { host: 'linux-box', target: { folder: '/home/dev/shop' } };
+  assert.deepEqual(chosen(rows, startingChoice(rows, { remembered }, ROOMY_MAC)), ['shop', 'mac', false]);
+});
+
+test('a remembered folder nobody has leaves none chosen, or the first of a form that proposes one', () => {
+  const rows = launchFolders(TWO, false);
+  const remembered = { host: 'linux-box', target: { folder: '/home/dev/gone' } };
+  assert.deepEqual(startingChoice(rows, { remembered }, ROOMY_MAC), { row: '', host: '', byHand: false });
+  assert.deepEqual(chosen(rows, startingChoice(rows, { remembered, first: true }, ROOMY_MAC)), ['api', 'mac', false]);
+});
+
+test('a text not added yet keeps its folder and its machine, as chosen by hand, though another is less loaded', () => {
+  const rows = launchFolders(TWO, false);
+  const remembered = { host: 'linux-box', target: { folder: '/home/dev/shop' }, keepMachine: true };
+  assert.deepEqual(chosen(rows, startingChoice(rows, { remembered, first: true }, ROOMY_MAC)), ['shop', 'linux-box', true]);
+});
+
+test('a text not added yet whose machine lost the connection keeps its folder on another', () => {
+  const rows = launchFolders([offline('linux-box'), TWO[1]!], false);
+  const remembered = { host: 'linux-box', target: { folder: '/home/dev/shop' }, name: 'shop', keepMachine: true };
+  assert.deepEqual(chosen(rows, startingChoice(rows, { remembered, first: true }, ROOMY_MAC)), ['shop', 'mac', false]);
+});
+
+test('a text not added yet whose folder is gone does not keep its machine for the first folder', () => {
+  const rows = launchFolders(TWO, false);
+  const remembered = { host: 'linux-box', target: { folder: '/home/dev/gone' }, keepMachine: true };
+  assert.deepEqual(chosen(rows, startingChoice(rows, { remembered, first: true }, ROOMY_MAC)), ['api', 'mac', false]);
+});
+
+test('what is edited starts on its folder and its machine, connected or not, as chosen by hand', () => {
+  const saved = { host: 'linux-box', target: { folder: '/home/dev/shop' } };
+  for (const hosts of [TWO, [offline('linux-box'), TWO[1]!]]) {
+    const rows = launchFolders(hosts, false, saved);
+    const choice = startingChoice(rows, { saved, first: true }, ROOMY_MAC);
+    assert.deepEqual(chosen(rows, choice), ['shop', 'linux-box', true]);
+    assert.deepEqual(placeOn(rowOf(rows, saved.host, saved.target), choice.host)?.target, saved.target);
+  }
+});
+
+test('choosing a folder proposes its machine and keeps one chosen by hand that has it', () => {
+  const rows = launchFolders(TWO, false);
+  const key = (name: string) => rows.find((r) => r.name === name)!.key;
+  const first = chooseFolder(rows, NO_CHOICE, key('shop'), ROOMY_MAC);
+  assert.deepEqual(chosen(rows, first), ['shop', 'mac', false]);
+  const byHand = { ...first, host: 'linux-box', byHand: true };
+  assert.deepEqual(chosen(rows, chooseFolder(rows, byHand, key('api'), ROOMY_MAC)), ['api', 'linux-box', true]);
+  assert.deepEqual(chosen(rows, chooseFolder(rows, byHand, key('blog'), ROOMY_MAC)), ['blog', 'mac', false]);
+  assert.deepEqual(chooseFolder(rows, byHand, '', ROOMY_MAC), byHand);
+});
+
+test('the base remembered for a row is that of the chosen machine, else of another machine', () => {
+  const shop = launchFolders(TWO, false).find((r) => r.name === 'shop')!;
+  const onLinux = worktreeBaseKey('linux-box', { folder: '/home/dev/shop' });
+  const onMac = worktreeBaseKey('mac', { folder: '/Users/dev/shop' });
+  assert.equal(onLinux, 'linux-box\t/home/dev/shop\t');
+  assert.equal(worktreeBaseKey('mac', { folder: '/src', sub: 'shop' }), 'mac\t/src\tshop');
+  assert.equal(rememberedBase({ [onLinux]: 'develop', [onMac]: 'main' }, shop, 'mac'), 'main');
+  assert.equal(rememberedBase({ [onLinux]: 'develop' }, shop, 'mac'), 'develop');
+  assert.equal(rememberedBase({}, shop, 'mac'), undefined);
+  assert.equal(rememberedBase({ [onLinux]: 'develop' }, undefined, 'mac'), undefined);
+  assert.equal(rememberedBase({ [onLinux]: 'develop' }, launchFolders(TWO, true)[0], 'mac'), undefined);
 });

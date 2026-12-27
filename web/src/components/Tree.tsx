@@ -3,7 +3,7 @@ import { changeLine } from '../../../shared/change-progress';
 import { homePath } from '../../../shared/folders';
 import { ALL_STATS_SHOWN, statsItems, visibleStats } from '../../../shared/machine-stats';
 import { stateAgent } from '../../../shared/mascots';
-import { connectedSummary, machineStatusText, offlineNoticeText, schedulingMachine, showsOfflineNotice } from '../../../shared/space-list';
+import { connectedSummary, machineStatusText, offlineNoticeText, showsOfflineNotice } from '../../../shared/space-list';
 import { oneWindowNames } from '../../../shared/space-names';
 import { hiddenSpaces, type ListedSpace } from '../../../shared/space-order';
 import type { HostInfo, PaneInfo, SessionInfo, WindowInfo } from '../../../shared/types';
@@ -214,7 +214,6 @@ function Spaces() {
   const connected = list.some((h) => h.status === 'ok');
   // A single connected machine has no «Máquinas» block: its menu and its load are the head's.
   const single = list.length === 1 && connected ? list[0] : null;
-  const schedule = () => openScheduled(schedulingMachine(list, route.value.name === 'window' ? route.value.host : null)!.id);
   return (
     <section class="spaces">
       <div class="space-head">
@@ -223,7 +222,7 @@ function Spaces() {
           <button class="icon-btn head-btn" aria-label="Nuevo espacio" title="Nuevo espacio" disabled={!connected} onClick={newSpace}>
             <IconPlus />
           </button>
-          <button class="icon-btn head-btn" aria-label="Programar mensaje" title="Programar mensaje" onClick={schedule}>
+          <button class="icon-btn head-btn" aria-label="Programar mensaje" title="Programar mensaje" onClick={() => openScheduled()}>
             <IconScheduled />
           </button>
           {single && (

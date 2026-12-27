@@ -25,7 +25,7 @@ export interface Prefs {
   mascots: boolean;
   /** The explorer of «Tareas»: the last board or repository opened, whole, which the link of «Nueva tarea» opens it on. */
   taskPlace: ExplorerPlace | null;
-  /** Where the tasks of each board, repository or email account, and those written by hand, went last (keyed «trello:<board id>», «github:<owner/name>», «mail:<account>» or «own»): the machine, the folder or the temporary folder, and the last base branch of a worktree (not for «own», whose base is in `worktreeBases`). Read through `storedTaskLaunch`. */
+  /** Where the tasks of each board, repository or email account, and those written by hand, went last (keyed «trello:<board id>», «github:<owner/name>», «mail:<account>» or «own»): the folder or the temporary folder, with its row's name and the machine it was used on (only to find the folder: the machine is proposed by its load), and the last base branch of a worktree (not for «own», whose base is in `worktreeBases`). Read through `storedTaskLaunch`. */
   taskLaunch: Record<string, TaskLaunchMemory>;
   /** Tasks start in a new worktree. */
   taskWorktree: boolean;

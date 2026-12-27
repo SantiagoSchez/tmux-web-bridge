@@ -306,3 +306,62 @@ export function folderNotes(hosts: readonly ExtHostTargets[], where = 'Ajustes â
   }
   return notes;
 }
+
+/** What a launch form holds of where it goes: the row chosen ('' while none), its machine and whether the owner chose it. The target is that of the row on that machine (`placeOn`), never kept apart. */
+export interface LaunchChoice {
+  row: string;
+  host: string;
+  byHand: boolean;
+}
+
+export const NO_CHOICE: LaunchChoice = { row: '', host: '', byHand: false };
+
+/** What a launch form starts from, once it has its list. */
+export interface LaunchStart {
+  /** The place of what is being edited, which the list was built with (`launchFolders`). */
+  saved?: SavedPlace;
+  /**
+   * The folder to propose: the one the device remembers, or, with `keepMachine`, that of a text not
+   * added yet, which keeps its machine too while a connected one has the folder.
+   */
+  remembered?: { host: string; target: TaskTarget; name?: string; keepMachine?: boolean };
+  /** With nothing remembered, or nowhere to be found, the first folder of the list. */
+  first?: boolean;
+}
+
+/**
+ * What a form shows when its list arrives: the folder and the machine of what is being edited, as
+ * chosen by hand; else the remembered folder, else, with `first`, the first of the list (the
+ * temporary one only when there is no other), on the machine `machineFor` gives; else nothing.
+ */
+export function startingChoice(rows: readonly LaunchFolder[], { saved, remembered, first }: LaunchStart, loadOf: LoadOf): LaunchChoice {
+  if (saved) {
+    const row = rowOf(rows, saved.host, saved.target);
+    return row ? { row: row.key, host: saved.host, byHand: true } : NO_CHOICE;
+  }
+  const found = remembered && rememberedFolder(rows, remembered);
+  const row = found ?? (first ? (rows.find((r) => r.key !== TEMP_KEY) ?? rows[0]) : undefined);
+  if (!row) return NO_CHOICE;
+  return { row: row.key, ...machineFor(row, remembered?.host ?? '', !!found && !!remembered?.keepMachine, loadOf) };
+}
+
+/** The choice once the owner picks the folder of `key`, on the machine `machineFor` gives. */
+export function chooseFolder(rows: readonly LaunchFolder[], current: LaunchChoice, key: string, loadOf: LoadOf): LaunchChoice {
+  const row = rows.find((r) => r.key === key);
+  return row ? { row: row.key, ...machineFor(row, current.host, current.byHand, loadOf) } : current;
+}
+
+/** The key of a folder of a machine among the base branches a device remembers (`worktreeBases` of web/src/prefs.ts). */
+export function worktreeBaseKey(host: string, { folder, sub }: { folder: string; sub?: string }): string {
+  return `${host}\t${folder}\t${sub ?? ''}`;
+}
+
+/** The base branch remembered for a row: that of its folder on `host`, else that of another machine's. */
+export function rememberedBase(bases: Readonly<Record<string, string>>, row: LaunchFolder | undefined, host: string): string | undefined {
+  const places = [...(row?.places ?? [])].sort((a, b) => Number(b.host === host) - Number(a.host === host));
+  for (const p of places) {
+    const base = 'folder' in p.target ? bases[worktreeBaseKey(p.host, p.target)] : undefined;
+    if (base) return base;
+  }
+  return undefined;
+}
