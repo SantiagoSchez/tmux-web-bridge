@@ -39,16 +39,17 @@
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 5.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
-- [ ] 5.2 Run `pnpm --filter web typecheck` and, since `shared/` changes, the typecheck and tests of `browser-extension` and `stream-deck-plugin`, and verify they pass
-- [ ] 5.3 Run `ka pr-check --before-review` and fix every failure
+- [x] 5.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
+- [x] 5.2 Run `pnpm --filter web typecheck` and, since `shared/` changes, the typecheck and tests of `browser-extension` and `stream-deck-plugin`, and verify they pass
+- [x] 5.3 Run `ka pr-check --before-review` and fix every failure
 
 ## 6. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 6.1 With `/ka:update-docs`, write in `server-standards.md` how a session is grouped with a space
-- [ ] 6.2 Add the changelog entry with `/ka:changelog`
-- [ ] 6.3 Commit the group with `/ka:commit`
+- [x] 6.1 With `/ka:update-docs`, write in `server-standards.md` how a session is grouped with a space
+  - Written with task 2.3, in the same rule: a session is grouped with a space only through the command of `terminal.ts`; the list of tests on a real tmux names `terminal.test.ts` and `reorder.test.ts`
+- [x] 6.2 Add the changelog entry with `/ka:changelog`
+- [x] 6.3 Commit the group with `/ka:commit`
 
 ## 7. Review loop
 <!-- ka-step: 6 -->

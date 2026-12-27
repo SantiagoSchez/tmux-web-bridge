@@ -1,0 +1,7 @@
+{
+  "type": "fixed",
+  "scope": "server",
+  "description": "Corregido el fallo que, al tocar una ventana en el panel, abría la de otro espacio. Pasaba cuando un espacio ya abierto en el panel se renombraba y después se abría otro con el nombre antiguo. Además, desde ese momento, abrir o cerrar una ventana en uno de los dos cerraba las del otro. Ahora cada espacio se mantiene aparte, se llame como se llame. Si dos espacios ya estaban mezclados, el panel lo avisa y da la orden que los separa sin parar lo que se ejecuta en ellos",
+  "issue": "258",
+  "breaking": false
+}
