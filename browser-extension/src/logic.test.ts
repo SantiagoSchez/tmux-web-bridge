@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addedNotices, agentChoices, agentMemory, agentToShow, choiceTarget, commentText, findDoingList, folderChoices, folderGroups, folderTarget, githubItem, hubFailure, issueFromHref, isIssueList, normalizeHubUrl, olderHub, pingReport, placeMemory, probesOlderHub, proposedAgent, rememberAgent, rememberPlace, rememberedKey, renderTemplate, spaceName, TEMP_KEY, targetKey, taskRequest, trelloItem } from './logic';
+import { addedNotices, agentChoices, agentMemory, agentToShow, choiceTarget, commentText, findDoingList, folderChoices, folderGroups, folderTarget, githubItem, hostLoad, hostLoadNote, hostOption, hubFailure, issueFromHref, isIssueList, normalizeHubUrl, olderHub, pingReport, placeMemory, probesOlderHub, proposedAgent, rememberAgent, rememberPlace, rememberedKey, renderTemplate, spaceName, TEMP_KEY, targetKey, taskRequest, trelloItem } from './logic';
 import type { BoardTask, CardInfo, ExtHostTargets, ExtTargets, GitHubIssue, TaskAddResult } from './types';
 
 const card: CardInfo = {
@@ -13,6 +13,29 @@ const card: CardInfo = {
   board: { id: 'b1', name: 'Producto' },
   labels: [],
 };
+
+test('the load of a machine of the targets, and none from a hub that gives no numbers', () => {
+  assert.deepEqual(hostLoad({ ...host, running: 0, limit: 10 }), { running: 0, limit: 10 });
+  assert.deepEqual(hostLoad({ ...host, running: 12, limit: 10 }), { running: 12, limit: 10 });
+  assert.equal(hostLoad(host), undefined);
+  assert.equal(hostLoad({ ...host, running: 3 }), undefined);
+  assert.equal(hostLoad(undefined), undefined);
+});
+
+test('the machine field names each machine with its tasks in course, and only its name with an older hub', () => {
+  assert.equal(hostOption({ ...host, running: 3, limit: 10 }), 'Mac · 3/10 en curso');
+  assert.equal(hostOption({ ...host, status: 'error', running: 1, limit: 4 }), 'Mac (sin conexión) · 1/4 en curso');
+  assert.equal(hostOption(host), 'Mac');
+  assert.equal(hostOption({ ...host, status: 'error' }), 'Mac (sin conexión)');
+});
+
+test('under the machine field, the chosen one says its count, and at its limit or over it that too', () => {
+  assert.deepEqual(hostLoadNote({ ...host, running: 3, limit: 10 }), { text: '3/10 en curso', full: false });
+  assert.deepEqual(hostLoadNote({ ...host, running: 4, limit: 4 }), { text: '4/4 en curso · al límite', full: true });
+  assert.deepEqual(hostLoadNote({ ...host, running: 12, limit: 10 }), { text: '12/10 en curso · por encima de su límite', full: true });
+  assert.deepEqual(hostLoadNote(host), { text: '', full: false });
+  assert.deepEqual(hostLoadNote(undefined), { text: '', full: false });
+});
 
 test('the template gets the card variables and keeps anything else', () => {
   assert.equal(renderTemplate('Haz la tarjeta {url}', card), 'Haz la tarjeta https://trello.com/c/aB3xYz9q');
@@ -236,8 +259,8 @@ const task: BoardTask = {
   warnings: [],
 };
 
-test('a queued task says its place in the Inbox of its machine', () => {
-  assert.deepEqual(addedNotices({ task, place: 3 }, 'linux-box'), [{ text: 'En la cola de linux-box: puesto 3 del Inbox', kind: 'ok' }]);
+test('a queued task says its place in the queue of its machine', () => {
+  assert.deepEqual(addedNotices({ task, place: 3 }, 'linux-box'), [{ text: 'En la cola de linux-box: puesto 3', kind: 'ok' }]);
 });
 
 test('a task launched at once says its machine, space and window, what its issue went through, and its warnings', () => {

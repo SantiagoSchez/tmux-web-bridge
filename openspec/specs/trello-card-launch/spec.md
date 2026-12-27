@@ -2,11 +2,9 @@
 
 ## Purpose
 
-
 What a Claude task launched on a Trello card, from the Chrome extension or from the panel's Trello drawer, gets from that card besides its prompt, so its window is easy to recognise in the panel and in tmux.
 
 ## Requirements
-
 
 ### Requirement: The window keeps its launch name until the agent renames it
 
@@ -68,7 +66,7 @@ When a task of the «Tareas» board on a Trello card is launched, the text typed
 
 ### Requirement: The card follows its task to Doing and to Done
 
-When a card's task is launched, the hub SHALL move the card to the end of its board's Doing list and comment where the task runs. When the task reaches Done, the hub SHALL move the card to its board's Done list (named «Done», with or without an emoji), unless the card is already in it. A board without a Doing or a Done list, or a move or a comment Trello refuses, SHALL leave a warning on the task and change nothing else. Moving a task back from Done to Doing SHALL NOT move its card.
+When a card's task is launched, the hub SHALL move the card to the end of its board's Doing list and comment where the task runs. When the task reaches Done, the hub SHALL move the card to its board's Done list («Done», with or without an emoji), unless the card is in it or the task came back from Done on its own. A board without either list, or a move or comment Trello refuses, SHALL leave a warning on the task and change nothing else. Moving a task back to Doing SHALL NOT move its card.
 
 #### Scenario: The task is done
 
@@ -87,3 +85,9 @@ When a card's task is launched, the hub SHALL move the card to the end of its bo
 - **GIVEN** a task on a card of a board with no list named «Done»
 - **WHEN** the task reaches Done
 - **THEN** the card stays in its list, and the task shows a warning that the board has no Done list
+
+#### Scenario: More work on a finished card
+
+- **GIVEN** a task in Done on the card #481, which the owner moved to «👀 Review», and whose agent goes back to work, so the task is in Doing
+- **WHEN** the task reaches Done again
+- **THEN** the card stays in «👀 Review», and no warning is shown

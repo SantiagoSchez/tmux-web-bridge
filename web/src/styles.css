@@ -3443,6 +3443,18 @@ body.list-dragging * {
   flex-direction: column;
   gap: 4px;
 }
+/*
+ * A machine's tasks in course against its limit, where a machine is chosen. At the limit or over
+ * it, in words too and in red, mixed with the text colour to keep its contrast in both themes.
+ */
+.machine-load.full {
+  color: color-mix(in srgb, var(--red) 60%, var(--text));
+  font-weight: 600;
+}
+.machine-load-line {
+  margin: 0;
+  color: var(--subtext1);
+}
 .menu-icon {
   flex: none;
   width: 24px;
@@ -4954,23 +4966,62 @@ textarea.text-input {
     transform: rotate(calc(var(--a) + var(--sw) * var(--p))) translate3d(var(--r), 0, calc(-1800px + 2220px * var(--p)));
   }
 }
-/* What sits over the stars keeps a surface of its own: the header is opaque already, the limits
-   and the phone's tabs get a translucent one, the columns a faint panel, and the cards stay opaque. */
-.tb-limits,
+/* What sits over the stars keeps a surface of its own: the header is opaque already, the phone's
+   tabs get a translucent one, the columns a faint panel, and the cards stay opaque. */
 .tb-tabs {
   background: color-mix(in srgb, var(--mantle) 82%, transparent);
 }
 .tb-column {
-  padding: 10px;
+  min-width: 0;
   border: 1px solid color-mix(in srgb, var(--surface0) 60%, transparent);
   border-radius: 12px;
   background: color-mix(in srgb, var(--base) 38%, transparent);
 }
+/* The board's quiet text sits on tinted cards and see-through columns, so it goes a step towards
+   the text colour to keep 4.5:1 in both themes; its warm text does the same from the peach. */
+.tb {
+  --tb-dim: color-mix(in srgb, var(--subtext1) 50%, var(--text));
+  --tb-warm: color-mix(in srgb, var(--peach) 45%, var(--text));
+}
 .tb .wv-head {
   gap: 8px;
 }
-.tb-add {
+.tb .wv-sub {
+  color: var(--tb-dim);
+}
+.tb-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.tb-sub svg {
+  width: 14px;
+  height: 14px;
+}
+/* «Te esperan N»: tinted and worded, the bell beside it. */
+.tb-need {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   gap: 6px;
+  flex: none;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--peach) 16%, transparent);
+  color: var(--tb-warm);
+  font-size: 14px;
+  font-weight: 600;
+}
+.btn-act {
+  gap: 7px;
+}
+.btn-act svg {
+  flex: none;
+}
+.tb-add {
+  flex: none;
   padding: 0 14px;
 }
 .btn-small {
@@ -4978,56 +5029,174 @@ textarea.text-input {
   padding: 0 12px;
   font-size: 13px;
 }
-.tb-limits {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 8px 16px;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--surface0);
+.sheet.tb-limits > .settings-state {
+  margin: 0 0 12px;
+  padding: 0 4px;
 }
-.tb-limit {
+.tb-limit-name {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
-.tb-limit input {
-  width: 84px;
+.tb-limit-name .small {
+  color: var(--subtext1);
+}
+.sheet.tb-limits .tb-limit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 90px;
+  align-items: center;
+  gap: 12px;
+  padding: 0 4px;
+  margin-bottom: 10px;
+  font-size: 15px;
+}
+.tb-pause {
+  display: flex;
+  padding: 0 4px;
+  min-height: var(--tap);
+}
+/* «Nueva tarea»: the machine and the folder side by side, and under the actions the way to the
+   explorer, which brings a card or an issue instead. */
+.tb-new-form {
+  gap: 12px;
+}
+.tb-new-form .kb-check,
+.tb .task-form-sheet .kb-check {
+  min-height: var(--tap);
+}
+/* The labels of both windows, read as easily as the board's own small text. */
+.tb .tb-new-form .dim,
+.tb .task-form-sheet .dim {
+  color: var(--tb-dim);
+}
+.link-btn.tb-bring {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: var(--tap);
+  text-align: left;
+  color: color-mix(in srgb, var(--mauve) 80%, var(--text));
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tb-bring svg {
+  flex: none;
+}
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .tb-new-form .kb-check,
+  .tb .task-form-sheet .kb-check,
+  .link-btn.tb-bring {
+    min-height: 32px;
+  }
 }
 .tb-tabs {
   display: flex;
   gap: 6px;
-  padding: 10px 12px 0;
+  padding: 10px 12px;
 }
-.tb-tabs .pchip {
+.tb-tab {
   flex: 1;
+  min-width: 0;
+  min-height: var(--tap);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
+  padding: 4px 6px;
+  border: 1px solid var(--surface0);
+  border-radius: 10px;
+  background: var(--mantle);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
 }
-.tb-tabs .pchip.on {
+.tb-tab[aria-selected='true'] {
   border-color: var(--mauve);
-  color: var(--mauve);
+  background: var(--surface0);
 }
+.tb-count {
+  color: var(--tb-dim);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.tb-tab-waits {
+  font-size: 12px;
+  color: var(--tb-warm);
+}
+/* The columns, each scrolling its own cards under its name. On a phone they are a strip as wide as
+   three screens, scrolled sideways one column at a time; the gap is the two paddings that meet
+   between two of them, so each column takes a whole screen's step. */
 .tb-columns {
   flex: 1;
   min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-  padding: 10px 12px calc(32px + var(--safe-bottom));
-  align-content: start;
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+  padding: 0 12px calc(12px + var(--safe-bottom));
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 12px;
 }
-.layout.tasks-layout .tb-columns {
-  overflow-y: auto;
+/* As tall as its cards, never taller than the board. */
+.tb-column {
+  flex: 0 0 100%;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+/* Its padding keeps the cards' focus ring whole and the last card clear of the edge. */
+.tb-column-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 10px;
+  overscroll-behavior-y: contain;
+  scroll-padding-block: 10px;
+}
+/* The tabs say which column it is: a narrow window shows no bar for it. */
+@media (max-width: 899px) {
+  .tb-columns {
+    scrollbar-width: none;
+  }
+  .tb-columns::-webkit-scrollbar {
+    display: none;
+  }
+}
+/* Under the header: the columns and, from 900 px, the open task's detail at their right. */
+.tb-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.tb-body > .tb-columns {
+  min-width: 0;
 }
 @media (min-width: 900px) {
+  /* Three of one height, that of the tallest up to the board's. */
   .tb-columns {
+    display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    padding: 12px 20px 32px;
+    grid-template-rows: minmax(0, auto);
+    align-content: start;
+    align-items: stretch;
+    gap: 16px;
+    padding: 12px 20px 20px;
+    scroll-snap-type: none;
   }
 }
 .tb-column-head {
-  margin: 0 0 8px;
+  margin: 0;
+  padding: 10px 10px 6px;
   font-size: 15px;
+}
+.tb-column-head + .tb-column-scroll {
+  padding-top: 4px;
 }
 .tb-list {
   list-style: none;
@@ -5035,55 +5204,471 @@ textarea.text-input {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 .tb-empty {
   margin: 4px 2px;
+  font-size: 13px;
+  color: var(--tb-dim);
 }
-.tb-task {
+/* A card: the whole of it is one button under its content (.tb-card-hit), its own action above. --c
+   is its state's colour, which tints the cards that wait for the owner. */
+.tb-card {
+  position: relative;
+  padding: 12px;
   border: 1px solid var(--surface0);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--mantle);
-  padding: 10px 12px;
 }
-.tb-task.doing {
-  border-color: color-mix(in srgb, var(--mauve) 40%, var(--surface0));
+.tb-card.needs {
+  border-color: color-mix(in srgb, var(--c) 55%, var(--surface0));
+  background: color-mix(in srgb, var(--c) 9%, var(--mantle));
 }
-.tb-task-main[role='button'] {
+.tb-card:has(> .tb-card-hit:hover) {
+  border-color: var(--surface2);
+}
+.tb-card-hit {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
   cursor: pointer;
 }
-.tb-task-title {
-  font-weight: 600;
-  overflow-wrap: anywhere;
+.tb-card-hit:focus-visible {
+  outline: 2px solid var(--mauve);
+  outline-offset: 1px;
 }
-.tb-task-title .trello-num {
+/* The card whose detail is open. */
+.tb-card:has(> .tb-card-hit[aria-current]) {
+  border-color: var(--mauve);
+  box-shadow: 0 0 0 1px var(--mauve);
+}
+.tb-card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.tb-card .mascot {
+  --side: 52px;
+  --line: 52px;
+  margin: 0;
+  vertical-align: top;
+}
+.tb-card.done .mascot {
+  --side: 40px;
+  --line: 40px;
+}
+/* The one that jumps rises above its box: it gets that room, so it never meets the card's edge. */
+.tb-card .mascot-attention {
+  margin-top: 8px;
+}
+.tb-card-body {
+  flex: 1;
   min-width: 0;
-  margin-right: 4px;
-}
-.tb-task-where {
-  margin-top: 2px;
   overflow-wrap: anywhere;
 }
-.tb-status {
+.tb-card-title {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.3;
+  text-wrap: pretty;
+}
+.tb-card-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 5px 0 0;
+  font-size: 13px;
+  color: var(--tb-dim);
+}
+.tb-card-state {
+  font-weight: 600;
+  color: color-mix(in srgb, var(--c) 60%, var(--text));
+}
+.tb-card-meta {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--tb-dim);
+}
+.tb-places {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
   margin: 6px 0 0;
   font-size: 13px;
+  color: var(--tb-dim);
 }
-.tb-error {
-  color: var(--red);
+.tb-places > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.tb-places svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.tb-card .change-lines {
+  margin-top: 4px;
+}
+.tb-card .change-line,
+.tb-detail .change-line {
+  font-size: 13px;
+  color: var(--tb-dim);
+  white-space: normal;
 }
 .tb-warnings {
   margin: 6px 0 0;
   padding-left: 18px;
-  color: var(--yellow);
+  font-size: 13px;
+  color: color-mix(in srgb, var(--yellow) 60%, var(--text));
 }
-.tb-actions {
+/* What a task's agent asks and what it is answered with, on the card and in the detail. Only its
+   controls are above the card's button: its text opens the detail. */
+.tb-ask {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tb-ask button,
+.tb-ask label,
+.tb-ask textarea {
+  position: relative;
+}
+.tb-ask-text {
+  margin: 0 0 2px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: pre-line;
+}
+/* A permission's lines are a command or a change: as the agent writes them. */
+.tb-ask-text.permission {
+  white-space: pre-wrap;
+}
+.tb-opts {
+  display: grid;
+  gap: 6px;
+}
+.tb-opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 4px 12px 4px 6px;
+  border-radius: 9px;
+  background: var(--surface0);
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.tb-opt:hover:not(:disabled) {
+  background: var(--surface1);
+}
+.tb-opt:has(input:disabled) {
+  opacity: 0.4;
+  cursor: default;
+}
+.tb-opt input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0 0 0 4px;
+  accent-color: var(--mauve);
+}
+.tb-opt kbd,
+.tb-opt-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--base);
+  font: 600 13px var(--mono);
+}
+.tb-opt-icon svg {
+  width: 16px;
+  height: 16px;
+}
+.tb-own {
+  display: grid;
+  gap: 6px;
+}
+.tb-own textarea.text-input,
+.tb-write textarea.text-input {
+  min-height: var(--tap);
+  max-height: 30dvh;
+  field-sizing: content;
+}
+.tb-own textarea.text-input {
+  min-height: 64px;
+}
+/* In the detail they also leave room in a short one: past this they scroll inside. */
+.tb-detail textarea.text-input {
+  max-height: min(30dvh, 35cqh);
+}
+.tb-ask-acts {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
+  gap: 8px;
+}
+/* A card in a short screen has room for a box and one row of buttons: two of them stay side by side. */
+@media (max-height: 360px) {
+  .tb-ask-acts .btn {
+    padding: 0 10px;
+  }
+}
+.tb-ask-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--tb-dim);
+}
+.tb-ask-error {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--red) 60%, var(--text));
+}
+/* «Escríbele algo», under the detail's scroll: a phone's keyboard leaves it in view. */
+.tb-write {
+  flex: none;
+  display: grid;
   gap: 6px;
-  margin-top: 8px;
+  padding: 10px 12px calc(10px + var(--safe-bottom));
+  border-top: 1px solid var(--surface0);
+}
+.tb-write-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.tb-write-row textarea {
+  flex: 1;
+  min-width: 0;
+}
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .tb-ask .btn,
+  .tb-opt {
+    min-height: 34px;
+    font-size: 13px;
+  }
+  .tb-ask .btn {
+    padding: 0 12px;
+  }
+  .tb-own textarea.text-input {
+    min-height: 56px;
+  }
+}
+.tb-card-acts {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .tb-card-acts .btn {
+    min-height: 34px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+}
+/* On a phone the header keeps its texts for the icons. */
+@media (max-width: 899px) {
+  .tb-add {
+    min-width: var(--tap);
+    padding: 0;
+  }
+  .tb-add span {
+    display: none;
+  }
 }
 
+/* A task's detail (TaskDetail.tsx): over the whole board on a phone, at its right from 900 px.
+   --c is its state's colour, which tints its head. */
+.tb-detail {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--mantle);
+  /* Measured by what is inside: a phone's keyboard leaves it short (interactive-widget=resizes-content). */
+  container: tb-detail / size;
+}
+@media (min-width: 900px) {
+  .tb-detail {
+    flex: 0 0 460px;
+    border-left: 1px solid var(--surface0);
+    border-top: 1px solid var(--surface0);
+  }
+  /* Narrower beside the panel, the columns keep a width that can be read: they scroll sideways. */
+  .tb-body:has(> .tb-detail) > .tb-columns {
+    grid-template-columns: repeat(3, minmax(232px, 1fr));
+  }
+}
+@media (max-width: 899px) {
+  .tb-detail {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    padding-top: var(--safe-top);
+  }
+}
+.tb-detail-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  min-height: 53px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--surface0);
+}
+.tb-detail-close {
+  margin-left: auto;
+}
+.tb-walk {
+  display: flex;
+  align-items: center;
+  color: var(--tb-warm);
+}
+.tb-walk .icon-btn {
+  color: inherit;
+}
+.tb-walk .icon-btn[aria-disabled='true'] {
+  opacity: 0.4;
+  background: none;
+  cursor: default;
+}
+.tb-pos {
+  margin-left: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+/* The head and the body between the bar and «Escríbele algo», which never give way. With room, only
+   the body scrolls. */
+.tb-detail-scroll {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.tb-detail-head {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 16px;
+  background: color-mix(in srgb, var(--c) 8%, var(--mantle));
+}
+.tb-detail:focus-visible {
+  outline-offset: -2px;
+}
+.tb-detail-head .mascot {
+  --side: 72px;
+  --line: 72px;
+  margin: 0;
+}
+.tb-detail-title {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.tb-detail-body {
+  flex: 1;
+  /* What a long title always leaves of it; past that the head scrolls away. */
+  min-height: 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 16px calc(24px + var(--safe-bottom));
+  overflow-y: auto;
+}
+.tb-detail-body > * {
+  flex: none;
+  margin: 0;
+}
+.tb-detail-scroll:has(+ .tb-write) > .tb-detail-body {
+  padding-bottom: 24px;
+}
+/* A short one, as with the keyboard up: the head goes with what scrolls. */
+@container tb-detail (max-height: 560px) {
+  .tb-detail-body {
+    flex: 1 0 auto;
+    overflow: visible;
+  }
+}
+.tb-detail-body > .tb-warnings {
+  padding-left: 18px;
+}
+.tb-detail-body h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+.tb-detail-body summary {
+  align-content: center;
+  min-height: var(--tap);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tb-prompt {
+  margin: 0;
+  font-size: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tb-detail-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* Another agent of the window waits while its card or detail is on this one. */
+.tb-other {
+  font-size: 13px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--waits) 60%, var(--text));
+}
+.tb-other.question {
+  --waits: var(--mauve);
+}
+.tb-other.permission {
+  --waits: var(--peach);
+}
+.tb-other.finished {
+  --waits: var(--green);
+}
+/* The agent's screen: as wide as its pane while that can be read, else it scrolls sideways. */
+.tb-screen {
+  container-type: inline-size;
+  margin-bottom: 8px;
+}
+.tb-screen-box {
+  height: min(calc(var(--rows, 8) * 1.2em + 18px), 45dvh);
+  overflow: auto;
+  overscroll-behavior-x: contain;
+  padding: 8px 10px;
+  border: 1px solid var(--surface0);
+  border-radius: 8px;
+  background: var(--base);
+  font-family: var(--mono);
+  /* JetBrains Mono cells are 0.6em wide. */
+  font-size: clamp(10px, calc((100cqw - 22px) / var(--cols, 80) / 0.6), 13px);
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
+}
+/* One pane alone: it flows from the corner, not at its place in the window. */
+.tb-screen .tile-pane {
+  display: block;
+  position: static;
+  width: calc(var(--w) * 0.6em);
+  height: auto;
+  overflow: visible;
+}
 
 /* ------------------------------------------------------------ automations */
 
@@ -7646,6 +8231,17 @@ button.pads-origin:hover {
   .mascot-done .mascot-bubble {
     animation: mascot-bub-done var(--d) ease-in-out infinite;
   }
+}
+/* A mascot asked to be still (Mascot.tsx `still`): the same frame as with reduced motion, whatever the system says. */
+.mascot-frozen * {
+  animation: none !important;
+}
+.mascot-frozen .mascot-ring,
+.mascot-frozen .mascot-particle {
+  display: none;
+}
+.mascot-frozen .mascot-fixed {
+  display: inline;
 }
 /* The bigger box counts for the default --line, 1.5em: 25.5px at the compact card's 17px, which fits the 26px of content its 40px minimum height leaves (6px padding and 1px border above and below), so the minimum sets the card's height, not the mascot; likewise 33px at 22px against the 34px of a card's 60px minimum. */
 .card-icon .mascot {

@@ -289,6 +289,58 @@ export const IconTrash = () => (
   </Svg>
 );
 
+// The board's actions (taskActions.tsx).
+
+/** «Ejecutar ya». */
+export const IconPlay = () => (
+  <Svg size={18}>
+    <path d="M7 4.5v15l12-7.5z" />
+  </Svg>
+);
+/** «A la cola»: a list with one more at its end. */
+export const IconQueue = () => (
+  <Svg size={18}>
+    <path d="M4 6h16M4 12h10M4 18h7M18 14v7M14.5 17.5h7" />
+  </Svg>
+);
+export const IconSend = () => (
+  <Svg size={18}>
+    <path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z" />
+  </Svg>
+);
+export const IconPencil = () => (
+  <Svg size={18}>
+    <path d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19zM14 6.5 17.5 10" />
+  </Svg>
+);
+/** A link that opens outside the panel. */
+export const IconOpenOutside = () => (
+  <Svg size={18}>
+    <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+  </Svg>
+);
+/** Back where it was: a task of Done to Doing. */
+export const IconUndo = () => (
+  <Svg size={18}>
+    <path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3" />
+  </Svg>
+);
+export const IconPrevious = () => (
+  <Svg>
+    <path d="M15 5l-7 7 7 7" />
+  </Svg>
+);
+export const IconNext = () => (
+  <Svg>
+    <path d="M9 5l7 7-7 7" />
+  </Svg>
+);
+export const IconPause = () => (
+  <Svg size={18}>
+    <path d="M8 5v14M16 5v14" />
+  </Svg>
+);
+
 // A file's type (shared/file-types.ts): the page of IconFileDiff with a mark of its kind. TypeIcon
 // draws it in its type's colour, the page lightly filled (`.type-page`).
 const Page = () => (

@@ -1,0 +1,11 @@
+[49m────────────────────────────────────────────────────────────────────────────────────────────────────
+  [1mAsk [0m[38;5;248m· [39mBase
+
+  ¿Qué base de datos?
+   [38;5;153m [38;5;248m1. [39mPostgreSQL
+       [38;5;248mRelacional[39m
+    [38;5;248m2. [39mSQLite
+       [38;5;248mUn fichero[39m
+  [38;5;153m❯[39m [38;5;248m3. [2m[39mType something else[0m
+
+  [38;5;248m↑/↓ to navigate · enter to submit · ctrl+g to edit in Vim · esc to cancel[39m

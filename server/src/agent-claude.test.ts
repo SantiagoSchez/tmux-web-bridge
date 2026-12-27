@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { boxHoldsAttachment, claude, clearKeys, findInputBox, readBox } from '../../shared/agent-claude.js';
-import { capture, screen } from './fixtures/screen.js';
+import { capture, plainScreen, screen } from './fixtures/screen.js';
 
 const RULE = /^─{10,}$/;
 
@@ -272,4 +272,233 @@ test('a rule under rows that no box holds is no box, and the older form is not r
   assert.equal(readBox(rows('● Listo.', '  texto', LINE, STATUS)), null);
   assert.equal(readBox(rows('│ > revisa los tests │', '│   y el lint         │', '╰─────────────────────╯')), null);
   assert.equal(readBox(rows('│   y el lint         │', '╰─────────────────────╯')), null);
+});
+
+const menu = (name: string) => claude.parseChoices(plainScreen(name).join('\n'));
+const marks = (name: string) => menu(name)?.choices.map((c) => [c.key, c.label, c.checked]);
+const field = (name: string) => claude.freeAnswer!.read(capture(name));
+
+test("a question's row for an answer of one's own is no option: it is reported apart, with the arrows that reach it", () => {
+  const prompt = menu('2.1.358-question-single')!;
+  assert.deepEqual(prompt.choices.map((c) => c.label), ['PostgreSQL', 'SQLite']);
+  assert.deepEqual(prompt.freeRow, { key: '3', selected: false, away: 2 });
+  assert.equal(prompt.multiple, undefined);
+});
+
+test('the row is known by its place: with text typed in it, under the cursor, it is still no option', () => {
+  const typed = menu('2.1.358-question-single-free-typed')!;
+  assert.deepEqual(typed.choices.map((c) => c.label), ['PostgreSQL', 'SQLite']);
+  assert.deepEqual(typed.freeRow, { key: '3', selected: true, away: 0 });
+  // What is typed in it does not make it another question.
+  assert.equal(typed.identity, menu('2.1.358-question-single-free-open')!.identity);
+});
+
+test('a numbered list typed in the row is its text, not a menu under the question’s', () => {
+  const prompt = menu('2.1.358-question-free-list');
+  assert.deepEqual(prompt?.choices.map((c) => c.label), ['Go', 'Rust']);
+  assert.deepEqual(prompt?.freeRow, { key: '3', selected: true, away: 0 });
+  assert.equal(prompt?.question, '¿Qué motor H?');
+  assert.deepEqual(field('2.1.358-question-free-list'), { text: 'haz esto:\n1. uno\n2. dos' });
+});
+
+test('nor with an empty line before the list, with several answers', () => {
+  const prompt = menu('2.1.358-question-multi-free-list');
+  assert.deepEqual(prompt?.choices.map((c) => [c.key, c.label]), [['1', '[ ] Go'], ['2', '[ ] Rust'], ['3', '[ ] Zig']]);
+  assert.deepEqual(prompt?.freeRow, { key: '4', selected: true, away: 0, checked: true });
+  assert.equal(prompt?.submitAway, 1);
+  assert.deepEqual(field('2.1.358-question-multi-free-list'), { text: 'además:\n\n1. uno\n2. dos' });
+});
+
+test('in the older form the row is the one over «Chat about this», which stays an option', () => {
+  const prompt = menu('2.1.337-question-single-free-typed')!;
+  assert.deepEqual(prompt.choices.map((c) => c.label), ['Rojo', 'Verde', 'Azul', 'Chat about this']);
+  assert.equal(prompt.freeRow?.key, '4');
+});
+
+test('a question with several answers: each option with its mark, and the row with a draft left in it', () => {
+  const prompt = menu('2.1.358-question-multi-free-left')!;
+  assert.equal(prompt.multiple, true);
+  assert.deepEqual(marks('2.1.358-question-multi-free-left'), [
+    ['1', '[✔] Manzana', true],
+    ['2', '[ ] Plátano', false],
+    ['3', '[✔] Fresa', true],
+  ]);
+  // The cursor is on «Submit», one row under the field.
+  assert.deepEqual(prompt.freeRow, { key: '4', selected: false, away: -1, checked: true });
+  assert.equal(prompt.submitAway, 0);
+  assert.equal(menu('2.1.358-question-multi-free-open')!.submitAway, 1);
+  assert.equal(menu('2.1.358-question-multi-free-open')!.freeRow?.checked, false);
+});
+
+test('the row that moves on is found under a long draft with empty lines', () => {
+  const screen = plainScreen('2.1.358-question-multi-free-left')
+    .join('\n')
+    .replace('           otra línea, con coma', '           otra línea, con coma\n\n           más\n\n           y más');
+  const prompt = claude.parseChoices(screen);
+  assert.ok(prompt);
+  assert.equal(prompt.submitAway, 0);
+  assert.deepEqual(prompt.choices.map((c) => c.key), ['1', '2', '3']);
+});
+
+test('the step that reviews the answers has a text of its own, and no row to write in', () => {
+  const prompt = menu('2.1.358-question-review')!;
+  assert.equal(prompt.question, 'Review your answers');
+  assert.deepEqual(prompt.choices.map((c) => c.label), ['Submit answers', 'Cancel']);
+  assert.equal(prompt.freeRow, undefined);
+});
+
+test('a permission has no row to write in', () => {
+  for (const name of ['2.1.337-permission', '2.1.358-permission', '2.1.357-permission-first', '2.1.354-low-pane-permission']) {
+    const prompt = menu(name)!;
+    assert.equal(prompt.freeRow, undefined, name);
+    assert.ok(prompt.choices.length >= 3, name);
+  }
+});
+
+test('the field reads as closed while the cursor is elsewhere, and as empty while it shows its placeholder', () => {
+  assert.equal(field('2.1.358-question-single'), null);
+  assert.equal(field('2.1.358-question-multi-free-left'), null);
+  assert.equal(field('2.1.358-permission'), null);
+  assert.deepEqual(field('2.1.358-question-single-free-open'), { text: '' });
+  assert.deepEqual(field('2.1.358-question-multi-free-open'), { text: '' });
+});
+
+test('the field reads what it holds, over several rows', () => {
+  assert.deepEqual(field('2.1.358-question-single-free-typed'), { text: 'MariaDB 3\nsegunda línea; con "comillas" $HOME `x`\n\ncuarta;' });
+  assert.deepEqual(field('2.1.358-question-multi-free-typed'), { text: 'kiwi y 3 piñas\notra línea, con coma' });
+});
+
+test('a text taller than the pane reads as its end', () => {
+  const text = field('2.1.358-question-free-cut')?.text ?? '';
+  assert.match(text, /^línea \d+\nlínea \d+\n/);
+  assert.match(text, /\nlínea 40$/);
+});
+
+/** What the hub reads of a capture, and what the typing of an answer reads of it, styles included. */
+const readings = (name: string) => [plainScreen(name).join('\n'), capture(name)];
+
+test('an option of a permission that goes on in indented rows is read whole, a word cut mid-row without a space', () => {
+  const repo = '/srv/shared-1000/w/000000000000/workspaces/demo-stores/repo';
+  const commands = `Yes, and don't ask again for npm run *, pnpm --filter storefront-payments typecheck, yarn workspace *, and cargo test * commands in ${repo}/shop/packages/storefront`;
+  const auto = 'Yes, and switch to auto mode · auto mode handles these prompts for you';
+  for (const [name, second] of [
+    ['2.1.358-permission-wrapped-80', commands],
+    ['2.1.358-permission-wrapped-50', commands],
+    ['2.1.358-permission-path-40', `Yes, and always allow access to ${repo}/outside/packages/storefront/src/components/checkout from this project`],
+  ] as const) {
+    for (const screen of readings(name)) {
+      assert.deepEqual(claude.parseChoices(screen)!.choices.map((c) => c.label), ['Yes', second, auto, 'No'], name);
+    }
+  }
+});
+
+test('the rows under the option of a question are its description, out of its label', () => {
+  assert.deepEqual(menu('2.1.358-question-wrapped-40')!.choices.map((c) => c.label), ['Keep the current layout and', 'Rewrite /home/dev/shop/packages']);
+});
+
+/** The questions of one menu, as their options read whole. */
+const PLAN = ['Keep the current layout and only move the header of the shop page to the top', 'Rewrite packages/storefront/src/components/checkout/PaymentMethodSelector.tsx from scratch'];
+const extras = (box: string) => [`${box} Send a confirmation email with the invoice attached to every customer`, '[ ] Dark mode'];
+
+const QUESTIONS = [
+  ['question-dark-first-50', PLAN],
+  ['question-dark-field-40', PLAN],
+  ['question-light-first-50', PLAN],
+  ['question-light-second-40', PLAN],
+  ['question-daltonized-first-40', PLAN],
+  ['question-ansi-first-40', PLAN],
+  ['question-ansi-second-50', PLAN],
+  ['question-dark-multiple-40', extras('[ ]')],
+  ['question-dark-ticked-40', extras('[✔]')],
+  ['question-light-ticked-50', extras('[✔]')],
+  ['question-ansi-ticked-50', extras('[✔]')],
+  ['question-dark-next-40', extras('[✔]')],
+  ['question-dark-review-40', ['Submit answers', 'Cancel']],
+] as const;
+
+const labelsOf = (screen: string) => claude.parseChoices(screen)?.choices.map((c) => c.label);
+/** A captured screen without its styles. */
+const unstyled = (screen: string) => screen.replace(/\x1b\[[0-9;:]*m/g, '');
+
+test("an option of a question that goes on in more rows is read whole, by the style its label is written in: under the cursor or not, ticked or not, whatever the theme", () => {
+  for (const [name, labels] of QUESTIONS) assert.deepEqual(labelsOf(capture(`2.1.358-${name}`)), labels, name);
+});
+
+test('the styles change no menu but its labels: the same question, the same hash', () => {
+  for (const [name] of QUESTIONS) {
+    const styled = claude.parseChoices(capture(`2.1.358-${name}`))!;
+    const bare = claude.parseChoices(unstyled(capture(`2.1.358-${name}`)))!;
+    assert.deepEqual([styled.identity, styled.question, styled.freeRow, styled.submitAway], [bare.identity, bare.question, bare.freeRow, bare.submitAway], name);
+  }
+});
+
+test('a description written as its label is leaves the option at its first row', () => {
+  // The descriptions of the dark theme are written in 248, the label under the cursor in 153 and the other with no colour.
+  const described = (as: string) => labelsOf(capture('2.1.358-question-dark-first-50').replaceAll('\x1b[38;5;248m', as));
+  assert.deepEqual(described('\x1b[39m'), [PLAN[0], 'Rewrite packages/storefront/src/component']);
+  assert.deepEqual(described('\x1b[38;5;153m'), ['Keep the current layout and only move the', PLAN[1]]);
+});
+
+test("a row only partly written as the label is is none of it: a description may start as the label is", () => {
+  const screen = capture('2.1.358-question-dark-first-50').replace('\x1b[38;5;248mOnly', '\x1b[38;5;153mOnly\x1b[38;5;248m');
+  assert.deepEqual(labelsOf(screen), PLAN);
+});
+
+test('a question keeps its row to write in, and its labels, whatever its footer says in a narrow pane', () => {
+  // With the cursor on that row, in a question with several answers, and on the row that moves on.
+  for (const name of ['question-dark-field-40', 'question-dark-multiple-40', 'question-dark-next-40']) {
+    const prompt = claude.parseChoices(capture(`2.1.358-${name}`))!;
+    assert.deepEqual([prompt.choices.length, prompt.freeRow?.key], [2, '3'], name);
+  }
+});
+
+test('«enter to confirm» alone is no question: other dialogs say it, and their indented rows are their options', () => {
+  const rows = [' Do you trust the files in this folder?', '', ' ❯ 1. Yes, proceed with the work in this', '      folder', '   2. No, exit', '', ' Enter to confirm · Esc to cancel'];
+  const prompt = claude.parseChoices(rows.join('\n'))!;
+  assert.equal(prompt.freeRow, undefined);
+  assert.deepEqual(prompt.choices.map((c) => c.label), ['Yes, proceed with the work in this folder', 'No, exit']);
+});
+
+// Claude Code 2.1.358 asking four options of six rows each in panes of 48 columns: whole from 34 rows up.
+const tall = (name: string) => claude.parseChoices(capture(`2.1.358-question-tall-${name}`));
+const TALL = ['Por precio, de menor a mayor', 'Por novedad', 'Por nombre', 'Como está ahora'];
+
+test('a question that says it has options out of sight is no menu, as «+N more options» or as «↓ N more»', () => {
+  for (const name of ['15', '24', 'multi-24']) assert.equal(tall(name), null, name);
+});
+
+test('a question of more than 24 rows is read whole, its labels without their descriptions', () => {
+  for (const [name, checked] of [['34', undefined], ['200', undefined], ['multi-34', false], ['multi-200', false]] as const) {
+    const prompt = tall(name);
+    assert.ok(prompt, name);
+    assert.deepEqual(prompt.choices.map((c) => c.label.replace(/^\[ \] | \(Recommended\)/g, '')), TALL, name);
+    assert.deepEqual(prompt.choices.map((c) => c.checked), TALL.map(() => checked), name);
+    assert.equal(prompt.freeRow?.key, '5', name);
+  }
+});
+
+test('a question read low but whole and read in a tall pane is the same one', () => {
+  for (const [low, high] of [['34', '200'], ['multi-60', 'multi-200']] as const) {
+    assert.ok(tall(low), low);
+    assert.equal(tall(low)!.identity, tall(high)!.identity, low);
+  }
+});
+
+test('only the footer of a question makes its menu be looked for further up than the last 24 rows', () => {
+  const echoed = ['❯ 1. lee el código', '  2. pregúntame el color', ...Array<string>(30).fill('● Hecho.'), '─'.repeat(48), '❯ ', '─'.repeat(48), '  ⏵⏵ auto mode on (shift+tab to cycle)'];
+  assert.equal(claude.parseChoices(echoed.join('\n')), null);
+});
+
+test('a placeholder under the cursor Claude Code draws is still a placeholder: its first cell is not typed text', () => {
+  assert.deepEqual(field('2.1.358-question-field-cursor-40'), { text: '' });
+  assert.equal(readBox(current(`❯ ${E}7mT${E}0;2mry "fix lint errors"${E}0m`)), 'empty');
+  assert.equal(readBox(current(`❯ ${E}7m${E}39mT${E}27m${E}2mry "fix lint errors"${E}0m`)), 'empty');
+});
+
+test('the cell under the cursor counts when what follows it was typed, or when something typed comes before', () => {
+  assert.equal(readBox(current(`❯ ${E}7mh${E}27mola`)), 'text');
+  // Nothing but padding follows it.
+  assert.equal(readBox(current(`❯ ${E}7mh${E}27m    `)), 'text');
+  // The cursor on the first cell of a faint suggestion, after what was typed.
+  assert.equal(readBox(current(`❯ /co${E}7mm${E}0;2mmit${E}0m`)), 'text');
 });

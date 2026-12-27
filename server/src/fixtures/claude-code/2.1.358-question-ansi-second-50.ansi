@@ -1,0 +1,16 @@
+[49m──────────────────────────────────────────────────
+  [1mAsk [7m Plan [0m  Extras   Submit
+
+  Which plan?
+   [34m [90m1. [39mKeep the current layout and only move the
+       header of the shop page to the top
+       [90mOnly the header moves. Nothing changes
+[39m       [90mfor customers.
+[39m  [34m❯[90m 2. [34mRewrite packages/storefront/src/component
+[39m       [34ms/checkout/PaymentMethodSelector.tsx from
+[39m       [34mscratch
+[39m       [90mA new selector replaces the old one. It
+[39m       [90mneeds more testing before it ships.
+    3. Type something else
+
+  enter to select · esc to cancel

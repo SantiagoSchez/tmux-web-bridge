@@ -6,15 +6,38 @@ import {
   duplicateError,
   expiredDone,
   moveProblem,
+  newSessions,
   openTaskOf,
+  openWithAgent,
+  ownTitle,
   planQueue,
   sanitizeTaskSettings,
+  loadText,
+  loadWarning,
+  loadLine,
+  machineOption,
+  machineLoad,
+  queuePlaces,
   taskError,
   taskKey,
+  taskState,
+  taskWindow,
+  talkPane,
+  detailView,
+  askingPanes,
+  otherWaits,
+  paneKey,
+  boardOrder,
+  stepWaiting,
+  waitsForOwner,
+  withAnswered,
   windowChanges,
   type QueueMachine,
+  type TaskState,
+  type TaskStatus,
 } from '../../shared/board.js';
-import type { BoardTask, TaskOrigin, TaskSettings } from '../../shared/types.js';
+import { mostUrgent } from '../../shared/window-details.js';
+import type { BoardTask, HostInfo, PaneInfo, PaneState, TaskOrigin, TaskSettings, WindowInfo } from '../../shared/types.js';
 
 const card = (n: number): TaskOrigin => ({
   kind: 'trello',
@@ -48,7 +71,9 @@ function task(host: string, over: Partial<BoardTask> = {}): BoardTask {
 
 const machine = (id: string, over: Partial<QueueMachine> = {}): QueueMachine => ({ id, name: id, connected: true, folders: ['~/shop'], ...over });
 const MACHINES = [machine('mac'), machine('linux-box')];
-const LIMITS: TaskSettings = { maxRunning: 3, maxPerMachine: 2, paused: false };
+const LIMITS: TaskSettings = { limits: { mac: 2, 'linux-box': 2 }, paused: false };
+/** `n` tasks of a machine already in course. */
+const busy = (host: string, n: number) => Array.from({ length: n }, () => task(host, { column: 'doing' }));
 
 test('the queue launches the first Inbox task in arrival order', () => {
   const a = task('linux-box', { addedAt: 20 });
@@ -57,29 +82,103 @@ test('the queue launches the first Inbox task in arrival order', () => {
 });
 
 test('a machine at its limit is skipped for the next task of another machine, which keeps its place', () => {
-  const doing = [task('mac', { column: 'doing' }), task('mac', { column: 'doing' })];
   const forMac = task('mac');
   const forLinux = task('linux-box');
-  const plan = planQueue([...doing, forMac, forLinux], LIMITS, MACHINES);
+  const plan = planQueue([...busy('mac', 2), forMac, forLinux], LIMITS, MACHINES);
   assert.equal(plan.launch, forLinux.id);
-  assert.match(plan.waiting[forMac.id], /mac ya tiene 2 tareas en curso/);
+  assert.equal(plan.waiting[forMac.id], 'mac está al límite (2/2 en curso)');
 });
 
-test('a task waiting for an answer keeps its slot: the global limit counts every task in Doing', () => {
-  const plan = planQueue([task('mac', { column: 'doing' }), task('linux-box')], { ...LIMITS, maxRunning: 1 }, MACHINES);
+test('a task for a machine over its limit waits, and says that the machine is over it', () => {
+  const next = task('mac');
+  const plan = planQueue([...busy('mac', 3), next], LIMITS, MACHINES);
   assert.equal(plan.launch, null);
+  assert.equal(plan.waiting[next.id], 'mac está por encima de su límite (3/2 en curso)');
 });
 
-test('a task being launched counts against both limits', () => {
+test('a machine with no limit of its own takes ten tasks at once', () => {
+  const none: TaskSettings = { limits: {}, paused: false };
+  const tenth = task('mac');
+  assert.equal(planQueue([...busy('mac', 9), tenth], none, MACHINES).launch, tenth.id);
+  const eleventh = task('mac');
+  const plan = planQueue([...busy('mac', 10), eleventh], none, MACHINES);
+  assert.equal(plan.launch, null);
+  assert.equal(plan.waiting[eleventh.id], 'mac está al límite (10/10 en curso)');
+});
+
+test('no limit holds the machines together: a free machine takes a task with many in course on the others', () => {
+  const next = task('spare');
+  const tasks = [...busy('mac', 10), ...busy('linux-box', 10), ...busy('third', 10), next];
+  assert.equal(planQueue(tasks, { limits: {}, paused: false }, [...MACHINES, machine('third'), machine('spare')]).launch, next.id);
+});
+
+test('each machine keeps its own order, whatever the others hold', () => {
+  const forMac = task('mac', { addedAt: 10 });
+  const later = task('mac', { addedAt: 30 });
+  const forLinux = task('linux-box', { addedAt: 20 });
+  const tasks = [later, forLinux, forMac];
+  assert.equal(planQueue(tasks, LIMITS, MACHINES).launch, forMac.id);
+  assert.equal(planQueue([...tasks, ...busy('mac', 2)], LIMITS, MACHINES).launch, forLinux.id);
+});
+
+test('a task being launched counts against the limit of its machine', () => {
   const launching = task('mac', { launching: true });
   const next = task('mac');
-  assert.equal(planQueue([launching, next], { ...LIMITS, maxPerMachine: 1 }, MACHINES).launch, null);
-  assert.equal(planQueue([launching, next], { ...LIMITS, maxRunning: 1 }, MACHINES).launch, null);
+  assert.equal(planQueue([launching, next], { ...LIMITS, limits: { mac: 1 } }, MACHINES).launch, null);
 });
 
 test('tasks in Done count against no limit', () => {
-  const plan = planQueue([task('mac', { column: 'done' }), task('mac')], { ...LIMITS, maxRunning: 1, maxPerMachine: 1 }, MACHINES);
+  const plan = planQueue([task('mac', { column: 'done' }), task('mac')], { ...LIMITS, limits: { mac: 1 } }, MACHINES);
   assert.notEqual(plan.launch, null);
+});
+
+test('a machine named after a property of every object is a machine like the others', () => {
+  for (const id of ['constructor', '__proto__']) {
+    const next = task(id);
+    assert.equal(planQueue([...busy(id, 9), next], { limits: {}, paused: false }, [machine(id)]).launch, next.id, id);
+    const limited = sanitizeTaskSettings(JSON.parse(`{"limits":{"${id}":1}}`), DEFAULT_TASK_SETTINGS);
+    assert.equal(planQueue([...busy(id, 1), next], limited, [machine(id)]).launch, null, id);
+  }
+});
+
+test('the load of a machine counts its tasks in course, sessions and launching ones too, against its limit', () => {
+  const session = task('mac', { column: 'doing', origin: { kind: 'own', title: 'Abierta a mano' } });
+  const tasks = [session, task('mac', { launching: true }), task('mac'), task('mac', { column: 'done' }), task('linux-box', { column: 'doing' })];
+  assert.deepEqual(machineLoad(tasks, LIMITS, 'mac'), { running: 2, limit: 2 });
+  assert.deepEqual(machineLoad(tasks, { limits: {}, paused: false }, 'linux-box'), { running: 1, limit: 10 });
+  assert.deepEqual(machineLoad(tasks, LIMITS, 'spare'), { running: 0, limit: 10 });
+});
+
+test('a load below its limit says only its count; at it and over it, that too', () => {
+  const below = { running: 3, limit: 10 };
+  assert.equal(loadText(below), '3/10 en curso');
+  assert.equal(loadWarning(below), null);
+  const at = { running: 4, limit: 4 };
+  assert.equal(loadText(at), '4/4 en curso');
+  assert.equal(loadWarning(at), 'al límite');
+  const over = { running: 12, limit: 10 };
+  assert.equal(loadText(over), '12/10 en curso');
+  assert.equal(loadWarning(over), 'por encima de su límite');
+});
+
+test('a machine is named in a drop-down with its count, and only its name when there is none; the line under it says it too', () => {
+  assert.equal(machineOption('linux-box', true, { running: 3, limit: 10 }), 'linux-box · 3/10 en curso');
+  assert.equal(machineOption('mac', false, { running: 0, limit: 4 }), 'mac (sin conexión) · 0/4 en curso');
+  assert.equal(machineOption('mac', true), 'mac');
+  assert.equal(machineOption('mac', false), 'mac (sin conexión)');
+  assert.equal(loadLine({ running: 3, limit: 10 }), '3/10 en curso');
+  assert.equal(loadLine({ running: 4, limit: 4 }), '4/4 en curso · al límite');
+  assert.equal(loadLine({ running: 12, limit: 10 }), '12/10 en curso · por encima de su límite');
+});
+
+test('a place in the queue counts the Inbox tasks of its machine that the queue can launch, in arrival order', () => {
+  const second = task('mac', { addedAt: 20 });
+  const first = task('mac', { addedAt: 10 });
+  const elsewhere = task('linux-box', { addedAt: 1 });
+  const failed = task('mac', { addedAt: 2, error: 'No se pudo lanzar' });
+  const launching = task('mac', { addedAt: 3, launching: true });
+  const doing = task('mac', { addedAt: 4, column: 'doing' });
+  assert.deepEqual([...queuePlaces([second, first, elsewhere, failed, launching, doing])].sort(), [[elsewhere.id, 1], [first.id, 1], [second.id, 2]].sort());
 });
 
 test('a machine offline is skipped, its tasks keep their order and say why', () => {
@@ -172,6 +271,34 @@ test('an email with a task in Inbox or Doing is taken, in another account or in 
   assert.equal(duplicateError(running), 'El correo ya tiene una tarea en Doing');
 });
 
+const own = (title: string): TaskOrigin => ({ kind: 'own', title });
+
+test('a task written by hand has no key: two with the same text are two tasks, and neither takes the other', () => {
+  const queued = task('mac', { origin: own('Pasa los tests') });
+  const running = task('mac', { origin: own('Pasa los tests'), column: 'doing' });
+  assert.equal(taskKey(own('Pasa los tests')), null);
+  assert.equal(openTaskOf([queued, running], own('Pasa los tests')), undefined);
+});
+
+test('the title of a task written by hand is the first line of its text that is not blank', () => {
+  assert.equal(ownTitle('Quita los avisos del build'), 'Quita los avisos del build');
+  assert.equal(ownTitle('\n  \n\t\n  Quita los avisos del build  \n\nY tres líneas más'), 'Quita los avisos del build');
+  assert.equal(ownTitle('Quita los avisos del build\r\nY otra'), 'Quita los avisos del build');
+  assert.equal(ownTitle('   \n\n'), '');
+});
+
+test('the title of a task written by hand holds no control characters, and a line of only those is blank', () => {
+  assert.equal(ownTitle('Quita\tlos\u0000\u001b avisos\u007f'), 'Quita los avisos');
+  assert.equal(ownTitle('\u0001\u0002\nPasa los tests'), 'Pasa los tests');
+});
+
+test('the title of a task written by hand is cut to 90 characters with «…», counting whole characters', () => {
+  assert.equal(ownTitle('a'.repeat(90)), 'a'.repeat(90));
+  assert.equal(ownTitle('a'.repeat(91)), `${'a'.repeat(89)}…`);
+  assert.equal(ownTitle('🐛'.repeat(120)), `${'🐛'.repeat(89)}…`);
+  assert.equal(ownTitle(`${'a'.repeat(88)} bcdef`), `${'a'.repeat(88)}…`);
+});
+
 test('a task moves from Doing to Done and back, never to the Inbox, and an Inbox task only by launching', () => {
   assert.equal(moveProblem(task('mac', { column: 'doing' }), 'done'), null);
   assert.equal(moveProblem(task('mac', { column: 'done' }), 'doing'), null);
@@ -185,7 +312,7 @@ test('Done keeps a task 7 days from when it got there', () => {
   const old = task('mac', { column: 'done', doneAt: now - DONE_KEEP_MS - 60_000 });
   const recent = task('mac', { column: 'done', doneAt: now - DONE_KEEP_MS + 60_000 });
   const doing = task('mac', { column: 'doing', doingAt: now - 30 * DONE_KEEP_MS });
-  assert.deepEqual(expiredDone([old, recent, doing], now), [old.id]);
+  assert.deepEqual(expiredDone([old, recent, doing], now, () => undefined), [old.id]);
 });
 
 const launched = (host: string, window: string, serverPid: number | null, over: Partial<BoardTask> = {}) =>
@@ -225,10 +352,555 @@ test('a task launched before the hub read the server pid reaches Done only once 
   assert.deepEqual(windowChanges([t], 'mac', { status: 'ok', serverPid: 100, windows: new Set() }), { done: [], lost: [t.id], found: [] });
 });
 
-test('the limits are whole numbers from 1 to 20, and a value out of range keeps the previous one', () => {
-  const prev: TaskSettings = { maxRunning: 4, maxPerMachine: 2, paused: false };
-  assert.deepEqual(sanitizeTaskSettings(undefined, DEFAULT_TASK_SETTINGS), { maxRunning: 3, maxPerMachine: 2, paused: false });
-  assert.deepEqual(sanitizeTaskSettings({ maxRunning: 0, maxPerMachine: 21 }, prev), prev);
-  assert.deepEqual(sanitizeTaskSettings({ maxRunning: 2.5, paused: 'yes' }, prev), prev);
-  assert.deepEqual(sanitizeTaskSettings({ maxRunning: 20, maxPerMachine: 1, paused: true }, prev), { maxRunning: 20, maxPerMachine: 1, paused: true });
+test('a limit is a whole number from 1 with no maximum, and anything else keeps the one there was', () => {
+  const prev: TaskSettings = { limits: { mac: 4 }, paused: false };
+  assert.deepEqual(sanitizeTaskSettings(undefined, DEFAULT_TASK_SETTINGS), { limits: {}, paused: false });
+  for (const bad of [0, -1, 2.5, '3', null, NaN, Infinity, 2 ** 53]) {
+    assert.deepEqual(sanitizeTaskSettings({ limits: { mac: bad, 'linux-box': bad }, paused: 'yes' }, prev), prev, String(bad));
+  }
+  for (const bad of [5, 'mac', null, [7]]) assert.deepEqual(sanitizeTaskSettings({ limits: bad }, prev), prev, JSON.stringify(bad));
+  assert.deepEqual(sanitizeTaskSettings({ limits: { mac: 500, 'linux-box': 1 } }, prev), { limits: { mac: 500, 'linux-box': 1 }, paused: false });
+});
+
+test('a change names only the machines it changes: the others keep their limit and the queue its pause', () => {
+  const prev: TaskSettings = { limits: { mac: 4, 'linux-box': 6 }, paused: true };
+  assert.deepEqual(sanitizeTaskSettings({ limits: { mac: 2 } }, prev), { limits: { mac: 2, 'linux-box': 6 }, paused: true });
+  assert.deepEqual(sanitizeTaskSettings({ paused: false }, prev), { limits: { mac: 4, 'linux-box': 6 }, paused: false });
+});
+
+test('the two limits the queue had before are not read', () => {
+  assert.deepEqual(sanitizeTaskSettings({ maxRunning: 3, maxPerMachine: 2, paused: true }, DEFAULT_TASK_SETTINGS), { limits: {}, paused: true });
+});
+
+// The state of a task, the order of the cards and the arrows of the detail.
+
+const pane = (id: string, state: PaneState | null, over: Partial<PaneInfo> = {}) => ({ id, state, ...over }) as PaneInfo;
+const windowOf = (id: string, panes: PaneInfo[], state: PaneState | null = panes[0]?.state ?? null) => ({ id, state, panes }) as WindowInfo;
+
+/** A machine as the panel holds it: one space with these windows, on the tmux server 100. */
+const hostWith = (windows: WindowInfo[], over: Partial<HostInfo> = {}): HostInfo => ({
+  id: 'linux-box',
+  name: 'linux-box',
+  status: 'ok',
+  serverPid: 100,
+  sessions: [{ id: '$1', name: 'shop', created: 1, num: 1, icon: '', attached: 0, windows }],
+  ...over,
+});
+
+const inWindow = (over: Partial<BoardTask> = {}) =>
+  task('linux-box', { column: 'doing', window: { session: '$1', space: 'shop', window: '@1', windowName: 'shop', pane: '%1', serverPid: 100 }, windowSeen: true, ...over });
+
+const showing = (state: PaneState | null, over: Partial<PaneInfo> = {}) => hostWith([windowOf('@1', [pane('%1', state, over)])]);
+
+test('the state of an Inbox task: launching, failed or queued', () => {
+  assert.deepEqual(taskState(task('linux-box', { launching: true }), undefined), { state: 'launching' });
+  assert.deepEqual(taskState(task('linux-box', { error: 'No existe la carpeta' }), showing('busy')), { state: 'failed' });
+  assert.deepEqual(taskState(task('linux-box'), showing('busy')), { state: 'queued' });
+  // Waiting in the queue for its machine is still being queued, not offline.
+  assert.deepEqual(taskState(task('linux-box', { waiting: 'linux-box no está conectada' }), showing(null, {})), { state: 'queued' });
+});
+
+test('the state of a task in Doing is that of its pane, with since when it has it', () => {
+  const states: [PaneState, TaskState][] = [
+    ['question', 'question'],
+    ['attention', 'permission'],
+    ['done', 'finished'],
+    ['idle', 'seen'],
+    ['busy', 'working'],
+  ];
+  for (const [shown, state] of states) assert.deepEqual(taskState(inWindow(), showing(shown, { since: 500 })), { state, since: 500 });
+  assert.deepEqual(taskState(inWindow(), showing('busy')), { state: 'working' });
+});
+
+test('a task whose window the hub cannot find is lost', () => {
+  const lost = { state: 'lost' };
+  assert.deepEqual(taskState(inWindow({ windowLost: true }), showing('busy')), lost);
+  assert.deepEqual(taskState(inWindow(), hostWith([windowOf('@2', [pane('%2', 'busy')])])), lost);
+  // Another tmux server: a window of the same id is not the task's.
+  assert.deepEqual(taskState(inWindow(), { ...showing('busy'), serverPid: 200 }), lost);
+  assert.deepEqual(taskState(inWindow(), { ...showing('busy'), serverPid: undefined }), lost);
+  assert.deepEqual(taskState(inWindow({ window: undefined }), showing('busy')), lost);
+});
+
+test('a task whose machine does not answer is offline, whatever its window', () => {
+  const offline = { state: 'offline' };
+  assert.deepEqual(taskState(inWindow(), { ...showing('question'), status: 'error' }), offline);
+  assert.deepEqual(taskState(inWindow({ windowLost: true }), { ...showing('busy'), status: 'connecting' }), offline);
+  assert.deepEqual(taskState(inWindow(), undefined), offline);
+});
+
+test('a task whose own pane is gone or says nothing takes the state of its window', () => {
+  const other = hostWith([windowOf('@1', [pane('%9', 'busy', { since: 700 })], 'busy')]);
+  assert.deepEqual(taskState(inWindow(), other), { state: 'working', since: 700 });
+  const split = hostWith([windowOf('@1', [pane('%1', null), pane('%2', 'attention', { since: 800 })], 'attention')]);
+  assert.deepEqual(taskState(inWindow(), split), { state: 'permission', since: 800 });
+});
+
+test('a task in Done, and a window with no agent state, have no state', () => {
+  assert.equal(taskState(inWindow({ column: 'done' }), showing('question')), null);
+  assert.equal(taskState(inWindow(), showing(null)), null);
+  assert.equal(taskState(inWindow(), showing('ssh')), null);
+});
+
+test("a task's window and pane are found only where the task launched them", () => {
+  const host = showing('busy');
+  const found = taskWindow(inWindow(), host);
+  assert.equal(found?.session.name, 'shop');
+  assert.equal(found?.window.id, '@1');
+  assert.equal(found?.pane?.id, '%1');
+  assert.equal(taskWindow(inWindow(), { ...host, serverPid: 200 }), null);
+  assert.equal(taskWindow(inWindow({ windowLost: true }), host), null);
+  assert.equal(taskWindow(inWindow(), { ...host, status: 'error' }), null);
+});
+
+// The sessions: the tasks the hub writes by itself for the windows with an agent that no task launched.
+
+const withAgent = (id: string, state: PaneState | null = 'busy', over: Partial<PaneInfo> = {}) => pane(id, state, { agent: 'claude', ...over });
+
+/** A task the hub wrote for the window `@n` of the tmux server 100. */
+const session = (window: string, over: Partial<BoardTask> = {}) =>
+  inWindow({ origin: { kind: 'session', title: 'claude' }, window: { session: '$1', space: 'shop', window, windowName: 'claude', pane: '%1', serverPid: 100 }, ...over });
+
+/** A machine with a second space, `web`, after `shop`. */
+const twoSpaces = (shop: WindowInfo[], web: WindowInfo[]): HostInfo => {
+  const host = hostWith(shop);
+  host.sessions.push({ id: '$2', name: 'web', created: 2, num: 2, icon: '', attached: 0, windows: web });
+  return host;
+};
+const given = (tasks: BoardTask[], machine: HostInfo) => newSessions(tasks, 'linux-box', machine).map((a) => [a.session.name, a.window.id, a.pane.id]);
+
+test('a window with an agent gets a session, once however many spaces list it, and a window with a shell none', () => {
+  const linked = windowOf('@1', [withAgent('%1')]);
+  const machine = twoSpaces([linked, windowOf('@2', [pane('%2', null)])], [linked, windowOf('@3', [pane('%3', null), withAgent('%4', 'idle')])]);
+  assert.deepEqual(given([], machine), [
+    ['shop', '@1', '%1'],
+    ['web', '@3', '%4'],
+  ]);
+});
+
+test('a window of a task in any column gets no session; one of another machine or tmux server is not that task\'s', () => {
+  const machine = hostWith(['@1', '@2', '@3', '@4', '@5'].map((id, i) => windowOf(id, [withAgent(`%${i + 1}`)])));
+  const of = (window: string, serverPid: number | null) => ({ session: '$1', space: 'shop', window, windowName: 'claude', pane: '%9', serverPid });
+  const tasks = [
+    inWindow({ window: of('@1', 100) }),
+    inWindow({ window: of('@2', 100), column: 'done' }),
+    // Launched before the hub had read the server's pid: its window all the same.
+    inWindow({ window: of('@3', null) }),
+    task('mac', { column: 'doing', window: of('@4', 100) }),
+    inWindow({ window: of('@5', 99), windowLost: true }),
+  ];
+  assert.deepEqual(given(tasks, machine).map(([, window]) => window), ['@4', '@5']);
+});
+
+test('a machine that does not answer, or whose tmux server the hub does not know, gets no session', () => {
+  const machine = hostWith([windowOf('@1', [withAgent('%1')])]);
+  for (const over of [{ status: 'error' as const }, { status: 'connecting' as const }, { serverPid: undefined }])
+    assert.deepEqual(given([], { ...machine, ...over }), [], JSON.stringify(over));
+});
+
+test("a session speaks for the most urgent agent of its window, the first one on a tie; a launched task for its own pane", () => {
+  const panes = (...list: PaneInfo[]) => hostWith([windowOf('@1', list, 'question')]);
+  const spoken = (t: BoardTask, machine: HostInfo) => taskWindow(t, machine)?.pane?.id;
+  const one = panes(withAgent('%1', 'busy'), withAgent('%2', 'question'), pane('%3', 'ssh'));
+  assert.equal(spoken(session('@1'), one), '%2');
+  assert.deepEqual(taskState(session('@1'), one), { state: 'question' });
+  assert.equal(spoken(inWindow(), one), '%1');
+  assert.equal(spoken(session('@1'), panes(withAgent('%1', 'busy'), withAgent('%2', 'busy'))), '%1');
+  // An agent that says nothing is after one that says anything, and a shell is no agent.
+  assert.equal(spoken(session('@1'), panes(withAgent('%1', null), withAgent('%2', 'idle'))), '%2');
+  assert.equal(spoken(session('@1'), panes(pane('%1', null))), undefined);
+});
+
+test('the panel talks to the agent the card speaks for while nothing is drafted for another', () => {
+  const two = hostWith([windowOf('@1', [withAgent('%1', 'busy'), withAgent('%2', 'question')], 'question')]);
+  const talk = (drafted: string[]) => {
+    const { pane, to, gone } = talkPane(session('@1'), two, drafted);
+    return { pane: pane?.id, to, gone };
+  };
+  assert.deepEqual(talk([]), { pane: '%2', to: '%2', gone: [] });
+  // Something not sent for the other one holds it, whatever starts to ask.
+  assert.deepEqual(talk(['%1']), { pane: '%1', to: '%1', gone: [] });
+  // With something for both, the one written last.
+  assert.deepEqual(talk(['%2', '%1']), { pane: '%1', to: '%1', gone: [] });
+  assert.deepEqual(talk(['%1', '%2']), { pane: '%2', to: '%2', gone: [] });
+});
+
+test('what was drafted for an agent that is no longer there does not hold the panel, and is told apart', () => {
+  const machine = hostWith([windowOf('@1', [pane('%1', null), withAgent('%2', 'busy')], 'busy')]);
+  const { pane: shown, to, gone } = talkPane(session('@1'), machine, ['%1', '%9']);
+  assert.deepEqual({ pane: shown?.id, to, gone }, { pane: '%2', to: '%2', gone: ['%1', '%9'] });
+});
+
+test('with no agent to talk to, a text stays with the pane it was written for, and nothing is told gone', () => {
+  const talk = (t: BoardTask, machine: HostInfo, drafted: string[]) => {
+    const { pane: shown, to, gone } = talkPane(t, machine, drafted);
+    return { pane: shown?.id, to, gone };
+  };
+  const shells = hostWith([windowOf('@1', [pane('%2', null)], null)]);
+  assert.deepEqual(talk(session('@1'), shells, ['%2']), { pane: undefined, to: '%2', gone: [] });
+  const away = hostWith([windowOf('@1', [withAgent('%2')])], { status: 'error' });
+  assert.deepEqual(talk(session('@1'), away, ['%2']), { pane: undefined, to: '%2', gone: [] });
+  // With nothing written, the pane the task was last read from: the hub says why it takes nothing.
+  assert.deepEqual(talk(session('@1'), away, []), { pane: undefined, to: '%1', gone: [] });
+});
+
+/** A session's window with an agent in each of these states, `%1`, `%2`…, its own state the most urgent of them. */
+const agents = (...states: (PaneState | null)[]): HostInfo => hostWith([windowOf('@1', states.map((state, i) => withAgent(`%${i + 1}`, state)), mostUrgent(states))]);
+
+/** The detail of that session, which gives talkPane back the finished turn it has been showing. */
+function detail(drafted: string[] = []) {
+  const t = session('@1');
+  let finished: string | undefined;
+  return (machine: HostInfo) => {
+    const talk = talkPane(t, machine, drafted, finished);
+    finished = talk.finished;
+    return talk.pane?.id;
+  };
+}
+
+test('the detail stays on the agent whose finished turn it shows once that turn counts as seen', () => {
+  const on = detail();
+  assert.equal(on(agents('done', 'done')), '%1');
+  assert.equal(on(agents('idle', 'done')), '%1');
+  assert.equal(on(agents('idle', 'done')), '%1');
+  // A detail opened now has shown nothing yet.
+  assert.equal(detail()(agents('idle', 'done')), '%2');
+});
+
+test('the detail goes to the agent that finishes beside one at work, and stays on it', () => {
+  const on = detail();
+  assert.equal(on(agents('busy', 'busy')), '%1');
+  assert.equal(on(agents('busy', 'done')), '%2');
+  assert.equal(on(agents('busy', 'idle')), '%2');
+  // Another one finishing does not take it away, even the one before it in the window.
+  assert.equal(on(agents('done', 'idle')), '%2');
+});
+
+test('the detail leaves a seen turn for good once its agent works or goes, or another one asks', () => {
+  const left: [string, HostInfo][] = [
+    ['it works again', agents('busy', 'done')],
+    ['its state is gone', agents(null, 'done')],
+    ['its agent is gone', hostWith([windowOf('@1', [pane('%1', null), withAgent('%2', 'done')], 'done')])],
+    ['its pane is gone', hostWith([windowOf('@1', [withAgent('%2', 'done')], 'done')])],
+    ['another one asks', agents('idle', 'question')],
+    ['another one asks permission', agents('idle', 'attention')],
+  ];
+  for (const [why, machine] of left) {
+    const on = detail();
+    on(agents('done', 'done'));
+    assert.equal(on(machine), '%2', why);
+    // Back to a seen turn beside another finished one: what it showed before holds nothing.
+    assert.equal(on(agents('idle', 'done')), '%2', why);
+  }
+});
+
+test('a turn the detail never showed as finished does not hold it', () => {
+  const on = detail();
+  assert.equal(on(agents('idle', 'busy')), '%2');
+  assert.equal(on(agents('idle', 'idle')), '%1');
+  assert.equal(on(agents('idle', 'done')), '%2');
+});
+
+test('a machine that stops answering for a while does not make the detail forget the turn it shows', () => {
+  const on = detail();
+  on(agents('done', 'done'));
+  assert.equal(on({ ...agents('idle', 'done'), status: 'error' }), undefined);
+  assert.equal(on(agents('idle', 'done')), '%1');
+});
+
+test('something not sent holds the detail before the finished turn it shows does', () => {
+  const t = session('@1');
+  assert.equal(talkPane(t, agents('idle', 'busy'), ['%2'], '%1').pane?.id, '%2');
+  assert.equal(talkPane(t, agents('idle', 'question'), ['%1'], '%1').pane?.id, '%1');
+});
+
+test("a launched task's panel talks to its own pane, whatever else runs in its window", () => {
+  const two = hostWith([windowOf('@1', [withAgent('%1', 'busy'), withAgent('%2', 'question')], 'question')]);
+  assert.equal(talkPane(inWindow(), two, ['%2']).pane?.id, '%1');
+  const closed = hostWith([windowOf('@1', [withAgent('%2', 'busy')])]);
+  const { pane: shown, to, gone } = talkPane(inWindow(), closed, ['%1']);
+  assert.deepEqual({ pane: shown?.id, to, gone }, { pane: undefined, to: '%1', gone: [] });
+  // Nor does a finished turn of another one hold it.
+  assert.equal(talkPane(inWindow(), agents('idle', 'done'), [], '%2').pane?.id, '%1');
+});
+
+test("the hub reads the question of every agent of a session's window that waits, and of a launched task's own only", () => {
+  const asks = (t: BoardTask, machine: HostInfo) => askingPanes(t, machine).map((p) => p.id);
+  const panes = hostWith([windowOf('@1', [withAgent('%1', 'question'), withAgent('%2', 'attention'), withAgent('%3', 'busy'), pane('%4', 'question')], 'question')]);
+  assert.deepEqual(asks(session('@1'), panes), ['%1', '%2']);
+  assert.deepEqual(asks(inWindow(), panes), ['%1']);
+  assert.deepEqual(asks(inWindow(), hostWith([windowOf('@1', [withAgent('%1', 'busy'), withAgent('%2', 'question')], 'question')])), []);
+  assert.deepEqual(asks(session('@1', { column: 'done' }), panes), []);
+  // The pane a card speaks for stands for its window's state, as the card does.
+  assert.deepEqual(asks(inWindow(), hostWith([windowOf('@1', [withAgent('%1', null), pane('%2', 'question')], 'question')])), ['%1']);
+});
+
+test("another agent of a window has its own state and time, not the card's", () => {
+  const machine = hostWith([windowOf('@1', [withAgent('%1', 'busy', { since: 10 }), withAgent('%2', 'question', { since: 20 }), withAgent('%3', null)], 'question')]);
+  const of = (pane?: string) => taskState(session('@1'), machine, pane);
+  assert.deepEqual(of(), { state: 'question', since: 20 });
+  assert.deepEqual(of('%2'), { state: 'question', since: 20 });
+  assert.deepEqual(of('%1'), { state: 'working', since: 10 });
+  assert.equal(of('%3'), null);
+});
+
+test('what another agent than the one shown waits for is told, a question before a permission', () => {
+  const t = session('@1');
+  const machine = hostWith([windowOf('@1', [withAgent('%1', 'busy'), withAgent('%2', 'attention'), withAgent('%3', 'question')], 'question')]);
+  const nothing = new Set<string>();
+  assert.equal(otherWaits(t, machine, '%1', nothing), 'question');
+  assert.equal(otherWaits(t, machine, '%3', nothing), 'permission');
+  // One whose mark outlived what it asked waits for nothing.
+  assert.equal(otherWaits(t, machine, '%1', new Set([paneKey(t.id, '%3')])), 'permission');
+  assert.equal(otherWaits(t, machine, '%1', new Set([paneKey(t.id, '%2'), paneKey(t.id, '%3')])), undefined);
+  // The one shown is not another one, and a launched task has only its own.
+  assert.equal(otherWaits(t, hostWith([windowOf('@1', [withAgent('%1', 'question')], 'question')]), '%1', nothing), undefined);
+  assert.equal(otherWaits(inWindow(), machine, '%1', nothing), undefined);
+});
+
+test("a session's detail tells of another agent's finished turn, when none of the others asks", () => {
+  const t = session('@1');
+  const nothing = new Set<string>();
+  assert.equal(otherWaits(t, agents('idle', 'done'), '%1', nothing), 'finished');
+  assert.equal(otherWaits(t, agents('question', 'done'), '%1', nothing), 'finished');
+  assert.equal(otherWaits(t, agents('idle', 'done', 'question'), '%1', nothing), 'question');
+  assert.equal(otherWaits(t, agents('idle', 'done', 'attention'), '%1', nothing), 'permission');
+  // One whose mark outlived what it asked leaves the finished one to be told.
+  assert.equal(otherWaits(t, agents('idle', 'done', 'question'), '%1', new Set([paneKey(t.id, '%3')])), 'finished');
+  // The one shown is not another one, a seen turn waits for nothing, and a shell is no agent.
+  assert.equal(otherWaits(t, agents('done', 'idle'), '%1', nothing), undefined);
+  assert.equal(otherWaits(t, hostWith([windowOf('@1', [withAgent('%1', 'idle'), pane('%2', 'done')], 'done')]), '%1', nothing), undefined);
+  assert.equal(otherWaits(inWindow(), agents('idle', 'done'), '%1', nothing), undefined);
+  assert.equal(otherWaits(session('@1', { column: 'done' }), agents('idle', 'done'), '%1', nothing), undefined);
+});
+
+test('a session is left to its own rules by those of the launched windows', () => {
+  const machine = { status: 'ok' as const, serverPid: 200, windows: new Set<string>() };
+  assert.deepEqual(windowChanges([session('@1')], 'linux-box', machine), { done: [], lost: [], found: [] });
+});
+
+test('a task in Done whose window is open with an agent is neither removed nor expired, nor expired while its machine does not answer', () => {
+  const now = 1_000_000_000_000;
+  const old = { column: 'done' as const, doneAt: now - DONE_KEEP_MS - 60_000 };
+  const open = hostWith([windowOf('@1', [withAgent('%5', 'idle')]), windowOf('@2', [pane('%2', null)])]);
+  const launchedThere = inWindow(old);
+  const written = session('@1', old);
+  const shell = session('@2', old);
+  const closed = session('@3', old);
+  const all = [launchedThere, written, shell, closed];
+  assert.deepEqual(all.map((t) => openWithAgent(t, open)), [true, true, false, false]);
+  assert.deepEqual(expiredDone(all, now, () => open), [shell.id, closed.id]);
+  // Another tmux server has none of them, and a machine taken out of the panel has no window.
+  assert.deepEqual(expiredDone(all, now, () => ({ ...open, serverPid: 200 })), all.map((t) => t.id));
+  assert.deepEqual(expiredDone(all, now, () => undefined), all.map((t) => t.id));
+  // What a machine that does not answer has open is not known.
+  assert.deepEqual(expiredDone(all, now, () => ({ ...open, status: 'error' })), []);
+  assert.equal(openWithAgent(written, { ...open, status: 'error' }), false);
+});
+
+test('the owner is waited for on a question, a permission, a finished turn, a failed launch and a lost window', () => {
+  const all: TaskState[] = ['launching', 'queued', 'failed', 'question', 'permission', 'answered', 'finished', 'seen', 'working', 'lost', 'offline'];
+  assert.deepEqual(all.filter(waitsForOwner), ['failed', 'question', 'permission', 'finished', 'lost']);
+});
+
+test('a question or permission mark whose agent asks nothing any more is answered, with no time of its own', () => {
+  assert.deepEqual(withAnswered({ state: 'question', since: 5 }, true), { state: 'answered' });
+  assert.deepEqual(withAnswered({ state: 'permission', since: 5 }, true), { state: 'answered' });
+  assert.deepEqual(withAnswered({ state: 'permission', since: 5 }, false), { state: 'permission', since: 5 });
+  // What was said of an earlier mark says nothing of the one there is now.
+  assert.deepEqual(withAnswered({ state: 'finished', since: 9 }, true), { state: 'finished', since: 9 });
+  assert.equal(withAnswered(null, true), null);
+});
+
+/** The tasks and their states, for boardOrder. */
+function boardOf(entries: [BoardTask, TaskState | null, number?][]) {
+  const states = new Map<string, TaskStatus | null>(entries.map(([t, state, since]) => [t.id, state ? { state, ...(since === undefined ? {} : { since }) } : null]));
+  return boardOrder(
+    entries.map(([t]) => t),
+    states,
+  );
+}
+const ids = (list: BoardTask[]) => list.map((t) => t.id);
+
+test('the Inbox shows what could not launch first, and the rest in the order of the queue', () => {
+  const second = task('linux-box', { addedAt: 20 });
+  const failed = task('linux-box', { addedAt: 30, error: 'x' });
+  const first = task('linux-box', { addedAt: 10, launching: true });
+  const order = boardOf([
+    [second, 'queued'],
+    [failed, 'failed'],
+    [first, 'launching'],
+  ]);
+  assert.deepEqual(ids(order.inbox), ids([failed, first, second]));
+});
+
+test('Doing shows who waits first, then who works, who was seen and who cannot be told', () => {
+  const at = (doingAt: number) => inWindow({ doingAt });
+  const offline = at(1);
+  const unknown = at(2);
+  const seen = at(3);
+  const workingLater = at(5);
+  const working = at(4);
+  const question = at(6);
+  const order = boardOf([
+    [offline, 'offline'],
+    [unknown, null],
+    [seen, 'seen'],
+    [workingLater, 'working', 1],
+    [working, 'working', 2],
+    [question, 'question'],
+  ]);
+  assert.deepEqual(ids(order.doing), ids([question, working, workingLater, seen, unknown, offline]));
+});
+
+test('an answered task does not wait, and goes first among those that do not', () => {
+  const at = (doingAt: number) => inWindow({ doingAt });
+  const working = at(1);
+  const seen = at(2);
+  const answered = at(3);
+  const question = at(4);
+  const order = boardOf([
+    [working, 'working'],
+    [seen, 'seen'],
+    [answered, 'answered'],
+    [question, 'question'],
+  ]);
+  assert.deepEqual(ids(order.waiting), ids([question]));
+  assert.deepEqual(ids(order.doing), ids([question, answered, working, seen]));
+});
+
+test('Done shows the last one that got there first', () => {
+  const old = task('linux-box', { column: 'done', doneAt: 100 });
+  const recent = task('linux-box', { column: 'done', doneAt: 200 });
+  assert.deepEqual(ids(boardOf([[old, null], [recent, null]]).done), ids([recent, old]));
+});
+
+test('who waits goes by urgency and, inside each, by who has waited longest', () => {
+  const lost = inWindow();
+  const failed = task('linux-box', { error: 'x' });
+  const finished = inWindow();
+  const permission = inWindow();
+  const questionNew = inWindow();
+  const questionOld = inWindow();
+  const working = inWindow();
+  const order = boardOf([
+    [lost, 'lost'],
+    [failed, 'failed'],
+    [working, 'working', 1],
+    [finished, 'finished', 100],
+    [permission, 'permission', 50],
+    [questionNew, 'question', 900],
+    [questionOld, 'question', 300],
+  ]);
+  assert.deepEqual(ids(order.waiting), ids([questionOld, questionNew, permission, finished, failed, lost]));
+  // Each column shows its own in that order.
+  assert.deepEqual(ids(order.doing), ids([questionOld, questionNew, permission, finished, lost, working]));
+});
+
+test('a state the hub did not see begin has waited longer than any it did', () => {
+  const seenBegin = inWindow();
+  const before = inWindow();
+  assert.deepEqual(ids(boardOf([[seenBegin, 'finished', 100], [before, 'finished']]).waiting), ids([before, seenBegin]));
+});
+
+test('tasks that failed to launch or lost their window keep the order they came in', () => {
+  const later = task('linux-box', { addedAt: 2000, error: 'x' });
+  const sooner = task('linux-box', { addedAt: 1000, error: 'x' });
+  const lostLater = inWindow({ doingAt: 2000 });
+  const lostSooner = inWindow({ doingAt: 1000 });
+  const order = boardOf([
+    [later, 'failed'],
+    [sooner, 'failed'],
+    [lostLater, 'lost'],
+    [lostSooner, 'lost'],
+  ]);
+  assert.deepEqual(ids(order.waiting), ids([sooner, later, lostSooner, lostLater]));
+});
+
+test('the arrows go through who waits, both ways, going round at the ends', () => {
+  const all = ['a', 'b', 'c'];
+  assert.equal(stepWaiting(all, all, 'a', 1), 'b');
+  assert.equal(stepWaiting(all, all, 'c', 1), 'a');
+  assert.equal(stepWaiting(all, all, 'a', -1), 'c');
+  assert.equal(stepWaiting(all, all, 'b', -1), 'a');
+});
+
+test('from a task that no longer waits, the arrows go on from the place it had', () => {
+  const walked = ['a', 'b', 'c', 'd'];
+  const waiting = ['a', 'c', 'd'];
+  assert.equal(stepWaiting(walked, waiting, 'b', 1), 'c');
+  assert.equal(stepWaiting(walked, waiting, 'b', -1), 'a');
+  assert.equal(stepWaiting(walked, ['a', 'c'], 'd', 1), 'a');
+});
+
+test('the current order does not move the place the arrows walk', () => {
+  assert.equal(stepWaiting(['a', 'b', 'c'], ['c', 'a', 'b'], 'a', 1), 'b');
+});
+
+test('tasks that started waiting meanwhile come after those that were there', () => {
+  const walked = ['a', 'b'];
+  // «z» is now the most urgent one.
+  const waiting = ['z', 'a', 'b', 'y'];
+  assert.equal(stepWaiting(walked, waiting, 'a', 1), 'b');
+  assert.equal(stepWaiting(walked, waiting, 'b', 1), 'z');
+  assert.equal(stepWaiting(walked, waiting, 'z', 1), 'y');
+  assert.equal(stepWaiting(walked, waiting, 'y', 1), 'a');
+  assert.equal(stepWaiting(walked, waiting, 'a', -1), 'y');
+});
+
+test('from a task that never waited, the arrows open the most urgent one, or the last going back', () => {
+  assert.equal(stepWaiting(['b', 'a'], ['a', 'b'], 'x', 1), 'a');
+  assert.equal(stepWaiting(['b', 'a'], ['a', 'b'], 'x', -1), 'b');
+});
+
+test('with no other task that waits, the arrows open nothing', () => {
+  assert.equal(stepWaiting(['a'], ['a'], 'a', 1), null);
+  assert.equal(stepWaiting(['a', 'b'], ['a'], 'a', -1), null);
+  assert.equal(stepWaiting(['a', 'b'], [], 'a', 1), null);
+  assert.equal(stepWaiting([], [], 'x', -1), null);
+  // One waits, and it is not the open one.
+  assert.equal(stepWaiting(['a'], ['a'], 'x', 1), 'a');
+});
+
+// The view the open detail of a task sends, by which a finished turn counts as seen.
+
+const viewing = (t: BoardTask, machine: HostInfo | undefined, on = talkPane(t, machine, []).pane?.id) => detailView(t, machine, on);
+const seeing = (paneId: string) => ({ host: 'linux-box', session: '$1', window: '@1', pane: paneId });
+
+test("the detail of a launched task shows its own pane, whatever the window's other agents did", () => {
+  const machine = hostWith([windowOf('@1', [withAgent('%1', 'done'), withAgent('%2', 'done')], 'done')]);
+  assert.deepEqual(viewing(inWindow(), machine), seeing('%1'));
+  // A pane at work beside one that finished: the finished one is not the one looked at.
+  assert.deepEqual(viewing(inWindow(), hostWith([windowOf('@1', [withAgent('%1', 'busy'), withAgent('%2', 'done')], 'done')])), seeing('%1'));
+});
+
+test("the detail of a session's window with two agents shows the one it is on", () => {
+  const machine = hostWith([windowOf('@1', [withAgent('%1', 'done'), withAgent('%2', 'done'), withAgent('%3', null)], 'done')]);
+  assert.deepEqual(viewing(session('@1'), machine), seeing('%1'));
+  assert.deepEqual(viewing(session('@1'), machine, '%2'), seeing('%2'));
+  // Another agent than the card's with no state says nothing of the window's: it is the one shown.
+  assert.deepEqual(viewing(session('@1'), machine, '%3'), seeing('%3'));
+});
+
+test('a launched task whose own pane says nothing shows the pane whose turn the detail tells of', () => {
+  const machine = hostWith([windowOf('@1', [pane('%1', null), withAgent('%2', 'done')], 'done')]);
+  assert.deepEqual(viewing(inWindow(), machine), seeing('%2'));
+});
+
+test("a task whose pane closed shows the pane with its window's state, or else the window's active one", () => {
+  const done = hostWith([windowOf('@1', [withAgent('%8', 'busy'), withAgent('%9', 'done')], 'done')]);
+  assert.deepEqual(viewing(inWindow(), done), seeing('%9'));
+  const shells = hostWith([windowOf('@1', [pane('%8', null), pane('%9', null, { active: true })], null)]);
+  assert.deepEqual(viewing(inWindow(), shells), seeing('%9'));
+  // The pane the detail was on closed: it is on the card's again.
+  assert.deepEqual(viewing(session('@1'), done, '%1'), seeing('%9'));
+});
+
+test('a detail out of Doing, or of a machine that does not answer, shows no pane', () => {
+  const machine = showing('done');
+  assert.equal(viewing(inWindow({ column: 'done' }), machine), null);
+  assert.equal(viewing(task('linux-box'), machine), null);
+  assert.equal(viewing(inWindow(), { ...machine, status: 'error' }), null);
+  assert.equal(viewing(inWindow(), undefined), null);
+  assert.equal(viewing(inWindow({ windowLost: true }), machine), null);
 });

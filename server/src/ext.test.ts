@@ -346,7 +346,7 @@ test(
   withHome(async (home) => {
     const mac = fakeHost(home, [], [{ id: '$3', name: 'shop' }]);
     const off = fakeHost(home, [], [], 'error');
-    const out = await extTargets([mac, off], () => ({ folders: [], command: 'agy' }));
+    const out = await extTargets([mac, off], () => ({ folders: [], command: 'agy' }), () => ({ running: 0, limit: 10 }));
     assert.equal(out.tempTasks, true);
     // The extension offers only these: pins the ids of the payload.
     assert.deepEqual(out.agents, ['claude', 'agy', 'copilot']);
@@ -355,6 +355,16 @@ test(
     assert.equal(out.hosts[1].folders, undefined);
     // A machine with no folders is a target of the temporary folder all the same: tempTasks is the hub's, not a machine's.
     assert.deepEqual(Object.keys(out).sort(), ['agents', 'hosts', 'tempTasks']);
+  }),
+);
+
+test(
+  'the targets answer each machine with its tasks in course and its limit, one that does not answer too',
+  withHome(async (home) => {
+    const mac = fakeHost(home, []);
+    const off = fakeHost(home, [], [], 'error');
+    const out = await extTargets([mac, off], () => ({ folders: [], command: '' }), (id) => (id === 'mac' ? { running: 4, limit: 4 } : { running: 0, limit: 10 }));
+    assert.deepEqual(out.hosts.map((h) => [h.status, h.running, h.limit]), [['ok', 4, 4], ['error', 4, 4]]);
   }),
 );
 
@@ -395,6 +405,18 @@ test('an email task first asks the agent to rename its window after the subject,
     'Antes de nada, cambia el nombre de la ventana de tmux en la que estás por un resumen del título de este correo: ' +
       '«Factura de diciembre». De 30 caracteres como máximo. ' +
       `Ejecuta: tmux rename-window -t "$TMUX_PANE" '<resumen>'`,
+  );
+});
+
+test('a task written by hand first asks the agent to rename its window after its title, and then to mark it done (pins the instructions)', () => {
+  assert.equal(
+    withInstructions('Quita los avisos del build', { kind: 'own', title: 'Quita los avisos del build' }, TASK_DONE_KIT),
+    'Antes de nada, cambia el nombre de la ventana de tmux en la que estás por un resumen del título de esta tarea: ' +
+      '«Quita los avisos del build». De 30 caracteres como máximo. ' +
+      `Ejecuta: tmux rename-window -t "$TMUX_PANE" '<resumen>'` +
+      '\n\nCuando hayas terminado la tarea por completo, y no antes, márcala como hecha en el tablero de twb. ' +
+      `Ejecuta: "$(tmux show-options -gqv @twb_kit_dir)/host-kit/tmux-window-title.sh" task-done` +
+      '\n\nQuita los avisos del build',
   );
 });
 

@@ -14,6 +14,7 @@ import { route } from '../router';
 import { accountsInfo, dialog, dialogStep, dismissToast, hosts, hubSettings, multiHost, openFolderSettings, spacePaletteOf, toast, toasts, type Dialog, wsStatus } from '../state';
 import { AgentMessageDialog } from './AgentMessage';
 import { AgentPicker } from './AgentPicker';
+import { MachineLoad } from './MachineLoad';
 import { Mascot } from './Mascot';
 import { BaseBranchSelect } from './BaseBranch';
 import { GeminiLoginDialog } from './GeminiAccounts';
@@ -907,9 +908,9 @@ function useDialogStep(back: () => void, depth = 1): void {
 
 /**
  * «¿En qué máquina?», which a dialog of several asks for «Otra carpeta», «Temporal» and «Vacío»,
- * and for a row, a «＋» or a «⋯» that several machines share, with each one's path. Escape, a tap
- * outside, dragging it down or the phone's back button go back to the list, as «Atrás» does,
- * keeping the search.
+ * and for a row, a «＋» or a «⋯» that several machines share, with each one's path and its tasks
+ * in course. Escape, a tap outside, dragging it down or the phone's back button go back to the
+ * list, as «Atrás» does, keeping the search.
  */
 function MachineStep(props: {
   subtitle: string;
@@ -931,6 +932,9 @@ function MachineStep(props: {
               <span class="project-text">
                 <span class="project-name">{host.name}</span>
                 {hint && <span class="project-hint">{hint}</span>}
+                <span class="project-hint">
+                  <MachineLoad host={host.id} />
+                </span>
               </span>
             </button>
           </li>

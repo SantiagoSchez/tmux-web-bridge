@@ -120,6 +120,47 @@ test('a question gives its options without the write-in row, which a number cann
   assert.deepEqual(prompt?.identity.split('\n'), ['Question 1/1: Do you prefer red or blue?', '  1. Red', '  2. Blue']);
 });
 
+const GRANT = [
+  'Yes, run command',
+  "Yes, and always allow in this conversation for commands that start with 'touch'",
+  "Yes, and always allow for commands that start with 'touch' (Persist to settings.json)",
+  'No, cancel',
+];
+
+/** A capture as the hub reads it for a menu, and with its styles. */
+const readings = (name: string) => [plainScreen(name, 'agy').join('\n'), capture(name, 'agy')];
+
+test('an option agy writes in several rows is read whole, with what it allows', () => {
+  for (const name of ['permission-wrapped-80', 'permission-wrapped-36']) {
+    for (const screen of readings(name)) assert.deepEqual(agy.parseChoices(screen)?.choices.map((c) => c.label), GRANT, name);
+  }
+});
+
+test('the options of a question keep the words agy wraps, joined again where it cut one in two', () => {
+  for (const name of ['question-wrapped-80', 'question-wrapped-40']) {
+    for (const screen of readings(name)) {
+      const prompt = agy.parseChoices(screen);
+      assert.deepEqual(
+        prompt?.choices.map((c) => c.label),
+        [
+          'Keep the current layout and only move the header of the shop page to the top so that nothing else changes for the customers',
+          'Rewrite /home/dev/shop/packages/storefront/src/components/checkout/PaymentMethodSelector.tsx from scratch',
+          'No',
+        ],
+        name,
+      );
+      assert.equal(prompt?.freeRow?.key, '4', name);
+    }
+  }
+});
+
+test('the rest of a wrapped last option is part of its label and of the question', () => {
+  const screen = plainScreen('question-wrapped-80', 'agy').join('\n');
+  const wrapped = (rest: string) => agy.parseChoices(screen.replace(/^ {2}3\. No */m, `  3. No, and leave it as it is until the\n${rest}`));
+  assert.equal(wrapped('next turn')?.choices[2]?.label, 'No, and leave it as it is until the next turn');
+  assert.notEqual(wrapped('next turn')?.identity, wrapped('next week')?.identity);
+});
+
 test('a screen with only the input box has no menu', () => {
   assert.equal(agy.parseChoices(plainScreen('typed', 'agy').join('\n')), null);
   assert.equal(agy.parseChoices(plainScreen('empty', 'agy').join('\n')), null);
@@ -194,4 +235,64 @@ test('agy trusts the folder it is given for its session only, with --settings, a
 test('the folder agy trusts is one quoted word: a quote in its name does not leave the JSON', () => {
   const line = agy.launch({ command: 'agy', skipPermissions: false, trust: "/tmp/it's" });
   assert.equal(line, `agy --mode auto --settings '{"trustedWorkspaces":["/tmp/it'\\''s"]}'`);
+});
+
+const menu = (name: string) => agy.parseChoices(plainScreen(name, 'agy').join('\n'));
+const field = (name: string) => agy.freeAnswer!.read(capture(name, 'agy'));
+
+test('a numbered list written in the field is its text, not a menu under the question’s', () => {
+  const prompt = menu('question-free-list');
+  assert.deepEqual(prompt?.choices.map((c) => c.label), ['A', 'B']);
+  assert.deepEqual(prompt?.freeRow, { key: '3', selected: true, away: 0 });
+  assert.equal(prompt?.question, 'Question 1/1: Pregunta ocho');
+  assert.deepEqual(field('question-free-list'), { text: 'haz esto:\n1. uno\n2. dos' });
+});
+
+test('what is written in the field is no menu on the screen with its styles either, as the hub reads it', () => {
+  assert.deepEqual(agy.parseChoices(capture('question-free-list', 'agy')), menu('question-free-list'));
+});
+
+test("a question's «Write-in...» row is reported apart, with the digit that reaches it", () => {
+  assert.deepEqual(menu('question')!.freeRow, { key: '3', selected: false, away: 2 });
+  assert.deepEqual(menu('question-free-open')!.freeRow, { key: '3', selected: true, away: 0 });
+  assert.equal(menu('permission')!.freeRow, undefined);
+});
+
+test('a question with several answers: each option with its mark', () => {
+  const prompt = menu('question-multi-checked')!;
+  assert.equal(prompt.multiple, true);
+  assert.deepEqual(
+    prompt.choices.map((c) => [c.key, c.checked]),
+    [
+      ['1', false],
+      ['2', true],
+      ['3', false],
+    ],
+  );
+  assert.equal(prompt.freeRow?.key, '4');
+});
+
+test('the field reads as closed until it opens, as empty on blank rows, and then what it holds', () => {
+  assert.equal(field('question'), null);
+  assert.equal(field('question-multi-checked'), null);
+  assert.equal(field('permission'), null);
+  assert.deepEqual(field('question-free-open'), { text: '' });
+  // Only its last rows: the first line is out of sight.
+  assert.deepEqual(field('question-free-typed'), { text: 'segunda línea; con "comillas" $HOME `x`\n\ncuarta;' });
+  assert.deepEqual(field('question-multi-free-typed'), { text: 'y kiwi,\n"con dos líneas"' });
+});
+
+test('a long text shows only its last rows, which is what the field reads', () => {
+  const rows = field('question-free-long')!.text.split('\n');
+  assert.equal(rows.length, 3);
+  assert.match(rows[2]!, /final$/);
+});
+
+test('a question of more than 24 rows, as a tall pane draws one that did not fit, is read whole', () => {
+  // The captured question with its two options made 15 rows long each, wrapped as agy does: full rows with no indent.
+  const long = (option: string) => [`${option} ${'muy '.repeat(40)}`.slice(0, 138), ...Array<string>(14).fill('largo '.repeat(23))].join('\n');
+  const screen = capture('question', 'agy').replace(/^.*1\. Red.*$/m, long('> 1.')).replace(/^.*2\. Blue.*$/m, long('  2.'));
+  const prompt = agy.parseChoices(screen);
+  assert.deepEqual(prompt?.choices.map((c) => c.key), ['1', '2']);
+  assert.equal(prompt!.freeRow?.key, '3');
 });

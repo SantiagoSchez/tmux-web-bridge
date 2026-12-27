@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { mock, test } from 'node:test';
 import { claude } from '../../shared/agent-claude.js';
 import { deliveredText, noticeText } from '../../shared/agent-messages.js';
+import { PaneLocks } from './answers.js';
 import type { ActivityEvent, HostInfo, PaneState, PushPayload, SavedFolder } from '../../shared/types.js';
 import { capture } from './fixtures/screen.js';
 import { AgentError, AgentMessenger } from './agent-messenger.js';
@@ -111,7 +112,7 @@ class FakeMachine {
       windows: Object.entries(windows).map(([wname, panes]) => ({
         id: this.windowId(panes),
         name: wname,
-        panes: panes.map((p) => ({ id: p.id, command: p.command ?? 'claude', agent: (p.command ?? 'claude') === 'claude' || p.command === 'agy' ? (p.command ?? 'claude') : null, state: p.state === undefined ? 'idle' : p.state, agentSession: p.agentSession, inMode: p.inMode ?? false })),
+        panes: panes.map((p) => ({ id: p.id, command: p.command ?? 'claude', agent: ['claude', 'agy', 'copilot'].includes(p.command ?? 'claude') ? (p.command ?? 'claude') : null, state: p.state === undefined ? 'idle' : p.state, agentSession: p.agentSession, inMode: p.inMode ?? false })),
       })),
     }));
     return { id: this.id, name: this.name, status: this.status, sessions, serverPid: this.serverPid ?? undefined } as unknown as HostInfo;
@@ -215,6 +216,7 @@ interface World {
   rules: AgentRuleStore;
   messenger: AgentMessenger;
   hosts: Map<string, HostMonitor>;
+  locks: PaneLocks;
 }
 
 /** A messenger with no rest between pastes, unless one is given (null for the hub's own). */
@@ -224,6 +226,7 @@ function makeMessenger(w: Omit<World, 'messenger'>, tokens: { has(host: string):
     messages: w.messages,
     rules: w.rules,
     tokens,
+    locks: w.locks,
     machineFolders: (host) => ({ folders: (host.id === 'mac' ? w.mac : w.devBox).folders, command: 'claude' }),
     push: {
       send: async (p, _only, options) => {
@@ -257,7 +260,7 @@ function world(fn: (w: World) => Promise<void>): () => Promise<void> {
         ['dev-box', devBox.asHost()],
         ['mac', mac.asHost()],
       ]);
-      const base = { dir, now, calls, pushes: [], abouts: [], events: [], devBox, mac, tokens: new Set(['dev-box', 'mac']), messages: new AgentMessageStore(dir, () => now.t), rules: new AgentRuleStore(dir, () => now.t), hosts };
+      const base = { dir, now, calls, pushes: [], abouts: [], events: [], devBox, mac, tokens: new Set(['dev-box', 'mac']), messages: new AgentMessageStore(dir, () => now.t), rules: new AgentRuleStore(dir, () => now.t), hosts, locks: new PaneLocks() };
       const messenger = makeMessenger(base);
       try {
         await fn({ ...base, messenger });
@@ -1696,4 +1699,41 @@ test('one folder added under ~ and by its absolute path is one folder at the sen
   folder(w.mac, 'Projects', { subfolders: true });
   w.mac.folders.push({ name: 'blog', path: join(w.mac.home, 'Projects/blog') });
   assert.equal((await toWindow(w, 'blog', 'posts')).opens, 'new');
+}));
+
+test('a pane the board is typing into gets its message, or the notice of one, on a later pass', world(async (w) => {
+  const release = w.locks.take('mac', '%2')!;
+  await accept(w, 'mac:%2');
+  assert.deepEqual(typed(w, 'mac'), []);
+  assert.equal(w.messages.get(1)!.status, 'accepted');
+  release();
+  await w.messenger.check();
+  assert.deepEqual(acts(w, 'mac'), SENT);
+  assert.equal(w.messages.get(1)!.status, 'delivered');
+  // The messenger gives the pane back once it has typed.
+  assert.ok(w.locks.take('mac', '%2'));
+
+  const { id } = await w.messenger.send('dev-box', { from: '%3', to: 'mac:%6', text: 'hola' });
+  const sender = w.locks.take('dev-box', '%3')!;
+  w.messenger.decide(id, 'reject');
+  await w.messenger.check();
+  assert.deepEqual(typed(w, 'dev-box'), []);
+  sender();
+  await w.messenger.check();
+  assert.equal(w.messages.get(id)!.notice, 'delivered');
+}));
+
+test('a paste that fails gives the pane back', world(async (w) => {
+  w.mac.failing = 'paste-buffer';
+  await accept(w, 'mac:%2');
+  assert.equal(w.messages.get(1)!.status, 'failed');
+  assert.ok(w.locks.take('mac', '%2'));
+}));
+
+test('a message never lands in the field of a question of Copilot CLI, where it would answer it', world(async (w) => {
+  // The hooks have not marked the pane as asking yet: only its screen tells.
+  w.mac.spaces.api.server.push({ id: '%9', command: 'copilot', state: 'busy', screen: capture('question-free-open', 'copilot') });
+  await accept(w, 'mac:%9');
+  assert.deepEqual(typed(w, 'mac'), []);
+  assert.equal(w.messages.get(1)!.status, 'accepted');
 }));

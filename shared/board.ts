@@ -1,13 +1,19 @@
-import type { BoardTask, GitHubIssue, HostStatus, TaskAddResult, TaskColumn, TaskOrigin, TaskSettings, TrelloCard } from './types.js';
+import { agentOf } from './agents.js';
+import type { BoardTask, GitHubIssue, HostInfo, HostStatus, PaneInfo, PaneState, SessionInfo, TaskAddResult, TaskColumn, TaskOrigin, TaskQuestion, TaskSettings, TrelloCard, ViewInfo, WindowInfo } from './types.js';
+import { PRIO } from './window-details.js';
 
 // The rules of the «Tareas» board that the hub applies and the panel shows: which Inbox
 // task the queue launches next and why the others wait, the duplicate rule, the moves
 // between columns, and how long Done keeps a task. Pure: the hub's TaskBoard
 // (server/src/board.ts) feeds them its tasks, its settings and its machines.
 
-export const DEFAULT_TASK_SETTINGS: TaskSettings = { maxRunning: 3, maxPerMachine: 2, paused: false };
+export const DEFAULT_TASK_SETTINGS: TaskSettings = { limits: {}, paused: false };
+/** The limit of a machine the owner has set none for. */
+export const DEFAULT_TASK_LIMIT = 10;
+/** The least a limit can be; there is no maximum. */
 export const TASK_LIMIT_MIN = 1;
-export const TASK_LIMIT_MAX = 20;
+/** The longest text the owner writes to a task's agent from the board, as an answer or as a message. */
+export const TASK_TEXT_MAX = 10_000;
 /** Done empties a task this long after it got there. */
 export const DONE_KEEP_MS = 7 * 86_400_000;
 
@@ -18,14 +24,19 @@ export function columnName(c: TaskColumn): string {
   return COLUMN_NAMES[c];
 }
 
-const isLimit = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= TASK_LIMIT_MIN && v <= TASK_LIMIT_MAX;
+export const isTaskLimit = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= TASK_LIMIT_MIN;
 
-/** The board's settings from a saved value or a patch: each field kept from `previous` when missing or not valid. */
+/**
+ * The board's settings from a saved value or a patch: each field kept from `previous` when
+ * missing or not valid. The limits are merged machine by machine, so a patch names only the
+ * machines it changes.
+ */
 export function sanitizeTaskSettings(raw: unknown, previous: TaskSettings): TaskSettings {
   const r = raw && typeof raw === 'object' ? (raw as Partial<Record<keyof TaskSettings, unknown>>) : {};
+  const named = r.limits && typeof r.limits === 'object' && !Array.isArray(r.limits) ? Object.entries(r.limits).filter((e): e is [string, number] => isTaskLimit(e[1])) : [];
   return {
-    maxRunning: isLimit(r.maxRunning) ? r.maxRunning : previous.maxRunning,
-    maxPerMachine: isLimit(r.maxPerMachine) ? r.maxPerMachine : previous.maxPerMachine,
+    // fromEntries, not assignment: a machine's id may be «__proto__».
+    limits: Object.fromEntries([...Object.entries(previous.limits), ...named]),
     paused: typeof r.paused === 'boolean' ? r.paused : previous.paused,
   };
 }
@@ -47,14 +58,14 @@ export interface AddedNotice {
 }
 
 /**
- * What adding a task tells the owner, in the panel and in the extension: its place in the
- * Inbox, or where it launched and what its card or issue went through, or why it did not
+ * What adding a task tells the owner, in the panel and in the extension: its place in its
+ * machine's queue, or where it launched and what its card or issue went through, or why it did not
  * launch; then the warnings of its card or issue.
  */
 export function addedNotices(r: TaskAddResult, hostName: string): AddedNotice[] {
   const t = r.task;
   const out: AddedNotice[] = [];
-  if (r.place !== undefined) out.push({ text: `En la cola de ${hostName}: puesto ${r.place} del Inbox`, kind: 'ok' });
+  if (r.place !== undefined) out.push({ text: `En la cola de ${hostName}: puesto ${r.place}`, kind: 'ok' });
   else if (t.column === 'doing' && t.window) {
     out.push({ text: `Lanzada en ${hostName} › ${t.window.space} · ventana «${t.window.windowName}»${r.followed ? ` · ${r.followed}` : ''}`, kind: 'ok' });
   } else if (t.error) out.push({ text: `No se ha podido lanzar: ${t.error.replace(/\.$/, '')}. Sigue en el Inbox.`, kind: 'error' });
@@ -62,8 +73,27 @@ export function addedNotices(r: TaskAddResult, hostName: string): AddedNotice[] 
   return out;
 }
 
-/** What a work item is known by on the board: a card by its id, an issue by its repository and number, an email by its account and Message-ID. */
-export function taskKey(o: TaskOrigin): string {
+const OWN_TITLE_MAX = 90;
+
+/**
+ * The name of a task written by hand: the first line of its prompt that is not blank, without
+ * control characters, cut to 90 characters with «…». '' when the prompt has no text.
+ */
+export function ownTitle(prompt: string): string {
+  const line =
+    prompt
+      .split(/\r\n|\r|\n/)
+      .map((l) => l.replace(/[\s\x00-\x1f\x7f]+/g, ' ').trim())
+      .find((l) => l !== '') ?? '';
+  const chars = [...line];
+  return chars.length <= OWN_TITLE_MAX ? line : `${chars.slice(0, OWN_TITLE_MAX - 1).join('').trimEnd()}…`;
+}
+
+/**
+ * What a work item is known by on the board: a card by its id, an issue by its repository and number, an email by its
+ * account and Message-ID. Null for a task written by hand, which is no other task's work item.
+ */
+export function taskKey(o: TaskOrigin): string | null {
   switch (o.kind) {
     case 'trello':
       return `trello:${o.card}`;
@@ -71,12 +101,16 @@ export function taskKey(o: TaskOrigin): string {
       return `github:${o.repo}#${o.number}`;
     case 'mail':
       return `mail:${o.account}#${o.messageId}`;
+    case 'own':
+    case 'session':
+      return null;
   }
 }
 
 /** The task of the card, issue or email still in Inbox or Doing, if any: a second one is refused. */
 export function openTaskOf(tasks: BoardTask[], origin: TaskOrigin): BoardTask | undefined {
   const key = taskKey(origin);
+  if (key === null) return undefined;
   return tasks.find((t) => t.column !== 'done' && taskKey(t.origin) === key);
 }
 
@@ -93,11 +127,50 @@ function originNoun(o: TaskOrigin): string {
       return 'El issue';
     case 'mail':
       return 'El correo';
+    case 'own':
+      return 'La tarea';
+    case 'session':
+      return 'La sesión';
   }
 }
 
 /** A task counts against the limits from the moment it is launching until it reaches Done. */
 export const running = (t: BoardTask): boolean => t.column === 'doing' || (t.column === 'inbox' && t.launching === true);
+
+/** A machine's tasks in course against its limit. */
+export interface MachineLoad {
+  running: number;
+  limit: number;
+}
+
+export function machineLoad(tasks: BoardTask[], settings: TaskSettings, host: string): MachineLoad {
+  return {
+    running: tasks.filter((t) => t.host === host && running(t)).length,
+    // Only an entry of its own: a machine may be called «constructor».
+    limit: Object.hasOwn(settings.limits, host) ? settings.limits[host]! : DEFAULT_TASK_LIMIT,
+  };
+}
+
+/** «3/10 en curso», as every place that names a machine says it. */
+export const loadText = (load: MachineLoad): string => `${load.running}/${load.limit} en curso`;
+
+/** What a machine with no room left says after its count, or null below its limit. */
+export function loadWarning({ running, limit }: MachineLoad): 'al límite' | 'por encima de su límite' | null {
+  if (running < limit) return null;
+  return running === limit ? 'al límite' : 'por encima de su límite';
+}
+
+/** The count and, with no room left, that too: «4/4 en curso · al límite». */
+export function loadLine(load: MachineLoad): string {
+  const warning = loadWarning(load);
+  return warning ? `${loadText(load)} · ${warning}` : loadText(load);
+}
+
+/** A machine as a drop-down names it, with its count: «mac (sin conexión) · 1/4 en curso»; its name alone with no count. */
+export function machineOption(name: string, connected: boolean, load?: MachineLoad): string {
+  const named = connected ? name : `${name} (sin conexión)`;
+  return load ? `${named} · ${loadText(load)}` : named;
+}
 
 /** A machine as the queue sees it. */
 export interface QueueMachine {
@@ -139,16 +212,30 @@ export function inboxOrder(tasks: BoardTask[]): BoardTask[] {
 }
 
 /**
+ * The place (from 1) of each Inbox task the queue can still launch, among those of its machine:
+ * not of one that failed, which waits for the owner, nor of one being launched.
+ */
+export function queuePlaces(tasks: BoardTask[]): Map<string, number> {
+  const last = new Map<string, number>();
+  const places = new Map<string, number>();
+  for (const t of inboxOrder(tasks)) {
+    if (t.launching || t.error) continue;
+    const place = (last.get(t.host) ?? 0) + 1;
+    last.set(t.host, place);
+    places.set(t.id, place);
+  }
+  return places;
+}
+
+/**
  * One check of the queue. It walks the Inbox in arrival order: a task with an error is
  * skipped; a task whose machine cannot take it now (offline, its account past a threshold,
  * at its limit) waits, and every later task of that machine waits for the same reason, so
- * each machine keeps its order; the first task that can run is the one to launch, unless the queue is paused or
- * at its global limit. A task being launched counts as Doing.
+ * each machine keeps its order; the first task that can run is the one to launch, unless the
+ * queue is paused. No limit holds the machines together. A task being launched counts as Doing.
  */
 export function planQueue(tasks: BoardTask[], settings: TaskSettings, machines: QueueMachine[]): QueuePlan {
   const plan: QueuePlan = { launch: null, waiting: {}, errors: {} };
-  const active = tasks.filter(running);
-  const full = active.length >= settings.maxRunning;
   for (const t of inboxOrder(tasks)) {
     if (t.launching) continue;
     if (t.error) continue;
@@ -158,21 +245,21 @@ export function planQueue(tasks: BoardTask[], settings: TaskSettings, machines: 
       continue;
     }
     const m = machines.find((x) => x.id === t.host)!;
-    const onIt = active.filter((x) => x.host === t.host).length;
+    const load = machineLoad(tasks, settings, t.host);
+    const full = loadWarning(load);
     const reason = !m.connected
       ? `${m.name} no está conectada`
       : m.accountPast
         ? m.accountPast
-        : onIt >= settings.maxPerMachine
-          ? `${m.name} ya tiene ${onIt} tareas en curso, su límite`
+        : full
+          ? `${m.name} está ${full} (${loadText(load)})`
           : null;
     if (reason) {
       plan.waiting[t.id] = reason;
       continue;
     }
     if (plan.launch) continue;
-    if (settings.paused) plan.waiting[t.id] = 'La cola está en pausa';
-    else if (full) plan.waiting[t.id] = `Hay ${active.length} tareas en curso, el límite`;
+    if (settings.paused) plan.waiting[t.id] = 'la cola está en pausa';
     else plan.launch = t.id;
   }
   return plan;
@@ -201,13 +288,14 @@ export interface MachineWindows {
  * Doing as lost; a machine that does not answer changes nothing. A window no poll has seen
  * yet is not taken as closed: a poll that started before the launch does not have it. A task
  * launched before the hub had read the server's pid is never taken as done: its window is lost.
- * `found` lists the tasks whose window shows up for the first time or again.
+ * `found` lists the tasks whose window shows up for the first time or again. A session has its
+ * own rules (the hub's TaskBoard), since nothing was asked for in it.
  */
 export function windowChanges(tasks: BoardTask[], host: string, m: MachineWindows): { done: string[]; lost: string[]; found: string[] } {
   const out = { done: [] as string[], lost: [] as string[], found: [] as string[] };
   if (m.status !== 'ok') return out;
   for (const t of tasks) {
-    if (t.column !== 'doing' || t.host !== host || !t.window) continue;
+    if (t.column !== 'doing' || t.host !== host || !t.window || t.origin.kind === 'session') continue;
     const sameServer = m.serverPid !== undefined && m.serverPid === t.window.serverPid;
     if (sameServer && m.windows.has(t.window.window)) {
       if (t.windowLost || !t.windowSeen) out.found.push(t.id);
@@ -220,7 +308,279 @@ export function windowChanges(tasks: BoardTask[], host: string, m: MachineWindow
   return out;
 }
 
-/** The ids of the tasks that have been in Done longer than DONE_KEEP_MS. */
-export function expiredDone(tasks: BoardTask[], now: number): string[] {
-  return tasks.filter((t) => t.column === 'done' && t.doneAt !== undefined && now - t.doneAt > DONE_KEEP_MS).map((t) => t.id);
+/** A window with an agent that no task holds: the space it is listed in and the pane its session speaks for. */
+export interface AgentWindow {
+  session: SessionInfo;
+  window: WindowInfo;
+  pane: PaneInfo;
+}
+
+/** The pane of a window's most urgent agent, by the order its own state uses (PRIO), the first one on a tie; undefined when no agent runs in it. */
+export function agentPane(window: WindowInfo): PaneInfo | undefined {
+  const rank = (p: PaneInfo) => (p.state ? PRIO[p.state] : 0);
+  return window.panes.filter(agentOf).reduce<PaneInfo | undefined>((best, p) => (best && rank(best) >= rank(p) ? best : p), undefined);
+}
+
+/**
+ * The windows of machine `host` that get a session: those with an agent that are in no task of
+ * the board, each once however many spaces list it. None from a machine that does not answer or
+ * whose tmux server the hub does not know, where a window id names nothing. A task launched before
+ * the hub had read that server's pid holds its window on it all the same: it never gets a second card.
+ */
+export function newSessions(tasks: BoardTask[], host: string, machine: TaskMachine): AgentWindow[] {
+  const { serverPid } = machine;
+  if (machine.status !== 'ok' || serverPid === undefined) return [];
+  const held = new Set(tasks.flatMap((t) => (t.host === host && t.window && (t.window.serverPid === serverPid || t.window.serverPid === null) ? [t.window.window] : [])));
+  const out: AgentWindow[] = [];
+  for (const session of machine.sessions)
+    for (const window of session.windows) {
+      const pane = agentPane(window);
+      if (!pane || held.has(window.id)) continue;
+      held.add(window.id);
+      out.push({ session, window, pane });
+    }
+  return out;
+}
+
+/** Whether a task's window is there with an agent in it, as far as its machine's snapshot tells. */
+export function openWithAgent(t: BoardTask, machine: TaskMachine | undefined): boolean {
+  return !!taskWindow(t, machine)?.window.panes.some(agentOf);
+}
+
+/**
+ * The ids of the tasks that have been in Done longer than DONE_KEEP_MS and can leave the board:
+ * not one whose window is open with an agent, which would get a session at once, nor one whose
+ * machine does not answer, where that is not known. `machineOf`: a machine's snapshot, undefined
+ * once it is out of the panel.
+ */
+export function expiredDone(tasks: BoardTask[], now: number, machineOf: (host: string) => TaskMachine | undefined): string[] {
+  const held = (t: BoardTask) => {
+    const machine = machineOf(t.host);
+    return !!t.window && !!machine && (machine.status !== 'ok' || openWithAgent(t, machine));
+  };
+  return tasks.filter((t) => t.column === 'done' && t.doneAt !== undefined && now - t.doneAt > DONE_KEEP_MS && !held(t)).map((t) => t.id);
+}
+
+// What the board says of a task: the state of its window, whether it waits for the owner, and
+// the order of the cards. The panel only draws what these answer.
+
+/** A task's state on the board. */
+export type TaskState = 'launching' | 'queued' | 'failed' | 'question' | 'permission' | 'answered' | 'finished' | 'seen' | 'working' | 'lost' | 'offline';
+
+/** A task's state and, when it is its window's and the hub saw it begin, since when (epoch ms). */
+export interface TaskStatus {
+  state: TaskState;
+  since?: number;
+}
+
+/** A machine as taskState reads it, from the panel's snapshot. */
+type TaskMachine = Pick<HostInfo, 'status' | 'sessions' | 'serverPid'>;
+
+const PANE_STATES: Partial<Record<PaneState, TaskState>> = { question: 'question', attention: 'permission', done: 'finished', idle: 'seen', busy: 'working' };
+
+/**
+ * A task's window on its machine, with its space and the pane it speaks for: a launched task's
+ * own, while it is there, and a session's most urgent agent (agentPane). Null when the task has no
+ * window, its machine does not answer, its window is lost or it is not there: a window id names the
+ * task's window only on the tmux server it was launched on.
+ */
+export function taskWindow(t: Pick<BoardTask, 'origin' | 'window' | 'windowLost'>, machine: TaskMachine | undefined): { session: SessionInfo; window: WindowInfo; pane?: PaneInfo } | null {
+  const w = t.window;
+  if (!w || t.windowLost || machine?.status !== 'ok' || machine.serverPid === undefined || machine.serverPid !== w.serverPid) return null;
+  for (const session of machine.sessions) {
+    const window = session.windows.find((x) => x.id === w.window);
+    if (window) return { session, window, pane: t.origin.kind === 'session' ? agentPane(window) : window.panes.find((p) => p.id === w.pane) };
+  }
+  return null;
+}
+
+/**
+ * The agents of a task's window whose work is the task's, from what taskWindow found: all of them
+ * for a session; a launched task's own while its pane has one, and any of them without it, since
+ * its card then shows the window's state (taskState).
+ */
+export function taskAgents(t: Pick<BoardTask, 'origin'>, { window, pane }: { window: WindowInfo; pane?: PaneInfo }): PaneInfo[] {
+  return t.origin.kind !== 'session' && pane && agentOf(pane) ? [pane] : window.panes.filter(agentOf);
+}
+
+/**
+ * What is of one agent of a task (design D21) goes under this: its question, as the hub answers it,
+ * and what the panel keeps of it (a draft, a send on its way). No task id has a space.
+ */
+export const paneKey = (task: string, pane: string): string => `${task} ${pane}`;
+
+/** Whether the kit marks a pane as asking: a question, or a permission. */
+export const marksAsking = (state: PaneState | null | undefined): boolean => state === 'question' || state === 'attention';
+
+/**
+ * The panes of a task in Doing whose agent is marked as asking, whose questions the hub reads: a
+ * launched task's own, and that of every agent of a session's window, since its detail may be on any
+ * of them. The pane the card speaks for stands for its window's state, as in taskState.
+ */
+export function askingPanes(t: BoardTask, machine: TaskMachine | undefined): PaneInfo[] {
+  const found = t.column === 'doing' ? taskWindow(t, machine) : null;
+  if (!found) return [];
+  const { window, pane: spoken } = found;
+  const panes = t.origin.kind === 'session' ? window.panes.filter(agentOf) : spoken ? [spoken] : [];
+  return panes.filter((p) => marksAsking(p === spoken ? (p.state ?? window.state) : p.state));
+}
+
+/**
+ * What an agent of a task's window other than the one on `shown` waits for, which its card and its
+ * detail say (design D21): a question before a permission, then, for a session, a finished turn
+ * (D24), and undefined when none waits. `asksNothing`: the paneKeys whose mark outlived what was
+ * asked.
+ */
+export function otherWaits(t: BoardTask, machine: TaskMachine | undefined, shown: string, asksNothing: ReadonlySet<string>): 'question' | 'permission' | 'finished' | undefined {
+  const others = askingPanes(t, machine).filter((p) => p.id !== shown && !asksNothing.has(paneKey(t.id, p.id)));
+  if (others.length) return others.some((p) => p.state === 'question') ? 'question' : 'permission';
+  const window = t.column === 'doing' && t.origin.kind === 'session' ? taskWindow(t, machine)?.window : undefined;
+  return window?.panes.some((p) => p.id !== shown && p.state === 'done' && agentOf(p)) ? 'finished' : undefined;
+}
+
+/**
+ * The agent of a task the panel talks to (design D21): the one something not sent holds it on,
+ * while it has an agent; else one that asks, when it is the one the card speaks for (taskWindow);
+ * else the one whose finished turn the detail has been showing, while that agent is done or idle
+ * (design D24: a turn counted as seen is no longer the most urgent); else the card's.
+ *
+ * `drafted` are the panes with something not sent, the one written last at the end. `pane` is that
+ * agent's, when it can be seen; `to` is the pane a text goes to, which with no agent to see is where
+ * the text was written, so that the hub says why it takes nothing; `gone` are the drafted panes
+ * whose agent is no longer in the window while another one is shown. `finished` is what the detail
+ * remembers and gives back the next time: the pane whose finished turn it shows, or has shown and
+ * stays on. The card gives none.
+ */
+export function talkPane(
+  t: BoardTask,
+  machine: TaskMachine | undefined,
+  drafted: readonly string[],
+  finished?: string,
+): { pane?: PaneInfo; to: string; gone: string[]; finished?: string } {
+  const found = taskWindow(t, machine);
+  const agents = !found ? [] : t.origin.kind === 'session' ? found.window.panes.filter(agentOf) : found.pane ? [found.pane] : [];
+  const held = drafted.findLast((id) => agents.some((p) => p.id === id));
+  const kept = marksAsking(found?.pane?.state) ? undefined : agents.find((p) => p.id === finished && (p.state === 'done' || p.state === 'idle'));
+  const pane = agents.find((p) => p.id === held) ?? kept ?? found?.pane;
+  return {
+    pane,
+    to: pane?.id ?? drafted.at(-1) ?? t.window?.pane ?? '',
+    gone: pane ? drafted.filter((id) => !agents.some((p) => p.id === id)) : [],
+    // With no agent to see, as while the machine does not answer, nothing says the turn is left.
+    finished: !pane ? finished : pane.state === 'done' || (pane.id === finished && pane.state === 'idle') ? pane.id : undefined,
+  };
+}
+
+/**
+ * What the open detail of a task in Doing shows, sent as a window sends its own `view`, so that a
+ * finished turn looked at counts as seen (design D24). `on`: the pane of the agent the detail is
+ * on (talkPane). The card's pane stands for its window's state (taskState), so when it has none of
+ * its own the pane to send is the one in that state, whose turn the detail tells of. Null for a task
+ * out of Doing and for one whose window cannot be seen.
+ */
+export function detailView(t: BoardTask, machine: TaskMachine | undefined, on: string | undefined): ViewInfo | null {
+  if (t.column !== 'doing') return null;
+  const found = taskWindow(t, machine);
+  if (!found) return null;
+  const { session, window, pane: spoken } = found;
+  const shown = window.panes.find((p) => p.id === on) ?? spoken;
+  const told = shown === spoken && !shown?.state ? window.panes.find((p) => p.state && p.state === window.state) : undefined;
+  const pane = told ?? shown ?? window.panes.find((p) => p.active);
+  return pane ? { host: t.host, session: session.id, window: window.id, pane: pane.id } : null;
+}
+
+/**
+ * The state of a task in the Inbox or in Doing. In Doing it is that of its pane, or of its window
+ * when the pane is gone or has none. Null for a task in Done, which has none, and for a window
+ * that shows no agent state (no kit, or a shell or ssh in it). With `paneId`, the state of that
+ * agent of its window instead, which the detail may be on (design D21).
+ */
+export function taskState(t: BoardTask, machine: TaskMachine | undefined, paneId?: string): TaskStatus | null {
+  if (t.column === 'done') return null;
+  if (t.column === 'inbox') return { state: t.launching ? 'launching' : t.error ? 'failed' : 'queued' };
+  if (machine?.status !== 'ok') return { state: 'offline' };
+  const found = taskWindow(t, machine);
+  if (!found) return { state: 'lost' };
+  const { window, pane: spoken } = found;
+  // Another agent than the card's says only what its own pane does.
+  const other = paneId === spoken?.id ? undefined : window.panes.find((p) => p.id === paneId);
+  const pane = other ?? spoken;
+  const shown = other ? other.state : (pane?.state ?? window.state);
+  const state = shown ? PANE_STATES[shown] : undefined;
+  if (!state) return null;
+  const since = (pane?.state ? pane : window.panes.find((p) => p.state === shown))?.since;
+  return since === undefined ? { state } : { state, since };
+}
+
+/**
+ * The status the board shows for a task whose agent asks nothing any more while its window is still
+ * marked as asking (`answered` of TaskQuestionsResponse): the mark outlived what was asked. It has no
+ * time of its own, since the mark's is when the agent asked.
+ */
+export function withAnswered(status: TaskStatus | null, answered: boolean): TaskStatus | null {
+  return answered && (status?.state === 'question' || status?.state === 'permission') ? { state: 'answered' } : status;
+}
+
+/** The states that wait for the owner, the most urgent first: a question before a permission, as their panes' PRIO. */
+const WAITING: readonly TaskState[] = ['question', 'permission', 'finished', 'failed', 'lost'];
+
+/** Whether a task in this state waits for the owner. */
+export function waitsForOwner(state: TaskState): boolean {
+  return WAITING.includes(state);
+}
+
+/** The tasks of each column as it shows them, and those that wait in the order of «Te esperan». */
+export interface BoardOrder {
+  inbox: BoardTask[];
+  doing: BoardTask[];
+  done: BoardTask[];
+  waiting: BoardTask[];
+}
+
+/** How urgent the states of Doing that do not wait are: an answered one first, since its agent may be idle, and one with no state before the machines that do not answer. */
+const calm = (state: TaskState | undefined): number => (state === 'answered' ? 0 : state === 'working' ? 1 : state === 'seen' ? 2 : state === 'offline' ? 4 : 3);
+
+/**
+ * The order of the board, from each task's state by its id (taskState). Who waits goes by
+ * urgency and, inside each state, by who has waited longest: a state the hub did not see begin
+ * before any it did, and tasks with no time of their own by when they got to their column. Each
+ * column shows those first; then the Inbox follows the queue, Doing goes by the urgency of the
+ * state, and Done, where nothing waits, starts with the last one that got there.
+ */
+export function boardOrder(tasks: BoardTask[], states: ReadonlyMap<string, TaskStatus | null>): BoardOrder {
+  const status = (t: BoardTask) => states.get(t.id) ?? undefined;
+  const rank = (t: BoardTask) => WAITING.indexOf(status(t)!.state);
+  const entered = (t: BoardTask) => t.doingAt ?? t.addedAt;
+  const waits = (t: BoardTask) => {
+    const s = status(t);
+    return t.column !== 'done' && s !== undefined && waitsForOwner(s.state);
+  };
+  const waiting = tasks.filter(waits).sort((a, b) => rank(a) - rank(b) || (status(a)!.since ?? 0) - (status(b)!.since ?? 0) || entered(a) - entered(b));
+  const column = (c: TaskColumn, rest: BoardTask[]) => [...waiting.filter((t) => t.column === c), ...rest.filter((t) => !waits(t))];
+  const doing = tasks.filter((t) => t.column === 'doing').sort((a, b) => calm(status(a)?.state) - calm(status(b)?.state) || entered(a) - entered(b));
+  return {
+    inbox: column('inbox', inboxOrder(tasks)),
+    doing: column('doing', doing),
+    done: tasks.filter((t) => t.column === 'done').sort((a, b) => (b.doneAt ?? 0) - (a.doneAt ?? 0)),
+    waiting,
+  };
+}
+
+/**
+ * The task an arrow of the detail opens, or null when no other one waits. `walked` is who waited,
+ * in order, when the open detail was opened; `waiting` who waits now, in order; `from` the open
+ * task. The arrows walk `walked` and then those that started waiting since, round and round,
+ * skipping who no longer waits: so a task just answered keeps its place, and the current order
+ * moves nothing. From a task in neither, forward opens the most urgent one and back the last.
+ */
+export function stepWaiting(walked: readonly string[], waiting: readonly string[], from: string, step: 1 | -1): string | null {
+  const ring = [...walked, ...waiting.filter((id) => !walked.includes(id))];
+  const at = ring.indexOf(from);
+  if (at < 0) return waiting.at(step === 1 ? 0 : -1) ?? null;
+  const waits = new Set(waiting);
+  for (let i = 1; i < ring.length; i++) {
+    const id = ring[(at + step * i + ring.length) % ring.length];
+    if (waits.has(id)) return id;
+  }
+  return null;
 }

@@ -339,6 +339,14 @@ test('a box in shell mode, with a command or with nothing after the !, is taken 
   }
 });
 
+test('a text that starts with «!» reaches Claude Code as written, though pasted like that it would open its shell', { skip }, async () => {
+  for (const [name, text] of [['una', '!echo uno'], ['varias', '!echo uno\nlínea dos'], ['sola', '!']] as const) {
+    const { pane, got } = await boxPane(`caja-bang-${name}`, claude);
+    assert.deepEqual(await deliver(pane, claude, { empty: false, waits: true, text }), { sent: true, pasting: true }, name);
+    assert.deepEqual(await got(), [{ text, shell: false, attachment: false }], name);
+  }
+});
+
 test('a screen slow to show what was typed is read again until it does', { skip }, async () => {
   const { pane, got } = await boxPane('caja-lenta', claude, { draft: OWNERS, drawMs: 700 });
   assert.deepEqual(await deliver(pane, claude), { sent: true, pasting: true });

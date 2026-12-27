@@ -71,7 +71,7 @@ When the check finds that the hub serves another build, the panel SHALL load its
 
 ### Requirement: The panel does not reload over what the owner would lose
 
-The panel SHALL NOT load itself again while the owner has something it would lose: a file tab with unsaved changes, an open dialog or panel over the page, the focus in a text field other than the terminal, a dictation being recorded or transcribed, files being uploaded, or the file picker open. Once none is left, it SHALL load itself again under the conditions of the requirement above.
+The panel SHALL NOT load itself again while the owner has something it would lose: a file tab with unsaved changes, an open dialog or panel over the page, the focus in a text field other than the terminal, a text for the agent of a task or a task of «Nueva tarea» written and not sent, even with its form closed, a dictation being recorded or transcribed, files being uploaded, or the file picker open. Once none is left, it SHALL load itself again under the conditions of the requirement above.
 
 #### Scenario: A file with unsaved changes
 
@@ -114,6 +114,12 @@ The panel SHALL NOT load itself again while the owner has something it would los
 - **GIVEN** a panel whose check found a new build, uploading files to a pane
 - **WHEN** its page goes to the background before the upload ends
 - **THEN** the panel does not load itself again before every file has been sent, and does it then if its page is still in the background
+
+#### Scenario: An answer half written
+
+- **GIVEN** a panel with a free answer half written on a task's card, whose owner went to another window of the panel, and whose check found a new build
+- **WHEN** its page goes to the background
+- **THEN** the panel does not load itself again, and does it once the answer is sent or deleted and its page next goes to the background
 
 ### Requirement: The panel never reloads in a loop
 

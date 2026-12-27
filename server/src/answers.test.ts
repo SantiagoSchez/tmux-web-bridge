@@ -1,0 +1,1147 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { PaneInfo } from '../../shared/types.js';
+import { answerQuestion, asksNothing, fingerprintOf, PaneLocks, QuestionReader, readQuestion, taskQuestion } from './answers.js';
+import { BoardError } from './board.js';
+import type { TmuxExec } from './exec.js';
+import { lowPane } from './fixtures/low-pane.js';
+import { capture, plainScreen } from './fixtures/screen.js';
+import { TallWindows } from './tall-window.js';
+
+// The tmux of a machine is the boundary: a pane whose screens are those the agents drew
+// (fixtures/) and change with the keys that reach it, so what is asserted is what was typed.
+
+const FAST = { step: 1, limit: 40 };
+/** A captured screen as `capture-pane -p` gives it, to edit it. */
+const plain = (name: string, agent?: 'agy' | 'copilot') => plainScreen(name, agent).join('\n');
+
+const paneOf = (agent: string, state = 'question'): PaneInfo => ({ id: '%1', agent, state }) as unknown as PaneInfo;
+const CLAUDE = paneOf('claude');
+const AGY = paneOf('agy');
+const COPILOT = paneOf('copilot');
+
+/**
+ * A pane that shows `start`. Each step names what has to reach it (`keys …` or `paste …`) for it to
+ * show the next screen: anything else leaves it as it is. `log` is all that reached it.
+ */
+function fakeTmux(start: string, steps: [string, string][] = []) {
+  let screen = start;
+  let buffer = '';
+  const log: string[] = [];
+  const queue = [...steps];
+  const exec = {
+    run: async (args: string[], _timeout?: number, input?: string): Promise<string> => {
+      // As tmux does: the styles of a screen come only with `-e`.
+      if (args[0] === 'capture-pane') return args.includes('-e') ? screen : screen.replace(/\x1b\[[0-9;:]*m/g, '');
+      // The screen with the time its window last wrote on the row before it.
+      if (args[0] === 'display-message' && args.includes('capture-pane')) return `100\n${screen}`;
+      if (args[0] === 'load-buffer') {
+        buffer = input!;
+        return '';
+      }
+      const did = args[0] === 'paste-buffer' ? `paste ${buffer}` : args[0] === 'send-keys' ? `keys ${args.slice(3).join(' ')}` : args.join(' ');
+      log.push(did);
+      if (queue[0]?.[0] === did) screen = queue.shift()![1];
+      return '';
+    },
+  } as unknown as TmuxExec;
+  return { exec, log };
+}
+
+/** The fingerprint the panel holds of the question a screen shows. */
+async function seen(screen: string, pane: PaneInfo): Promise<string> {
+  const asked = await readQuestion(fakeTmux(screen).exec, pane);
+  assert.ok(asked, 'the screen shows no question');
+  return fingerprintOf(asked.prompt);
+}
+
+/** Answers the question of `screen` and gives back what reached the pane, or why it was refused. */
+async function answer(pane: PaneInfo, screen: string, steps: [string, string][], given: { options?: string[]; text?: string; fingerprint?: string }) {
+  const tmux = fakeTmux(screen, steps);
+  const fingerprint = given.fingerprint ?? (await seen(screen, pane));
+  const refused = await answerQuestion(tmux.exec, pane, { ...given, fingerprint }, FAST).then(
+    () => null,
+    (e: unknown) => {
+      assert.ok(e instanceof BoardError, String(e));
+      return `${e.status} ${e.message}`;
+    },
+  );
+  return { log: tmux.log, refused };
+}
+
+const GONE = '409 La pregunta ya no está';
+const FAILED = '502 No se ha podido dar la respuesta: revisa la ventana';
+const DRAFT = '409 Hay algo escrito en el campo de respuesta de la ventana';
+const FIELD_OPEN = '409 El campo de respuesta está abierto en la ventana: contesta allí';
+const NO_TEXT = '409 Esa pregunta no admite otra respuesta';
+
+const CLAUDE_ONE = capture('2.1.358-question-single');
+const CLAUDE_OPEN = capture('2.1.358-question-single-free-open');
+const CLAUDE_TYPED = capture('2.1.358-question-single-free-typed');
+const CLAUDE_TEXT = 'MariaDB 3\nsegunda línea; con "comillas" $HOME `x`\n\ncuarta;';
+const CLAUDE_PERMISSION = capture('2.1.358-permission');
+const CLAUDE_REVIEW = capture('2.1.358-question-review');
+
+/** Claude Code's question with several answers: its ticks, what is under the cursor and what is written in its own row. */
+function claudeMulti(ticks: [boolean, boolean, boolean, boolean], cursor: 1 | 2 | 3 | 4 | 'submit', draft = ''): string {
+  const at = (row: number | 'submit') => (cursor === row ? '❯' : ' ');
+  const box = (i: number) => (ticks[i] ? '[✔]' : '[ ]');
+  const open = cursor === 4;
+  return [
+    '─'.repeat(100),
+    '  Ask · Frutas',
+    '',
+    '  ¿Qué frutas te gustan?',
+    ...['Manzana', 'Plátano', 'Fresa'].flatMap((fruit, i) => [`  ${at(i + 1)} ${i + 1}. ${box(i)} ${fruit}`, '           Una fruta']),
+    `  ${at(4)} 4. ${box(3)} ${draft || '\x1b[2mType something else\x1b[0m'}`,
+    `  ${at('submit')}    Submit`,
+    '',
+    `  ↑/↓ to navigate · enter to confirm · ${open ? 'ctrl+g to edit in Vim · ' : ''}esc to cancel`,
+  ].join('\n');
+}
+
+const AGY_ONE = capture('question', 'agy');
+const AGY_OPEN = capture('question-free-open', 'agy');
+const AGY_MULTI = capture('question-multi-checked', 'agy');
+/** Antigravity's question with several answers, with these ticked. */
+const agyMulti = (ticks: [boolean, boolean, boolean]) =>
+  plain('question-multi-checked', 'agy').replace(/\[[ x]\](?= (Manzana|Plátano|Fresa))/g, (_box, fruit: string) => (ticks[['Manzana', 'Plátano', 'Fresa'].indexOf(fruit)] ? '[x]' : '[ ]'));
+/** The same question with its field open, holding `text`. */
+const agyField = (menu: string, text: string, footer = 'enter Submit All · esc Back') =>
+  menu.replace(/^ {2}↑\/↓ Navigate.*$/m, ['  Your answer:', ...(text || '\n').split('\n').map((l) => `  ${l}`), '', `  ${footer}`].join('\n'));
+
+const COPILOT_ONE = capture('question', 'copilot');
+const COPILOT_OPEN = capture('question-free-open', 'copilot');
+/** The open field of Copilot's question, holding `text`. */
+const copilotField = (text: string) => plain('question-free-open', 'copilot').replace('❯ Type your answer...', `❯ ${text.split('\n').join('\n  ')}`);
+/** Copilot's question with several answers: its ticks and the row under the cursor (4: its own field). */
+function copilotMulti(ticks: [boolean, boolean, boolean], cursor: number): string {
+  const rows = ['Manzana', 'Plátano', 'Fresa', 'Other (type your answer)'].map((label, i) => ` ${cursor === i + 1 ? '❯' : ' '} ${ticks[i] ? '✓' : '•'} ${label}`);
+  const rule = '─'.repeat(100);
+  return [rule, ' Copilot needs information.', ' Cuéntame', '', '  Base  [Frutas]', '', ' Frutas:', ...rows, '', ' ↑/↓ select · space toggle · enter accept · shift+tab prev · ctrl+d decline · esc cancel', rule].join('\n');
+}
+
+// One answer
+
+test('an option is chosen with its number in Claude Code and Antigravity, with the arrows in Copilot CLI', async () => {
+  assert.deepEqual(await answer(CLAUDE, CLAUDE_ONE, [], { options: ['2'] }), { log: ['keys 2'], refused: null });
+  assert.deepEqual(await answer(AGY, AGY_ONE, [], { options: ['2'] }), { log: ['keys 2'], refused: null });
+  assert.deepEqual(await answer(COPILOT, COPILOT_ONE, [], { options: ['3'] }), { log: ['keys Down Down Enter'], refused: null });
+});
+
+test('with the cursor on the row to write in, Claude Code is taken off it before the number', async () => {
+  assert.deepEqual(await answer(CLAUDE, CLAUDE_TYPED, [['keys Up', CLAUDE_ONE]], { options: ['2'] }), { log: ['keys Up', 'keys 2'], refused: null });
+});
+
+test('a cursor that does not leave the row to write in gets no number', async () => {
+  assert.deepEqual(await answer(CLAUDE, CLAUDE_TYPED, [], { options: ['2'] }), { log: ['keys Up'], refused: FAILED });
+});
+
+test('while the field of Antigravity is open no option is picked, and nothing is typed', async () => {
+  assert.deepEqual(await answer(AGY, AGY_OPEN, [], { options: ['1'] }), { log: [], refused: FIELD_OPEN });
+});
+
+test('a question that is no longer the one shown gets nothing', async () => {
+  const fingerprint = await seen(CLAUDE_ONE, CLAUDE);
+  assert.deepEqual(await answer(CLAUDE, CLAUDE_PERMISSION, [], { options: ['2'], fingerprint }), { log: [], refused: GONE });
+  assert.deepEqual(await answer(CLAUDE, capture('2.1.337-empty'), [], { text: 'MariaDB', fingerprint }), { log: [], refused: GONE });
+});
+
+test('an option the question does not offer, both an option and a text, or neither, is a bad request', async () => {
+  for (const given of [{ options: ['7'] }, { options: ['1', '2'] }, { options: ['1'], text: 'hola' }]) {
+    assert.deepEqual(await answer(CLAUDE, CLAUDE_ONE, [], given), { log: [], refused: '400 petición inválida' }, JSON.stringify(given));
+  }
+  for (const given of [{}, { options: [] }, { text: '  \n ' }]) {
+    assert.deepEqual(await answer(CLAUDE, CLAUDE_ONE, [], given), { log: [], refused: '400 Marca alguna opción o escribe una respuesta' }, JSON.stringify(given));
+  }
+});
+
+// A free answer
+
+test('Claude Code: the cursor goes to its field with the arrows, the text is pasted trimmed and submitted', async () => {
+  const steps: [string, string][] = [
+    ['keys Down Down', CLAUDE_OPEN],
+    [`paste ${CLAUDE_TEXT}`, CLAUDE_TYPED],
+  ];
+  assert.deepEqual(await answer(CLAUDE, CLAUDE_ONE, steps, { text: `\n  ${CLAUDE_TEXT}  \n\n` }), { log: ['keys Down Down', `paste ${CLAUDE_TEXT}`, 'keys Enter'], refused: null });
+});
+
+test('Antigravity: its number opens the field, and Enter goes once the field shows the end of the text', async () => {
+  const text = 'primera línea\nsegunda\ntercera\ncuarta\nquinta';
+  const menu = plain('question-free-open', 'agy');
+  const shown = menu.replace(/Your answer:\n[\s\S]*?(?= {2}enter Submit)/, 'Your answer:\n  tercera\n  cuarta\n  quinta\n\n');
+  const steps: [string, string][] = [
+    ['keys 3', AGY_OPEN],
+    [`paste ${text}`, shown],
+  ];
+  assert.deepEqual(await answer(AGY, AGY_ONE, steps, { text }), { log: ['keys 3', `paste ${text}`, 'keys Enter'], refused: null });
+});
+
+test('Copilot CLI: the arrows reach its field, and a long paste it folds is submitted when its lines are those sent', async () => {
+  const text = Array.from({ length: 200 }, (_, i) => `línea ${i + 1}`).join('\n');
+  const steps: [string, string][] = [
+    ['keys Down Down Down', COPILOT_OPEN],
+    [`paste ${text}`, copilotField('[Paste #1 - 200 lines]')],
+  ];
+  const question = plain('question-free-open', 'copilot').split('\n');
+  const menu = question.slice(0, question.findIndex((row) => row.includes('enter accept')) + 2).join('\n').replace('❯ Other (type your answer below)', '  Other (type your answer)').replace('   PostgreSQL', ' ❯ PostgreSQL').replace('   SQLite', '   SQLite\n   MariaDB');
+  assert.deepEqual(await answer(COPILOT, menu, steps, { text }), { log: ['keys Down Down Down', `paste ${text}`, 'keys Enter'], refused: null });
+});
+
+test('a field that does not open gets no text and no Enter', async () => {
+  assert.deepEqual(await answer(CLAUDE, CLAUDE_ONE, [], { text: 'MariaDB' }), { log: ['keys Down Down'], refused: FAILED });
+});
+
+test('a field that does not show the text is not submitted: on an empty one Enter would answer nothing', async () => {
+  const steps: [string, string][] = [['keys 3', AGY_OPEN]];
+  assert.deepEqual(await answer(AGY, AGY_ONE, steps, { text: 'MariaDB' }), { log: ['keys 3', 'paste MariaDB'], refused: FAILED });
+});
+
+test('a permission that takes the place of the field during the paste is not answered', async () => {
+  const steps: [string, string][] = [
+    ['keys Down Down', CLAUDE_OPEN],
+    ['paste MariaDB', CLAUDE_PERMISSION],
+  ];
+  assert.deepEqual(await answer(CLAUDE, CLAUDE_ONE, steps, { text: 'MariaDB' }), { log: ['keys Down Down', 'paste MariaDB'], refused: FAILED });
+});
+
+test('a permission that takes the place of the question stops a free answer at whichever step it comes', async () => {
+  // Before the answer reaches the pane: it is another question.
+  assert.deepEqual(await answer(CLAUDE, CLAUDE_PERMISSION, [], { text: 'MariaDB', fingerprint: await seen(CLAUDE_ONE, CLAUDE) }), { log: [], refused: GONE });
+  // In the place of the field the arrows were for: nothing is pasted on it.
+  assert.deepEqual(await answer(CLAUDE, CLAUDE_ONE, [['keys Down Down', CLAUDE_PERMISSION]], { text: 'MariaDB' }), { log: ['keys Down Down'], refused: FAILED });
+  // Between the Enter that leaves the field of several answers and the one that sends them.
+  const steps: [string, string][] = [
+    ['keys 1', claudeMulti([true, false, false, false], 1)],
+    ['keys Down Down Down', claudeMulti([true, false, false, false], 4)],
+    ['paste MariaDB', claudeMulti([true, false, false, true], 4, 'MariaDB')],
+    ['keys Enter', CLAUDE_PERMISSION],
+  ];
+  assert.deepEqual(await answer(CLAUDE, claudeMulti([false, false, false, false], 1), steps, { options: ['1'], text: 'MariaDB' }), {
+    log: ['keys 1', 'keys Down Down Down', 'paste MariaDB', 'keys Enter'],
+    refused: FAILED,
+  });
+});
+
+test('a draft already in the field is kept: nothing is pasted over it', async () => {
+  assert.deepEqual(await answer(CLAUDE, CLAUDE_TYPED, [], { text: 'MariaDB' }), { log: [], refused: DRAFT });
+  assert.deepEqual(await answer(AGY, agyField(plain('question-free-open', 'agy').replace(/\n {2}Your answer:[\s\S]*?enter Submit · esc Back/, '\n  ↑/↓ Navigate'), 'a medias', 'enter Submit · esc Back'), [], { text: 'MariaDB' }), { log: [], refused: DRAFT });
+});
+
+test('a permission and the review of several answers take no text', async () => {
+  for (const screen of [CLAUDE_PERMISSION, CLAUDE_REVIEW]) {
+    assert.deepEqual(await answer(CLAUDE, screen, [], { text: 'hola' }), { log: [], refused: NO_TEXT });
+  }
+  assert.deepEqual(await answer(CLAUDE, CLAUDE_REVIEW, [], { options: ['1'] }), { log: ['keys 1'], refused: null });
+});
+
+// Several answers
+
+test('Claude Code: only the boxes that differ are pressed, each once seen, and «Submit» sends them', async () => {
+  const steps: [string, string][] = [
+    ['keys 1', claudeMulti([true, true, false, false], 1)],
+    ['keys 2', claudeMulti([true, false, false, false], 1)],
+    ['keys 3', claudeMulti([true, false, true, false], 1)],
+    ['keys Down Down Down Down', claudeMulti([true, false, true, false], 'submit')],
+  ];
+  assert.deepEqual(await answer(CLAUDE, claudeMulti([false, true, false, false], 1), steps, { options: ['1', '3'] }), {
+    log: ['keys 1', 'keys 2', 'keys 3', 'keys Down Down Down Down', 'keys Enter'],
+    refused: null,
+  });
+});
+
+test('a box that does not change stops the answer before it is sent', async () => {
+  assert.deepEqual(await answer(CLAUDE, claudeMulti([false, false, false, false], 1), [], { options: ['1', '3'] }), { log: ['keys 1'], refused: FAILED });
+});
+
+test('a tick made in the terminal after the card was drawn refuses the answer', async () => {
+  const fingerprint = await seen(claudeMulti([false, false, false, false], 1), CLAUDE);
+  assert.deepEqual(await answer(CLAUDE, claudeMulti([false, true, false, false], 1), [], { options: ['1'], fingerprint }), { log: [], refused: GONE });
+});
+
+test('«Submit» that the cursor never reaches gets no Enter', async () => {
+  assert.deepEqual(await answer(CLAUDE, claudeMulti([true, false, false, false], 1), [], { options: ['1'] }), { log: ['keys Down Down Down Down'], refused: FAILED });
+});
+
+test('Claude Code: options and a text, the boxes first and then the field, and Enter twice', async () => {
+  const steps: [string, string][] = [
+    ['keys 1', claudeMulti([true, false, false, false], 1)],
+    ['keys Down Down Down', claudeMulti([true, false, false, false], 4)],
+    ['paste y kiwi', claudeMulti([true, false, false, true], 4, 'y kiwi')],
+    ['keys Enter', claudeMulti([true, false, false, true], 'submit', 'y kiwi')],
+  ];
+  assert.deepEqual(await answer(CLAUDE, claudeMulti([false, false, false, false], 1), steps, { options: ['1'], text: 'y kiwi' }), {
+    log: ['keys 1', 'keys Down Down Down', 'paste y kiwi', 'keys Enter', 'keys Enter'],
+    refused: null,
+  });
+});
+
+test('Claude Code: a draft left ticked in its row is unticked when the card sends no text', async () => {
+  const steps: [string, string][] = [
+    ['keys 4', claudeMulti([true, false, false, false], 1, 'a medias')],
+    ['keys Down Down Down Down', claudeMulti([true, false, false, false], 'submit', 'a medias')],
+  ];
+  assert.deepEqual(await answer(CLAUDE, claudeMulti([true, false, false, true], 1, 'a medias'), steps, { options: ['1'] }), {
+    log: ['keys 4', 'keys Down Down Down Down', 'keys Enter'],
+    refused: null,
+  });
+});
+
+test('Claude Code: a text over a draft ticked in its row is refused before any box is pressed', async () => {
+  assert.deepEqual(await answer(CLAUDE, claudeMulti([false, false, false, true], 1, 'a medias'), [], { options: ['1'], text: 'kiwi' }), { log: [], refused: DRAFT });
+});
+
+test('Antigravity: the boxes with their digits, and Enter sends them', async () => {
+  const steps: [string, string][] = [
+    ['keys 1', agyMulti([true, true, false])],
+    ['keys 2', agyMulti([true, false, false])],
+  ];
+  assert.deepEqual(await answer(AGY, AGY_MULTI, steps, { options: ['1'] }), { log: ['keys 1', 'keys 2', 'keys Enter'], refused: null });
+});
+
+test('Antigravity: a text goes after the boxes, in the field its number opens', async () => {
+  const steps: [string, string][] = [
+    ['keys 1', agyMulti([true, true, false])],
+    ['keys 4', agyField(agyMulti([true, true, false]), '')],
+    ['paste y kiwi', agyField(agyMulti([true, true, false]), 'y kiwi')],
+  ];
+  assert.deepEqual(await answer(AGY, agyMulti([false, true, false]), steps, { options: ['1', '2'], text: 'y kiwi' }), {
+    log: ['keys 1', 'keys 4', 'paste y kiwi', 'keys Enter'],
+    refused: null,
+  });
+});
+
+test('Copilot CLI: space ticks the option under the cursor, and Enter on an option sends them', async () => {
+  const steps: [string, string][] = [
+    ['keys Space', copilotMulti([true, false, false], 1)],
+    ['keys Down Down Space', copilotMulti([true, false, true], 3)],
+  ];
+  assert.deepEqual(await answer(COPILOT, copilotMulti([false, false, false], 1), steps, { options: ['1', '3'] }), {
+    log: ['keys Space', 'keys Down Down Space', 'keys Enter'],
+    refused: null,
+  });
+});
+
+// The question as the board shows it
+
+const asked = async (screen: string, pane: PaneInfo) => {
+  const found = await readQuestion(fakeTmux(screen).exec, pane);
+  assert.ok(found);
+  return taskQuestion(found, pane);
+};
+
+const onRow = (screen: string, row: number) => screen.replace('❯ 3. No', '  3. No').replace(`  ${row}. Yes`, `❯ ${row}. Yes`);
+const COPILOT_PERMISSION = onRow(plain('permission-command-on-no', 'copilot'), 1);
+const COPILOT_ON_NO = capture('permission-command-on-no', 'copilot');
+const COPILOT_NOTE = capture('permission-command-no-typed', 'copilot');
+const ASKING = paneOf('copilot', 'attention');
+
+test('Copilot CLI: the number of a permission\'s «No» only puts the cursor on it, and Enter goes once the screen shows it there', async () => {
+  assert.deepEqual(await answer(ASKING, COPILOT_PERMISSION, [['keys 3', COPILOT_ON_NO]], { options: ['3'] }), { log: ['keys 3', 'keys Enter'], refused: null });
+  assert.deepEqual(await answer(ASKING, COPILOT_PERMISSION, [], { options: ['3'] }), { log: ['keys 3'], refused: FAILED });
+  assert.deepEqual(await answer(ASKING, COPILOT_PERMISSION, [], { options: ['1'] }), { log: ['keys 1'], refused: null });
+});
+
+test('Copilot CLI: with the cursor on «No», which takes a note, it is moved off before another number', async () => {
+  const onTwo = onRow(plain('permission-command-on-no', 'copilot'), 2);
+  assert.deepEqual(await answer(ASKING, COPILOT_ON_NO, [['keys Up', onTwo]], { options: ['1'] }), { log: ['keys Up', 'keys 1'], refused: null });
+  assert.deepEqual(await answer(ASKING, COPILOT_ON_NO, [], { options: ['1'] }), { log: ['keys Up'], refused: FAILED });
+});
+
+test('Copilot CLI: a note left written in «No» is not sent: picking it is refused', async () => {
+  assert.deepEqual(await answer(ASKING, COPILOT_NOTE, [], { options: ['3'] }), { log: [], refused: DRAFT });
+  // Written and left out of sight, with the cursor elsewhere: it shows once the cursor is on the row.
+  assert.deepEqual(await answer(ASKING, COPILOT_PERMISSION, [['keys 3', COPILOT_NOTE]], { options: ['3'] }), { log: ['keys 3'], refused: DRAFT });
+});
+
+test('Copilot CLI: a note in «No» does not stop another option, though it goes out of sight with the cursor', async () => {
+  const left = onRow(plain('permission-command-on-no', 'copilot'), 2);
+  assert.deepEqual(await answer(ASKING, COPILOT_NOTE, [['keys Up', left]], { options: ['1'] }), { log: ['keys Up', 'keys 1'], refused: null });
+  // The same menu whether the note is in sight or not, with its «No» named as such.
+  const [written, empty] = await Promise.all([COPILOT_NOTE, left].map((screen) => readQuestion(fakeTmux(screen).exec, ASKING)));
+  assert.equal(fingerprintOf(written!.prompt), fingerprintOf(empty!.prompt));
+  assert.equal(written!.prompt.choices[2]!.label, 'No, and tell Copilot what to do differently (Esc to stop)');
+});
+
+/** Copilot's menu alone, its field out of sight and the cursor on the option of that row. */
+const copilotOn = (row: 1 | 2 | 3) => {
+  const rows = plain('question-free-list', 'copilot').split('\n');
+  const menu = rows.slice(0, rows.findIndex((r) => r.includes('enter accept')) + 2).join('\n').replace('❯ Other (type your answer below)', '  Other (type your answer)');
+  return menu.replace(`   ${['rojo', 'verde', 'azul'][row - 1]}`, ` ❯ ${['rojo', 'verde', 'azul'][row - 1]}`);
+};
+
+test('Copilot CLI: the arrows climb the lines of a note left in the field before an option is chosen', async () => {
+  // The cursor is on its field, holding three lines: the first Ups move inside the text.
+  const written = capture('question-free-list', 'copilot');
+  const climb = 'keys Up Up Up Up Up Up';
+  assert.deepEqual(await answer(COPILOT, written, [[climb, copilotOn(1)]], { options: ['2'] }), { log: [climb, 'keys Down Enter'], refused: null });
+  // Seen halfway, on the last option, nothing is chosen from there.
+  assert.deepEqual(await answer(COPILOT, written, [[climb, copilotOn(3)]], { options: ['2'] }), { log: [climb], refused: FAILED });
+});
+
+test('Copilot CLI: several answers are sent from an option, never with Enter inside a note of several lines', async () => {
+  const rule = '─'.repeat(100);
+  const written = [copilotMulti([true, false, false], 4).replace('  • Other', '❯ • Other'), rule, '❯ pasos:', '  1. uno', rule].join('\n');
+  const climb = 'keys Up Up Up Up Up';
+  const steps: [string, string][] = [[climb, copilotMulti([true, false, false], 1)]];
+  assert.deepEqual(await answer(COPILOT, written, steps, { options: ['1'] }), { log: [climb, 'keys Enter'], refused: null });
+});
+
+test('a question: its text, its options and that it takes a text of the owner', async () => {
+  const q = await asked(CLAUDE_ONE, CLAUDE);
+  assert.deepEqual({ ...q, fingerprint: q.fingerprint.length }, {
+    fingerprint: 64,
+    kind: 'question',
+    text: '¿Qué base de datos?',
+    options: [
+      { key: '1', label: 'PostgreSQL' },
+      { key: '2', label: 'SQLite' },
+    ],
+    multiple: false,
+    freeText: true,
+  });
+});
+
+test('several answers: each option with its box apart from its label', async () => {
+  const q = await asked(claudeMulti([true, false, true, false], 1), CLAUDE);
+  assert.equal(q.multiple, true);
+  assert.deepEqual(q.options, [
+    { key: '1', label: 'Manzana', checked: true },
+    { key: '2', label: 'Plátano', checked: false },
+    { key: '3', label: 'Fresa', checked: true },
+  ]);
+});
+
+test('a permission: what the agent wants to run, and no text of the owner', async () => {
+  const q = await asked(CLAUDE_PERMISSION, paneOf('claude', 'attention'));
+  assert.equal(q.kind, 'permission');
+  assert.equal(q.freeText, false);
+  assert.equal(q.text, 'Bash command\nCreate empty file uno.txt\n\ntouch uno.txt\n\nDo you want to proceed?');
+  assert.deepEqual(q.options.map((o) => o.key), ['1', '2', '3', '4']);
+
+  const copilot = await asked(capture('permission', 'copilot'), paneOf('copilot', 'attention'));
+  assert.equal(copilot.kind, 'permission');
+  assert.match(copilot.text, /^Create file\n/);
+  assert.match(copilot.text, /hola\.txt[\s\S]*Do you want to create/);
+  assert.doesNotMatch(copilot.text, /[│─╭╰]/);
+  // Its command has a box of its own inside the permission's.
+  const command = await asked(COPILOT_NOTE, paneOf('copilot', 'attention'));
+  assert.match(command.text, /^crea marca\n\n *touch marca-5 && echo hola\n\nDo you want to run this command\?$/);
+
+  const agy = await asked(capture('permission', 'agy'), paneOf('agy', 'attention'));
+  assert.equal(agy.text, 'Requesting permission for:\n   rm junk.txt\nRun this command?');
+});
+
+test('a question wrapped over several rows keeps them all, and the review of the answers has its own text', async () => {
+  const wrapped = CLAUDE_ONE.replace('¿Qué base de datos?', '¿Qué base de datos quieres para\n  el proyecto nuevo de la tienda?');
+  assert.equal((await asked(wrapped, CLAUDE)).text, '¿Qué base de datos quieres para el proyecto nuevo de la tienda?');
+  assert.equal((await asked(CLAUDE_REVIEW, CLAUDE)).text, 'Review your answers');
+});
+
+// The screens shared between devices
+
+/** A screen as a tmux command gives it: under the time its window last wrote, when it asked for that too. */
+const withWritten = (args: string[], screen: string) => (args[0] === 'display-message' ? `100\n${screen}` : screen);
+
+test('the screen of a pane is read once for the devices that ask at once, and again when it is old or answered', async () => {
+  let reads = 0;
+  let now = 0;
+  const exec = { run: async (args: string[]) => (args.includes('capture-pane') && reads++, withWritten(args, CLAUDE_ONE)) } as unknown as TmuxExec;
+  const reader = new QuestionReader(new TallWindows(), () => now);
+  const both = await Promise.all([reader.read('mac', exec, CLAUDE), reader.read('mac', exec, CLAUDE)]);
+  assert.equal(reads, 1);
+  assert.equal(both[0]?.text, '¿Qué base de datos?');
+  now = 1000;
+  await reader.read('mac', exec, CLAUDE);
+  assert.equal(reads, 1);
+  now = 1600;
+  await reader.read('mac', exec, CLAUDE);
+  assert.equal(reads, 2);
+  reader.forget('mac', '%1');
+  await reader.read('mac', exec, CLAUDE);
+  assert.equal(reads, 3);
+});
+
+/** A reader, the clock it looks at and the screen of the pane it reads, which the test changes. */
+function reading(screen: string) {
+  const pane = { screen, reads: 0, now: 0 };
+  const exec = { run: async (args: string[]) => (args.includes('capture-pane') && pane.reads++, withWritten(args, pane.screen)) } as unknown as TmuxExec;
+  const reader = new QuestionReader(new TallWindows(), () => pane.now);
+  const at = (now: number, since = 100) => ((pane.now = now), reader.read('mac', exec, { ...CLAUDE, since }));
+  return { pane, reader, at };
+}
+
+test('a screen that cannot be read is no question, once it has been so for a few seconds', async () => {
+  const { at } = reading(capture('2.1.354-low-pane-question'));
+  assert.equal(await at(0), undefined);
+  assert.equal(await at(2900), undefined);
+  assert.equal(await at(3000), null);
+
+  let now = 0;
+  const other = new QuestionReader(new TallWindows(), () => now);
+  const down = { run: async () => Promise.reject(new Error('ssh: no route to host')) } as unknown as TmuxExec;
+  assert.equal(await other.read('linux-box', down, CLAUDE), undefined);
+  now = 3000;
+  assert.equal(await other.read('linux-box', down, CLAUDE), null);
+});
+
+test('a question with some of its options out of sight is no question: the ones in sight are not all it offers', async () => {
+  const cut = plain('2.1.354-low-pane-question').replace(/^ +\+4 more options/m, '    2. Rewrite it from scratch\n\n  +3 more options');
+  assert.match(cut, /2\. Rewrite it from scratch\n\n  \+3 more options/);
+  assert.equal(await readQuestion(fakeTmux(cut).exec, CLAUDE), null);
+  // The same two options, once they are all of them.
+  assert.equal((await readQuestion(fakeTmux(cut.replace(/^ +\+3 more options/m, '')).exec, CLAUDE))?.prompt.choices.length, 1);
+});
+
+test('the time a pane has shown no menu that can be read is counted again after a time with nobody looking', async () => {
+  const { at } = reading(capture('2.1.354-low-pane-question'));
+  await at(0);
+  assert.equal(await at(3000), null);
+  // The boards go on asking, a slow one included.
+  assert.equal(await at(5000), null);
+  assert.equal(await at(12_000), null);
+  // Nobody looked for a while: the screen may be being drawn right now.
+  assert.equal(await at(60_000), undefined);
+  assert.equal(await at(62_000), undefined);
+  assert.equal(await at(63_000), null);
+});
+
+test('a menu about to be drawn is looked for again at once, by one look for the devices that ask together', async () => {
+  const { pane, at } = reading(capture('2.1.337-empty'));
+  assert.deepEqual(await Promise.all([at(0), at(0)]), [undefined, undefined]);
+  assert.equal(pane.reads, 1);
+  pane.screen = CLAUDE_ONE;
+  assert.equal((await at(100))?.text, '¿Qué base de datos?');
+});
+
+test('a menu read, a pane marked again or an answer typed give the next menu its own time to be drawn', async () => {
+  const empty = capture('2.1.337-empty');
+  const { pane, reader, at } = reading(empty);
+  await at(0);
+  pane.screen = CLAUDE_ONE;
+  await at(2000);
+  pane.screen = empty;
+  assert.equal(await at(10_000), undefined, 'after a menu');
+  assert.equal(await at(13_000), null);
+  assert.equal(await at(20_000, 19_000), undefined, 'marked again');
+  assert.equal(await at(23_000, 19_000), null);
+  reader.forget('mac', '%1');
+  assert.equal(await at(30_000, 19_000), undefined, 'after typing');
+});
+
+test('an option that goes on in more rows is read whole, and the hash of its menu still answers it', async () => {
+  for (const [pane, name, agent, label] of [
+    [paneOf('claude', 'attention'), '2.1.358-permission-wrapped-50', undefined, /commands in \/srv\/.*\/shop\/packages\/storefront$/],
+    [paneOf('copilot', 'attention'), 'permission-wrapped-50', 'copilot', /in this directory \(\/srv\/shared-1000\/w\/\.\.\.\/copilot\)$/],
+  ] as const) {
+    // The card is drawn from a plain capture; the answer checks the screen again before typing.
+    const drawn = (await readQuestion(fakeTmux(plain(name, agent as 'copilot' | undefined)).exec, pane))!;
+    assert.match(taskQuestion(drawn, pane).options[1]!.label, label);
+    const styled = agent ? capture(name, agent) : capture(name);
+    assert.deepEqual(await answer(pane, styled, [], { options: ['2'], fingerprint: fingerprintOf(drawn.prompt) }), { log: ['keys 2'], refused: null });
+  }
+});
+
+// One at a time
+
+test('a pane is typed into by one at a time, and each machine has its own panes', () => {
+  const locks = new PaneLocks();
+  const release = locks.take('mac', '%1');
+  assert.ok(release);
+  assert.equal(locks.take('mac', '%1'), null);
+  assert.ok(locks.take('linux-box', '%1'));
+  release();
+  assert.ok(locks.take('mac', '%1'));
+});
+
+// A refused permission fires no hook of any agent: the pane stays marked, and only the screen says
+// that it asks nothing any more.
+
+/** A tmux whose pane shows these screens, one per capture, and then the last. */
+function showing(...screens: string[]) {
+  let looks = 0;
+  const exec = { run: async (): Promise<string> => screens[Math.min(looks++, screens.length - 1)]! } as unknown as TmuxExec;
+  return { exec, looks: () => looks };
+}
+const marked = (agent: string, state = 'attention', since: number | undefined = Date.now() - 10_000): PaneInfo => ({ ...paneOf(agent, state), since });
+const atOnce = async () => {};
+
+test('a marked pane asks nothing once its screen shows the input box and no menu, with a draft in it or not', async () => {
+  for (const [agent, screen] of [
+    ['claude', capture('2.1.337-empty')],
+    ['claude', capture('2.1.337-three-lines')],
+    ['agy', capture('empty', 'agy')],
+    ['copilot', capture('empty', 'copilot')],
+  ] as const) {
+    for (const state of ['attention', 'question']) assert.equal(await asksNothing(showing(screen).exec, marked(agent, state), atOnce), true, `${agent} ${state}`);
+  }
+});
+
+test('with a menu on the screen, or with neither a menu nor a box, it goes on asking', async () => {
+  for (const [agent, screen] of [
+    ['claude', capture('2.1.358-permission')],
+    ['claude', CLAUDE_ONE],
+    ['claude', capture('2.1.358-question-free-cut')],
+    ['claude', capture('2.1.354-low-pane-question')],
+    ['agy', capture('permission', 'agy')],
+    ['copilot', capture('permission', 'copilot')],
+    ['copilot', capture('question-free-cut', 'copilot')],
+  ] as const)
+    assert.equal(await asksNothing(showing(screen).exec, marked(agent), atOnce), false, agent);
+});
+
+test('a mark can come before its menu: a pane marked just now is not looked at', async () => {
+  const tmux = showing(capture('2.1.337-empty'));
+  assert.equal(await asksNothing(tmux.exec, marked('claude', 'attention', Date.now()), atOnce), false);
+  assert.equal(tmux.looks(), 0);
+  // It had the mark when the hub first saw it: no one knows since when, and it is not just now.
+  assert.equal(await asksNothing(tmux.exec, { ...paneOf('claude', 'attention') }, atOnce), true);
+});
+
+test('a menu that shows at the second look keeps the pane asking, and a pane with no agent is never free', async () => {
+  const redrawing = showing(capture('2.1.337-empty'), capture('2.1.358-permission'));
+  assert.equal(await asksNothing(redrawing.exec, marked('claude'), atOnce), false);
+  assert.equal(redrawing.looks(), 2);
+  assert.equal(await asksNothing(showing(capture('2.1.337-empty')).exec, { ...marked('claude'), agent: null }, atOnce), false);
+});
+
+test('whether a marked pane asks nothing is looked at once for the devices that ask at once, and again when that is old or answered', async () => {
+  let looks = 0;
+  let now = 0;
+  const exec = { run: async () => (looks++, capture('2.1.337-empty')) } as unknown as TmuxExec;
+  const reader = new QuestionReader(new TallWindows(), () => now);
+  const pane = marked('claude');
+  const ask = () => reader.asksNothing('mac', exec, pane);
+  assert.deepEqual(await Promise.all([ask(), ask()]), [true, true]);
+  // One reading for both: its two looks.
+  assert.equal(looks, 2);
+  now = 1000;
+  await ask();
+  assert.equal(looks, 2);
+  now = 1600;
+  await ask();
+  assert.equal(looks, 4);
+  reader.forget('mac', '%1');
+  await ask();
+  assert.equal(looks, 6);
+  // A screen that cannot be read says nothing about it.
+  const down = { run: async () => Promise.reject(new Error('ssh: no route to host')) } as unknown as TmuxExec;
+  assert.equal(await reader.asksNothing('linux-box', down, pane), false);
+});
+
+test("the board shows a question's options whole, as their styles tell them from their descriptions", async () => {
+  const asked = await readQuestion(fakeTmux(capture('2.1.358-question-light-second-40')).exec, CLAUDE);
+  const question = taskQuestion(asked!, CLAUDE);
+  assert.deepEqual(question.options.map((o) => o.label), [
+    'Keep the current layout and only move the header of the shop page to the top',
+    'Rewrite packages/storefront/src/components/checkout/PaymentMethodSelector.tsx from scratch',
+  ]);
+  assert.equal(question.freeText, true);
+});
+
+test('a question with several answers and wrapped options is answered in a narrow pane: each tick is seen, the same question', async () => {
+  const steps: [string, string][] = [
+    ['keys 1', capture('2.1.358-question-dark-ticked-40')],
+    ['keys Down Down Down', capture('2.1.358-question-dark-next-40')],
+    ['keys Enter', capture('2.1.358-question-dark-review-40')],
+  ];
+  assert.deepEqual(await answer(CLAUDE, capture('2.1.358-question-dark-multiple-40'), steps, { options: ['1'] }), {
+    log: ['keys 1', 'keys Down Down Down', 'keys Enter'],
+    refused: null,
+  });
+});
+
+// A question that does not fit in its pane: the window is made tall to read it, once per question.
+
+const CUT = capture('2.1.358-question-tall-15');
+const WHOLE = capture('2.1.358-question-tall-200');
+
+/** A moment after a window is put back, which until then may still be drawing itself. */
+const settled = () => new Promise((r) => setTimeout(r, 600));
+
+/** Every poll of a board between two moments. */
+const polls = (from: number, to: number) => Array.from({ length: (to - from) / 2000 + 1 }, (_, i) => from + i * 2000);
+
+/** A reader of the pane `lowPane` gives, and its question at each moment. */
+function lowReading(low: string, tall: string) {
+  const { pane, exec } = lowPane(low, tall);
+  const windows = new TallWindows();
+  const clock = { now: 0 };
+  const reader = new QuestionReader(windows, () => clock.now);
+  const at = (now: number, since = 100, agent = CLAUDE) => ((clock.now = now), reader.read('mac', exec, { ...agent, since }));
+  let asSettled = 0;
+  /** Asks at each moment, after `before`: those at which the window was made tall. */
+  const madeTall = async (moments: number[], before: (now: number) => void = () => {}, since = 100) => {
+    const made: number[] = [];
+    for (const now of moments) {
+      // Only a window just put back may still be drawing itself.
+      if (pane.resizes.length > asSettled) await settled();
+      asSettled = pane.resizes.length;
+      before(now);
+      const resizes = pane.resizes.length;
+      await at(now, since);
+      if (pane.resizes.length > resizes) made.push(now);
+    }
+    return made;
+  };
+  return { pane, exec, windows, reader, at, madeTall };
+}
+
+test('a question too tall for its pane is read whole, its window made tall once while its screen stays the same', async () => {
+  const { pane, reader, at } = lowReading(CUT, WHOLE);
+  assert.equal((await at(0))?.options.length, 4);
+  assert.deepEqual([pane.resizes, pane.rows], [['200', '15'], 15]);
+  assert.equal((await at(2000))?.options.length, 4);
+  assert.equal((await at(4000))?.options.length, 4);
+  assert.deepEqual(pane.resizes, ['200', '15']);
+  // Another question in the same mark, then the pane marked again, then an answer typed.
+  await settled();
+  pane.low = CUT.replace('catálogo 1', 'catálogo 2');
+  pane.tall = WHOLE.replace('catálogo 1', 'catálogo 2');
+  assert.match((await at(6000))!.text, /catálogo 2/);
+  assert.equal(pane.resizes.length, 4);
+  await settled();
+  await at(8000, 7000);
+  assert.equal(pane.resizes.length, 6);
+  reader.forget('mac', '%1');
+  await at(10_000, 7000);
+  assert.equal(pane.resizes.length, 8);
+});
+
+test('a question that cannot be read in a tall window either is tried again after waits that double, up to 30 s', async () => {
+  const { at, madeTall } = lowReading(CUT, `${CUT}\n`);
+  assert.deepEqual(await madeTall(polls(0, 90_000)), [0, 2000, 6000, 14_000, 30_000, 60_000, 90_000]);
+  assert.equal(await at(92_000), null);
+});
+
+test('a question its program had not drawn yet when it was read is read whole at the next try', async () => {
+  const { pane, at } = lowReading(CUT, CUT);
+  assert.equal(await at(0), undefined);
+  pane.tall = WHOLE;
+  await settled();
+  assert.equal((await at(2000))?.options.length, 4);
+});
+
+test('a question read from a screen that was not seen to be drawn again is read until it has come out the same three times', async () => {
+  const { at, madeTall } = lowReading(WHOLE, WHOLE);
+  assert.deepEqual(await madeTall(polls(0, 60_000)), [0, 2000, 6000]);
+  assert.equal((await at(62_000))?.options.length, 4);
+});
+
+test('a screen that keeps changing around the same question makes its window tall by the same waits, and another question starts them over', async () => {
+  const { pane, at, madeTall } = lowReading(CUT, WHOLE);
+  let question = 'catálogo 1';
+  const changing = (now: number) => {
+    pane.low = `${now}\n${CUT.replace('catálogo 1', question)}`;
+    pane.tall = WHOLE.replace('catálogo 1', question);
+  };
+  const made = await madeTall(polls(0, 62_000), changing);
+  assert.deepEqual(made, [0, 2000, 4000, 8000, 16_000, 32_000, 62_000]);
+  // The last reading is served while it waits.
+  assert.match((await at(70_000))!.text, /catálogo 1/);
+  assert.deepEqual(await madeTall(polls(72_000, 90_000), changing), []);
+  question = 'catálogo 2';
+  assert.deepEqual(await madeTall([92_000, 93_600], changing), [92_000, 93_600]);
+  assert.match((await at(95_000))!.text, /catálogo 2/);
+  // A pane marked again is read at once, however long the wait was.
+  assert.deepEqual(await madeTall([97_000, 99_000], changing), [97_000]);
+  assert.deepEqual(await madeTall([101_000], changing, 200), [101_000]);
+});
+
+for (const [moves, first, later] of [
+  ['counts the seconds of its tool', '2.1.357-permission-first', '2.1.357-permission-first-later'],
+  ['blinks the bullet of its tool', '2.1.358-permission-blink-on', '2.1.358-permission-blink-off'],
+] as const) {
+  test(`a permission of Claude Code whose screen ${moves} makes its window tall once`, async () => {
+    const { pane, at } = lowReading(capture(first), `${capture(first)}\n`);
+    assert.equal((await at(0))?.options.length, 4);
+    pane.low = capture(later);
+    await settled();
+    assert.equal((await at(2000))?.options.length, 4);
+    assert.deepEqual(pane.resizes, ['200', '15']);
+  });
+}
+
+test('two permissions that differ only in a time written in what they ask are not taken for one', async () => {
+  const asking = (time: string) => capture('2.1.357-permission-first').replace('Crear uno.txt con touch', `Esperar · ${time}`);
+  const { pane, at } = lowReading(asking('10s'), `${asking('10s')}\n`);
+  await at(0);
+  pane.low = asking('19s');
+  await settled();
+  await at(2000);
+  assert.deepEqual(pane.resizes, ['200', '15', '200', '15']);
+});
+
+test('the spinner of Antigravity, with the seconds of what it runs, does not make its window tall again', async () => {
+  const running = (spinner: string) => `${spinner}\n${capture('permission', 'agy')}`;
+  const { pane, at } = lowReading(running('⣯  Running command... 5s'), running('⣯  Running command... 5s\n'));
+  const agy = paneOf('agy', 'attention');
+  assert.equal((await at(0, 100, agy))?.options.length, 4);
+  pane.low = running('⣻  Running command... 7s');
+  await settled();
+  assert.equal((await at(2000, 100, agy))?.options.length, 4);
+  assert.deepEqual(pane.resizes, ['200', '15']);
+});
+
+test('a reading during which a terminal came to the window is not kept', async () => {
+  const { pane, exec, at } = lowReading(CUT, WHOLE);
+  const run = exec.run.bind(exec);
+  let visit = true;
+  exec.run = (args: string[]) => {
+    // It takes the window to its own size just as it is read, and goes.
+    if (visit && args.includes('-J') && pane.rows > 15) {
+      visit = false;
+      pane.clients = 1;
+      pane.rows = 15;
+    }
+    return run(args);
+  };
+  assert.equal(await at(0), undefined);
+  pane.clients = 0;
+  await settled();
+  assert.equal((await at(2000))?.options.length, 4);
+});
+
+test('a window a notice holds at the first reading of the board is made tall once', async () => {
+  const { pane, exec, windows, at } = lowReading(CUT, WHOLE);
+  let done: () => void = () => {};
+  const read = new Promise<void>((resolve) => (done = resolve));
+  let held: () => void = () => {};
+  const holding = new Promise<void>((resolve) => (held = resolve));
+  const notice = windows.hold('mac', exec, '%1', () => (held(), read));
+  await holding;
+  const card = at(0);
+  setTimeout(done, 50);
+  assert.equal((await card)?.options.length, 4);
+  await notice;
+  await settled();
+  assert.equal((await at(2000))?.options.length, 4);
+  assert.deepEqual(pane.resizes, ['200', '15']);
+});
+
+for (const [after, box] of [
+  ['a refused permission', capture('2.1.337-empty')],
+  ['an allowed command that is running', capture('2.1.358-working-low-10')],
+] as const) {
+  test(`after ${after}, a low pane with its input box makes no window tall, and its next question is read at the first poll`, async () => {
+    const { pane, at } = lowReading(box, `${box}\n`);
+    // A board open for a minute.
+    let read: unknown;
+    for (let now = 0; now <= 60_000; now += 2000) read = await at(now);
+    assert.deepEqual([read, pane.resizes], [null, []]);
+    pane.low = CUT;
+    pane.tall = WHOLE;
+    assert.equal((await at(62_000))?.options.length, 4);
+    assert.deepEqual(pane.resizes, ['200', '15']);
+    // Nothing is kept from before the box: the same question asked once more is read anew.
+    await settled();
+    pane.low = box;
+    await at(64_000);
+    pane.low = CUT;
+    await at(66_000);
+    assert.deepEqual(pane.resizes, ['200', '15', '200', '15']);
+  });
+}
+
+// A pane of a few rows shows no input box while its command runs: its screen moves, and a question does not.
+
+/** A permission, the second as the first: 5 rows hold the same options of both. */
+const LOW_PERMISSION = capture('2.1.358-permission-low-5');
+/** The running command at each moment: it counts its seconds. */
+const lowWorking = (now: number) => capture('2.1.358-working-low-5').replace('(2s', `(${now / 1000}s`);
+const TALL_WORKING = capture('2.1.358-working-low-10');
+const NEXT_PERMISSION = capture('2.1.358-permission').replaceAll('uno.txt', 'dos.txt');
+
+/** A pane of 5 rows whose allowed command has run for a minute, polled by a board all along. */
+async function lowCommand() {
+  const reading = lowReading(LOW_PERMISSION, capture('2.1.358-permission'));
+  const first = (await reading.at(0))!;
+  reading.pane.tall = TALL_WORKING;
+  const made = await reading.madeTall(polls(2000, 64_000), (now) => (reading.pane.low = lowWorking(now)));
+  return { ...reading, first, made };
+}
+
+test('a low pane with no room for its input box, whose screen changes at every poll, makes its window tall by the same waits', async () => {
+  const { made } = await lowCommand();
+  assert.deepEqual(made, [2000, 4000, 6000, 10_000, 18_000, 34_000, 64_000]);
+});
+
+test('the next question of a low pane with no room for its input box is read at the second poll that shows it', async () => {
+  const { pane, at, first } = await lowCommand();
+  await settled();
+  pane.low = LOW_PERMISSION;
+  pane.tall = NEXT_PERMISSION;
+  assert.equal(await at(66_000), null);
+  const next = (await at(68_000))!;
+  assert.equal(next.options.length, 4);
+  assert.notEqual(next.fingerprint, first.fingerprint);
+});
+
+test('a low screen that moved after a reading with no question and then stays is read at once, and the waits go on when the agent shows it asks nothing', async () => {
+  const { pane, madeTall } = lowReading(lowWorking(0), TALL_WORKING);
+  await madeTall(polls(0, 32_000), (now) => (pane.low = lowWorking(now)));
+  pane.low = capture('2.1.358-refused-low-3');
+  assert.deepEqual(await madeTall(polls(34_000, 80_000)), [36_000, 66_000]);
+});
+
+/** A tip Claude Code shows now and then where its count of seconds was: the rows stay as they are. */
+const TIP = '  ⎿  Tip: Use /btw to ask a side question\n     without interrupting Claude\n';
+
+test('two minutes of work in a low pane cost one reading more for each time its screen stops', async () => {
+  const made = async (stops: number[]) => {
+    const { pane, madeTall } = lowReading(lowWorking(0), TALL_WORKING);
+    return (await madeTall(polls(0, 120_000), (now) => (pane.low = stops.some((at) => now >= at && now < at + 8000) ? TIP : lowWorking(now))));
+  };
+  assert.deepEqual(await made([]), [0, 2000, 4000, 8000, 16_000, 32_000, 62_000, 92_000]);
+  // One more at each stop, at its second poll: 42 000, 78 000 and 112 000.
+  assert.deepEqual(await made([40_000, 76_000, 110_000]), [0, 2000, 4000, 8000, 16_000, 32_000, 42_000, 72_000, 78_000, 108_000, 112_000]);
+});
+
+for (const [fails, left, tall] of [
+  // Grown, a pane gets rows of its history back, an old input box among them.
+  ['is not drawn again, over an input box tmux brought back', TALL_WORKING, TALL_WORKING],
+  ['is drawn with neither the question nor the input box', null, `${LOW_PERMISSION}\n`],
+] as const) {
+  test(`a question a low pane stops at, whose tall window ${fails}, is read again after 2 s`, async () => {
+    const { pane, exec, madeTall } = lowReading(lowWorking(0), TALL_WORKING);
+    await madeTall(polls(0, 32_000), (now) => (pane.low = lowWorking(now)));
+    const run = exec.run.bind(exec);
+    // What tmux shows as it resizes, before the program draws.
+    exec.run = async (args: string[]) => {
+      const out = await run(args);
+      return left !== null && args[0] === 'resize-window' && args.includes('capture-pane') ? left : out;
+    };
+    pane.low = LOW_PERMISSION;
+    pane.tall = tall;
+    assert.deepEqual(await madeTall(polls(34_000, 38_000)), [36_000, 38_000]);
+  });
+}
+
+test('a low screen that moves and then stays around a question keeps its waits', async () => {
+  const { pane, madeTall } = lowReading(CUT, WHOLE);
+  assert.deepEqual(await madeTall(polls(0, 8000), (now) => (pane.low = `${now}\n${CUT}`)), [0, 2000, 4000, 8000]);
+  pane.low = `as before\n${CUT}`;
+  assert.deepEqual(await madeTall(polls(10_000, 16_000)), [16_000]);
+});
+
+test('neither two devices asking one right after the other nor a poll during a hold count as a second poll of a low screen', async () => {
+  const { pane, exec, windows, at } = lowReading(lowWorking(0), TALL_WORKING);
+  await at(0);
+  await settled();
+  pane.low = lowWorking(100);
+  await at(100);
+  assert.equal(pane.resizes.length, 4);
+  await settled();
+  pane.low = LOW_PERMISSION;
+  pane.tall = NEXT_PERMISSION;
+  await at(200);
+  await at(300);
+  assert.equal(pane.resizes.length, 4);
+  // A notice's button holds the window as the board asks again.
+  await windows.hold('mac', exec, '%1', async () => assert.ok(!(await at(1750))));
+  assert.equal(pane.resizes.length, 6);
+  await settled();
+  assert.equal((await at(1900))?.options.length, 4);
+});
+
+test('a question nobody asked for in a while is read again, though the low screen is the one of the permission before', async () => {
+  const { pane, at } = lowReading(LOW_PERMISSION, capture('2.1.358-permission'));
+  const first = (await at(0))!;
+  await settled();
+  pane.tall = NEXT_PERMISSION;
+  const next = (await at(12_000))!;
+  assert.notEqual(next.fingerprint, first.fingerprint);
+  assert.deepEqual(pane.resizes, ['200', '15', '200', '15']);
+});
+
+test('a board that keeps asking makes the window of a question tall once, a poll during a hold counting too', async () => {
+  const { pane, exec, windows, at, madeTall } = lowReading(LOW_PERMISSION, capture('2.1.358-permission'));
+  assert.deepEqual(await madeTall(polls(0, 60_000)), [0]);
+  await windows.hold('mac', exec, '%1', () => at(68_000));
+  await settled();
+  assert.equal((await at(76_000))?.options.length, 4);
+  // The second pair is the hold's.
+  assert.deepEqual(pane.resizes, ['200', '15', '200', '15']);
+});
+
+// Two permissions in a row can leave the same rows in a low pane: only tmux tells that the window wrote.
+
+for (const [board, quiet, moments] of [
+  ['that keeps asking', polls(2000, 4000), polls(10_000, 14_000)],
+  ['closed for a few seconds', polls(2000, 4000), [11_000, 13_000, 15_000]],
+  ['back 8 s after the reading', [], [8000, 10_000, 12_000]],
+  ['that has not asked again since the reading', [], polls(2000, 6000)],
+] as const) {
+  test(`a second permission that leaves the same rows is read by a board ${board}, once the window stops writing`, async () => {
+    const { pane, at, madeTall } = lowReading(LOW_PERMISSION, capture('2.1.358-permission'));
+    const first = (await at(0))!;
+    // The window is back, and its program has drawn itself there.
+    await settled();
+    assert.deepEqual(await madeTall([...quiet]), []);
+    pane.written = Number(pane.written) + 1;
+    pane.tall = NEXT_PERMISSION;
+    assert.deepEqual(await madeTall([...moments]), [moments[1]]);
+    assert.notEqual((await at(16_000))!.fingerprint, first.fingerprint);
+    assert.deepEqual(await madeTall(polls(18_000, 60_000)), []);
+  });
+}
+
+test('a program that draws itself late once its window is put back has not asked another question', async () => {
+  const { pane, madeTall } = lowReading(LOW_PERMISSION, capture('2.1.358-permission'));
+  // tmux tells a program of its new size up to 250 ms late.
+  pane.drawsAfter = 250;
+  assert.deepEqual(await madeTall(polls(0, 30_000)), [0]);
+});
+
+test('a window made tall again right after a reading, as by a button of a notice, is put back before the reading looks at it', async () => {
+  const { pane, exec, windows, at, madeTall } = lowReading(LOW_PERMISSION, capture('2.1.358-permission'));
+  pane.drawsAfter = 250;
+  await at(0);
+  await windows.hold('mac', exec, '%1', async () => {});
+  assert.equal(pane.resizes.length, 4);
+  assert.deepEqual(await madeTall(polls(2000, 30_000)), []);
+});
+
+/**
+ * A board on a permission in a low pane whose program takes `drawsAfter` ms to draw itself in a new
+ * size: the real clock goes with the reader's until it has. `madeTall` gives the moments at which the
+ * window was made tall.
+ */
+function slowDrawing(drawsAfter: number) {
+  const reading = lowReading(LOW_PERMISSION, capture('2.1.358-permission'));
+  reading.pane.drawsAfter = drawsAfter;
+  let last: { now: number; real: number } | undefined;
+  const madeTall = async (moments: number[]) => {
+    const made: number[] = [];
+    for (const now of moments) {
+      if (last) {
+        const wait = Math.min(now - last.now, drawsAfter + 100) - (performance.now() - last.real);
+        await new Promise((r) => setTimeout(r, Math.max(0, wait)));
+      }
+      const resizes = reading.pane.resizes.length;
+      await reading.at(now);
+      if (reading.pane.resizes.length === resizes) continue;
+      made.push(now);
+      last = { now, real: performance.now() };
+    }
+    return made;
+  };
+  return { ...reading, madeTall };
+}
+
+for (const drawsAfter of [700, 1200]) {
+  test(`a program that takes ${drawsAfter} ms to draw itself once its window is put back has it made tall twice at most`, async () => {
+    const { madeTall } = slowDrawing(drawsAfter);
+    // The second time, for a write that came after the hub had looked.
+    assert.deepEqual(await madeTall(polls(0, 120_000)), [0, 4000]);
+  });
+}
+
+test('a second permission is told apart after a reading that gave the same question, once a poll has said when the window had written', async () => {
+  const { pane, at, madeTall } = slowDrawing(700);
+  assert.deepEqual(await madeTall(polls(0, 6000)), [0, 4000]);
+  const first = (await at(6000))!;
+  pane.written = Number(pane.written) + 1;
+  pane.tall = NEXT_PERMISSION;
+  assert.deepEqual(await madeTall(polls(8000, 12_000)), [10_000]);
+  assert.notEqual((await at(12_000))!.fingerprint, first.fingerprint);
+});
+
+/** The look at when a window wrote that follows a reading, on its way to tmux and back. */
+function lookingAfter(exec: TmuxExec, look: (out: string) => Promise<string>) {
+  const run = exec.run.bind(exec);
+  exec.run = async (args: string[]) => (args.at(-1) === '#{window_activity}' ? look(await run(args)) : run(args));
+}
+
+test('a look after the reading that fails leaves it to the next poll to say when the window had written', async () => {
+  const { pane, exec, at, madeTall } = lowReading(LOW_PERMISSION, capture('2.1.358-permission'));
+  lookingAfter(exec, () => Promise.reject(new Error('ssh: timed out')));
+  await at(0);
+  await settled();
+  assert.deepEqual(await madeTall(polls(2000, 4000)), []);
+  pane.written = Number(pane.written) + 1;
+  pane.tall = NEXT_PERMISSION;
+  assert.deepEqual(await madeTall(polls(6000, 10_000)), [8000]);
+});
+
+test('a second permission is told apart though the look after the reading is answered after the next poll', async () => {
+  const { pane, exec, at, madeTall } = lowReading(LOW_PERMISSION, capture('2.1.358-permission'));
+  let answer!: () => void;
+  const answered = new Promise<void>((resolve) => (answer = resolve));
+  lookingAfter(exec, (out) => answered.then(() => out));
+  await at(0);
+  await settled();
+  pane.written = Number(pane.written) + 1;
+  pane.tall = NEXT_PERMISSION;
+  assert.deepEqual(await madeTall([2000]), []);
+  answer();
+  assert.deepEqual(await madeTall(polls(4000, 8000)), [4000]);
+});
+
+test('a window that writes all the time is not made tall again for the same rows', async () => {
+  const { pane, madeTall } = lowReading(LOW_PERMISSION, capture('2.1.358-permission'));
+  assert.deepEqual(await madeTall(polls(0, 60_000), () => (pane.written = Number(pane.written) + 1)), [0]);
+});
+
+test('a tmux that does not tell when a window wrote leaves its questions read as they were', async () => {
+  const { pane, at, madeTall } = lowReading(LOW_PERMISSION, capture('2.1.358-permission'));
+  pane.written = '';
+  assert.deepEqual(await madeTall(polls(0, 30_000)), [0]);
+  assert.ok((await at(30_000))?.options.length);
+});
+
+test('a window that writes now and then around the same question is made tall ever less often', async () => {
+  const { pane, madeTall } = lowReading(LOW_PERMISSION, capture('2.1.358-permission'));
+  const made = await madeTall(polls(0, 180_000), (now) => {
+    if (now % 8000 === 4000) pane.written = Number(pane.written) + 1;
+  });
+  assert.deepEqual(made, [0, 6000, 14_000, 22_000, 30_000, 46_000, 78_000, 110_000, 142_000, 174_000]);
+});
+
+test('a question cut in a low pane, its field open or not, shows no input box: its window is made tall', async () => {
+  const cut = [
+    ...['2.1.354-low-pane-permission', '2.1.354-low-pane-question', '2.1.358-question-tall-15', '2.1.358-question-tall-24', '2.1.358-question-tall-multi-24', '2.1.358-question-free-cut'].map((name) => [name, CLAUDE, capture(name)] as const),
+    ...['question-low-10', 'question-low-15', 'question-long-scrolled-24', 'question-free-cut', 'question-free-typed-low-8'].map((name) => [name, COPILOT, capture(name, 'copilot')] as const),
+  ];
+  await Promise.all(
+    cut.map(async ([name, agent, screen]) => {
+      const { pane, at } = lowReading(screen, `${screen}\n`);
+      await at(0, 100, agent);
+      assert.deepEqual(pane.resizes, ['200', '15'], name);
+    }),
+  );
+});
+
+test('a window a terminal shows is not made tall for its question, and is once the terminal goes', async () => {
+  const { pane, at } = lowReading(CUT, WHOLE);
+  pane.clients = 1;
+  assert.equal(await at(0), undefined);
+  assert.equal(await at(3000), null);
+  assert.deepEqual(pane.resizes, []);
+  // The window keeps its size when a terminal goes.
+  pane.clients = 0;
+  assert.equal((await at(5000))?.options.length, 4);
+  assert.deepEqual(pane.resizes, ['200', '15']);
+});
+
+test('what moves on its own on the screen of a waiting Copilot CLI does not make its window tall again', async () => {
+  const waiting = (time: string, cut: string) => `○ Asking user ¿Cómo ordeno el catálo${cut}… ${time}\n\n` + capture('question-low-15', 'copilot');
+  const { pane, at } = lowReading(waiting('9s', 'go'), capture('question-tall-200', 'copilot'));
+  assert.equal((await at(0, 100, COPILOT))?.options.length, 4);
+  pane.low = waiting('10s', 'g');
+  assert.equal((await at(2000, 100, COPILOT))?.options.length, 4);
+  assert.deepEqual(pane.resizes, ['200', '15']);
+});
+
+test('an answer to a question a terminal cuts is told to be given there, and one to a question that went says so', async () => {
+  const refused = async (screen: string, room: 'shown' | 'own') => {
+    const tmux = fakeTmux(screen);
+    await assert.rejects(answerQuestion(tmux.exec, CLAUDE, { fingerprint: 'x', options: ['1'] }, FAST, room), (err: Error) => err instanceof BoardError && err.message !== '');
+    assert.deepEqual(tmux.log, []);
+    return answerQuestion(tmux.exec, CLAUDE, { fingerprint: 'x', options: ['1'] }, FAST, room).catch((err: BoardError) => `${err.status} ${err.message}`);
+  };
+  assert.equal(await refused(CUT, 'shown'), '409 La pregunta no cabe en su ventana, abierta en una terminal: contéstala allí');
+  assert.equal(await refused(CUT, 'own'), GONE);
+  // Its input box shows: nothing is asked any more.
+  assert.equal(await refused(capture('2.1.337-empty'), 'shown'), GONE);
+});

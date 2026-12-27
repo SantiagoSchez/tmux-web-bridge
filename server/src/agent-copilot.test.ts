@@ -223,3 +223,155 @@ test('without a box on the screen, an attachment anywhere on it counts: the box 
   assert.equal(boxHoldsAttachment('[Paste #2 - 12 lines]\n$ '), true);
   assert.equal(boxHoldsAttachment('$ ls\n$ '), false);
 });
+
+const menu = (name: string) => copilot.parseChoices(plainScreen(name, 'copilot').join('\n'));
+const field = (name: string) => copilot.freeAnswer!.read(capture(name, 'copilot'));
+const options = (name: string) => menu(name)?.choices.map((c) => [c.key, c.label, c.checked]);
+
+test("a question's row to write an answer is reported apart, under either of its labels", () => {
+  assert.deepEqual(menu('question')!.freeRow, { key: '4', selected: false, away: 3 });
+  const open = menu('question-free-open')!;
+  assert.deepEqual(open.choices.map((c) => c.label), ['PostgreSQL', 'SQLite']);
+  // With the cursor on it, the rows its field takes, which the arrows go through.
+  assert.deepEqual(open.freeRow, { key: '3', selected: true, away: 0, height: 1 });
+  assert.equal(menu('permission')!.freeRow, undefined);
+});
+
+test('a question is still read with a long text in the field under its footer', () => {
+  const prompt = menu('question-free-long');
+  assert.ok(prompt);
+  assert.equal(prompt.question, '¿Qué base de datos?');
+  assert.equal(prompt.identity, menu('question-free-open')!.identity);
+});
+
+test('a question with several answers: each option with its mark, and its field', () => {
+  const prompt = menu('question-multi-checked')!;
+  assert.ok(prompt);
+  assert.equal(prompt.multiple, true);
+  assert.equal(prompt.question, 'Cuéntame');
+  assert.deepEqual(options('question-multi-checked'), [
+    ['1', 'Manzana', true],
+    ['2', 'Plátano', false],
+    ['3', 'Fresa', true],
+  ]);
+  assert.deepEqual(prompt.freeRow, { key: '4', selected: false, away: 1, checked: false });
+  assert.equal(menu('question-multi-free-closed')!.freeRow?.selected, true);
+});
+
+test('the field reads as closed while its box is hidden, as empty on its placeholder, and then what it holds', () => {
+  assert.equal(field('question'), null);
+  assert.equal(field('question-multi-checked'), null);
+  assert.equal(field('question-multi-free-closed'), null);
+  assert.equal(field('empty'), null);
+  assert.deepEqual(field('question-free-open'), { text: '' });
+  assert.deepEqual(field('question-free-typed'), { text: 'MariaDB 3\nsegunda línea; con "comillas" $HOME `x`\n\ncuarta;' });
+  assert.deepEqual(field('question-multi-free-typed'), { text: 'y kiwi,\n"con dos líneas"' });
+});
+
+test('a long paste reads as the number of lines Copilot says it has', () => {
+  assert.deepEqual(field('question-free-collapsed'), { text: '[Paste #1 - 200 lines]', pastedLines: 200 });
+});
+
+test('the field is read in a pane too short for its question', () => {
+  assert.equal(menu('question-free-cut'), null);
+  assert.match(field('question-free-cut')!.text, /final$/);
+});
+
+test("a question's field is no input box: nothing may be pasted there as a message", () => {
+  // In the last one the footer is out of sight: the rule that closes the question is what tells.
+  for (const name of ['question-free-open', 'question-free-typed', 'question-free-long', 'question-free-cut', 'question-multi-free-typed', 'question-free-typed-low-8']) {
+    assert.equal(readBox(capture(name, 'copilot')), null, name);
+    assert.equal(findInputBox(plainScreen(name, 'copilot')), null, name);
+  }
+});
+
+test('a text that starts with «!» is refused: Copilot CLI runs it as a command, blanks before it included', () => {
+  const why = 'Copilot CLI ejecutaría este texto como una orden: no lo empieces por «!»';
+  for (const text of ['!rm notas.txt es lo que sobra', '  !ls', '\n\n!ls', '!']) assert.equal(copilot.commandRefusal?.(text), why, JSON.stringify(text));
+  for (const text of ['hola', '¡ojo!', 'no hagas !rm', '/help']) assert.equal(copilot.commandRefusal?.(text), null, text);
+  // The others take such a text as a text, one way or another.
+  assert.deepEqual([agentById('claude')?.commandRefusal, agentById('agy')?.commandRefusal], [undefined, undefined]);
+});
+
+const readings = (name: string) => [plainScreen(name, 'copilot').join('\n'), capture(name, 'copilot')];
+
+test('an option of a permission that goes on in the rows below is read whole, a path cut at a slash without a space', () => {
+  const where = 'in this directory (/srv/shared-1000/w/.../copilot)';
+  const many = `Yes, and don't ask again for \`npm run\`, \`pnpm --filter\`, \`yarn workspace\`, \`cargo test\`, and \`docker\` ${where}`;
+  for (const [name, second] of [
+    ['permission-wrapped-80', `Yes, and don't ask again for \`touch\` ${where}`],
+    ['permission-wrapped-50', many],
+    ['permission-wrapped-40', many],
+  ] as const) {
+    for (const screen of readings(name)) {
+      const prompt = parseChoices(screen)!;
+      assert.deepEqual(prompt.choices.map((c) => c.label), ['Yes', second, 'No, and tell Copilot what to do differently (Esc to stop)'], name);
+      assert.deepEqual(prompt.note, { key: '3', selected: false, written: false }, name);
+    }
+  }
+});
+
+test('a permission\'s option broken after the two hyphens of a flag is joined without a space, and after a dash of its own with one', () => {
+  // Made up from a real menu: Copilot breaks its rows after a hyphen, as in the command of the captures.
+  const box = (first: string, second: string) => [
+    `╭${'─'.repeat(38)}╮`,
+    `│ ${'Do you want to run this command?'.padEnd(36)} │`,
+    `│ ${'❯ 1. Yes'.padEnd(36)} │`,
+    `│   ${`2. ${first}`.padEnd(34)} │`,
+    `│   ${second.padEnd(34)} │`,
+    `╰${'─'.repeat(38)}╯`,
+  ].join('\n');
+  assert.equal(parseChoices(box('Yes, and approve cargo test --', 'workspace'))!.choices[1]!.label, 'Yes, and approve cargo test --workspace');
+  assert.equal(parseChoices(box('Yes, and approve git log -', 'and the rest'))!.choices[1]!.label, 'Yes, and approve git log - and the rest');
+});
+
+test('an option of a question wrapped on several rows is read whole, a word cut mid-row without a space', () => {
+  for (const name of ['question-wrapped-80', 'question-wrapped-50', 'question-wrapped-40']) {
+    for (const screen of readings(name)) {
+      assert.deepEqual(parseChoices(screen)!.choices.map((c) => c.label), [
+        'Keep the current layout and only move the header of the shop page to the top so that nothing changes for customers',
+        'Rewrite /home/dev/shop/packages/storefront/src/components/checkout/PaymentMethodSelector.tsx from scratch',
+      ], name);
+    }
+  }
+});
+
+// Copilot CLI 1.0.129 in panes of 48 columns, where its dialog takes all but three rows when it does not fit.
+const sized = (name: string) => parseChoices(capture(name, 'copilot'));
+const ORDERS = ['Por precio, de menor a mayor, con las ofertas delante', 'Por novedad, con lo último que ha llegado arriba del todo', 'Por nombre, de la A a la Z, sin contar mayúsculas ni tildes', 'Como está ahora, en el orden en que se dio de alta cada cosa'];
+/** A capture without the row to write one's own answer, as a form of another MCP server draws it. */
+const withoutOther = (name: string) => capture(name, 'copilot').split('\n').filter((row) => !row.includes('Other (type your answer)')).join('\n');
+
+test('a question cut in a low pane, which shows no «Other» row, is not taken as whole', () => {
+  for (const name of ['question-low-10', 'question-low-15']) assert.equal(sized(name), null, name);
+});
+
+test('a cut list scrolled to its end shows «Other» and not its first options: it is not taken as whole', () => {
+  assert.equal(sized('question-long-scrolled-24'), null);
+});
+
+test('a question in sight is read whole, and the same one in a low pane as in a tall one', () => {
+  for (const name of ['question-low-24', 'question-tall-200']) assert.deepEqual(sized(name)?.choices.map((c) => c.label), ORDERS, name);
+  assert.equal(sized('question-low-24')!.identity, sized('question-tall-200')!.identity);
+});
+
+test('a question that fills its pane, the cursor on its first option, is read whole', () => {
+  const rows = capture('question-low-24', 'copilot').split('\n');
+  // The pane as short as the dialog allows: one row over its rule.
+  const top = rows.findIndex((row) => row.includes('Copilot needs information')) - 1;
+  assert.deepEqual(parseChoices(rows.slice(top - 1).join('\n'))?.choices.map((c) => c.label), ORDERS);
+});
+
+test('a question with no «Other» row whose dialog leaves room over it is still offered', () => {
+  for (const name of ['question-low-24', 'question-tall-200']) {
+    const prompt = parseChoices(withoutOther(name));
+    assert.deepEqual(prompt?.choices.map((c) => c.label), ORDERS, name);
+    assert.equal(prompt!.freeRow, undefined, name);
+  }
+});
+
+test('the line that counts how long Copilot CLI has waited does not count in what its screen shows', () => {
+  const at = (line: string) => copilot.steady!(`${line}\n────\n Copilot needs information.`);
+  assert.equal(at('○ Asking user ¿Cómo ordeno el catálogo… 9s'), at('◉ Asking user ¿Cómo ordeno el catálo… 1m 2s'));
+  assert.equal(at('○ Asking user ¿Cómo ordeno el catálogo… 9s'), ' Copilot needs information.'.replace(/^/, '────\n'));
+});

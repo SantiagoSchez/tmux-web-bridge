@@ -125,7 +125,7 @@ In the side tree, a window's row and a one-window space's row SHALL show their n
 
 ### Requirement: The mascot moves on screen and stays still when motion is reduced
 
-The mascot SHALL loop through its pose while it is on screen, with no request to the hub and no work while the page is hidden, faster and wider the more urgent its state: question and attention quick and large, busy at a steady beat, done and idle slow and nearly still. When the browser asks for reduced motion, it SHALL show one frame of the pose, still.
+The mascot SHALL loop through its pose while it is on screen, with no request to the hub and no work while the page is hidden, faster and wider the more urgent its state: question and attention quick and large, busy at a steady beat, done and idle slow and nearly still. When the browser asks for reduced motion, it SHALL show one frame of the pose, still. So SHALL the «Tareas» board for a task in the Inbox or in Done and for a window with no agent state.
 
 #### Scenario: A busy pane on screen
 
@@ -168,6 +168,12 @@ The mascot SHALL loop through its pose while it is on screen, with no request to
 - **GIVEN** a browser whose system asks for reduced motion
 - **WHEN** the panel shows a busy Claude Code pane
 - **THEN** Clawd shows one frame of its working pose and does not move
+
+#### Scenario: Only the tasks at work move on the board
+
+- **GIVEN** a board with a task in the Inbox, one in Doing whose agent works and one in Done
+- **WHEN** the owner watches it for a few seconds
+- **THEN** only the mascot of the one in Doing moves
 
 ### Requirement: The mascot names its agent and state for assistive technology
 

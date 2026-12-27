@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { addedNotices } from '../../../shared/board';
+import { addedNotices, ownTitle } from '../../../shared/board';
 import { DEFAULT_GITHUB_TEMPLATE, renderIssueTemplate } from '../../../shared/github';
 import { DEFAULT_TEMPLATE, renderTemplate } from '../../../shared/trello';
 import { launchPlace } from '../../../shared/launch-agents';
@@ -12,12 +12,16 @@ import { prefs, setPref } from '../prefs';
 import { hubSettings, toast } from '../state';
 import { LaunchOptionFields, LaunchTargetFields, useLaunchFields } from './LaunchFields';
 import { Sheet } from './Sheet';
+import { ActionButton, ActionLabel } from './taskActions';
 
 // The form that turns a card or an issue into a task of the «Tareas» board, or changes a
-// task still in the Inbox: machine, folder, prompt, worktree and permissions.
+// task still in the Inbox, one written by hand included: machine, folder, prompt, worktree and permissions.
 
-/** What the board knows a card, an issue or an email by, for the form's memory: its board, its repository or its account. */
-export function originKey(o: TaskOrigin): string {
+/** The origins the form takes: a session is never edited, and is added by no one. */
+type FormOrigin = Exclude<TaskOrigin, { kind: 'session' }>;
+
+/** What a task's place is remembered by, for the form's memory: its board, its repository or its account, or `own` for one written by hand. */
+export function originKey(o: FormOrigin): string {
   switch (o.kind) {
     case 'trello':
       return `trello:${o.board.id}`;
@@ -25,10 +29,12 @@ export function originKey(o: TaskOrigin): string {
       return `github:${o.repo}`;
     case 'mail':
       return `mail:${o.account}`;
+    case 'own':
+      return 'own';
   }
 }
 
-/** A card, an issue or an email as «Trello · board», «GitHub · owner/name» or «Correo · account». */
+/** Where a task comes from: «Trello · board», «GitHub · owner/name», «Correo · account», «Escrita por ti» or «Sesión». */
 export function originPlace(o: TaskOrigin): string {
   switch (o.kind) {
     case 'trello':
@@ -37,10 +43,14 @@ export function originPlace(o: TaskOrigin): string {
       return `GitHub · ${o.repo}`;
     case 'mail':
       return `Correo · ${o.account}`;
+    case 'own':
+      return 'Escrita por ti';
+    case 'session':
+      return 'Sesión';
   }
 }
 
-/** Its number as the board shows it: #12. An email has none. */
+/** Its number as the board shows it: #12. An email, a task written by hand and a session have none. */
 export function originNumber(o: TaskOrigin): number | null {
   switch (o.kind) {
     case 'trello':
@@ -48,19 +58,24 @@ export function originNumber(o: TaskOrigin): number | null {
     case 'github':
       return o.number;
     case 'mail':
+    case 'own':
+    case 'session':
       return null;
   }
 }
 
-/** The button that opens the origin on its own site, short on the board and with its verb in the form. */
-export function originLink(o: TaskOrigin, long: boolean): string {
+/** The button that opens the origin on its own site. Null for a task written by hand and a session, which have nowhere else to open. */
+export function originLink(o: TaskOrigin): { href: string; label: string } | null {
   switch (o.kind) {
     case 'trello':
-      return long ? 'Abrir en Trello' : 'Trello';
+      return { href: o.url, label: 'Abrir en Trello' };
     case 'github':
-      return long ? 'Abrir en GitHub' : 'GitHub';
+      return { href: o.url, label: 'Abrir en GitHub' };
     case 'mail':
-      return long ? 'Abrir el correo' : 'Correo';
+      return { href: o.url, label: 'Abrir el correo' };
+    case 'own':
+    case 'session':
+      return null;
   }
 }
 
@@ -68,19 +83,26 @@ export function originLink(o: TaskOrigin, long: boolean): string {
  * The prompt of a new task, from the template of Ajustes › Trello or Ajustes › GitHub. An email
  * has none: the panel never adds one, it only edits a task the mail client added, which keeps its prompt.
  */
-function defaultPrompt(o: TaskOrigin): string {
+function defaultPrompt(o: FormOrigin): string {
   switch (o.kind) {
     case 'trello':
       return renderTemplate(hubSettings.value?.trelloPromptTemplate ?? DEFAULT_TEMPLATE, { url: o.url, name: o.title, shortLink: o.shortLink, board: o.board });
     case 'github':
       return renderIssueTemplate(hubSettings.value?.githubPromptTemplate ?? DEFAULT_GITHUB_TEMPLATE, { url: o.url, title: o.title, number: o.number, repo: o.repo });
     case 'mail':
+    case 'own': // its prompt is what the owner writes
       return '';
   }
 }
 
+/** The worktree of a task written by hand, named after its text; '' while it has none. */
+export function textWorktreeName(prompt: string): string {
+  const title = ownTitle(prompt);
+  return title ? itemWorktreeName({ title }) : '';
+}
+
 /** The answer of a new task, as notices: its place in the queue, where it runs, or why it did not launch; then its warnings. */
-function reportAdded(r: TaskAddResult, hostName: string): void {
+export function reportAdded(r: TaskAddResult, hostName: string): void {
   for (const n of addedNotices(r, hostName)) toast(n.text, n.kind === 'ok' ? 'info' : 'error');
 }
 
@@ -97,7 +119,7 @@ export function TaskForm({
   back,
   close,
 }: {
-  origin: TaskOrigin;
+  origin: FormOrigin;
   labels?: readonly { name: string }[];
   task?: BoardTask;
   /** Back to the explorer's step below (also a tap outside, Escape or a drag down); without it, those close the form. */
@@ -107,6 +129,7 @@ export function TaskForm({
 }) {
   const key = originKey(origin);
   const number = originNumber(origin);
+  const link = originLink(origin);
   const remembered = task ? { host: task.host, target: task.target, base: task.base } : storedTaskLaunch(prefs.value.taskLaunch[key]);
   const f = useLaunchFields({
     named: false,
@@ -125,11 +148,23 @@ export function TaskForm({
     // An edited task shows its own agent (one saved before agents were chosen launches Claude Code); a new one follows the folder.
     agent: task?.agent,
   });
-  const [wtName, setWtName] = useState(task?.worktree ?? itemWorktreeName({ number: originNumber(origin) ?? undefined, title: origin.title, labels }));
+  const own = origin.kind === 'own';
+  const itemName = () => itemWorktreeName({ number: originNumber(origin) ?? undefined, title: origin.title, labels });
+  /**
+   * The name written by hand. A task written by hand has none until the owner writes one: its
+   * worktree follows its text, also when the task was saved with the name its text gave.
+   */
+  const [handName, setHandName] = useState<string | undefined>(() => {
+    if (!own) return task?.worktree ?? itemName();
+    return task?.worktree === textWorktreeName(task?.prompt ?? '') ? undefined : task?.worktree;
+  });
+  const wtName = handName ?? textWorktreeName(f.prompt);
   const [busy, setBusy] = useState(false);
 
-  const problem = f.worktreeOn ? worktreeNameProblem(wtName.trim()) : null;
-  const ready = !!f.hostId && !!f.finalTarget && (!!f.prompt.trim() || f.worktreeOn) && !problem;
+  // With no text yet there is no name to complain about.
+  const problem = f.worktreeOn && (handName !== undefined || wtName) ? worktreeNameProblem(wtName.trim()) : null;
+  // A task written by hand is its text: a new worktree alone is not enough.
+  const ready = !!f.hostId && !!f.finalTarget && (!!f.prompt.trim() || (f.worktreeOn && !own)) && !problem;
   /** The base branch: the one picked ('' the project's), or the remembered one while the list is not read. */
   const base = f.base === undefined ? remembered?.base : f.base || undefined;
 
@@ -198,28 +233,24 @@ export function TaskForm({
             <>
               <label class="folder-name">
                 <span class="dim small">Worktree (y rama)</span>
-                <input class="text-input mono" value={wtName} autocapitalize="off" autocomplete="off" spellcheck={false} onInput={(e) => setWtName(e.currentTarget.value)} />
+                <input class="text-input mono" value={wtName} autocapitalize="off" autocomplete="off" spellcheck={false} onInput={(e) => setHandName(e.currentTarget.value)} />
               </label>
               {problem && <p class="settings-state small">{problem}</p>}
             </>
           }
         />
         <div class="sheet-actions">
-          <a class="btn" href={origin.url} target="_blank" rel="noreferrer">
-            {originLink(origin, true)}
-          </a>
+          {link && (
+            <a class="btn btn-act" href={link.href} target="_blank" rel="noreferrer">
+              <ActionLabel action="open" label={link.label} />
+            </a>
+          )}
           {task ? (
-            <button type="submit" class="btn btn-primary" disabled={!ready || busy}>
-              {busy ? 'Guardando…' : 'Guardar'}
-            </button>
+            <ActionButton action="save" type="submit" class="btn-primary" disabled={!ready || busy} label={busy ? 'Guardando…' : undefined} />
           ) : (
             <>
-              <button type="submit" class="btn" disabled={!ready || busy} title="La última del Inbox: la cola la lanza cuando haya hueco">
-                A la cola
-              </button>
-              <button type="button" class="btn btn-primary" disabled={!ready || busy} title="La lanza ahora, sin mirar los límites" onClick={() => void add('now')}>
-                {busy ? 'Un momento…' : 'Ejecutar ya'}
-              </button>
+              <ActionButton action="queue" type="submit" disabled={!ready || busy} title="La última del Inbox: la cola la lanza cuando haya hueco" />
+              <ActionButton action="run" class="btn-primary" disabled={!ready || busy} title="La lanza ahora, sin mirar los límites" label={busy ? 'Un momento…' : undefined} onClick={() => void add('now')} />
             </>
           )}
         </div>

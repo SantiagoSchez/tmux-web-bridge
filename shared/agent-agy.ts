@@ -4,8 +4,8 @@
 // registry of shared/agents.ts.
 
 import { claude } from './agent-claude.js';
-import type { AgentProvider, BoxContent, ImageRef, InputBox, LaunchOptions } from './agents.js';
-import { parseChoices } from './choices.js';
+import type { AgentProvider, BoxContent, FieldContent, FreeAnswer, ImageRef, InputBox, LaunchOptions, MultipleAnswer } from './agents.js';
+import { parseChoices, type WrappedText } from './choices.js';
 import { shellPath, shellWord } from './shell.js';
 
 /** A rule of `─` that agy draws above and below its input box, and between turns. */
@@ -122,6 +122,86 @@ function imageRefs(line: string): ImageRef[] {
   return [...line.matchAll(SENT)].map((m) => ({ start: m.index, end: m.index + m[0].length, query: { count: Number(m[1]), size: m[2] } }));
 }
 
+/** The footer of a menu, which has at most a statusline under it. */
+const MENU_FOOTER = /↑\/↓ Navigate/;
+
+/** Whether a menu closes the screen: it is then looked for in every row, as long options take more rows than a menu is otherwise looked for in. */
+const endsInMenu = (screen: string): boolean => plainRows(screen, false).filter((row) => row.trim()).slice(-4).some((row) => MENU_FOOTER.test(row));
+
+/** The row of a question to write an answer of one's own, which keeps its label. */
+const WRITE_IN = /^Write-in\.*$/;
+/** Over the field, once it is open. */
+const YOUR_ANSWER = /^\s*Your answer:$/;
+/** The footer of an open field: «Submit All» on the last question. */
+const FIELD_FOOTER = /enter Submit(?: All)? · esc Back/;
+/** An option's row under the cursor. */
+const CHOSEN = /^> \d{1,2}\. /;
+
+/**
+ * What the field of a question holds, on a screen read with `capture-pane -p -e -J`, or null when it
+ * is not open. It has no placeholder, and shows only the last rows of a long text.
+ */
+function readField(screen: string): FieldContent | null {
+  const rows = plainRows(screen, false).map((r) => r.trimEnd());
+  let footer = rows.length - 1;
+  // Under it, only agy's statusline.
+  while (footer >= 0 && !FIELD_FOOTER.test(rows[footer]!)) footer--;
+  if (footer < 0 || rows.slice(footer + 1).filter(Boolean).length > 3) return null;
+  let i = footer - 1;
+  while (i >= 0 && !YOUR_ANSWER.test(rows[i]!) && !CHOSEN.test(rows[i]!)) i--;
+  if (i < 0 || !YOUR_ANSWER.test(rows[i]!)) return null;
+  const text = rows.slice(i + 1, footer).map((r) => r.replace(/^ {2}/, ''));
+  return { text: text.join('\n').trim() };
+}
+
+/**
+ * The screen of a question without what is written in its open field, whose rows are the owner's: a
+ * numbered list among them would be read as the menu.
+ */
+function withoutFieldText(screen: string): string {
+  const rows = screen.split('\n');
+  // Looked for on the plain rows: on a screen with its styles, escapes break up what a row says.
+  const plain = plainRows(screen, false);
+  let footer = rows.length - 1;
+  while (footer >= 0 && !FIELD_FOOTER.test(plain[footer]!)) footer--;
+  let answer = footer - 1;
+  while (answer >= 0 && !YOUR_ANSWER.test(plain[answer]!.trimEnd())) answer--;
+  return answer < 0 ? screen : [...rows.slice(0, answer + 1), ...rows.slice(footer)].join('\n');
+}
+
+/** A row from the first column that is neither the cursor's option nor a rule. */
+const UNINDENTED = /^(?!> \d{1,2}\. )[^\s─]/;
+
+/**
+ * agy wraps an option that does not fit itself, onto rows with no indent, which no other row of its
+ * menus has. A word longer than a row is cut where it fills it, two columns short of the pane, as wide
+ * as the rule over the menu.
+ */
+const wrappedText: WrappedText = (prev, next, rows) => {
+  if (!UNINDENTED.test(next)) return null;
+  const rule = rows.findLast((row) => RULE.test(row.trimEnd()));
+  const full = !!rule && [...prev.trimEnd()].length >= rule.trimEnd().length - 2;
+  return full && !/\s/.test(prev.replace(MENU_OPTION, '').trim()) ? '' : ' ';
+};
+
+/**
+ * agy's field for an answer of one's own: its digit opens it from any row, and there digits and space
+ * are text. Escape would discard what is written in it, so no option is picked while it is open.
+ */
+const freeAnswer: FreeAnswer = {
+  reach: (prompt) => (prompt.freeRow ? [prompt.freeRow.key] : []),
+  read: readField,
+  submit: () => [{ keys: ['Enter'] }],
+  holdsTheMenu: true,
+};
+
+/** A question with several answers: a digit ticks its option and Enter sends them, from any option. */
+const multipleAnswer: MultipleAnswer = {
+  toggle: (_prompt, key) => [key],
+  // On «Write-in...» Enter would open it.
+  submit: (prompt) => [{ keys: prompt.freeRow?.selected ? ['Up', 'Enter'] : ['Enter'] }],
+};
+
 /** A typed command that starts agy: its program is `agy`, by name or by path. */
 const AGY_COMMAND = /^(\S*\/)?agy(\s|$)/;
 
@@ -158,8 +238,12 @@ export const agy: AgentProvider = {
   emptyBoxKeys: claude.emptyBoxKeys,
   boxHoldsAttachment,
   clearKeys: claude.clearKeys,
-  // A number answers a menu's option, but not its «Write-in...» row.
-  parseChoices: (screen) => parseChoices(screen, undefined, (text) => /^Write-in\.*$/.test(text)),
+  // A number answers a menu's option; on «Write-in...» it opens the field.
+  parseChoices: (screen) => parseChoices(withoutFieldText(screen), endsInMenu(screen) ? Infinity : undefined, (texts) => texts.findIndex((text) => WRITE_IN.test(text)), wrappedText),
+  // The rows of a spinner, which turns and counts the seconds of what runs.
+  steady: (screen) => screen.replace(/^[\u2800-\u28ff].*$/gm, ''),
+  freeAnswer,
+  multipleAnswer,
   attach: true,
   imageRefs,
   messages: true,

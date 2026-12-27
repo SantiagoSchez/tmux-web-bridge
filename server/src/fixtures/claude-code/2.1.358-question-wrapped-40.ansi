@@ -1,0 +1,28 @@
+[49m────────────────────────────────────────
+  [1mAsk [0m[38;5;248m· [39mPlan
+
+  Which plan?
+  [38;5;153m❯ [38;5;248m1. [38;5;153mKeep the current layout and
+[39m       [38;5;153monly move the header of the
+[39m       [38;5;153mshop page to the top so that
+[39m       [38;5;153mnothing changes for customers
+[39m       [38;5;248mOnly the header position on the
+[39m       [38;5;248mshop page changes, and the
+[39m       [38;5;248mrest of the layout stays as it
+[39m       [38;5;248mis. Customers see no other
+[39m       [38;5;248mdifferences, so the change is
+[39m       [38;5;248msmall and low risk.
+    2. [39mRewrite /home/dev/shop/packages
+       /storefront/src/components/chec
+       kout/PaymentMethodSelector.tsx
+       from scratch
+       [38;5;248mThe payment method selector
+[39m       [38;5;248mcomponent is replaced by a new
+[39m       [38;5;248mimplementation written from the
+[39m       [38;5;248mground up. This touches
+[39m       [38;5;248mcheckout code directly, so it
+[39m       [38;5;248mneeds more testing before it
+[39m       [38;5;248mships.
+    3. Type something else
+
+  enter to select · esc to cancel

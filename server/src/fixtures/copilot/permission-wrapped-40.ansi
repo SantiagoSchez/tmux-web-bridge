@@ -1,0 +1,29 @@
+[90m╭──────────────────────────────────────╮
+│[39m [1mcompila[0m                              [90m│
+│[39m [90m────────────────────────────────────[39m [90m│
+│[39m [90m╭──────────────────────────────────╮[39m [90m│
+│[39m [90m│[39m npm run build-storefront-        [90m│[39m [90m│
+│[39m [90m│[39m checkout && pnpm --filter        [90m│[39m [90m│
+│[39m [90m│[39m storefront-payments typecheck && [90m│[39m [90m│
+│[39m [90m│[39m yarn workspace storefront-       [90m│[39m [90m│
+│[39m [90m│[39m checkout lint && cargo test --   [90m│[39m [90m│
+│[39m [90m│[39m workspace && docker compose up   [90m│[39m [90m│
+│[39m [90m│[39m storefront                       [90m│[39m [90m│
+│[39m [90m│[39m                                  [90m│[39m [90m│
+│[39m [90m╰──────────────────────────────────╯[39m [90m│
+│[39m                                      [90m│
+│[39m Do you want to run this command?     [90m│
+│[39m                                      [90m│
+│[39m [97m[44m❯[39m [97m1. Yes[39m                            [49m [90m│
+│[39m   2. Yes, and don't ask again for    [90m│
+│[39m   `npm run`, `pnpm --filter`, `yarn  [90m│
+│[39m   workspace`, `cargo test`, and      [90m│
+│[39m   `docker` in this directory (/srv/  [90m│
+│[39m   shared-1000/w/.../copilot)         [90m│
+│[39m   3. No, and tell Copilot what to do [90m│
+│[39m   differently (Esc to stop)          [90m│
+│[39m                                      [90m│
+│[39m [1m↑/↓[0m to navigate · [1menter[0m to select ·  [90m│
+│[39m [1mesc[0m to cancel                        [90m│
+│[39m                                      [90m│
+╰──────────────────────────────────────╯

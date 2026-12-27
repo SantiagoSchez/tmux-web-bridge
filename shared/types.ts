@@ -649,6 +649,12 @@ export interface HubSettings {
   mascotPalettes: Record<string, Record<string, number>>;
 }
 
+/**
+ * What a panel changes of the settings: only the keys it sends. Of the board's, only those it names:
+ * another device may have changed the others since it last heard of them.
+ */
+export type HubSettingsPatch = Partial<Omit<HubSettings, 'tasks'>> & { tasks?: Partial<TaskSettings> };
+
 /** A Claude account's general usage limit: the 5-hour one or the weekly one. */
 export type UsageLimit = 'fiveHour' | 'sevenDay';
 
@@ -841,6 +847,12 @@ export interface ExtHostTargets {
    * Antigravity: the extension offers only Claude Code then.
    */
   agent?: AgentId;
+  /**
+   * Its tasks in course, and those the queue allows on it (MachineLoad of shared/board.ts).
+   * Advice only: nothing refuses a launch for them. Missing from a hub with no queue per machine.
+   */
+  running?: number;
+  limit?: number;
 }
 
 export interface ExtTargets {
@@ -915,8 +927,8 @@ export interface ExtLaunchResult {
   notice?: string;
 }
 
-/** Where a work item a task is launched on comes from. */
-export type WorkItemKind = 'trello' | 'github' | 'mail';
+/** Where a work item a task is launched on comes from; `own` is a task written by hand, with nothing outside twb behind it. */
+export type WorkItemKind = 'trello' | 'github' | 'mail' | 'own';
 
 /** A GitHub issue as a launch needs it (never a pull request). */
 export interface GitHubIssue {
@@ -988,7 +1000,7 @@ export interface GitHubAfterLaunch {
   warnings: string[];
 }
 
-/** Where a task of the «Tareas» board comes from: a Trello card, a GitHub issue or an email a mail client sent. */
+/** Where a task of the «Tareas» board comes from: a Trello card, a GitHub issue, an email a mail client sent, or the owner, who wrote it by hand. */
 export type TaskOrigin =
   | {
       kind: 'trello';
@@ -1021,6 +1033,17 @@ export type TaskOrigin =
       title: string;
       /** Its address in the mail client: an absolute http: or https: URL. */
       url: string;
+    }
+  | {
+      kind: 'own';
+      /** The first line of its prompt, as the hub named it: it follows the prompt on edit. */
+      title: string;
+    }
+  | {
+      /** A window where an agent runs that no task launched: the hub writes its task itself, and no route takes one. */
+      kind: 'session';
+      /** The window's name, as it is while it is open and as it was last once it is closed. */
+      title: string;
     };
 
 /** The columns of the «Tareas» board. */
@@ -1038,12 +1061,12 @@ export interface TaskWindow {
   serverPid: number | null;
 }
 
-/** A task of the «Tareas» board (dataDir/tasks.json). Times are epoch milliseconds. */
+/** A task of the «Tareas» board (dataDir/tasks.json, and task-sessions.json for those of kind `session`). Times are epoch milliseconds. */
 export interface BoardTask {
   id: string;
   origin: TaskOrigin;
   host: string;
-  /** A folder of «Nuevo espacio» of the machine (its path), or `sub` inside one with subfolders: its space is opened, or reused when open; or the temporary folder, made when it launches. */
+  /** A folder of «Nuevo espacio» of the machine (its path), or `sub` inside one with subfolders: its space is opened, or reused when open; or the temporary folder, made when it launches. A session's: the folder its agent works in, absolute. */
   target: TaskTarget;
   prompt: string;
   /** Run in a new git worktree of this name. */
@@ -1064,7 +1087,7 @@ export interface BoardTask {
   error?: string;
   /** Why the queue is not launching it yet, for a reason that may pass (a machine offline, at its limit…). */
   waiting?: string;
-  /** Once launched. */
+  /** Once launched; a session's from the start, with the pane its folder and agent are read from (which one it speaks for now: taskWindow). */
   window?: TaskWindow;
   /** A poll has seen its window since the launch: only then can its window's absence mean it was closed. */
   windowSeen?: boolean;
@@ -1072,11 +1095,24 @@ export interface BoardTask {
   windowLost?: boolean;
   /** What went wrong with its card or issue, or with the launch, the last time the hub updated them. */
   warnings: string[];
+  /** A session's: the branch or worktree its agent was last seen in, as the panel showed it. */
+  git?: PaneGit;
+  /**
+   * In Done: the panes of its window whose agent has been at work, or asking, in every look since it
+   * got there, those that did not count for the task then included (taskAgents); missing until the
+   * first look. What is under way does not bring it back to Doing.
+   */
+  underway?: string[];
+  /** In Done: no agent was seen in its window for 30 s, so any agent brings it back to Doing. */
+  emptied?: boolean;
+  /** It came back to Doing on its own: when it reaches Done again, nothing outside the hub is told. */
+  returned?: boolean;
 }
 
-/** POST /api/tasks and POST /api/ext/tasks: a task on a card or an issue, last in the Inbox or launched at once. */
+/** POST /api/tasks and POST /api/ext/tasks: a new task, last in the Inbox or launched at once. */
 export interface TaskRequest {
-  origin: TaskOrigin;
+  /** A task written by hand is sent with nothing else, and only to /api/tasks: the hub names it after its prompt. A session is never sent: the hub finds them. */
+  origin: Exclude<TaskOrigin, { kind: 'session' }> | { kind: 'own' };
   host: string;
   /** A folder of the machine, or `{ temp: true }` (with no worktree and no base). */
   target: TaskTarget;
@@ -1107,12 +1143,63 @@ export interface TaskMoveRequest {
 
 /** The board's limits and its pause, the same for every device (HubSettings.tasks). */
 export interface TaskSettings {
-  /** Tasks in Doing at most, on every machine together (1 to 20). */
-  maxRunning: number;
-  /** Tasks in Doing at most on each machine (1 to 20). */
-  maxPerMachine: number;
+  /**
+   * Tasks in course the queue allows on each machine, by id: a whole number from 1. A machine
+   * with no entry has DEFAULT_TASK_LIMIT of shared/board.ts. In a patch, only the machines it
+   * changes.
+   */
+  limits: Record<string, number>;
   /** The queue launches nothing on its own; «Ejecutar ya» still does. */
   paused: boolean;
+}
+
+/** The question or permission the agent of a task in Doing asks, as read from its pane (GET /api/tasks/questions). */
+export interface TaskQuestion {
+  /** Ties an answer to this very question, with its ticks. */
+  fingerprint: string;
+  /** The pane that asks it, which an answer names. */
+  pane: string;
+  kind: 'question' | 'permission';
+  /** Its text, or what a permission asks to do; it may have line breaks. */
+  text: string;
+  /** In the agent's order; `checked` in a question with several answers. */
+  options: { key: string; label: string; checked?: boolean }[];
+  /** Takes several answers: the answer names all the ticked ones. */
+  multiple: boolean;
+  /** The agent draws a field for the owner's words that the hub knows how to fill. */
+  freeText: boolean;
+}
+
+/**
+ * GET /api/tasks/questions: each agent of a task in Doing that waits for an answer or a permission (a
+ * launched task's own, every one of a session's window), by task and pane (paneKey of board.ts): null
+ * when its screen cannot be read as one, and absent until it is read: its menu may be about to be drawn.
+ */
+export interface TaskQuestionsResponse {
+  questions: Record<string, TaskQuestion | null>;
+  /**
+   * The keys of those, with null in `questions`, whose agent asks nothing any more though still marked,
+   * as after a refused permission: they take a message.
+   */
+  answered: string[];
+}
+
+/** POST /api/tasks/:id/answer: an option or a text for one answer; every ticked option, a text or both for several. */
+export interface TaskAnswerRequest {
+  /** The pane the panel showed: a launched task's own, or one of its window's with an agent for a session. */
+  pane: string;
+  /** The `fingerprint` of the question answered. */
+  fingerprint: string;
+  /** Option keys. */
+  options?: string[];
+  text?: string;
+}
+
+/** POST /api/tasks/:id/message: a text for the input box of the task's agent. */
+export interface TaskMessageRequest {
+  /** As in TaskAnswerRequest. */
+  pane: string;
+  text: string;
 }
 
 /** A Trello card as a launch needs it. */
@@ -1430,6 +1517,8 @@ export interface PanePreview {
 /**
  * GET /api/previews?since=<rev>: the panes whose screen changed after that revision
  * (keyed "host:%pane"), and the keys of every pane with a preview, to drop the rest.
+ * With `pane=<machine>:<pane>` it reads that pane only: `alive` holds its key, or nothing
+ * when the pane is gone or its machine does not answer.
  */
 export interface PreviewsResponse {
   rev: number;
@@ -1553,7 +1642,7 @@ export type ClientMessage =
   | { t: 'closeOfflineNotice'; id: number; host: string }
   | { t: 'updateCheck'; enabled: boolean }
   | { t: 'updateDismiss'; version: string }
-  | { t: 'settings'; settings: Partial<HubSettings> }
+  | { t: 'settings'; settings: HubSettingsPatch }
   /** The top bar's bell: no push for that many hours (one of MUTE_HOURS), or until further notice (null). The hub sets the end. */
   | { t: 'mute'; hours: MuteHours | null }
   /** The bell again: pushes go out from now on. */

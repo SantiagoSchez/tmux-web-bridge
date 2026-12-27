@@ -148,6 +148,16 @@ test('an answer button reports the notice gone and answers the question', async 
   assert.deepEqual(b.opened, []);
 });
 
+test('an answer button the hub refuses, or that never reaches it, opens the panel on the pane', async () => {
+  // 409 is what the hub says when the window takes no answer then: copy mode, something being typed or a note half written.
+  for (const answered of [409, 'offline'] as const) {
+    const b = browser({ answer: (path) => (path === '/api/respond' ? answered : 204) });
+    await b.push(question());
+    await b.click('choice:1');
+    assert.deepEqual(b.opened, [`${ORIGIN}/#/h/dev/w/1`], `${answered}`);
+  }
+});
+
 test('«Aceptar» and «Rechazar» report the notice gone and decide on the message', async () => {
   for (const [action, decision] of [['agent:accept', 'accept'], ['agent:reject', 'reject']] as const) {
     const b = browser();

@@ -40,8 +40,9 @@ const labelOf = (agent: string | null | undefined, state: MascotPoseName): strin
  * SVG's own `mascot-<state>` class sets as `.state-<state>` does, so it holds wherever the icon is drawn; the
  * body keeps the agent's colours, in the `palette` of the space it belongs to (1, the original ones, where it
  * belongs to none). The state `rest` is no pane's state: the mascot stands awake, named by its agent alone.
+ * With `still` it shows the pose's still frame, as with reduced motion.
  */
-export function Mascot({ agent, state, palette = 1 }: { agent?: string | null; state: MascotPoseName; palette?: number }) {
+export function Mascot({ agent, state, palette = 1, still = false }: { agent?: string | null; state: MascotPoseName; palette?: number; still?: boolean }) {
   if (!prefs.value.mascots)
     return (
       <span class={`mascot mascot-emoji mascot-${state}`} role="img" aria-label={labelOf(agent, state)}>
@@ -59,7 +60,7 @@ export function Mascot({ agent, state, palette = 1 }: { agent?: string | null; s
   // so every motion of a pose starts together. The palette is not in the key: it only changes fills, which never
   // puts the frames out of step with the particles.
   return (
-    <svg key={`${agent ?? ''}:${state}`} class={`mascot mascot-${state}`} viewBox={VIEW_BOX} style={`--d:${pose.tempo}ms`} role="img" aria-label={labelOf(agent, state)} shape-rendering="crispEdges">
+    <svg key={`${agent ?? ''}:${state}`} class={`mascot mascot-${state}${still ? ' mascot-frozen' : ''}`} viewBox={VIEW_BOX} style={`--d:${pose.tempo}ms`} role="img" aria-label={labelOf(agent, state)} shape-rendering="crispEdges">
       <g class="mascot-cam">
         {pose.ring && (
           <>

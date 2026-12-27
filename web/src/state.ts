@@ -177,8 +177,8 @@ export type ExplorerPlace = { kind: 'trello'; board: TrelloBoard } | { kind: 'gi
 
 /** A card or an issue as the explorer of the «Tareas» board lists it. */
 export interface ExplorerItem {
-  /** Never an email: the explorer reads cards and issues. */
-  origin: Exclude<TaskOrigin, { kind: 'mail' }>;
+  /** A card or an issue: what the explorer reads. */
+  origin: Extract<TaskOrigin, { kind: 'trello' | 'github' }>;
   number: number;
   labels: { name: string; color?: string | null }[];
   /** Its members (a card) or assignees (an issue). */
@@ -190,10 +190,16 @@ export interface ExplorerItem {
 /**
  * What is open over the «Tareas» board, each step a layer of the phone's back button: the
  * explorer, with the board or repository it shows, the item it shows whole (`viewing`) and
- * the item whose form it shows (`picked`, over the detail when it came from there), or the
- * form of an Inbox task.
+ * the item whose form it shows (`picked`, over the detail when it came from there), the
+ * form of an Inbox task, «Nueva tarea» or «Límites de la cola».
  */
-export const taskLayer = signal<{ kind: 'explorer'; place?: ExplorerPlace; viewing?: ExplorerItem; picked?: ExplorerItem } | { kind: 'edit'; task: BoardTask } | null>(null);
+export const taskLayer = signal<{ kind: 'explorer'; place?: ExplorerPlace; viewing?: ExplorerItem; picked?: ExplorerItem } | { kind: 'edit'; task: BoardTask } | { kind: 'new' } | { kind: 'limits' } | null>(null);
+
+/**
+ * The task (its id) whose detail is open beside the «Tareas» board, or over it on a phone. A signal
+ * of its own, since a window of taskLayer can be open over it; opened with openDetail (taskBoard.ts).
+ */
+export const taskDetail = signal<string | null>(null);
 
 /** The activity of the last days, newest first (see ActivityEvent). */
 export const activity = signal<ActivityEvent[]>([]);

@@ -80,6 +80,17 @@ export interface AgentProvider {
   /** What its input box holds, on a screen read with `capture-pane -p -e -J`, or null when no box is drawn there. */
   readBox(screen: string): BoxContent | null;
   /**
+   * How a text reaches an empty box that would not take its start as written (Claude Code's «!» turns
+   * it into a shell), null for any other: what is pasted first, the keys that then leave of it only the
+   * start of the text, and what is pasted behind.
+   */
+  splitPaste?(text: string): { first: string; keys: string[]; rest: string } | null;
+  /**
+   * Why a text would be run as a command by it however it was pasted, as the owner is told, or null:
+   * the hub then types nothing. Absent: any text reaches it as a text.
+   */
+  commandRefusal?(text: string): string | null;
+  /**
    * The `send-keys` arguments that empty its input box whatever it holds, before and after the cursor,
    * and take it out of its shell mode, without interrupting it. A long draft needs them more than once.
    */
@@ -88,13 +99,31 @@ export interface AgentProvider {
   boxHoldsAttachment(screen: string): boolean;
   /** The `send-keys` arguments that empty its input box of what a dictation typed, without interrupting it. */
   clearKeys(typed: string, width: number): string[];
-  /** The choice menu it shows at the bottom of a screen, for the answer buttons of a push. */
+  /**
+   * The choice menu it shows at the bottom of a screen, for the answer buttons of a push and the cards
+   * of the board. Menus that are compared are read with their styles (`capture-pane -p -e -J`), which may
+   * be all that tells an option's label from what is under it.
+   */
   parseChoices(screen: string): ChoicePrompt | null;
+  /**
+   * A screen of its pane, without styles, less what moves on it by itself while the agent waits for the
+   * owner: what tells whether it still shows the same. Absent: nothing moves.
+   */
+  steady?(screen: string): string;
   /**
    * The `send-keys` arguments that pick the option `key` of a menu `parseChoices` read: without it, the
    * key itself, the option's number. An agent whose menu takes no number moves its cursor there and accepts.
    */
   answerKeys?(prompt: ChoicePrompt, key: string): string[];
+  /**
+   * What takes the cursor off a menu's field (a question's, or an option that takes a note) before
+   * another answer, where what is pressed would go into the field: null when the cursor is on none.
+   * `left` tells from a screen read afterwards whether it is where the answer goes on from.
+   */
+  leaveField?(prompt: ChoicePrompt): LeaveField | null;
+  /** Absent: the panel offers no answer in one's own words for it. */
+  freeAnswer?: FreeAnswer;
+  multipleAnswer?: MultipleAnswer;
   /** It takes files dropped or uploaded into its pane (the 📎). */
   attach: boolean;
   /** The ranges of a terminal line that stand for images it holds (the panel opens them), each with the query that finds them: none for a line that shows none. */
@@ -103,6 +132,46 @@ export interface AgentProvider {
   messages: boolean;
   /** It makes a worktree itself (`--worktree`): when false, the hub prepares the worktree and the agent starts in it. */
   worktrees: boolean;
+}
+
+/** How the cursor is taken off a menu's field: the keys, and whether a screen shows them done. */
+export interface LeaveField {
+  keys: string[];
+  left(now: ChoicePrompt): boolean;
+}
+
+/** Keys to send to a pane once its screen shows what `when` asks, at once without it. */
+export interface KeyStep {
+  keys: string[];
+  when?(screen: string): boolean;
+}
+
+/** What the field of a question holds, as its screen shows it: of a long text its end, or the number of lines of a paste the agent folds. */
+export interface FieldContent {
+  text: string;
+  pastedLines?: number;
+}
+
+/** How an answer in the owner's words is written into a question of an agent. */
+export interface FreeAnswer {
+  /** The `send-keys` arguments that take the cursor from where the screen of `prompt` has it to the field, and open it. */
+  reach(prompt: ChoicePrompt): string[];
+  /** The field on a screen read with `capture-pane -p -e -J`, or null when no field is open on it. */
+  read(screen: string): FieldContent | null;
+  /** The keys that send what the field holds, from the prompt read before it was opened. */
+  submit(prompt: ChoicePrompt): KeyStep[];
+  /** While its field is open no option can be picked without losing what is written in it. */
+  holdsTheMenu?: boolean;
+}
+
+/** How a question with several answers is answered in an agent. */
+export interface MultipleAnswer {
+  /** The `send-keys` arguments that tick or untick option `key`. */
+  toggle(prompt: ChoicePrompt, key: string): string[];
+  /** The keys that send the question as it is ticked, with nothing written in its field. */
+  submit(prompt: ChoicePrompt): KeyStep[];
+  /** The keys that keep what is left written in the field out of the answer, where it would go with it. */
+  dropDraft?(prompt: ChoicePrompt): string[];
 }
 
 /** Every agent the panel knows, Claude Code first. */

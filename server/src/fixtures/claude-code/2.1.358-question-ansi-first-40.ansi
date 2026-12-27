@@ -1,0 +1,18 @@
+[49m────────────────────────────────────────
+  [1mAsk [7m Plan [0m  Extras   Submit
+
+  Which plan?
+  [34m❯ [90m1. [34mKeep the current layout and
+[39m       [34monly move the header of the
+[39m       [34mshop page to the top
+[39m       [90mOnly the header moves. Nothing
+[39m       [90mchanges for customers.
+    2. [39mRewrite packages/storefront/src
+       /components/checkout/PaymentMet
+       hodSelector.tsx from scratch
+       [90mA new selector replaces the old
+[39m       [90mone. It needs more testing
+[39m       [90mbefore it ships.
+    3. Type something else
+
+  enter to select · esc to cancel

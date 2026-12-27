@@ -226,7 +226,7 @@ The card of a waiting message SHALL offer «Permitir siempre», which accepts it
 
 ### Requirement: An accepted message reaches the receiver at once
 
-The hub SHALL paste an accepted message into the receiver's input box and submit it, without waiting for its agent to stop working and without interrupting it. It SHALL first empty the box of whatever it holds. It SHALL wait and try again only while the pane is in tmux's copy mode or shows no input box, as with a permission or a question. If the pane is open and no longer runs an agent, the message SHALL end as undeliverable and the hub SHALL type nothing into it.
+The hub SHALL paste an accepted message into the receiver's input box and submit it, without waiting for its agent to stop working and without interrupting it. It SHALL first empty the box of whatever it holds. It SHALL wait and try again only while the pane is in tmux's copy mode, shows no input box, as with a question, or is taking what the owner sent from the board or a notice. If the pane is open and runs no agent, the message SHALL end as undeliverable, with nothing typed.
 
 #### Scenario: A receiver that is working
 
@@ -308,6 +308,18 @@ The hub SHALL paste an accepted message into the receiver's input box and submit
 - **WHEN** Claude Code in `%2` exits and the pane runs a shell, its last input box still on the screen
 - **THEN** the hub types nothing into `%2`
 - **AND** the message ends as undeliverable
+
+#### Scenario: The owner is answering from the board
+
+- **GIVEN** a message to `mac:%2` was accepted, and the hub is typing into `%2` the answer the owner gave on the «Tareas» board
+- **WHEN** the hub checks the receiver
+- **THEN** it types nothing of the message, and delivers it once, after the answer ends
+
+#### Scenario: The notice to a sender that is being written to
+
+- **GIVEN** a message ended without delivery, and the hub is typing into its sender's pane a text the owner sent from the board
+- **WHEN** the hub goes to tell the sender
+- **THEN** it types the notice only after that text is sent
 
 ### Requirement: A delivered message names its sender
 

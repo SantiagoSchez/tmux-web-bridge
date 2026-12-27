@@ -1,4 +1,4 @@
-import { addedNotices, agentChoices, agentToShow, choiceTarget, folderChoices, isTempTarget, issueFromHref, issueFromPath, isIssueList, pickBase, proposedAgent, rememberedKey, taskRequest, worktreeNameProblem } from './logic';
+import { addedNotices, agentChoices, agentToShow, choiceTarget, folderChoices, hostLoadNote, hostOption, isTempTarget, issueFromHref, issueFromPath, isIssueList, pickBase, proposedAgent, rememberedKey, taskRequest, worktreeNameProblem } from './logic';
 import type { AgentId } from '../../shared/agents';
 import type { BranchList, ExtHostTargets, LaunchContext, Reply, Request, Source, TaskAddResult } from './types';
 import { DIALOG_CSS, GITHUB_PAGE_CSS, TRELLO_PAGE_CSS } from './styles';
@@ -150,9 +150,15 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
   const hosts = ctx.targets.hosts;
   const hostSel = el('select', { id: 'twb-host' });
   for (const h of hosts) {
-    const o = el('option', { value: h.id, disabled: h.status !== 'ok' }, h.status === 'ok' ? h.name : `${h.name} (sin conexión)`);
-    hostSel.append(o);
+    hostSel.append(el('option', { value: h.id, disabled: h.status !== 'ok' }, hostOption(h)));
   }
+  /** The chosen machine's count, under the field: an option cannot be coloured. */
+  const loadNote = el('p', { class: 'muted small', ariaLive: 'polite' });
+  const showLoad = (host: ExtHostTargets | undefined) => {
+    const { text, full } = hostLoadNote(host);
+    loadNote.textContent = text;
+    loadNote.classList.toggle('full', full);
+  };
   const destSel = el('select', { id: 'twb-dest' });
   const note = el('p', { class: 'muted small' });
   const choices = agentChoices(ctx.targets);
@@ -248,6 +254,7 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
   };
   /** The machine's folders of «Nuevo espacio»: a task goes in one, never in an open space. */
   const fillFolders = (host: ExtHostTargets | undefined, wanted = '') => {
+    showLoad(host);
     destSel.replaceChildren(el('option', { value: '', disabled: true }, 'Elige una carpeta…'));
     const choices = folderChoices(host, ctx.targets.tempTasks === true);
     const groups = [...new Set(choices.map((c) => c.group))];
@@ -289,7 +296,7 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
   update();
 
   body.replaceChildren(
-    el('label', { class: 'field' }, el('span', {}, 'Máquina'), hostSel),
+    el('div', { class: 'field' }, el('label', { class: 'field' }, el('span', {}, 'Máquina'), hostSel), loadNote),
     el('label', { class: 'field' }, el('span', {}, 'Carpeta'), destSel),
     note,
     el('label', { class: 'field' }, el('span', {}, 'Agente'), agentSel),

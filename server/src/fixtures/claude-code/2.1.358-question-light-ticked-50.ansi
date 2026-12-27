@@ -1,0 +1,13 @@
+[49m──────────────────────────────────────────────────
+  [1mAsk  [0mPlan  [1;7m Extras ✔ [0m  Submit
+
+  Which extras?
+   [38;5;63m [38;5;240m1. [38;5;29m[✔] [39mSend a confirmation email with the
+           invoice attached to every customer
+           [38;5;240mAn email goes out after each order.
+[39m  [38;5;63m❯[38;5;240m 2. [39m[ ] [38;5;63mDark mode
+[39m           [38;5;240mA second palette for the whole shop.
+    3. [39m[ ] [38;5;240mType something else
+[39m       [1mNext
+
+  [0m[38;5;240mspace to toggle · esc to cancel

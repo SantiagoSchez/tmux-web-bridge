@@ -1,12 +1,14 @@
-import { createHash } from 'node:crypto';
 import { markedAgentOf } from '../../shared/agents.js';
 import type { ChoicePrompt } from '../../shared/choices.js';
 import type { NotifyRequest, PaneState, PushPayload } from '../../shared/types.js';
+import { COPY_MODE, fingerprintOf, pickChoice, readQuestion, refuseCut } from './answers.js';
+import { BoardError } from './board.js';
 import type { Config } from './config.js';
 import type { ConnectionRegistry } from './connections.js';
 import type { HostMonitor, PaneContext, PaneTransition } from './host.js';
 import { type AlertState, noticeState } from './pane-notice.js';
 import { type NoticeAbout, QUIET_LOG, type PushService, type QuietReason } from './push.js';
+import type { TallWindows } from './tall-window.js';
 
 const ALERT: Record<AlertState, { icon: string; label: string }> = {
   question: { icon: '🙋', label: 'Pregunta' },
@@ -18,23 +20,25 @@ function isAlert(s: PaneState | null | undefined): s is AlertState {
   return s === 'question' || s === 'attention' || s === 'done';
 }
 
-/** What ties an answer button to its menu: the push carries this hash, since the menu's text can be longer than a push takes. */
-function fingerprintOf(prompt: ChoicePrompt): string {
-  return createHash('sha256').update(prompt.identity).digest('hex');
-}
-
 /**
- * The answer button of a notification: types the option's number into the pane, only when the pane
- * still shows the very same menu as its agent draws it (a late tap must never type a digit into whatever
- * replaced it) and the option is one the menu offers. False when it types nothing.
+ * The answer button of a notification: chooses the option in the pane, only when the pane still shows
+ * the very same menu as its agent draws it (a late tap must never type a digit into whatever replaced
+ * it) and the option is one the menu offers. False when that question is no longer there; throws a
+ * BoardError saying why when it is and takes no key: copy mode, a text half written in it, or a
+ * cursor that cannot be taken to the option.
  */
-export async function respondToChoice(host: HostMonitor, pane: string, key: string, fingerprint: string): Promise<boolean> {
+export async function respondToChoice(host: HostMonitor, pane: string, key: string, fingerprint: string, windows: TallWindows): Promise<boolean> {
   const ctx = host.findPane(pane);
-  const agent = ctx ? markedAgentOf(ctx.pane) : null;
-  const prompt = agent && agent.parseChoices(await host.exec.run(['capture-pane', '-p', '-J', '-t', pane]).catch(() => ''));
-  if (!prompt || fingerprintOf(prompt) !== fingerprint || !prompt.choices.some((c) => c.key === key)) return false;
-  await host.exec.run(['send-keys', '-t', pane, ...(agent.answerKeys?.(prompt, key) ?? [key])]);
-  return true;
+  if (!ctx) return false;
+  if (ctx.pane.inMode) throw new BoardError(COPY_MODE, 409);
+  // Read, checked and typed into with the same room: the menu may not fit in the pane.
+  return windows.hold(host.id, host.exec, pane, async (room) => {
+    const asked = await readQuestion(host.exec, ctx.pane).catch(() => null);
+    if (!asked) await refuseCut(host.exec, ctx.pane, room);
+    if (!asked || fingerprintOf(asked.prompt) !== fingerprint || !asked.prompt.choices.some((c) => c.key === key)) return false;
+    await pickChoice(host.exec, pane, asked, key);
+    return true;
+  });
 }
 
 /** Hash route of a pane in the web app (ids without their tmux sigil). */
@@ -71,6 +75,7 @@ export class Notifier {
     private readonly hosts: Map<string, HostMonitor>,
     private readonly push: PushService,
     private readonly conns: ConnectionRegistry,
+    private readonly windows: TallWindows,
   ) {}
 
   private title(ctx: PaneContext, state: AlertState): string {
@@ -205,22 +210,24 @@ export class Notifier {
   }
 
   /**
-   * The menu of a question or permission, read from the pane. The hooks fire just
-   * before Claude draws it, so look for up to ~2.5 s.
+   * The menu of a question or permission, read from the pane, its window made tall if it does not fit
+   * in it. The hooks fire just before Claude draws it, so look for up to ~2.5 s.
    */
   private async waitForChoices(ctx: PaneContext): Promise<ChoicePrompt | null> {
-    for (let i = 0; i < 6; i++) {
-      try {
-        const agent = markedAgentOf(ctx.pane);
-        if (!agent) return null;
-        const prompt = agent.parseChoices(await ctx.host.exec.run(['capture-pane', '-p', '-J', '-t', ctx.pane.id]));
-        if (prompt) return prompt;
-      } catch {
-        return null;
+    if (!markedAgentOf(ctx.pane)) return null;
+    // One hold for all the looks: the window is made tall once.
+    return this.windows.hold(ctx.host.id, ctx.host.exec, ctx.pane.id, async () => {
+      for (let i = 0; i < 6; i++) {
+        try {
+          const asked = await readQuestion(ctx.host.exec, ctx.pane);
+          if (asked) return asked.prompt;
+        } catch {
+          return null;
+        }
+        await new Promise((r) => setTimeout(r, 450));
       }
-      await new Promise((r) => setTimeout(r, 450));
-    }
-    return null;
+      return null;
+    });
   }
 
   private async send(ctx: PaneContext, state: AlertState, body: string, only?: readonly string[]): Promise<void> {
@@ -236,12 +243,13 @@ export class Notifier {
     const about: NoticeAbout = { kind: 'pane', host: ctx.host.id, serverPid, pane: ctx.pane.id, state: noticeState(state, ctx.pane.state, status) };
     if (state !== 'done') {
       const prompt = await this.waitForChoices(ctx);
-      if (prompt) {
+      if (body === ALERT[state].label && prompt?.question) payload.body = prompt.question;
+      // With several answers, one button would only tick a box or send whatever is ticked.
+      if (prompt && !prompt.multiple) {
         // Android shows two buttons: the first option and the last one (usually "No").
         const picks = prompt.choices.length > 2 ? [prompt.choices[0], prompt.choices[prompt.choices.length - 1]] : prompt.choices;
         payload.actions = picks.map((c) => ({ action: `choice:${c.key}`, title: `${c.key}. ${c.label}`.slice(0, 40) }));
         payload.respond = { host: ctx.host.id, pane: ctx.pane.id, fingerprint: fingerprintOf(prompt) };
-        if (body === ALERT[state].label && prompt.question) payload.body = prompt.question;
       }
     }
     const n = await this.deliver(payload, only, about);

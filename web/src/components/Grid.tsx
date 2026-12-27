@@ -1,57 +1,11 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
-import type { HostInfo, PanePreview, PreviewsResponse, SessionInfo, WindowInfo } from '../../../shared/types';
-import { renderAnsi } from '../ansi';
-import { appearance } from '../theme';
+import type { HostInfo, PanePreview, SessionInfo, WindowInfo } from '../../../shared/types';
 import { killSession, killWindow } from '../menus';
 import { isDesktop } from '../prefs';
 import { openWindow, route, toggleGrid } from '../router';
 import { listedSpaces, multiHost, spacePaletteOf, stateLabel } from '../state';
 import { IconBack, IconClose } from './icons';
 import { StateIcon } from './Mascot';
-
-const POLL_MS = 2000;
-
-/**
- * Screens of every pane, polled from the hub while the grid is on screen. Only the
- * panes that changed since the previous poll come down.
- */
-function usePreviews(): Record<string, PanePreview> {
-  const [previews, setPreviews] = useState<Record<string, PanePreview>>({});
-  useEffect(() => {
-    let rev = 0;
-    let known: Record<string, PanePreview> = {};
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let stopped = false;
-    const poll = async () => {
-      clearTimeout(timer);
-      if (document.visibilityState === 'visible') {
-        try {
-          const res = await fetch(`/api/previews?since=${rev}`);
-          if (res.ok) {
-            const data = (await res.json()) as PreviewsResponse;
-            const gone = Object.keys(known).length !== data.alive.length;
-            if (!stopped && (gone || Object.keys(data.panes).length)) {
-              known = Object.fromEntries(data.alive.flatMap((k) => (data.panes[k] ?? known[k] ? [[k, data.panes[k] ?? known[k]]] : [])));
-              setPreviews(known);
-            }
-            rev = data.rev;
-          }
-        } catch {
-          /* hub unreachable: try again on the next poll */
-        }
-      }
-      if (!stopped) timer = setTimeout(poll, POLL_MS);
-    };
-    void poll();
-    document.addEventListener('visibilitychange', poll);
-    return () => {
-      stopped = true;
-      clearTimeout(timer);
-      document.removeEventListener('visibilitychange', poll);
-    };
-  }, []);
-  return previews;
-}
+import { PaneShot, usePreviews } from './PaneShot';
 
 /** Every open window as a live miniature, titled with its space and name. A tap opens it. */
 export function Grid() {
@@ -150,15 +104,5 @@ function Tile({ host, session, window, previews }: { host: HostInfo; session: Se
         <IconClose />
       </button>
     </li>
-  );
-}
-
-function PaneShot({ preview: p }: { preview: PanePreview }) {
-  const theme = appearance.value;
-  const content = useMemo(() => renderAnsi(p.text, theme), [p.text, theme]);
-  return (
-    <span class="tile-pane" style={{ '--l': p.left, '--t': p.top, '--w': p.width, '--h': p.height }}>
-      {content}
-    </span>
   );
 }

@@ -2,8 +2,8 @@
 // and resume it, and how its screen is read (its input box, an attachment in it, its choice menus).
 // Plain functions: imported by web and server through the registry of shared/agents.ts.
 
-import type { AgentProvider, BoxContent, ImageRef, InputBox, LaunchOptions } from './agents.js';
-import { parseChoices } from './choices.js';
+import type { AgentProvider, BoxContent, FieldContent, FreeAnswer, ImageRef, InputBox, LaunchOptions, MultipleAnswer } from './agents.js';
+import { arrowKeys, joinRows, parseChoices, type ChoicePrompt, type FreeOptionAt, type LabelRows } from './choices.js';
 import { shellPath, shellWord } from './shell.js';
 
 const RULE = /^─{10,}$/;
@@ -116,32 +116,54 @@ function lowestSeenBox(rows: string[]): SeenBox | null {
 
 const ESCAPE = /\x1b(?:\[([0-9;:?]*)([A-Za-z])|\][^\x07\x1b]*(?:\x07|\x1b\\)|.)/g;
 
-/** Whether an SGR's parameters leave the text faint, from `faint` before it. Colour arguments (38;5;n, 38;2;r;g;b) are skipped, so their numbers are never read as codes. */
-function faintAfter(params: string, faint: boolean): boolean {
+/** What of the style of the cells `readBox` and `readField` care about: faint text, and the inverse video of the cursor Claude Code draws. */
+interface CellStyle {
+  faint: boolean;
+  inverse: boolean;
+}
+
+/** The style an SGR's parameters leave, from `style` before it. Colour arguments (38;5;n, 38;2;r;g;b) are skipped, so their numbers are never read as codes. */
+function styleAfter(params: string, style: CellStyle): CellStyle {
+  let { faint, inverse } = style;
   const codes = params.split(';').map((p) => Number(p.split(':')[0]) || 0);
   for (let i = 0; i < codes.length; i++) {
     const c = codes[i];
     if (c === 38 || c === 48 || c === 58) i += codes[i + 1] === 5 ? 2 : codes[i + 1] === 2 ? 4 : 0;
     else if (c === 2) faint = true;
-    else if (c === 0 || c === 22) faint = false;
+    else if (c === 22) faint = false;
+    else if (c === 7) inverse = true;
+    else if (c === 27) inverse = false;
+    else if (c === 0) faint = inverse = false;
   }
-  return faint;
+  return { faint, inverse };
 }
 
-/** A row of `capture-pane -e` as plain text, its faint cells blank. Faintness carries over from row to row, as on the terminal. */
+/**
+ * A row of `capture-pane -e` as plain text, its faint cells blank. Faintness carries over from row to
+ * row, as on the terminal. Claude Code draws its cursor as one inverse cell, which over a faint
+ * placeholder is not faint itself: it is blank too.
+ */
 function plainRows(screen: string): string[] {
-  let faint = false;
+  let style: CellStyle = { faint: false, inverse: false };
   return screen.split('\n').map((line) => {
-    let out = '';
+    const out: string[] = [];
+    // Where a run of one inverse cell was written, until the next run says whether it was the cursor on a placeholder.
+    let cursor: number | null = null;
+    const write = (text: string) => {
+      const cells = [...text];
+      if (!cells.length) return;
+      if (cursor !== null && style.faint) out[cursor] = ' ';
+      cursor = cells.length === 1 && style.inverse && !style.faint ? out.length : null;
+      for (const cell of cells) out.push(style.faint ? ' ' : cell);
+    };
     let last = 0;
     for (const m of line.matchAll(ESCAPE)) {
-      const text = line.slice(last, m.index);
-      out += faint ? ' '.repeat([...text].length) : text;
+      write(line.slice(last, m.index));
       last = m.index + m[0].length;
-      if (m[2] === 'm') faint = faintAfter(m[1] ?? '', faint);
+      if (m[2] === 'm') style = styleAfter(m[1] ?? '', style);
     }
-    const rest = line.slice(last);
-    return out + (faint ? ' '.repeat([...rest].length) : rest);
+    write(line.slice(last));
+    return out.join('');
   });
 }
 
@@ -241,6 +263,139 @@ function launch(o: LaunchOptions): string {
     .join(' ');
 }
 
+/**
+ * The footer of a question, which its other menus and dialogs do not have. A low or narrow pane
+ * shortens it to what the row under the cursor takes: an option, a box, or the field to write in.
+ */
+const QUESTION_FOOTER = /to navigate|enter to select · esc to cancel|space to toggle · esc to cancel|enter to submit · ctrl\+g to edit in/i;
+/** That short footer on the row that moves on, which other dialogs have too: only under that row is it a question's. */
+const CONFIRM_FOOTER = /enter to confirm · esc to cancel/i;
+
+/** Whether the rows under a menu's last option are those of a question. */
+function isQuestion(below: string[]): boolean {
+  const rest = below.map((row) => row.trim()).join(' ');
+  return QUESTION_FOOTER.test(rest) || (CONFIRM_FOOTER.test(rest) && below.some((row) => MOVES_ON.test(row) || ON_MOVES_ON.test(row)));
+}
+/** Under the options of a question too tall for its pane: how many are out of sight, in either of its forms. */
+const HIDDEN_OPTIONS = /\+\d+ more options?\b|(?:^| )↓ \d+ more(?: |$)/;
+/** The last option of an older question, under the row to write in: it leaves the question to talk it over. */
+const CHAT = 'Chat about this';
+/** The options of the step that ends several questions, which reviews their answers. */
+const REVIEW = ['Submit answers', 'Cancel'];
+/** What Claude Code heads that step with, where it heads it. */
+const REVIEW_TEXT = 'Review your answers';
+
+/**
+ * The row to write an answer of one's own, known by its place since its label is whatever is typed in
+ * it: the last numbered row of a question, over «Chat about this» in the older form.
+ */
+const freeOptionAt: FreeOptionAt = (options, below) => {
+  if (!isQuestion(below) || options[0] === REVIEW[0]) return -1;
+  return options.length - (options[options.length - 1] === CHAT ? 2 : 1);
+};
+
+/**
+ * The indented rows under an option of a permission are the rest of its label; a question's are its
+ * description too, in the same column, which only its style tells from the label's.
+ */
+const labelRows = (below: string[]): LabelRows => ({ join: joinRows, described: isQuestion(below) });
+
+/**
+ * Whether the screen ends in the footer of a question or of a dialog: its menu is then looked for in
+ * every row, as a question with long descriptions takes more than a menu is otherwise looked for in.
+ */
+function endsInMenu(screen: string): boolean {
+  const last = screen.replace(ESCAPE, '').split('\n').map((row) => row.trim()).filter(Boolean).slice(-4).join(' ');
+  return QUESTION_FOOTER.test(last) || CONFIRM_FOOTER.test(last);
+}
+
+/** The choice menu Claude Code shows at the bottom of a screen, or null, also when only some of its options are in sight. */
+function choices(screen: string): ChoicePrompt | null {
+  let hidden = false;
+  const prompt = parseChoices(screen, endsInMenu(screen) ? Infinity : undefined, freeOptionAt, undefined, (below) => {
+    hidden = HIDDEN_OPTIONS.test(below.map((row) => row.trim()).join(' '));
+    return labelRows(below);
+  });
+  if (hidden) return null;
+  const review = prompt?.choices.length === REVIEW.length && prompt.choices.every((c, i) => c.label === REVIEW[i]);
+  // Its own text: the rows right over its options are the last answer.
+  return prompt && review ? { ...prompt, question: REVIEW_TEXT } : prompt;
+}
+
+/** The footer of a question with the cursor on the row to write in: it offers to edit it in the owner's editor. */
+const FIELD_OPEN = /ctrl\+g to edit in/;
+/** The first row of a footer of a menu. */
+const FOOTER_START = /(?:↑\/↓|[Ee]nter) to /;
+/** The row to write in under the cursor: its number, its box when it has one, and what is typed in it. */
+const FIELD_ROW = /^ {0,4}❯\s*\d{1,2}\.(?: |$)(?:\[[ ✔✓x×]\](?: |$))?(.*)$/;
+/** Under a field too tall for its pane: the rows out of sight. */
+const MORE_LINES = /^\s*↑ \d+ more lines?\b/;
+const CHAT_ROW = /^\s*\d{1,2}\. Chat about this\s*$/;
+const MOVES_ON = /^\s+(?:Submit|Next)\s*$/;
+/** The row that moves on, under the cursor. */
+const ON_MOVES_ON = /^\s*❯\s+(?:Submit|Next)\s*$/;
+
+/** The text of rows that go on under the first, without the margin they share. */
+function dedent(rows: string[]): string[] {
+  const margin = Math.min(...rows.filter((r) => r.trim()).map((r) => r.length - r.trimStart().length));
+  return rows.map((r) => r.slice(margin));
+}
+
+/**
+ * What the field of a question holds, on a screen read with `capture-pane -p -e -J`, or null when the
+ * cursor is not on it. Its faint placeholder counts as nothing. A text too tall for the pane reads as
+ * the rows in sight, its last ones.
+ */
+function readField(screen: string): FieldContent | null {
+  const rows = plainRows(screen).map((r) => r.trimEnd());
+  let end = rows.length;
+  while (end && !rows[end - 1]) end--;
+  let footer = end - 1;
+  while (footer >= Math.max(0, end - 4) && !FOOTER_START.test(rows[footer]!)) footer--;
+  if (footer < 0 || !FOOTER_START.test(rows[footer] ?? '') || !FIELD_OPEN.test(rows.slice(footer, end).map((r) => r.trim()).join(' '))) return null;
+  let i = footer - 1;
+  const skip = (row: RegExp) => {
+    while (i >= 0 && (!rows[i] || MORE_LINES.test(rows[i]!))) i--;
+    if (i >= 0 && row.test(rows[i]!)) i--;
+  };
+  // Under the field: the row that moves on and, in the older form, the rule and «Chat about this».
+  skip(CHAT_ROW);
+  skip(RULE_LINE);
+  skip(MOVES_ON);
+  while (i >= 0 && (!rows[i] || MORE_LINES.test(rows[i]!))) i--;
+  const under: string[] = [];
+  let first: string | null = null;
+  for (; i >= 0 && first === null; i--) {
+    const row = rows[i]!;
+    const found = FIELD_ROW.exec(row);
+    if (found) first = found[1]!;
+    else if (!row || row.startsWith('     ')) under.unshift(row);
+    else return null;
+  }
+  const lines = [...(first === null ? [] : [first]), ...dedent(under)];
+  return { text: lines.join('\n').trim() };
+}
+
+/** Claude Code's field for an answer of one's own. Digits do not reach it: the arrows do. */
+const freeAnswer: FreeAnswer = {
+  reach: (prompt) => arrowKeys(prompt.freeRow?.away ?? 0),
+  read: readField,
+  submit: (prompt) =>
+    prompt.multiple
+      ? // Enter moves to «Submit» (or «Next»), and Enter there goes on.
+        [{ keys: ['Enter'] }, { keys: ['Enter'], when: onMovesOn }]
+      : [{ keys: ['Enter'] }],
+};
+
+const onMovesOn = (screen: string) => plainRows(screen).some((row) => ON_MOVES_ON.test(row));
+
+/** A question with several answers: a digit ticks its option, and «Submit» (or «Next») sends them. */
+const multipleAnswer: MultipleAnswer = {
+  toggle: (_prompt, key) => [key],
+  submit: (prompt) => [{ keys: arrowKeys(prompt.submitAway ?? 0) }, { keys: ['Enter'], when: onMovesOn }],
+  dropDraft: (prompt) => (prompt.freeRow?.checked ? [prompt.freeRow.key] : []),
+};
+
 /** Claude Code as the panel's agents describe it. */
 export const claude: AgentProvider = {
   id: 'claude',
@@ -254,10 +409,19 @@ export const claude: AgentProvider = {
   resume: ({ path, session }) => `cd ${shellPath(path)} && claude ${session ? `--resume ${session}` : '--continue'}`,
   findInputBox,
   readBox,
+  // A «!» that is not typed first stays text, and stays so once what was before it is deleted.
+  splitPaste: (text) => (text.startsWith('!') ? { first: 'x!', keys: ['Home', 'DC', 'End'], rest: text.slice(1) } : null),
   emptyBoxKeys,
   boxHoldsAttachment,
   clearKeys,
-  parseChoices: (screen) => parseChoices(screen),
+  parseChoices: choices,
+  // While a permission waits, the bullet of the tool it is for blinks, and the row over the tool's
+  // output counts its seconds. Nothing of a question or its options is at the edge or over a `⎿`.
+  steady: (screen) => screen.replace(/^[●⏺]/gm, ' ').replace(/ · (?:\d+[hm] )*\d+s(?=\n {2}⎿)/g, ''),
+  // A digit pressed on the field's row is typed in it.
+  leaveField: (prompt) => (prompt.freeRow?.selected ? { keys: ['Up'], left: (now) => !now.freeRow?.selected } : null),
+  freeAnswer,
+  multipleAnswer,
   attach: true,
   imageRefs,
   messages: true,

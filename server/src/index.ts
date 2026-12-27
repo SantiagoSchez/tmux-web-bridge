@@ -8,6 +8,7 @@ import fastifyWebsocket from '@fastify/websocket';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import type { WebSocket } from 'ws';
 import { markedAgentOf } from '../../shared/agents.js';
+import { machineLoad } from '../../shared/board.js';
 import { UPLOAD_DIR, uploadName } from '../../shared/upload.js';
 import { DEFAULT_COMMAND } from '../../shared/folders.js';
 import { quietReason } from '../../shared/mute.js';
@@ -15,6 +16,7 @@ import { branchNameProblem } from '../../shared/worktree.js';
 import type { AccessLevel, AccessToken, AccountsInfo, ActivityEvent, AgentDecideRequest, AgentDecision, AgentReplyRequest, AgentSendRequest, AgentTarget, BoardTask, ChangesResult, HostInfo, AgentImagesResult, DirListing, FileList, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateServerMessage, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FileCreated, FileNew, FilePage, FileSave, FileSaved, FileTrashed, GitHubIssueContext, FileRef, FileReveal, HubStatus, KitReport, MachinesInfo, MachineStats, NotifyRequest, PushGoneRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
 import { AccessTokenStore } from './access-tokens.js';
 import { AccountStore, NeedsLoginError } from './account-store.js';
+import { PaneLocks } from './answers.js';
 import { AccountManager } from './accounts.js';
 import { READ_ONLY_OPS, runAction, runTitleScript, type MachineFolders } from './actions.js';
 import { shq, TmuxError } from './exec.js';
@@ -34,7 +36,9 @@ import { SPACE_LIST_CHANGED, SpaceOrder, spaceMove } from './space-order.js';
 import { hubStatus } from './status.js';
 import { GitHubService, GitHubSetupError } from './github.js';
 import { extTargets, launchTask, listBranches, type TaskItem, withMachineAgent } from './tasks.js';
-import { BoardError, TaskBoard } from './board.js';
+import { BoardError, EXT_KINDS, TaskBoard } from './board.js';
+import { taskReplyRoutes } from './task-replies.js';
+import { TallWindows } from './tall-window.js';
 import { machineAccountPast } from '../../shared/rotation.js';
 import { isCardRef, TrelloNotFoundError, TrelloService, TrelloSetupError } from './trello.js';
 import { workItemError } from './work-item-errors.js';
@@ -62,7 +66,7 @@ import { pasteIntoPane } from './paste.js';
 import { pagePath, pageTarget, PageTokens, statPageFile } from './pages.js';
 import { claudeBackend } from './claude-backend.js';
 import { imageLookup, imagesMissing, parseImageQuery } from './agent-images.js';
-import { PreviewCache } from './preview.js';
+import { paneKey, PreviewCache } from './preview.js';
 import { contextScript, parseContext } from './project-refs.js';
 import { PushService } from './push.js';
 import { accountPastReason, AccountRotation, reportRotation } from './rotation.js';
@@ -131,14 +135,16 @@ const settings = new SettingsStore(config.dataDir);
 /** Each machine's last connected spaces: a space seen under another name in a later snapshot was renamed, and its palette follows. */
 const spaceRenames = new SpaceRenames();
 const push = new PushService(config, () => quietReason(settings.value.mute, settings.value.quietHours, new Date()));
-const notifier = new Notifier(config, hosts, push, conns);
+/** The windows made tall to read a question that does not fit in its pane: one for all who read, and for the previews. */
+const tallWindows = new TallWindows();
+const notifier = new Notifier(config, hosts, push, conns, tallWindows);
 // The GitHub Copilot accounts of the machines' Copilot CLI and their month's usage (copilot-usage.ts).
 const copilotUsage = new CopilotUsageWatch({
   hosts: () => hostOrder.list.map((id) => hosts.get(id)).filter((h): h is HostMonitor => !!h),
   push,
   dataDir: config.dataDir,
 });
-const previews = new PreviewCache(hosts);
+const previews = new PreviewCache(hosts, tallWindows);
 const updates = new UpdateChecker(config.dataDir);
 /** The named tokens of Settings › Tokens de acceso: the status route and the extension's API (/api/ext/*), each read-only or read-write. */
 const accessTokens = new AccessTokenStore(config.dataDir);
@@ -152,7 +158,9 @@ const agentMessages = new AgentMessageStore(config.dataDir);
 /** The messages the panel shows: only those waiting for the owner's decision, not the whole history. */
 const awaitingOwner = () => agentMessages.list.filter((m) => m.status === 'pending');
 const agentRules = new AgentRuleStore(config.dataDir);
-const messenger = new AgentMessenger({ hosts, messages: agentMessages, rules: agentRules, tokens: agentTokens, machineFolders, push, activity });
+/** The panes the board, the notification buttons or a message of another agent are typing into. */
+const paneLocks = new PaneLocks();
+const messenger = new AgentMessenger({ hosts, messages: agentMessages, rules: agentRules, tokens: agentTokens, machineFolders, push, activity, locks: paneLocks });
 // The automatic account switch (Ajustes › Claude Code): evaluated when an account's usage,
 // a statusline reading or the settings change (see the handlers below).
 const rotation = new AccountRotation({
@@ -670,6 +678,7 @@ const board = new TaskBoard(config.dataDir, {
         if (!github.configured) throw new GitHubSetupError('El panel no tiene cuenta de GitHub: añade un token en Ajustes › GitHub.');
         break;
       case 'mail': // the hub never reads an email: no account needed
+      case 'own': // nothing outside twb behind it
         break;
       default: {
         const unhandled: never = kind;
@@ -911,8 +920,15 @@ app.post('/api/upload', { bodyLimit: UPLOAD_MAX }, async (req, reply) => {
   return { path };
 });
 
-/** Screens of every pane for the windows grid, polled while it is open (only what changed since `since`). */
-app.get('/api/previews', async (req) => previews.get(Number((req.query as { since?: string }).since) || 0));
+/** Screens of every pane for the windows grid, or with `pane=<machine>:<pane>` of one for the detail of a task, polled while it is shown (only what changed since `since`). */
+app.get('/api/previews', async (req, reply) => {
+  const q = req.query as { since?: string; pane?: unknown };
+  const since = Number(q.since) || 0;
+  if (q.pane === undefined) return previews.get(since);
+  const only = paneKey(q.pane);
+  if (!only) return reply.code(400).send({ error: 'Panel no válido' });
+  return previews.get(since, only);
+});
 
 app.get('/api/health', async (req) => healthAnswer({ commit: updates.commit, passwordAuth, sessionId: req.sessionId, hosts: hosts.values() }));
 
@@ -969,8 +985,12 @@ app.options(STATUS_ROUTE, async (_req, reply) =>
     .send(),
 );
 
+/** Where a task can go on every machine, with each one's tasks in course against its limit. */
+const launchTargets = () =>
+  extTargets(hostOrder.list.map((id) => hosts.get(id)!), machineFolders, (id) => machineLoad(board.list, settings.value.tasks, id));
+
 /** Where the extension can launch a task: every machine's open spaces and folders, and `tempTasks` when a task can go in a temporary folder. */
-app.get('/api/ext/targets', async () => extTargets(hostOrder.list.map((id) => hosts.get(id)!), machineFolders));
+app.get('/api/ext/targets', launchTargets);
 
 /** The branches of origin of a launch target's repository (?host&session&folder&sub), for a new worktree's base. */
 app.get('/api/ext/branches', async (req, reply) => {
@@ -1007,10 +1027,10 @@ function boardError(reply: FastifyReply, err: unknown) {
   return itemError(reply, err);
 }
 
-/** A task from the extension, on the card or issue it is on: queued or launched at once, as from the panel. */
+/** A task from an access token (the extension, a mail client), on the card, issue or email it is on, never one written by hand: queued or launched at once, as from the panel. */
 app.post('/api/ext/tasks', async (req, reply) => {
   try {
-    return await board.add(withHostAgent(req.body ?? {}));
+    return await board.add(withHostAgent(req.body ?? {}), EXT_KINDS);
   } catch (err) {
     return boardError(reply, err);
   }
@@ -1143,7 +1163,7 @@ app.get('/api/trello/card-url', async (req, reply) => {
 
 app.get('/api/tasks', async () => board.list);
 
-/** A new task from the explorer: last in the Inbox, or launched at once. */
+/** A new task from the panel: last in the Inbox, or launched at once. */
 app.post('/api/tasks', async (req, reply) => {
   try {
     return await board.add(withHostAgent(req.body ?? {}));
@@ -1828,7 +1848,7 @@ app.get('/api/git/diff', async (req, reply) => {
 });
 
 /** Where a task can go, for the panel (as /api/ext/targets for the extension). */
-app.get('/api/targets', async () => extTargets(hostOrder.list.map((id) => hosts.get(id)!), machineFolders));
+app.get('/api/targets', launchTargets);
 
 // ---------------------------------------------------------------- password login
 
@@ -2002,12 +2022,27 @@ app.post('/api/respond', async (req, reply) => {
   if (!host || !/^%\d+$/.test(body.pane ?? '') || !/^\d{1,2}$/.test(body.key ?? '') || !body.fingerprint) {
     return reply.code(400).send({ ok: false, error: 'petición inválida' });
   }
-  if (!(await respondToChoice(host, body.pane!, body.key!, body.fingerprint))) {
-    return reply.code(409).send({ ok: false, error: 'la pregunta ya no está' });
+  const release = paneLocks.take(host.id, body.pane!);
+  if (!release) return reply.code(409).send({ ok: false, error: 'ya se está enviando algo a esa ventana' });
+  try {
+    // As the machine is now: its pane may have gone into copy mode since the last poll.
+    await host.refresh();
+    if (!(await respondToChoice(host, body.pane!, body.key!, body.fingerprint, tallWindows))) {
+      return reply.code(409).send({ ok: false, error: 'la pregunta ya no está' });
+    }
+  } catch (err) {
+    if (err instanceof BoardError) return reply.code(err.status).send({ ok: false, error: err.message });
+    throw err;
+  } finally {
+    release();
   }
   console.log(`[respond] ${host.id} ${body.pane}: opción ${body.key}`);
   return { ok: true };
 });
+
+// ---------------------------------------------------------------- answering and writing from «Tareas»
+
+taskReplyRoutes(app, { board, hosts, locks: paneLocks, windows: tallWindows });
 
 // ---------------------------------------------------------------- agent messages
 

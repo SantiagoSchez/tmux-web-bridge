@@ -23,7 +23,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Archivos del proyecto](#archivos-del-proyecto): las pestañas «Notas» y «Archivos» de la columna derecha y el árbol de las carpetas y los ficheros del proyecto de la ventana abierta.
 - [Atajos](#atajos): los atajos de teclado del panel y la sección de Ajustes que los cambia.
 - [Búsqueda](#búsqueda): las pestañas «Ventanas», «Acciones», «Ficheros» y «Ramas» de la búsqueda del panel, cómo se abre con el teclado y sin él, y qué hace elegir cada resultado.
-- [Notificaciones](#notificaciones): cuándo te avisa el panel de una pregunta o de un turno terminado, de Claude Code, de Antigravity o de Copilot CLI, y cuándo se calla porque ya lo estás viendo o porque lo has silenciado.
+- [Notificaciones](#notificaciones): cuándo te avisa el panel de una pregunta o de un turno terminado, de Claude Code, de Antigravity o de Copilot CLI, qué hacen los botones del aviso, y cuándo se calla porque ya lo estás viendo o porque lo has silenciado.
 - [Actividad](#actividad): cómo junta «Actividad» en una sola fila los eventos iguales y seguidos, qué enseña esa fila y cómo se despliega.
 - [Foco del terminal](#foco-del-terminal): cuándo el terminal recibe el teclado sin que tengas que hacer clic en él.
 - [Toques en el terminal](#toques-en-el-terminal): qué hace un toque en el terminal desde el móvil: clic en el panel, enlaces, mover el cursor y toques seguidos.
@@ -33,9 +33,11 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Consumo de GitHub Copilot](#consumo-de-github-copilot): cómo se lee el consumo del mes de las cuentas de GitHub que usa GitHub Copilot CLI en tus máquinas, de qué cuenta es cada lectura, qué pasa si falla y cuándo avisa de que se acaban los créditos o el presupuesto.
 - [Pegar en el terminal](#pegar-en-el-terminal): qué hace la tecla de pegar del ordenador con un texto o una imagen.
 - [Detalles al pasar el ratón](#detalles-al-pasar-el-ratón): los datos completos de una ventana o un espacio que la lista corta con «…».
-- [Tablero de tareas](#tablero-de-tareas): el modo «Tareas», un tablero con Inbox, Doing y Done para las tarjetas de Trello, los issues de GitHub y los correos que se le encargan a Claude, con su fondo de estrellas.
-- [Cola de tareas](#cola-de-tareas): cómo lanza el servidor central el Inbox por su cuenta, con qué límites, y cuándo pasa una tarea a Done.
-- [Explorador de tareas](#explorador-de-tareas): los tableros y repositorios de las cuentas del panel, sus tarjetas e issues (también enteros, con comentarios, adjuntos y checklists), lo que guarda cada dispositivo y cómo se vuelve a leer, y el formulario que convierte uno en una tarea.
+- [Tablero de tareas](#tablero-de-tareas): el modo «Tareas», un tablero con Inbox, Doing y Done para las tarjetas de Trello, los issues de GitHub, los correos y las tareas escritas a mano que se encargan a los agentes, y con las sesiones que abres tú, con la mascota y el estado de cada uno, las que te esperan primero, el detalle de cada tarea con su terminal y su fondo de estrellas.
+- [Respuestas desde el tablero](#respuestas-desde-el-tablero): cómo contestas a las preguntas y los permisos del agente de una tarea, y cómo le escribes, sin abrir su ventana, y cuándo el servidor central no teclea nada.
+- [Sesiones en el tablero](#sesiones-en-el-tablero): la tarjeta de cada ventana con un agente que no ha lanzado el tablero, qué enseña si la ventana tiene varios, cuándo pasa a Done y cuándo vuelve sola a Doing.
+- [Cola de tareas](#cola-de-tareas): cómo lanza el servidor central el Inbox por su cuenta, con el límite de cada máquina, el puesto de cada tarea en la cola, las tareas en curso que se ven al elegir una máquina y cuándo pasa una tarea a Done.
+- [Explorador de tareas](#explorador-de-tareas): cómo se abre desde «Nueva tarea», los tableros y repositorios de las cuentas del panel, sus tarjetas e issues (también enteros, con comentarios, adjuntos y checklists), lo que guarda cada dispositivo y cómo se vuelve a leer, y el formulario que convierte uno en una tarea.
 - [Tareas desde tarjetas de Trello](#tareas-desde-tarjetas-de-trello): el nombre que el agente da a la ventana de la tarea de una tarjeta, y cómo sigue la tarjeta a su tarea hasta Done.
 - [Tareas desde issues de GitHub](#tareas-desde-issues-de-github): la cuenta de GitHub del panel, el prompt, los nombres y el renombrado de la ventana de la tarea de un issue, y lo que el panel hace en el issue al lanzarla y al terminarla.
 - [Tareas desde correos](#tareas-desde-correos): las tareas que un cliente de correo añade al tablero con un token de acceso, qué correos acepta el servidor central, una sola tarea abierta por correo y cuenta, y cómo se lanzan y se cierran sin leer ni tocar el correo.
@@ -138,12 +140,12 @@ En una máquina con el kit, cada sesión de Copilot CLI que empieza o se reanuda
 ### Elegir la rama base de un worktree
 <!-- capability: worktree-base; requirement: creating-a-worktree-asks-for-its-base-branch -->
 
-Al crear un worktree, el panel pregunta de qué rama parte: en el paso «Nuevo worktree» de «Nuevo espacio» y de «Nueva ventana», en el formulario de tarea del explorador del tablero «Tareas» y en el diálogo de la extensión, sobre una tarjeta de Trello o un issue de GitHub, cuando se marca «En un worktree nuevo», y en las automatizaciones que se ejecutan cada vez en un worktree nuevo. La lista tiene las ramas de `origin` del repositorio del destino, leídas en su máquina después de actualizarlas desde el remoto, y cambia si cambias de destino. Si el remoto no responde, enseña las ramas que la máquina ya conocía y avisa de que no ha podido actualizarlas. Si el repositorio no tiene ramas en el remoto, o la lista no se ha podido leer, lo dice, ofrece volver a leerla y deja lanzar en un worktree sin rama base. Si la carpeta no es un repositorio git, lo dice y no deja lanzar en un worktree.
+Al crear un worktree, el panel pregunta de qué rama parte: en el paso «Nuevo worktree» de «Nuevo espacio» y de «Nueva ventana», en el formulario de la tarea del tablero «Tareas», en su «Nueva tarea» y en el diálogo de la extensión, cuando se marca «En un worktree nuevo», y en las automatizaciones que se ejecutan cada vez en un worktree nuevo. La lista tiene las ramas de `origin` del repositorio del destino, leídas en su máquina después de actualizarlas desde el remoto, y cambia si cambias de destino. Si el remoto no responde, enseña las ramas que la máquina ya conocía y avisa de que no ha podido actualizarlas. Si el repositorio no tiene ramas en el remoto, o la lista no se ha podido leer, lo dice, ofrece volver a leerla y deja lanzar en un worktree sin rama base. Si la carpeta no es un repositorio git, lo dice y no deja lanzar en un worktree.
 
 ### Qué rama propone primero
 <!-- capability: worktree-base; requirement: the-base-branch-offered-first-is-the-last-one-used-else-the-project-s -->
 
-La rama propuesta es la última que usaste: por tablero de Trello o por repositorio de GitHub, en la extensión y en el explorador del tablero «Tareas», cada uno con su propia memoria; y por carpeta en «Nuevo worktree» (en cada dispositivo). Si no hay ninguna recordada, o la recordada ya no está en el remoto, propone la base del proyecto: `git.baseBranch` de la configuración del harness del repositorio (`.claude/ka.json`) o, si no indica ninguna, la rama por defecto del remoto. Un `git.baseBranch` que solo esté en `.claude/koalarnes.json`, el nombre antiguo de la configuración, no cuenta. Así, otro tablero empieza desde la base del proyecto aunque en el primero usaras `release/2.0`.
+La rama propuesta es la última que usaste: por tablero de Trello o por repositorio de GitHub, en la extensión y en el explorador del tablero «Tareas», cada uno con su propia memoria; y por carpeta en «Nuevo worktree» y en «Nueva tarea», que comparten la suya en cada dispositivo: si creas un worktree de una carpeta desde `feature/login`, «Nueva tarea» propone esa misma rama para esa carpeta. Si no hay ninguna recordada, o la recordada ya no está en el remoto, propone la base del proyecto: `git.baseBranch` de la configuración del harness del repositorio (`.claude/ka.json`) o, si no indica ninguna, la rama por defecto del remoto. Un `git.baseBranch` que solo esté en `.claude/koalarnes.json`, el nombre antiguo de la configuración, no cuenta. Así, otro tablero empieza desde la base del proyecto aunque en el primero usaras `release/2.0`.
 
 ### El worktree parte de la rama elegida
 <!-- capability: worktree-base; requirement: the-worktree-starts-from-the-chosen-base -->
@@ -923,7 +925,7 @@ Si interrumpes a `agy` en mitad de un turno, por ejemplo con Esc, no dice que ha
 ### Los botones de las notificaciones de Antigravity
 <!-- capability: push-notifications; requirement: agy-s-notices-offer-the-options-on-screen-as-buttons -->
 
-La notificación de una pregunta de `agy`, o de una herramienta que pide confirmación, trae como botones las opciones numeradas que `agy` muestra en pantalla, como las de Claude Code, salvo su opción de respuesta libre, «Write-in...». Con «1. PostgreSQL», «2. SQLite» y «3. Write-in...», la notificación ofrece «PostgreSQL» y «SQLite», y pulsar «SQLite» teclea `2` en el panel. Un botón solo teclea mientras el mismo menú sigue en pantalla: si ya respondiste en el terminal, no escribe nada.
+La notificación de una pregunta de `agy` con una sola respuesta, o de una herramienta que pide confirmación, trae como botones las opciones numeradas que `agy` muestra en pantalla, como las de Claude Code, salvo su opción de respuesta libre, «Write-in...». Con «1. PostgreSQL», «2. SQLite» y «3. Write-in...», la notificación ofrece «PostgreSQL» y «SQLite», y pulsar «SQLite» teclea `2` en el panel. Un botón solo teclea mientras el mismo menú sigue en pantalla: si ya respondiste en el terminal, no escribe nada.
 
 ### Los hooks del kit nunca bloquean a Antigravity
 <!-- capability: push-notifications; requirement: agy-s-hooks-never-block-it -->
@@ -943,9 +945,9 @@ Cuando `copilot` acaba su turno, su panel pasa a ✅, o a 🤖 si una terminal c
 ### Los botones de las notificaciones de Copilot CLI
 <!-- capability: push-notifications; requirement: copilot-s-notices-offer-the-options-on-screen-as-buttons -->
 
-La notificación de una pregunta o de un permiso de `copilot` trae como botones las opciones que muestra en pantalla, como las de Claude Code, salvo la última, la de respuesta libre, «Other (type your answer)». Una opción propia que empiece por «Other», como «Other framework», sí tiene su botón. En un panel estrecho, una pregunta o una opción partida en varias filas llega como un solo texto. Si encima de la pregunta sigue a la vista una lista numerada, por ejemplo la de un mensaje tuyo, sus líneas no salen como botones.
+La notificación de una pregunta de `copilot` con una sola respuesta, o de un permiso, trae como botones las opciones que muestra en pantalla, como las de Claude Code, salvo la última, la de respuesta libre, «Other (type your answer)». Una opción propia que empiece por «Other», como «Other framework», sí tiene su botón. En un panel estrecho, una pregunta o una opción partida en varias filas llega como un solo texto. Si encima de la pregunta sigue a la vista una lista numerada, por ejemplo la de un mensaje tuyo, sus líneas no salen como botones.
 
-- En un permiso, pulsar «Yes» teclea el número de esa opción, `1`.
+- En un permiso, pulsar «Yes» teclea el número de esa opción, `1`. «No» admite además una nota, así que el servidor central teclea su número, `2`, y pulsa Enter cuando la pantalla enseña el cursor en esa opción sin ninguna nota escrita.
 - En una pregunta, el servidor central baja o sube con las flechas desde la opción marcada hasta la que elegiste y pulsa Enter: con «rojo» marcada, pulsar «verde» baja una y la acepta. Nunca teclea un número, aunque el texto de las opciones lo lleve, como «3. azul». Si la pregunta solo tiene una opción propia, la notificación trae ese único botón.
 - Si el servidor central no distingue las opciones de una pregunta, la notificación llega sin botones.
 
@@ -966,7 +968,24 @@ Dos peticiones son la misma solo si coincide todo lo que muestran sus recuadros:
 ### Un botón sirve mientras su petición espera
 <!-- capability: push-notifications; requirement: an-answer-button-works-while-its-request-waits -->
 
-Mientras la petición sigue esperando, los botones de su notificación la responden, aunque la conversación de encima cambie o hayas movido el cursor a otra opción en el terminal. Si Claude Code sigue contando los segundos de una herramienta y añade filas sobre el recuadro del permiso, pulsar «Yes» teclea `1` igualmente. Vale también en un panel estrecho.
+Mientras la petición sigue esperando, los botones de su notificación la responden, aunque la conversación de encima cambie o hayas movido el cursor a otra opción en el terminal. Si Claude Code sigue contando los segundos de una herramienta y añade filas sobre el recuadro del permiso, pulsar «Yes» teclea `1` igualmente. Vale también en un panel estrecho. La excepción es una ventana que en ese momento no admite respuestas, como cuenta la sección siguiente.
+
+### Un botón no teclea en una ventana que no admite respuestas
+<!-- capability: push-notifications; requirement: an-answer-button-types-nothing-into-a-window-that-takes-no-answer -->
+
+Si el panel está en el modo de copia de tmux, por ejemplo porque has subido por el terminal, o el servidor central está tecleando otra cosa en él, como una respuesta que acabas de dar desde el tablero «Tareas», el botón de una notificación no escribe nada y abre el panel en twb para que contestes allí.
+
+Tampoco envía nunca un texto tuyo a medias: si en el «No» de un permiso de Copilot CLI habías empezado una nota, la nota se queda como estaba, sin enviar, y se abre el panel. Y si el cursor está en la fila para responder con tus palabras, todavía vacía, el servidor central lo saca de ella antes de teclear el número de la opción que elegiste.
+
+### Una pregunta con varias respuestas llega sin botones
+<!-- capability: push-notifications; requirement: a-notice-of-a-question-with-several-answers-has-no-answer-buttons -->
+
+La notificación de una pregunta que admite varias respuestas lleva la pregunta, pero ningún botón, sea de Claude Code, de Antigravity o de Copilot CLI: un botón solo podría marcar una casilla o enviar lo que ya estuviera marcado. Se contesta en el tablero «Tareas» o en su ventana, que es lo que abre la notificación.
+
+### Los botones de las notificaciones de Claude Code son sus opciones
+<!-- capability: push-notifications; requirement: claude-code-s-notices-offer-only-options -->
+
+La notificación de una pregunta de Claude Code con una sola respuesta trae como botones las opciones de la pregunta, sin la fila para responder con tus palabras: con «Rojo», «Verde» y «Type something else», los botones son «Rojo» y «Verde». Si la pregunta no cabe en su panel, el servidor central la lee entera, igual que para el tablero «Tareas»: en un panel bajo que solo enseña dos de cinco opciones, también puedes pulsar el botón de la última. Cuando no puede leerla entera, por ejemplo porque una terminal muestra ese panel, la notificación llega sin botones, para no ofrecer unas pocas opciones como si fueran todas.
 
 ### Horario de descanso: la franja
 <!-- capability: push-notifications; requirement: the-quiet-window-silences-push-notifications-on-its-days -->
@@ -1479,40 +1498,145 @@ El recuadro sale solo con ratón o trackpad: en el móvil, tocar y mantener una 
 ### El modo «Tareas»
 <!-- capability: task-board; requirement: the-tareas-mode-is-a-board-with-inbox-doing-and-done -->
 
-El botón «Tareas» de la barra de la lista, o su atajo, abre a pantalla completa un tablero con tres columnas: Inbox, Doing y Done. Cada tarea enseña su título, de dónde viene (el tablero de Trello, el repositorio de GitHub o la cuenta del correo) y la máquina en la que corre. Todos los dispositivos ven las mismas tareas y se ponen al día solos cuando cambian, sin recargar. Un botón devuelve el panel a la lista.
+El botón «Tareas» de la barra de la lista, o su atajo, abre a pantalla completa un tablero con tres columnas: Inbox, Doing y Done. Todos los dispositivos ven las mismas tareas y se ponen al día solos cuando cambian, sin recargar. Una columna sin tareas lo dice: con Doing vacía, que nadie está trabajando ahora mismo. Un botón devuelve el panel a la lista.
 
-La tarea de un correo enseña su asunto, sin número, «Correo · » con la cuenta del correo y la máquina, y su botón «Correo» abre el correo en una pestaña nueva.
+Cada columna se desplaza por su cuenta, con su nombre siempre a la vista: al bajar por las tarjetas de Doing, Done se queda donde estaba.
+
+La tarea de un correo enseña su asunto, sin número, «Correo · » con la cuenta del correo y la máquina, y «Abrir el correo», en su detalle, abre el correo en una pestaña nueva.
+
+### Qué dice cada tarjeta
+<!-- capability: task-board; requirement: a-card-says-what-its-task-is-and-where-it-runs -->
+
+Cada tarjeta enseña el título de la tarea, de dónde viene, la máquina y la carpeta en las que corre y, cuando el servidor central la conoce, la rama o el worktree en el que trabaja. El origen es el tablero de Trello, el repositorio de GitHub o la cuenta del correo; una tarea que has escrito tú dice «Escrita por ti» y no lleva número ni enlace, y una sesión que has abierto tú dice «Sesión» y su espacio. Por ejemplo, la de un issue de «acme/shop» enseña su título, «GitHub · acme/shop», «linux-box», «shop» y la rama «bugfix/42-arreglar-el-login-en-movil».
+
+### La mascota del agente en cada tarjeta
+<!-- capability: task-board; requirement: every-card-shows-its-agent-s-mascot -->
+
+Cada tarjeta lleva la mascota del agente de su tarea, siempre junto al estado escrito con palabras:
+
+- en Doing, en el estado que tiene su ventana en ese momento y con la paleta de su espacio; cambia sola cuando cambia el estado, por ejemplo cuando el agente pide un permiso;
+- en el Inbox, en reposo y quieta;
+- en Done, quieta y en su postura de terminado.
+
+En un dispositivo con las mascotas apagadas en Ajustes, las tarjetas enseñan en su lugar el emoji del estado.
+
+### Las tareas que te esperan, primero
+<!-- capability: task-board; requirement: the-tasks-that-wait-for-the-owner-come-first -->
+
+Una tarea te espera cuando su agente te pregunta algo, te pide un permiso o ha terminado un turno que aún no has visto, cuando no se ha podido lanzar o cuando no se encuentra su ventana. Cada columna pone esas tareas arriba, señaladas con palabras y con un fondo de color: si el agente de la tercera tarea de Doing hace una pregunta, su tarjeta sube a la primera posición.
+
+Las demás van detrás: en el Inbox, en el orden en que las lanzará la cola; en Doing, según lo urgente que sea su estado, y en Done, de la última que llegó a la más antigua. Una tarea del Inbox que no se pudo lanzar sube con su motivo y «Reintentar», y las otras conservan su puesto en la cola.
+
+### «Te esperan», en la cabecera
+<!-- capability: task-board; requirement: the-header-takes-the-owner-to-who-waits -->
+
+Mientras alguna tarea te espera, la cabecera del tablero dice cuántas son («Te esperan 2»), y al pulsarlo se abre el detalle de la más urgente. Si no te espera ninguna, no aparece. La cabecera dice también cuántas tareas están trabajando. En el móvil, los dos recuentos son un icono y el número.
+
+### Pasar de una tarea que te espera a otra
+<!-- capability: task-board; requirement: the-detail-goes-to-the-next-and-the-previous-who-waits -->
+
+Mientras alguna tarea te espera, la barra de arriba del detalle tiene dos flechas que abren la anterior y la siguiente que te esperan, por orden de urgencia; después de la última vuelve a la primera, y al revés. Al lado va el puesto de la tarea abierta entre las que te esperan («1/5») o, si la abierta no te espera, cuántas lo hacen («Te esperan 4»).
+
+Las flechas no cambian de sitio en la pantalla al pasar de una tarea a otra, así que puedes recorrerlas pulsando siempre en el mismo punto. Con una sola tarea que te espera, si es la abierta, dice «1/1» y las flechas están desactivadas. Si no te espera ninguna, la barra no tiene flechas ni recuento.
+
+### Las tareas atendidas salen del recorrido
+<!-- capability: task-board; requirement: going-through-who-waits-leaves-out-the-ones-answered -->
+
+Al contestar o atender una tarea que te espera, su detalle sigue abierto, el recuento baja al momento y las flechas continúan desde el puesto que tenía, sin volver a pararse en ella. Si contestas la segunda de tres, la cabecera pasa a «Te esperan 2» y la flecha siguiente abre la tercera. Un turno terminado queda atendido al pulsar «Hecha», al escribirle algo al agente, al abrir su ventana o al mirarlo unos segundos en el detalle. Pasar a otra sin contestar no quita la que te pregunta algo: te sigue esperando.
+
+La tarea vuelve a esperarte si su agente pregunta otra cosa o termina otro turno, o si lo que preguntaba sigue sin respuesta unos segundos después. Cuando la ventana conserva su marca de pregunta o de permiso pero ya no hay nada que contestar, como tras rechazar un permiso, la tarea dice «Ya no pregunta nada», no cuenta entre las que te esperan y va en Doing por delante de las que trabajan.
+
+### Mirar un turno terminado en el detalle cuenta como verlo
+<!-- capability: task-board; requirement: looking-at-the-detail-of-a-finished-turn-counts-as-seeing-it -->
+
+Si el detalle de una tarea enseña un agente que ha terminado su turno y lo tienes a la vista unos segundos, el turno cuenta como visto en todos los dispositivos, igual que al abrir su ventana: la tarea deja de esperarte y sale de «Pendientes». El detalle sigue abierto, con «Turno terminado». Lo mismo pasa si el agente termina mientras tienes abierto su detalle.
+
+Pasar de largo con las flechas, sin detenerte, no lo marca como visto: la tarea te sigue esperando. Si en la ventana hay varios agentes con el turno terminado, solo cuenta como visto el del que enseña el detalle.
+
+### El detalle de una tarea
+<!-- capability: task-board; requirement: a-task-has-a-detail -->
+
+Al tocar una tarjeta, en cualquier columna, se abre el detalle de su tarea: la mascota de su agente, su estado, la máquina, la carpeta y la rama, sus avisos, lo que se le pidió, entero, y el enlace a su tarjeta, su issue o su correo si lo tiene. En Doing, lo que se le pidió sale plegado y se abre al pulsarlo.
+
+| Columna | Qué puedes hacer desde el detalle |
+|---|---|
+| Inbox | «Ejecutar ya», «Editar» y «Quitar» |
+| Doing | Ver su terminal, contestar o escribir a su agente, «Ver ventana» y «Hecha» |
+| Done | Volver a leer lo que se pidió y devolverla a Doing |
+
+La tarjeta ofrece también, sin abrir el detalle, la acción que pide su estado: «Ejecutar ya» en el Inbox, «Reintentar» si no se pudo lanzar y «Hecha» cuando su turno ha terminado. Si la tarea se quita del tablero desde otro dispositivo, su detalle se cierra.
+
+### El detalle deja usar el tablero
+<!-- capability: task-board; requirement: the-detail-of-a-task-leaves-the-board-in-use -->
+
+En una pantalla de 900 px de ancho o más, el detalle es un panel a la derecha del tablero, que no se oscurece y se sigue pudiendo usar, igual que la cabecera de encima: al tocar otra tarjeta, el panel pasa a esa tarea. En una pantalla más estrecha, como la del móvil, cubre el tablero entero, con su cabecera. Al cerrarlo, el tablero vuelve tal como estaba.
+
+### El terminal de la tarea, en su detalle
+<!-- capability: task-board; requirement: the-detail-of-a-task-in-doing-shows-its-terminal -->
+
+El detalle de una tarea de Doing enseña la pantalla del panel de su agente, con sus colores, y la vuelve a leer cada pocos segundos mientras está a la vista, así que puedes seguir lo que hace sin abrir su ventana. Es solo para mirar: tocarla o teclear sobre ella no envía nada. Si el panel del agente se ha cerrado, enseña el panel activo de su ventana, y si la ventana no se encuentra, lo dice y no enseña ninguna pantalla. Sin ningún detalle abierto, el servidor central no lee ninguna.
+
+### Los botones llevan su icono
+<!-- capability: task-board; requirement: every-action-button-carries-an-icon -->
+
+Todos los botones del tablero, del detalle de una tarea, de «Nueva tarea» y de «Límites de la cola» que hacen algo llevan un icono junto a su texto. La misma acción tiene el mismo icono en todas partes, y dos acciones que se ofrecen juntas nunca comparten el suyo: «Ejecutar ya» se reconoce igual en el detalle y en «Nueva tarea». Un botón sin texto tiene un nombre para los lectores de pantalla. Las opciones de la pregunta de un agente llevan, en lugar de icono, su número en el menú del agente.
 
 ### En el móvil, una columna cada vez
 <!-- capability: task-board; requirement: on-a-phone-the-columns-are-tabs -->
 
-En el móvil el tablero enseña una sola columna, y se cambia de una a otra con pestañas que dicen cuántas tareas tiene cada columna («Inbox 2», «Doing 1», «Done 0»).
+En el móvil el tablero enseña una sola columna, y se cambia de una a otra con pestañas que dicen cuántas tareas tiene cada columna («Inbox 2», «Doing 1», «Done 0»). Si alguna de ellas te espera, la pestaña dice además cuántas, con palabras y no solo con un color: desde el Inbox se ve que en Doing hay tres tareas y que una te espera.
+
+También se cambia de columna deslizando el dedo de lado sobre las tarjetas: la siguiente o la anterior entra siguiendo al dedo y su pestaña queda elegida. En la primera y en la última, el gesto no pasa de ahí. Desplazar las tarjetas hacia abajo no cambia de pestaña, y cada columna conserva el punto por el que ibas: si bajas por Doing, pasas a Done y vuelves, ves las mismas tarjetas.
 
 ### El botón atrás del móvil cierra lo que hay encima del tablero
 <!-- capability: task-board; requirement: the-phone-s-back-button-closes-what-is-open-over-the-board -->
 
-En el móvil, el botón atrás cierra paso a paso lo que está abierto encima del tablero antes de salir de él: desde el formulario de una tarjeta o un issue vuelve a su lista, desde la lista vuelve a los tableros y repositorios, luego cierra el explorador, y también cierra el formulario de una tarea del Inbox. Lo que hayas escrito en un formulario solo se pierde cuando ese formulario se cierra.
+En el móvil, el botón atrás cierra paso a paso lo que está abierto encima del tablero antes de salir de él: desde el formulario de una tarjeta o un issue vuelve a su lista, desde la lista vuelve a los tableros y repositorios, y luego cierra el explorador. También cierra el formulario de una tarea del Inbox, «Nueva tarea», «Límites de la cola» y el detalle de una tarea. Si abriste el formulario con «Editar» desde el detalle, el primer atrás vuelve al detalle y el segundo, al tablero. Lo que hayas escrito en un formulario solo se pierde cuando ese formulario se cierra.
 
 ### Ventanas centradas en el ordenador
 <!-- capability: task-board; requirement: what-opens-over-the-board-is-a-window-centred-on-a-computer -->
 
-En una pantalla de 900 px de ancho o más, todo lo que se abre encima del tablero sale como una ventana centrada: la rejilla de tableros y repositorios, las columnas de un tablero o un repositorio, una tarjeta o un issue entero, el formulario de la tarea y el de una tarea del Inbox. En una pantalla más estrecha, como la del móvil, suben desde abajo y se cierran arrastrándolas hacia abajo. Una ventana del explorador abierta encima de otra oscurece la de debajo, así se ve como una ventana aparte.
+En una pantalla de 900 px de ancho o más, todo lo que se abre encima del tablero sale como una ventana centrada: la rejilla de tableros y repositorios, las columnas de un tablero o un repositorio, una tarjeta o un issue entero, el formulario de una tarea, «Nueva tarea» y «Límites de la cola». En una pantalla más estrecha, como la del móvil, suben desde abajo y se cierran arrastrándolas hacia abajo. Una ventana del explorador abierta encima de otra oscurece la de debajo, así se ve como una ventana aparte.
 
 ### Cerrar una ventana cierra solo esa
 <!-- capability: task-board; requirement: closing-a-window-over-the-board-closes-only-that-one -->
 
-Un clic o un toque fuera de la ventana de arriba, Escape o arrastrarla hacia abajo cierran solo esa ventana y dejan a la vista la de debajo tal como estaba, igual que el botón atrás del móvil. Por ejemplo, al cerrar una tarjeta entera vuelven las columnas con la misma búsqueda y la misma columna a la vista, y al cerrar el formulario abierto desde una tarjeta vuelve la tarjeta. Sobre la rejilla o las columnas, que son la primera ventana del explorador, cierran el explorador. Al añadir la tarea con «A la cola» o «Ejecutar ya» se cierra el explorador entero.
+Un clic o un toque fuera de la ventana de arriba, Escape o arrastrarla hacia abajo cierran solo esa ventana y dejan a la vista la de debajo tal como estaba, igual que el botón atrás del móvil. Por ejemplo, al cerrar una tarjeta entera vuelven las columnas con la misma búsqueda y la misma columna a la vista, y al cerrar el formulario abierto desde una tarjeta vuelve la tarjeta. Sobre la rejilla o las columnas, que son la primera ventana del explorador, cierran el explorador. Al añadir la tarea con «A la cola» o «Ejecutar ya» se cierra el explorador entero. Si no hay ninguna ventana encima del tablero, Escape cierra el detalle de la tarea: con el formulario abierto sobre el detalle, el primer Escape cierra el formulario y el segundo, el detalle.
 
 ### Qué guarda una tarea
 <!-- capability: task-board; requirement: a-task-holds-its-origin-target-and-launch-options -->
 
-Una tarea guarda de dónde viene (una tarjeta de Trello, un issue de GitHub o un correo), la máquina, dónde corre (una de las carpetas de «Nuevo espacio» de esa máquina, cuyo espacio se abre, o se reutiliza si ya está abierto, al lanzarla, o una carpeta temporal), el prompt, si corre en un worktree nuevo con su nombre y su rama base, si se salta los permisos y el agente que lanza, Claude Code, Antigravity o Copilot CLI. El prompt, el nombre del worktree y la rama base siguen las mismas reglas que al lanzar sobre esa tarjeta, ese issue o ese correo. La tarea recuerda cuándo se añadió y, una vez lanzada, su ventana.
+Una tarea guarda de dónde viene (una tarjeta de Trello, un issue de GitHub, un correo, tú mismo, si la has escrito a mano, o una sesión abierta), la máquina, dónde corre (una de las carpetas de «Nuevo espacio» de esa máquina, cuyo espacio se abre, o se reutiliza si ya está abierto, al lanzarla, o una carpeta temporal), el prompt, si corre en un worktree nuevo con su nombre y su rama base, si se salta los permisos y el agente que lanza, Claude Code, Antigravity o Copilot CLI. El prompt, el nombre del worktree y la rama base siguen las mismas reglas que al lanzar sobre ese origen. La tarea recuerda cuándo se añadió y, una vez lanzada, su ventana.
 
 Una tarea con Antigravity lo muestra como su agente y, cuando la cola la lanza, su ventana arranca `agy` con el prompt, que sigue pidiendo primero que renombre la ventana con el nombre de la tarjeta y, al final, que marque la tarea como hecha.
 
 Al abrir con «Editar» la tarea de un correo que sigue en el Inbox, el formulario enseña el asunto del correo, sin número, «Correo · » con su cuenta, el prompt que mandó el cliente de correo y «Abrir el correo», que abre la dirección del correo.
 
 Una tarea en una carpeta temporal enseña «Carpeta temporal» donde las demás enseñan el nombre de su carpeta. Por ejemplo, la de un correo «Factura de diciembre» que el cliente de correo manda a la cola con la carpeta temporal enseña su asunto, «Correo · » con su cuenta, la máquina y «Carpeta temporal».
+
+### Escribir una tarea a mano
+<!-- capability: task-board; requirement: the-owner-writes-a-task-by-hand -->
+
+El botón «Añadir» del tablero abre «Nueva tarea», para encargar un trabajo sin que exista antes una tarjeta, un issue o un correo. Ahí dices qué hay que hacer y eliges el agente, la máquina, una de sus carpetas o «Carpeta temporal», si va en un worktree nuevo, con su nombre y su rama base, y si se salta los permisos. Se añade con «A la cola» o «Ejecutar ya», que no se pueden pulsar mientras no haya texto. No hace falta tener cuenta de Trello ni de GitHub.
+
+Al marcar «En un worktree nuevo», el formulario propone un nombre sacado del texto, como «feature/quita-los-avisos-del-build», que lo va siguiendo hasta que lo cambias a mano.
+
+Un enlace del formulario abre en su lugar el explorador, para traer una tarjeta de Trello o un issue de GitHub. Si lo cierras sin añadir nada, al volver a pulsar «Añadir» el texto sigue como lo dejaste.
+
+### El título de una tarea escrita a mano
+<!-- capability: task-board; requirement: a-task-written-by-hand-is-named-after-its-text -->
+
+Una tarea escrita a mano se llama como la primera línea con texto de lo que has escrito, cortada a 90 caracteres con «…», y cambia de título si editas esa línea mientras está en el Inbox. Su agente recibe el texto entero y, como en cualquier otra tarea, se le pide que renombre la ventana con ese título y que marque la tarea como hecha al terminar. Ni al lanzarla ni al acabarla se lee o se cambia nada en Trello ni en GitHub.
+
+### «Nueva tarea» recuerda el último sitio
+<!-- capability: task-board; requirement: nueva-tarea-remembers-where-the-last-one-went -->
+
+En cada dispositivo, «Nueva tarea» propone la máquina y la carpeta, o la carpeta temporal, de la última tarea que escribiste a mano en él, mientras sigan existiendo; si esa carpeta ya no está en «Nuevo espacio», propone otra que sí exista. El agente lo propone como los demás diálogos de lanzamiento. Lo que se recuerda para cada tablero de Trello, cada repositorio de GitHub y cada cuenta de correo va aparte y no se mezcla con esto.
+
+### Solo el panel escribe tareas a mano
+<!-- capability: task-board; requirement: only-the-panel-writes-tasks-by-hand -->
+
+Una tarea sin tarjeta, issue ni correo solo se puede añadir desde el panel, con la sesión iniciada. Si la pide un programa con un token de acceso, como la extensión o un cliente de correo, el servidor central la rechaza con un error 400 y el tablero se queda como estaba, aunque el token sea de lectura y escritura.
 
 ### Una tarea en una carpeta temporal abre un espacio temporal nuevo
 <!-- capability: task-board; requirement: a-task-in-a-temporary-folder-opens-a-new-temporary-space-when-it-launches -->
@@ -1538,39 +1662,224 @@ Como con las carpetas, el formulario recuerda la carpeta temporal para cada tabl
 ### A la cola o ejecutar ya
 <!-- capability: task-board; requirement: a-task-is-added-to-run-now-or-to-the-queue -->
 
-Al añadir una tarea, desde el explorador del tablero o desde la extensión, hay dos botones: «A la cola», que la pone la última del Inbox, y «Ejecutar ya», que la lanza en ese momento, sin mirar los límites, y la pasa a Doing. Una tarjeta o un issue solo pueden tener una tarea en Inbox o en Doing: si ya la tienen, el panel no añade otra y dice en qué columna está.
+Al añadir una tarea, desde «Nueva tarea», desde el explorador del tablero o desde la extensión, hay dos botones: «A la cola», que la pone la última del Inbox, y «Ejecutar ya», que la lanza en ese momento, sin mirar el límite de su máquina ni preguntar nada más, y la pasa a Doing: con 10 tareas en curso de 10 en «linux-box», pasa a tener 11. Una tarjeta o un issue solo pueden tener una tarea en Inbox o en Doing: si ya la tienen, el panel no añade otra y dice en qué columna está. Las tareas escritas a mano no tienen ese límite: puede haber dos con el mismo texto.
+
+### El tablero no tiene un máximo de tareas
+<!-- capability: task-board; requirement: the-board-has-no-maximum-of-tasks -->
+
+El tablero admite todas las tareas que añadas, sea cual sea el número de las que ya hay en Inbox y en Doing.
 
 ### Mover las tareas entre columnas
 <!-- capability: task-board; requirement: the-owner-moves-tasks-between-columns -->
 
-Una tarea del Inbox se puede ejecutar ya, editar o quitar. Una de Doing se puede pasar a Done, y una de Done se puede devolver a Doing; si su ventana sigue abierta, vuelve con ella y cuenta otra vez para los límites. Ninguna tarea vuelve de Doing o de Done al Inbox. Quitar una tarea no cambia nada en su tarjeta ni en su issue.
+Una tarea del Inbox se puede ejecutar ya, editar o quitar. Una de Doing se puede pasar a Done, y una de Done se puede devolver a Doing o quitar; si su ventana sigue abierta, vuelve con ella y cuenta otra vez para el límite de su máquina. Ninguna tarea vuelve al Inbox. Quitar una tarea no cambia nada en su tarjeta ni en su issue.
+
+Una tarea de Done cuya ventana sigue abierta con un agente no se puede quitar: en lugar de «Quitar», su detalle dice que antes hay que cerrar la ventana y ofrece «Ver ventana».
 
 ### Límites y pausa de la cola
 <!-- capability: task-board; requirement: the-owner-sets-the-limits-and-pauses-the-queue -->
 
-El tablero enseña y deja cambiar dos límites: el de tareas en curso en total (3 por defecto) y el de tareas en curso por máquina (2 por defecto, el mismo para todas), con valores enteros de 1 a 20. Un valor fuera de ese margen no se guarda. Al lado hay un interruptor que pausa la cola. El servidor central los guarda para todos los dispositivos. Con la cola en pausa no se lanza ninguna tarea del Inbox por su cuenta, aunque haya hueco; «Ejecutar ya» sigue lanzando.
+Un botón de la cabecera del tablero abre «Límites de la cola», con una fila por máquina del panel: sus tareas en curso y su límite, que es 10 hasta que lo cambias. El límite es un número entero a partir de 1, sin máximo; otro valor, como 0, no se guarda. Cada máquina tiene el suyo: si pones 4 en «mac», «linux-box» sigue con 10. Una máquina que ha pasado su límite enseña su recuento en rojo, como 11/10, y dice con palabras que está por encima. El servidor central guarda los límites para todos los dispositivos, y cambiar el de una máquina en uno no deshace el de otra que se acaba de cambiar en otro.
+
+Ahí está también el interruptor que pausa la cola de todas las máquinas. Con la cola en pausa, la cabecera lo dice en todos los dispositivos y no se lanza ninguna tarea del Inbox por su cuenta, aunque haya hueco; «Ejecutar ya» sigue lanzando.
 
 ### Cómo va una tarea en Doing
-<!-- capability: task-board; requirement: a-task-in-doing-shows-its-progress-and-opens-its-window -->
+<!-- capability: task-board; requirement: a-task-in-doing-shows-the-state-of-its-window -->
 
-Cada tarea de Doing enseña el estado de su ventana igual que la lista: trabajando, esperando una respuesta o con el turno terminado. Al tocarla se abre su ventana en el modo terminal. Si el servidor central no encuentra su ventana, la tarea lo dice en lugar del estado.
+Cada tarea de Doing dice con palabras en qué estado está su ventana y, cuando el servidor central lo sabe, desde hace cuánto: por ejemplo, «Te pregunta» y que lleva así 3 minutos.
+
+| Estado | Cuándo |
+|---|---|
+| «Trabajando» | Su agente está con la tarea. |
+| «Te pregunta» | Su agente espera la respuesta a una pregunta. |
+| «Pide permiso» | Su agente espera un permiso, por ejemplo para ejecutar una orden. |
+| «Ya no pregunta nada» | La ventana sigue marcada con una pregunta o un permiso, pero ya no hay nada que contestar. |
+| «Turno terminado» | Su agente ha acabado su turno. Si ya has mirado su ventana, sigue diciéndolo, pero no cuenta entre las que te esperan. |
+| «Abierta» | La ventana está abierta y no se conoce el estado de ningún agente. |
+
+Si el servidor central no encuentra la ventana, o la máquina no está conectada, la tarea lo dice en lugar del estado; una máquina sin conexión no cuenta como tarea que te espera. Al tocar la tarea se abre su detalle, y «Ver ventana» abre desde ahí su ventana en el modo terminal.
 
 ### Done guarda las tareas 7 días
 <!-- capability: task-board; requirement: done-keeps-its-tasks-for-7-days -->
 
-Una tarea desaparece de Done a los 7 días de llegar, sin tocar su tarjeta ni su issue. Si se devuelve a Doing, al volver a Done empieza otra vez a contar los 7 días.
+Una tarea desaparece de Done a los 7 días de llegar, sin tocar su tarjeta ni su issue. Se queda más tiempo si su ventana sigue abierta con un agente o si su máquina no responde: en ese caso, hasta que la máquina responde y se sabe que la ventana está cerrada. Si la tarea vuelve a Doing, al llegar otra vez a Done empieza a contar de nuevo los 7 días.
 
 ### Un fondo de estrellas detrás de las columnas
 <!-- capability: task-board; requirement: the-board-has-an-animated-background -->
 
 Detrás de las columnas, el tablero tiene un campo de estrellas con los colores del tema, igual en el oscuro que en el claro. Las estrellas salen de un punto bajo del tablero, debajo de las columnas, y vienen hacia ti en curvas suaves, sobre una nebulosa tenue alrededor de ese punto. Las tarjetas de las tareas siguen siendo opacas, así que su texto se lee igual que sin fondo. Si el sistema pide reducir el movimiento, las estrellas se quedan quietas y repartidas por todo el tablero, no juntas en un punto.
 
+## Respuestas desde el tablero
+
+### La pregunta del agente, en su tarea
+<!-- capability: task-agent-reply; requirement: a-task-shows-the-question-its-agent-asks -->
+
+Mientras el agente de una tarea de Doing te pregunta algo o te pide un permiso, la tarjeta y el detalle de la tarea lo enseñan: el texto y las opciones, con las palabras del agente y en su orden. En un permiso se ve lo que quiere ejecutar, como `pnpm test`. Una opción que en la ventana ocupa varias filas sale entera, también si la ventana es estrecha como un móvil. Cuando el agente recibe la respuesta, la des donde la des, la pregunta desaparece en unos segundos y la tarea dice que el agente trabaja.
+
+### Contestar con un toque
+<!-- capability: task-agent-reply; requirement: a-question-with-one-answer-takes-an-option-with-one-press -->
+
+En una pregunta de una sola respuesta, o en un permiso, basta con pulsar una opción: el agente la recibe como si la hubieras elegido en el terminal y sigue. Funciona con Claude Code, Antigravity y Copilot CLI, también en los menús que se manejan con las flechas. Si rechazas un permiso, la orden no se ejecuta. Mientras se da la respuesta, las opciones quedan desactivadas. Si el panel está en el modo de copia de tmux, no se teclea nada y el panel dice que la ventana no lo admite en ese momento.
+
+### Preguntas con varias respuestas
+<!-- capability: task-agent-reply; requirement: a-question-with-several-answers-is-sent-with-a-button -->
+
+Una pregunta que admite varias respuestas enseña sus opciones como casillas, marcadas igual que en el terminal, y un botón «Enviar», que no se puede pulsar si no hay nada marcado ni escrito. El agente recibe exactamente las opciones marcadas al pulsar «Enviar»: si en el terminal estaba marcada la segunda y en la tarjeta la quitas y marcas la primera, recibe solo la primera.
+
+### Contestar con tus palabras
+<!-- capability: task-agent-reply; requirement: a-question-takes-a-free-answer -->
+
+Cuando la pregunta del agente tiene un campo para responder con tus palabras, la tarjeta y el detalle ofrecen «Otra respuesta…», que abre un cuadro de texto con «Responder» y «Cancelar». El texto llega entero, sin los espacios sobrantes de alrededor y con sus saltos de línea, o con espacios en su lugar si el campo del agente no los admite. En una pregunta con varias respuestas se puede mandar junto con las opciones marcadas.
+
+Un permiso solo ofrece sus opciones. Tampoco hay «Otra respuesta…» si el servidor central no reconoce el campo de la pregunta, por ejemplo en una versión nueva del agente: quedan las opciones y «Ver ventana».
+
+### La respuesta va solo a la pregunta que viste
+<!-- capability: task-agent-reply; requirement: an-answer-goes-only-to-the-question-it-was-given-to -->
+
+Justo antes de teclear, el servidor central vuelve a leer la pantalla y no escribe nada si ya no está la misma pregunta con las mismas opciones. Si la contestaste en el terminal y ahora el agente pide un permiso, pulsar una opción antigua no lo acepta: el panel dice que esa pregunta ya no está y la tarjeta enseña el permiso.
+
+Con una respuesta escrita, comprueba la pantalla en cada paso y solo la envía cuando el campo de esa pregunta enseña el texto o, si es largo, lo que el agente enseña de él: el final o su número de líneas. Si no puede darla, lo dice, ofrece la ventana cuando hace falta y tu texto se queda en el panel para copiarlo o volver a enviarlo.
+
+### Una sola cosa a la vez para cada agente
+<!-- capability: task-agent-reply; requirement: only-one-thing-is-typed-to-an-agent-at-a-time -->
+
+Mientras el servidor central da una respuesta o un texto a un agente, rechaza cualquier otro para ese agente y dice que ya hay uno en camino. Otro agente de la misma ventana sí puede recibir el suyo mientras tanto. Si contestas la misma pregunta casi a la vez en el móvil y en el ordenador, el agente recibe una sola respuesta y el otro dispositivo te explica por qué no se ha dado la suya.
+
+### Varias preguntas seguidas
+<!-- capability: task-agent-reply; requirement: several-questions-in-a-row-are-answered-one-by-one -->
+
+Si el agente hace varias preguntas de una vez, la tarea enseña la que el agente tiene en pantalla y, al contestarla, la siguiente. Si al final pide confirmarlas todas, como Claude Code, la tarea enseña también ese paso, con las opciones de enviar las respuestas o cancelar. Un agente sin ese paso, como Antigravity, las recibe todas al contestar la última.
+
+### Una pregunta se lee entera aunque su ventana sea baja
+<!-- capability: task-agent-reply; requirement: a-question-is-read-whole-whatever-the-height-of-its-window -->
+
+Una pregunta sale en el tablero con todas sus opciones, y se puede contestar con cualquiera de ellas, también cuando su ventana es demasiado baja para enseñarlas, como la deja el teclado de un móvil. Si ninguna terminal muestra esa ventana, el servidor central la hace más alta durante el momento que tarda en leer la pregunta o en teclear la respuesta, y después la deja como estaba, con cada panel en su sitio y a su tamaño si está dividida. Con una pregunta de cuatro opciones en una ventana de 15 filas que solo enseña la primera, la tarjeta ofrece las cuatro y, si pulsas la tercera, el agente sigue con ella. Funciona aunque el agente no avise de que hay más opciones, como Copilot CLI, y aunque sus descripciones sean largas: la tarjeta enseña las opciones sin ellas.
+
+Mientras tienes el tablero abierto y en la ventana no cambia nada, crece una sola vez para leer la pregunta. El servidor central solo la vuelve a leer si la lectura pudo fallar, si la ventana ha cambiado desde entonces o si ningún tablero ha preguntado por ella en 10 segundos, así que un segundo permiso sale en la tarjeta aunque deje a la vista las mismas filas que el primero. Si la pregunta sigue siendo la misma, por ejemplo porque lo que cambia es otro panel de la ventana, la lee cada vez más de tarde en tarde, hasta una vez cada 30 segundos. Mientras tanto, el detalle de la tarea sigue enseñando su pantalla al tamaño de siempre.
+
+El servidor central nunca cambia el tamaño de una ventana que muestra alguna terminal, ni el de una a la que tú le has fijado el tamaño. Si abres la ventana justo en ese momento, toma el tamaño de tu terminal.
+
+### Una pregunta que no se puede leer desde el tablero
+<!-- capability: task-agent-reply; requirement: a-question-the-hub-cannot-read-offers-the-window -->
+
+Si la ventana espera una respuesta o un permiso que el servidor central no puede leer entero en su pantalla, la tarjeta y el detalle dicen que hay que contestar en el terminal, con «Ver ventana», y no enseñan ninguna opción. Pasa, por ejemplo, con una pregunta cuyas opciones no caben en una ventana que tienes abierta en una terminal: la ventana conserva su tamaño, y la tarjeta no ofrece las pocas que se ven como si fueran todas.
+
+Si en la pantalla ya no hay ninguna pregunta, sino la caja de entrada del agente, como después de rechazar un permiso, la tarea dice que ya no pregunta nada y el detalle ofrece «Escríbele algo» para decirle qué hacer en su lugar.
+
+### Escribir al agente de una tarea
+<!-- capability: task-agent-reply; requirement: the-owner-writes-to-the-agent-of-a-task -->
+
+El detalle de una tarea de Doing tiene un cuadro, «Escríbele algo», para mandarle un texto a su agente sin abrir la ventana, tanto si trabaja como si espera. «Enviar» lo pega en su caja de entrada y lo envía sin interrumpir lo que esté haciendo: a un agente que ya terminó su turno le puedes decir «Ahora súbelo a una rama» y se pone con ello. El texto llega tal como lo escribiste, sin nada añadido, y puede tener hasta 10 000 caracteres.
+
+Mientras el agente te pregunta algo o te pide un permiso, el cuadro no aparece, y una tarea de Done tampoco lo tiene. En el móvil, con el teclado abierto, las flechas, el cuadro y «Enviar» siguen a la vista, y un texto largo se desplaza dentro de su cuadro.
+
+### Un texto que empieza por «!» no se ejecuta
+<!-- capability: task-agent-reply; requirement: a-text-that-starts-with-never-runs-in-a-shell -->
+
+Los agentes toman lo que empieza por «!» como una orden para el shell. Un texto tuyo que empiece así, como «!importante: no toques la base de datos», llega al agente como un mensaje y no ejecuta nada. Si el agente no tiene forma de recibirlo como texto, como Copilot CLI, el servidor central no teclea nada, el panel explica que lo ejecutaría como una orden y el texto se queda en el cuadro.
+
+### Un texto que empieza por «/» es una orden del agente
+<!-- capability: task-agent-reply; requirement: a-text-that-starts-with-is-an-order-to-the-agent -->
+
+Un texto que empieza por «/» se envía como cualquier otro, así que el agente lo ejecuta si es una de sus órdenes, igual que si lo teclearas en el terminal: «/clear» desde «Escríbele algo» vacía la conversación de Claude Code.
+
+### Lo que haya en la caja del agente se respeta
+<!-- capability: task-agent-reply; requirement: what-is-in-the-agent-s-input-box-is-kept -->
+
+El servidor central solo pega un texto tuyo en una caja de entrada que ve vacía. Si en el terminal habías dejado algo a medias, como «revisa el», no lo toca: el panel dice que hay algo escrito en ella y tu texto sigue en el detalle. Lo mismo pasa si la caja no está a la vista, por ejemplo con el panel en el modo de copia de tmux: no se teclea nada y el panel dice por qué.
+
+### Lo que no has enviado se guarda
+<!-- capability: task-agent-reply; requirement: a-text-not-sent-is-kept-while-the-panel-is-open -->
+
+Una respuesta o un texto a medias siguen como los dejaste aunque cierres el detalle o salgas del tablero, por ejemplo para mirar la ventana antes de contestar. Se guardan mientras el panel siga abierto, cada tarea con los suyos, hasta que los envías, los borras o la tarea sale de Doing. Si sigues escribiendo mientras se envía un texto, el agente recibe lo que mandaste y el cuadro conserva lo que hay en él.
+
+Si la pregunta desaparece antes de que envíes tu respuesta, la tarjeta la enseña como «Tu respuesta sin enviar», con «Descartar» y «Enviar».
+
+### Solo el panel contesta y escribe por ti
+<!-- capability: task-agent-reply; requirement: only-the-panel-answers-and-writes-for-the-owner -->
+
+Leer la pregunta de una tarea, contestarla o escribir a su agente solo se puede desde el panel, con tu sesión. El servidor central lo rechaza, sin teclear nada, si lo pide un token de acceso, aunque sea de lectura y escritura, el token de los agentes de una máquina o la página de otro sitio.
+
+### Las preguntas se leen solo si alguien mira
+<!-- capability: task-agent-reply; requirement: questions-are-read-only-while-somebody-looks -->
+
+El servidor central solo lee las preguntas de las pantallas mientras algún dispositivo tiene el tablero a la vista, y solo en las tareas de Doing cuya ventana espera una respuesta o un permiso. Con el tablero cerrado, o con todos los agentes trabajando, no lee ninguna pantalla para buscarlas.
+
+## Sesiones en el tablero
+
+### Cada ventana con un agente tiene su tarjeta
+<!-- capability: board-sessions; requirement: every-window-with-an-agent-has-a-card -->
+
+Doing enseña también los agentes que no ha lanzado el tablero. Cada ventana en la que corre Claude Code, Antigravity o Copilot CLI tiene una tarjeta, la haya abierto quien la haya abierto, en todas las máquinas del panel que responden, también si ya estaba abierta antes de arrancar el servidor central. Si abres Claude Code desde una terminal, su tarjeta sale en unos segundos. Una ventana que solo tiene un shell no lleva tarjeta hasta que arranca en ella un agente.
+
+Una tarea lanzada desde el tablero no sale dos veces: mientras el servidor central lanza una en una máquina, no crea tarjetas nuevas para las ventanas de esa máquina. Al reiniciar el servidor central, las sesiones conservan su tarjeta y el tiempo que llevaban.
+
+### La tarjeta de una sesión sigue a su ventana
+<!-- capability: board-sessions; requirement: a-session-s-card-follows-its-window -->
+
+La tarjeta de una sesión se llama como su ventana y cambia de nombre con ella: si el agente la renombra de «claude» a «Arreglar el login», la tarjeta también. Como origen dice «Sesión» y su espacio, y enseña su agente, su máquina y la carpeta y la rama en las que trabaja el agente. Cuando el agente ya no está en la ventana, se queda con los últimos datos que tuvo.
+
+Desde ella puedes hacer lo mismo que con una tarea lanzada que está en Doing: ver su estado y su terminal, contestar a sus preguntas, escribir a su agente, abrirla con «Ver ventana» y pasarla a Done con «Hecha». No se puede editar ni enseña lo que se le pidió, porque el tablero no le pidió nada.
+
+### Una ventana con varios agentes tiene una sola tarjeta
+<!-- capability: board-sessions; requirement: a-window-with-several-agents-has-one-card -->
+
+Si una ventana está dividida y tiene varios agentes, su sesión lleva una sola tarjeta, que enseña el agente con el estado más urgente: si uno trabaja y el otro te pregunta algo, sale la pregunta. El detalle enseña el estado, la pregunta y el terminal de ese mismo agente. Lo que contestas o escribes llega solo al agente que tenías a la vista al enviarlo, y se rechaza si ya no está.
+
+Mientras tengas algo sin enviar para uno de ellos, la tarjeta o el detalle donde lo escribes se queda en ese agente y te avisa si otro espera una respuesta o ha terminado su turno. Al enviarlo, si otro te ha preguntado algo, el detalle pasa a su pregunta.
+
+### El detalle sigue en el agente que ha terminado su turno
+<!-- capability: board-sessions; requirement: the-detail-stays-on-the-agent-whose-finished-turn-it-shows -->
+
+Si en una ventana hay varios agentes y el detalle de su sesión enseña el turno terminado de uno, se queda en ese agente aunque el turno ya cuente como visto, así que puedes leerlo con calma. Si otro también ha terminado, el detalle lo dice; el turno de ese otro no cuenta como visto, y la tarea te sigue esperando. Al cerrar el detalle y volver a abrirlo, sale el del otro.
+
+El detalle deja a ese agente cuando se pone otra vez a trabajar o ya no está en la ventana, cuando otro te pregunta algo y no tienes nada a medio escribir, y cuando cierras el detalle o pasas a otra tarea.
+
+### Cuándo pasa una sesión a Done
+<!-- capability: board-sessions; requirement: a-session-reaches-done-when-it-ends -->
+
+La tarjeta de una sesión pasa a Done en estos casos:
+
+- pulsas «Hecha»; su ventana sigue abierta;
+- se cierra su ventana;
+- su agente lleva 30 segundos fuera de la ventana, aunque en ella quede un shell; si lo cierras y lo vuelves a abrir antes, por ejemplo para cambiar de cuenta, la tarjeta no sale de Doing;
+- su máquina se reinicia y responde con otro servidor de tmux; las ventanas que se restauran con un agente reciben tarjetas nuevas;
+- quitas su máquina del panel.
+
+En Done conserva el nombre que tenía la ventana. Si la máquina no responde, la sesión se queda en Doing. El tablero nunca cierra la ventana de una sesión, y una sesión cerrada no se puede devolver a Doing.
+
+### Una tarea que sigue trabajando vuelve a Doing
+<!-- capability: board-sessions; requirement: a-task-at-work-again-goes-back-to-doing -->
+
+Una tarea de Done con la ventana abierta, sea una sesión o una tarea lanzada, vuelve sola a Doing cuando su agente, después de haber parado, se pone otra vez a trabajar o te pregunta algo. También vuelve si arranca un agente en una ventana que se había quedado sin ninguno. Por ejemplo, si pulsas «Hecha» y luego escribes al agente en el terminal, su tarjeta vuelve a Doing. Lo que el agente estaba haciendo al llegar a Done no cuenta: uno que marca su tarea como hecha y después escribe el último resumen la deja en Done.
+
+En una ventana con varios agentes, cada uno cuenta por separado. A una sesión la devuelve cualquiera de ellos. A una tarea lanzada, solo el suyo mientras siga en su panel: si trabaja otro que abriste al lado, la tarea se queda en Done.
+
+### Solo el servidor central crea las tarjetas de las sesiones
+<!-- capability: board-sessions; requirement: only-the-hub-makes-the-cards-of-sessions -->
+
+Una sesión no se puede añadir como tarea, ni desde el panel ni con un token de acceso, aunque sea de lectura y escritura: el servidor central responde con un error 400 y el tablero se queda como estaba. La cola tampoco lanza ninguna. Una tarjeta nueva de una sesión no manda notificaciones ni deja nada en «Actividad», así que al conectar una máquina con diez agentes abiertos no te llega ningún aviso por ello. El comando con el que un agente marca su tarea como hecha no cambia la tarjeta de una sesión.
+
 ## Cola de tareas
 
 ### La cola lanza el Inbox por orden y dentro de los límites
 <!-- capability: task-queue; requirement: the-hub-launches-inbox-tasks-in-arrival-order-within-the-limits -->
 
-Mientras la cola no está en pausa, el servidor central lanza las tareas del Inbox por su cuenta, en el orden en que llegaron y de una en una. Lo mira cada vez que cambia una tarea, un límite, una máquina o una ventana, y como mucho cada 20 segundos. Solo lanza una tarea si hay menos tareas en Doing que el límite total y menos en su máquina que el límite por máquina. Una tarea lanzada pasa a Doing y ocupa su hueco hasta que llega a Done, también mientras su Claude espera una respuesta.
+Mientras la cola no está en pausa, el servidor central lanza las tareas del Inbox por su cuenta, en el orden en que llegaron y de una en una. Lo mira cada vez que cambia una tarea, un límite, una máquina o una ventana, y como mucho cada 20 segundos. Solo lanza una tarea si en Doing hay menos tareas de su máquina que el límite de esa máquina, contando también las sesiones que has abierto tú: con un límite de 3 en «linux-box» y tres agentes abiertos a mano, la tarea espera a que una de esas sesiones llegue a Done.
+
+No hay un límite para todas las máquinas juntas: con 9 tareas en curso en «linux-box» y 9 en «mac», las dos con un límite de 10, la cola lanza una más en cada una. Una tarea lanzada pasa a Doing y ocupa su hueco hasta que llega a Done, también mientras su agente espera una respuesta.
+
+### El puesto de una tarea en la cola de su máquina
+<!-- capability: task-queue; requirement: a-queued-task-says-its-place-in-its-machine-s-queue -->
+
+Al añadir una tarea con «A la cola», el panel dice qué puesto tiene en la cola de su máquina, y su tarjeta del Inbox también lo enseña. Solo cuentan las tareas de esa máquina que la cola puede lanzar: con tres tareas para «mac» y una para «linux-box» en el Inbox, una nueva para «linux-box» es la segunda de su cola.
+
+### Las tareas en curso de cada máquina, al elegirla
+<!-- capability: task-queue; requirement: choosing-a-machine-shows-its-load -->
+
+En todos los sitios del panel donde eliges la máquina de un lanzamiento, cada una enseña sus tareas en curso y su límite, como «linux-box · 3/10 en curso» en «Nueva tarea». En «Nuevo espacio», el paso «¿En qué máquina?» las enseña junto a la ruta de la carpeta en cada una. Cuentan las sesiones abiertas y lo que se está lanzando.
+
+Si una máquina ha llegado a su límite o lo ha pasado, el recuento de la que has elegido, y el de cada una que sale como botón, se ve en rojo y lo dice con palabras. Aun así se puede elegir: «A la cola» sigue disponible, y «Ejecutar ya» o abrir ahí una ventana lanzan sin preguntar nada más.
 
 ### Una espera que pasará no bloquea a las demás máquinas
 <!-- capability: task-queue; requirement: a-passing-block-skips-the-task-keeping-each-machine-s-order -->
@@ -1590,7 +1899,7 @@ El servidor central apunta que una tarea se está lanzando antes de lanzarla. Si
 ### Cerrar la ventana termina la tarea
 <!-- capability: task-queue; requirement: a-task-reaches-done-when-its-window-closes -->
 
-Cuando la ventana de una tarea de Doing desaparece de su máquina, la tarea pasa a Done, pero solo si la máquina responde y su servidor de tmux es el mismo en el que se lanzó. Si la máquina no responde, o se reinició su tmux, la tarea se queda en Doing diciendo que no se encuentra su ventana.
+Cuando la ventana de una tarea lanzada desaparece de su máquina, la tarea pasa de Doing a Done, pero solo si la máquina responde y su servidor de tmux es el mismo en el que se lanzó. Si la máquina no responde, o se reinició su tmux, la tarea se queda en Doing diciendo que no se encuentra su ventana. Las sesiones que has abierto tú siguen sus propias reglas, en [Sesiones en el tablero](#sesiones-en-el-tablero).
 
 ### Una tarea devuelta a Doing espera a ver su ventana
 <!-- capability: task-queue; requirement: a-task-moved-back-to-doing-waits-to-see-its-window-again -->
@@ -1609,15 +1918,20 @@ Si el comando se ejecuta en un panel que no tiene ninguna tarea en Doing, no cam
 
 ## Explorador de tareas
 
+### El explorador se abre desde «Nueva tarea»
+<!-- capability: work-item-explorer; requirement: the-explorer-opens-from-nueva-tarea -->
+
+Para traer una tarjeta de Trello o un issue de GitHub, pulsa «Añadir» en el tablero y, en «Nueva tarea», el enlace «Traer una tarjeta de Trello o un issue de GitHub». El explorador se abre en el lugar del formulario. El tablero no tiene otro botón para abrirlo.
+
 ### Los tableros y repositorios de las cuentas del panel
 <!-- capability: work-item-explorer; requirement: the-explorer-lists-the-boards-and-repositories-the-accounts-reach -->
 
-El botón «Añadir» del tablero abre un explorador con los tableros abiertos de la cuenta de Trello del panel y los repositorios a los que llega su token de GitHub, en una rejilla de fichas. Cada grupo va bajo su origen, con los cambiados más recientemente primero. Cada ficha enseña el nombre entero: si no cabe en una línea, lo parte solo entre palabras o detrás de «/», «-», «.» o «_», así que «acme/tmux-web-bridge» puede ocupar varias líneas, pero nunca se corta una palabra por la mitad. Si falta una de las cuentas, su grupo lo dice y señala dónde se añade (⚙️ Ajustes › Trello o ⚙️ Ajustes › GitHub).
+El explorador enseña los tableros abiertos de la cuenta de Trello del panel y los repositorios a los que llega su token de GitHub, en una rejilla de fichas. Cada grupo va bajo su origen, con los cambiados más recientemente primero. Cada ficha enseña el nombre entero: si no cabe en una línea, lo parte solo entre palabras o detrás de «/», «-», «.» o «_», así que «acme/tmux-web-bridge» puede ocupar varias líneas, pero nunca se corta una palabra por la mitad. Si falta una de las cuentas, su grupo lo dice y señala dónde se añade (⚙️ Ajustes › Trello o ⚙️ Ajustes › GitHub).
 
 ### El explorador abre en el último tablero o repositorio
 <!-- capability: work-item-explorer; requirement: the-explorer-opens-on-the-last-board-or-repository -->
 
-Cada dispositivo recuerda el último tablero o repositorio que abriste en el explorador, y «Añadir» abre el explorador directamente en él, con sus tarjetas o sus issues. En el móvil, el botón atrás lleva de ahí a la lista de tableros y repositorios, y otro atrás cierra el explorador.
+Cada dispositivo recuerda el último tablero o repositorio que abriste en el explorador, y el enlace de «Nueva tarea» abre el explorador directamente en él, con sus tarjetas o sus issues. En el móvil, el botón atrás lleva de ahí a la lista de tableros y repositorios, y otro atrás cierra el explorador y deja a la vista el tablero.
 
 ### Cada tarjeta o issue con sus detalles
 <!-- capability: work-item-explorer; requirement: the-explorer-shows-each-card-or-issue-with-its-details -->
@@ -1693,7 +2007,9 @@ Un lanzamiento sin tarjeta de Trello ni issue de GitHub, como un worktree nuevo 
 ### La tarjeta sigue a su tarea hasta Done
 <!-- capability: trello-card-launch; requirement: the-card-follows-its-task-to-doing-and-to-done -->
 
-Al lanzarse la tarea, la tarjeta pasa al final de la lista Doing de su tablero y recibe un comentario que dice dónde corre. Cuando la tarea llega a Done, la tarjeta pasa a la lista Done del tablero (la que se llama «Done», con emoji o sin él), salvo que ya esté ahí porque el trabajo la movió. Si el tablero no tiene lista Doing o Done, o Trello no deja mover o comentar, la tarea enseña un aviso y no cambia nada más. Devolver la tarea de Done a Doing no mueve la tarjeta.
+Al lanzarse la tarea, la tarjeta pasa al final de la lista Doing de su tablero y recibe un comentario que dice dónde corre. Cuando la tarea llega a Done, la tarjeta pasa a la lista Done del tablero (la que se llama «Done», con emoji o sin él), salvo que ya esté ahí porque el trabajo la movió. Si el tablero no tiene lista Doing o Done, o Trello no deja mover o comentar, la tarea enseña un aviso y no cambia nada más.
+
+Que la tarea vuelva de Done a Doing no mueve la tarjeta. Si volvió sola, porque su agente siguió trabajando, tampoco la mueve al llegar otra vez a Done: una tarjeta que habías llevado a «👀 Review» se queda ahí, sin ningún aviso.
 
 ## Tareas desde issues de GitHub
 
@@ -1735,7 +2051,9 @@ El panel no lee ni añade una tarea sobre una pull request, aunque llegue con el
 ### Una tarea hecha cierra su issue
 <!-- capability: github-issue-launch; requirement: a-done-task-closes-its-issue -->
 
-Cuando la tarea de un issue llega a Done, el panel cierra el issue, salvo que ya esté cerrado, por ejemplo porque lo cerró la pull request que lo arreglaba. Si GitHub no deja cerrarlo, la tarea enseña un aviso y no cambia nada más. Devolver la tarea de Done a Doing no reabre el issue.
+Cuando la tarea de un issue llega a Done, el panel cierra el issue, salvo que ya esté cerrado, por ejemplo porque lo cerró la pull request que lo arreglaba. Si GitHub no deja cerrarlo, la tarea enseña un aviso y no cambia nada más.
+
+Que la tarea vuelva de Done a Doing no reabre el issue. Si volvió sola, porque su agente siguió trabajando, tampoco lo cierra al llegar otra vez a Done: un issue que habías reabierto se queda abierto, sin ningún aviso.
 
 ## Tareas desde correos
 
@@ -1813,9 +2131,14 @@ Mientras el diálogo está abierto sobre una página de GitHub, ninguna tecla ll
 ### El diálogo añade la tarea al tablero
 <!-- capability: browser-extension; requirement: the-dialog-adds-a-task-to-the-board -->
 
-El diálogo de la extensión, sobre una tarjeta de Trello o un issue de GitHub, no lanza el agente directamente: añade una tarea al tablero «Tareas». Su formulario tiene la máquina, la carpeta, el agente, el prompt, el worktree nuevo con su nombre y su rama base, y «Saltar permisos», y dos botones: «A la cola», que pone la tarea la última del Inbox, y «Ejecutar ya», que la lanza en ese momento. Al terminar dice dónde ha ido la tarea (su puesto en el Inbox, o la máquina y la ventana en la que se lanzó) y los avisos de su tarjeta o su issue.
+El diálogo de la extensión, sobre una tarjeta de Trello o un issue de GitHub, no lanza el agente directamente: añade una tarea al tablero «Tareas». Su formulario tiene la máquina, la carpeta, el agente, el prompt, el worktree nuevo con su nombre y su rama base, y «Saltar permisos», y dos botones: «A la cola», que pone la tarea la última del Inbox, y «Ejecutar ya», que la lanza en ese momento. Al terminar dice dónde ha ido la tarea (su puesto en la cola de su máquina, o la máquina y la ventana en la que se lanzó) y los avisos de su tarjeta o su issue.
 
 Con Antigravity elegido, la ventana de la tarea arranca `agy`, y su prompt sigue pidiendo que renombre la ventana con el nombre del issue o la tarjeta y que marque la tarea como hecha.
+
+### Las tareas en curso de cada máquina, en el diálogo
+<!-- capability: browser-extension; requirement: the-dialog-shows-the-load-of-each-machine -->
+
+El diálogo de la extensión enseña, junto a cada máquina, sus tareas en curso y su límite, como «linux-box · 3/10 en curso», con los datos que da el servidor central al abrirlo. Si la máquina elegida ha llegado a su límite o lo ha pasado, el recuento sale en rojo, como «12/10 en curso», y lo dice con palabras; «A la cola» y «Ejecutar ya» se pueden pulsar igual. Con un servidor central de una versión anterior, que no da esos números, sale solo el nombre de la máquina.
 
 ### «Carpeta temporal» en el diálogo
 <!-- capability: browser-extension; requirement: the-dialog-offers-the-temporary-folder -->
@@ -2173,6 +2496,11 @@ En la lista detallada, la fila de cada ventana muestra, debajo de la línea de s
 <!-- capability: change-progress; requirement: a-pending-card-shows-the-same-lines -->
 
 Cada tarjeta de «Pendientes» muestra, debajo de su línea de estado, las mismas líneas que la fila de la lista para los cambios de la carpeta del panel del que trata. Así, una tarjeta ✅ dice de un vistazo si el turno terminó el cambio o lo dejó a medias: «Terminado hace 2 min» y, debajo, «☑ 7/23 (30 %) · PR #74 · ronda 2/3». En la lista compacta las tarjetas también las muestran, cada una en su propia fila.
+
+### Las mismas líneas en el tablero
+<!-- capability: change-progress; requirement: a-task-s-card-shows-the-same-lines -->
+
+La tarjeta de una tarea de Doing en el tablero «Tareas», y su detalle, muestran las mismas líneas que la fila de la lista para los cambios activos de la carpeta del panel de la tarea: por ejemplo, «☑ 7/23 (30 %) · PR #74». Una tarea sin ventana, como las del Inbox, o cuya ventana no se encuentra, no muestra ninguna, aunque su carpeta tenga un cambio activo.
 
 ### El grafo, desde la cabecera de la ventana
 <!-- capability: change-progress; requirement: the-open-window-s-header-opens-each-change-s-tasks -->
@@ -3293,6 +3621,7 @@ El panel no se recarga mientras tengas algo que una recarga haría perder, y lo 
 - un fichero con cambios sin guardar;
 - un diálogo o un panel abierto, como «Programar mensaje», Ajustes o el explorador de tareas;
 - el cursor en un campo de texto, como una nota de los scratchpads;
+- una respuesta o un texto para el agente de una tarea, o una tarea de «Nueva tarea», escritos y sin enviar, aunque hayas cerrado su formulario o estés en otra ventana del panel;
 - un dictado que se está grabando o transcribiendo;
 - ficheros subiéndose a un panel, o el selector del 📎 abierto, que en el móvil manda el panel a segundo plano.
 
@@ -3785,7 +4114,7 @@ Antes de pegar, el servidor central vacía la caja: un texto que tuvieras a medi
 
 #### Cuándo espera
 
-Solo espera, y lo vuelve a intentar, mientras el panel está en el modo de copia de tmux o no enseña su caja de entrada, como cuando el agente pide un permiso o hace una pregunta: no escribe nada hasta que respondas. Si el permiso aparece justo al pegar el mensaje, tampoco pulsa Enter, así que el permiso queda sin contestar y el mensaje se entrega una vez, después de tu respuesta. Si antes de la entrega el agente sale y su panel sigue abierto, por ejemplo con un shell, el mensaje queda como no entregable y no se escribe nada en él, aunque su última caja de entrada siga en pantalla. Si lo que se cierra es la ventana, el mensaje sigue aceptado y twb la vuelve a abrir para entregarlo.
+Solo espera, y lo vuelve a intentar, mientras el panel está en el modo de copia de tmux, no enseña su caja de entrada o está recibiendo lo que has enviado desde el tablero «Tareas» o desde una notificación. Si el agente pide un permiso o hace una pregunta, no escribe nada hasta que respondas. Si le estás contestando desde el tablero, el mensaje se entrega una vez, al acabar tu respuesta, y el aviso a un remitente de que su mensaje no se ha entregado espera igual. Si el permiso aparece justo al pegar el mensaje, tampoco pulsa Enter, así que el permiso queda sin contestar y el mensaje se entrega una vez, después de tu respuesta. Si antes de la entrega el agente sale y su panel sigue abierto, por ejemplo con un shell, el mensaje queda como no entregable y no se escribe nada en él, aunque su última caja de entrada siga en pantalla. Si lo que se cierra es la ventana, el mensaje sigue aceptado y twb la vuelve a abrir para entregarlo.
 
 ### twb abre la ventana de destino
 <!-- capability: agent-messaging; requirement: twb-opens-the-window-of-an-accepted-message -->
@@ -4177,7 +4506,7 @@ Así, en un espacio 2 «shop» con las ventanas 1 y 2, la fila de la 2, con Clau
 ### La mascota se mueve, salvo con el movimiento reducido
 <!-- capability: agent-mascots; requirement: the-mascot-moves-on-screen-and-stays-still-when-motion-is-reduced -->
 
-La mascota repite en bucle su postura mientras está en pantalla, sin pedir nada al servidor central y sin trabajar mientras la página está oculta, y se mueve más deprisa y con más amplitud cuanto más urgente es su estado: la que pregunta o pide atención, rápido y mucho; la que trabaja, a un ritmo constante; la que ha terminado o está en espera, despacio y casi quieta. Así, junto a un Clawd que pide atención y salta varias veces, uno en espera solo respira. Si el sistema pide reducir el movimiento, muestra quieto un fotograma de su postura.
+La mascota repite en bucle su postura mientras está en pantalla, sin pedir nada al servidor central y sin trabajar mientras la página está oculta, y se mueve más deprisa y con más amplitud cuanto más urgente es su estado: la que pregunta o pide atención, rápido y mucho; la que trabaja, a un ritmo constante; la que ha terminado o está en espera, despacio y casi quieta. Así, junto a un Clawd que pide atención y salta varias veces, uno en espera solo respira. Si el sistema pide reducir el movimiento, muestra quieto un fotograma de su postura. En el tablero «Tareas» también están quietas las de las tareas del Inbox y de Done y las de una ventana sin estado de agente, así que solo se mueven las de las tareas de Doing.
 
 ### Lo que lee un lector de pantalla
 <!-- capability: agent-mascots; requirement: the-mascot-names-its-agent-and-state-for-assistive-technology -->

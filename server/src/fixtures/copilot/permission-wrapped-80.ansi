@@ -1,0 +1,17 @@
+[90m╭──────────────────────────────────────────────────────────────────────────────╮
+│[39m [1mcrea marcador[0m                                                                [90m│
+│[39m [90m────────────────────────────────────────────────────────────────────────────[39m [90m│
+│[39m [90m╭──────────────────────────────────────────────────────────────────────────╮[39m [90m│
+│[39m [90m│[39m touch /srv/shared-1000/w/000000000000/workspaces/demo-stores/repo/outsid [90m│[39m [90m│
+│[39m [90m│[39m e/packages/storefront/src/components/checkout/marker.txt                 [90m│[39m [90m│
+│[39m [90m╰──────────────────────────────────────────────────────────────────────────╯[39m [90m│
+│[39m                                                                              [90m│
+│[39m Do you want to run this command?                                             [90m│
+│[39m                                                                              [90m│
+│[39m [97m[44m❯[39m [97m1. Yes[39m                                                                    [49m [90m│
+│[39m   2. Yes, and don't ask again for `touch` in this directory                  [90m│
+│[39m   (/srv/shared-1000/w/.../copilot)                                           [90m│
+│[39m   3. No, and tell Copilot what to do differently (Esc to stop)               [90m│
+│[39m                                                                              [90m│
+│[39m [1m↑/↓[0m to navigate · [1menter[0m to select · [1mesc[0m to cancel                            [90m│
+╰──────────────────────────────────────────────────────────────────────────────╯

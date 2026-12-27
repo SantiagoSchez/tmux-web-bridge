@@ -1,0 +1,30 @@
+
+[38;5;174m ▐[48;5;16m▛███▛█[39m[49m   [1mClaude Code[0m [38;5;248mv2.1.358
+[38;5;174m▝▜[48;5;16m█████[49m█▀[39m  [38;5;248mOpus 5.6 · API Usage Billing
+[38;5;174m ▝▝   ▝▝ [39m  [38;5;248m/tmp/shop
+
+
+[48;5;236m❯ [38;5;231mPERMISO_CORTO[39m                                 
+
+[38;5;248m[49m●[39m Primer comando
+[38;5;248m  ⎿  $ touch uno.txt
+
+
+
+[38;5;153m────────────────────────────────────────────────
+[39m [1m[38;5;153mBash command
+[0m [38;5;248mPrimer comando
+
+[38;5;239m╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+[39m touch uno.txt
+[38;5;239m╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+
+[39m Do you want to proceed?
+ [38;5;153m❯[39m [38;5;248m1. [38;5;153mYes
+[39m   [38;5;248m2. [39mYes, and always allow access to [1m/tmp/shop
+[0m      from this project
+   [38;5;248m3. [39mYes, and switch to auto mode[38;5;248m · auto mode 
+[39m      [38;5;248mhandles these prompts for you[39m             
+   [38;5;248m4. [39mNo        
+
+ [38;5;248mtab to amend · esc to cancel[39m                 

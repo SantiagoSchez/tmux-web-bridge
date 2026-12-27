@@ -1,0 +1,199 @@
+[38;5;174m ▐[48;5;16m▛███▛█[39m[49m   [1mClaude Code[0m [38;5;248mv2.1.358
+[38;5;174m▝▜[48;5;16m█████[49m█▀[39m  [38;5;248mOpus 5.6 · API Usage Billing
+[38;5;174m ▝▝   ▝▝ [39m  [38;5;248m/home/dev/shop
+
+[38;5;174m▎[39m [1mAuto mode is now Claude Code's default 
+[0m[38;5;174m▎[39m [1mpermission mode.
+[0m[38;5;174m▎[39m [38;5;248mAuto mode lets Claude handle permission 
+[38;5;174m▎[39m [38;5;248mprompts automatically. Claude checks each tool
+[38;5;174m▎[39m [38;5;248mcall for risky actions and prompt injection 
+[38;5;174m▎[39m [38;5;248mbefore executing, runs the ones it assesses as
+[38;5;174m▎[39m [38;5;248mlower-risk, and blocks the rest.
+[38;5;174m▎[39m [38;5;248m]8;id=awvmy8;https://code.claude.com/docs/en/permission-modes\https://code.claude.com/docs/en/permission-mod]8;;\
+[38;5;174m▎[39m [38;5;248m]8;id=awvmy8;https://code.claude.com/docs/en/permission-modes\es]8;;\
+
+[48;5;236m❯ [38;5;231mPREGUNTA[39m                                      
+
+[38;5;248m[49m●[39m Declined to answer Claude's questions:
+[38;5;248m  ⎿  · ¿Cómo ordeno el catálogo 1 de la tienda 
+[39m     [38;5;248mde ejemplo para que se encuentre antes? 
+[39m     [38;5;248m(Por precio, de menor a mayor (Recommended)
+[39m     [38;5;248m/ Por novedad / Por nombre / Como está 
+[39m     [38;5;248mahora)
+[39m     [38;5;248m· ¿Cómo ordeno el catálogo 2 de la tienda 
+[39m     [38;5;248mde ejemplo para que se encuentre antes? 
+[39m     [38;5;248m(Por precio, de menor a mayor (Recommended)
+[39m     [38;5;248m/ Por novedad / Por nombre / Como está 
+[39m     [38;5;248mahora)
+
+[48;5;236m❯ [38;5;231mPREGUNTA[39m                                      
+
+[38;5;231m[49m●[39m Recibido.
+
+[38;5;248m✻[39m [38;5;248mBaked for 0s · done 1:57 AM
+
+[48;5;236m❯ [38;5;231mPREGUNTA MULTI[39m                                
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+[49m────────────────────────────────────────────────
+  [1mAsk[0m [1;7m Catálogo 1 [0m  Catálogo 2   Submit
+
+  [2m│[0m ¿Cómo ordeno el catálogo 1 de la tienda de
+  [2m│[0m ejemplo para que se encuentre antes?
+  [38;5;153m❯[39m [38;5;248m1.[39m [ ] [38;5;153mPor precio, de menor a mayor 
+[39m           [38;5;153m(Recommended)
+[39m           [38;5;248mCambia la consulta del listado y 
+[39m           [38;5;248msus pruebas, y deja un selector en 
+[39m           [38;5;248mla cabecera que recuerda lo elegido
+[39m           [38;5;248mpor cada visitante. Se comprueba 
+[39m           [38;5;248mcon el catálogo de ejemplo de la 
+[39m           [38;5;248mtienda.
+[39m    [38;5;248m2.[39m [ ] Por novedad
+           [38;5;248mCambia la consulta del listado y 
+[39m           [38;5;248msus pruebas, y deja un selector en 
+[39m           [38;5;248mla cabecera que recuerda lo elegido
+[39m           [38;5;248mpor cada visitante. Se comprueba 
+[39m           [38;5;248mcon el catálogo de ejemplo de la 
+[39m           [38;5;248mtienda.
+[39m    [38;5;248m3.[39m [ ] Por nombre
+           [38;5;248mCambia la consulta del listado y 
+[39m           [38;5;248msus pruebas, y deja un selector en 
+[39m           [38;5;248mla cabecera que recuerda lo elegido
+[39m           [38;5;248mpor cada visitante. Se comprueba 
+[39m           [38;5;248mcon el catálogo de ejemplo de la 
+[39m           [38;5;248mtienda.
+[39m    [38;5;248m4.[39m [ ] Como está ahora
+           [38;5;248mCambia la consulta del listado y 
+[39m           [38;5;248msus pruebas, y deja un selector en 
+[39m           [38;5;248mla cabecera que recuerda lo elegido
+[39m           [38;5;248mpor cada visitante. Se comprueba 
+[39m           [38;5;248mcon el catálogo de ejemplo de la 
+[39m           [38;5;248mtienda.
+[39m    [38;5;248m5. [39m[ ] [38;5;248mType something else
+[39m       [1mNext
+
+[0m  [38;5;248mspace to toggle · esc to cancel
