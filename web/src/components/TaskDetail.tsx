@@ -1,16 +1,17 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { agentById } from '../../../shared/agents';
-import { openWithAgent } from '../../../shared/board';
+import { detailView, openWithAgent } from '../../../shared/board';
 import type { BoardTask } from '../../../shared/types';
 import { dictating } from '../dictation';
 import { openWindow } from '../router';
 import { dialog, paletteOpen, sheet, taskDetail, taskLayer } from '../state';
 import { boardView, detailStep } from '../taskBoard';
+import { hub } from '../ws';
 import { IconClose } from './icons';
 import { PaneShot, usePreviews } from './PaneShot';
 import { dropdownOpen } from './Select';
 import { ActionButton, ActionLabel, TASK_ACTIONS, taskCalls } from './taskActions';
-import { TaskMascot, TaskPlaces, taskView, type TaskView } from './TaskCard';
+import { focusAgain, TaskMascot, TaskPlaces, taskView, type TaskView } from './TaskCard';
 import { originLink } from './TaskForm';
 import { OTHER_WAITS, talkOf, TaskAsk, TaskWrite } from './TaskReply';
 import { ChangeLines } from './Tree';
@@ -37,6 +38,13 @@ export function TaskDetail({ t }: { t: BoardTask }) {
   const pane = view.found && (view.found.pane ?? view.found.window.panes.find((p) => p.active));
   const other = talk.other;
 
+  // Looking at a finished turn here counts as seeing it, as in its window (design D24): the hub is
+  // told which pane this is, and again when its turn finishes, since it looks only when told.
+  const at = detailView(t, view.host, talk.pane?.id);
+  const finished = !!view.found?.window.panes.some((p) => p.id === at?.pane && p.state === 'done');
+  useEffect(() => hub.setView(at), [at?.host, at?.session, at?.window, at?.pane, finished]);
+  useEffect(() => () => hub.setView(null), []);
+
   // An action takes its own button away: the focus it had stays in the detail, on no other action.
   const held = !!root.current?.contains(document.activeElement);
   useLayoutEffect(() => {
@@ -52,7 +60,10 @@ export function TaskDetail({ t }: { t: BoardTask }) {
   useLayoutEffect(
     () => () => {
       if (document.activeElement !== document.body && !root.current?.contains(document.activeElement)) return;
-      requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-task="${CSS.escape(shown.current)}"] .tb-card-hit`)?.focus({ preventScroll: true }));
+      requestAnimationFrame(() => {
+        const card = document.querySelector<HTMLElement>(`[data-task="${CSS.escape(shown.current)}"] .tb-card-hit`);
+        if (card) focusAgain(card);
+      });
     },
     [],
   );

@@ -1500,6 +1500,8 @@ El recuadro sale solo con ratón o trackpad: en el móvil, tocar y mantener una 
 
 El botón «Tareas» de la barra de la lista, o su atajo, abre a pantalla completa un tablero con tres columnas: Inbox, Doing y Done. Todos los dispositivos ven las mismas tareas y se ponen al día solos cuando cambian, sin recargar. Una columna sin tareas lo dice: con Doing vacía, que nadie está trabajando ahora mismo. Un botón devuelve el panel a la lista.
 
+Cada columna se desplaza por su cuenta, con su nombre siempre a la vista: al bajar por las tarjetas de Doing, Done se queda donde estaba.
+
 La tarea de un correo enseña su asunto, sin número, «Correo · » con la cuenta del correo y la máquina, y «Abrir el correo», en su detalle, abre el correo en una pestaña nueva.
 
 ### Qué dice cada tarjeta
@@ -1540,9 +1542,16 @@ Las flechas no cambian de sitio en la pantalla al pasar de una tarea a otra, as�
 ### Las tareas atendidas salen del recorrido
 <!-- capability: task-board; requirement: going-through-who-waits-leaves-out-the-ones-answered -->
 
-Al contestar o atender una tarea que te espera, su detalle sigue abierto, el recuento baja al momento y las flechas continúan desde el puesto que tenía, sin volver a pararse en ella. Si contestas la segunda de tres, la cabecera pasa a «Te esperan 2» y la flecha siguiente abre la tercera. Un turno terminado queda atendido al pulsar «Hecha», al escribirle algo al agente o al abrir su ventana. Pasar a otra sin contestar no la quita: te sigue esperando.
+Al contestar o atender una tarea que te espera, su detalle sigue abierto, el recuento baja al momento y las flechas continúan desde el puesto que tenía, sin volver a pararse en ella. Si contestas la segunda de tres, la cabecera pasa a «Te esperan 2» y la flecha siguiente abre la tercera. Un turno terminado queda atendido al pulsar «Hecha», al escribirle algo al agente, al abrir su ventana o al mirarlo unos segundos en el detalle. Pasar a otra sin contestar no quita la que te pregunta algo: te sigue esperando.
 
 La tarea vuelve a esperarte si su agente pregunta otra cosa o termina otro turno, o si lo que preguntaba sigue sin respuesta unos segundos después. Cuando la ventana conserva su marca de pregunta o de permiso pero ya no hay nada que contestar, como tras rechazar un permiso, la tarea dice «Ya no pregunta nada», no cuenta entre las que te esperan y va en Doing por delante de las que trabajan.
+
+### Mirar un turno terminado en el detalle cuenta como verlo
+<!-- capability: task-board; requirement: looking-at-the-detail-of-a-finished-turn-counts-as-seeing-it -->
+
+Si el detalle de una tarea enseña un agente que ha terminado su turno y lo tienes a la vista unos segundos, el turno cuenta como visto en todos los dispositivos, igual que al abrir su ventana: la tarea deja de esperarte y sale de «Pendientes». El detalle sigue abierto, con «Turno terminado». Lo mismo pasa si el agente termina mientras tienes abierto su detalle.
+
+Pasar de largo con las flechas, sin detenerte, no lo marca como visto: la tarea te sigue esperando. Si en la ventana hay varios agentes con el turno terminado, solo cuenta como visto el del que enseña el detalle.
 
 ### El detalle de una tarea
 <!-- capability: task-board; requirement: a-task-has-a-detail -->
@@ -1576,6 +1585,8 @@ Todos los botones del tablero, del detalle de una tarea, de «Nueva tarea» y de
 <!-- capability: task-board; requirement: on-a-phone-the-columns-are-tabs -->
 
 En el móvil el tablero enseña una sola columna, y se cambia de una a otra con pestañas que dicen cuántas tareas tiene cada columna («Inbox 2», «Doing 1», «Done 0»). Si alguna de ellas te espera, la pestaña dice además cuántas, con palabras y no solo con un color: desde el Inbox se ve que en Doing hay tres tareas y que una te espera.
+
+También se cambia de columna deslizando el dedo de lado sobre las tarjetas: la siguiente o la anterior entra siguiendo al dedo y su pestaña queda elegida. En la primera y en la última, el gesto no pasa de ahí. Desplazar las tarjetas hacia abajo no cambia de pestaña, y cada columna conserva el punto por el que ibas: si bajas por Doing, pasas a Done y vuelves, ves las mismas tarjetas.
 
 ### El botón atrás del móvil cierra lo que hay encima del tablero
 <!-- capability: task-board; requirement: the-phone-s-back-button-closes-what-is-open-over-the-board -->

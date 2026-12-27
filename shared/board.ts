@@ -1,5 +1,5 @@
 import { agentOf } from './agents.js';
-import type { BoardTask, GitHubIssue, HostInfo, HostStatus, PaneInfo, PaneState, SessionInfo, TaskAddResult, TaskColumn, TaskOrigin, TaskQuestion, TaskSettings, TrelloCard, WindowInfo } from './types.js';
+import type { BoardTask, GitHubIssue, HostInfo, HostStatus, PaneInfo, PaneState, SessionInfo, TaskAddResult, TaskColumn, TaskOrigin, TaskQuestion, TaskSettings, TrelloCard, ViewInfo, WindowInfo } from './types.js';
 import { PRIO } from './window-details.js';
 
 // The rules of the «Tareas» board that the hub applies and the panel shows: which Inbox
@@ -454,6 +454,24 @@ export function talkPane(t: BoardTask, machine: TaskMachine | undefined, drafted
     to: pane?.id ?? drafted.at(-1) ?? t.window?.pane ?? '',
     gone: pane ? drafted.filter((id) => !agents.some((p) => p.id === id)) : [],
   };
+}
+
+/**
+ * What the open detail of a task in Doing shows, sent as a window sends its own `view`, so that a
+ * finished turn looked at counts as seen (design D24). `on`: the pane of the agent the detail is
+ * on (talkPane). The card's pane stands for its window's state (taskState), so when it has none of
+ * its own the pane to send is the one in that state, whose turn the detail tells of. Null for a task
+ * out of Doing and for one whose window cannot be seen.
+ */
+export function detailView(t: BoardTask, machine: TaskMachine | undefined, on: string | undefined): ViewInfo | null {
+  if (t.column !== 'doing') return null;
+  const found = taskWindow(t, machine);
+  if (!found) return null;
+  const { session, window, pane: spoken } = found;
+  const shown = window.panes.find((p) => p.id === on) ?? spoken;
+  const told = shown === spoken && !shown?.state ? window.panes.find((p) => p.state && p.state === window.state) : undefined;
+  const pane = told ?? shown ?? window.panes.find((p) => p.active);
+  return pane ? { host: t.host, session: session.id, window: window.id, pane: pane.id } : null;
 }
 
 /**

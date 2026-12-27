@@ -362,6 +362,26 @@ The place in the queue is counted per machine, in `shared/board.ts`, for the not
 
 **Consequences:** The extension's numbers are those of when its dialog opened.
 
+### D24. The detail of a finished turn marks it as seen
+
+**Context:** The hub takes a finished turn (✅) as seen once a connection's `view` stays on its pane for a second and a half (`markSeen` of `index.ts`, which has the kit turn it into 🤖). Only `WindowView` sent a `view`, so the detail, which shows that pane's screen, left the task waiting until its window was opened.
+
+**Decision:** While the detail of a task in Doing shows a pane, the panel sends the same `view` a window sends, with the pane of the agent the detail is on (D21), and clears it when it closes. It sends it again when that pane's turn finishes, since the hub looks at the state only when a `view` arrives. The pane to send comes from a pure function in `shared/board.ts`. The hub does not change.
+
+**Alternatives:** A message of its own to mark a pane as seen: a second path for the same thing, without the wait that tells looking from passing by with the arrows.
+
+**Consequences:** As with a window open in the panel, the connections list says what that device is looking at, and the hub sends no push for that window while its detail is on screen, whose question can be answered there. A finished task leaves «Te esperan» while its detail is open, so the bar goes from «2/5» to «Te esperan 4», and the arrows go on from its place (D16).
+
+### D25. Each column is its own scroll, and on a phone the three are side by side
+
+**Context:** One box, `.tb-columns`, scrolled the three columns together. On a phone only the tab's column was drawn.
+
+**Decision:** The board's height is that of the screen, and each column scrolls its own list under its name. On a phone the three columns are drawn side by side in a strip as wide as three screens that the browser scrolls sideways with `scroll-snap`, one column at a time, as the columns of the explorer already do. The tab follows the strip and a tap on a tab scrolls it. The browser tells a sideways swipe from a vertical one and moves the column with the finger, and each column keeps its own place. The columns out of view are `inert`, and their mascots are still.
+
+**Alternatives:** A touch listener that changes the tab at the end of the gesture, as the header of a window does: nothing would follow the finger, and it would have to tell the two directions apart by itself.
+
+**Consequences:** A phone draws the cards of the three columns, at a cost measured as in D14 with 20 cards: with the mascots, the mean goes from 24.9 to 26.8 ms per frame at rest and from 26.4 to 28.0 while scrolling, and without them it does not change. A card is out of view when it is out of its column or its column is out of the strip.
+
 ## Risks / Trade-offs
 
 - [Making a window taller disturbs what runs in it] → Only with no client on it, once per question while nothing is written in that window and ever less often otherwise, and the layout is compared and put back. Tests use a real tmux with a split window, a client that arrives in the middle and a hold cut short.

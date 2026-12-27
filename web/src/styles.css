@@ -4973,7 +4973,6 @@ textarea.text-input {
 }
 .tb-column {
   min-width: 0;
-  padding: 10px;
   border: 1px solid color-mix(in srgb, var(--surface0) 60%, transparent);
   border-radius: 12px;
   background: color-mix(in srgb, var(--base) 38%, transparent);
@@ -5127,17 +5126,47 @@ textarea.text-input {
   font-size: 12px;
   color: var(--tb-warm);
 }
+/* The columns, each scrolling its own cards under its name. On a phone they are a strip as wide as
+   three screens, scrolled sideways one column at a time; the gap is the two paddings that meet
+   between two of them, so each column takes a whole screen's step. */
 .tb-columns {
   flex: 1;
   min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-  padding: 0 12px calc(32px + var(--safe-bottom));
-  align-content: start;
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+  padding: 0 12px calc(12px + var(--safe-bottom));
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 12px;
 }
-.layout.tasks-layout .tb-columns {
-  overflow-y: auto;
+/* As tall as its cards, never taller than the board. */
+.tb-column {
+  flex: 0 0 100%;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+/* Its padding keeps the cards' focus ring whole and the last card clear of the edge. */
+.tb-column-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 10px;
+  overscroll-behavior-y: contain;
+  scroll-padding-block: 10px;
+}
+/* The tabs say which column it is: a narrow window shows no bar for it. */
+@media (max-width: 899px) {
+  .tb-columns {
+    scrollbar-width: none;
+  }
+  .tb-columns::-webkit-scrollbar {
+    display: none;
+  }
 }
 /* Under the header: the columns and, from 900 px, the open task's detail at their right. */
 .tb-body {
@@ -5149,14 +5178,25 @@ textarea.text-input {
   min-width: 0;
 }
 @media (min-width: 900px) {
+  /* Three of one height, that of the tallest up to the board's. */
   .tb-columns {
+    display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    padding: 12px 20px 32px;
+    grid-template-rows: minmax(0, auto);
+    align-content: start;
+    align-items: stretch;
+    gap: 16px;
+    padding: 12px 20px 20px;
+    scroll-snap-type: none;
   }
 }
 .tb-column-head {
-  margin: 0 0 10px;
+  margin: 0;
+  padding: 10px 10px 6px;
   font-size: 15px;
+}
+.tb-column-head + .tb-column-scroll {
+  padding-top: 4px;
 }
 .tb-list {
   list-style: none;
@@ -5468,7 +5508,6 @@ textarea.text-input {
   /* Narrower beside the panel, the columns keep a width that can be read: they scroll sideways. */
   .tb-body:has(> .tb-detail) > .tb-columns {
     grid-template-columns: repeat(3, minmax(232px, 1fr));
-    overflow-x: auto;
   }
 }
 @media (max-width: 899px) {

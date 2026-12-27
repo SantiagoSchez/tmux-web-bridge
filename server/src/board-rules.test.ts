@@ -23,6 +23,7 @@ import {
   taskState,
   taskWindow,
   talkPane,
+  detailView,
   askingPanes,
   otherWaits,
   paneKey,
@@ -770,4 +771,47 @@ test('with no other task that waits, the arrows open nothing', () => {
   assert.equal(stepWaiting([], [], 'x', -1), null);
   // One waits, and it is not the open one.
   assert.equal(stepWaiting(['a'], ['a'], 'x', 1), 'a');
+});
+
+// The view the open detail of a task sends, by which a finished turn counts as seen.
+
+const viewing = (t: BoardTask, machine: HostInfo | undefined, on = talkPane(t, machine, []).pane?.id) => detailView(t, machine, on);
+const seeing = (paneId: string) => ({ host: 'linux-box', session: '$1', window: '@1', pane: paneId });
+
+test("the detail of a launched task shows its own pane, whatever the window's other agents did", () => {
+  const machine = hostWith([windowOf('@1', [withAgent('%1', 'done'), withAgent('%2', 'done')], 'done')]);
+  assert.deepEqual(viewing(inWindow(), machine), seeing('%1'));
+  // A pane at work beside one that finished: the finished one is not the one looked at.
+  assert.deepEqual(viewing(inWindow(), hostWith([windowOf('@1', [withAgent('%1', 'busy'), withAgent('%2', 'done')], 'done')])), seeing('%1'));
+});
+
+test("the detail of a session's window with two agents shows the one it is on", () => {
+  const machine = hostWith([windowOf('@1', [withAgent('%1', 'done'), withAgent('%2', 'done'), withAgent('%3', null)], 'done')]);
+  assert.deepEqual(viewing(session('@1'), machine), seeing('%1'));
+  assert.deepEqual(viewing(session('@1'), machine, '%2'), seeing('%2'));
+  // Another agent than the card's with no state says nothing of the window's: it is the one shown.
+  assert.deepEqual(viewing(session('@1'), machine, '%3'), seeing('%3'));
+});
+
+test('a launched task whose own pane says nothing shows the pane whose turn the detail tells of', () => {
+  const machine = hostWith([windowOf('@1', [pane('%1', null), withAgent('%2', 'done')], 'done')]);
+  assert.deepEqual(viewing(inWindow(), machine), seeing('%2'));
+});
+
+test("a task whose pane closed shows the pane with its window's state, or else the window's active one", () => {
+  const done = hostWith([windowOf('@1', [withAgent('%8', 'busy'), withAgent('%9', 'done')], 'done')]);
+  assert.deepEqual(viewing(inWindow(), done), seeing('%9'));
+  const shells = hostWith([windowOf('@1', [pane('%8', null), pane('%9', null, { active: true })], null)]);
+  assert.deepEqual(viewing(inWindow(), shells), seeing('%9'));
+  // The pane the detail was on closed: it is on the card's again.
+  assert.deepEqual(viewing(session('@1'), done, '%1'), seeing('%9'));
+});
+
+test('a detail out of Doing, or of a machine that does not answer, shows no pane', () => {
+  const machine = showing('done');
+  assert.equal(viewing(inWindow({ column: 'done' }), machine), null);
+  assert.equal(viewing(task('linux-box'), machine), null);
+  assert.equal(viewing(inWindow(), { ...machine, status: 'error' }), null);
+  assert.equal(viewing(inWindow(), undefined), null);
+  assert.equal(viewing(inWindow({ windowLost: true }), machine), null);
 });

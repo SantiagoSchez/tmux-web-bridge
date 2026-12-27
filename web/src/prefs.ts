@@ -87,6 +87,9 @@ export function setPref<K extends keyof Prefs>(key: K, value: Prefs[K]): void {
 export const isDesktop = signal(matchMedia('(min-width: 900px)').matches);
 matchMedia('(min-width: 900px)').addEventListener('change', (e) => (isDesktop.value = e.matches));
 
+/** Whether the device asks for less motion: what would glide, jumps. */
+export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 /** Folds the list into a strip on the left, or unfolds it (wide screens only). */
 export function toggleSidebar(): void {
   setPref('sidebarCollapsed', !prefs.value.sidebarCollapsed);

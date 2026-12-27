@@ -9,13 +9,19 @@
 
 ### Requirement: The «Tareas» mode is a board with Inbox, Doing and Done
 
-The panel SHALL offer a «Tareas» mode, opened from the «Tareas» button of the list's top bar or with its shortcut, that takes the whole screen with a board of three columns: Inbox, Doing and Done. The board SHALL show every device the same tasks, updated as the hub changes them. The mode SHALL have a button that takes the panel back to the list.
+The panel SHALL offer a «Tareas» mode, opened from the «Tareas» button of the list's top bar or with its shortcut, that takes the whole screen with a board of three columns: Inbox, Doing and Done. The board SHALL show every device the same tasks, updated as the hub changes them. The mode SHALL have a button that takes the panel back to the list. Each column SHALL scroll on its own, with its name in view.
 
 #### Scenario: Opening the board
 
 - **GIVEN** the panel shows the list on a computer
 - **WHEN** the owner taps the «Tareas» button of the top bar
 - **THEN** the board takes the whole screen with the columns Inbox, Doing and Done side by side
+
+#### Scenario: Scrolling one column
+
+- **GIVEN** the board on a screen 1440 px wide, with more tasks in Doing and in Done than fit in it
+- **WHEN** the owner scrolls Doing down
+- **THEN** only the cards of Doing move, the names of the three columns stay in view, and Done stays where it was
 
 #### Scenario: Another device
 
@@ -37,7 +43,25 @@ The panel SHALL offer a «Tareas» mode, opened from the «Tareas» button of th
 
 ### Requirement: On a phone the columns are tabs
 
-On a phone the board SHALL show one column at a time, with a tab for each column that shows its number of tasks and, when some of them wait for the owner, how many do.
+On a phone the board SHALL show one column at a time, with a tab for each column that shows its number of tasks and, when some of them wait for the owner, how many do. A tap on a tab SHALL show its column, and a sideways swipe on the columns SHALL show the next or the previous one, which follows the finger. Each column SHALL keep the place it was scrolled to.
+
+#### Scenario: Swiping to the next column
+
+- **GIVEN** the board open on a phone on the Inbox tab
+- **WHEN** the owner swipes a finger to the left over the cards
+- **THEN** Doing comes in from the right with the finger, and its tab is the selected one
+
+#### Scenario: Swiping past the last one
+
+- **GIVEN** the board open on a phone on the Done tab
+- **WHEN** the owner swipes a finger to the left over the cards
+- **THEN** the board stays on Done
+
+#### Scenario: Scrolling down is no swipe
+
+- **GIVEN** the board open on a phone on the Doing tab, with more tasks than fit in it
+- **WHEN** the owner scrolls its cards down and then swipes to Done and back
+- **THEN** scrolling changes no tab, and Doing shows the same cards as before the swipe
 
 #### Scenario: On a phone
 
@@ -407,7 +431,7 @@ While some task waits for the owner, the bar at the top of a task's detail SHALL
 
 ### Requirement: Going through who waits leaves out the ones answered
 
-When the owner answers or attends to a task that waits, its detail SHALL stay open, the count SHALL go down at once, and the arrows SHALL go on from the place that task had, without stopping at it again. It SHALL wait again when its agent asks something else or finishes another turn, or when what it asked is still unanswered after a few seconds. Moving on without answering SHALL leave a task waiting.
+When the owner answers or attends to a task that waits, its detail SHALL stay open, the count SHALL go down at once, and the arrows SHALL go on from the place that task had, without stopping at it again. It SHALL wait again when its agent asks something else or finishes another turn, or when what it asked is still unanswered after a few seconds. Moving on without answering SHALL leave a task that asks waiting.
 
 #### Scenario: Answering one of three
 
@@ -417,7 +441,7 @@ When the owner answers or attends to a task that waits, its detail SHALL stay op
 
 #### Scenario: Moving on without answering
 
-- **GIVEN** the detail of the first of two tasks that wait
+- **GIVEN** the detail of the first of two tasks whose agents ask something
 - **WHEN** the owner presses the arrow to the next one twice
 - **THEN** the detail of the first one is open again, and the header still says «Te esperan 2»
 
@@ -444,6 +468,34 @@ When the owner answers or attends to a task that waits, its detail SHALL stay op
 - **GIVEN** the detail of the only task that waits
 - **WHEN** the owner answers it
 - **THEN** its detail stays open without arrows, and «Te esperan» leaves the header
+
+### Requirement: Looking at the detail of a finished turn counts as seeing it
+
+When the detail of a task shows an agent that finished its turn, on a screen the owner has in view, for more than a moment, the turn SHALL count as seen on every device, as it does when its window is opened: the task SHALL stop waiting for the owner and leave «Pendientes». Only the turn of the agent the detail shows SHALL count as seen.
+
+#### Scenario: Opening the detail
+
+- **GIVEN** a task whose agent finished a turn the owner has not seen, which the header and «Pendientes» count
+- **WHEN** the owner opens its detail and looks at it for a few seconds
+- **THEN** the detail stays open with «Turno terminado», and neither the header nor «Pendientes» counts it any more, on any device
+
+#### Scenario: Passing by a finished turn
+
+- **GIVEN** three tasks whose agents finished their turn, with the detail of the first one open
+- **WHEN** the owner presses the arrow to the next one twice in less than a second
+- **THEN** the second one still waits
+
+#### Scenario: A turn that finishes with its detail open
+
+- **GIVEN** the detail of a task whose agent works, on screen
+- **WHEN** the agent finishes its turn
+- **THEN** the detail says «Turno terminado» and, a few seconds later, the task does not wait for the owner
+
+#### Scenario: Another agent of the window
+
+- **GIVEN** a window with two agents that finished their turn, and the detail of its task on one of them
+- **WHEN** the owner looks at it for a few seconds
+- **THEN** only the turn of that agent counts as seen
 
 ### Requirement: Every action button carries an icon
 

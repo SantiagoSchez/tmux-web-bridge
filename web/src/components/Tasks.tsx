@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { columnName, DEFAULT_TASK_SETTINGS } from '../../../shared/board';
 import type { TaskColumn } from '../../../shared/types';
-import { isDesktop } from '../prefs';
+import { isDesktop, reducedMotion } from '../prefs';
 import { closeTasks } from '../router';
 import { hubSettings, taskDetail, taskLayer, tasks } from '../state';
 import { boardView, openDetail, taskStates } from '../taskBoard';
@@ -31,7 +31,7 @@ const EMPTY: Record<TaskColumn, string> = {
 /** The board, over the whole screen: three columns on a computer, one at a time with tabs on a phone. */
 export function Tasks() {
   const desktop = isDesktop.value;
-  const [tab, setTab] = useState<TaskColumn>('inbox');
+  const { strip, tab, show, onScroll } = useColumnStrip(desktop);
   const layer = taskLayer.value;
   useTaskQuestions();
   // What is open over the board goes with it.
@@ -57,7 +57,7 @@ export function Tasks() {
           {COLUMNS.map((c) => {
             const waits = view.waiting.filter((t) => t.column === c).length;
             return (
-              <button key={c} type="button" role="tab" aria-selected={tab === c} class="tb-tab" onClick={() => setTab(c)}>
+              <button key={c} id={`tb-tab-${c}`} type="button" role="tab" aria-selected={tab === c} aria-controls={`tb-panel-${c}`} class="tb-tab" onClick={() => show(c)}>
                 <span>
                   {columnName(c)} <span class="tb-count">{view[c].length}</span>
                 </span>
@@ -68,22 +68,28 @@ export function Tasks() {
         </div>
       )}
       <div class="tb-body">
-        <div class="tb-columns scroll" inert={covered}>
-          {(desktop ? COLUMNS : [tab]).map((c) => (
-            <section key={c} class="tb-column">
-              {desktop && (
-                <h2 class="tb-column-head">
-                  {columnName(c)} <span class="tb-count">{view[c].length}</span>
-                </h2>
-              )}
-              <ul class="tb-list" aria-label={columnName(c)}>
-                {view[c].map((t) => (
-                  <TaskCard key={t.id} t={t} open={t.id === open?.id} covered={covered} />
-                ))}
-              </ul>
-              {!view[c].length && <p class="tb-empty">{EMPTY[c]}</p>}
-            </section>
-          ))}
+        <div ref={strip} class="tb-columns" inert={covered} onScroll={onScroll}>
+          {COLUMNS.map((c) => {
+            /** On a phone, out of the strip's view. */
+            const away = !desktop && c !== tab;
+            return (
+              <section key={c} id={`tb-panel-${c}`} class="tb-column" role={desktop ? undefined : 'tabpanel'} aria-labelledby={desktop ? undefined : `tb-tab-${c}`} inert={away}>
+                {desktop && (
+                  <h2 class="tb-column-head">
+                    {columnName(c)} <span class="tb-count">{view[c].length}</span>
+                  </h2>
+                )}
+                <div class="tb-column-scroll scroll">
+                  <ul class="tb-list" aria-label={columnName(c)}>
+                    {view[c].map((t) => (
+                      <TaskCard key={t.id} t={t} open={t.id === open?.id} covered={covered || away} />
+                    ))}
+                  </ul>
+                  {!view[c].length && <p class="tb-empty">{EMPTY[c]}</p>}
+                </div>
+              </section>
+            );
+          })}
         </div>
         {open && <TaskDetail t={open} />}
       </div>
@@ -93,6 +99,70 @@ export function Tasks() {
       {layer?.kind === 'limits' && <TaskLimits settings={settings} close={() => (taskLayer.value = null)} />}
     </div>
   );
+}
+
+/**
+ * The columns as a phone has them: side by side in a strip the browser scrolls sideways, one at a
+ * time (design D25). The tab follows the strip, and a tap on a tab takes it to its column. A
+ * computer shows the three, and the strip scrolls only when they do not fit.
+ */
+function useColumnStrip(desktop: boolean) {
+  const [tab, setTab] = useState<TaskColumn>('inbox');
+  const strip = useRef<HTMLDivElement>(null);
+  /** Its width when it was last placed: the scroll of a strip that has just changed size says nothing of the owner. */
+  const width = useRef(0);
+  /** The column a tap on a tab is taking it to: those it passes on the way take no tab. */
+  const heading = useRef<number | null>(null);
+  const shown = useRef(0);
+  shown.current = COLUMNS.indexOf(tab);
+
+  // Placed at the tab's column when the layout changes, and again when a rotation or a resize
+  // changes the width of a phone's.
+  useLayoutEffect(() => {
+    const el = strip.current!;
+    if (desktop) {
+      const column = el.children[shown.current];
+      el.scrollLeft += column.getBoundingClientRect().left - el.getBoundingClientRect().left - parseFloat(getComputedStyle(el).paddingLeft);
+      return;
+    }
+    const place = () => {
+      width.current = el.clientWidth;
+      heading.current = null;
+      el.scrollLeft = shown.current * el.clientWidth;
+    };
+    place();
+    const sizes = new ResizeObserver(() => el.clientWidth !== width.current && place());
+    sizes.observe(el);
+    // A finger or a wheel takes the strip over from a tab's way there. Passive: neither waits for this.
+    const take = () => (heading.current = null);
+    el.addEventListener('pointerdown', take, { passive: true });
+    el.addEventListener('wheel', take, { passive: true });
+    return () => {
+      sizes.disconnect();
+      el.removeEventListener('pointerdown', take);
+      el.removeEventListener('wheel', take);
+    };
+  }, [desktop]);
+
+  /** The tab is that of the column that takes half the strip or more. */
+  const onScroll = () => {
+    const el = strip.current!;
+    if (desktop || el.clientWidth !== width.current) return;
+    const along = el.scrollLeft / el.clientWidth;
+    if (heading.current === null) setTab(COLUMNS[Math.max(0, Math.min(COLUMNS.length - 1, Math.round(along)))]);
+    else if (Math.abs(along - heading.current) * el.clientWidth < 2) heading.current = null;
+  };
+
+  const show = (c: TaskColumn) => {
+    const el = strip.current!;
+    const to = COLUMNS.indexOf(c);
+    const left = to * el.clientWidth;
+    heading.current = Math.abs(el.scrollLeft - left) < 2 ? null : to;
+    setTab(c);
+    el.scrollTo({ left, behavior: reducedMotion() ? 'auto' : 'smooth' });
+  };
+
+  return { strip, tab, show, onScroll };
 }
 
 /** The board's header: how many work, the paused queue, who waits, the queue's limits and «Añadir». */

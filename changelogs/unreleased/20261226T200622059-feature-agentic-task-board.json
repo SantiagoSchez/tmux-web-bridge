@@ -1,7 +1,7 @@
 {
   "type": "added",
   "scope": "web",
-  "description": "Renovado el tablero «Tareas» para seguir y dirigir a los agentes sin salir de él. Cada tarjeta lleva la mascota de su agente, animada según lo que hace, y las que te esperan van las primeras. Desde la tarjeta contestas a sus preguntas y permisos, con las opciones o con tus palabras, aunque la ventana sea demasiado baja para enseñar la pregunta entera. Tocar una tarjeta abre ahora su detalle, con lo que enseña su ventana, el botón «Ver ventana» para ir a ella y un cuadro para escribir al agente, y unas flechas pasan de una tarea que te espera a la siguiente",
-  "breaking": false,
-  "pr": "256"
+  "description": "Renovado el tablero «Tareas» para seguir y dirigir a los agentes sin salir de él. Cada tarjeta lleva la mascota de su agente, animada según lo que hace, y las que te esperan van las primeras. Desde la tarjeta contestas a sus preguntas y permisos, con las opciones o con tus palabras, aunque la ventana sea demasiado baja para enseñar la pregunta entera. Tocar una tarjeta abre ahora su detalle, con lo que enseña su ventana, el botón «Ver ventana» para ir a ella y un cuadro para escribir al agente, y unas flechas pasan de una tarea que te espera a la siguiente. Abrir el detalle de un turno terminado lo da por visto, como abrir su ventana. Cada columna se desplaza por su cuenta y, en el móvil, deslizar el dedo pasa de una a otra",
+  "pr": "256",
+  "breaking": false
 }

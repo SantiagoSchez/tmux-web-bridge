@@ -1,7 +1,7 @@
 import type { ComponentChildren, JSX } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { auth, logout } from '../auth';
-import { isDesktop, prefs, setPref, type Prefs } from '../prefs';
+import { isDesktop, prefs, reducedMotion, setPref, type Prefs } from '../prefs';
 import { disablePresence, enablePresence, presenceState, type PresenceState } from '../presence';
 import { currentSubscription } from '../push';
 import { DICTATION_TIMEOUTS, type DictationButton } from '../../../shared/dictation';
@@ -160,7 +160,6 @@ const SECTION_ICONS: Record<SettingsTab, () => JSX.Element> = {
 
 /** How long a section's page takes to slide in or out (the CSS animation's). */
 const SLIDE_MS = 200;
-const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** «Cerrar sesión» at the end of the settings: asked first, since a row in a list is easy to hit by mistake. */
 function askLogout(): void {

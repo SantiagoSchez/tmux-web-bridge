@@ -276,6 +276,22 @@ The first review of the new scope: with two agents in a window, a task in Done c
 - [x] R11.2 Each agent of a window is followed on its own on the way back to Doing. Verify in `server/src/board.test.ts`, failing first: a session with an agent that never stops and another that asks comes back; a launched task whose neighbour starts to work stays in Done, and comes back when its own agent works again; one whose pane has no agent any more comes back by the other's new work; the task marked done by its agent with a neighbour at work comes back at its agent's next request, and not in that same turn; all of it after a restart of the hub too.
 - [x] R11.3 Commit the group with `/ka:commit`.
 
+## Fix of the owner's trial of 81ddd80
+
+What the owner found on the hub: the columns scroll together, a swipe does not change the column on a phone, and a finished turn still waits after opening its detail.
+
+- [x] U.1 Delegate this group to `ka-developer`: layers web and server (`shared/`), tasks U.2 to U.5, `design.md` (D14, D16, D21, D24, D25) and the delta of `task-board`.
+- [x] U.2 The detail sends the `view` of the pane it is on, and again when its turn finishes. The function that gives the pane has its tests in `server/src/board-rules.test.ts`, failing first: a launched task, a window with two agents, a pane that closed, a task out of Doing, a machine that does not answer.
+- [x] U.3 Each column scrolls on its own with its name in view, also with the detail open beside them, and the mascots out of view stay still.
+- [x] U.4 On a phone the three columns are a strip that a swipe moves, with the tab that follows it, the columns out of view `inert`, and each one keeping its place.
+- [x] U.5 On an isolated hub with its own tmux server and stand-ins for the agents, in a browser at 390x844 with touch and at 1440x900: the scenarios added to the delta, the detail opened and closed on a phone from each column, a rotation, reduced motion, and the milliseconds per frame with 20 cards as D14 measured them. Output: what each one gave.
+  - Seen turns, at 1440x900: four seconds on the board mark nothing; ten waiting tasks gone through at 250 ms each, none; staying on a finished one takes «Te esperan» from 10 to 9 with its detail open; one that finishes with its detail open, a few seconds later; of two finished agents in a window, only the one the detail is on. «Ver ventana» leaves the window's view set.
+  - Phone, 390x844 with touch events: the strip follows the finger and the tab changes past half way, stops at both ends, and scrolling down changes no tab. Each column keeps its place through swipes and the detail; a rotation and crossing 900 px keep the column. With reduced motion a tab jumps.
+  - Computer, 1440x900 and 1000x700: the wheel moves only the column under it, with the names in view; with the detail open at 1000 px the three still scroll sideways together.
+  - 20 cards at 390x844, processor slowed 6 times, mean milliseconds per frame before and after: 24.9 and 26.8 at rest, 26.4 and 28.0 scrolling. Without mascots, no change. Not tried: a real phone, Safari and Firefox.
+- [x] U.6 The web standards say when the detail marks a turn as seen and where a card is out of view, and the changelog entry says what changed, if it has to.
+- [x] U.7 Commit the group with `/ka:commit` once the full test commands pass.
+
 ## 12. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
@@ -303,7 +319,7 @@ The first review of the new scope: with two agents in a window, a task in Done c
 - [x] 14.4 For the change of scope: run `/opsx:verify agentic-task-board` again, fix what it reports through the artifacts, and commit once the test commands of group 12 pass.
   - Nothing missing. Fixed: a task marked done by its agent in a short turn needed two requests to come back; a session in Done kept an old name; the specs of the issue, the card and the extension's dialog, and the one-at-a-time rule, now say what the new scope does. The silence of a new card has its test.
 - [x] 14.5 For the change of scope: rewrite the pull request's description with `gh pr edit 256 --body-file`.
-- [x] 14.6 Run `/ka:review-pr` in rounds, recording each one, until `ka review-rounds gate` passes; then offer the suggestions routed to `follow-up`.
+- [ ] 14.6 Run `/ka:review-pr` in rounds, recording each one, until `ka review-rounds gate` passes; then offer the suggestions routed to `follow-up`.
   - Round 11 at d5457ab: one REQUIRED (R11-01, group «Fix of round 11») and a nitpick, the outputs of Q.2, H.2 and H.8, noted under them.
   - Round 12 at 00a1a75: approved, no findings; the gate passed. No follow-ups to offer.
   - The fix of the owner's review took three rounds outside the budget (`--source human`): R4-01 to R4-03, then R5-01, then approved with no findings at 3190a52, where the gate passed. No follow-ups to offer.
@@ -327,6 +343,7 @@ The first review of the new scope: with two agents in a window, a task in Done c
 - [x] 17.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies), asked first.
   - at dea9279b1345dac602923168c697e6d731d06073: the owner said yes; `deploy` moved from b5929f5 and the hub answers with that commit
   - at 3780560c6bf2104ca113b7bb08d6842170e56a4b: the owner said yes; `deploy` moved from dea9279 and the hub answers with that commit
+  - at 81ddd80ba3d7a5244be5e3ec273738d999171671: the owner said yes; `deploy` moved from 3780560 and the hub answers with that commit
 - [ ] 17.2 Ask who reviews the pull request, wait for the approval or for the owner to take it as good, and record it with `ka review-rounds human-review`. For the owner to try: the board on a real phone, with its keyboard over the free answer and its back button.
 
 ## 18. features-check before the archive

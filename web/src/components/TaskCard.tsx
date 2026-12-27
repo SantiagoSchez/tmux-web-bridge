@@ -99,9 +99,10 @@ export function TaskMascot({ view, unseen = false }: { view: TaskView; unseen?: 
 }
 
 /**
- * Whether the element is scrolled wholly out of the board's columns, read while `watch`: a moving mascot
- * costs the main thread every frame, on screen or off it. Not an IntersectionObserver: while one observes,
- * Chrome runs the main thread for every frame of any animation, the starfield's too.
+ * Whether the element is scrolled wholly out of its column, or of the strip of the columns, read while
+ * `watch`: a moving mascot costs the main thread every frame, on screen or off it. Not an
+ * IntersectionObserver: while one observes, Chrome runs the main thread for every frame of any
+ * animation, the starfield's too.
  */
 function useScrolledOut(ref: RefObject<HTMLElement | null>, watch: boolean) {
   const [out, setOut] = useState(false);
@@ -109,24 +110,37 @@ function useScrolledOut(ref: RefObject<HTMLElement | null>, watch: boolean) {
   useLayoutEffect(() => {
     if (!watch) return;
     const el = ref.current!;
-    const box = el.closest('.tb-columns')!;
+    // The column scrolls up and down, and the strip sideways.
+    const boxes = [el.closest('.tb-column-scroll')!, el.closest('.tb-columns')!];
     const look = () => {
       const a = el.getBoundingClientRect();
-      const b = box.getBoundingClientRect();
-      setOut(a.bottom <= b.top || a.top >= b.bottom || a.right <= b.left || a.left >= b.right);
+      setOut(
+        boxes.some((box) => {
+          const b = box.getBoundingClientRect();
+          return a.bottom <= b.top || a.top >= b.bottom || a.right <= b.left || a.left >= b.right;
+        }),
+      );
     };
     look();
-    box.addEventListener('scroll', look, { passive: true });
     // The columns change size with the window, and a list when another of its cards grows by itself.
     const sizes = new ResizeObserver(look);
-    sizes.observe(box);
+    for (const box of boxes) {
+      box.addEventListener('scroll', look, { passive: true });
+      sizes.observe(box);
+    }
     sizes.observe(el.closest('.tb-list')!);
     return () => {
-      box.removeEventListener('scroll', look);
+      for (const box of boxes) box.removeEventListener('scroll', look);
       sizes.disconnect();
     };
   });
   return out;
+}
+
+/** Gives a focus back: a keyboard's is brought into view in its column, and after a tap the board stays as it was. */
+export function focusAgain(el: HTMLElement) {
+  el.focus({ preventScroll: true });
+  if (el.matches(':focus-visible')) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 
 /** The machine, the folder and, when the hub knows it, the branch. */
@@ -147,7 +161,7 @@ export function TaskPlaces({ view }: { view: TaskView }) {
   );
 }
 
-/** One card. Tapping it opens its task's detail; `open` while the detail shows it, `covered` while something hides the whole board. */
+/** One card. Tapping it opens its task's detail; `open` while the detail shows it, `covered` while it is out of sight however its column is scrolled. */
 export function TaskCard({ t, open, covered }: { t: BoardTask; open: boolean; covered: boolean }) {
   const own = taskView(t);
   const talk = talkOf(t, own, 'card');
@@ -163,7 +177,7 @@ export function TaskCard({ t, open, covered }: { t: BoardTask; open: boolean; co
   useLayoutEffect(() => {
     if (!focused || document.activeElement !== document.body) return;
     const back = focused.isConnected ? focused : root.current?.querySelector<HTMLElement>('.tb-card-hit');
-    back?.focus({ preventScroll: true });
+    if (back) focusAgain(back);
   });
 
   return (
