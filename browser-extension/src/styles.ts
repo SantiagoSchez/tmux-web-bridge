@@ -105,6 +105,7 @@ code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; padding: 1px 4
 .muted { margin: 0; color: var(--ds-text-subtle, #44546f); }
 .small { font-size: 12px; line-height: 16px; }
 .small:empty { display: none; }
+.path { overflow-wrap: anywhere; }
 .muted.full { color: var(--ds-text-danger, #ae2e24); font-weight: 600; }
 .update {
   display: flex;

@@ -1,4 +1,4 @@
-import { addedNotices, agentChoices, agentToShow, choiceTarget, folderChoices, hostLoadNote, hostOption, isTempTarget, issueFromHref, issueFromPath, isIssueList, pickBase, proposedAgent, rememberedKey, taskRequest, worktreeNameProblem } from './logic';
+import { addedNotices, agentChoices, agentToShow, chooseFolder, dialogStart, folderNotes, hostLoadNote, isTempTarget, issueFromHref, issueFromPath, isIssueList, launchFolders, machineChoices, pickBase, placeAgent, placeOn, targetLoads, taskRequest, worktreeNameProblem } from './logic';
 import type { AgentId } from '../../shared/agents';
 import type { BranchList, ExtHostTargets, LaunchContext, Reply, Request, Source, TaskAddResult } from './types';
 import { DIALOG_CSS, GITHUB_PAGE_CSS, TRELLO_PAGE_CSS } from './styles';
@@ -148,10 +148,23 @@ function openDialog(source: Source, fallbackName: string): void {
 /** Fills the dialog with the form. Returns what runs it at once («Ejecutar ya»), for Ctrl+Enter. */
 function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, close: () => void, fail: (err: unknown) => void): () => void {
   const hosts = ctx.targets.hosts;
-  const hostSel = el('select', { id: 'twb-host' });
-  for (const h of hosts) {
-    hostSel.append(el('option', { value: h.id, disabled: h.status !== 'ok' }, hostOption(h)));
+  const rows = launchFolders(hosts, ctx.targets.tempTasks === true);
+  const loadOf = targetLoads(hosts);
+  /** The folder and the machine chosen: the task's target is that folder's on that machine. */
+  let choice = dialogStart(rows, ctx.remembered, loadOf);
+  const destSel = el('select', { id: 'twb-dest' });
+  destSel.append(el('option', { value: '', disabled: true }, 'Elige una carpeta…'));
+  for (const group of new Set(rows.map((r) => r.group))) {
+    const parent = group ? el('optgroup', { label: group }) : destSel;
+    for (const r of rows.filter((x) => x.group === group)) parent.append(el('option', { value: r.key }, r.label));
+    if (group) destSel.append(parent);
   }
+  destSel.value = choice.row;
+  /** The folders the list lacks, and why. */
+  const notes = folderNotes(hosts, 'Ajustes › Carpetas de twb').map((text) => el('p', { class: 'muted small' }, text));
+  const hostSel = el('select', { id: 'twb-host' });
+  /** Where the chosen machine keeps the folder. */
+  const path = el('p', { class: 'muted small path' });
   /** The chosen machine's count, under the field: an option cannot be coloured. */
   const loadNote = el('p', { class: 'muted small', ariaLive: 'polite' });
   const showLoad = (host: ExtHostTargets | undefined) => {
@@ -159,8 +172,6 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
     loadNote.textContent = text;
     loadNote.classList.toggle('full', full);
   };
-  const destSel = el('select', { id: 'twb-dest' });
-  const note = el('p', { class: 'muted small' });
   const choices = agentChoices(ctx.targets);
   const agentSel = el('select', { id: 'twb-agent' });
   for (const a of choices.options) agentSel.append(el('option', { value: a.id }, a.name));
@@ -181,10 +192,9 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
   const queueBtn = el('button', { type: 'button', class: 'btn' }, 'A la cola');
   const nowBtn = el('button', { type: 'button', class: 'btn primary', title: 'Ctrl+Enter' }, 'Ejecutar ya');
 
-  const current = () => hosts.find((h) => h.id === hostSel.value);
-  const target = () => {
-    return choiceTarget(current(), destSel.value, ctx.targets.tempTasks === true);
-  };
+  const row = () => rows.find((r) => r.key === choice.row);
+  const place = () => placeOn(row(), choice.host);
+  const target = () => place()?.target;
   /** «Carpeta temporal» chosen: no worktree, so its fields go and the task adds none. */
   const temp = () => isTempTarget(target());
   /** Whether the task goes in a new worktree: the box, unless the temporary folder is chosen. */
@@ -194,7 +204,8 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
   let baseReady = false;
   const loadBranches = () => {
     const dest = target();
-    const key = worktreeOn() && dest && !isTempTarget(dest) ? `${hostSel.value}\n${JSON.stringify(dest)}` : '';
+    const host = choice.host;
+    const key = worktreeOn() && dest && !isTempTarget(dest) ? `${host}\n${JSON.stringify(dest)}` : '';
     if (key === branchesKey) return;
     branchesKey = key;
     baseReady = false;
@@ -214,7 +225,7 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
       baseAgain.hidden = false;
       settle(`${note} Puedes añadirla igualmente, sin rama base.`);
     };
-    ask<BranchList>({ type: 'branches', host: hostSel.value, target: dest }).then(
+    ask<BranchList>({ type: 'branches', host, target: dest }).then(
       (list) => {
         if (branchesKey !== key) return;
         baseSel.replaceChildren();
@@ -248,39 +259,27 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
     queueBtn.disabled = blocked;
     nowBtn.disabled = blocked;
   };
-  /** The agent proposed for the machine and folder chosen: the last one added there, else the machine's. */
-  const proposeAgent = (host: ExtHostTargets | undefined) => {
-    if (host) agentSel.value = agentToShow(pickedAgent, proposedAgent(ctx.targets, host, ctx.agents, destSel.value));
+  /** The machine field, what goes under it and the agent, for the folder and the machine chosen. */
+  const showPlace = () => {
+    const shown = place();
+    hostSel.replaceChildren(...machineChoices(row(), loadOf).map((m) => el('option', { value: m.value, disabled: m.disabled === true }, m.label)));
+    hostSel.value = choice.host;
+    hostSel.disabled = !shown;
+    path.textContent = shown?.path ?? '';
+    showLoad(hosts.find((h) => h.id === shown?.host));
+    // The last agent added there, else the machine's.
+    if (shown) agentSel.value = agentToShow(pickedAgent, placeAgent(ctx.targets, shown, ctx.agents));
   };
-  /** The machine's folders of «Nuevo espacio»: a task goes in one, never in an open space. */
-  const fillFolders = (host: ExtHostTargets | undefined, wanted = '') => {
-    showLoad(host);
-    destSel.replaceChildren(el('option', { value: '', disabled: true }, 'Elige una carpeta…'));
-    const choices = folderChoices(host, ctx.targets.tempTasks === true);
-    const groups = [...new Set(choices.map((c) => c.group))];
-    for (const g of groups) {
-      const parent = g ? el('optgroup', { label: g }) : destSel;
-      for (const c of choices.filter((x) => x.group === g)) parent.append(el('option', { value: c.key }, c.label));
-      if (g) destSel.append(parent);
-    }
-    destSel.value = wanted;
-    if (destSel.value !== wanted) destSel.value = '';
-    proposeAgent(host);
-    note.textContent = '';
-    if (host?.foldersError) note.textContent = `No se han podido leer las carpetas: ${host.foldersError}`;
-    else if (host && !choices.length) note.textContent = 'Esta máquina no tiene carpetas en Ajustes › Carpetas de twb.';
-    update();
-  };
+  showPlace();
 
-  const remembered = ctx.remembered && hosts.find((h) => h.id === ctx.remembered!.host && h.status === 'ok');
-  const first = remembered ?? hosts.find((h) => h.status === 'ok');
-  if (first) hostSel.value = first.id;
-  fillFolders(first, remembered ? rememberedKey(ctx.remembered!) : '');
-  if (!first) note.textContent = 'Ninguna máquina está conectada a twb ahora mismo.';
-
-  hostSel.addEventListener('change', () => fillFolders(current()));
   destSel.addEventListener('change', () => {
-    proposeAgent(current());
+    choice = chooseFolder(rows, choice, destSel.value, loadOf);
+    showPlace();
+    update();
+  });
+  hostSel.addEventListener('change', () => {
+    choice = { ...choice, host: hostSel.value, byHand: true };
+    showPlace();
     update();
   });
   agentSel.addEventListener('change', () => {
@@ -296,9 +295,9 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
   update();
 
   body.replaceChildren(
-    el('div', { class: 'field' }, el('label', { class: 'field' }, el('span', {}, 'Máquina'), hostSel), loadNote),
     el('label', { class: 'field' }, el('span', {}, 'Carpeta'), destSel),
-    note,
+    ...notes,
+    el('div', { class: 'field' }, el('label', { class: 'field' }, el('span', {}, 'Máquina'), hostSel), path, loadNote),
     el('label', { class: 'field' }, el('span', {}, 'Agente'), agentSel),
     agentNote,
     el('label', { class: 'field' }, el('span', {}, 'Prompt'), prompt),
@@ -311,8 +310,9 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
   (target() ? nowBtn : destSel).focus();
 
   const add = async (run: 'queue' | 'now') => {
-    const dest = target();
-    if (!dest || nowBtn.disabled) return;
+    const at = place();
+    const folderName = row()?.name;
+    if (!at || !folderName || nowBtn.disabled) return;
     const btn = run === 'now' ? nowBtn : queueBtn;
     const label = btn.textContent;
     busy = true;
@@ -324,9 +324,10 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
         type: 'add',
         item: ctx.item,
         worktree: worktreeOn(),
+        folderName,
         req: taskRequest({
-          host: hostSel.value,
-          target: dest,
+          host: at.host,
+          target: at.target,
           prompt: prompt.value.trim(),
           skipPermissions: skip.checked,
           agent: agentSel.value as AgentId,
@@ -336,7 +337,7 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
         }),
       });
       close();
-      for (const n of addedNotices(r, current()?.name ?? hostSel.value)) toast(n.text, n.kind);
+      for (const n of addedNotices(r, at.hostName)) toast(n.text, n.kind);
     } catch (err) {
       busy = false;
       btn.textContent = label;

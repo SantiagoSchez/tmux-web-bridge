@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addedNotices, agentChoices, agentMemory, agentToShow, choiceTarget, commentText, findDoingList, folderChoices, folderGroups, folderTarget, githubItem, hostLoad, hostLoadNote, hostOption, hubFailure, issueFromHref, isIssueList, normalizeHubUrl, olderHub, pingReport, placeMemory, probesOlderHub, proposedAgent, rememberAgent, rememberPlace, rememberedKey, renderTemplate, spaceName, TEMP_KEY, targetKey, taskRequest, trelloItem } from './logic';
+import { addedNotices, agentChoices, agentMemory, agentToShow, commentText, dialogStart, findDoingList, githubItem, hostLoad, hostLoadNote, hubFailure, issueFromHref, isIssueList, launchFolders, machineChoices, normalizeHubUrl, olderHub, pingReport, placeAgent, placeMemory, probesOlderHub, proposedAgent, rememberAgent, rememberPlace, rememberedKey, renderTemplate, spaceName, targetLoads, TEMP_KEY, taskRequest, trelloItem } from './logic';
 import type { BoardTask, CardInfo, ExtHostTargets, ExtTargets, GitHubIssue, TaskAddResult } from './types';
 
 const card: CardInfo = {
@@ -20,13 +20,6 @@ test('the load of a machine of the targets, and none from a hub that gives no nu
   assert.equal(hostLoad(host), undefined);
   assert.equal(hostLoad({ ...host, running: 3 }), undefined);
   assert.equal(hostLoad(undefined), undefined);
-});
-
-test('the machine field names each machine with its tasks in course, and only its name with an older hub', () => {
-  assert.equal(hostOption({ ...host, running: 3, limit: 10 }), 'Mac · 3/10 en curso');
-  assert.equal(hostOption({ ...host, status: 'error', running: 1, limit: 4 }), 'Mac (sin conexión) · 1/4 en curso');
-  assert.equal(hostOption(host), 'Mac');
-  assert.equal(hostOption({ ...host, status: 'error' }), 'Mac (sin conexión)');
 });
 
 test('under the machine field, the chosen one says its count, and at its limit or over it that too', () => {
@@ -79,90 +72,39 @@ const host: ExtHostTargets = {
   ],
 };
 
-test('the folders: each with subfolders on its own, then the loose ones, the open ones said so', () => {
-  const groups = folderGroups(host);
-  assert.deepEqual(
-    groups.map((g) => g.label),
-    ['Proyectos (carpetas)', 'Carpetas'],
-  );
-  assert.deepEqual(
-    groups[0].items.map((d) => [d.label, d.target]),
-    [
-      ['api.v2', { folder: '~/Proyectos', sub: 'api.v2' }],
-      ['twb · abierto', { folder: '~/Proyectos', sub: 'twb' }],
-    ],
-  );
-  assert.deepEqual(groups[1].items, [{ key: 'folder:~/dotfiles', label: 'dotfiles', target: { folder: '~/dotfiles' } }]);
-  assert.equal(folderGroups(host, false)[0].items[1].label, 'twb');
-});
-
-test('a folder is open when a space has the name tmux gives it', () => {
-  const groups = folderGroups({ ...host, spaces: [{ id: '$3', name: 'api-v2', windows: 1 }] });
-  assert.equal(groups[0].items[0].label, 'api.v2 · abierto');
+test('a space takes the folder\'s name without the characters tmux refuses', () => {
   assert.equal(spaceName('a.b:c'), 'a-b-c');
 });
 
-test('a task goes in a folder of the machine, never in an open space', () => {
-  assert.deepEqual(folderTarget(host, 'sub:~/Proyectos\napi.v2'), { folder: '~/Proyectos', sub: 'api.v2' });
-  assert.deepEqual(folderTarget(host, 'folder:~/dotfiles'), { folder: '~/dotfiles' });
-  assert.equal(folderTarget(host, ''), undefined);
-  assert.equal(folderTarget(host, 'space:twb'), undefined);
-  assert.equal(folderTarget(host, 'folder:~/no-esta'), undefined);
-});
-
-test('the memory of a place keeps the machine, the folder and the base, and no space', () => {
-  const first = rememberPlace(undefined, { host: 'mac', folder: 'folder:~/dotfiles', worktree: true, base: 'develop' });
-  assert.deepEqual(first, { host: 'mac', folder: 'folder:~/dotfiles', base: 'develop' });
+test('the memory of a place keeps the machine, the folder, its name and the base, and no space', () => {
+  const first = rememberPlace(undefined, { host: 'mac', folder: 'folder:~/dotfiles', name: 'dotfiles', worktree: true, base: 'develop' });
+  assert.deepEqual(first, { host: 'mac', folder: 'folder:~/dotfiles', name: 'dotfiles', base: 'develop' });
   // A task without a worktree keeps the base for the next one.
-  assert.deepEqual(rememberPlace(first, { host: 'linux-box', folder: 'sub:~/Proyectos\ntwb', worktree: false, base: 'main' }), { host: 'linux-box', folder: 'sub:~/Proyectos\ntwb', base: 'develop' });
+  const next = rememberPlace(first, { host: 'linux-box', folder: 'sub:~/Proyectos\ntwb', name: 'twb', worktree: false, base: 'main' });
+  assert.deepEqual(next, { host: 'linux-box', folder: 'sub:~/Proyectos\ntwb', name: 'twb', base: 'develop' });
 });
 
 test('a temporary folder is remembered beside an empty folder, and proposed again by its key', () => {
-  const temp = rememberPlace(undefined, { host: 'linux-box', folder: '', temp: true, worktree: false });
-  assert.deepEqual(temp, { host: 'linux-box', folder: '', temp: true });
+  const temp = rememberPlace(undefined, { host: 'linux-box', folder: '', name: 'Carpeta temporal', temp: true, worktree: false });
+  assert.deepEqual(temp, { host: 'linux-box', folder: '', name: 'Carpeta temporal', temp: true });
   assert.equal(rememberedKey(temp), TEMP_KEY);
   assert.equal(rememberedKey({ host: 'mac', folder: 'folder:~/dotfiles' }), 'folder:~/dotfiles');
   assert.equal(rememberedKey({ host: 'mac', folder: '' }), '');
   // The base of an earlier worktree task survives a temporary one, and a folder after it drops the temporary mark.
-  const withBase = rememberPlace({ host: 'mac', folder: 'folder:~/dotfiles', base: 'develop' }, { host: 'mac', folder: '', temp: true, worktree: false });
-  assert.deepEqual(withBase, { host: 'mac', folder: '', temp: true, base: 'develop' });
-  assert.deepEqual(rememberPlace(withBase, { host: 'mac', folder: 'folder:~/dotfiles', worktree: false }), { host: 'mac', folder: 'folder:~/dotfiles', base: 'develop' });
+  const withBase = rememberPlace({ host: 'mac', folder: 'folder:~/dotfiles', base: 'develop' }, { host: 'mac', folder: '', name: 'Carpeta temporal', temp: true, worktree: false });
+  assert.deepEqual(withBase, { host: 'mac', folder: '', name: 'Carpeta temporal', temp: true, base: 'develop' });
+  assert.deepEqual(rememberPlace(withBase, { host: 'mac', folder: 'folder:~/dotfiles', name: 'dotfiles', worktree: false }), { host: 'mac', folder: 'folder:~/dotfiles', name: 'dotfiles', base: 'develop' });
+});
+
+test('the folder\'s name saved reads back, and one that is not text is dropped', () => {
+  assert.deepEqual(placeMemory({ host: 'mac', folder: 'folder:~/shop', name: 'shop' }), { host: 'mac', folder: 'folder:~/shop', name: 'shop' });
+  for (const name of [7, '', null, {}]) assert.deepEqual(placeMemory({ host: 'mac', folder: 'folder:~/shop', name }), { host: 'mac', folder: 'folder:~/shop' }, JSON.stringify(name));
 });
 
 test('the saved memory of a temporary folder reads back, and one of before (no temp) reads as now', () => {
   assert.deepEqual(placeMemory({ host: 'mac', folder: '', temp: true, base: 'main' }), { host: 'mac', folder: '', temp: true, base: 'main' });
   assert.deepEqual(placeMemory({ host: 'mac', folder: 'folder:~/dotfiles' }), { host: 'mac', folder: 'folder:~/dotfiles' });
   assert.deepEqual(placeMemory({ host: 'mac', folder: 'folder:~/dotfiles', temp: 'yes' }), { host: 'mac', folder: 'folder:~/dotfiles' });
-});
-
-test('«Carpeta temporal» is offered first, on any connected machine, only when the hub says it accepts temporary tasks', () => {
-  const withTemp = folderChoices(host, true);
-  assert.deepEqual([withTemp[0]!.key, withTemp[0]!.label, withTemp[0]!.target], [TEMP_KEY, 'Carpeta temporal', { temp: true }]);
-  // The folders after it are the ones the dialog has always listed, under the keys the extension stores.
-  assert.deepEqual(withTemp.slice(1).map((c) => c.key), folderGroups(host, false).flatMap((g) => g.items.map((d) => d.key)));
-  assert.equal(folderChoices(host, false).some((c) => c.key === TEMP_KEY), false);
-  // A machine with no folders, or whose folders could not be read, still gets it; one that is not connected does not.
-  const bare: ExtHostTargets = { ...host, folders: [] };
-  assert.deepEqual(folderChoices(bare, true).map((c) => c.key), [TEMP_KEY]);
-  const unreadable: ExtHostTargets = { ...host, folders: undefined, foldersError: 'sin permiso' };
-  assert.deepEqual(folderChoices(unreadable, true).map((c) => c.key), [TEMP_KEY]);
-  assert.equal(folderChoices({ ...host, status: 'error' }, true).some((c) => c.key === TEMP_KEY), false);
-});
-
-test('the choice of the temporary folder is a temporary target only where it is offered', () => {
-  assert.deepEqual(choiceTarget(host, TEMP_KEY, true), { temp: true });
-  assert.equal(choiceTarget(host, TEMP_KEY, false), undefined);
-  assert.deepEqual(choiceTarget(host, 'folder:~/dotfiles', true), { folder: '~/dotfiles' });
-  assert.deepEqual(choiceTarget(host, 'sub:~/Proyectos\ntwb', false), { folder: '~/Proyectos', sub: 'twb' });
-  assert.equal(choiceTarget(host, '', true), undefined);
-});
-
-test('what the dialog remembers reads back as a choice of the list', () => {
-  const keys = folderChoices(host, true).map((c) => c.key);
-  assert.ok(keys.includes(rememberedKey({ host: 'mac', folder: 'folder:~/dotfiles' })));
-  assert.ok(keys.includes(rememberedKey({ host: 'mac', folder: 'sub:~/Proyectos\ntwb' })));
-  assert.ok(keys.includes(rememberedKey({ host: 'mac', folder: '', temp: true })));
-  for (const c of folderChoices(host, true)) assert.equal(c.key, targetKey(c.target));
 });
 
 test('the request of a temporary choice has no worktree and no base, even with both filled in', () => {
@@ -180,8 +122,77 @@ test('a memory of before, with an open space, still reads: its folder, or none w
   assert.equal(placeMemory('mac'), undefined);
 });
 
-test('a machine without readable folders offers nothing', () => {
-  assert.deepEqual(folderGroups({ ...host, spaces: [], folders: undefined }), []);
+// ---------------------------------------------------------------- the dialog's folder, then its machine
+
+type Folder = NonNullable<ExtHostTargets['folders']>[number];
+const folder = (name: string, path: string): Folder => ({ name, path, missing: false, children: [] });
+const box = (id: string, over: Partial<ExtHostTargets> = {}): ExtHostTargets => ({ id, name: id, status: 'ok', spaces: [], folders: [], running: 0, limit: 10, ...over });
+/** «shop» on both, the busier one first in the panel's order; «api» on «linux-box» alone. */
+const linux = box('linux-box', { folders: [folder('api', '/home/dev/api'), folder('shop', '/home/dev/shop')], running: 3 });
+const mac = box('mac', { folders: [folder('shop', '/Users/dev/code/shop')], running: 1 });
+/** What the dialog shows when it opens: the folder's name, the machine and whether chosen by hand. */
+const opened = (hosts: ExtHostTargets[], remembered?: Parameters<typeof dialogStart>[1], temp = false) => {
+  const rows = launchFolders(hosts, temp);
+  const choice = dialogStart(rows, remembered, targetLoads(hosts));
+  return [rows.find((r) => r.key === choice.row)?.name ?? choice.row, choice.host, choice.byHand];
+};
+
+test('the folder a repository remembers opens on the least loaded machine that has it, not on the one it was used on', () => {
+  assert.deepEqual(opened([linux, mac], { host: 'linux-box', folder: 'folder:/home/dev/shop', name: 'shop', base: 'develop' }), ['shop', 'mac', false]);
+});
+
+test('a memory saved by the released version, with no name, finds its folder on another machine', () => {
+  const remembered = placeMemory({ host: 'linux-box', folder: 'folder:/home/dev/shop' });
+  assert.deepEqual(opened([box('linux-box', { status: 'error' }), mac], remembered), ['shop', 'mac', false]);
+});
+
+test('the name saved finds on another machine a folder that is called otherwise than its path', () => {
+  const tienda = box('mac', { folders: [folder('Tienda', '/Users/dev/t')] });
+  assert.deepEqual(opened([box('linux-box', { status: 'error' }), tienda], { host: 'linux-box', folder: 'folder:/home/dev/shop', name: 'Tienda' }), ['Tienda', 'mac', false]);
+});
+
+test('a remembered temporary folder opens on the connected machine with the least load', () => {
+  assert.deepEqual(opened([linux, mac], { host: 'linux-box', folder: '', temp: true }, true), ['Carpeta temporal', 'mac', false]);
+});
+
+test('with nothing remembered, or a folder no connected machine has, neither folder nor machine is chosen', () => {
+  assert.deepEqual(opened([linux, mac]), ['', '', false]);
+  assert.deepEqual(opened([linux, mac], { host: 'linux-box', folder: 'folder:/home/dev/gone', name: 'gone' }), ['', '', false]);
+  // A memory of before with an open space alone has no folder.
+  assert.deepEqual(opened([linux, mac], placeMemory({ host: 'mac', destination: 'space:twb' })), ['', '', false]);
+});
+
+test('the machine field offers only the machines that have the folder, each with its tasks in course', () => {
+  const hosts = [linux, mac, box('dev-box', { folders: [folder('blog', '/srv/blog')] })];
+  const shop = launchFolders(hosts, false).find((r) => r.name === 'shop');
+  assert.deepEqual(machineChoices(shop, targetLoads(hosts)), [
+    { value: 'linux-box', label: 'linux-box · 3/10 en curso' },
+    { value: 'mac', label: 'mac · 1/10 en curso' },
+  ]);
+});
+
+test('with no folder chosen the machine field offers none and asks for the folder', () => {
+  assert.deepEqual(machineChoices(undefined, targetLoads([linux, mac])), [{ value: '', label: 'Elige primero la carpeta', disabled: true }]);
+});
+
+test('with an older hub, that gives no loads, the first machine in order is proposed and only the names show', () => {
+  const hosts = [linux, mac].map((h) => ({ ...h, running: undefined, limit: undefined }));
+  const remembered = { host: 'mac', folder: 'folder:/Users/dev/code/shop', name: 'shop' };
+  assert.deepEqual(opened(hosts, remembered), ['shop', 'linux-box', false]);
+  const shop = launchFolders(hosts, false).find((r) => r.name === 'shop');
+  assert.deepEqual(machineChoices(shop, targetLoads(hosts)).map((c) => c.label), ['linux-box', 'mac']);
+});
+
+test('the agent proposed follows the folder and the machine shown', () => {
+  const hosts: ExtHostTargets[] = [{ ...linux, agent: 'claude' }, { ...mac, agent: 'agy' }];
+  const targets: ExtTargets = { hosts, agents: ['claude', 'agy'], tempTasks: true };
+  const rows = launchFolders(hosts, true);
+  const placeOf = (name: string, host: string) => rows.find((r) => r.name === name)!.places.find((p) => p.host === host)!;
+  const agents = rememberAgent(rememberAgent({}, 'linux-box', 'folder:/home/dev/shop', 'agy'), 'mac', TEMP_KEY, 'claude');
+  assert.equal(placeAgent(targets, placeOf('shop', 'linux-box'), agents), 'agy');
+  assert.equal(placeAgent(targets, placeOf('api', 'linux-box'), agents), 'claude');
+  assert.equal(placeAgent(targets, placeOf('shop', 'mac'), agents), 'agy');
+  assert.equal(placeAgent(targets, placeOf('Carpeta temporal', 'mac'), agents), 'claude');
 });
 
 test('the comment on the card', () => {

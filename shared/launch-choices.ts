@@ -3,46 +3,18 @@
 // forms feed it what /api/targets answers and what the device kept (`taskLaunch` of
 // web/src/prefs.ts), and the browser extension's dialog the same (it bundles this file).
 
-import { folderGroups, folderKey, folderTarget } from './launch.js';
+import { folderKey } from './launch.js';
 import { folderGroups as mergedFolders } from './new-space.js';
 import { isTempTarget, type MachineLoad } from './board.js';
 import { baseName, childPath } from './folders.js';
 import type { ExtHostTargets, TaskTarget } from './types.js';
 
-/** A place of a machine where a task can open: an added folder, one inside an added folder with subfolders, or the temporary folder. */
-export interface FolderChoice {
-  key: string;
-  label: string;
-  /** The heading it shows under; the temporary folder has none. */
-  group?: string;
-  target: TaskTarget;
-}
-
-/** The key of the temporary folder among the choices. No folder's key looks like it: those start with `folder:` or `sub:`. It also keys the agent remembered for a machine's temporary tasks. */
+/** The key of the temporary folder's row. No folder's key looks like it: those start with `folder:` or `sub:`. It also keys the agent remembered for a machine's temporary tasks. */
 export const TEMP_KEY = 'temp';
 
-/** The key of a target among the choices: the temporary folder's, or the folder's key of `folderKey` (the one the extension stores). */
+/** The key of a target on its machine: the temporary folder's, or the folder's key of `folderKey` (the one the extension stores). */
 export function targetKey(t: TaskTarget): string {
   return 'temp' in t ? TEMP_KEY : folderKey(t);
-}
-
-/**
- * The choices of a machine: the folders it has (those gone are left out, as in `folderGroups`), and, with
- * `temp`, «Carpeta temporal» first, which needs no folder and so is offered on any connected machine.
- */
-export function folderChoices(h: ExtHostTargets | undefined, temp: boolean): FolderChoice[] {
-  const out: FolderChoice[] = [];
-  if (!h) return out;
-  if (temp && h.status === 'ok') out.push({ key: TEMP_KEY, label: 'Carpeta temporal', target: { temp: true } });
-  for (const g of folderGroups(h, false)) for (const d of g.items) out.push({ key: d.key, label: d.label, group: g.label, target: d.target });
-  return out;
-}
-
-/** The target of a choice's key; undefined when it is not offered (a temporary folder not asked for or on a machine not connected, a folder the machine lost). */
-export function choiceTarget(h: ExtHostTargets | undefined, key: string, temp: boolean): TaskTarget | undefined {
-  if (!h) return undefined;
-  if (key === TEMP_KEY) return temp && h.status === 'ok' ? { temp: true } : undefined;
-  return folderTarget(h, key);
 }
 
 /** What the task form remembers per board, repository or email account: the machine, where it went and the last base branch of a worktree. */
@@ -322,9 +294,10 @@ export interface LaunchStart {
   saved?: SavedPlace;
   /**
    * The folder to propose: the one the device remembers, or, with `keepMachine`, that of a text not
-   * added yet, which keeps its machine too while a connected one has the folder.
+   * added yet, which keeps its machine too while a connected one has the folder. `target` is the
+   * panel's, or the folder's key, which the extension's memory holds.
    */
-  remembered?: { host: string; target: TaskTarget; name?: string; keepMachine?: boolean };
+  remembered?: { host: string; target: TaskTarget | string; name?: string; keepMachine?: boolean };
   /** With nothing remembered, or nowhere to be found, the first folder of the list. */
   first?: boolean;
 }

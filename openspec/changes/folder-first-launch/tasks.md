@@ -37,11 +37,11 @@
 
 ## 5. The extension's dialog (browser-extension)
 
-- [ ] 5.1 Delegate this group to `ka-developer`: layers `browser-extension` and `server` (`shared/`), tasks 5.2 to 5.4, `design.md` (D1 to D4, D7) and the spec deltas `launch-place` and `browser-extension`
-- [ ] 5.2 The dialog asks for the folder, then the machine, with its load, its path and the note on the folders missing; the agent and the branches follow the place. Verify with `browser-extension/src/logic.test.ts` for what is logic and in 6.2
-- [ ] 5.3 `PlaceMemory` with `name`, read from earlier versions, and the machine no longer proposed from it. Verify with `logic.test.ts`, test-first
-- [ ] 5.4 Remove `folderGroups` and `folderTarget` of `shared/launch.ts`, and `folderChoices` and `choiceTarget` of `shared/launch-choices.ts`, with their re-exports and tests, keeping in `actions.test.ts` what it checks about the space's name. Verify with a search that nothing uses them
-- [ ] 5.5 Commit the group with `/ka:commit` once `logic.test.ts`, `launch-choices.test.ts`, `actions.test.ts` and both typechecks pass
+- [x] 5.1 Delegate this group to `ka-developer`: layers `browser-extension` and `server` (`shared/`), tasks 5.2 to 5.4, `design.md` (D1 to D4, D7) and the spec deltas `launch-place` and `browser-extension`
+- [x] 5.2 The dialog asks for the folder, then the machine, with its load, its path and the note on the folders missing; the agent and the branches follow the place. Verify with `browser-extension/src/logic.test.ts` for what is logic and in 6.2
+- [x] 5.3 `PlaceMemory` with `name`, read from earlier versions, and the machine no longer proposed from it. Verify with `logic.test.ts`, test-first
+- [x] 5.4 Remove `folderGroups` and `folderTarget` of `shared/launch.ts`, and `folderChoices` and `choiceTarget` of `shared/launch-choices.ts`, with their re-exports and tests, keeping in `actions.test.ts` what it checks about the space's name. Verify with a search that nothing uses them
+- [x] 5.5 Commit the group with `/ka:commit` once `logic.test.ts`, `launch-choices.test.ts`, `actions.test.ts` and both typechecks pass
 
 ## 6. Check on real screens
 
