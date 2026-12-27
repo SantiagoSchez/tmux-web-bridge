@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { folderGroups, folderKey } from '../../shared/launch.js';
 import { launchPlace, proposedAgent, rememberAgent } from '../../shared/launch-agents.js';
-import { choiceTarget, folderChoices, storedTaskLaunch, TEMP_KEY, targetKey } from '../../shared/launch-choices.js';
+import { choiceTarget, folderChoices, folderNotes, launchFolders, leastLoaded, missingFolders, machineFor, placeOn, rememberedFolder, rowOf, storedTaskLaunch, TEMP_KEY, targetKey, type LaunchFolder } from '../../shared/launch-choices.js';
 import type { ExtHostTargets } from '../../shared/types.js';
 
 const host = (over: Partial<ExtHostTargets> = {}): ExtHostTargets => ({ id: 'dev-box', name: 'Dev box', status: 'ok', spaces: [], ...over });
@@ -109,4 +109,351 @@ test('a folder ending in spaces is not said to be open for the space of its sibl
   const folders = [{ name: 'p', path: '~/p', subfolders: true, missing: false, children: ['end', 'end  '] }];
   const [group] = folderGroups({ spaces: [{ id: '$1', name: 'end', windows: 1 }], folders } as unknown as Parameters<typeof folderGroups>[0]);
   assert.deepEqual(group.items.map((i) => i.label), ['end · abierto', 'end  ']);
+});
+
+// ---------------------------------------------------------------- the folder, then the machine
+
+type Folder = NonNullable<ExtHostTargets['folders']>[number];
+const loose = (name: string, path: string, over: Partial<Folder> = {}): Folder => ({ name, path, missing: false, children: [], ...over });
+const holding = (path: string, ...children: string[]): Folder => ({ name: path.split('/').pop()!, path, subfolders: true, missing: false, children });
+const machine = (id: string, ...list: Folder[]) => host({ id, name: id, folders: list });
+const offline = (id: string) => host({ id, name: id, status: 'error' });
+const shown = (rows: LaunchFolder[]) => rows.map((r) => [r.group, r.label]);
+const rowLabelled = (rows: LaunchFolder[], label: string, group?: string) => {
+  const row = rows.find((r) => r.label === label && (group === undefined || r.group === group));
+  assert.ok(row, `no row «${label}» in ${JSON.stringify(shown(rows))}`);
+  return row;
+};
+const hostsOf = (row: LaunchFolder) => row.places.map((p) => p.host);
+
+test('a folder of two machines is one row that says how many have it, and one of a single machine says which', () => {
+  const rows = launchFolders([machine('linux-box', holding('/home/dev/projects', 'shop')), machine('mac', holding('/Users/dev/projects', 'blog', 'shop'))], false);
+  assert.deepEqual(shown(rows), [
+    ['projects', 'blog · mac'],
+    ['projects', 'shop · 2 máquinas'],
+  ]);
+});
+
+test('a folder kept in different places on two machines is one row, for both', () => {
+  const rows = launchFolders([machine('linux-box', holding('/home/dev/projects', 'shop')), machine('mac', loose('shop', '/Users/dev/shop'))], false);
+  assert.deepEqual(shown(rows), [['projects', 'shop · 2 máquinas']]);
+  assert.deepEqual(
+    rows[0]!.places.map((p) => [p.host, p.target]),
+    [
+      ['linux-box', { folder: '/home/dev/projects', sub: 'shop' }],
+      ['mac', { folder: '/Users/dev/shop' }],
+    ],
+  );
+});
+
+test('two folders of one name on one machine show under their own headings, each with its own target', () => {
+  const rows = launchFolders([machine('linux-box', holding('/home/dev/projects', 'shop'), holding('/home/dev/old', 'shop'))], false);
+  assert.deepEqual(shown(rows), [
+    ['projects', 'shop'],
+    ['old', 'shop'],
+  ]);
+  assert.notEqual(rows[0]!.key, rows[1]!.key);
+  assert.deepEqual(rows.map((r) => r.places.map((p) => p.target)), [[{ folder: '/home/dev/projects', sub: 'shop' }], [{ folder: '/home/dev/old', sub: 'shop' }]]);
+});
+
+test('with one connected machine the rows show the folders\' names with no machine beside them', () => {
+  const rows = launchFolders([machine('linux-box', holding('/home/dev/projects', 'shop'), loose('api', '/home/dev/api')), offline('mac')], false);
+  assert.deepEqual(shown(rows), [
+    ['projects', 'shop'],
+    ['Sueltas', 'api'],
+  ]);
+});
+
+test('the machines of a row are those that have the folder, in the panel\'s order', () => {
+  const rows = launchFolders([machine('linux-box', loose('shop', '/home/dev/shop')), machine('mac', loose('shop', '/Users/dev/shop')), machine('dev-box', loose('api', '/srv/api'))], false);
+  assert.deepEqual(hostsOf(rowLabelled(rows, 'shop · 2 máquinas')), ['linux-box', 'mac']);
+});
+
+test('each machine of a row says where it keeps the folder, and what it takes to open it there', () => {
+  const rows = launchFolders([machine('linux-box', loose('shop', '/home/dev/shop')), machine('mac', holding('/Users/dev/code', 'shop'))], false);
+  assert.deepEqual(rows[0]!.places, [
+    { host: 'linux-box', hostName: 'linux-box', connected: true, target: { folder: '/home/dev/shop' }, path: '/home/dev/shop' },
+    { host: 'mac', hostName: 'mac', connected: true, target: { folder: '/Users/dev/code', sub: 'shop' }, path: '/Users/dev/code/shop' },
+  ]);
+});
+
+test('a row names a machine as the panel does, not by its id', () => {
+  const rows = launchFolders([machine('linux-box', loose('shop', '/home/dev/shop')), host({ id: 'm-2', name: 'Mac mini', folders: [loose('blog', '/Users/dev/blog')] })], false);
+  assert.deepEqual(rows.map((r) => r.label), ['shop · linux-box', 'blog · Mac mini']);
+});
+
+test('a folder gone from the disk is left out, also of the machines of its row, and so is a heading with nothing under it', () => {
+  const linux = machine('linux-box', loose('api', '/home/dev/api'), loose('shop', '/home/dev/shop', { missing: true }), holding('/home/dev/empty'), { ...holding('/home/dev/gone', 'x'), missing: true });
+  const rows = launchFolders([linux, machine('mac', loose('shop', '/Users/dev/shop'))], false);
+  assert.deepEqual(shown(rows), [
+    ['Sueltas', 'api · linux-box'],
+    ['Sueltas', 'shop · mac'],
+  ]);
+});
+
+test('the temporary folder is one row, first, with no heading and no machine named, on every connected machine', () => {
+  const rows = launchFolders([machine('linux-box', loose('api', '/home/dev/api')), machine('mac'), offline('dev-box')], true);
+  assert.deepEqual([rows[0]!.key, rows[0]!.label, rows[0]!.group], [TEMP_KEY, 'Carpeta temporal', undefined]);
+  assert.deepEqual(
+    rows[0]!.places.map((p) => [p.host, p.target, p.path]),
+    [
+      ['linux-box', { temp: true }, ''],
+      ['mac', { temp: true }, ''],
+    ],
+  );
+  assert.equal(rows.length, 2);
+});
+
+test('there is no temporary row unless the form asks for it and a machine is connected', () => {
+  assert.deepEqual(launchFolders([machine('linux-box', loose('api', '/home/dev/api'))], false).map((r) => r.label), ['api']);
+  assert.deepEqual(launchFolders([offline('mac')], true), []);
+});
+
+test('two folders under one heading whose names differ only in case are told apart by their paths', () => {
+  const linux = machine('linux-box', loose('Shop', '/srv/Shop'), loose('shop', '/home/dev/shop'), loose('api', '/home/dev/api'));
+  assert.deepEqual(launchFolders([linux], false).map((r) => r.label), ['Shop · /srv/Shop', 'shop · /home/dev/shop', 'api']);
+});
+
+test('a row keeps its key each time the list is built, and no two rows share one', () => {
+  const hosts = [machine('linux-box', loose('api', '/home/dev/api'), holding('/home/dev/projects', 'api', 'shop')), machine('mac', loose('api', '/Users/dev/api'))];
+  const keys = launchFolders(hosts, true).map((r) => r.key);
+  assert.deepEqual(launchFolders(hosts, true).map((r) => r.key), keys);
+  assert.equal(new Set(keys).size, 4);
+});
+
+// ---------------------------------------------------------------- the machine proposed
+
+/** The loads of the machines named, as `[running, limit]`; any other has no known load. */
+const loads = (known: Record<string, [number, number]>) => (id: string) => (known[id] ? { running: known[id][0], limit: known[id][1] } : undefined);
+/** The row of a folder every one of these machines has, in this order. */
+const shopOn = (...ids: string[]) => launchFolders(ids.map((id) => machine(id, loose('shop', `/home/${id}/shop`))), false)[0]!;
+
+test('the least loaded machine is the one with the smallest share of its limit in course', () => {
+  assert.equal(leastLoaded(shopOn('linux-box', 'mac'), loads({ 'linux-box': [3, 10], mac: [2, 4] })), 'linux-box');
+  assert.equal(leastLoaded(shopOn('linux-box', 'mac'), loads({ 'linux-box': [2, 2], mac: [3, 10] })), 'mac');
+});
+
+test('between equal shares the machine with fewer tasks in course is proposed', () => {
+  assert.equal(leastLoaded(shopOn('linux-box', 'mac'), loads({ 'linux-box': [2, 4], mac: [1, 2] })), 'mac');
+});
+
+test('machines equally loaded keep the panel\'s order', () => {
+  assert.equal(leastLoaded(shopOn('linux-box', 'mac'), loads({ 'linux-box': [0, 10], mac: [0, 10] })), 'linux-box');
+  assert.equal(leastLoaded(shopOn('mac', 'linux-box'), loads({ 'linux-box': [0, 10], mac: [0, 10] })), 'mac');
+});
+
+test('a machine whose load is not known comes after those whose load is', () => {
+  assert.equal(leastLoaded(shopOn('linux-box', 'mac'), loads({ mac: [9, 4] })), 'mac');
+});
+
+test('with a hub that gives no loads the first machine in the panel\'s order is proposed', () => {
+  assert.equal(leastLoaded(shopOn('linux-box', 'mac'), loads({})), 'linux-box');
+});
+
+test('a machine over its limit is proposed when it is the only one with the folder', () => {
+  assert.equal(machineFor(shopOn('mac'), '', false, loads({ mac: [5, 4] })).host, 'mac');
+});
+
+test('a machine chosen by hand stays when the next folder has it, though another is less loaded', () => {
+  const load = loads({ 'linux-box': [0, 10], mac: [8, 10] });
+  assert.deepEqual(machineFor(shopOn('linux-box', 'mac'), 'mac', true, load), { host: 'mac', byHand: true });
+});
+
+test('a machine chosen by hand that lacks the folder gives way to the least loaded, which is not by hand', () => {
+  const load = loads({ 'linux-box': [5, 10], 'dev-box': [1, 10], mac: [0, 10] });
+  assert.deepEqual(machineFor(shopOn('linux-box', 'dev-box'), 'mac', true, load), { host: 'dev-box', byHand: false });
+});
+
+test('a machine that was only proposed is not kept for the next folder', () => {
+  const load = loads({ 'linux-box': [0, 10], mac: [8, 10] });
+  assert.deepEqual(machineFor(shopOn('linux-box', 'mac'), 'mac', false, load), { host: 'linux-box', byHand: false });
+});
+
+test('the target of a form is the place of its row on its machine, and none without a row or on another machine', () => {
+  const row = shopOn('linux-box', 'mac');
+  assert.deepEqual(placeOn(row, 'mac')?.target, { folder: '/home/mac/shop' });
+  assert.equal(placeOn(row, 'dev-box'), undefined);
+  assert.equal(placeOn(undefined, 'mac'), undefined);
+});
+
+// ---------------------------------------------------------------- the folder remembered
+
+const projects = (id: string, ...names: string[]) => machine(id, ...names.map((n) => holding(`/home/${id}/${n}`, 'shop')));
+
+test('the row of a machine and a target is the one where that machine opens it', () => {
+  const rows = launchFolders([projects('linux-box', 'projects', 'old'), machine('mac', loose('shop', '/Users/dev/shop'))], true);
+  assert.equal(rowOf(rows, 'linux-box', { folder: '/home/linux-box/old', sub: 'shop' })?.group, 'old');
+  assert.equal(rowOf(rows, 'mac', { temp: true })?.key, TEMP_KEY);
+  assert.equal(rowOf(rows, 'mac', { folder: '/home/linux-box/old', sub: 'shop' }), undefined);
+});
+
+test('a remembered folder is the row of the machine it was used on, among others of its name', () => {
+  const rows = launchFolders([projects('linux-box', 'projects', 'old')], false);
+  assert.equal(rememberedFolder(rows, { host: 'linux-box', target: { folder: '/home/linux-box/old', sub: 'shop' }, name: 'shop' })?.group, 'old');
+});
+
+test('a folder remembered on a machine without connection is found on another, which is proposed', () => {
+  const rows = launchFolders([offline('linux-box'), machine('mac', loose('shop', '/Users/dev/shop'))], false);
+  const row = rememberedFolder(rows, { host: 'linux-box', target: { folder: '/home/dev/shop' }, name: 'shop' });
+  assert.equal(row?.label, 'shop');
+  assert.equal(machineFor(row!, '', false, loads({})).host, 'mac');
+});
+
+test('a folder remembered by an earlier version, with no name, is found by the last part of its path', () => {
+  const rows = launchFolders([offline('linux-box'), machine('mac', loose('api', '/Users/dev/api'), loose('shop', '/Users/dev/code/shop'))], false);
+  assert.equal(rememberedFolder(rows, { host: 'linux-box', target: { folder: '/home/dev/shop' } })?.name, 'shop');
+  assert.equal(rememberedFolder(rows, { host: 'linux-box', target: { folder: '/home/dev/projects', sub: 'api' } })?.name, 'api');
+});
+
+test('the name remembered finds a folder that is called otherwise than its path, whatever its case', () => {
+  const rows = launchFolders([machine('mac', loose('shop', '/Users/dev/shop'), loose('Tienda', '/Users/dev/t'))], false);
+  assert.equal(rememberedFolder(rows, { host: 'linux-box', target: { folder: '/home/dev/shop' }, name: 'tienda' })?.name, 'Tienda');
+});
+
+test('of several rows of the remembered name, the one under the heading the folder was in comes first', () => {
+  const rows = launchFolders([projects('mac', 'old', 'projects')], false);
+  assert.equal(rememberedFolder(rows, { host: 'linux-box', target: { folder: '/home/linux-box/projects', sub: 'shop' }, name: 'shop' })?.group, 'projects');
+});
+
+test('the memory of the extension is looked up by the key of its folder', () => {
+  const rows = launchFolders([projects('linux-box', 'projects')], true);
+  assert.equal(rememberedFolder(rows, { host: 'linux-box', target: 'sub:/home/linux-box/projects\nshop' })?.name, 'shop');
+  assert.equal(rememberedFolder(rows, { host: 'mac', target: 'folder:/Users/dev/shop' })?.name, 'shop');
+  assert.equal(rememberedFolder(rows, { host: 'mac', target: TEMP_KEY })?.key, TEMP_KEY);
+  assert.equal(rememberedFolder(rows, { host: 'linux-box', target: '' }), undefined);
+});
+
+test('a remembered folder that no connected machine has leaves no folder chosen', () => {
+  const rows = launchFolders([machine('mac', loose('api', '/Users/dev/api'))], true);
+  assert.equal(rememberedFolder(rows, { host: 'linux-box', target: { folder: '/home/dev/shop' }, name: 'shop' }), undefined);
+  assert.equal(rememberedFolder(rows, { host: 'linux-box', target: { folder: '/home/dev/Carpeta temporal' } }), undefined);
+});
+
+test('a remembered temporary folder is found on any connected machine', () => {
+  const rows = launchFolders([offline('linux-box'), machine('mac')], true);
+  assert.equal(rememberedFolder(rows, { host: 'linux-box', target: { temp: true } })?.key, TEMP_KEY);
+});
+
+test('a remembered choice keeps the folder\'s name, and drops one that is not text', () => {
+  const target = { folder: '/home/ana/api' };
+  assert.deepEqual(storedTaskLaunch({ host: 'dev-box', target, name: 'api' }), { host: 'dev-box', target, name: 'api' });
+  for (const name of [7, '', null, {}]) assert.deepEqual(storedTaskLaunch({ host: 'dev-box', target, name }), { host: 'dev-box', target }, JSON.stringify(name));
+});
+
+// ---------------------------------------------------------------- what is being edited keeps its place
+
+const SAVED_SHOP = { host: 'mac', target: { folder: '/Users/dev/shop' } };
+
+test('a saved folder of a machine without connection is added to the row of its name, chosen by hand', () => {
+  const rows = launchFolders([machine('linux-box', holding('/home/dev/projects', 'shop')), offline('mac')], false, SAVED_SHOP);
+  assert.deepEqual(shown(rows), [['projects', 'shop']]);
+  const row = rowOf(rows, 'mac', SAVED_SHOP.target)!;
+  assert.deepEqual(row.places[1], { host: 'mac', hostName: 'mac', connected: false, target: SAVED_SHOP.target, path: '/Users/dev/shop' });
+  assert.deepEqual(machineFor(row, 'mac', true, loads({ 'linux-box': [0, 10], mac: [5, 10] })), { host: 'mac', byHand: true });
+});
+
+test('a machine without connection is not proposed while a connected one has the folder', () => {
+  const rows = launchFolders([offline('mac'), machine('linux-box', loose('shop', '/home/dev/shop'))], false, SAVED_SHOP);
+  assert.deepEqual(hostsOf(rows[0]!), ['mac', 'linux-box']);
+  assert.equal(leastLoaded(rows[0]!, loads({ mac: [0, 10], 'linux-box': [5, 10] })), 'linux-box');
+});
+
+test('a saved folder no connected machine has gets a row of its own, under its heading', () => {
+  const hosts = [machine('linux-box', loose('api', '/home/dev/api'), holding('/home/dev/old', 'blog')), offline('mac')];
+  const rows = launchFolders(hosts, false, { host: 'mac', target: { folder: '/Users/dev/old', sub: 'shop' } });
+  assert.deepEqual(shown(rows), [
+    ['old', 'blog'],
+    ['old', 'shop'],
+    ['Sueltas', 'api'],
+  ]);
+  assert.deepEqual(rows[1]!.places.map((p) => [p.host, p.connected, p.path]), [['mac', false, '/Users/dev/old/shop']]);
+  // A heading of its own goes before the loose folders, and a loose one after them.
+  assert.deepEqual(launchFolders(hosts, false, { host: 'mac', target: { folder: '/Users/dev/work', sub: 'shop' } }).map((r) => r.group), ['old', 'work', 'Sueltas']);
+  assert.deepEqual(shown(launchFolders(hosts, false, SAVED_SHOP)), [
+    ['old', 'blog'],
+    ['Sueltas', 'api'],
+    ['Sueltas', 'shop'],
+  ]);
+});
+
+test('a saved folder its connected machine no longer offers is kept under the name the machine has for it', () => {
+  const linux = machine('linux-box', loose('Tienda', '/home/dev/shop', { missing: true }), loose('api', '/home/dev/api'));
+  const rows = launchFolders([linux, machine('mac', loose('tienda', '/Users/dev/tienda'))], false, { host: 'linux-box', target: { folder: '/home/dev/shop' } });
+  assert.deepEqual(shown(rows), [
+    ['Sueltas', 'api · linux-box'],
+    ['Sueltas', 'tienda · 2 máquinas'],
+  ]);
+  assert.deepEqual(rows[1]!.places.map((p) => [p.host, p.connected, p.path]), [
+    ['linux-box', true, '/home/dev/shop'],
+    ['mac', true, '/Users/dev/tienda'],
+  ]);
+});
+
+test('a saved folder its machine now keeps elsewhere gets a second row, told apart by the path', () => {
+  const rows = launchFolders([machine('linux-box', loose('shop', '/srv/shop'))], false, { host: 'linux-box', target: { folder: '/home/dev/shop' } });
+  assert.deepEqual(rows.map((r) => r.label), ['shop · /srv/shop', 'shop · /home/dev/shop']);
+  assert.equal(new Set(rows.map((r) => r.key)).size, 2);
+});
+
+test('a saved place the list already has adds nothing, and its row moves to another machine', () => {
+  const hosts = [machine('linux-box', loose('shop', '/home/dev/shop')), machine('mac', loose('shop', '/Users/dev/code/shop'))];
+  const saved = { host: 'linux-box', target: { folder: '/home/dev/shop' } };
+  const rows = launchFolders(hosts, false, saved);
+  assert.deepEqual(rows, launchFolders(hosts, false));
+  assert.deepEqual(placeOn(rowOf(rows, saved.host, saved.target), 'mac')?.target, { folder: '/Users/dev/code/shop' });
+});
+
+test('a saved temporary folder keeps its machine without connection, also with no machine connected', () => {
+  const saved = { host: 'mac', target: { temp: true as const } };
+  const rows = launchFolders([offline('mac'), machine('linux-box')], true, saved);
+  assert.deepEqual(rows[0]!.places.map((p) => [p.host, p.connected]), [['mac', false], ['linux-box', true]]);
+  assert.deepEqual(launchFolders([offline('mac')], true, saved).map((r) => [r.label, hostsOf(r)]), [['Carpeta temporal', ['mac']]]);
+  // A form that offers no temporary folder gets no row for one.
+  assert.deepEqual(launchFolders([offline('mac')], false, saved), []);
+});
+
+test('a saved place on a machine the panel no longer has is named by its id', () => {
+  const rows = launchFolders([machine('linux-box', loose('api', '/home/dev/api'))], false, { host: 'old-box', target: { folder: '/srv/shop' } });
+  assert.deepEqual(rowOf(rows, 'old-box', { folder: '/srv/shop' })?.places.map((p) => [p.hostName, p.connected]), [['old-box', false]]);
+});
+
+// ---------------------------------------------------------------- the folders missing from the list
+
+test('the machines without connection are named, and why their folders are not listed', () => {
+  const hosts = [machine('linux-box', loose('api', '/home/dev/api')), offline('mac')];
+  assert.deepEqual(missingFolders(hosts), [{ host: 'mac', name: 'mac', reason: 'offline' }]);
+  assert.deepEqual(folderNotes(hosts), ['No se listan las carpetas de mac porque no está conectada.']);
+  assert.deepEqual(folderNotes([...hosts, host({ id: 'dev-box', name: 'dev-box', status: 'connecting' })]), ['No se listan las carpetas de mac y dev-box porque no están conectadas.']);
+});
+
+test('a connected machine whose folders could not be read is named with the reason', () => {
+  const hosts = [host({ id: 'linux-box', name: 'linux-box', foldersError: 'La máquina no ha contestado a tiempo' }), machine('mac', loose('api', '/Users/dev/api'))];
+  assert.deepEqual(missingFolders(hosts), [{ host: 'linux-box', name: 'linux-box', reason: 'unread', error: 'La máquina no ha contestado a tiempo' }]);
+  assert.deepEqual(folderNotes(hosts), ['No se han podido leer las carpetas de linux-box: La máquina no ha contestado a tiempo']);
+});
+
+test('with no folder on any connected machine the note says so and where they are added', () => {
+  const hosts = [machine('linux-box'), machine('mac', loose('shop', '/Users/dev/shop', { missing: true }))];
+  assert.deepEqual(folderNotes(hosts), ['Ninguna máquina conectada tiene carpetas: añádelas en Ajustes › Carpetas.']);
+  assert.deepEqual(folderNotes(hosts, 'Ajustes › Carpetas de twb'), ['Ninguna máquina conectada tiene carpetas: añádelas en Ajustes › Carpetas de twb.']);
+});
+
+test('a machine read with no folder is named when another could not be read', () => {
+  const unread = host({ id: 'linux-box', name: 'linux-box', foldersError: 'sin acceso' });
+  assert.deepEqual(folderNotes([unread, machine('mac')]), [
+    'No se han podido leer las carpetas de linux-box: sin acceso',
+    'mac no tiene carpetas: añádelas en Ajustes › Carpetas.',
+  ]);
+  assert.deepEqual(folderNotes([unread]), ['No se han podido leer las carpetas de linux-box: sin acceso']);
+});
+
+test('with no machine connected the note says only that', () => {
+  assert.deepEqual(folderNotes([offline('mac'), offline('linux-box')]), ['Ninguna máquina está conectada ahora mismo.']);
+  assert.deepEqual(folderNotes([]), ['Ninguna máquina está conectada ahora mismo.']);
+});
+
+test('with every machine connected, read and with folders, nothing is said', () => {
+  const hosts = [machine('linux-box', loose('api', '/home/dev/api')), machine('mac')];
+  assert.deepEqual(missingFolders(hosts), []);
+  assert.deepEqual(folderNotes(hosts), []);
 });

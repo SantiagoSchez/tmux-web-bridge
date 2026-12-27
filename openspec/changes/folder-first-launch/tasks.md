@@ -1,0 +1,99 @@
+# Tasks
+
+## 1. Create the branch
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create `feature/folder-first-launch` from `master` in its own worktree with `/ka:git-worktree create`. There is no GitHub issue: the owner asked for it in the chat
+
+## 2. Review the existing tests
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read `server/src/launch-choices.test.ts`, `new-space.test.ts`, `space-list.test.ts`, `actions.test.ts` (the space name of a folder), `board-rules.test.ts` (the load) and `browser-extension/src/logic.test.ts`, and write one line per file under this task: up to date, or updated in this change
+  - `launch-choices.test.ts`: updated in this change (one machine's choices give way to the merged list)
+  - `new-space.test.ts`: up to date (its merging is reused as it is)
+  - `space-list.test.ts`: updated in this change (the scheduling machine goes away)
+  - `actions.test.ts`: updated in this change (it reads the open mark of the old folder list)
+  - `board-rules.test.ts`: up to date (the load and its texts do not change)
+  - `browser-extension/src/logic.test.ts`: updated in this change (the folder list, the keys and the memory)
+
+## 3. The folder list, the proposal and the memory (shared)
+
+- [x] 3.1 Delegate this group to `ka-developer`: layer `server`, tasks 3.2 to 3.5, `design.md` (D1 to D5) and the spec delta `launch-place`
+- [x] 3.2 In `shared/launch-choices.ts`, test-first, `launchFolders`: the rows of every connected machine merged as «Nuevo espacio» does, the labels with one machine and with several, the folders gone and the empty headings left out, «Carpeta temporal» first. Verify with `server/src/launch-choices.test.ts`, each scenario of «Launch forms choose the folder first» in a test of its own
+- [x] 3.3 `leastLoaded` and `machineFor`, test-first: the share of the limit, both tie-breaks, a load not known, a machine over its limit, the machine chosen by hand with and without the folder. Verify with the same file
+- [x] 3.4 `rememberedFolder` and the `name` of `TaskLaunchMemory`, test-first: the machine's own folder, another machine by name, a memory from before without `name`, the temporary folder, a folder nobody has. Verify with the same file
+- [x] 3.5 The place of what is being edited when its machine or its folder is missing (D5), and the machines whose folders are missing with their reason, test-first. Verify with the same file
+- [x] 3.6 Commit the group with `/ka:commit` once `launch-choices.test.ts` and `new-space.test.ts` pass. This commit carries the change's artifacts
+
+## 4. The forms of the panel (web)
+
+- [ ] 4.1 Delegate this group to `ka-developer`: layers `web` and `server` (`shared/space-list.ts` and its test), tasks 4.2 to 4.5, `design.md` (D2, D5, D6, D7) and the spec deltas `launch-place`, `task-board`, `work-item-explorer`, `task-queue` and `scheduled-messages`
+- [ ] 4.2 `useLaunchFields` and `LaunchPlaceFields`: the folder, then the machines that have it with their load, the path and the live count under the field, and the note on the folders missing. Verify with `pnpm --filter web typecheck` and in 6.1
+- [ ] 4.3 `TaskForm` and `NewTask`: the memory without the machine, the draft, the first folder of «Nueva tarea» and an edited task keeping its place. Verify in 6.1
+- [ ] 4.4 `Automations` and `Scheduled`: the new fields, an edited one keeping its place, and the scheduling form opening with nothing chosen and suggesting times once there is a machine. Remove `schedulingMachine` and its tests. Verify with `server/src/space-list.test.ts` and in 6.1
+- [ ] 4.5 Remove the options of the hook that nothing uses any more (D5) and verify with a search that none is left
+- [ ] 4.6 Commit the group with `/ka:commit` once the tests it touched and the typecheck of `web` pass
+
+## 5. The extension's dialog (browser-extension)
+
+- [ ] 5.1 Delegate this group to `ka-developer`: layers `browser-extension` and `server` (`shared/`), tasks 5.2 to 5.4, `design.md` (D1 to D4, D7) and the spec deltas `launch-place` and `browser-extension`
+- [ ] 5.2 The dialog asks for the folder, then the machine, with its load, its path and the note on the folders missing; the agent and the branches follow the place. Verify with `browser-extension/src/logic.test.ts` for what is logic and in 6.2
+- [ ] 5.3 `PlaceMemory` with `name`, read from earlier versions, and the machine no longer proposed from it. Verify with `logic.test.ts`, test-first
+- [ ] 5.4 Remove `folderGroups` and `folderTarget` of `shared/launch.ts`, and `folderChoices` and `choiceTarget` of `shared/launch-choices.ts`, with their re-exports and tests, keeping in `actions.test.ts` what it checks about the space's name. Verify with a search that nothing uses them
+- [ ] 5.5 Commit the group with `/ka:commit` once `logic.test.ts`, `launch-choices.test.ts`, `actions.test.ts` and both typechecks pass
+
+## 6. Check on real screens
+
+- [ ] 6.1 With a hub of its own (its data folder, port and `TMUX_TMPDIR`), two machines that share some folders and one without connection: go through the scenarios of `launch-place` in the four forms of the panel, at 1280 px and at 360 px, and write the result under this task
+- [ ] 6.2 With the same hub and the extension built from the branch in Chrome: the dialog on a card, with a memory saved by the released version, and against a hub that gives no loads. Write the result under this task
+- [ ] 6.3 Fix what they show, test-first where it is logic, and commit with `/ka:commit` once the tests touched pass; with nothing to fix, say so here
+
+## 7. Run tests, typecheck and lint
+<!-- ka-step: 4 -->
+
+- [ ] 7.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify they pass
+- [ ] 7.2 Run `pnpm --filter web typecheck` and verify it passes
+- [ ] 7.3 Run `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck`, and verify they pass
+- [ ] 7.4 Run `ka pr-check --before-review` and fix every failure
+
+## 8. Update the documentation and the changelog
+<!-- ka-step: 5 -->
+
+- [ ] 8.1 With `/ka:update-docs`, bring the standards of `server`, `web` and `browser-extension` and the READMEs that describe the dialog up to date with the new order and the functions that went away
+- [ ] 8.2 Add the changelog entry with `/ka:changelog`
+- [ ] 8.3 Commit the group with `/ka:commit`
+
+## 9. Review loop
+<!-- ka-step: 6 -->
+
+- [ ] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [ ] 9.2 Run `/ka:adversarial-review folder-first-launch`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+- [ ] 9.3 Open the pull request with `/ka:commit --pr`
+- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+
+## 10. Update the feature catalogue
+<!-- ka-step: 7 -->
+
+- [ ] 10.1 Run `/ka:update-features folder-first-launch` and verify `ka features-check --strict` exits 0
+- [ ] 10.2 Run the test commands of `server` and `browser-extension` and commit with `/ka:commit` once they pass
+
+## 11. Green E2E pipeline run
+<!-- ka-step: 8 -->
+
+- [ ] 11.1 The project has no E2E suite; this step does not apply
+
+## 12. Human review
+<!-- ka-step: 9 -->
+
+- [ ] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 12.2 Ask the owner who reviews the pull request and record the answer
+
+## 13. features-check before the archive
+<!-- ka-step: 10 -->
+
+- [ ] 13.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+
+## Workflow follow-up
+
+- After the approval: `openspec archive folder-first-launch -y`, `ka pr-check --archived`, commit the archive moves, merge with squash, the harness feedback and the post-merge actions.
+- Then, in the email client's own repository, its dialog with the same rules.
