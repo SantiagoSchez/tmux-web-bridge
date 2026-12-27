@@ -34,7 +34,7 @@
   - That Mac has no Copilot CLI. The new cases on macOS, run on their own: the previous code fails 13 of 18, the five states of Copilot CLI among them; the branch's code fails one, «just opened», because tmux named the fake `copilot`, a link to bash, `bash`
 - [x] 4.4 Make the fake agents of the new cases copies of bash instead of links, run the new cases again on macOS and write the result under this task
   - The 18 checks of both blocks pass on macOS with the branch's code and Homebrew's bash 5.2. A copy of the system's `/bin/bash` is killed there (exit 137), so without another bash the fake agents do not start
-  - The rest of `scripts/test-window-title.sh` stops before the new cases on macOS, with the previous code as with the branch's: links to `sleep`, the linked `/tmp` and `"$title»"` in a UTF-8 locale. It is older than this change and stays out of it
+  - The rest of `scripts/test-window-title.sh` stops before the new cases on macOS, with the previous code as with the branch's: links to `sleep`, the linked `/tmp` and `"$title»"` in a UTF-8 locale. It is older than this change, and is fixed in «Fix of round 2»
 
 ## Fix of round 2
 
@@ -42,8 +42,10 @@
 - [x] F1.2 In `scripts/test-window-title.sh`: the physical path of the test folder, the fake agents as copies of bash with a check at the start that such a copy runs, and no `set -e` stop on a check that fails. Verify it passes on Linux
 - [x] F1.3 Put braces around every variable followed by a character that is not ASCII in `host-kit/*.sh` and `scripts/test-*.sh`. Verify none is left
 - [x] F1.4 Write in `host-kit-standards.md` what these faults teach: braces before a character that is not ASCII, and fake programs as copies
-- [ ] F1.5 Run the whole script on macOS through the agent on the owner's Mac, bring back what it had to change there, and write the result under this task
-- [ ] F1.6 Commit the group with `/ka:commit` once the test command of `host-kit` passes
+- [x] F1.5 Run the whole script on macOS through the agent on the owner's Mac, bring back what it had to change there, and write the result under this task
+  - macOS 27.2.1, tmux 3.8, Homebrew's bash 5.2.37, at 517f519: exit 0, 640 checks pass and none fails, twice in a row (about 290 s each). Nothing had to change there.
+  - `test-agent.sh`, `test-native-host.sh` and `test-statusline.sh` exit 0 there. `test-spaces.sh` does not: one check fails (`/tmp` against `/private/tmp`) and it stops when its tmux client does not connect, in «Los atajos de host-kit/tmux.conf para un espacio nuevo». It is outside R2-01 and stays as it is.
+- [x] F1.6 Commit the group with `/ka:commit` once the test command of `host-kit` passes
 
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

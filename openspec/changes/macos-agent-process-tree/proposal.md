@@ -32,5 +32,5 @@ None.
 
 ## Impact
 
-- Layer `host-kit`: `host-kit/lib.sh` (`tree_runs`), `host-kit/tmux-window-title.sh` (`copilot_session`) and `scripts/test-window-title.sh`.
+- Layer `host-kit`: `host-kit/lib.sh` (`tree_runs`), `host-kit/tmux-window-title.sh` (`copilot_session`), the error messages of `host-kit/twb-agent.sh` and `host-kit/twb-native-host.sh`, `scripts/test-window-title.sh` and `scripts/test-spaces.sh`.
 - Machines get the fix when their kit is updated to the release that holds it. The hub needs nothing.

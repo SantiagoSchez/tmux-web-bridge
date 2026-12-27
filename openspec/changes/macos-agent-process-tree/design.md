@@ -47,9 +47,9 @@ The fault only shows on macOS, and there `scripts/test-window-title.sh` stopped 
 - **A fake agent is a copy of a program, not a link.** tmux on macOS names a pane's command after the file a link points to, so an `agy` linked to `sleep` is `sleep`. macOS also kills a copy of its own binaries (`/bin/bash`, `/bin/sleep`), so the copy is of the `bash` first in the `PATH`, which has to be one installed apart, as tmux is. When that copy does not start, the script says so at the beginning and stops, instead of failing case by case.
 - **The test folder is used by its physical path**, as the host-kit standards already ask: `/tmp` is a link there.
 - **A variable followed by a character that is not ASCII takes braces** (`${title}»`). In a UTF-8 locale, macOS's Bash takes the first byte of the character as part of the name, and `set -u` ends the script. The kit's scripts have the same fault in two error messages, fixed with it.
-- **A command whose exit code is not 0 on purpose or by a failure does not end the script** under `set -e`: the check reports it and the rest runs.
+- **A command that fails does not end the script**: its cases run without `set -e`, the command counts as a failed check and the rest run.
 
-What only shows on a Mac is found there: an agent on the owner's Mac runs the script and hands back what is left.
+What only shows on a Mac is found there: an agent on the owner's Mac runs the script and hands back what is left. `scripts/test-spaces.sh` does not finish there either, for causes of its own that are older than this change; it does not guard this fault and stays out.
 
 Alternative: a separate issue. The owner asked for it here.
 
