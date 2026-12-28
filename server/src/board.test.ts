@@ -1224,7 +1224,7 @@ test(
 );
 
 test(
-  '«Hecha» ends a session, and only one whose window is still open goes back to Doing',
+  '«Marcar como hecha» ends a session, and only one whose window is still open goes back to Doing',
   withDir(async (dir) => {
     const r = rig(dir);
     await poll(r, agentIn('@1'));

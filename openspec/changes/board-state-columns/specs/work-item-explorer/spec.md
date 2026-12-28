@@ -27,6 +27,7 @@ The search field of the explorer SHALL filter the items by title or by number in
 ### Requirement: The explorer shows each card or issue with its details
 
 Opening a board or a repository SHALL show its open cards or issues as a board of columns: a Trello board's open lists in their order, or a GitHub repository's open issues, without pull requests, in a column per label, alphabetically, with an issue in the column of each of its labels and a last «Sin etiqueta» column. Each item SHALL show its title, its number, its labels, its assignees or members, the first lines of its description, and when it was last updated.
+
 #### Scenario: A board's lists as columns
 
 - **GIVEN** the board «Producto» with the lists «Ideas», «Por hacer» and «Hecho»
