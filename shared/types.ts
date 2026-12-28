@@ -1752,7 +1752,8 @@ export type ServerMessage =
   /** The scheduled messages, pending and the results of the last 7 days (on connect, and after every change). */
   | { t: 'scheduled'; list: ScheduledMessage[] }
   /** The tasks of the «Tareas» board, in the order they were added (on connect, and after every change). */
-  | { t: 'tasks'; tasks: BoardTask[] }
+  /** `now`: the hub's time, by which a device reads the times of the tasks by its own clock. */
+  | { t: 'tasks'; tasks: BoardTask[]; now: number }
   /** code: what kind of failure, when the panel can do something about it ('needsLogin'). */
   | { t: 'result'; id: number; ok: boolean; error?: string; code?: string; data?: unknown };
 

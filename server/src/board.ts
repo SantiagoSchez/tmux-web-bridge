@@ -210,6 +210,9 @@ export class TaskBoard extends EventEmitter {
   private tasks: BoardTask[] = [];
   private timer: NodeJS.Timeout | null = null;
   private looks: NodeJS.Timeout | null = null;
+  /** The look for when a change a card waits for has lasted its second (placeCards). */
+  private settling: NodeJS.Timeout | null = null;
+  private stopped = false;
   /** Since when each task's window has had no agent (agentGone), by its id: kept in memory, so a hub that restarts counts again. */
   private readonly gone = new Map<string, number>();
   /** Where each task's card is, and the change it waits for, by its id (placeCards). */
@@ -260,6 +263,7 @@ export class TaskBoard extends EventEmitter {
 
   /** Checks every 20 s, and looks at the machines every 5 s; the first of each is one interval after the start, once the machines have had their first poll. */
   start(): void {
+    this.stopped = false;
     this.timer ??= setInterval(() => void this.check(), TICK_MS);
     this.looks ??= setInterval(() => void this.look(), LOOK_MS);
   }
@@ -269,6 +273,8 @@ export class TaskBoard extends EventEmitter {
     if (this.looks) clearInterval(this.looks);
     this.timer = null;
     this.looks = null;
+    this.stopped = true;
+    this.lookAgain(undefined);
   }
 
   get list(): BoardTask[] {
@@ -304,7 +310,8 @@ export class TaskBoard extends EventEmitter {
   /**
    * Keeps in each task the column its card is in and since when (`moved`, design D18), as a browser
    * that had heard all the hub knows would show it: a change counts once it has lasted a second, from
-   * when it was first seen, and a later look confirms one that no new poll does.
+   * when it was first seen, and the hub looks again then, so that its time reaches the browsers about
+   * when their cards move.
    */
   private placeCards(): void {
     const at = this.now;
@@ -323,8 +330,16 @@ export class TaskBoard extends EventEmitter {
     // First, a change that lasted its second, though the state may ask for another column by now.
     const lasted = settleColumns(was, new Map([...was].map(([id, c]) => [id, c.next?.column ?? c.column])), inUse, at).settled;
     this.record(was, lasted, at);
-    this.cards = settleColumns(lasted, asked, inUse, at).settled;
+    const next = settleColumns(lasted, asked, inUse, at);
+    this.cards = next.settled;
     this.record(lasted, this.cards, at);
+    this.lookAgain(next.lookAt === undefined ? undefined : next.lookAt - at);
+  }
+
+  /** Sets the one look that waits for a change, in place of the one there was; none once stopped. */
+  private lookAgain(ms: number | undefined): void {
+    if (this.settling) clearTimeout(this.settling);
+    this.settling = ms === undefined || this.stopped ? null : setTimeout(() => this.saveChanges(JSON.stringify(this.tasks)), ms).unref();
   }
 
   /** Writes in each task whose card got to another column that column and when: `before` and `after` are two looks of settleColumns. */

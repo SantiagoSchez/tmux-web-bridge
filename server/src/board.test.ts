@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { test } from 'node:test';
+import { mock, test } from 'node:test';
 import type { QueueMachine } from '../../shared/board.js';
 import type { BoardTask, ExtLaunchRequest, ExtLaunchResult, HostInfo, PaneInfo, PaneState, TaskLink, TaskOrigin, TaskSettings, WindowInfo } from '../../shared/types.js';
 import { BoardError, parseTaskEdit, parseTaskRequest, TaskBoard, type BoardDeps } from './board.js';
@@ -119,8 +119,13 @@ function rig(dir: string, over: { trelloReady?: boolean; githubReady?: boolean; 
       },
     },
   };
-  return { board: new TaskBoard(dir, deps), dir, launched, calls, settings, machines, clock, fail, snapshots, pane, during };
+  const board = new TaskBoard(dir, deps);
+  rigged.push(board);
+  return { board, dir, launched, calls, settings, machines, clock, fail, snapshots, pane, during };
 }
+
+/** The boards of the test under way, stopped with it: one that waits for a change would look again once its folder is gone. */
+const rigged: TaskBoard[] = [];
 
 function withDir(fn: (dir: string) => Promise<void>): () => Promise<void> {
   return async () => {
@@ -128,6 +133,7 @@ function withDir(fn: (dir: string) => Promise<void>): () => Promise<void> {
     try {
       await fn(dir);
     } finally {
+      for (const board of rigged.splice(0)) board.stop();
       rmSync(dir, { recursive: true, force: true });
     }
   };
@@ -1683,6 +1689,46 @@ test(
     assert.deepEqual(movedOf(r), { column: 'resting', at: seen });
     await r.board.move(only(r).id, 'done');
     assert.deepEqual(movedOf(r), { column: 'done', at: r.clock.now });
+  }),
+);
+
+test(
+  'the hub records a change as soon as it has lasted its second, with no new poll, and nothing once stopped',
+  withDir(async (dir) => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    try {
+      const r = rig(dir);
+      const later = (ms: number) => {
+        r.clock.now += ms;
+        mock.timers.tick(ms);
+      };
+      let changes = 0;
+      await poll(r, showing('busy'));
+      const started = r.clock.now;
+      later(60_000);
+      await poll(r, showing('question'));
+      const asked = r.clock.now;
+      r.board.on('change', () => changes++);
+      later(999);
+      assert.deepEqual([movedOf(r), changes], [{ column: 'working', at: started }, 0]);
+      later(1);
+      assert.deepEqual([movedOf(r), changes], [{ column: 'needsOwner', at: asked }, 1]);
+      assert.deepEqual(saved(sessionsFile(dir)), r.board.list);
+      // Answered three seconds after it was asked: both changes are recorded.
+      later(2_000);
+      await poll(r, showing('busy'));
+      const answered = r.clock.now;
+      later(1_000);
+      assert.deepEqual(movedOf(r), { column: 'working', at: answered });
+      later(60_000);
+      await poll(r, showing('question'));
+      r.board.stop();
+      const told = changes;
+      later(5_000);
+      assert.deepEqual([movedOf(r), changes], [{ column: 'working', at: answered }, told]);
+    } finally {
+      mock.timers.reset();
+    }
   }),
 );
 

@@ -1,11 +1,14 @@
 import { computed, effect, signal } from '@preact/signals';
 import { boardOrder, DEFAULT_TASK_SETTINGS, LAUNCHING_MS, machineLoad, paneKey, queuePlaces as placesInQueue, stepWaiting, taskState, taskWindow, waitsForOwner, withAnswered, withLaunching, type SettledColumn, type TaskStatus } from '../../shared/board';
 import type { BoardTask, TaskQuestion } from '../../shared/types';
-import { hosts, hubSettings, taskDetail, tasks } from './state';
+import { hosts, hubAhead, hubSettings, taskDetail, tasks } from './state';
 
 // The board as it stands now: each task's state and the order of its cards, by the rules of
 // shared/board.ts, and the detail that is open over it. The header, the columns, the tabs and the
 // detail read it from here.
+
+/** The hub's clock, which the times of the tasks are by. */
+const hubNow = () => Date.now() + hubAhead.peek();
 
 /** Changes when a launch is no longer recent (withLaunching): nothing from the hub says so. */
 const launchOver = signal(0);
@@ -16,7 +19,7 @@ const launchOver = signal(0);
  */
 export const paneStates = computed(() => {
   void launchOver.value;
-  const now = Date.now();
+  const now = hubNow();
   return new Map(tasks.value.map((t) => [t.id, withLaunching(t, taskState(t, machineOf(t)), now)]));
 });
 
@@ -29,7 +32,7 @@ effect(() => {
   const states = paneStates.value;
   clearTimeout(launchTimer);
   const ends = tasks.peek().flatMap((t) => (t.column === 'doing' && states.get(t.id)?.state === 'launching' ? [t.doingAt! + LAUNCHING_MS] : []));
-  if (ends.length) launchTimer = setTimeout(() => launchOver.value++, Math.min(...ends) - Date.now());
+  if (ends.length) launchTimer = setTimeout(() => launchOver.value++, Math.min(...ends) - hubNow());
 });
 
 /** How long an answered task is left out of who waits while nothing says that its agent took the answer. */

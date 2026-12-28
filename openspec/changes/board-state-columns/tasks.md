@@ -131,6 +131,15 @@
 - [x] 7h.3 R6-02: D18 says which time a task whose mark outlived its question has until the mark changes.
 - [x] 7h.4 Run the test commands of group 8 and commit with `/ka:commit`.
 
+## 7i. Fix of round 7
+
+- [x] 7i.1 Delegate this group to `ka-developer`: findings R7-01, R7-02 and R7-03, layers server and web, tasks 7i.2 to 7i.5, `design.md` (D18) and the spec deltas.
+- [x] 7i.2 R7-01, R7-02, R7-03, test first in `board-rules.test.ts`: the place of a card is the hub's time for its column or, with none, the time the device saw the change, in the hub's clock; 50 cards at once, a card in use whose first time comes meanwhile, and a menu closed before the hub's time comes all end in the hub's order.
+- [x] 7i.3 Test first, in the board's own test: the hub records a change as soon as it has lasted its second, with no new poll.
+- [x] 7i.4 The message with the tasks carries the hub's time. Audit of the payload: every producer and consumer of the `tasks` message is listed and updated.
+- [x] 7i.5 Check in Chrome at 1440 and 390 px, and start the hub until it is ready: the jump lands on top and stays there when the hub's time comes, also with the device's clock an hour off.
+- [x] 7i.6 Run the test commands of group 8 and commit with `/ka:commit`.
+
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

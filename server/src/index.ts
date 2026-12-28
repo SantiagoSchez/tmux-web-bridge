@@ -702,7 +702,7 @@ const board = new TaskBoard(config.dataDir, {
   },
 });
 board.on('change', (tasks: BoardTask[]) => {
-  broadcast({ t: 'tasks', tasks });
+  broadcast({ t: 'tasks', tasks, now: Date.now() });
   // A task added, edited, moved or removed may free a place in the queue.
   void board.check();
 });
@@ -751,7 +751,7 @@ app.get('/ws', { websocket: true }, (ws, req) => {
   send(ws, { t: 'activity', events: activity.list.slice(0, 400) });
   send(ws, { t: 'scratchpads', pads: scratchpads.pads });
   send(ws, { t: 'scheduled', list: scheduled.list });
-  send(ws, { t: 'tasks', tasks: board.list });
+  send(ws, { t: 'tasks', tasks: board.list, now: Date.now() });
   send(ws, { t: 'agentMessages', list: awaitingOwner() });
   send(ws, { t: 'agentRules', rules: agentRules.list });
   send(ws, { t: 'openNotices', ...push.openNotices() });

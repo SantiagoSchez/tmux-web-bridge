@@ -1,15 +1,16 @@
 import { computed, effect, signal, untracked } from '@preact/signals';
 import { boardColumn, cardTime, paneKey, settleColumns, type SettledColumn } from '../../shared/board';
 import { beforeCardsMove } from './boardJump';
-import { dialog, tasks } from './state';
+import { dialog, hubAhead, tasks } from './state';
 import { shownCards, taskStates } from './taskBoard';
 import { draftsOf } from './taskDrafts';
 import { taskQuestions } from './taskReplies';
 
 // Where each card of the board is shown: a change of state moves it once it has lasted, and never
-// while the card is in use (design D5, settleColumns), and its place in the column is fixed when it
-// gets there, or when the hub says it went and came back (design D18). Kept for every task while the
-// panel is open, so a card whose machine stops answering stays where it was.
+// while the card is in use (design D5, settleColumns), and its place in the column is the time the
+// hub says it got there or, until then, the time this device saw it, by the hub's clock (design D18).
+// Kept for every task while the panel is open, so a card whose machine stops answering stays where
+// it was.
 
 /** The task whose card a press is on. */
 const pressed = signal<string | null>(null);
@@ -73,7 +74,7 @@ effect(() => {
   const previous = settled;
   const times = new Map(tasks.value.map((t) => [t.id, cardTime(t)]));
   const at = Date.now();
-  const next = settleColumns(previous, now, inUse.value, at, times);
+  const next = settleColumns(previous, now, inUse.value, at, times, hubAhead.peek());
   settled = next.settled;
   clearTimeout(timer);
   if (next.lookAt !== undefined) timer = setTimeout(() => due.value++, next.lookAt - Date.now());

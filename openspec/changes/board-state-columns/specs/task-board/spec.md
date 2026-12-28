@@ -169,6 +169,12 @@ Every column SHALL show on top the last card that got to it, new on the board or
 
 A device that opens the board SHALL show each column with the cards and the order the hub remembers, also after the hub starts again and for a machine that does not answer.
 
+#### Scenario: A device with a wrong clock
+
+- **GIVEN** a phone whose clock is an hour slow
+- **WHEN** a task of «En reposo» goes to «Trabajando», and another one a while later
+- **THEN** the last one is on top on the phone, as on the computer
+
 #### Scenario: The board opened with a machine down
 
 - **GIVEN** a task of «linux-box» in «Te esperan», between two of «dev-box», and «linux-box» does not answer any more

@@ -174,6 +174,8 @@ export const sheet = signal<'connections' | 'settings' | 'activity' | null>(null
 
 /** The tasks of the «Tareas» board (from the hub), in every column. */
 export const tasks = signal<BoardTask[]>([]);
+/** What the hub's clock is ahead of this device's, as heard with the tasks (design D18). */
+export const hubAhead = signal(0);
 
 /** A board or a repository opened in the explorer of the «Tareas» board. */
 export type ExplorerPlace = { kind: 'trello'; board: TrelloBoard } | { kind: 'github'; repo: GitHubRepo };
