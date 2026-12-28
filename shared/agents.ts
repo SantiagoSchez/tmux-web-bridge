@@ -110,6 +110,8 @@ export interface AgentProvider {
    * owner: what tells whether it still shows the same. Absent: nothing moves.
    */
   steady?(screen: string): string;
+  /** The time it counts down inside a question, which is no part of what is asked. Absent: it counts none. */
+  countdown?: Countdown;
   /**
    * The `send-keys` arguments that pick the option `key` of a menu `parseChoices` read: without it, the
    * key itself, the option's number. An agent whose menu takes no number moves its cursor there and accepts.
@@ -134,6 +136,14 @@ export interface AgentProvider {
   messages: boolean;
   /** It makes a worktree itself (`--worktree`): when false, the hub prepares the worktree and the agent starts in it. */
   worktrees: boolean;
+}
+
+/** The sentence of a question where its agent says how long is left to answer it. */
+export interface Countdown {
+  /** A screen without styles, or a menu's identity, less that time and how its sentence wraps, which its length changes. */
+  without(text: string): string;
+  /** A menu's identity with the sentence as a screen without styles, read later, says it: as it was when that screen says none. */
+  update(identity: string, screen: string): string;
 }
 
 /** How the cursor is taken off a menu's field: the keys, and whether a screen shows them done. */

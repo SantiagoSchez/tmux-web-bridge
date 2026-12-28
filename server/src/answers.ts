@@ -73,9 +73,12 @@ interface Seen {
   pages: TaskQuestionPages | null;
 }
 
-/** What ties an answer to its menu: its text can be longer than a push takes. */
-export function fingerprintOf(prompt: ChoicePrompt): string {
-  return createHash('sha256').update(prompt.identity).digest('hex');
+/**
+ * What ties an answer to its menu: its text can be longer than a push takes. The time the agent counts
+ * down in it is left out, so it stays the same one while it waits.
+ */
+export function fingerprintOf({ agent, prompt }: Asked): string {
+  return createHash('sha256').update(agent.countdown?.without(prompt.identity) ?? prompt.identity).digest('hex');
 }
 
 /** The menu of a screen, as its agent draws it, or null. */
@@ -92,7 +95,7 @@ function seenOn(agent: AgentProvider, screen: string, published: string): Seen |
 }
 
 /** What tells what a screen asks from what another one does. */
-const tellsApart = (seen: Seen | null | undefined) => seen && `${seen.asked && fingerprintOf(seen.asked.prompt)} ${seen.pages && `${seen.pages.fingerprint} ${seen.pages.at}`}`;
+const tellsApart = (seen: Seen | null | undefined) => seen && `${seen.asked && fingerprintOf(seen.asked)} ${seen.pages && `${seen.pages.fingerprint} ${seen.pages.at}`}`;
 
 /** The menu a pane shows as its agent draws it, or null. */
 export async function readQuestion(exec: TmuxExec, pane: Pick<PaneInfo, 'id' | 'agent' | 'agentMark' | 'state'>): Promise<Asked | null> {
@@ -113,10 +116,21 @@ export async function refuseCut(exec: TmuxExec, pane: Pick<PaneInfo, 'id' | 'age
 
 const ANSI = /\x1b(?:\[[0-9;:?]*[A-Za-z]|\][^\x07\x1b]*(?:\x07|\x1b\\)|.)/g;
 
-/** A screen as it is compared to know whether its pane still shows the same: no styles, no trailing blanks, nothing that moves by itself. */
+/** The rows of a screen: no styles, no trailing blanks. */
+const textOf = (screen: string) => screen.replace(ANSI, '').split('\n').map((row) => row.trimEnd()).join('\n').trimEnd();
+
+/** A screen as it is compared to know whether its pane still shows the same: its text, less what moves by itself. */
 function still(agent: AgentProvider, screen: string): string {
-  const rows = screen.replace(ANSI, '').split('\n').map((row) => row.trimEnd()).join('\n').trimEnd();
+  const rows = textOf(screen);
   return agent.steady?.(rows) ?? rows;
+}
+
+/** What a kept reading asks, with the time left as the screen of its pane says it now: that changes without another reading. */
+function asOf(seen: Seen | null, screen: string): Seen | null {
+  const asked = seen?.asked;
+  if (!asked?.agent.countdown) return seen;
+  const identity = asked.agent.countdown.update(asked.prompt.identity, textOf(screen));
+  return { ...seen!, asked: { ...asked, prompt: { ...asked.prompt, identity } } };
 }
 
 /**
@@ -311,7 +325,7 @@ export async function answerQuestion(
   if (pane.inMode) throw new BoardError(COPY_MODE, 409);
   const asked = await readQuestion(exec, pane);
   if (!asked) await refuseCut(exec, pane, room);
-  if (!asked || fingerprintOf(asked.prompt) !== answer.fingerprint) throw new BoardError(GONE, 409);
+  if (!asked || fingerprintOf(asked) !== answer.fingerprint) throw new BoardError(GONE, 409);
   const { agent, prompt } = asked;
   const text = pasteSafe(answer.text ?? '').trim();
   const options = new Set(answer.options);
@@ -673,7 +687,7 @@ export function taskQuestion({ agent, prompt }: Asked, pane: Pick<PaneInfo, 'sta
   // Copilot lists a question's options without numbers: its text is read with them.
   const question = !!(prompt.freeRow || prompt.multiple || prompt.arrows) || pane.state !== 'attention';
   return {
-    fingerprint: fingerprintOf(prompt),
+    fingerprint: fingerprintOf({ agent, prompt }),
     kind: question ? 'question' : 'permission',
     text: !question ? permissionText(prompt) : prompt.arrows ? (prompt.question ?? '') : questionText(prompt),
     options: prompt.choices.map((c) => ({ key: c.key, label: bareLabel(c), ...(c.checked === undefined ? {} : { checked: c.checked }) })),
@@ -811,19 +825,19 @@ export class QuestionReader {
     /** Whether the screen moved after a reading with no question, and has stopped. */
     let stopped = false;
     if (before) {
-      if (!own) return before.asked;
+      if (!own) return asOf(before.asked, screen);
       const now = still(agent, screen);
       const changed = before.screen !== now || before.published !== published;
       if (before.written?.at !== written) before.written = { at: written, since: this.now() };
       if (before.baseline === undefined) before.baseline = written;
       // A low pane can show the same rows for another question: its window wrote, and has stopped.
       const wrote = !!before.asked && !changed && written !== before.baseline && this.now() - before.written.since >= FRESH_MS;
-      if (!changed && !wrote && before.sure) return before.asked;
+      if (!changed && !wrote && before.sure) return asOf(before.asked, screen);
       if (before.polled.screen !== now) before.polled = { screen: now, since: this.now() };
       // Not a look right after another, as two devices give: a command at work has not moved yet then.
       stopped = !before.asked && changed && this.now() - before.polled.since >= FRESH_MS;
       // A change is looked into at once the first time.
-      if (!stopped && this.now() - before.at < retryAfter(changed || wrote ? before.times - 1 : before.times)) return before.asked;
+      if (!stopped && this.now() - before.at < retryAfter(changed || wrote ? before.times - 1 : before.times)) return asOf(before.asked, screen);
     }
     /** The reading kept of a window made tall. */
     let made: Reading | undefined;

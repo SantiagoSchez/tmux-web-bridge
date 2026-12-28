@@ -248,7 +248,9 @@ Claude Code adds to some permissions «⚠ Claude Code will automatically block 
 
 The hash leaves out that sentence's time, and how the sentence wraps, which changes with the length of the time. Only a time is left out, in that sentence and nowhere else: a command that differs still makes another question. What wording an agent counts down with is the agent's (`shared/agent-claude.ts`), as what moves by itself on its screen already is.
 
-The card keeps showing the sentence with the time it last read, since it tells the owner how long is left to answer.
+The card keeps showing the sentence, since it tells the owner how long is left to answer. A reading the hub keeps takes the sentence from the screen of each poll, so the card does not show an old time.
+
+What tells whether a screen still shows the same (`steady`) leaves the time out too, and the row «auto-continue in 39s» under a question: with them, a low pane was made tall again every few seconds.
 
 **Alternative left out**: to compare only the command and the options. What a box shows besides them (the folder, the warning of a dangerous command) is also what the owner answers to.
 

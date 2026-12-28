@@ -1,7 +1,6 @@
 import { markedAgentOf } from '../../shared/agents.js';
-import type { ChoicePrompt } from '../../shared/choices.js';
 import type { NotifyRequest, PaneState, PushPayload } from '../../shared/types.js';
-import { COPY_MODE, fingerprintOf, pickChoice, readQuestion, refuseCut } from './answers.js';
+import { type Asked, COPY_MODE, fingerprintOf, pickChoice, readQuestion, refuseCut } from './answers.js';
 import { BoardError } from './board.js';
 import type { Config } from './config.js';
 import type { ConnectionRegistry } from './connections.js';
@@ -35,7 +34,7 @@ export async function respondToChoice(host: HostMonitor, pane: string, key: stri
   return windows.hold(host.id, host.exec, pane, async (room) => {
     const asked = await readQuestion(host.exec, ctx.pane).catch(() => null);
     if (!asked) await refuseCut(host.exec, ctx.pane, room);
-    if (!asked || fingerprintOf(asked.prompt) !== fingerprint || !asked.prompt.choices.some((c) => c.key === key)) return false;
+    if (!asked || fingerprintOf(asked) !== fingerprint || !asked.prompt.choices.some((c) => c.key === key)) return false;
     await pickChoice(host.exec, pane, asked, key);
     return true;
   });
@@ -213,14 +212,14 @@ export class Notifier {
    * The menu of a question or permission, read from the pane, its window made tall if it does not fit
    * in it. The hooks fire just before Claude draws it, so look for up to ~2.5 s.
    */
-  private async waitForChoices(ctx: PaneContext): Promise<ChoicePrompt | null> {
+  private async waitForChoices(ctx: PaneContext): Promise<Asked | null> {
     if (!markedAgentOf(ctx.pane)) return null;
     // One hold for all the looks: the window is made tall once.
     return this.windows.hold(ctx.host.id, ctx.host.exec, ctx.pane.id, async () => {
       for (let i = 0; i < 6; i++) {
         try {
           const asked = await readQuestion(ctx.host.exec, ctx.pane);
-          if (asked) return asked.prompt;
+          if (asked) return asked;
         } catch {
           return null;
         }
@@ -242,14 +241,15 @@ export class Notifier {
     const { status, serverPid = null } = ctx.host.snapshot;
     const about: NoticeAbout = { kind: 'pane', host: ctx.host.id, serverPid, pane: ctx.pane.id, state: noticeState(state, ctx.pane.state, status) };
     if (state !== 'done') {
-      const prompt = await this.waitForChoices(ctx);
+      const asked = await this.waitForChoices(ctx);
+      const prompt = asked?.prompt;
       if (body === ALERT[state].label && prompt?.question) payload.body = prompt.question;
       // With several answers, one button would only tick a box or send whatever is ticked.
-      if (prompt && !prompt.multiple) {
+      if (asked && prompt && !prompt.multiple) {
         // Android shows two buttons: the first option and the last one (usually "No").
         const picks = prompt.choices.length > 2 ? [prompt.choices[0], prompt.choices[prompt.choices.length - 1]] : prompt.choices;
         payload.actions = picks.map((c) => ({ action: `choice:${c.key}`, title: `${c.key}. ${c.label}`.slice(0, 40) }));
-        payload.respond = { host: ctx.host.id, pane: ctx.pane.id, fingerprint: fingerprintOf(prompt) };
+        payload.respond = { host: ctx.host.id, pane: ctx.pane.id, fingerprint: fingerprintOf(asked) };
       }
     }
     const n = await this.deliver(payload, only, about);
