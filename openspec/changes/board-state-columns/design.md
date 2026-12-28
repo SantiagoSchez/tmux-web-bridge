@@ -148,6 +148,16 @@ Only one column is in view, so the jump goes to the tab, or comes from it. The n
 
 **Consequences**: a high number may drop frames on a slow device, by the owner's choice. The plan measures 6 and 50.
 
+### D15. The other agents of a window are lines of its card
+
+**Context**: a window has one card, which shows its most urgent agent. The others are known, since every pane of the snapshot carries its agent and its state, but the card says of them only that one waits, and only while a draft holds it on another agent.
+
+**Decision**: a pure function in `shared/board.ts` gives the panes with an agent other than the one the card shows, in the order of the window. The one shown is the agent the card talks to (`talkPane`), so a card held by an answer half written lists the most urgent one below. When the pane of a launched task no longer has an agent, its card stands for its window, and the one shown is the most urgent of the window (`agentPane`). Each line takes its words from the same table as the card, in lower case after the name, and «abierta» for an agent with no state. Its mascot is an ornament for a screen reader, since the text already says it, and with the mascots turned off it is not drawn, not even as an emoji. It stays still when the card's own does: scrolled out, covered or dimmed.
+
+The hub sends no window of a machine that does not answer, so the browser keeps the last lines it drew in memory, as it does with the last column (D1).
+
+**Consequences**: nothing new in the hub nor in a payload. A panel opened while the machine is down shows no section until it answers. The detail does not change: it already says that another agent waits. The jump (D6) reads only the card's own mascot, so a change of agent inside a column moves nothing.
+
 ## Risks / Trade-offs
 
 - [Five columns leave about 267 px for each one at 1440 px] → equal widths, «Te esperan» a little wider, and the links on a row of their own. Every column keeps at least 232 px, the minimum the board has today beside an open detail, so below about 1260 px the columns scroll sideways. The mock-up was not looked at between 900 and 1100 px.

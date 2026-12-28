@@ -13,6 +13,7 @@ A card does not lead to what the task is about either. Its issue or Trello card 
 - **Five columns by what the agent is doing**: «En cola», «Trabajando», «Te esperan», «En reposo» and «Hechas». «Te esperan» holds the questions, the permissions, the finished turns nobody has looked at, the launches that failed and the windows that were lost: the same tasks the header counts. The hub keeps its three stages (Inbox, Doing, Done), which rule the queue, the limits and what is told to Trello and GitHub.
 - **The mascot jumps between columns.** When a task changes column, its mascot leaps in an arc to the new one with a trail of pixels in its own colours behind it, and the card opens where it lands. On a phone it jumps to the tab of the other column. With reduced motion there is no jump and no trail. Six mascots jump at once at most, a number the owner can change on each device.
 - **The cards of a machine that does not answer are dimmed**, in the column where they were.
+- **The card says who else is in its window.** A window keeps one card, that of its most urgent agent. When other panes have an agent, the card ends with «También en la ventana» and one line for each: its mascot, its name and its state.
 - **«Hecha» leaves the card and the detail.** A task is done when its window closes, or, for a session, when its agent leaves too. «Marcar como hecha», in the new «⋯» menu of the card, does it earlier.
 - **BREAKING: an agent no longer marks its own task done.** The kit loses its command `task-done` and the launches lose the instruction that asks for it. The hub still answers the notice of an older kit, and changes nothing.
 - **Links on every card**: its GitHub issue, its Trello card, its email and its pull requests, whatever it has. The hub finds the pull request by the task's branch. A session opened by hand on a branch with a number links that issue or card too.
@@ -39,7 +40,7 @@ A card does not lead to what the task is about either. Its issue or Trello card 
 
 - `task-board`: five columns, their order and their phone tabs; no «Hecha» button; the «⋯» menu; the links on the card.
 - `task-queue`: a task reaches Done when its window closes or the owner marks it; the kit's command and its notice go.
-- `board-sessions`: a session ends without «Hecha», and nothing about an agent's own mark is left.
+- `board-sessions`: a session ends without «Hecha», and nothing about an agent's own mark is left; the card of a window lists its other agents.
 - `github-issue-launch`, `trello-card-launch` and `mail-task-launch`: the prompt no longer asks the agent to mark the task done; the email's refusal uses the new words.
 - `browser-extension`: the same instruction and the refusal's words.
 - `work-item-explorer`: the words on an item already on the board.
