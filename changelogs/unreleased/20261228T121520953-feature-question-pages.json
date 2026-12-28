@@ -1,0 +1,6 @@
+{
+  "type": "added",
+  "scope": "web",
+  "description": "Añadidas, en la tarjeta y en el detalle de una tarea, las páginas de las preguntas que un agente (Claude Code, Antigravity o Copilot CLI) hace a la vez: se ven todas («2/3»), se contestan en cualquier orden, se puede volver atrás a cambiar una respuesta y «Enviar» las da todas juntas. Hace falta actualizar el kit de cada máquina desde el panel; con el kit anterior se siguen contestando de una en una",
+  "breaking": false
+}

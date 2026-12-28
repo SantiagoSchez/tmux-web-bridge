@@ -63,9 +63,9 @@
 ## 8. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 8.1 With `/ka:update-docs`, add `@agent_questions` and the new route to the standards of `host-kit`, `server` and `web`
-- [ ] 8.2 Add the changelog entry with `/ka:changelog`
-- [ ] 8.3 Commit the group with `/ka:commit`
+- [x] 8.1 With `/ka:update-docs`, add `@agent_questions` and the new route to the standards of `host-kit`, `server` and `web`
+- [x] 8.2 Add the changelog entry with `/ka:changelog`
+- [x] 8.3 Commit the group with `/ka:commit`
 
 ## 9. Review loop
 <!-- ka-step: 6 -->
