@@ -17,7 +17,7 @@ No API, payload, stored data or environment variable changes. No external servic
 
 - Issue #237 (tests of the Gemini accounts) and Issue #261 (`files.test.ts`): other causes.
 - What the kit itself does on a machine whose tmux uses another socket (`install.sh` and the scripts it installs).
-- Setting a machine's tmux socket from the panel.
+- How a machine's tmux socket is set in the panel, which stays as it is.
 
 ## Capabilities
 
