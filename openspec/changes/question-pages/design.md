@@ -54,7 +54,7 @@ It starts with the `default` of each property as its answer. The page in sight h
 
 ### D2. The screen says whether the list holds
 
-**Decision:** the hub reads the option in the same tmux command as the pane's screen, not in the general poll. The list gives pages only when the screen shows one of its questions, or the step that confirms them. A question is the one of page `i` when their texts are the same without blanks and so are the options, without the marks of an answer (`✔`, `✓`) and without the field's row, which is the one after the last option of the list. When two pages would match, or none does, there are no pages and the question is offered as today; a list with two questions no screen could tell apart gives none either.
+**Decision:** the hub reads the option in the same tmux command as the pane's screen, not in the general poll. The list gives pages only when the screen shows one of its questions, or the step that confirms them. A question is the one of page `i` when their texts are the same without blanks and so are the options, without the marks of an answer (`✔`, `✓`) and without the field's row, which is the one after the last option of the list. The reader of the pages gets the options of the list, since only they tell a mark the agent draws beside an option from one written in its own name: a row is marked when it has the agent's mark over what its option says. When two pages would match, or none does, there are no pages and the question is offered as today; a list with two questions no screen could tell apart gives none either.
 
 Copilot CLI's page is read by its provider, since today's reading of its question gives `message` and not the page's own text: the name in brackets, the text under it and the options have to match. A page with no options is a field with no menu, which `parseChoices` goes on giving as none: only the reader of the pages knows it, so neither the notices nor a field asked for alone change. While such a page is on the agent's screen the question is made from the list.
 
@@ -74,6 +74,8 @@ interface TaskQuestionPages {
 ```
 
 **Consequences:** pages before `at` are taken as answered in the window until the hub sees otherwise (D4); those after it, which the owner may have answered before going back, are not, since no screen says so. The page `at` carries in `initial` the options its screen marks or ticks, unless its text is marked too: with a text the card does not show, sending the options alone would drop it unseen. In a question with several answers the boxes of the screen replace the `default`, ticked or not. In Copilot CLI, with no mark in sight and the cursor off the `default`, the `default` is no longer its answer and is left out. An older kit gives no option, and everything works as today.
+
+`freeText` says, as in a question asked alone, whether the hub recognises the row to answer in. Only the page `at` is seen: the other pages with options take what it says, since one version of an agent draws them alike, and the step that confirms them and a page with no options, which say nothing of that row, leave it offered. The row is recognised when it is there, after the options of the list, and reads as the agent's row to write in, as a text given or as one half written; Claude Code's has no text of its own to know it by, so there its place is enough. When a page turns out to have none, D4 stops there with 409 and `page` before any key of its field.
 
 ### D3. The answers live in the panel until «Enviar»
 

@@ -419,6 +419,12 @@ export function parseChoices(screen: string, bottomLines = 24, freeAt?: FreeOpti
 /** An option's label without its box. */
 export const bareLabel = (c: { label: string }): string => c.label.replace(/^\[.\]\s*/, '');
 
+/**
+ * Whether a row shows `mark` over what its option says, which may have that sign in its name. With no
+ * option, a row the owner writes in, any one counts.
+ */
+export const marksOver = (row: string, option: string | undefined, mark: string): boolean => row.split(mark).length > (option ?? '').split(mark).length;
+
 /** A text as it compares with another that may wrap elsewhere. */
 export const unblanked = (s: string): string => s.replace(/\s/g, '');
 

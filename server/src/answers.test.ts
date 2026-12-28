@@ -1343,6 +1343,71 @@ test('Copilot CLI: what it proposes is left out once no mark shows and the curso
   assert.deepEqual(starts('claude', capture('2.1.358-pages-first'), proposed('SQLite'))[0], { options: ['2'] });
 });
 
+/** A capture with its row to answer in gone, or under another name: what a version the hub does not know would draw. */
+const FIELD_NAME = /Type something else|Write-in\.\.\.|Other \(type your answer\)/;
+function changed(screen: string, what: string | RegExp, by: string): string {
+  const out = screen.replace(what, by);
+  assert.notEqual(out, screen, String(what));
+  return out;
+}
+const without = (screen: string) => changed(screen, new RegExp(`\\n[^\\n]*(?:${FIELD_NAME.source})[^\\n]*`), '');
+const renamed = (screen: string) => changed(screen, FIELD_NAME, 'Another answer');
+
+test('a page offers a free answer only while the row to answer in is recognised, and the other pages with options take what it says', () => {
+  const offered = (agent: string, screen: string, list: string) => shownPages(agentById(agent)!, screen, list)!.pages.map((p) => p.freeText);
+  const none = [false, false, false];
+  const all = [true, true, true];
+  // Claude Code's row has no name to know it by: only its absence tells.
+  assert.deepEqual(offered('claude', without(plain('2.1.358-pages-first')), CLAUDE_LIST), none);
+  assert.deepEqual(offered('claude', without(plain('2.1.358-pages-multi')), CLAUDE_LIST), none);
+  for (const unknown of [without, renamed]) {
+    assert.deepEqual(offered('agy', unknown(plain('pages-first', 'agy')), AGY_LIST), none);
+    assert.deepEqual(offered('agy', unknown(plain('pages-multi', 'agy')), AGY_LIST), none);
+    // The pages with no options say nothing of that row.
+    assert.deepEqual(offered('copilot', unknown(bare('pages-first')), COPILOT_LIST), [false, false, true, true, false]);
+  }
+  // A text given there, or one half written, is that row.
+  for (const name of ['2.1.358-pages-given-text', '2.1.358-pages-given-text-on-field', '2.1.358-pages-multi-given-text', '2.1.358-pages-review']) {
+    assert.deepEqual(offered('claude', capture(name), CLAUDE_LIST), all, name);
+  }
+  for (const name of ['pages-given-text', 'pages-given-text-field', 'pages-multi-given-text']) {
+    assert.deepEqual(offered('agy', capture(name, 'agy'), AGY_LIST), all, name);
+  }
+  for (const name of ['pages-long-given', 'pages-long-given-field']) assert.deepEqual(offered('agy', capture(name, 'agy'), published([BASE, PLACE].map(unnamed))), [true, true], name);
+  for (const name of ['pages-given-text', 'pages-given-text-under-cursor', 'pages-other-typing', 'pages-multi-other-typing', 'pages-multi-given-under-cursor']) {
+    assert.deepEqual(offered('copilot', capture(name, 'copilot'), COPILOT_LIST), [true, true, true, true, true], name);
+  }
+  assert.deepEqual(offered('copilot', changed(bare('pages-multi'), 'Other (type your answer)', 'Other: y en PDF').replace('• Other: y en PDF', '✓ Other: y en PDF'), COPILOT_LIST), [true, true, true, true, true]);
+});
+
+test('a mark an option carries in its own name is no answer', () => {
+  const list = (first: string, long = false) => published([{ ...(long ? LONG : BASE), options: [first, (long ? LONG : BASE).options[1]!] }, PLACE]);
+  const unnamedList = (first: string, long = false) => published([{ ...(long ? LONG : BASE), options: [first, (long ? LONG : BASE).options[1]!] }, PLACE].map(unnamed));
+  const first = (agent: string, screen: string, published: string) => starts(agent, screen, published)[0];
+  const marked = { options: ['1'] };
+  // Before the name and after it: not answered, then answered, the agent's mark over the name.
+  const claude = (name: string) => changed(plain('2.1.358-pages-first'), '1. PostgreSQL', `1. ${name}`);
+  for (const name of ['✔ PostgreSQL', 'PostgreSQL ✔']) {
+    assert.equal(first('claude', claude(name), list(name)), undefined, name);
+    assert.deepEqual(first('claude', claude(`${name} ✔`), list(name)), marked, name);
+  }
+  const agy = (name: string) => changed(plain('pages-first', 'agy'), '1. PostgreSQL', `1. ${name}`);
+  for (const name of ['✓ PostgreSQL', 'PostgreSQL ✓']) {
+    assert.equal(first('agy', agy(name), unnamedList(name)), undefined, name);
+    assert.deepEqual(first('agy', agy(`✓ ${name}`), unnamedList(name)), marked, name);
+  }
+  // A name that wraps. Claude Code's styles are what tell its end from the description under it.
+  const long = LONG.options[0]!;
+  const wrapped = (name: string) => changed(capture(name), /(1\. \x1b\[[0-9;]*m)PostgreSQL/, '$1✔ PostgreSQL');
+  assert.equal(first('claude', wrapped('2.1.358-pages-wrapped-48'), list(`✔ ${long}`, true)), undefined);
+  assert.deepEqual(first('claude', wrapped('2.1.358-pages-wrapped-48-answered'), list(`✔ ${long}`, true)), marked);
+  assert.equal(first('agy', changed(plain('pages-wrapped-48', 'agy'), '1. PostgreSQL', '1. ✓ PostgreSQL'), unnamedList(`✓ ${long}`, true)), undefined);
+  assert.deepEqual(first('agy', changed(plain('pages-wrapped-48-answered', 'agy'), '1. ✓ PostgreSQL', '1. ✓ ✓ PostgreSQL'), unnamedList(`✓ ${long}`, true)), marked);
+  // With several answers the boxes say them, whatever the names hold.
+  const extras = published([BASE, { ...EXTRAS, options: ['✔ Correo', 'Exportar', 'Avisos'] }, PLACE]);
+  assert.equal(starts('claude', changed(plain('2.1.358-pages-multi'), '[ ] Correo', '[ ] ✔ Correo'), extras)[1], undefined);
+});
+
 test('a published value that is not what the kit writes is no list', () => {
   const claude = agentById('claude')!;
   const values = [
@@ -1658,4 +1723,41 @@ test('the cursor of Claude Code on «Next», where neither its digits nor the ar
   const row = (cursor: 3 | 'submit') => claudeMulti([false, false, true, false], cursor);
   const sent = await answerAll(CLAUDE, list, row('submit'), [['keys Up Up', row(3)], ['keys Right', capture('2.1.358-pages-first')]], [null, null]);
   assert.deepEqual(sent, { log: ['keys Up Up', 'keys Right'], refused: noAnswer(1) });
+});
+
+const noText = (page: number) => `409 Esa pregunta no admite otra respuesta (${page})`;
+
+test('a text for a page whose row to answer in is not recognised stops them all before any key of the page', async () => {
+  const two = published([EXTRAS, PLACE]);
+  const agyTwo = published([EXTRAS, PLACE].map(unnamed));
+  const both = [{ options: ['1'], text: 'y en PDF' }, { options: ['1'] }];
+  const nothing = { log: [], refused: noText(0) };
+  assert.deepEqual(await answerAll(CLAUDE, two, without(plain('2.1.358-pages-multi')), [], both), nothing);
+  assert.deepEqual(await answerAll(AGY, agyTwo, renamed(plain('pages-multi', 'agy')), [], both), nothing);
+  assert.deepEqual(await answerAll(COPILOT, two, renamed(bare('pages-multi')), [], both), nothing);
+  assert.deepEqual(await answerAll(AGY, AGY_TWO, renamed(plain('pages-first', 'agy')), [], [{ text: 'MariaDB' }, { options: ['1'] }]), nothing);
+  // Found out on the way: nothing typed nor confirmed on that page.
+  const late = await answerAll(AGY, AGY_TWO, AGY_FIRST, [['keys 2', renamed(plain('pages-last', 'agy'))]], [{ options: ['2'] }, { text: 'En casa' }]);
+  assert.deepEqual(late, { log: ['keys 2'], refused: noText(1) });
+});
+
+test('with no row to answer in, the last option is still ticked as an option', async () => {
+  const list = published([EXTRAS, PLACE]);
+  const screen = without(plain('2.1.358-pages-multi'));
+  const ticked = changed(screen, '[ ] Avisos', '[✔] Avisos');
+  const onNext = changed(changed(ticked, '❯ 1.', '  1.'), /^ +Next *$/m, '❯    Next');
+  const sent = await answerAll(
+    CLAUDE,
+    list,
+    screen,
+    [['keys 3', ticked], ['keys Down Down Down', onNext], ['keys Enter', capture('2.1.358-pages-given-text')]],
+    [{ options: ['3'] }, null],
+  );
+  assert.deepEqual(sent.log.slice(0, 3), ['keys 3', 'keys Down Down Down', 'keys Enter']);
+});
+
+test('a question gone past in agy stops them all, though an option of its has the mark in its name', async () => {
+  const list = published([{ ...BASE, options: ['✓ PostgreSQL', 'SQLite'] }, PLACE].map(unnamed));
+  const screen = changed(plain('pages-first', 'agy'), '1. PostgreSQL', '1. ✓ PostgreSQL');
+  assert.deepEqual(await answerAll(AGY, list, screen, [], [null, { options: ['1'] }]), { log: [], refused: noAnswer(0) });
 });

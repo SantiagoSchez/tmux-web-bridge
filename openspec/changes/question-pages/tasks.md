@@ -66,6 +66,14 @@
 - [x] 14.5 R1-06: the card keeps its pages while they are sent, whatever the reading of the questions leaves out. Verify with `pnpm --filter web typecheck`
 - [x] 14.6 Run the full test commands of `server` and `host-kit` and the typechecks, and commit with `/ka:commit` once they pass
 
+## 15. Fix of round 2
+
+- [x] 15.1 Delegate this group to `ka-developer`: layer `server` (with `shared/`), and the line of the card in `web`, tasks 15.2 to 15.4 (findings R2-01 and R2-02 of `review.json`), `design.md` (D2 and D4) and the spec delta `task-agent-reply`
+- [x] 15.2 R2-01: `freeText` of the pages follows the field of the page in sight, and a text for a page with no recognised field stops with 409 and its `page` with no key typed in it, test-first with a renamed and a missing row
+- [x] 15.3 R2-01: a text already written in a page stays in its box when the page stops offering one. Verify with `pnpm --filter web typecheck`
+- [x] 15.4 R2-02: a mark in the name of an option is no answer, in Claude Code and Antigravity, test-first: no `initial` with nothing answered, still marked when the agent marks it, and 409 with its `page` when gone past
+- [x] 15.5 Run the full test commands of `server` and `host-kit` and the typechecks, and commit with `/ka:commit` once they pass
+
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

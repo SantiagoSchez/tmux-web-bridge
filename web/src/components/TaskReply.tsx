@@ -272,7 +272,8 @@ function Pages({ t, talk, q, asked }: { t: BoardTask; talk: Talk; q: TaskQuestio
   const marked = pageAnswer(asked, draft, at)?.options ?? [];
   const missing = missingPages(asked, draft).length;
   const choice = page.options.length > 0;
-  const writing = page.freeText && (!choice || held.writing);
+  // A text already written stays in sight when the page stops offering one.
+  const writing = !choice || held.writing;
   const name = `${at + 1}/${count}${page.header ? ` · ${page.header}` : ''}`;
   const root = useRef<HTMLDivElement>(null);
   const own = useOwnBox();

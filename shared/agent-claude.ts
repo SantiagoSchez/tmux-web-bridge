@@ -3,7 +3,7 @@
 // Plain functions: imported by web and server through the registry of shared/agents.ts.
 
 import type { AgentProvider, BoxContent, FieldContent, FreeAnswer, ImageRef, InputBox, LaunchOptions, MultipleAnswer, PageScreen } from './agents.js';
-import { arrowKeys, bareLabel, joinRows, parseChoices, rowsAbove, unblanked, type ChoicePrompt, type FreeOptionAt, type LabelRows } from './choices.js';
+import { arrowKeys, bareLabel, joinRows, marksOver, parseChoices, rowsAbove, unblanked, type ChoicePrompt, type FreeOptionAt, type LabelRows } from './choices.js';
 import { shellPath, shellWord } from './shell.js';
 
 const RULE = /^─{10,}$/;
@@ -309,10 +309,13 @@ function endsInMenu(screen: string): boolean {
   return QUESTION_FOOTER.test(last) || CONFIRM_FOOTER.test(last);
 }
 
-/** The choice menu Claude Code shows at the bottom of a screen, or null, also when only some of its options are in sight. */
-function choices(screen: string): ChoicePrompt | null {
+/**
+ * The choice menu Claude Code shows at the bottom of a screen, or null, also when only some of its
+ * options are in sight. `freeAt` says which of its rows is the one to write in.
+ */
+function choices(screen: string, freeAt: FreeOptionAt = freeOptionAt): ChoicePrompt | null {
   let hidden = false;
-  const prompt = parseChoices(screen, endsInMenu(screen) ? Infinity : undefined, freeOptionAt, undefined, (below) => {
+  const prompt = parseChoices(screen, endsInMenu(screen) ? Infinity : undefined, freeAt, undefined, (below) => {
     hidden = HIDDEN_OPTIONS.test(below.map((row) => row.trim()).join(' '));
     return labelRows(below);
   });
@@ -400,15 +403,20 @@ const multipleAnswer: MultipleAnswer = {
 };
 
 /** A page of several questions: its menu, with every row of it that is an answer. */
-function readPage(screen: string): PageScreen | null {
-  const prompt = choices(screen);
+function readPage(screen: string, options: readonly string[]): PageScreen | null {
+  // With the options known, a row to write in is only one after them: where it is missing, none of them is taken for it.
+  const prompt = choices(screen, (texts, below) => {
+    const at = freeOptionAt(texts, below);
+    return at === options.length ? at : -1;
+  });
   if (!prompt || prompt.question === REVIEW_TEXT) return null;
   // The row to answer in too, whatever is typed in it.
   const all = parseChoices(screen, endsInMenu(screen) ? Infinity : undefined, undefined, undefined, labelRows)!;
   const rows = all.choices
     .filter((c) => c.label !== CHAT)
-    .map((c) => ({ label: bareLabel(c), marked: c.checked ?? /✔/.test(c.label) }));
-  return { above: rowsAbove(prompt), prompt, rows };
+    .map((c, i) => ({ label: bareLabel(c), marked: c.checked ?? marksOver(c.label, options[i], '✔') }));
+  // Its row has no text of its own to know it by: it is what is typed in it.
+  return { above: rowsAbove(prompt), prompt, rows, writeIn: !!prompt.freeRow };
 }
 
 /**

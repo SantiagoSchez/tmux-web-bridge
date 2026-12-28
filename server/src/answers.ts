@@ -386,7 +386,7 @@ class PageRun {
 
   /** What types into the page of question `i`, whose options tell its menu. */
   private typing(i: number): Typing {
-    const options = this.list.questions[i]?.options.length ?? 0;
+    const options = this.list.questions[i]?.options ?? [];
     return new Typing(this.exec, this.pane, this.agent, this.timing, (screen) => this.pages.read(screen, options)?.prompt ?? null, i);
   }
 
@@ -465,6 +465,8 @@ class PageRun {
 
   /** Gives a page the answer the owner sent for it. */
   private async give(i: number, shown: PageScreen, { options, text }: Given): Promise<void> {
+    // Said before any key of the page: what would go to a row the hub does not know could be anything.
+    if (text && shown.prompt && !shown.writeIn) throw new BoardError(NO_TEXT, 409, i);
     const page = await this.leave(i, shown, text);
     if (!page.prompt) return this.fill(i, page, text);
     const question = this.list.questions[i]!;

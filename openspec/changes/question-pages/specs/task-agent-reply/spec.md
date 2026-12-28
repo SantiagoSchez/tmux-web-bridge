@@ -157,6 +157,38 @@ The page the window shows SHALL start with the options marked or ticked there, o
 - **WHEN** the owner looks at that page on the card
 - **THEN** «Correo» is ticked, and can be unticked before «Enviar»
 
+### Requirement: A mark an option carries in its own name is no answer
+
+An option whose name the agent wrote with a mark like the one it draws beside an answer SHALL count as marked only when the agent marks it too, on the card and when «Enviar» looks for the answers given in the window.
+
+#### Scenario: An option with a mark in its name
+
+- **GIVEN** a task whose Claude asks two questions at once, none answered, the first one with the options «✔ PostgreSQL» and «SQLite»
+- **WHEN** the owner looks at the card
+- **THEN** no option of the first page is marked, and «Enviar» waits for its answer
+
+#### Scenario: Gone past with a mark in its name
+
+- **GIVEN** a window whose Antigravity shows the second of two questions, its owner having gone past the first one, with the option «✓ PostgreSQL», without answering it
+- **WHEN** the owner answers the second on the card and presses «Enviar»
+- **THEN** the agent does not go on, and the card shows the first page and says that it has no answer
+
+### Requirement: A page offers a free answer when its field is recognised
+
+A page with options SHALL offer «Otra respuesta…» unless the window shows a page with options whose field the hub does not recognise: then no page with options SHALL offer it, and the card SHALL offer «Ver ventana». A text for a page whose field the hub does not recognise once it gets there SHALL stop «Enviar» as any answer the hub cannot give, and SHALL stay in sight in its page.
+
+#### Scenario: A page whose field the hub does not recognise
+
+- **GIVEN** a version of an agent that draws its field in a way the hub does not know
+- **WHEN** it asks two questions at once and the owner looks at both pages
+- **THEN** each offers its options, no «Otra respuesta…», and «Ver ventana»
+
+#### Scenario: A field not recognised on the way
+
+- **GIVEN** two pages answered on the card, the second one with a text, whose field the hub does not recognise and has not seen yet
+- **WHEN** the owner presses «Enviar»
+- **THEN** nothing is confirmed nor typed in the second question, and the card shows its page with the text and says that it takes no text
+
 ### Requirement: The answers of the pages stay until the agent takes them
 
 The answers marked and the texts written in the pages SHALL stay while the panel is open, whatever the owner opens or closes meanwhile, and SHALL be only for those questions: the next ones SHALL start with none. When the hub cannot give them all, it SHALL confirm nothing, the pages SHALL keep every answer, and the panel SHALL say so and offer the window. Sending again SHALL leave the agent with the answers of the pages, a text longer than the agent's field shows included.

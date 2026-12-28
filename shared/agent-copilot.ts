@@ -112,6 +112,8 @@ const QUESTION_ROW = /^ \S/;
  * of the question's own may start with «Other» too.
  */
 const WRITE_IN = ['Other (type your answer)', 'Other (type your answer below)'];
+/** How that row reads with a text written there. */
+const WRITTEN_IN = /^Other: /;
 /**
  * The most rows Copilot leaves over the box of a question that does not fit in its pane: its tabs, a
  * blank and a row of the conversation. Nothing else marks a list cut there.
@@ -234,7 +236,7 @@ function fieldPageFooter(rows: string[]): number {
  * A page of several questions: the name in brackets on the tab row, and under it the page's own name,
  * what it asks and its options, or its box when it takes a text or a number.
  */
-function readPage(screen: string, count: number): PageScreen | null {
+function readPage(screen: string, options: readonly string[]): PageScreen | null {
   const rows = plain(screen).map((r) => r.trimEnd());
   const boxFooter = fieldPageFooter(rows);
   const footer = boxFooter >= 0 ? boxFooter : questionFooter(rows);
@@ -264,8 +266,11 @@ function readPage(screen: string, count: number): PageScreen | null {
       .join('\n');
     return { name, above: asks(top), prompt: null, rows: [], field: fieldContent(text) };
   }
-  const question = readQuestion(screen, count);
-  return question && { name, above: asks(question.top), prompt: question.prompt, rows: question.rows };
+  const question = readQuestion(screen, options.length);
+  if (!question) return null;
+  const written = question.rows[options.length]?.label;
+  const writeIn = written !== undefined && (WRITE_IN.includes(written) || WRITTEN_IN.test(written));
+  return { name, above: asks(question.top), prompt: question.prompt, rows: question.rows, writeIn };
 }
 
 /** What ends the «No» of a permission, where what to do instead can be typed. */

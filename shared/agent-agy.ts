@@ -5,7 +5,7 @@
 
 import { claude } from './agent-claude.js';
 import type { AgentProvider, BoxContent, FieldContent, FreeAnswer, ImageRef, InputBox, LaunchOptions, MultipleAnswer, PageScreen } from './agents.js';
-import { bareLabel, parseChoices, rowsAbove, type WrappedText } from './choices.js';
+import { bareLabel, marksOver, parseChoices, rowsAbove, type WrappedText } from './choices.js';
 import { shellPath, shellWord } from './shell.js';
 
 /** A rule of `─` that agy draws above and below its input box, and between turns. */
@@ -205,20 +205,27 @@ const multipleAnswer: MultipleAnswer = {
 /** What heads the text of each of several questions. */
 const QUESTION_NUMBER = /^\s*Question \d+\/\d+: /;
 
-/** A page of several questions. The row to write in is known by its place: with a text given, it is no longer «Write-in...». */
-function readPage(screen: string, options: number): PageScreen | null {
+/**
+ * A page of several questions. The row to write in is looked for by its place, as with a text given it is
+ * no longer «Write-in...»; it is known for that row while it reads as one of the two.
+ */
+function readPage(screen: string, options: readonly string[]): PageScreen | null {
   const menu = withoutFieldText(screen);
   const bottom = endsInMenu(screen) ? Infinity : undefined;
-  const prompt = parseChoices(menu, bottom, (texts) => (texts.length > options ? options : -1), wrappedText);
+  const prompt = parseChoices(menu, bottom, (texts) => (texts.length > options.length ? options.length : -1), wrappedText);
   const all = parseChoices(menu, bottom, undefined, wrappedText);
   if (!prompt || !all) return null;
   const above = rowsAbove(prompt);
   const at = above.findLastIndex((row) => QUESTION_NUMBER.test(row));
   if (at < 0) return null;
+  const rows = all.choices.map((c, i) => ({ label: bareLabel(c), marked: c.checked ?? (c.label.startsWith('✓ ') && marksOver(c.label, options[i], '✓')) }));
+  // A text half written is in the field under it, which leaves the row as it was.
+  const written = rows[options.length];
   return {
     above: above.slice(at).map((row) => row.replace(QUESTION_NUMBER, '')),
     prompt,
-    rows: all.choices.map((c) => ({ label: bareLabel(c), marked: c.checked ?? c.label.startsWith('✓ ') })),
+    rows,
+    writeIn: !!written && (WRITE_IN.test(written.label) || written.marked),
   };
 }
 

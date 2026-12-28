@@ -84,7 +84,7 @@ export function locate(agent: AgentProvider, screen: string, list: QuestionList)
   const pages = agent.pages;
   if (!pages) return null;
   const found = list.questions.flatMap((q, at) => {
-    const page = pages.read(screen, q.options.length);
+    const page = pages.read(screen, q.options);
     return page && matches(page, q, !!pages.named) ? [{ at, page }] : [];
   });
   if (found.length) return found.length === 1 ? found[0]! : null;
@@ -118,7 +118,9 @@ export function shownPages(agent: AgentProvider, screen: string, published: stri
   const list = readList(published, agent);
   const found = list && locate(agent, screen, list);
   if (!found) return null;
-  const pages = list.questions.map((q) => pageOf(q, !!agent.freeAnswer));
+  // Only the page in sight shows whether its row to answer in is known, and the others with options are drawn alike.
+  const writable = !!agent.freeAnswer && (found.page?.prompt ? !!found.page.writeIn : true);
+  const pages = list.questions.map((q) => pageOf(q, q.options.length ? writable : !!agent.freeAnswer));
   // A page with no options has nothing to mark.
   if (found.page && pages[found.at]!.options.length) {
     const { initial: _proposed, ...page } = pages[found.at]!;
