@@ -42,6 +42,28 @@ A task in the Inbox SHALL be in «En cola», one in Done in «Hechas», and one 
 - **WHEN** the owner opens the panel
 - **THEN** its card is in «En reposo» and says that «linux-box» is not connected
 
+### Requirement: A task just launched is in «Trabajando»
+
+In the 20 seconds after its launch, a task whose agent shows no state, or has no turn left to see, SHALL be in «Trabajando» and say that it is launching. While its agent works, asks, has a finished turn to see or has lost its window, and once that time is over, its agent's state SHALL decide its column. A session SHALL NOT have that time.
+
+#### Scenario: A launched task whose agent is starting
+
+- **GIVEN** a task in «En cola»
+- **WHEN** the hub launches it and its agent takes five seconds to begin its first turn
+- **THEN** its card goes to «Trabajando» with «Lanzando», says «Trabajando» when the turn begins, and never goes through «En reposo»
+
+#### Scenario: An agent that does not start
+
+- **GIVEN** a task launched on a machine where nothing says what its agent does
+- **WHEN** 20 seconds go by
+- **THEN** its card goes to «En reposo» and says «Abierta», without the hub sending anything
+
+#### Scenario: An agent that asks as it starts
+
+- **GIVEN** a task launched three seconds ago
+- **WHEN** its agent asks whether to trust the folder
+- **THEN** its card goes to «Te esperan»
+
 ### Requirement: The cards of a disconnected machine are dimmed
 
 While the machine of a task in the Inbox or in Doing does not answer, its card SHALL be dimmed, with its mascot still, in the column where it is. The words that say the machine is not connected SHALL keep their contrast, and the card SHALL still open its detail, its menu and its links. It SHALL go back to normal when the machine answers. The cards in «Hechas» SHALL NOT be dimmed.

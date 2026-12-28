@@ -60,7 +60,7 @@
 - [x] 6.1 Delegate this group to `ka-developer`: layers web and server (`shared/board.ts` and its test), tasks 6.2 to 6.8, `design.md` and the spec deltas.
 - [x] 6.2 Draw the five columns in `Tasks.tsx` from the settled ones, with their empty texts, and the five tabs of the phone, which fit 360 px.
 - [x] 6.3 Remove «Hecha» from the card and the detail, and add the «⋯» button with its menu to both (D3), with «Reabrir» in place of «Volver a Doing».
-- [x] 6.4 Show the row of links on the card and in the detail, with an icon per kind and per state of a pull request, over the layer that opens the detail and at least 36 px high on a touch screen.
+- [x] 6.4 Show the row of links on the card and in the detail, with an icon per kind and per state of a pull request, over the layer that opens the detail and at least 36 px high on a touch screen (44 px to the touch since the group «Fix of the review before the pull request»).
 - [x] 6.5 Change the words of D2 in the forms and the explorer, and tell in «Ajustes › GitHub» the permission of the pull requests and the repositories that lack it.
 - [x] 6.6 Dim the cards of a machine that does not answer, in the Inbox and in Doing (D13). Verify: the line that names the machine keeps a contrast of at least 4.5 in both themes.
 - [x] 6.7 «También en la ventana» (D15). Test first, in `board-rules.test.ts`: the other agents of a window for a session, for a launched task with its agent and without it, for a card held on another agent, with a pane without an agent, and in Done. Then the function in `shared/board.ts`, the section at the end of the card, and what the browser keeps of it while the machine does not answer.
@@ -77,6 +77,16 @@
 - [x] 7.6 Add the setting «Mascotas que saltan a la vez» to «Ajustes › Apariencia» (D14).
 - [x] 7.7 Check in Chrome: each scenario of `board-jumps`; no layer nor canvas left after a jump; the layers at the end of the animation, read from the browser's protocol, are not remade; and the time per frame with 6 and with 50 jumps at once and the processor slowed down six times. Write the numbers in the hand-back.
 - [x] 7.8 Commit the group with `/ka:commit`.
+
+## 7b. Fix of the review before the pull request
+
+- [x] 7b.1 Delegate this group to `ka-developer`: layers server and web, findings R1-02, R1-03 and R1-05, tasks 7b.2 to 7b.5, `design.md` and the spec deltas.
+- [x] 7b.2 Test first, in `board-rules.test.ts`: a launched task with no state or idle is launching and in «Trabajando» for 20 seconds after `doingAt`, any other state ends it, and a session or a task without `doingAt` has no such time. Write the rule in `shared/board.ts` and look again when it is over (D16, R1-03).
+- [x] 7b.3 Hold a card only by what it shows, an answer half written or ticked, and say «Nadie te espera.» only when nobody does (D5, R1-02).
+- [x] 7b.4 The links take a tap in 44 px of height on a touch screen, with no overlap between two rows; the «⋯» button uses `--tap`; the comment of `settleColumns` has no broken line (R1-05, R1-06, R1-07).
+- [x] 7b.5 Check in Chrome, with a hub of its own: the scenarios the deltas gain, and the tap just outside a link on a phone.
+- [x] 7b.6 Compare the mock-up with the board at 1440, 1000 and 390 px, in both themes, and write what differs in `design.md` (R1-01).
+- [x] 7b.7 Run the test commands of group 8 and commit with `/ka:commit`.
 
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

@@ -1,5 +1,5 @@
 import { computed, effect, signal } from '@preact/signals';
-import { boardOrder, DEFAULT_TASK_SETTINGS, machineLoad, paneKey, queuePlaces as placesInQueue, stepWaiting, taskState, taskWindow, waitsForOwner, withAnswered, type BoardColumn, type TaskStatus } from '../../shared/board';
+import { boardOrder, DEFAULT_TASK_SETTINGS, LAUNCHING_MS, machineLoad, paneKey, queuePlaces as placesInQueue, stepWaiting, taskState, taskWindow, waitsForOwner, withAnswered, withLaunching, type BoardColumn, type TaskStatus } from '../../shared/board';
 import type { BoardTask, TaskQuestion } from '../../shared/types';
 import { hosts, hubSettings, taskDetail, tasks } from './state';
 
@@ -7,10 +7,30 @@ import { hosts, hubSettings, taskDetail, tasks } from './state';
 // shared/board.ts, and the detail that is open over it. The header, the columns, the tabs and the
 // detail read it from here.
 
-/** Each task's state by its id, as the hub's snapshot has it; null for a task in Done and for a window that shows no agent state. */
-export const paneStates = computed(() => new Map(tasks.value.map((t) => [t.id, taskState(t, machineOf(t))])));
+/** Changes when a launch is no longer recent (withLaunching): nothing from the hub says so. */
+const launchOver = signal(0);
+
+/**
+ * Each task's state by its id, as the hub's snapshot has it, or launching while the agent of one
+ * just launched starts; null for a task in Done and for a window that shows no agent state.
+ */
+export const paneStates = computed(() => {
+  void launchOver.value;
+  const now = Date.now();
+  return new Map(tasks.value.map((t) => [t.id, withLaunching(t, taskState(t, machineOf(t)), now)]));
+});
 
 const machineOf = (t: BoardTask) => hosts.value.find((h) => h.id === t.host);
+
+/** Set for the first launch to be over; none while no task in Doing is launching. */
+let launchTimer: ReturnType<typeof setTimeout> | undefined;
+
+effect(() => {
+  const states = paneStates.value;
+  clearTimeout(launchTimer);
+  const ends = tasks.peek().flatMap((t) => (t.column === 'doing' && states.get(t.id)?.state === 'launching' ? [t.doingAt! + LAUNCHING_MS] : []));
+  if (ends.length) launchTimer = setTimeout(() => launchOver.value++, Math.min(...ends) - Date.now());
+});
 
 /** How long an answered task is left out of who waits while nothing says that its agent took the answer. */
 const HELD_MS = 10_000;

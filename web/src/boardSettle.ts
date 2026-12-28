@@ -28,13 +28,14 @@ export function pressCard(id: string): void {
   addEventListener('pointercancel', end, true);
 }
 
-/** Whether something is written and not sent to an agent of the task, or options are ticked for what it still asks. */
+/**
+ * Whether an answer to an agent of the task is half written, or options are ticked for what it
+ * still asks: what its card shows. A text of the detail's «Escríbele algo» does not count.
+ */
 const drafted = (id: string) =>
-  draftsOf(id).some(
-    ({ pane, draft }) => draft.answer.trim() || draft.message.trim() || (draft.ticks && taskQuestions.value[paneKey(id, pane)]?.fingerprint === draft.ticks.fingerprint),
-  );
+  draftsOf(id).some(({ pane, draft }) => draft.answer.trim() || (draft.ticks && taskQuestions.value[paneKey(id, pane)]?.fingerprint === draft.ticks.fingerprint));
 
-/** The tasks whose card is in use: something drafted, its menu open or a press on it. */
+/** The tasks whose card is in use: an answer half written or ticked, its menu open or a press on it. */
 const inUse = computed(() => {
   const held = new Set(tasks.value.filter((t) => drafted(t.id)).map((t) => t.id));
   const menu = dialog.value;

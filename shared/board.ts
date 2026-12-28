@@ -543,6 +543,21 @@ export function withAnswered(status: TaskStatus | null, answered: boolean): Task
   return answered && (status?.state === 'question' || status?.state === 'permission') ? { state: 'answered' } : status;
 }
 
+/** How long a task just launched may take to begin its first turn before the board says it rests. */
+export const LAUNCHING_MS = 20_000;
+
+/**
+ * The status the board shows for a launched task whose agent is still starting (design D16): its
+ * pane shows no state, then that of a turn already seen, in the LAUNCHING_MS after `doingAt`. Any
+ * other state stands. A session has no launch. `now` is the device's clock and `doingAt` the
+ * hub's: a device far behind the hub counts no time, or old launches would read as new.
+ */
+export function withLaunching(t: Pick<BoardTask, 'origin' | 'column' | 'doingAt'>, status: TaskStatus | null, now: number): TaskStatus | null {
+  if (t.column !== 'doing' || t.origin.kind === 'session' || t.doingAt === undefined) return status;
+  if (status && status.state !== 'seen') return status;
+  return Math.abs(now - t.doingAt) < LAUNCHING_MS ? { state: 'launching' } : status;
+}
+
 /** The states that wait for the owner, the most urgent first: a question before a permission, as their panes' PRIO. */
 const WAITING: readonly TaskState[] = ['question', 'permission', 'finished', 'failed', 'lost'];
 
@@ -570,7 +585,7 @@ export function boardColumn(task: Pick<BoardTask, 'column'>, status: TaskStatus 
   const state = status?.state;
   if (task.column === 'inbox') return state === 'failed' ? 'needsOwner' : 'queued';
   if (state === 'offline') return last === 'working' || last === 'needsOwner' ? last : 'resting';
-  if (state === 'working' || state === 'answered') return 'working';
+  if (state === 'working' || state === 'answered' || state === 'launching') return 'working';
   return state && waitsForOwner(state) ? 'needsOwner' : 'resting';
 }
 
@@ -585,11 +600,11 @@ export interface SettledColumn {
 
 /**
  * The columns the cards are shown in from now, from those of the last look (`settled`), the ones
- * their states ask for (`now`, boardColumn of every task of the board) and the cards in use (a
- * draft, an open menu, a press under way), which stay where they are until they are left. A new
- * task is in its column at once, one that reaches Done or leaves it moves with no wait, and a task
- * `now` does not name is gone. `lookAt` is when a card
- * that waits for its time moves, if nothing changes; missing when none does.
+ * their states ask for (`now`, boardColumn of every task of the board) and the cards in use (an
+ * answer half written or ticked, an open menu, a press under way), which stay where they are until
+ * they are left. A new task is in its column at once, one that reaches Done or leaves it moves with
+ * no wait, and a task `now` does not name is gone. `lookAt` is when a card that waits for its time
+ * moves, if nothing changes; missing when none does.
  */
 export function settleColumns(settled: ReadonlyMap<string, SettledColumn>, now: ReadonlyMap<string, BoardColumn>, inUse: ReadonlySet<string>, at: number): { settled: Map<string, SettledColumn>; lookAt?: number } {
   const out = new Map<string, SettledColumn>();

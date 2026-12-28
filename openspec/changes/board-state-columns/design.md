@@ -67,6 +67,7 @@ TaskLinks (new)   on a new branch, at the end of a turn, every 2 min with a pane
 | Inbox | failed | Te esperan |
 | Doing | working, answered | Trabajando |
 | Doing | question, permission, finished, lost | Te esperan |
+| Doing | seen or none, in the first 20 s after its launch (D16) | Trabajando |
 | Doing | seen, or none («Abierta») | En reposo |
 | Doing | offline | the last one known, else En reposo |
 | Done | none | Hechas |
@@ -91,7 +92,7 @@ The menu is the panel's own (`web/src/menus.ts`), so it already closes with Esca
 
 ### D5. A change waits one second before it moves the card
 
-The state goes through short steps: an answered agent works for an instant and asks again, and a turn may end and start within a poll. A pure function in `shared/board.ts` takes the settled columns, the ones worked out now, the cards in use and the time, and returns the new settled ones and when to look again. A card in use is one with a draft (`taskDrafts.ts`), an open menu, or a press under way. A task that reaches Done or leaves it moves at once, since no passing state does that and the owner has just asked for it, or closed its window. The state in words, the header's count and the notices do not wait.
+The state goes through short steps: an answered agent works for an instant and asks again, and a turn may end and start within a poll. A pure function in `shared/board.ts` takes the settled columns, the ones worked out now, the cards in use and the time, and returns the new settled ones and when to look again. A card in use is one that shows something not sent (the text of «Otra respuesta…» or options ticked, from `taskDrafts.ts`), or with an open menu or a press under way. A text left in the box of the detail does not hold it: the card shows nothing of it, so it would stay in a column its state denies with no reason in sight. While a held card waits for the owner, «Te esperan» does not say that nobody does. A task that reaches Done or leaves it moves at once, since no passing state does that and the owner has just asked for it, or closed its window. The state in words, the header's count and the notices do not wait.
 
 ### D6. The mascot jumps on a layer over the board
 
@@ -166,9 +167,40 @@ The hub sends no window of a machine that does not answer, so the browser keeps 
 
 **Consequences**: nothing new in the hub nor in a payload. A panel opened while the machine is down shows no section until it answers. The detail does not change: it already says that another agent waits. The jump (D6) reads only the card's own mascot, so a change of agent inside a column moves nothing.
 
+### D16. A task just launched is still launching until its agent starts
+
+**Context**: the hub puts a task in Doing as soon as it has typed the command. Its pane shows no state then, and `idle` from the start of the agent's session to its first prompt. That is the state of a turn already seen, so the card went to «En reposo» for a few seconds, with «Turno terminado», and jumped twice.
+
+**Decision**: in the 20 seconds after `doingAt`, a launched task whose agent shows no state or is idle keeps the state `launching`, «Lanzando», which `boardColumn` sends to «Trabajando» in Doing. Any other state ends it at once: the agent works, asks to trust the folder or loses its window. The rule is a pure function in `shared/board.ts` that takes the time, and the browser looks again when the 20 seconds are over. `doingAt` is the hub's time and the browser's clock may differ: 20 seconds or more apart, in either direction, there is no such state, so an old launch never reads as a new one. A session has no launch, and a task reopened keeps its old `doingAt`, so neither is concerned.
+
+**Alternatives**: keeping `launching` in the hub until the first turn would change what the queue and the limits read, for something only the screen needs.
+
+**Consequences**: a machine that takes longer to start an agent shows it in «En reposo» until it works, as before. A first turn that ends, and is seen, within 20 seconds of the launch says «Lanzando» for what is left of them, since a seen turn and an agent with none have the same state. The header's count of the ones at work leaves a launching one out until it works.
+
+## The mock-up and the board
+
+What the owner validated and what is built were compared at 1440, 1000 and 390 px, in both themes. The columns and their order, the parts of a card and their order, the row of links, the tabs, «También en la ventana», the arc, the trail and the times of the jump are the same. These differ:
+
+| Where | The mock-up | The board | Why |
+|---|---|---|---|
+| Every width | Its own bar at the foot, to play the changes | None | It belongs to the mock-up. |
+| Header | Only the title, the count, the limits and «Añadir» | Also «cola en pausa» and the button that leaves the board; «Te esperan» opens the most urgent detail | The board had them, and the change does not touch them. |
+| 1440 and 1000 px | 12 px between columns and around them | 16 px between them and 20 px around | The board's own spacing. |
+| 1440 px | «Te esperan» 8 px wider than the others | A quarter wider: 318 px, and 254 px the others | Its cards hold the question and its options. Below about 1260 px all have the same width, as in the mock-up. |
+| Card | No origin when it has a link | The origin always | «A card says what its task is and where it runs» asks for it, and the link does not name the repository or the board on the screen. |
+| Card written by hand | «Escrita a mano» | «Escrita por ti» | The board's own words, which the spec keeps. |
+| Card in «En cola» | Its state and its time | Also its place in the queue and why it waits | The board had them. |
+| Card in «En reposo» | «En reposo», in grey | «Turno terminado» in green, or «Abierta» | The words of a state do not change (`taskState`); the column already says that it rests. |
+| Card with a question | Its options | Also «Otra respuesta…» | The board had it. |
+| «⋯» menu | Three actions, in a box beside the button | All the actions the card does not show, in the panel's own menu | D3. |
+| Links on a touch screen | 36 px high | 36 px drawn, 44 px to the touch | The web standards ask for 44 px. |
+| A launch | From «En cola» to «Trabajando» when it works | «Lanzando», in «Trabajando», while its agent starts | D16. |
+| Changes of column | All of them jump, at once | One second of wait, six jumps at most, none for a card in use or while the board was not seen | D5, D6 and D14. |
+| Machine that does not answer | Not drawn | Dimmed card | D13. |
+
 ## Risks / Trade-offs
 
-- [Five columns leave about 267 px for each one at 1440 px] → equal widths, «Te esperan» a little wider, and the links on a row of their own. Every column keeps at least 232 px, the minimum the board has today beside an open detail, so below about 1260 px the columns scroll sideways. The mock-up was not looked at between 900 and 1100 px.
+- [Five columns leave about 267 px for each one at 1440 px] → equal widths, «Te esperan» a little wider, and the links on a row of their own. Every column keeps at least 232 px, the minimum the board has today beside an open detail, so below about 1260 px the columns scroll sideways.
 - [A finished turn moves by itself to «En reposo» when the owner looks at it] → it is what the header already does; the card moves with the detail open, which does not close.
 - [Animations on a slow phone] → six jumps at once unless the owner chooses another number (D14), one canvas, and the cost measured with the processor slowed down before it ships, as the web standards ask.
 - [`question-pages` changes `TaskReply.tsx`, `taskReplies.ts`, `taskDrafts.ts` and the card in another branch] → whatever merges second takes `master` in and runs all the checks again. The jump reads a card's draft only through `taskDrafts.ts`.

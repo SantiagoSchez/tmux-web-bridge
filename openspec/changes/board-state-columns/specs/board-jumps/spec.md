@@ -62,7 +62,7 @@ On a phone, where one column is seen at a time, the mascot of a task that leaves
 
 ### Requirement: A card in use, or a passing state, does not jump
 
-A change of state that is undone in less than a second SHALL move no card. A card with something written and not sent, with its menu open or with a press under way SHALL stay in its column, showing its new state, until that is over. A task that reaches «Hechas», or leaves it, SHALL move without that wait. A card that had the keyboard's focus SHALL keep it in its new column.
+A change of state that is undone in less than a second SHALL move no card. A card with an answer half written or ticked, its menu open or a press under way SHALL stay in its column, showing its new state, until that is over; a text left in the detail SHALL NOT hold it. A task that reaches «Hechas», or leaves it, SHALL move without that wait. A card that had the keyboard's focus SHALL keep it in its new column.
 
 #### Scenario: A state that lasts an instant
 
@@ -75,6 +75,18 @@ A change of state that is undone in less than a second SHALL move no card. A car
 - **GIVEN** a card in «Te esperan» with text in «Otra respuesta…»
 - **WHEN** its agent's question is answered from the terminal
 - **THEN** the card stays in «Te esperan» with the text until the owner sends it or empties it
+
+#### Scenario: A text left in the detail
+
+- **GIVEN** a task in «En reposo» with a text not sent in the box of its detail, which is closed
+- **WHEN** its agent asks a question
+- **THEN** its card goes to «Te esperan», and the text is still in the box of the detail
+
+#### Scenario: The only one that waits is held
+
+- **GIVEN** a card in «Trabajando» with its menu open, and nobody in «Te esperan»
+- **WHEN** its agent asks a question
+- **THEN** the card stays in «Trabajando» with «Te pregunta» until the menu closes, and «Te esperan» does not say that nobody waits
 
 #### Scenario: Marked as done
 

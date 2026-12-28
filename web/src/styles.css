@@ -5540,8 +5540,8 @@ textarea.text-input {
   z-index: 1;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: var(--tap);
+  height: var(--tap);
   border-radius: 10px;
   color: var(--tb-dim);
 }
@@ -5621,6 +5621,14 @@ textarea.text-input {
   .tb-link {
     min-height: 36px;
     font-size: 13px;
+  }
+  /* Drawn smaller than it takes a tap: the area reaches half the gap above and below, so the areas
+     of two rows meet and do not overlap. */
+  .tb-link::after {
+    content: '';
+    position: absolute;
+    inset: calc(50% - var(--tap) / 2) 0 auto;
+    height: var(--tap);
   }
 }
 /* «También en la ventana»: the other agents of the card's window, a line each. */

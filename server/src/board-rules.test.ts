@@ -34,6 +34,8 @@ import {
   stepWaiting,
   waitsForOwner,
   withAnswered,
+  withLaunching,
+  LAUNCHING_MS,
   windowChanges,
   type BoardColumn,
   type QueueMachine,
@@ -721,6 +723,47 @@ test('a question or permission mark whose agent asks nothing any more is answere
   assert.equal(withAnswered(null, true), null);
 });
 
+// A task just launched, while its agent starts (design D16).
+
+const LAUNCHED_AT = 100_000;
+const justLaunched = (over: Partial<BoardTask> = {}) => inWindow({ doingAt: LAUNCHED_AT, ...over });
+const after = (t: BoardTask, state: TaskState | null, ms: number) => withLaunching(t, state && { state, since: LAUNCHED_AT }, LAUNCHED_AT + ms);
+
+test('a task just launched whose agent shows no state, or has begun no turn, is launching for 20 seconds', () => {
+  assert.equal(LAUNCHING_MS, 20_000);
+  for (const state of [null, 'seen'] as const) {
+    assert.deepEqual(after(justLaunched(), state, 0), { state: 'launching' });
+    assert.deepEqual(after(justLaunched(), state, LAUNCHING_MS - 1), { state: 'launching' });
+    assert.equal(after(justLaunched(), state, LAUNCHING_MS)?.state ?? null, state);
+  }
+});
+
+test('a task just launched whose agent works, asks or loses its window says so at once', () => {
+  const states: TaskState[] = ['working', 'answered', 'question', 'permission', 'finished', 'lost', 'offline'];
+  for (const state of states) assert.deepEqual(after(justLaunched(), state, 3000), { state, since: LAUNCHED_AT });
+});
+
+test('a session, a task with no launch time and one out of Doing have no time to launch', () => {
+  const session = justLaunched({ origin: { kind: 'session', title: 'Abierta a mano' } });
+  assert.equal(after(session, null, 0), null);
+  assert.equal(after(inWindow({ doingAt: undefined }), null, 0), null);
+  assert.equal(after(justLaunched({ column: 'done' }), null, 0), null);
+  assert.deepEqual(after(justLaunched({ column: 'inbox' }), 'seen', 0), { state: 'seen', since: LAUNCHED_AT });
+});
+
+test("a device whose clock is far behind the hub's does not take an old launch for a new one", () => {
+  assert.deepEqual(after(justLaunched(), null, -5000), { state: 'launching' });
+  assert.equal(after(justLaunched(), null, -3_600_000), null);
+});
+
+test('a task just launched is in «Trabajando» from its launch to its first turn', () => {
+  const t = justLaunched();
+  assert.equal(columnOf(t, after(t, null, 500)!.state), 'working');
+  assert.equal(columnOf(t, after(t, 'seen', 4000)!.state), 'working');
+  assert.equal(columnOf(t, after(t, 'seen', 25_000)!.state), 'resting');
+  assert.equal(columnOf(t, after(t, 'question', 3000)!.state), 'needsOwner');
+});
+
 // The column each card is shown in (design D1).
 
 const columnOf = (t: BoardTask, state: TaskState | null, last?: BoardColumn) => boardColumn(t, state && { state }, last);
@@ -733,7 +776,7 @@ test('a task in the Inbox is queued, one that is launching too, and one that cou
 
 test("a task in Doing goes where its agent's state says: at work, waiting for the owner or at rest", () => {
   const doing = (state: TaskState | null) => columnOf(inWindow(), state);
-  assert.deepEqual((['working', 'answered'] as const).map(doing), ['working', 'working']);
+  assert.deepEqual((['working', 'answered', 'launching'] as const).map(doing), ['working', 'working', 'working']);
   assert.deepEqual((['question', 'permission', 'finished', 'lost'] as const).map(doing), ['needsOwner', 'needsOwner', 'needsOwner', 'needsOwner']);
   assert.deepEqual([doing('seen'), doing(null)], ['resting', 'resting']);
 });

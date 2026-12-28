@@ -78,6 +78,8 @@ export function Tasks() {
           {BOARD_COLUMNS.map((c) => {
             /** On a phone, out of the strip's view. */
             const away = !desktop && c !== tab;
+            // A card held in another column may be the one that waits: «Te esperan» is then empty, and does not say that nobody does.
+            const empty = !view[c].length && !(c === 'needsOwner' && view.waiting.length);
             return (
               <section key={c} id={`tb-panel-${c}`} class="tb-column" role={desktop ? undefined : 'tabpanel'} aria-labelledby={desktop ? undefined : `tb-tab-${c}`} inert={away}>
                 {desktop && (
@@ -91,7 +93,7 @@ export function Tasks() {
                       <TaskCard key={t.id} t={t} open={t.id === open?.id} covered={covered || away} />
                     ))}
                   </ul>
-                  {!view[c].length && <p class="tb-empty">{EMPTY[c]}</p>}
+                  {empty && <p class="tb-empty">{EMPTY[c]}</p>}
                 </div>
               </section>
             );

@@ -8,7 +8,7 @@ The links of a task on the «Tareas» board to its GitHub issue, its Trello card
 
 ### Requirement: A card links to everything its task has
 
-Every card and every detail SHALL show a link to the issue, the Trello card and the email of its task and to its pull requests, those it has and no place for the others. Each link SHALL carry its kind and its number («Issue #214», «Web #31» with its Trello board's name, «PR #231»), and its repository or board and a pull request's state in its accessible name. Pressing it SHALL open its page in a new tab and no detail.
+Every card and every detail SHALL show a link to the issue, the Trello card and the email of its task and to its pull requests, those it has and no place for the others. Each link SHALL carry its kind and its number («Issue #214», «Web #31» with its Trello board's name, «PR #231»), and its repository or board and a pull request's state in its accessible name. Pressing it SHALL open its page in a new tab and no detail. On a touch screen it SHALL take a tap in at least 44 px of height.
 
 #### Scenario: An issue with its pull request
 
