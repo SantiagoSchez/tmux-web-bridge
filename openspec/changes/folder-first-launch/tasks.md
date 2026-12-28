@@ -151,10 +151,11 @@ The flicker goes on. The owner's recording of the phone shows it when the openin
 - [x] 9.5 Run `/opsx:verify` on the new scope and fix what it reports through the artifacts
   - Every requirement of the new scope has its code and its test or the check of H.7; no divergence from D1 and D9. Server 2958 tests pass, extension 56
 - [x] 9.6 Rewrite the pull request's description to the new scope with `gh pr edit`
-- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [x] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
   - Round 1 at 836a072: one suggestion, fixed in «Fix of round 2». Round 2 at 57dafa8: nothing. The gate passes, with no follow-up to offer
   - New budget after the change of scope. Round 1 at 347fbb8: one nitpick, a stale line of the web standards, corrected with the catalogue. Round 2 at b727aa1: two REQUIRED on scenarios of the main spec that the new order left behind, fixed in «Fix of round 5». Round 3 at 52deb3e: nothing. The gate passes, with no follow-up to offer
   - Round of `--source human` at 2b96116, for «Fix of the owner's second trial»: nothing. The gate passes
+  - Round of `--source human` at 659b66b, for «Fix of the owner's third trial»: nothing. The gate passes
 
 ## 10. Update the feature catalogue
 <!-- ka-step: 7 -->
