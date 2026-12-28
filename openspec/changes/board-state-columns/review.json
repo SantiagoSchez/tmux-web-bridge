@@ -150,6 +150,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 10,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "2eba4b2552e16518e63602225c53bb02e6ac177a",
+      "counted": false,
+      "source": "human",
+      "at": "2026-12-28T23:03:39.343Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 2
+      }
     }
   ],
   "findings": [
@@ -494,6 +510,46 @@
       "fixedIn": 9,
       "reopened": 0,
       "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R10-01",
+      "severity": "NITPICK",
+      "path": "shared/agent-claude.ts",
+      "symbol": "COUNTDOWN",
+      "line": 457,
+      "title": "The comment says a command with the countdown's sentence keeps its own time, which only holds when the box counts down too",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "correctness",
+      "round": 10,
+      "sha": "2eba4b2552e16518e63602225c53bb02e6ac177a",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R10-02",
+      "severity": "NITPICK",
+      "path": "openspec/changes/board-state-columns/specs/top-bar-views/spec.md",
+      "symbol": null,
+      "line": 3,
+      "title": "The Purpose of the main spec top-bar-views still names only the windows view and «Actividad»",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "artifacts",
+      "round": 10,
+      "sha": "2eba4b2552e16518e63602225c53bb02e6ac177a",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
       "route": null,
       "followUp": null
     }
