@@ -38,6 +38,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "2668063abc8460632b01b381fa02f1c14e96afa7",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-28T14:39:09.162Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -135,8 +151,8 @@
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
-      "reason": null,
-      "route": "follow-up",
+      "reason": "The owner asks to fix it in this pull request",
+      "route": "fix",
       "followUp": null
     },
     {
@@ -206,42 +222,42 @@
       "followUp": null
     },
     {
+      "line": 20,
+      "category": "ux",
+      "reasoning": null,
+      "triage": null,
       "id": "R2-01",
       "severity": "REQUIRED",
       "path": "web/src/boardSettle.ts",
       "symbol": "pressCard",
-      "line": 20,
       "title": "A right click whose menu takes the pointerup leaves the card held in its column until the next press on the page",
-      "reasoning": null,
       "origin": "introduced",
-      "category": "ux",
       "round": 2,
       "sha": "b88978dabb0e6f402431032a66a2ee1fd548473d",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
-      "triage": null,
       "route": null,
       "followUp": null
     },
     {
+      "line": 47,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
       "id": "R2-02",
       "severity": "REQUIRED",
       "path": "openspec/changes/board-state-columns/specs/task-board/spec.md",
       "symbol": "A task just launched is in «Trabajando»",
-      "line": 47,
       "title": "The delta leaves out the main requirement «A task in Doing shows the state of its window», which the 20 seconds of «Lanzando» contradict",
-      "reasoning": null,
       "origin": "introduced",
-      "category": "artifacts",
       "round": 2,
       "sha": "b88978dabb0e6f402431032a66a2ee1fd548473d",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
-      "triage": null,
       "route": null,
       "followUp": null
     }

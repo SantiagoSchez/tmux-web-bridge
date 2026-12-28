@@ -95,6 +95,11 @@
 - [x] 7c.3 Add «A task in Doing shows the state of its window» to the delta with «Lanzando», and look for other requirements of the main specs that the change contradicts and the delta leaves out (R2-02).
 - [x] 7c.4 Run the test commands of group 8 and commit with `/ka:commit`.
 
+## 7d. Fix of round 3
+
+- [x] 7d.1 Say five columns in the Purpose of `openspec/specs/task-board/spec.md`, which the archive does not touch (R1-04, on the owner's answer).
+- [x] 7d.2 Run the test commands of group 8 and commit with `/ka:commit`.
+
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
