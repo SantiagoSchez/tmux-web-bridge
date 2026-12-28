@@ -1,0 +1,7 @@
+{
+  "type": "fixed",
+  "scope": "host-kit",
+  "description": "Corregido cómo se busca el kit en una máquina configurada con un socket de tmux propio: el panel podía no encontrarlo, o dar la versión de otro, porque preguntaba al servidor tmux por defecto",
+  "issue": "264",
+  "breaking": false
+}

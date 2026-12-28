@@ -29,16 +29,16 @@
 ## 4. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 4.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
-- [ ] 4.2 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` and verify they pass
-- [ ] 4.3 Run `ka pr-check --before-review` and fix every failure
+- [x] 4.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
+- [x] 4.2 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` and verify they pass
+- [x] 4.3 Run `ka pr-check --before-review` and fix every failure
 
 ## 5. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 5.1 With `/ka:update-docs`, bring the standards up to date with the change
-- [ ] 5.2 Add the changelog entry with `/ka:changelog`
-- [ ] 5.3 Commit the group with `/ka:commit`
+- [x] 5.1 With `/ka:update-docs`, bring the standards up to date with the change
+- [x] 5.2 Add the changelog entry with `/ka:changelog`
+- [x] 5.3 Commit the group with `/ka:commit`
 
 ## 6. Review loop
 <!-- ka-step: 6 -->
