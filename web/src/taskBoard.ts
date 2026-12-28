@@ -89,9 +89,10 @@ export function holdAnswered(id: string, was: TaskStatus | null | undefined, que
 }
 
 /** A question a task's agent asks now: another one than the one answered, in its pane, brings the task back. */
-export function sawQuestion(id: string, { pane, fingerprint }: Pick<TaskQuestion, 'pane' | 'fingerprint'>): void {
+export function sawQuestion(id: string, { pane, fingerprint, pages }: Pick<TaskQuestion, 'pane' | 'fingerprint' | 'pages'>): void {
   const entry = held.peek().get(id);
-  if (entry?.question?.pane === pane && entry.question.fingerprint !== fingerprint) release(id, entry);
+  // Questions asked at once are answered as a list: the page the window shows is none of them anew.
+  if (entry?.question?.pane === pane && entry.question.fingerprint !== (pages?.fingerprint ?? fingerprint)) release(id, entry);
 }
 
 effect(() => {

@@ -5747,6 +5747,47 @@ textarea.text-input {
   margin: 0 0 0 4px;
   accent-color: var(--mauve);
 }
+.tb-opt[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--mauve);
+}
+.tb-opt > svg {
+  flex: none;
+  margin-left: auto;
+  color: var(--mauve);
+}
+/* Questions asked at once: the row over the one in sight, with its arrows. */
+.tb-asked {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.tb-ask-message {
+  margin: 0;
+  font-size: 13px;
+  white-space: pre-line;
+}
+.tb-pages {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.tb-pages-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--tb-dim);
+}
+.tb-pages .icon-btn:disabled {
+  opacity: 0.35;
+  background: none;
+  cursor: default;
+}
 .tb-opt kbd,
 .tb-opt-icon {
   flex: none;
@@ -5796,6 +5837,15 @@ textarea.text-input {
   font-size: 13px;
   color: var(--tb-dim);
 }
+/* How many are left, before the buttons of their row. */
+.tb-missing {
+  align-self: center;
+  margin-right: auto;
+}
+/* With «Cancelar» there too, a narrow card has no room for the three: the count takes its own line. */
+.tb-ask-acts:has(.btn + .btn) .tb-missing {
+  flex-basis: 100%;
+}
 .tb-ask-error {
   margin: 0;
   font-size: 13px;
@@ -5827,6 +5877,10 @@ textarea.text-input {
   }
   .tb-ask .btn {
     padding: 0 12px;
+  }
+  .tb-pages .icon-btn {
+    width: 34px;
+    height: 34px;
   }
   .tb-own textarea.text-input {
     min-height: 56px;

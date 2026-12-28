@@ -1212,6 +1212,34 @@ export interface TaskQuestion {
   multiple: boolean;
   /** The agent draws a field for the owner's words that the hub knows how to fill. */
   freeText: boolean;
+  /** The questions the agent asks at once, when its machine says which and the screen shows one of them. */
+  pages?: TaskQuestionPages;
+}
+
+/** One of the questions an agent asks at once. */
+export interface TaskQuestionPage {
+  /** Its name, when the agent gives one. */
+  header?: string;
+  text: string;
+  /** In the agent's order; a page with none is its text box. */
+  options: { key: string; label: string }[];
+  multiple: boolean;
+  freeText: boolean;
+  /**
+   * What the page starts with: what the agent proposes (option keys, or the text of a page with no options)
+   * or, in the page the window shows, the options marked or ticked there.
+   */
+  initial?: { options?: string[]; text?: string };
+}
+
+export interface TaskQuestionPages {
+  /** Hash of the published list, its time included. */
+  fingerprint: string;
+  /** The page on the agent's screen; as many as pages there are in the step that confirms them. */
+  at: number;
+  /** What the agent says of them all, over the pages. */
+  message?: string;
+  pages: TaskQuestionPage[];
 }
 
 /**
@@ -1233,6 +1261,32 @@ export interface TaskAnswerRequest {
   /** Option keys. */
   options?: string[];
   text?: string;
+}
+
+/** The answer of one of the questions asked at once: option keys, a text, or both when it takes several. */
+export interface TaskPageAnswer {
+  options?: string[];
+  text?: string;
+}
+
+/** A question of the ones asked at once that is sent with no answer. */
+export interface TaskPageUnanswered {
+  /** `keep`: not touched on the card, what its window holds stays. `clear`: its ticks or text were taken off there. */
+  unanswered: 'keep' | 'clear';
+}
+
+/**
+ * POST /api/tasks/:id/answers: every question asked at once, answered together, at least one with an
+ * answer. A 409 names in `page` (from 0) the one it is about: with no answer in the window nor in the
+ * request, which also says `unanswered`, or with something else written there.
+ */
+export interface TaskAnswersRequest {
+  /** As in TaskAnswerRequest. */
+  pane: string;
+  /** The `fingerprint` of the pages answered. */
+  fingerprint: string;
+  /** One for each page, in order; null for a page answered in the window. */
+  answers: (TaskPageAnswer | TaskPageUnanswered | null)[];
 }
 
 /** POST /api/tasks/:id/message: a text for the input box of the task's agent. */

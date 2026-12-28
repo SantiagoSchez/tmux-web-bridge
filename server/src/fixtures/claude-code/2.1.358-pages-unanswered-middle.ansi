@@ -1,0 +1,32 @@
+ [38;5;174m▐[48;5;16m▛███▛█[39m[49m   [1mClaude Code [0m[38;5;248mv2.1.358[39m
+[38;5;174m▝▜[48;5;16m█████[49m█▀  [38;5;248mHaiku 5.5 · Claude Team[39m
+ [38;5;174m▝▝   ▝▝   [38;5;248m/work/scratch/g6/work[39m
+
+
+[38;5;248m[48;5;236m❯ [38;5;231mLlama a AskUserQuestion una sola vez con tres preguntas, sin ejecutar nada más: 1) header Base, «¿Qué base uso?», [39m
+  [38;5;231mopciones PostgreSQL y SQLite; 2) header Extras, «¿Qué extras añado?», multiSelect true, opciones Correo, Exportar y [39m
+  [38;5;231mAvisos; 3) header Sitio, «¿Dónde se aloja?», opciones Nube y Local. Después responde solo «ok». Ronda 1.[39m
+
+[38;5;248m[49m● [39mAnswered Claude's questions:
+  [38;5;248m⎿  · ¿Qué extras añado? → Correo[39m
+     [38;5;248m· ¿Dónde se aloja? → Nube
+
+[38;5;231m● [39mok
+
+[38;5;248m✻ Baked for 3s · done 4:21 PM[39m
+
+[38;5;248m[48;5;236m❯ [38;5;231mLlama a AskUserQuestion una sola vez con tres preguntas, sin ejecutar nada más: 1) header Base, «¿Qué base uso?», [39m
+  [38;5;231mopciones PostgreSQL y SQLite; 2) header Extras, «¿Qué extras añado?», multiSelect true, opciones Correo, Exportar y [39m
+  [38;5;231mAvisos; 3) header Sitio, «¿Dónde se aloja?», opciones Nube y Local. Después responde solo «ok». Ronda 2.[39m
+
+[49m────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  [1mAsk [0m Base ✔   Extras   Sitio ✔  [1;7m Submit [0m
+
+  [1mBase:    [0mPostgreSQL
+  [1mExtras:  [0m[38;5;248mNot answered[39m
+[38;5;248m  [1m[39mSitio:   [0mLocal
+
+  [38;5;153m❯ [38;5;248m1. [38;5;153mSubmit answers[39m
+    [38;5;248m2. [39mCancel
+
+  [38;5;248m↑/↓ to navigate · ←/→ to switch · enter to select · esc to cancel[39m

@@ -9,7 +9,7 @@
 // the questions it asks (`Copilot needs information.`) list their options without numbers, under a
 // cursor that the arrows move and Enter accepts.
 
-import type { AgentProvider, BoxContent, FieldContent, FreeAnswer, InputBox, LaunchOptions, LeaveField, MultipleAnswer } from './agents.js';
+import type { AgentProvider, BoxContent, FieldContent, FreeAnswer, InputBox, LaunchOptions, LeaveField, MultipleAnswer, PageScreen } from './agents.js';
 import { claude } from './agent-claude.js';
 import { arrowKeys, joinRows, parseChoices as parseNumbered, type ChoicePrompt, type WrappedText } from './choices.js';
 import { shellPath, shellWord } from './shell.js';
@@ -100,8 +100,8 @@ const QUESTION_FOOTER = /↑\/↓ select · (?:enter accept|space toggle)/;
 const MARKED = /^([✓•]) (.*)$/;
 /** The row that names the fields of a form, the one shown in brackets: it is not the question. */
 const TAB_ROW = /^ {2,}(?:[^[\]]*\s{2,})?\[[^[\]]+\](?:\s{2,}[^[\]]*)?$/;
-/** The first row of an option, one space in: under the cursor (` ❯ rojo`) or not (`   verde`). */
-const QUESTION_OPTION = /^ (❯ | {2})(\S.*)$/;
+/** The first row of an option, one space in: under the cursor (` ❯ rojo`), not (`   verde`), or one already given (` ✓ azul`). */
+const QUESTION_OPTION = /^ (❯ | {2}|✓ )(\S.*)$/;
 /**
  * A row one space in that starts no option: what goes on of the option above, which Copilot wraps with
  * its own line breaks (so `capture-pane -J` does not join them), or the field's label above the first.
@@ -112,6 +112,8 @@ const QUESTION_ROW = /^ \S/;
  * of the question's own may start with «Other» too.
  */
 const WRITE_IN = ['Other (type your answer)', 'Other (type your answer below)'];
+/** How that row reads with a text written there. */
+const WRITTEN_IN = /^Other: /;
 /**
  * The most rows Copilot leaves over the box of a question that does not fit in its pane: its tabs, a
  * blank and a row of the conversation. Nothing else marks a list cut there.
@@ -146,6 +148,15 @@ function questionFooter(rows: string[]): number {
  * its end has it. A form of another MCP server has no such row, and is read where its box has room left.
  */
 export function parseQuestion(screen: string): ChoicePrompt | null {
+  return readQuestion(screen)?.prompt ?? null;
+}
+
+/**
+ * `parseQuestion`, with each of its rows and whether it shows the mark of an answer, and the screen row
+ * of the first. `count`, the options the question has, tells its last row, to answer in, by its place:
+ * with a text given there, it reads as that text.
+ */
+function readQuestion(screen: string, count?: number): { prompt: ChoicePrompt; rows: PageScreen['rows']; top: number } | null {
   const rows = plain(screen).map((r) => r.trimEnd());
   const footer = questionFooter(rows);
   if (footer < 0) return null;
@@ -155,13 +166,14 @@ export function parseQuestion(screen: string): ChoicePrompt | null {
   while (start > 0 && (QUESTION_OPTION.test(rows[start - 1]!) || QUESTION_ROW.test(rows[start - 1]!))) start--;
   const multiple = /space toggle/.test(rows[footer]!);
   /** `top` and `end`: the rows of the screen it takes, [top, end). */
-  const options: { label: string; checked?: boolean; selected: boolean; top: number; end: number }[] = [];
+  const options: { label: string; checked?: boolean; marked: boolean; selected: boolean; top: number; end: number }[] = [];
   for (let r = start; r < end; r++) {
     const m = QUESTION_OPTION.exec(rows[r]!);
     const above = options[options.length - 1];
     if (m) {
       const marked = multiple ? MARKED.exec(m[2]!.trim()) : null;
-      options.push({ label: marked ? marked[2]! : m[2]!.trim(), checked: marked ? marked[1] === '✓' : undefined, selected: m[1] === '❯ ', top: r, end: r + 1 });
+      const checked = marked ? marked[1] === '✓' : undefined;
+      options.push({ label: marked ? marked[2]! : m[2]!.trim(), checked, marked: checked ?? m[1] === '✓ ', selected: m[1] === '❯ ', top: r, end: r + 1 });
     }
     else if (above) {
       above.label += joinRows(rows[r - 1]!, rows[r]!, rows) + rows[r]!.trim();
@@ -172,7 +184,8 @@ export function parseQuestion(screen: string): ChoicePrompt | null {
   const field = openField(rows);
   const chosen = options.findIndex((o) => o.selected);
   if (chosen < 0) return null;
-  const writeIn = WRITE_IN.includes(options[options.length - 1]!.label) ? options[options.length - 1]! : null;
+  const last = options[options.length - 1]!;
+  const writeIn = (count === undefined ? WRITE_IN.includes(last.label) : options.length === count + 1) ? last : null;
   const answerable = writeIn ? options.slice(0, -1) : options;
   if (!answerable.length) return null;
   let i = start - 1;
@@ -201,7 +214,63 @@ export function parseQuestion(screen: string): ChoicePrompt | null {
     const { selected, checked } = writeIn;
     prompt.freeRow = { key: String(at + 1), selected, away: at - chosen, ...(checked === undefined ? {} : { checked }), ...(selected && field ? { height: field.box.height } : {}) };
   }
-  return prompt;
+  return { prompt, rows: options.map(({ label, marked }) => ({ label, marked })), top: options[0]!.top };
+}
+
+/** The footer of a page with no options, a text or a number: of the several questions of a form. */
+const FIELD_PAGE_FOOTER = /^(?:enter accept|↑\/↓ adjust) · .*ctrl\+d decline/;
+/** The rules above and below the box of such a page. */
+const INSET_RULE = /^ ─{10,}$/;
+/** The name of the page in sight, among those of the tab row. */
+const TAB_NAME = /\[([^[\]]+)\]/;
+
+/** The first row of the footer of a page with no options, or -1: the paragraph over the rule that closes the question. */
+function fieldPageFooter(rows: string[]): number {
+  const end = rows.findLastIndex((row) => RULE.test(row));
+  let top = end;
+  while (top > 0 && rows[top - 1] !== '') top--;
+  return top >= 0 && FIELD_PAGE_FOOTER.test(rows.slice(top, end).map((row) => row.trim()).join(' ')) ? top : -1;
+}
+
+/**
+ * A page of several questions: the name in brackets on the tab row, and under it the page's own name,
+ * what it asks and its options, or its box when it takes a text or a number.
+ */
+function readPage(screen: string, options: readonly string[]): PageScreen | null {
+  const rows = plain(screen).map((r) => r.trimEnd());
+  const boxFooter = fieldPageFooter(rows);
+  const footer = boxFooter >= 0 ? boxFooter : questionFooter(rows);
+  let i = footer;
+  while (i >= 0 && !QUESTION_HEAD.test(rows[i]!.trim())) i--;
+  if (i < 0) return null;
+  // The tab row: the first paragraph under the head's that shows a name in brackets.
+  let name: string | undefined;
+  while (!name && i < footer) {
+    while (i < footer && rows[i] !== '') i++;
+    while (i < footer && rows[i] === '') i++;
+    const start = i;
+    while (i < footer && rows[i] !== '') i++;
+    name = TAB_NAME.exec(rows.slice(start, i).join(' '))?.[1];
+  }
+  if (!name) return null;
+  while (rows[i] === '') i++;
+  /** What it asks, under the row with the page's name, which is all of it when nothing else is said. */
+  const asks = (end: number) => (end > i + 1 ? rows.slice(i + 1, end) : [name]);
+  if (boxFooter >= 0) {
+    const end = rows.slice(0, boxFooter).findLastIndex((row) => INSET_RULE.test(row));
+    const top = rows.slice(0, end).findLastIndex((row) => INSET_RULE.test(row));
+    if (top < 0) return null;
+    const text = rows
+      .slice(top + 1, end)
+      .map((row, r) => row.replace(r === 0 ? /^ ❯ ?/ : /^ {3}/, ''))
+      .join('\n');
+    return { name, above: asks(top), prompt: null, rows: [], field: fieldContent(text) };
+  }
+  const question = readQuestion(screen, options.length);
+  if (!question) return null;
+  const written = question.rows[options.length]?.label;
+  const writeIn = written !== undefined && (WRITE_IN.includes(written) || WRITTEN_IN.test(written));
+  return { name, above: asks(question.top), prompt: question.prompt, rows: question.rows, writeIn };
 }
 
 /** What ends the «No» of a permission, where what to do instead can be typed. */
@@ -239,10 +308,12 @@ const numberedRows: WrappedText = (prev, next, rows) => (/\S[/-]$/.test(prev.tri
  * is known only by its numbers and cursor, which a message still on screen or the question's own options
  * may have too: under that footer the numbers are never read, and a question that cannot be read is no
  * menu, rather than one that types a digit into it. An answered question keeps no footer, so it never
- * hides the menu below it.
+ * hides the menu below it. A page with no options is no menu either, whatever list is written in its box.
  */
 export function parseChoices(screen: string): ChoicePrompt | null {
-  return questionFooter(plain(screen)) < 0 ? withNote(parseNumbered(screen, undefined, undefined, undefined, () => ({ join: numberedRows }))) : parseQuestion(screen);
+  const rows = plain(screen).map((r) => r.trimEnd());
+  if (questionFooter(rows) >= 0) return parseQuestion(screen);
+  return fieldPageFooter(rows) >= 0 ? null : withNote(parseNumbered(screen, undefined, undefined, undefined, () => ({ join: numberedRows })));
 }
 
 /**
@@ -268,11 +339,17 @@ function readField(screen: string): FieldContent | null {
   const open = openField(rows);
   if (!open) return null;
   const { top, height } = open.box;
-  const text = rows
-    .slice(top, top + height)
-    .map((row, i) => row.replace(i === 0 ? /^❯ ?/ : /^ {2}/, ''))
-    .join('\n')
-    .trim();
+  return fieldContent(
+    rows
+      .slice(top, top + height)
+      .map((row, i) => row.replace(i === 0 ? /^❯ ?/ : /^ {2}/, ''))
+      .join('\n'),
+  );
+}
+
+/** What a field holds, from its rows without their margin. */
+function fieldContent(written: string): FieldContent {
+  const text = written.trim();
   if (text === FIELD_PLACEHOLDER) return { text: '' };
   const folded = FOLDED.exec(text);
   return folded ? { text, pastedLines: Number(folded[1]) } : { text };
@@ -356,6 +433,16 @@ export const copilot: AgentProvider = {
   leaveField,
   freeAnswer,
   multipleAnswer,
+  pages: {
+    back: 'BTab',
+    forward: 'Tab',
+    named: true,
+    hidesCursorMark: true,
+    text: { empty: ['Home', 'C-k'], submit: ['Enter'] },
+    read: readPage,
+    // Enter leaves out a box with nothing and several answers with none ticked; on one answer it gives the option under the cursor.
+    skip: (page, multiple) => (multiple || !page.prompt ? ['Enter'] : null),
+  },
   attach: true,
   imageRefs: () => [],
   messages: true,

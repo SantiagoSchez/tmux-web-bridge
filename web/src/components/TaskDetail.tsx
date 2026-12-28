@@ -78,7 +78,7 @@ export function TaskDetail({ t }: { t: BoardTask }) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || dropdownOpen() || dialog.value || sheet.value || paletteOpen.value || taskLayer.value || dictating.value) return;
       // The box of a free answer closes itself.
-      if (document.querySelector('.sheet-backdrop, .limit-tip') || (e.target instanceof Element && e.target.closest('.tb-own:not(.orphan)'))) return;
+      if (document.querySelector('.sheet-backdrop, .limit-tip') || (e.target instanceof Element && e.target.closest('.tb-own.closable'))) return;
       taskDetail.value = null;
     };
     addEventListener('keydown', onKey, true);

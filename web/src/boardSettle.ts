@@ -1,10 +1,10 @@
 import { computed, effect, signal, untracked } from '@preact/signals';
-import { boardColumn, cardTime, paneKey, settleColumns, type SettledColumn } from '../../shared/board';
+import { boardColumn, cardTime, settleColumns, type SettledColumn } from '../../shared/board';
 import { beforeCardsMove } from './boardJump';
 import { dialog, hubAhead, tasks } from './state';
 import { shownCards, taskStates } from './taskBoard';
 import { draftsOf } from './taskDrafts';
-import { taskQuestions } from './taskReplies';
+import { halfAnswered } from './taskReplies';
 
 // Where each card of the board is shown: a change of state moves it once it has lasted, and never
 // while the card is in use (design D5, settleColumns), and its place in the column is the time the
@@ -46,16 +46,9 @@ export function pressCard(id: string, pointerType: string): void {
   if (pointerType === 'mouse') addEventListener('contextmenu', end, true);
 }
 
-/**
- * Whether an answer to an agent of the task is half written, or options are ticked for what it
- * still asks: what its card shows. A text of the detail's «Escríbele algo» does not count.
- */
-const drafted = (id: string) =>
-  draftsOf(id).some(({ pane, draft }) => draft.answer.trim() || (draft.ticks && taskQuestions.value[paneKey(id, pane)]?.fingerprint === draft.ticks.fingerprint));
-
-/** The tasks whose card is in use: an answer half written or ticked, its menu open or a press on it. */
+/** The tasks whose card is in use: an answer half given, its menu open or a press on it. */
 const inUse = computed(() => {
-  const held = new Set(tasks.value.filter((t) => drafted(t.id)).map((t) => t.id));
+  const held = new Set(tasks.value.filter((t) => draftsOf(t.id).some((d) => halfAnswered(t.id, d))).map((t) => t.id));
   const menu = dialog.value;
   if (menu?.kind === 'menu' && menu.task) held.add(menu.task);
   if (pressed.value) held.add(pressed.value);

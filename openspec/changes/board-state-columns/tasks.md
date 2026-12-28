@@ -148,6 +148,13 @@
 - [x] 7j.4 Test first: the panes that ask nothing any more travel with the tasks and are the only source of the browser; the route no longer answers `answered`, with every producer and consumer of both payloads listed. The hub looks again when the 20 seconds of a launch are over. Checked in Chrome: a refused permission and a reload keep the card in its place.
 - [x] 7j.5 Run the test commands of group 8 and commit with `/ka:commit`.
 
+## 7k. Bring in the questions asked at once (`master`)
+
+- [x] 7k.1 Merge `origin/master` (pull request #262) and resolve the conflicts: the board's panes that ask nothing any more stay in `unasked`, never in the answer of the questions route.
+- [x] 7k.2 A card with a page answered and not sent is in use, by the same rule that decides which agent it talks to (`halfAnswered`), so it neither jumps nor changes place (D5).
+- [x] 7k.3 Check in Chrome, with a hub of its own: pages answered on a card whose state changes, sent, and left with the questions gone; the order of the column and the jump after sending.
+- [x] 7k.4 Run the test commands of group 8 and conclude the merge with `/ka:commit`.
+
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
