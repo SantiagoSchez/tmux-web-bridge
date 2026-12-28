@@ -85,7 +85,11 @@
 - [x] 16.7 Every scenario of the three requirements has a test, or is listed here as checked with the real agents
   - Each one has its test in `answers.test.ts`, `page-answers.test.ts` or `task-replies.test.ts`; the card itself has none and is checked in 16.9
 - [x] 16.8 Run the test files of the group and commit with `/ka:commit` once they pass
-- [ ] 16.9 The scenarios of «The pages with no answer are sent unanswered» with the three real agents through the hub. Write the result under this task
+- [x] 16.9 The scenarios of «The pages with no answer are sent unanswered» with the three real agents through the hub. Write the result under this task
+  - At d261c6a8, with Claude Code 2.1.358, Antigravity 1.6.4 and Copilot CLI 1.0.129 (fake model), and the card in headless Chrome at 1280 px and 360 px with touch: every scenario passes, read from what each model received. The first, the middle and the last unanswered, ticks and proposals taken off on the card, a later page answered in the window, one gone past (the first «Enviar» stops, the second sends) and the three answered
+  - An answer lost once in Antigravity came from the test folder, whose hooks were installed twice and published the list twice: 12 of 12 quick runs right with one install
+  - A press in the first milliseconds of the card stayed on its page instead of going on: corrected in `TaskReply.tsx`, checked only by its typecheck
+  - Not tried: a real phone, Safari, Firefox, macOS
 
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

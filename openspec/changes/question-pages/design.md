@@ -133,6 +133,7 @@ The keys and marks belong to the provider: `AgentProvider` gains an optional `pa
 - [The window shows a question in part] → the hub makes it taller as today; when it cannot, the card offers the window.
 - [A stop half way leaves marks in the window] → nothing was confirmed, and sending again replaces them, except a text changed on the card meanwhile, which the window has to be emptied of by hand. In Antigravity and Copilot CLI the last answer is the only one that sends, and it is typed only after the others were seen.
 - [The owner answers in the terminal while the hub types] → each page is checked before its keys, and one that is not the expected stops the run.
+- [Copilot CLI gives the model a lone answer without saying whose question it is («User responded: Local»)] → it does the same when that is the only one answered in its own window. The hub adds nothing to the owner's words.
 - [The option takes room in tmux] → 12 KB at most per pane that asks, gone with the answer.
 
 ## Migration Plan

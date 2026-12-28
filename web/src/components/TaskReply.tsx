@@ -283,7 +283,7 @@ function Pages({ t, talk, q, asked }: { t: BoardTask; talk: Talk; q: TaskQuestio
 
   // The page in sight is kept from the start: what is answered in the window does not move it.
   useEffect(() => {
-    if (draft?.page === undefined) editPages(t.id, pane, list, (p) => ({ ...p, page: at }));
+    if (draft?.page === undefined) editPages(t.id, pane, list, (p) => ({ ...p, page: p.page ?? at }));
   }, [draft?.page]);
 
   useLayoutEffect(() => {
