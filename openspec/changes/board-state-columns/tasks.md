@@ -112,8 +112,8 @@
 
 - [x] 7f.1 Delegate this group to `ka-developer`: layers server and web, task 7f.2, `design.md` and the spec deltas.
 - [x] 7f.2 Put the columns in the order «En cola», «En reposo», «Trabajando», «Te esperan» and «Hechas» in `shared/board.ts`, keep «Te esperan» the wider one in `styles.css`, and check in Chrome at 1440 and 390 px the columns, the tabs, the swipe and a jump.
-- [ ] 7f.3 Say the new order in the deltas, the proposal, the catalogue, the `README.md`, the changelog entry and the pull request's description.
-- [ ] 7f.4 Run the test commands of group 8 and commit with `/ka:commit`.
+- [x] 7f.3 Say the new order in the deltas, the proposal, the catalogue, the `README.md`, the changelog entry and the pull request's description.
+- [x] 7f.4 Run the test commands of group 8 and commit with `/ka:commit`.
 
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

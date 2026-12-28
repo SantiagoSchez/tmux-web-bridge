@@ -138,7 +138,7 @@ Every card and every detail SHALL have a «⋯» button that opens a menu with t
 
 ### Requirement: The «Tareas» mode is a board of five columns
 
-The panel SHALL offer a «Tareas» mode, opened from the «Tareas» button of the list's top bar or with its shortcut, that takes the whole screen with a board of five columns: «En cola», «Trabajando», «Te esperan», «En reposo» and «Hechas». The board SHALL show every device the same tasks, updated as the hub changes them. The mode SHALL have a button that takes the panel back to the list. Each column SHALL scroll on its own, with its name in view.
+The panel SHALL offer a «Tareas» mode, opened from the «Tareas» button of the list's top bar or with its shortcut, that takes the whole screen with a board of five columns: «En cola», «En reposo», «Trabajando», «Te esperan» and «Hechas». The board SHALL show every device the same tasks, updated as the hub changes them. The mode SHALL have a button that takes the panel back to the list. Each column SHALL scroll on its own, with its name in view.
 
 #### Scenario: Opening the board
 
@@ -178,7 +178,7 @@ On a phone the board SHALL show one column at a time, with a tab for each column
 
 - **GIVEN** the board open on a phone on the «En cola» tab
 - **WHEN** the owner swipes a finger to the left over the cards
-- **THEN** «Trabajando» comes in from the right with the finger, and its tab is the selected one
+- **THEN** «En reposo» comes in from the right with the finger, and its tab is the selected one
 
 #### Scenario: Swiping past the last one
 
@@ -189,7 +189,7 @@ On a phone the board SHALL show one column at a time, with a tab for each column
 #### Scenario: Scrolling down is no swipe
 
 - **GIVEN** the board open on a phone on the «Te esperan» tab, with more tasks than fit in it
-- **WHEN** the owner scrolls its cards down and then swipes to «En reposo» and back
+- **WHEN** the owner scrolls its cards down and then swipes to «Trabajando» and back
 - **THEN** scrolling changes no tab, and «Te esperan» shows the same cards as before the swipe
 
 #### Scenario: On a phone

@@ -17,7 +17,7 @@ export const TASK_TEXT_MAX = 10_000;
 /** Done empties a task this long after it got there. */
 export const DONE_KEEP_MS = 7 * 86_400_000;
 
-const COLUMN_NAMES: Record<BoardColumn, string> = { queued: 'En cola', working: 'Trabajando', needsOwner: 'Te esperan', resting: 'En reposo', done: 'Hechas' };
+const COLUMN_NAMES: Record<BoardColumn, string> = { queued: 'En cola', resting: 'En reposo', working: 'Trabajando', needsOwner: 'Te esperan', done: 'Hechas' };
 
 /** A column as the board names it. */
 export function columnName(c: BoardColumn): string {
@@ -570,10 +570,10 @@ export function waitsForOwner(state: TaskState): boolean {
  * The columns the board shows, by what each task's agent does (design D1). The hub keeps only the
  * stages, TaskColumn, which rule the queue, the limits and what is told to Trello and GitHub.
  */
-export type BoardColumn = 'queued' | 'working' | 'needsOwner' | 'resting' | 'done';
+export type BoardColumn = 'queued' | 'resting' | 'working' | 'needsOwner' | 'done';
 
 /** The columns, in the order the board shows them. */
-export const BOARD_COLUMNS: readonly BoardColumn[] = ['queued', 'working', 'needsOwner', 'resting', 'done'];
+export const BOARD_COLUMNS: readonly BoardColumn[] = ['queued', 'resting', 'working', 'needsOwner', 'done'];
 
 /**
  * The column a task's card goes to, from its stage and its state (taskState). `last`: the column it
@@ -638,8 +638,8 @@ export type BoardOrder = Record<BoardColumn, BoardTask[]> & { waiting: BoardTask
  * state the hub did not see begin before any it did, and tasks with no time of their own by when
  * they got to their stage. «Te esperan» keeps that order, with the dimmed cards after it, and at
  * its top a card that waits no longer and has not moved yet, which was there among the first. «En
- * cola» follows the queue, «Trabajando» starts with the answered ones, whose agent may be idle,
- * «En reposo» follows the order of arrival and «Hechas» starts with the last one that got there.
+ * cola» follows the queue, «En reposo» the order of arrival, «Trabajando» starts with the answered
+ * ones, whose agent may be idle, and «Hechas» with the last one that got there.
  */
 export function boardOrder(tasks: BoardTask[], states: ReadonlyMap<string, TaskStatus | null>, shown: ReadonlyMap<string, BoardColumn> = new Map()): BoardOrder {
   const status = (t: BoardTask) => states.get(t.id) ?? undefined;
@@ -657,9 +657,9 @@ export function boardOrder(tasks: BoardTask[], states: ReadonlyMap<string, TaskS
   };
   return {
     queued: column('queued', (a, b) => a.addedAt - b.addedAt),
+    resting: column('resting', arrival),
     working: column('working', (a, b) => answered(b) - answered(a) || arrival(a, b)),
     needsOwner: column('needsOwner', urgency),
-    resting: column('resting', arrival),
     done: column('done', (a, b) => finished(b) - finished(a)),
     waiting: tasks.filter(waits).sort(urgency),
   };

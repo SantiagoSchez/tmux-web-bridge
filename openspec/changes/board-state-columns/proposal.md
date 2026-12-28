@@ -10,7 +10,7 @@ A card does not lead to what the task is about either. Its issue or Trello card 
 
 ## What Changes
 
-- **Five columns by what the agent is doing**: «En cola», «Trabajando», «Te esperan», «En reposo» and «Hechas». «Te esperan» holds the questions, the permissions, the finished turns nobody has looked at, the launches that failed and the windows that were lost: the same tasks the header counts. The hub keeps its three stages (Inbox, Doing, Done), which rule the queue, the limits and what is told to Trello and GitHub.
+- **Five columns by what the agent is doing**: «En cola», «En reposo», «Trabajando», «Te esperan» and «Hechas». «Te esperan» holds the questions, the permissions, the finished turns nobody has looked at, the launches that failed and the windows that were lost: the same tasks the header counts. The hub keeps its three stages (Inbox, Doing, Done), which rule the queue, the limits and what is told to Trello and GitHub.
 - **The mascot jumps between columns.** When a task changes column, its mascot leaps in an arc to the new one with a trail of pixels in its own colours behind it, and the card opens where it lands. On a phone it jumps to the tab of the other column. With reduced motion there is no jump and no trail. Six mascots jump at once at most, a number the owner can change on each device.
 - **The cards of a machine that does not answer are dimmed**, in the column where they were.
 - **The card says who else is in its window.** A window keeps one card, that of its most urgent agent. When other panes have an agent, the card ends with «También en la ventana» and one line for each: its mascot, its name and its state.

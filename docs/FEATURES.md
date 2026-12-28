@@ -33,7 +33,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Consumo de GitHub Copilot](#consumo-de-github-copilot): cómo se lee el consumo del mes de las cuentas de GitHub que usa GitHub Copilot CLI en tus máquinas, de qué cuenta es cada lectura, qué pasa si falla y cuándo avisa de que se acaban los créditos o el presupuesto.
 - [Pegar en el terminal](#pegar-en-el-terminal): qué hace la tecla de pegar del ordenador con un texto o una imagen.
 - [Detalles al pasar el ratón](#detalles-al-pasar-el-ratón): los datos completos de una ventana o un espacio que la lista corta con «…».
-- [Tablero de tareas](#tablero-de-tareas): el modo «Tareas», un tablero con cinco columnas («En cola», «Trabajando», «Te esperan», «En reposo» y «Hechas») para las tarjetas de Trello, los issues de GitHub, los correos y las tareas escritas a mano que se encargan a los agentes, y con las sesiones que abres tú, con la mascota y el estado de cada uno, el orden de cada columna, el menú «⋯» de cada tarjeta, el detalle de cada tarea con su terminal y su fondo de estrellas.
+- [Tablero de tareas](#tablero-de-tareas): el modo «Tareas», un tablero con cinco columnas («En cola», «En reposo», «Trabajando», «Te esperan» y «Hechas») para las tarjetas de Trello, los issues de GitHub, los correos y las tareas escritas a mano que se encargan a los agentes, y con las sesiones que abres tú, con la mascota y el estado de cada uno, el orden de cada columna, el menú «⋯» de cada tarjeta, el detalle de cada tarea con su terminal y su fondo de estrellas.
 - [Saltos en el tablero](#saltos-en-el-tablero): cómo salta la mascota de una tarea a su columna nueva, el rastro que deja, qué se ve en el móvil, cuándo espera una tarjeta y cuántas saltan a la vez.
 - [Respuestas desde el tablero](#respuestas-desde-el-tablero): cómo contestas a las preguntas y los permisos del agente de una tarea, y cómo le escribes, sin abrir su ventana, y cuándo el servidor central no teclea nada.
 - [Sesiones en el tablero](#sesiones-en-el-tablero): la tarjeta de cada ventana con un agente que no ha lanzado el tablero, qué enseña si la ventana tiene varios, cuándo pasa a Done y cuándo vuelve sola a Doing.
@@ -1511,7 +1511,7 @@ El recuadro sale solo con ratón o trackpad: en el móvil, tocar y mantener una 
 ### El modo «Tareas»
 <!-- capability: task-board; requirement: the-tareas-mode-is-a-board-of-five-columns -->
 
-El botón «Tareas» de la barra de la lista, o su atajo, abre a pantalla completa un tablero con cinco columnas, en este orden: «En cola», «Trabajando», «Te esperan», «En reposo» y «Hechas». Todos los dispositivos ven las mismas tareas y se ponen al día solos cuando cambian, sin recargar: si se lanza una tarea de «En cola», el móvil y el ordenador la enseñan en «Trabajando». Una columna sin tareas lo dice: con «Trabajando» vacía, que nadie está trabajando ahora mismo. Un botón devuelve el panel a la lista.
+El botón «Tareas» de la barra de la lista, o su atajo, abre a pantalla completa un tablero con cinco columnas, en este orden: «En cola», «En reposo», «Trabajando», «Te esperan» y «Hechas». Todos los dispositivos ven las mismas tareas y se ponen al día solos cuando cambian, sin recargar: si se lanza una tarea de «En cola», el móvil y el ordenador la enseñan en «Trabajando». Una columna sin tareas lo dice: con «Trabajando» vacía, que nadie está trabajando ahora mismo. Un botón devuelve el panel a la lista.
 
 Cada columna se desplaza por su cuenta, con su nombre siempre a la vista: al bajar por las tarjetas de «Trabajando», «Hechas» se queda donde estaba.
 
@@ -1657,7 +1657,7 @@ Todos los botones del tablero, del detalle de una tarea, de «Nueva tarea» y de
 
 En el móvil el tablero enseña una sola columna, y se cambia de una a otra con cinco pestañas que dicen el nombre de cada columna y cuántas tareas tiene. Las cinco caben a lo ancho de la pantalla, sin desplazarlas. Si alguna tarea te espera, la pestaña «Te esperan» destaca sobre las demás, y su nombre lo dice también sin depender del color.
 
-También se cambia de columna deslizando el dedo de lado sobre las tarjetas: la siguiente o la anterior entra siguiendo al dedo y su pestaña queda elegida. En la primera y en la última, el gesto no pasa de ahí. Desplazar las tarjetas hacia abajo no cambia de pestaña, y cada columna conserva el punto por el que ibas: si bajas por «Te esperan», pasas a «En reposo» y vuelves, ves las mismas tarjetas.
+También se cambia de columna deslizando el dedo de lado sobre las tarjetas: la siguiente o la anterior entra siguiendo al dedo y su pestaña queda elegida. En la primera y en la última, el gesto no pasa de ahí. Desplazar las tarjetas hacia abajo no cambia de pestaña, y cada columna conserva el punto por el que ibas: si bajas por «Te esperan», pasas a «Trabajando» y vuelves, ves las mismas tarjetas.
 
 ### El botón atrás del móvil cierra lo que hay encima del tablero
 <!-- capability: task-board; requirement: the-phone-s-back-button-closes-what-is-open-over-the-board -->

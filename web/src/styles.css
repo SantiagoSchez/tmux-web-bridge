@@ -5351,8 +5351,8 @@ textarea.text-input {
   /* All of one height, that of the tallest up to the board's; too narrow for them, they scroll sideways. */
   .tb-columns {
     display: grid;
-    /* «Te esperan», the third, a little wider: its cards hold the questions. */
-    grid-template-columns: repeat(2, minmax(232px, 1fr)) minmax(232px, 1.25fr) repeat(2, minmax(232px, 1fr));
+    /* «Te esperan», the fourth, a little wider: its cards hold the questions. */
+    grid-template-columns: repeat(3, minmax(232px, 1fr)) minmax(232px, 1.25fr) minmax(232px, 1fr);
     grid-template-rows: minmax(0, auto);
     align-content: start;
     align-items: stretch;

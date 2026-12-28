@@ -1,7 +1,7 @@
 {
   "type": "changed",
   "scope": "web",
-  "description": "Cambiado el tablero «Tareas»: en lugar de Inbox, Doing y Done tiene cinco columnas que dicen qué hace cada agente: En cola, Trabajando, Te esperan, En reposo y Hechas. Cuando una tarea cambia de columna, su mascota salta a la nueva y deja un rastro de píxeles. En «Ajustes › Apariencia», «Mascotas que saltan a la vez» fija cuántas saltan juntas en cada dispositivo (6 si no lo cambias; con 0, ninguna). Las tarjetas de una máquina sin conexión salen atenuadas",
+  "description": "Cambiado el tablero «Tareas»: en lugar de Inbox, Doing y Done tiene cinco columnas que dicen qué hace cada agente: En cola, En reposo, Trabajando, Te esperan y Hechas. Cuando una tarea cambia de columna, su mascota salta a la nueva y deja un rastro de píxeles. En «Ajustes › Apariencia», «Mascotas que saltan a la vez» fija cuántas saltan juntas en cada dispositivo (6 si no lo cambias; con 0, ninguna). Las tarjetas de una máquina sin conexión salen atenuadas",
   "breaking": false,
   "pr": "263"
 }
