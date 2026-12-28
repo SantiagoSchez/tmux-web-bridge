@@ -26,50 +26,57 @@
   - Before the fix: 8 calls with no socket in a run, and the clean-up failed with `ENOTEMPTY` in 1 of 3 runs. After it: 0 such calls and 0 failures in 10 runs
 - [x] 3.6 Commit the group with `/ka:commit` once `kit.test.ts`, `machines.test.ts`, `host-refresh.test.ts` and `terminal.test.ts` pass
 
-## 4. Run tests, typecheck and lint
+## 4. Fix of the review before the pull request
+
+- [x] 4.1 Delegate this group to `ka-developer`: layer `server`, finding R1-01, task 4.2, `design.md` and the spec delta
+- [x] 4.2 R1-01: in `server/src/kit.test.ts`, add the scenario «A server that does not say where the kit is» with `onTmuxMachine`, and verify it fails with `[ -n "$k" ]` taken out of `kitDirLines`
+- [x] 4.3 In `host-kit-standards.md`, make the rule require `TmuxExec.tmuxCommand` and give `tmuxFunction()` as the usual way to call it (nitpick of the same review)
+- [x] 4.4 Commit the group with `/ka:commit` once the full test commands pass
+
+## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 4.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
-- [x] 4.2 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` and verify they pass
-- [x] 4.3 Run `ka pr-check --before-review` and fix every failure
+- [x] 5.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
+- [x] 5.2 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` and verify they pass
+- [x] 5.3 Run `ka pr-check --before-review` and fix every failure
 
-## 5. Update the documentation and the changelog
+## 6. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 5.1 With `/ka:update-docs`, bring the standards up to date with the change
-- [x] 5.2 Add the changelog entry with `/ka:changelog`
-- [x] 5.3 Commit the group with `/ka:commit`
+- [x] 6.1 With `/ka:update-docs`, bring the standards up to date with the change
+- [x] 6.2 Add the changelog entry with `/ka:changelog`
+- [x] 6.3 Commit the group with `/ka:commit`
 
-## 6. Review loop
+## 7. Review loop
 <!-- ka-step: 6 -->
 
-- [x] 6.1 Run `/opsx:verify` and fix what it reports through the artifacts
-  - No issue: the requirement and its three scenarios have code and test, and D1 and D2 are followed
-- [ ] 6.2 Run `/ka:adversarial-review kit-found-on-the-machine-tmux`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
-- [ ] 6.3 Open the pull request with `/ka:commit --pr`
-- [ ] 6.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts
+  - No issue: the requirement and its scenarios, the one added by the fix of the review included, have code and test, and D1 and D2 are followed
+- [x] 7.2 Run `/ka:adversarial-review kit-found-on-the-machine-tmux`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+- [ ] 7.3 Open the pull request with `/ka:commit --pr`
+- [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
-## 7. Update the feature catalogue
+## 8. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 7.1 Run `/ka:update-features kit-found-on-the-machine-tmux` and verify `ka features-check --strict` exits 0
-- [ ] 7.2 Run the test commands of `server` and `host-kit` and commit with `/ka:commit` once they pass
+- [ ] 8.1 Run `/ka:update-features kit-found-on-the-machine-tmux` and verify `ka features-check --strict` exits 0
+- [ ] 8.2 Run the test commands of `server` and `host-kit` and commit with `/ka:commit` once they pass
 
-## 8. Green E2E pipeline run
+## 9. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 8.1 The project has no E2E suite; this step does not apply
+- [ ] 9.1 The project has no E2E suite; this step does not apply
 
-## 9. Human review
+## 10. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 9.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 9.2 Ask the owner who reviews the pull request and record the answer
+- [ ] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 10.2 Ask the owner who reviews the pull request and record the answer
 
-## 10. features-check before the archive
+## 11. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 10.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+- [ ] 11.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
 
 ## Workflow follow-up
 

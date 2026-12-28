@@ -253,8 +253,8 @@ interface TmuxMachine {
   hub: () => HostMonitor;
   /** A clone of the kit in `folder` of the machine's HOME; returns its path. */
   clone: (folder: string, version: string) => string;
-  /** Leaves a server with no spaces that says the kit is in `dir`: on the named socket, or the default one. */
-  serve: (socket: 'named' | 'default', dir: string) => Promise<unknown>;
+  /** Leaves a server with no spaces, on the named socket or the default one, that says the kit is in `dir` if given. */
+  serve: (socket: 'named' | 'default', dir?: string) => Promise<unknown>;
 }
 
 /**
@@ -284,7 +284,10 @@ async function onTmuxMachine(fn: (m: TmuxMachine) => Promise<void>): Promise<voi
         writeFileSync(join(dir, folder, 'VERSION'), `${version}\n`);
         return join(dir, folder);
       },
-      serve: (socket, kit) => servers[socket].run(['start-server', ';', 'set-option', '-s', 'exit-empty', 'off', ';', 'set-option', '-g', '@twb_kit_dir', kit]),
+      serve: (socket, kit) => {
+        const says = kit ? [';', 'set-option', '-g', '@twb_kit_dir', kit] : [];
+        return servers[socket].run(['start-server', ';', 'set-option', '-s', 'exit-empty', 'off', ...says]);
+      },
     });
   } finally {
     process.env.HOME = home;
@@ -325,4 +328,14 @@ test('with no tmux server on its socket, a machine has the kit of ~/tmux-web-bri
     clone('tmux-web-bridge', '1.50.0');
     await serve('default', clone('old/twb', '1.40.0'));
     assert.equal(await readKit(hub()), '1.50.0');
+  }));
+
+test('a machine whose server does not say where the kit is has the kit of ~/tmux-web-bridge', { skip: noTmux }, () =>
+  onTmuxMachine(async ({ hub, clone, serve }) => {
+    const kit = clone('tmux-web-bridge', '1.50.0');
+    await serve('named');
+
+    const check = await checkMachine(hub());
+
+    assert.deepEqual(check.kit, { dir: kit, version: '1.50.0' });
   }));

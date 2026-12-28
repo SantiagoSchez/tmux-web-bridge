@@ -27,3 +27,9 @@ The hub SHALL learn where a machine's kit is from the tmux server it uses for th
 - **GIVEN** a machine whose configuration names a tmux socket with no server, with the kit in `~/tmux-web-bridge`, and whose default tmux server says the kit is in `~/old/twb`
 - **WHEN** the hub reads the machine
 - **THEN** the machine's kit is the version of `~/tmux-web-bridge`
+
+#### Scenario: A server that does not say where the kit is
+
+- **GIVEN** a machine whose configuration names a tmux socket, whose server there runs without saying where the kit is, with the kit in `~/tmux-web-bridge`
+- **WHEN** the owner checks the machine in the settings
+- **THEN** the check gives the folder and the version of `~/tmux-web-bridge`
