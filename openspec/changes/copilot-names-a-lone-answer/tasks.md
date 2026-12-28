@@ -75,7 +75,7 @@
   - No issue: the four requirements and their scenarios have code and tests, D1 to D4 are followed, and the real Copilot CLI gave the results of 5.1 and 5.2
 - [x] 9.2 Run `/ka:adversarial-review copilot-names-a-lone-answer`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
   - Round recorded: R1-01, R1-02 and a nitpick on the wording of the spec, fixed in group 6. The first review of the pull request verifies the fix
-- [ ] 9.3 Open the pull request with `/ka:commit --pr`
+- [x] 9.3 Open the pull request with `/ka:commit --pr`
 - [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
 ## 10. Update the feature catalogue

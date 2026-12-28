@@ -3,5 +3,6 @@
   "scope": "server",
   "description": "Corregida la única respuesta a un formulario de Copilot CLI con varias preguntas, que llegaba a su modelo sin decir a cuál contestaba: desde la tarjeta de «Tareas», otra pregunta va como «(sin contestar)» y las dos llegan con su nombre; en la ventana, el kit avisa al modelo de que solo se contestó una",
   "issue": "265",
-  "breaking": false
+  "breaking": false,
+  "pr": "267"
 }
