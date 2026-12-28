@@ -124,7 +124,7 @@
 - [x] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 8 again when a file changed, and commit with `/ka:commit` once they pass.
 - [x] 10.2 Run `/ka:adversarial-review board-state-columns`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says.
 - [x] 10.3 Open the pull request with `/ka:commit --pr`.
-- [ ] 10.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`.
+- [x] 10.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`.
 
 ## 11. Update the feature catalogue
 <!-- ka-step: 7 -->
@@ -136,7 +136,8 @@
 ## 12. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 12.1 The project has no E2E suite: this step does not apply. Record it here.
+- [x] 12.1 The project has no E2E suite: this step does not apply. Record it here.
+  - Does not apply: the project has no E2E suite.
 
 ## 13. Human review
 <!-- ka-step: 9 -->

@@ -54,6 +54,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 4,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "0d0e2ba7812a60de947eae7f956fcc6a16220418",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-28T15:01:29.083Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -148,8 +164,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "77080082f8bb81db8ef2b7f9c40e0cb74c7cb00b",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 4,
       "reopened": 0,
       "reason": "The owner asks to fix it in this pull request",
       "route": "fix",
