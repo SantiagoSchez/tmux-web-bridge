@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { BOARD_COLUMNS, columnName, DEFAULT_TASK_SETTINGS, type BoardColumn } from '../../../shared/board';
+import { heldCount, useBoardJumps } from '../boardJump';
 import { isDesktop, reducedMotion } from '../prefs';
 import { closeTasks } from '../router';
 import { hubSettings, taskDetail, taskLayer, tasks } from '../state';
@@ -32,6 +33,8 @@ export function Tasks() {
   const desktop = isDesktop.value;
   const { strip, tab, show, onScroll } = useColumnStrip(desktop);
   const layer = taskLayer.value;
+  const root = useRef<HTMLDivElement>(null);
+  useBoardJumps(root);
   useTaskQuestions();
   // What is open over the board goes with it.
   useEffect(
@@ -48,7 +51,7 @@ export function Tasks() {
   const covered = !desktop && !!open;
 
   return (
-    <div class="tb">
+    <div ref={root} class="tb">
       <Starfield />
       <Header paused={settings.paused} inert={covered} />
       {!desktop && (
@@ -65,7 +68,7 @@ export function Tasks() {
               onClick={() => show(c)}
             >
               <span class="tb-tab-name">{columnName(c)}</span>
-              <span class="tb-count">{view[c].length}</span>
+              <span class="tb-count">{view[c].length + heldCount(c)}</span>
             </button>
           ))}
         </div>
@@ -79,7 +82,7 @@ export function Tasks() {
               <section key={c} id={`tb-panel-${c}`} class="tb-column" role={desktop ? undefined : 'tabpanel'} aria-labelledby={desktop ? undefined : `tb-tab-${c}`} inert={away}>
                 {desktop && (
                   <h2 class="tb-column-head">
-                    {columnName(c)} <span class="tb-count">{view[c].length}</span>
+                    {columnName(c)} <span class="tb-count">{view[c].length + heldCount(c)}</span>
                   </h2>
                 )}
                 <div class="tb-column-scroll scroll">

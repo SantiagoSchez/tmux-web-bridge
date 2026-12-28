@@ -69,14 +69,14 @@
 
 ## 7. The jump and its trail
 
-- [ ] 7.1 Delegate this group to `ka-developer`: layers server and web, tasks 7.2 to 7.7, `design.md` and the spec deltas.
-- [ ] 7.2 Test first, in `board-jump.test.ts`: the arc starts and ends in place and never leaves the board, in every direction; the points of the trail lie on the grid with no gap; which tasks jump and which fade, with more than the limit at once, with a limit of 0, out of view and on a phone; and which values the limit takes.
-- [ ] 7.3 Write `shared/board-jump.ts` and the layer of the jump in `web/`: the mascot, the opening of the card, the slide of the others and the canvas of the trail (D6, D7).
-- [ ] 7.4 The phone: the jump to and from a tab, and the mark of the landing (D8).
-- [ ] 7.5 Reduced motion, the mascots turned off, the hidden tab, and the focus that follows its card.
-- [ ] 7.6 Add the setting «Mascotas que saltan a la vez» to «Ajustes › Apariencia» (D14).
-- [ ] 7.7 Check in Chrome: each scenario of `board-jumps`; no layer nor canvas left after a jump; the layers at the end of the animation, read from the browser's protocol, are not remade; and the time per frame with 6 and with 50 jumps at once and the processor slowed down six times. Write the numbers in the hand-back.
-- [ ] 7.8 Commit the group with `/ka:commit`.
+- [x] 7.1 Delegate this group to `ka-developer`: layers server and web, tasks 7.2 to 7.7, `design.md` and the spec deltas.
+- [x] 7.2 Test first, in `board-jump.test.ts`: the arc starts and ends in place and never leaves the board, in every direction; the points of the trail lie on the grid with no gap; which tasks jump and which fade, with more than the limit at once, with a limit of 0, out of view and on a phone; and which values the limit takes.
+- [x] 7.3 Write `shared/board-jump.ts` and the layer of the jump in `web/`: the mascot, the opening of the card, the slide of the others and the canvas of the trail (D6, D7).
+- [x] 7.4 The phone: the jump to and from a tab, and the mark of the landing (D8).
+- [x] 7.5 Reduced motion, the mascots turned off, the hidden tab, and the focus that follows its card.
+- [x] 7.6 Add the setting «Mascotas que saltan a la vez» to «Ajustes › Apariencia» (D14).
+- [x] 7.7 Check in Chrome: each scenario of `board-jumps`; no layer nor canvas left after a jump; the layers at the end of the animation, read from the browser's protocol, are not remade; and the time per frame with 6 and with 50 jumps at once and the processor slowed down six times. Write the numbers in the hand-back.
+- [x] 7.8 Commit the group with `/ka:commit`.
 
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

@@ -5235,7 +5235,11 @@ textarea.text-input {
     min-height: 32px;
   }
 }
+/* Painted over the strip of the columns: a count that grows under it makes Chrome give the cards
+   layers of their own for as long as it grows, and a phone flickers as they go. */
 .tb-tabs {
+  position: relative;
+  z-index: 1;
   display: flex;
   gap: 4px;
   padding: 8px;
@@ -5281,10 +5285,13 @@ textarea.text-input {
   border-color: var(--mauve);
   background: var(--surface0);
 }
+/* A box of its own, to grow as a mascot lands in its column. */
 .tb-count {
+  display: inline-block;
   color: var(--tb-dim);
   font-weight: 400;
   font-variant-numeric: tabular-nums;
+  will-change: transform;
 }
 /* The columns, each scrolling its own cards under its name. On a phone they are a strip as wide as
    a screen per column, scrolled sideways one column at a time; the gap is the two paddings that meet
@@ -5300,6 +5307,7 @@ textarea.text-input {
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
   scroll-padding-inline: 12px;
+  isolation: isolate;
 }
 /* As tall as its cards, never taller than the board. */
 .tb-column {
@@ -5311,8 +5319,10 @@ textarea.text-input {
   scroll-snap-align: start;
   scroll-snap-stop: always;
 }
-/* Its padding keeps the cards' focus ring whole and the last card clear of the edge. */
+/* Its padding keeps the cards' focus ring whole and the last card clear of the edge. A card that
+   arrives above what is read makes room there: no column scrolls by itself. */
 .tb-column-scroll {
+  overflow-anchor: none;
   flex: 1 1 auto;
   min-height: 0;
   padding: 10px;
@@ -5471,6 +5481,56 @@ textarea.text-input {
 }
 .tb-card .change-lines {
   margin-top: 4px;
+}
+/* A card that changes column (boardJump.ts). The layer its mascot leaps over takes no press and is
+   there only meanwhile; what moves has a layer of its own, or a phone's Chrome flickers as a
+   movement ends. */
+.tb-jumps {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* The trails, one canvas pixel to each square of the mascot's pixels. */
+.tb-jumps > canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  image-rendering: pixelated;
+}
+/* The old card, fading inside what its column showed of it. */
+.tb-jumps-clip {
+  position: absolute;
+  overflow: hidden;
+}
+.tb-jumps-clip > .tb-card {
+  position: absolute;
+  margin: 0;
+  list-style: none;
+  will-change: transform, opacity;
+}
+.tb-flyer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+}
+/* It crouches and lands on its feet. */
+.tb-flyer-body {
+  transform-origin: 50% 90%;
+  will-change: transform;
+}
+.tb-flyer .mascot {
+  display: block;
+  margin: 0;
+}
+/* Its mascot is in the air, over the layer. */
+.tb-card[data-arriving] > .tb-card-top > .mascot {
+  visibility: hidden;
+}
+.tb-card[data-layer] {
+  will-change: transform;
 }
 /* «⋯», at the top right of a card, over the button that opens its detail; the title goes round it. */
 .tb-more {
@@ -6015,9 +6075,13 @@ textarea.text-input {
   width: 80px;
 }
 .quiet-problem,
-.rotation-problem {
+.rotation-problem,
+.jumps-problem {
   margin: 0 0 12px;
   color: var(--red);
+}
+.setting .jumps-input {
+  width: 7em;
 }
 .day-picker {
   display: flex;

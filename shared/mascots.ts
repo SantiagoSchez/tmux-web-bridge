@@ -645,7 +645,8 @@ const ARCH_REST: PoseDrawing = (f) => {
 // under them, where a palette's eye colour stands out against its body colour, as Clawd's do. 12 pixels
 // wide and 10 rows tall, stamped and moved as Antigravity's arch is.
 
-const COPILOT_PURPLE = '#8957e5';
+/** The colour of Copilot's head in its own colours. */
+export const COPILOT_PURPLE = '#8957e5';
 const COPILOT_MAP: Grid = fromRows(
   [
     '..HHHHHHHH..',

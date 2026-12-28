@@ -1,5 +1,6 @@
-import { computed, effect, signal } from '@preact/signals';
+import { computed, effect, signal, untracked } from '@preact/signals';
 import { boardColumn, paneKey, settleColumns, type SettledColumn } from '../../shared/board';
+import { beforeCardsMove } from './boardJump';
 import { dialog, tasks } from './state';
 import { shownColumns, taskStates } from './taskBoard';
 import { draftsOf } from './taskDrafts';
@@ -51,11 +52,16 @@ effect(() => {
   void due.value;
   const states = taskStates.value;
   const now = new Map(tasks.value.map((t) => [t.id, boardColumn(t, states.get(t.id), settled.get(t.id)?.column)]));
-  const next = settleColumns(settled, now, inUse.value, Date.now());
+  const previous = settled;
+  const at = Date.now();
+  const next = settleColumns(previous, now, inUse.value, at);
   settled = next.settled;
   clearTimeout(timer);
   if (next.lookAt !== undefined) timer = setTimeout(() => due.value++, next.lookAt - Date.now());
   const shown = shownColumns.peek();
   if (shown.size === settled.size && [...settled].every(([id, { column }]) => shown.get(id) === column)) return;
-  shownColumns.value = new Map([...settled].map(([id, { column }]) => [id, column]));
+  const columns = new Map([...settled].map(([id, { column }]) => [id, column]));
+  // The page still shows the columns of before: the cards that move are measured in it.
+  untracked(() => beforeCardsMove(shown, columns, (id) => previous.get(id)?.next?.since ?? at));
+  shownColumns.value = columns;
 });

@@ -1,4 +1,5 @@
 import { signal, effect } from '@preact/signals';
+import { MASCOT_JUMPS_DEFAULT, storedMascotJumps } from '../../shared/board-jump';
 import { COLUMN_DEFAULT } from '../../shared/column-width';
 import type { LaunchAgents } from '../../shared/launch-agents';
 import type { TaskLaunchMemory } from '../../shared/launch-choices';
@@ -23,6 +24,8 @@ export interface Prefs {
   listView: 'detailed' | 'compact';
   /** An agent's state drawn as its mascot; off, as the state's emoji (Mascot.tsx). */
   mascots: boolean;
+  /** «Mascotas que saltan a la vez»: how many of «Tareas» leap at once to their new column; 0, none. */
+  mascotJumps: number;
   /** The explorer of «Tareas»: the last board or repository opened, whole, which the link of «Nueva tarea» opens it on. */
   taskPlace: ExplorerPlace | null;
   /** Where the tasks of each board, repository or email account, and those written by hand, went last (keyed «trello:<board id>», «github:<owner/name>», «mail:<account>» or «own»): the folder or the temporary folder, with its row's name and the machine it was used on (only to find the folder: the machine is proposed by its load), and the last base branch of a worktree (not for «own», whose base is in `worktreeBases`). Read through `storedTaskLaunch`. */
@@ -56,14 +59,15 @@ export interface Prefs {
   wrapLines: boolean;
 }
 
-const DEFAULTS: Prefs = { termFontSize: 13, pendingFolded: false, spacesFolded: false, machinesFolded: false, collapsedSessions: [], silenceWhilePresent: false, theme: 'dark', skipPermissions: false, listView: 'detailed', mascots: true,
+const DEFAULTS: Prefs = { termFontSize: 13, pendingFolded: false, spacesFolded: false, machinesFolded: false, collapsedSessions: [], silenceWhilePresent: false, theme: 'dark', skipPermissions: false, listView: 'detailed', mascots: true, mascotJumps: MASCOT_JUMPS_DEFAULT,
   taskPlace: null, taskLaunch: {}, taskWorktree: false, worktreeBases: {}, launchAgents: {}, sidebarCollapsed: false, scratchpadsCollapsed: false, listWidth: COLUMN_DEFAULT.list, padsWidth: COLUMN_DEFAULT.pads, scheduledFolded: false, scratchpad: 0, shortcuts: {},
   padsTab: 'notes', treeHidden: false, changesTree: false, wrapLines: false };
 const KEY = 'tmux-web-bridge:prefs';
 
 function load(): Prefs {
   try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+    const kept: Prefs = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+    return { ...kept, mascotJumps: storedMascotJumps(kept.mascotJumps) };
   } catch {
     return DEFAULTS;
   }

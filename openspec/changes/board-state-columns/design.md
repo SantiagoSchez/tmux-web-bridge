@@ -98,11 +98,15 @@ The state goes through short steps: an answered agent works for an instant and a
 - The jump is a parabola from the mascot's place to its new one, as 31 keyframes of `transform` for the Web Animations API, with the squash of the mascot at both ends. Its peak is 46 px plus 14 % of the distance, 130 px at most, and never leaves the board.
 - The target card opens with a `clip-path` circle around the mascot. The other cards slide from their old places (measured before and after the render).
 - The layer takes no presses, is hidden from screen readers, and exists only while something jumps. `will-change: transform` is set on what moves: without it Chrome on a phone remakes the layers at the end of an animation, which was seen as a flicker in the phone sheets.
+- Every place is measured before anything is written: measuring and writing card by card lays the page out once per card, and took twice as long with 50 cards.
+- A card that slid or opened keeps its layer, and on a phone the tabs are painted over the strip of the columns: a layer that comes and goes is what flickers.
+- Nothing moves during the first second after the board opens, the browser's tab comes back or the hub answers again: those changes happened unseen. A swipe of the strip or a change of width ends the jumps under way, whose places are no longer true.
+- The columns take `overflow-anchor: none`, and the focus goes back without scrolling. On a phone, when the card ends out of view, the focus goes to the tab of its column.
 - The arc and the points of the trail are pure functions in `shared/board-jump.ts`, tested from `server/src/board-jump.test.ts`, since the web layer has no test runner.
 
 ### D7. The trail is one canvas, drawn on a pixel grid
 
-One `<canvas>` in the same layer, with squares of 2.6 px, the size of the mascot's pixels. Points snap to the grid, or the trail shows gaps of 1 px. Each point lives 420 ms: its height goes from 7 pixels to 1, and the last ones drop at random. The colour is `claude.body` of the space's palette, or the five stops of `agy` side by side; Copilot CLI uses its body colour. The canvas is removed when its last point goes out.
+One `<canvas>` in the same layer, with squares of 2.6 px, the size of the mascot's pixels. Points snap to the grid, or the trail shows gaps of 1 px. Each point lives 420 ms: its height goes from 7 pixels to 1, and the last ones drop at random. The colour is `claude.body` of the space's palette, or the five stops of `agy` side by side; Copilot CLI uses its body colour. The canvas is removed when its last point goes out. It holds one pixel per square and the stylesheet scales it up, so there is little to paint.
 
 ### D8. On a phone the tabs are the other columns
 
@@ -150,7 +154,7 @@ A review tells of its pull request and never that a branch has none, so an archi
 
 **Decision**: a preference of the device, `mascotJumps` (`web/src/prefs.ts`), from 0 to 50 and 6 by default, beside «Mascotas de los agentes» in `Settings.tsx`. It is of the device, not of the hub, because a computer can take more than a phone, and the switch of the mascots is of the device too. The check of the value is a pure function in `shared/board-jump.ts`, also applied to what is read from the storage, where anything else counts as 6.
 
-**Consequences**: a high number may drop frames on a slow device, by the owner's choice. The plan measures 6 and 50.
+**Consequences**: a high number may drop frames on a slow device, by the owner's choice. Measured in Chrome with software painting and the processor slowed down six times, on a phone's width, with 50 cards changing column at once: the median frame takes 17 ms with no jump, 33 ms with 6 and 83 ms with 50, so 6 stays.
 
 ### D15. The other agents of a window are lines of its card
 
