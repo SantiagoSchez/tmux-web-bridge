@@ -449,7 +449,7 @@ export class HostMonitor extends EventEmitter {
   /** The version of the kit's clone, read at most every CLONE_KIT_MS (one SSH call). */
   private async kitFromClone(): Promise<string | undefined> {
     if (this.cloneKit && Date.now() - this.cloneKit.at < CLONE_KIT_MS) return this.cloneKit.version;
-    const version = (await this.exec.shell(kitVersionScript(this.hostConfig.tmux), 10_000).catch(() => '')).trim() || undefined;
+    const version = (await this.exec.shell(kitVersionScript(this.exec.tmuxCommand), 10_000).catch(() => '')).trim() || undefined;
     this.cloneKit = { at: Date.now(), version };
     return version;
   }

@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [],
+  "findings": [],
+  "escapes": [
+    {
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": "server/src/kit.ts",
+      "line": 183,
+      "commitLine": 137,
+      "commit": "11a2f8c177c7383a65774075152a14582e0678a5",
+      "pr": null,
+      "reason": "The kit's script asks the default tmux server instead of the machine's socket",
+      "round": null,
+      "category": null,
+      "at": "2026-12-28T21:24:00.880Z"
+    }
+  ],
+  "outcome": null,
+  "humanReview": null
+}

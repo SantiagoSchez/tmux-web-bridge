@@ -1,5 +1,5 @@
 import type { KitReport, MachineCheck } from '../../shared/types.js';
-import { EXTRA_PATH, shq, shQuote, TmuxError, tmuxVariable } from './exec.js';
+import { EXTRA_PATH, shq, shQuote, TmuxError, tmuxFunction, tmuxVariable } from './exec.js';
 import type { HostMonitor } from './host.js';
 import { REPO } from './updates.js';
 
@@ -172,26 +172,32 @@ export function sshProblem(stderr: string): string {
 }
 
 /**
- * Shell lines that leave tmux's path in $t (empty without it) and the kit's clone in $d: where
- * its tmux says (@twb_kit_dir), else ~/tmux-web-bridge, where the hub installs it.
+ * Shell lines that leave the kit's clone in $d: where the machine's tmux server says
+ * (@twb_kit_dir), else ~/tmux-web-bridge, where the hub installs it. `tmux` is the host's
+ * (TmuxExec.tmuxCommand), so the server asked is the one on its socket and no other.
  */
 function kitDirLines(tmux: string): string[] {
   return [
     `PATH="$PATH:${EXTRA_PATH}"; export PATH`,
-    `t=$(command -v ${shq(tmux)} 2>/dev/null || true)`,
+    tmuxFunction('t', tmux),
     `d="$HOME/tmux-web-bridge"`,
-    `[ -n "$t" ] && k=$("$t" show-options -gqv @twb_kit_dir 2>/dev/null) && [ -n "$k" ] && d="$k"`,
+    `k=$(t show-options -gqv @twb_kit_dir) && [ -n "$k" ] && d="$k"`,
   ];
 }
 
-/** Script that tells what a machine has for the kit (see parseCheck). */
-export function checkScript(tmux: string): string {
+/**
+ * Script that tells what a machine has for the kit (see parseCheck). `path` is the machine's tmux
+ * as configured, whose place and version it reports, and `tmux` the TmuxExec.tmuxCommand that
+ * asks its server where the kit is.
+ */
+export function checkScript(path: string, tmux: string): string {
   return [
     ...kitDirLines(tmux),
+    `bin=$(command -v ${shq(path)} 2>/dev/null || true)`,
     `echo "SYS=$(uname -s) $(uname -r)"`,
     `echo "USER=$(id -un)"`,
     `echo "HOME=$HOME"`,
-    `[ -n "$t" ] && echo "TMUX=$t" && echo "TMUXV=$("$t" -V 2>/dev/null)"`,
+    `[ -n "$bin" ] && echo "TMUX=$bin" && echo "TMUXV=$("$bin" -V 2>/dev/null)"`,
     `for c in git jq curl; do command -v "$c" >/dev/null 2>&1 || echo "MISSING=$c"; done`,
     `[ -d "$d/.git" ] && echo "KIT=$d" && echo "KITV=$(cat "$d/VERSION" 2>/dev/null)"`,
     'true',
@@ -201,6 +207,7 @@ export function checkScript(tmux: string): string {
 /**
  * Script that prints the version of the kit's clone (nothing without one). For a machine whose
  * tmux has no panes, so no @twb_kit_version to read: the kit loads when tmux starts there.
+ * `tmux` is the host's (TmuxExec.tmuxCommand).
  */
 export function kitVersionScript(tmux: string): string {
   return [...kitDirLines(tmux), `[ -d "$d/.git" ] && cat "$d/VERSION" 2>/dev/null`, 'true'].join('\n');
@@ -234,7 +241,7 @@ export function parseCheck(out: string): MachineCheck {
 /** Whether the hub gets into a machine, and what the kit would find there. */
 export async function checkMachine(host: HostMonitor): Promise<MachineCheck> {
   try {
-    return parseCheck(await host.exec.shell(checkScript(host.hostConfig.tmux), 20_000));
+    return parseCheck(await host.exec.shell(checkScript(host.hostConfig.tmux, host.exec.tmuxCommand), 20_000));
   } catch (err) {
     const e = err as TmuxError;
     if (e instanceof TmuxError && e.code === 'timeout') return { ok: false, missing: [], error: 'No responde por SSH (¿apagada o sin red?)' };

@@ -4,10 +4,11 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, sym
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
-import { TmuxError } from './exec.js';
+import type { Config, HostConfig } from './config.js';
+import { TmuxError, TmuxExec } from './exec.js';
 import { stub } from './fixtures/gemini-machine.js';
-import type { HostMonitor } from './host.js';
-import { agentTokenScript, browserExtensionScript, installKit, kitDir, kitScript, kitTag, kitVersionScript, uninstallKit, updateKit } from './kit.js';
+import { HostMonitor } from './host.js';
+import { agentTokenScript, browserExtensionScript, checkMachine, installKit, kitDir, kitScript, kitTag, kitVersionScript, uninstallKit, updateKit } from './kit.js';
 import { REPO } from './updates.js';
 
 test('kitTag takes only plain X.Y.Z versions', () => {
@@ -233,4 +234,95 @@ test('a hooks file of Copilot CLI in shared dotfiles stays and is told once, and
     assert.deepEqual(report.left, [`${shared} es compartido (dotfiles): se deja`]);
     assert.equal(existsSync(shared), true);
     assert.equal(existsSync(usual.kit), false);
+  }));
+
+/** The tmux of this computer, if it has one: without it, the tests that need a server are skipped. */
+function findTmux(): string | null {
+  try {
+    return execFileSync('/bin/sh', ['-c', 'command -v tmux'], { encoding: 'utf8' }).trim() || null;
+  } catch {
+    return null;
+  }
+}
+
+const realTmux = findTmux();
+const noTmux = !realTmux && 'no tmux here';
+
+interface TmuxMachine {
+  /** The machine as the hub has it, with the socket its configuration names. */
+  hub: () => HostMonitor;
+  /** A clone of the kit in `folder` of the machine's HOME; returns its path. */
+  clone: (folder: string, version: string) => string;
+  /** Leaves a server with no spaces that says the kit is in `dir`: on the named socket, or the default one. */
+  serve: (socket: 'named' | 'default', dir: string) => Promise<unknown>;
+}
+
+/**
+ * A machine whose configuration names a tmux socket, on a real tmux of its own: its HOME and its
+ * TMUX_TMPDIR are a temporary folder, so its default server is never the developer's either.
+ */
+async function onTmuxMachine(fn: (m: TmuxMachine) => Promise<void>): Promise<void> {
+  // In /tmp and not in $TMPDIR: a tmux socket path holds about 100 characters.
+  const dir = mkdtempSync('/tmp/twb-kit-tmux-');
+  const wrapper = join(dir, 'tmux');
+  writeFileSync(wrapper, `#!/bin/sh\nunset TMUX TMUX_PANE\nexport TMUX_TMPDIR=${dir} HOME=${dir} SHELL=/bin/sh\nexec ${realTmux} -f /dev/null "$@"\n`, { mode: 0o755 });
+  const config = { pollIntervalMs: 60_000, sshControlDir: dir } as Config;
+  const named: HostConfig = { id: 'dev-box', name: 'dev-box', local: true, sshOptions: [], tmux: wrapper, socketArgs: ['-S', join(dir, 's')] };
+  const servers = { named: new TmuxExec(named, config), default: new TmuxExec({ ...named, socketArgs: [] }, config) };
+  // The hub runs a local machine's scripts with its own environment.
+  const home = process.env.HOME;
+  process.env.HOME = dir;
+  try {
+    await fn({
+      hub: () => {
+        const host = new HostMonitor(named, config);
+        host.stop(); // no polling: the test reads the machine when it needs to
+        return host;
+      },
+      clone: (folder, version) => {
+        mkdirSync(join(dir, folder, '.git'), { recursive: true });
+        writeFileSync(join(dir, folder, 'VERSION'), `${version}\n`);
+        return join(dir, folder);
+      },
+      serve: (socket, kit) => servers[socket].run(['start-server', ';', 'set-option', '-s', 'exit-empty', 'off', ';', 'set-option', '-g', '@twb_kit_dir', kit]),
+    });
+  } finally {
+    process.env.HOME = home;
+    for (const server of Object.values(servers)) await server.run(['kill-server']).catch(() => {});
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
+  }
+}
+
+/** The kit's version the hub says a machine has after reading it. */
+async function readKit(host: HostMonitor): Promise<string | undefined> {
+  await host.refresh();
+  assert.equal(host.snapshot.status, 'ok');
+  return host.snapshot.kit;
+}
+
+test('a machine with a socket of its own and no spaces open has the kit its server on that socket names', { skip: noTmux }, () =>
+  onTmuxMachine(async ({ hub, clone, serve }) => {
+    await serve('named', clone('tools/twb', '1.57.0'));
+    assert.equal(await readKit(hub()), '1.57.0');
+  }));
+
+test("the check of a machine gives the kit of the server on its socket, not the default server's", { skip: noTmux }, () =>
+  onTmuxMachine(async ({ hub, clone, serve }) => {
+    const kit = clone('tools/twb', '1.57.0');
+    await serve('named', kit);
+    await serve('default', clone('old/twb', '1.40.0'));
+    const host = hub();
+
+    const check = await checkMachine(host);
+
+    assert.deepEqual(check.kit, { dir: kit, version: '1.57.0' });
+    assert.equal(check.tmux, host.hostConfig.tmux);
+    assert.match(check.tmuxVersion ?? '', /\d\.\d/);
+  }));
+
+test('with no tmux server on its socket, a machine has the kit of ~/tmux-web-bridge, whatever the default server says', { skip: noTmux }, () =>
+  onTmuxMachine(async ({ hub, clone, serve }) => {
+    clone('tmux-web-bridge', '1.50.0');
+    await serve('default', clone('old/twb', '1.40.0'));
+    assert.equal(await readKit(hub()), '1.50.0');
   }));
