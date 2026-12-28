@@ -288,6 +288,46 @@ The owner SHALL be able to launch an Inbox task at once («Ejecutar ya»), edit 
 - **WHEN** the owner opens its detail
 - **THEN** it offers no «Quitar», says that its window is still open and offers «Ver ventana»
 
+### Requirement: A task in Doing shows the state of its window
+
+Every task in Doing SHALL say in words the state of its window, and for how long when the hub knows it: working, asking a question, asking for permission, asking nothing any more, turn finished, or «Abierta» with no agent state. One just launched SHALL say «Lanzando» while its agent starts. A task whose window the hub cannot find, or whose machine does not answer, SHALL say so instead. Tapping the task SHALL open its detail, whose «Ver ventana» button SHALL open its window in the terminal mode.
+
+#### Scenario: Waiting for an answer
+
+- **GIVEN** a task in Doing whose Claude has been asking a question for 3 minutes
+- **WHEN** the owner looks at the board
+- **THEN** the task shows «Te pregunta» and that it has been so for 3 minutes
+
+#### Scenario: Asking for a permission
+
+- **GIVEN** a task in Doing whose Claude waits for the permission to run a command
+- **WHEN** the owner looks at the board
+- **THEN** the task shows «Pide permiso»
+
+#### Scenario: A finished turn already seen
+
+- **GIVEN** a task in Doing whose agent finished its turn, and whose window the owner has already looked at
+- **WHEN** the owner looks at the board
+- **THEN** the task still shows «Turno terminado», and does not count as waiting for the owner
+
+#### Scenario: Just launched
+
+- **GIVEN** a task launched five seconds ago, whose agent has begun no turn
+- **WHEN** the owner looks at the board
+- **THEN** the task shows «Lanzando», with neither «Abierta» nor «Turno terminado»
+
+#### Scenario: Opening the window
+
+- **GIVEN** a task in Doing on «linux-box»
+- **WHEN** the owner taps it and presses «Ver ventana»
+- **THEN** the panel opens its window in the terminal mode
+
+#### Scenario: A machine that does not answer
+
+- **GIVEN** a task in Doing on «linux-box», which is not connected
+- **WHEN** the owner looks at the board
+- **THEN** the task says that «linux-box» is not connected, shows no state, and does not count as waiting for the owner
+
 ### Requirement: A task in a temporary folder opens a new temporary space when it launches
 
 A task whose target is the temporary folder SHALL make no folder while it waits in the Inbox. When it launches, the hub SHALL make a new temporary folder on its machine, open a `tmp-xxxx` space there whose window is marked as temporary, and start the task's agent with its prompt, its instructions and its permissions choice, as for any task. The task SHALL then follow the board's rules as any other: it reaches Done when its window closes.

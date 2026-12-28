@@ -88,6 +88,12 @@ A change of state that is undone in less than a second SHALL move no card. A car
 - **WHEN** its agent asks a question
 - **THEN** the card stays in «Trabajando» with «Te pregunta» until the menu closes, and «Te esperan» does not say that nobody waits
 
+#### Scenario: A press that ends in the browser's menu
+
+- **GIVEN** a card in «Trabajando» on which the owner has opened the browser's menu with the mouse and closed it without choosing
+- **WHEN** its agent asks a question
+- **THEN** the card goes to «Te esperan» with no further press on the page
+
 #### Scenario: Marked as done
 
 - **GIVEN** a card in «En reposo»

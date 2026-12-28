@@ -88,6 +88,13 @@
 - [x] 7b.6 Compare the mock-up with the board at 1440, 1000 and 390 px, in both themes, and write what differs in `design.md` (R1-01).
 - [x] 7b.7 Run the test commands of group 8 and commit with `/ka:commit`.
 
+## 7c. Fix of round 2
+
+- [x] 7c.1 Delegate this group to `ka-developer`: layer web, finding R2-01, task 7c.2, `design.md` (D5) and the spec deltas.
+- [x] 7c.2 End the press on a card with the browser's menu too when it is the mouse's, and check in Chrome with a menu that keeps the `pointerup` (R2-01).
+- [x] 7c.3 Add «A task in Doing shows the state of its window» to the delta with «Lanzando», and look for other requirements of the main specs that the change contradicts and the delta leaves out (R2-02).
+- [x] 7c.4 Run the test commands of group 8 and commit with `/ka:commit`.
+
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

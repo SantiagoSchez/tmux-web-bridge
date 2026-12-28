@@ -241,7 +241,7 @@ export function TaskCard({ t, open, covered }: { t: BoardTask; open: boolean; co
   });
 
   return (
-    <li ref={root} class={`tb-card ${t.column} ${own.needs ? 'needs' : ''} ${away ? 'away' : ''}`} style={`--c:var(${view.color})`} data-task={t.id} data-ink={trailInk(view.agent, view.palette).join(' ')} onPointerDown={() => pressCard(t.id)}>
+    <li ref={root} class={`tb-card ${t.column} ${own.needs ? 'needs' : ''} ${away ? 'away' : ''}`} style={`--c:var(${view.color})`} data-task={t.id} data-ink={trailInk(view.agent, view.palette).join(' ')} onPointerDown={(e) => pressCard(t.id, e.pointerType)}>
       <button type="button" class="tb-card-hit" aria-label={`${t.origin.title}. ${view.label}`} aria-current={open || undefined} onClick={() => openDetail(t.id)} />
       <TaskMenuButton t={t} view={own} />
       <div class="tb-card-top" ref={top}>

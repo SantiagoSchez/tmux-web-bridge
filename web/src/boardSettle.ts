@@ -16,16 +16,32 @@ const pressed = signal<string | null>(null);
 /** Gives the click of a press the time to run on the card before it may move from under it. */
 const CLICK_MS = 100;
 
+/** Takes away what the last press left to end it, so that it cannot end the next one. */
+let dropPress: (() => void) | undefined;
+
 /** Holds a task's card where it is while a press on it is under way. */
-export function pressCard(id: string): void {
+export function pressCard(id: string, pointerType: string): void {
+  dropPress?.();
   pressed.value = id;
-  const end = () => {
+  let release: ReturnType<typeof setTimeout> | undefined;
+  const unlisten = () => {
     removeEventListener('pointerup', end, true);
     removeEventListener('pointercancel', end, true);
-    setTimeout(() => pressed.peek() === id && (pressed.value = null), CLICK_MS);
+    removeEventListener('contextmenu', end, true);
+  };
+  const end = () => {
+    unlisten();
+    release = setTimeout(() => (pressed.value = null), CLICK_MS);
+  };
+  dropPress = () => {
+    unlisten();
+    clearTimeout(release);
   };
   addEventListener('pointerup', end, true);
   addEventListener('pointercancel', end, true);
+  // The browser's own menu can keep the `pointerup` of a press of the mouse, so the menu ends it too.
+  // Not the menu of a finger's long press: the finger is still down, and its click may still come.
+  if (pointerType === 'mouse') addEventListener('contextmenu', end, true);
 }
 
 /**
