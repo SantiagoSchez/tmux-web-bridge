@@ -383,7 +383,8 @@ export interface TaskStatus {
 /** A machine as taskState reads it, from the panel's snapshot. */
 type TaskMachine = Pick<HostInfo, 'status' | 'sessions' | 'serverPid'>;
 
-const PANE_STATES: Partial<Record<PaneState, TaskState>> = { question: 'question', attention: 'permission', done: 'finished', idle: 'seen', busy: 'working' };
+/** The state a task has for each state of the pane it speaks for. */
+export const PANE_STATES: Partial<Record<PaneState, TaskState>> = { question: 'question', attention: 'permission', done: 'finished', idle: 'seen', busy: 'working' };
 
 /**
  * A task's window on its machine, with its space and the pane it speaks for: a launched task's
@@ -443,6 +444,20 @@ export function otherWaits(t: BoardTask, machine: TaskMachine | undefined, shown
   if (others.length) return others.some((p) => p.state === 'question') ? 'question' : 'permission';
   const window = t.column === 'doing' && t.origin.kind === 'session' ? taskWindow(t, machine)?.window : undefined;
   return window?.panes.some((p) => p.id !== shown && p.state === 'done' && agentOf(p)) ? 'finished' : undefined;
+}
+
+/**
+ * The agents of a task's window other than the one its card shows, in the order of the window: the
+ * lines of «También en la ventana» (design D15). `shown`: the pane the card talks to (talkPane);
+ * without an agent there, the card stands for its window and shows its most urgent one. None for a
+ * task out of Doing, and none while its window cannot be seen.
+ */
+export function otherAgents(t: BoardTask, machine: TaskMachine | undefined, shown?: string): PaneInfo[] {
+  const window = t.column === 'doing' ? taskWindow(t, machine)?.window : undefined;
+  if (!window) return [];
+  const agents = window.panes.filter(agentOf);
+  const own = agents.find((p) => p.id === shown) ?? agentPane(window);
+  return agents.filter((p) => p !== own);
 }
 
 /**

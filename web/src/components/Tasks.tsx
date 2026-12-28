@@ -53,17 +53,21 @@ export function Tasks() {
       <Header paused={settings.paused} inert={covered} />
       {!desktop && (
         <div class="tb-tabs" role="tablist" aria-label="Columnas" inert={covered}>
-          {BOARD_COLUMNS.map((c) => {
-            const waits = view[c].filter((t) => view.waiting.includes(t)).length;
-            return (
-              <button key={c} id={`tb-tab-${c}`} type="button" role="tab" aria-selected={tab === c} aria-controls={`tb-panel-${c}`} class="tb-tab" onClick={() => show(c)}>
-                <span>
-                  {columnName(c)} <span class="tb-count">{view[c].length}</span>
-                </span>
-                {waits > 0 && <span class="tb-tab-waits">{waits === 1 ? '1 te espera' : `${waits} te esperan`}</span>}
-              </button>
-            );
-          })}
+          {BOARD_COLUMNS.map((c) => (
+            <button
+              key={c}
+              id={`tb-tab-${c}`}
+              type="button"
+              role="tab"
+              aria-selected={tab === c}
+              aria-controls={`tb-panel-${c}`}
+              class={`tb-tab ${c === 'needsOwner' && view.waiting.length ? 'hot' : ''}`}
+              onClick={() => show(c)}
+            >
+              <span class="tb-tab-name">{columnName(c)}</span>
+              <span class="tb-count">{view[c].length}</span>
+            </button>
+          ))}
         </div>
       )}
       <div class="tb-body">

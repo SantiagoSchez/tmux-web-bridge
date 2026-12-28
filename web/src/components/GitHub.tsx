@@ -47,14 +47,20 @@ export function GitHubSettings() {
         <h3>Cuenta de GitHub</h3>
         <p class="dim small">
           Con ella, el explorador del tablero <strong>Tareas</strong> enseña tus repositorios y sus issues y, al lanzar una tarea sobre un issue (desde el panel o
-          desde la extensión), el panel lo lee, se lo asigna al usuario del token y lo comenta, y lo cierra cuando la tarea termina. El token solo necesita leer
-          los issues y escribir en ellos: créalo de grano fino en{' '}
+          desde la extensión), el panel lo lee, se lo asigna al usuario del token y lo comenta, y lo cierra cuando la tarea termina. Las tarjetas enlazan además las
+          pull requests de la rama de cada tarea. El token solo necesita leer y escribir los issues y leer las pull requests: créalo de grano fino en{' '}
           <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer">
             github.com/settings/personal-access-tokens
           </a>
-          , con el permiso <strong>Issues</strong> de lectura y escritura en los repositorios que elijas. Uno clásico necesita <code>repo</code>, que permite mucho más.
+          , con los permisos <strong>Issues</strong> (lectura y escritura) y <strong>Pull requests</strong> (lectura) en los repositorios que elijas. Uno clásico necesita <code>repo</code>, que
+          permite mucho más.
         </p>
         {info?.configured && <p class="settings-state">{info.error ? `GitHub no contesta: ${info.error}` : `Conectado como ${info.user}.`}</p>}
+        {info?.pullsDenied?.length ? (
+          <p class="settings-state">
+            Al token le falta el permiso <strong>Pull requests</strong> (lectura) en {info.pullsDenied.join(', ')}: las tarjetas de esas tareas no enlazan sus pull requests.
+          </p>
+        ) : null}
         {form ? (
           <form
             class="folder-picker"

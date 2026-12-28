@@ -31,7 +31,7 @@ export const TASK_ACTIONS = {
   retry: { label: 'Reintentar', Icon: IconReload },
   queue: { label: 'A la cola', Icon: IconQueue },
   save: { label: 'Guardar', Icon: IconCheck },
-  done: { label: 'Hecha', Icon: IconCheck },
+  done: { label: 'Marcar como hecha', Icon: IconCheck },
   back: { label: 'Reabrir', Icon: IconUndo },
   edit: { label: 'Editar', Icon: IconPencil },
   remove: { label: 'Quitar', Icon: IconTrash },

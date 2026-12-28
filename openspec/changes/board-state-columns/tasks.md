@@ -57,15 +57,15 @@
 
 ## 6. The board with five columns
 
-- [ ] 6.1 Delegate this group to `ka-developer`: layers web and server (`shared/board.ts` and its test), tasks 6.2 to 6.8, `design.md` and the spec deltas.
-- [ ] 6.2 Draw the five columns in `Tasks.tsx` from the settled ones, with their empty texts, and the five tabs of the phone, which fit 360 px.
-- [ ] 6.3 Remove «Hecha» from the card and the detail, and add the «⋯» button with its menu to both (D3), with «Reabrir» in place of «Volver a Doing».
-- [ ] 6.4 Show the row of links on the card and in the detail, with an icon per kind and per state of a pull request, over the layer that opens the detail and at least 36 px high on a touch screen.
-- [ ] 6.5 Change the words of D2 in the forms and the explorer, and tell in «Ajustes › GitHub» the permission of the pull requests and the repositories that lack it.
-- [ ] 6.6 Dim the cards of a machine that does not answer, in the Inbox and in Doing (D13). Verify: the line that names the machine keeps a contrast of at least 4.5 in both themes.
-- [ ] 6.7 «También en la ventana» (D15). Test first, in `board-rules.test.ts`: the other agents of a window for a session, for a launched task with its agent and without it, for a card held on another agent, with a pane without an agent, and in Done. Then the function in `shared/board.ts`, the section at the end of the card, and what the browser keeps of it while the machine does not answer.
-- [ ] 6.8 Check in Chrome, with a hub of its own: each scenario of `task-board`, `task-links` and «A window with several agents has one card» that shows on the screen, at 1440, 1000 and 390 px, in both themes and with the keyboard alone. Fix what it shows.
-- [ ] 6.9 Commit the group with `/ka:commit`.
+- [x] 6.1 Delegate this group to `ka-developer`: layers web and server (`shared/board.ts` and its test), tasks 6.2 to 6.8, `design.md` and the spec deltas.
+- [x] 6.2 Draw the five columns in `Tasks.tsx` from the settled ones, with their empty texts, and the five tabs of the phone, which fit 360 px.
+- [x] 6.3 Remove «Hecha» from the card and the detail, and add the «⋯» button with its menu to both (D3), with «Reabrir» in place of «Volver a Doing».
+- [x] 6.4 Show the row of links on the card and in the detail, with an icon per kind and per state of a pull request, over the layer that opens the detail and at least 36 px high on a touch screen.
+- [x] 6.5 Change the words of D2 in the forms and the explorer, and tell in «Ajustes › GitHub» the permission of the pull requests and the repositories that lack it.
+- [x] 6.6 Dim the cards of a machine that does not answer, in the Inbox and in Doing (D13). Verify: the line that names the machine keeps a contrast of at least 4.5 in both themes.
+- [x] 6.7 «También en la ventana» (D15). Test first, in `board-rules.test.ts`: the other agents of a window for a session, for a launched task with its agent and without it, for a card held on another agent, with a pane without an agent, and in Done. Then the function in `shared/board.ts`, the section at the end of the card, and what the browser keeps of it while the machine does not answer.
+- [x] 6.8 Check in Chrome, with a hub of its own: each scenario of `task-board`, `task-links` and «A window with several agents has one card» that shows on the screen, at 1440, 1000 and 390 px, in both themes and with the keyboard alone. Fix what it shows.
+- [x] 6.9 Commit the group with `/ka:commit`.
 
 ## 7. The jump and its trail
 

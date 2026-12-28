@@ -65,7 +65,7 @@ export function originNumber(o: TaskOrigin): number | null {
 }
 
 /** The button that opens the origin on its own site. Null for a task written by hand and a session, which have nowhere else to open. */
-export function originLink(o: TaskOrigin): { href: string; label: string } | null {
+function originLink(o: TaskOrigin): { href: string; label: string } | null {
   switch (o.kind) {
     case 'trello':
       return { href: o.url, label: 'Abrir en Trello' };

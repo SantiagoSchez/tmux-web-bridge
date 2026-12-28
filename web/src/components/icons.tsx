@@ -529,3 +529,40 @@ export const IconGit = () => (
     <path d="M6 8.5v7M18 10.5a6 6 0 0 1-6 6H8.5" />
   </Svg>
 );
+/** The links of a task: a GitHub issue, a Trello card and a pull request open, merged or closed. */
+export const IconIssue = () => (
+  <Svg size={14}>
+    <circle cx="12" cy="12" r="9" />
+    <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+  </Svg>
+);
+export const IconCard = () => (
+  <Svg size={14}>
+    <rect x="3.5" y="3.5" width="17" height="17" rx="2.5" />
+    <path d="M8 8v8M16 8v5" />
+  </Svg>
+);
+export const IconPullRequest = () => (
+  <Svg size={14}>
+    <circle cx="6" cy="6" r="2.5" />
+    <circle cx="6" cy="18" r="2.5" />
+    <circle cx="18" cy="18" r="2.5" />
+    <path d="M6 8.5v7M18 15.5V9a3 3 0 0 0-3-3h-3m2-2.5L11.5 6 14 8.5" />
+  </Svg>
+);
+export const IconPullMerged = () => (
+  <Svg size={14}>
+    <circle cx="6" cy="6" r="2.5" />
+    <circle cx="6" cy="18" r="2.5" />
+    <circle cx="18" cy="12" r="2.5" />
+    <path d="M6 8.5v7M7.5 8c2 3 4.5 4 8 4" />
+  </Svg>
+);
+export const IconPullClosed = () => (
+  <Svg size={14}>
+    <circle cx="6" cy="6" r="2.5" />
+    <circle cx="6" cy="18" r="2.5" />
+    <circle cx="18" cy="18" r="2.5" />
+    <path d="M6 8.5v7M18 11v4.5M15.5 3.5l5 5M20.5 3.5l-5 5" />
+  </Svg>
+);

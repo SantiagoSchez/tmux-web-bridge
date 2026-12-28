@@ -25,6 +25,7 @@ import {
   talkPane,
   detailView,
   askingPanes,
+  otherAgents,
   otherWaits,
   paneKey,
   boardColumn,
@@ -1016,6 +1017,41 @@ test('with no other task that waits, the arrows open nothing', () => {
   assert.equal(stepWaiting([], [], 'x', -1), null);
   // One waits, and it is not the open one.
   assert.equal(stepWaiting(['a'], ['a'], 'x', 1), 'a');
+});
+
+// «También en la ventana»: the agents of a card's window other than the one it shows.
+
+/** The panes a card lists under its agent, which it talks to as the card does (talkPane). */
+const beside = (t: BoardTask, machine: HostInfo, drafted: string[] = []) =>
+  otherAgents(t, machine, talkPane(t, machine, drafted).pane?.id).map((p) => p.id);
+
+test("a session's card lists the other agents of its window in the window's order, and no pane without an agent", () => {
+  const machine = hostWith([windowOf('@1', [withAgent('%1', 'busy'), withAgent('%2', 'question'), pane('%3', 'ssh'), pane('%4', null), withAgent('%5', null)], 'question')]);
+  assert.deepEqual(beside(session('@1'), machine), ['%1', '%5']);
+  assert.deepEqual(beside(session('@1'), hostWith([windowOf('@1', [withAgent('%1'), pane('%2', null)])])), []);
+});
+
+test("a launched task's card lists every other agent of its window, one that asks too", () => {
+  const machine = hostWith([windowOf('@1', [withAgent('%1', 'busy'), withAgent('%2', 'question')], 'question')]);
+  assert.deepEqual(beside(inWindow(), machine), ['%2']);
+});
+
+test('a card whose launched pane has no agent left shows the most urgent of its window, and lists the rest', () => {
+  const left = [withAgent('%2', 'busy'), withAgent('%3', 'question')];
+  assert.deepEqual(beside(inWindow(), hostWith([windowOf('@1', [pane('%1', null), ...left], 'question')])), ['%2']);
+  // Its pane gone altogether.
+  assert.deepEqual(beside(inWindow(), hostWith([windowOf('@1', left, 'question')])), ['%2']);
+});
+
+test('a card held on another agent lists the most urgent one, as any other', () => {
+  const two = hostWith([windowOf('@1', [withAgent('%1', 'busy'), withAgent('%2', 'question')], 'question')]);
+  assert.deepEqual(beside(session('@1'), two, ['%1']), ['%2']);
+});
+
+test('a card in Done lists no agent, though its window is still open, nor one of a machine that does not answer', () => {
+  const two = hostWith([windowOf('@1', [withAgent('%1', 'busy'), withAgent('%2', 'question')], 'question')]);
+  assert.deepEqual(beside(inWindow({ column: 'done' }), two), []);
+  assert.deepEqual(beside(inWindow(), { ...two, status: 'error' }), []);
 });
 
 // The view the open detail of a task sends, by which a finished turn counts as seen.

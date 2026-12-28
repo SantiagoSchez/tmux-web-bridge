@@ -5237,24 +5237,45 @@ textarea.text-input {
 }
 .tb-tabs {
   display: flex;
-  gap: 6px;
-  padding: 10px 12px;
+  gap: 4px;
+  padding: 8px;
 }
+/* One per column, all five on the screen: each with its count over its name, small enough not to be
+   cut at 360 px. The name goes first in the markup, as a screen reader says it. */
 .tb-tab {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
   min-height: var(--tap);
   display: flex;
-  flex-direction: column;
+  flex-direction: column-reverse;
   align-items: center;
   justify-content: center;
-  padding: 4px 6px;
+  gap: 1px;
+  padding: 4px 0;
   border: 1px solid var(--surface0);
   border-radius: 10px;
   background: var(--mantle);
-  font-size: 14px;
+  font-size: 11px;
   font-weight: 600;
+  letter-spacing: -0.02em;
   line-height: 1.3;
+}
+.tb-tab-name {
+  white-space: nowrap;
+}
+.tb-tab .tb-count {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+/* Someone waits in «Te esperan»: tinted, as the header's count is. */
+.tb-tab.hot {
+  border-color: color-mix(in srgb, var(--peach) 60%, var(--surface0));
+  background: color-mix(in srgb, var(--peach) 16%, var(--mantle));
+}
+.tb-tab.hot .tb-tab-name,
+.tb-tab.hot .tb-count {
+  color: var(--tb-warm);
 }
 .tb-tab[aria-selected='true'] {
   border-color: var(--mauve);
@@ -5264,10 +5285,6 @@ textarea.text-input {
   color: var(--tb-dim);
   font-weight: 400;
   font-variant-numeric: tabular-nums;
-}
-.tb-tab-waits {
-  font-size: 12px;
-  color: var(--tb-warm);
 }
 /* The columns, each scrolling its own cards under its name. On a phone they are a strip as wide as
    a screen per column, scrolled sideways one column at a time; the gap is the two paddings that meet
@@ -5324,7 +5341,8 @@ textarea.text-input {
   /* All of one height, that of the tallest up to the board's; too narrow for them, they scroll sideways. */
   .tb-columns {
     display: grid;
-    grid-template-columns: repeat(5, minmax(232px, 1fr));
+    /* «Te esperan», the third, a little wider: its cards hold the questions. */
+    grid-template-columns: repeat(2, minmax(232px, 1fr)) minmax(232px, 1.25fr) repeat(2, minmax(232px, 1fr));
     grid-template-rows: minmax(0, auto);
     align-content: start;
     align-items: stretch;
@@ -5453,6 +5471,146 @@ textarea.text-input {
 }
 .tb-card .change-lines {
   margin-top: 4px;
+}
+/* «⋯», at the top right of a card, over the button that opens its detail; the title goes round it. */
+.tb-more {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  color: var(--tb-dim);
+}
+.tb-more:hover {
+  background: var(--surface0);
+}
+.tb-more:focus-visible {
+  outline: 2px solid var(--mauve);
+  outline-offset: -2px;
+}
+.tb-more ~ .tb-card-top .tb-card-title {
+  padding-right: 24px;
+}
+/* The task's links, over the card's button too: only they take a press, so a tap between them still
+   opens the detail. */
+.tb-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+.tb-link {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 28px;
+  padding: 0 9px 0 7px;
+  border: 1px solid var(--surface1);
+  border-radius: 8px;
+  font-size: 12.5px;
+  color: var(--tb-dim);
+  text-decoration: none;
+  pointer-events: auto;
+}
+.tb-link:hover {
+  background: var(--surface0);
+}
+.tb-link:focus-visible {
+  outline: 2px solid var(--mauve);
+  outline-offset: 1px;
+}
+.tb-link svg {
+  flex: none;
+}
+/* «PR #231» stays in one piece; a long board name is cut. */
+.tb-links li {
+  min-width: 0;
+  max-width: 100%;
+}
+.tb-link span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tb-link.pr.open svg {
+  color: var(--green);
+}
+.tb-link.pr.merged svg {
+  color: var(--mauve);
+}
+.tb-link.pr.closed svg {
+  color: var(--red);
+}
+.tb-link.card svg {
+  color: var(--blue);
+}
+@media (pointer: coarse), (max-width: 899px) {
+  .tb-links {
+    gap: 8px;
+  }
+  .tb-link {
+    min-height: 36px;
+    font-size: 13px;
+  }
+}
+/* «También en la ventana»: the other agents of the card's window, a line each. */
+.tb-also {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--surface1);
+}
+.tb-also h4 {
+  margin: 0 0 4px;
+  font-size: 13px;
+}
+.tb-also ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--tb-dim);
+}
+.tb-also li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  overflow-wrap: anywhere;
+}
+.tb-also li > span[aria-hidden] {
+  flex: none;
+  display: flex;
+}
+.tb-card .tb-also .mascot {
+  --side: 28px;
+  --line: 28px;
+}
+.tb-card .tb-also .mascot-attention {
+  margin-top: 4px;
+}
+/* A card whose machine does not answer (design D13): its mascots and its surface are dimmed, and its
+   words keep their contrast, so never an `opacity` over the whole card. */
+.tb-card.away {
+  border-style: dashed;
+  background: color-mix(in srgb, var(--mantle) 40%, var(--base));
+}
+.tb-card.away .mascot {
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+.tb-card.away .tb-card-title,
+.tb-card.away .tb-also h4 {
+  color: var(--tb-dim);
 }
 .tb-card .change-line,
 .tb-detail .change-line {
@@ -5667,6 +5825,13 @@ textarea.text-input {
 }
 .tb-detail-close {
   margin-left: auto;
+}
+.tb-detail-bar .tb-more {
+  position: static;
+  margin-left: auto;
+}
+.tb-detail-bar .tb-more + .tb-detail-close {
+  margin-left: 0;
 }
 .tb-walk {
   display: flex;

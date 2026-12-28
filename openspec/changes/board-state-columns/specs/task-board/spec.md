@@ -124,7 +124,7 @@ The panel SHALL offer a «Tareas» mode, opened from the «Tareas» button of th
 
 - **GIVEN** a task on the email «Factura de diciembre» of `yo@example.com` for «linux-box»
 - **WHEN** the owner opens the board
-- **THEN** the task shows «Factura de diciembre» with no number, «Correo · yo@example.com» and «linux-box», and «Abrir el correo» in its detail opens the email's address in a new tab
+- **THEN** the task shows «Factura de diciembre» with no number, «Correo · yo@example.com» and «linux-box», and its «Correo» link, on the card and in its detail, opens the email's address in a new tab
 
 #### Scenario: An empty column
 
@@ -404,7 +404,7 @@ Tapping a card SHALL open the detail of its task, in any column: its agent's mas
 
 - **GIVEN** a task in the Inbox on the issue 42 of «acme/shop»
 - **WHEN** the owner taps its card
-- **THEN** its detail shows its whole prompt, «Abrir en GitHub», and the actions «Ejecutar ya», «Editar» and «Quitar»
+- **THEN** its detail shows its whole prompt, the link «Issue #42», and the actions «Ejecutar ya», «Editar» and «Quitar»
 
 #### Scenario: A task in Done
 

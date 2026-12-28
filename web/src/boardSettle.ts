@@ -1,0 +1,61 @@
+import { computed, effect, signal } from '@preact/signals';
+import { boardColumn, paneKey, settleColumns, type SettledColumn } from '../../shared/board';
+import { dialog, tasks } from './state';
+import { shownColumns, taskStates } from './taskBoard';
+import { draftsOf } from './taskDrafts';
+import { taskQuestions } from './taskReplies';
+
+// Where each card of the board is shown: a change of state moves it once it has lasted, and never
+// while the card is in use (design D5, settleColumns). Kept for every task while the panel is open,
+// so a card whose machine stops answering stays in the column it was in.
+
+/** The task whose card a press is on. */
+const pressed = signal<string | null>(null);
+
+/** Gives the click of a press the time to run on the card before it may move from under it. */
+const CLICK_MS = 100;
+
+/** Holds a task's card where it is while a press on it is under way. */
+export function pressCard(id: string): void {
+  pressed.value = id;
+  const end = () => {
+    removeEventListener('pointerup', end, true);
+    removeEventListener('pointercancel', end, true);
+    setTimeout(() => pressed.peek() === id && (pressed.value = null), CLICK_MS);
+  };
+  addEventListener('pointerup', end, true);
+  addEventListener('pointercancel', end, true);
+}
+
+/** Whether something is written and not sent to an agent of the task, or options are ticked for what it still asks. */
+const drafted = (id: string) =>
+  draftsOf(id).some(
+    ({ pane, draft }) => draft.answer.trim() || draft.message.trim() || (draft.ticks && taskQuestions.value[paneKey(id, pane)]?.fingerprint === draft.ticks.fingerprint),
+  );
+
+/** The tasks whose card is in use: something drafted, its menu open or a press on it. */
+const inUse = computed(() => {
+  const held = new Set(tasks.value.filter((t) => drafted(t.id)).map((t) => t.id));
+  const menu = dialog.value;
+  if (menu?.kind === 'menu' && menu.task) held.add(menu.task);
+  if (pressed.value) held.add(pressed.value);
+  return held;
+});
+
+let settled: ReadonlyMap<string, SettledColumn> = new Map();
+/** Changes when a card that waits for its time is due to move. */
+const due = signal(0);
+let timer: ReturnType<typeof setTimeout> | undefined;
+
+effect(() => {
+  void due.value;
+  const states = taskStates.value;
+  const now = new Map(tasks.value.map((t) => [t.id, boardColumn(t, states.get(t.id), settled.get(t.id)?.column)]));
+  const next = settleColumns(settled, now, inUse.value, Date.now());
+  settled = next.settled;
+  clearTimeout(timer);
+  if (next.lookAt !== undefined) timer = setTimeout(() => due.value++, next.lookAt - Date.now());
+  const shown = shownColumns.peek();
+  if (shown.size === settled.size && [...settled].every(([id, { column }]) => shown.get(id) === column)) return;
+  shownColumns.value = new Map([...settled].map(([id, { column }]) => [id, column]));
+});

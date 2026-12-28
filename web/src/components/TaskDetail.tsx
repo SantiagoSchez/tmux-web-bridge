@@ -10,9 +10,10 @@ import { hub } from '../ws';
 import { IconClose } from './icons';
 import { PaneShot, usePreviews } from './PaneShot';
 import { dropdownOpen } from './Select';
-import { ActionButton, ActionLabel, TASK_ACTIONS, taskCalls } from './taskActions';
+import { ActionButton, TASK_ACTIONS, taskCalls } from './taskActions';
 import { focusAgain, TaskMascot, TaskPlaces, taskView, type TaskView } from './TaskCard';
-import { originLink } from './TaskForm';
+import { TaskLinks } from './TaskLinks';
+import { TaskMenuButton } from './TaskMenu';
 import { OTHER_WAITS, talkOf, TaskAsk, TaskWrite } from './TaskReply';
 import { ChangeLines } from './Tree';
 
@@ -88,6 +89,7 @@ export function TaskDetail({ t }: { t: BoardTask }) {
     <div ref={root} class="tb-detail" role="dialog" tabIndex={-1} aria-label={t.origin.title} style={`--c:var(${view.color})`}>
       <div class="tb-detail-bar">
         <Walk id={t.id} onStep={setStepped} />
+        <TaskMenuButton key={t.id} t={t} view={card} />
         <button ref={close} type="button" class="icon-btn tb-detail-close" aria-label="Cerrar el detalle" title="Cerrar" onClick={() => (taskDetail.value = null)}>
           <IconClose />
         </button>
@@ -107,6 +109,7 @@ export function TaskDetail({ t }: { t: BoardTask }) {
             </p>
             <p class="tb-card-meta">{[agent, view.origin].filter(Boolean).join(' · ')}</p>
             <TaskPlaces view={view} />
+            <TaskLinks t={t} />
           </div>
         </header>
         <div class="tb-detail-body scroll">
@@ -198,9 +201,8 @@ function Walk({ id, onStep }: { id: string; onStep: (id: string) => void }) {
   );
 }
 
-/** The actions of the task's column, and the link to where it comes from. */
+/** The actions of the task's column that the detail shows; marking it as done is only in its «⋯» menu. */
 function Actions({ t, view }: { t: BoardTask; view: TaskView }) {
-  const link = originLink(t.origin);
   const remove = <ActionButton action="remove" onClick={() => taskCalls.remove(t)} />;
   // A session goes back only to a window that is there, and a window with an agent keeps its task.
   const goesBack = t.origin.kind !== 'session' || !!view.found;
@@ -214,18 +216,11 @@ function Actions({ t, view }: { t: BoardTask; view: TaskView }) {
           {remove}
         </>
       )}
-      {/* While its agent asks or works, what to do next is the answer or nothing: «Hecha» stands out once the turn has finished. */}
-      {t.column === 'doing' && <ActionButton action="done" class={view.state === 'finished' || view.state === 'seen' ? 'btn-primary' : undefined} onClick={() => taskCalls.done(t)} />}
       {t.column === 'done' && (
         <>
           {goesBack && <ActionButton action="back" class="btn-primary" onClick={() => taskCalls.back(t)} />}
           {!open && remove}
         </>
-      )}
-      {link && (
-        <a class="btn btn-act" href={link.href} target="_blank" rel="noreferrer">
-          <ActionLabel action="open" label={link.label} />
-        </a>
       )}
       {open && (
         <>

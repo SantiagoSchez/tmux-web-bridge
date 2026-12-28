@@ -122,8 +122,11 @@ export type Dialog =
    * gets the ticked ones, if any.
    */
   | { kind: 'confirm'; title: string; message: string; points?: string[]; confirm: string; cancel?: string; danger?: boolean; resume?: ClaudeResume[]; permissions?: boolean; worktreesOf?: { host: string; window: string }; onSubmit: (worktrees?: WorktreeRemoval[]) => void }
-  /** top: shown above the items, and the menu stays open while it is used (the font size). */
-  | { kind: 'menu'; title: string; subtitle?: string; top?: ComponentChildren; items: MenuItem[] }
+  /**
+   * top: shown above the items, and the menu stays open while it is used (the font size).
+   * task: the task whose «⋯» menu it is, whose card stays in its column meanwhile (boardSettle.ts).
+   */
+  | { kind: 'menu'; title: string; subtitle?: string; top?: ComponentChildren; items: MenuItem[]; task?: string }
   /** «Nuevo espacio» from a folder of one of `hosts`, or, with `session` (and its machine alone), «Nueva ventana» of that space. */
   | { kind: 'project'; hosts: HostInfo[]; session?: SessionInfo }
   /**

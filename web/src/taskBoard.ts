@@ -1,5 +1,5 @@
 import { computed, effect, signal } from '@preact/signals';
-import { boardOrder, DEFAULT_TASK_SETTINGS, machineLoad, paneKey, queuePlaces as placesInQueue, stepWaiting, taskState, taskWindow, waitsForOwner, withAnswered, type TaskStatus } from '../../shared/board';
+import { boardOrder, DEFAULT_TASK_SETTINGS, machineLoad, paneKey, queuePlaces as placesInQueue, stepWaiting, taskState, taskWindow, waitsForOwner, withAnswered, type BoardColumn, type TaskStatus } from '../../shared/board';
 import type { BoardTask, TaskQuestion } from '../../shared/types';
 import { hosts, hubSettings, taskDetail, tasks } from './state';
 
@@ -88,8 +88,11 @@ effect(() => {
   for (const [id, entry] of held.peek()) if (!samePane(states.get(id), entry.was)) release(id, entry);
 });
 
+/** The column each task's card is shown in, by its id: only boardSettle.ts writes it. */
+export const shownColumns = signal<ReadonlyMap<string, BoardColumn>>(new Map());
+
 /** The tasks of each column in the order it shows them, and those that wait for the owner, the most urgent first. */
-export const boardView = computed(() => boardOrder(tasks.value, taskStates.value));
+export const boardView = computed(() => boardOrder(tasks.value, taskStates.value, shownColumns.value));
 
 /** Each Inbox task's place in the queue of its machine, from 1, by its id. */
 export const queuePlaces = computed(() => placesInQueue(tasks.value));
