@@ -204,7 +204,7 @@ export function TaskForm({
     try {
       await api<BoardTask>(`/api/tasks/${task.id}`, fields(), 'PATCH');
       close();
-      toast('Tarea cambiada: vuelve a esperar en su puesto del Inbox');
+      toast('Tarea cambiada: vuelve a esperar en su puesto de la cola');
     } catch (err) {
       toast((err as Error).message, 'error');
       setBusy(false);
@@ -244,7 +244,7 @@ export function TaskForm({
             <ActionButton action="save" type="submit" class="btn-primary" disabled={!ready || busy} label={busy ? 'Guardando…' : undefined} />
           ) : (
             <>
-              <ActionButton action="queue" type="submit" disabled={!ready || busy} title="La última del Inbox: la cola la lanza cuando haya hueco" />
+              <ActionButton action="queue" type="submit" disabled={!ready || busy} title="La última de la cola: se lanza cuando haya hueco" />
               <ActionButton action="run" class="btn-primary" disabled={!ready || busy} title="La lanza ahora, sin mirar los límites" label={busy ? 'Un momento…' : undefined} onClick={() => void add('now')} />
             </>
           )}

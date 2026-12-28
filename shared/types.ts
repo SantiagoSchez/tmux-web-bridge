@@ -824,7 +824,7 @@ export interface HubStatus {
   machines: StatusMachine[];
   /** How many reported panes have each state, across every machine. */
   counts: Record<StatusPaneState, number>;
-  /** How many tasks the «Tareas» board holds in Inbox and in Doing. */
+  /** How many tasks the «Tareas» board holds in the Inbox, waiting to launch, and in Doing, whatever column shows them. */
   tasks: { inbox: number; doing: number };
   /** The accounts the hub keeps, Claude Code's then Antigravity's, by alias, with their 5-hour and weekly limits. */
   accounts: StatusAccount[];

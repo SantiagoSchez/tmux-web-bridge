@@ -39,6 +39,8 @@ export interface KeyLine {
   text: string;
   color: string;
   size: 'small' | 'medium' | 'large';
+  /** Never cut: it takes a smaller type when it does not fit, as a count and its words. */
+  whole?: boolean;
 }
 
 /** The mascot a key draws: an agent's, in a state's pose and a frame of its animation. */
@@ -164,7 +166,8 @@ const label = (titled: boolean, text: string, color: string = COLORS.dim): KeyLi
 export function tasksView(view: PollView, titled = false): KeyView {
   if (view.kind !== 'ok') return noStatus(view)!;
   const { inbox, doing } = view.status.tasks;
-  return rest(...label(titled, 'Tareas'), line(`Inbox ${inbox}`), line(`Doing ${doing}`, 'medium', doing > 0 ? COLORS.mid : COLORS.text));
+  const count = (text: string, color?: string): KeyLine => ({ ...line(text, 'medium', color), whole: true });
+  return rest(...label(titled, 'Tareas'), count(`En cola ${inbox}`), count(`En marcha ${doing}`, doing > 0 ? COLORS.mid : COLORS.text));
 }
 
 // Límites de las cuentas

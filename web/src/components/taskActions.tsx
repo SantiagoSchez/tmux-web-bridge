@@ -32,7 +32,7 @@ export const TASK_ACTIONS = {
   queue: { label: 'A la cola', Icon: IconQueue },
   save: { label: 'Guardar', Icon: IconCheck },
   done: { label: 'Hecha', Icon: IconCheck },
-  back: { label: 'Volver a Doing', Icon: IconUndo },
+  back: { label: 'Reabrir', Icon: IconUndo },
   edit: { label: 'Editar', Icon: IconPencil },
   remove: { label: 'Quitar', Icon: IconTrash },
   window: { label: 'Ver ventana', Icon: IconTerminal },

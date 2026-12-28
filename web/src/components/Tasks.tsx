@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { columnName, DEFAULT_TASK_SETTINGS } from '../../../shared/board';
-import type { TaskColumn } from '../../../shared/types';
+import { BOARD_COLUMNS, columnName, DEFAULT_TASK_SETTINGS, type BoardColumn } from '../../../shared/board';
 import { isDesktop, reducedMotion } from '../prefs';
 import { closeTasks } from '../router';
 import { hubSettings, taskDetail, taskLayer, tasks } from '../state';
@@ -16,19 +15,19 @@ import { TaskExplorer } from './TaskExplorer';
 import { TaskForm } from './TaskForm';
 import { TaskLimits } from './TaskLimits';
 
-// The «Tareas» mode: the board of tasks, with Inbox, Doing and Done. The hub keeps the tasks and
+// The «Tareas» mode: the board of tasks, in columns by what each agent does. The hub keeps the tasks and
 // runs the queue (server/src/board.ts); every panel shows them as the hub sends them, in the
 // order shared/board.ts gives them.
 
-const COLUMNS: TaskColumn[] = ['inbox', 'doing', 'done'];
-
-const EMPTY: Record<TaskColumn, string> = {
-  inbox: 'Nada en la cola. «Añadir» trae trabajo o te deja escribirlo.',
-  doing: 'Nadie trabajando ahora mismo.',
+const EMPTY: Record<BoardColumn, string> = {
+  queued: 'Nada en la cola. «Añadir» trae trabajo o te deja escribirlo.',
+  working: 'Nadie trabajando ahora mismo.',
+  needsOwner: 'Nadie te espera.',
+  resting: 'Ningún agente parado.',
   done: 'Nada terminado en los últimos 7 días.',
 };
 
-/** The board, over the whole screen: three columns on a computer, one at a time with tabs on a phone. */
+/** The board, over the whole screen: its columns side by side on a computer, one at a time with tabs on a phone. */
 export function Tasks() {
   const desktop = isDesktop.value;
   const { strip, tab, show, onScroll } = useColumnStrip(desktop);
@@ -54,8 +53,8 @@ export function Tasks() {
       <Header paused={settings.paused} inert={covered} />
       {!desktop && (
         <div class="tb-tabs" role="tablist" aria-label="Columnas" inert={covered}>
-          {COLUMNS.map((c) => {
-            const waits = view.waiting.filter((t) => t.column === c).length;
+          {BOARD_COLUMNS.map((c) => {
+            const waits = view[c].filter((t) => view.waiting.includes(t)).length;
             return (
               <button key={c} id={`tb-tab-${c}`} type="button" role="tab" aria-selected={tab === c} aria-controls={`tb-panel-${c}`} class="tb-tab" onClick={() => show(c)}>
                 <span>
@@ -69,7 +68,7 @@ export function Tasks() {
       )}
       <div class="tb-body">
         <div ref={strip} class="tb-columns" inert={covered} onScroll={onScroll}>
-          {COLUMNS.map((c) => {
+          {BOARD_COLUMNS.map((c) => {
             /** On a phone, out of the strip's view. */
             const away = !desktop && c !== tab;
             return (
@@ -104,17 +103,17 @@ export function Tasks() {
 /**
  * The columns as a phone has them: side by side in a strip the browser scrolls sideways, one at a
  * time (design D25). The tab follows the strip, and a tap on a tab takes it to its column. A
- * computer shows the three, and the strip scrolls only when they do not fit.
+ * computer shows them all, and the strip scrolls only when they do not fit.
  */
 function useColumnStrip(desktop: boolean) {
-  const [tab, setTab] = useState<TaskColumn>('inbox');
+  const [tab, setTab] = useState<BoardColumn>('queued');
   const strip = useRef<HTMLDivElement>(null);
   /** Its width when it was last placed: the scroll of a strip that has just changed size says nothing of the owner. */
   const width = useRef(0);
   /** The column a tap on a tab is taking it to: those it passes on the way take no tab. */
   const heading = useRef<number | null>(null);
   const shown = useRef(0);
-  shown.current = COLUMNS.indexOf(tab);
+  shown.current = BOARD_COLUMNS.indexOf(tab);
 
   // Placed at the tab's column when the layout changes, and again when a rotation or a resize
   // changes the width of a phone's.
@@ -149,13 +148,13 @@ function useColumnStrip(desktop: boolean) {
     const el = strip.current!;
     if (desktop || el.clientWidth !== width.current) return;
     const along = el.scrollLeft / el.clientWidth;
-    if (heading.current === null) setTab(COLUMNS[Math.max(0, Math.min(COLUMNS.length - 1, Math.round(along)))]);
+    if (heading.current === null) setTab(BOARD_COLUMNS[Math.max(0, Math.min(BOARD_COLUMNS.length - 1, Math.round(along)))]);
     else if (Math.abs(along - heading.current) * el.clientWidth < 2) heading.current = null;
   };
 
-  const show = (c: TaskColumn) => {
+  const show = (c: BoardColumn) => {
     const el = strip.current!;
-    const to = COLUMNS.indexOf(c);
+    const to = BOARD_COLUMNS.indexOf(c);
     const left = to * el.clientWidth;
     heading.current = Math.abs(el.scrollLeft - left) < 2 ? null : to;
     setTab(c);
@@ -168,8 +167,8 @@ function useColumnStrip(desktop: boolean) {
 /** The board's header: how many work, the paused queue, who waits, the queue's limits and «Añadir». */
 function Header({ paused, inert }: { paused: boolean; inert: boolean }) {
   const desktop = isDesktop.value;
-  const { doing, waiting } = boardView.value;
-  const working = doing.filter((t) => taskStates.value.get(t.id)?.state === 'working').length;
+  const { waiting } = boardView.value;
+  const working = tasks.value.filter((t) => taskStates.value.get(t.id)?.state === 'working').length;
   const text = `${working} trabajando${paused ? ', cola en pausa' : ''}`;
   const waits = waiting.length === 1 ? 'Te espera' : TASK_ACTIONS.waiting.label;
   return (

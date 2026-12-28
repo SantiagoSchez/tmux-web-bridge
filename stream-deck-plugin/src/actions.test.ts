@@ -205,7 +205,7 @@ test("a shown title takes the key's label away, and the key never draws the titl
     action.onTitleParametersDidChange(titleEvent(k, 'Cola', true));
     assert.ok(!drawnText(k).includes('>Tareas<'));
     assert.ok(!drawnText(k).includes('Cola'));
-    assert.ok(drawnText(k).includes('>Inbox 0<'));
+    assert.ok(drawnText(k).includes('>En cola 0<'));
   } finally {
     action.onWillDisappear(ev);
   }
@@ -502,7 +502,7 @@ test('a key keeps leaving out its label after leaving the screen and coming back
     action.onWillDisappear(ev);
     action.onWillAppear(ev);
     await hub.poller.idle();
-    assert.ok(drawnText(k).includes('>Inbox 0<'));
+    assert.ok(drawnText(k).includes('>En cola 0<'));
     assert.ok(!drawnText(k).includes('>Tareas<'));
   } finally {
     action.onWillDisappear(ev);

@@ -15,7 +15,7 @@ import type { TallWindows } from './tall-window.js';
 
 const BAD = 'petición inválida';
 const TOO_LONG = `El texto no puede pasar de ${TASK_TEXT_MAX.toLocaleString('es-ES', { useGrouping: 'always' })} caracteres`;
-const NOT_DOING = 'La tarea no está en Doing';
+const NOT_DOING = 'La tarea no está en marcha';
 const OFFLINE = 'La máquina de la tarea no responde ahora';
 const NO_WINDOW = 'La ventana de la tarea ya no está';
 const NO_PANE = 'El agente de la tarea ya no está en ese panel';

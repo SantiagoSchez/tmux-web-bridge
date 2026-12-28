@@ -1,0 +1,165 @@
+# Design
+
+## Context
+
+The hub keeps each task with a stage, `TaskColumn` (`inbox`, `doing`, `done`), and the board draws one column per stage. What the agent is doing is worked out in the browser, by `taskState` of `shared/board.ts`, from the task and the last snapshot of its machine. So the five columns need nothing new from the hub: the state is already there, and today it only orders the cards of Doing.
+
+What exists and is reused:
+
+- `taskState`, `withAnswered`, `waitsForOwner` and `boardOrder` (`shared/board.ts`), tested in `server/src/board-rules.test.ts`.
+- `held` and `holdAnswered` (`web/src/taskBoard.ts`): a task just answered stops waiting at once, for 10 seconds.
+- `GitScanner` (`server/src/git.ts`), which already asks for the branch of every folder and drops it in a linked worktree.
+- `contextScript` and `parseContext` (`server/src/project-refs.ts`): the repository and the Trello board of a folder.
+- `GitHubService.issue`, `TrelloService.cardUrl` and `refUrl` (`shared/refs.ts`).
+- `Mascot.tsx` and `MASCOT_PALETTES`, for the colours of the trail.
+
+The owner validated the columns, the jump, the trail and the links on an HTML mock-up kept outside the repository. This document records what it settled; the specs hold the behaviour.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- The owner knows from the column alone what each agent is doing.
+- A change of state is seen when it happens, and its direction says what changed.
+- Nothing asks the owner to file a task that is over.
+- A card leads to everything its task is about.
+
+**Non-Goals:**
+
+- Any change in the stored stages, the queue, its limits or what is told to Trello and GitHub.
+- A general animation layer for the panel: the jump belongs to the board.
+
+## The flow of a change of column
+
+```
+kit      -> tmux options of the pane            the agent's state, as today
+hub      -> { t: 'host' } / { t: 'tasks' }      as today
+web         taskState -> boardColumn -> settle (1 s, or while the card is in use)
+              the settled column changed, board in view, motion allowed?
+                yes: measure the card -> render the new column -> measure its place
+                     -> jump and trail -> open the card
+                no:  fade
+```
+
+## The flow of a link
+
+```
+GitScanner        branch of the pane's folder, linked worktrees included
+TaskLinks (new)   on a new branch, at the end of a turn, every 2 min with a panel connected
+  -> machine      contextScript(folder)                     repository, Trello board (kept 10 min)
+  -> GitHub       GET /repos/{o}/{r}/pulls?head={o}:{branch}&state=all
+                  GET /repos/{o}/{r}/issues/{n}             only for a branch with a number
+  -> Trello       GET /boards/{board}/cards/{n}             only for a branch with a number
+  -> TaskBoard    task.links, saved and broadcast when they change
+```
+
+## Decisions
+
+### D1. The visible column is worked out, and the stored stage stays
+
+**Context**: the queue, the limits, the load of a machine, `/api/status` and the moves in Trello and GitHub all read `inbox`, `doing` and `done`. The state of an agent changes many times an hour.
+
+**Decision**: a pure function `boardColumn(task, status, last)` in `shared/board.ts` gives the visible column, `last` being the last one known, and `boardOrder` returns five lists. In «Trabajando» the answered ones go first, since their agent may be idle; in «Te esperan» the dimmed ones go last.
+
+| Stage | State | Column |
+|---|---|---|
+| Inbox | queued, launching | En cola |
+| Inbox | failed | Te esperan |
+| Doing | working, answered | Trabajando |
+| Doing | question, permission, finished, lost | Te esperan |
+| Doing | seen, or none («Abierta») | En reposo |
+| Doing | offline | the last one known, else En reposo |
+| Done | none | Hechas |
+
+**Consequences**: no migration, and no write to disk for a change of state. «Te esperan» holds what the header counts, since both use `waitsForOwner`, plus the dimmed cards that were there when their machine stopped answering (D13), which the header does not count. The last column of a task whose machine is down lives in the browser's memory: two devices may show it in different columns until the machine answers.
+
+The specs keep «in the Inbox», «in Doing» and «in Done» for the stage, and name the columns in quotes.
+
+### D2. The old names leave every text the owner reads
+
+The board no longer has a column called Inbox or Doing, so a text that sends the owner to one is wrong. The stage is said «en cola», «en marcha» and «hecha». It changes in `duplicateError`, `moveProblem`, `addedNotices`, the refusals of `server/src/board.ts` and `task-replies.ts`, the forms, the explorer and the Stream Deck key. A launch that failed says «Te espera en el tablero» in place of «Sigue en el Inbox», since its card is in «Te esperan». The templates that said «en Inbox» take the whole phrase, never «en» twice. «Volver a Doing» becomes «Reabrir». Trello's own lists called Doing and Done keep their names, in the texts and in the code that finds them.
+
+### D3. «Marcar como hecha» lives only in the «⋯» menu
+
+The menu is the panel's own (`web/src/menus.ts`), so it already closes with Escape, with the back button and with a press outside. The button is 44 px on a touch screen, in the top right corner of the card, over the layer that opens the detail. `POST /api/tasks/:id/move` does not change.
+
+### D4. The agent's own mark goes, and the hub still answers it
+
+**Decision**: `doneInstruction`, `TASK_DONE_KIT`, `doneByPane`, the `marking` set and the kit's `task-done` are deleted. `POST /api/notify` with `task-done` keeps its checks and answers `{ done: false }`.
+
+**Consequences**: the kit updates apart from the hub, so both mixes were checked by reading the code. An older kit with a new hub says that there was no task to mark. A new kit with an older hub is asked by the prompt for a command it does not have: it prints its usage and changes nothing. The branch of the notice in the hub can go once no machine has the older kit.
+
+### D5. A change waits one second before it moves the card
+
+The state goes through short steps: an answered agent works for an instant and asks again, and a turn may end and start within a poll. A pure function in `shared/board.ts` takes the settled columns, the ones worked out now, the cards in use and the time, and returns the new settled ones and when to look again. A card in use is one with a draft (`taskDrafts.ts`), an open menu, or a press under way. A task that reaches Done or leaves it moves at once, since no passing state does that and the owner has just asked for it, or closed its window. The state in words, the header's count and the notices do not wait.
+
+### D6. The mascot jumps on a layer over the board
+
+- The jump is a parabola from the mascot's place to its new one, as 31 keyframes of `transform` for the Web Animations API, with the squash of the mascot at both ends. Its peak is 46 px plus 14 % of the distance, 130 px at most, and never leaves the board.
+- The target card opens with a `clip-path` circle around the mascot. The other cards slide from their old places (measured before and after the render).
+- The layer takes no presses, is hidden from screen readers, and exists only while something jumps. `will-change: transform` is set on what moves: without it Chrome on a phone remakes the layers at the end of an animation, which was seen as a flicker in the phone sheets.
+- The arc and the points of the trail are pure functions in `shared/board-jump.ts`, tested from `server/src/board-jump.test.ts`, since the web layer has no test runner.
+
+### D7. The trail is one canvas, drawn on a pixel grid
+
+One `<canvas>` in the same layer, with squares of 2.6 px, the size of the mascot's pixels. Points snap to the grid, or the trail shows gaps of 1 px. Each point lives 420 ms: its height goes from 7 pixels to 1, and the last ones drop at random. The colour is `claude.body` of the space's palette, or the five stops of `agy` side by side; Copilot CLI uses its body colour. The canvas is removed when its last point goes out.
+
+### D8. On a phone the tabs are the other columns
+
+Only one column is in view, so the jump goes to the tab, or comes from it. The names of the five tabs are 11 px, which fits 360 px of width in the mock-up. The board never changes tab by itself: the owner may be reading.
+
+### D9. The links live on the task
+
+**Context**: a pull request matters most once the window is closed, when nothing can be asked to the machine any more.
+
+**Decision**: `BoardTask` gains `links?: TaskLink[]`, with what the hub has found: a pull request, an issue or a card, each with its number, its place and its state. The hub saves them with the task. The link of the origin is not copied there: `shared/task-links.ts` joins both into what the card shows, without repeating one.
+
+**Consequences**: no new route, and every device gets them with the board. An older hub ignores the field.
+
+### D10. The hub looks for a pull request by its branch
+
+**Decision**: a new `TaskLinks` (`server/src/task-links.ts`) asks GitHub for the pull requests whose head is the branch, once per repository and branch however many tasks share it. It asks when the branch is new, when a turn ends, and every 2 minutes while a panel is connected. Open ones count always. Merged and closed ones count when they ended after the task was added, so a long-lived branch does not bring its old ones. At most five are kept.
+
+**Alternatives**: reading them with `gh` on each machine needs it installed and signed in there. Reading the numbers an agent writes on its screen (`shared/refs.ts`) would link any pull request it mentions.
+
+**Consequences**: with 20 branches it is about 600 requests an hour, and a token has 5,000. A merged one is not asked about again. A pull request opened from a fork is not found, since it lives in another repository.
+
+### D11. The branch of a linked worktree stays in `PaneGit`
+
+`parseGit` reads it and drops it today. It becomes `{ worktree, branch? }`. Every reader tells the two kinds apart by `worktree`, never by `branch`; the audit of the tasks checks each one, since a reader that asks for `branch` first, as `TaskCard.tsx` does today, would show it in place of the worktree.
+
+### D12. The missing permission shows in Ajustes, not on the card
+
+**Context**: a public repository answers without any permission: it was checked with GitHub's API. For the rest, GitHub's documentation was read (REST API, «Permissions required for fine-grained personal access tokens» and «Troubleshooting the REST API»). `GET /repos/{owner}/{repo}/pulls` needs the repository permission «Pull requests» (read), and `GET /repos/{owner}/{repo}/issues/{n}` needs «Issues» (read). A token that lacks a permission gets the error «Resource not accessible by personal access token», and the header `X-Accepted-GitHub-Permissions` names what is needed (`pull_requests=read`). The documentation does not tie that error to one code: it says that insufficient permissions give a 404 or a 403, and that a private repository out of the token's reach gives a 404. It was not tried with a token of that kind.
+
+**Decision**: only a 403 whose message says that the resource is not accessible («Resource not accessible by…») counts as the missing permission, and Ajustes names «Pull requests» (read) and the repository. It stops being said once GitHub answers for that repository, and when the token changes.
+
+**Consequences**: a 404 may be a token that does not reach the repository, or a repository that is gone. It is not told apart, so it is written in the hub's log and not in Ajustes, like a failure of the network or GitHub's limit of requests, which also answers 403 with another message.
+
+### D13. A card is dimmed by its machine, not by its state
+
+`taskState` says `offline` only for a task in Doing; a queued one stays `queued`. So the card asks for the status of its machine, which `taskView` already finds, and dims in both stages. The mascot and the surface are dimmed, never the whole card with `opacity`: the line that says «linux-box no está conectada» has to keep its contrast, and an `opacity` on the card would take it too. A dimmed card moves nothing, so it costs nothing while the machine is down.
+
+### D14. The number of jumps at once belongs to the device
+
+**Context**: the six of the mock-up was a guess, for the cost of the animation on a slow phone and because more arcs at once are hard to follow. Nothing was measured.
+
+**Decision**: a preference of the device, `mascotJumps` (`web/src/prefs.ts`), from 0 to 50 and 6 by default, beside «Mascotas de los agentes» in `Settings.tsx`. It is of the device, not of the hub, because a computer can take more than a phone, and the switch of the mascots is of the device too. The check of the value is a pure function in `shared/board-jump.ts`, also applied to what is read from the storage, where anything else counts as 6.
+
+**Consequences**: a high number may drop frames on a slow device, by the owner's choice. The plan measures 6 and 50.
+
+## Risks / Trade-offs
+
+- [Five columns leave about 267 px for each one at 1440 px] → equal widths, «Te esperan» a little wider, and the links on a row of their own. Every column keeps at least 232 px, the minimum the board has today beside an open detail, so below about 1260 px the columns scroll sideways. The mock-up was not looked at between 900 and 1100 px.
+- [A finished turn moves by itself to «En reposo» when the owner looks at it] → it is what the header already does; the card moves with the detail open, which does not close.
+- [Animations on a slow phone] → six jumps at once unless the owner chooses another number (D14), one canvas, and the cost measured with the processor slowed down before it ships, as the web standards ask.
+- [`question-pages` changes `TaskReply.tsx`, `taskReplies.ts`, `taskDrafts.ts` and the card in another branch] → whatever merges second takes `master` in and runs all the checks again. The jump reads a card's draft only through `taskDrafts.ts`.
+- [A branch such as «release/2026-01» looks like an item] → the number is linked only once GitHub or Trello confirms it.
+
+## Migration Plan
+
+The hub is released first and the machines take the new kit after it, as always. There is nothing to migrate. Going back to the previous version leaves the links in `tasks.json`, which it ignores, and brings the instruction back for the kits that still have the command.
+
+## Open Questions
+
+- None. Whether GitHub answers 403 or 404 to a fine-grained token without «Pull requests» is not documented, and D12 says what the hub does with each.

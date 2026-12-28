@@ -205,8 +205,8 @@ test('a filter whose machine no longer exists leaves the key with nothing waitin
 
 // Tareas
 
-test('the tasks key shows Inbox and Doing', () => {
-  assert.equal(keyText(tasksView(ok({ tasks: { inbox: 3, doing: 2 } }))), 'Tareas Inbox 3 Doing 2');
+test('the tasks key shows the queued tasks and those under way', () => {
+  assert.equal(keyText(tasksView(ok({ tasks: { inbox: 3, doing: 2 } }))), 'Tareas En cola 3 En marcha 2');
 });
 
 // Límites de las cuentas
@@ -363,14 +363,14 @@ test("a machine key with a shown title leaves out the machine's name in every st
 });
 
 test('a tasks key with a shown title leaves out «Tareas», and a single account its alias', () => {
-  assert.equal(keyText(tasksView(ok({ tasks: { inbox: 3, doing: 2 } }), true)), 'Inbox 3 Doing 2');
+  assert.equal(keyText(tasksView(ok({ tasks: { inbox: 3, doing: 2 } }), true)), 'En cola 3 En marcha 2');
   assert.equal(keyText(limitsView(limitsStatus, { account: 'w' }, true)), '5 h 83 % Sem 41 %');
 });
 
 test('without a shown title every key keeps its own label', () => {
   const up = ok({ machines: [machine('dev-box', [], { load: { cpu: 37, mem: 75 } })], tasks: { inbox: 1, doing: 0 } });
   assert.equal(keyText(machineView(up, { host: 'dev-box' }, false)), 'dev-box CPU 37 % Mem 75 %');
-  assert.equal(keyText(tasksView(up, false)), 'Tareas Inbox 1 Doing 0');
+  assert.equal(keyText(tasksView(up, false)), 'Tareas En cola 1 En marcha 0');
   assert.equal(keyText(limitsView(limitsStatus, { account: 'w' }, false)), 'work 5 h 83 % Sem 41 %');
 });
 

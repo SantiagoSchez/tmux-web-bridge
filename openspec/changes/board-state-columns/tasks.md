@@ -1,0 +1,128 @@
+# Tasks
+
+## 1. Create the branch
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create `feature/board-state-columns` from `master` in its own worktree with `/ka:git-worktree create`. Verify: `git branch --show-current` prints it.
+
+## 2. Review the existing tests
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read `board-rules.test.ts`, `board.test.ts`, `task-routes.test.ts`, `task-replies.test.ts` and `status.test.ts` against the deltas of `task-board`, `task-queue`, `board-sessions` and `status-api`. Mark the tests of the agent's own mark, which go. Output: one line per file.
+  - `board-rules.test.ts`: tests updated in this change (3.2, 3.5): the refusals' words, and the tests of `boardOrder`, which cover three columns.
+  - `board.test.ts`: tests updated in this change (3.5, 4.3): the refusals' words; five tests of the agent's own mark go, and three are rewritten with the owner's mark.
+  - `task-replies.test.ts`: tests updated in this change (3.5, 4.3): the refusals' words, and the `task-done` notice, with a launched task and a malformed one.
+  - `task-routes.test.ts` and `status.test.ts`: tests up to date.
+- [x] 2.2 Read `ext.test.ts`, the tests of `git.ts`, `project-refs.ts`, `github.ts` and `trello.ts`, and the `task-done` part of `scripts/test-window-title.sh`. Output: one line per file.
+  - `ext.test.ts`: tests updated in this change (4.2): the prompt loses its second instruction.
+  - `git.test.ts` and `host-path.test.ts`: tests updated in this change (5.3): a linked worktree keeps its branch.
+  - `project-refs.test.ts`: tests up to date.
+  - `github.test.ts` and `trello.test.ts`: tests up to date, with new cases in this change (5.4, 5.6).
+  - `test-window-title.sh`: its part of `task-done` goes in this change (4.4); its check of the notice's token moves to another notice.
+- [x] 2.3 Read `keys.test.ts`, `actions.test.ts` and `svg.test.ts` of the Stream Deck plugin, and `logic.test.ts` of the extension. Output: one line per file.
+  - `keys.test.ts`, `actions.test.ts` and `svg.test.ts`: tests updated in this change (3.6): the key's words. No test checks that a word fits the key.
+  - `logic.test.ts`: tests updated in this change (3.5): the refusal's words and the notice of a launch that failed.
+
+## 3. Five columns in the rules, and the new words
+
+- [x] 3.1 Delegate this group to `ka-developer`: layers server, stream-deck-plugin, browser-extension (its test) and web (only what keeps its typecheck and its words right), tasks 3.2 to 3.6, `design.md` and the spec deltas.
+- [x] 3.2 Test first, in `board-rules.test.ts`: `boardColumn` for each row of the table of D1, the offline ones included; `boardOrder` with its five lists; and that «Te esperan» holds the same tasks as the header's count.
+- [x] 3.3 Test first: the settled columns (D5): a change undone within a second, one that lasts, a card in use, a card that stops being in use, and a new task.
+- [x] 3.4 Write both in `shared/board.ts`.
+- [x] 3.5 Test first, then change the words of D2 in `shared/board.ts`, `server/src/board.ts` and `server/src/task-replies.ts`, and in `logic.test.ts` of the extension.
+- [x] 3.6 Test first, then the Stream Deck key says «En cola» and «En marcha», with the tooltip of its manifest. Verify: the key drawn with two-digit numbers cuts no word.
+- [x] 3.7 Commit the group with `/ka:commit`.
+
+## 4. The agent's own mark goes
+
+- [ ] 4.1 Delegate this group to `ka-developer`: layers server and host-kit, tasks 4.2 to 4.5, `design.md` and the spec deltas.
+- [ ] 4.2 Test first, in `ext.test.ts`: the typed text is the instruction to rename and the prompt, for each kind of task. Then delete `doneInstruction`, `TASK_DONE_KIT` and the kit's version from `withInstructions` and its callers.
+- [ ] 4.3 Test first, in `task-replies.test.ts`: a `task-done` notice answers `{ done: false }` and changes no task, and a malformed one still answers 400. Then delete `doneByPane` and `marking` from `server/src/board.ts`, and their tests.
+- [ ] 4.4 Delete `task-done` from `host-kit/tmux-window-title.sh` (its comments, the branch out of tmux, `cmd_task_done`, its dispatch and its usage) and its part of `scripts/test-window-title.sh`. Verify: `rg task-done` finds only the hub's notice, its test and the documents of past versions.
+- [ ] 4.5 Audit the notice's payload: list every producer and consumer of `task-done` and of `{ done }`, and confirm that each one is updated or needs nothing. The list goes in the hand-back.
+- [ ] 4.6 Commit the group with `/ka:commit`.
+
+## 5. The hub finds the links
+
+- [ ] 5.1 Delegate this group to `ka-developer`: layers server and web (only the readers of `PaneGit`), tasks 5.3 to 5.9, `design.md` and the spec deltas.
+- [x] 5.2 The session, before delegating: read GitHub's documentation on the permission a fine-grained token needs to list pull requests and on what it answers without it, and write the result in D12. When the documentation does not settle it, say so there and treat only a 403 that names the resource as a missing permission.
+- [ ] 5.3 Test first: `parseGit` keeps the branch of a linked worktree, and one with no branch has none. Then change `PaneGit` and audit its readers in `shared/`, `server/` and `web/` (D11): each still shows the worktree's name. The list goes in the hand-back.
+- [ ] 5.4 Test first, with a fake `fetch`: `GitHubService` lists the pull requests of a branch, with its owner and its branch encoded in the address, and tells a missing permission from any other failure.
+- [ ] 5.5 Test first, in a new `task-links.test.ts`: which pull requests count (open, merged after and before the task was added, five at most), the number of a branch and what it links, and the join of the origin's link with the found ones without repeating one.
+- [ ] 5.6 Test first: `TaskLinks` asks once per repository and branch, on a new branch, at the end of a turn and every 2 minutes only with a panel connected; a failure keeps what there was; a branch with none leaves the earlier links; the number of a change's review gives a link on Bitbucket.
+- [ ] 5.7 Write `shared/task-links.ts` and `server/src/task-links.ts`, the field `links` of `BoardTask` and the repositories without permission of `GitHubInfo`, and wire them in `server/src/index.ts`.
+- [ ] 5.8 Test first: the links are saved, survive a restart of the hub and stay in Done; and no route lets a client write them.
+- [ ] 5.9 Boot smoke test: start the hub with its own data folder, port and tmux socket, wait for its ready line, ask `/api/health` and stop it.
+- [ ] 5.10 Commit the group with `/ka:commit`.
+
+## 6. The board with five columns
+
+- [ ] 6.1 Delegate this group to `ka-developer`: layers web, tasks 6.2 to 6.7, `design.md` and the spec deltas.
+- [ ] 6.2 Draw the five columns in `Tasks.tsx` from the settled ones, with their empty texts, and the five tabs of the phone, which fit 360 px.
+- [ ] 6.3 Remove «Hecha» from the card and the detail, and add the «⋯» button with its menu to both (D3), with «Reabrir» in place of «Volver a Doing».
+- [ ] 6.4 Show the row of links on the card and in the detail, with an icon per kind and per state of a pull request, over the layer that opens the detail and at least 36 px high on a touch screen.
+- [ ] 6.5 Change the words of D2 in the forms and the explorer, and tell in «Ajustes › GitHub» the permission of the pull requests and the repositories that lack it.
+- [ ] 6.6 Dim the cards of a machine that does not answer, in the Inbox and in Doing (D13). Verify: the line that names the machine keeps a contrast of at least 4.5 in both themes.
+- [ ] 6.7 Check in Chrome, with a hub of its own: each scenario of `task-board` and `task-links` that shows on the screen, at 1440, 1000 and 390 px, in both themes and with the keyboard alone. Fix what it shows.
+- [ ] 6.8 Commit the group with `/ka:commit`.
+
+## 7. The jump and its trail
+
+- [ ] 7.1 Delegate this group to `ka-developer`: layers server and web, tasks 7.2 to 7.7, `design.md` and the spec deltas.
+- [ ] 7.2 Test first, in `board-jump.test.ts`: the arc starts and ends in place and never leaves the board, in every direction; the points of the trail lie on the grid with no gap; which tasks jump and which fade, with more than the limit at once, with a limit of 0, out of view and on a phone; and which values the limit takes.
+- [ ] 7.3 Write `shared/board-jump.ts` and the layer of the jump in `web/`: the mascot, the opening of the card, the slide of the others and the canvas of the trail (D6, D7).
+- [ ] 7.4 The phone: the jump to and from a tab, and the mark of the landing (D8).
+- [ ] 7.5 Reduced motion, the mascots turned off, the hidden tab, and the focus that follows its card.
+- [ ] 7.6 Add the setting «Mascotas que saltan a la vez» to «Ajustes › Apariencia» (D14).
+- [ ] 7.7 Check in Chrome: each scenario of `board-jumps`; no layer nor canvas left after a jump; the layers at the end of the animation, read from the browser's protocol, are not remade; and the time per frame with 6 and with 50 jumps at once and the processor slowed down six times. Write the numbers in the hand-back.
+- [ ] 7.8 Commit the group with `/ka:commit`.
+
+## 8. Run tests, typecheck and lint
+<!-- ka-step: 4 -->
+
+- [ ] 8.1 `pnpm --filter server test` and `pnpm --filter server typecheck`.
+- [ ] 8.2 `pnpm --filter web typecheck`.
+- [ ] 8.3 `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck`.
+- [ ] 8.4 `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`.
+- [ ] 8.5 `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`.
+- [ ] 8.6 `ka pr-check --before-review`, and commit the fixes with `/ka:commit` once the commands pass.
+
+## 9. Update the documentation and the changelog
+<!-- ka-step: 5 -->
+
+- [ ] 9.1 Run `/ka:update-docs`: the board in the server and web standards (the stage and the visible column, the links, the layer of the jump), and the kit's command in the host-kit ones.
+- [ ] 9.2 Update the `README.md`, and those of the extension and the Stream Deck plugin: the five columns, what ends a task, the links, the token's permission and the key's words.
+- [ ] 9.3 Record the changelog entry with `/ka:changelog`, saying that an agent no longer ends its own task.
+- [ ] 9.4 Commit the group with `/ka:commit`.
+
+## 10. Review loop
+<!-- ka-step: 6 -->
+
+- [ ] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 8 again when a file changed, and commit with `/ka:commit` once they pass.
+- [ ] 10.2 Run `/ka:adversarial-review board-state-columns`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says.
+- [ ] 10.3 Open the pull request with `/ka:commit --pr`.
+- [ ] 10.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`.
+
+## 11. Update the feature catalogue
+<!-- ka-step: 7 -->
+
+- [ ] 11.1 Run `/ka:update-features board-state-columns`.
+- [ ] 11.2 `ka features-check --strict` exits 0.
+- [ ] 11.3 Run `ka pr-check --before-review` if a spec delta changed, then the test commands of group 8, and commit with `/ka:commit` once they pass.
+
+## 12. Green E2E pipeline run
+<!-- ka-step: 8 -->
+
+- [ ] 12.1 The project has no E2E suite: this step does not apply. Record it here.
+
+## 13. Human review
+<!-- ka-step: 9 -->
+
+- [ ] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+- [ ] 13.2 Ask the owner who reviews the pull request, and record the answer here.
+- [ ] 13.3 Handle the reviewer's findings until the approval.
+
+## 14. Features check before the archive
+<!-- ka-step: 10 -->
+
+- [ ] 14.1 `ka features-check --strict` exits 0.

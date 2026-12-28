@@ -485,25 +485,25 @@ test(
 );
 
 test(
-  'a card or an issue that already has a task in Inbox or Doing is refused with its column',
+  'a card or an issue that already has a task queued or under way is refused, saying which',
   withDir(async (dir) => {
     const r = rig(dir);
     await r.board.add(request(CARD));
     await r.board.add(request(ISSUE, 'now'));
-    await assert.rejects(r.board.add(request(CARD)), (e: BoardError) => e.status === 409 && e.message === 'La tarjeta ya tiene una tarea en Inbox');
-    await assert.rejects(r.board.add(request(ISSUE, 'now')), (e: BoardError) => e.status === 409 && e.message === 'El issue ya tiene una tarea en Doing');
+    await assert.rejects(r.board.add(request(CARD)), (e: BoardError) => e.status === 409 && e.message === 'La tarjeta ya tiene una tarea en cola');
+    await assert.rejects(r.board.add(request(ISSUE, 'now')), (e: BoardError) => e.status === 409 && e.message === 'El issue ya tiene una tarea en marcha');
     assert.equal(r.board.list.length, 2);
   }),
 );
 
 test(
-  'an email already in Inbox or Doing is refused with its column; the same Message-ID of another account, or an email in Done, is accepted',
+  'an email already queued or under way is refused, saying which; the same Message-ID of another account, or an email in Done, is accepted',
   withDir(async (dir) => {
     const r = rig(dir);
     await r.board.add(request(mail('abc@x')));
     await r.board.add(request(mail('def@x'), 'now'));
-    await assert.rejects(r.board.add(request(mail('abc@x'))), (e: BoardError) => e.status === 409 && e.message === 'El correo ya tiene una tarea en Inbox');
-    await assert.rejects(r.board.add(request(mail('def@x'), 'now')), (e: BoardError) => e.status === 409 && e.message === 'El correo ya tiene una tarea en Doing');
+    await assert.rejects(r.board.add(request(mail('abc@x'))), (e: BoardError) => e.status === 409 && e.message === 'El correo ya tiene una tarea en cola');
+    await assert.rejects(r.board.add(request(mail('def@x'), 'now')), (e: BoardError) => e.status === 409 && e.message === 'El correo ya tiene una tarea en marcha');
     // Written as the client sends it, the same email is the same email.
     await assert.rejects(r.board.add(request(mail('<abc@x>', 'YO@example.com'))), (e: BoardError) => e.status === 409);
     assert.equal(r.board.list.length, 2);
@@ -645,8 +645,8 @@ test(
     const r = rig(dir);
     const queued = (await r.board.add(request(issue(1)))).task;
     const running = (await r.board.add(request(issue(2), 'now'))).task;
-    assert.throws(() => r.board.edit(running.id, { host: 'mac', target: { folder: '~/shop' }, prompt: 'x' }), (e: BoardError) => e.status === 409);
-    assert.throws(() => r.board.remove(running.id), (e: BoardError) => e.status === 409);
+    assert.throws(() => r.board.edit(running.id, { host: 'mac', target: { folder: '~/shop' }, prompt: 'x' }), (e: BoardError) => e.status === 409 && e.message === 'Solo se edita una tarea en cola');
+    assert.throws(() => r.board.remove(running.id), (e: BoardError) => e.status === 409 && e.message === 'Una tarea en marcha no se quita: márcala como hecha');
     assert.throws(() => r.board.remove('nada'), (e: BoardError) => e.status === 404);
     const before = r.calls.length;
     r.board.remove(queued.id);
@@ -718,6 +718,7 @@ test(
     assert.equal(back.doneAt, undefined);
     assert.equal(r.calls.filter((c) => c.startsWith('trello done')).length, 1);
     await assert.rejects(r.board.move(task.id, 'doing'), (e: BoardError) => e.status === 400);
+    await assert.rejects(r.board.move(task.id, 'inbox'), (e: BoardError) => e.status === 400 && e.message === 'Una tarea solo se puede marcar como hecha o reabrir');
   }),
 );
 

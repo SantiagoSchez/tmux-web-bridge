@@ -1,0 +1,127 @@
+# board-jumps Specification Delta
+
+## Purpose
+
+How a card changes column on the «Tareas» board: the jump of its mascot and the trail it leaves, what a phone shows, when a change waits, and what replaces the movement when it is not wanted or cannot be seen.
+
+## ADDED Requirements
+
+### Requirement: The mascot jumps to the new column
+
+When a task changes column with the board in view, its mascot SHALL leap in an arc from its card to its place in the new column, and the card SHALL open around it when it lands. The old card SHALL fade as the mascot leaves, and the cards that make room SHALL slide to their new places. The counts of the columns SHALL change when it lands. No column SHALL scroll by itself.
+
+#### Scenario: An agent asks
+
+- **GIVEN** the board open on a computer, with a task in «Trabajando»
+- **WHEN** its agent asks a question
+- **THEN** its mascot leaps from «Trabajando» to the top of «Te esperan», where its card opens with the question
+
+#### Scenario: Its place is out of view
+
+- **GIVEN** «En reposo» scrolled down, and a task whose place there is above what is seen
+- **WHEN** the task goes to «En reposo»
+- **THEN** its mascot lands at the top edge of the column, whose scroll does not change
+
+#### Scenario: Opening the board
+
+- **GIVEN** tasks that changed state while the panel showed the list, or while its tab was hidden
+- **WHEN** the owner opens the board
+- **THEN** every card is already in its column, and nothing jumps
+
+### Requirement: The jump leaves a trail
+
+The mascot SHALL leave a trail of pixels behind it, from where it jumps and along its arc: in the colour of its body with the palette of its space, or in the colours of its arch for Antigravity; thicker near the mascot and loose at its end. The trail SHALL go out from its start after the mascot lands, and nothing of it SHALL stay on the board.
+
+#### Scenario: Claude Code's trail
+
+- **GIVEN** a task of Claude Code in a space whose palette is green
+- **WHEN** its mascot jumps
+- **THEN** the trail is green
+
+#### Scenario: Antigravity's trail
+
+- **GIVEN** a task of Antigravity
+- **WHEN** its mascot jumps
+- **THEN** the trail shows the colours of its arch side by side
+
+### Requirement: On a phone the mascot jumps to the tab
+
+On a phone, where one column is seen at a time, the mascot of a task that leaves the column in view SHALL jump with its trail to the tab of the new one, which SHALL mark the landing. A task that comes to the column in view SHALL jump from the tab of the old one to its place. A change between two columns out of view SHALL only change their counts. The column in view SHALL NOT change by itself.
+
+#### Scenario: A finished turn
+
+- **GIVEN** the board on a phone on «Trabajando», with two tasks
+- **WHEN** the agent of one of them finishes its turn
+- **THEN** its mascot jumps to the «Te esperan» tab, whose count goes up by one, and the board stays on «Trabajando»
+
+#### Scenario: A change elsewhere
+
+- **GIVEN** the board on a phone on «En cola»
+- **WHEN** a task goes from «Trabajando» to «Te esperan»
+- **THEN** the two tabs change their counts, and nothing jumps
+
+### Requirement: A card in use, or a passing state, does not jump
+
+A change of state that is undone in less than a second SHALL move no card. A card with something written and not sent, with its menu open or with a press under way SHALL stay in its column, showing its new state, until that is over. A task that reaches «Hechas», or leaves it, SHALL move without that wait. A card that had the keyboard's focus SHALL keep it in its new column.
+
+#### Scenario: A state that lasts an instant
+
+- **GIVEN** a task in «Te esperan» whose agent gets an answer
+- **WHEN** the agent works for half a second and asks again
+- **THEN** the card stays in «Te esperan» and shows the new question
+
+#### Scenario: A half-written answer
+
+- **GIVEN** a card in «Te esperan» with text in «Otra respuesta…»
+- **WHEN** its agent's question is answered from the terminal
+- **THEN** the card stays in «Te esperan» with the text until the owner sends it or empties it
+
+#### Scenario: Marked as done
+
+- **GIVEN** a card in «En reposo»
+- **WHEN** the owner chooses «Marcar como hecha» in its menu
+- **THEN** its card goes to «Hechas» as soon as the hub has marked it, with no second of wait
+
+#### Scenario: With the keyboard
+
+- **GIVEN** the focus on an option of a card in «Te esperan»
+- **WHEN** the owner presses it with Enter and the card goes to «Trabajando»
+- **THEN** the focus is on that card in «Trabajando»
+
+### Requirement: Without movement a card fades into its column
+
+With the system's reduced motion, or with the mascots turned off on the device, a card SHALL leave its column and appear in the new one with a fade, with no jump, no trail and no slide. So SHALL the tasks beyond the number of jumps at once of the device.
+
+#### Scenario: Reduced motion
+
+- **GIVEN** a device that asks for reduced motion
+- **WHEN** a task goes from «Trabajando» to «Te esperan»
+- **THEN** its card fades out of the first and into the second, and nothing crosses the board
+
+#### Scenario: A machine that comes back
+
+- **GIVEN** six jumps at once on the device, and ten tasks in «En reposo» on «linux-box», which was not answering
+- **WHEN** it answers and the ten agents work
+- **THEN** six mascots jump, the other four cards fade, and the ten end in «Trabajando»
+
+### Requirement: The owner chooses how many mascots jump at once
+
+«Ajustes › Apariencia» SHALL offer, among the settings of the device, «Mascotas que saltan a la vez», a whole number from 0 to 50 that starts at 6. With 0 no mascot SHALL jump, and every card SHALL change column with a fade. Any other value SHALL be refused, keeping the one there was. With «Mascotas de los agentes» off, the setting SHALL be disabled.
+
+#### Scenario: More at once
+
+- **GIVEN** «Mascotas que saltan a la vez» at 12 on this device
+- **WHEN** ten tasks change column at once
+- **THEN** the ten mascots jump
+
+#### Scenario: None
+
+- **GIVEN** «Mascotas que saltan a la vez» at 0 on this device
+- **WHEN** a task goes from «Trabajando» to «Te esperan»
+- **THEN** its card fades out of the first and into the second, on this device only
+
+#### Scenario: A value that is not valid
+
+- **GIVEN** «Mascotas que saltan a la vez» at 6
+- **WHEN** the owner writes 80 and leaves the field
+- **THEN** the panel says which values it takes, and the field is at 6 again

@@ -5270,7 +5270,7 @@ textarea.text-input {
   color: var(--tb-warm);
 }
 /* The columns, each scrolling its own cards under its name. On a phone they are a strip as wide as
-   three screens, scrolled sideways one column at a time; the gap is the two paddings that meet
+   a screen per column, scrolled sideways one column at a time; the gap is the two paddings that meet
    between two of them, so each column takes a whole screen's step. */
 .tb-columns {
   flex: 1;
@@ -5321,10 +5321,10 @@ textarea.text-input {
   min-width: 0;
 }
 @media (min-width: 900px) {
-  /* Three of one height, that of the tallest up to the board's. */
+  /* All of one height, that of the tallest up to the board's; too narrow for them, they scroll sideways. */
   .tb-columns {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(232px, 1fr));
     grid-template-rows: minmax(0, auto);
     align-content: start;
     align-items: stretch;
@@ -5647,10 +5647,6 @@ textarea.text-input {
     flex: 0 0 460px;
     border-left: 1px solid var(--surface0);
     border-top: 1px solid var(--surface0);
-  }
-  /* Narrower beside the panel, the columns keep a width that can be read: they scroll sideways. */
-  .tb-body:has(> .tb-detail) > .tb-columns {
-    grid-template-columns: repeat(3, minmax(232px, 1fr));
   }
 }
 @media (max-width: 899px) {

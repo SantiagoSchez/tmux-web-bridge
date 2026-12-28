@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { MASCOT_PALETTES } from '../../shared/mascot-palettes.js';
 import { MASCOT_FRAMES, MASCOT_STATES, MASCOTS, mascotPose, type MascotState } from '../../shared/mascots.js';
 import type { HubStatus, StatusPane } from '../../shared/types.js';
-import { agentView, COLORS, limitsView, machineView, type KeyView } from './keys.js';
+import { agentView, COLORS, limitsView, machineView, tasksView, type KeyView } from './keys.js';
 import type { PollView } from './poll.js';
 import { fit, keyImage, keySvg } from './svg.js';
 
@@ -27,6 +27,16 @@ test('a name too long for the key is cut with an ellipsis', () => {
 
 test('a larger text fits fewer characters', () => {
   assert.ok(fit('1234567890123', 'large').length < fit('1234567890123', 'small').length);
+});
+
+test('the tasks key cuts no word of its counts and keeps them inside the key, with one, two or three digits', () => {
+  for (const n of [2, 12, 100]) {
+    const status: HubStatus = { at: 0, machines: [], counts: { question: 0, attention: 0, done: 0, busy: 0 }, tasks: { inbox: n, doing: n }, accounts: [] };
+    const drawn = [...keySvg(tasksView({ kind: 'ok', status })).matchAll(/<text[^>]* font-size="(\d+)"[^>]*>([^<]*)<\/text>/g)].map((m) => ({ size: Number(m[1]), text: m[2]! }));
+    assert.deepEqual(drawn.map((d) => d.text), ['Tareas', `En cola ${n}`, `En marcha ${n}`]);
+    // A bold sans-serif glyph is a little over half its size wide, and the key leaves 8 px at each side.
+    for (const d of drawn) assert.ok(d.text.length * 0.52 * d.size <= 128, `«${d.text}» at ${d.size}`);
+  }
 });
 
 test("the key's colour is its background, and a badge is drawn at the top left with its count in the key's colour", () => {
@@ -210,6 +220,7 @@ test("the tallest view of each key, every optional line at once, keeps its lines
     ...Array.from({ length: MASCOT_FRAMES }, (_, f): [string, KeyView] => [`agent ${f}`, agentView(ok, {}, f * (mascotPose('agy', 'question').tempo / MASCOT_FRAMES))]),
     ['machine', machineView(ok, { host: 'dev-box' })],
     ['limits', limitsView(ok, { account: 'w' })],
+    ['tasks', tasksView({ kind: 'ok', status: { ...status, tasks: { inbox: 100, doing: 100 } } })],
   ];
   for (const [name, v] of views) {
     const svg = keySvg(v);

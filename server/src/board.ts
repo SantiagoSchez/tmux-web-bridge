@@ -369,7 +369,7 @@ export class TaskBoard extends EventEmitter {
     const t = this.find(id);
     this.notSession(t);
     this.notLaunching(t);
-    if (t.column !== 'inbox') throw new BoardError('Solo se edita una tarea del Inbox', 409);
+    if (t.column !== 'inbox') throw new BoardError('Solo se edita una tarea en cola', 409);
     const fields = parseTaskEdit(raw);
     if (typeof fields === 'string') throw new BoardError(fields, 400);
     // A task written by hand is named after its new text.
@@ -397,7 +397,7 @@ export class TaskBoard extends EventEmitter {
   remove(id: string): void {
     const t = this.find(id);
     this.notLaunching(t);
-    if (t.column === 'doing') throw new BoardError('Una tarea en Doing no se quita: pásala a Done', 409);
+    if (t.column === 'doing') throw new BoardError('Una tarea en marcha no se quita: márcala como hecha', 409);
     // Gone from the board, its window would get a session at the next poll.
     if (t.column === 'done' && openWithAgent(t, this.deps.snapshot(t.host))) throw new BoardError('Su ventana sigue abierta con un agente: ciérrala antes de quitarla', 409);
     this.tasks = this.tasks.filter((x) => x !== t);
@@ -406,7 +406,7 @@ export class TaskBoard extends EventEmitter {
 
   /** Doing to Done, or Done back to Doing (which changes nothing in its card or issue). */
   async move(id: string, to: unknown): Promise<BoardTask> {
-    if (to !== 'doing' && to !== 'done') throw new BoardError('Solo se pasa a Doing o a Done', 400);
+    if (to !== 'doing' && to !== 'done') throw new BoardError('Una tarea solo se puede marcar como hecha o reabrir', 400);
     const t = this.find(id);
     const problem = moveProblem(t, to);
     if (problem) throw new BoardError(problem, 400);
@@ -452,7 +452,7 @@ export class TaskBoard extends EventEmitter {
       delete t.windowLost;
       t.windowSeen = true;
     }
-    console.log(`[tareas] ${t.origin.title}: vuelve a Doing (su agente está otra vez en marcha)`);
+    console.log(`[tareas] ${t.origin.title}: se reabre (su agente está otra vez en marcha)`);
   }
 
   /** The kit's task-done notice from a pane: its Doing task reaches Done. Whether there was one. */

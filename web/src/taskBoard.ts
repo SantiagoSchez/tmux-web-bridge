@@ -88,7 +88,7 @@ effect(() => {
   for (const [id, entry] of held.peek()) if (!samePane(states.get(id), entry.was)) release(id, entry);
 });
 
-/** The columns in the order they show their tasks, and those that wait for the owner, the most urgent first. */
+/** The tasks of each column in the order it shows them, and those that wait for the owner, the most urgent first. */
 export const boardView = computed(() => boardOrder(tasks.value, taskStates.value));
 
 /** Each Inbox task's place in the queue of its machine, from 1, by its id. */

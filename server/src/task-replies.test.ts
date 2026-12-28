@@ -284,7 +284,7 @@ test('an answer with a body of another shape, for no task or for one in Done is 
     assert.deepEqual(await answer('changed', body), { status: 400, body: { error: 'petición inválida' } }, JSON.stringify(body));
   assert.deepEqual(await answer('changed', { fingerprint: 'x', text: 'a'.repeat(10_001) }), { status: 400, body: { error: 'El texto no puede pasar de 10.000 caracteres' } });
   assert.deepEqual(await answer('nada', { fingerprint: 'x', options: ['1'] }), { status: 404, body: { error: 'Esa tarea ya no está en el tablero' } });
-  assert.deepEqual(await answer('done', { fingerprint: 'x', options: ['1'] }), { status: 409, body: { error: 'La tarea no está en Doing' } });
+  assert.deepEqual(await answer('done', { fingerprint: 'x', options: ['1'] }), { status: 409, body: { error: 'La tarea no está en marcha' } });
   assert.deepEqual(typed(), []);
 });
 
@@ -394,7 +394,7 @@ test('a text is not typed over a draft, in copy mode, on a question, out of Doin
   await refused('draft', { text: 'hola' }, 409, 'Hay algo escrito en su cuadro de texto');
   await refused('copying', { text: 'hola' }, 409, 'La ventana está en modo copia: no puede recibirlo ahora');
   await refused('changed', { text: 'hola' }, 409, 'Su agente está preguntando: contesta primero');
-  await refused('done', { text: 'hola' }, 409, 'La tarea no está en Doing');
+  await refused('done', { text: 'hola' }, 409, 'La tarea no está en marcha');
   await refused('nada', { text: 'hola' }, 404, 'Esa tarea ya no está en el tablero');
   await refused('idle', { text: 'a'.repeat(10_001) }, 400, 'El texto no puede pasar de 10.000 caracteres');
   await refused('idle', { text: '  \n ' }, 400, 'petición inválida');

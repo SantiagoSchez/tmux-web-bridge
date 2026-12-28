@@ -27,12 +27,16 @@ import {
   askingPanes,
   otherWaits,
   paneKey,
+  boardColumn,
   boardOrder,
+  settleColumns,
   stepWaiting,
   waitsForOwner,
   withAnswered,
   windowChanges,
+  type BoardColumn,
   type QueueMachine,
+  type SettledColumn,
   type TaskState,
   type TaskStatus,
 } from '../../shared/board.js';
@@ -239,7 +243,7 @@ test('a paused queue launches nothing, and its tasks say so', () => {
   assert.match(plan.waiting[t.id], /pausa/);
 });
 
-test('a card or an issue with a task in Inbox or Doing is taken, one in Done is not', () => {
+test('a card or an issue with a task queued or under way is taken, and the refusal says which; one done is not', () => {
   const queued = task('mac', { origin: card(500) });
   const running = task('mac', { origin: issue(42), column: 'doing' });
   const done = task('mac', { origin: issue(7), column: 'done' });
@@ -247,8 +251,8 @@ test('a card or an issue with a task in Inbox or Doing is taken, one in Done is 
   assert.equal(openTaskOf(tasks, card(500))?.id, queued.id);
   assert.equal(openTaskOf(tasks, issue(42))?.id, running.id);
   assert.equal(openTaskOf(tasks, issue(7)), undefined);
-  assert.equal(duplicateError(queued), 'La tarjeta ya tiene una tarea en Inbox');
-  assert.equal(duplicateError(running), 'El issue ya tiene una tarea en Doing');
+  assert.equal(duplicateError(queued), 'La tarjeta ya tiene una tarea en cola');
+  assert.equal(duplicateError(running), 'El issue ya tiene una tarea en marcha');
 });
 
 test('a card is known by its id and an issue by its repository and number', () => {
@@ -261,7 +265,7 @@ test('an email is known by its account and its Message-ID', () => {
   assert.notEqual(taskKey(mail('abc@x')), taskKey(mail('abc@x', 'otra@example.com')));
 });
 
-test('an email with a task in Inbox or Doing is taken, in another account or in Done it is not, and the refusal says «El correo»', () => {
+test('an email with a task queued or under way is taken, in another account or done it is not, and the refusal says «El correo»', () => {
   const queued = task('mac', { origin: mail('abc@x') });
   const running = task('mac', { origin: mail('def@x'), column: 'doing' });
   const done = task('mac', { origin: mail('ghi@x'), column: 'done' });
@@ -270,8 +274,8 @@ test('an email with a task in Inbox or Doing is taken, in another account or in 
   assert.equal(openTaskOf(tasks, mail('def@x'))?.id, running.id);
   assert.equal(openTaskOf(tasks, mail('abc@x', 'otra@example.com')), undefined);
   assert.equal(openTaskOf(tasks, mail('ghi@x')), undefined);
-  assert.equal(duplicateError(queued), 'El correo ya tiene una tarea en Inbox');
-  assert.equal(duplicateError(running), 'El correo ya tiene una tarea en Doing');
+  assert.equal(duplicateError(queued), 'El correo ya tiene una tarea en cola');
+  assert.equal(duplicateError(running), 'El correo ya tiene una tarea en marcha');
 });
 
 const own = (title: string): TaskOrigin => ({ kind: 'own', title });
@@ -302,12 +306,13 @@ test('the title of a task written by hand is cut to 90 characters with «…», 
   assert.equal(ownTitle(`${'a'.repeat(88)} bcdef`), `${'a'.repeat(88)}…`);
 });
 
-test('a task moves from Doing to Done and back, never to the Inbox, and an Inbox task only by launching', () => {
+test('a task under way is marked done and one done reopened, and a queued one gets under way only by launching', () => {
   assert.equal(moveProblem(task('mac', { column: 'doing' }), 'done'), null);
   assert.equal(moveProblem(task('mac', { column: 'done' }), 'doing'), null);
-  assert.match(moveProblem(task('mac'), 'done') ?? '', /Inbox/);
-  assert.match(moveProblem(task('mac'), 'doing') ?? '', /Inbox/);
-  assert.match(moveProblem(task('mac', { column: 'doing' }), 'doing') ?? '', /ya está en Doing/);
+  assert.equal(moveProblem(task('mac'), 'done'), 'Una tarea en cola solo se pone en marcha al lanzarse');
+  assert.equal(moveProblem(task('mac'), 'doing'), 'Una tarea en cola solo se pone en marcha al lanzarse');
+  assert.equal(moveProblem(task('mac', { column: 'doing' }), 'doing'), 'La tarea ya está en marcha');
+  assert.equal(moveProblem(task('mac', { column: 'done' }), 'done'), 'La tarea ya está hecha');
 });
 
 test('Done keeps a task 7 days from when it got there', () => {
@@ -715,17 +720,118 @@ test('a question or permission mark whose agent asks nothing any more is answere
   assert.equal(withAnswered(null, true), null);
 });
 
-/** The tasks and their states, for boardOrder. */
-function boardOf(entries: [BoardTask, TaskState | null, number?][]) {
+// The column each card is shown in (design D1).
+
+const columnOf = (t: BoardTask, state: TaskState | null, last?: BoardColumn) => boardColumn(t, state && { state }, last);
+
+test('a task in the Inbox is queued, one that is launching too, and one that could not launch waits for the owner', () => {
+  assert.equal(columnOf(task('linux-box'), 'queued'), 'queued');
+  assert.equal(columnOf(task('linux-box', { launching: true }), 'launching'), 'queued');
+  assert.equal(columnOf(task('linux-box', { error: 'x' }), 'failed'), 'needsOwner');
+});
+
+test("a task in Doing goes where its agent's state says: at work, waiting for the owner or at rest", () => {
+  const doing = (state: TaskState | null) => columnOf(inWindow(), state);
+  assert.deepEqual((['working', 'answered'] as const).map(doing), ['working', 'working']);
+  assert.deepEqual((['question', 'permission', 'finished', 'lost'] as const).map(doing), ['needsOwner', 'needsOwner', 'needsOwner', 'needsOwner']);
+  assert.deepEqual([doing('seen'), doing(null)], ['resting', 'resting']);
+});
+
+test('a task whose machine does not answer stays in the column it was in, and rests when that is not known', () => {
+  const offline = (last?: BoardColumn) => columnOf(inWindow(), 'offline', last);
+  assert.deepEqual((['working', 'needsOwner', 'resting'] as const).map(offline), ['working', 'needsOwner', 'resting']);
+  assert.equal(offline(), 'resting');
+  // A task launched or reopened since it was last seen: the column it had then is not of a task in Doing.
+  assert.deepEqual((['queued', 'done'] as const).map(offline), ['resting', 'resting']);
+});
+
+test('the last column says nothing of a task whose state is known', () => {
+  assert.equal(columnOf(inWindow(), 'working', 'needsOwner'), 'working');
+  assert.equal(columnOf(task('linux-box'), 'queued', 'needsOwner'), 'queued');
+});
+
+test('a task in Done is done', () => {
+  assert.equal(columnOf(task('linux-box', { column: 'done' }), null, 'working'), 'done');
+});
+
+// The second a change of column waits before it moves its card (design D5).
+
+/** The board as settleColumns leaves it after each look: the columns the cards' states ask for, at a time, with the cards in use. */
+function settling(start: Record<string, BoardColumn>) {
+  let settled: ReadonlyMap<string, SettledColumn> = settleColumns(new Map(), new Map(Object.entries(start)), new Set(), 0).settled;
+  return (at: number, now: Record<string, BoardColumn>, inUse: string[] = []) => {
+    const next = settleColumns(settled, new Map(Object.entries(now)), new Set(inUse), at);
+    settled = next.settled;
+    return { shown: Object.fromEntries([...settled].map(([id, s]) => [id, s.column])), lookAt: next.lookAt };
+  };
+}
+
+test('a new task is in its column at once, and a task that is gone is forgotten', () => {
+  const look = settling({ a: 'working' });
+  assert.deepEqual(look(5000, { a: 'working', b: 'needsOwner' }), { shown: { a: 'working', b: 'needsOwner' }, lookAt: undefined });
+  assert.deepEqual(look(6000, { b: 'needsOwner' }), { shown: { b: 'needsOwner' }, lookAt: undefined });
+});
+
+test('a change that lasts a second moves the card, and says when to look until then', () => {
+  const look = settling({ a: 'working' });
+  assert.deepEqual(look(1000, { a: 'needsOwner' }), { shown: { a: 'working' }, lookAt: 2000 });
+  assert.deepEqual(look(1999, { a: 'needsOwner' }), { shown: { a: 'working' }, lookAt: 2000 });
+  assert.deepEqual(look(2000, { a: 'needsOwner' }), { shown: { a: 'needsOwner' }, lookAt: undefined });
+});
+
+test('a change undone within a second moves no card, and the next one waits a whole second again', () => {
+  const look = settling({ a: 'needsOwner' });
+  look(1000, { a: 'working' });
+  assert.deepEqual(look(1500, { a: 'needsOwner' }), { shown: { a: 'needsOwner' }, lookAt: undefined });
+  assert.deepEqual(look(2100, { a: 'working' }), { shown: { a: 'needsOwner' }, lookAt: 3100 });
+});
+
+test('a second change before the first one moved the card waits its own second', () => {
+  const look = settling({ a: 'working' });
+  look(1000, { a: 'needsOwner' });
+  assert.deepEqual(look(1600, { a: 'resting' }), { shown: { a: 'working' }, lookAt: 2600 });
+  assert.deepEqual(look(2000, { a: 'resting' }), { shown: { a: 'working' }, lookAt: 2600 });
+  assert.deepEqual(look(2600, { a: 'resting' }), { shown: { a: 'resting' }, lookAt: undefined });
+});
+
+test('a card in use stays where it is, and moves as soon as it is left', () => {
+  const look = settling({ a: 'needsOwner' });
+  assert.deepEqual(look(1000, { a: 'working' }, ['a']), { shown: { a: 'needsOwner' }, lookAt: 2000 });
+  // With the second gone by, only leaving the card moves it: there is no time to look at.
+  assert.deepEqual(look(60_000, { a: 'working' }, ['a']), { shown: { a: 'needsOwner' }, lookAt: undefined });
+  assert.deepEqual(look(60_001, { a: 'working' }), { shown: { a: 'working' }, lookAt: undefined });
+});
+
+test('a card left before its change is a second old waits for the rest of it', () => {
+  const look = settling({ a: 'needsOwner' });
+  look(1000, { a: 'working' }, ['a']);
+  assert.deepEqual(look(1400, { a: 'working' }), { shown: { a: 'needsOwner' }, lookAt: 2000 });
+});
+
+test('a task marked as done or reopened moves at once, unless its card is in use', () => {
+  const look = settling({ a: 'working', b: 'done', c: 'working' });
+  assert.deepEqual(look(1000, { a: 'done', b: 'resting', c: 'done' }, ['c']), { shown: { a: 'done', b: 'resting', c: 'working' }, lookAt: undefined });
+  assert.deepEqual(look(1100, { a: 'done', b: 'resting', c: 'done' }), { shown: { a: 'done', b: 'resting', c: 'done' }, lookAt: undefined });
+});
+
+test('with several cards about to move, the board looks again when the first one is due', () => {
+  const look = settling({ a: 'working', b: 'working' });
+  look(1000, { a: 'working', b: 'needsOwner' });
+  assert.equal(look(1300, { a: 'resting', b: 'needsOwner' }).lookAt, 2000);
+});
+
+/** The tasks and their states, for boardOrder, and the column each card is shown in when it is not the one its state asks for. */
+function boardOf(entries: [BoardTask, TaskState | null, number?][], shown: [BoardTask, BoardColumn][] = []) {
   const states = new Map<string, TaskStatus | null>(entries.map(([t, state, since]) => [t.id, state ? { state, ...(since === undefined ? {} : { since }) } : null]));
   return boardOrder(
     entries.map(([t]) => t),
     states,
+    new Map(shown.map(([t, column]) => [t.id, column])),
   );
 }
 const ids = (list: BoardTask[]) => list.map((t) => t.id);
 
-test('the Inbox shows what could not launch first, and the rest in the order of the queue', () => {
+test('«En cola» follows the order of the queue, and a launch that failed waits for the owner instead', () => {
   const second = task('linux-box', { addedAt: 20 });
   const failed = task('linux-box', { addedAt: 30, error: 'x' });
   const first = task('linux-box', { addedAt: 10, launching: true });
@@ -734,42 +840,89 @@ test('the Inbox shows what could not launch first, and the rest in the order of 
     [failed, 'failed'],
     [first, 'launching'],
   ]);
-  assert.deepEqual(ids(order.inbox), ids([failed, first, second]));
+  assert.deepEqual(ids(order.queued), ids([first, second]));
+  assert.deepEqual(ids(order.needsOwner), ids([failed]));
 });
 
-test('Doing shows who waits first, then who works, who was seen and who cannot be told', () => {
+test('«Trabajando» starts with the answered ones and follows the order of arrival', () => {
+  const at = (doingAt: number) => inWindow({ doingAt });
+  const later = at(2);
+  const sooner = at(1);
+  const answered = at(3);
+  const order = boardOf([
+    [later, 'working', 1],
+    [sooner, 'working', 2],
+    [answered, 'answered'],
+  ]);
+  assert.deepEqual(ids(order.working), ids([answered, sooner, later]));
+  assert.deepEqual(order.waiting, []);
+});
+
+test('«En reposo» follows the order of arrival, whatever its cards say', () => {
   const at = (doingAt: number) => inWindow({ doingAt });
   const offline = at(1);
   const unknown = at(2);
   const seen = at(3);
-  const workingLater = at(5);
-  const working = at(4);
-  const question = at(6);
   const order = boardOf([
+    [seen, 'seen'],
     [offline, 'offline'],
     [unknown, null],
-    [seen, 'seen'],
-    [workingLater, 'working', 1],
-    [working, 'working', 2],
-    [question, 'question'],
   ]);
-  assert.deepEqual(ids(order.doing), ids([question, working, workingLater, seen, unknown, offline]));
+  assert.deepEqual(ids(order.resting), ids([offline, unknown, seen]));
 });
 
-test('an answered task does not wait, and goes first among those that do not', () => {
-  const at = (doingAt: number) => inWindow({ doingAt });
-  const working = at(1);
-  const seen = at(2);
-  const answered = at(3);
-  const question = at(4);
+test('«Te esperan» holds the tasks the header counts, and no other column has one of them', () => {
+  const states: TaskState[] = ['working', 'answered', 'seen', 'question', 'permission', 'finished', 'lost'];
   const order = boardOf([
-    [working, 'working'],
-    [seen, 'seen'],
-    [answered, 'answered'],
-    [question, 'question'],
+    ...states.map((s): [BoardTask, TaskState] => [inWindow(), s]),
+    [task('linux-box', { error: 'x' }), 'failed'],
+    [task('linux-box'), 'queued'],
+    [task('linux-box', { column: 'done' }), null],
   ]);
+  assert.equal(order.waiting.length, 5);
+  assert.deepEqual(ids(order.needsOwner), ids(order.waiting));
+  assert.deepEqual([order.queued.length, order.working.length, order.resting.length, order.done.length], [1, 2, 1, 1]);
+});
+
+test('a dimmed card that was in «Te esperan» goes after those that wait, and the header does not count it', () => {
+  const dimmed = inWindow({ doingAt: 1 });
+  const question = inWindow({ doingAt: 2 });
+  const lost = inWindow({ doingAt: 3 });
+  const order = boardOf(
+    [
+      [dimmed, 'offline'],
+      [question, 'question'],
+      [lost, 'lost'],
+    ],
+    [[dimmed, 'needsOwner']],
+  );
+  assert.deepEqual(ids(order.needsOwner), ids([question, lost, dimmed]));
+  assert.deepEqual(ids(order.waiting), ids([question, lost]));
+});
+
+test('each card is listed in the column it is shown in, and one its state has left keeps a place at the top', () => {
+  // Just answered and not moved yet: it stays over those that still wait.
+  const answered = inWindow({ doingAt: 2 });
+  const question = inWindow({ doingAt: 1 });
+  // Just reopened and not moved yet: it has no time of being done any more.
+  const reopened = inWindow({ doingAt: 3 });
+  const done = task('linux-box', { column: 'done', doneAt: 100 });
+  const order = boardOf(
+    [
+      [question, 'question'],
+      [answered, 'working'],
+      [done, null],
+      [reopened, 'working'],
+    ],
+    [
+      [answered, 'needsOwner'],
+      [reopened, 'done'],
+    ],
+  );
+  assert.deepEqual(ids(order.needsOwner), ids([answered, question]));
+  assert.deepEqual(ids(order.done), ids([reopened, done]));
+  assert.deepEqual(order.working, []);
   assert.deepEqual(ids(order.waiting), ids([question]));
-  assert.deepEqual(ids(order.doing), ids([question, answered, working, seen]));
 });
 
 test('Done shows the last one that got there first', () => {
@@ -796,8 +949,8 @@ test('who waits goes by urgency and, inside each, by who has waited longest', ()
     [questionOld, 'question', 300],
   ]);
   assert.deepEqual(ids(order.waiting), ids([questionOld, questionNew, permission, finished, failed, lost]));
-  // Each column shows its own in that order.
-  assert.deepEqual(ids(order.doing), ids([questionOld, questionNew, permission, finished, lost, working]));
+  // «Te esperan» shows them in that order.
+  assert.deepEqual(ids(order.needsOwner), ids(order.waiting));
 });
 
 test('a state the hub did not see begin has waited longer than any it did', () => {

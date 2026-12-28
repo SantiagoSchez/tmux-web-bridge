@@ -17,11 +17,18 @@ export const TASK_TEXT_MAX = 10_000;
 /** Done empties a task this long after it got there. */
 export const DONE_KEEP_MS = 7 * 86_400_000;
 
-const COLUMN_NAMES: Record<TaskColumn, string> = { inbox: 'Inbox', doing: 'Doing', done: 'Done' };
+const COLUMN_NAMES: Record<BoardColumn, string> = { queued: 'En cola', working: 'Trabajando', needsOwner: 'Te esperan', resting: 'En reposo', done: 'Hechas' };
 
 /** A column as the board names it. */
-export function columnName(c: TaskColumn): string {
+export function columnName(c: BoardColumn): string {
   return COLUMN_NAMES[c];
+}
+
+const STAGE_WORDS: Record<TaskColumn, string> = { inbox: 'en cola', doing: 'en marcha', done: 'hecha' };
+
+/** A task's stage as a sentence says it («ya está en marcha»): no column of the board has its name (design D2). */
+export function stageWords(c: TaskColumn): string {
+  return STAGE_WORDS[c];
 }
 
 export const isTaskLimit = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= TASK_LIMIT_MIN;
@@ -68,7 +75,7 @@ export function addedNotices(r: TaskAddResult, hostName: string): AddedNotice[] 
   if (r.place !== undefined) out.push({ text: `En la cola de ${hostName}: puesto ${r.place}`, kind: 'ok' });
   else if (t.column === 'doing' && t.window) {
     out.push({ text: `Lanzada en ${hostName} › ${t.window.space} · ventana «${t.window.windowName}»${r.followed ? ` · ${r.followed}` : ''}`, kind: 'ok' });
-  } else if (t.error) out.push({ text: `No se ha podido lanzar: ${t.error.replace(/\.$/, '')}. Sigue en el Inbox.`, kind: 'error' });
+  } else if (t.error) out.push({ text: `No se ha podido lanzar: ${t.error.replace(/\.$/, '')}. Te espera en el tablero.`, kind: 'error' });
   for (const w of t.warnings) out.push({ text: w, kind: 'warn' });
   return out;
 }
@@ -116,7 +123,7 @@ export function openTaskOf(tasks: BoardTask[], origin: TaskOrigin): BoardTask | 
 
 /** Why a second task on the same card, issue or email is refused. */
 export function duplicateError(open: BoardTask): string {
-  return `${originNoun(open.origin)} ya tiene una tarea en ${columnName(open.column)}`;
+  return `${originNoun(open.origin)} ya tiene una tarea ${stageWords(open.column)}`;
 }
 
 function originNoun(o: TaskOrigin): string {
@@ -267,8 +274,8 @@ export function planQueue(tasks: BoardTask[], settings: TaskSettings, machines: 
 
 /** Why the owner cannot move a task to `to`, or null: Doing to Done and Done back to Doing only. */
 export function moveProblem(t: BoardTask, to: 'doing' | 'done'): string | null {
-  if (t.column === 'inbox') return 'Una tarea del Inbox pasa a Doing solo al lanzarse';
-  if (t.column === to) return `La tarea ya está en ${columnName(to)}`;
+  if (t.column === 'inbox') return 'Una tarea en cola solo se pone en marcha al lanzarse';
+  if (t.column === to) return `La tarea ya está ${stageWords(to)}`;
   return null;
 }
 
@@ -529,40 +536,102 @@ export function waitsForOwner(state: TaskState): boolean {
   return WAITING.includes(state);
 }
 
-/** The tasks of each column as it shows them, and those that wait in the order of «Te esperan». */
-export interface BoardOrder {
-  inbox: BoardTask[];
-  doing: BoardTask[];
-  done: BoardTask[];
-  waiting: BoardTask[];
-}
+/**
+ * The columns the board shows, by what each task's agent does (design D1). The hub keeps only the
+ * stages, TaskColumn, which rule the queue, the limits and what is told to Trello and GitHub.
+ */
+export type BoardColumn = 'queued' | 'working' | 'needsOwner' | 'resting' | 'done';
 
-/** How urgent the states of Doing that do not wait are: an answered one first, since its agent may be idle, and one with no state before the machines that do not answer. */
-const calm = (state: TaskState | undefined): number => (state === 'answered' ? 0 : state === 'working' ? 1 : state === 'seen' ? 2 : state === 'offline' ? 4 : 3);
+/** The columns, in the order the board shows them. */
+export const BOARD_COLUMNS: readonly BoardColumn[] = ['queued', 'working', 'needsOwner', 'resting', 'done'];
 
 /**
- * The order of the board, from each task's state by its id (taskState). Who waits goes by
- * urgency and, inside each state, by who has waited longest: a state the hub did not see begin
- * before any it did, and tasks with no time of their own by when they got to their column. Each
- * column shows those first; then the Inbox follows the queue, Doing goes by the urgency of the
- * state, and Done, where nothing waits, starts with the last one that got there.
+ * The column a task's card goes to, from its stage and its state (taskState). `last`: the column it
+ * is shown in now, where it stays while its machine does not answer; one that no task in Doing can
+ * be in, as that of a task launched or reopened since, counts as not known.
  */
-export function boardOrder(tasks: BoardTask[], states: ReadonlyMap<string, TaskStatus | null>): BoardOrder {
+export function boardColumn(task: Pick<BoardTask, 'column'>, status: TaskStatus | null | undefined, last?: BoardColumn): BoardColumn {
+  if (task.column === 'done') return 'done';
+  const state = status?.state;
+  if (task.column === 'inbox') return state === 'failed' ? 'needsOwner' : 'queued';
+  if (state === 'offline') return last === 'working' || last === 'needsOwner' ? last : 'resting';
+  if (state === 'working' || state === 'answered') return 'working';
+  return state && waitsForOwner(state) ? 'needsOwner' : 'resting';
+}
+
+/** How long a column has to be asked for before a card moves there, so that a state that passes moves none (design D5). */
+export const SETTLE_MS = 1_000;
+
+/** The column a task's card is shown in and, while its state asks for another one, which and since when (epoch ms). */
+export interface SettledColumn {
+  column: BoardColumn;
+  next?: { column: BoardColumn; since: number };
+}
+
+/**
+ * The columns the cards are shown in from now, from those of the last look (`settled`), the ones
+ * their states ask for (`now`, boardColumn of every task of the board) and the cards in use (a
+ * draft, an open menu, a press under way), which stay where they are until they are left. A new
+ * task is in its column at once, one that reaches Done or leaves it moves with no wait, and a task
+ * `now` does not name is gone. `lookAt` is when a card
+ * that waits for its time moves, if nothing changes; missing when none does.
+ */
+export function settleColumns(settled: ReadonlyMap<string, SettledColumn>, now: ReadonlyMap<string, BoardColumn>, inUse: ReadonlySet<string>, at: number): { settled: Map<string, SettledColumn>; lookAt?: number } {
+  const out = new Map<string, SettledColumn>();
+  let lookAt: number | undefined;
+  for (const [id, column] of now) {
+    const was = settled.get(id);
+    if (!was || was.column === column) {
+      out.set(id, { column });
+      continue;
+    }
+    const since = was.next?.column === column ? was.next.since : at;
+    // No state that passes takes a task to Done or out of it.
+    const due = was.column === 'done' || column === 'done' ? since : since + SETTLE_MS;
+    if (at >= due && !inUse.has(id)) {
+      out.set(id, { column });
+      continue;
+    }
+    out.set(id, { column: was.column, next: { column, since } });
+    if (due > at) lookAt = Math.min(lookAt ?? due, due);
+  }
+  return lookAt === undefined ? { settled: out } : { settled: out, lookAt };
+}
+
+/** The tasks of each column as it shows them, and those that wait in the order of «Te esperan». */
+export type BoardOrder = Record<BoardColumn, BoardTask[]> & { waiting: BoardTask[] };
+
+/**
+ * The order of the board, from each task's state by its id (taskState). `shown` holds the column
+ * each card is in (settleColumns); a task it does not name is in the one its state asks for
+ * (boardColumn). Who waits goes by urgency and, inside each state, by who has waited longest: a
+ * state the hub did not see begin before any it did, and tasks with no time of their own by when
+ * they got to their stage. «Te esperan» keeps that order, with the dimmed cards after it, and at
+ * its top a card that waits no longer and has not moved yet, which was there among the first. «En
+ * cola» follows the queue, «Trabajando» starts with the answered ones, whose agent may be idle,
+ * «En reposo» follows the order of arrival and «Hechas» starts with the last one that got there.
+ */
+export function boardOrder(tasks: BoardTask[], states: ReadonlyMap<string, TaskStatus | null>, shown: ReadonlyMap<string, BoardColumn> = new Map()): BoardOrder {
   const status = (t: BoardTask) => states.get(t.id) ?? undefined;
-  const rank = (t: BoardTask) => WAITING.indexOf(status(t)!.state);
   const entered = (t: BoardTask) => t.doingAt ?? t.addedAt;
+  const arrival = (a: BoardTask, b: BoardTask) => entered(a) - entered(b);
+  const rank = (state: TaskState | undefined) => (state === 'offline' ? WAITING.length : state ? WAITING.indexOf(state) : -1);
+  const urgency = (a: BoardTask, b: BoardTask) => rank(status(a)?.state) - rank(status(b)?.state) || (status(a)?.since ?? 0) - (status(b)?.since ?? 0) || arrival(a, b);
+  const answered = (t: BoardTask) => Number(status(t)?.state === 'answered');
+  // One reopened and not moved yet has no time of being done any more.
+  const finished = (t: BoardTask) => t.doneAt ?? Number.MAX_SAFE_INTEGER;
+  const column = (c: BoardColumn, order: (a: BoardTask, b: BoardTask) => number) => tasks.filter((t) => (shown.get(t.id) ?? boardColumn(t, status(t))) === c).sort(order);
   const waits = (t: BoardTask) => {
     const s = status(t);
     return t.column !== 'done' && s !== undefined && waitsForOwner(s.state);
   };
-  const waiting = tasks.filter(waits).sort((a, b) => rank(a) - rank(b) || (status(a)!.since ?? 0) - (status(b)!.since ?? 0) || entered(a) - entered(b));
-  const column = (c: TaskColumn, rest: BoardTask[]) => [...waiting.filter((t) => t.column === c), ...rest.filter((t) => !waits(t))];
-  const doing = tasks.filter((t) => t.column === 'doing').sort((a, b) => calm(status(a)?.state) - calm(status(b)?.state) || entered(a) - entered(b));
   return {
-    inbox: column('inbox', inboxOrder(tasks)),
-    doing: column('doing', doing),
-    done: tasks.filter((t) => t.column === 'done').sort((a, b) => (b.doneAt ?? 0) - (a.doneAt ?? 0)),
-    waiting,
+    queued: column('queued', (a, b) => a.addedAt - b.addedAt),
+    working: column('working', (a, b) => answered(b) - answered(a) || arrival(a, b)),
+    needsOwner: column('needsOwner', urgency),
+    resting: column('resting', arrival),
+    done: column('done', (a, b) => finished(b) - finished(a)),
+    waiting: tasks.filter(waits).sort(urgency),
   };
 }
 
