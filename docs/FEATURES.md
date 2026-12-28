@@ -3563,9 +3563,11 @@ Funcionan así todos los desplegables del panel: la máquina y la carpeta del fo
 ### En pantalla táctil, el desplegable abre una hoja
 <!-- capability: panel-dropdowns; requirement: on-a-touch-screen-a-drop-down-opens-a-sheet -->
 
-En un móvil o una tableta, cada desplegable abre una hoja del panel con el nombre del campo como título: sube desde el borde inferior en el móvil y sale centrada en una pantalla ancha, como las demás hojas del panel. Nunca se abre el selector del sistema. La hoja ofrece las mismas opciones que la lista del ordenador, cada una de al menos 44 px de alto para el dedo y con su dibujo si lo tiene, como la mascota de cada agente. La elegida sale marcada y a la vista, aunque esté en mitad de una lista larga, y un toque en una opción la elige y cierra la hoja.
+En un móvil o una tableta, cada desplegable abre una hoja del panel con el nombre del campo como título: sube desde el borde inferior en el móvil y queda centrada en una pantalla ancha. Nunca se abre el selector del sistema. La hoja ofrece las mismas opciones que la lista del ordenador, cada una de al menos 44 px de alto para el dedo y con su dibujo si lo tiene, como la mascota de cada agente. La elegida sale marcada y a la vista, aunque esté en mitad de una lista larga, y un toque en una opción la elige y cierra la hoja.
 
 Al tocar la carpeta en el formulario de una tarea, por ejemplo, sube la hoja «Carpeta» con las carpetas de todas las máquinas conectadas. Con pocas opciones, como dos máquinas, la hoja ocupa solo lo que miden su título y sus opciones.
+
+Mientras se abre, la hoja es opaca: los campos del formulario que tiene detrás no se ven a través de ella, y lo que queda a su alrededor se oscurece. Si el sistema pide reducir el movimiento, aparece directamente en su sitio.
 
 ### Las opciones de la hoja se leen de un vistazo
 <!-- capability: panel-dropdowns; requirement: the-sheet-s-options-are-easy-to-scan -->

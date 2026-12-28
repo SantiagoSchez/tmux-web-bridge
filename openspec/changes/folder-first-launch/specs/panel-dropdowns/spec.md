@@ -146,7 +146,7 @@ With a mouse, the panel's list of a drop-down inside a dialog SHALL be part of t
 
 ### Requirement: On a touch screen a drop-down opens a sheet
 
-On a device whose main pointer is a finger (a phone, a tablet), every drop-down of the panel SHALL open a sheet of the panel titled with the field's name: from the bottom edge on a phone, centred on a wide screen, as the panel's other sheets. It SHALL list the same options as with a mouse, each at least 44 px high and with its drawing if it has one, the chosen one marked and in view. A tap on an option SHALL choose it and close the sheet. The system's own picker SHALL never open.
+On a device whose main pointer is a finger, every drop-down of the panel SHALL open a sheet of the panel titled with the field's name: from the bottom edge on a phone, centred on a wide screen. It SHALL list the same options as with a mouse, each at least 44 px high, with its drawing if it has one, the chosen one marked and in view. A tap on an option SHALL choose it and close the sheet. While it opens, nothing behind SHALL show through it. The system's own picker SHALL never open.
 
 #### Scenario: The folder on a phone
 
@@ -154,6 +154,13 @@ On a device whose main pointer is a finger (a phone, a tablet), every drop-down 
 - **WHEN** the owner taps the folder drop-down
 - **THEN** a sheet titled «Carpeta» rises from the bottom with the folders of every connected machine, «shop» marked and in view
 - **AND** a tap on «blog» closes it and leaves «blog» chosen
+
+#### Scenario: The sheet while it opens
+
+- **GIVEN** the task form open on a phone, taller than the folder sheet
+- **WHEN** the owner taps the folder drop-down
+- **THEN** the sheet comes up opaque, and the fields of the form never show through it, while what is around it darkens
+- **AND** with reduced motion asked for in the system, it shows in its place at once
 
 #### Scenario: A short list
 

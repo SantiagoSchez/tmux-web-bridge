@@ -2964,6 +2964,9 @@ body.list-dragging * {
   .tasks-layout .sheet.palette-sheet {
     max-width: 640px;
   }
+  .tasks-layout .sheet.picker {
+    --slide-from: calc(50% + 50dvh);
+  }
 }
 @media (max-width: 899px) {
   .tasks-layout .sheet-top {
@@ -4510,6 +4513,7 @@ kbd.shortcut {
  */
 .sheet-backdrop.picker {
   z-index: 80;
+  animation: shade 0.25s ease-out;
 }
 .sheet.picker {
   display: flex;
@@ -4518,6 +4522,22 @@ kbd.shortcut {
   max-height: 88%;
   overflow: hidden;
   overscroll-behavior: contain;
+  /* No fading in, which mixes its text with that of a sheet of its colour behind. */
+  animation: slide-up 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* Centred, its own height does not reach the screen's edge: half of it and half the screen do. */
+.layout.desktop .sheet.picker {
+  --slide-from: calc(50% + 50dvh);
+}
+@keyframes shade {
+  from {
+    background-color: transparent;
+  }
+}
+@keyframes slide-up {
+  from {
+    transform: translateY(var(--slide-from, 100%));
+  }
 }
 .sheet.picker > * {
   flex-shrink: 0;

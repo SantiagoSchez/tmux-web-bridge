@@ -102,6 +102,18 @@ The owner tried the branch on a phone, approved the folder-first forms and asked
   - Seen in Chrome at 1280 px with a fine pointer, on an isolated hub with a third machine that never connects. With a folder chosen, Tab closes its list and focuses the machine drop-down; the machine list holds only the two connected ones, and ↓ goes from one to the other; with «Carpeta temporal» highlighted, ↑ stays on it, and a click on the dimmed placeholder does nothing
 - [x] I.3 Bring the sections of the three requirements up to date with `/ka:update-features folder-first-launch`, run `/opsx:verify` and the full test commands, and commit the group with `/ka:commit`
 
+## Fix of the owner's second trial
+
+The owner tried the sheet on a phone: it flickers while it opens. Frozen at 50 ms in Chrome, the sheet is see-through and its texts mix with those of the form behind, since `fade` acts on the opacity of the backdrop that holds the sheet, and `rise` on the sheet's own.
+
+- [x] J.1 Delegate this group to `ka-developer`: layer web, task J.2, `design.md` (D9) and the scenario «The sheet while it opens» of the delta of `panel-dropdowns`
+- [x] J.2 The drop-downs' sheet slides in from the bottom edge of the screen with no change of opacity, and its backdrop fades only its colour, as a drag does. Centred on a wide screen it comes from the same edge. The panel's other sheets keep their animation. Verify with `pnpm --filter web typecheck` and in J.3
+- [x] J.3 In Chrome with touch emulation, at 412 px and at 1024 px, light and dark, freeze the opening at several moments and check that nothing of the form shows through the sheet; check too that it still closes with a drag, a tap outside and the back button, and that it shows at once with reduced motion. Write the result under this task
+  - Frozen at 0, 50 and 120 ms at 412 px and at 0 and 60 ms at 1024 px, and at 50 ms in light: the sheet is opaque in every one, the form is only darker around it, and at 0 ms the sheet is outside the screen, also the centred card. The page gets no scroll
+  - It closes with a tap outside, a drag past the limit and the back button, goes back up when let go near, and the form keeps its folder. With reduced motion it is in its place from the first frame
+  - Not looked at: a real phone, which the owner tries
+- [x] J.4 Bring the section of the requirement up to date with `/ka:update-features folder-first-launch`, run `/opsx:verify` and the full test commands, and commit the group with `/ka:commit` once they pass
+
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
@@ -127,7 +139,7 @@ The owner tried the branch on a phone, approved the folder-first forms and asked
 - [x] 9.5 Run `/opsx:verify` on the new scope and fix what it reports through the artifacts
   - Every requirement of the new scope has its code and its test or the check of H.7; no divergence from D1 and D9. Server 2958 tests pass, extension 56
 - [x] 9.6 Rewrite the pull request's description to the new scope with `gh pr edit`
-- [x] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
   - Round 1 at 836a072: one suggestion, fixed in «Fix of round 2». Round 2 at 57dafa8: nothing. The gate passes, with no follow-up to offer
   - New budget after the change of scope. Round 1 at 347fbb8: one nitpick, a stale line of the web standards, corrected with the catalogue. Round 2 at b727aa1: two REQUIRED on scenarios of the main spec that the new order left behind, fixed in «Fix of round 5». Round 3 at 52deb3e: nothing. The gate passes, with no follow-up to offer
 
