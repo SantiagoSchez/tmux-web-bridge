@@ -177,14 +177,27 @@ The hub sends no window of a machine that does not answer, so the browser keeps 
 
 **Consequences**: a machine that takes longer to start an agent shows it in «En reposo» until it works, as before. A first turn that ends, and is seen, within 20 seconds of the launch says «Lanzando» for what is left of them, since a seen turn and an agent with none have the same state. The header's count of the ones at work leaves a launching one out until it works.
 
+### D17. The cards look at where they are together
+
+**Problem**: each card reads whether it is scrolled out of view (`useScrolledOut` of `TaskCard.tsx`) in a layout effect of its own, after every render, and sets up its listeners and its `ResizeObserver` again each time. When many cards change at once, a card's read comes after another card's write, so the browser lays the board out again for each one: with 50 cards changing in the same moment, one frame takes about 400 ms, and the jumps start late. The code was there before this change, but a machine that answers again now moves many cards at once.
+
+**Decision**: the cards on screen share one watcher. A render only asks for a look; the looks asked for in the same moment are done together, once every card has rendered and before the browser paints: first every rectangle is read, then what changed is told to its cards. One scroll listener per box and one `ResizeObserver` serve all the cards, and are kept between renders. What a card shows does not change: a mascot out of view stands still, and moves again when it comes into view.
+
+A card that slides (D6) is drawn elsewhere than it is until it arrives. So the look that is pending is done before the slides start, with every card where it is going, and a card on its way is not read until its slide ends or is cut. Read halfway, it could stand still in view until the next look.
+
+Measured with 50 cards changing at once at 1440 px, the median of five runs: the longest frame goes from 583 to 283 ms, and from 3783 to 1333 ms with the processor six times slower. What is left is mostly the render and the first layout of 50 cards that mount again in another column.
+
+**Alternative left out**: an `IntersectionObserver`, which makes Chrome run the main thread for every frame of any animation while it observes.
+
 ## The mock-up and the board
 
-What the owner validated and what is built were compared at 1440, 1000 and 390 px, in both themes. The columns and their order, the parts of a card and their order, the row of links, the tabs, «También en la ventana», the arc, the trail and the times of the jump are the same. These differ:
+What the owner validated and what is built were compared at 1440, 1000 and 390 px, in both themes. The columns, the parts of a card and their order, the row of links, the tabs, «También en la ventana», the arc, the trail and the times of the jump are the same. These differ:
 
 | Where | The mock-up | The board | Why |
 |---|---|---|---|
 | Every width | Its own bar at the foot, to play the changes | None | It belongs to the mock-up. |
 | Header | Only the title, the count, the limits and «Añadir» | Also «cola en pausa» and the button that leaves the board; «Te esperan» opens the most urgent detail | The board had them, and the change does not touch them. |
+| Order of the columns | «En cola», «Trabajando», «Te esperan», «En reposo», «Hechas» | «En cola», «En reposo», «Trabajando», «Te esperan», «Hechas» | The owner asked for it on trying the board. |
 | 1440 and 1000 px | 12 px between columns and around them | 16 px between them and 20 px around | The board's own spacing. |
 | 1440 px | «Te esperan» 8 px wider than the others | A quarter wider: 318 px, and 254 px the others | Its cards hold the question and its options. Below about 1260 px all have the same width, as in the mock-up. |
 | Card | No origin when it has a link | The origin always | «A card says what its task is and where it runs» asks for it, and the link does not name the repository or the board on the screen. |

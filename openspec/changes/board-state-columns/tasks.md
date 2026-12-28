@@ -100,6 +100,21 @@
 - [x] 7d.1 Say five columns in the Purpose of `openspec/specs/task-board/spec.md`, which the archive does not touch (R1-04, on the owner's answer).
 - [x] 7d.2 Run the test commands of group 8 and commit with `/ka:commit`.
 
+## 7e. Fix of the human review: many cards that change at once
+
+- [x] 7e.1 Delegate this group to `ka-developer`: layer web, tasks 7e.2 and 7e.3, `design.md` (D17) and the spec deltas.
+- [x] 7e.2 Measure in Chrome the longest frame with 50 cards changing at once, then have the cards share one watcher of what is scrolled out of view (D17), and measure it again in the same conditions.
+  - From 583 to 283 ms, and from 3783 to 1333 ms with the processor six times slower (D17).
+- [x] 7e.3 Check in Chrome that a mascot scrolled out of its column, or of the strip of columns, still stops and moves again on coming back, also after a card grows, changes place or leaves, and update the line of `docs/dev-standards/web-standards.md` that names `useScrolledOut` if it stops being true.
+- [x] 7e.4 Run the test commands of group 8 and commit with `/ka:commit`.
+
+## 7f. Fix of the human review: «En reposo» before «Trabajando»
+
+- [x] 7f.1 Delegate this group to `ka-developer`: layers server and web, task 7f.2, `design.md` and the spec deltas.
+- [x] 7f.2 Put the columns in the order «En cola», «En reposo», «Trabajando», «Te esperan» and «Hechas» in `shared/board.ts`, keep «Te esperan» the wider one in `styles.css`, and check in Chrome at 1440 and 390 px the columns, the tabs, the swipe and a jump.
+- [ ] 7f.3 Say the new order in the deltas, the proposal, the catalogue, the `README.md`, the changelog entry and the pull request's description.
+- [ ] 7f.4 Run the test commands of group 8 and commit with `/ka:commit`.
+
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
@@ -124,7 +139,7 @@
 - [x] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 8 again when a file changed, and commit with `/ka:commit` once they pass.
 - [x] 10.2 Run `/ka:adversarial-review board-state-columns`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says.
 - [x] 10.3 Open the pull request with `/ka:commit --pr`.
-- [x] 10.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`.
+- [ ] 10.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`.
 
 ## 11. Update the feature catalogue
 <!-- ka-step: 7 -->
@@ -142,7 +157,8 @@
 ## 13. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+- [x] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+  - at 265e3c43: deployed on the owner's yes; the hub answers with that commit. It replaced the trial of pull request #262.
 - [ ] 13.2 Ask the owner who reviews the pull request, and record the answer here.
 - [ ] 13.3 Handle the reviewer's findings until the approval.
 

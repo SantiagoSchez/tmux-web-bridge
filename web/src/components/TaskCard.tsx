@@ -1,5 +1,4 @@
-import type { RefObject } from 'preact';
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import { agentOf, type AgentId } from '../../../shared/agents';
 import { trailInk } from '../../../shared/board-jump';
 import { isTempTarget, otherAgents, PANE_STATES, paneKey, taskWindow, waitsForOwner, withAnswered, type TaskState } from '../../../shared/board';
@@ -8,6 +7,7 @@ import type { BoardTask } from '../../../shared/types';
 import { pressCard } from '../boardSettle';
 import { prefs } from '../prefs';
 import { openWindow } from '../router';
+import { useScrolledOut } from '../scrolledOut';
 import { hosts, spacePaletteOf } from '../state';
 import { asksNothing, openDetail, otherState, queuePlaces, taskStates } from '../taskBoard';
 import { ago, clock, duration } from '../time';
@@ -103,45 +103,6 @@ export type TaskView = ReturnType<typeof taskView>;
 /** The task's mascot: moving in Doing, still in the Inbox and in Done, and wherever it is `unseen`. */
 export function TaskMascot({ view, unseen = false }: { view: TaskView; unseen?: boolean }) {
   return <Mascot agent={view.agent} state={view.pose} palette={view.palette} still={view.still || unseen} />;
-}
-
-/**
- * Whether the element is scrolled wholly out of its column, or of the strip of the columns, read while
- * `watch`: a moving mascot costs the main thread every frame, on screen or off it. Not an
- * IntersectionObserver: while one observes, Chrome runs the main thread for every frame of any
- * animation, the starfield's too.
- */
-function useScrolledOut(ref: RefObject<HTMLElement | null>, watch: boolean) {
-  const [out, setOut] = useState(false);
-  // After every render, since a card that changes place or grows moves those around it.
-  useLayoutEffect(() => {
-    if (!watch) return;
-    const el = ref.current!;
-    // The column scrolls up and down, and the strip sideways.
-    const boxes = [el.closest('.tb-column-scroll')!, el.closest('.tb-columns')!];
-    const look = () => {
-      const a = el.getBoundingClientRect();
-      setOut(
-        boxes.some((box) => {
-          const b = box.getBoundingClientRect();
-          return a.bottom <= b.top || a.top >= b.bottom || a.right <= b.left || a.left >= b.right;
-        }),
-      );
-    };
-    look();
-    // The columns change size with the window, and a list when another of its cards grows by itself.
-    const sizes = new ResizeObserver(look);
-    for (const box of boxes) {
-      box.addEventListener('scroll', look, { passive: true });
-      sizes.observe(box);
-    }
-    sizes.observe(el.closest('.tb-list')!);
-    return () => {
-      for (const box of boxes) box.removeEventListener('scroll', look);
-      sizes.disconnect();
-    };
-  });
-  return out;
 }
 
 /** Gives a focus back: a keyboard's is brought into view in its column, and after a tap the board stays as it was. */

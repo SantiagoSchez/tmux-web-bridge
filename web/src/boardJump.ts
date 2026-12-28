@@ -4,6 +4,7 @@ import { useLayoutEffect } from 'preact/hooks';
 import type { BoardColumn } from '../../shared/board';
 import { clampInto, columnChanges, jumpArc, planMoves, TRAIL_FADE_MS, TRAIL_PX, trailPoints, trailRows, trailShows, type Box, type ColumnChange, type Movement, type Point, type TrailPoint } from '../../shared/board-jump';
 import { isDesktop, prefs, reducedMotion } from './prefs';
+import { lookNow, lookOnceThere } from './scrolledOut';
 import { dialog, paletteOpen, settingsTab, sheet, taskDetail, taskLayer, wsStatus } from './state';
 
 // How a card of the board is seen to change column (design D6, D7, D8): its mascot leaps over a layer
@@ -252,6 +253,8 @@ function slide(were: ReadonlyMap<string, DOMRect>, moved: ReadonlyMap<string, Mo
   // Before measuring: a card still sliding would be measured halfway.
   for (const run of slides) run.cancel();
   slides.clear();
+  // And before any card moves: one that slides is read where it is going, not where it starts.
+  lookNow();
   const writes: Write[] = [];
   for (const card of board!.querySelectorAll<HTMLElement>('.tb-columns .tb-card')) {
     const id = card.dataset.task!;
@@ -267,6 +270,7 @@ function slide(were: ReadonlyMap<string, DOMRect>, moved: ReadonlyMap<string, Mo
       card.dataset.layer = '';
       const run = card.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 320, delay: 90, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'backwards' });
       slides.add(run);
+      lookOnceThere(card, run.finished);
       run.finished.then(
         () => slides.delete(run),
         () => {},
