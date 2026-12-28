@@ -8,7 +8,7 @@ import { api } from '../api';
 import { openWindow } from '../router';
 import { DayPicker } from './DayPicker';
 import { Select } from './Select';
-import { LaunchOptionFields, LaunchTargetFields, useLaunchFields } from './LaunchFields';
+import { LaunchOptionFields, LaunchTargetFields, launchInit, useLaunchFields } from './LaunchFields';
 import { dialog, findWindow, hosts, sheet, toast } from '../state';
 
 // Settings › Automatizaciones: prompts the hub launches on its own on a schedule, each as
@@ -136,7 +136,7 @@ type Mode = Schedule['kind'];
 
 function AutomationForm(props: { initial: Partial<Automation>; onSave: (a: Partial<Automation>) => Promise<void>; onCancel: () => void; onDelete?: () => void }) {
   const init = props.initial;
-  const f = useLaunchFields(init);
+  const f = useLaunchFields(launchInit(init));
   const s = init.schedule;
   const [mode, setMode] = useState<Mode>(s?.kind ?? 'days');
   const [days, setDays] = useState<number[]>(s?.kind === 'days' ? s.days : [1, 2, 3, 4, 5]);
@@ -212,7 +212,7 @@ function AutomationForm(props: { initial: Partial<Automation>; onSave: (a: Parti
             <Select
               class="text-input auto-small"
               value={String(hours)}
-              aria-label="Horas"
+              name="Horas"
               options={EVERY_HOURS.map((h) => ({ value: String(h), label: `${h} h` }))}
               onChange={(v) => setHours(Number(v))}
             />

@@ -1,14 +1,15 @@
 import { Fragment, type ComponentChildren } from 'preact';
 import { createPortal } from 'preact/compat';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { chosenOption, dropdownPlacement, edgeOption, filterOptions, listFollows, showsSearch, stepOption, typeAhead, type SelectOption } from '../../../shared/dropdown';
+import { chosenOption, dropdownPlacement, edgeOption, filterOptions, optionRuns, optionText, showsSearch, stepOption, typeAhead, type SelectOption } from '../../../shared/dropdown';
 import { finePointer } from '../prefs';
 import { openDropdown } from '../state';
+import { Sheet } from './Sheet';
 
 export type { SelectOption };
 
 /**
- * Whether a drop-down's list is open: a listener that catches Escape on its way down, before
+ * Whether a drop-down is open: a listener that catches Escape on its way down, before
  * the list's own (the explorer's preview), lets it reach the list instead.
  */
 export function dropdownOpen(): boolean {
@@ -19,63 +20,32 @@ interface SelectProps {
   value: string;
   options: SelectOption[];
   onChange: (value: string) => void;
+  /** The field's name: the title of its sheet on a touch screen, and what names it to a screen reader. */
+  name: string;
   class?: string;
-  'aria-label'?: string;
   disabled?: boolean;
   /**
    * A drawing per option, before its text, in the closed drop-down and in its list. It only
-   * decorates: the text names the option. The system's picker cannot draw it, so with one the
-   * panel's list opens on a touch screen too.
+   * decorates: the text names the option.
    */
   icon?: (value: string) => ComponentChildren;
 }
 
 /**
- * The panel's drop-down: with a mouse, or with drawings, its own list, in the style of the «⋯»
- * menus, with a search field when it is long; else on a touch screen, the system's picker.
- * Options are data, so both read the same list; options of one group come one after another.
+ * The panel's drop-down, with a search field when it is long: with a mouse it opens its list
+ * beside it, in the style of the «⋯» menus; on a touch screen, a sheet from the bottom edge.
+ * The trigger is a button with the combobox role, so a `<label>` around it opens it with a click
+ * on the label's text. Options of one group come one after another.
+ *
+ * The list goes in a portal on the dialog that holds the trigger, else on the body, placed
+ * `fixed` from the trigger, so no dialog cuts it; the focus stays on the trigger (or on the
+ * search field), which points at the highlighted option. The sheet goes in a portal on the app's
+ * root, outside whatever holds the drop-down, since a sheet rising or dragged has a transform,
+ * which `fixed` would be measured from; its list takes the focus, so the keyboard stays down.
  */
-export function Select(props: SelectProps) {
-  return finePointer.value || props.icon ? <ListSelect {...props} /> : <NativeSelect {...props} />;
-}
-
-/** The system's picker, each group in its `<optgroup>`. */
-function NativeSelect(p: SelectProps) {
-  const parts: (SelectOption | { group: string; items: SelectOption[] })[] = [];
-  for (const o of p.options) {
-    const last = parts[parts.length - 1];
-    if (o.group && last && 'items' in last && last.group === o.group) last.items.push(o);
-    else parts.push(o.group ? { group: o.group, items: [o] } : o);
-  }
-  const option = (o: SelectOption, i: number) => (
-    <option key={`${i}:${o.value}`} value={o.value} disabled={o.disabled}>
-      {o.label}
-    </option>
-  );
-  return (
-    <select class={p.class} aria-label={p['aria-label']} value={p.value} disabled={p.disabled} onChange={(e) => p.onChange(e.currentTarget.value)}>
-      {parts.map((x, i) =>
-        'items' in x ? (
-          <optgroup key={`g${i}:${x.group}`} label={x.group}>
-            {x.items.map(option)}
-          </optgroup>
-        ) : (
-          option(x, i)
-        ),
-      )}
-    </select>
-  );
-}
-
-/**
- * The panel's own list. The trigger is a button with the combobox role, so a `<label>` around
- * it names it and a click on the label's text opens it. The list goes in a portal on the dialog
- * that holds the trigger, else on the body, placed `fixed` from the trigger, so no dialog cuts
- * it. The focus stays on the trigger (or on the search field), which points at the highlighted
- * option.
- */
-function ListSelect(p: SelectProps) {
+export function Select(p: SelectProps) {
   const { value, options, onChange } = p;
+  const sheet = !finePointer.value;
   const id = useId();
   const listId = `${id}-list`;
   const optionId = (i: number) => `${id}-o${i}`;
@@ -94,8 +64,8 @@ function ListSelect(p: SelectProps) {
   // Where the drop-down and its list were then. The list's own position tells that it was placed
   // inside a sheet still rising, whose transform makes it, for a moment, what `fixed` is measured from.
   const placedAt = useRef('');
-  // Where the list is drawn: in the drop-down's dialog, since a screen reader may leave out what
-  // is outside a modal one.
+  // Where the portal goes. The list, in the drop-down's dialog, since a screen reader may leave
+  // out what is outside a modal one; the sheet is a modal dialog of its own.
   const host = useRef<Element>(document.body);
   // Set by the keys, cleared by the mouse: only the keys scroll the list to the highlighted option.
   const byKeys = useRef(true);
@@ -121,9 +91,10 @@ function ListSelect(p: SelectProps) {
     width.current = 0;
     side.current = undefined;
     byKeys.current = true;
-    host.current = trigger.current?.closest('[aria-modal="true"]') ?? document.body;
+    host.current = trigger.current?.closest(sheet ? '.layout' : '[aria-modal="true"]') ?? document.body;
     setOpen(true);
-    // A tap does not focus a button in every browser: the keys, Escape among them, have to reach the list.
+    // A tap does not focus a button in every browser: the keys, Escape among them, have to reach
+    // the drop-down, and a text field that had the focus loses it, which hides the keyboard.
     trigger.current?.focus({ preventScroll: true });
   };
   const choose = (i: number) => {
@@ -136,12 +107,16 @@ function ListSelect(p: SelectProps) {
   useEffect(() => {
     if (p.disabled && open) close(false);
   }, [p.disabled]);
+  // A mouse plugged in or taken away: the open one is the other's.
+  useEffect(() => {
+    if (open) close(false);
+  }, [sheet]);
 
-  // The open list, for whatever leaves Escape to it (dropdownOpen) and for the back button, which
-  // closes it. A layout effect: it is counted as soon as the list shows, and no longer once gone.
+  // The open drop-down, for whatever leaves Escape to it (dropdownOpen) and for the back button,
+  // which closes it. A layout effect: it is counted as soon as it shows, and no longer once gone.
   useLayoutEffect(() => {
     if (!open) return;
-    const shut = () => setOpen(false);
+    const shut = () => close(true);
     openDropdown.value = shut;
     return () => {
       if (openDropdown.peek() === shut) openDropdown.value = null;
@@ -184,12 +159,22 @@ function ListSelect(p: SelectProps) {
     if (ul.current) ul.current.scrollTop = scrolled;
   };
 
-  // Placed when it opens and whenever the search changes its height.
+  // The list is placed when it opens and whenever the search changes its height.
   useLayoutEffect(() => {
-    if (!open) return;
+    if (!open || sheet) return;
     place();
     if (search) field.current?.focus({ preventScroll: true });
   }, [open, visible.length]);
+
+  // The sheet opens with the focus on its list, not on the search field, so the keyboard stays
+  // down, and with the chosen option in the middle.
+  useLayoutEffect(() => {
+    const list = ul.current;
+    if (!open || !sheet || !list) return;
+    list.focus({ preventScroll: true });
+    const item = list.querySelector<HTMLElement>('.chosen');
+    if (item) list.scrollTop = item.offsetTop - (list.clientHeight - item.offsetHeight) / 2;
+  }, [open]);
 
   // The option the keys highlight stays in sight, scrolling the list and nothing else. Not the
   // one under the mouse: scrolling then would move another option under the pointer.
@@ -197,15 +182,18 @@ function ListSelect(p: SelectProps) {
     const list = ul.current;
     const item = open && active >= 0 && byKeys.current ? document.getElementById(optionId(active)) : null;
     if (!list || !item) return;
-    if (item.offsetTop < list.scrollTop) list.scrollTop = item.offsetTop;
+    // In the sheet the group's name stays at the top of the list, over what is scrolled there.
+    const heading = sheet ? item.parentElement?.querySelector<HTMLElement>(':scope > .dropdown-group') : null;
+    const top = item.offsetTop - (heading?.offsetHeight ?? 0);
+    if (top < list.scrollTop) list.scrollTop = top;
     else if (item.offsetTop + item.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = item.offsetTop + item.offsetHeight - list.clientHeight;
   }, [open, active, query]);
 
-  // A press outside closes it and gives the focus back, and does nothing else, as with the system's list.
-  // Resizing the window and scrolling the page close it too, except where it follows its drop-down (listFollows).
-  // It also follows a drop-down that moves with neither.
+  // A press outside the list closes it and gives the focus back, and does nothing else. Resizing
+  // the window and scrolling the page close it too; it follows a drop-down that moves with
+  // neither. The sheet has its own backdrop and stays through both.
   useEffect(() => {
-    if (!open) return;
+    if (!open || sheet) return;
     const inside = (n: EventTarget | null) => n instanceof Node && (!!box.current?.contains(n) || !!trigger.current?.contains(n));
     const swallow = (e: Event) => {
       e.preventDefault();
@@ -238,24 +226,16 @@ function ListSelect(p: SelectProps) {
     };
     let frame = 0;
     const moved = () => {
-      const t = trigger.current;
-      if (!t || !listFollows(finePointer.peek(), t.getBoundingClientRect(), placedIn.current, { width: innerWidth, height: innerHeight })) {
-        cancelAnimationFrame(frame);
-        close(!!box.current?.contains(document.activeElement));
-        return;
-      }
-      follow();
+      cancelAnimationFrame(frame);
+      close(!!box.current?.contains(document.activeElement));
     };
     // A dialog can move the drop-down with no scroll and no resize (what it lists arrives): each
-    // frame looks whether it did. A scroll or a resize is heard before the frame's turn, so with a
-    // mouse it has closed the list by then.
+    // frame looks whether it did. A scroll or a resize is heard before the frame's turn, so it has
+    // closed the list by then.
     const watch = () => {
       if (!box.current) return;
       frame = requestAnimationFrame(watch);
-      if (where() === placedAt.current) return;
-      // A finger's list also closes once its drop-down has left the window.
-      if (finePointer.peek()) follow();
-      else moved();
+      if (where() !== placedAt.current) follow();
     };
     frame = requestAnimationFrame(watch);
     const onScroll = (e: Event) => {
@@ -272,7 +252,7 @@ function ListSelect(p: SelectProps) {
     };
   }, [open]);
 
-  /** The keys of the trigger and of the search field: the ones it handles go no further, so a dialog's Escape does not close the dialog. */
+  /** The keys of the trigger, the sheet's list and the search field: the ones it handles go no further, so a dialog's Escape does not close the dialog. */
   const onKey = (e: KeyboardEvent, inField: boolean) => {
     const claim = () => {
       e.preventDefault();
@@ -300,17 +280,100 @@ function ListSelect(p: SelectProps) {
       claim();
       close(true);
     } else if (e.key === 'Tab') {
-      // From the trigger the browser moves on; from the field (in the portal, at the end of the dialog or of the page) it moves on from the trigger.
+      // From the trigger the browser moves on; from a portal (at the end of the dialog or of the page) it moves on from the trigger.
       close(false);
-      if (inField) trigger.current?.focus({ preventScroll: true });
+      if (inField || sheet) trigger.current?.focus({ preventScroll: true });
     } else if (!inField && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
       claim();
       setActive(typeAhead(visible, active, e.key));
     }
   };
 
-  const mono = /\bmono\b/.test(p.class ?? '');
+  const mono = /\bmono\b/.test(p.class ?? '') ? 'mono' : '';
   const descendant = open && active >= 0 && visible[active] ? optionId(active) : undefined;
+  const option = (o: SelectOption, i: number) => (
+    <li
+      key={`${i}:${o.value}`}
+      id={optionId(i)}
+      role="option"
+      class={`dropdown-option ${i === active ? 'active' : ''} ${o.value === value ? 'chosen' : ''} ${o.disabled ? 'disabled' : ''}`}
+      aria-selected={o.value === value}
+      aria-disabled={o.disabled || undefined}
+      onMouseMove={() => {
+        byKeys.current = false;
+        if (!o.disabled && i !== active) setActive(i);
+      }}
+      onClick={() => choose(i)}
+    >
+      {drawing(o.value)}
+      {sheet ? (
+        <>
+          <span class="dropdown-label">{o.label}</span>
+          {o.detail && <span class={`dropdown-detail ${o.warn ? 'warn' : ''}`}>{o.detail}</span>}
+        </>
+      ) : (
+        optionText(o)
+      )}
+    </li>
+  );
+  const content = open && (
+    <>
+      {search && (
+        <input
+          ref={field}
+          class="text-input dropdown-search"
+          role="combobox"
+          aria-label="Buscar"
+          aria-autocomplete="list"
+          aria-expanded={true}
+          aria-controls={listId}
+          aria-activedescendant={descendant}
+          placeholder="Buscar…"
+          autocomplete="off"
+          spellcheck={false}
+          value={query}
+          onInput={(e) => {
+            const q = e.currentTarget.value;
+            byKeys.current = true;
+            // While a search filters, the sheet keeps the height it had, so nothing jumps under the finger.
+            const list = ul.current;
+            if (sheet && list) list.style.height = q ? list.style.height || `${list.scrollHeight}px` : '';
+            setQuery(q);
+            setActive(edgeOption(filterOptions(options, q), 'first'));
+          }}
+          onKeyDown={(e) => onKey(e, true)}
+        />
+      )}
+      <ul
+        ref={ul}
+        class={`dropdown-list ${mono}`}
+        id={listId}
+        role="listbox"
+        aria-label={p.name}
+        tabIndex={sheet ? -1 : undefined}
+        aria-activedescendant={sheet ? descendant : undefined}
+        onKeyDown={sheet ? (e) => onKey(e, false) : undefined}
+      >
+        {optionRuns(visible).map((run) => {
+          const items = run.options.map((o, k) => option(o, run.from + k));
+          // A group holds its name and its options, so its name can stay in view while they scroll.
+          return run.group ? (
+            <li key={`g${run.from}:${run.group}`} class="dropdown-section" role="group" aria-label={run.group}>
+              <ul role="presentation">
+                <li class="dropdown-group" role="presentation">
+                  {run.group}
+                </li>
+                {items}
+              </ul>
+            </li>
+          ) : (
+            <Fragment key={`o${run.from}`}>{items}</Fragment>
+          );
+        })}
+        {!visible.length && <li class="dropdown-empty">Ninguna opción coincide</li>}
+      </ul>
+    </>
+  );
   return (
     <>
       <button
@@ -318,11 +381,11 @@ function ListSelect(p: SelectProps) {
         type="button"
         role="combobox"
         class={`select-trigger ${p.class ?? ''}`}
-        aria-label={p['aria-label']}
-        aria-haspopup="listbox"
+        aria-label={p.name}
+        aria-haspopup={sheet ? 'dialog' : 'listbox'}
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
-        aria-activedescendant={search ? undefined : descendant}
+        aria-activedescendant={sheet || search ? undefined : descendant}
         disabled={p.disabled}
         onClick={() => (open ? close(true) : openList())}
         onKeyDown={(e) => onKey(e, false)}
@@ -330,68 +393,25 @@ function ListSelect(p: SelectProps) {
         onKeyUp={(e) => e.key === ' ' && e.preventDefault()}
       >
         {chosen && drawing(chosen.value)}
-        {/* A value no option has shows nothing, as the system's picker does; the space keeps the line's height. */}
-        <span class="select-value">{chosen?.label ?? ' '}</span>
+        {/* A value no option has shows nothing; the space keeps the line's height. */}
+        <span class="select-value">{chosen ? optionText(chosen) : '\u00a0'}</span>
       </button>
       {open &&
         createPortal(
-          <div
-            ref={box}
-            class={`dropdown ${mono ? 'mono' : ''}`}
-            // A press on an option keeps the focus where it is; the search field takes it.
-            onMouseDown={(e) => e.target !== field.current && e.preventDefault()}
-          >
-            {search && (
-              <input
-                ref={field}
-                class="text-input dropdown-search"
-                role="combobox"
-                aria-label="Buscar"
-                aria-autocomplete="list"
-                aria-expanded={true}
-                aria-controls={listId}
-                aria-activedescendant={descendant}
-                placeholder="Buscar…"
-                autocomplete="off"
-                spellcheck={false}
-                value={query}
-                onInput={(e) => {
-                  const q = e.currentTarget.value;
-                  byKeys.current = true;
-                  setQuery(q);
-                  setActive(edgeOption(filterOptions(options, q), 'first'));
-                }}
-                onKeyDown={(e) => onKey(e, true)}
-              />
-            )}
-            <ul ref={ul} class="dropdown-list" id={listId} role="listbox" aria-label={p['aria-label']}>
-              {visible.map((o, i) => (
-                <Fragment key={`${i}:${o.value}`}>
-                  {o.group && o.group !== visible[i - 1]?.group && (
-                    <li class="dropdown-group" role="presentation">
-                      {o.group}
-                    </li>
-                  )}
-                  <li
-                    id={optionId(i)}
-                    role="option"
-                    class={`dropdown-option ${i === active ? 'active' : ''} ${o.value === value ? 'chosen' : ''} ${o.disabled ? 'disabled' : ''}`}
-                    aria-selected={o.value === value}
-                    aria-disabled={o.disabled || undefined}
-                    onMouseMove={() => {
-                      byKeys.current = false;
-                      if (!o.disabled && i !== active) setActive(i);
-                    }}
-                    onClick={() => choose(i)}
-                  >
-                    {drawing(o.value)}
-                    {o.label}
-                  </li>
-                </Fragment>
-              ))}
-              {!visible.length && <li class="dropdown-empty">Ninguna opción coincide</li>}
-            </ul>
-          </div>,
+          sheet ? (
+            <Sheet title={p.name} picker onClose={() => close(true)}>
+              {content}
+            </Sheet>
+          ) : (
+            <div
+              ref={box}
+              class={`dropdown ${mono}`}
+              // A press on an option keeps the focus where it is; the search field takes it.
+              onMouseDown={(e) => e.target !== field.current && e.preventDefault()}
+            >
+              {content}
+            </div>
+          ),
           host.current,
         )}
     </>

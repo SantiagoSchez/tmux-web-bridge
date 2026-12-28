@@ -11,7 +11,7 @@ export function AgentPicker({ value, onChange, disabled, label = 'Agente' }: { v
   return (
     <Select
       class="text-input agent-picker"
-      aria-label={label}
+      name={label}
       value={value}
       options={AGENTS.map((a) => ({ value: a.id, label: a.name }))}
       onChange={(id) => onChange(id as AgentId)}

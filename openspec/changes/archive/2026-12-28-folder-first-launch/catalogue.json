@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "left": [
+    {
+      "capability": "browser-extension",
+      "requirement": "the-dialog-shows-the-load-of-each-machine",
+      "sha1": "8a84433cffd545b7871d4de843327efb3e69374e"
+    },
+    {
+      "capability": "task-queue",
+      "requirement": "choosing-a-machine-shows-its-load",
+      "sha1": "1d881d70282d62f438b7df94c31274c9e9d9e515"
+    }
+  ]
+}

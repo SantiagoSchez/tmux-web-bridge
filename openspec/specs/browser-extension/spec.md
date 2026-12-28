@@ -52,13 +52,13 @@ On github.com the extension SHALL add a button to the header of an issue's page,
 
 ### Requirement: The dialog remembers its choices per repository
 
-The task dialog SHALL remember, per GitHub repository, the machine, the folder and the base branch of the last task it added, as it does per Trello board, and offer them when it opens again on an issue of the same repository.
+The task dialog SHALL remember, per GitHub repository, the folder and the base branch of the last task it added, as it does per Trello board, and offer them when it opens again on an issue of the same repository. It SHALL NOT remember the machine, which it proposes each time by its load.
 
 #### Scenario: Two issues of one repository
 
-- **GIVEN** a task added on the issue 42 of «acme/shop» for «linux-box», folder «shop», base «develop»
+- **GIVEN** a task added on the issue 42 of «acme/shop» for the folder «shop» of «linux-box», base «develop», and «shop» also on «mac», which now has less load
 - **WHEN** the owner opens the dialog on the issue 7 of «acme/shop»
-- **THEN** the dialog offers «linux-box», folder «shop» and the base «develop», while origin still has it
+- **THEN** the dialog offers the folder «shop», the machine «mac» and the base «develop», while origin still has it
 
 ### Requirement: The open dialog keeps the keyboard from GitHub
 
@@ -110,7 +110,7 @@ A machine whose kit had the earlier Trello extension turned on SHALL have the re
 
 ### Requirement: The dialog adds a task to the board
 
-The extension's dialog, on a Trello card or a GitHub issue, SHALL add a task to the «Tareas» board instead of launching one. Its form SHALL hold the machine, the folder, the agent, the prompt, the new worktree with its name and base, and «Saltar permisos», and SHALL offer «A la cola», which adds the task last in the Inbox, and «Ejecutar ya», which launches it at once. It SHALL say where the task went (its place in the queue, or its machine and window) and the warnings of its card or issue.
+The extension's dialog, on a Trello card or a GitHub issue, SHALL add a task to the «Tareas» board instead of launching one. Its form SHALL hold the folder, then the machine, the agent, the prompt, the new worktree with its name and base, and «Saltar permisos», and SHALL offer «A la cola», which adds the task last in the Inbox, and «Ejecutar ya», which launches it at once. It SHALL say where the task went (its place in the queue, or its machine and window) and the warnings of its card or issue.
 
 #### Scenario: To the queue from Trello
 
@@ -274,11 +274,11 @@ When the hub accepts the extension's token, its options page SHALL say whether t
 
 ### Requirement: The dialog offers the temporary folder
 
-The task dialog SHALL offer «Carpeta temporal» beside the folders of the chosen machine when the hub says it accepts tasks in a temporary folder, and SHALL NOT offer it otherwise. While it is chosen, the dialog SHALL hide the new worktree, its name and its base branch, and SHALL send the task with the temporary folder as its target and no worktree. The dialog SHALL remember the choice per board or repository as it remembers a folder.
+The task dialog SHALL offer «Carpeta temporal» beside the folders when the hub says it accepts tasks in a temporary folder and a machine is connected, and SHALL NOT offer it otherwise. While it is chosen, the dialog SHALL hide the new worktree, its name and its base branch, and SHALL send the task with the temporary folder as its target and no worktree. The dialog SHALL remember the choice per board or repository as it remembers a folder.
 
 #### Scenario: A task to a temporary folder
 
-- **GIVEN** the dialog open on the issue 42 of «acme/shop», for «linux-box», with a hub that accepts temporary tasks
+- **GIVEN** the dialog open on the issue 42 of «acme/shop», with a hub that accepts temporary tasks
 - **WHEN** the owner chooses «Carpeta temporal» and presses «A la cola»
 - **THEN** the worktree fields are hidden, and the board shows the issue's task in the Inbox with «Carpeta temporal» and no worktree
 
@@ -286,13 +286,13 @@ The task dialog SHALL offer «Carpeta temporal» beside the folders of the chose
 
 - **GIVEN** a hub of a version before temporary tasks
 - **WHEN** the owner opens the dialog on a Trello card
-- **THEN** the folder list holds only the machine's folders, as before
+- **THEN** the folder list holds only the machines' folders, as before
 
 #### Scenario: Remembered per repository
 
 - **GIVEN** a task added from the repository «acme/shop» to a temporary folder of «linux-box»
 - **WHEN** the owner opens the dialog on another issue of «acme/shop»
-- **THEN** the dialog proposes «linux-box» and «Carpeta temporal»
+- **THEN** the dialog proposes «Carpeta temporal» and the connected machine with the least load
 
 ### Requirement: The dialog shows the load of each machine
 
@@ -301,7 +301,7 @@ The extension's dialog SHALL show, for each machine it offers, its tasks in cour
 #### Scenario: Choosing a machine
 
 - **GIVEN** «linux-box» with 3 tasks in course and a limit of 10
-- **WHEN** the owner opens the dialog on a Trello card
+- **WHEN** the owner chooses a folder of «linux-box» in the dialog of a Trello card
 - **THEN** the machine field offers «linux-box · 3/10 en curso»
 
 #### Scenario: Over the limit
@@ -313,5 +313,5 @@ The extension's dialog SHALL show, for each machine it offers, its tasks in cour
 #### Scenario: An older hub
 
 - **GIVEN** a hub that gives no load
-- **WHEN** the owner opens the dialog
+- **WHEN** the owner chooses a folder of «linux-box» in the dialog
 - **THEN** the machine field offers «linux-box» alone, and nothing says that a number is missing

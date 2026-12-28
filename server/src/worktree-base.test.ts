@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import type { BranchList } from '../../shared/types.js';
-import { branchNameProblem, pickBase, worktreeNameProblem } from '../../shared/worktree.js';
+import { branchNameProblem, pickBase, pickSavedBase, worktreeNameProblem } from '../../shared/worktree.js';
 import { shQuote } from './exec.js';
 import { environmentScript } from './tmux-env.js';
 import { branchesScript, commandHooks, hookLine, hookScript, parseBranches, parsePrepare, prelude, prepareScript, worktreeHook, type Prepared } from './worktree-base.js';
@@ -91,6 +91,15 @@ test('the branch offered first: the remembered one while origin has it, else the
   assert.equal(pickBase(undefined, { repo: true, branches: ['b', 'c'] }), 'b');
   assert.equal(pickBase('x', { repo: true, branches: [] }), undefined);
   assert.equal(pickBase('x', { repo: false }), undefined);
+});
+
+test("where the project's base can be chosen, a remembered branch origin lost gives way to it, and a saved one stays", () => {
+  const list = { repo: true, branches: ['develop', 'release/2.0'], base: 'develop' };
+  assert.equal(pickSavedBase('release/2.0', list, false), 'release/2.0');
+  assert.equal(pickSavedBase('release/1.9', list, false), '');
+  assert.equal(pickSavedBase('release/1.9', list, true), 'release/1.9');
+  assert.equal(pickSavedBase(undefined, list, true), '');
+  assert.equal(pickSavedBase('release/1.9', { repo: false }, true), undefined);
 });
 
 // ---------------------------------------------------------------- the branch list

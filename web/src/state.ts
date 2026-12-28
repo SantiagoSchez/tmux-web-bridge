@@ -135,8 +135,8 @@ export type Dialog =
   | { kind: 'geminiLogin'; account?: string }
   /** A note written and placed from the keyboard (the quick note shortcut). */
   | { kind: 'quickNote' }
-  /** «Programar mensaje» on a machine, or, with `message`, a change to that pending one. */
-  | { kind: 'scheduled'; host: string; message?: ScheduledMessage }
+  /** «Programar mensaje», or, with `message`, a change to that pending one. */
+  | { kind: 'scheduled'; message?: ScheduledMessage }
   /** «Colores de las mascotas» of a space: its machine's id and the space's name (what the hub keeps the choice under). */
   | { kind: 'mascotPalette'; host: string; session: string }
   /** A waiting message between agents, its card over the terminal (a tap on it in the strip under it). */
@@ -246,5 +246,5 @@ export const scratchpadsOpen = signal(false);
 export const terminalFocus = signal<{ pane: string | null; at: number } | null>(null);
 /** The search (⌘K / Ctrl+Shift+K, changed in Ajustes › Atajos): windows, actions, files and branches. */
 export const paletteOpen = signal(false);
-/** Closes the panel's drop-down list that is open (`Select.tsx`), or null with none; on a touch screen it is a layer of the back button. */
+/** Closes the drop-down that is open (`Select.tsx`), or null with none; on a touch screen, where it is a sheet, it is a layer of the back button. */
 export const openDropdown = signal<(() => void) | null>(null);

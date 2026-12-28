@@ -41,8 +41,8 @@ export function draftsOf(id: string): { pane: string; draft: TaskDraft }[] {
 /** «Nueva tarea» as it was left, while it has a text. */
 export interface NewTaskDraft {
   prompt: string;
-  host: string;
-  target?: TaskTarget;
+  /** Its folder and machine, with the name of the folder's row; missing while none is chosen. */
+  place?: { host: string; target: TaskTarget; name: string };
   worktree: boolean;
   /** The worktree's name written by hand; missing, it follows the text. */
   name?: string;

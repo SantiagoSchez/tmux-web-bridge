@@ -93,7 +93,7 @@ async function add(req: Extract<Request, { type: 'add' }>): Promise<TaskAddResul
   const place = req.item.place;
   const temp = isTempTarget(req.req.target);
   const folder = isTempTarget(req.req.target) ? TEMP_KEY : folderKey(req.req.target);
-  memory.places[place] = rememberPlace(memory.places[place], { host: req.req.host, folder, temp, worktree: req.worktree, base: req.req.base });
+  memory.places[place] = rememberPlace(memory.places[place], { host: req.req.host, folder, name: req.folderName, temp, worktree: req.worktree, base: req.req.base });
   memory.skipPermissions = req.req.skipPermissions === true;
   // A temporary task has no worktree: the box keeps what the owner last chose for a folder.
   if (!temp) memory.worktree = req.worktree;

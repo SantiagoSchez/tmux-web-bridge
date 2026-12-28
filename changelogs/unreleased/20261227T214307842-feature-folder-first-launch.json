@@ -1,0 +1,7 @@
+{
+  "type": "fixed",
+  "scope": "web",
+  "description": "Corregida la rama base al editar una tarea, una automatización o un mensaje programado y pasarlo a la carpeta de otro repositorio: se conservaba la rama del repositorio anterior y el lanzamiento fallaba",
+  "pr": "259",
+  "breaking": false
+}

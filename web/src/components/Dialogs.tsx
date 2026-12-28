@@ -3,14 +3,14 @@ import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
 import { AGENTS, type AgentId } from '../../../shared/agents';
 import { folderNameProblem, homePath, sameFolder } from '../../../shared/folders';
 import { MASCOT_PALETTES, paletteName } from '../../../shared/mascot-palettes';
-import { enterTarget, folderGroups, openablePlaces, referenceMachine, shownPlaces, type FolderItem, type FolderPlace } from '../../../shared/new-space';
+import { worktreeBaseKey } from '../../../shared/launch-choices';
+import { enterTarget, folderGroups, openablePlaces, shownPlaces, type FolderItem, type FolderPlace } from '../../../shared/new-space';
 import type { ActionOp, AddedFolderTarget, ExtLaunchResult, HostInfo, ProjectList, WindowWorktree, WorktreeList, WorktreeRemoval } from '../../../shared/types';
 import { worktreeNameProblem } from '../../../shared/worktree';
 import { blockedReason, worktreeRemoval, worktreeWarnings } from '../../../shared/worktree-removal';
-import { agentProposal, choosesAgent, rememberAction, rememberLaunch } from '../launchAgent';
+import { agentProposal, choosesAgent, proposingMachine, rememberAction, rememberLaunch } from '../launchAgent';
 import { newSession, newWindow, openNewWindow, openSessionWhenReady, openWindowWhenReady, startingHost } from '../menus';
 import { isDesktop, prefs, setPref } from '../prefs';
-import { route } from '../router';
 import { accountsInfo, dialog, dialogStep, dismissToast, hosts, hubSettings, multiHost, openFolderSettings, spacePaletteOf, toast, toasts, type Dialog, wsStatus } from '../state';
 import { AgentMessageDialog } from './AgentMessage';
 import { AgentPicker } from './AgentPicker';
@@ -494,8 +494,7 @@ function ProjectDialog({ d, close: closeDialog }: { d: Extract<Dialog, { kind: '
 
   const win = d.session;
   const [picked, setPicked] = useState<AgentId | null>(null);
-  const at = route.value;
-  const reference = referenceMachine(d.hosts.map((h) => h.id), at.name === 'window' ? at.host : null, choosesAgent);
+  const reference = proposingMachine(d.hosts.map((h) => h.id));
   /** The agent the selector shows: the one picked by hand, else the reference machine's proposal; none where no command starts one. */
   const offered = reference === undefined ? undefined : (picked ?? agentProposal(reference));
   /** What a launch on a machine sends: the agent shown; none where its command starts none, and the hub types that command as it is. */
@@ -1064,7 +1063,7 @@ function WorktreeStep(props: { d: Extract<Dialog, { kind: 'project' }>; host: Ho
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => input.current?.focus(), []);
   const target = useMemo(() => ({ folder: item.folder, sub: item.sub }), [item.folder, item.sub]);
-  const baseKey = `${host.id}\t${item.folder}\t${item.sub ?? ''}`;
+  const baseKey = worktreeBaseKey(host.id, item);
   const problem = name.trim() ? worktreeNameProblem(name.trim()) : null;
   const launch = async () => {
     if (busy || !name.trim() || problem || base === undefined) return;

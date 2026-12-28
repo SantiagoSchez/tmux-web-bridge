@@ -6,8 +6,8 @@ import { join } from 'node:path';
 import { mock, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { MAX_FOLDERS, sanitizeFolderList } from '../../shared/folders.js';
-import { folderGroups } from '../../shared/launch.js';
-import type { ActionOp, ExtHostTargets, ProjectList, SavedFolder } from '../../shared/types.js';
+import { spaceName } from '../../shared/launch.js';
+import type { ActionOp, ProjectList, SavedFolder } from '../../shared/types.js';
 import { projectCommand, runAction, windowSwaps } from './actions.js';
 import type { Config, HostConfig } from './config.js';
 import { TmuxError, TmuxExec } from './exec.js';
@@ -119,9 +119,8 @@ test(
     await runAction(host, { op: 'openProject', folder: join(home, 'p'), sub: 'a\tb' }, null, machine);
 
     assert.deepEqual(spacesMade(tmux), [{ name: 'a-b', dir: join(home, 'p/a\tb') }]);
-    // Once it is open, the panel and the extension, which share the list, mark it and not another.
-    const [group] = folderGroups({ folders: list.folders, spaces: [{ name: 'a-b' }] } as unknown as ExtHostTargets);
-    assert.deepEqual(group.items.map((d) => d.label), ['a', 'a\tb · abierto']);
+    // Its space is found again by the name the folder gives, which is not its sibling's.
+    assert.deepEqual(list.folders[0].children.map(spaceName), ['a', 'a-b']);
   }),
 );
 

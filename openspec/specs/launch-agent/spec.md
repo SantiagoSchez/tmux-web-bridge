@@ -70,7 +70,7 @@ The agent selector of the panel SHALL be a drop-down with one option per agent. 
 
 ### Requirement: The selector proposes the folder's last agent, else the machine's
 
-The selector SHALL propose the agent last launched from this device in the dialog's folder; with no folder yet, the one last launched from it on that machine; else, the machine's default agent. With several machines and no folder chosen, the dialog SHALL follow «One agent selector serves several machines» of `new-space-dialog`. Choosing a folder in a form SHALL move the selector to its agent until the owner picks one by hand. Each device SHALL keep its own memory, as SHALL the extension.
+The selector SHALL propose the agent last launched from this device in the dialog's folder; with no folder yet, the one last launched on that machine; else the machine's default agent. With several machines and no folder, the panel SHALL follow «One agent selector serves several machines» of `new-space-dialog`, and the extension the first connected machine's default. Choosing a folder SHALL move the selector until the owner picks one. Each device, and the extension, SHALL keep its own memory.
 
 #### Scenario: The folder's last agent
 
@@ -95,6 +95,18 @@ The selector SHALL propose the agent last launched from this device in the dialo
 - **GIVEN** «Nuevo espacio» open with `dev-box`, where Claude Code was launched last, and `mac`, where Antigravity was, and a window of `mac` open
 - **WHEN** the owner looks at the selector, and then opens the repo step on a folder of `dev-box` where Claude Code was launched last
 - **THEN** the selector shows Antigravity first, and Claude Code in the repo step
+
+#### Scenario: A form with no folder chosen
+
+- **GIVEN** `dev-box`, where Claude Code was launched last, and `mac`, where Antigravity was, and a window of `mac` open
+- **WHEN** the owner opens the form of a new automation, and then chooses a folder of `dev-box` where Claude Code was launched last
+- **THEN** the selector shows Antigravity first, and Claude Code once the folder is chosen
+
+#### Scenario: The extension with no folder chosen
+
+- **GIVEN** the extension's dialog with nothing remembered, and `mac`, the first connected machine, whose «Comando al abrir» is `agy`
+- **WHEN** the owner looks at the agent before choosing a folder
+- **THEN** it shows Antigravity
 
 ### Requirement: A machine's default agent comes from its «Comando al abrir»
 

@@ -156,8 +156,8 @@ Every place of the panel where the owner chooses the machine of a launch SHALL s
 
 #### Scenario: In «Nueva tarea»
 
-- **GIVEN** «linux-box» with 3 tasks in course and a limit of 10, and «mac» with 1 of 4
-- **WHEN** the owner opens the machine field of «Nueva tarea»
+- **GIVEN** the folder «shop» on «linux-box», with 3 tasks in course and a limit of 10, and on «mac», with 1 of 4
+- **WHEN** the owner chooses «shop» in «Nueva tarea» and opens its machine field
 - **THEN** it offers «linux-box · 3/10 en curso» and «mac · 1/4 en curso»
 
 #### Scenario: A machine at its limit

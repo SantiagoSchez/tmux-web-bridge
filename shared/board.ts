@@ -166,10 +166,10 @@ export function loadLine(load: MachineLoad): string {
   return warning ? `${loadText(load)} · ${warning}` : loadText(load);
 }
 
-/** A machine as a drop-down names it, with its count: «mac (sin conexión) · 1/4 en curso»; its name alone with no count. */
-export function machineOption(name: string, connected: boolean, load?: MachineLoad): string {
-  const named = connected ? name : `${name} (sin conexión)`;
-  return load ? `${named} · ${loadText(load)}` : named;
+/** A machine as a drop-down names it, its count as the detail, warned about with no room left; its name alone with no count. */
+export function machineOption(name: string, connected: boolean, load?: MachineLoad): { label: string; detail?: string; warn?: boolean } {
+  const label = connected ? name : `${name} (sin conexión)`;
+  return load ? { label, detail: loadText(load), warn: loadWarning(load) !== null } : { label };
 }
 
 /** A machine as the queue sees it. */

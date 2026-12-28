@@ -68,13 +68,13 @@ Opening a board or a repository SHALL show its open cards or issues as a board o
 
 ### Requirement: Choosing an item opens the task form
 
-Choosing a card or an issue SHALL open the task form, with the machine and the folder (each machine's folders of «Nuevo espacio»; a machine that is not connected cannot be chosen), the prompt from the template of «Ajustes › Trello» or «Ajustes › GitHub», the new worktree option with its name and base branch, and «Saltarse los permisos», and the actions «A la cola» and «Ejecutar ya». The form SHALL remember the last machine, folder and base branch per Trello board and per GitHub repository. On a computer, the form SHALL be no wider than the grid of boards and repositories.
+Choosing a card or an issue SHALL open the task form, with the folder, then the machine, the prompt from the template of «Ajustes › Trello» or «Ajustes › GitHub», the new worktree option with its name and base branch, and «Saltarse los permisos», and the actions «A la cola» and «Ejecutar ya». The form SHALL remember the last folder and base branch per Trello board and per GitHub repository, and not the machine. On a computer, the form SHALL be no wider than the grid of boards and repositories.
 
 #### Scenario: A card added to the queue
 
 - **GIVEN** the card 12 «Arreglar el login» of the board «Producto»
-- **WHEN** the owner chooses it, picks «linux-box» and the folder «shop», and presses «A la cola»
-- **THEN** the card's task is the last of the Inbox, and the next card of «Producto» opens the form with «linux-box» and «shop»
+- **WHEN** the owner chooses it, picks the folder «shop» and «linux-box», and presses «A la cola»
+- **THEN** the card's task is the last of the Inbox, and the next card of «Producto» opens the form with «shop» and, of the machines that have it, the one with the least load
 
 #### Scenario: The form on a computer
 

@@ -132,7 +132,7 @@ function HubUrlPicker({ value, onChange }: { value: string; onChange: (v: string
     <label class="folder-name">
       <span class="dim small">Dirección del servidor central para los avisos del kit</span>
       {urls.length > 0 && (
-        <Select class="text-input mono" value={known ? value : ''} options={[...urls.map((u) => ({ value: u, label: u })), { value: '', label: 'Otra…' }]} onChange={onChange} />
+        <Select class="text-input mono" name="Dirección del servidor central" value={known ? value : ''} options={[...urls.map((u) => ({ value: u, label: u })), { value: '', label: 'Otra…' }]} onChange={onChange} />
       )}
       {(!known || !urls.length) && (
         <input class="text-input mono" value={value} placeholder="https://…" autocapitalize="off" spellcheck={false} onInput={(e) => onChange(e.currentTarget.value)} />

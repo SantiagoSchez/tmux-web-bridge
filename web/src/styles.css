@@ -2964,6 +2964,9 @@ body.list-dragging * {
   .tasks-layout .sheet.palette-sheet {
     max-width: 640px;
   }
+  .tasks-layout .sheet.picker {
+    --slide-from: calc(50% + 50dvh);
+  }
 }
 @media (max-width: 899px) {
   .tasks-layout .sheet-top {
@@ -3495,13 +3498,19 @@ body.list-dragging * {
  * A machine's tasks in course against its limit, where a machine is chosen. At the limit or over
  * it, in words too and in red, mixed with the text colour to keep its contrast in both themes.
  */
-.machine-load.full {
+.machine-load.full,
+.dropdown-detail.warn {
   color: color-mix(in srgb, var(--red) 60%, var(--text));
   font-weight: 600;
 }
 .machine-load-line {
   margin: 0;
   color: var(--subtext1);
+}
+/* Where the chosen machine keeps the folder, whole: it tells apart folders of one name. */
+.launch-path {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 .menu-icon {
   flex: none;
@@ -4347,7 +4356,6 @@ kbd.shortcut {
   gap: 4px;
 }
 .kb-field input,
-.kb-field select,
 .kb-field .select-trigger {
   width: 100%;
   min-height: 48px;
@@ -4360,20 +4368,16 @@ kbd.shortcut {
   outline: none;
 }
 .kb-field input:focus,
-.kb-field select:focus,
 .kb-field .select-trigger:focus,
 .kb-field .select-trigger[aria-expanded='true'] {
   border-color: var(--mauve);
 }
 
 /*
- * Every drop-down draws its own chevron instead of the system's arrow, whose place and
- * size depend on the browser: it sits as far from the right edge as the text is from the
- * left. After `.text-input` and `.kb-field select`, whose `background` and `padding`
- * shorthands would reset it.
+ * A drop-down that looks like a form field draws its chevron as far from the right edge as
+ * its text is from the left. After `.text-input` and `.kb-field .select-trigger`, whose
+ * `background` and `padding` shorthands would reset it.
  */
-select.text-input,
-.kb-field select,
 .select-trigger.text-input,
 .kb-field .select-trigger {
   appearance: none;
@@ -4384,14 +4388,13 @@ select.text-input,
   background-repeat: no-repeat;
   text-overflow: ellipsis;
 }
-.kb-field select,
 .kb-field .select-trigger {
   background-position: right 12px center;
 }
 
 /* ------------------------------------------------------------ the panel's own drop-down */
 
-/* Its trigger: closed, it looks like the drop-down it replaces; its text ends in an ellipsis. */
+/* Its trigger: closed, its text ends in an ellipsis. */
 .select-trigger {
   display: flex;
   align-items: center;
@@ -4447,12 +4450,19 @@ select.text-input,
   margin-bottom: 4px;
   font: 14px var(--sans);
 }
+/* Positioned: where an option is within it is what scrolling to it reads. */
 .dropdown-list {
+  position: relative;
   list-style: none;
   margin: 0;
   padding: 0;
   min-height: 0;
   overflow-y: auto;
+}
+.dropdown-section ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 .dropdown-option {
   display: flex;
@@ -4497,6 +4507,96 @@ select.text-input,
   color: var(--overlay1);
 }
 /*
+ * The sheet a drop-down opens on a touch screen: over everything, as its list. Only its options
+ * scroll, under the title and the search field. An option has its name, which wraps, and its
+ * detail at the right; the name of a group stays at the top while its options scroll.
+ */
+.sheet-backdrop.picker {
+  z-index: 80;
+  animation: shade 0.25s ease-out;
+}
+.sheet.picker {
+  display: flex;
+  flex-direction: column;
+  /* Of the backdrop, which is what is visible above the on-screen keyboard. */
+  max-height: 88%;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  /* No fading in, which mixes its text with that of a sheet of its colour behind. */
+  animation: slide-up 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Its own layer while open: Chrome would drop it when the slide ends, and a phone shows a frame without it. */
+  will-change: transform;
+}
+/* Centred, its own height does not reach the screen's edge: half of it and half the screen do. */
+.layout.desktop .sheet.picker {
+  --slide-from: calc(50% + 50dvh);
+}
+@keyframes shade {
+  from {
+    background-color: transparent;
+  }
+}
+@keyframes slide-up {
+  from {
+    transform: translateY(var(--slide-from, 100%));
+  }
+}
+.sheet.picker > * {
+  flex-shrink: 0;
+}
+.sheet.picker > .dropdown-list {
+  flex-shrink: 1;
+  /* Its options' text stands level with the title. */
+  margin-inline: -6px;
+  overscroll-behavior: contain;
+  font-size: 15px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.sheet.picker > .dropdown-list:focus {
+  outline: none;
+}
+.sheet.picker > .dropdown-list.mono {
+  font: 14px var(--mono);
+}
+/* 16px: under it, iOS zooms in on the field. */
+.sheet.picker > .dropdown-search.text-input {
+  height: var(--tap);
+  margin-bottom: 8px;
+  font-size: 16px;
+}
+.sheet.picker .dropdown-option {
+  padding-block: 10px;
+  line-height: 1.35;
+}
+.sheet.picker .dropdown-group {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-top: 12px;
+  padding-bottom: 6px;
+  background: var(--mantle);
+}
+.dropdown-label {
+  flex: 1;
+  min-width: 0;
+}
+.dropdown-detail {
+  max-width: 42%;
+  color: var(--overlay1);
+  font: 13px var(--sans);
+  text-align: right;
+}
+/* The tick's room, kept on every option so the details end in line. */
+.sheet.picker .dropdown-option:not(.chosen)::after {
+  content: '';
+  flex: none;
+  width: 13px;
+}
+.sheet.picker .dropdown-option.chosen::after {
+  margin-left: 3px;
+}
+/*
  * With a mouse, form fields and the options of a drop-down need no finger-sized height. On
  * touch they keep it, and fields 16px text, which also keeps iOS from zooming in on focus.
  * A textarea keeps its own height.
@@ -4510,7 +4610,6 @@ select.text-input,
     font-size: 14px;
   }
   .kb-field input,
-  .kb-field select,
   .kb-field .select-trigger {
     min-height: 38px;
     padding-block: 6px;
@@ -4602,10 +4701,6 @@ textarea.text-input {
   align-items: center;
   gap: 8px;
   margin-bottom: 10px;
-}
-.trello-top select {
-  flex: 1;
-  min-width: 0;
 }
 .trello-found {
   margin: 0;
@@ -5105,8 +5200,8 @@ textarea.text-input {
   padding: 0 4px;
   min-height: var(--tap);
 }
-/* «Nueva tarea»: the machine and the folder side by side, and under the actions the way to the
-   explorer, which brings a card or an issue instead. */
+/* «Nueva tarea»: its fields, and under the actions the way to the explorer, which brings a card
+   or an issue instead. */
 .tb-new-form {
   gap: 12px;
 }
@@ -5722,6 +5817,10 @@ textarea.text-input {
 
 .automation .setting-text p {
   margin: 2px 0 0;
+}
+/* A long folder path breaks instead of making the settings scroll sideways. */
+.automation .setting-text {
+  overflow-wrap: anywhere;
 }
 .auto-run.auto-error {
   color: var(--red);

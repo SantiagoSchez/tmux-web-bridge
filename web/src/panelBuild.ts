@@ -36,7 +36,7 @@ function typingInField(): boolean {
   const el = document.activeElement;
   if (!(el instanceof HTMLElement) || el.matches(KEPT_FIELDS)) return false;
   if (el instanceof HTMLInputElement) return !['button', 'checkbox', 'color', 'file', 'hidden', 'image', 'radio', 'range', 'reset', 'submit'].includes(el.type);
-  return el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement || el.isContentEditable;
+  return el instanceof HTMLTextAreaElement || el.isContentEditable;
 }
 
 /**

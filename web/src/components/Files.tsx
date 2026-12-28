@@ -590,7 +590,7 @@ export function ChangesView({ tab }: { tabKey: string; tab: Tab }) {
       {mode === 'branch' && choice?.defaultBase && branches.length > 1 && (
         <Select
           class="text-input changes-base"
-          aria-label="Comparar con la rama"
+          name="Comparar con la rama"
           value={picked}
           options={branches}
           onChange={(v) => {

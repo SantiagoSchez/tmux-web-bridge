@@ -15,7 +15,7 @@ import { Sheet } from './Sheet';
 import { ActionButton, ActionLabel } from './taskActions';
 
 // The form that turns a card or an issue into a task of the «Tareas» board, or changes a
-// task still in the Inbox, one written by hand included: machine, folder, prompt, worktree and permissions.
+// task still in the Inbox, one written by hand included: folder, machine, prompt, worktree and permissions.
 
 /** The origins the form takes: a session is never edited, and is added by no one. */
 type FormOrigin = Exclude<TaskOrigin, { kind: 'session' }>;
@@ -108,7 +108,8 @@ export function reportAdded(r: TaskAddResult, hostName: string): void {
 
 /**
  * The task form. With `task`, it edits that Inbox task (and keeps its values); without it, it
- * adds one on `origin`, with the machine, folder and base remembered for its board or repository.
+ * adds one on `origin`, with the folder and base remembered for its board or repository, on the
+ * least loaded machine that has the folder.
  * Its fields are the launch fields of every task the hub launches later (LaunchFields.tsx),
  * without a name: the task's window is named after its card or issue, or its worktree.
  */
@@ -130,20 +131,18 @@ export function TaskForm({
   const key = originKey(origin);
   const number = originNumber(origin);
   const link = originLink(origin);
-  const remembered = task ? { host: task.host, target: task.target, base: task.base } : storedTaskLaunch(prefs.value.taskLaunch[key]);
+  const remembered = task ? undefined : storedTaskLaunch(prefs.value.taskLaunch[key]);
+  const keptBase = task ? task.base : remembered?.base;
   const f = useLaunchFields({
     named: false,
     // Only a task of the board can go in a temporary folder (not an automation or a scheduled message).
     temp: true,
-    // A new task only on a connected machine; an edited one keeps its own, which the queue waits for.
-    connectedOnly: !task,
-    host: remembered?.host,
-    target: remembered?.target,
-    // A remembered folder the machine no longer has is dropped; an edited task keeps its own.
-    keepTarget: !!task,
+    // An edited task keeps its own place, which the queue waits for.
+    saved: task && { host: task.host, target: task.target },
+    remembered,
     prompt: task?.prompt ?? defaultPrompt(origin),
     worktree: task ? !!task.worktree : prefs.value.taskWorktree,
-    base: remembered?.base,
+    base: keptBase,
     skipPermissions: task?.skipPermissions ?? prefs.value.skipPermissions,
     // An edited task shows its own agent (one saved before agents were chosen launches Claude Code); a new one follows the folder.
     agent: task?.agent,
@@ -164,17 +163,14 @@ export function TaskForm({
   // With no text yet there is no name to complain about.
   const problem = f.worktreeOn && (handName !== undefined || wtName) ? worktreeNameProblem(wtName.trim()) : null;
   // A task written by hand is its text: a new worktree alone is not enough.
-  const ready = !!f.hostId && !!f.finalTarget && (!!f.prompt.trim() || (f.worktreeOn && !own)) && !problem;
-  /** The base branch: the one picked ('' the project's), or the remembered one while the list is not read. */
-  const base = f.base === undefined ? remembered?.base : f.base || undefined;
-
+  const ready = !!f.finalTarget && (!!f.prompt.trim() || (f.worktreeOn && !own)) && !problem;
   const fields = (): TaskEdit => {
     const worktree = f.worktreeOn ? wtName.trim() : undefined;
     return {
       host: f.hostId,
       target: f.finalTarget!,
       prompt: f.prompt.trim(),
-      ...(worktree ? { worktree, ...(base ? { base } : {}) } : {}),
+      ...(worktree ? { worktree, ...(f.finalBase ? { base: f.finalBase } : {}) } : {}),
       skipPermissions: f.skip,
       agent: f.agent,
     };
@@ -182,7 +178,7 @@ export function TaskForm({
 
   const remember = () => {
     if (task) return;
-    setPref('taskLaunch', { ...prefs.value.taskLaunch, [key]: { host: f.hostId, target: f.finalTarget!, base: f.worktreeOn && base ? base : remembered?.base } });
+    setPref('taskLaunch', { ...prefs.value.taskLaunch, [key]: { host: f.hostId, target: f.finalTarget!, name: f.row!.name, base: f.worktreeOn && f.finalBase ? f.finalBase : keptBase } });
     // The box is hidden for the temporary folder: the choice it had before stays.
     if (!f.isTemp) setPref('taskWorktree', f.worktree);
     rememberLaunch(f.hostId, launchPlace(f.finalTarget!), f.agent);
@@ -195,7 +191,7 @@ export function TaskForm({
       const r = await api<TaskAddResult>('/api/tasks', { origin, ...fields(), run } satisfies TaskRequest);
       remember();
       close();
-      reportAdded(r, f.host?.name ?? f.hostId);
+      reportAdded(r, f.place!.hostName);
     } catch (err) {
       toast((err as Error).message, 'error');
       setBusy(false);
@@ -225,7 +221,6 @@ export function TaskForm({
         }}
       >
         <LaunchTargetFields f={f} namePlaceholder="" />
-        {f.host?.foldersError && <p class="settings-state small">No se han podido leer las carpetas: {f.host.foldersError}</p>}
         <LaunchOptionFields
           f={f}
           worktreeLabel="En un worktree nuevo"

@@ -363,8 +363,9 @@ function KeyFields({ b, patch }: { b: Extract<KeybarButton, { kind: 'key' }>; pa
       <label class="kb-field">
         <span class="small dim">Tecla</span>
         <Select
+          name="Tecla"
           value={named ? b.key : CHAR}
-          options={[...(Object.keys(KEYS) as KeyName[]).map((k) => ({ value: k, label: `${KEYS[k].label} · ${KEYS[k].name}` })), { value: CHAR, label: 'Un carácter…' }]}
+          options={[...(Object.keys(KEYS) as KeyName[]).map((k) => ({ value: k, label: KEYS[k].label, detail: KEYS[k].name })), { value: CHAR, label: 'Un carácter…' }]}
           onChange={(v) => patch({ key: v === CHAR ? '' : v })}
         />
       </label>

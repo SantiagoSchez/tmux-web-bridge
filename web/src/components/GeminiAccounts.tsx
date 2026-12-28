@@ -98,7 +98,7 @@ export function GeminiLoginDialog({ d, close }: { d: Extract<Dialog, { kind: 'ge
               Máquina en la que se hace el inicio de sesión:
               <Select
                 class="text-input"
-                aria-label="Máquina del inicio de sesión"
+                name="Máquina del inicio de sesión"
                 value={chosen ?? ''}
                 options={runners.map((r) => ({ value: r.id, label: r.name }))}
                 onChange={setHost}

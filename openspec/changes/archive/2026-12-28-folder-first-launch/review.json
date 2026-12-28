@@ -1,0 +1,373 @@
+{
+  "version": 1,
+  "pr": 259,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": [
+      {
+        "reason": "Change of scope: the owner tried the branch on a phone and asked for the panel's drop-downs to open a sheet of its own instead of the system's picker, in this pull request",
+        "at": "2026-12-27T22:31:22.479Z",
+        "afterRound": 3
+      }
+    ]
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "14a689d5bd41368cfd1d820f72e7e2b79dfb27fa",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-27T21:08:33.055Z",
+      "counts": {
+        "critical": 0,
+        "required": 3,
+        "suggestion": 2,
+        "question": 0,
+        "nitpick": 1
+      }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "836a072cc34ba3cfd82d32884b248987d642a942",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-27T21:28:07.381Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "57dafa8cc5c8bfb88b4d2bb60eb8837e3aba3bce",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-27T21:43:02.554Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 4,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "347fbb8038e605957d9ba0d77e61195ea29b2fab",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-27T22:58:58.965Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 1
+      }
+    },
+    {
+      "n": 5,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "b727aa1e4bb3375a187876abc80c8abcdddecf03",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-27T23:05:25.851Z",
+      "counts": {
+        "critical": 0,
+        "required": 2,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 6,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "52deb3e5d59b82a36fdc0509d9ea45014e1a9279",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-27T23:11:57.448Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 7,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "2b9611602c2fc4733b1ad536f4513fbbaa5967bf",
+      "counted": false,
+      "source": "human",
+      "at": "2026-12-28T00:48:26.567Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 8,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "659b66b76c27f26b894ca12a9fb262bc919ea6f9",
+      "counted": false,
+      "source": "human",
+      "at": "2026-12-28T10:14:46.945Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 29,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "openspec/specs/panel-dropdowns/spec.md",
+      "symbol": null,
+      "title": "The scenario «A machine removed since» is no longer fulfilled and has no delta: the drop-down now shows and marks «viejo (sin conexión)»",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "14a689d5bd41368cfd1d820f72e7e2b79dfb27fa",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 57,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-02",
+      "severity": "REQUIRED",
+      "path": "openspec/specs/worktree-base/spec.md",
+      "symbol": null,
+      "title": "«Nueva tarea» now proposes the base remembered for the folder of another machine, and no delta says so",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "14a689d5bd41368cfd1d820f72e7e2b79dfb27fa",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 73,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-03",
+      "severity": "REQUIRED",
+      "path": "openspec/specs/launch-agent/spec.md",
+      "symbol": null,
+      "title": "The launch forms can open with no machine and then show Claude Code, not the agent the requirement gives, and no delta covers it",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "14a689d5bd41368cfd1d820f72e7e2b79dfb27fa",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 103,
+      "category": "reliability",
+      "reasoning": "Before, keptTarget gave the form its saved place at once. Now rows stay empty until the request answers, so the form shows no folder, the machine field asks to choose the folder first and saving is disabled: up to 8 s when the folders of one connected machine hang, or until the form is reopened when the request fails. It is a SUGGESTION because nothing is lost and it usually lasts an instant.",
+      "triage": {
+        "holds": true,
+        "harm": "defect",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "While `targets` is null `rows` is empty, so an edited item has no place and saving stays disabled; the effect asks for /api/targets only once and only toasts an error, so a failed request blocks saving until the form is reopened, where the old `keptTarget` allowed it at once."
+      },
+      "id": "R1-04",
+      "severity": "SUGGESTION",
+      "path": "web/src/components/LaunchFields.tsx",
+      "symbol": "useLaunchFields",
+      "title": "Editing a saved task, automation or scheduled message cannot be saved until /api/targets answers, and never if it fails",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "14a689d5bd41368cfd1d820f72e7e2b79dfb27fa",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    },
+    {
+      "line": 177,
+      "category": "correctness",
+      "reasoning": "addSaved puts the saved place back in its row without a mark that its folder is missing, and leastLoaded only ranks machines without connection last. A script showed it proposing the machine whose folder is gone after the owner had moved the task to another machine and passed through a folder that one lacks. It takes several steps while editing, so it is an edge case.",
+      "triage": {
+        "holds": true,
+        "harm": "defect",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "`addSaved` adds a connected machine whose folder is gone to its row as an ordinary place and `leastLoaded` ranks only by connection and load, so once the choice stops counting as made by hand, picking that row again can propose the machine where the folder does not exist."
+      },
+      "id": "R1-05",
+      "severity": "SUGGESTION",
+      "path": "shared/launch-choices.ts",
+      "symbol": "leastLoaded",
+      "title": "The least loaded proposal can go back to a saved place whose folder is gone from the disk",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "14a689d5bd41368cfd1d820f72e7e2b79dfb27fa",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    },
+    {
+      "line": 135,
+      "category": "ux",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-06",
+      "severity": "NITPICK",
+      "path": "web/src/components/Select.tsx",
+      "symbol": null,
+      "title": "Choosing by hand the machine already proposed does not count as chosen by hand, so the next folder may move it",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "14a689d5bd41368cfd1d820f72e7e2b79dfb27fa",
+      "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 94,
+      "category": "correctness",
+      "reasoning": "`saved` is true for the whole edit form, not only for the saved folder, so pickSavedBase returns the saved branch for any repository (a script gave 'release/2.0' for a list with only 'main'). The drop-down says «ya no está en origin», which is false there, and a launch saved that way fails with `E base`. It is a SUGGESTION because the behaviour predates this pull request and the option is marked on screen.",
+      "triage": {
+        "holds": true,
+        "harm": "defect",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "`LaunchWorktreeFields` passes `saved={!!f.init.saved}` whatever folder is now chosen, so after moving an edited task or automation to another repository `pickSavedBase` still selects the old branch, the option wrongly says «ya no está en origin», and saving it unchanged makes the launch fail with «No existe la rama base … en origin» (unless the worktree's branch already exists)."
+      },
+      "id": "R2-01",
+      "severity": "SUGGESTION",
+      "path": "web/src/components/BaseBranch.tsx",
+      "symbol": "BaseBranchSelect",
+      "title": "Moving an edited task to a folder of another repository keeps its saved base branch chosen, though that origin never had it",
+      "origin": "pre-existing",
+      "round": 2,
+      "sha": "836a072cc34ba3cfd82d32884b248987d642a942",
+      "state": "fixed",
+      "fixedIn": 3,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    },
+    {
+      "line": 117,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
+      "id": "R4-01",
+      "severity": "NITPICK",
+      "path": "docs/dev-standards/web-standards.md",
+      "symbol": "dropdown.ts",
+      "title": "The description of dropdown.ts still says it decides whether the list stays open on resize or scroll, which listFollows did and this pull request removes",
+      "origin": "introduced",
+      "round": 4,
+      "sha": "347fbb8038e605957d9ba0d77e61195ea29b2fab",
+      "state": "fixed",
+      "fixedIn": 5,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 87,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
+      "id": "R5-01",
+      "severity": "REQUIRED",
+      "path": "openspec/specs/panel-dropdowns/spec.md",
+      "symbol": "Tab out of the list",
+      "title": "The scenario «Tab out of the list» says Tab goes from the machine list to the folder drop-down, but the folder now comes before the machine; no delta covers it and the catalogue repeats it",
+      "origin": "introduced",
+      "round": 5,
+      "sha": "b727aa1e4bb3375a187876abc80c8abcdddecf03",
+      "state": "fixed",
+      "fixedIn": 6,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 121,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
+      "id": "R5-02",
+      "severity": "REQUIRED",
+      "path": "openspec/specs/panel-dropdowns/spec.md",
+      "symbol": "A machine offline",
+      "title": "«Options that cannot be chosen» says an offline machine of the task form is skipped and cannot be clicked, but it is now left out of the list or, when saved, can be chosen; no delta covers it and the catalogue repeats it",
+      "origin": "introduced",
+      "round": 5,
+      "sha": "b727aa1e4bb3375a187876abc80c8abcdddecf03",
+      "state": "fixed",
+      "fixedIn": 6,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null,
+  "humanReview": {
+    "kind": "reviewer",
+    "reviewer": "SantiagoSchez",
+    "sha": "a11864ddfa56af9e374cf5a4b40114076076800b",
+    "at": "2026-12-28T10:43:00.523Z"
+  }
+}

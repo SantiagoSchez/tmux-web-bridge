@@ -1,0 +1,7 @@
+{
+  "type": "changed",
+  "scope": "web",
+  "description": "Cambiado el orden al lanzar una tarea: en «Nueva tarea», las tarjetas y los issues, «Programar mensaje», las automatizaciones y la extensión del navegador eliges primero la carpeta, en una sola lista de todas las máquinas, y luego la máquina, entre las que tienen esa carpeta. Propone la menos cargada y enseña las tareas en curso y el límite de cada una. Lo último que se recuerda es la carpeta, ya no la máquina",
+  "breaking": false,
+  "pr": "259"
+}
