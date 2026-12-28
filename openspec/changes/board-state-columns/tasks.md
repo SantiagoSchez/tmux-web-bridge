@@ -129,9 +129,9 @@
 ## 11. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 11.1 Run `/ka:update-features board-state-columns`.
-- [ ] 11.2 `ka features-check --strict` exits 0.
-- [ ] 11.3 Run `ka pr-check --before-review` if a spec delta changed, then the test commands of group 8, and commit with `/ka:commit` once they pass.
+- [x] 11.1 Run `/ka:update-features board-state-columns`.
+- [x] 11.2 `ka features-check --strict` exits 0.
+- [x] 11.3 Run `ka pr-check --before-review` if a spec delta changed, then the test commands of group 8, and commit with `/ka:commit` once they pass.
 
 ## 12. Green E2E pipeline run
 <!-- ka-step: 8 -->
