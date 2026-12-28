@@ -44,7 +44,10 @@ const DRAFT = 'Hay algo escrito en el campo de respuesta de la ventana';
 const FIELD_OPEN = 'El campo de respuesta está abierto en la ventana: contesta allí';
 const NO_TEXT = 'Esa pregunta no admite otra respuesta';
 const EMPTY = 'Marca alguna opción o escribe una respuesta';
-/** What a last page gets when its agent has no way to send the others without it. */
+/**
+ * What a page nobody answered gets when it cannot go without one: the last one of an agent with no way to
+ * send the others without it, or a second one where a lone answer would reach the model without its question.
+ */
 const NO_ANSWER = '(sin contestar)';
 const BAD = 'petición inválida';
 
@@ -519,18 +522,25 @@ class PageRun {
     await typing.keys(keys.submit);
   }
 
-  /** Passes over a page the board gives no answer: the window's stays, and with none there it goes without one if it was sent so. */
-  private async pass(i: number, shown: PageScreen, unanswered: TaskPageUnanswered | null, sends: boolean): Promise<void> {
+  /**
+   * Passes over a page the board gives no answer: the window's stays, and with none there it goes without
+   * one if it was sent so. `alone`: no second answer is known, so what the page holds is looked at even on
+   * the way. `names`: with nothing there, it gets «(sin contestar)» if it can be written in. Says whether
+   * it keeps an answer of the window.
+   */
+  private async pass(i: number, shown: PageScreen, unanswered: TaskPageUnanswered | null, sends: boolean, alone: boolean, names: boolean): Promise<boolean> {
     const clear = unanswered?.unanswered === 'clear';
     const page = clear ? await this.clear(i, shown) : shown;
-    // A page passed over on the way needs no look: whatever it holds stays.
-    const found = !clear && (sends || !unanswered) ? await this.answered(i, page) : null;
+    // A page passed over on the way needs no look otherwise: whatever it holds stays.
+    const found = !clear && (sends || !unanswered || alone) ? await this.answered(i, page) : null;
     if (!found && !unanswered) throw unansweredPage(i);
-    if (!sends) {
+    if (!found && names && (!page.prompt || page.writeIn)) await this.give(i, page, { options: new Set(), text: NO_ANSWER });
+    else if (!sends) {
       await this.leave(i, found?.page ?? page);
       await this.typing(i).keys([this.pages.forward]);
     } else if (found) await this.again(i, found);
     else await this.sendWithout(i, page);
+    return !!found;
   }
 
   /** Takes off a page what its window holds of the answer the owner took off on the board: its ticks, or the text proposed there. */
@@ -546,7 +556,11 @@ class PageRun {
     return this.sees(i);
   }
 
-  /** Sends the others from a last page with no answer, in an agent with no step that confirms them. */
+  /**
+   * Sends the others from a last page with no answer, in an agent with no step that confirms them: with
+   * the keys of `skip`, or with «(sin contestar)» where none gives nothing. A page that gets it to name a
+   * lone answer is given it as an answer (`pass`) and never comes here.
+   */
   private async sendWithout(i: number, shown: PageScreen): Promise<void> {
     const keys = this.pages.skip!(shown, this.list.questions[i]!.multiple);
     if (!keys && !shown.writeIn) throw new BoardError(`La pregunta ${i + 1} hay que contestarla: no se puede enviar sin respuesta`, 409, i);
@@ -575,13 +589,19 @@ class PageRun {
       }
       await this.typing(i).keys([this.pages.back]);
     }
+    // Whether the board's only answer would reach the model without its question, until a page passed over
+    // shows another one. The one that then names it is the last that can: what the window holds is known there.
+    let alone = !!this.pages.loneAnswerUnnamed && answers.filter((a) => !a || !('unanswered' in a)).length === 1;
+    const last = answers[length - 1];
+    const naming = last && 'unanswered' in last ? length - 1 : length - 2;
     for (let i = 0; i < length; i++) {
       const page = await this.sees(i);
       const answer = answers[i];
       // With no step to confirm them, the keys of the last page send them.
       const sends = i === length - 1 && !this.pages.confirm;
       if (answer && 'options' in answer) await this.give(i, page, answer);
-      else await this.pass(i, page, answer ?? null, sends);
+      // A null page is among the board's answers already.
+      else if ((await this.pass(i, page, answer ?? null, sends, alone, alone && i === naming)) && answer) alone = false;
     }
     if (this.pages.confirm) await this.confirm(answers);
   }
@@ -621,7 +641,8 @@ interface PageTexts {
  * Answers the questions a pane's agent asks at once, if they are still those the owner saw
  * (`fingerprint`), from whichever page the window shows. A page whose answer is null keeps the one it
  * was given in the window; with none there, a BoardError names it and nothing is sent. One sent as
- * unanswered goes so, its window's answer kept or taken off as it says. `room`: as in `answerQuestion`.
+ * unanswered goes so, its window's answer kept or taken off as it says; one of them may get
+ * «(sin contestar)» (`NO_ANSWER`). `room`: as in `answerQuestion`.
  */
 export async function answerPages(
   exec: TmuxExec,

@@ -1,0 +1,77 @@
+# Design
+
+## Context
+
+The model of Copilot CLI gets the result of a form as one text, which its own binary writes. These are the texts Copilot CLI 1.0.129 gives, captured from its `PostToolUse` hook with a model of our own behind it:
+
+| What the owner does | `tool_result.text_result_for_llm` |
+|---|---|
+| Two answers | `User responded: nota=(sin contestar), copias=3` |
+| One answer of several | `User responded: 3` |
+| One answer, a text that reads «base=x» | `User responded: base=x` |
+| One answer, two ticks of a question with several | `User responded: Correo, Avisos` |
+| A form with one question | `User responded: Ventas` |
+| Sent with no answer | `User accepted but provided no values.` |
+| Declined | `The user is not available to respond and will review your work later. …` |
+| Cancelled | `User cancelled the request.` |
+| An answer of 30,000 characters and another | `Output too large to read at once (29.3 K…` |
+
+In the first row, the names are the keys of `requestedSchema.properties`, in the order of the form.
+
+The hub answers a form from the card with `PageRun` (`server/src/answers.ts`): it goes back to the first page and gives or passes over each one. Copilot CLI has no step that confirms them all, so the keys of the last page send them. `sendWithout` already writes «(sin contestar)» in a last page with options and one answer, where no key gives nothing.
+
+Copilot CLI accepts «(sin contestar)» in a text, in a number, in the row for another answer of a yes or no and of a question with several answers, and gives it to its model as it is.
+
+## Goals / Non-Goals
+
+**Goals:** a lone answer from the card reaches the model with its question; a lone answer from the window reaches it with a warning.
+
+**Non-Goals:** those of the proposal.
+
+## Flow
+
+```
+card ── POST /api/tasks/:id/answers ─→ hub (PageRun) ── tmux keys ─→ Copilot CLI ─┐
+window ── keys of the owner ────────────────────────────────────────→ Copilot CLI ─┤
+                                                                                   ▼
+                              kit: copilot-hook.sh PostToolUse ── additionalContext ─→ model
+```
+
+## Decisions
+
+### D1. The provider says that its agent gives a lone answer no name
+
+`AgentPages` gets an optional flag that says that the agent's model gets a lone answer without its question, and only `shared/agent-copilot.ts` sets it. `answers.ts` asks the flag, never the agent's id, as the server standards ask. Alternative rejected: write «(sin contestar)» for every agent, which would give Claude Code and Antigravity an answer they can do without.
+
+### D2. The placeholder goes in the last question, or in the one before when the last has the answer
+
+Whether an answer is alone is only certain once the other pages have been seen, since the window may hold one that the card does not show. The last page is where that is known, so it gets the placeholder. When the last page is the one with the answer, its keys send them all, so the placeholder goes in the last but one, by then the only page left to see. Only one question gets it: two names are enough.
+
+A run looks for this only when the card brings one answer, counting as such a page answered in the window (`null`). In that case the hub also looks at each unanswered page it passes over, with `answered()`, and counts what it finds. With two answers or more on the card no page gets a look it did not get before.
+
+The placeholder is written with `give`, as an answer of the owner's would be. A page to be cleared is cleared first. A page with options and no row the hub can write in gets none, and it is passed over or sent as today: the note of D3 then tells the model.
+
+Alternatives rejected: write the placeholder in every unanswered question, which gives the model answers nobody gave; and write it in the first unanswered one, which is seen before knowing whether the window holds another answer.
+
+### D3. The hook knows a lone answer by the names that are missing
+
+The hook adds the note when the form has two questions or more, the result starts with `User responded: ` and what follows is not a list of names. It is a list of names when it starts with `<a question>=` and also holds `, <another question>=`. Asking for both is what tells the lone text «base=x» from two answers. Every other text of the table starts otherwise or belongs to a form with one question.
+
+The note goes in `additionalContext`, which Copilot CLI adds under the result. Alternative rejected: `modifiedResult`, which replaces the result, so a mistake of the hook would lose the owner's answer. The hook reads the text `jq` prints, never its exit code, as the rest of the script does because of jq 1.6.
+
+The note is in English, as the other texts the kit gives a model, and says what to do: ask the user when the answer alone does not make the question plain.
+
+### D4. The two halves do not overlap
+
+What the hub sends with a placeholder has two names, so the hook adds nothing to it. A hub with this change and a kit without it, or the other way round, work each with its half.
+
+## Risks / Trade-offs
+
+- [The placeholder is an answer the owner did not write] → It is the text the hub already uses for a last question with options, and it says itself that nobody answered.
+- [A run that stops after writing the placeholder in the last but one leaves it in the window] → The next «Enviar» finds it there as an answer of the window, so the two names still come out.
+- [A newer Copilot CLI words its result otherwise] → The hook then finds no `User responded: ` and adds nothing; the card's half does not depend on that text.
+- [A lone text may hold two of the names itself, as «base=a, copias=2»] → It gets no note. The text then says what it answers.
+
+## Migration Plan
+
+The hub's half comes with its next release; the kit's, with the update of each machine's kit. There is no data to migrate, and reverting the change undoes both.

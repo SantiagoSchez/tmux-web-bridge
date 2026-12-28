@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [],
+  "findings": [],
+  "escapes": [
+    {
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": "shared/agent-copilot.ts",
+      "line": 444,
+      "commitLine": 444,
+      "commit": "fdb32db913f00ab1ca3ff98245272e431ea739b1",
+      "pr": 262,
+      "reason": "A lone answer sent from the card reaches Copilot CLI's model without its question",
+      "round": null,
+      "category": null,
+      "at": "2026-12-28T22:21:21.391Z"
+    }
+  ],
+  "outcome": null,
+  "humanReview": null
+}

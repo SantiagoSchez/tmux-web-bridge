@@ -213,11 +213,14 @@ export interface AgentPages {
   confirm?(screen: string, questions: { header?: string; text: string }[]): boolean[] | null;
   /** The mark of an answer does not show under the cursor. */
   hidesCursorMark?: boolean;
+  /** Its model gets the only answer to a form without the question it answers. */
+  loneAnswerUnnamed?: boolean;
   /** A page with no options: the keys that empty its box, and those that give what it holds. */
   text?: { empty: string[]; submit: string[] };
   /**
    * With no step that confirms them: the keys that send the others from a last page with no answer,
-   * in none and with its field closed, or null where no key gives nothing there.
+   * in none and with its field closed, or null where no key gives nothing there. Not asked of a page
+   * that gets «(sin contestar)» for a lone answer (`loneAnswerUnnamed`).
    */
   skip?(page: PageScreen, multiple: boolean): string[] | null;
 }

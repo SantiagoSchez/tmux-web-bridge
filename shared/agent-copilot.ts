@@ -438,6 +438,8 @@ export const copilot: AgentProvider = {
     forward: 'Tab',
     named: true,
     hidesCursorMark: true,
+    // `User responded: 3`, where two answers read `User responded: base=PostgreSQL, copias=3`.
+    loneAnswerUnnamed: true,
     text: { empty: ['Home', 'C-k'], submit: ['Enter'] },
     read: readPage,
     // Enter leaves out a box with nothing and several answers with none ticked; on one answer it gives the option under the cursor.
