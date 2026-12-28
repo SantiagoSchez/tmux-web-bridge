@@ -58,6 +58,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Persistencia de los espacios](#persistencia-de-los-espacios): cuánto duran los espacios de una máquina y su servidor de tmux, cuáles vuelven al reiniciarla y cuáles no, y cómo queda tmux al quitar el kit.
 - [Terminal de cada espacio](#terminal-de-cada-espacio): por qué el terminal del panel enseña siempre las ventanas del espacio que abres, qué pasa con dos espacios que ya estaban mezclados, cómo se separan sin cerrar nada y qué ves cuando un terminal no se puede abrir.
 - [Entorno de tmux](#entorno-de-tmux): cómo consigue el servidor central que las tildes lleguen bien a los paneles y que `git` encuentre en ellos el agente SSH de macOS, y qué ajustes tuyos no toca.
+- [Kit de las máquinas](#kit-de-las-máquinas): dónde busca el servidor central el kit instalado en cada máquina y de cuál es la versión que enseña el panel, también con un socket de tmux propio.
 - [Botones sobre el terminal](#botones-sobre-el-terminal): dónde flotan los botones 📎 y 🎤, en qué paneles salen y por qué ya no están en la barra de teclas.
 - [Carga de las máquinas](#carga-de-las-máquinas): el uso de CPU, de memoria y la temperatura bajo el nombre de cada máquina, y su detalle con los procesos que más consumen; desde los ajustes se apaga o se lee más o menos a menudo.
 - [Bloque «Máquinas»](#bloque-máquinas): el bloque plegable al pie de la lista, con una fila por máquina: su nombre, la línea con su carga o su conexión y su menú «⋯».
@@ -3161,6 +3162,20 @@ Si la comprobación de la codificación y del agente SSH falla o tarda demasiado
 <!-- capability: tmux-environment; requirement: the-hub-s-own-fetch-finds-macos-s-agent -->
 
 Cuando el servidor central trae las ramas de un repositorio, por ejemplo al abrir la lista de ramas de uno al que se llega por SSH, necesita un agente SSH con claves. Si no lo hay ni en su sesión ni en el tmux de la máquina, usa el de macOS, siempre que tenga claves. Lo encuentra tanto en las versiones recientes de macOS como en las anteriores.
+
+## Kit de las máquinas
+
+### El kit se busca en el tmux de cada máquina
+<!-- capability: machine-kit; requirement: the-kit-is-looked-up-in-the-machine-s-own-tmux-server -->
+
+Para saber dónde está el kit de una máquina y qué versión tiene, el servidor central pregunta al mismo tmux que usa para sus espacios. Si la configuración de la máquina indica un «Socket de tmux» propio, pregunta solo al tmux de ese socket y a ningún otro del mismo usuario. Así, la versión que sale en Ajustes › Máquinas y la carpeta que da el botón «Probar» son las del kit de ese tmux, también cuando la máquina no tiene ningún espacio abierto.
+
+Por ejemplo, si el tmux de ese socket dice que el kit está en `~/tools/twb` y el tmux por defecto dice que está en `~/old/twb`, el panel da la carpeta y la versión de `~/tools/twb`.
+
+El servidor central busca el kit en `~/tmux-web-bridge`, la carpeta en la que lo instala el panel, en dos casos:
+
+- No hay ningún tmux en marcha en ese socket, aunque el tmux por defecto indique otra carpeta.
+- El tmux está en marcha, pero no dice dónde está el kit.
 
 ## Botones sobre el terminal
 

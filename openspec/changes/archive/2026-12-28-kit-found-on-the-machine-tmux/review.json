@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "pr": 266,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "40345aebff099ffbc3809991f6f9a4e71308cbd7",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-28T21:40:11.226Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 1
+      }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "f87da77388f25878205806b8948787191e2acda6",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-28T21:51:42.406Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": null,
+      "category": "tests",
+      "reasoning": "The new requirement promises the ~/tmux-web-bridge fallback also when the machine's tmux server runs but has no @twb_kit_dir, and only the case with no server is tested: with `[ -n \"$k\" ]` removed from kitDirLines (server/src/kit.ts:184) all 17 tests of kit.test.ts still pass. A later edit of that line could make the check of a machine whose tmux has not loaded the kit say it has none, with nothing failing.",
+      "triage": {
+        "holds": true,
+        "harm": "cost",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "The code is correct today, but every test that runs kitDirLines has either a server that sets @twb_kit_dir or no reachable server, so none would fail if the `[ -n \"$k\" ]` guard behind the promised ~/tmux-web-bridge fallback were lost."
+      },
+      "id": "R1-01",
+      "severity": "SUGGESTION",
+      "path": "server/src/kit.test.ts",
+      "symbol": null,
+      "title": "No test covers a running server that does not say where the kit is",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "40345aebff099ffbc3809991f6f9a4e71308cbd7",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    },
+    {
+      "line": 45,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-02",
+      "severity": "NITPICK",
+      "path": "docs/dev-standards/host-kit-standards.md",
+      "symbol": null,
+      "title": "The new rule says every script of kit.ts calls tmux through tmuxFunction(), but unloadKit calls tmuxCommand directly",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "40345aebff099ffbc3809991f6f9a4e71308cbd7",
+      "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [
+    {
+      "category": null,
+      "commitLine": 137,
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": "server/src/kit.ts",
+      "line": 183,
+      "commit": "11a2f8c177c7383a65774075152a14582e0678a5",
+      "pr": null,
+      "reason": "The kit's script asks the default tmux server instead of the machine's socket",
+      "round": null,
+      "at": "2026-12-28T21:24:00.880Z"
+    }
+  ],
+  "outcome": null,
+  "humanReview": {
+    "kind": "taken-as-good",
+    "reviewer": null,
+    "sha": "dd10cbcdc968c2b79b5593e593ab72de90a12542",
+    "at": "2026-12-28T22:03:44.060Z"
+  }
+}

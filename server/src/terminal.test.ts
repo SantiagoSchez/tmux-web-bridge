@@ -95,7 +95,7 @@ afterEach(async () => {
 });
 
 after(() => {
-  // The retries: a tmux server told to exit, or a hub's late reading, may still be at work in there.
+  // The retries: a tmux server told to exit may still be at work in there, removing its socket.
   if (dir) rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
 });
 
