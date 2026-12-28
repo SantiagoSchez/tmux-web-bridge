@@ -1,0 +1,101 @@
+# Tasks
+
+## 1. Create the branch
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create `feature/question-pages` from `master` in its own worktree with `/ka:git-worktree create`. There is no GitHub issue: the owner asked for it in the chat
+
+## 2. Review the existing tests
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read `server/src/answers.test.ts`, `task-replies.test.ts`, `agent-copilot.test.ts`, `actions.test.ts` (the readings of a menu) and the cases of `scripts/test-window-title.sh` on questions, and write one line per file under this task: up to date, or updated in this change
+  - `server/src/answers.test.ts`: up to date for one question; the pages add cases of their own in 4.3, 4.5 and 4.6
+  - `server/src/task-replies.test.ts`: up to date; the pages and the new route add cases in 4.4 and 4.5
+  - `server/src/agent-copilot.test.ts`: up to date for a question asked alone; the reader of a page and of a field with no options adds cases in 4.3 and 4.6
+  - `server/src/actions.test.ts`: up to date: a notice goes on offering the question in sight
+  - `scripts/test-window-title.sh`: up to date for the notices; its case of Copilot CLI's question has a payload poorer than the real one (no `requestedSchema`), and 3.4 adds the real one
+
+## 3. The kit publishes the questions (host-kit)
+
+- [x] 3.1 Delegate this group to `ka-developer`: layer `host-kit`, tasks 3.2 to 3.5, `design.md` (D1) and the spec delta `agent-providers`
+- [x] 3.2 `@agent_questions` for Claude Code: set with two questions or more, unset when the agent goes on, ends or leaves the pane, not set for one question or over the limit. Verify with new cases of `scripts/test-window-title.sh`, seen failing first, one per scenario of the delta
+- [x] 3.3 `agy-hook.sh` maps every question, with the notice as it is today. Verify with the same script, also with jq 1.6
+- [x] 3.4 `copilot-hook.sh` maps every property of the form to a question: `enum`, `enumNames`, `oneOf`, `items.enum`, `items.anyOf`, `boolean`, text and number, with `default` and `message`, and the notice as it is today. Verify with the same script, also with jq 1.6
+- [x] 3.5 Run the script in the containers of the host-kit standards (tmux 3.2a and 3.3a) and write the result under this task
+  - 677 checks with no failure here (tmux 3.8, jq 1.7) and in containers with no network, with tmux 3.2a and 3.3a (jq 1.6), 3.4 and 3.5a. The containers need `-e LANG=C.UTF-8`, which goes to the standards in 8.1. macOS not tried
+- [x] 3.6 Commit the group with `/ka:commit` once `scripts/test-window-title.sh` passes. This commit carries the change's artifacts
+
+## 4. The hub reads and gives the pages (server)
+
+- [ ] 4.1 Delegate this group to `ka-developer`: layer `server`, tasks 4.2 to 4.7, `design.md` (D2 and D4) and the spec delta `task-agent-reply`
+- [ ] 4.2 Capture the screens of a question with an earlier answer, of ticks, of a given text and of the step that confirms, in Claude Code, Antigravity and Copilot CLI (this one with a local model, and also its pages of a text and of a number, with and without a proposed answer), with an isolated tmux, as fixtures under `server/src/fixtures/`. Verify that each is read by a test
+- [ ] 4.3 The published list and its match with the screen, test-first: marks, wrapped texts, the field's row, two equal pages, a stale list, a value that is not the expected JSON, and in Copilot CLI the name in brackets, the page's own text and a page with no options. Verify with `server/src/answers.test.ts`
+- [ ] 4.4 `pages` in `GET /api/tasks/questions`, test-first, with one tmux command per pane as today. Verify with `server/src/task-replies.test.ts`
+- [ ] 4.5 `POST /api/tasks/:id/answers`, test-first: from any page, with `null`, a page gone past, a stop half way and again, a field with the same text and with another, the lock, the step that confirms and Antigravity's last answer. Verify with `task-replies.test.ts` and `answers.test.ts`
+- [ ] 4.6 The same route in Copilot CLI, test-first: `Tab` and `BTab`, an answer under the cursor told from none, a page with no options, a proposed answer replaced and another text respected, and the last answer sent only after every other page was seen with its own. Verify with `answers.test.ts` and `agent-copilot.test.ts`
+- [ ] 4.7 Audit the producers and consumers of `TaskQuestion` and of `@agent_questions` and write the list under this task
+- [ ] 4.8 Commit the group with `/ka:commit` once the tests it touched pass
+
+## 5. The pages on the board (web)
+
+- [ ] 5.1 Delegate this group to `ka-developer`: layers `web` and `server` (`shared/`, for the logic with a test), tasks 5.2 to 5.4, `design.md` (D3 and D5) and the spec delta `task-agent-reply`
+- [ ] 5.2 The answers of the pages, the page in sight, the next one with no answer and how many are left, as functions of `shared/`, test-first. Verify with their test in `server/src/`
+- [ ] 5.3 The pages on the card and the detail: arrows, number and name, marks, text, «Enviar» with what is left, a page answered in the window, a page with only its text box, a proposed answer and what the agent says of them all. Verify with `pnpm --filter web typecheck` and in 6.1
+- [ ] 5.4 The drafts: they stay with the panel open, start empty with other questions, and a text whose questions are gone shows as unsent. Verify in 6.1
+- [ ] 5.5 Commit the group with `/ka:commit` once the tests it touched and the typecheck of `web` pass
+
+## 6. Check with real agents
+
+- [ ] 6.1 With a hub and a tmux of its own and the kit of the branch, a real Claude Code, a real Antigravity and a real Copilot CLI (with a local model) that ask three questions: every scenario of the delta, at 1280 px and at 360 px, with a wide window and one of 48 columns and 15 rows. Write the result under this task
+- [ ] 6.2 The same hub with the released kit: one question after another, as today. Write the result under this task
+- [ ] 6.3 Fix what they show, test-first where it is logic, and commit with `/ka:commit` once the tests touched pass; with nothing to fix, say so here
+
+## 7. Run tests, typecheck and lint
+<!-- ka-step: 4 -->
+
+- [ ] 7.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify they pass
+- [ ] 7.2 Run `pnpm --filter web typecheck` and verify it passes
+- [ ] 7.3 Run the host-kit test command of the rule and verify it passes
+- [ ] 7.4 Run `ka pr-check --before-review` and fix every failure
+
+## 8. Update the documentation and the changelog
+<!-- ka-step: 5 -->
+
+- [ ] 8.1 With `/ka:update-docs`, add `@agent_questions` and the new route to the standards of `host-kit`, `server` and `web`
+- [ ] 8.2 Add the changelog entry with `/ka:changelog`
+- [ ] 8.3 Commit the group with `/ka:commit`
+
+## 9. Review loop
+<!-- ka-step: 6 -->
+
+- [ ] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [ ] 9.2 Run `/ka:adversarial-review question-pages`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+- [ ] 9.3 Open the pull request with `/ka:commit --pr`
+- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+
+## 10. Update the feature catalogue
+<!-- ka-step: 7 -->
+
+- [ ] 10.1 Run `/ka:update-features question-pages` and verify `ka features-check --strict` exits 0
+- [ ] 10.2 Run the test commands of `server` and `host-kit` and commit with `/ka:commit` once they pass
+
+## 11. Green E2E pipeline run
+<!-- ka-step: 8 -->
+
+- [ ] 11.1 The project has no E2E suite; this step does not apply
+
+## 12. Human review
+<!-- ka-step: 9 -->
+
+- [ ] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 12.2 Ask the owner who reviews the pull request and record the answer
+
+## 13. features-check before the archive
+<!-- ka-step: 10 -->
+
+- [ ] 13.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+
+## Workflow follow-up
+
+- After the approval: `openspec archive question-pages -y`, `ka pr-check --archived`, commit the archive moves, merge with squash, the harness feedback and the post-merge actions.
+- The machines get the pages once their kit is updated from the panel: tell the owner.

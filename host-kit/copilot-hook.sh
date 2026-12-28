@@ -13,8 +13,9 @@
 #                     ventana (prompt), que Copilot no acepta en UserPromptSubmit
 #   UserPromptSubmit  state busy (🔨); no el verbo prompt, que se llevaría la instrucción del título:
 #                     Copilot lanza este hook a la vez que SessionStart y no lee su salida
-#   PreToolUse        tool pre; la pregunta de Copilot (AskUserQuestion) trae message en vez de
-#                     questions[0].question; el permiso que da el kit es {"permissionDecision":"allow"}
+#   PreToolUse        tool pre; la pregunta de Copilot (AskUserQuestion) trae message y un formulario
+#                     (requestedSchema) en vez de questions; el permiso que da el kit es
+#                     {"permissionDecision":"allow"}
 #   PostToolUse       tool post
 #   Notification      permission_prompt y elicitation_dialog: state attention (con sessionId en
 #                     vez de session_id); los demás tipos no cambian nada
@@ -72,6 +73,31 @@ last_message() {
         | last // "" | .[0:1000]' 2>/dev/null
 }
 
+# El AskUserQuestion de Copilot CLI como el de Claude Code: una pregunta por propiedad de
+# requestedSchema, en el orden en que las dibuja, con las etiquetas que se ven en pantalla (ninguna
+# en un campo de texto o de número) y, en default, las que propone o el texto del campo. message se
+# conserva: es lo que dice el aviso. Sin formulario, la pregunta es message.
+QUESTIONS='
+    def shown: .title // .const | tostring;
+    def choices:
+        if .type == "boolean" then [{const: true, title: "Yes"}, {const: false, title: "No"}]
+        else (if .type == "array" then .items // {} else . end)
+            | if .enum then (.enumNames // []) as $names | [.enum | to_entries[] | {const: .value, title: ($names[.key] // .value)}]
+              else .oneOf // .anyOf // [] end
+        end;
+    def question($key):
+        choices as $choices
+        | (.title // $key) as $name
+        | [.default | if type == "array" then .[] else . end | select(. != null and . != "") | . as $value
+            | if $choices == [] then tostring else $choices[] | select(.const == $value) | shown end] as $default
+        | {header: $name, question: (.description // $name), multiSelect: (.type == "array"),
+           options: [$choices[] | {label: shown}]}
+          + (if $default == [] then {} else {default: $default} end);
+    if .tool_name == "AskUserQuestion" and (.tool_input.questions | not) then
+        .tool_input |= {message, questions: ([.requestedSchema.properties // {} | to_entries[] | .key as $key | .value | question($key)]
+            as $form | if $form == [] then [{question: (.message // "")}] else $form end)}
+    else . end'
+
 case "$EVENT" in
     SessionStart)
         source="$(jq -r '.source // empty' <<< "$PAYLOAD")"
@@ -95,8 +121,7 @@ case "$EVENT" in
         verb "$NORMAL" state busy "$NAME" >/dev/null
         ;;
     PreToolUse|PostToolUse)
-        mapped="$(jq -c 'if .tool_name == "AskUserQuestion" and (.tool_input.questions | not)
-            then .tool_input = {questions: [{question: (.tool_input.message // "")}]} else . end' <<< "$NORMAL" 2>/dev/null)"
+        mapped="$(jq -c "$QUESTIONS" <<< "$NORMAL" 2>/dev/null)"
         [ -n "$mapped" ] || exit 0
         if [ "$EVENT" = PreToolUse ]; then
             out="$(verb "$mapped" tool pre "$NAME")"

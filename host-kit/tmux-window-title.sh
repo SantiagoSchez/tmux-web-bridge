@@ -74,6 +74,9 @@
 # a Claude cuando ese shell no tiene control de trabajos (zsh -c 'claude …'), y no se mueve
 # cuando Claude entra en un worktree. Vive y se va con @agent (el agente del panel, claude) y
 # @agent_session (el id de su conversación).
+# Las preguntas que un agente hace a la vez quedan en la opción @agent_questions del panel
+# mientras se espera la respuesta (questions_json), para que el hub las muestre como páginas:
+# cualquier otro estado, o que el agente se vaya, la quita.
 # Título de la ventana: una sesión nueva de Claude (startup o /clear) deja el panel pendiente
 # de título en $STATE_DIR/<panel>.title. Su primer prompt (prompt) le pide a Claude que
 # renombre su ventana con un resumen, salvo que la ventana tenga un nombre fijado a mano o
@@ -230,8 +233,9 @@ set_or_unset() {
     fi
 }
 
-# Un panel sin agente: sus tres opciones se van juntas.
+# Un panel sin agente: sus opciones se van juntas.
 unset_agent() {
+    tmux set-option -p -t "$1" -u @agent_questions 2>/dev/null
     tmux set-option -p -t "$1" -u @agent 2>/dev/null
     tmux set-option -p -t "$1" -u @agent_session 2>/dev/null
     tmux set-option -p -t "$1" -u @agent_cwd 2>/dev/null
@@ -378,7 +382,7 @@ notify_preview() {
     case "$state" in
         question)
             text="$(jq -r 'if .tool_name == "ExitPlanMode" then "Plan listo para revisar"
-                           else .tool_input.questions[0].question // empty end' <<< "$payload" 2>/dev/null)" ;;
+                           else .tool_input.message // .tool_input.questions[0].question // empty end' <<< "$payload" 2>/dev/null)" ;;
         attention)
             text="$(jq -r '.message // empty' <<< "$payload" 2>/dev/null)" ;;
         done)
@@ -488,6 +492,8 @@ write_state() {
     mkdir -p "$STATE_DIR"
     printf '%s\t%s\t%s\n' "$state" "$name" "$sid" > "$STATE_DIR/$pane"
     printf '%s\n' "$agent" > "$STATE_DIR/$pane.agent"
+    # Las preguntas publicadas (cmd_tool) solo valen mientras se espera su respuesta.
+    [ "$state" = question ] || tmux set-option -p -t "$pane" -u @agent_questions 2>/dev/null
 }
 
 # La carpeta de Claude, del cwd del JSON del hook: se guarda en <panel>.cwd y se publica en
@@ -751,10 +757,27 @@ allow_agent() {
         permissionDecisionReason: "tmux-web-bridge: a twb-agent.sh command in the form its help gives"}}'
 }
 
+# Las preguntas que un agente hace a la vez (JSON del hook), para @agent_questions: una línea de
+# JSON en ASCII, que ninguna locale cambia. Nada con una sola pregunta, que el servidor central lee
+# de la pantalla, ni sin jq, ni con más de 12 000 bytes (tmux rechaza una orden de más de 16 KB).
+# message y default solo los trae Copilot CLI (copilot-hook.sh). Un $ va escapado: tmux 3.4 le
+# pone una \ delante al imprimirlo, y el JSON dejaría de serlo.
+questions_json() {
+    local out bs='\'
+    command -v jq >/dev/null 2>&1 || return 0
+    out="$(jq -ac 'select(.tool_name == "AskUserQuestion" and (.tool_input.questions | length) > 1) | .tool_input
+        | {at: (now | floor), message, questions: [.questions[]
+            | {header, text: .question, options: [.options[]?.label], multiple: (.multiSelect == true), default}]}
+        | del(.. | nulls)' <<< "$PAYLOAD" 2>/dev/null)"
+    out="${out//\$/${bs}u0024}"
+    [ "${#out}" -gt 12000 ] || printf '%s' "$out"
+}
+
 # Claude usa una herramienta (hooks PreToolUse y PostToolUse de todas): está trabajando.
 # Cubre lo que no empieza con un mensaje tuyo (sigue solo tras una tarea en segundo plano,
 # un subagente o un /loop, o tras compactar) y la vuelta al trabajo tras aprobar un permiso,
-# que no tiene hook propio. AskUserQuestion y ExitPlanMode abren y cierran la pregunta 🙋.
+# que no tiene hook propio. AskUserQuestion y ExitPlanMode abren y cierran la pregunta 🙋, y
+# AskUserQuestion, con varias preguntas a la vez, las deja en @agent_questions.
 cmd_tool() {
     local phase="${1:-}" name="${2:-}" tool="" state="" since started
     [ -n "${TMUX_PANE:-}" ] || return 0
@@ -762,7 +785,11 @@ cmd_tool() {
     [[ "$PAYLOAD" =~ \"tool_name\"[[:space:]]*:[[:space:]]*\"([^\"]*)\" ]] && tool="${BASH_REMATCH[1]}"
     case "$tool" in
         AskUserQuestion|ExitPlanMode)
-            if [ "$phase" = "pre" ]; then cmd_state question "$name"; else cmd_state busy "$name"; fi
+            if [ "$phase" = "pre" ]; then
+                # Antes que el estado: quien vea el panel en 🙋 ya las encuentra.
+                set_or_unset "$TMUX_PANE" @agent_questions "$(questions_json)"
+                cmd_state question "$name"
+            else cmd_state busy "$name"; fi
             return 0 ;;
     esac
     [ -f "$STATE_DIR/$TMUX_PANE" ] && IFS=$'\t' read -r state _ < "$STATE_DIR/$TMUX_PANE"

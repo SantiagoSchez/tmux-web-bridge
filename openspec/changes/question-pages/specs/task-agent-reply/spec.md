@@ -1,0 +1,293 @@
+## ADDED Requirements
+
+### Requirement: Several questions asked at once show as pages
+
+When the agent of a task asks several questions at once and its machine says which, the card and the detail SHALL show them all as pages, one in sight, with its number, how many there are, its name when the agent gives one, and an arrow to the previous and to the next. The owner SHALL be able to see any page without answering the others. The first one in sight SHALL be the first with no answer. What the agent says of them all SHALL show over every page.
+
+#### Scenario: Reading them all before answering
+
+- **GIVEN** a task whose Claude asks three questions at once, none answered
+- **WHEN** the owner presses the arrow to the next page twice
+- **THEN** the card shows «1/3», «2/3» and «3/3» in turn, each with its question and its options
+- **AND** nothing is typed in the window
+
+#### Scenario: The ends
+
+- **GIVEN** the first of three pages
+- **WHEN** the owner looks at the arrows
+- **THEN** the one to the previous page is disabled, as is the one to the next on the third
+
+#### Scenario: Antigravity
+
+- **GIVEN** a task whose Antigravity asks two questions at once
+- **WHEN** the owner looks at the card
+- **THEN** it shows «1/2» and the arrows, with no name
+
+#### Scenario: Copilot CLI
+
+- **GIVEN** a task whose Copilot CLI asks at once, under «¿Cómo montamos el informe?», for its «Base» and its «Extras»
+- **WHEN** the owner looks at the card and goes to the next page
+- **THEN** it shows «1/2 · Base» and «2/2 · Extras», each with its question and its options, and «¿Cómo montamos el informe?» over both
+
+#### Scenario: One question
+
+- **GIVEN** a task whose Claude asks one question
+- **WHEN** the owner looks at the card
+- **THEN** it shows no pages, and an option answers with one press
+
+### Requirement: The answer of a page can be changed until all are sent
+
+Pressing an option of a page that takes one answer SHALL mark it and show the next page with no answer, if there is one, and SHALL type nothing in the window. Any page SHALL take another answer until «Enviar» is pressed. A text written in a page SHALL be its answer, instead of the option of a page that takes one answer and besides those of a page that takes several.
+
+#### Scenario: Marking goes on
+
+- **GIVEN** three pages with no answer
+- **WHEN** the owner presses «PostgreSQL» on the first one
+- **THEN** the card shows the second one, and the window still shows the first question with no answer
+
+#### Scenario: Going back to change it
+
+- **GIVEN** three pages, the first one answered with «PostgreSQL»
+- **WHEN** the owner goes back to it
+- **THEN** «PostgreSQL» is marked, and pressing «SQLite» marks this one instead
+
+#### Scenario: A text instead of an option
+
+- **GIVEN** a page that takes one answer, with «PostgreSQL» marked
+- **WHEN** the owner presses «Otra respuesta…» and writes «MariaDB»
+- **THEN** «PostgreSQL» is no longer marked and the answer of the page is «MariaDB»
+
+#### Scenario: Several answers and a text
+
+- **GIVEN** a page that takes several answers
+- **WHEN** the owner ticks «Correo» and «Exportar» and writes «y también en PDF»
+- **THEN** the page stays in sight and its answer is the two options and the text
+
+### Requirement: A page starts with its text box or with what the agent proposes
+
+A page with no options SHALL show its text box at once. An answer the agent proposes SHALL be the one of its page from the start, unless the page was answered in the window.
+
+#### Scenario: A page that asks for a text
+
+- **GIVEN** a task whose Copilot CLI asks at once for a database and for the name of the report
+- **WHEN** the owner goes to the second page
+- **THEN** it shows its question and a text box, with no options and no «Otra respuesta…», and what is written there is its answer
+
+#### Scenario: An answer the agent proposes
+
+- **GIVEN** a task whose Copilot CLI asks two questions at once and proposes «SQLite» for the first one
+- **WHEN** the owner looks at the card
+- **THEN** the page in sight is the second one, and «SQLite» is marked on the first, where another can be marked instead
+
+### Requirement: The answers of the pages are sent together
+
+The pages SHALL have one «Enviar», which gives the agent the answer of every page and confirms them with nothing else to press. It SHALL be disabled while a page has no answer, saying how many are left. While the answers are given, the pages SHALL be disabled.
+
+#### Scenario: Three answers
+
+- **GIVEN** three pages answered with «SQLite», «Correo» and «Exportar», and «Nube»
+- **WHEN** the owner presses «Enviar»
+- **THEN** Claude Code goes on with those answers, and the card says that it works without showing the step that confirms them
+
+#### Scenario: One left
+
+- **GIVEN** three pages, the second one with no answer
+- **WHEN** the owner looks at the third one, already answered
+- **THEN** «Enviar» is disabled and the card says that one question is left
+
+#### Scenario: Antigravity sends with the last one
+
+- **GIVEN** a task whose Antigravity asks two questions at once, both answered on the card
+- **WHEN** the owner presses «Enviar»
+- **THEN** Antigravity gets both answers and goes on
+
+#### Scenario: Copilot CLI gets options and texts
+
+- **GIVEN** a task whose Copilot CLI asks at once for a database, some extras and a number of copies, proposing 2, all answered on the card, the last one with «3»
+- **WHEN** the owner presses «Enviar»
+- **THEN** Copilot CLI goes on with the three answers, «3» instead of the 2 it proposed
+
+#### Scenario: Nothing answered on the first page of the window
+
+- **GIVEN** a window whose Claude shows the third question, the owner having moved there with its arrows
+- **WHEN** the three answers are sent from the card
+- **THEN** each question gets its own answer
+
+### Requirement: What is answered in the window counts
+
+A page answered in the window and not on the board SHALL show that it was answered there and SHALL not hold «Enviar». Unless the owner answers it on the board too, the agent SHALL keep the answer it has. A question the owner went past in the window without answering SHALL never be confirmed without an answer.
+
+#### Scenario: The first one, in the terminal
+
+- **GIVEN** three pages, the first question answered in the terminal
+- **WHEN** the owner answers the other two on the card and presses «Enviar»
+- **THEN** the agent gets the answer of the terminal for the first one and those of the card for the others
+
+#### Scenario: All of them, in the terminal
+
+- **GIVEN** three questions answered in the terminal, whose Claude shows the step that confirms them
+- **WHEN** the owner looks at the card
+- **THEN** the three pages say that they were answered in the window and «Enviar» confirms them
+
+#### Scenario: One gone past
+
+- **GIVEN** a window whose owner went past the first question with no answer
+- **WHEN** the owner answers the other two on the card and presses «Enviar»
+- **THEN** the agent does not go on, and the card shows the first page and says that it has no answer
+
+#### Scenario: One gone past in Copilot CLI
+
+- **GIVEN** a window whose Copilot CLI shows the second of two questions, its owner having gone past the first one with no answer, its cursor on the first option
+- **WHEN** the owner answers the second on the card and presses «Enviar»
+- **THEN** Copilot CLI does not go on without the first answer, and the card shows the first page and says that it has none
+
+### Requirement: The answers of the pages stay until the agent takes them
+
+The answers marked and the texts written in the pages SHALL stay while the panel is open, whatever the owner opens or closes meanwhile, and SHALL be only for those questions: the next ones SHALL start with none. When the hub cannot give them all, it SHALL confirm nothing, the pages SHALL keep every answer, and the panel SHALL say so and offer the window. Sending again SHALL leave the agent with the answers of the pages.
+
+#### Scenario: Closing the board
+
+- **GIVEN** two of three pages answered
+- **WHEN** the owner opens another window and comes back to the board
+- **THEN** the two answers are still marked and the page in sight is the third
+
+#### Scenario: Stopped half way
+
+- **GIVEN** three pages answered, whose agent takes the first answer and then does not draw the next question in time
+- **WHEN** the owner presses «Enviar»
+- **THEN** the panel says that the answers could not be given, and the three stay marked
+- **AND** «Enviar», pressed again once the agent draws, gives the three
+
+#### Scenario: Something else written in the window
+
+- **GIVEN** three pages of Copilot CLI answered on the card, the second one a text, in whose field the owner has written another text in the terminal
+- **WHEN** the owner presses «Enviar»
+- **THEN** nothing is confirmed, the text of the window stays, and the panel says that there is something written there
+
+#### Scenario: Other questions
+
+- **GIVEN** two of three pages answered on the card, whose questions the owner declines in the terminal
+- **WHEN** the agent asks other three questions
+- **THEN** their pages have no answer
+
+#### Scenario: A text whose questions are gone
+
+- **GIVEN** a text written in a page, whose questions were answered in the terminal
+- **WHEN** the owner looks at the card
+- **THEN** the text is there as «Tu respuesta sin enviar», to copy, send or discard
+
+#### Scenario: The same questions again
+
+- **GIVEN** three questions answered from the board
+- **WHEN** the agent asks the same three again
+- **THEN** their pages have no answer
+
+### Requirement: Questions the hub cannot list are answered one by one
+
+When the machine does not say which questions the agent asks at once, or the agent's screen shows none of them, the task SHALL show the one the agent shows now and, after each answer, the next one. When the agent ends by asking to confirm them all, the task SHALL show that step too; an agent with no such step gets the answers with the last one.
+
+#### Scenario: A machine with an older kit
+
+- **GIVEN** a machine whose kit does not say the questions, and a task there whose Claude asks two at once
+- **WHEN** the owner answers the first one on the card
+- **THEN** the card shows the second one and, once it is answered, the options to submit the answers or to cancel
+
+#### Scenario: An older kit and an agent that asks for no confirmation
+
+- **GIVEN** that same machine and a task whose Antigravity asks two questions at once
+- **WHEN** the owner answers the second one on the card
+- **THEN** Antigravity gets both answers, and the card says that it works
+
+#### Scenario: Questions too long to be said
+
+- **GIVEN** an agent that asks four questions at once whose texts are longer than what the machine can say of them
+- **WHEN** the owner looks at the card
+- **THEN** it shows the question on the agent's screen, with no pages
+
+## MODIFIED Requirements
+
+### Requirement: A question with one answer takes an option with one press
+
+Pressing an option of a question that takes one answer and shows with no pages, or of a permission, SHALL give that answer to the agent as if the owner had chosen it in the terminal. While the answer is being given, the options SHALL be disabled.
+
+#### Scenario: Choosing
+
+- **GIVEN** a card with the options «PostgreSQL» and «SQLite»
+- **WHEN** the owner presses «SQLite»
+- **THEN** the agent takes «SQLite» as the answer and goes on, and the card says that it works
+
+#### Scenario: An agent that chooses with the arrows
+
+- **GIVEN** a task of Copilot CLI that asks a question, whose menu takes the arrows and Enter
+- **WHEN** the owner presses its third option
+- **THEN** Copilot CLI takes the third option
+
+#### Scenario: The pane in copy mode when choosing
+
+- **GIVEN** a card with a question, whose pane is in tmux's copy mode
+- **WHEN** the owner presses an option
+- **THEN** nothing is typed and the panel says that the window cannot take it now
+
+#### Scenario: Refusing a permission
+
+- **GIVEN** a card with a permission
+- **WHEN** the owner presses the option that refuses it
+- **THEN** the command does not run
+
+### Requirement: A question with several answers is sent with a button
+
+A question that takes several answers SHALL show its options as checkboxes, ticked as they are in the terminal, and, when it shows with no pages, an «Enviar» button, disabled with nothing ticked and no text. The hub SHALL give the agent exactly the options ticked when the owner pressed «Enviar».
+
+#### Scenario: Two of four
+
+- **GIVEN** a question with four options, none ticked
+- **WHEN** the owner ticks the first and the third and presses «Enviar»
+- **THEN** the agent receives the first and the third, and neither of the others
+
+#### Scenario: One already ticked in the terminal
+
+- **GIVEN** a question whose second option was ticked in the terminal, and shows ticked on the card
+- **WHEN** the owner unticks it, ticks the first and presses «Enviar»
+- **THEN** the agent receives the first only
+
+### Requirement: A question takes a free answer
+
+When the agent's question has a field for the owner's own words, the card and the detail SHALL offer «Otra respuesta…», which opens a text box with «Cancelar» and, when the question shows with no pages, «Responder». The text SHALL reach the agent's field whole, without the blank space around it, line breaks included when its field takes them and as spaces when it does not. A permission SHALL offer no free answer, and neither SHALL a question whose field the hub does not recognise.
+
+#### Scenario: An answer in the owner's words
+
+- **GIVEN** a question of Claude Code with two options
+- **WHEN** the owner presses «Otra respuesta…», writes «MariaDB, como en producción» and presses «Responder»
+- **THEN** Claude Code takes «MariaDB, como en producción» as the answer
+
+#### Scenario: The agent's cursor on an empty field
+
+- **GIVEN** a question of Claude Code whose empty field shows its cursor drawn over the first letter of the field's placeholder
+- **WHEN** the owner sends a free answer
+- **THEN** the hub takes the field as empty, and Claude Code gets that answer
+
+#### Scenario: With options ticked
+
+- **GIVEN** a question that takes several answers and has a field for the owner's words
+- **WHEN** the owner ticks the first option, writes «y también los tests» and presses «Enviar»
+- **THEN** the agent receives the first option and that text
+
+#### Scenario: A permission
+
+- **GIVEN** a card with a permission
+- **WHEN** the owner looks at it
+- **THEN** it offers its options and no «Otra respuesta…»
+
+#### Scenario: A field the hub does not recognise
+
+- **GIVEN** a version of an agent that draws its field in a way the hub does not know
+- **WHEN** it asks a question
+- **THEN** the card offers the options, no «Otra respuesta…», and «Ver ventana»
+
+## REMOVED Requirements
+
+### Requirement: Several questions in a row are answered one by one
+
+**Reason**: Several questions asked at once now show as pages and are answered together.
+
+**Migration**: «Questions the hub cannot list are answered one by one» keeps it for the machines and agents that do not say their questions.

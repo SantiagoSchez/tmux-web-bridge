@@ -169,6 +169,9 @@ ko() { printf '\033[31m✗\033[0m %s\n' "$1"; FAILS=$((FAILS + 1)); }
 expect() {  # descripción salida patrón
     if printf '%s' "$2" | grep -qE "$3"; then ok "$1"; else ko "$1 — salió: $2"; fi
 }
+same() {  # descripción salida esperada
+    if [ "$2" = "$3" ]; then ok "$1"; else ko "$1 — salió: $(printf '%q' "$2")"; fi
+}
 
 # ------------------------------------------------------------ escenario
 # Un tmux nuevo por caso: la sesión main con dos ventanas; el panel que avisa es el de la 0.
@@ -2415,6 +2418,205 @@ chmod u+w "$kit_state"
 wait_until agy_unmarked || true
 expect "…el vigilante lo vuelve a intentar y quita la marca" "$(agent_options)|$(agy_state)" '^[|][|][|]sin estado$'
 
+# ------------------------------------------------------------ preguntas hechas a la vez
+# Varias preguntas a la vez quedan en @agent_questions del panel, que el servidor central lee con
+# su pantalla: una línea de JSON en ASCII. Se va con cualquier otro cambio de estado.
+questions() { pane_option @agent_questions; }
+asked() { questions | jq -c "${1:-del(.at)}" 2>/dev/null || echo 'no es JSON'; }
+listed() { [ -n "$(questions)" ] && echo lista || echo nada; }
+claude_ask() {  # tool_input: el PreToolUse de AskUserQuestion de Claude Code
+    jq -nc --argjson input "$1" --arg cwd "$CWD_A" '{session_id: "s1", cwd: $cwd, tool_name: "AskUserQuestion", tool_input: $input}' |
+        hook tool pre prueba >/dev/null
+}
+claude_answered() {
+    jq -nc --arg cwd "$CWD_A" '{session_id: "s1", cwd: $cwd, tool_name: "AskUserQuestion"}' | hook tool post prueba >/dev/null
+}
+copilot_ask() {  # tool_input [evento]
+    copilot_hook "${2:-PreToolUse}" "$(copilot_event PreToolUse | jq -c --argjson input "$1" '. + {tool_name: "AskUserQuestion", tool_input: $input}')"
+}
+THREE='{"questions":[
+  {"header":"Base","question":"¿Qué base de datos?","multiSelect":false,"options":[{"label":"PostgreSQL","description":"La de siempre"},{"label":"SQLite"}]},
+  {"header":"Extras","question":"¿Qué extras?","multiSelect":true,"options":[{"label":"Correo"},{"label":"Exportar"}]},
+  {"header":"Sitio","question":"¿Dónde se aloja?","multiSelect":false,"options":[{"label":"Nube"},{"label":"Local"}]}]}'
+ONE='{"questions":[{"header":"Base","question":"¿Qué base de datos?","multiSelect":false,"options":[{"label":"PostgreSQL"},{"label":"SQLite"}]}]}'
+
+echo "Claude Code hace tres preguntas a la vez, la segunda de varias respuestas"
+new_server
+before="$("$REAL_DATE" +%s)"
+claude_ask "$THREE"
+after="$("$REAL_DATE" +%s)"
+same "…@agent_questions lleva las tres en orden, con sus opciones y sin las descripciones" "$(asked)" \
+    '{"questions":[{"header":"Base","text":"¿Qué base de datos?","options":["PostgreSQL","SQLite"],"multiple":false},{"header":"Extras","text":"¿Qué extras?","options":["Correo","Exportar"],"multiple":true},{"header":"Sitio","text":"¿Dónde se aloja?","options":["Nube","Local"],"multiple":false}]}'
+same "…con cuándo se preguntaron" "$(asked ".at >= $before and .at <= $after")" true
+same "…en una sola línea de ASCII" "$(questions | wc -l | tr -d ' ')|$(questions | LC_ALL=C grep -c '[^ -~]')" '1|0'
+same "…y el panel queda con la pregunta" "$(agy_state)|$(agy_icon)" 'question|🙋'
+
+echo "Las preguntas se contestan y Claude sigue"
+was="$(listed)"
+claude_answered
+same "…el panel no tiene @agent_questions y vuelve a 🔨" "$was|$(listed)|$(agy_icon)" 'lista|nada|🔨'
+
+echo "Claude Code hace una sola pregunta"
+new_server
+avisos_antes="$(hub_lines)"
+claude_ask "$ONE"
+wait_notice "$avisos_antes"
+same "…sin @agent_questions, con el estado y el aviso de cualquier pregunta" "$(listed)|$(agy_state)|$(last_notice)" \
+    'nada|question|question|¿Qué base de datos?'
+claude_ask "$THREE"
+was="$(listed)"
+claude_ask "$ONE"
+same "…y una sola después de varias quita las de antes" "$was|$(listed)|$(agy_state)" 'lista|nada|question'
+
+echo "Mientras la pregunta espera, otras cosas que no cambian el estado"
+new_server
+claude_ask "$THREE"
+printf '{"session_id":"s1","cwd":"%s","message":"Claude needs your permission"}' "$CWD_A" | hook state attention prueba
+same "…la Notification de la propia pregunta deja la lista" "$(listed)|$(agy_state)" 'lista|question'
+for phase in pre post; do
+    printf '{"session_id":"s1","cwd":"%s","agent_id":"a0123456789abcdef","agent_type":"Explore","tool_name":"Read"}' "$CWD_A" |
+        hook tool "$phase" prueba
+done
+printf '{"session_id":"s1","cwd":"%s","tool_name":"Bash","duration_ms":5}' "$CWD_A" | hook tool post prueba
+same "…y las herramientas de un subagente o en paralelo, también" "$(listed)|$(agy_state)" 'lista|question'
+
+# Lo que cambia el estado o quita el agente del panel se lleva la lista, sin que llegue la
+# respuesta (un Esc no corre ningún hook).
+after_list() {  # descripción orden...: pide tres preguntas y la orden quita la lista
+    local desc="$1" was
+    shift
+    new_server    # nunca en una subshell: el siguiente espera a que muera el servidor de este
+    claude_ask "$THREE"
+    was="$(listed)"
+    "$@" >/dev/null 2>&1
+    same "$desc" "$was|$(listed)" 'lista|nada'
+}
+plan_review() { printf '{"session_id":"s1","cwd":"%s","tool_name":"ExitPlanMode"}' "$CWD_A" | hook tool pre prueba; }
+turn_end() { printf '%s' "$STOP_DONE" | hook state done prueba; }
+next_prompt() { printf '{"session_id":"s1","cwd":"%s","prompt":"sigue"}' "$CWD_A" | hook prompt prueba; }
+next_session() { printf '{"session_id":"s2","cwd":"%s","source":"startup"}' "$CWD_A" | hook start prueba; }
+echo "Algo cambia el estado del panel sin que la pregunta se conteste"
+after_list "…un ExitPlanMode quita la lista" plan_review
+after_list "…el fin del turno, también" turn_end
+after_list "…un mensaje tuyo, también" next_prompt
+after_list "…una sesión nueva en el panel, también" next_session
+after_list "…SessionEnd (clear), también" hook clear
+new_server
+tm set-option -p -t "$PANE" @agent_questions '{"at":1,"questions":[]}'
+hook refresh </dev/null
+same "…y un panel sin agente no se queda con una lista de antes" "$(listed)" nada
+
+echo "Unas preguntas que tmux no admite en una opción"
+long_list() {  # carácter veces: dos preguntas, la primera con un texto así de largo
+    jq -nc --arg c "$1" --argjson n "$2" '{questions: [{question: ([range($n) | $c] | join("")), options: [{label: "Sí"}]}, {question: "¿Seguro?", options: [{label: "Sí"}]}]}'
+}
+new_server
+claude_ask "$(long_list a 11500)"
+same "…por debajo de 12 000 bytes se publican" "$(asked '.questions[0].text | length')" 11500
+was="$(listed)"
+claude_ask "$(long_list a 12000)"
+same "…por encima no, y el panel muestra la pregunta" "$was|$(listed)|$(agy_state)|$(agy_icon)" 'lista|nada|question|🙋'
+claude_ask "$THREE"
+was="$(listed)"
+claude_ask "$(long_list ñ 2100)"
+same "…contados como van en ASCII, seis bytes por cada ñ" "$was|$(listed)|$(agy_state)" 'lista|nada|question'
+
+echo "Un texto con lo que tmux o la shell podrían leer"
+ODD_TEXT="-t #{pane_id} #(touch $T/marca) \"comillas\" 'simples' \\ barra \$HOME \${x} 100% y"$'\n'"otra línea;"
+new_server
+claude_ask "$(jq -nc --arg t "$ODD_TEXT" '{questions: [{header: "-h;", question: $t, options: [{label: "-n"}, {label: "#{session_name};"}]}, {question: $t, options: []}]}')"
+same "…llega entero a la opción" "$(asked '.questions[0].text')" "$(jq -nc --arg t "$ODD_TEXT" '$t')"
+same "…y sus opciones también" "$(asked '[.questions[0].header, .questions[0].options[]]')" '["-h;","-n","#{session_name};"]'
+same "…y lo que tmux imprime al leerla en un formato es el mismo JSON" \
+    "$(tm display-message -p -t "$PANE" '#{@agent_questions}' | jq -c '.questions[0].text' 2>/dev/null || echo 'no es JSON')" \
+    "$(jq -nc --arg t "$ODD_TEXT" '$t')"
+same "…sin ejecutar nada" "$([ -e "$T/marca" ] && echo ejecutó || echo nada)" nada
+same "…y sin un «\$» suelto, al que tmux 3.4 pondría una \\ delante" "$(questions | grep -c '\$')" 0
+
+echo "agy hace dos preguntas a la vez"
+AGY_TWO='{"questions":[{"is_multi_select":false,"options":["Red","Blue"],"question":"Do you prefer red or blue?"},{"is_multi_select":true,"options":["Cats","Dogs"],"question":"Which pets?"}]}'
+AGY_LISTED='{"questions":[{"text":"Do you prefer red or blue?","options":["Red","Blue"],"multiple":false},{"text":"Which pets?","options":["Cats","Dogs"],"multiple":true}]}'
+new_agy
+agy_line "$(agy_status idle)"
+avisos_antes="$(hub_lines)"
+pre_agy ask_question "$AGY_TWO"
+wait_notice "$avisos_antes"
+same "…@agent_questions lleva las dos, sin nombre" "$(asked)" "$AGY_LISTED"
+same "…y el aviso es el de siempre, con la primera" "$(last_notice)" 'question|Do you prefer red or blue?'
+was="$(listed)"
+agy_hook PostToolUse "$(agy_tool PostToolUse ask_question "$AGY_TWO")"
+same "…al contestarlas se van" "$was|$(listed)|$(agy_state)" 'lista|nada|busy'
+with_jq16 pre_agy ask_question "$AGY_TWO"
+same "…y con jq 1.6 llegan igual" "$(asked)" "$AGY_LISTED"
+
+echo "Copilot CLI pide a la vez una base de datos, los extras de un informe y su nombre"
+COPILOT_FORM='{"message":"¿Cómo montamos el informe?","requestedSchema":{"type":"object","properties":{
+  "base":{"type":"string","title":"Base","description":"¿Qué base de datos?","enum":["PostgreSQL","SQLite","MySQL"]},
+  "extras":{"type":"array","title":"Extras","description":"¿Qué extras?","items":{"type":"string","enum":["Correo","Exportar","Avisos"]}},
+  "nombre":{"type":"string","title":"Nombre","description":"¿Cómo se llama?"}},
+  "required":["base","extras","nombre"]}}'
+new_copilot
+copilot_hook SessionStart "$(copilot_event SessionStart '. + {source: "new"}')"
+avisos_antes="$(hub_lines)"
+copilot_ask "$COPILOT_FORM"
+wait_notice "$avisos_antes"
+same "…@agent_questions lleva las tres en orden, la tercera sin opciones, y lo que dice de ellas" "$(asked)" \
+    '{"message":"¿Cómo montamos el informe?","questions":[{"header":"Base","text":"¿Qué base de datos?","options":["PostgreSQL","SQLite","MySQL"],"multiple":false},{"header":"Extras","text":"¿Qué extras?","options":["Correo","Exportar","Avisos"],"multiple":true},{"header":"Nombre","text":"¿Cómo se llama?","options":[],"multiple":false}]}'
+same "…el aviso dice lo de todas" "$(last_notice)" 'question|¿Cómo montamos el informe?'
+was="$(listed)"
+copilot_ask "$COPILOT_FORM" PostToolUse
+same "…al contestarlas se van" "$was|$(listed)|$(agy_state)" 'lista|nada|busy'
+
+echo "Copilot CLI pide cada tipo de dato que sabe pedir"
+COPILOT_TYPES='{"message":"Segunda tanda","requestedSchema":{"properties":{
+  "base":{"type":"string","title":"Base","description":"¿Qué base?","oneOf":[{"const":"pg","title":"PostgreSQL grande"},{"const":"sq","title":"SQLite"}]},
+  "zona":{"type":"string","description":"¿Qué zona?","enum":["n","s"],"enumNames":["Norte","Sur"]},
+  "sino":{"type":"boolean","title":"Avisar","description":"¿Avisamos?"},
+  "libre":{"type":"string","title":"Nombre"},
+  "num":{"type":"integer","title":"Copias","description":"¿Cuántas?"},
+  "ancho":{"type":"number","title":"Ancho","description":"¿Cuánto mide?"},
+  "varios":{"type":"array","items":{"anyOf":[{"const":"a","title":"Alfa"},{"const":"b","title":"Beta"}]}}}}}'
+TYPES_LISTED='{"message":"Segunda tanda","questions":[{"header":"Base","text":"¿Qué base?","options":["PostgreSQL grande","SQLite"],"multiple":false},{"header":"zona","text":"¿Qué zona?","options":["Norte","Sur"],"multiple":false},{"header":"Avisar","text":"¿Avisamos?","options":["Yes","No"],"multiple":false},{"header":"Nombre","text":"Nombre","options":[],"multiple":false},{"header":"Copias","text":"¿Cuántas?","options":[],"multiple":false},{"header":"Ancho","text":"¿Cuánto mide?","options":[],"multiple":false},{"header":"varios","text":"varios","options":["Alfa","Beta"],"multiple":true}]}'
+new_copilot
+copilot_ask "$COPILOT_TYPES"
+same "…con las etiquetas de la pantalla, en su orden" "$(asked)" "$TYPES_LISTED"
+with_jq16 copilot_ask "$COPILOT_TYPES"
+same "…y con jq 1.6 igual" "$(asked)" "$TYPES_LISTED"
+
+echo "Copilot CLI propone respuestas"
+new_copilot
+copilot_ask '{"message":"Dos","requestedSchema":{"properties":{
+  "region":{"type":"string","title":"Región","enum":["Norte","Sur"],"default":"Sur"},
+  "base":{"type":"string","title":"Base","enum":["PostgreSQL","SQLite"]}}}}'
+same "…la primera lleva la segunda opción propuesta y la segunda, ninguna" "$(asked '[.questions[].default]')" '[["Sur"],null]'
+COPILOT_DEFAULTS='{"message":"Datos","requestedSchema":{"properties":{
+  "nombre":{"type":"string","default":"Informe"},
+  "copias":{"type":"integer","default":2},
+  "fin":{"type":"boolean","default":false},
+  "ya":{"type":"boolean","default":true},
+  "extras":{"type":"array","items":{"enum":["Correo","Exportar","Avisos"]},"default":["Correo","Avisos"]},
+  "base":{"type":"string","oneOf":[{"const":"pg","title":"PostgreSQL"},{"const":"sq","title":"SQLite"}],"default":"sq"},
+  "zona":{"type":"string","enum":["n","s"],"enumNames":["Norte","Sur"],"default":"s"},
+  "vacio":{"type":"string","default":""},
+  "ajeno":{"type":"string","enum":["a"],"default":"z"}}}}'
+DEFAULTS_LISTED='[["Informe"],["2"],["No"],["Yes"],["Correo","Avisos"],["SQLite"],["Sur"],null,null]'
+copilot_ask "$COPILOT_DEFAULTS"
+same "…como las etiquetas que propone, o el texto de un campo" "$(asked '[.questions[].default]')" "$DEFAULTS_LISTED"
+with_jq16 copilot_ask "$COPILOT_DEFAULTS"
+same "…y con jq 1.6 igual" "$(asked '[.questions[].default]')" "$DEFAULTS_LISTED"
+
+echo "Copilot CLI hace una sola pregunta, con formulario o sin él"
+new_copilot
+avisos_antes="$(hub_lines)"
+copilot_ask '{"message":"¿Cómo lo llamamos?","requestedSchema":{"properties":{"nombre":{"type":"string","description":"El nombre del informe"}}}}'
+wait_notice "$avisos_antes"
+same "…con una propiedad, sin @agent_questions, y el aviso dice su message" "$(listed)|$(last_notice)" 'nada|question|¿Cómo lo llamamos?'
+new_copilot
+avisos_antes="$(hub_lines)"
+copilot_ask '{"message":"¿Qué color?","choices":["rojo","verde"]}'
+wait_notice "$avisos_antes"
+same "…sin requestedSchema, igual" "$(listed)|$(agy_state)|$(last_notice)" 'nada|question|question|¿Qué color?'
+
 # Copilot deniega una herramienta si su hook falla: sin jq, fuera de tmux o con una entrada rota,
 # el del kit responde {} y termina bien.
 echo "Copilot ejecuta un hook en una máquina sin jq, fuera de tmux o con una entrada rota"
@@ -2724,9 +2926,6 @@ ODD="$(mkdir -p "$T/odd" && cd "$T/odd" && pwd -P)"
 mkdir -p "$T/pasted"
 printf '#!/bin/sh\nprintf "%%s %%s" "$PWD" "$*"\n' > "$T/pasted/claude"
 chmod +x "$T/pasted/claude"
-same() {  # descripción salida esperada
-    if [ "$2" = "$3" ]; then ok "$1"; else ko "$1 — salió: $(printf '%q' "$2")"; fi
-}
 marks() { find "$T" -name marca | wc -l | tr -d ' '; }
 # La carpeta del panel, entera en PANE_DIR: $(…) le quitaría los saltos de línea del final de su
 # nombre. Con -u: sin él, un cliente sin locale UTF-8 recibe _ en vez de los tabuladores.

@@ -107,7 +107,8 @@ tool_payload() {
         | ({session_id: (.conversationId // ""), cwd: (.cwd // ""),
             tool_name: (if $n == "run_command" then "Bash" elif $n == "ask_question" then "AskUserQuestion" else $n end),
             tool_input: (if $n == "run_command" then {command: ($a.CommandLine // "")}
-                         elif $n == "ask_question" then {questions: [{question: ($a.questions[0].question // "")}]}
+                         elif $n == "ask_question" then {questions: [$a.questions[]? | {question: (.question // ""),
+                             multiSelect: (.is_multi_select == true), options: [.options[]? | {label: .}]}]}
                          else {} end)} | tojson),
            (($n | if . == "" then "tool" else . end)
             + (if ($a.toolSummary // "") != "" then ": " + $a.toolSummary else "" end)
