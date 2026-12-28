@@ -133,12 +133,14 @@
 - [x] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
   - at 8bf82e6d: deployed on the hub with the owner's yes, which answered with that commit; the three kit scripts of the branch copied to one machine for the trial, to put back at its end
   - at f3683f0f: not run, the owner asked to wait before deploying
-- [ ] 12.2 Ask the owner who reviews the pull request and record the answer
+  - at 86cb6d99: deployed on the hub at the owner's word, which answered with that commit; the three kit scripts are still those of the branch
+- [x] 12.2 Ask the owner who reviews the pull request and record the answer
+  - The owner tried it on the hub at 86cb6d99, sent three questions with one unanswered, and took it as good without a manual review
 
 ## 13. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 13.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+- [x] 13.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
 
 ## Workflow follow-up
 
