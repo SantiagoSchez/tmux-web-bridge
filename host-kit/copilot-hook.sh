@@ -16,7 +16,9 @@
 #   PreToolUse        tool pre; la pregunta de Copilot (AskUserQuestion) trae message y un formulario
 #                     (requestedSchema) en vez de questions; el permiso que da el kit es
 #                     {"permissionDecision":"allow"}
-#   PostToolUse       tool post
+#   PostToolUse       tool post; si el resultado de un formulario de varias preguntas trae una sola
+#                     respuesta, que Copilot CLI da sin el nombre de la suya, un additionalContext
+#                     que se lo dice al modelo
 #   Notification      permission_prompt y elicitation_dialog: state attention (con sessionId en
 #                     vez de session_id); los demás tipos no cambian nada
 #   Stop              state done con el último mensaje de Copilot, que no viene en el JSON: el
@@ -98,6 +100,22 @@ QUESTIONS='
             as $form | if $form == [] then [{question: (.message // "")}] else $form end)}
     else . end'
 
+# El aviso al modelo cuando de un formulario de varias preguntas le llega una sola respuesta, sin el
+# nombre de la suya: con dos o más, Copilot CLI escribe «User responded: <una>=…, <otra>=…», y con
+# una sola, solo su texto. Se piden dos nombres distintos porque ese texto puede empezar como uno.
+# No imprime nada con cualquier otro resultado.
+LONE_ANSWER='
+    "User responded: " as $head
+    | select(.tool_name == "AskUserQuestion")
+    | (.tool_input.requestedSchema.properties | objects | keys) as $names
+    | select(($names | length) > 1)
+    | (.tool_result.text_result_for_llm | strings | select(startswith($head)) | ltrimstr($head)) as $answer
+    | [$names[] as $name | select($answer | startswith($name + "=")) | $name] as $first
+    | [$names[] as $name | select($answer | contains(", " + $name + "=")) | $name] as $later
+    | select([$first[] as $one | $later[] | select(. != $one)] == [])
+    | {additionalContext: ("The form you asked had \($names | length) questions and only one of them was answered. "
+        + "Copilot CLI does not say which one: if the answer alone does not make it plain, ask the user.")}'
+
 case "$EVENT" in
     SessionStart)
         source="$(jq -r '.source // empty' <<< "$PAYLOAD")"
@@ -131,6 +149,8 @@ case "$EVENT" in
             fi
         else
             verb "$mapped" tool post "$NAME" >/dev/null
+            note="$(jq -c "$LONE_ANSWER" 2>/dev/null <<< "$PAYLOAD")"
+            [ -n "$note" ] && ANSWER="$note"
         fi
         ;;
     Notification)

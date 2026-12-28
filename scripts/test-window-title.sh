@@ -2617,6 +2617,84 @@ copilot_ask '{"message":"¿Qué color?","choices":["rojo","verde"]}'
 wait_notice "$avisos_antes"
 same "…sin requestedSchema, igual" "$(listed)|$(agy_state)|$(last_notice)" 'nada|question|question|¿Qué color?'
 
+# El resultado de un formulario es el texto que Copilot CLI da a su modelo (PostToolUse). Con una
+# sola respuesta de varias no dice de qué pregunta es: el hook lo avisa con additionalContext. Los
+# textos son los de Copilot CLI 1.0.129.
+LONE_FORM='{"message":"¿Cómo montamos el informe?","requestedSchema":{"type":"object","properties":{
+  "base":{"type":"string","title":"Base","enum":["PostgreSQL","SQLite"]},
+  "nota":{"type":"string","title":"Nota"},
+  "copias":{"type":"integer","title":"Copias"}}}}'
+SINGLE_FORM='{"message":"¿Qué área?","requestedSchema":{"type":"object","properties":{"area":{"type":"string","enum":["Ventas","Compras"]}}}}'
+# Nombres con caracteres que una expresión regular leería de otra forma.
+ODD_FORM='{"message":"Dos","requestedSchema":{"type":"object","properties":{"a.b (1)":{"type":"string"},"c*[2]":{"type":"string"}}}}'
+copilot_answered() {  # texto del resultado [tool_input] [filtro de jq]: el PostToolUse de un formulario
+    local payload
+    payload="$(copilot_event PostToolUse | jq -c --argjson input "${2:-$LONE_FORM}" --arg text "$1" \
+        '. + {hook_event_name: "PostToolUse", tool_use_id: "call_1", tool_name: "AskUserQuestion", tool_input: $input,
+              tool_result: {result_type: "success", text_result_for_llm: $text}}' | jq -c "${3:-.}")"
+    copilot_hook PostToolUse "$payload"
+}
+# Lo que imprime el hook: su código, las claves de su JSON y el aviso.
+printed() { printf '%s|%s' "$HOOK_CODE" "$(printf '%s' "$HOOK_OUT" | jq -r '"\(keys | join(","))|\(.additionalContext // "")"' 2>/dev/null || echo 'no es JSON')"; }
+noted() {  # descripción preguntas
+    expect "$1" "$(printed)" "^0[|]additionalContext[|].*had $2 questions.*only one of them was answered.*Copilot CLI does not say which"
+}
+silent() { same "$1" "$HOOK_CODE|$HOOK_OUT" '0|{}'; }
+
+echo "Copilot CLI da a su modelo una sola respuesta de varias, sin decir de qué pregunta"
+new_copilot
+copilot_answered 'User responded: 3'
+noted "…el hook avisa al modelo de que había 3 preguntas y solo se contestó una" 3
+with_jq16 copilot_answered 'User responded: 3'
+noted "…y con jq 1.6 también" 3
+copilot_answered 'User responded: base=x'
+noted "…un texto suelto que parece un nombre, también" 3
+with_jq16 copilot_answered 'User responded: base=x'
+noted "…y con jq 1.6" 3
+copilot_answered 'User responded: Correo, Avisos'
+noted "…dos casillas de una sola pregunta, también" 3
+with_jq16 copilot_answered 'User responded: Correo, Avisos'
+noted "…y con jq 1.6" 3
+copilot_answered 'User responded: base=x, base=y'
+noted "…un texto que repite un solo nombre, también" 3
+copilot_answered 'User responded: ver, copias=3'
+noted "…un texto que no empieza por un nombre, también" 3
+copilot_answered 'User responded: 3' "$ODD_FORM"
+noted "…con nombres raros, también" 2
+
+echo "Copilot CLI da a su modelo un resultado que no necesita aviso"
+new_copilot
+copilot_answered 'User responded: nota=(sin contestar), copias=3'
+silent "…dos respuestas con sus nombres: {}"
+with_jq16 copilot_answered 'User responded: nota=(sin contestar), copias=3'
+silent "…y con jq 1.6"
+copilot_answered 'User responded: base=PostgreSQL, copias=3'
+silent "…también con la primera pregunta: {}"
+copilot_answered 'User responded: a.b (1)=x, c*[2]=y' "$ODD_FORM"
+silent "…y con nombres raros: {}"
+copilot_answered 'User responded: Ventas' "$SINGLE_FORM"
+silent "…la respuesta de un formulario de una pregunta: {}"
+with_jq16 copilot_answered 'User responded: Ventas' "$SINGLE_FORM"
+silent "…y con jq 1.6"
+copilot_answered 'User accepted but provided no values.'
+silent "…enviado sin respuestas: {}"
+copilot_answered 'The user is not available to respond and will review your work later. Work autonomously and make good decisions.'
+silent "…rechazado: {}"
+copilot_answered 'User cancelled the request.'
+silent "…cancelado: {}"
+copilot_answered 'Output too large to read at once (29.3 KB). Saved to: /tmp/copilot-tool-output.txt'
+silent "…una salida que Copilot no da entera: {}"
+copilot_answered 'User responded: 3' '{"message":"¿Qué color?","choices":["rojo","verde"]}'
+silent "…una pregunta sin formulario: {}"
+copilot_answered 'User responded: 3' "$LONE_FORM" '.tool_name = "Bash"'
+silent "…otra herramienta: {}"
+copilot_answered 'User responded: 3' "$LONE_FORM" 'del(.tool_result)'
+silent "…un resultado que no llega: {}"
+copilot_answered 'User responded: 3' "$LONE_FORM" '.tool_result.text_result_for_llm = 3'
+silent "…un resultado que no es un texto: {}"
+copilot_answered 'User responded: 3' '{"requestedSchema":{"properties":"base"}}'
+silent "…un formulario roto: {}"
+
 # Copilot deniega una herramienta si su hook falla: sin jq, fuera de tmux o con una entrada rota,
 # el del kit responde {} y termina bien.
 echo "Copilot ejecuta un hook en una máquina sin jq, fuera de tmux o con una entrada rota"
