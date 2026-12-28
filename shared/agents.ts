@@ -162,6 +162,8 @@ export interface FreeAnswer {
   read(screen: string): FieldContent | null;
   /** The keys that send what the field holds, from the prompt read before it was opened. */
   submit(prompt: ChoicePrompt): KeyStep[];
+  /** The `send-keys` arguments that empty the open field: only where a page's «(sin contestar)» takes another answer. */
+  empty?: string[];
   /** While its field is open no option can be picked without losing what is written in it. */
   holdsTheMenu?: boolean;
 }
@@ -174,6 +176,8 @@ export interface MultipleAnswer {
   submit(prompt: ChoicePrompt): KeyStep[];
   /** The keys that keep what is left written in the field out of the answer, where it would go with it. */
   dropDraft?(prompt: ChoicePrompt): string[];
+  /** The keys that, from the open field, take off a text already given: they empty it, close it and untick its row. */
+  untickGiven?: KeyStep[];
 }
 
 /** A page of the questions an agent asks at once, as its screen shows it. */
@@ -188,6 +192,8 @@ export interface PageScreen {
   rows: { label: string; marked: boolean }[];
   /** Its row to answer in is there and reads as the agent's: a text for this page can be written in it. */
   writeIn?: boolean;
+  /** The text given in that row, where the row shows it: with the cursor off it. */
+  given?: string;
   /** The text box of a page with no options. */
   field?: FieldContent;
 }

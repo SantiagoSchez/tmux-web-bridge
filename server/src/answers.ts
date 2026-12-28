@@ -236,13 +236,28 @@ class Typing {
     });
   }
 
+  /** Takes the «(sin contestar)» given in its row off a question with several answers. Its field holding anything else is left. */
+  async untickNoAnswer(prompt: ChoicePrompt): Promise<ChoicePrompt> {
+    if (!whole(await this.open(prompt), NO_ANSWER)) throw new BoardError(DRAFT, 409, this.page);
+    await this.run(this.agent.multipleAnswer!.untickGiven!);
+    return this.shows(prompt, (now) => !now.freeRow?.checked);
+  }
+
   /**
    * Writes `text` in the question's field and submits it, once the field shows it. A field with another
    * text in it is left as it is; so is one that already holds it, unless it is that of a page (`typed`),
-   * which submits it.
+   * which submits it. In a page, «(sin contestar)» gives way to any other text.
    */
   async write(prompt: ChoicePrompt, text: string, typed?: PageTexts): Promise<void> {
-    const content = await this.open(prompt);
+    let content = await this.open(prompt);
+    const empty = typed && this.agent.freeAnswer!.empty;
+    if (empty && text !== NO_ANSWER && whole(content, NO_ANSWER)) {
+      await this.keys(empty);
+      content = await this.until(async () => {
+        const field = await this.field();
+        return field?.text === '' ? field : null;
+      });
+    }
     if (content.text !== '' && !(typed && holdsTyped(content, text, typed))) throw new BoardError(DRAFT, 409, this.page);
     if (content.text === '') {
       await pasteIntoPane(this.exec, this.pane, text, { submit: false });
@@ -437,12 +452,15 @@ class PageRun {
     return this.sees(i);
   }
 
-  /** The page with the row that shows the mark of its answer, or null when it has none. */
-  private async answered(i: number, page: PageScreen): Promise<{ page: PageScreen; row: number } | null> {
+  /**
+   * Looks for the row of a page that shows the mark of its answer: -1 for the text of its box, null when it
+   * has none. The look may move the cursor, so it hands back the page as it leaves it, to go on from.
+   */
+  private async answered(i: number, page: PageScreen): Promise<{ page: PageScreen; row: number | null }> {
     const marked = (now: PageScreen) => now.rows.findIndex((r) => r.marked);
-    if (!page.prompt) return page.field?.text ? { page, row: -1 } : null;
+    if (!page.prompt) return { page, row: page.field?.text ? -1 : null };
     if (marked(page) >= 0) return { page, row: marked(page) };
-    if (!this.pages.hidesCursorMark) return null;
+    if (!this.pages.hidesCursorMark) return { page, row: null };
     // No mark shows under the cursor: it is taken off its field, moved one row and put back.
     const typing = this.typing(i);
     const off = await this.leave(i, page);
@@ -453,7 +471,7 @@ class PageRun {
     const moved = await this.sees(i, (now) => !!now.prompt && cursorOf(now.prompt) !== at);
     await typing.keys([undo!]);
     const back = await this.sees(i, (now) => !!now.prompt && cursorOf(now.prompt) === at);
-    return marked(moved) >= 0 ? { page: back, row: marked(moved) } : null;
+    return { page: back, row: marked(moved) >= 0 ? marked(moved) : null };
   }
 
   /** Gives the last page what it already has, for its keys to send them all. */
@@ -463,7 +481,9 @@ class PageRun {
     if (!page.prompt) return typing.keys(this.pages.text!.submit);
     if (multiple) return typing.run(this.agent.multipleAnswer!.submit(await typing.leaveField(page.prompt)));
     if (row < options.length) return this.choose(i, await this.leave(i, page), String(row + 1));
-    await typing.open(page.prompt, (field) => field.text !== '');
+    const field = await typing.open(page.prompt, (field) => field.text !== '');
+    // Over «(sin contestar)» something half written may be, out of sight until now: Enter would give it.
+    if (page.given === NO_ANSWER && !whole(field, NO_ANSWER)) throw new BoardError(DRAFT, 409, i);
     await typing.run(this.agent.freeAnswer!.submit(page.prompt));
   }
 
@@ -484,9 +504,13 @@ class PageRun {
     const typing = this.typing(i);
     const multiple = this.agent.multipleAnswer!;
     const written = page.rows[question.options.length];
+    let prompt = page.prompt;
     // Ticked in the window and not among the answers: where the tick cannot be taken off, it would go with them.
-    if (!text && written?.marked && !multiple.dropDraft) throw new BoardError(DRAFT, 409, i);
-    let prompt = await typing.tick(page.prompt, options);
+    if (!text && written?.marked) {
+      if (page.given === NO_ANSWER && multiple.untickGiven) prompt = await typing.untickNoAnswer(prompt);
+      else if (!multiple.dropDraft) throw new BoardError(DRAFT, 409, i);
+    }
+    prompt = await typing.tick(prompt, options);
     if (text) {
       // Its text already in the row and unticked, where Enter would tick it and go no further.
       const row = prompt.freeRow;
@@ -499,15 +523,15 @@ class PageRun {
     await typing.run(multiple.submit(await typing.dropDraft(await typing.leaveField(prompt))));
   }
 
-  /** Empties the field of a page with no options that holds the text the agent proposed, whole, and no other. */
+  /** Empties the field of a page with no options that holds, whole, the text the agent proposed or «(sin contestar)», and no other. */
   private async empty(i: number, field: FieldContent): Promise<PageScreen> {
     const proposed = this.list.questions[i]!.default?.[0];
-    if (!proposed || !whole(field, proposed)) throw new BoardError(DRAFT, 409, i);
+    if (!whole(field, NO_ANSWER) && !(proposed && whole(field, proposed))) throw new BoardError(DRAFT, 409, i);
     await this.typing(i).keys(this.pages.text!.empty);
     return this.sees(i, (now) => now.field?.text === '');
   }
 
-  /** Gives a page with no options its text, over the one the agent proposed there and no other. */
+  /** Gives a page with no options its text, over one that `empty` takes out and no other. */
   private async fill(i: number, page: PageScreen, text: string): Promise<void> {
     const typing = this.typing(i);
     const keys = this.pages.text!;
@@ -530,26 +554,58 @@ class PageRun {
    */
   private async pass(i: number, shown: PageScreen, unanswered: TaskPageUnanswered | null, sends: boolean, alone: boolean, names: boolean): Promise<boolean> {
     const clear = unanswered?.unanswered === 'clear';
-    const page = clear ? await this.clear(i, shown) : shown;
-    // A page passed over on the way needs no look otherwise: whatever it holds stays.
-    const found = !clear && (sends || !unanswered || alone) ? await this.answered(i, page) : null;
+    let page = clear ? await this.clear(i, shown) : shown;
+    // A page passed over on the way needs no look otherwise: whatever it holds stays. Nor does a cleared
+    // one, which keeps nothing but a «(sin contestar)» given there.
+    const look = (!clear || givenNoAnswer(page)) && (sends || !unanswered || alone) ? await this.answered(i, page) : null;
+    page = look?.page ?? page;
+    const found = look && look.row !== null ? { page, row: look.row } : null;
     if (!found && !unanswered) throw unansweredPage(i);
-    if (!found && names && (!page.prompt || page.writeIn)) await this.give(i, page, { options: new Set(), text: NO_ANSWER });
-    else if (!sends) {
-      await this.leave(i, found?.page ?? page);
+    if (!found && names) {
+      const unnamed = await this.name(i, page);
+      if (!unnamed) return false;
+      page = unnamed;
+    }
+    if (!sends) {
+      await this.leave(i, page);
       await this.typing(i).keys([this.pages.forward]);
     } else if (found) await this.again(i, found);
     else await this.sendWithout(i, page);
     return !!found;
   }
 
-  /** Takes off a page what its window holds of the answer the owner took off on the board: its ticks, or the text proposed there. */
+  /**
+   * Gives a page with no answer «(sin contestar)», so that the model gets the question of a lone
+   * answer: null once it has it. Where it cannot be written in, the page to go on with.
+   */
+  private async name(i: number, page: PageScreen): Promise<PageScreen | null> {
+    if (!page.prompt) {
+      await this.fill(i, page, NO_ANSWER);
+      return null;
+    }
+    if (!page.writeIn) return page;
+    const typing = this.typing(i);
+    const typed = this.typedIn(i);
+    // Something half written in the field does not show with the cursor off its row: it is opened to see.
+    const field = await typing.open(page.prompt);
+    if (!field.text || holdsTyped(field, NO_ANSWER, typed)) {
+      await typing.write(page.prompt, NO_ANSWER, typed);
+      return null;
+    }
+    // Read again with the cursor in the field, so that whatever goes on with it takes it off first.
+    return this.sees(i);
+  }
+
+  /**
+   * Takes off a page what its window holds of the answer the owner took off on the board: its ticks, or
+   * the text proposed there. A «(sin contestar)» stays: it says what the board does.
+   */
   private async clear(i: number, shown: PageScreen): Promise<PageScreen> {
-    if (!shown.prompt) return shown.field!.text ? this.empty(i, shown.field!) : shown;
+    if (!shown.prompt) return shown.field!.text && !givenNoAnswer(shown) ? this.empty(i, shown.field!) : shown;
     const { options, multiple } = this.list.questions[i]!;
     const page = await this.leave(i, shown);
     // A text of the window, unless it is one that can be left out by unticking it.
-    if (page.rows[options.length]?.marked && !(multiple && this.agent.multipleAnswer!.dropDraft)) throw new BoardError(DRAFT, 409, i);
+    if (page.rows[options.length]?.marked && !givenNoAnswer(page) && !(multiple && this.agent.multipleAnswer!.dropDraft)) throw new BoardError(DRAFT, 409, i);
     if (!multiple) return page;
     const typing = this.typing(i);
     await typing.dropDraft(await typing.leaveField(await typing.tick(page.prompt!, new Set())));
@@ -606,6 +662,9 @@ class PageRun {
     if (this.pages.confirm) await this.confirm(answers);
   }
 }
+
+/** Whether a page's window holds «(sin contestar)», in its text box or given in its row. */
+const givenNoAnswer = (page: PageScreen) => (page.prompt ? page.given === NO_ANSWER : whole(page.field!, NO_ANSWER));
 
 /** A page neither the board nor the window has an answer for, by its place from 0: it can be sent so. */
 const unansweredPage = (page: number) => new BoardError(`La pregunta ${page + 1} no tiene respuesta. Contéstala, o pulsa «Enviar» otra vez para enviarla así`, 409, page, true);

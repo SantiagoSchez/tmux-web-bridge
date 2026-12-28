@@ -6,21 +6,99 @@
     "extensions": [],
     "resets": []
   },
-  "rounds": [],
-  "findings": [],
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "3514d754ac1652e3a73232c2a932af5ddfb9359c",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-28T22:55:30.967Z",
+      "counts": {
+        "critical": 0,
+        "required": 2,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 1
+      }
+    }
+  ],
+  "findings": [
+    {
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "server/src/answers.ts",
+      "symbol": "PageRun.pass",
+      "line": 537,
+      "title": "After a stop, the «(sin contestar)» the hub left in the last-but-one question cannot be replaced from the card",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "correctness",
+      "round": 1,
+      "sha": "3514d754ac1652e3a73232c2a932af5ddfb9359c",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R1-02",
+      "severity": "REQUIRED",
+      "path": "server/src/answers.ts",
+      "symbol": "PageRun.pass",
+      "line": 537,
+      "title": "A half-written text in the field of a question left unanswered now blocks a lone answer that was sent before",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "correctness",
+      "round": 1,
+      "sha": "3514d754ac1652e3a73232c2a932af5ddfb9359c",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R1-03",
+      "severity": "NITPICK",
+      "path": "openspec/changes/copilot-names-a-lone-answer/specs/task-agent-reply/spec.md",
+      "symbol": null,
+      "line": 29,
+      "title": "The MODIFIED requirement still promises to leave every other question unanswered, which the ADDED one contradicts",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "artifacts",
+      "round": 1,
+      "sha": "3514d754ac1652e3a73232c2a932af5ddfb9359c",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
+      "route": null,
+      "followUp": null
+    }
+  ],
   "escapes": [
     {
+      "category": null,
+      "commitLine": 444,
       "id": "E01",
       "source": "manual",
       "finding": null,
       "path": "shared/agent-copilot.ts",
       "line": 444,
-      "commitLine": 444,
       "commit": "fdb32db913f00ab1ca3ff98245272e431ea739b1",
       "pr": 262,
       "reason": "A lone answer sent from the card reaches Copilot CLI's model without its question",
       "round": null,
-      "category": null,
       "at": "2026-12-28T22:21:21.391Z"
     }
   ],

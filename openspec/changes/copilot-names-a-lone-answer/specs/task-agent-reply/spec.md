@@ -2,7 +2,7 @@
 
 ### Requirement: A lone answer reaches the model with its question
 
-Where the agent's model gets a lone answer without the question it answers, as Copilot CLI's does, «Enviar» SHALL also answer another question with «(sin contestar)» when only one of several has an answer, those of the window included, as long as that question takes a text.
+Where the agent's model gets a lone answer without the question it answers, as Copilot CLI's does, «Enviar» SHALL also answer another question with «(sin contestar)» when only one of several has an answer, those of the window included, as long as that question takes a text and has none half written in the window, which SHALL stay there and out of the answers.
 
 #### Scenario: A lone answer in Copilot CLI
 
@@ -22,11 +22,39 @@ Where the agent's model gets a lone answer without the question it answers, as C
 - **WHEN** the owner presses «Enviar»
 - **THEN** Copilot CLI's model gets the two answers with their names, and nothing for the third question
 
+#### Scenario: Something half written in the window of Copilot CLI
+
+- **GIVEN** a task whose Copilot CLI asks two questions, the last one with several answers, in whose row for another answer the owner has written «Fax» in the terminal without giving it, and only the first one answered on the card
+- **WHEN** the owner presses «Enviar»
+- **THEN** Copilot CLI goes on with that answer alone, without «Fax», and its model gets the note about a lone answer
+
 ## MODIFIED Requirements
+
+### Requirement: A text of the window is only changed there
+
+A text the window has as the answer of a page or in its field, whoever wrote it, SHALL only be changed in the window: when the page is answered on the card with another text, «Enviar» SHALL stop as with any answer the hub cannot give. Two texts are the exception and take another answer, a text or an option: the one the agent proposes, and in Copilot CLI «(sin contestar)», which says that nobody has answered.
+
+#### Scenario: A text changed after a stop
+
+- **GIVEN** three pages answered, the first one with «MariaDB», which the agent took before the hub stopped
+- **WHEN** the owner writes «Oracle» in the first page and presses «Enviar»
+- **THEN** nothing is confirmed, and the panel shows the first page, says that there is something written in the window and offers it
+
+#### Scenario: Something else written in the window
+
+- **GIVEN** three pages of Copilot CLI answered on the card, the second one a text, in whose field the owner has written another text in the terminal
+- **WHEN** the owner presses «Enviar»
+- **THEN** nothing is confirmed, the text of the window stays, and the panel shows the second page and says that there is something written there
+
+#### Scenario: A question answered after its «(sin contestar)»
+
+- **GIVEN** a Copilot CLI that asks three questions, the second one with «(sin contestar)» in the window since a send that stopped at the third
+- **WHEN** the owner answers the second one on the card, with a text or with options, and presses «Enviar»
+- **THEN** Copilot CLI gets that answer for the second question, and no «(sin contestar)» with it
 
 ### Requirement: The pages with no answer are sent unanswered
 
-«Enviar» SHALL give the agent the answers there are and leave the other questions unanswered, whichever they are. The agent SHALL never get for one of them the option under its cursor nor a proposal the owner took off on the card. When the agent cannot send the others without an answer to its last question, the hub SHALL answer that one with «(sin contestar)». An answer such a page has in the window, not shown on the card, SHALL be kept.
+«Enviar» SHALL give the agent the answers there are and leave the others unanswered, whichever they are, save the one that names a lone answer. The agent SHALL never get for one of them the option under its cursor nor a proposal the owner took off on the card. When the agent cannot send the others without an answer to its last question, the hub SHALL answer that one with «(sin contestar)». An answer such a page has in the window, not shown on the card, SHALL be kept.
 
 #### Scenario: One left
 

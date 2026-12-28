@@ -270,7 +270,8 @@ function readPage(screen: string, options: readonly string[]): PageScreen | null
   if (!question) return null;
   const written = question.rows[options.length]?.label;
   const writeIn = written !== undefined && (WRITE_IN.includes(written) || WRITTEN_IN.test(written));
-  return { name, above: asks(question.top), prompt: question.prompt, rows: question.rows, writeIn };
+  const given = writeIn && WRITTEN_IN.test(written) ? { given: written.replace(WRITTEN_IN, '') } : {};
+  return { name, above: asks(question.top), prompt: question.prompt, rows: question.rows, writeIn, ...given };
 }
 
 /** What ends the «No» of a permission, where what to do instead can be typed. */
@@ -361,6 +362,8 @@ const freeAnswer: FreeAnswer = {
   reach: (prompt) => (prompt.freeRow?.selected ? ['Up', 'Down'] : arrowKeys(prompt.freeRow?.away ?? 0)),
   read: readField,
   submit: () => [{ keys: ['Enter'] }],
+  // What was given stays in the row until something else is.
+  empty: ['C-u'],
 };
 
 /** A question with several answers: space ticks the option under the cursor, and Enter on an option sends them. */
@@ -370,6 +373,12 @@ const multipleAnswer: MultipleAnswer = {
     return [...arrowKeys(Number(key) - 1 - at), 'Space'];
   },
   submit: () => [{ keys: ['Enter'] }],
+  untickGiven: [
+    { keys: freeAnswer.empty! },
+    // Enter on the empty field hides its box, and only then does Space tick the row instead of typing one.
+    { keys: ['Enter'], when: (screen) => readField(screen)?.text === '' },
+    { keys: ['Space'], when: (screen) => readField(screen) === null },
+  ],
 };
 
 function leaveField(prompt: ChoicePrompt): LeaveField | null {

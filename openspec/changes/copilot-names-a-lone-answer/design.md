@@ -51,6 +51,8 @@ A run looks for this only when the card brings one answer, counting as such a pa
 
 The placeholder is written with `give`, as an answer of the owner's would be. A page to be cleared is cleared first. A page with options and no row the hub can write in gets none, and it is passed over or sent as today: the note of D3 then tells the model.
 
+The same goes for a page whose field holds something half written. In a page with options that text is out of sight until the cursor is on the row for another answer, so the hub opens the field first and, when it is not empty, takes the cursor off it and goes on as if the page could not be written in. Refusing instead would stop a send that worked before this change, and only to add a placeholder. A page with one answer in the last place still refuses, as before: Copilot CLI has no key that sends it with no answer.
+
 Alternatives rejected: write the placeholder in every unanswered question, which gives the model answers nobody gave; and write it in the first unanswered one, which is seen before knowing whether the window holds another answer.
 
 ### D3. The hook knows a lone answer by the names that are missing
@@ -65,10 +67,25 @@ The note is in English, as the other texts the kit gives a model, and says what 
 
 What the hub sends with a placeholder has two names, so the hook adds nothing to it. A hub with this change and a kit without it, or the other way round, work each with its half.
 
+### D5. «(sin contestar)» in the window takes another answer
+
+A run that stops after writing the placeholder leaves it in the window, and the owner may then answer that question on the card. The rule that a text of the window is only changed there would refuse it for a text nobody wrote, so `NO_ANSWER`, whole, takes another answer as the agent's proposal does. The hub goes by the text and not by the memory of having typed it: it says the same whoever wrote it, and the memory is lost when the hub restarts.
+
+What takes it off, checked in Copilot CLI 1.0.129:
+
+| Page | New answer | Keys |
+|---|---|---|
+| Text or number | A text | `Home` `C-k`, those of a proposal, and the text |
+| One answer or several | A text | `C-u` in the field, and the text |
+| One answer | An option | None: the option replaces it |
+| Several | Options alone | `C-u` in the field, `Enter`, which hides it, and `Space`, which unticks the row |
+
+Only the provider that gets a placeholder in such a page says these keys. When the page has no answer on the card either, the placeholder stays: it says what the hub would. If something else is half written over it in a last page with one answer, the run stops, since the key that sends the page would give that text.
+
 ## Risks / Trade-offs
 
 - [The placeholder is an answer the owner did not write] → It is the text the hub already uses for a last question with options, and it says itself that nobody answered.
-- [A run that stops after writing the placeholder in the last but one leaves it in the window] → The next «Enviar» finds it there as an answer of the window, so the two names still come out.
+- [A run that stops after writing the placeholder in the last but one leaves it in the window] → The next «Enviar» finds it there as an answer of the window, so the two names still come out, and an answer given on the card takes its place (D5).
 - [A newer Copilot CLI words its result otherwise] → The hook then finds no `User responded: ` and adds nothing; the card's half does not depend on that text.
 - [A lone text may hold two of the names itself, as «base=a, copias=2»] → It gets no note. The text then says what it answers.
 
