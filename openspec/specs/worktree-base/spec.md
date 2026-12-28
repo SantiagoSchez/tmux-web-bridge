@@ -54,7 +54,7 @@ Every place that creates a worktree SHALL let the user pick the branch it starts
 
 ### Requirement: The base branch offered first is the last one used, else the project's
 
-The base branch offered first SHALL be the last one used for the same Trello board or the same GitHub repository, in the extension and in the board's explorer (each keeps its own), and for the same folder in «Nuevo worktree» and in «Nueva tarea», which share it. With nothing remembered, or when the remembered branch is no longer on the remote, it SHALL be the project's base: `git.baseBranch` of the repository's harness configuration (`.claude/ka.json`), else the remote's default branch.
+The base branch offered first SHALL be the last one used for the same Trello board or GitHub repository, in the extension and in the board's explorer (each keeps its own), and for the same folder in «Nuevo worktree» and «Nueva tarea», which share it; with none, «Nueva tarea» SHALL take that folder's on another machine. With nothing remembered, or once the branch is gone from the remote, it SHALL be the project's base: `git.baseBranch` of `.claude/ka.json`, else the remote's default branch.
 
 #### Scenario: Remembered per Trello board
 
@@ -109,6 +109,12 @@ The base branch offered first SHALL be the last one used for the same Trello boa
 - **GIVEN** a worktree created with «Nuevo worktree» on folder F from `feature/login`
 - **WHEN** the user opens «Nueva tarea» on folder F on the same device and checks «En un worktree nuevo»
 - **THEN** `feature/login` is the base branch offered first
+
+#### Scenario: Remembered for the folder on another machine
+
+- **GIVEN** `develop` remembered on this device for the folder «shop» of «linux-box», and nothing for «shop» of «mac»
+- **WHEN** «Nueva tarea» proposes «shop» on «mac» and the owner checks «En un worktree nuevo»
+- **THEN** `develop` is the base branch offered first, while the origin of «shop» on «mac» has it
 
 ### Requirement: The worktree starts from the chosen base
 
@@ -423,3 +429,31 @@ A launch of Copilot CLI in a new worktree SHALL start `copilot` inside that work
 - **GIVEN** a repository whose settings have a worktree hook
 - **WHEN** a task is launched with Copilot CLI in worktree `feature/14-login`
 - **THEN** a new window runs the hook, and `copilot` starts in the folder the hook printed
+
+### Requirement: An edited base branch belongs to its folder
+
+Editing an Inbox task, an automation or a scheduled message SHALL keep its saved base branch while its folder stays chosen, on any of the folder's machines, also when origin no longer has the branch (the form says so) or the branches cannot be read. With another folder chosen, the saved branch SHALL stay only when that folder's origin has it; else the form SHALL propose the project's base.
+
+#### Scenario: Moved to another repository
+
+- **GIVEN** an automation for «shop» in a new worktree from `release/2.0`, and a folder «api» whose origin has only `main`
+- **WHEN** the owner edits it, chooses «api» and saves
+- **THEN** the form showed «Base del proyecto (main)», without `release/2.0`, and the automation is saved with no base branch
+
+#### Scenario: The branch is gone from its own origin
+
+- **GIVEN** an Inbox task for «shop» in a new worktree from `release/1.9`, which was deleted from origin
+- **WHEN** the owner edits its prompt and saves
+- **THEN** the form showed «release/1.9 (ya no está en origin)», and the task keeps `release/1.9`
+
+#### Scenario: The branches of another folder cannot be read
+
+- **GIVEN** a scheduled message for «shop» in a new worktree from `release/2.0`, and a folder «api» whose branches cannot be read
+- **WHEN** the owner edits it, chooses «api» and saves
+- **THEN** the message is saved with no base branch
+
+#### Scenario: Back to its folder
+
+- **GIVEN** an automation for «shop» in a new worktree from `release/2.0`, which origin has
+- **WHEN** the owner edits it, chooses «api» and then «shop» again
+- **THEN** the form shows `release/2.0` again
