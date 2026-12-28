@@ -348,10 +348,14 @@ test('a pane of another window, with no agent or that is not the launched task\'
   assert.deepEqual(typed(), []);
 });
 
-test('the kit\'s command run in a session\'s pane changes nothing', { skip }, async () => {
+test('the task-done notice an older kit still sends changes nothing, and a malformed one is refused', { skip }, async () => {
   const before = (await request('/api/tasks')).body;
   const kit = { authorization: `Bearer ${NOTIFY_TOKEN}` };
-  assert.deepEqual(await request('/api/notify', { host: 'linux-box', pane: paneIds.own, state: 'task-done' }, kit), { status: 200, body: { done: false } });
+  const notice = (body: object) => request('/api/notify', { state: 'task-done', ...body }, kit);
+  // The pane of a launched task in Doing, and the one of a session.
+  for (const pane of [paneIds.idle, paneIds.own]) assert.deepEqual(await notice({ host: 'linux-box', pane }), { status: 200, body: { done: false } }, pane);
+  const refused = { status: 400, body: { error: 'faltan host o pane' } };
+  for (const bad of [{ pane: paneIds.idle }, { host: 'linux-box' }, { host: 'linux-box', pane: '1' }]) assert.deepEqual(await notice(bad), refused, JSON.stringify(bad));
   assert.deepEqual((await request('/api/tasks')).body, before);
 });
 

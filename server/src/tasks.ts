@@ -6,7 +6,6 @@ import { folderLine, folderPath, folderWindow, listProjects, openSpace, type Mac
 import { trustTempFolder } from './agent-trust.js';
 import { tmuxArg } from './exec.js';
 import type { HostMonitor } from './host.js';
-import { kitAtLeast } from './kit.js';
 import { openTempSpace } from './temp.js';
 import { branchesScript, hookLine, parseBranches, parsePrepare, prepareScript, worktreeHook, type Prepared } from './worktree-base.js';
 
@@ -60,29 +59,10 @@ export function renameInstruction(item: TaskItem): string {
   );
 }
 
-/** The first version of the host kit with the `task-done` command (tmux-window-title.sh). */
-export const TASK_DONE_KIT = '1.40.0';
-
-/**
- * What a task on a work item asks the agent after renaming its window: to tell the «Tareas»
- * board, once the task is completely done, with the kit's command. The command reads the kit's
- * folder from tmux (@twb_kit_dir) in the agent's own shell, and names its pane by $TMUX_PANE.
- */
-export function doneInstruction(): string {
-  return (
-    'Cuando hayas terminado la tarea por completo, y no antes, márcala como hecha en el tablero de twb. ' +
-    `Ejecuta: "$(tmux show-options -gqv @twb_kit_dir)/host-kit/tmux-window-title.sh" task-done`
-  );
-}
-
-/**
- * The text typed for a task: with a work item, the rename instruction first, then the
- * instruction to mark the task done when the machine's kit (`kit`, its version) has the
- * command, then the prompt; without one, the prompt alone. An empty prompt is left out.
- */
-export function withInstructions(prompt: string, item: TaskItem | undefined, kit: string | undefined): string {
+/** The text typed for a task: with a work item, the rename instruction and then the prompt, left out when empty; without one, the prompt alone. */
+export function withInstructions(prompt: string, item: TaskItem | undefined): string {
   if (!item) return prompt;
-  return [renameInstruction(item), kitAtLeast(kit, TASK_DONE_KIT) ? doneInstruction() : '', prompt].filter(Boolean).join('\n\n');
+  return [renameInstruction(item), prompt].filter(Boolean).join('\n\n');
 }
 
 /** What `taskCommand` needs to type a task's launch. */
@@ -320,7 +300,7 @@ export async function launchTask(
   // The item was read while the worktree was prepared: waiting for it only now keeps the launch as long as the slower of the two.
   const item = opts.item ? await opts.item : null;
   // Typed into the window's shell, as «Nuevo espacio» does: quitting the agent leaves you there.
-  await run(['send-keys', '-t', pane, '-l', taskCommand({ command: machine.command, agent: req.agent, skipPermissions: req.skipPermissions === true, prompt: withInstructions(prompt, item ?? undefined, host.snapshot.kit), worktree: worktree || undefined, cd, hookLine: hook, trust })]);
+  await run(['send-keys', '-t', pane, '-l', taskCommand({ command: machine.command, agent: req.agent, skipPermissions: req.skipPermissions === true, prompt: withInstructions(prompt, item ?? undefined), worktree: worktree || undefined, cd, hookLine: hook, trust })]);
   await run(['send-keys', '-t', pane, 'Enter']);
   const [window, windowName] = (await host.exec.runFormat(['display-message', '-p', '-t', pane, '#{window_id}\t#{window_name}'])).trim().split('\t');
   const result: ExtLaunchResult = { host: host.id, hostName: host.name, session, space, window: window ?? '', windowName: windowName ?? name, pane, createdSpace };

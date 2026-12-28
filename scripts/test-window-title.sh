@@ -101,12 +101,11 @@ done
 tmd -f /dev/null new-session -d -s centinela
 
 # ------------------------------------------------------------ hub falso
-# Guarda cada cuerpo en hub.log y su cabecera Authorization en hub.auth. A un task-done
-# responde lo que diga task-done.answer ({"done":true} si no existe). Si existe hub.delay,
+# Guarda cada cuerpo en hub.log y su cabecera Authorization en hub.auth. Si existe hub.delay,
 # tarda esos milisegundos en responder.
 node -e '
 const http = require("http"), fs = require("fs");
-const [log, portFile, answerFile, delayFile] = process.argv.slice(1);
+const [log, portFile, delayFile] = process.argv.slice(1);
 const server = http.createServer((req, res) => {
   let body = "";
   req.on("data", (c) => (body += c));
@@ -114,15 +113,12 @@ const server = http.createServer((req, res) => {
     fs.appendFileSync(log, body.replace(/\n/g, " ") + "\n");
     fs.appendFileSync(log.replace(/\.log$/, ".auth"), (req.headers.authorization || "") + "\n");
     res.setHeader("Content-Type", "application/json");
-    const answer = body.includes("\"task-done\"")
-      ? (fs.existsSync(answerFile) ? fs.readFileSync(answerFile) : "{\"done\":true}")
-      : "{\"pushed\":false}";
     // Con hub.delay (milisegundos) responde tarde, después de guardar lo recibido.
-    setTimeout(() => res.end(answer), fs.existsSync(delayFile) ? Number(fs.readFileSync(delayFile)) : 0);
+    setTimeout(() => res.end("{\"pushed\":false}"), fs.existsSync(delayFile) ? Number(fs.readFileSync(delayFile)) : 0);
   });
 });
 server.listen(0, "127.0.0.1", () => fs.writeFileSync(portFile, String(server.address().port)));
-' "$T/hub.log" "$T/hub.port" "$T/task-done.answer" "$T/hub.delay" >/dev/null 2>&1 &
+' "$T/hub.log" "$T/hub.port" "$T/hub.delay" >/dev/null 2>&1 &
 PIDS+=("$!")
 for _ in $(seq 50); do [ -s "$T/hub.port" ] && break; sleep 0.1; done
 [ -s "$T/hub.port" ] || { echo "El hub falso no arrancó" >&2; exit 1; }
@@ -264,6 +260,7 @@ client new-session -t main -s _tw-prueba \; select-window -t :0
 wait_clients 1
 finish
 expect "…el aviso no va como visto" "$VIEWED" "^prueba $PANE viewed=false\$"
+expect "…y lleva el token de la máquina" "$(tail -n 1 "$T/hub.auth")" '^Bearer TOKEN-PRUEBA$'
 expect "…y el panel se queda con ✅" "$ICON" '^✅$'
 
 echo "Una terminal de la máquina tiene delante el panel y acabas de usarla"
@@ -423,46 +420,6 @@ expect "…sin perder lo de las rutas" "$(agent_context)" 'Markdown link'
 expect "…y nombra a los agentes con los que puede hablar: Claude Code, Antigravity y Copilot CLI" \
     "$(agent_context)" 'agents \(Claude Code, Antigravity or Copilot CLI\)'
 rm "$XDG_CONFIG_HOME/tmux-web-bridge/agent-token"
-
-# El agente de una tarea del tablero «Tareas» la marca como hecha (task-done): el kit se lo
-# dice al hub en primer plano, con el token de la máquina, y cuenta si lo consiguió.
-task_done() {  # deja en OUT la salida, en ERR los errores y en CODE el código de salida
-    CODE=0
-    OUT="$(env TMUX="$TMUX_VALUE" TMUX_PANE="$PANE" "$KIT_SCRIPT" task-done </dev/null 2>"$T/task-done.err")" || CODE=$?
-    ERR="$(cat "$T/task-done.err")"
-}
-
-echo "El agente de una tarea del tablero la marca como hecha (task-done)"
-new_server
-avisos_antes="$(wc -l < "$T/hub.log")"
-task_done
-expect "…el hub recibe un aviso task-done de ese panel" \
-    "$(tail -n 1 "$T/hub.log" | jq -r '"\(.host) \(.pane) \(.state)"' 2>/dev/null || echo 'sin aviso')" "^prueba $PANE task-done\$"
-expect "…uno solo" "$(( $(wc -l < "$T/hub.log") - avisos_antes ))" '^1$'
-expect "…con el token de la máquina" "$(tail -n 1 "$T/hub.auth")" '^Bearer TOKEN-PRUEBA$'
-expect "…y el kit dice que la tarea está hecha" "$CODE $OUT" '^0 .*hecha'
-
-echo "El agente marca como hecha una tarea que el hub no tiene en Doing en ese panel"
-echo '{"done":false}' > "$T/task-done.answer"
-task_done
-rm -f "$T/task-done.answer"
-expect "…el kit lo dice y termina con error" "$CODE $ERR" '^1 .*no tiene ninguna tarea en Doing'
-
-echo "Alguien ejecuta task-done fuera de tmux"
-CODE=0
-avisos_antes="$(wc -l < "$T/hub.log")"
-OUT="$(env -u TMUX -u TMUX_PANE "$KIT_SCRIPT" task-done </dev/null 2>"$T/task-done.err")" || CODE=$?
-ERR="$(cat "$T/task-done.err")"
-expect "…no avisa al hub" "$(( $(wc -l < "$T/hub.log") - avisos_antes ))" '^0$'
-expect "…y dice que no está en tmux, con error" "$CODE $ERR" '^1 .*tmux'
-
-echo "El agente marca una tarea como hecha en una máquina sin notify.env"
-mv "$XDG_CONFIG_HOME/tmux-web-bridge/notify.env" "$T/notify.env.aparte"
-avisos_antes="$(wc -l < "$T/hub.log")"
-task_done
-mv "$T/notify.env.aparte" "$XDG_CONFIG_HOME/tmux-web-bridge/notify.env"
-expect "…no avisa al hub" "$(( $(wc -l < "$T/hub.log") - avisos_antes ))" '^0$'
-expect "…y dice que falta notify.env, con error" "$CODE $ERR" '^1 .*notify\.env'
 
 # La carpeta de Claude: el cwd del JSON de cada hook, en @agent_cwd del panel, que el hub
 # toma como carpeta del panel. Lanzado desde un shell sin control de trabajos, tmux daría

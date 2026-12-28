@@ -1999,10 +1999,10 @@ app.post('/api/push/test', async (req) => {
 
 async function handleNotify(req: FastifyRequest, reply: FastifyReply) {
   const body = (req.body ?? {}) as Partial<NotifyRequest>;
-  // The agent of a board task says it is done: its task goes to Done, and nobody is notified.
+  // The `task-done` command of an older kit: an agent marks no task, so nothing changes and nobody is notified.
   if (body.state === 'task-done') {
     if (typeof body.host !== 'string' || typeof body.pane !== 'string' || !/^%\d+$/.test(body.pane)) return reply.code(400).send({ error: 'faltan host o pane' });
-    return { done: await board.doneByPane(body.host, body.pane) };
+    return { done: false };
   }
   if (!body.host || !body.pane || !['question', 'attention', 'done'].includes(body.state ?? '')) {
     return reply.code(400).send({ error: 'faltan host, pane o state' });

@@ -16,10 +16,9 @@ import type { CardRead } from './trello.js';
 // the limits of HubSettings.tasks (see planQueue in shared/board.ts), one task at a time, on
 // every change and every 20 s; «Ejecutar ya» launches at once. A task is saved as launching
 // before its launch, so a hub that stops in the middle never launches it twice. A launched
-// task moves its card to Doing or assigns its issue; it reaches Done when the owner moves it,
-// its window closes on the same tmux server, or its agent runs the kit's task-done command,
-// and then its card goes to Done or its issue is closed. A task written by hand has nothing outside
-// to move or close. Done keeps a task 7 days.
+// task moves its card to Doing or assigns its issue; it reaches Done when the owner moves it or
+// its window closes on the same tmux server, and then its card goes to Done or its issue is
+// closed. A task written by hand has nothing outside to move or close. Done keeps a task 7 days.
 //
 // Every window with an agent that no task holds has one of its own, a session: it starts in Doing,
 // follows its window, reaches Done when the window or its agent is gone, tells nothing outside and
@@ -210,11 +209,6 @@ export class TaskBoard extends EventEmitter {
   private looks: NodeJS.Timeout | null = null;
   /** Since when each task's window has had no agent (agentGone), by its id: kept in memory, so a hub that restarts counts again. */
   private readonly gone = new Map<string, number>();
-  /**
-   * Tasks their agent marked done in a turn no look has seen yet: the last poll is from before it,
-   * so their pane counts as under way until a look sees it at work.
-   */
-  private readonly marking = new Set<string>();
   private checking: Promise<void> | null = null;
   private again = false;
 
@@ -441,7 +435,6 @@ export class TaskBoard extends EventEmitter {
     delete t.emptied;
     delete t.returned;
     this.gone.delete(t.id);
-    this.marking.delete(t.id);
   }
 
   /** A task in Done whose agent is at work again goes back to Doing by itself, and is marked so that its next Done tells nothing outside. */
@@ -453,18 +446,6 @@ export class TaskBoard extends EventEmitter {
       t.windowSeen = true;
     }
     console.log(`[tareas] ${t.origin.title}: se reabre (su agente está otra vez en marcha)`);
-  }
-
-  /** The kit's task-done notice from a pane: its Doing task reaches Done. Whether there was one. */
-  async doneByPane(host: string, pane: string): Promise<boolean> {
-    // tmux reuses pane ids on a new server: only a task launched on the current one, and not lost.
-    const pid = this.deps.snapshot(host)?.serverPid;
-    const t = this.tasks.find((x) => x.origin.kind !== 'session' && x.column === 'doing' && x.host === host && !x.windowLost && x.window?.pane === pane && pid !== undefined && x.window.serverPid === pid);
-    if (!t) return false;
-    const own = taskWindow(t, this.deps.snapshot(host)!)?.pane;
-    if (!own || !atWork(own)) this.marking.add(t.id);
-    await this.done(t, 'su agente la ha marcado');
-    return true;
   }
 
   /**
@@ -531,7 +512,7 @@ export class TaskBoard extends EventEmitter {
    * What a task in Done learns from its window (`underway`, `emptied`), and whether what it shows
    * brings it back (design D20): an agent of the task (taskAgents) at work, or asking, that is not
    * under way; with none seen for 30 s, any agent. Each pane is followed on its own, so the turn
-   * that marked it done, permissions and all, never brings it back.
+   * under way when it got to Done, permissions and all, never brings it back.
    */
   private comesBack(t: BoardTask, info: HostInfo): boolean {
     const found = taskWindow(t, info);
@@ -549,12 +530,6 @@ export class TaskBoard extends EventEmitter {
     // The first look takes all the work it sees. Later, an agent that does not count brought nothing
     // back by starting, so its work is under way too by the time it counts.
     const underway = working.filter((id) => !seen || seen.includes(id) || !counting.has(id));
-    if (this.marking.has(t.id)) {
-      // Only a launched task is marked, by its own pane.
-      const marked = t.window!.pane;
-      if (working.includes(marked)) this.marking.delete(t.id);
-      else underway.push(marked);
-    }
     t.underway = underway;
     return false;
   }

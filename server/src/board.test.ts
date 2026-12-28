@@ -793,39 +793,6 @@ test(
 );
 
 test(
-  "the kit's notice after a restart of tmux moves the new task with that pane id, never the lost one",
-  withDir(async (dir) => {
-    const r = rig(dir);
-    const lost = (await r.board.add(request(issue(1), 'now'))).task;
-    await r.board.machineChanged('linux-box', host(['@1']));
-    r.snapshots['linux-box'] = host([], 200);
-    await r.board.machineChanged('linux-box', host([], 200));
-    assert.equal(find(r, lost.id).windowLost, true);
-    r.pane.next = lost.window!.pane;
-    const fresh = (await r.board.add(request(issue(2), 'now'))).task;
-    assert.equal(fresh.window!.pane, lost.window!.pane);
-    assert.equal(await r.board.doneByPane('linux-box', lost.window!.pane), true);
-    assert.equal(find(r, fresh.id).column, 'done');
-    assert.equal(find(r, lost.id).column, 'doing');
-  }),
-);
-
-test(
-  "the kit's notice moves to Done only the Doing task of that machine and pane, and its window stays",
-  withDir(async (dir) => {
-    const r = rig(dir);
-    const one = (await r.board.add(request(issue(1), 'now'))).task;
-    const two = (await r.board.add(request(issue(2), 'now'))).task;
-    assert.equal(await r.board.doneByPane('mac', one.window!.pane), false);
-    assert.equal(await r.board.doneByPane('linux-box', '%99'), false);
-    assert.equal(await r.board.doneByPane('linux-box', two.window!.pane), true);
-    assert.equal(find(r, two.id).column, 'done');
-    assert.equal(find(r, one.id).column, 'doing');
-    assert.equal(await r.board.doneByPane('linux-box', two.window!.pane), false);
-  }),
-);
-
-test(
   'Done is emptied of the tasks that reached it more than 7 days ago, without touching their origin',
   withDir(async (dir) => {
     const r = rig(dir);
@@ -947,15 +914,17 @@ test(
 );
 
 test(
-  'a task written by hand in Doing reaches Done when its agent marks it, and no card or issue is touched',
+  'a task written by hand in Doing stays there after its turn, and reaches Done when its window closes, touching no card or issue',
   withDir(async (dir) => {
     const r = rig(dir);
     const { task } = await r.board.add(written('Quita los avisos del build', { run: 'now' }));
-    assert.equal(await r.board.doneByPane('linux-box', task.window!.pane), true);
+    await poll(r, showing('busy'));
+    await poll(r, showing('done'));
+    await wait(r, 600_000);
+    assert.equal(find(r, task.id).column, 'doing');
+    await poll(r, machine([]));
     const done = find(r, task.id);
-    assert.equal(done.column, 'done');
-    assert.deepEqual(done.warnings, []);
-    assert.deepEqual(r.calls, []);
+    assert.deepEqual([done.column, done.warnings, r.calls], ['done', [], []]);
   }),
 );
 
@@ -1361,30 +1330,15 @@ test(
 );
 
 test(
-  'the turn in which an agent marks its own task done does not bring it back, nor the permission for that command',
+  'the turn under way when the owner marks a task done does not bring it back, nor a permission within it',
   withDir(async (dir) => {
     const r = rig(dir);
     const { task } = await r.board.add(request(ISSUE, 'now'));
     await poll(r, showing('busy'));
-    await poll(r, showing('attention'));
-    assert.equal(await r.board.doneByPane('linux-box', '%1'), true);
+    await r.board.move(task.id, 'done');
     for (const state of ['attention', 'busy', 'done'] as const) await poll(r, showing(state));
     await wait(r, 600_000);
     assert.equal(find(r, task.id).column, 'done');
-  }),
-);
-
-test(
-  'a task marked done by an agent already seen at work comes back with its next request, though no later look saw that turn',
-  withDir(async (dir) => {
-    const r = rig(dir);
-    const { task } = await r.board.add(request(ISSUE, 'now'));
-    await poll(r, showing('busy'));
-    assert.equal(await r.board.doneByPane('linux-box', '%1'), true);
-    await poll(r, showing('done'));
-    assert.equal(find(r, task.id).column, 'done');
-    await poll(r, showing('busy'));
-    assert.equal(find(r, task.id).column, 'doing');
   }),
 );
 
@@ -1489,22 +1443,6 @@ test(
       await poll(r, machine([]));
       r.board.remove(task.id);
     }
-  }),
-);
-
-test(
-  'a task its agent marked done before any poll showed that turn is not brought back by it',
-  withDir(async (dir) => {
-    const r = rig(dir);
-    const { task } = await r.board.add(request(ISSUE, 'now'));
-    await poll(r, showing('done'));
-    assert.equal(await r.board.doneByPane('linux-box', '%1'), true);
-    await r.board.look();
-    await poll(r, showing('busy'));
-    assert.equal(find(r, task.id).column, 'done');
-    await poll(r, showing('done'));
-    await poll(r, showing('busy'));
-    assert.equal(find(r, task.id).column, 'doing');
   }),
 );
 
@@ -1623,11 +1561,12 @@ test(
 );
 
 test(
-  'a task marked done by its agent with another one at work comes back at its agent\'s next request, and not in that same turn',
+  "a task marked done with another agent at work comes back at its agent's next request, and not in the turn under way",
   restartsOrNot(async (w, how) => {
     await w.r.board.add(request(ISSUE, 'now'));
     await w.see({ '%1': 'busy', '%2': 'busy' });
-    assert.equal(await w.r.board.doneByPane('linux-box', '%1'), true);
+    await w.r.board.move(only(w.r).id, 'done');
+    await w.r.board.look();
     for (const [own, other] of [['attention', 'busy'], ['busy', 'done'], ['done', 'busy']] as const) {
       await w.see({ '%1': own, '%2': other });
       assert.equal(w.column(), 'done', `${how}, ${own} ${other}`);
@@ -1635,23 +1574,6 @@ test(
     // The other one never stops again: its own next request is enough.
     await w.see({ '%1': 'busy', '%2': 'busy' });
     assert.equal(w.column(), 'doing', how);
-  }),
-);
-
-test(
-  'a turn that marked its task done before any poll showed it does not bring it back, whatever the other agents of the window do',
-  withDir(async (dir) => {
-    const w = watched(dir, false);
-    await w.r.board.add(request(ISSUE, 'now'));
-    await w.see({ '%1': 'done', '%2': 'busy' });
-    assert.equal(await w.r.board.doneByPane('linux-box', '%1'), true);
-    await w.r.board.look();
-    for (const [own, other] of [['done', 'done'], ['busy', 'done'], ['done', 'busy']] as const) {
-      await w.see({ '%1': own, '%2': other });
-      assert.equal(w.column(), 'done', `${own} ${other}`);
-    }
-    await w.see({ '%1': 'busy', '%2': 'busy' });
-    assert.equal(w.column(), 'doing');
   }),
 );
 

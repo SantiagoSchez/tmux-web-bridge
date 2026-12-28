@@ -1772,8 +1772,8 @@ export interface NotifyRequest {
   host: string;
   pane: string;
   /**
-   * What the pane's agent is at. `task-done` is no alert: the agent of a board task ran the
-   * kit's `task-done` command, and its task in Doing goes to Done (no notification).
+   * What the pane's agent is at. `task-done` is no alert and changes nothing: the command of an
+   * older kit, which the hub answers with `{ done: false }`.
    */
   state: 'question' | 'attention' | 'done' | 'task-done';
   title?: string;

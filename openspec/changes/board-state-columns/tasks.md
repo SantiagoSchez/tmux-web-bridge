@@ -35,12 +35,12 @@
 
 ## 4. The agent's own mark goes
 
-- [ ] 4.1 Delegate this group to `ka-developer`: layers server and host-kit, tasks 4.2 to 4.5, `design.md` and the spec deltas.
-- [ ] 4.2 Test first, in `ext.test.ts`: the typed text is the instruction to rename and the prompt, for each kind of task. Then delete `doneInstruction`, `TASK_DONE_KIT` and the kit's version from `withInstructions` and its callers.
-- [ ] 4.3 Test first, in `task-replies.test.ts`: a `task-done` notice answers `{ done: false }` and changes no task, and a malformed one still answers 400. Then delete `doneByPane` and `marking` from `server/src/board.ts`, and their tests.
-- [ ] 4.4 Delete `task-done` from `host-kit/tmux-window-title.sh` (its comments, the branch out of tmux, `cmd_task_done`, its dispatch and its usage) and its part of `scripts/test-window-title.sh`. Verify: `rg task-done` finds only the hub's notice, its test and the documents of past versions.
-- [ ] 4.5 Audit the notice's payload: list every producer and consumer of `task-done` and of `{ done }`, and confirm that each one is updated or needs nothing. The list goes in the hand-back.
-- [ ] 4.6 Commit the group with `/ka:commit`.
+- [x] 4.1 Delegate this group to `ka-developer`: layers server and host-kit, tasks 4.2 to 4.5, `design.md` and the spec deltas.
+- [x] 4.2 Test first, in `ext.test.ts`: the typed text is the instruction to rename and the prompt, for each kind of task. Then delete `doneInstruction`, `TASK_DONE_KIT` and the kit's version from `withInstructions` and its callers.
+- [x] 4.3 Test first, in `task-replies.test.ts`: a `task-done` notice answers `{ done: false }` and changes no task, and a malformed one still answers 400. Then delete `doneByPane` and `marking` from `server/src/board.ts`, and their tests.
+- [x] 4.4 Delete `task-done` from `host-kit/tmux-window-title.sh` (its comments, the branch out of tmux, `cmd_task_done`, its dispatch and its usage) and its part of `scripts/test-window-title.sh`. Verify: `rg task-done` finds only the hub's notice, its test and the documents of past versions.
+- [x] 4.5 Audit the notice's payload: list every producer and consumer of `task-done` and of `{ done }`, and confirm that each one is updated or needs nothing. The list goes in the hand-back.
+- [x] 4.6 Commit the group with `/ka:commit`.
 
 ## 5. The hub finds the links
 
