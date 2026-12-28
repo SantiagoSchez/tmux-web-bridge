@@ -202,6 +202,7 @@
 - [x] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
   - at 265e3c43: deployed on the owner's yes; the hub answers with that commit. It replaced the trial of pull request #262.
   - at b74dcdc8: deployed on the owner's yes, with groups 7e and 7f; the hub answers with that commit. The owner took it as good and then asked for group 7g, before the merge.
+  - at 98837f6a: deployed on the owner's yes, with groups 7g to 7k and pull request #262; the hub answers with that commit.
 - [ ] 13.2 Ask the owner who reviews the pull request, and record the answer here.
 - [ ] 13.3 Handle the reviewer's findings until the approval.
 
