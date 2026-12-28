@@ -54,6 +54,8 @@ export class BoardError extends Error {
   constructor(
     message: string,
     readonly status: 400 | 404 | 409 | 502,
+    /** The page of the questions asked at once it is about, from 0. */
+    readonly page?: number,
   ) {
     super(message);
   }

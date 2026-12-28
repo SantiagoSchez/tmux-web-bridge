@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { PaneInfo } from '../../shared/types.js';
-import { answerQuestion, asksNothing, fingerprintOf, PaneLocks, QuestionReader, readQuestion, taskQuestion } from './answers.js';
+import { agentById } from '../../shared/agents.js';
+import type { PaneInfo, TaskPageAnswer } from '../../shared/types.js';
+import { answerPages, answerQuestion, asksNothing, fingerprintOf, PaneLocks, QuestionReader, readQuestion, taskQuestion } from './answers.js';
 import { BoardError } from './board.js';
+import { locate, readList, shownPages } from './question-pages.js';
 import type { TmuxExec } from './exec.js';
 import { lowPane } from './fixtures/low-pane.js';
 import { capture, plainScreen } from './fixtures/screen.js';
@@ -24,7 +26,7 @@ const COPILOT = paneOf('copilot');
  * A pane that shows `start`. Each step names what has to reach it (`keys …` or `paste …`) for it to
  * show the next screen: anything else leaves it as it is. `log` is all that reached it.
  */
-function fakeTmux(start: string, steps: [string, string][] = []) {
+function fakeTmux(start: string, steps: [string, string][] = [], published = '') {
   let screen = start;
   let buffer = '';
   const log: string[] = [];
@@ -34,7 +36,7 @@ function fakeTmux(start: string, steps: [string, string][] = []) {
       // As tmux does: the styles of a screen come only with `-e`.
       if (args[0] === 'capture-pane') return args.includes('-e') ? screen : screen.replace(/\x1b\[[0-9;:]*m/g, '');
       // The screen with the time its window last wrote on the row before it.
-      if (args[0] === 'display-message' && args.includes('capture-pane')) return `100\n${screen}`;
+      if (args[0] === 'display-message' && args.includes('capture-pane')) return `100 ${published}\n${screen}`;
       if (args[0] === 'load-buffer') {
         buffer = input!;
         return '';
@@ -1144,4 +1146,376 @@ test('an answer to a question a terminal cuts is told to be given there, and one
   assert.equal(await refused(CUT, 'own'), GONE);
   // Its input box shows: nothing is asked any more.
   assert.equal(await refused(capture('2.1.337-empty'), 'shown'), GONE);
+});
+
+// The questions an agent asks at once. Each capture of fixtures/ named `pages-` is one of its pages.
+
+const BASE = { header: 'Base', text: '¿Qué base de datos?', options: ['PostgreSQL', 'SQLite'], multiple: false };
+const EXTRAS = { header: 'Extras', text: '¿Qué extras?', options: ['Correo', 'Exportar', 'Avisos'], multiple: true };
+const PLACE = { header: 'Sitio', text: '¿Dónde se aloja?', options: ['Nube', 'Local'], multiple: false };
+const LONG = {
+  header: 'Base',
+  text: '¿Qué base de datos quieres que use el servicio de informes que vamos a montar esta semana?',
+  options: ['PostgreSQL con réplica de lectura en otra máquina distinta', 'SQLite'],
+  multiple: false,
+};
+/** `agy` names none of its questions. */
+const unnamed = ({ header: _header, ...question }: { header: string; text: string; options: string[]; multiple: boolean }) => question;
+
+const published = (questions: unknown[], more: object = {}) => JSON.stringify({ at: 1767225600, ...more, questions });
+
+const CLAUDE_LIST = published([BASE, EXTRAS, PLACE]);
+const CLAUDE_LONG = published([LONG, PLACE]);
+const AGY_LIST = published([BASE, EXTRAS, PLACE].map(unnamed));
+const AGY_LONG = published([LONG, PLACE].map(unnamed));
+const COPILOT_LIST = published(
+  [
+    BASE,
+    EXTRAS,
+    { header: 'Nombre', text: '¿Cómo se llama?', options: [], multiple: false },
+    { header: 'Copias', text: '¿Cuántas?', options: [], multiple: false, default: ['2'] },
+    PLACE,
+  ],
+  { message: '¿Cómo montamos el informe?' },
+);
+const COPILOT_FORM = published(
+  [
+    { ...LONG, default: ['SQLite'] },
+    { header: 'Avisar', text: '¿Avisamos?', options: ['Yes', 'No'], multiple: false },
+    { header: 'Extras', text: 'Extras', options: ['Correo', 'Exportar'], multiple: true },
+  ],
+  { message: 'Datos del informe' },
+);
+
+/** What a capture shows: the page, the rows that carry the mark of an answer, and the text box of a page with no options. */
+type Shown = [name: string, list: string, at: number, marked: string[], field?: string];
+
+function readsEvery(agent: 'claude-code' | 'agy' | 'copilot', id: string, shown: Shown[]) {
+  const provider = agentById(id)!;
+  for (const [name, raw, at, marked, field] of shown) {
+    const list = readList(raw, provider);
+    assert.ok(list, name);
+    const found = locate(provider, capture(name, agent), list);
+    assert.deepEqual(
+      found && [found.at, (found.page?.rows ?? []).filter((r) => r.marked).map((r) => r.label.replace(/[✔✓] ?/, '').trim()), found.page?.field?.text],
+      [at, marked, field],
+      name,
+    );
+  }
+}
+
+test('Claude Code: each of its pages is told apart, with the marks of its answers and the step that confirms them', () => {
+  readsEvery('claude-code', 'claude', [
+    ['2.1.358-pages-first', CLAUDE_LIST, 0, []],
+    ['2.1.358-pages-multi', CLAUDE_LIST, 1, []],
+    ['2.1.358-pages-answered', CLAUDE_LIST, 0, ['SQLite']],
+    ['2.1.358-pages-given-text', CLAUDE_LIST, 2, ['En mi casa']],
+    ['2.1.358-pages-given-text-on-field', CLAUDE_LIST, 2, ['En mi casa']],
+    ['2.1.358-pages-multi-given-text', CLAUDE_LIST, 1, ['Correo', 'y en PDF']],
+    ['2.1.358-pages-multi-given-text-on-field', CLAUDE_LIST, 1, ['Correo', 'y en PDF']],
+    ['2.1.358-pages-review', CLAUDE_LIST, 3, []],
+    ['2.1.358-pages-wrapped-48', CLAUDE_LONG, 0, []],
+    ['2.1.358-pages-wrapped-48-answered', CLAUDE_LONG, 0, [LONG.options[0]!]],
+    ['2.1.358-pages-review-unanswered', CLAUDE_LONG, 2, []],
+  ]);
+});
+
+test('Antigravity: each of its pages is told apart, its given text where «Write-in...» was', () => {
+  readsEvery('agy', 'agy', [
+    ['pages-first', AGY_LIST, 0, []],
+    ['pages-multi', AGY_LIST, 1, []],
+    ['pages-answered', AGY_LIST, 0, ['SQLite']],
+    ['pages-given-text', AGY_LIST, 0, ['MariaDB']],
+    ['pages-given-text-field', AGY_LIST, 0, ['MariaDB']],
+    ['pages-multi-given-text', AGY_LIST, 1, ['Correo', 'y en PDF']],
+    ['pages-last', AGY_LIST, 2, []],
+    ['pages-wrapped-48', AGY_LONG, 0, []],
+    ['pages-wrapped-48-answered', AGY_LONG, 0, [LONG.options[0]!]],
+  ]);
+});
+
+test('Copilot CLI: each of its pages is told apart by the name in brackets, its text and its options, or by its text box', () => {
+  readsEvery('copilot', 'copilot', [
+    ['pages-first', COPILOT_LIST, 0, []],
+    ['pages-answered', COPILOT_LIST, 0, ['SQLite']],
+    ['pages-answered-under-cursor', COPILOT_LIST, 0, []],
+    ['pages-other-typing', COPILOT_LIST, 0, ['SQLite']],
+    ['pages-given-text', COPILOT_LIST, 0, ['Other: MariaDB']],
+    ['pages-given-text-under-cursor', COPILOT_LIST, 0, []],
+    ['pages-multi', COPILOT_LIST, 1, []],
+    ['pages-multi-ticked', COPILOT_LIST, 1, ['Correo']],
+    ['pages-multi-other-typing', COPILOT_LIST, 1, ['Correo']],
+    ['pages-multi-given-under-cursor', COPILOT_LIST, 1, ['Correo', 'Other (type your answer below)']],
+    ['pages-text', COPILOT_LIST, 2, [], ''],
+    ['pages-text-typed', COPILOT_LIST, 2, [], 'Informe anual'],
+    ['pages-text-wrapped-48', COPILOT_LIST, 2, [], 'Informe anual de ventas del segundo\nsemestre con anexos'],
+    ['pages-number-default', COPILOT_LIST, 3, [], '2'],
+    ['pages-number-typed', COPILOT_LIST, 3, [], '3'],
+    ['pages-last', COPILOT_LIST, 4, []],
+    ['pages-default', COPILOT_FORM, 0, []],
+    ['pages-default-marked', COPILOT_FORM, 0, ['SQLite']],
+    ['pages-boolean', COPILOT_FORM, 1, []],
+  ]);
+});
+
+test('Claude Code: the older step that confirms lists only the answered questions, each with its text', () => {
+  const claude = agentById('claude')!;
+  const list = (size: string) =>
+    readList(
+      published([
+        { header: 'Color', text: '¿Cuál es tu color favorito?', options: ['Rojo', 'Verde', 'Azul'], multiple: false },
+        { header: 'Frutas', text: '¿Qué frutas te gustan?', options: ['Manzana', 'Plátano', 'Fresa'], multiple: true },
+        { header: 'Tamaño', text: size, options: ['Pequeño', 'Grande'], multiple: false },
+      ]),
+      claude,
+    )!;
+  const screen = capture('2.1.337-question-submit-tab');
+  assert.equal(locate(claude, screen, list('¿Qué tamaño prefieres?'))?.at, 3);
+  assert.deepEqual(claude.pages!.confirm!(screen, list('¿Qué tamaño prefieres?').questions), [true, true, false]);
+  // A list that holds none of those it shows.
+  assert.equal(claude.pages!.confirm!(screen, [{ text: '¿Qué motor?' }, { text: '¿Dónde?' }]), null);
+});
+
+test('the list is given as pages: its keys, what the agent proposes and a fingerprint its time changes', () => {
+  const copilot = agentById('copilot')!;
+  const pages = shownPages(copilot, capture('pages-first', 'copilot'), COPILOT_LIST);
+  assert.ok(pages);
+  assert.equal(pages.at, 0);
+  assert.equal(pages.message, '¿Cómo montamos el informe?');
+  assert.deepEqual(pages.pages[0], {
+    header: 'Base',
+    text: '¿Qué base de datos?',
+    options: [
+      { key: '1', label: 'PostgreSQL' },
+      { key: '2', label: 'SQLite' },
+    ],
+    multiple: false,
+    freeText: true,
+  });
+  assert.deepEqual(pages.pages[3], { header: 'Copias', text: '¿Cuántas?', options: [], multiple: false, freeText: true, initial: { text: '2' } });
+  const proposed = shownPages(copilot, capture('pages-default', 'copilot'), COPILOT_FORM);
+  assert.deepEqual(proposed?.pages[0]?.initial, { options: ['2'] });
+  const again = shownPages(copilot, capture('pages-first', 'copilot'), COPILOT_LIST.replace('1767225600', '1767225601'));
+  assert.ok(again);
+  assert.notEqual(again.fingerprint, pages.fingerprint);
+});
+
+test('a published value that is not what the kit writes is no list', () => {
+  const claude = agentById('claude')!;
+  const values = [
+    '',
+    'Frutas',
+    '[]',
+    'null',
+    '{"at":1,"questions":{}}',
+    published([BASE]),
+    published([BASE, { ...PLACE, text: '' }]),
+    published([BASE, { ...PLACE, options: [1, 2] }]),
+    published([BASE, { header: 'Sitio', text: 'x', options: [] }]),
+    published([BASE, { ...PLACE, header: 3 }]),
+    published([BASE, { ...PLACE, default: 'Nube' }]),
+    published([BASE, null]),
+    published([BASE, PLACE], { message: 3 }),
+    published([BASE, PLACE], { at: 'ayer' }),
+    CLAUDE_LIST.slice(0, -10),
+  ];
+  for (const value of values) assert.equal(readList(value, claude), null, value);
+  assert.ok(readList(CLAUDE_LIST, claude));
+});
+
+test('a list the screen does not agree with gives no pages: a stale one, or two pages that cannot be told apart', () => {
+  const claude = agentById('claude')!;
+  const screen = capture('2.1.358-pages-first');
+  const none = (raw: string, shown = screen) => assert.equal(shownPages(claude, shown, raw), null, raw);
+  none(published([{ ...BASE, text: '¿Qué motor?' }, PLACE]));
+  none(published([{ ...BASE, options: ['PostgreSQL', 'MariaDB'] }, PLACE]));
+  none(published([{ ...BASE, options: ['PostgreSQL'] }, PLACE]));
+  none(published([BASE, { ...BASE, header: 'Otra' }]));
+  none(CLAUDE_LIST, CLAUDE_PERMISSION);
+  // The step that confirms other questions.
+  none(published([{ ...BASE, header: 'Motor' }, PLACE]), capture('2.1.358-pages-review'));
+  assert.ok(shownPages(claude, screen, CLAUDE_LIST));
+});
+
+test('Copilot CLI: a page with another name or another text is not that of the list', () => {
+  const copilot = agentById('copilot')!;
+  const screen = capture('pages-first', 'copilot');
+  assert.equal(shownPages(copilot, screen, published([{ ...BASE, header: 'Motor' }, PLACE])), null);
+  assert.equal(shownPages(copilot, screen, published([{ ...BASE, text: '¿Cómo montamos el informe?' }, PLACE])), null);
+  assert.ok(shownPages(copilot, screen, published([BASE, PLACE])));
+});
+
+/** Answers the questions of `list` asked at once, from `screen`, and gives back what reached the pane, or why it was refused. */
+async function answerAll(pane: PaneInfo, list: string, screen: string, steps: [string, string][], answers: (TaskPageAnswer | null)[]) {
+  const tmux = fakeTmux(screen, steps, list);
+  const fingerprint = readList(list, agentById(pane.agent!)!)!.fingerprint;
+  const refused = await answerPages(tmux.exec, pane, { fingerprint, answers }, FAST).then(
+    () => null,
+    (e: unknown) => {
+      assert.ok(e instanceof BoardError, String(e));
+      return `${e.status} ${e.message}${e.page === undefined ? '' : ` (${e.page})`}`;
+    },
+  );
+  return { log: tmux.log, refused };
+}
+
+const noAnswer = (page: number) => `409 La pregunta ${page + 1} no tiene respuesta en la ventana (${page})`;
+/** A capture of Copilot without its styles, which tell nothing there, to move its cursor and marks in it. */
+const bare = (name: string) => capture(name, 'copilot').replace(/\x1b\[[0-9;:]*m/g, '');
+
+const TWO = published([BASE, PLACE]);
+/** The first page with the cursor on its first option and no mark: not answered, or answered under the cursor. */
+const BASE_FIRST = bare('pages-first');
+const BASE_SECOND = bare('pages-answered-under-cursor');
+const BASE_MARKED = bare('pages-answered');
+const PLACE_PAGE = bare('pages-last');
+const PLACE_MARKED = PLACE_PAGE.replace('   Local', ' ✓ Local');
+const PLACE_HIDDEN = PLACE_PAGE.replace(' ❯ Nube', '   Nube').replace('   Local', ' ❯ Local');
+
+test('a Copilot page gone past without an answer stops them all, its cursor on an option or not', async () => {
+  // Its cursor on the first option reads as an answer under the cursor would: only moving it tells.
+  const gone = await answerAll(COPILOT, TWO, PLACE_PAGE, [['keys BTab', BASE_FIRST], ['keys Down', BASE_SECOND], ['keys Up', BASE_FIRST]], [null, { options: ['2'] }]);
+  assert.deepEqual(gone, { log: ['keys BTab', 'keys Down', 'keys Up'], refused: noAnswer(0) });
+});
+
+test('a Copilot answer under the cursor is seen by moving it, and the last page gets its keys after it', async () => {
+  const sent = await answerAll(
+    COPILOT,
+    TWO,
+    PLACE_PAGE,
+    [['keys BTab', BASE_SECOND], ['keys Up', BASE_MARKED], ['keys Down', BASE_SECOND], ['keys Tab', PLACE_PAGE]],
+    [null, { options: ['2'] }],
+  );
+  assert.deepEqual(sent, { log: ['keys BTab', 'keys Up', 'keys Down', 'keys Tab', 'keys Down Enter'], refused: null });
+});
+
+test('the last page of Copilot with no answer on the board is given again what is marked there, under its cursor or not', async () => {
+  const steps: [string, string][] = [['keys Enter', PLACE_MARKED]];
+  assert.deepEqual(await answerAll(COPILOT, TWO, BASE_FIRST, steps, [{ options: ['1'] }, null]), { log: ['keys Enter', 'keys Down Enter'], refused: null });
+  const hidden = await answerAll(COPILOT, TWO, BASE_FIRST, [['keys Enter', PLACE_HIDDEN], ['keys Up', PLACE_MARKED], ['keys Down', PLACE_HIDDEN]], [{ options: ['1'] }, null]);
+  assert.deepEqual(hidden, { log: ['keys Enter', 'keys Up', 'keys Down', 'keys Enter'], refused: null });
+});
+
+const COPIES = published([BASE, { header: 'Copias', text: '¿Cuántas?', options: [], multiple: false, default: ['2'] }]);
+const PROPOSED = bare('pages-number-default');
+const NO_COPIES = PROPOSED.replace('❯ 2', '❯');
+const THREE_COPIES = bare('pages-number-typed');
+
+test('the number Copilot proposes is emptied for another one, which it may hold already', async () => {
+  const sent = await answerAll(
+    COPILOT,
+    COPIES,
+    PROPOSED,
+    [['keys BTab', BASE_FIRST], ['keys Enter', PROPOSED], ['keys Home C-k', NO_COPIES], ['paste 3', THREE_COPIES]],
+    [{ options: ['1'] }, { text: '3' }],
+  );
+  assert.deepEqual(sent, { log: ['keys BTab', 'keys Enter', 'keys Home C-k', 'paste 3', 'keys Enter'], refused: null });
+  const again = await answerAll(COPILOT, COPIES, BASE_FIRST, [['keys Enter', THREE_COPIES]], [{ options: ['1'] }, { text: '3' }]);
+  assert.deepEqual(again, { log: ['keys Enter', 'keys Enter'], refused: null });
+});
+
+test('another text written in a box of Copilot stops them, and stays there', async () => {
+  const other = await answerAll(COPILOT, COPIES, BASE_FIRST, [['keys Enter', PROPOSED.replace('❯ 2', '❯ 7')]], [{ options: ['1'] }, { text: '3' }]);
+  assert.deepEqual(other, { log: ['keys Enter'], refused: DRAFT });
+});
+
+const NAMED = published([{ header: 'Nombre', text: '¿Cómo se llama?', options: [], multiple: false }, PLACE]);
+
+test('an empty box of Copilot is no answer, and is never sent', async () => {
+  const empty = await answerAll(COPILOT, NAMED, bare('pages-text'), [], [null, { options: ['1'] }]);
+  assert.deepEqual(empty, { log: [], refused: noAnswer(0) });
+  const kept = await answerAll(COPILOT, NAMED, bare('pages-text-typed'), [['keys Tab', PLACE_PAGE]], [null, { options: ['1'] }]);
+  assert.deepEqual(kept, { log: ['keys Tab', 'keys Enter'], refused: null });
+});
+
+test('a text is written in the row Copilot has for it', async () => {
+  const open = bare('pages-other-typing').replace('✓ SQLite', '  SQLite');
+  const sent = await answerAll(
+    COPILOT,
+    TWO,
+    BASE_FIRST,
+    [['keys Down Down', open.replace('❯ MariaDB', '❯ Type your answer...')], ['paste MariaDB', open], ['keys Enter', PLACE_PAGE]],
+    [{ text: 'MariaDB' }, { options: ['1'] }],
+  );
+  assert.deepEqual(sent, { log: ['keys Down Down', 'paste MariaDB', 'keys Enter', 'keys Enter'], refused: null });
+});
+
+const AGY_TWO = published([BASE, PLACE].map(unnamed));
+const AGY_FIRST = capture('pages-first', 'agy');
+const AGY_GIVEN = capture('pages-given-text', 'agy');
+const AGY_FIELD = capture('pages-given-text-field', 'agy');
+const AGY_LAST = capture('pages-last', 'agy');
+const AGY_LAST_MARKED = AGY_LAST.replace('2. Local', '2. ✓ Local');
+
+test('the last page of agy with no answer on the board is given again what is marked there', async () => {
+  const sent = await answerAll(AGY, AGY_TWO, AGY_LAST_MARKED, [['keys Left', AGY_FIRST], ['keys 2', AGY_LAST_MARKED]], [{ options: ['2'] }, null]);
+  assert.deepEqual(sent, { log: ['keys Left', 'keys 2', 'keys 2'], refused: null });
+});
+
+test('the open field of agy is closed before anything else, when closing it loses nothing', async () => {
+  const sent = await answerAll(
+    AGY,
+    AGY_TWO,
+    AGY_FIELD,
+    [['keys Escape', AGY_GIVEN], ['keys 3', AGY_FIELD], ['keys Enter', AGY_LAST]],
+    [{ text: 'MariaDB' }, { options: ['1'] }],
+  );
+  assert.deepEqual(sent, { log: ['keys Escape', 'keys 3', 'keys Enter', 'keys 1'], refused: null });
+  // Written there and not given: Escape would discard it.
+  const unsent = AGY_FIELD.replace(/(Your answer:[^\n]*\n[^\n]*?)MariaDB/, '$1otra cosa');
+  assert.notEqual(unsent, AGY_FIELD);
+  assert.deepEqual(await answerAll(AGY, AGY_TWO, unsent, [], [{ text: 'MariaDB' }, { options: ['1'] }]), { log: [], refused: DRAFT });
+});
+
+test('a next page that never shows stops them, with nothing else typed', async () => {
+  const stuck = await answerAll(AGY, AGY_TWO, AGY_FIRST, [], [{ options: ['1'] }, { options: ['1'] }]);
+  assert.deepEqual(stuck, { log: ['keys 1'], refused: FAILED });
+});
+
+test('questions that are no longer the ones seen take no answer', async () => {
+  const tmux = fakeTmux(AGY_FIRST, [], AGY_TWO);
+  await assert.rejects(answerPages(tmux.exec, AGY, { fingerprint: 'otra', answers: [null, null] }, FAST), { status: 409, message: 'La pregunta ya no está' });
+  assert.deepEqual(tmux.log, []);
+});
+
+test('nothing is submitted while the step that confirms them says one is not answered', async () => {
+  const page = (name: string) => capture(`2.1.358-pages-${name}`);
+  const review = page('review');
+  const unanswered = review.replace(/(Extras: +[^\n]*?)Correo/, '$1Not answered');
+  assert.notEqual(unanswered, review);
+  const sent = await answerAll(
+    CLAUDE,
+    CLAUDE_LIST,
+    review,
+    [
+      ['keys Left', page('given-text')],
+      ['keys Left', page('multi-given-text')],
+      ['keys Left', page('answered')],
+      ['keys Right', page('multi-given-text')],
+      ['keys Right', page('given-text')],
+      ['keys Right', unanswered],
+    ],
+    [null, null, null],
+  );
+  assert.deepEqual(sent, { log: ['keys Left', 'keys Left', 'keys Left', 'keys Right', 'keys Right', 'keys Right'], refused: noAnswer(1) });
+});
+
+test('a text left unticked in its row is ticked before it is sent', async () => {
+  const list = published([{ header: 'Frutas', text: '¿Qué frutas te gustan?', options: ['Manzana', 'Plátano', 'Fresa'], multiple: true }, BASE]);
+  const row = (ticked: boolean, cursor: 1 | 4 | 'submit') => claudeMulti([false, false, false, ticked], cursor, 'kiwi');
+  const sent = await answerAll(
+    CLAUDE,
+    list,
+    row(false, 1),
+    [['keys 4', row(true, 1)], ['keys Down Down Down', row(true, 4)], ['keys Enter', row(true, 'submit')], ['keys Enter', capture('2.1.358-pages-first')]],
+    [{ text: 'kiwi' }, null],
+  );
+  assert.deepEqual(sent, { log: ['keys 4', 'keys Down Down Down', 'keys Enter', 'keys Enter'], refused: noAnswer(1) });
+});
+
+test('the cursor of Claude Code on «Next», where neither its digits nor the arrows of the pages work, is taken off it', async () => {
+  const list = published([{ header: 'Frutas', text: '¿Qué frutas te gustan?', options: ['Manzana', 'Plátano', 'Fresa'], multiple: true }, BASE]);
+  const row = (cursor: 3 | 'submit') => claudeMulti([false, false, true, false], cursor);
+  const sent = await answerAll(CLAUDE, list, row('submit'), [['keys Up Up', row(3)], ['keys Right', capture('2.1.358-pages-first')]], [null, null]);
+  assert.deepEqual(sent, { log: ['keys Up Up', 'keys Right'], refused: noAnswer(1) });
 });

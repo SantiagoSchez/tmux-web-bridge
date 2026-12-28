@@ -27,14 +27,16 @@
 
 ## 4. The hub reads and gives the pages (server)
 
-- [ ] 4.1 Delegate this group to `ka-developer`: layer `server`, tasks 4.2 to 4.7, `design.md` (D2 and D4) and the spec delta `task-agent-reply`
-- [ ] 4.2 Capture the screens of a question with an earlier answer, of ticks, of a given text and of the step that confirms, in Claude Code, Antigravity and Copilot CLI (this one with a local model, and also its pages of a text and of a number, with and without a proposed answer), with an isolated tmux, as fixtures under `server/src/fixtures/`. Verify that each is read by a test
-- [ ] 4.3 The published list and its match with the screen, test-first: marks, wrapped texts, the field's row, two equal pages, a stale list, a value that is not the expected JSON, and in Copilot CLI the name in brackets, the page's own text and a page with no options. Verify with `server/src/answers.test.ts`
-- [ ] 4.4 `pages` in `GET /api/tasks/questions`, test-first, with one tmux command per pane as today. Verify with `server/src/task-replies.test.ts`
-- [ ] 4.5 `POST /api/tasks/:id/answers`, test-first: from any page, with `null`, a page gone past, a stop half way and again, a field with the same text and with another, the lock, the step that confirms and Antigravity's last answer. Verify with `task-replies.test.ts` and `answers.test.ts`
-- [ ] 4.6 The same route in Copilot CLI, test-first: `Tab` and `BTab`, an answer under the cursor told from none, a page with no options, a proposed answer replaced and another text respected, and the last answer sent only after every other page was seen with its own. Verify with `answers.test.ts` and `agent-copilot.test.ts`
-- [ ] 4.7 Audit the producers and consumers of `TaskQuestion` and of `@agent_questions` and write the list under this task
-- [ ] 4.8 Commit the group with `/ka:commit` once the tests it touched pass
+- [x] 4.1 Delegate this group to `ka-developer`: layer `server`, tasks 4.2 to 4.7, `design.md` (D2 and D4) and the spec delta `task-agent-reply`
+- [x] 4.2 Capture the screens of a question with an earlier answer, of ticks, of a given text and of the step that confirms, in Claude Code, Antigravity and Copilot CLI (this one with a local model, and also its pages of a text and of a number, with and without a proposed answer), with an isolated tmux, as fixtures under `server/src/fixtures/`. Verify that each is read by a test
+- [x] 4.3 The published list and its match with the screen, test-first: marks, wrapped texts, the field's row, two equal pages, a stale list, a value that is not the expected JSON, and in Copilot CLI the name in brackets, the page's own text and a page with no options. Verify with `server/src/answers.test.ts`
+- [x] 4.4 `pages` in `GET /api/tasks/questions`, test-first, with one tmux command per pane as today. Verify with `server/src/task-replies.test.ts`
+- [x] 4.5 `POST /api/tasks/:id/answers`, test-first: from any page, with `null`, a page gone past, a stop half way and again, a field with the same text and with another, the lock, the step that confirms and Antigravity's last answer. Verify with `task-replies.test.ts` and `answers.test.ts`
+- [x] 4.6 The same route in Copilot CLI, test-first: `Tab` and `BTab`, an answer under the cursor told from none, a page with no options, a proposed answer replaced and another text respected, and the last answer sent only after every other page was seen with its own. Verify with `answers.test.ts` and `agent-copilot.test.ts`
+- [x] 4.7 Audit the producers and consumers of `TaskQuestion` and of `@agent_questions` and write the list under this task
+  - `@agent_questions`, producer: `host-kit/tmux-window-title.sh` (`questions_json`), fed by the hook of Claude Code, `agy-hook.sh` and `copilot-hook.sh`. Consumer: `server/src/answers.ts`, which reads it with the screen and hands it to `server/src/question-pages.ts`
+  - `TaskQuestion`, producer: `server/src/answers.ts` (`taskQuestion`, `boardQuestion`, `QuestionReader`), served by `task-replies.ts`. Consumers: `shared/board.ts`, `web/src/taskReplies.ts`, `web/src/components/TaskReply.tsx` and `web/src/taskBoard.ts` (`sawQuestion` keys on `fingerprint`, which changes with the page the window shows: 5.3). The notices do not use it
+- [x] 4.8 Commit the group with `/ka:commit` once the tests it touched pass
 
 ## 5. The pages on the board (web)
 

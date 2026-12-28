@@ -1,12 +1,13 @@
 import { createHash } from 'node:crypto';
-import { agentOf, markedAgentOf, type AgentProvider, type FieldContent, type KeyStep } from '../../shared/agents.js';
+import { agentOf, markedAgentOf, type AgentPages, type AgentProvider, type FieldContent, type KeyStep, type PageScreen } from '../../shared/agents.js';
 import { pasteSafe } from '../../shared/agent-messages.js';
-import type { Choice, ChoicePrompt } from '../../shared/choices.js';
-import type { PaneInfo, TaskQuestion } from '../../shared/types.js';
+import { bareLabel, rowsAbove, unblanked, type ChoicePrompt } from '../../shared/choices.js';
+import type { PaneInfo, TaskPageAnswer, TaskQuestion, TaskQuestionPages } from '../../shared/types.js';
 import { BoardError } from './board.js';
 import type { TmuxExec } from './exec.js';
 import { redraw } from './host-permission.js';
 import { pasteIntoPane } from './paste.js';
+import { locate, readList, shownPages, type Question, type QuestionList } from './question-pages.js';
 import { screenOf, type Room, type TallWindows } from './tall-window.js';
 
 // What the hub types to answer the menu of an agent, for the notification's buttons
@@ -64,6 +65,12 @@ export interface Asked {
   prompt: ChoicePrompt;
 }
 
+/** What a screen of a pane asks: its menu, and the questions asked at once when it shows one of them. One of the two is there. */
+interface Seen {
+  asked: Asked | null;
+  pages: TaskQuestionPages | null;
+}
+
 /** What ties an answer to its menu: its text can be longer than a push takes. */
 export function fingerprintOf(prompt: ChoicePrompt): string {
   return createHash('sha256').update(prompt.identity).digest('hex');
@@ -74,6 +81,16 @@ function menuOf(agent: AgentProvider, screen: string): Asked | null {
   const prompt = agent.parseChoices(screen);
   return prompt && { agent, prompt };
 }
+
+/** What a screen asks, `published` being the value of the pane's option of questions asked at once, or null. */
+function seenOn(agent: AgentProvider, screen: string, published: string): Seen | null {
+  const asked = menuOf(agent, screen);
+  const pages = published ? shownPages(agent, screen, published) : null;
+  return asked || pages ? { asked, pages } : null;
+}
+
+/** What tells what a screen asks from what another one does. */
+const tellsApart = (seen: Seen | null | undefined) => seen && `${seen.asked && fingerprintOf(seen.asked.prompt)} ${seen.pages && `${seen.pages.fingerprint} ${seen.pages.at}`}`;
 
 /** The menu a pane shows as its agent draws it, or null. */
 export async function readQuestion(exec: TmuxExec, pane: Pick<PaneInfo, 'id' | 'agent' | 'agentMark' | 'state'>): Promise<Asked | null> {
@@ -124,10 +141,12 @@ class Typing {
     private readonly pane: string,
     private readonly agent: AgentProvider,
     private readonly timing: Timing,
+    /** Reads the menu being answered off a screen. */
+    private readonly menu: (screen: string) => ChoicePrompt | null = (screen) => agent.parseChoices(screen),
   ) {}
 
   /** The screen with its styles, which tell a placeholder from a text, and a label from a description. */
-  private screen(): Promise<string> {
+  screen(): Promise<string> {
     return screenOf(this.exec, this.pane);
   }
 
@@ -140,7 +159,7 @@ class Typing {
   }
 
   /** What `look` finds once it finds it; past the wait the answer is given up, with nothing else typed. */
-  private async until<T>(look: () => Promise<T | null>): Promise<T> {
+  async until<T>(look: () => Promise<T | null>): Promise<T> {
     const end = Date.now() + this.timing.limit;
     for (;;) {
       const found = await look();
@@ -151,9 +170,9 @@ class Typing {
   }
 
   /** The same question, ticks aside, once its screen shows what `done` asks. */
-  private shows(asked: ChoicePrompt, done: (now: ChoicePrompt) => boolean): Promise<ChoicePrompt> {
+  shows(asked: ChoicePrompt, done: (now: ChoicePrompt) => boolean): Promise<ChoicePrompt> {
     return this.until(async () => {
-      const now = this.agent.parseChoices(await this.screen());
+      const now = this.menu(await this.screen());
       return now && sameQuestion(asked, now) && done(now) ? now : null;
     });
   }
@@ -201,35 +220,45 @@ class Typing {
     }
   }
 
-  /** Writes `text` in the question's field and submits it, once the field shows it. */
-  async write(prompt: ChoicePrompt, text: string): Promise<void> {
-    const free = this.agent.freeAnswer!;
-    let content = await this.field();
-    if (!content) {
-      await this.keys(free.reach(prompt));
-      content = await this.until(() => this.field());
+  /** The question's field, once it is open with what `ready` asks. */
+  async open(prompt: ChoicePrompt, ready: (field: FieldContent) => boolean = () => true): Promise<FieldContent> {
+    if (!(await this.field())) await this.keys(this.agent.freeAnswer!.reach(prompt));
+    return this.until(async () => {
+      const field = await this.field();
+      return field && ready(field) ? field : null;
+    });
+  }
+
+  /**
+   * Writes `text` in the question's field and submits it, once the field shows it. A field with another
+   * text in it is left as it is; so is one that already holds it, unless `kept`, which submits it.
+   */
+  async write(prompt: ChoicePrompt, text: string, kept = false): Promise<void> {
+    const content = await this.open(prompt);
+    if (content.text !== '' && !(kept && same(content, text))) throw new BoardError(DRAFT, 409);
+    if (content.text === '') {
+      await pasteIntoPane(this.exec, this.pane, text, { submit: false });
+      await this.until(async () => (holds(await this.field(), text) ? true : null));
     }
-    if (content.text !== '') throw new BoardError(DRAFT, 409);
-    await pasteIntoPane(this.exec, this.pane, text, { submit: false });
-    await this.until(async () => (holds(await this.field(), text) ? true : null));
-    await this.run(free.submit(prompt));
+    await this.run(this.agent.freeAnswer!.submit(prompt));
   }
 }
-
-const bareLabel = (c: Choice) => c.label.replace(/^\[.\]\s*/, '');
 
 function sameQuestion(a: ChoicePrompt, b: ChoicePrompt): boolean {
   return a.question === b.question && a.choices.length === b.choices.length && a.choices.every((c, i) => c.key === b.choices[i]!.key && bareLabel(c) === bareLabel(b.choices[i]!));
 }
 
-const bare = (text: string) => text.replace(/\s+/g, '');
-
 /** Whether a field shows `text`: whole, its end, or the number of lines of a paste the agent folds. */
 function holds(field: FieldContent | null, text: string): boolean {
   if (!field) return false;
   if (field.pastedLines !== undefined) return field.pastedLines === text.split('\n').length;
-  const shown = bare(field.text);
-  return shown !== '' && bare(text).endsWith(shown);
+  const shown = unblanked(field.text);
+  return shown !== '' && unblanked(text).endsWith(shown);
+}
+
+/** Whether a field that had something written already holds `text`, all of it; of a folded paste only its lines can be told. */
+function same(field: FieldContent, text: string): boolean {
+  return field.pastedLines !== undefined ? holds(field, text) : unblanked(field.text) === unblanked(text);
 }
 
 /** Whether no option can be picked now: the field is open and what is pressed would go into it. */
@@ -296,30 +325,239 @@ export async function answerQuestion(
   await typing.run(multiple.submit(now));
 }
 
-const OPTION_ONE = /^[\s│┃|❯›>]*1[.)](?= |$)/;
-/** The sides of a box's rows, and a row that is only its rules. */
-const SIDES = /^\s*[│┃]|[│┃]\s*$/g;
+/** The answer of a page, its text cleaned. */
+interface Given {
+  options: Set<string>;
+  text: string;
+}
+
+/** The answers as the questions take them, or a BoardError. */
+function givenAnswers(questions: Question[], answers: (TaskPageAnswer | null)[]): (Given | null)[] {
+  if (answers.length !== questions.length) throw new BoardError(BAD, 400);
+  return answers.map((answer, i) => {
+    if (!answer) return null;
+    const { options: offered, multiple } = questions[i]!;
+    const options = new Set(answer.options);
+    const text = pasteSafe(answer.text ?? '').trim();
+    if ([...options].some((key) => !offered.some((_, at) => key === String(at + 1)))) throw new BoardError(BAD, 400);
+    if (!text && !options.size) throw new BoardError(EMPTY, 400);
+    if (!multiple && options.size + (text ? 1 : 0) !== 1) throw new BoardError(BAD, 400);
+    return { options, text };
+  });
+}
+
+/** The row of a menu its cursor is on, the one to answer in being the last. */
+const cursorOf = (prompt: ChoicePrompt) => (prompt.freeRow?.selected ? prompt.choices.length : prompt.choices.findIndex((c) => c.selected));
+
+/**
+ * The questions asked at once, as they are answered one after another: each page is seen before its
+ * keys, and the keys that send them all go only once every other one has been seen with its answer.
+ */
+class PageRun {
+  private readonly pages: AgentPages;
+
+  constructor(
+    private readonly exec: TmuxExec,
+    private readonly pane: string,
+    private readonly agent: AgentProvider,
+    private readonly list: QuestionList,
+    private readonly timing: Timing,
+  ) {
+    this.pages = agent.pages!;
+  }
+
+  /** What types into the page of question `i`, whose options tell its menu. */
+  private typing(i: number): Typing {
+    const options = this.list.questions[i]?.options.length ?? 0;
+    return new Typing(this.exec, this.pane, this.agent, this.timing, (screen) => this.pages.read(screen, options)?.prompt ?? null);
+  }
+
+  /** The page of question `i`, once the screen shows it and it is as `ready` asks. */
+  private sees(i: number, ready: (page: PageScreen) => boolean = () => true): Promise<PageScreen> {
+    const typing = this.typing(i);
+    return typing.until(async () => {
+      const found = locate(this.agent, await typing.screen(), this.list);
+      return found?.at === i && found.page && ready(found.page) ? found.page : null;
+    });
+  }
+
+  /** The step that confirms them all, once the screen shows it. */
+  private seesConfirm(): Promise<string> {
+    const typing = this.typing(this.list.questions.length);
+    return typing.until(async () => {
+      const screen = await typing.screen();
+      return locate(this.agent, screen, this.list)?.at === this.list.questions.length ? screen : null;
+    });
+  }
+
+  /**
+   * Takes a page out of its text field, where neither the keys of the pages nor those of its options
+   * work. A field that closing discards is only closed with nothing in it the owner would lose: what is
+   * given already, or the `text` about to be.
+   */
+  private async leave(i: number, page: PageScreen, text = ''): Promise<PageScreen> {
+    const typing = this.typing(i);
+    const close = this.pages.closeField;
+    const field = close ? await typing.field() : null;
+    if (field) {
+      const row = page.rows[this.list.questions[i]!.options.length];
+      const given = row?.marked ? row.label.replace(/^✓ /, '') : '';
+      if (field.text && !same(field, given) && !same(field, text)) throw new BoardError(DRAFT, 409);
+      await typing.keys([close!]);
+      await typing.until(async () => ((await typing.field()) ? null : true));
+    } else if (page.prompt) await typing.leaveField(page.prompt);
+    else return page;
+    return this.sees(i);
+  }
+
+  /** The page with the row that shows the mark of its answer, or null when it has none. */
+  private async answered(i: number, page: PageScreen): Promise<{ page: PageScreen; row: number } | null> {
+    const marked = (now: PageScreen) => now.rows.findIndex((r) => r.marked);
+    if (!page.prompt) return page.field?.text ? { page, row: -1 } : null;
+    if (marked(page) >= 0) return { page, row: marked(page) };
+    if (!this.pages.hidesCursorMark) return null;
+    // No mark shows under the cursor: it is taken off its field, moved one row and put back.
+    const typing = this.typing(i);
+    const off = await this.leave(i, page);
+    if (marked(off) >= 0) return { page: off, row: marked(off) };
+    const at = cursorOf(off.prompt!);
+    const [step, undo] = at > 0 ? ['Up', 'Down'] : ['Down', 'Up'];
+    await typing.keys([step!]);
+    const moved = await this.sees(i, (now) => !!now.prompt && cursorOf(now.prompt) !== at);
+    await typing.keys([undo!]);
+    const back = await this.sees(i, (now) => !!now.prompt && cursorOf(now.prompt) === at);
+    return marked(moved) >= 0 ? { page: back, row: marked(moved) } : null;
+  }
+
+  /** Gives the last page what it already has, for its keys to send them all. */
+  private async again(i: number, { page, row }: { page: PageScreen; row: number }): Promise<void> {
+    const { options, multiple } = this.list.questions[i]!;
+    const typing = this.typing(i);
+    if (!page.prompt) return typing.keys(this.pages.text!.submit);
+    if (multiple) return typing.run(this.agent.multipleAnswer!.submit(await typing.leaveField(page.prompt)));
+    if (row < options.length) return this.choose(i, await this.leave(i, page), String(row + 1));
+    await typing.open(page.prompt, (field) => field.text !== '');
+    await typing.run(this.agent.freeAnswer!.submit(page.prompt));
+  }
+
+  /** Chooses the one answer of a page off its menu. */
+  private choose(i: number, page: PageScreen, key: string): Promise<void> {
+    return this.typing(i).keys(this.agent.answerKeys?.(page.prompt!, key) ?? [key]);
+  }
+
+  /** Gives a page the answer the owner sent for it. */
+  private async give(i: number, shown: PageScreen, { options, text }: Given): Promise<void> {
+    const page = await this.leave(i, shown, text);
+    if (!page.prompt) return this.fill(i, page, text);
+    const question = this.list.questions[i]!;
+    if (!question.multiple) return text ? this.typing(i).write(page.prompt, text, true) : this.choose(i, page, [...options][0]!);
+
+    const typing = this.typing(i);
+    const multiple = this.agent.multipleAnswer!;
+    const written = page.rows[question.options.length];
+    // Ticked in the window and not among the answers: where the tick cannot be taken off, it would go with them.
+    if (!text && written?.marked && !multiple.dropDraft) throw new BoardError(DRAFT, 409);
+    let prompt = await typing.tick(page.prompt, options);
+    if (text) {
+      // Its text already in the row and unticked, where Enter would tick it and go no further.
+      const row = prompt.freeRow;
+      if (multiple.dropDraft && row?.checked === false && written && same({ text: written.label }, text)) {
+        await typing.keys(multiple.toggle(prompt, row.key));
+        prompt = await typing.shows(prompt, (now) => !!now.freeRow?.checked);
+      }
+      return typing.write(prompt, text, true);
+    }
+    await typing.run(multiple.submit(await typing.dropDraft(await typing.leaveField(prompt))));
+  }
+
+  /** Gives a page with no options its text, over the one the agent proposed there and no other. */
+  private async fill(i: number, page: PageScreen, text: string): Promise<void> {
+    const typing = this.typing(i);
+    const keys = this.pages.text!;
+    const proposed = this.list.questions[i]!.default?.[0];
+    let field = page.field!;
+    if (field.text && !same(field, text)) {
+      if (!proposed || !same(field, proposed)) throw new BoardError(DRAFT, 409);
+      await typing.keys(keys.empty);
+      field = (await this.sees(i, (now) => now.field?.text === '')).field!;
+    }
+    if (!field.text) {
+      await pasteIntoPane(this.exec, this.pane, text, { submit: false });
+      await this.sees(i, (now) => holds(now.field ?? null, text));
+    }
+    await typing.keys(keys.submit);
+  }
+
+  /** Submits them on the step that lists them, once it says all are answered. */
+  private async confirm(): Promise<void> {
+    const screen = await this.seesConfirm();
+    const unanswered = this.pages.confirm!(screen, this.list.questions)!.indexOf(false);
+    if (unanswered >= 0) throw unansweredPage(unanswered);
+    // Its first option is «Submit answers».
+    await pickChoice(this.exec, this.pane, { agent: this.agent, prompt: this.agent.parseChoices(screen)! }, '1', this.timing);
+  }
+
+  /** Answers them all from the page `at` the screen shows, or from the step that confirms them. */
+  async run(at: number, answers: (Given | null)[]): Promise<void> {
+    const { length } = answers;
+    for (let i = at; i > 0; i--) {
+      if (i === length) await this.seesConfirm();
+      else await this.leave(i, await this.sees(i), answers[i]?.text);
+      await this.typing(i).keys([this.pages.back]);
+    }
+    for (let i = 0; i < length; i++) {
+      const page = await this.sees(i);
+      const answer = answers[i];
+      // With no step to confirm them, the keys of the last page send them.
+      const sends = i === length - 1 && !this.pages.confirm;
+      if (answer) await this.give(i, page, answer);
+      else {
+        const found = await this.answered(i, page);
+        if (!found) throw unansweredPage(i);
+        if (sends) await this.again(i, found);
+        else {
+          await this.leave(i, found.page);
+          await this.typing(i).keys([this.pages.forward]);
+        }
+      }
+    }
+    if (this.pages.confirm) await this.confirm();
+  }
+}
+
+/** A page neither the board nor the window has an answer for, by its place from 0. */
+const unansweredPage = (page: number) => new BoardError(`La pregunta ${page + 1} no tiene respuesta en la ventana`, 409, page);
+
+/**
+ * Answers the questions a pane's agent asks at once, if they are still those the owner saw
+ * (`fingerprint`), from whichever page the window shows. A page whose answer is null keeps the one it
+ * was given in the window; with none there, a BoardError names it and nothing is sent. `room`: as in
+ * `answerQuestion`.
+ */
+export async function answerPages(
+  exec: TmuxExec,
+  pane: Pick<PaneInfo, 'id' | 'agent' | 'agentMark' | 'state' | 'inMode'>,
+  { fingerprint, answers }: { fingerprint: string; answers: (TaskPageAnswer | null)[] },
+  timing: Timing = TIMING,
+  room: Room = 'own',
+): Promise<void> {
+  if (pane.inMode) throw new BoardError(COPY_MODE, 409);
+  const agent = markedAgentOf(pane);
+  if (!agent?.pages) throw new BoardError(GONE, 409);
+  const [screen, , published] = await screenAndWritten(exec, pane.id);
+  const list = readList(published, agent);
+  const found = list?.fingerprint === fingerprint ? locate(agent, screen, list) : null;
+  if (!found) await refuseCut(exec, pane, room);
+  if (!list || !found) throw new BoardError(GONE, 409);
+  await new PageRun(exec, pane.id, agent, list, timing).run(found.at, givenAnswers(list.questions, answers));
+}
+
+/** A row that is only the rules of a box. */
 const RULES = /^[\s─━╌┄╭╮╰╯├┤|]*$/;
-/** A row still between two sides once those of the menu's box are off: Copilot boxes the command inside it. */
-const BOXED_TWICE = /^\s*[│┃].*[│┃]\s*$/;
-
-/** A row without the sides of the boxes around it. */
-function unboxed(row: string): string {
-  const inner = row.replace(SIDES, '');
-  return BOXED_TWICE.test(inner) ? inner.replace(SIDES, '') : inner;
-}
-
-/** The rows of a menu's box over its first option, without the box itself. */
-function above(prompt: ChoicePrompt): string[] {
-  const rows = prompt.identity.split('\n');
-  let first = rows.length - 1;
-  while (first >= 0 && !OPTION_ONE.test(rows[first]!)) first--;
-  return rows.slice(0, Math.max(0, first)).map((row) => unboxed(row).trimEnd());
-}
 
 /** What a permission asks to do: all its box says over the options. */
 function permissionText(prompt: ChoicePrompt): string {
-  const rows = above(prompt).map((row) => (RULES.test(row) ? '' : row));
+  const rows = rowsAbove(prompt).map((row) => (RULES.test(row) ? '' : row));
   const margin = Math.min(...rows.filter(Boolean).map((row) => row.length - row.trimStart().length));
   return rows
     .map((row) => row.slice(margin))
@@ -330,7 +568,7 @@ function permissionText(prompt: ChoicePrompt): string {
 
 /** A question's text, whole when it wraps: the rows of its paragraph, over the options. */
 function questionText(prompt: ChoicePrompt): string {
-  const rows = above(prompt).map((row) => row.trim());
+  const rows = rowsAbove(prompt).map((row) => row.trim());
   let end = rows.length;
   while (end && !rows[end - 1]) end--;
   let start = end;
@@ -354,12 +592,26 @@ export function taskQuestion({ agent, prompt }: Asked, pane: Pick<PaneInfo, 'sta
   };
 }
 
+/** What the board shows of a pane: its menu, with the pages when there are some. */
+function boardQuestion({ asked, pages }: Seen, pane: Pick<PaneInfo, 'state'>): Omit<TaskQuestion, 'pane'> {
+  if (asked) {
+    const question = taskQuestion(asked, pane);
+    // The step that confirms them is a menu like a permission's.
+    return pages ? { ...question, kind: 'question', pages } : question;
+  }
+  // A page with no options is no menu: the question is made from the list.
+  const { text, options, multiple, freeText } = pages!.pages[pages!.at]!;
+  return { fingerprint: pages!.fingerprint, kind: 'question', text, options, multiple, freeText, pages: pages! };
+}
+
 /** The last reading of a pane's menu. */
 interface Reading {
   /** The screen the pane showed at its own size then, and its mark. */
   screen: string;
+  /** The value its option of questions asked at once had. */
+  published: string;
   mark: number | undefined;
-  asked: Asked | null;
+  asked: Seen | null;
   /** Whether it is whole. With no menu, or from a screen not seen to be drawn again, it may not be. */
   sure: boolean;
   /** How many readings running in a tall window have given the same. */
@@ -379,13 +631,15 @@ interface Reading {
 }
 
 /**
- * The screen of a pane and when its window last wrote, in one tmux command. That time is by the clock
- * of the pane's machine, so it only tells that it is another one; empty when tmux does not give it.
+ * The screen of a pane, when its window last wrote and the value of its option of questions asked at
+ * once, in one tmux command. That time is by the clock of the pane's machine, so it only tells that it
+ * is another one; empty when tmux does not give it.
  */
-async function screenAndWritten(exec: TmuxExec, pane: string): Promise<[screen: string, written: string]> {
-  const out = await exec.run(['display-message', '-p', '-t', pane, '#{window_activity}', ';', 'capture-pane', '-p', '-e', '-J', '-t', pane]);
+async function screenAndWritten(exec: TmuxExec, pane: string): Promise<[screen: string, written: string, published: string]> {
+  const out = await exec.run(['display-message', '-p', '-t', pane, '#{window_activity} #{@agent_questions}', ';', 'capture-pane', '-p', '-e', '-J', '-t', pane]);
   const end = out.indexOf('\n');
-  return [out.slice(end + 1), out.slice(0, end)];
+  const [written = '', ...published] = out.slice(0, end).split(' ');
+  return [out.slice(end + 1), written, published.join(' ')];
 }
 
 /** The questions of the panes, read while some board shows them: one capture for the devices that ask at once. */
@@ -412,7 +666,7 @@ export class QuestionReader {
     if (held && this.now() - held.at < FRESH_MS) return held.question;
     const question: Promise<Omit<TaskQuestion, 'pane'> | null | undefined> = this.menu(host, exec, pane)
       .then(
-        (asked) => asked && taskQuestion(asked, pane),
+        (seen) => seen && boardQuestion(seen, pane),
         // A machine that does not answer shows no question.
         () => null,
       )
@@ -446,7 +700,7 @@ export class QuestionReader {
    * while is read again, and so is one whose window wrote and then stopped, by the waits of a screen
    * that changed.
    */
-  private async menu(host: string, exec: TmuxExec, pane: Pick<PaneInfo, 'id' | 'agent' | 'agentMark' | 'state' | 'since'>): Promise<Asked | null> {
+  private async menu(host: string, exec: TmuxExec, pane: Pick<PaneInfo, 'id' | 'agent' | 'agentMark' | 'state' | 'since'>): Promise<Seen | null> {
     const key = `${host} ${pane.id}`;
     const kept = this.readings.get(key);
     if (kept && this.now() - kept.wanted > UNWATCHED_MS) this.readings.delete(key);
@@ -455,12 +709,12 @@ export class QuestionReader {
     if (!agent) return null;
     // While a window is tall, and a moment after, the screen is not the one of the pane's own size.
     const held = this.windows.holds(host, pane.id);
-    const [screen, written] = await screenAndWritten(exec, pane.id);
+    const [screen, written, published] = await screenAndWritten(exec, pane.id);
     const own = !held && !this.windows.holds(host, pane.id);
     const last = this.readings.get(key);
     const before = last?.mark === pane.since ? last : undefined;
     // Its input box and no menu: nothing is asked, so nothing is cut, and what it asks next is read anew.
-    if (own && !agent.parseChoices(screen) && agent.readBox(screen) !== null) {
+    if (own && !seenOn(agent, screen, published) && agent.readBox(screen) !== null) {
       this.readings.delete(key);
       return null;
     }
@@ -469,7 +723,7 @@ export class QuestionReader {
     if (before) {
       if (!own) return before.asked;
       const now = still(agent, screen);
-      const changed = before.screen !== now;
+      const changed = before.screen !== now || before.published !== published;
       if (before.written?.at !== written) before.written = { at: written, since: this.now() };
       if (before.baseline === undefined) before.baseline = written;
       // A low pane can show the same rows for another question: its window wrote, and has stopped.
@@ -485,24 +739,24 @@ export class QuestionReader {
     let made: Reading | undefined;
     const menu = await this.windows.hold(host, exec, pane.id, async (room, tall) => {
       const drawn = tall ? await screenOf(exec, pane.id) : null;
-      const read = drawn === null ? null : menuOf(agent, drawn);
+      const read = drawn === null ? null : seenOn(agent, drawn, published);
       // A terminal may have come to the window while it was read.
       const roomAfter = tall ? await tall.room() : room;
       const low = tall?.low ?? (own ? screen : undefined);
-      const asked = roomAfter === 'tall' ? read : menuOf(agent, low ?? screen);
+      const asked = roomAfter === 'tall' ? read : seenOn(agent, low ?? screen, published);
       // A terminal that goes leaves the window as low as it was: it is then made tall.
       if ((roomAfter !== 'tall' && roomAfter !== 'own') || low === undefined) {
         this.readings.delete(key);
         return asked;
       }
-      const same = before && (before.asked && fingerprintOf(before.asked.prompt)) === (asked && fingerprintOf(asked.prompt));
+      const same = before && tellsApart(before.asked) === tellsApart(asked);
       // With its input box and no menu, in a tall window it drew, the agent asks nothing for sure.
       const nothingAsked = !!tall?.drawn && drawn !== null && !read && agent.readBox(drawn) !== null;
       // Otherwise what stopped moving may be a question not read yet: its waits start over.
       const times = !tall ? 0 : same && (!stopped || nothingAsked) ? before.times + 1 : 1;
       const sure = !tall || (asked !== null && (tall.drawn || times >= SURE_AFTER));
       const shown = still(agent, low);
-      const reading: Reading = { screen: shown, mark: pane.since, asked, sure, times, at: this.now(), polled: { screen: shown, since: this.now() }, wanted: this.now() };
+      const reading: Reading = { screen: shown, published, mark: pane.since, asked, sure, times, at: this.now(), polled: { screen: shown, since: this.now() }, wanted: this.now() };
       this.readings.set(key, reading);
       // One that gives the same question leaves that time to the next poll: a program slow to draw itself
       // would otherwise pass, each time, for one that asked something else.

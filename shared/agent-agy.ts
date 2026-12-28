@@ -4,8 +4,8 @@
 // registry of shared/agents.ts.
 
 import { claude } from './agent-claude.js';
-import type { AgentProvider, BoxContent, FieldContent, FreeAnswer, ImageRef, InputBox, LaunchOptions, MultipleAnswer } from './agents.js';
-import { parseChoices, type WrappedText } from './choices.js';
+import type { AgentProvider, BoxContent, FieldContent, FreeAnswer, ImageRef, InputBox, LaunchOptions, MultipleAnswer, PageScreen } from './agents.js';
+import { bareLabel, parseChoices, rowsAbove, type WrappedText } from './choices.js';
 import { shellPath, shellWord } from './shell.js';
 
 /** A rule of `─` that agy draws above and below its input box, and between turns. */
@@ -202,6 +202,26 @@ const multipleAnswer: MultipleAnswer = {
   submit: (prompt) => [{ keys: prompt.freeRow?.selected ? ['Up', 'Enter'] : ['Enter'] }],
 };
 
+/** What heads the text of each of several questions. */
+const QUESTION_NUMBER = /^\s*Question \d+\/\d+: /;
+
+/** A page of several questions. The row to write in is known by its place: with a text given, it is no longer «Write-in...». */
+function readPage(screen: string, options: number): PageScreen | null {
+  const menu = withoutFieldText(screen);
+  const bottom = endsInMenu(screen) ? Infinity : undefined;
+  const prompt = parseChoices(menu, bottom, (texts) => (texts.length > options ? options : -1), wrappedText);
+  const all = parseChoices(menu, bottom, undefined, wrappedText);
+  if (!prompt || !all) return null;
+  const above = rowsAbove(prompt);
+  const at = above.findLastIndex((row) => QUESTION_NUMBER.test(row));
+  if (at < 0) return null;
+  return {
+    above: above.slice(at).map((row) => row.replace(QUESTION_NUMBER, '')),
+    prompt,
+    rows: all.choices.map((c) => ({ label: bareLabel(c), marked: c.checked ?? c.label.startsWith('✓ ') })),
+  };
+}
+
 /** A typed command that starts agy: its program is `agy`, by name or by path. */
 const AGY_COMMAND = /^(\S*\/)?agy(\s|$)/;
 
@@ -244,6 +264,7 @@ export const agy: AgentProvider = {
   steady: (screen) => screen.replace(/^[\u2800-\u28ff].*$/gm, ''),
   freeAnswer,
   multipleAnswer,
+  pages: { back: 'Left', forward: 'Right', closeField: 'Escape', read: readPage },
   attach: true,
   imageRefs,
   messages: true,

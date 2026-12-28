@@ -1,0 +1,40 @@
+[1m[34m> MariaDB
+[33m?[0m ¿Qué extras?
+[1m[34m> Correo, y en PDF
+[33m?[0m ¿Dónde se aloja?
+[1m[34m> Nube
+
+[0m  Recibido. Tus respuestas:
+
+  1. [1mBase de datos:[0m MariaDB
+  2. [1mExtras:[0m Correo, y en PDF
+  3. [1mAlojamiento:[0m Nube
+
+[90m─────────────────────────────────────────────
+[1m[34m> Usa ask_question una sola vez con estas dos
+  preguntas a la vez: 1) «¿Qué base de datos
+  quieres que use el servicio de informes que
+  vamos a montar esta semana?», opciones
+  «PostgreSQL con réplica de lectura en otra
+  máquina distinta» y «SQLite»; 2) «¿Dónde se
+  aloja?», opciones Nube y Local.
+
+[33m?[0m ¿Qué base de datos quieres que use el
+servicio de informes que vamos a montar esta
+semana?
+[1m[33m?[0m ¿Dónde se aloja?
+
+[1m[33mQuestion
+[0m[90m────────────────────────────────────────────────
+
+[1m[39mQuestion 1/2: ¿Qué base de datos quieres que use
+el servicio de informes que vamos a montar esta
+semana?
+
+[0m[94m> 1. ✓ PostgreSQL con réplica de lectura en otra
+máquina distinta [39m                             
+  2. SQLite    
+  3. Write-in...                                
+
+  [1m[94m↑/↓[0m[90m Navigate · [1m[94m→[0m[90m Next · [1m[94menter[0m[90m Select · [1m[94mesc[0m[90m Ski
+[1m[36m🧠 Gemini Neon (High)[0m [2m|[0m [97m[100m   3% (13k)   [39m[49m

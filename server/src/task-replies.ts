@@ -2,8 +2,8 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { agentOf, inputBoxFree } from '../../shared/agents.js';
 import { pasteSafe } from '../../shared/agent-messages.js';
 import { askingPanes, marksAsking, paneKey, TASK_TEXT_MAX, taskWindow } from '../../shared/board.js';
-import type { BoardTask, PaneInfo, TaskAnswerRequest, TaskMessageRequest, TaskQuestionsResponse } from '../../shared/types.js';
-import { answerQuestion, asksNothing, COPY_MODE, QuestionReader, type PaneLocks } from './answers.js';
+import type { BoardTask, PaneInfo, TaskAnswerRequest, TaskAnswersRequest, TaskMessageRequest, TaskPageAnswer, TaskQuestionsResponse } from '../../shared/types.js';
+import { answerPages, answerQuestion, asksNothing, COPY_MODE, QuestionReader, type PaneLocks } from './answers.js';
 import { BoardError, type TaskBoard } from './board.js';
 import type { TmuxExec } from './exec.js';
 import type { HostMonitor } from './host.js';
@@ -47,15 +47,20 @@ const isPaneId = (v: unknown): v is string => isText(v) && /^%\d+$/.test(v);
 /** Whether a task may type into that pane: a launched one only into its own, a session into any of its window with an agent. */
 const takes = (task: BoardTask, pane: PaneInfo) => (task.origin.kind === 'session' ? !!agentOf(pane) : pane.id === task.window?.pane);
 
-function isAnswer(body: Partial<TaskAnswerRequest>): body is TaskAnswerRequest {
-  return (
-    isPaneId(body.pane) &&
-    isText(body.fingerprint) &&
-    body.fingerprint !== '' &&
-    (body.options === undefined || (Array.isArray(body.options) && body.options.every(isText))) &&
-    (body.text === undefined || isText(body.text))
-  );
+/** Whether it names a pane and what it showed. */
+const isAbout = (body: Partial<TaskAnswerRequest>) => isPaneId(body.pane) && isText(body.fingerprint) && body.fingerprint !== '';
+
+/** Whether it holds options, a text or both, as they are written. */
+function isGiven(v: unknown): v is TaskPageAnswer {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return false;
+  const { options, text } = v as TaskPageAnswer;
+  return (options === undefined || (Array.isArray(options) && options.every(isText))) && (text === undefined || isText(text));
 }
+
+const isAnswer = (body: Partial<TaskAnswerRequest>): body is TaskAnswerRequest => isAbout(body) && isGiven(body);
+
+const isAnswers = (body: Partial<TaskAnswersRequest>): body is TaskAnswersRequest =>
+  isAbout(body) && Array.isArray(body.answers) && body.answers.every((a) => a === null || isGiven(a));
 
 /** Pastes the owner's text into the empty input box of a pane's agent and submits it; the box is never emptied. */
 async function writeTo(exec: TmuxExec, pane: PaneInfo, text: string): Promise<void> {
@@ -115,7 +120,7 @@ export function taskReplyRoutes(app: FastifyInstance, { board, hosts, locks, win
       await typing;
       return { ok: true };
     } catch (err) {
-      if (err instanceof BoardError) return reply.code(err.status).send({ error: err.message });
+      if (err instanceof BoardError) return reply.code(err.status).send({ error: err.message, page: err.page });
       throw err;
     }
   }
@@ -146,6 +151,16 @@ export function taskReplyRoutes(app: FastifyInstance, { board, hosts, locks, win
     const { id } = req.params as { id: string };
     // Read, ticked, written and sent in one hold: the question may not fit in its pane.
     const answering = (exec: TmuxExec, pane: PaneInfo, host: string) => windows.hold(host, exec, pane.id, (room) => answerQuestion(exec, pane, body, undefined, room));
+    return typed(reply, intoPane(id, body.pane, NOT_ANSWERED, answering));
+  });
+
+  app.post('/api/tasks/:id/answers', panelOnly, async (req, reply) => {
+    const body = (req.body ?? {}) as Partial<TaskAnswersRequest>;
+    if (!isAnswers(body)) return reply.code(400).send({ error: BAD });
+    if (body.answers.some((a) => (a?.text?.length ?? 0) > TASK_TEXT_MAX)) return reply.code(400).send({ error: TOO_LONG });
+    const { id } = req.params as { id: string };
+    // Every page in one hold: its window stays at one height while they are gone through.
+    const answering = (exec: TmuxExec, pane: PaneInfo, host: string) => windows.hold(host, exec, pane.id, (room) => answerPages(exec, pane, body, undefined, room));
     return typed(reply, intoPane(id, body.pane, NOT_ANSWERED, answering));
   });
 

@@ -1,0 +1,40 @@
+ [1m[97m[44m[Current][0m  Sessions  [2m Issues [0m [2m Pull requests [0m  Gists
+
+[2m[90m╭────────────────────────────────────────────────────────────────────────────────────────────────╮
+│[0m                                                                                                [2m[90m│
+│[0m [34m ╭─╮╭─╮[39m                             [2m[90m│[0m  [1m[34mGetting started[0m                                         [2m[90m│
+│[0m [34m ╰─╯╰─╯[39m  Copilot v1.0.129 uses AI.  [2m[90m│[0m  Use the tabs above to explore your sessions and pull r… [2m[90m│
+│[0m [35m █ [96m▘▝[35m █[39m  Check for mistakes.        [2m[90m│[0m  /model — Switch models across providers, or use Auto    [2m[90m│
+│[0m [35m  ▔▔▔▔ [39m                             [2m[90m│[0m                                                          [2m[90m│
+│[0m                                                                                                [2m[90m│
+╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+[0m [33m![39m Model "fake" is not in the built-in catalog. Using defaults for: prompt tokens
+   (COPILOT_PROVIDER_MAX_PROMPT_TOKENS), output tokens (COPILOT_PROVIDER_MAX_OUTPUT_TOKENS). Run
+    copilot help providers  for configuration details.
+
+ ❯ pregunta                                                                                  12:05
+
+ ○ [1mAsking user [0m¿Cómo montamos el informe?                                                       8s
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+ [1mCopilot needs information.
+[0m ¿Cómo montamos el informe?
+
+  Base   Extras   Nombre  [1m[97m[44m[Copias][0m  Sitio
+
+ [1mCopias[0m 
+ ¿Cuántas?          
+ [2m──────────────────────────────────────────────────────────────────────────────────────────────────
+[0m ❯ 2       
+ [2m──────────────────────────────────────────────────────────────────────────────────────────────────[0m 
+
+ [1m↑/↓[0m adjust · [1menter[0m accept · [1mtab[0m next · [1mshift+tab[0m prev · [1mctrl+d[0m decline · [1mesc[0m clear                 
+────────────────────────────────────────────────────────────────────────────────────────────────────

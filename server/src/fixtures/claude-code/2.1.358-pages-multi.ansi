@@ -1,0 +1,39 @@
+ [38;2;215;119;87m▐[48;2;0;0;0m▛███▛█[39m[49m   [1mClaude Code [0m[38;2;168;168;168mv2.1.358
+[38;2;215;119;87m▝▜[48;2;0;0;0m█████[49m█▀  [38;2;168;168;168mHaiku 5.5 · Claude Team
+ [38;2;215;119;87m▝▝   ▝▝   [38;2;168;168;168m~/demo
+
+[38;2;255;193;7m⚠ Code Mode (experimental) is on
+
+[38;2;168;168;168m[48;2;50;50;50m❯ [38;2;255;255;255mUsa la herramienta AskUserQuestion una sola vez para hacerme a la vez estas tres [39m       
+  [38;2;255;255;255mpreguntas y no hagas nada más: 1) header Base, «¿Qué base de datos?», opciones [39m         
+  [38;2;255;255;255mPostgreSQL y SQLite; 2) header Extras, «¿Qué extras?», multiSelect true, opciones [39m      
+  [38;2;255;255;255mCorreo, Exportar y Avisos; 3) header Sitio, «¿Dónde se aloja?», opciones Nube y Local. [39m 
+  [38;2;255;255;255mDescripciones de una o dos palabras.[39m                                                    
+
+[49m [38;2;168;168;168m [39mWorking [38;2;168;168;168m· 12s[39m…
+
+
+
+
+
+
+
+
+
+
+
+
+──────────────────────────────────────────────────────────────────────────────────────────
+  [1mAsk  [0mBase  [1;7m Extras [0m  Sitio   Submit
+
+  ¿Qué extras?                                                                            
+  [38;2;177;185;249m❯ [38;2;168;168;168m1. [39m[ ] [38;2;177;185;249mCorreo[39m                    
+           [38;2;168;168;168mEnvío de emails
+    2. [39m[ ] Exportar  
+           [38;2;168;168;168mDescarga de datos
+    3. [39m[ ] Avisos                                                               
+           [38;2;168;168;168mNotificaciones[39m                                                               
+[38;2;168;168;168m    4. [39m[ ] [38;2;168;168;168mType something else[39m                                                            
+[38;2;168;168;168m       [1m[39mNext[0m                           
+
+  [38;2;168;168;168m↑/↓ to navigate · ←/→ to switch · space to toggle · esc to cancel[39m
