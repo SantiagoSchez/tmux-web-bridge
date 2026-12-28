@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { agentOf, inputBoxFree } from '../../shared/agents.js';
 import { pasteSafe } from '../../shared/agent-messages.js';
 import { askingPanes, marksAsking, paneKey, TASK_TEXT_MAX, taskWindow } from '../../shared/board.js';
-import type { BoardTask, PaneInfo, TaskAnswerRequest, TaskAnswersRequest, TaskMessageRequest, TaskPageAnswer, TaskQuestionsResponse } from '../../shared/types.js';
+import type { BoardTask, PaneInfo, TaskAnswerRequest, TaskAnswersRequest, TaskMessageRequest, TaskPageAnswer, TaskPageUnanswered, TaskQuestionsResponse } from '../../shared/types.js';
 import { answerPages, answerQuestion, asksNothing, COPY_MODE, QuestionReader, TypedTexts, type PaneLocks } from './answers.js';
 import { BoardError, type TaskBoard } from './board.js';
 import type { TmuxExec } from './exec.js';
@@ -59,8 +59,13 @@ function isGiven(v: unknown): v is TaskPageAnswer {
 
 const isAnswer = (body: Partial<TaskAnswerRequest>): body is TaskAnswerRequest => isAbout(body) && isGiven(body);
 
+const isUnanswered = (v: unknown): v is TaskPageUnanswered => isGiven(v) && !v.options && v.text === undefined && ['keep', 'clear'].includes((v as { unanswered?: string }).unanswered ?? '');
+
+/** Whether it is the answer of one of the questions asked at once, or says that it goes without one. */
+const isPage = (v: unknown) => v === null || (isGiven(v) && ('unanswered' in v ? isUnanswered(v) : true));
+
 const isAnswers = (body: Partial<TaskAnswersRequest>): body is TaskAnswersRequest =>
-  isAbout(body) && Array.isArray(body.answers) && body.answers.every((a) => a === null || isGiven(a));
+  isAbout(body) && Array.isArray(body.answers) && body.answers.every(isPage) && body.answers.some((a) => a === null || !('unanswered' in a));
 
 /** Pastes the owner's text into the empty input box of a pane's agent and submits it; the box is never emptied. */
 async function writeTo(exec: TmuxExec, pane: PaneInfo, text: string): Promise<void> {
@@ -136,7 +141,7 @@ export function taskReplyRoutes(app: FastifyInstance, { board, hosts, locks, win
       await typing;
       return { ok: true };
     } catch (err) {
-      if (err instanceof BoardError) return reply.code(err.status).send({ error: err.message, page: err.page });
+      if (err instanceof BoardError) return reply.code(err.status).send({ error: err.message, page: err.page, unanswered: err.unanswered });
       throw err;
     }
   }
@@ -173,7 +178,7 @@ export function taskReplyRoutes(app: FastifyInstance, { board, hosts, locks, win
   app.post('/api/tasks/:id/answers', panelOnly, async (req, reply) => {
     const body = (req.body ?? {}) as Partial<TaskAnswersRequest>;
     if (!isAnswers(body)) return reply.code(400).send({ error: BAD });
-    if (body.answers.some((a) => (a?.text?.length ?? 0) > TASK_TEXT_MAX)) return reply.code(400).send({ error: TOO_LONG });
+    if (body.answers.some((a) => a && 'text' in a && (a.text?.length ?? 0) > TASK_TEXT_MAX)) return reply.code(400).send({ error: TOO_LONG });
     const { id } = req.params as { id: string };
     // Every page in one hold: its window stays at one height while they are gone through.
     const answering = (exec: TmuxExec, pane: PaneInfo, host: string) => windows.hold(host, exec, pane.id, (room) => answerPages(exec, pane, body, typedTexts(host, pane.id), undefined, room));

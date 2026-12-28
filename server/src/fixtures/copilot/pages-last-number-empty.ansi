@@ -1,0 +1,50 @@
+ [1m[97m[44m[Current][0m  Sessions  [2m Issues [0m [2m Pull requests [0m  Gists
+
+                                                                                                                       ┃
+ ❯ pregunta 9                                                                                                    16:30 ┃
+                                                                                                                       ┃
+ [32m●[39m [1mAsked user [0mCaso                                                                                                     ┃
+   └ User accepted but provided no values.                                                                             ┃
+                                                                                                                       ┃
+ RESULTADO User accepted but provided no values.                                                                       ┃
+                                                                                                                       ┃
+ ❯ pregunta 10                                                                                                   16:30 ┃
+                                                                                                                       ┃
+ [32m●[39m [1mAsked user [0mCaso                                                                                                     ┃
+   └ Base: PostgreSQL                                                                                                  ┃
+                                                                                                                       ┃
+ RESULTADO User responded: PostgreSQL                                                                                  ┃
+                                                                                                                       ┃
+ ❯ pregunta 11                                                                                                   16:30 ┃
+                                                                                                                       ┃
+ [32m●[39m [1mAsked user [0mCaso                                                                                                  7s ┃
+   └ User cancelled the request.                                                                                       ┃
+                                                                                                                       ┃
+ RESULTADO User cancelled the request.                                                                                 ┃
+                                                                                                                       [37m┃
+[39m ❯ pregunta 12                                                                                                   16:30 [37m┃
+[39m                                                                                                                       [37m┃
+[39m [32m●[39m [1mAsked user [0mCaso                                                                                                     [37m┃
+[39m   │ Base: PostgreSQL                                                                                                  [37m┃
+[39m   └ Sitio: Nube                                                                                                       [37m┃
+[39m                                                                                                                       [37m┃
+[39m RESULTADO User responded: base=PostgreSQL, sitio=Nube                                                                 [37m┃
+[39m                                                                                                                       [37m┃
+[39m ❯ pregunta 13                                                                                                   16:30 [37m┃
+[39m                                                                                                                       [37m┃
+[39m ○ [1mAsking user [0mCaso                                                                                                    [37m┃
+[39m                                                                                                                       [37m┃
+[39m────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ [1mCopilot needs information.[0m
+ Caso
+
+  Base   Sitio  [1m[97m[44m[Dias][0m
+
+ [1mDias[0m
+ ¿Cuántos días lo guardo?
+ [2m──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[0m
+ ❯
+ [2m──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[0m
+
+ [1m↑/↓[0m adjust · [1menter[0m accept · [1mshift+tab[0m prev · [1mctrl+d[0m decline · [1mesc[0m cancel
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────

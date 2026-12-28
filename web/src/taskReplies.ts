@@ -111,8 +111,8 @@ interface Sent {
   fingerprint?: string;
   /** The list whose pages are sent. */
   list?: string;
-  /** The hub refuses them for what one page has, or lacks, in the window. */
-  refusedAt?: (page: number) => void;
+  /** The hub refuses them for what one page has in the window, or lacks there: `unanswered`, it can then go without an answer. */
+  refusedAt?: (page: number, unanswered: boolean) => void;
 }
 
 /**
@@ -132,9 +132,9 @@ async function send(id: string, { kept, from, path, body, taken, fingerprint, li
     holdAnswered(id, was, fingerprint === undefined ? undefined : { pane: body.pane, fingerprint });
     readSoon(REDRAW_MS);
   } catch (err) {
-    const { status, message, data } = err as Error & { status?: number; data?: { page?: number } };
+    const { status, message, data } = err as Error & { status?: number; data?: { page?: number; unanswered?: boolean } };
     if (status === 404) return toast(message, 'error');
-    if (data?.page !== undefined) refusedAt?.(data.page);
+    if (data?.page !== undefined) refusedAt?.(data.page, !!data.unanswered);
     // Answers given half way are seen in the window.
     const error: ReplyError = { from, message: status ? message : 'El hub no responde: no se sabe si ha llegado', window: status === 502 || !!list };
     replyErrors.value = { ...replyErrors.peek(), [key]: error };
@@ -171,14 +171,21 @@ export function answerPages(id: string, pane: string, pages: TaskQuestionPages):
   const answers = requestAnswers(pages, draft);
   // What goes out is kept as the owner's: a proposal typed before a stop would else look answered in the window.
   const held: Record<number, PageDraft | undefined> = { ...draft?.answers };
-  answers.forEach((answer, i) => answer && (held[i] = pageDraft(pages, draft, i)));
-  editPages(id, pane, list, (p) => ({ ...p, answers: held }));
+  // And what was to be taken off goes on being so, should the send stop before it is.
+  const sent = new Set(draft?.sent);
+  const went = answers.map((answer) => (answer && !('unanswered' in answer) ? answer : null));
+  answers.forEach((answer, i) => {
+    if (went[i]) held[i] = pageDraft(pages, draft, i);
+    if (went[i] || (answer && 'unanswered' in answer && answer.unanswered === 'clear')) sent.add(i);
+  });
+  editPages(id, pane, list, (p) => ({ ...p, answers: held, sent: [...sent] }));
   const taken = () => {
     // A text in a closed box did not go: it stays, to be sent on its own.
-    const unsent = Object.entries(held).flatMap(([i, page]) => (page?.text.trim() && !answers[Number(i)]?.text ? [[i, { options: [], text: page.text, writing: false }]] : []));
+    const unsent = Object.entries(held).flatMap(([i, page]) => (page?.text.trim() && !went[Number(i)]?.text ? [[i, { options: [], text: page.text, writing: false }]] : []));
     editPages(id, pane, list, () => ({ answers: Object.fromEntries(unsent) }));
   };
-  const refusedAt = (page: number) => editPages(id, pane, list, (p) => ({ ...p, page }));
+  const refusedAt = (page: number, unanswered: boolean) =>
+    editPages(id, pane, list, (p) => ({ ...p, page, ...(unanswered ? { refused: [...(p.refused ?? []), page] } : {}) }));
   const body: TaskAnswersRequest = { pane, fingerprint: list, answers };
   void send(id, { kept: pane, from: 'answer', path: `/api/tasks/${id}/answers`, body, taken, fingerprint: list, list, refusedAt });
 }

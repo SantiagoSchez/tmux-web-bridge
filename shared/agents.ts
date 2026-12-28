@@ -215,6 +215,11 @@ export interface AgentPages {
   hidesCursorMark?: boolean;
   /** A page with no options: the keys that empty its box, and those that give what it holds. */
   text?: { empty: string[]; submit: string[] };
+  /**
+   * With no step that confirms them: the keys that send the others from a last page with no answer,
+   * in none and with its field closed, or null where no key gives nothing there.
+   */
+  skip?(page: PageScreen, multiple: boolean): string[] | null;
 }
 
 /** Every agent the panel knows, Claude Code first. */

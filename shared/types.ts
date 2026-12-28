@@ -1229,9 +1229,16 @@ export interface TaskPageAnswer {
   text?: string;
 }
 
+/** A question of the ones asked at once that is sent with no answer. */
+export interface TaskPageUnanswered {
+  /** `keep`: not touched on the card, what its window holds stays. `clear`: its ticks or text were taken off there. */
+  unanswered: 'keep' | 'clear';
+}
+
 /**
- * POST /api/tasks/:id/answers: every question asked at once, answered together. A 409 names in `page`
- * (from 0) the one it is about: with no answer in the window nor in the request, or with something else written there.
+ * POST /api/tasks/:id/answers: every question asked at once, answered together, at least one with an
+ * answer. A 409 names in `page` (from 0) the one it is about: with no answer in the window nor in the
+ * request, which also says `unanswered`, or with something else written there.
  */
 export interface TaskAnswersRequest {
   /** As in TaskAnswerRequest. */
@@ -1239,7 +1246,7 @@ export interface TaskAnswersRequest {
   /** The `fingerprint` of the pages answered. */
   fingerprint: string;
   /** One for each page, in order; null for a page answered in the window. */
-  answers: (TaskPageAnswer | null)[];
+  answers: (TaskPageAnswer | TaskPageUnanswered | null)[];
 }
 
 /** POST /api/tasks/:id/message: a text for the input box of the task's agent. */

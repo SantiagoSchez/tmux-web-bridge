@@ -74,13 +74,26 @@
 - [x] 15.4 R2-02: a mark in the name of an option is no answer, in Claude Code and Antigravity, test-first: no `initial` with nothing answered, still marked when the agent marks it, and 409 with its `page` when gone past
 - [x] 15.5 Run the full test commands of `server` and `host-kit` and the typechecks, and commit with `/ka:commit` once they pass
 
+## 16. Send with questions unanswered (asked by the owner after trying the branch)
+
+- [x] 16.1 Probe what each agent gets for a question sent with no answer, first, middle and last. Results in D4
+- [x] 16.2 Delegate this group to `ka-developer`: layers `server` (with `shared/`) and `web`, tasks 16.3 to 16.7, `design.md` (D4 and D5) and the spec delta `task-agent-reply` («The answers of the pages are sent together», «The pages with no answer are sent unanswered», «What is answered in the window counts»)
+- [x] 16.3 `shared/page-answers.ts`: what the request says of a page with no answer (`keep`, or `clear` when the owner took off its ticks or text), whether there is anything to send, and a page the hub refused as unanswered counting among those left, test-first
+- [x] 16.4 `POST /api/tasks/:id/answers` takes `unanswered`, refuses with 400 when nothing is answered, and its 409 for a page gone past carries `unanswered`, test-first
+- [x] 16.5 `server/src/answers.ts` and the three providers: a page with no answer, first, middle and last, with every kind of page of each agent, a proposal taken off and an answer of the window kept, test-first
+- [x] 16.6 The card: «Enviar» enabled with one answer, how many are left, and the second «Enviar» after a refusal. Verify with `pnpm --filter web typecheck`
+- [x] 16.7 Every scenario of the three requirements has a test, or is listed here as checked with the real agents
+  - Each one has its test in `answers.test.ts`, `page-answers.test.ts` or `task-replies.test.ts`; the card itself has none and is checked in 16.9
+- [x] 16.8 Run the test files of the group and commit with `/ka:commit` once they pass
+- [ ] 16.9 The scenarios of «The pages with no answer are sent unanswered» with the three real agents through the hub. Write the result under this task
+
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 7.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify they pass
-- [x] 7.2 Run `pnpm --filter web typecheck` and verify it passes
-- [x] 7.3 Run the host-kit test command of the rule and verify it passes
-- [x] 7.4 Run `ka pr-check --before-review` and fix every failure
+- [ ] 7.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify they pass
+- [ ] 7.2 Run `pnpm --filter web typecheck` and verify it passes
+- [ ] 7.3 Run the host-kit test command of the rule and verify it passes
+- [ ] 7.4 Run `ka pr-check --before-review` and fix every failure
 
 ## 8. Update the documentation and the changelog
 <!-- ka-step: 5 -->
@@ -95,13 +108,15 @@
 - [x] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts
 - [x] 9.2 Run `/ka:adversarial-review question-pages`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
 - [x] 9.3 Open the pull request with `/ka:commit --pr`
-- [x] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [ ] 9.5 Verify the scope of group 16 with `/opsx:verify`, and update the standards and the changelog entry with `/ka:update-docs`
+- [ ] 9.6 Rewrite the pull request's description to the new scope
+- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
 ## 10. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [x] 10.1 Run `/ka:update-features question-pages` and verify `ka features-check --strict` exits 0
-- [x] 10.2 Run the test commands of `server` and `host-kit` and commit with `/ka:commit` once they pass
+- [ ] 10.1 Run `/ka:update-features question-pages` and verify `ka features-check --strict` exits 0
+- [ ] 10.2 Run the test commands of `server` and `host-kit` and commit with `/ka:commit` once they pass
 
 ## 11. Green E2E pipeline run
 <!-- ka-step: 8 -->
@@ -111,7 +126,8 @@
 ## 12. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [x] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+  - at 8bf82e6d: deployed on the hub with the owner's yes, which answered with that commit; the three kit scripts of the branch copied to one machine for the trial, to put back at its end
 - [ ] 12.2 Ask the owner who reviews the pull request and record the answer
 
 ## 13. features-check before the archive

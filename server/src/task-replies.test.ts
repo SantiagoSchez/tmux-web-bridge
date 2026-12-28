@@ -278,12 +278,13 @@ test('a page with no answer stops them all with its number, nothing is confirmed
   const fingerprint = (await question('halfway')).pages!.fingerprint;
   const answers = [{ options: ['1'] }, null, { options: ['2'] }];
   const stopped = await answerAll('halfway', { fingerprint, answers });
-  assert.deepEqual(stopped, { status: 409, body: { error: 'La pregunta 2 no tiene respuesta en la ventana', page: 1 } });
+  const error = 'La pregunta 2 no tiene respuesta. Contéstala, o pulsa «Enviar» otra vez para enviarla así';
+  assert.deepEqual(stopped, { status: 409, body: { error, page: 1, unanswered: true } });
   assert.deepEqual(given('halfway'), []);
-  const again = await answerAll('halfway', { fingerprint, answers: [answers[0], { text: 'kiwi' }, answers[2]] });
+  const again = await answerAll('halfway', { fingerprint, answers: [answers[0], { unanswered: 'keep' }, answers[2]] });
   assert.deepEqual(again, { status: 200, body: { ok: true } });
   await until(() => given('halfway').length > 0, 'the answers never arrived');
-  assert.deepEqual(given('halfway'), [{ answers: [['PostgreSQL'], ['kiwi'], ['Local']] }]);
+  assert.deepEqual(given('halfway'), [{ answers: [['PostgreSQL'], [], ['Local']] }]);
 });
 
 test('a text its field shows only the end of is sent again after a stop', { skip }, async () => {
@@ -291,6 +292,9 @@ test('a text its field shows only the end of is sent again after a stop', { skip
   const text = `${'una base que aguante los informes; '.repeat(4)}y sus copias`;
   const stopped = await answerAll('wordy', { fingerprint, answers: [{ text }, null, { options: ['2'] }] });
   assert.equal(stopped.status, 409);
+  // Refused for what the window has written: the card is not told it may send that page without an answer.
+  const other = await answerAll('wordy', { fingerprint, answers: [{ text: 'Otra' }, { options: ['1'] }, { options: ['2'] }] });
+  assert.deepEqual(other, { status: 409, body: { error: 'Hay algo escrito en el campo de respuesta de la ventana', page: 0 } });
   const again = await answerAll('wordy', { fingerprint, answers: [{ text }, { options: ['1'] }, { options: ['2'] }] });
   assert.deepEqual(again, { status: 200, body: { ok: true } });
   await until(() => given('wordy').length > 0, 'the answers never arrived');
@@ -308,6 +312,9 @@ test('the pane is locked while its pages are answered, and a wrong request types
     [{ fingerprint, answers: [...answers.slice(0, 2), {}] }, 400],
     [{ fingerprint, answers: [...answers.slice(0, 2), { options: 'x' }] }, 400],
     [{ fingerprint, answers: [...answers.slice(0, 2), 'Nube'] }, 400],
+    [{ fingerprint, answers: [...answers.slice(0, 2), { unanswered: 'no' }] }, 400],
+    [{ fingerprint, answers: [...answers.slice(0, 2), { unanswered: 'keep', options: ['1'] }] }, 400],
+    [{ fingerprint, answers: [{ unanswered: 'keep' }, { unanswered: 'clear' }, { unanswered: 'keep' }] }, 400],
     [{ fingerprint }, 400],
     [{ answers }, 400],
     [{ fingerprint: 'otra', answers }, 409],

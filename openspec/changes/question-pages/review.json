@@ -4,7 +4,13 @@
   "budget": {
     "maxRounds": 3,
     "extensions": [],
-    "resets": []
+    "resets": [
+      {
+        "reason": "The owner tried the branch and asked that «Enviar» works with some questions unanswered",
+        "at": "2026-12-28T15:37:39.947Z",
+        "afterRound": 3
+      }
+    ]
   },
   "rounds": [
     {

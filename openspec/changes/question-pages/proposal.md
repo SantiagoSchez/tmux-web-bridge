@@ -8,7 +8,7 @@ When an agent asks several questions at once, its task on the board shows only t
 
 - The card and the detail of a task show **every question the agent asks at once as pages**, with «2/3», the name of the page and two arrows. Any page can be read without answering the ones before it.
 - Pressing an option **marks it and goes on to the next page without an answer**. It can be changed until the answers are sent.
-- One **«Enviar» gives all the answers together**, once every page has one. Claude Code's confirmation step is no longer shown: that press is the confirmation.
+- One **«Enviar» gives all the answers together**, as soon as one page has one: the card says how many are left, and those go unanswered. Claude Code's confirmation step is no longer shown: that press is the confirmation.
 - A page already answered in the window counts as answered, and can be changed from the board.
 - The answers not sent yet stay while the panel is open, as a text half written does today.
 - If the agent stops taking the answers half way, nothing is confirmed, the pages keep them and «Enviar» gives them again.
@@ -32,7 +32,8 @@ None.
 - A text or a number Copilot CLI asks for alone is answered in the window, as today.
 - The buttons of the notifications do not change: they answer the question on the agent's screen.
 - The descriptions Claude Code writes under each option are not shown, as today. They are read in the window.
-- Sending with a page unanswered, which Claude Code allows, stays for the window.
+- Sending with no page answered at all stays for the window.
+- An option marked on the card is not unmarked, only changed for another: a page is left unanswered by not marking it.
 - Pages do not move with a finger: on a phone that gesture changes the board's column.
 
 ## Impact

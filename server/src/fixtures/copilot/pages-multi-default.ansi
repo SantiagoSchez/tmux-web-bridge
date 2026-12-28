@@ -1,0 +1,50 @@
+ [1m[97m[44m[Current][0m  Sessions  [2m Issues [0m [2m Pull requests [0m  Gists
+
+ RESULTADO User cancelled the request.                                                                                 ┃
+                                                                                                                       ┃
+ ❯ pregunta 12                                                                                                   16:30 ┃
+                                                                                                                       ┃
+ [32m●[39m [1mAsked user [0mCaso                                                                                                     ┃
+   │ Base: PostgreSQL                                                                                                  ┃
+   └ Sitio: Nube                                                                                                       ┃
+                                                                                                                       ┃
+ RESULTADO User responded: base=PostgreSQL, sitio=Nube                                                                 ┃
+                                                                                                                       ┃
+ ❯ pregunta 13                                                                                                   16:30 ┃
+                                                                                                                       ┃
+ [32m●[39m [1mAsked user [0mCaso                                                                                                     ┃
+   │ Base: PostgreSQL                                                                                                  ┃
+   └ Sitio: Nube                                                                                                       ┃
+                                                                                                                       ┃
+ RESULTADO User responded: base=PostgreSQL, sitio=Nube                                                                 ┃
+                                                                                                                       ┃
+ ❯ pregunta 14                                                                                                   16:31 ┃
+                                                                                                                       ┃
+ [32m●[39m [1mAsked user [0mCaso                                                                                                     ┃
+   │ Base: SQLite                                                                                                      ┃
+   │ Extras: Correo                                                                                                    [37m┃
+[39m   │ Nombre: Informe                                                                                                   [37m┃
+[39m   │ Dias: 7                                                                                                           [37m┃
+[39m   └ Sitio: Nube                                                                                                       [37m┃
+[39m                                                                                                                       [37m┃
+[39m RESULTADO User responded: base=SQLite, extras=Correo, nombre=Informe, dias=7, sitio=Nube                              [37m┃
+[39m                                                                                                                       [37m┃
+[39m ❯ pregunta 15                                                                                                   16:31 [37m┃
+[39m                                                                                                                       [37m┃
+[39m ○ [1mAsking user [0mCaso                                                                                                    [37m┃
+[39m                                                                                                                       [37m┃
+[39m────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ [1mCopilot needs information.[0m
+ Caso
+
+  Base  [1m[97m[44m[Extras][0m  Nombre   Dias   Sitio
+
+ [1mExtras:[0m
+ ¿Qué extras añado?
+ [1m[36m❯ [32m✓[36m Correo[0m
+   • Exportar
+   • Avisos
+   • Other (type your answer)
+
+ [1m↑/↓[0m select · [1mspace[0m toggle · [1menter[0m accept · [1mtab[0m next · [1mshift+tab[0m prev · [1mctrl+d[0m decline · [1mesc[0m cancel
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────

@@ -81,7 +81,7 @@ A page with no options SHALL show its text box at once. An answer the agent prop
 
 ### Requirement: The answers of the pages are sent together
 
-The pages SHALL have one «Enviar», which gives the agent the answer of every page and confirms them with nothing else to press. It SHALL be disabled while a page has no answer, saying how many are left. While the answers are given, the pages SHALL be disabled.
+The pages SHALL have one «Enviar», which gives the agent the answers of the pages and confirms them with nothing else to press. It SHALL be disabled while no page has an answer. The card SHALL say how many pages have none. While the answers are given, the pages SHALL be disabled.
 
 #### Scenario: Three answers
 
@@ -89,11 +89,11 @@ The pages SHALL have one «Enviar», which gives the agent the answer of every p
 - **WHEN** the owner presses «Enviar»
 - **THEN** Claude Code goes on with those answers, and the card says that it works without showing the step that confirms them
 
-#### Scenario: One left
+#### Scenario: None answered
 
-- **GIVEN** three pages, the second one with no answer
-- **WHEN** the owner looks at the third one, already answered
-- **THEN** «Enviar» is disabled and the card says that one question is left
+- **GIVEN** three pages with no answer, on the card nor in the window
+- **WHEN** the owner looks at the card
+- **THEN** «Enviar» is disabled and the card says that three questions are left
 
 #### Scenario: Antigravity sends with the last one
 
@@ -113,9 +113,49 @@ The pages SHALL have one «Enviar», which gives the agent the answer of every p
 - **WHEN** the three answers are sent from the card
 - **THEN** each question gets its own answer
 
+### Requirement: The pages with no answer are sent unanswered
+
+«Enviar» SHALL give the agent the answers there are and leave the other questions unanswered, whichever they are. The agent SHALL never get for one of them the option under its cursor nor a proposal the owner took off on the card. When the agent cannot send the others without an answer to its last question, the hub SHALL answer that one with «(sin contestar)». An answer such a page has in the window, not shown on the card, SHALL be kept.
+
+#### Scenario: One left
+
+- **GIVEN** a task whose Claude asks three questions, the first and the third answered on the card, which says that one question is left
+- **WHEN** the owner presses «Enviar»
+- **THEN** Claude Code goes on with those two answers and none for the second question
+
+#### Scenario: The last one, in Antigravity
+
+- **GIVEN** a task whose Antigravity asks three questions, the first two answered on the card
+- **WHEN** the owner presses «Enviar»
+- **THEN** Antigravity gets the two answers and the third question as skipped, not its first option
+
+#### Scenario: The last one, in Copilot CLI
+
+- **GIVEN** a task whose Copilot CLI asks two questions, the last one with options and one answer, only the first one answered on the card
+- **WHEN** the owner presses «Enviar»
+- **THEN** Copilot CLI gets that answer and «(sin contestar)» for the last question, not the option under its cursor
+
+#### Scenario: The last one, a text of Copilot CLI
+
+- **GIVEN** a task whose Copilot CLI asks two questions, the last one a text, only the first one answered on the card
+- **WHEN** the owner presses «Enviar»
+- **THEN** Copilot CLI goes on with the first answer alone
+
+#### Scenario: A proposal taken off
+
+- **GIVEN** a task whose Copilot CLI proposes «Correo» for a question that takes several answers, unticked by the owner on the card, and other question answered there
+- **WHEN** the owner presses «Enviar»
+- **THEN** Copilot CLI does not get «Correo»
+
+#### Scenario: A later page answered in the window
+
+- **GIVEN** a window whose owner answered the third question with «Nube» and went back to the first one, and a card with only the first one answered
+- **WHEN** the owner presses «Enviar»
+- **THEN** the agent gets the answer of the card for the first one, none for the second and «Nube» for the third
+
 ### Requirement: What is answered in the window counts
 
-The pages before the one the window shows count as answered there: one of them with no answer on the board SHALL show that it was answered in the window and SHALL not hold «Enviar». Those after it SHALL count as not answered. Unless the owner answers it on the board too, the agent SHALL keep the answer it has. A question the owner went past in the window without answering SHALL never be confirmed without an answer.
+The pages before the one the window shows count as answered there: one of them with no answer on the board SHALL show that it was answered in the window and SHALL not hold «Enviar». Those after it SHALL count as not answered. Unless the owner answers it on the board too, the agent SHALL keep the answer it has. When the owner went past one in the window without answering it, «Enviar» SHALL stop and say so once, and the page SHALL count as not answered from then on.
 
 #### Scenario: The first one, in the terminal
 
@@ -141,6 +181,12 @@ The pages before the one the window shows count as answered there: one of them w
 - **WHEN** the owner answers the other two on the card and presses «Enviar»
 - **THEN** the agent does not go on, and the card shows the first page and says that it has no answer
 
+#### Scenario: One gone past, sent again
+
+- **GIVEN** a card whose «Enviar» stopped because the first question, gone past in the window, has no answer
+- **WHEN** the owner presses «Enviar» again
+- **THEN** the agent goes on with the other two answers and none for the first question
+
 #### Scenario: One gone past in Copilot CLI
 
 - **GIVEN** a window whose Copilot CLI shows the second of two questions, its owner having gone past the first one with no answer, its cursor on the first option
@@ -165,7 +211,7 @@ An option whose name the agent wrote with a mark like the one it draws beside an
 
 - **GIVEN** a task whose Claude asks two questions at once, none answered, the first one with the options «✔ PostgreSQL» and «SQLite»
 - **WHEN** the owner looks at the card
-- **THEN** no option of the first page is marked, and «Enviar» waits for its answer
+- **THEN** no option of the first page is marked, and the card counts it among the questions left
 
 #### Scenario: Gone past with a mark in its name
 

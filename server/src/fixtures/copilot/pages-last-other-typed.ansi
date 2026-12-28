@@ -1,0 +1,50 @@
+ [1m[97m[44m[Current][0m  Sessions  [2m Issues [0m [2m Pull requests [0m  Gists
+
+   │ Nombre:                                                                                                           ┃
+   └ Sitio: Nube                                                                                                       ┃
+                                                                                                                       ┃
+ RESULTADO User responded: base=PostgreSQL, extras=, nombre=, sitio=Nube                                               ┃
+                                                                                                                       ┃
+ ❯ pregunta 16                                                                                                   16:31 ┃
+                                                                                                                       ┃
+ [32m●[39m [1mAsked user [0mCaso                                                                                                     ┃
+   └ Sitio: Nube                                                                                                       ┃
+                                                                                                                       ┃
+ RESULTADO User responded: Nube                                                                                        ┃
+                                                                                                                       ┃
+ ❯ pregunta 17                                                                                                   16:31 ┃
+                                                                                                                       ┃
+ [32m●[39m [1mAsked user [0mCaso                                                                                                     ┃
+   └ Sitio: Nube                                                                                                       ┃
+                                                                                                                       ┃
+ RESULTADO User responded: Nube                                                                                        ┃
+                                                                                                                       ┃
+ ❯ pregunta 18                                                                                                   16:32 ┃
+                                                                                                                       ┃
+ [32m●[39m [1mAsked user [0mCaso                                                                                                     ┃
+   │ Extras:                                                                                                           ┃
+   └ Sitio: Nube                                                                                                       [37m┃
+[39m                                                                                                                       [37m┃
+[39m RESULTADO User responded: extras=, sitio=Nube                                                                         [37m┃
+[39m                                                                                                                       [37m┃
+[39m ❯ pregunta 19                                                                                                   16:33 [37m┃
+[39m                                                                                                                       [37m┃
+[39m ○ [1mAsking user [0mCaso                                                                                                 5s [37m┃
+[39m                                                                                                                       [37m┃
+[39m────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ [1mCopilot needs information.[0m
+ Caso
+
+  Base   Extras  [1m[97m[44m[Sitio][0m
+
+ [1mSitio:[0m
+ ¿Dónde se aloja?
+   Nube
+   Local
+ [1m[36m❯ Other (type your answer below)[0m
+
+ [1m↑/↓[0m select · [1menter[0m accept · [1mshift+tab[0m prev · [1mctrl+d[0m decline · [1mesc[0m cancel
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+[2m────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+[0m❯ (sin contestar)
+[2m────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────

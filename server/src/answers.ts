@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { agentOf, markedAgentOf, type AgentPages, type AgentProvider, type FieldContent, type KeyStep, type PageScreen } from '../../shared/agents.js';
 import { pasteSafe } from '../../shared/agent-messages.js';
 import { bareLabel, rowsAbove, unblanked, type ChoicePrompt } from '../../shared/choices.js';
-import type { PaneInfo, TaskPageAnswer, TaskQuestion, TaskQuestionPages } from '../../shared/types.js';
+import type { PaneInfo, TaskPageAnswer, TaskPageUnanswered, TaskQuestion, TaskQuestionPages } from '../../shared/types.js';
 import { BoardError } from './board.js';
 import type { TmuxExec } from './exec.js';
 import { redraw } from './host-permission.js';
@@ -44,6 +44,8 @@ const DRAFT = 'Hay algo escrito en el campo de respuesta de la ventana';
 const FIELD_OPEN = 'El campo de respuesta está abierto en la ventana: contesta allí';
 const NO_TEXT = 'Esa pregunta no admite otra respuesta';
 const EMPTY = 'Marca alguna opción o escribe una respuesta';
+/** What a last page gets when its agent has no way to send the others without it. */
+const NO_ANSWER = '(sin contestar)';
 const BAD = 'petición inválida';
 
 /** The panes something is being typed into, so two answers, or an answer and a message, never interleave. */
@@ -337,6 +339,9 @@ export async function answerQuestion(
   await typing.run(multiple.submit(now));
 }
 
+/** What a request says of a page: its answer, that it goes without one, or that the window's is taken. */
+type PageSent = TaskPageAnswer | TaskPageUnanswered | null;
+
 /** The answer of a page, its text cleaned. */
 interface Given {
   options: Set<string>;
@@ -344,10 +349,11 @@ interface Given {
 }
 
 /** The answers as the questions take them, or a BoardError. */
-function givenAnswers(questions: Question[], answers: (TaskPageAnswer | null)[]): (Given | null)[] {
+function givenAnswers(questions: Question[], answers: PageSent[]): (Given | TaskPageUnanswered | null)[] {
   if (answers.length !== questions.length) throw new BoardError(BAD, 400);
   return answers.map((answer, i) => {
     if (!answer) return null;
+    if ('unanswered' in answer) return answer;
     const { options: offered, multiple } = questions[i]!;
     const options = new Set(answer.options);
     const text = pasteSafe(answer.text ?? '').trim();
@@ -490,18 +496,21 @@ class PageRun {
     await typing.run(multiple.submit(await typing.dropDraft(await typing.leaveField(prompt))));
   }
 
+  /** Empties the field of a page with no options that holds the text the agent proposed, whole, and no other. */
+  private async empty(i: number, field: FieldContent): Promise<PageScreen> {
+    const proposed = this.list.questions[i]!.default?.[0];
+    if (!proposed || !whole(field, proposed)) throw new BoardError(DRAFT, 409, i);
+    await this.typing(i).keys(this.pages.text!.empty);
+    return this.sees(i, (now) => now.field?.text === '');
+  }
+
   /** Gives a page with no options its text, over the one the agent proposed there and no other. */
   private async fill(i: number, page: PageScreen, text: string): Promise<void> {
     const typing = this.typing(i);
     const keys = this.pages.text!;
-    const proposed = this.list.questions[i]!.default?.[0];
     const typed = this.typedIn(i);
     let field = page.field!;
-    if (field.text && !holdsTyped(field, text, typed)) {
-      if (!proposed || !whole(field, proposed)) throw new BoardError(DRAFT, 409, i);
-      await typing.keys(keys.empty);
-      field = (await this.sees(i, (now) => now.field?.text === '')).field!;
-    }
+    if (field.text && !holdsTyped(field, text, typed)) field = (await this.empty(i, field)).field!;
     if (!field.text) {
       await pasteIntoPane(this.exec, this.pane, text, { submit: false });
       typed.add(text);
@@ -510,21 +519,60 @@ class PageRun {
     await typing.keys(keys.submit);
   }
 
-  /** Submits them on the step that lists them, once it says all are answered. */
-  private async confirm(): Promise<void> {
+  /** Passes over a page the board gives no answer: the window's stays, and with none there it goes without one if it was sent so. */
+  private async pass(i: number, shown: PageScreen, unanswered: TaskPageUnanswered | null, sends: boolean): Promise<void> {
+    const clear = unanswered?.unanswered === 'clear';
+    const page = clear ? await this.clear(i, shown) : shown;
+    // A page passed over on the way needs no look: whatever it holds stays.
+    const found = !clear && (sends || !unanswered) ? await this.answered(i, page) : null;
+    if (!found && !unanswered) throw unansweredPage(i);
+    if (!sends) {
+      await this.leave(i, found?.page ?? page);
+      await this.typing(i).keys([this.pages.forward]);
+    } else if (found) await this.again(i, found);
+    else await this.sendWithout(i, page);
+  }
+
+  /** Takes off a page what its window holds of the answer the owner took off on the board: its ticks, or the text proposed there. */
+  private async clear(i: number, shown: PageScreen): Promise<PageScreen> {
+    if (!shown.prompt) return shown.field!.text ? this.empty(i, shown.field!) : shown;
+    const { options, multiple } = this.list.questions[i]!;
+    const page = await this.leave(i, shown);
+    // A text of the window, unless it is one that can be left out by unticking it.
+    if (page.rows[options.length]?.marked && !(multiple && this.agent.multipleAnswer!.dropDraft)) throw new BoardError(DRAFT, 409, i);
+    if (!multiple) return page;
+    const typing = this.typing(i);
+    await typing.dropDraft(await typing.leaveField(await typing.tick(page.prompt!, new Set())));
+    return this.sees(i);
+  }
+
+  /** Sends the others from a last page with no answer, in an agent with no step that confirms them. */
+  private async sendWithout(i: number, shown: PageScreen): Promise<void> {
+    const keys = this.pages.skip!(shown, this.list.questions[i]!.multiple);
+    if (!keys && !shown.writeIn) throw new BoardError(`La pregunta ${i + 1} hay que contestarla: no se puede enviar sin respuesta`, 409, i);
+    const page = await this.leave(i, shown);
+    if (keys) return this.typing(i).keys(keys);
+    await this.typing(i).write(page.prompt!, NO_ANSWER, this.typedIn(i));
+  }
+
+  /** Submits them on the step that lists them, once it says that only those sent without an answer have none. */
+  private async confirm(answers: (Given | TaskPageUnanswered | null)[]): Promise<void> {
     const screen = await this.seesConfirm();
-    const unanswered = this.pages.confirm!(screen, this.list.questions)!.indexOf(false);
+    const unanswered = this.pages.confirm!(screen, this.list.questions)!.findIndex((answered, i) => !answered && !(answers[i] && 'unanswered' in answers[i]));
     if (unanswered >= 0) throw unansweredPage(unanswered);
     // Its first option is «Submit answers».
     await pickChoice(this.exec, this.pane, { agent: this.agent, prompt: this.agent.parseChoices(screen)! }, '1', this.timing);
   }
 
   /** Answers them all from the page `at` the screen shows, or from the step that confirms them. */
-  async run(at: number, answers: (Given | null)[]): Promise<void> {
+  async run(at: number, answers: (Given | TaskPageUnanswered | null)[]): Promise<void> {
     const { length } = answers;
     for (let i = at; i > 0; i--) {
       if (i === length) await this.seesConfirm();
-      else await this.leave(i, await this.sees(i), answers[i]?.text);
+      else {
+        const answer = answers[i];
+        await this.leave(i, await this.sees(i), answer && 'text' in answer ? answer.text : undefined);
+      }
       await this.typing(i).keys([this.pages.back]);
     }
     for (let i = 0; i < length; i++) {
@@ -532,23 +580,15 @@ class PageRun {
       const answer = answers[i];
       // With no step to confirm them, the keys of the last page send them.
       const sends = i === length - 1 && !this.pages.confirm;
-      if (answer) await this.give(i, page, answer);
-      else {
-        const found = await this.answered(i, page);
-        if (!found) throw unansweredPage(i);
-        if (sends) await this.again(i, found);
-        else {
-          await this.leave(i, found.page);
-          await this.typing(i).keys([this.pages.forward]);
-        }
-      }
+      if (answer && 'options' in answer) await this.give(i, page, answer);
+      else await this.pass(i, page, answer ?? null, sends);
     }
-    if (this.pages.confirm) await this.confirm();
+    if (this.pages.confirm) await this.confirm(answers);
   }
 }
 
-/** A page neither the board nor the window has an answer for, by its place from 0. */
-const unansweredPage = (page: number) => new BoardError(`La pregunta ${page + 1} no tiene respuesta en la ventana`, 409, page);
+/** A page neither the board nor the window has an answer for, by its place from 0: it can be sent so. */
+const unansweredPage = (page: number) => new BoardError(`La pregunta ${page + 1} no tiene respuesta. Contéstala, o pulsa «Enviar» otra vez para enviarla así`, 409, page, true);
 
 /**
  * The texts the hub typed in the pages of the last list of one pane, as hashes: what tells a field that
@@ -580,13 +620,13 @@ interface PageTexts {
 /**
  * Answers the questions a pane's agent asks at once, if they are still those the owner saw
  * (`fingerprint`), from whichever page the window shows. A page whose answer is null keeps the one it
- * was given in the window; with none there, a BoardError names it and nothing is sent. `room`: as in
- * `answerQuestion`.
+ * was given in the window; with none there, a BoardError names it and nothing is sent. One sent as
+ * unanswered goes so, its window's answer kept or taken off as it says. `room`: as in `answerQuestion`.
  */
 export async function answerPages(
   exec: TmuxExec,
   pane: Pick<PaneInfo, 'id' | 'agent' | 'agentMark' | 'state' | 'inMode'>,
-  { fingerprint, answers }: { fingerprint: string; answers: (TaskPageAnswer | null)[] },
+  { fingerprint, answers }: { fingerprint: string; answers: PageSent[] },
   typed: TypedTexts,
   timing: Timing = TIMING,
   room: Room = 'own',

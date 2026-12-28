@@ -1,7 +1,7 @@
 // The answers the board holds for the questions an agent asks at once, page by page, until «Enviar»
 // gives them all. A page with no answer here, before the one the window shows, is taken as answered there.
 
-import type { TaskPageAnswer, TaskQuestion, TaskQuestionPages } from './types.js';
+import type { TaskPageAnswer, TaskPageUnanswered, TaskQuestion, TaskQuestionPages } from './types.js';
 
 /** What the board holds of a page. */
 export interface PageDraft {
@@ -17,6 +17,10 @@ export interface PagesDraft {
   /** The page in sight, the panel's own: it does not follow the window. */
   page?: number;
   answers: Record<number, PageDraft | undefined>;
+  /** The pages sent with an answer or to be cleared, whose window a send that stopped may have left with something. */
+  sent?: number[];
+  /** The pages the hub found gone past in the window with no answer: they count among those left. */
+  refused?: number[];
 }
 
 /** What a page holds: what the owner left in it or, untouched, what it starts with, unless the window went past it. */
@@ -35,9 +39,23 @@ export function pageAnswer(pages: TaskQuestionPages, draft: PagesDraft | undefin
   return { ...(marked.length ? { options: marked } : {}), ...(text ? { text } : {}) };
 }
 
-/** Whether the board leaves a page as the window has it: an answer of the owner's always wins. */
+/**
+ * Whether the owner left a page with nothing that may still be in its window: ticks or a text proposed
+ * there when the card showed them, or sent from the board before.
+ */
+function takenOff(pages: TaskQuestionPages, draft: PagesDraft | undefined, i: number): boolean {
+  if (!draft?.answers[i] || pageAnswer(pages, draft, i)) return false;
+  return !!draft.sent?.includes(i) || (i >= pages.at && !!pages.pages[i]!.initial);
+}
+
+/** Whether the board leaves a page as the window has it: an answer of the owner's always wins, and so does taking one off. */
 export function answeredInWindow(pages: TaskQuestionPages, draft: PagesDraft | undefined, i: number): boolean {
-  return i < pages.at && !pageAnswer(pages, draft, i);
+  return i < pages.at && !draft?.refused?.includes(i) && !pageAnswer(pages, draft, i) && !takenOff(pages, draft, i);
+}
+
+/** Whether there is anything to send: one page answered, on the board or in the window. */
+export function anyAnswered(pages: TaskQuestionPages, draft: PagesDraft | undefined): boolean {
+  return pages.pages.some((_, i) => !!pageAnswer(pages, draft, i) || answeredInWindow(pages, draft, i));
 }
 
 /** The pages with no answer, neither here nor in the window. */
@@ -57,8 +75,8 @@ export function nextMissingPage(pages: TaskQuestionPages, draft: PagesDraft | un
 }
 
 /** The answers of the request that sends them all: null for a page answered in the window. */
-export function requestAnswers(pages: TaskQuestionPages, draft: PagesDraft | undefined): (TaskPageAnswer | null)[] {
-  return pages.pages.map((_, i) => pageAnswer(pages, draft, i));
+export function requestAnswers(pages: TaskQuestionPages, draft: PagesDraft | undefined): (TaskPageAnswer | TaskPageUnanswered | null)[] {
+  return pages.pages.map((_, i) => pageAnswer(pages, draft, i) ?? (answeredInWindow(pages, draft, i) ? null : { unanswered: takenOff(pages, draft, i) ? 'clear' : 'keep' }));
 }
 
 /**

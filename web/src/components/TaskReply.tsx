@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { otherWaits, paneKey, talkPane, TASK_TEXT_MAX } from '../../../shared/board';
-import { answeredInWindow, firstPage, missingPages, nextMissingPage, pageAnswer, pageDraft, type PageDraft } from '../../../shared/page-answers';
+import { answeredInWindow, anyAnswered, firstPage, missingPages, nextMissingPage, pageAnswer, pageDraft, type PageDraft } from '../../../shared/page-answers';
 import type { BoardTask, TaskQuestion, TaskQuestionPages } from '../../../shared/types';
 import { finePointer } from '../prefs';
 import { asksNothing } from '../taskBoard';
@@ -301,7 +301,7 @@ function Pages({ t, talk, q, asked }: { t: BoardTask; talk: Talk; q: TaskQuestio
       stepped.current = true;
       setMoved(to);
     }
-    editPages(t.id, pane, list, () => ({ page: to, answers }));
+    editPages(t.id, pane, list, (p) => ({ ...p, page: to, answers }));
   };
   const go = (to: number) => keep(draft?.answers ?? {}, to);
   /** Changes what this page holds; `onward` goes on to the next one with no answer. */
@@ -395,7 +395,7 @@ function Pages({ t, talk, q, asked }: { t: BoardTask; talk: Talk; q: TaskQuestio
       <div class="tb-ask-acts">
         {missing > 0 && <p class="tb-ask-note tb-missing">{missing === 1 ? 'Falta 1 pregunta' : `Faltan ${missing} preguntas`}</p>}
         {writing && choice && <ActionButton action="close" label="Cancelar" disabled={busy} onClick={close} />}
-        <ActionButton action="send" class="btn-primary" disabled={busy || missing > 0} onClick={send} />
+        <ActionButton action="send" class="btn-primary" disabled={busy || !anyAnswered(asked, draft)} onClick={send} />
       </div>
       {!page.freeText && <WindowButton open={talk.view.openWindow} />}
     </div>

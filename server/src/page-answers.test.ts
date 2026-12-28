@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { answeredInWindow, firstPage, keepSentPages, missingPages, nextMissingPage, pageAnswer, pageDraft, requestAnswers, type PageDraft, type PagesDraft } from '../../shared/page-answers.js';
+import { answeredInWindow, anyAnswered, firstPage, keepSentPages, missingPages, nextMissingPage, pageAnswer, pageDraft, requestAnswers, type PageDraft, type PagesDraft } from '../../shared/page-answers.js';
 import type { TaskQuestion, TaskQuestionPage, TaskQuestionPages } from '../../shared/types.js';
 
 const options = (...labels: string[]) => labels.map((label, i) => ({ key: String(i + 1), label }));
@@ -25,6 +25,41 @@ test("the owner's answer wins over the window's, and the request says null for t
   const given = draft({ 1: held({ options: ['2'] }), 2: held({ text: 'ventas' }) });
   assert.equal(answeredInWindow(asked(2), given, 1), false);
   assert.deepEqual(requestAnswers(asked(2), given), [null, { options: ['2'] }, { text: 'ventas' }]);
+});
+
+test('a page with no answer the window has not gone past goes as unanswered, keeping what its window holds', () => {
+  assert.deepEqual(requestAnswers(asked(1), draft({ 1: held({ options: ['2'] }) })), [null, { options: ['2'] }, { unanswered: 'keep' }]);
+  // Touched, with nothing to take off: never proposed there nor sent.
+  assert.deepEqual(requestAnswers(asked(0), draft({ 1: held({}), 2: held({ text: ' ' }) }))[1], { unanswered: 'keep' });
+});
+
+test('a page the owner left with nothing is cleared when what its window holds was proposed there or sent from the board', () => {
+  const proposing = [page({ initial: { options: ['2'] } }), { ...EXTRAS, initial: { options: ['1'] } }, { ...NAME, initial: { text: '2' } }];
+  const emptied = draft({ 1: held({}), 2: held({}) });
+  assert.deepEqual(requestAnswers(asked(0, proposing), emptied).slice(1), [{ unanswered: 'clear' }, { unanswered: 'clear' }]);
+  // Not touched, its proposal is its answer; past the window, the proposal was never shown.
+  assert.deepEqual(requestAnswers(asked(0, proposing), undefined)[1], { options: ['1'] });
+  assert.deepEqual(requestAnswers(asked(2, proposing), emptied)[1], null);
+  // Sent before and perhaps typed by a send that stopped: no longer what the window was answered with.
+  const sent: PagesDraft = { answers: { 1: held({}) }, sent: [1] };
+  assert.deepEqual(requestAnswers(asked(0), sent)[1], { unanswered: 'clear' });
+  assert.deepEqual(requestAnswers(asked(2), sent)[1], { unanswered: 'clear' });
+  assert.equal(answeredInWindow(asked(2), sent, 1), false);
+});
+
+test('a page the hub found gone past counts among those left, and goes as unanswered', () => {
+  const refused: PagesDraft = { answers: { 2: held({ text: 'ventas' }) }, refused: [0] };
+  assert.equal(answeredInWindow(asked(2), refused, 0), false);
+  assert.deepEqual(missingPages(asked(2), refused), [0]);
+  assert.deepEqual(requestAnswers(asked(2), refused), [{ unanswered: 'keep' }, null, { text: 'ventas' }]);
+});
+
+test('there is something to send once one page has an answer, on the card or in the window', () => {
+  assert.equal(anyAnswered(asked(0), undefined), false);
+  assert.equal(anyAnswered(asked(0), draft({ 1: held({}) })), false);
+  assert.equal(anyAnswered(asked(0), draft({ 1: held({ options: ['1'] }) })), true);
+  assert.equal(anyAnswered(asked(1), undefined), true);
+  assert.equal(anyAnswered(asked(1), { answers: {}, refused: [0] }), false);
 });
 
 test('a page the owner unticked whole is answered in the window again when the window is past it, and has no answer otherwise', () => {

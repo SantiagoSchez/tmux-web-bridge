@@ -433,7 +433,16 @@ export const copilot: AgentProvider = {
   leaveField,
   freeAnswer,
   multipleAnswer,
-  pages: { back: 'BTab', forward: 'Tab', named: true, hidesCursorMark: true, text: { empty: ['Home', 'C-k'], submit: ['Enter'] }, read: readPage },
+  pages: {
+    back: 'BTab',
+    forward: 'Tab',
+    named: true,
+    hidesCursorMark: true,
+    text: { empty: ['Home', 'C-k'], submit: ['Enter'] },
+    read: readPage,
+    // Enter leaves out a box with nothing and several answers with none ticked; on one answer it gives the option under the cursor.
+    skip: (page, multiple) => (multiple || !page.prompt ? ['Enter'] : null),
+  },
   attach: true,
   imageRefs: () => [],
   messages: true,

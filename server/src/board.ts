@@ -56,6 +56,8 @@ export class BoardError extends Error {
     readonly status: 400 | 404 | 409 | 502,
     /** The page of the questions asked at once it is about, from 0. */
     readonly page?: number,
+    /** That page went past in the window with no answer: it can be sent so. */
+    readonly unanswered?: true,
   ) {
     super(message);
   }

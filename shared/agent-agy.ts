@@ -271,7 +271,7 @@ export const agy: AgentProvider = {
   steady: (screen) => screen.replace(/^[\u2800-\u28ff].*$/gm, ''),
   freeAnswer,
   multipleAnswer,
-  pages: { back: 'Left', forward: 'Right', closeField: 'Escape', read: readPage },
+  pages: { back: 'Left', forward: 'Right', closeField: 'Escape', read: readPage, skip: () => ['Escape'] },
   attach: true,
   imageRefs,
   messages: true,
