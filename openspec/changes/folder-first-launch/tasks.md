@@ -175,6 +175,7 @@ The flicker goes on. The owner's recording of the phone shows it when the openin
   - at c0049bef: the owner said yes; the hub answers with that commit. Before the trial it ran 75e6fd3c (1.57.0)
   - at 30aa61a7, with the drop-downs' sheet and `master` merged in: the owner said yes; the hub answers with that commit. Before the trial it ran 75e6fd3c (1.57.0)
   - at 52981671, with the opaque opening: the owner said yes; the hub answers with that commit
+  - at e46941d5, with the sheet's layer kept: the owner said yes; the hub answers with that commit
 - [ ] 12.2 Ask the owner who reviews the pull request and record the answer
 
 ## 13. features-check before the archive
