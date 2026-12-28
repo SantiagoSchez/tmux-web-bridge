@@ -1,8 +1,8 @@
 import { effect, signal, untracked } from '@preact/signals';
 import type { RefObject } from 'preact';
 import { useLayoutEffect } from 'preact/hooks';
-import type { BoardColumn } from '../../shared/board';
 import { clampInto, columnChanges, jumpArc, planMoves, TRAIL_FADE_MS, TRAIL_PX, trailPoints, trailRows, trailShows, type Box, type ColumnChange, type Movement, type Point, type TrailPoint } from '../../shared/board-jump';
+import type { BoardColumn } from '../../shared/types';
 import { isDesktop, prefs, reducedMotion } from './prefs';
 import { lookNow, lookOnceThere } from './scrolledOut';
 import { dialog, paletteOpen, settingsTab, sheet, taskDetail, taskLayer, wsStatus } from './state';

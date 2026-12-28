@@ -991,6 +991,7 @@ test(
       window: { session: '$1', space: 'shop', window: '@1', windowName: 'claude', pane: '%1', serverPid: 100 },
       windowSeen: true,
       warnings: [],
+      moved: { column: 'working', at: r.clock.now },
     });
     assert.deepEqual(saved(sessionsFile(dir)), [card]);
     assert.ok(!existsSync(join(dir, 'tasks.json')), 'the sessions never reach tasks.json');
@@ -1650,5 +1651,156 @@ test(
     r.board.setLinks(task.id, LINKS);
     await r.board.edit(task.id, parseTaskEdit({ ...sent, links: [] }));
     assert.deepEqual(find(r, task.id).links, LINKS);
+  }),
+);
+
+// ---------------------------------------------------------------- since when each card is in its column (design D18)
+
+const movedOf = (r: Rig, id?: string) => (id ? find(r, id) : only(r)).moved;
+
+test(
+  'the hub records when a card changes column, from when it first saw it, and tells it',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    let changes = 0;
+    r.board.on('change', () => changes++);
+    await poll(r, showing('busy'));
+    const started = r.clock.now;
+    assert.deepEqual(movedOf(r), { column: 'working', at: started });
+    r.clock.now += 60_000;
+    await poll(r, showing('done'));
+    const finished = r.clock.now;
+    // A state has to last a second to move a card.
+    assert.deepEqual(movedOf(r), { column: 'working', at: started });
+    await wait(r, 5_000);
+    assert.deepEqual(movedOf(r), { column: 'needsOwner', at: finished });
+    assert.equal(changes, 2);
+    assert.deepEqual(saved(sessionsFile(dir)), r.board.list);
+    // Its turn seen, it goes to rest; marked as done, to Done, with no wait.
+    await poll(r, showing('idle'));
+    const seen = r.clock.now;
+    await wait(r, 5_000);
+    assert.deepEqual(movedOf(r), { column: 'resting', at: seen });
+    await r.board.move(only(r).id, 'done');
+    assert.deepEqual(movedOf(r), { column: 'done', at: r.clock.now });
+  }),
+);
+
+test(
+  'a state that held a second counts, though it is gone by the time the hub looks again',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await poll(r, showing('busy'));
+    r.clock.now += 60_000;
+    await poll(r, showing('done'));
+    const finished = r.clock.now;
+    r.clock.now += 3_000;
+    await poll(r, showing('busy'));
+    const again = r.clock.now;
+    assert.deepEqual(movedOf(r), { column: 'needsOwner', at: finished });
+    await wait(r, 5_000);
+    assert.deepEqual(movedOf(r), { column: 'working', at: again });
+  }),
+);
+
+test(
+  'a state that passes, another state in the same column and a machine that does not answer record nothing',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await poll(r, showing('question'));
+    const asked = { column: 'needsOwner', at: r.clock.now };
+    r.clock.now += 60_000;
+    await poll(r, showing('attention'));
+    await wait(r, 5_000);
+    assert.deepEqual(movedOf(r), asked);
+    await poll(r, showing('busy'));
+    r.clock.now += 500;
+    await poll(r, showing('question'));
+    await wait(r, 5_000);
+    assert.deepEqual(movedOf(r), asked);
+    await poll(r, { ...showing('question'), status: 'error' });
+    await wait(r, 600_000);
+    assert.deepEqual(movedOf(r), asked);
+    await poll(r, showing('question'));
+    await wait(r, 5_000);
+    assert.deepEqual(movedOf(r), asked);
+  }),
+);
+
+test(
+  'the hub starting again records nothing: each card keeps its column and its time',
+  withDir(async (dir) => {
+    let r = rig(dir);
+    await poll(r, showing('busy'));
+    r.clock.now += 60_000;
+    await poll(r, showing('done'));
+    const finished = { column: 'needsOwner', at: r.clock.now };
+    await wait(r, 5_000);
+    r = restarted(r);
+    r.clock.now += 3_600_000;
+    // Its machine has not answered yet, and then it has.
+    await poll(r, { ...showing('done'), status: 'connecting', sessions: [] });
+    await wait(r, 5_000);
+    await poll(r, showing('done'));
+    await wait(r, 5_000);
+    assert.deepEqual(movedOf(r), finished);
+  }),
+);
+
+test(
+  'a launch, one that fails and a task taken up again are recorded, and the queue still takes the first added first',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    r.settings.paused = true;
+    const first = (await r.board.add(request(ISSUE))).task.id;
+    const added = r.clock.now;
+    assert.deepEqual(movedOf(r, first), { column: 'queued', at: added });
+    r.fail.message = 'No se pudo abrir la ventana';
+    await r.board.run(first);
+    await wait(r, 5_000);
+    assert.deepEqual(movedOf(r, first), { column: 'needsOwner', at: added });
+    r.clock.now += 1_000;
+    const second = (await r.board.add(request(MAIL))).task.id;
+    r.clock.now += 1_000;
+    r.board.edit(first, { host: 'linux-box', target: { folder: '~/shop' }, prompt: 'Otra vez' });
+    const edited = r.clock.now;
+    await wait(r, 5_000);
+    assert.deepEqual(movedOf(r, first), { column: 'queued', at: edited });
+    assert.ok(movedOf(r, first)!.at > movedOf(r, second)!.at);
+    // One at a time: the first added goes first, though its card is the last one that got to «En cola».
+    r.fail.message = null;
+    r.settings.paused = false;
+    r.settings.limits['linux-box'] = 1;
+    r.during.run = async () => {
+      r.clock.now += 3_000;
+      await poll(r, showing('busy'));
+    };
+    await r.board.check();
+    const launched = r.clock.now;
+    await wait(r, 5_000);
+    assert.deepEqual(r.launched.map((l) => l.req.prompt), ['Haz ' + ISSUE.url, 'Otra vez']);
+    assert.deepEqual(movedOf(r, first), { column: 'working', at: launched });
+    assert.deepEqual(movedOf(r, second), { column: 'queued', at: edited - 1_000 });
+    await r.board.move(first, 'done');
+    r.clock.now += 60_000;
+    await r.board.move(first, 'doing');
+    assert.deepEqual(movedOf(r, first), { column: 'working', at: r.clock.now });
+  }),
+);
+
+test(
+  'a task saved with no time takes that of its stage, once its machine answers for one in Doing',
+  withDir(async (dir) => {
+    const task = (id: string, column: BoardTask['column'], over: Partial<BoardTask> = {}) => ({ id, origin: { kind: 'own', title: id }, host: 'linux-box', target: { folder: '~/shop' }, prompt: id, skipPermissions: false, agent: 'claude', column, addedAt: 1_000, warnings: [], ...over });
+    const window = { session: '$1', space: 'shop', window: '@1', windowName: 'claude', pane: '%1', serverPid: 100 };
+    writeFileSync(join(dir, 'tasks.json'), JSON.stringify({ tasks: [task('inbox', 'inbox'), task('doing', 'doing', { doingAt: 2_000, window }), task('done', 'done', { doneAt: 3_000 })] }));
+    const r = rig(dir);
+    r.settings.paused = true;
+    const all = () => r.board.list.map((t) => t.moved);
+    await poll(r, { ...machine([]), status: 'connecting' });
+    assert.deepEqual(all(), [{ column: 'queued', at: 1_000 }, undefined, { column: 'done', at: 3_000 }]);
+    await poll(r, showing('busy'));
+    assert.deepEqual(all(), [{ column: 'queued', at: 1_000 }, { column: 'working', at: 2_000 }, { column: 'done', at: 3_000 }]);
+    assert.deepEqual(saved(join(dir, 'tasks.json')), r.board.list);
   }),
 );

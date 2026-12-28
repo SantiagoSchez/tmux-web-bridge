@@ -115,6 +115,15 @@
 - [x] 7f.3 Say the new order in the deltas, the proposal, the catalogue, the `README.md`, the changelog entry and the pull request's description.
 - [x] 7f.4 Run the test commands of group 8 and commit with `/ka:commit`.
 
+## 7g. Fix of the human review: the last card that moved goes on top
+
+- [x] 7g.1 Delegate this group to `ka-developer`: layers server and web, tasks 7g.2 to 7g.4, `design.md` (D18) and the spec deltas.
+- [x] 7g.2 Test first, in `board-rules.test.ts`: every column shows first the last card that got to it; a card that moves goes above all the others; another state in the same column, a state that passes and a machine that stops answering move none; a later time of the hub for the same column counts; «Te esperan» of the header keeps its order by urgency.
+- [x] 7g.3 Test first, in the board's own test: the hub records when a card changes column, and not when its state passes, when its machine does not answer or when the hub starts again; a task saved with no time takes that of its stage; the order of the queue does not change.
+- [x] 7g.4 Check in Chrome at 1440 and 390 px, with a hub of its own: a card that jumps lands on top of its column, the others slide down, a card in use does not change place, and the order is the same after a reload and after the hub starts again.
+- [x] 7g.5 Say the order in the server and web standards, the catalogue (`/ka:update-features`), the changelog entry and the pull request's description.
+- [x] 7g.6 Run the test commands of group 8 and commit with `/ka:commit`.
+
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
@@ -139,7 +148,7 @@
 - [x] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 8 again when a file changed, and commit with `/ka:commit` once they pass.
 - [x] 10.2 Run `/ka:adversarial-review board-state-columns`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says.
 - [x] 10.3 Open the pull request with `/ka:commit --pr`.
-- [x] 10.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`.
+- [ ] 10.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`.
   - The fix of the human review (groups 7e and 7f) was reviewed at d9d3c40c, in a round of `--source human`: approved, no findings.
 
 ## 11. Update the feature catalogue
@@ -160,6 +169,7 @@
 
 - [x] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
   - at 265e3c43: deployed on the owner's yes; the hub answers with that commit. It replaced the trial of pull request #262.
+  - at b74dcdc8: deployed on the owner's yes, with groups 7e and 7f; the hub answers with that commit. The owner took it as good and then asked for group 7g, before the merge.
 - [ ] 13.2 Ask the owner who reviews the pull request, and record the answer here.
 - [ ] 13.3 Handle the reviewer's findings until the approval.
 

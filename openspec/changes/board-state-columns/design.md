@@ -59,7 +59,7 @@ TaskLinks (new)   on a new branch, at the end of a turn, every 2 min with a pane
 
 **Context**: the queue, the limits, the load of a machine, `/api/status` and the moves in Trello and GitHub all read `inbox`, `doing` and `done`. The state of an agent changes many times an hour.
 
-**Decision**: a pure function `boardColumn(task, status, last)` in `shared/board.ts` gives the visible column, `last` being the last one known, and `boardOrder` returns five lists. In «Trabajando» the answered ones go first, since their agent may be idle; in «Te esperan» the dimmed ones go last.
+**Decision**: a pure function `boardColumn(task, status, last)` in `shared/board.ts` gives the visible column, `last` being the last one known, and `boardOrder` returns five lists, each one in the order of D18.
 
 | Stage | State | Column |
 |---|---|---|
@@ -69,10 +69,10 @@ TaskLinks (new)   on a new branch, at the end of a turn, every 2 min with a pane
 | Doing | question, permission, finished, lost | Te esperan |
 | Doing | seen or none, in the first 20 s after its launch (D16) | Trabajando |
 | Doing | seen, or none («Abierta») | En reposo |
-| Doing | offline | the last one known, else En reposo |
+| Doing | offline | the last one known (here, else by the hub, D18), else En reposo |
 | Done | none | Hechas |
 
-**Consequences**: no migration, and no write to disk for a change of state. «Te esperan» holds what the header counts, since both use `waitsForOwner`, plus the dimmed cards that were there when their machine stopped answering (D13), which the header does not count. The last column of a task whose machine is down lives in the browser's memory: two devices may show it in different columns until the machine answers.
+**Consequences**: no migration. The hub stores no column to decide by; it keeps only when each card got to its own, for the order (D18). «Te esperan» holds what the header counts, since both use `waitsForOwner`, plus the dimmed cards that were there when their machine stopped answering (D13), which the header does not count. A device that opens the board with a machine down takes the last column of its tasks from what the hub remembers (D18), so it shows them where the other devices do.
 
 The specs keep «in the Inbox», «in Doing» and «in Done» for the stage, and name the columns in quotes.
 
@@ -179,7 +179,7 @@ The hub sends no window of a machine that does not answer, so the browser keeps 
 
 ### D17. The cards look at where they are together
 
-**Problem**: each card reads whether it is scrolled out of view (`useScrolledOut` of `TaskCard.tsx`) in a layout effect of its own, after every render, and sets up its listeners and its `ResizeObserver` again each time. When many cards change at once, a card's read comes after another card's write, so the browser lays the board out again for each one: with 50 cards changing in the same moment, one frame takes about 400 ms, and the jumps start late. The code was there before this change, but a machine that answers again now moves many cards at once.
+**Problem**: each card reads whether it is scrolled out of view (`useScrolledOut` of `TaskCard.tsx`) in a layout effect of its own, after every render, and sets up its listeners and its `ResizeObserver` again each time. When many cards change at once, a card's read comes after another card's write, so the browser lays the board out again for each one: with 50 cards changing in the same moment, one frame takes between 400 and 600 ms, and the jumps start late. The code was there before this change, but a machine that answers again now moves many cards at once.
 
 **Decision**: the cards on screen share one watcher. A render only asks for a look; the looks asked for in the same moment are done together, once every card has rendered and before the browser paints: first every rectangle is read, then what changed is told to its cards. One scroll listener per box and one `ResizeObserver` serve all the cards, and are kept between renders. What a card shows does not change: a mascot out of view stands still, and moves again when it comes into view.
 
@@ -188,6 +188,26 @@ A card that slides (D6) is drawn elsewhere than it is until it arrives. So the l
 Measured with 50 cards changing at once at 1440 px, the median of five runs: the longest frame goes from 583 to 283 ms, and from 3783 to 1333 ms with the processor six times slower. What is left is mostly the render and the first layout of 50 cards that mount again in another column.
 
 **Alternative left out**: an `IntersectionObserver`, which makes Chrome run the main thread for every frame of any animation while it observes.
+
+### D18. The last card that moved goes on top, and the hub remembers when
+
+**Problem**: the owner asked, on trying the board, that in every column the last card that moved is on top and the old ones go down. The time is not known today. The times of the stages (`addedAt`, `doingAt`, `doneAt`) say nothing of a change between «Trabajando», «Te esperan» and «En reposo». `since` of a pane starts again at each change of state, also inside a column, and is lost when the hub starts again. A time kept by the browser would give the phone and the computer different orders.
+
+**Decision**:
+- The hub keeps on each task the column its card is in and since when (`moved`, optional, in `tasks.json` and `task-sessions.json`), worked out with the same pure functions as the browser: `taskState`, `withLaunching`, `boardColumn` and `settleColumns`, so that a state that passes does not count (D5). Only the order reads it, and the column of a task whose machine does not answer on a device that has just opened the board (D1). A task saved without it takes the time of its stage.
+- On the screen, the place of a card is fixed when it gets to its column (`settleColumns` carries it). A card that moves there goes above all the others, whatever the clocks of the device and the hub say, so the jump always lands on top. Until it moves it does not change place, even when the hub already has its new time.
+- When the hub's time for the column a card is shown in is later than the one the device has, the device takes it: the card went and came back while the device was asleep.
+- A machine that does not answer changes no time, so a dimmed card stays where it was.
+
+What only a device knows (a task just answered, one whose mark outlived its question) moves the card there at once, and the hub's time comes with its next look. Until then, a device that opens the board shows that card by the last time the hub had.
+
+«En cola» follows the same rule, so the next one to launch is at the bottom. The order of the queue does not change, and each card says its place. «Te esperan», the header's button, and the arrows of the detail still go through who waits by urgency (`waiting` of `boardOrder`): the owner chose it, since an old question at the bottom of the column would be the last one otherwise.
+
+A card that went and came back unseen changes its place with no slide: nothing crossed the board on that device.
+
+**Consequences**: a change of column writes one of the two files and sends the tasks to the browsers, as a change of stage does.
+
+**Alternative left out**: ordering by the later of `since` and the times of the stage. It needs nothing stored, but the order breaks each time the hub starts again.
 
 ## The mock-up and the board
 
@@ -198,6 +218,7 @@ What the owner validated and what is built were compared at 1440, 1000 and 390 p
 | Every width | Its own bar at the foot, to play the changes | None | It belongs to the mock-up. |
 | Header | Only the title, the count, the limits and «Añadir» | Also «cola en pausa» and the button that leaves the board; «Te esperan» opens the most urgent detail | The board had them, and the change does not touch them. |
 | Order of the columns | «En cola», «Trabajando», «Te esperan», «En reposo», «Hechas» | «En cola», «En reposo», «Trabajando», «Te esperan», «Hechas» | The owner asked for it on trying the board. |
+| Order of the cards | No rule | The last one that moved on top, in every column | D18. |
 | 1440 and 1000 px | 12 px between columns and around them | 16 px between them and 20 px around | The board's own spacing. |
 | 1440 px | «Te esperan» 8 px wider than the others | A quarter wider: 318 px, and 254 px the others | Its cards hold the question and its options. Below about 1260 px all have the same width, as in the mock-up. |
 | Card | No origin when it has a link | The origin always | «A card says what its task is and where it runs» asks for it, and the link does not name the repository or the board on the screen. |
@@ -221,7 +242,7 @@ What the owner validated and what is built were compared at 1440, 1000 and 390 p
 
 ## Migration Plan
 
-The hub is released first and the machines take the new kit after it, as always. There is nothing to migrate. Going back to the previous version leaves the links in `tasks.json`, which it ignores, and brings the instruction back for the kits that still have the command.
+The hub is released first and the machines take the new kit after it, as always. There is nothing to migrate. Going back to the previous version leaves the links and the times of D18 in the files of the tasks, which it ignores, and brings the instruction back for the kits that still have the command.
 
 ## Open Questions
 

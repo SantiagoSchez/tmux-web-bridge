@@ -1,14 +1,15 @@
 import { computed, effect, signal, untracked } from '@preact/signals';
-import { boardColumn, paneKey, settleColumns, type SettledColumn } from '../../shared/board';
+import { boardColumn, cardTime, paneKey, settleColumns, type SettledColumn } from '../../shared/board';
 import { beforeCardsMove } from './boardJump';
 import { dialog, tasks } from './state';
-import { shownColumns, taskStates } from './taskBoard';
+import { shownCards, taskStates } from './taskBoard';
 import { draftsOf } from './taskDrafts';
 import { taskQuestions } from './taskReplies';
 
 // Where each card of the board is shown: a change of state moves it once it has lasted, and never
-// while the card is in use (design D5, settleColumns). Kept for every task while the panel is open,
-// so a card whose machine stops answering stays in the column it was in.
+// while the card is in use (design D5, settleColumns), and its place in the column is fixed when it
+// gets there (design D18). Kept for every task while the panel is open, so a card whose machine stops
+// answering stays where it was.
 
 /** The task whose card a press is on. */
 const pressed = signal<string | null>(null);
@@ -70,15 +71,16 @@ effect(() => {
   const states = taskStates.value;
   const now = new Map(tasks.value.map((t) => [t.id, boardColumn(t, states.get(t.id), settled.get(t.id)?.column)]));
   const previous = settled;
+  const times = new Map(tasks.value.map((t) => [t.id, cardTime(t)]));
   const at = Date.now();
-  const next = settleColumns(previous, now, inUse.value, at);
+  const next = settleColumns(previous, now, inUse.value, at, times);
   settled = next.settled;
   clearTimeout(timer);
   if (next.lookAt !== undefined) timer = setTimeout(() => due.value++, next.lookAt - Date.now());
-  const shown = shownColumns.peek();
-  if (shown.size === settled.size && [...settled].every(([id, { column }]) => shown.get(id) === column)) return;
-  const columns = new Map([...settled].map(([id, { column }]) => [id, column]));
+  const shown = shownCards.peek();
+  if (shown.size === settled.size && [...settled].every(([id, { column, place }]) => shown.get(id)?.column === column && shown.get(id)?.place === place)) return;
+  const columns = (cards: ReadonlyMap<string, Pick<SettledColumn, 'column'>>) => new Map([...cards].map(([id, { column }]) => [id, column]));
   // The page still shows the columns of before: the cards that move are measured in it.
-  untracked(() => beforeCardsMove(shown, columns, (id) => previous.get(id)?.next?.since ?? at));
-  shownColumns.value = columns;
+  untracked(() => beforeCardsMove(columns(shown), columns(settled), (id) => previous.get(id)?.next?.since ?? at));
+  shownCards.value = settled;
 });

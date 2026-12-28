@@ -1,4 +1,4 @@
-import type { BoardColumn } from './board.js';
+import type { BoardColumn } from './types.js';
 import { MASCOT_PALETTES, isPalette } from './mascot-palettes.js';
 import { COPILOT_PURPLE } from './mascots.js';
 

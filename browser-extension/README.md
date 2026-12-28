@@ -22,7 +22,7 @@ Mientras el diálogo está abierto, las teclas son suyas: lo que escribes no dis
 
 El diálogo tiene dos botones:
 
-- **A la cola**: la tarea va al final de «En cola», en el tablero «Tareas» del panel, y la cola la lanza cuando hay sitio dentro de sus límites (en el panel, el botón «Tareas» de la cabecera). El aviso dice su puesto en la cola de su máquina.
+- **A la cola**: la tarea va a «En cola», en el tablero «Tareas» del panel, con el último puesto, y la cola la lanza cuando hay sitio dentro de sus límites (en el panel, el botón «Tareas» de la cabecera). El aviso dice su puesto en la cola de su máquina.
 - **Ejecutar ya** (o Ctrl/Cmd+Enter): la lanza en ese momento, aunque la cola esté llena o en pausa. El aviso dice la máquina, el espacio y la ventana, y si la tarjeta se ha movido o el issue se ha asignado.
 
 Una tarjeta o un issue que ya tiene una tarea en cola o en marcha no admite otra: el diálogo lo dice y no añade nada.

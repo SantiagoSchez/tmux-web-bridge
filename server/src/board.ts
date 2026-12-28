@@ -3,9 +3,9 @@ import { EventEmitter } from 'node:events';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { type AgentId, agentById, agentOf, agentProblem } from '../../shared/agents.js';
-import { duplicateError, expiredDone, moveProblem, newSessions, openTaskOf, openWithAgent, ownTitle, planQueue, queuePlaces, taskAgents, taskError, taskWindow, windowChanges, type MachineWindows, type QueueMachine } from '../../shared/board.js';
+import { boardColumn, cardTime, duplicateError, expiredDone, moveProblem, newSessions, openTaskOf, openWithAgent, ownTitle, planQueue, queuePlaces, settleColumns, taskAgents, taskError, taskState, taskWindow, windowChanges, withLaunching, type MachineWindows, type QueueMachine, type SettledColumn } from '../../shared/board.js';
 import { parseIssueRef } from '../../shared/github.js';
-import type { BoardTask, ExtLaunchRequest, ExtLaunchResult, GitHubAfterLaunch, HostInfo, PaneInfo, PaneState, TaskAddResult, TaskEdit, TaskLink, TaskOrigin, TaskRequest, TaskSettings, TrelloAfterLaunch, WindowInfo, WorkItemKind } from '../../shared/types.js';
+import type { BoardColumn, BoardTask, ExtLaunchRequest, ExtLaunchResult, GitHubAfterLaunch, HostInfo, PaneInfo, PaneState, TaskAddResult, TaskEdit, TaskLink, TaskOrigin, TaskRequest, TaskSettings, TrelloAfterLaunch, WindowInfo, WorkItemKind } from '../../shared/types.js';
 import { branchNameProblem, worktreeNameProblem, worktreeWindowName } from '../../shared/worktree.js';
 import { GitHubPullRequestError, type IssueRead } from './github.js';
 import type { TaskItem } from './tasks.js';
@@ -24,6 +24,9 @@ import type { CardRead } from './trello.js';
 // follows its window, reaches Done when the window or its agent is gone, tells nothing outside and
 // is kept in dataDir/task-sessions.json. A task in Done whose agent is at work again goes back to
 // Doing (see comesBack).
+//
+// Each task also keeps the column its card is in and since when (see placeCards), so that every
+// device shows the cards in one order.
 
 const FILE = 'tasks.json';
 /** The sessions, apart: a hub of an earlier version has no case for their kind, and never reads them. */
@@ -209,6 +212,8 @@ export class TaskBoard extends EventEmitter {
   private looks: NodeJS.Timeout | null = null;
   /** Since when each task's window has had no agent (agentGone), by its id: kept in memory, so a hub that restarts counts again. */
   private readonly gone = new Map<string, number>();
+  /** Where each task's card is, and the change it waits for, by its id (placeCards). */
+  private cards = new Map<string, SettledColumn>();
   private checking: Promise<void> | null = null;
   private again = false;
 
@@ -285,8 +290,52 @@ export class TaskBoard extends EventEmitter {
   }
 
   private save(): void {
+    this.placeCards();
     this.write();
     this.emit('change', this.list);
+  }
+
+  /** Saves and tells if anything of the tasks is no longer as in `before`, where their cards are included. */
+  private saveChanges(before: string): void {
+    this.placeCards();
+    if (JSON.stringify(this.tasks) !== before) this.save();
+  }
+
+  /**
+   * Keeps in each task the column its card is in and since when (`moved`, design D18), as a browser
+   * that had heard all the hub knows would show it: a change counts once it has lasted a second, from
+   * when it was first seen, and a later look confirms one that no new poll does.
+   */
+  private placeCards(): void {
+    const at = this.now;
+    const was = new Map<string, SettledColumn>();
+    const asked = new Map<string, BoardColumn>();
+    for (const t of this.tasks) {
+      // After a start of the hub, what it knew of a card is what its task has saved.
+      const last = this.cards.get(t.id) ?? (t.moved && { column: t.moved.column, place: t.moved.at });
+      const status = withLaunching(t, taskState(t, this.deps.snapshot(t.host)), at);
+      // Its machine does not answer and nothing is known of its card: it has no time yet.
+      if (status?.state === 'offline' && !last) continue;
+      if (last) was.set(t.id, last);
+      asked.set(t.id, boardColumn(t, status, last?.column));
+    }
+    const inUse = new Set<string>(); // only a browser holds a card
+    // First, a change that lasted its second, though the state may ask for another column by now.
+    const lasted = settleColumns(was, new Map([...was].map(([id, c]) => [id, c.next?.column ?? c.column])), inUse, at).settled;
+    this.record(was, lasted, at);
+    this.cards = settleColumns(lasted, asked, inUse, at).settled;
+    this.record(lasted, this.cards, at);
+  }
+
+  /** Writes in each task whose card got to another column that column and when: `before` and `after` are two looks of settleColumns. */
+  private record(before: ReadonlyMap<string, SettledColumn>, after: ReadonlyMap<string, SettledColumn>, at: number): void {
+    for (const t of this.tasks) {
+      const column = after.get(t.id)?.column;
+      if (!column || t.moved?.column === column) continue;
+      const next = before.get(t.id)?.next;
+      // One saved with no time is taken to be there since it got to its stage.
+      t.moved = { column, at: !t.moved ? cardTime(t).at : next?.column === column ? next.since : at };
+    }
   }
 
   private find(id: string): BoardTask {
@@ -466,11 +515,12 @@ export class TaskBoard extends EventEmitter {
    */
   async machineChanged(host: string, info: HostInfo | undefined): Promise<void> {
     const own = this.tasks.filter((t) => t.host === host);
+    const before = JSON.stringify(this.tasks);
     if (info && info.status !== 'ok') {
       for (const t of own) this.gone.delete(t.id);
+      this.saveChanges(before);
       return;
     }
-    const before = JSON.stringify(this.tasks);
     const changes = info ? windowChanges(own, host, machineWindows(info)) : { done: [], lost: [], found: [] };
     const ended: { id: string; why: string; emptied?: boolean }[] = changes.done.map((id) => ({ id, why: 'se ha cerrado su ventana' }));
     for (const t of own) {
@@ -487,7 +537,7 @@ export class TaskBoard extends EventEmitter {
       if (end) ended.push({ id: t.id, ...end });
     }
     if (info) this.adopt(host, info);
-    if (JSON.stringify(this.tasks) !== before) this.save();
+    this.saveChanges(before);
     for (const { id, why, emptied } of ended) {
       const t = this.tasks.find((x) => x.id === id);
       if (t?.column !== 'doing') continue;

@@ -10,7 +10,7 @@ The extension's dialog, on a Trello card or a GitHub issue, SHALL add a task to 
 
 - **GIVEN** the dialog open on the card 12 of a Trello board
 - **WHEN** the owner presses «A la cola»
-- **THEN** the dialog closes and says the task's place in the queue of its machine, and the board shows it last in the Inbox
+- **THEN** the dialog closes and says the task's place in the queue of its machine, and the board shows it on top of «En cola»
 
 #### Scenario: Run now from GitHub
 

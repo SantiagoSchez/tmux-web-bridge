@@ -1530,7 +1530,7 @@ Una tarea pasa por tres etapas, que este catálogo llama Inbox (espera a que la 
 | «En reposo» | Las demás de Doing: su agente ha terminado un turno que ya has visto o todavía no ha hecho nada. |
 | «Hechas» | Las de Done. |
 
-Así, cuando un agente termina su turno sin que estés mirando su ventana, su tarjeta pasa a «Te esperan», y a «En reposo» en cuanto abres su ventana o su detalle. Si la máquina deja de responder, la tarjeta se queda en la columna en la que estaba y dice que la máquina no está conectada; si abres el panel con la máquina ya desconectada, sale en «En reposo».
+Así, cuando un agente termina su turno sin que estés mirando su ventana, su tarjeta pasa a «Te esperan», y a «En reposo» en cuanto abres su ventana o su detalle. Si la máquina deja de responder, la tarjeta se queda en la columna en la que estaba y dice que la máquina no está conectada; si abres el panel con la máquina ya desconectada, sale en la columna que recuerda el servidor central o, si no recuerda ninguna, en «En reposo».
 
 ### Una tarea recién lanzada va a «Trabajando»
 <!-- capability: task-board; requirement: a-task-just-launched-is-in-trabajando -->
@@ -1551,16 +1551,19 @@ Una tarea que te preguntaba algo sigue en «Te esperan», pero sin opciones que 
 
 Ninguna tarjeta se puede llevar a mano a una columna que no le toca: si arrastras una de «Trabajando» hasta «En reposo» y la sueltas, sigue en «Trabajando». La única acción que termina una tarea desde el tablero, «Marcar como hecha», está solo en los menús «⋯».
 
-### El orden de cada columna
-<!-- capability: task-board; requirement: each-column-keeps-an-order-of-its-own -->
+### Arriba, la última tarjeta que se movió
+<!-- capability: task-board; requirement: the-last-card-that-moved-goes-on-top -->
 
-Cada columna tiene su propio orden:
+En todas las columnas, arriba está la última tarjeta que llegó, tanto si es nueva en el tablero como si viene de otra columna, y abajo, la que lleva más tiempo en ella. Si contestas a una tarea de «Te esperan» y su agente sigue, su tarjeta sube a lo más alto de «Trabajando» y las demás quedan debajo, en el orden que tenían. Al abrir el detalle de un turno terminado, su tarjeta pasa a «En reposo», por encima de las que ya estaban.
 
-- «En cola», el orden en el que la cola lanzará las tareas;
-- «Trabajando», primero aquellas cuyo agente ya no pregunta nada y después las demás, por orden de llegada;
-- «Te esperan», por urgencia, como cuenta [Las tareas que te esperan, en su columna](#las-tareas-que-te-esperan-en-su-columna);
-- «En reposo», por orden de llegada al tablero: una tarea cuyo turno acabas de ver se coloca debajo de las que llegaron antes que ella;
-- «Hechas», de la última que terminó a la más antigua.
+Una tarjeta solo cambia de sitio cuando cambia de columna. Se queda donde está si su tarea pasa a otro estado de la misma columna, como un turno terminado cuya ventana deja de encontrarse, si el estado dura solo un momento o si su máquina deja de responder.
+
+La cola lanza las tareas en su propio orden, y cada tarjeta de «En cola» dice su puesto. Con dos tareas de «linux-box» en la cola, la tercera que añades sale arriba, con el tercer puesto, y la primera que se lanza sigue siendo la de abajo.
+
+### El mismo orden en todos los dispositivos
+<!-- capability: task-board; requirement: every-device-shows-the-cards-in-the-same-order -->
+
+El servidor central recuerda el orden de las tarjetas de cada columna, también después de reiniciarse. Al abrir el tablero en otro dispositivo, las tarjetas salen en ese orden: tres tareas de «En reposo» siguen colocadas como estaban. También recuerda la columna: una tarea de «Te esperan» cuya máquina ya no responde sale atenuada en «Te esperan», en el mismo sitio, aunque abras el tablero después.
 
 ### Qué dice cada tarjeta
 <!-- capability: task-board; requirement: a-card-says-what-its-task-is-and-where-it-runs -->
@@ -1594,9 +1597,11 @@ Una tarea que se está lanzando no tiene botón, porque todavía no se puede hac
 ### Las tareas que te esperan, en su columna
 <!-- capability: task-board; requirement: the-tasks-that-wait-for-the-owner-have-their-own-column -->
 
-Una tarea te espera cuando su agente te pregunta algo, te pide un permiso o ha terminado un turno que aún no has visto, cuando no se ha podido lanzar o cuando no se encuentra su ventana. Todas están en la columna «Te esperan», por urgencia: primero las preguntas, luego los permisos, los turnos terminados, los lanzamientos fallidos y las ventanas que no se encuentran. Entre las que son igual de urgentes, va antes la que lleva más tiempo esperando. Al final quedan las tarjetas atenuadas que ya estaban ahí cuando su máquina dejó de responder.
+Una tarea te espera cuando su agente te pregunta algo, te pide un permiso o ha terminado un turno que aún no has visto, cuando no se ha podido lanzar o cuando no se encuentra su ventana. Todas están en la columna «Te esperan», junto con las tarjetas atenuadas que ya estaban ahí cuando su máquina dejó de responder. Como en las demás columnas, la última que llega se pone arriba: con dos turnos terminados en «Te esperan», la tarjeta de un agente que hace una pregunta entra la primera.
 
-Así, con dos turnos terminados en «Te esperan», la tarjeta de un agente que hace una pregunta entra la primera. Una tarea que no se pudo lanzar sale aquí con su motivo y «Reintentar», y las demás siguen en «En cola» con su orden y su puesto.
+El botón de la cabecera y las flechas del detalle, en cambio, las recorren por urgencia: primero las preguntas, luego los permisos, los turnos terminados, los lanzamientos fallidos y las ventanas que no se encuentran. Entre las que son igual de urgentes, va antes la que lleva más tiempo esperando. Así, si la pregunta está abajo y un turno que terminó después está arriba, «Te esperan 2» abre la pregunta, y la flecha siguiente, el turno terminado.
+
+Una tarea que no se pudo lanzar sale aquí con su motivo y «Reintentar», y las demás siguen en «En cola» con su orden y su puesto.
 
 ### «Te esperan», en la cabecera
 <!-- capability: task-board; requirement: the-header-takes-the-owner-to-who-waits -->
@@ -1615,7 +1620,7 @@ Las flechas no cambian de sitio en la pantalla al pasar de una tarea a otra, as�
 
 Al contestar o atender una tarea que te espera, su detalle sigue abierto, el recuento baja al momento y las flechas continúan desde el puesto que tenía, sin volver a pararse en ella. Si contestas la segunda de tres, la cabecera pasa a «Te esperan 2» y la flecha siguiente abre la tercera. Un turno terminado queda atendido al elegir «Marcar como hecha», al escribirle algo al agente, al abrir su ventana o al mirarlo unos segundos en el detalle. Pasar a otra sin contestar no quita la que te pregunta algo: te sigue esperando.
 
-La tarea vuelve a esperarte si su agente pregunta otra cosa o termina otro turno, o si lo que preguntaba sigue sin respuesta unos segundos después. Cuando la ventana conserva su marca de pregunta o de permiso pero ya no hay nada que contestar, como tras rechazar un permiso, la tarea dice «Ya no pregunta nada», no cuenta entre las que te esperan y va en «Trabajando», por delante de las que trabajan.
+La tarea vuelve a esperarte si su agente pregunta otra cosa o termina otro turno, o si lo que preguntaba sigue sin respuesta unos segundos después. Cuando la ventana conserva su marca de pregunta o de permiso pero ya no hay nada que contestar, como tras rechazar un permiso, la tarea dice «Ya no pregunta nada», no cuenta entre las que te esperan y pasa a «Trabajando», por encima de las que ya estaban.
 
 ### Mirar un turno terminado en el detalle cuenta como verlo
 <!-- capability: task-board; requirement: looking-at-the-detail-of-a-finished-turn-counts-as-seeing-it -->
@@ -1733,7 +1738,7 @@ Como con las carpetas, el formulario recuerda la carpeta temporal para cada tabl
 ### A la cola o ejecutar ya
 <!-- capability: task-board; requirement: a-task-is-added-to-run-now-or-to-the-queue -->
 
-Al añadir una tarea, desde «Nueva tarea», desde el explorador del tablero o desde la extensión, hay dos botones: «A la cola», que la pone la última de «En cola», y «Ejecutar ya», que la lanza en ese momento, sin mirar el límite de su máquina ni preguntar nada más: con 10 tareas en curso de 10 en «linux-box», pasa a tener 11. Una tarjeta o un issue solo pueden tener una tarea en cola o en marcha: si ya la tienen, el panel no añade otra y dice cómo está, por ejemplo «La tarjeta ya tiene una tarea en cola». Las tareas escritas a mano no tienen ese límite: puede haber dos con el mismo texto.
+Al añadir una tarea, desde «Nueva tarea», desde el explorador del tablero o desde la extensión, hay dos botones: «A la cola», que la pone la última de la cola, y «Ejecutar ya», que la lanza en ese momento, sin mirar el límite de su máquina ni preguntar nada más: con 10 tareas en curso de 10 en «linux-box», pasa a tener 11. Una tarjeta o un issue solo pueden tener una tarea en cola o en marcha: si ya la tienen, el panel no añade otra y dice cómo está, por ejemplo «La tarjeta ya tiene una tarea en cola». Las tareas escritas a mano no tienen ese límite: puede haber dos con el mismo texto.
 
 ### El tablero no tiene un máximo de tareas
 <!-- capability: task-board; requirement: the-board-has-no-maximum-of-tasks -->

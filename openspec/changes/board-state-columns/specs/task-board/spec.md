@@ -38,7 +38,7 @@ A task in the Inbox SHALL be in «En cola», one in Done in «Hechas», and one 
 
 #### Scenario: Opening the panel with a machine down
 
-- **GIVEN** a task in Doing on «linux-box», which does not answer
+- **GIVEN** a task in Doing on «linux-box», which does not answer, and no column remembered for its card
 - **WHEN** the owner opens the panel
 - **THEN** its card is in «En reposo» and says that «linux-box» is not connected
 
@@ -118,21 +118,55 @@ Every card and every detail SHALL have a «⋯» button that opens a menu with t
 - **WHEN** the owner looks at its card
 - **THEN** it has no «⋯» button, since nothing can be done to it yet
 
-### Requirement: Each column keeps an order of its own
+### Requirement: The last card that moved goes on top
 
-«En cola» SHALL follow the order the queue launches in. «Trabajando» SHALL start with the tasks whose agent asks nothing any more and follow the order of arrival. «En reposo» SHALL follow the order of arrival, and «Hechas» SHALL start with the last one.
+Every column SHALL show on top the last card that got to it, new on the board or from another column, and at the bottom the one that has been there longest. A change of state that does not change its column, a state that passes, and a machine that stops answering SHALL move no card inside its column. The queue SHALL launch in its own order, and a card in «En cola» SHALL say its place in it.
 
-#### Scenario: An answered task goes first
+#### Scenario: A card that changes column
 
-- **GIVEN** two tasks in «Trabajando», and a third one in «Te esperan» whose window is marked as asking
-- **WHEN** its agent asks nothing any more and the mark is still there
-- **THEN** its card goes to the top of «Trabajando»
+- **GIVEN** two tasks in «Trabajando», and a third one in «Te esperan»
+- **WHEN** the owner answers the third one and its agent goes on
+- **THEN** its card goes to the top of «Trabajando», and the other two stay below it in the order they had
 
 #### Scenario: A turn that was seen
 
-- **GIVEN** a task in «En reposo» that reached the board first, and another one in «Te esperan» with its turn finished
+- **GIVEN** a task in «En reposo», and another one in «Te esperan» with its turn finished
 - **WHEN** the owner opens the detail of the second one
-- **THEN** its card goes to «En reposo», below the first one
+- **THEN** its card goes to «En reposo», above the first one
+
+#### Scenario: Another state in the same column
+
+- **GIVEN** two tasks in «Te esperan», the lower one with a finished turn
+- **WHEN** the window of the lower one is lost, which waits for the owner too
+- **THEN** its card says so and stays below the other one
+
+#### Scenario: A task added to the queue
+
+- **GIVEN** two tasks of «linux-box» in «En cola»
+- **WHEN** the owner adds a third one for that machine
+- **THEN** its card is on top with the third place of the queue, and the queue still launches first the one at the bottom, which has the first place
+
+#### Scenario: A machine that stops answering
+
+- **GIVEN** three tasks in «Trabajando», the one in the middle on «linux-box»
+- **WHEN** «linux-box» stops answering
+- **THEN** its card is dimmed and stays in the middle
+
+### Requirement: Every device shows the cards in the same order
+
+A device that opens the board SHALL show each column with the cards and the order the hub remembers, also after the hub starts again and for a machine that does not answer.
+
+#### Scenario: The board opened with a machine down
+
+- **GIVEN** a task of «linux-box» in «Te esperan», between two of «dev-box», and «linux-box» does not answer any more
+- **WHEN** the owner opens the board on another device
+- **THEN** its card is dimmed in «Te esperan», between the other two
+
+#### Scenario: The hub starts again
+
+- **GIVEN** three tasks in «En reposo»
+- **WHEN** the hub starts again and the owner opens the board on another device
+- **THEN** the three cards are in the order they had
 
 ## MODIFIED Requirements
 
@@ -386,13 +420,19 @@ Every task card, in every column, SHALL show the mascot of the task's agent: in 
 
 ### Requirement: The tasks that wait for the owner have their own column
 
-A task SHALL wait for the owner when its agent asks a question or a permission or finished a turn the owner has not seen, when it could not launch, or when the hub cannot find its window. «Te esperan» SHALL hold those, by urgency (questions, permissions, finished turns, failed launches, lost windows) and then by who has waited longest, and after them only the dimmed cards that were there when their machine stopped answering.
+A task SHALL wait for the owner when its agent asks a question or a permission or finished a turn the owner has not seen, when it could not launch, or when the hub cannot find its window. «Te esperan» SHALL hold those and the dimmed cards that were there when their machine stopped answering. The header and the arrows SHALL go through who waits by urgency (questions, permissions, finished turns, failed launches, lost windows) and then by who has waited longest.
 
 #### Scenario: A question goes up
 
 - **GIVEN** «Te esperan» with two finished turns, and a third task whose agent works
 - **WHEN** the agent of the third one asks a question
 - **THEN** its card goes to the top of «Te esperan»
+
+#### Scenario: The most urgent one is not on top
+
+- **GIVEN** «Te esperan» with a question on the bottom card and a turn that finished after it on the top one
+- **WHEN** the owner presses «Te esperan 2» in the header
+- **THEN** the detail of the question opens, and the arrow to the next one opens the finished turn
 
 #### Scenario: A task that could not launch
 
@@ -438,7 +478,7 @@ When the owner answers or attends to a task that waits, its detail SHALL stay op
 
 - **GIVEN** a task whose agent was refused a permission a minute ago, with its window still marked as asking and nothing asked in it
 - **WHEN** the owner looks at the board
-- **THEN** the task says «Ya no pregunta nada» in place of «Pide permiso», the header and the arrows leave it out, and it goes in «Trabajando» before the tasks that work
+- **THEN** the task says «Ya no pregunta nada» in place of «Pide permiso», the header and the arrows leave it out, and it goes to the top of «Trabajando»
 
 #### Scenario: The last one
 

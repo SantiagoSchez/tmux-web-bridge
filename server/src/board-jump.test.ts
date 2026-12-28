@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { BoardColumn } from '../../shared/board.js';
+import type { BoardColumn } from '../../shared/types.js';
 import {
   clampInto,
   columnChanges,

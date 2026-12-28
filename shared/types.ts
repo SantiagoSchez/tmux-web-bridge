@@ -1073,8 +1073,11 @@ export type TaskOrigin =
       title: string;
     };
 
-/** The columns of the «Tareas» board. */
+/** A task's stage, which rules the queue, the limits and what is told to Trello and GitHub. The board shows other columns (BoardColumn). */
 export type TaskColumn = 'inbox' | 'doing' | 'done';
+
+/** The columns the board shows, by what each task's agent does (boardColumn of shared/board.ts, design D1). */
+export type BoardColumn = 'queued' | 'resting' | 'working' | 'needsOwner' | 'done';
 
 /** The window a task was launched in, as the hub found it then. */
 export interface TaskWindow {
@@ -1108,6 +1111,12 @@ export interface BoardTask {
   addedAt: number;
   doingAt?: number;
   doneAt?: number;
+  /**
+   * The column its card is in and since when it has been there (design D18). The hub works it out to
+   * remember the order of the cards, the last one that moved on top, and nothing else is decided by
+   * it. Missing in a task saved without it until the hub sees where it is.
+   */
+  moved?: { column: BoardColumn; at: number };
   /** The hub is launching it; it counts as Doing for the limits. */
   launching?: boolean;
   /** Why it could not launch (an Inbox task): the queue skips it until the owner retries or edits it. */

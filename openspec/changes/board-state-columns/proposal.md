@@ -11,6 +11,7 @@ A card does not lead to what the task is about either. Its issue or Trello card 
 ## What Changes
 
 - **Five columns by what the agent is doing**: «En cola», «En reposo», «Trabajando», «Te esperan» and «Hechas». «Te esperan» holds the questions, the permissions, the finished turns nobody has looked at, the launches that failed and the windows that were lost: the same tasks the header counts. The hub keeps its three stages (Inbox, Doing, Done), which rule the queue, the limits and what is told to Trello and GitHub.
+- **The last card that moved goes on top** in every column, and the old ones go down. The order is the same on every device. The queue launches in the same order as before, and the «Te esperan» button and the arrows of the detail still start with the most urgent task.
 - **The mascot jumps between columns.** When a task changes column, its mascot leaps in an arc to the new one with a trail of pixels in its own colours behind it, and the card opens where it lands. On a phone it jumps to the tab of the other column. With reduced motion there is no jump and no trail. Six mascots jump at once at most, a number the owner can change on each device.
 - **The cards of a machine that does not answer are dimmed**, in the column where they were.
 - **The card says who else is in its window.** A window keeps one card, that of its most urgent agent. When other panes have an agent, the card ends with «También en la ventana» and one line for each: its mascot, its name and its state.
@@ -51,13 +52,13 @@ A card does not lead to what the task is about either. Its issue or Trello card 
 
 - **Layers**: `server` (with `shared/`), `web`, `host-kit` and `stream-deck-plugin`. In `browser-extension` only its README and the texts of its tests change.
 - **Contracts**:
-  - A task of the board gains `links`, optional, which the hub fills, saves and sends with the board. No route is new.
+  - A task of the board gains `links`, optional, which the hub fills, saves and sends with the board. It also gains `moved`, optional: the column its card is in and since when, for the order of the cards. No route is new.
   - `GitHubInfo` gains, optional, the repositories whose pull requests the token may not read.
   - `POST /api/notify` with `state: "task-done"` keeps its answer `{ done }`, now always `false`.
   - `PaneGit` of a linked worktree also carries its branch.
-  - `GET /api/status`, `POST /api/tasks/:id/move` and the stored tasks do not change.
+  - `GET /api/status`, `POST /api/tasks/:id/move` and the stored stages do not change.
 - **Kit**: `tmux-window-title.sh task-done` goes. A machine with the older kit keeps working: its command says that there was no task to mark.
 - **External services**: GitHub's API is also asked for the pull requests of a branch, and Trello's for a card by its number. A fine-grained GitHub token may need the permission «Pull requests» (read) on private repositories; without it the card shows no pull request and Ajustes says which permission is missing.
-- **Stored data**: no migration. An older hub ignores the links in `tasks.json`.
+- **Stored data**: no migration. An older hub ignores the links and the times of the cards in its files.
 - **Parallel work**: `question-pages` changes the same card and detail. The second of the two to merge resolves the conflict.
 - **GitHub issue**: none; the owner asked for it in the chat and validated an HTML mock-up kept outside the repository.

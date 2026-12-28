@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { BOARD_COLUMNS, columnName, DEFAULT_TASK_SETTINGS, type BoardColumn } from '../../../shared/board';
+import { BOARD_COLUMNS, columnName, DEFAULT_TASK_SETTINGS } from '../../../shared/board';
+import type { BoardColumn } from '../../../shared/types';
 import { heldCount, useBoardJumps } from '../boardJump';
 import { isDesktop, reducedMotion } from '../prefs';
 import { closeTasks } from '../router';
