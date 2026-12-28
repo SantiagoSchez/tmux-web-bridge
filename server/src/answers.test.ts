@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { agentById } from '../../shared/agents.js';
 import type { PaneInfo, TaskPageAnswer } from '../../shared/types.js';
-import { answerPages, answerQuestion, asksNothing, fingerprintOf, PaneLocks, QuestionReader, readQuestion, taskQuestion } from './answers.js';
+import { answerPages, answerQuestion, asksNothing, fingerprintOf, PaneLocks, QuestionReader, readQuestion, taskQuestion, TypedTexts } from './answers.js';
 import { BoardError } from './board.js';
 import { locate, readList, shownPages } from './question-pages.js';
 import type { TmuxExec } from './exec.js';
@@ -1300,6 +1300,49 @@ test('the list is given as pages: its keys, what the agent proposes and a finger
   assert.notEqual(again.fingerprint, pages.fingerprint);
 });
 
+/** What each page of `list` starts with, from a screen. */
+function starts(agent: string, screen: string, list: string) {
+  const given = shownPages(agentById(agent)!, screen, list);
+  assert.ok(given, list);
+  return given.pages.map((page) => page.initial);
+}
+
+test('the page the window shows starts with the options marked there, over those proposed', () => {
+  // Gone back in the terminal: the first question marked, the rest answered there and then left behind.
+  assert.deepEqual(starts('claude', capture('2.1.358-pages-answered'), CLAUDE_LIST), [{ options: ['2'] }, undefined, undefined]);
+  assert.deepEqual(starts('agy', capture('pages-answered', 'agy'), AGY_LIST), [{ options: ['2'] }, undefined, undefined]);
+  assert.deepEqual(starts('copilot', capture('pages-answered', 'copilot'), published([{ ...BASE, default: ['PostgreSQL'] }, PLACE])), [{ options: ['2'] }, undefined]);
+});
+
+test('the boxes ticked in the window and not sent start ticked, and replace what is proposed, ticked or not', () => {
+  const tick = (screen: string) => screen.replace('[ ] Correo', '[✔] Correo');
+  const proposed = published([BASE, { ...EXTRAS, default: ['Correo', 'Avisos'] }, PLACE]);
+  assert.deepEqual(starts('claude', tick(plain('2.1.358-pages-multi')), CLAUDE_LIST)[1], { options: ['1'] });
+  assert.deepEqual(starts('agy', plain('pages-multi', 'agy').replace('[ ] Correo', '[x] Correo'), AGY_LIST)[1], { options: ['1'] });
+  assert.deepEqual(starts('copilot', capture('pages-multi-ticked', 'copilot'), COPILOT_LIST)[1], { options: ['1'] });
+  assert.equal(starts('claude', capture('2.1.358-pages-multi'), proposed)[1], undefined);
+  // A page the window does not show keeps what is proposed.
+  assert.deepEqual(starts('claude', capture('2.1.358-pages-first'), proposed)[1], { options: ['1', '3'] });
+});
+
+test('a page whose text is marked too starts with nothing: the options alone would drop that text', () => {
+  assert.equal(starts('claude', capture('2.1.358-pages-multi-given-text'), CLAUDE_LIST)[1], undefined);
+  assert.equal(starts('agy', capture('pages-multi-given-text', 'agy'), AGY_LIST)[1], undefined);
+  const proposed = published([{ ...BASE, default: ['SQLite'] }, PLACE]);
+  assert.equal(starts('copilot', capture('pages-given-text', 'copilot'), proposed)[0], undefined);
+});
+
+test('Copilot CLI: what it proposes is left out once no mark shows and the cursor is off it', () => {
+  const proposed = (option: string) => published([{ ...BASE, default: [option] }, PLACE]);
+  // The cursor on SQLite, which may hide its mark: PostgreSQL would show its own.
+  assert.equal(starts('copilot', capture('pages-answered-under-cursor', 'copilot'), proposed('PostgreSQL'))[0], undefined);
+  assert.deepEqual(starts('copilot', capture('pages-answered-under-cursor', 'copilot'), proposed('SQLite'))[0], { options: ['2'] });
+  // The cursor on the row of a text of the owner's.
+  assert.equal(starts('copilot', capture('pages-given-text-under-cursor', 'copilot'), proposed('SQLite'))[0], undefined);
+  // Claude Code shows every mark: a cursor elsewhere says nothing of what it proposes.
+  assert.deepEqual(starts('claude', capture('2.1.358-pages-first'), proposed('SQLite'))[0], { options: ['2'] });
+});
+
 test('a published value that is not what the kit writes is no list', () => {
   const claude = agentById('claude')!;
   const values = [
@@ -1346,10 +1389,10 @@ test('Copilot CLI: a page with another name or another text is not that of the l
 });
 
 /** Answers the questions of `list` asked at once, from `screen`, and gives back what reached the pane, or why it was refused. */
-async function answerAll(pane: PaneInfo, list: string, screen: string, steps: [string, string][], answers: (TaskPageAnswer | null)[]) {
+async function answerAll(pane: PaneInfo, list: string, screen: string, steps: [string, string][], answers: (TaskPageAnswer | null)[], typed = new TypedTexts()) {
   const tmux = fakeTmux(screen, steps, list);
   const fingerprint = readList(list, agentById(pane.agent!)!)!.fingerprint;
-  const refused = await answerPages(tmux.exec, pane, { fingerprint, answers }, FAST).then(
+  const refused = await answerPages(tmux.exec, pane, { fingerprint, answers }, typed, FAST).then(
     () => null,
     (e: unknown) => {
       assert.ok(e instanceof BoardError, String(e));
@@ -1480,6 +1523,90 @@ test('the open field of agy is closed before anything else, when closing it lose
   assert.deepEqual(await answerAll(AGY, AGY_TWO, unsent, [], [{ text: 'MariaDB' }, { options: ['1'] }]), { log: [], refused: draftOn(0) });
 });
 
+/** A text longer than the field of any of them shows. */
+const LONG_TEXT = `${Array.from({ length: 30 }, (_, i) => `frase número ${i + 1} del texto largo`).join('; ')}; final`;
+/** `agy` with that text given on the first page, its row cut after the start, and with its field open again on the end of it. */
+const AGY_LONG_GIVEN = capture('pages-long-given', 'agy');
+const AGY_LONG_FIELD = capture('pages-long-given-field', 'agy');
+/** The same field right after the paste, and before it. */
+const AGY_LONG_PASTED = AGY_LONG_FIELD.replace(/3\. ✓ frase[^\n\x1b]*/, '3. Write-in...');
+const AGY_EMPTY_FIELD = AGY_LONG_PASTED.replace(/(Your answer:[^\n]*\n)[\s\S]*?(\n[^\n]*enter)/, '$1$2');
+/** Gives the long text on the first page of `agy`, which takes it and does not draw the next question in time. */
+async function stopWithLongText(typed: TypedTexts) {
+  const stopped = await answerAll(
+    AGY,
+    AGY_TWO,
+    AGY_FIRST,
+    [['keys 3', AGY_EMPTY_FIELD], [`paste ${LONG_TEXT}`, AGY_LONG_PASTED]],
+    [{ text: LONG_TEXT }, { options: ['1'] }],
+    typed,
+  );
+  assert.deepEqual(stopped, { log: ['keys 3', `paste ${LONG_TEXT}`, 'keys Enter'], refused: FAILED });
+}
+
+test('after a stop, a text the field of agy shows only the end of is sent, being the one the hub typed there', async () => {
+  const typed = new TypedTexts();
+  await stopWithLongText(typed);
+  const sent = await answerAll(
+    AGY,
+    AGY_TWO,
+    AGY_LAST,
+    [['keys Left', AGY_LONG_GIVEN], ['keys 3', AGY_LONG_FIELD], ['keys Enter', AGY_LAST]],
+    [{ text: LONG_TEXT }, { options: ['1'] }],
+    typed,
+  );
+  assert.deepEqual(sent, { log: ['keys Left', 'keys 3', 'keys Enter', 'keys 1'], refused: null });
+  // Its field left open, on the row of that text.
+  const open = await answerAll(
+    AGY,
+    AGY_TWO,
+    AGY_LONG_FIELD,
+    [['keys Escape', AGY_LONG_GIVEN], ['keys 3', AGY_LONG_FIELD], ['keys Enter', AGY_LAST]],
+    [{ text: LONG_TEXT }, { options: ['1'] }],
+    typed,
+  );
+  assert.deepEqual(open, { log: ['keys Escape', 'keys 3', 'keys Enter', 'keys 1'], refused: null });
+});
+
+test('a field that shows only the end of a text is left as it is when the hub did not type that text there', async () => {
+  const typed = new TypedTexts();
+  await stopWithLongText(typed);
+  // Corrected on the card where the field does not show it, and a hub that restarted.
+  for (const [memory, text] of [[typed, `Otra ${LONG_TEXT}`], [new TypedTexts(), LONG_TEXT]] as const) {
+    const closed = await answerAll(AGY, AGY_TWO, AGY_LONG_GIVEN, [['keys 3', AGY_LONG_FIELD]], [{ text }, { options: ['1'] }], memory);
+    assert.deepEqual(closed, { log: ['keys 3'], refused: draftOn(0) });
+    const open = await answerAll(AGY, AGY_TWO, AGY_LONG_FIELD, [], [{ text }, { options: ['1'] }], memory);
+    assert.deepEqual(open, { log: [], refused: draftOn(0) });
+  }
+});
+
+test('a text corrected on the card after a stop empties nothing: the first page is named', async () => {
+  const sent = await answerAll(AGY, AGY_TWO, AGY_LAST, [['keys Left', AGY_GIVEN], ['keys 3', AGY_FIELD]], [{ text: 'Oracle' }, { options: ['1'] }]);
+  assert.deepEqual(sent, { log: ['keys Left', 'keys 3'], refused: draftOn(0) });
+});
+
+/** Twelve lines, which Copilot CLI folds into their number when pasted. */
+const PASTE = Array.from({ length: 12 }, (_, i) => `línea ${i + 1}`).join('\n');
+const FOLD = '[Paste #1 - 12 lines]';
+const copilotText = (text: string) => bare('pages-text-typed').replace('Informe anual', text);
+
+test('a paste Copilot folds is taken for the text the hub typed there, and no other of as many lines', async () => {
+  const typed = new TypedTexts();
+  const stopped = await answerAll(COPILOT, NAMED, bare('pages-text'), [[`paste ${PASTE}`, copilotText(FOLD)]], [{ text: PASTE }, { options: ['1'] }], typed);
+  assert.deepEqual(stopped, { log: [`paste ${PASTE}`, 'keys Enter'], refused: FAILED });
+  const answers = [{ text: PASTE }, { options: ['1'] }];
+  const again = await answerAll(COPILOT, NAMED, copilotText(FOLD), [['keys Enter', PLACE_PAGE]], answers, typed);
+  assert.deepEqual(again, { log: ['keys Enter', 'keys Enter'], refused: null });
+  // Pasted in the terminal.
+  assert.deepEqual(await answerAll(COPILOT, NAMED, copilotText(FOLD), [], answers), { log: [], refused: draftOn(0) });
+});
+
+test('a paste with as many lines as the text Copilot proposes is not taken for it, and stays', async () => {
+  const list = published([{ header: 'Nombre', text: '¿Cómo se llama?', options: [], multiple: false, default: [PASTE] }, PLACE]);
+  const sent = await answerAll(COPILOT, list, copilotText(FOLD), [], [{ text: 'Informe' }, { options: ['1'] }]);
+  assert.deepEqual(sent, { log: [], refused: draftOn(0) });
+});
+
 test('a next page that never shows stops them, with nothing else typed', async () => {
   const stuck = await answerAll(AGY, AGY_TWO, AGY_FIRST, [], [{ options: ['1'] }, { options: ['1'] }]);
   assert.deepEqual(stuck, { log: ['keys 1'], refused: FAILED });
@@ -1487,7 +1614,7 @@ test('a next page that never shows stops them, with nothing else typed', async (
 
 test('questions that are no longer the ones seen take no answer', async () => {
   const tmux = fakeTmux(AGY_FIRST, [], AGY_TWO);
-  await assert.rejects(answerPages(tmux.exec, AGY, { fingerprint: 'otra', answers: [null, null] }, FAST), { status: 409, message: 'La pregunta ya no está' });
+  await assert.rejects(answerPages(tmux.exec, AGY, { fingerprint: 'otra', answers: [null, null] }, new TypedTexts(), FAST), { status: 409, message: 'La pregunta ya no está' });
   assert.deepEqual(tmux.log, []);
 });
 

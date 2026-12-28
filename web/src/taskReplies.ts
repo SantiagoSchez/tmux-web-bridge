@@ -2,7 +2,7 @@ import { signal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
 import type { TaskAnswerRequest, TaskAnswersRequest, TaskMessageRequest, TaskQuestion, TaskQuestionPages, TaskQuestionsResponse } from '../../shared/types';
 import { askingPanes, paneKey, taskWindow } from '../../shared/board';
-import { pageDraft, requestAnswers, type PageDraft } from '../../shared/page-answers';
+import { keepSentPages, pageDraft, requestAnswers, type PageDraft } from '../../shared/page-answers';
 import { api } from './api';
 import { hosts, tasks, toast } from './state';
 import { asksNothing, holdAnswered, paneStates, sawQuestion, setAsksNothing } from './taskBoard';
@@ -75,14 +75,10 @@ export function useTaskQuestions(): void {
         try {
           const { questions, answered } = await api<TaskQuestionsResponse>('/api/tasks/questions');
           if (stopped || mine !== latest) return;
-          // While its pages are typed a window shows them half way: the card keeps them as they were sent.
-          for (const [key, list] of sending.peek()) {
-            const shown = taskQuestions.peek()[key];
-            if (list && shown?.pages && key in questions) questions[key] = shown;
-          }
-          taskQuestions.value = questions;
+          const read = keepSentPages(questions, taskQuestions.peek(), sending.peek());
+          taskQuestions.value = read;
           setAsksNothing(answered);
-          for (const [key, q] of Object.entries(questions)) if (q) sawQuestion(key.slice(0, key.indexOf(' ')), q);
+          for (const [key, q] of Object.entries(read)) if (q) sawQuestion(key.slice(0, key.indexOf(' ')), q);
         } catch {
           /* hub unreachable: try again on the next poll */
         }

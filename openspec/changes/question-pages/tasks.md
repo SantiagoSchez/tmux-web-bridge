@@ -57,6 +57,15 @@
 - [x] 6.3 Fix what they show, test-first where it is logic, and commit with `/ka:commit` once the tests touched pass; with nothing to fix, say so here
   - Fixed: the refusal for something written in the window did not say which question holds it. The 409 now names its page and the panel goes to it.
 
+## 14. Fix of the review before the pull request
+
+- [x] 14.1 Delegate this group to `ka-developer`: layers `server` (with `shared/`) and `web`, tasks 14.2 to 14.5 (findings R1-01 to R1-06 of `review.json`), `design.md` (D2 to D4) and the spec delta `task-agent-reply`
+- [x] 14.2 R1-01 and R1-05: a second «Enviar» sends a long or folded text the hub typed there, and stops with 409 and `page` at one it did not type, test-first with each agent's screens
+- [x] 14.3 R1-02: a test for a text changed on the card after a stop: 409, its page, and the text of the window as it was
+- [x] 14.4 R1-03 and R1-04: the page the window shows starts with the options marked there, and a test of who goes back in the terminal, test-first
+- [x] 14.5 R1-06: the card keeps its pages while they are sent, whatever the reading of the questions leaves out. Verify with `pnpm --filter web typecheck`
+- [x] 14.6 Run the full test commands of `server` and `host-kit` and the typechecks, and commit with `/ka:commit` once they pass
+
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

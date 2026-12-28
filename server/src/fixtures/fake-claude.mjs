@@ -5,7 +5,8 @@
 // node --title=claude fake-claude.mjs <single|multi|box|low|pages> <results file> [draft or paste delay in ms]
 //
 // `low` is a `single` question that only shows its first option in a pane under 20 rows. `pages` is
-// three questions asked at once, gone through with the side arrows, and the step that confirms them.
+// three questions asked at once, gone through with the side arrows, and the step that confirms them; of
+// a long text given there it shows only the end, as Claude Code does in a pane with too few rows.
 
 import { appendFileSync } from 'node:fs';
 
@@ -26,6 +27,8 @@ let answered = false;
 
 const free = options.length;
 const submit = free + 1;
+/** How much of a long text the field of a page shows. */
+const SHOWN = 60;
 
 /** The questions of `pages`, each with what is chosen in it: the numbers of its options, and a text. */
 const PAGES = [
@@ -57,7 +60,7 @@ function pageRows() {
     '',
     `  ${page.text}`,
     ...page.options.map((option, i) => `${mark(i)}${i + 1}. ${box(page.chosen.has(i))}${option}${tick(page.chosen.has(i))}`),
-    `${mark(n)}${n + 1}. ${box(page.ownChosen)}${page.own ? `${page.own}${tick(page.ownChosen)}` : faint('Type something else')}`,
+    `${mark(n)}${n + 1}. ${box(page.ownChosen)}${page.own ? `${page.own.slice(-SHOWN)}${tick(page.ownChosen) && ` ${tick(page.ownChosen)}`}` : faint('Type something else')}`,
     ...(page.multiple ? [`${cursor === n + 1 ? '  ❯    ' : '       '}Next`] : []),
     '',
     onField()

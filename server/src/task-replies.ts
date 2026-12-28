@@ -3,7 +3,7 @@ import { agentOf, inputBoxFree } from '../../shared/agents.js';
 import { pasteSafe } from '../../shared/agent-messages.js';
 import { askingPanes, marksAsking, paneKey, TASK_TEXT_MAX, taskWindow } from '../../shared/board.js';
 import type { BoardTask, PaneInfo, TaskAnswerRequest, TaskAnswersRequest, TaskMessageRequest, TaskPageAnswer, TaskQuestionsResponse } from '../../shared/types.js';
-import { answerPages, answerQuestion, asksNothing, COPY_MODE, QuestionReader, type PaneLocks } from './answers.js';
+import { answerPages, answerQuestion, asksNothing, COPY_MODE, QuestionReader, TypedTexts, type PaneLocks } from './answers.js';
 import { BoardError, type TaskBoard } from './board.js';
 import type { TmuxExec } from './exec.js';
 import type { HostMonitor } from './host.js';
@@ -82,6 +82,22 @@ async function writeTo(exec: TmuxExec, pane: PaneInfo, text: string): Promise<vo
 
 export function taskReplyRoutes(app: FastifyInstance, { board, hosts, locks, windows }: TaskRepliesDeps): void {
   const questions = new QuestionReader(windows);
+  /** What was typed in the pages of each pane, by machine and pane. */
+  const typedIn = new Map<string, { host: string; pane: string; texts: TypedTexts }>();
+
+  /** The memory of a pane, once those of the panes and machines that are gone are dropped. */
+  function typedTexts(host: string, pane: string): TypedTexts {
+    for (const [key, kept] of typedIn) {
+      const snapshot = hosts.get(kept.host)?.snapshot;
+      // A machine that does not answer says nothing of its panes.
+      const gone = !snapshot || (snapshot.status === 'ok' && !snapshot.sessions.some((s) => s.windows.some((w) => w.panes.some((p) => p.id === kept.pane))));
+      if (gone) typedIn.delete(key);
+    }
+    const key = `${host} ${pane}`;
+    const kept = typedIn.get(key) ?? { host, pane, texts: new TypedTexts() };
+    typedIn.set(key, kept);
+    return kept.texts;
+  }
 
   /**
    * Types into the pane the panel showed of a task in Doing, as a poll made now shows it, with the
@@ -160,7 +176,7 @@ export function taskReplyRoutes(app: FastifyInstance, { board, hosts, locks, win
     if (body.answers.some((a) => (a?.text?.length ?? 0) > TASK_TEXT_MAX)) return reply.code(400).send({ error: TOO_LONG });
     const { id } = req.params as { id: string };
     // Every page in one hold: its window stays at one height while they are gone through.
-    const answering = (exec: TmuxExec, pane: PaneInfo, host: string) => windows.hold(host, exec, pane.id, (room) => answerPages(exec, pane, body, undefined, room));
+    const answering = (exec: TmuxExec, pane: PaneInfo, host: string) => windows.hold(host, exec, pane.id, (room) => answerPages(exec, pane, body, typedTexts(host, pane.id), undefined, room));
     return typed(reply, intoPane(id, body.pane, NOT_ANSWERED, answering));
   });
 

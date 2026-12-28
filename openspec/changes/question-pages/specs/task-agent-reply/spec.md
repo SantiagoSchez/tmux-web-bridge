@@ -115,7 +115,7 @@ The pages SHALL have one «Enviar», which gives the agent the answer of every p
 
 ### Requirement: What is answered in the window counts
 
-A page answered in the window and not on the board SHALL show that it was answered there and SHALL not hold «Enviar». Unless the owner answers it on the board too, the agent SHALL keep the answer it has. A question the owner went past in the window without answering SHALL never be confirmed without an answer.
+The pages before the one the window shows count as answered there: one of them with no answer on the board SHALL show that it was answered in the window and SHALL not hold «Enviar». Those after it SHALL count as not answered. Unless the owner answers it on the board too, the agent SHALL keep the answer it has. A question the owner went past in the window without answering SHALL never be confirmed without an answer.
 
 #### Scenario: The first one, in the terminal
 
@@ -129,6 +129,12 @@ A page answered in the window and not on the board SHALL show that it was answer
 - **WHEN** the owner looks at the card
 - **THEN** the three pages say that they were answered in the window and «Enviar» confirms them
 
+#### Scenario: Gone back in the terminal
+
+- **GIVEN** a window whose Claude shows the first question again, marked with «SQLite», its owner having answered the first two there and gone back
+- **WHEN** the owner looks at the card
+- **THEN** «SQLite» is marked on the first page, and the second one waits for an answer
+
 #### Scenario: One gone past
 
 - **GIVEN** a window whose owner went past the first question with no answer
@@ -141,9 +147,19 @@ A page answered in the window and not on the board SHALL show that it was answer
 - **WHEN** the owner answers the second on the card and presses «Enviar»
 - **THEN** Copilot CLI does not go on without the first answer, and the card shows the first page and says that it has none
 
+### Requirement: The page the window shows starts with the options marked there
+
+The page the window shows SHALL start with the options marked or ticked there, over those the agent proposes, when the agent's screen shows them and no text goes with them.
+
+#### Scenario: Ticked in the terminal and not sent
+
+- **GIVEN** a window that shows the second of three questions, which takes several answers, its owner having ticked «Correo» there
+- **WHEN** the owner looks at that page on the card
+- **THEN** «Correo» is ticked, and can be unticked before «Enviar»
+
 ### Requirement: The answers of the pages stay until the agent takes them
 
-The answers marked and the texts written in the pages SHALL stay while the panel is open, whatever the owner opens or closes meanwhile, and SHALL be only for those questions: the next ones SHALL start with none. When the hub cannot give them all, it SHALL confirm nothing, the pages SHALL keep every answer, and the panel SHALL say so and offer the window. Sending again SHALL leave the agent with the answers of the pages.
+The answers marked and the texts written in the pages SHALL stay while the panel is open, whatever the owner opens or closes meanwhile, and SHALL be only for those questions: the next ones SHALL start with none. When the hub cannot give them all, it SHALL confirm nothing, the pages SHALL keep every answer, and the panel SHALL say so and offer the window. Sending again SHALL leave the agent with the answers of the pages, a text longer than the agent's field shows included.
 
 #### Scenario: Closing the board
 
@@ -158,11 +174,11 @@ The answers marked and the texts written in the pages SHALL stay while the panel
 - **THEN** the panel says that the answers could not be given, and the three stay marked
 - **AND** «Enviar», pressed again once the agent draws, gives the three
 
-#### Scenario: Something else written in the window
+#### Scenario: Stopped half way with a long text
 
-- **GIVEN** three pages of Copilot CLI answered on the card, the second one a text, in whose field the owner has written another text in the terminal
-- **WHEN** the owner presses «Enviar»
-- **THEN** nothing is confirmed, the text of the window stays, and the panel shows the second page and says that there is something written there
+- **GIVEN** three pages answered, the first one with a text longer than the agent's field shows, whose agent took that text and then did not draw the next question in time
+- **WHEN** the owner presses «Enviar» again
+- **THEN** the agent gets the three answers, that text whole
 
 #### Scenario: Other questions
 
@@ -181,6 +197,22 @@ The answers marked and the texts written in the pages SHALL stay while the panel
 - **GIVEN** three questions answered from the board
 - **WHEN** the agent asks the same three again
 - **THEN** their pages have no answer
+
+### Requirement: A text of the window is only changed there
+
+A text the window has as the answer of a page or in its field, whoever wrote it, SHALL only be changed in the window: when the page is answered on the card with another text, «Enviar» SHALL stop as with any answer the hub cannot give. The text the agent proposes is the exception, and takes another.
+
+#### Scenario: A text changed after a stop
+
+- **GIVEN** three pages answered, the first one with «MariaDB», which the agent took before the hub stopped
+- **WHEN** the owner writes «Oracle» in the first page and presses «Enviar»
+- **THEN** nothing is confirmed, and the panel shows the first page, says that there is something written in the window and offers it
+
+#### Scenario: Something else written in the window
+
+- **GIVEN** three pages of Copilot CLI answered on the card, the second one a text, in whose field the owner has written another text in the terminal
+- **WHEN** the owner presses «Enviar»
+- **THEN** nothing is confirmed, the text of the window stays, and the panel shows the second page and says that there is something written there
 
 ### Requirement: Questions the hub cannot list are answered one by one
 
@@ -236,7 +268,7 @@ Pressing an option of a question that takes one answer and shows with no pages, 
 
 ### Requirement: A question with several answers is sent with a button
 
-A question that takes several answers SHALL show its options as checkboxes, ticked as they are in the terminal, and, when it shows with no pages, an «Enviar» button, disabled with nothing ticked and no text. The hub SHALL give the agent exactly the options ticked when the owner pressed «Enviar».
+A question that takes several answers SHALL show its options as checkboxes. When it shows with no pages, they SHALL be ticked as they are in the terminal, over an «Enviar» button, disabled with nothing ticked and no text. The hub SHALL give the agent exactly the options ticked when the owner pressed «Enviar».
 
 #### Scenario: Two of four
 

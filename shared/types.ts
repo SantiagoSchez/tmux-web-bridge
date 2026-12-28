@@ -1181,7 +1181,10 @@ export interface TaskQuestionPage {
   options: { key: string; label: string }[];
   multiple: boolean;
   freeText: boolean;
-  /** What the agent proposes: option keys, or the text of a page with no options. */
+  /**
+   * What the page starts with: what the agent proposes (option keys, or the text of a page with no options)
+   * or, in the page the window shows, the options marked or ticked there.
+   */
   initial?: { options?: string[]; text?: string };
 }
 

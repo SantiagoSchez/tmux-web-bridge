@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { answeredInWindow, firstPage, missingPages, nextMissingPage, pageAnswer, pageDraft, requestAnswers, type PageDraft, type PagesDraft } from '../../shared/page-answers.js';
-import type { TaskQuestionPage, TaskQuestionPages } from '../../shared/types.js';
+import { answeredInWindow, firstPage, keepSentPages, missingPages, nextMissingPage, pageAnswer, pageDraft, requestAnswers, type PageDraft, type PagesDraft } from '../../shared/page-answers.js';
+import type { TaskQuestion, TaskQuestionPage, TaskQuestionPages } from '../../shared/types.js';
 
 const options = (...labels: string[]) => labels.map((label, i) => ({ key: String(i + 1), label }));
 const page = (part: Partial<TaskQuestionPage>): TaskQuestionPage => ({ text: '¿?', options: options('PostgreSQL', 'SQLite'), multiple: false, freeText: true, ...part });
@@ -78,4 +78,15 @@ test('after marking a page the next one with no answer follows, round to the ear
   assert.equal(nextMissingPage(asked(3), second, 1), 1);
   // The page itself does not count, answered or not.
   assert.equal(nextMissingPage(asked(2), undefined, 2), 2);
+});
+
+test('while its pages are typed a pane keeps them as they were sent, also when the hub leaves its question out', () => {
+  const question = (pane: string, pages?: TaskQuestionPages): TaskQuestion => ({ pane, fingerprint: 'f', kind: 'question', text: '¿?', options: [], multiple: false, freeText: true, ...(pages ? { pages } : {}) });
+  const shown = { 't %1': question('%1', asked(0)), 't %2': question('%2', asked(1)), 't %3': question('%3'), 't %4': question('%4', asked(0)) };
+  // %1 is not read yet, %2 shows its pages half typed, %3 has no pages on its way and %4 sends nothing.
+  const read = { 't %2': question('%2', asked(2)), 't %3': null };
+  const sending = new Map([['t %1', 'f'], ['t %2', 'f'], ['t %3', undefined], ['t %5', 'f']]);
+  assert.deepEqual(keepSentPages(read, shown, sending), { 't %1': shown['t %1'], 't %2': shown['t %2'], 't %3': null });
+  // Once nothing is on its way, what the hub says is what there is: a pane that asks no more has no question.
+  assert.deepEqual(keepSentPages(read, shown, new Map()), read);
 });

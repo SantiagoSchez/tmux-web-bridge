@@ -68,12 +68,12 @@ interface TaskQuestionPages {
   at: number;
   /** What the agent says of them all, over the pages. */
   message?: string;
-  /** With no options, the page is its text box. `initial`: what the agent proposes. */
+  /** With no options, the page is its text box. `initial`: what the agent proposes or, in the page `at`, what is marked in the window. */
   pages: { header?: string; text: string; options: { key: string; label: string }[]; multiple: boolean; freeText: boolean; initial?: { options?: string[]; text?: string } }[];
 }
 ```
 
-**Consequences:** pages before `at` are taken as answered in the window until the hub sees otherwise (D4). An older kit gives no option, and everything works as today.
+**Consequences:** pages before `at` are taken as answered in the window until the hub sees otherwise (D4); those after it, which the owner may have answered before going back, are not, since no screen says so. The page `at` carries in `initial` the options its screen marks or ticks, unless its text is marked too: with a text the card does not show, sending the options alone would drop it unseen. In a question with several answers the boxes of the screen replace the `default`, ticked or not. In Copilot CLI, with no mark in sight and the cursor off the `default`, the `default` is no longer its answer and is left out. An older kit gives no option, and everything works as today.
 
 ### D3. The answers live in the panel until «Enviar»
 
@@ -92,7 +92,7 @@ interface TaskQuestionPages {
 3. On each page checks that it is that one. With an answer, gives it as `answerQuestion` does: the mark, the ticks that differ, the text. With `null`, requires a mark on the screen and goes on with the provider's key; with no mark it stops with 409 and `page`, the page that lacks it. Copilot CLI draws no mark under its cursor, so with none in sight the hub moves the cursor one row, reads again and puts it back. In a page with no options the mark is a text in its field.
 4. In Claude Code, chooses «Submit answers» once its step is on the screen. In Antigravity and Copilot CLI the last answer sends, so a `null` on the last page is given again by choosing what is marked, or with Enter in a page with no options. Copilot CLI would leave out a question with no answer and say nothing: step 3 is what keeps that from happening, so the last page's keys go only after every other page was seen with its answer.
 
-A field that already holds the same text is sent as it is, so that a second «Enviar» works after a stop. With another text it stops with 409 and `page`, the page that holds it, which the card then shows: the hub never empties what the owner wrote in the window. The one text it empties is a page's `default`, word for word, which Copilot CLI wrote there. A wait that ends without what it expects stops with 502 and confirms nothing. A text ticked in the window, in a question with several answers, that the answer does not have is unticked where the agent lets it be, and stops the run with 409 where it does not. In Claude Code the digits and the page keys do nothing while the cursor is on «Next» or «Submit», so the hub climbs off that row first, also for a question asked alone.
+A field that already holds the same text is sent as it is, so that a second «Enviar» works after a stop. A field may show only the end of a long text, or how many lines a paste has: what it shows is not enough to tell it from a text corrected on the card or pasted in the terminal. The hub therefore remembers, in memory and for the last list of each pane, a hash of the text it typed in each page, and takes such a field as the card's text only when what it shows agrees and that is the text it typed there. A hub that restarted has forgotten it and stops, as with another text. In Claude Code the mark of a given answer shows beside the first row of the field and is no part of its text. With another text it stops with 409 and `page`, the page that holds it, which the card then shows: the hub never empties a text of the window, its own included, so a text corrected on the card after a stop is changed in the window too. The one text it empties is a page's `default`, shown whole and word for word, which Copilot CLI wrote there. A wait that ends without what it expects stops with 502 and confirms nothing. A text ticked in the window, in a question with several answers, that the answer does not have is unticked where the agent lets it be, and stops the run with 409 where it does not. In Claude Code the digits and the page keys do nothing while the cursor is on «Next» or «Submit», so the hub climbs off that row first, also for a question asked alone.
 
 The keys and marks belong to the provider: `AgentProvider` gains an optional `pages` with the keys to go back and forward, whether they work inside the field, the reader of the page in sight and of the step that confirms, how a mark reads and, for a page with no options, the keys that empty its field and send it. A provider without it has no pages.
 
@@ -118,7 +118,7 @@ The keys and marks belong to the provider: `AgentProvider` gains an optional `pa
 
 - [An agent changes how it draws a page or a mark] → the page does not match and the question is offered one by one, or the run stops before confirming.
 - [The window shows a question in part] → the hub makes it taller as today; when it cannot, the card offers the window.
-- [A stop half way leaves marks in the window] → nothing was confirmed, and sending again replaces them. In Antigravity and Copilot CLI the last answer is the only one that sends, and it is typed only after the others were seen.
+- [A stop half way leaves marks in the window] → nothing was confirmed, and sending again replaces them, except a text changed on the card meanwhile, which the window has to be emptied of by hand. In Antigravity and Copilot CLI the last answer is the only one that sends, and it is typed only after the others were seen.
 - [The owner answers in the terminal while the hub types] → each page is checked before its keys, and one that is not the expected stops the run.
 - [The option takes room in tmux] → 12 KB at most per pane that asks, gone with the answer.
 

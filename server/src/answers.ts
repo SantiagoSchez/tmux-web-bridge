@@ -233,13 +233,15 @@ class Typing {
 
   /**
    * Writes `text` in the question's field and submits it, once the field shows it. A field with another
-   * text in it is left as it is; so is one that already holds it, unless `kept`, which submits it.
+   * text in it is left as it is; so is one that already holds it, unless it is that of a page (`typed`),
+   * which submits it.
    */
-  async write(prompt: ChoicePrompt, text: string, kept = false): Promise<void> {
+  async write(prompt: ChoicePrompt, text: string, typed?: PageTexts): Promise<void> {
     const content = await this.open(prompt);
-    if (content.text !== '' && !(kept && same(content, text))) throw new BoardError(DRAFT, 409, this.page);
+    if (content.text !== '' && !(typed && holdsTyped(content, text, typed))) throw new BoardError(DRAFT, 409, this.page);
     if (content.text === '') {
       await pasteIntoPane(this.exec, this.pane, text, { submit: false });
+      typed?.add(text);
       await this.until(async () => (holds(await this.field(), text) ? true : null));
     }
     await this.run(this.agent.freeAnswer!.submit(prompt));
@@ -258,9 +260,17 @@ function holds(field: FieldContent | null, text: string): boolean {
   return shown !== '' && unblanked(text).endsWith(shown);
 }
 
-/** Whether a field that had something written already holds `text`, all of it; of a folded paste only its lines can be told. */
-function same(field: FieldContent, text: string): boolean {
-  return field.pastedLines !== undefined ? holds(field, text) : unblanked(field.text) === unblanked(text);
+/** Whether a field shows all of `text`, not only its end nor the number of lines of a folded paste. */
+function whole(field: FieldContent, text: string): boolean {
+  return field.pastedLines === undefined && unblanked(field.text) === unblanked(text);
+}
+
+/**
+ * Whether a field that had something written holds `text`. One that does not show the whole of it cannot
+ * tell it from a text of the owner's: it counts when what it shows agrees and the hub typed that text there.
+ */
+function holdsTyped(field: FieldContent, text: string, typed: PageTexts): boolean {
+  return whole(field, text) || (typed.has(text) && holds(field, text));
 }
 
 /** Whether no option can be picked now: the field is open and what is pressed would go into it. */
@@ -364,8 +374,14 @@ class PageRun {
     private readonly agent: AgentProvider,
     private readonly list: QuestionList,
     private readonly timing: Timing,
+    private readonly typed: TypedTexts,
   ) {
     this.pages = agent.pages!;
+  }
+
+  private typedIn(i: number): PageTexts {
+    const { fingerprint } = this.list;
+    return { add: (text) => this.typed.add(fingerprint, i, text), has: (text) => this.typed.has(fingerprint, i, text) };
   }
 
   /** What types into the page of question `i`, whose options tell its menu. */
@@ -404,7 +420,7 @@ class PageRun {
     if (field) {
       const row = page.rows[this.list.questions[i]!.options.length];
       const given = row?.marked ? row.label.replace(/^✓ /, '') : '';
-      if (field.text && !same(field, given) && !same(field, text)) throw new BoardError(DRAFT, 409, i);
+      if (field.text && !whole(field, given) && !holdsTyped(field, text, this.typedIn(i))) throw new BoardError(DRAFT, 409, i);
       await typing.keys([close!]);
       await typing.until(async () => ((await typing.field()) ? null : true));
     } else if (page.prompt) await typing.leaveField(page.prompt);
@@ -452,7 +468,7 @@ class PageRun {
     const page = await this.leave(i, shown, text);
     if (!page.prompt) return this.fill(i, page, text);
     const question = this.list.questions[i]!;
-    if (!question.multiple) return text ? this.typing(i).write(page.prompt, text, true) : this.choose(i, page, [...options][0]!);
+    if (!question.multiple) return text ? this.typing(i).write(page.prompt, text, this.typedIn(i)) : this.choose(i, page, [...options][0]!);
 
     const typing = this.typing(i);
     const multiple = this.agent.multipleAnswer!;
@@ -463,11 +479,11 @@ class PageRun {
     if (text) {
       // Its text already in the row and unticked, where Enter would tick it and go no further.
       const row = prompt.freeRow;
-      if (multiple.dropDraft && row?.checked === false && written && same({ text: written.label }, text)) {
+      if (multiple.dropDraft && row?.checked === false && written && whole({ text: written.label }, text)) {
         await typing.keys(multiple.toggle(prompt, row.key));
         prompt = await typing.shows(prompt, (now) => !!now.freeRow?.checked);
       }
-      return typing.write(prompt, text, true);
+      return typing.write(prompt, text, this.typedIn(i));
     }
     await typing.run(multiple.submit(await typing.dropDraft(await typing.leaveField(prompt))));
   }
@@ -477,14 +493,16 @@ class PageRun {
     const typing = this.typing(i);
     const keys = this.pages.text!;
     const proposed = this.list.questions[i]!.default?.[0];
+    const typed = this.typedIn(i);
     let field = page.field!;
-    if (field.text && !same(field, text)) {
-      if (!proposed || !same(field, proposed)) throw new BoardError(DRAFT, 409, i);
+    if (field.text && !holdsTyped(field, text, typed)) {
+      if (!proposed || !whole(field, proposed)) throw new BoardError(DRAFT, 409, i);
       await typing.keys(keys.empty);
       field = (await this.sees(i, (now) => now.field?.text === '')).field!;
     }
     if (!field.text) {
       await pasteIntoPane(this.exec, this.pane, text, { submit: false });
+      typed.add(text);
       await this.sees(i, (now) => holds(now.field ?? null, text));
     }
     await typing.keys(keys.submit);
@@ -531,6 +549,33 @@ class PageRun {
 const unansweredPage = (page: number) => new BoardError(`La pregunta ${page + 1} no tiene respuesta en la ventana`, 409, page);
 
 /**
+ * The texts the hub typed in the pages of the last list of one pane, as hashes: what tells a field that
+ * does not show the whole of its text from one of the owner's.
+ */
+export class TypedTexts {
+  private list = '';
+  private readonly pages = new Map<number, string>();
+
+  add(list: string, page: number, text: string): void {
+    if (list !== this.list) this.pages.clear();
+    this.list = list;
+    this.pages.set(page, hashOf(text));
+  }
+
+  has(list: string, page: number, text: string): boolean {
+    return list === this.list && this.pages.get(page) === hashOf(text);
+  }
+}
+
+const hashOf = (text: string) => createHash('sha256').update(text).digest('hex');
+
+/** What the hub typed in one page. */
+interface PageTexts {
+  add(text: string): void;
+  has(text: string): boolean;
+}
+
+/**
  * Answers the questions a pane's agent asks at once, if they are still those the owner saw
  * (`fingerprint`), from whichever page the window shows. A page whose answer is null keeps the one it
  * was given in the window; with none there, a BoardError names it and nothing is sent. `room`: as in
@@ -540,6 +585,7 @@ export async function answerPages(
   exec: TmuxExec,
   pane: Pick<PaneInfo, 'id' | 'agent' | 'agentMark' | 'state' | 'inMode'>,
   { fingerprint, answers }: { fingerprint: string; answers: (TaskPageAnswer | null)[] },
+  typed: TypedTexts,
   timing: Timing = TIMING,
   room: Room = 'own',
 ): Promise<void> {
@@ -551,7 +597,7 @@ export async function answerPages(
   const found = list?.fingerprint === fingerprint ? locate(agent, screen, list) : null;
   if (!found) await refuseCut(exec, pane, room);
   if (!list || !found) throw new BoardError(GONE, 409);
-  await new PageRun(exec, pane.id, agent, list, timing).run(found.at, givenAnswers(list.questions, answers));
+  await new PageRun(exec, pane.id, agent, list, timing, typed).run(found.at, givenAnswers(list.questions, answers));
 }
 
 /** A row that is only the rules of a box. */

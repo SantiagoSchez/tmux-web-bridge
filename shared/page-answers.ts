@@ -1,7 +1,7 @@
 // The answers the board holds for the questions an agent asks at once, page by page, until «Enviar»
 // gives them all. A page with no answer here, before the one the window shows, is taken as answered there.
 
-import type { TaskPageAnswer, TaskQuestionPages } from './types.js';
+import type { TaskPageAnswer, TaskQuestion, TaskQuestionPages } from './types.js';
 
 /** What the board holds of a page. */
 export interface PageDraft {
@@ -19,7 +19,7 @@ export interface PagesDraft {
   answers: Record<number, PageDraft | undefined>;
 }
 
-/** What a page holds: what the owner left in it or, untouched, what the agent proposes, unless the window went past it. */
+/** What a page holds: what the owner left in it or, untouched, what it starts with, unless the window went past it. */
 export function pageDraft({ at, pages }: TaskQuestionPages, draft: PagesDraft | undefined, i: number): PageDraft {
   const initial = i < at ? undefined : pages[i]!.initial;
   return draft?.answers[i] ?? { options: initial?.options ?? [], text: initial?.text ?? '', writing: false };
@@ -59,4 +59,22 @@ export function nextMissingPage(pages: TaskQuestionPages, draft: PagesDraft | un
 /** The answers of the request that sends them all: null for a page answered in the window. */
 export function requestAnswers(pages: TaskQuestionPages, draft: PagesDraft | undefined): (TaskPageAnswer | null)[] {
   return pages.pages.map((_, i) => pageAnswer(pages, draft, i));
+}
+
+/**
+ * The questions `read` from the hub, keeping the pages of each pane whose answers are being typed as
+ * the board `shown` them when they were sent: meanwhile its window shows them half way, and the hub
+ * leaves out a question it has not read yet. `sending` holds, by pane, the list on its way, if any.
+ */
+export function keepSentPages(
+  read: Record<string, TaskQuestion | null>,
+  shown: Record<string, TaskQuestion | null>,
+  sending: ReadonlyMap<string, string | undefined>,
+): Record<string, TaskQuestion | null> {
+  const kept = { ...read };
+  for (const [key, list] of sending) {
+    const before = shown[key];
+    if (list && before?.pages) kept[key] = before;
+  }
+  return kept;
 }

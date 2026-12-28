@@ -332,6 +332,8 @@ const FIELD_ROW = /^ {0,4}❯\s*\d{1,2}\.(?: |$)(?:\[[ ✔✓x×]\](?: |$))?(.*)
 const MORE_LINES = /^\s*↑ \d+ more lines?\b/;
 const CHAT_ROW = /^\s*\d{1,2}\. Chat about this\s*$/;
 const MOVES_ON = /^\s+(?:Submit|Next)\s*$/;
+/** The mark of a question's answer, apart from the text it was written in. */
+const GIVEN_MARK = / {2,}✔$/;
 /** The row that moves on, under the cursor. */
 const ON_MOVES_ON = /^\s*❯\s+(?:Submit|Next)\s*$/;
 
@@ -372,7 +374,8 @@ function readField(screen: string): FieldContent | null {
     else if (!row || row.startsWith('     ')) under.unshift(row);
     else return null;
   }
-  const lines = [...(first === null ? [] : [first]), ...dedent(under)];
+  // An answer already given has its mark beside the first row of its text, which is no part of it.
+  const lines = [...(first === null ? [] : [first.replace(GIVEN_MARK, '')]), ...dedent(under)];
   return { text: lines.join('\n').trim() };
 }
 

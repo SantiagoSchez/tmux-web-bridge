@@ -99,11 +99,31 @@ function pageOf(q: Question, freeText: boolean): TaskQuestionPage {
   return { ...(q.header === undefined ? {} : { header: q.header }), text: q.text, options, multiple: q.multiple, freeText, ...(initial ? { initial } : {}) };
 }
 
+/**
+ * What the page on screen starts with: the options marked or ticked there, over those the agent proposes.
+ * None when its text is marked too: the card does not show that text, and the options alone would drop it.
+ */
+function initialShown({ pages }: AgentProvider, page: TaskQuestionPage, { rows, prompt }: PageScreen): string[] {
+  if (rows[page.options.length]?.marked) return [];
+  const marked = page.options.filter((_, i) => rows[i]!.marked).map((o) => o.key);
+  // With several answers the boxes say them all, none of them ticked included.
+  if (page.multiple || marked.length) return marked;
+  const proposed = page.initial?.options ?? [];
+  // Where the cursor hides the mark under it, one proposed that it is not on has none: it is no answer any more.
+  return pages?.hidesCursorMark ? proposed.filter((key) => prompt!.choices[Number(key) - 1]?.selected) : proposed;
+}
+
 /** The questions published for a pane as its screen lets them be given, or null. */
 export function shownPages(agent: AgentProvider, screen: string, published: string): TaskQuestionPages | null {
   const list = readList(published, agent);
   const found = list && locate(agent, screen, list);
   if (!found) return null;
-  const freeText = !!agent.freeAnswer;
-  return { fingerprint: list.fingerprint, at: found.at, ...(list.message === undefined ? {} : { message: list.message }), pages: list.questions.map((q) => pageOf(q, freeText)) };
+  const pages = list.questions.map((q) => pageOf(q, !!agent.freeAnswer));
+  // A page with no options has nothing to mark.
+  if (found.page && pages[found.at]!.options.length) {
+    const { initial: _proposed, ...page } = pages[found.at]!;
+    const options = initialShown(agent, pages[found.at]!, found.page);
+    pages[found.at] = options.length ? { ...page, initial: { options } } : page;
+  }
+  return { fingerprint: list.fingerprint, at: found.at, ...(list.message === undefined ? {} : { message: list.message }), pages };
 }

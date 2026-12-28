@@ -61,6 +61,7 @@ const PANES = {
   paged: { mode: 'pages', icon: '🙋' },
   halfway: { mode: 'pages', icon: '🙋' },
   taken: { mode: 'pages', icon: '🙋', extra: '1500' },
+  wordy: { mode: 'pages', icon: '🙋' },
   several: { mode: 'multi', icon: '🙋' },
   changed: { mode: 'single', icon: '🙋' },
   slow: { mode: 'single', icon: '🙋', extra: '1500' },
@@ -231,7 +232,7 @@ test('the questions of the tasks that wait are read, one capture for the devices
   const [first, second] = await Promise.all([questions(), questions()]);
   // `own`, `both` and `mixed` have no task and `restarted` one of another server: their windows have a
   // session, whose every agent that waits is read. A launched task's window is read in its own pane only.
-  const tasks: Name[] = ['changed', 'free', 'halfway', 'low', 'option', 'paged', 'scrolled', 'several', 'slow', 'taken', 'two'];
+  const tasks: Name[] = ['changed', 'free', 'halfway', 'low', 'option', 'paged', 'scrolled', 'several', 'slow', 'taken', 'two', 'wordy'];
   const written: Name[] = ['own', 'restarted', 'both', 'mixed'];
   assert.deepEqual(Object.keys(first).sort(), [...tasks, ...written].map((name) => key(name)).concat(asideKey('both')).sort());
   assert.deepEqual(second, first);
@@ -283,6 +284,17 @@ test('a page with no answer stops them all with its number, nothing is confirmed
   assert.deepEqual(again, { status: 200, body: { ok: true } });
   await until(() => given('halfway').length > 0, 'the answers never arrived');
   assert.deepEqual(given('halfway'), [{ answers: [['PostgreSQL'], ['kiwi'], ['Local']] }]);
+});
+
+test('a text its field shows only the end of is sent again after a stop', { skip }, async () => {
+  const fingerprint = (await question('wordy')).pages!.fingerprint;
+  const text = `${'una base que aguante los informes; '.repeat(4)}y sus copias`;
+  const stopped = await answerAll('wordy', { fingerprint, answers: [{ text }, null, { options: ['2'] }] });
+  assert.equal(stopped.status, 409);
+  const again = await answerAll('wordy', { fingerprint, answers: [{ text }, { options: ['1'] }, { options: ['2'] }] });
+  assert.deepEqual(again, { status: 200, body: { ok: true } });
+  await until(() => given('wordy').length > 0, 'the answers never arrived');
+  assert.deepEqual(given('wordy'), [{ answers: [[text], ['Manzana'], ['Local']] }]);
 });
 
 test('the pane is locked while its pages are answered, and a wrong request types nothing', { skip }, async () => {
