@@ -53,7 +53,7 @@
 - [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts
   - No issue: the requirement and its scenarios, the one added by the fix of the review included, have code and test, and D1 and D2 are followed
 - [x] 7.2 Run `/ka:adversarial-review kit-found-on-the-machine-tmux`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
-- [ ] 7.3 Open the pull request with `/ka:commit --pr`
+- [x] 7.3 Open the pull request with `/ka:commit --pr`
 - [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
 ## 8. Update the feature catalogue
