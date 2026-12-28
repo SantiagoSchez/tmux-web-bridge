@@ -976,12 +976,12 @@ Un botón solo actúa mientras el mismo menú sigue en pantalla: si ya respondis
 
 Al pulsar un botón de una notificación, el servidor central solo teclea en el panel si sigue en pantalla la misma petición de la que avisaba, sea de Claude Code, de `agy` o de `copilot`. Si ya la respondiste en el terminal y ahora hay otra, no escribe nada y dice que la pregunta ya no está: un «Yes» a `touch uno.txt` nunca acepta `touch dos.txt`, aunque la pregunta y las opciones sean iguales.
 
-Dos peticiones son la misma solo si coincide todo lo que muestran sus recuadros: lo que se pide (la orden, el cambio en un fichero, la carpeta), la pregunta y cada opción, con su texto y su descripción completos. Basta un espacio para distinguirlas: `rm -r build/tmp` no es `rm -r build /tmp`. Si el recuadro no cabe en el panel, se comparan las filas que se ven y el número de líneas ocultas.
+Dos peticiones son la misma solo si coincide todo lo que muestran sus recuadros: lo que se pide (la orden, el cambio en un fichero, la carpeta), la pregunta y cada opción, con su texto y su descripción completos. Basta un espacio para distinguirlas: `rm -r build/tmp` no es `rm -r build /tmp`. Lo único que no cuenta es el tiempo que le queda a la petición cuando Claude Code lo va descontando en el recuadro. Si el recuadro no cabe en el panel, se comparan las filas que se ven y el número de líneas ocultas.
 
 ### Un botón sirve mientras su petición espera
 <!-- capability: push-notifications; requirement: an-answer-button-works-while-its-request-waits -->
 
-Mientras la petición sigue esperando, los botones de su notificación la responden, aunque la conversación de encima cambie o hayas movido el cursor a otra opción en el terminal. Si Claude Code sigue contando los segundos de una herramienta y añade filas sobre el recuadro del permiso, pulsar «Yes» teclea `1` igualmente. Vale también en un panel estrecho. La excepción es una ventana que en ese momento no admite respuestas, como cuenta la sección siguiente.
+Mientras la petición sigue esperando, los botones de su notificación la responden, aunque la conversación de encima cambie o hayas movido el cursor a otra opción en el terminal. Si Claude Code sigue contando los segundos de una herramienta y añade filas sobre el recuadro del permiso, pulsar «Yes» teclea `1` igualmente. Lo mismo pasa con un permiso con cuenta atrás: si el recuadro decía que se bloquearía en 0:46 y pulsas «Yes» 20 segundos después, la respuesta llega. Vale también en un panel estrecho. La excepción es una ventana que en ese momento no admite respuestas, como cuenta la sección siguiente.
 
 ### Un botón no teclea en una ventana que no admite respuestas
 <!-- capability: push-notifications; requirement: an-answer-button-types-nothing-into-a-window-that-takes-no-answer -->
@@ -1639,6 +1639,15 @@ Si el detalle de una tarea enseña un agente que ha terminado su turno y lo tien
 
 Pasar de largo con las flechas, sin detenerte, no lo marca como visto: la tarea te sigue esperando. Si en la ventana hay varios agentes con el turno terminado, solo cuenta como visto el del que enseña el detalle.
 
+### Marcar un turno terminado como leído
+<!-- capability: task-board; requirement: a-finished-turn-is-marked-as-read-from-its-card -->
+
+La tarjeta de una tarea que te espera porque su agente ha terminado un turno que aún no has visto tiene el botón «Marcar como leída». Al pulsarlo no se abre nada: el turno cuenta como visto en todos los dispositivos, la cabecera y «Pendientes» dejan de contarlo y la tarjeta pasa a «En reposo», ya sin el botón. Ninguna otra tarjeta lo tiene: si en la ventana de una sesión un agente ha terminado y otro te pregunta algo, su tarjeta enseña la pregunta y no el botón.
+
+En una sesión que has abierto tú, cuentan como vistos los turnos terminados de todos los agentes de su ventana. En una tarea lanzada desde el tablero, solo el de su agente, aunque en la ventana haya otro que también ha terminado.
+
+Si no se puede marcar, por ejemplo porque la máquina acaba de perder la conexión, un aviso lo dice y la tarea te sigue esperando. Si el agente ya ha empezado otro turno cuando lo pulsas, en su ventana no cambia nada y la tarjeta pasa a «Trabajando».
+
 ### El detalle de una tarea
 <!-- capability: task-board; requirement: a-task-has-a-detail -->
 
@@ -1647,10 +1656,10 @@ Al tocar una tarjeta, en cualquier columna, se abre el detalle de su tarea: la m
 | Tarea | Qué puedes hacer desde el detalle |
 |---|---|
 | En cola | «Ejecutar ya», «Editar» y «Quitar» |
-| En marcha | Ver su terminal, contestar o escribir a su agente, «Ver ventana» y, en el menú «⋯», «Marcar como hecha» |
+| En marcha | Ver su terminal y abrir su ventana desde él, contestar o escribir a su agente y, en el menú «⋯», «Marcar como hecha» |
 | Hecha | Volver a leer lo que se pidió y «Reabrir» |
 
-La tarjeta ofrece también, sin abrir el detalle, la acción que pide su estado: «Ejecutar ya» en «En cola» y «Reintentar» si no se pudo lanzar. Para terminar una tarea sin abrir su detalle está «Marcar como hecha», en el menú «⋯» de la tarjeta. Si la tarea se quita del tablero desde otro dispositivo, su detalle se cierra.
+La tarjeta ofrece también, sin abrir el detalle, la acción que pide su estado: «Ejecutar ya» en «En cola», «Reintentar» si no se pudo lanzar y «Marcar como leída» si su agente ha terminado un turno que aún no has visto. Para terminar una tarea sin abrir su detalle está «Marcar como hecha», en el menú «⋯» de la tarjeta. Si la tarea se quita del tablero desde otro dispositivo, su detalle se cierra.
 
 ### El detalle deja usar el tablero
 <!-- capability: task-board; requirement: the-detail-of-a-task-leaves-the-board-in-use -->
@@ -1661,6 +1670,8 @@ En una pantalla de 900 px de ancho o más, el detalle es un panel a la derecha d
 <!-- capability: task-board; requirement: the-detail-of-a-task-in-doing-shows-its-terminal -->
 
 El detalle de una tarea de Doing enseña la pantalla del panel de su agente, con sus colores, y la vuelve a leer cada pocos segundos mientras está a la vista, así que puedes seguir lo que hace sin abrir su ventana. Es solo para mirar: tocarla o teclear sobre ella no envía nada. Si el panel del agente se ha cerrado, enseña el panel activo de su ventana, y si la ventana no se encuentra, lo dice y no enseña ninguna pantalla. Sin ningún detalle abierto, el servidor central no lee ninguna.
+
+Para abrir la ventana en el modo terminal, la pantalla tiene en su esquina superior derecha el botón «Ver ventana», que lleva solo el icono de un terminal y no se mueve de ahí al desplazarla. Su nombre sale al pasar el ratón por encima y lo dicen los lectores de pantalla.
 
 ### Los botones llevan su icono
 <!-- capability: task-board; requirement: every-action-button-carries-an-icon -->
@@ -1862,6 +1873,8 @@ Un permiso solo ofrece sus opciones. Tampoco hay «Otra respuesta…» si el ser
 <!-- capability: task-agent-reply; requirement: an-answer-goes-only-to-the-question-it-was-given-to -->
 
 Justo antes de teclear, el servidor central vuelve a leer la pantalla y no escribe nada si ya no está la misma pregunta con las mismas opciones. Si la contestaste en el terminal y ahora el agente pide un permiso, pulsar una opción antigua no lo acepta: el panel dice que esa pregunta ya no está y la tarjeta enseña el permiso.
+
+Una cuenta atrás no convierte la pregunta en otra: si Claude Code avisa en un permiso de que lo bloqueará en 0:46, puedes contestarlo desde la tarjeta mientras siga en pantalla, aunque hayan pasado 20 segundos. Si lo que hay ahora es el permiso de otra orden, con su propia cuenta atrás, no se teclea nada.
 
 Con una respuesta escrita, comprueba la pantalla en cada paso y solo la envía cuando el campo de esa pregunta enseña el texto o, si es largo, lo que el agente enseña de él: el final o su número de líneas. Si no puede darla, lo dice, ofrece la ventana cuando hace falta y tu texto se queda en el panel para copiarlo o volver a enviarlo.
 

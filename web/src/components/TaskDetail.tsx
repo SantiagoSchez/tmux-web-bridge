@@ -150,8 +150,8 @@ export function TaskDetail({ t }: { t: BoardTask }) {
           {view.openWindow && (
             <section>
               <h3>Su terminal</h3>
-              {pane && <TaskScreen key={pane.id} pane={`${t.host}:${pane.id}`} />}
-              <ActionButton action="window" onClick={view.openWindow} />
+              {/* With no pane to show, the window is still there to open. */}
+              {pane ? <TaskScreen key={pane.id} pane={`${t.host}:${pane.id}`} onOpen={view.openWindow} /> : <ActionButton action="window" onClick={view.openWindow} />}
             </section>
           )}
           {t.prompt && (
@@ -250,8 +250,9 @@ function Actions({ t, view }: { t: BoardTask; view: TaskView }) {
   );
 }
 
-/** The screen of the task's pane, read while the detail shows it and only to look at: nothing is sent to it. */
-function TaskScreen({ pane }: { pane: string }) {
+/** The screen of the task's pane, read while the detail shows it and only to look at: nothing is sent to it. `onOpen` opens its window. */
+function TaskScreen({ pane, onOpen }: { pane: string; onOpen: () => void }) {
+  const { label, Icon } = TASK_ACTIONS.window;
   const preview = usePreviews(pane)[pane];
   const box = useRef<HTMLDivElement>(null);
   const text = preview?.text.replace(/\n+$/, '');
@@ -262,6 +263,9 @@ function TaskScreen({ pane }: { pane: string }) {
   }, [text]);
   return (
     <div class="tb-screen">
+      <button type="button" class="icon-btn tb-screen-open" aria-label={label} title={label} onClick={onOpen}>
+        <Icon />
+      </button>
       <div
         ref={box}
         class="tb-screen-box"

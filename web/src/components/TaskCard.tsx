@@ -230,11 +230,13 @@ export function TaskCard({ t, open, covered }: { t: BoardTask; open: boolean; co
           </ul>
         )}
       </div>
-      {/* On a row of their own, as wide as the card. */}
-      <TaskLinks t={t} />
+      {/* On a row of their own, as wide as the card: the links and the action its state calls for, both while they fit. */}
+      <div class="tb-card-foot">
+        <TaskLinks t={t} />
+        <OwnAction t={t} view={own} />
+      </div>
       {talk.other && <p class={`tb-other ${talk.other}`}>{OTHER_WAITS[talk.other]}</p>}
       <TaskAsk t={t} talk={talk} />
-      <OwnAction t={t} view={own} />
       <AlsoInWindow lines={others} palette={own.palette} still={unseen} />
     </li>
   );
@@ -242,11 +244,11 @@ export function TaskCard({ t, open, covered }: { t: BoardTask; open: boolean; co
 
 /** The action a task's state calls for, on the card itself; the rest are behind «⋯» and in its detail. */
 function OwnAction({ t, view }: { t: BoardTask; view: TaskView }) {
-  const action = view.state === 'queued' ? 'run' : view.state === 'failed' ? 'retry' : null;
+  const action = view.state === 'queued' ? 'run' : view.state === 'failed' ? 'retry' : view.state === 'finished' ? 'seen' : null;
   if (!action) return null;
   return (
     <div class="tb-card-acts">
-      <ActionButton action={action} class={action === 'run' ? '' : 'btn-primary'} onClick={() => taskCalls.run(t)} />
+      <ActionButton action={action} class={action === 'retry' ? 'btn-primary' : ''} onClick={() => (action === 'seen' ? taskCalls.seen(t) : taskCalls.run(t))} />
     </div>
   );
 }

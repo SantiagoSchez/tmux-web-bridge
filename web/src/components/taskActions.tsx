@@ -6,6 +6,7 @@ import {
   IconBell,
   IconCheck,
   IconClose,
+  IconEye,
   IconGear,
   IconNext,
   IconOpenOutside,
@@ -29,6 +30,7 @@ export const TASK_ACTIONS = {
   add: { label: 'Añadir', Icon: IconPlus },
   run: { label: 'Ejecutar ya', Icon: IconPlay },
   retry: { label: 'Reintentar', Icon: IconReload },
+  seen: { label: 'Marcar como leída', Icon: IconEye },
   queue: { label: 'A la cola', Icon: IconQueue },
   save: { label: 'Guardar', Icon: IconCheck },
   done: { label: 'Marcar como hecha', Icon: IconCheck },
@@ -82,6 +84,8 @@ async function call(path: string, body?: unknown, method?: 'DELETE'): Promise<Bo
 export const taskCalls = {
   /** «Ejecutar ya» and «Reintentar»: a launch that fails says why. */
   run: (t: BoardTask) => void call(`/api/tasks/${t.id}/run`, {}).then((r) => r?.error && toast(`No se ha podido lanzar: ${r.error}`, 'error')),
+  /** «Marcar como leída»: every finished turn the card waits for counts as seen. */
+  seen: (t: BoardTask) => void call(`/api/tasks/${t.id}/seen`, {}),
   done: (t: BoardTask) => void call(`/api/tasks/${t.id}/move`, { to: 'done' }),
   back: (t: BoardTask) => void call(`/api/tasks/${t.id}/move`, { to: 'doing' }),
   remove: (t: BoardTask) => void call(`/api/tasks/${t.id}`, undefined, 'DELETE'),

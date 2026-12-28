@@ -384,7 +384,7 @@ Un correo tiene una sola tarea en cola o en marcha por cuenta: otra responde 409
 
 ### API del tablero de tareas
 
-La usa el panel, con su sesión, para la vista «Tareas» (las tres rutas que leen o escriben en la ventana de un agente rechazan cualquier token); los cambios llegan a cada panel por el WebSocket (`{ t: 'tasks', tasks }`), y los límites y la pausa son `tasks` de los ajustes (`TaskSettings`).
+La usa el panel, con su sesión, para la vista «Tareas» (las rutas que leen la ventana de un agente, escriben en ella o marcan sus turnos como leídos rechazan cualquier token); los cambios llegan a cada panel por el WebSocket (`{ t: 'tasks', tasks }`), y los límites y la pausa son `tasks` de los ajustes (`TaskSettings`).
 
 | Ruta | Qué hace |
 | --- | --- |
@@ -392,6 +392,8 @@ La usa el panel, con su sesión, para la vista «Tareas» (las tres rutas que le
 | `POST /api/tasks` | Una tarea nueva, como `POST /api/ext/tasks`. Admite además una escrita a mano, con `origin: { kind: 'own' }`: su título es la primera línea del prompt. `/api/ext/tasks` la rechaza con un 400. |
 | `GET /api/tasks/questions` | `TaskQuestionsResponse`: lo que pregunta el agente de cada tarea en marcha marcada como que espera una respuesta o un permiso, leído de su ventana, en `questions` por tarea y panel (`"<id de la tarea> <panel>"`, con una entrada por cada agente que pregunta en la ventana de una sesión): el texto, las opciones y si admite varias o un texto libre. `null` si la pantalla no se puede leer como una pregunta; si aún no se ha leído, no sale. Los que siguen marcados pero ya no preguntan nada van en `unasked` de su tarea (`GET /api/tasks`). |
 | `POST /api/tasks/:id/answer` | `TaskAnswerRequest`: `{ pane, fingerprint, options?, text? }`. Contesta a esa pregunta en el panel `pane`, el de quien la hizo: con una opción o un texto, o con todas las marcadas si admite varias. Si la pregunta ya no es la misma, 409. |
+| `POST /api/tasks/:id/answers` | `TaskAnswersRequest`: `{ pane, fingerprint, answers }`. Contesta a la vez a todas las preguntas que el agente hace juntas, con una respuesta por pregunta, en orden. El 409 dice en `page` (desde 0) de qué pregunta habla. |
+| `POST /api/tasks/:id/seen` | «Marcar como leída»: cuenta como vistos los turnos terminados por los que espera la tarjeta. Responde `{ ok: true }` también si ya no queda ninguno; 409 si la máquina no responde y 502 si no se pudieron marcar. |
 | `POST /api/tasks/:id/message` | `{ pane, text }`, hasta 10 000 caracteres: lo escribe en el cuadro de texto del agente del panel `pane` y lo envía. 409 si el agente está preguntando, si ya hay algo escrito en el cuadro, si la ventana está en modo copia o si no tiene un agente que pueda recibirlo; 502 si no se pudo escribir. |
 | `PATCH /api/tasks/:id` | Otra máquina, carpeta (o `{ temp: true }`, la carpeta temporal), prompt o worktree para una tarea en cola: se borra su error y vuelve a esperar en su puesto. |
 | `POST /api/tasks/:id/run` | «Ejecutar ya» en una tarea en cola, o «Reintentar» en una que falló: la lanza sin mirar los límites. |

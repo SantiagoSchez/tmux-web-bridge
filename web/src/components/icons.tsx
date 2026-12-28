@@ -105,6 +105,13 @@ export const IconChevronDown = () => (
     <path d="M6 9l6 6 6-6" />
   </Svg>
 );
+/** An eye: seen. «Marcar como leída» on a card of «Tareas». */
+export const IconEye = () => (
+  <Svg size={18}>
+    <path d="M2 12c1-2.5 5-7 10-7s9 4.5 10 7c-1 2.5-5 7-10 7s-9-4.5-10-7z" />
+    <circle cx="12" cy="12" r="3" />
+  </Svg>
+);
 /** An eye struck through: hide (a board or a repository of the explorer of «Tareas»). */
 export const IconEyeOff = () => (
   <Svg size={16}>

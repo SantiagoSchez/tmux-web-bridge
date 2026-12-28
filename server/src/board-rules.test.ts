@@ -5,6 +5,7 @@ import {
   DONE_KEEP_MS,
   duplicateError,
   expiredDone,
+  finishedPanes,
   moveProblem,
   newSessions,
   openTaskOf,
@@ -682,6 +683,28 @@ test("a session's detail tells of another agent's finished turn, when none of th
   assert.equal(otherWaits(t, hostWith([windowOf('@1', [withAgent('%1', 'idle'), pane('%2', 'done')], 'done')]), '%1'), undefined);
   assert.equal(otherWaits(inWindow(), agents('idle', 'done'), '%1'), undefined);
   assert.equal(otherWaits(session('@1', { column: 'done' }), agents('idle', 'done'), '%1'), undefined);
+});
+
+test("the finished turns a card waits for: the task's own agent's, every one of a session's window, or the window's", () => {
+  const marks = (t: BoardTask, machine: HostInfo) => finishedPanes(t, machine).map((p) => p.id);
+  // A launched task's card speaks for its own agent, whatever another one of its window did.
+  assert.deepEqual(marks(inWindow(), agents('done', 'done')), ['%1']);
+  assert.deepEqual(marks(session('@1'), agents('done', 'busy', 'done')), ['%1', '%3']);
+  // With no state of its own pane, or with the pane gone, the card speaks for its window.
+  assert.deepEqual(marks(inWindow(), hostWith([windowOf('@1', [withAgent('%1', null), withAgent('%2', 'done')], 'done')])), ['%2']);
+  assert.deepEqual(marks(inWindow(), hostWith([windowOf('@1', [withAgent('%2', 'done'), withAgent('%3', 'done')], 'done')])), ['%2', '%3']);
+});
+
+test('a card that does not wait for a finished turn has none to mark as read', () => {
+  const marks = (t: BoardTask, machine: HostInfo | undefined) => finishedPanes(t, machine).map((p) => p.id);
+  for (const state of ['busy', 'idle', 'question', 'attention'] as const) assert.deepEqual(marks(inWindow(), agents(state, 'done')), [], String(state));
+  // A session with an agent that asks waits for that first.
+  assert.deepEqual(marks(session('@1'), agents('done', 'question')), []);
+  assert.deepEqual(marks(inWindow(), { ...agents('done'), status: 'error' }), []);
+  assert.deepEqual(marks(inWindow(), undefined), []);
+  assert.deepEqual(marks(inWindow({ windowLost: true }), agents('done')), []);
+  assert.deepEqual(marks(inWindow({ column: 'done' }), agents('done')), []);
+  assert.deepEqual(marks(inWindow({ column: 'inbox' }), agents('done')), []);
 });
 
 test('a session is left to its own rules by those of the launched windows', () => {

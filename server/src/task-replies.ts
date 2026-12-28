@@ -1,8 +1,9 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { agentOf, inputBoxFree } from '../../shared/agents.js';
 import { pasteSafe } from '../../shared/agent-messages.js';
-import { askingPanes, marksAsking, paneKey, TASK_TEXT_MAX, taskWindow } from '../../shared/board.js';
+import { askingPanes, finishedPanes, marksAsking, paneKey, TASK_TEXT_MAX, taskWindow } from '../../shared/board.js';
 import type { BoardTask, PaneInfo, TaskAnswerRequest, TaskAnswersRequest, TaskMessageRequest, TaskPageAnswer, TaskPageUnanswered, TaskQuestionsResponse } from '../../shared/types.js';
+import { markTurnsSeen } from './actions.js';
 import { answerPages, answerQuestion, asksNothing, COPY_MODE, QuestionReader, TypedTexts, type PaneLocks } from './answers.js';
 import { BoardError, type TaskBoard } from './board.js';
 import type { TmuxExec } from './exec.js';
@@ -10,8 +11,9 @@ import type { HostMonitor } from './host.js';
 import { pasteIntoBox } from './paste.js';
 import type { TallWindows } from './tall-window.js';
 
-// The routes of the «Tareas» board that read the question of a task's agent, answer it and write
-// to it. Only the panel's own session uses them: they type into a window for the owner.
+// The routes of the «Tareas» board that read the question of a task's agent, answer it, write to it
+// and count its finished turns as seen. Only the panel's own session uses them: they act on a window
+// for the owner.
 
 const BAD = 'petición inválida';
 const TOO_LONG = `El texto no puede pasar de ${TASK_TEXT_MAX.toLocaleString('es-ES', { useGrouping: 'always' })} caracteres`;
@@ -26,6 +28,8 @@ const DRAFT = 'Hay algo escrito en su cuadro de texto';
 const NO_BOX = 'No se ve su cuadro de texto: no puede recibirlo ahora';
 const NOT_ANSWERED = 'No se ha podido dar la respuesta: revisa la ventana';
 const NOT_SENT = 'No se ha podido enviar: revisa la ventana';
+const NOT_SEEN = 'No se ha podido marcar como leída';
+const GONE_TASK = 'Esa tarea ya no está en el tablero';
 
 export interface TaskRepliesDeps {
   board: Pick<TaskBoard, 'list' | 'heardQuestions'>;
@@ -110,7 +114,7 @@ export function taskReplyRoutes(app: FastifyInstance, { board, hosts, locks, win
    */
   async function intoPane(id: string, paneId: string, failed: string, type: (exec: TmuxExec, pane: PaneInfo, host: string) => Promise<void>): Promise<void> {
     const task: BoardTask | undefined = board.list.find((t) => t.id === id);
-    if (!task) throw new BoardError('Esa tarea ya no está en el tablero', 404);
+    if (!task) throw new BoardError(GONE_TASK, 404);
     if (task.column !== 'doing') throw new BoardError(NOT_DOING, 409);
     const host = hosts.get(task.host);
     if (!host) throw new BoardError(NO_WINDOW, 409);
@@ -136,9 +140,29 @@ export function taskReplyRoutes(app: FastifyInstance, { board, hosts, locks, win
     }
   }
 
-  async function typed(reply: FastifyReply, typing: Promise<void>) {
+  /**
+   * Counts as seen every finished turn the task's card waits for, as a poll made now shows it. With
+   * none, as after a first press or one on another device, it changes nothing.
+   */
+  async function seen(id: string): Promise<void> {
+    const task: BoardTask | undefined = board.list.find((t) => t.id === id);
+    if (!task) throw new BoardError(GONE_TASK, 404);
+    const host = hosts.get(task.host);
+    await host?.refresh();
+    if (host?.snapshot.status !== 'ok') throw new BoardError(`${NOT_SEEN}: la máquina de la tarea no responde ahora`, 409);
+    const panes = finishedPanes(task, host.snapshot).map((p) => p.id);
+    if (!panes.length) return;
     try {
-      await typing;
+      await markTurnsSeen(host, panes);
+    } catch (err) {
+      console.warn(`[tareas] ${host.id} ${panes.join(' ')}: ${(err as Error).message}`);
+      throw new BoardError(`${NOT_SEEN}: revisa la ventana`, 502);
+    }
+  }
+
+  async function answered(reply: FastifyReply, done: Promise<void>) {
+    try {
+      await done;
       return { ok: true };
     } catch (err) {
       if (err instanceof BoardError) return reply.code(err.status).send({ error: err.message, page: err.page, unanswered: err.unanswered });
@@ -167,6 +191,8 @@ export function taskReplyRoutes(app: FastifyInstance, { board, hosts, locks, win
     return { questions: Object.fromEntries(read.flatMap((p) => (p.question === undefined ? [] : [[p.key, p.question]]))) };
   });
 
+  app.post('/api/tasks/:id/seen', panelOnly, async (req, reply) => answered(reply, seen((req.params as { id: string }).id)));
+
   app.post('/api/tasks/:id/answer', panelOnly, async (req, reply) => {
     const body = (req.body ?? {}) as Partial<TaskAnswerRequest>;
     if (!isAnswer(body)) return reply.code(400).send({ error: BAD });
@@ -174,7 +200,7 @@ export function taskReplyRoutes(app: FastifyInstance, { board, hosts, locks, win
     const { id } = req.params as { id: string };
     // Read, ticked, written and sent in one hold: the question may not fit in its pane.
     const answering = (exec: TmuxExec, pane: PaneInfo, host: string) => windows.hold(host, exec, pane.id, (room) => answerQuestion(exec, pane, body, undefined, room));
-    return typed(reply, intoPane(id, body.pane, NOT_ANSWERED, answering));
+    return answered(reply, intoPane(id, body.pane, NOT_ANSWERED, answering));
   });
 
   app.post('/api/tasks/:id/answers', panelOnly, async (req, reply) => {
@@ -184,7 +210,7 @@ export function taskReplyRoutes(app: FastifyInstance, { board, hosts, locks, win
     const { id } = req.params as { id: string };
     // Every page in one hold: its window stays at one height while they are gone through.
     const answering = (exec: TmuxExec, pane: PaneInfo, host: string) => windows.hold(host, exec, pane.id, (room) => answerPages(exec, pane, body, typedTexts(host, pane.id), undefined, room));
-    return typed(reply, intoPane(id, body.pane, NOT_ANSWERED, answering));
+    return answered(reply, intoPane(id, body.pane, NOT_ANSWERED, answering));
   });
 
   app.post('/api/tasks/:id/message', panelOnly, async (req, reply) => {
@@ -192,6 +218,6 @@ export function taskReplyRoutes(app: FastifyInstance, { board, hosts, locks, win
     if (!isPaneId(pane) || !isText(text) || !pasteSafe(text).trim()) return reply.code(400).send({ error: BAD });
     if (text.length > TASK_TEXT_MAX) return reply.code(400).send({ error: TOO_LONG });
     const { id } = req.params as { id: string };
-    return typed(reply, intoPane(id, pane, NOT_SENT, (exec, pane) => writeTo(exec, pane, pasteSafe(text))));
+    return answered(reply, intoPane(id, pane, NOT_SENT, (exec, pane) => writeTo(exec, pane, pasteSafe(text))));
   });
 }

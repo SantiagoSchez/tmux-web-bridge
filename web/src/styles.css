@@ -5923,13 +5923,24 @@ textarea.text-input {
     min-height: 56px;
   }
 }
-.tb-card-acts {
-  position: relative;
+/* The card's links and the action its state calls for: one row while both fit, the action at its end. */
+.tb-card-foot {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
+  align-items: center;
   gap: 8px;
   margin-top: 10px;
+}
+.tb-card-foot:empty {
+  display: none;
+}
+.tb-card-foot .tb-links {
+  min-width: 0;
+  margin: 0;
+}
+.tb-card-acts {
+  position: relative;
+  margin-left: auto;
 }
 @media (min-width: 900px) and (hover: hover) and (pointer: fine) {
   .tb-card-acts .btn {
@@ -6107,11 +6118,37 @@ textarea.text-input {
 }
 /* The agent's screen: as wide as its pane while that can be read, else it scrolls sideways. */
 .tb-screen {
+  position: relative;
   container-type: inline-size;
   margin-bottom: 8px;
 }
+/* «Ver ventana», over its top right corner and out of what scrolls, with a ground of its own so the
+   text under it does not mix with the icon. */
+.tb-screen-open {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  z-index: 1;
+  border: 1px solid var(--surface1);
+  background: var(--mantle);
+  color: var(--text);
+}
+.tb-screen-open:focus-visible {
+  outline: 2px solid var(--mauve);
+  outline-offset: 1px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .tb-screen-open {
+    /* Clear of the vertical scrollbar. */
+    right: 14px;
+    width: 34px;
+    height: 34px;
+  }
+}
 .tb-screen-box {
   height: min(calc(var(--rows, 8) * 1.2em + 18px), 45dvh);
+  /* A terminal of one line still holds the button, with its scrollbar below. */
+  min-height: calc(var(--tap) + 10px);
   overflow: auto;
   overscroll-behavior-x: contain;
   padding: 8px 10px;

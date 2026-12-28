@@ -434,6 +434,18 @@ export function askingPanes(t: BoardTask, machine: TaskMachine | undefined): Pan
 }
 
 /**
+ * The panes whose finished turn a task's card waits for, which «Marcar como leída» counts as seen
+ * (design D20): a launched task's own, every finished one of a session's window, and every one of the
+ * window when the card speaks for its state. None for a card that waits for something else.
+ */
+export function finishedPanes(t: BoardTask, machine: TaskMachine | undefined): PaneInfo[] {
+  if (taskState(t, machine)?.state !== 'finished') return [];
+  const { window, pane } = taskWindow(t, machine)!;
+  const spoken = t.origin.kind !== 'session' && pane?.state ? [pane] : window.panes;
+  return spoken.filter((p) => p.state === 'done');
+}
+
+/**
  * What an agent of a task's window other than the one on `shown` waits for, which its card and its
  * detail say (design D21): a question before a permission, then, for a session, a finished turn
  * (D24), and undefined when none waits. One whose mark outlived what it asked waits for nothing

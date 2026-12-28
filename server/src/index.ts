@@ -18,7 +18,7 @@ import { AccessTokenStore } from './access-tokens.js';
 import { AccountStore, NeedsLoginError } from './account-store.js';
 import { PaneLocks } from './answers.js';
 import { AccountManager } from './accounts.js';
-import { READ_ONLY_OPS, runAction, runTitleScript, type MachineFolders } from './actions.js';
+import { markTurnsSeen, READ_ONLY_OPS, runAction, type MachineFolders } from './actions.js';
 import { shq, TmuxError } from './exec.js';
 import { accessVerdict, AGENTS_ROUTE, bearerScope, clearSessionCookie, fromAnotherSite, hashPasswordCli, LoginLimiter, readCookie, SessionStore, setSessionCookie, STATUS_ROUTE, verifyPassword } from './auth.js';
 import { loadConfig, removeConfigHosts } from './config.js';
@@ -564,9 +564,7 @@ function markSeen(connId: string, hostId: string, paneId: string): void {
     const c = conns.get(connId);
     if (!c?.visible || c.view?.host !== hostId || c.view.pane !== paneId) return;
     if (host.findPane(paneId)?.pane.state !== 'done') return;
-    runTitleScript(host, 'focus', paneId)
-      .then(() => setTimeout(() => void host.refresh(), 300))
-      .catch(() => {});
+    markTurnsSeen(host, [paneId]).catch(() => {});
   }, 1500);
 }
 

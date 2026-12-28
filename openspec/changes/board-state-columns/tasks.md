@@ -166,29 +166,29 @@
 
 ## 7m. The human review: mark a finished turn as read from its card
 
-- [ ] 7m.1 Delegate this group to `ka-developer`: layers server and web, tasks 7m.2 to 7m.4, `design.md` (D20) and the spec deltas.
-- [ ] 7m.2 Test first: the pure function that says which panes' finished turns a card waits for (a task's own agent, a session's, a pane with no state of its own, none).
-- [ ] 7m.3 Test first: `POST /api/tasks/:id/seen` (404, the machine that does not answer, nothing finished, one and several panes), open to the panel only as the other routes of the board that act on an agent.
-- [ ] 7m.4 The button on the card, in the row of the links with «Ejecutar ya» and «Reintentar».
-- [ ] 7m.5 Check in Chrome at 1440 and 390 px, with a hub of its own: the press, two devices, a session with two agents, the jump to «En reposo».
-- [ ] 7m.6 Update the changelog, the README (the route too) and the feature catalogue.
-- [ ] 7m.7 Run the test commands of group 8 and commit with `/ka:commit`.
+- [x] 7m.1 Delegate this group to `ka-developer`: layers server and web, tasks 7m.2 to 7m.4, `design.md` (D20) and the spec deltas.
+- [x] 7m.2 Test first: the pure function that says which panes' finished turns a card waits for (a task's own agent, a session's, a pane with no state of its own, none).
+- [x] 7m.3 Test first: `POST /api/tasks/:id/seen` (404, the machine that does not answer, nothing finished, one and several panes), open to the panel only as the other routes of the board that act on an agent.
+- [x] 7m.4 The button on the card, in the row of the links with «Ejecutar ya» and «Reintentar».
+- [x] 7m.5 Check in Chrome at 1440 and 390 px, with a hub of its own: the press, two devices, a session with two agents, the jump to «En reposo».
+- [x] 7m.6 Update the changelog, the README (the route too) and the feature catalogue.
+- [x] 7m.7 Run the test commands of group 8 and commit with `/ka:commit`.
 
 ## 7n. The human review: answer a permission that counts down
 
-- [ ] 7n.1 Delegate this group to `ka-developer`: layer server, tasks 7n.2 and 7n.3, `design.md` (D21) and the spec deltas.
-- [ ] 7n.2 Test first: the same permission with another time left has the same fingerprint, also when the sentence wraps elsewhere; another command, another option and a time in the command do not.
-- [ ] 7n.3 Test first: an answer from the board and one from a notice are typed after the time went by; one for another permission is refused.
-- [ ] 7n.4 Update the changelog, the feature catalogue and, if a reader of a menu needs to know it, the server standards.
-- [ ] 7n.5 Run the test commands of group 8 and commit with `/ka:commit`.
+- [x] 7n.1 Delegate this group to `ka-developer`: layer server, tasks 7n.2 and 7n.3, `design.md` (D21) and the spec deltas.
+- [x] 7n.2 Test first: the same permission with another time left has the same fingerprint, also when the sentence wraps elsewhere; another command, another option and a time in the command do not.
+- [x] 7n.3 Test first: an answer from the board and one from a notice are typed after the time went by; one for another permission is refused.
+- [x] 7n.4 Update the changelog, the feature catalogue and, if a reader of a menu needs to know it, the server standards.
+- [x] 7n.5 Run the test commands of group 8 and commit with `/ka:commit`.
 
 ## 7o. The human review: «Ver ventana» over the terminal
 
-- [ ] 7o.1 Delegate this group to `ka-developer`: layer web, task 7o.2, `design.md` (D22) and the spec deltas.
-- [ ] 7o.2 The icon in the top right corner of the terminal of the detail, in place of the button under it.
-- [ ] 7o.3 Check in Chrome at 1440 and 390 px, in both themes: the press, the keyboard, the screen scrolled both ways, a terminal of one line.
-- [ ] 7o.4 Update the changelog and the feature catalogue.
-- [ ] 7o.5 Run the test commands of group 8 and commit with `/ka:commit`.
+- [x] 7o.1 Delegate this group to `ka-developer`: layer web, task 7o.2, `design.md` (D22) and the spec deltas.
+- [x] 7o.2 The icon in the top right corner of the terminal of the detail, in place of the button under it.
+- [x] 7o.3 Check in Chrome at 1440 and 390 px, in both themes: the press, the keyboard, the screen scrolled both ways, a terminal of one line.
+- [x] 7o.4 Update the changelog and the feature catalogue.
+- [x] 7o.5 Run the test commands of group 8 and commit with `/ka:commit`.
 
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
