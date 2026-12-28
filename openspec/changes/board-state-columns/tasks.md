@@ -179,8 +179,9 @@
 - [x] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 8 again when a file changed, and commit with `/ka:commit` once they pass.
 - [x] 10.2 Run `/ka:adversarial-review board-state-columns`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says.
 - [x] 10.3 Open the pull request with `/ka:commit --pr`.
-- [ ] 10.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`.
+- [x] 10.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`.
   - The fix of the human review (groups 7e and 7f) was reviewed at d9d3c40c, in a round of `--source human`: approved, no findings.
+  - The order of the cards (groups 7g to 7j) and the merge of `master` (group 7k) were reviewed up to cd4970da, in rounds of `--source human`: approved, no findings open and no suggestion to follow up.
 
 ## 11. Update the feature catalogue
 <!-- ka-step: 7 -->

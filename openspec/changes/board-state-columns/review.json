@@ -134,6 +134,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 9,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "cd4970da79f7f48380bd003d1052337320933fbe",
+      "counted": false,
+      "source": "human",
+      "at": "2026-12-28T21:01:34.807Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -442,42 +458,42 @@
       "followUp": null
     },
     {
+      "line": 647,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
       "id": "R8-01",
       "severity": "REQUIRED",
       "path": "shared/board.ts",
       "symbol": "settleColumns",
-      "line": 647,
       "title": "A card already in its column jumps up when the hub's time arrives, though it changed no column on this device, against «The last card that moved goes on top»",
-      "reasoning": null,
       "origin": "introduced",
-      "category": "correctness",
       "round": 8,
       "sha": "46990e16f4a7f6b966b0ada49d704bf7f60ae3e2",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 9,
       "reopened": 0,
       "reason": null,
-      "triage": null,
       "route": null,
       "followUp": null
     },
     {
+      "line": 174,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
       "id": "R8-02",
       "severity": "REQUIRED",
       "path": "openspec/changes/board-state-columns/design.md",
       "symbol": "D16",
-      "line": 174,
       "title": "D16 and the comment of withLaunching still say the 20 seconds are read by the device's clock, against D18 and the code",
-      "reasoning": null,
       "origin": "introduced",
-      "category": "artifacts",
       "round": 8,
       "sha": "46990e16f4a7f6b966b0ada49d704bf7f60ae3e2",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 9,
       "reopened": 0,
       "reason": null,
-      "triage": null,
       "route": null,
       "followUp": null
     }
