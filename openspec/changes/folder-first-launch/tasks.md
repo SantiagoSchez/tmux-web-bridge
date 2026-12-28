@@ -114,6 +114,18 @@ The owner tried the sheet on a phone: it flickers while it opens. Frozen at 50 m
   - Not looked at: a real phone, which the owner tries
 - [x] J.4 Bring the section of the requirement up to date with `/ka:update-features folder-first-launch`, run `/opsx:verify` and the full test commands, and commit the group with `/ka:commit` once they pass
 
+## Fix of the owner's third trial
+
+The flicker goes on. The owner's recording of the phone shows it when the opening ends, not during it: for a frame the sheet's background and the shade are missing and the options are drawn over the form. The compositor's layers in Chrome agree: when the animation ends, the layers of the shade and the sheet are dropped and one new layer replaces them, while the options keep theirs.
+
+- [x] K.1 Delegate this group to `ka-developer`: layer web, task K.2, `design.md` (D9) and the scenario «The sheet while it opens» of the delta of `panel-dropdowns`
+- [x] K.2 The drop-downs' sheet keeps its compositor layer while it is open. Verify with `pnpm --filter web typecheck` and in K.3
+- [x] K.3 In Chrome with touch emulation, at 412 px and at 1024 px, record the compositor's layers from the tap until the sheet has stopped, and check that the ones of the shade and the sheet are the same all along, also after a short drag that goes back up. Write the result under this task
+  - At 412 px and at 1024 px both layers are the same from the first frame until the sheet has stopped. With `will-change: auto` put back in the page, they are dropped at 277 ms and 325 ms, when the animation ends, as in the recording
+  - After a short drag at 412 px the sheet's layer is the same all along. The shade's is made again when the finger lets go: it is one flat colour, with no text or border of its own to paint. At 1024 px the centred card is not dragged
+  - Not looked at: a real phone, which is where the flicker shows; headless Chrome shows the change of layers, not the missing frame
+- [x] K.4 Bring the section of the requirement up to date with `/ka:update-features folder-first-launch`, run `/opsx:verify` and the full test commands, and commit the group with `/ka:commit` once they pass
+
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
@@ -139,7 +151,7 @@ The owner tried the sheet on a phone: it flickers while it opens. Frozen at 50 m
 - [x] 9.5 Run `/opsx:verify` on the new scope and fix what it reports through the artifacts
   - Every requirement of the new scope has its code and its test or the check of H.7; no divergence from D1 and D9. Server 2958 tests pass, extension 56
 - [x] 9.6 Rewrite the pull request's description to the new scope with `gh pr edit`
-- [x] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
   - Round 1 at 836a072: one suggestion, fixed in «Fix of round 2». Round 2 at 57dafa8: nothing. The gate passes, with no follow-up to offer
   - New budget after the change of scope. Round 1 at 347fbb8: one nitpick, a stale line of the web standards, corrected with the catalogue. Round 2 at b727aa1: two REQUIRED on scenarios of the main spec that the new order left behind, fixed in «Fix of round 5». Round 3 at 52deb3e: nothing. The gate passes, with no follow-up to offer
   - Round of `--source human` at 2b96116, for «Fix of the owner's second trial»: nothing. The gate passes

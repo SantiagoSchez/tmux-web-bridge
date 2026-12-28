@@ -3567,7 +3567,7 @@ En un móvil o una tableta, cada desplegable abre una hoja del panel con el nomb
 
 Al tocar la carpeta en el formulario de una tarea, por ejemplo, sube la hoja «Carpeta» con las carpetas de todas las máquinas conectadas. Con pocas opciones, como dos máquinas, la hoja ocupa solo lo que miden su título y sus opciones.
 
-Mientras se abre, la hoja es opaca: los campos del formulario que tiene detrás no se ven a través de ella, y lo que queda a su alrededor se oscurece. Si el sistema pide reducir el movimiento, aparece directamente en su sitio.
+La hoja es opaca desde que empieza a abrirse: los campos del formulario que tiene detrás no se ven a través de ella en ningún momento, ni mientras sube ni al detenerse, y lo que queda a su alrededor se oscurece. Si el sistema pide reducir el movimiento, aparece directamente en su sitio.
 
 ### Las opciones de la hoja se leen de un vistazo
 <!-- capability: panel-dropdowns; requirement: the-sheet-s-options-are-easy-to-scan -->

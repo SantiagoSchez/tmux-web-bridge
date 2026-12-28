@@ -159,7 +159,7 @@ On a device whose main pointer is a finger, every drop-down of the panel SHALL o
 
 - **GIVEN** the task form open on a phone, taller than the folder sheet
 - **WHEN** the owner taps the folder drop-down
-- **THEN** the sheet comes up opaque, and the fields of the form never show through it, while what is around it darkens
+- **THEN** the sheet comes up opaque, and the fields of the form never show through it, neither while it rises nor when it stops, while what is around it darkens
 - **AND** with reduced motion asked for in the system, it shows in its place at once
 
 #### Scenario: A short list

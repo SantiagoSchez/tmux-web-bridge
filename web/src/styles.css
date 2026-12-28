@@ -4524,6 +4524,8 @@ kbd.shortcut {
   overscroll-behavior: contain;
   /* No fading in, which mixes its text with that of a sheet of its colour behind. */
   animation: slide-up 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Its own layer while open: Chrome would drop it when the slide ends, and a phone shows a frame without it. */
+  will-change: transform;
 }
 /* Centred, its own height does not reach the screen's edge: half of it and half the screen do. */
 .layout.desktop .sheet.picker {
