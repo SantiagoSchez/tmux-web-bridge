@@ -77,7 +77,7 @@ interface TaskQuestionPages {
 
 ### D3. The answers live in the panel until «Enviar»
 
-**Decision:** `TaskDraft` keeps, by the list's fingerprint, the answer of each page and the page in sight. Marking types nothing. The page in sight is the panel's own: it does not follow the terminal. A page with `initial` starts with that answer, and «Enviar» gives it as any other, unless the window has gone past it: it then counts as answered there, since the owner may have changed it; the page in sight at first is the first one with no answer, or the first when all have one.
+**Decision:** `TaskDraft` keeps, by the list's fingerprint, the answer of each page and the page in sight. Marking types nothing. The page in sight is the panel's own: it does not follow the terminal. A page with `initial` starts with that answer, and «Enviar» gives it as any other, unless the window has gone past it: it then counts as answered there, since the owner may have changed it; the page in sight at first is the first one with no answer, or the first when all have one. «Enviar» keeps what the agent proposed as the owner's own, so a run that stops half way does not leave it looking answered in the window. While the answers are typed the panel keeps the pages as they were sent, since the window shows them half way.
 
 **Alternatives:** giving each answer as it is marked and going back in the terminal to change it. It types more, an Antigravity could not be corrected after the last one, and two devices would move each other's page.
 
@@ -102,7 +102,7 @@ The keys and marks belong to the provider: `AgentProvider` gains an optional `pa
 
 ### D5. The pages on the card
 
-**Decision:** a row over the question with the arrow back, «2/3 · Extras» and the arrow forward, each arrow a button with its name and 44 px on a touch screen. Marked options use `aria-pressed`. The change of page is announced (`aria-live`). «Enviar» stays under the question on every page, with «Falta 1 pregunta» or «Faltan 2 preguntas» while disabled. A page answered in the window says «Contestada en la ventana». The agent's `message` goes over the row, on every page. A page with no options shows its text box at once, with no «Otra respuesta…» nor «Cancelar». The focus goes to the new page's first option only when the page changed from a key or press on the card.
+**Decision:** a row over the question with the arrow back, «2/3 · Extras» and the arrow forward, each arrow a button with its name and 44 px on a touch screen. Marked options use `aria-pressed`. The change of page is announced (`aria-live`). «Enviar» stays under the question on every page, with «Falta 1 pregunta» or «Faltan 2 preguntas» while disabled. A page answered in the window says «Contestada en la ventana». The agent's `message` goes over the row, on every page. A page with no options shows its text box at once, with no «Otra respuesta…» nor «Cancelar». The focus goes to the new page's first option only when the page changed from a key or press on the card; to its text box when it has no option, and on a touch screen, where that would raise the keyboard, to an arrow. Enter in a text box sends when no page is left and otherwise goes to the next one with no answer. Any failure offers «Ver ventana». A text not sent holds back the panel's reload, as the other drafts do; a mark does not.
 
 **Consequences:** there is no swipe: on a phone it changes the column.
 

@@ -40,11 +40,11 @@
 
 ## 5. The pages on the board (web)
 
-- [ ] 5.1 Delegate this group to `ka-developer`: layers `web` and `server` (`shared/`, for the logic with a test), tasks 5.2 to 5.4, `design.md` (D3 and D5) and the spec delta `task-agent-reply`
-- [ ] 5.2 The answers of the pages, the page in sight, the next one with no answer and how many are left, as functions of `shared/`, test-first. Verify with their test in `server/src/`
-- [ ] 5.3 The pages on the card and the detail: arrows, number and name, marks, text, «Enviar» with what is left, a page answered in the window, a page with only its text box, a proposed answer and what the agent says of them all. Verify with `pnpm --filter web typecheck` and in 6.1
-- [ ] 5.4 The drafts: they stay with the panel open, start empty with other questions, and a text whose questions are gone shows as unsent. Verify in 6.1
-- [ ] 5.5 Commit the group with `/ka:commit` once the tests it touched and the typecheck of `web` pass
+- [x] 5.1 Delegate this group to `ka-developer`: layers `web` and `server` (`shared/`, for the logic with a test), tasks 5.2 to 5.4, `design.md` (D3 and D5) and the spec delta `task-agent-reply`
+- [x] 5.2 The answers of the pages, the page in sight, the next one with no answer and how many are left, as functions of `shared/`, test-first. Verify with their test in `server/src/`
+- [x] 5.3 The pages on the card and the detail: arrows, number and name, marks, text, «Enviar» with what is left, a page answered in the window, a page with only its text box, a proposed answer and what the agent says of them all. Verify with `pnpm --filter web typecheck` and in 6.1
+- [x] 5.4 The drafts: they stay with the panel open, start empty with other questions, and a text whose questions are gone shows as unsent. Verify in 6.1
+- [x] 5.5 Commit the group with `/ka:commit` once the tests it touched and the typecheck of `web` pass
 
 ## 6. Check with real agents
 

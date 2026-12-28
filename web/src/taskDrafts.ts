@@ -1,6 +1,7 @@
 import { effect, signal } from '@preact/signals';
 import type { AgentId } from '../../shared/agents';
 import { paneKey } from '../../shared/board';
+import type { PagesDraft } from '../../shared/page-answers';
 import type { TaskTarget } from '../../shared/types';
 import { tasks } from './state';
 
@@ -17,7 +18,18 @@ export interface TaskDraft {
   ticks?: { fingerprint: string; keys: string[] };
   /** The text for «Escríbele algo». */
   message: string;
+  /** The pages of questions asked at once, by the fingerprint of their list: those of questions that are gone keep their texts. */
+  pages?: Record<string, PagesDraft>;
 }
+
+/** Where a text of a draft is kept. */
+export type DraftText = 'answer' | 'message' | { list: string; page: number };
+
+export const textOf = (draft: TaskDraft, at: DraftText): string => (typeof at === 'string' ? draft[at] : (draft.pages?.[at.list]?.answers[at.page]?.text ?? ''));
+
+/** The texts written in the pages of a draft. */
+export const pageTexts = (draft: TaskDraft): { list: string; page: number }[] =>
+  Object.entries(draft.pages ?? {}).flatMap(([list, { answers }]) => Object.entries(answers).flatMap(([page, held]) => (held?.text.trim() ? [{ list, page: Number(page) }] : [])));
 
 const EMPTY: TaskDraft = { answer: '', answering: false, message: '' };
 
@@ -30,6 +42,22 @@ export function editDraft(id: string, pane: string, part: Partial<TaskDraft>): v
   const key = paneKey(id, pane);
   const { [key]: before = EMPTY, ...rest } = drafts.peek();
   drafts.value = { ...rest, [key]: { ...before, ...part } };
+}
+
+export function editPages(id: string, pane: string, list: string, change: (pages: PagesDraft) => PagesDraft): void {
+  const { pages } = draftOf(id, pane);
+  editDraft(id, pane, { pages: { ...pages, [list]: change(pages?.[list] ?? { answers: {} }) } });
+}
+
+export function setText(id: string, pane: string, at: DraftText, text: string): void {
+  if (typeof at === 'string') return editDraft(id, pane, { [at]: text });
+  editPages(id, pane, at.list, (pages) => ({ ...pages, answers: { ...pages.answers, [at.page]: { ...pages.answers[at.page]!, text } } }));
+}
+
+/** Empties a text, and closes the box of the one that has one. */
+export function dropText(id: string, pane: string, at: DraftText): void {
+  setText(id, pane, at, '');
+  if (at === 'answer') editDraft(id, pane, { answering: false });
 }
 
 /** The drafts of a task's panes, the one written last at the end. */
@@ -61,7 +89,7 @@ export const newTaskSending = signal(false);
 /** Whether some text is waiting to be sent. */
 export function unsentText(): boolean {
   const added = !!newTaskDraft.value?.prompt.trim();
-  return Object.values(drafts.value).some((d) => d.answer.trim() || d.message.trim()) || added;
+  return Object.values(drafts.value).some((d) => d.answer.trim() || d.message.trim() || pageTexts(d).length) || added;
 }
 
 // A draft goes when its task leaves Doing.
