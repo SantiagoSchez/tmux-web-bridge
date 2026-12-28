@@ -190,6 +190,24 @@
 - [x] 7o.4 Update the changelog and the feature catalogue.
 - [x] 7o.5 Run the test commands of group 8 and commit with `/ka:commit`.
 
+## 7p. The human review: the view is called «Agentes»
+
+- [x] 7p.1 Delegate this group with 7q to `ka-developer`: layers web, server, browser-extension and stream-deck-plugin, tasks 7p.2 and 7p.3, `design.md` (D23) and the spec deltas.
+- [x] 7p.2 Change the name wherever the panel, the hub, the extension and the Stream Deck plugin name the view, tests and comments included; keep the filter of «Actividad» and the node of the change graph.
+- [x] 7p.3 Check that no text of the four layers still names the view «Tareas».
+- [x] 7p.4 Update the changelog, the README files, the standards and the feature catalogue.
+- [x] 7p.5 Run the test commands of group 8 and commit with `/ka:commit`.
+
+## 7q. The human review: the buttons of the top bar
+
+- [x] 7q.1 Delegate this group to `ka-developer`: layer web with `shared/`, tasks 7q.2 to 7q.5, `design.md` (D24) and the spec deltas.
+- [x] 7q.2 Test first: the position of a tip under its anchor, inside the screen.
+- [x] 7q.3 The four buttons, their order, their sizes, the icon of «Agentes» and the «Más» menu with the connections and the settings.
+- [x] 7q.4 The dot of the chevron, the colours on hover and the tips.
+- [x] 7q.5 Check in Chrome, in both themes: a phone of 360 and 390 px, the list at 240, 340 and 440 px, with and without a pending count, one and two connections, muted, the mouse and the keyboard.
+- [x] 7q.6 Update the changelog, the README and the feature catalogue.
+- [x] 7q.7 Run the test commands of group 8 and commit with `/ka:commit`.
+
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

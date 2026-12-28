@@ -105,14 +105,14 @@ export const IconChevronDown = () => (
     <path d="M6 9l6 6 6-6" />
   </Svg>
 );
-/** An eye: seen. «Marcar como leída» on a card of «Tareas». */
+/** An eye: seen. «Marcar como leída» on a card of «Agentes». */
 export const IconEye = () => (
   <Svg size={18}>
     <path d="M2 12c1-2.5 5-7 10-7s9 4.5 10 7c-1 2.5-5 7-10 7s-9-4.5-10-7z" />
     <circle cx="12" cy="12" r="3" />
   </Svg>
 );
-/** An eye struck through: hide (a board or a repository of the explorer of «Tareas»). */
+/** An eye struck through: hide (a board or a repository of the explorer of «Agentes»). */
 export const IconEyeOff = () => (
   <Svg size={16}>
     <path d="M10.6 5.1A9.9 9.9 0 0 1 12 5c5 0 9 4.5 10 7a14 14 0 0 1-2.6 3.6M6.6 6.6C4.3 8 2.7 10.2 2 12c1 2.5 5 7 10 7 1.9 0 3.6-.6 5.1-1.5" />
@@ -120,7 +120,7 @@ export const IconEyeOff = () => (
     <path d="M3 3l18 18" />
   </Svg>
 );
-/** Two arrows apart: open a card or an issue whole (the explorer of «Tareas»). */
+/** Two arrows apart: open a card or an issue whole (the explorer of «Agentes»). */
 export const IconExpand = () => (
   <Svg size={16}>
     <path d="M14 4h6v6M10 20H4v-6" />
@@ -170,6 +170,16 @@ export const IconWorktree = () => (
     <circle cx="14" cy="13" r="1.8" />
     <circle cx="20" cy="18" r="1.8" />
     <path d="M14 15v6M18.2 18H17a3 3 0 0 1-3-3" />
+  </Svg>
+);
+/** A robot's head, with its antenna, ears and eyes: the «Agentes» board. */
+export const IconAgents = () => (
+  <Svg>
+    <rect x="5" y="8" width="14" height="12" rx="4" />
+    <path d="M12 8V5M2 13v3M22 13v3" />
+    <circle cx="12" cy="4" r="1" />
+    <circle cx="9.3" cy="14" r="0.6" fill="currentColor" />
+    <circle cx="14.7" cy="14" r="0.6" fill="currentColor" />
   </Svg>
 );
 /** A kanban board: the Trello drawer. */

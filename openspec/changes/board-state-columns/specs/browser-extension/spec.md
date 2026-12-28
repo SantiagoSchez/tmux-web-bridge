@@ -4,7 +4,7 @@
 
 ### Requirement: The dialog adds a task to the board
 
-The extension's dialog, on a Trello card or a GitHub issue, SHALL add a task to the «Tareas» board instead of launching one. Its form SHALL hold the folder, then the machine, the agent, the prompt, the new worktree with its name and base, and «Saltar permisos», and SHALL offer «A la cola», which adds the task last in the Inbox, and «Ejecutar ya», which launches it at once. It SHALL say where the task went (its place in the queue, or its machine and window) and the warnings of its card or issue.
+The extension's dialog, on a Trello card or a GitHub issue, SHALL add a task to the «Agentes» board instead of launching one. Its form SHALL hold the folder, then the machine, the agent, the prompt, the new worktree with its name and base, and «Saltar permisos», and SHALL offer «A la cola», which adds the task last in the Inbox, and «Ejecutar ya», which launches it at once. It SHALL say where the task went (its place in the queue, or its machine and window) and the warnings of its card or issue.
 
 #### Scenario: To the queue from Trello
 

@@ -1,4 +1,4 @@
-// The links the hub finds for the tasks of the «Tareas» board (shared/task-links.ts): the pull
+// The links the hub finds for the tasks of the «Agentes» board (shared/task-links.ts): the pull
 // requests of each one's branch and, for a task on no issue and no card, the card or issue of
 // the number its branch starts with. A branch is looked at when it is new, when a turn of its
 // window ends and every REFRESH_MS while a panel is connected. A task keeps what was found: an

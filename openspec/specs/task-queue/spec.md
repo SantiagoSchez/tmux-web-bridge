@@ -2,7 +2,7 @@
 
 ## Purpose
 
-How the hub launches the tasks of the «Tareas» board's Inbox on its own: their order, the concurrency limits, what skips a task or gives it an error, what a hub restart or a failed launch leaves, and how a task in Doing reaches Done.
+How the hub launches the tasks of the «Agentes» board's Inbox on its own: their order, the concurrency limits, what skips a task or gives it an error, what a hub restart or a failed launch leaves, and how a task in Doing reaches Done.
 
 ## Requirements
 

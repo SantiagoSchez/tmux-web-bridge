@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The «Tareas» board's explorer of work items: the Trello boards and GitHub repositories the panel's accounts reach, their open cards or issues with enough detail to choose one, and the form that turns one into a task.
+The «Agentes» board's explorer of work items: the Trello boards and GitHub repositories the panel's accounts reach, their open cards or issues with enough detail to choose one, and the form that turns one into a task.
 
 ## Requirements
 

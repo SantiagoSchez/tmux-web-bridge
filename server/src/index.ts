@@ -645,7 +645,7 @@ const scheduled = new ScheduledMessages(config.dataDir, {
 });
 scheduled.start();
 
-// ---------------------------------------------------------------- the «Tareas» board
+// ---------------------------------------------------------------- the «Agentes» board
 
 const board = new TaskBoard(config.dataDir, {
   settings: () => settings.value.tasks,
@@ -1092,7 +1092,7 @@ app.post('/api/github', async (req, reply) => {
 
 app.post('/api/github/forget', async () => github.forget());
 
-/** The repositories of the hub's GitHub account, the latest updated first, for the explorer of «Tareas». */
+/** The repositories of the hub's GitHub account, the latest updated first, for the explorer of «Agentes». */
 app.get('/api/github/repos', async (_req, reply) => {
   try {
     return await github.repos();
@@ -1101,7 +1101,7 @@ app.get('/api/github/repos', async (_req, reply) => {
   }
 });
 
-/** A repository's open issues, the latest updated first, for the explorer of «Tareas». */
+/** A repository's open issues, the latest updated first, for the explorer of «Agentes». */
 app.get('/api/github/repos/:owner/:repo/issues', async (req, reply) => {
   const p = req.params as { owner: string; repo: string };
   try {
@@ -1111,7 +1111,7 @@ app.get('/api/github/repos/:owner/:repo/issues', async (req, reply) => {
   }
 });
 
-/** An issue whole (its body and comments), for the detail of the explorer of «Tareas». */
+/** An issue whole (its body and comments), for the detail of the explorer of «Agentes». */
 app.get('/api/github/repos/:owner/:repo/issues/:number/detail', async (req, reply) => {
   const p = req.params as { owner: string; repo: string; number: string };
   try {
@@ -1152,7 +1152,7 @@ app.get('/api/trello/boards/:id', async (req, reply) => {
   }
 });
 
-/** A card whole (description, comments, attachments, checklists), for the detail of the explorer of «Tareas». */
+/** A card whole (description, comments, attachments, checklists), for the detail of the explorer of «Agentes». */
 app.get('/api/trello/cards/:id/detail', async (req, reply) => {
   try {
     return await trello.detail((req.params as { id: string }).id);
@@ -1176,7 +1176,7 @@ app.get('/api/trello/card-url', async (req, reply) => {
   }
 });
 
-// ---------------------------------------------------------------- the «Tareas» board in the panel
+// ---------------------------------------------------------------- the «Agentes» board in the panel
 
 app.get('/api/tasks', async () => board.list);
 
@@ -2057,7 +2057,7 @@ app.post('/api/respond', async (req, reply) => {
   return { ok: true };
 });
 
-// ---------------------------------------------------------------- answering and writing from «Tareas»
+// ---------------------------------------------------------------- answering and writing from «Agentes»
 
 taskReplyRoutes(app, { board, hosts, locks: paneLocks, windows: tallWindows });
 

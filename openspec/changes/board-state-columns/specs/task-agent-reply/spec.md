@@ -4,7 +4,7 @@
 
 ### Requirement: An answer goes only to the question it was given to
 
-Right before typing, the hub SHALL read the pane again and type nothing unless it shows the same question, with the same options, that the owner saw. The time left that an agent counts down in its question SHALL NOT make it another one. While it types a free answer it SHALL check the screen at each step, and SHALL never press the key that submits unless the field of that question shows the text, or what the agent shows of a long one: its end, or its number of lines. An answer it does not give SHALL be refused with a message, and what the owner wrote SHALL stay.
+Right before typing, the hub SHALL read the pane again and type nothing unless it shows the same question, with the same options, that the owner saw. The time left that a question counts down SHALL NOT make it another one. The hub SHALL submit a free answer only while the field of that question shows the text, or what the agent shows of a long one: its end, or its number of lines. An answer it does not give SHALL be refused with a message, and what the owner wrote SHALL stay.
 
 #### Scenario: The question changed
 

@@ -1,4 +1,4 @@
-// The links of a task of the «Tareas» board to what it is about: which of them the hub keeps
+// The links of a task of the «Agentes» board to what it is about: which of them the hub keeps
 // (server/src/task-links.ts) and the row the board shows them in, where the link of the task's
 // origin joins the ones found.
 

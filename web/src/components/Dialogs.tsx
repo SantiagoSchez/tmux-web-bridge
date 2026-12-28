@@ -49,6 +49,7 @@ export function Dialogs() {
                 >
                   <span class="menu-icon">{it.icon}</span>
                   {it.label}
+                  {it.end}
                 </button>
               </li>
             ))}

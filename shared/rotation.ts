@@ -187,7 +187,7 @@ function passed(account: string, u: AccountUsageNow, s: AccountRotationSettings)
 
 /**
  * The limit the Claude account of machine `hostId` has passed, by the thresholds of the
- * automatic switch, whether or not the machine takes part in it: the «Tareas» board launches
+ * automatic switch, whether or not the machine takes part in it: the «Agentes» board launches
  * nothing more there until it goes below. Null when the machine has no account, or its
  * usage is unknown, or it is below both thresholds.
  */

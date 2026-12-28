@@ -18,7 +18,7 @@ import { originPlace, TaskForm } from './TaskForm';
 import { IconChevronDown, IconExpand, IconEyeOff, IconReload } from './icons';
 import { loadTrelloInfo, trelloInfo } from './TrelloSettings';
 
-// The explorer of the «Tareas» board: the Trello boards and GitHub repositories the panel's
+// The explorer of the «Agentes» board: the Trello boards and GitHub repositories the panel's
 // accounts reach as a grid (the ones hidden on any device under «Ocultos»), a board's lists or
 // a repository's labels as columns of cards or issues with their details, one of them whole
 // (its description, checklists, attachments and comments), and the task form for the one

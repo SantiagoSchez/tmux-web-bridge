@@ -1,7 +1,7 @@
 # mail-task-launch Specification
 
 ## Purpose
-Tasks of the «Tareas» board whose origin is an email, sent by a mail client with an access token: what the hub accepts, how it tells two tasks on one email apart, and how it launches and closes them without reading or changing the email.
+Tasks of the «Agentes» board whose origin is an email, sent by a mail client with an access token: what the hub accepts, how it tells two tasks on one email apart, and how it launches and closes them without reading or changing the email.
 
 ## Requirements
 

@@ -23,7 +23,7 @@ import {
   IconUndo,
 } from './icons';
 
-// The actions of the «Tareas» board: one text and one icon each, the same wherever the action
+// The actions of the «Agentes» board: one text and one icon each, the same wherever the action
 // appears, and what each one asks of the hub. The card, the detail and the forms take them from here.
 
 export const TASK_ACTIONS = {

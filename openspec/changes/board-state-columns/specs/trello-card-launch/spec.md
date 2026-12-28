@@ -4,7 +4,7 @@
 
 ### Requirement: A card's board task renames its window after the card
 
-When a task of the «Tareas» board on a Trello card is launched, the text typed into its new window SHALL start with an instruction, in Spanish, for the agent to rename its own tmux window first, with a summary of the card's title without its number, of at most 30 characters. It SHALL quote the title and give the command that renames the agent's window. The task's prompt SHALL follow it, unchanged, with no other instruction between them.
+When a task of the «Agentes» board on a Trello card is launched, the text typed into its new window SHALL start with an instruction, in Spanish, for the agent to rename its own tmux window first, with a summary of the card's title without its number, of at most 30 characters. It SHALL quote the title and give the command that renames the agent's window. The task's prompt SHALL follow it, unchanged, with no other instruction between them.
 
 #### Scenario: A card's task launched by the queue
 

@@ -64,7 +64,7 @@ export const PANEL_SHORTCUTS: Readonly<Record<PanelShortcutId, { label: string; 
   foldList: { label: 'Plegar la lista', mac: 'meta+KeyB', other: 'ctrl+shift+KeyB' },
   foldPads: { label: 'Plegar los scratchpads', mac: 'meta+Period', other: 'ctrl+shift+Period' },
   quickNote: { label: 'Nota rápida', mac: 'ctrl+alt+KeyN', other: 'ctrl+alt+KeyN' },
-  tasks: { label: 'Abrir el tablero de tareas', mac: 'ctrl+alt+KeyT', other: 'ctrl+shift+KeyL' },
+  tasks: { label: 'Abrir el tablero «Agentes»', mac: 'ctrl+alt+KeyT', other: 'ctrl+shift+KeyL' },
   // A browser tab keeps Ctrl+Tab for itself; an installed app's window may hand it over.
   nextTab: { label: 'Pestaña siguiente de la ventana', mac: 'ctrl+Tab', other: 'ctrl+Tab' },
   prevTab: { label: 'Pestaña anterior de la ventana', mac: 'ctrl+shift+Tab', other: 'ctrl+shift+Tab' },

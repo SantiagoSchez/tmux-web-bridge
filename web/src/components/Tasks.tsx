@@ -17,7 +17,7 @@ import { TaskExplorer } from './TaskExplorer';
 import { TaskForm } from './TaskForm';
 import { TaskLimits } from './TaskLimits';
 
-// The «Tareas» mode: the board of tasks, in columns by what each agent does. The hub keeps the tasks and
+// The «Agentes» mode: the board of tasks, in columns by what each agent does. The hub keeps the tasks and
 // runs the queue (server/src/board.ts); every panel shows them as the hub sends them, in the
 // order shared/board.ts gives them.
 
@@ -189,7 +189,7 @@ function Header({ paused, inert }: { paused: boolean; inert: boolean }) {
         </button>
       )}
       <div class="wv-title">
-        <div class="wv-name">Tareas</div>
+        <div class="wv-name">Agentes</div>
         <div class="wv-sub">
           {desktop ? (
             <span>{text}</span>

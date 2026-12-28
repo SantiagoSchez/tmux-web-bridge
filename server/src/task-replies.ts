@@ -11,7 +11,7 @@ import type { HostMonitor } from './host.js';
 import { pasteIntoBox } from './paste.js';
 import type { TallWindows } from './tall-window.js';
 
-// The routes of the «Tareas» board that read the question of a task's agent, answer it, write to it
+// The routes of the «Agentes» board that read the question of a task's agent, answer it, write to it
 // and count its finished turns as seen. Only the panel's own session uses them: they act on a window
 // for the owner.
 

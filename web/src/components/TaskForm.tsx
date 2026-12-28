@@ -14,7 +14,7 @@ import { LaunchOptionFields, LaunchTargetFields, useLaunchFields } from './Launc
 import { Sheet } from './Sheet';
 import { ActionButton, ActionLabel } from './taskActions';
 
-// The form that turns a card or an issue into a task of the «Tareas» board, or changes a
+// The form that turns a card or an issue into a task of the «Agentes» board, or changes a
 // task still in the Inbox, one written by hand included: folder, machine, prompt, worktree and permissions.
 
 /** The origins the form takes: a session is never edited, and is added by no one. */

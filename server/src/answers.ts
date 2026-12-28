@@ -11,7 +11,7 @@ import { locate, readList, shownPages, type Question, type QuestionList } from '
 import { screenOf, type Room, type TallWindows } from './tall-window.js';
 
 // What the hub types to answer the menu of an agent, for the notification's buttons
-// (notifications.ts) and the «Tareas» board. A free answer goes step by step: nothing is typed,
+// (notifications.ts) and the «Agentes» board. A free answer goes step by step: nothing is typed,
 // and above all nothing submitted, until the screen shows what the step before was for.
 
 /** How long a screen is given to show what a key did, and how often it is read meanwhile. */

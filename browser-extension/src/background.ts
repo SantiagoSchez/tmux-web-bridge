@@ -48,7 +48,7 @@ async function hub<T>(s: Settings, path: string, body?: unknown, tooOld = 'El pa
 // ---------------------------------------------------------------- requests
 
 // Trello and GitHub are the panel's business: it reads the card or the issue and keeps the
-// task on its «Tareas» board; once the task runs, it moves the card to Doing or assigns the
+// task on its «Agentes» board; once the task runs, it moves the card to Doing or assigns the
 // issue, and comments, with the accounts of its Settings › Trello and Settings › GitHub.
 
 /** The card or issue a button is about, as the panel reads it. */

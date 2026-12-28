@@ -26,7 +26,7 @@ export interface RotationDeps {
 
 const LIMIT_TEXT: Record<UsageLimit, string> = { fiveHour: 'límite de 5 h', sevenDay: 'límite semanal' };
 
-/** Why the queue of «Tareas» sends no task to `hostName`: its account is past a threshold of the automatic switch. */
+/** Why the queue of «Agentes» sends no task to `hostName`: its account is past a threshold of the automatic switch. */
 export function accountPastReason(hostName: string, past: { alias: string; limit: UsageLimit; pct: number }): string {
   return `La cuenta de ${hostName} (${past.alias}) va por el ${Math.round(past.pct)} % de su ${LIMIT_TEXT[past.limit]}`;
 }

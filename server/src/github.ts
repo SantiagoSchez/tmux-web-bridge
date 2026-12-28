@@ -5,7 +5,7 @@ import type { PullRef } from '../../shared/task-links.js';
 import type { ExtLaunchResult, GitHubAfterLaunch, GitHubInfo, GitHubIssue, GitHubIssueSummary, GitHubRepo, WorkItemDetail } from '../../shared/types.js';
 
 // The hub's GitHub account (Settings › GitHub): a personal access token, kept in
-// dataDir/github.json (0600). With it the «Tareas» board's explorer lists the repositories
+// dataDir/github.json (0600). With it the «Agentes» board's explorer lists the repositories
 // and their open issues, a task launched on an issue reads it, assigns it to the token's user
 // and comments where it runs, a done task closes its issue, and the cards link the pull
 // requests of their branches (task-links.ts).

@@ -449,7 +449,7 @@ function MascotJumps() {
   return (
     <section class="setting">
       <h3>Mascotas que saltan a la vez</h3>
-      <p class="dim small">Cuando varias tareas cambian de columna a la vez en «Tareas», cuántas mascotas saltan en este dispositivo: las demás tarjetas cambian de columna con un fundido. Con 0 no salta ninguna.</p>
+      <p class="dim small">Cuando varias tareas cambian de columna a la vez en «Agentes», cuántas mascotas saltan en este dispositivo: las demás tarjetas cambian de columna con un fundido. Con 0 no salta ninguna.</p>
       <input
         class="text-input jumps-input"
         type="number"

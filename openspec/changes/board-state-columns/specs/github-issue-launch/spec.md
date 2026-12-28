@@ -4,7 +4,7 @@
 
 ### Requirement: An issue's task renames its window after the issue
 
-When a task of the «Tareas» board on a GitHub issue is launched, the text typed into its new window SHALL start with an instruction, in Spanish, for the agent to rename its own tmux window before anything else. The instruction SHALL quote the issue's title, ask for a summary of it without its number and of at most 30 characters, and give the command that renames the window the agent runs in. The task's prompt SHALL follow it, unchanged, with no other instruction between them.
+When a task of the «Agentes» board on a GitHub issue is launched, the text typed into its new window SHALL start with an instruction, in Spanish, for the agent to rename its own tmux window before anything else. The instruction SHALL quote the issue's title, ask for a summary of it without its number and of at most 30 characters, and give the command that renames the window the agent runs in. The task's prompt SHALL follow it, unchanged, with no other instruction between them.
 
 #### Scenario: An issue launched with its prompt
 

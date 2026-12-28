@@ -158,7 +158,7 @@ export function agentView(view: PollView, s: AgentSettings, now: number): KeyVie
   return { background: COLORS.rest, ...(busy ? mascotAt(agentOf(busy.agent), 'busy', busy.palette ?? 1, now) : mascotAt(agentOf(s.mascot), 'idle', 1, now)), lines: [] };
 }
 
-// Tareas
+// Agentes
 
 /** A key's label line, left out while the app shows the owner's title in its place. */
 const label = (titled: boolean, text: string, color: string = COLORS.dim): KeyLine[] => (titled ? [] : [line(text, 'small', color)]);
@@ -167,7 +167,7 @@ export function tasksView(view: PollView, titled = false): KeyView {
   if (view.kind !== 'ok') return noStatus(view)!;
   const { inbox, doing } = view.status.tasks;
   const count = (text: string, color?: string): KeyLine => ({ ...line(text, 'medium', color), whole: true });
-  return rest(...label(titled, 'Tareas'), count(`En cola ${inbox}`), count(`En marcha ${doing}`, doing > 0 ? COLORS.mid : COLORS.text));
+  return rest(...label(titled, 'Agentes'), count(`En cola ${inbox}`), count(`En marcha ${doing}`, doing > 0 ? COLORS.mid : COLORS.text));
 }
 
 // Límites de las cuentas

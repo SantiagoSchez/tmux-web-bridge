@@ -2,7 +2,7 @@
 
 ## Purpose
 
-How a card changes column on the «Tareas» board: the jump of its mascot and the trail it leaves, what a phone shows, when a change waits, and what replaces the movement when it is not wanted or cannot be seen.
+How a card changes column on the «Agentes» board: the jump of its mascot and the trail it leaves, what a phone shows, when a change waits, and what replaces the movement when it is not wanted or cannot be seen.
 
 ## ADDED Requirements
 

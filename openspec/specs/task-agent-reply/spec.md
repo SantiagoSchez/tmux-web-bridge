@@ -1,7 +1,7 @@
 # task-agent-reply Specification
 
 ## Purpose
-How the owner answers the agent of a task, and writes to it, from the «Tareas» board without opening its window: what the board offers for each kind of question, what the hub types into the agent's pane and when it types nothing.
+How the owner answers the agent of a task, and writes to it, from the «Agentes» board without opening its window: what the board offers for each kind of question, what the hub types into the agent's pane and when it types nothing.
 
 ## Requirements
 

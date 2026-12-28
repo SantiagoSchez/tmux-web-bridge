@@ -1,7 +1,7 @@
 # board-sessions Specification
 
 ## Purpose
-How the «Tareas» board shows the windows with an agent that no task launched: when each one gets its card, which of its agents the card and the detail speak for, when it ends, and when a finished task goes back to Doing because its agent works again.
+How the «Agentes» board shows the windows with an agent that no task launched: when each one gets its card, which of its agents the card and the detail speak for, when it ends, and when a finished task goes back to Doing because its agent works again.
 
 ## Requirements
 

@@ -11,7 +11,7 @@ import { GitHubPullRequestError, type IssueRead } from './github.js';
 import type { TaskItem } from './tasks.js';
 import type { CardRead } from './trello.js';
 
-// The «Tareas» board: tasks on Trello cards, GitHub issues and emails, and tasks written by hand,
+// The «Agentes» board: tasks on Trello cards, GitHub issues and emails, and tasks written by hand,
 // in Inbox, Doing and Done, kept in dataDir/tasks.json. The hub launches the Inbox on its own, in arrival order and within
 // the limits of HubSettings.tasks (see planQueue in shared/board.ts), one task at a time, on
 // every change and every 20 s; «Ejecutar ya» launches at once. A task is saved as launching

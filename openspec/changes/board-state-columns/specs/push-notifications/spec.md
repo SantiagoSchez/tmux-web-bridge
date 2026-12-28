@@ -2,9 +2,59 @@
 
 ## MODIFIED Requirements
 
+### Requirement: An answer button types nothing into a window that takes no answer
+
+While the pane is in tmux's copy mode, or the hub is typing something else into it, an answer button SHALL type nothing and SHALL open the pane in the panel. When the option would send or join a text of the owner half written in the question, that text SHALL stay unsent and the pane SHALL open too. With the cursor on the row to answer in one's own words, the hub SHALL take it off that row before it types an option's number.
+
+#### Scenario: A window in copy mode
+
+- **GIVEN** a notice of a permission still on screen, in a pane the owner scrolled back in the terminal
+- **WHEN** the owner presses «Yes» on the notice
+- **THEN** the hub types nothing into the pane, and the panel opens on it
+
+#### Scenario: While the board answers
+
+- **GIVEN** a notice of a question, whose answer the hub is typing from the «Agentes» board
+- **WHEN** the owner presses a button of the notice
+- **THEN** the hub types nothing more into the pane
+
+#### Scenario: A note half written
+
+- **GIVEN** a Copilot CLI permission whose «No» holds a note the owner started in the terminal
+- **WHEN** the owner presses «No» on its notice
+- **THEN** the hub sends no Enter, and the note stays there, unsent
+
+#### Scenario: The cursor on the row to write in
+
+- **GIVEN** a Claude Code question with the cursor on its last row, «Type something else», with nothing written
+- **WHEN** the owner presses the first option on the notice
+- **THEN** the hub presses Up and then types `1`, and Claude Code goes on with that option
+
+### Requirement: Claude Code's notices offer only options
+
+A notice of a Claude Code question with one answer SHALL offer as answer buttons its own options, and SHALL leave out the row to answer in one's own words. A question that does not fit in its pane SHALL be read whole, as for the «Agentes» board; when it cannot be, the notice SHALL have no answer buttons.
+
+#### Scenario: The row to write in
+
+- **GIVEN** a Claude Code question with the options «Rojo», «Verde» and the row «Type something else»
+- **WHEN** the notice is sent
+- **THEN** its buttons are «Rojo» and «Verde»
+
+#### Scenario: A question too tall for its pane
+
+- **GIVEN** a Claude Code question of five options in a low pane that no terminal shows, which shows the first two and that there are three more
+- **WHEN** the notice is sent, and the owner presses the button of the last option
+- **THEN** Claude Code goes on with the fifth option, and the pane has its size again
+
+#### Scenario: A question too tall for a pane that a terminal shows
+
+- **GIVEN** that same question in a pane that a terminal shows
+- **WHEN** the notice is sent
+- **THEN** it has no answer buttons
+
 ### Requirement: An answer button answers only the request its notice was about
 
-The hub SHALL send the keys of an answer button only while the pane shows the same request the notice was sent for, whatever agent asks it. Two requests SHALL count as the same only when all that their boxes show is the same: what is asked for (the command, the change to a file, the folder), the question, and every option with its whole text and description. The time left that Claude Code counts down in the box does not count. Otherwise the hub SHALL type nothing and answer that the question is no longer there.
+The hub SHALL send the keys of an answer button only while the pane shows the same request the notice was sent for, whatever agent asks it. Two requests SHALL count as the same only when their boxes show the same: what is asked for (the command, the change to a file, the folder), the question, and every option whole, with its description. The time left that a box counts down does not count. Otherwise the hub SHALL type nothing and answer that the question is no longer there.
 
 #### Scenario: Another command with the same question
 

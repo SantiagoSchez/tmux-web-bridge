@@ -2,6 +2,36 @@
 
 ## ADDED Requirements
 
+### Requirement: «Ver ventana» is in the corner of the detail's screen
+
+The button that opens the window, «Ver ventana», SHALL be in the top right corner of the screen of the task's detail, with only the icon of a terminal and its name for a screen reader and on hover, and SHALL stay there while the screen scrolls.
+
+#### Scenario: Opening the window from its screen
+
+- **GIVEN** the detail of a task in Doing with its screen scrolled to the end
+- **WHEN** the owner presses the terminal icon in the top right corner of the screen
+- **THEN** the panel opens the window in the terminal mode
+
+### Requirement: A card does not repeat what its links say
+
+A card SHALL NOT repeat what its links already say: the origin of a Trello card, whose link reads its board and number, the number of an issue, and in the progress the number of a pull request that has its link.
+
+#### Scenario: A pull request that has no link
+
+- **GIVEN** a task in Doing whose change has the pull request 380, which the hub could not find on GitHub
+- **WHEN** the owner looks at the board
+- **THEN** the progress on its card says «PR #380»
+
+### Requirement: Each fact of a card takes one line, and the detail shows them whole
+
+The machine and the origin, the branch, and each change's progress SHALL take one line each, across the whole width of the card, below the mascot too, and a line that does not fit SHALL be cut with «…». The folder SHALL show in the task's detail and not on the card. The detail SHALL show whole the origin, with its service («GitHub · acme/shop #42») or «Sesión», the machine, the branch and the progress.
+
+#### Scenario: A branch that does not fit
+
+- **GIVEN** a task in Doing whose branch is longer than the card is wide
+- **WHEN** the owner looks at the card and opens its detail
+- **THEN** the card cuts the branch with «…» in its one line, from the left edge of the card, and the detail shows it whole
+
 ### Requirement: A task's stage and its agent's state decide its column
 
 A task in the Inbox SHALL be in «En cola», one in Done in «Hechas», and one in Doing in the column of its agent's state: «Trabajando» while it works or asks nothing any more, «Te esperan» while it waits for the owner, and «En reposo» otherwise. A task that could not launch SHALL be in «Te esperan». A task whose machine stops answering SHALL stay in the column it was in, or be in «En reposo» when the panel does not know which.
@@ -235,14 +265,14 @@ Only the card of a task that waits because of a finished turn the owner has not 
 
 ## MODIFIED Requirements
 
-### Requirement: The «Tareas» mode is a board of five columns
+### Requirement: The «Agentes» mode is a board of five columns
 
-The panel SHALL offer a «Tareas» mode, opened from the «Tareas» button of the list's top bar or with its shortcut, that takes the whole screen with a board of five columns: «En cola», «En reposo», «Trabajando», «Te esperan» and «Hechas». The board SHALL show every device the same tasks, updated as the hub changes them. The mode SHALL have a button that takes the panel back to the list. Each column SHALL scroll on its own, with its name in view.
+The panel SHALL offer an «Agentes» mode, opened from the «Agentes» button of the list's top bar or with its shortcut, that takes the whole screen with a board of five columns: «En cola», «En reposo», «Trabajando», «Te esperan» and «Hechas». The board SHALL show every device the same tasks, updated as the hub changes them. The mode SHALL have a button that takes the panel back to the list. Each column SHALL scroll on its own, with its name in view.
 
 #### Scenario: Opening the board
 
 - **GIVEN** the panel shows the list on a computer
-- **WHEN** the owner taps the «Tareas» button of the top bar
+- **WHEN** the owner taps the «Agentes» button of the top bar
 - **THEN** the board takes the whole screen with the five columns side by side, in that order
 
 #### Scenario: Scrolling one column
@@ -607,28 +637,6 @@ Tapping a card SHALL open the detail of its task, in any column: its agent's mas
 - **WHEN** the owner removes that task from a computer
 - **THEN** the detail closes on the phone
 
-### Requirement: The detail of a task in Doing shows its terminal
-
-The detail of a task in Doing SHALL show the screen of its agent's pane, or of its window's active one once that pane is closed, with its colours, read again every few seconds while the detail is visible, and read only: a tap or a key on it SHALL send nothing to the pane. The hub SHALL read no screen for a detail that nobody has open. The button that opens the window, «Ver ventana», SHALL be in the top right corner of that screen, with only the icon of a terminal and its name for a screen reader and on hover, and SHALL stay there while the screen scrolls.
-
-#### Scenario: Watching an agent work
-
-- **GIVEN** the detail of a task whose agent works
-- **WHEN** the agent writes more lines
-- **THEN** the detail shows them within a few seconds, without opening the window
-
-#### Scenario: The window is gone
-
-- **GIVEN** the detail of a task whose window the hub cannot find
-- **WHEN** the owner looks at it
-- **THEN** it says that the window is not found and shows no screen
-
-#### Scenario: Opening the window from its screen
-
-- **GIVEN** the detail of a task in Doing with its screen scrolled to the end
-- **WHEN** the owner presses the terminal icon in the top right corner of the screen
-- **THEN** the panel opens the window in the terminal mode
-
 ### Requirement: A task written by hand is named after its text
 
 The title of a task written by hand SHALL be the first line of its prompt that is not blank, cut to 90 characters with «…», and SHALL follow the prompt when the owner edits the task in the Inbox. At launch, its agent SHALL be asked to rename the window after that title, as for any other task, and the hub SHALL read and change nothing in Trello or GitHub.
@@ -653,9 +661,7 @@ The title of a task written by hand SHALL be the first line of its prompt that i
 
 ### Requirement: A card says what its task is and where it runs
 
-Each column SHALL list its tasks with their title, their state, their machine, where they come from (the repository of an issue, the account of an email, «Escrita por ti» for a task written by hand, the space of a session), without the name of the service nor «Sesión», and the branch or the worktree they work in when the hub knows it. In Doing, the card SHALL also show the progress of each OpenSpec change of the task's repository that the hub knows. A card SHALL NOT repeat what its links already say: the origin of a Trello card, whose link reads its board and number, the number of an issue, and in the progress the number of a pull request that has its link.
-
-The machine and the origin, the branch, and each change's progress SHALL take one line each, across the whole width of the card, below the mascot too, and a line that does not fit SHALL be cut with «…». The folder SHALL show in the task's detail and not on the card. The detail SHALL show whole the origin, with its service («GitHub · acme/shop #42») or «Sesión», the machine, the branch and the progress.
+Each column SHALL list its tasks with their title, their state, their machine, where they come from (the repository of an issue, the account of an email, «Escrita por ti» for a task written by hand, the space of a session), without the name of the service nor «Sesión», and the branch or the worktree they work in when the hub knows it. In Doing, the card SHALL also show the progress of each OpenSpec change of the task's repository that the hub knows.
 
 #### Scenario: A task written by hand
 
@@ -678,16 +684,10 @@ The machine and the origin, the branch, and each change's progress SHALL take on
 - **THEN** its card shows its machine with no origin beside it, its branch, and «☑ 75/78 (96 %) · ronda 2/3»
 - **AND** its detail shows «Trello · Web #613» and «☑ 75/78 (96 %) · PR #380 · ronda 2/3»
 
-#### Scenario: A pull request that has no link
-
-- **GIVEN** a task in Doing whose change has the pull request 380, which the hub could not find on GitHub
-- **WHEN** the owner looks at the board
-- **THEN** the progress on its card says «PR #380»
-
 ## RENAMED Requirements
 
 - FROM: `### Requirement: The «Tareas» mode is a board with Inbox, Doing and Done`
-- TO: `### Requirement: The «Tareas» mode is a board of five columns`
+- TO: `### Requirement: The «Agentes» mode is a board of five columns`
 - FROM: `### Requirement: The owner moves tasks between columns`
 - TO: `### Requirement: The owner launches, ends and reopens tasks`
 - FROM: `### Requirement: The tasks that wait for the owner come first`

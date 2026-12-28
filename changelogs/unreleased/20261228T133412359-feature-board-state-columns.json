@@ -1,7 +1,7 @@
 {
   "type": "changed",
   "scope": "server",
-  "description": "Cambiado cuándo termina una tarea del tablero «Tareas»: un agente ya no puede dar por hecha la suya. Pasa a «Hechas» cuando cierras su ventana o la marcas tú con «Marcar como hecha», que ahora está en el menú «⋯» de la tarjeta en lugar del botón «Hecha»",
+  "description": "Cambiado cuándo termina una tarea del tablero «Agentes»: un agente ya no puede dar por hecha la suya. Pasa a «Hechas» cuando cierras su ventana o la marcas tú con «Marcar como hecha», que ahora está en el menú «⋯» de la tarjeta en lugar del botón «Hecha»",
   "breaking": false,
   "pr": "263"
 }

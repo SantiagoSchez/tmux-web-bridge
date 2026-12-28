@@ -33,7 +33,7 @@ test('the tasks key cuts no word of its counts and keeps them inside the key, wi
   for (const n of [2, 12, 100]) {
     const status: HubStatus = { at: 0, machines: [], counts: { question: 0, attention: 0, done: 0, busy: 0 }, tasks: { inbox: n, doing: n }, accounts: [] };
     const drawn = [...keySvg(tasksView({ kind: 'ok', status })).matchAll(/<text[^>]* font-size="(\d+)"[^>]*>([^<]*)<\/text>/g)].map((m) => ({ size: Number(m[1]), text: m[2]! }));
-    assert.deepEqual(drawn.map((d) => d.text), ['Tareas', `En cola ${n}`, `En marcha ${n}`]);
+    assert.deepEqual(drawn.map((d) => d.text), ['Agentes', `En cola ${n}`, `En marcha ${n}`]);
     // A bold sans-serif glyph is a little over half its size wide, and the key leaves 8 px at each side.
     for (const d of drawn) assert.ok(d.text.length * 0.52 * d.size <= 128, `«${d.text}» at ${d.size}`);
   }

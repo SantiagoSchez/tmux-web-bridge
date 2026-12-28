@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The links of a task on the «Tareas» board to its GitHub issue, its Trello card, its email and its pull requests: where each one comes from, when the hub looks for it, and what the board shows when it cannot be read.
+The links of a task on the «Agentes» board to its GitHub issue, its Trello card, its email and its pull requests: where each one comes from, when the hub looks for it, and what the board shows when it cannot be read.
 
 ## ADDED Requirements
 

@@ -631,10 +631,10 @@ export interface HubSettings {
   accountRotation: AccountRotationSettings;
   /** When the hub warns that a machine's Gemini account is near its limits (Ajustes › Antigravity). It never switches on its own. */
   geminiWarning: GeminiWarningSettings;
-  /** The «Tareas» board's limits and its pause. */
+  /** The «Agentes» board's limits and its pause. */
   tasks: TaskSettings;
   /**
-   * The Trello boards and GitHub repositories the explorer of «Tareas» shows under «Ocultos»,
+   * The Trello boards and GitHub repositories the explorer of «Agentes» shows under «Ocultos»,
    * as «trello:<board id>» or «github:<owner>/<name>» (see shared/task-explorer.ts). A patch
    * replaces the whole list.
    */
@@ -828,7 +828,7 @@ export interface HubStatus {
   machines: StatusMachine[];
   /** How many reported panes have each state, across every machine. */
   counts: Record<StatusPaneState, number>;
-  /** How many tasks the «Tareas» board holds in the Inbox, waiting to launch, and in Doing, whatever column shows them. */
+  /** How many tasks the «Agentes» board holds in the Inbox, waiting to launch, and in Doing, whatever column shows them. */
   tasks: { inbox: number; doing: number };
   /** The accounts the hub keeps, Claude Code's then Antigravity's, by alias, with their 5-hour and weekly limits. */
   accounts: StatusAccount[];
@@ -1027,7 +1027,7 @@ export interface GitHubAfterLaunch {
   warnings: string[];
 }
 
-/** Where a task of the «Tareas» board comes from: a Trello card, a GitHub issue, an email a mail client sent, or the owner, who wrote it by hand. */
+/** Where a task of the «Agentes» board comes from: a Trello card, a GitHub issue, an email a mail client sent, or the owner, who wrote it by hand. */
 export type TaskOrigin =
   | {
       kind: 'trello';
@@ -1091,7 +1091,7 @@ export interface TaskWindow {
   serverPid: number | null;
 }
 
-/** A task of the «Tareas» board (dataDir/tasks.json, and task-sessions.json for those of kind `session`). Times are epoch milliseconds. */
+/** A task of the «Agentes» board (dataDir/tasks.json, and task-sessions.json for those of kind `session`). Times are epoch milliseconds. */
 export interface BoardTask {
   id: string;
   origin: TaskOrigin;
@@ -1807,7 +1807,7 @@ export type ServerMessage =
   | { t: 'scratchpads'; pads: Scratchpads }
   /** The scheduled messages, pending and the results of the last 7 days (on connect, and after every change). */
   | { t: 'scheduled'; list: ScheduledMessage[] }
-  /** The tasks of the «Tareas» board, in the order they were added (on connect, and after every change). */
+  /** The tasks of the «Agentes» board, in the order they were added (on connect, and after every change). */
   /** `now`: the hub's time, by which a device reads the times of the tasks by its own clock. */
   | { t: 'tasks'; tasks: BoardTask[]; now: number }
   /** code: what kind of failure, when the panel can do something about it ('needsLogin'). */

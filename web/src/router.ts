@@ -83,14 +83,14 @@ export function toggleGrid(): void {
   else navigate('#/');
 }
 
-/** The «Tareas» board, over everything: going back returns to where it was opened. */
+/** The «Agentes» board, over everything: going back returns to where it was opened. */
 export function openTasks(): void {
   if (route.value.name === 'tasks') return;
   push({ fromApp: true }, TASKS_HASH);
   route.value = parse(location.hash);
 }
 
-/** Leaves the «Tareas» board: back to where it was opened, or to the list. */
+/** Leaves the «Agentes» board: back to where it was opened, or to the list. */
 export function closeTasks(): void {
   if (history.state?.fromApp) goBack();
   else navigate('#/');

@@ -1,6 +1,6 @@
 # Extensión de twb
 
-Extensión de Chrome que añade a cada tarjeta de Trello y a cada issue de GitHub un botón para convertirla en una tarea del tablero «Tareas» de twb, a la cola o para lanzarla ya con Claude Code, Antigravity o GitHub Copilot CLI, sin salir del tablero o del repositorio. En Chrome se llama «twb». Vive en el repo de twb y se publica con sus mismas versiones: su versión es la del fichero `VERSION`.
+Extensión de Chrome que añade a cada tarjeta de Trello y a cada issue de GitHub un botón para convertirla en una tarea del tablero «Agentes» de twb, a la cola o para lanzarla ya con Claude Code, Antigravity o GitHub Copilot CLI, sin salir del tablero o del repositorio. En Chrome se llama «twb». Vive en el repo de twb y se publica con sus mismas versiones: su versión es la del fichero `VERSION`.
 
 Hasta la 1.39 se llamaba «Trello → twb» y solo servía en Trello. Si la tenías, mira [Si tenías la extensión de Trello](#si-tenías-la-extensión-de-trello).
 
@@ -22,7 +22,7 @@ Mientras el diálogo está abierto, las teclas son suyas: lo que escribes no dis
 
 El diálogo tiene dos botones:
 
-- **A la cola**: la tarea va a «En cola», en el tablero «Tareas» del panel, con el último puesto, y la cola la lanza cuando hay sitio dentro de sus límites (en el panel, el botón «Tareas» de la cabecera). El aviso dice su puesto en la cola de su máquina.
+- **A la cola**: la tarea va a «En cola», en el tablero «Agentes» del panel, con el último puesto, y la cola la lanza cuando hay sitio dentro de sus límites (en el panel, el botón «Agentes» de la cabecera). El aviso dice su puesto en la cola de su máquina.
 - **Ejecutar ya** (o Ctrl/Cmd+Enter): la lanza en ese momento, aunque la cola esté llena o en pausa. El aviso dice la máquina, el espacio y la ventana, y si la tarjeta se ha movido o el issue se ha asignado.
 
 Una tarjeta o un issue que ya tiene una tarea en cola o en marcha no admite otra: el diálogo lo dice y no añade nada.

@@ -2,7 +2,7 @@ import { agentOf } from './agents.js';
 import type { BoardColumn, BoardTask, GitHubIssue, HostInfo, HostStatus, PaneInfo, PaneState, SessionInfo, TaskAddResult, TaskColumn, TaskOrigin, TaskQuestion, TaskSettings, TrelloCard, ViewInfo, WindowInfo } from './types.js';
 import { PRIO } from './window-details.js';
 
-// The rules of the «Tareas» board that the hub applies and the panel shows: which Inbox
+// The rules of the «Agentes» board that the hub applies and the panel shows: which Inbox
 // task the queue launches next and why the others wait, the duplicate rule, the moves
 // between columns, and how long Done keeps a task. Pure: the hub's TaskBoard
 // (server/src/board.ts) feeds them its tasks, its settings and its machines.

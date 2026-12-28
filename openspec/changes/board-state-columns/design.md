@@ -258,6 +258,23 @@ What tells whether a screen still shows the same (`steady`) leaves the time out 
 
 The button with its text was under the terminal, out of sight until the detail was scrolled. It goes over the top right corner of the screen, outside of what scrolls, with a background of its own so that the text under it does not mix with the icon. The other places that offer «Ver ventana» (the «⋯» menu, a question to answer in the terminal, a task in «Hechas») show no terminal and keep the text.
 
+### D23. The view is called «Agentes», and a card is still a task
+
+Three of the five columns say what an agent does, and the board also holds the sessions the owner opened by hand, which were never launched as a task. So the view takes the name of what it shows. What is added, queued, run and marked as done is still «una tarea»: in «En cola» there is no agent yet.
+
+Only the name on the screen changes, where it names the view: the button, the board's title, the search, the settings, the extension and the key of the Stream Deck, with the documents that name it. The address `#/tasks`, the routes, the stored data, the identifier of the Stream Deck's action and the names in the code stay: they are shared with programs and links outside of the repository, or say what they hold. The filter «Tareas» of «Actividad» and the node «Tareas» of the change graph name other things and stay.
+
+### D24. The top bar keeps four buttons
+
+The bar had six buttons in the order they were added, with icons of three sizes, and the chevron in the middle. It keeps what is used every day: «Agentes» first, the search and the bell, and the chevron last, as the end of a bar is where the rest is looked for. The connections and the settings go into its menu, which is called «Más» because it no longer holds only views.
+
+- **«Agentes» stands out** with a robot's head in the accent colour over a soft background of the same colour. The board's icon said «Trello», where the panel still uses it.
+- **The dot on the chevron** keeps the signal the connections button gave when another device had the panel open.
+- **The colour on hover** is one of the palette for each button, with a contrast of 3:1 at least over its background in both themes.
+- **The tip** is the panel's own (`HoverTip`), placed under its button instead of at its side, where it would cover the next ones.
+
+**Alternative left out**: to group the six with gaps between them. At the usual width of the list on a computer there is no room for the gaps.
+
 ## The mock-up and the board
 
 What the owner validated and what is built were compared at 1440, 1000 and 390 px, in both themes. The columns, the parts of a card and their order, the row of links, the tabs, «También en la ventana», the arc, the trail and the times of the jump are the same. These differ:

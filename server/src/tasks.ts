@@ -11,7 +11,7 @@ import { branchesScript, hookLine, parseBranches, parsePrepare, prepareScript, w
 
 // Tasks: a new window running an agent (Claude Code, Antigravity or Copilot CLI) with a prompt, in an
 // open space or in the space of an added folder, optionally in a new git worktree. Launched by the
-// board of «Tareas» (board.ts), «Nuevo worktree» of «Nuevo espacio», the automations and the
+// board of «Agentes» (board.ts), «Nuevo worktree» of «Nuevo espacio», the automations and the
 // scheduled messages.
 
 /** The work item a task is about, as its rename instruction needs it. */

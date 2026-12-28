@@ -2,7 +2,7 @@ import { signal } from '@preact/signals';
 import { type ComponentChildren, Fragment } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { ALL_STATS_SHOWN, diskHigh, diskText, formatGB, formatPct, memUsedText, statsItems, visibleStats, type StatsItem } from '../../../shared/machine-stats';
-import { tipPosition } from '../../../shared/tip-position';
+import { tipPosition, type TipPlace } from '../../../shared/tip-position';
 import { spaceDetails, windowDetails } from '../../../shared/window-details';
 import { hosts, hubSettings, machineStats, multiHost, spacePaletteOf } from '../state';
 import { ago } from '../time';
@@ -10,12 +10,15 @@ import { IconBranch, IconWorktree } from './icons';
 import { StateIcon } from './Mascot';
 
 // The details of a row of the list (a window, a space, a pane of the folded list) after the
-// mouse rests on it: what the row cuts with «…», whole. One at a time, mounted once in App.
-// Only with a mouse; touch keeps the rows as they are.
+// mouse rests on it: what the row cuts with «…», whole. The buttons of the top bar show their
+// name and shortcut the same way. One at a time, mounted once in App. Only with a mouse; touch
+// keeps the rows as they are.
 
 interface Tip {
   key: string;
   anchor: DOMRect;
+  /** Where it goes from its anchor; beside it unless said. */
+  place?: TipPlace;
   /** What it shows, read on every render so it follows the hub; null once that is gone. */
   render: () => ComponentChildren | null;
 }
@@ -62,7 +65,7 @@ export function hideHoverTip(): void {
  * The handlers that show `render` next to the element they go on once the mouse has rested
  * on it, and hide it when the mouse leaves. `key` names what it describes.
  */
-export function useHoverTip(key: string, render: () => ComponentChildren | null) {
+export function useHoverTip(key: string, render: () => ComponentChildren | null, place?: TipPlace) {
   useEffect(() => () => cancel(key), [key]);
   return {
     onPointerEnter: (e: PointerEvent) => {
@@ -75,7 +78,7 @@ export function useHoverTip(key: string, render: () => ComponentChildren | null)
       waiting = key;
       timer = setTimeout(() => {
         waiting = null;
-        hoverTip.value = { key, anchor: el.getBoundingClientRect(), render };
+        hoverTip.value = { key, anchor: el.getBoundingClientRect(), place, render };
       }, TIP_DELAY);
     },
     onPointerLeave: () => {
@@ -93,7 +96,7 @@ export function HoverTip() {
   return tip ? <TipBox key={tip.key} tip={tip} /> : null;
 }
 
-/** Beside its row and inside the screen; it closes on a click, Escape, a scroll or a resize. */
+/** Where its place says and inside the screen; it closes on a click, Escape, a scroll or a resize. */
 function TipBox({ tip }: { tip: Tip }) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
@@ -101,7 +104,7 @@ function TipBox({ tip }: { tip: Tip }) {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const next = tipPosition(tip.anchor, { width: el.offsetWidth, height: el.offsetHeight }, { width: innerWidth, height: innerHeight });
+    const next = tipPosition(tip.anchor, { width: el.offsetWidth, height: el.offsetHeight }, { width: innerWidth, height: innerHeight }, tip.place);
     if (next.left !== pos?.left || next.top !== pos?.top) setPos(next);
   });
   useEffect(() => {

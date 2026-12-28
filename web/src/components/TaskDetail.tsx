@@ -17,7 +17,7 @@ import { TaskMenuButton } from './TaskMenu';
 import { OTHER_WAITS, talkOf, TaskAsk, TaskWrite } from './TaskReply';
 import { ChangeLines } from './Tree';
 
-// The detail of a task: a panel at the right of the «Tareas» board on a computer, over the whole
+// The detail of a task: a panel at the right of the «Agentes» board on a computer, over the whole
 // board on a phone. Its bar goes through those that wait for the owner; under it, how the task is
 // going, what its agent asks, the actions of its column, its screen and what was asked for, and at
 // the foot the box to write to it.

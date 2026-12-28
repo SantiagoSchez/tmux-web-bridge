@@ -4,7 +4,7 @@
 
 ### Requirement: A task's card shows the same lines
 
-The card of a task in Doing on the «Tareas» board, and its detail, SHALL show the same lines as the list row for the active changes of the folder of the task's pane. On the card, a line SHALL leave out the pull request when the card has a link to that number, and SHALL read the change's name when nothing else is left of it. A task with no window, or whose window the hub cannot find, SHALL show none.
+The card of a task in Doing on the «Agentes» board, and its detail, SHALL show the same lines as the list row for the active changes of the folder of the task's pane. On the card, a line SHALL leave out the pull request when the card has a link to that number, and SHALL read the change's name when nothing else is left of it. A task with no window, or whose window the hub cannot find, SHALL show none.
 
 #### Scenario: A task with a change under way
 

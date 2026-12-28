@@ -24,9 +24,9 @@ export interface Prefs {
   listView: 'detailed' | 'compact';
   /** An agent's state drawn as its mascot; off, as the state's emoji (Mascot.tsx). */
   mascots: boolean;
-  /** «Mascotas que saltan a la vez»: how many of «Tareas» leap at once to their new column; 0, none. */
+  /** «Mascotas que saltan a la vez»: how many of «Agentes» leap at once to their new column; 0, none. */
   mascotJumps: number;
-  /** The explorer of «Tareas»: the last board or repository opened, whole, which the link of «Nueva tarea» opens it on. */
+  /** The explorer of «Agentes»: the last board or repository opened, whole, which the link of «Nueva tarea» opens it on. */
   taskPlace: ExplorerPlace | null;
   /** Where the tasks of each board, repository or email account, and those written by hand, went last (keyed «trello:<board id>», «github:<owner/name>», «mail:<account>» or «own»): the folder or the temporary folder, with its row's name and the machine it was used on (only to find the folder: the machine is proposed by its load), and the last base branch of a worktree (not for «own», whose base is in `worktreeBases`). Read through `storedTaskLaunch`. */
   taskLaunch: Record<string, TaskLaunchMemory>;

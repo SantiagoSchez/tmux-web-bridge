@@ -2,7 +2,7 @@
 
 ## Why
 
-The «Tareas» board has three columns, and Doing mixes an agent at work, one that asks and one that finished an hour ago. The owner has to read each card to tell them apart. The columns do not say what the board is for: who is working and who waits for the owner.
+The «Tareas» board, which this change renames to «Agentes», has three columns, and Doing mixes an agent at work, one that asks and one that finished an hour ago. The owner has to read each card to tell them apart. The columns do not say what the board is for: who is working and who waits for the owner.
 
 The button «Hecha» is not used. The owner closes the window when the work is over, and that already ends the task. The kit's command with which an agent marks its own task done adds a paragraph to every prompt for the same purpose.
 
@@ -17,6 +17,8 @@ A card does not lead to what the task is about either. Its issue or Trello card 
 - **«Marcar como leída» on the card** of a turn that finished and nobody has looked at: the task goes to «En reposo» without opening it.
 - **«Ver ventana» in the corner of the terminal** of the detail, with only its icon, in place of the button with text under it.
 - **A permission that counts down can be answered.** Claude Code writes in some permissions how long is left before it blocks them. The hub took each second for another question and refused every answer from the board and from the notices.
+- **The view is called «Agentes»**, since its columns say what each agent does and it also holds the sessions no task launched. A card is still a task. The address, the routes and the stored data do not change.
+- **The top bar of the list has four buttons**: «Agentes», which stands out, the search, the bell and a chevron with the rest, the connections and the settings included. With the mouse over them, each icon takes a colour and a tip gives its name and shortcut.
 - **The cards of a machine that does not answer are dimmed**, in the column where they were.
 - **The card says who else is in its window.** A window keeps one card, that of its most urgent agent. When other panes have an agent, the card ends with «También en la ventana» and one line for each: its mascot, its name and its state.
 - **«Hecha» leaves the card and the detail.** A task is done when its window closes, or, for a session, when its agent leaves too. «Marcar como hecha», in the new «⋯» menu of the card, does it earlier.
@@ -51,7 +53,10 @@ A card does not lead to what the task is about either. Its issue or Trello card 
 - `work-item-explorer`: the words on an item already on the board.
 - `change-progress`: the line of a change on a card leaves out the pull request the card already links.
 - `task-agent-reply` and `push-notifications`: the time left that a permission counts down does not make it another one.
-- `stream-deck-plugin`: the words on the «Tareas» key.
+- `stream-deck-plugin`: the words on the key of the board, which is now called «Agentes».
+- `top-bar-views`: four buttons in another order, the «Más» menu, the tips and the colours.
+- `settings-screen`: where the settings open from.
+- `agent-mascots`, `agent-messaging`, `app-launch`, `keyboard-shortcuts`, `launch-agent` and `palette`: only the new name of the view.
 - `status-api`: what the two numbers count, now that no column has their names. The payload does not change.
 
 ## Impact
