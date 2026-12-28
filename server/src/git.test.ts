@@ -30,10 +30,10 @@ test('a folder in a linked worktree gives the worktree; in the repo, its branch;
     assert.equal(h, home);
     assert.deepEqual(found.get(repo), { branch: 'main' });
     assert.deepEqual(found.get(join(repo, 'sub')), { branch: 'main' });
-    assert.deepEqual(found.get(join(home, "wt con 'comilla")), { worktree: "wt con 'comilla" });
+    assert.deepEqual(found.get(join(home, "wt con 'comilla")), { worktree: "wt con 'comilla", branch: 'feature' });
     assert.equal(found.get(join(home, 'suelta')), null);
     assert.equal(found.get(join(home, 'no-existe')), null);
-    // A worktree is shown by its name even with no branch checked out.
+    // A worktree is shown by its name even with no branch checked out, and then has none.
     assert.deepEqual(parseGit(await sh(gitScript([detached]), home)).git.get(detached), { worktree: 'det' });
   } finally {
     rmSync(home, { recursive: true, force: true });
@@ -255,6 +255,25 @@ function heldScanner() {
   };
   return { scanner, pending, scripts, finish, changes: () => changed };
 }
+
+test('a switch of branch inside a linked worktree sends the tree out again', async () => {
+  const { scanner, finish, changes } = heldScanner();
+  const read = (branch: string) => `H\t/home/u\nG\t/srv/a\t/srv/a\t/srv/repo/.git/worktrees/a\t${branch}\n`;
+  let state: PaneState = 'busy';
+  const panes = () => tree(pane('%1', state));
+
+  scanner.apply(panes());
+  await finish(read('feature/1-one'));
+  assert.equal(changes(), 1);
+
+  state = 'done';
+  scanner.apply(panes());
+  await finish(read('feature/2-two'));
+  assert.equal(changes(), 2);
+  const shown = panes();
+  scanner.apply(shown);
+  assert.deepEqual(shown[0].windows[0].panes[0].git, { worktree: 'a', branch: 'feature/2-two' });
+});
 
 test('turning the changes off drops them from the panes at once and reads none; turning them on reads again without waiting', async () => {
   const { scanner, pending, scripts, finish, changes } = heldScanner();

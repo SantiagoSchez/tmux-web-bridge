@@ -30,7 +30,7 @@ Every card and every detail SHALL show a link to the issue, the Trello card and 
 
 ### Requirement: The hub finds the pull requests of a task's branch
 
-For a launched task or a session on a branch of a GitHub repository, the hub SHALL look for the pull requests from that branch: the open ones, and the merged or closed ones that ended after the task was added. It SHALL look when the branch changes, when a turn ends, and every 2 minutes while a panel is connected. A change's review that records its pull request SHALL give the link when GitHub is not asked.
+For a launched task or a session on a branch of a GitHub repository, the hub SHALL look for the pull requests from that branch: the open ones, and the merged or closed ones that ended after the task was added. It SHALL look when the branch changes, when a turn ends, and every 2 minutes while a panel is connected. An open pull request a task keeps SHALL be followed until it is merged or closed, also when its branch no longer brings it and in Done. A change's review that records its pull request SHALL give the link when GitHub is not asked.
 
 #### Scenario: The agent opens it
 
@@ -41,6 +41,12 @@ For a launched task or a session on a branch of a GitHub repository, the hub SHA
 #### Scenario: It is merged
 
 - **GIVEN** a card with «PR #231», open
+- **WHEN** it is merged on GitHub, and up to 2 minutes pass
+- **THEN** the link has the icon of a merged one, and its name says so
+
+#### Scenario: It is merged once the window is closed
+
+- **GIVEN** a task in «Hechas» with «PR #231», open
 - **WHEN** it is merged on GitHub, and up to 2 minutes pass
 - **THEN** the link has the icon of a merged one, and its name says so
 

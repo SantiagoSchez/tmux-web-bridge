@@ -46,8 +46,12 @@ export interface PaneInfo {
   since?: number;
 }
 
-/** A linked worktree (its folder's name) or, in the repo's own folder, the branch checked out. */
-export type PaneGit = { worktree: string; branch?: undefined } | { branch: string; worktree?: undefined };
+/**
+ * A linked worktree (its folder's name, and its branch unless it has none checked out) or, in
+ * the repo's own folder, the branch checked out. `worktree` tells the two apart, never
+ * `branch`, which both have: what shows one name shows the worktree's.
+ */
+export type PaneGit = { worktree: string; branch?: string } | { branch: string; worktree?: undefined };
 
 /** A linked git worktree the panes of a window work in, which its closing dialog offers to delete. */
 export interface WindowWorktree {
@@ -984,6 +988,24 @@ export interface GitHubIssueContext {
   promptTemplate: string;
 }
 
+/** How a pull request is: open, merged, or closed without being merged. */
+export type PullRequestState = 'open' | 'merged' | 'closed';
+
+/**
+ * A link the hub found for a task (server/src/task-links.ts): a pull request of its branch, or
+ * the issue or Trello card of the number its branch starts with. The link of the task's origin
+ * is not one of them: shared/task-links.ts joins both.
+ */
+export interface TaskLink {
+  kind: 'issue' | 'card' | 'pr';
+  number: number;
+  /** Where it lives: «owner/name» for an issue or a pull request, the board's name for a card. */
+  place: string;
+  url: string;
+  /** A pull request's, as GitHub said it last; missing for one known only from a change's review. */
+  state?: PullRequestState;
+}
+
 /** GitHub in Settings › GitHub: whether the hub has a token, and whose. */
 export interface GitHubInfo {
   configured: boolean;
@@ -991,6 +1013,11 @@ export interface GitHubInfo {
   user?: string;
   /** Why it did not answer. */
   error?: string;
+  /**
+   * The repositories («owner/name») whose pull requests the token may not read, for want of its
+   * «Pull requests» permission of reading; missing when there is none.
+   */
+  pullsDenied?: string[];
 }
 
 /** After a task on an issue: whether it was assigned and commented, and what went wrong (the task was launched anyway). */
@@ -1097,6 +1124,8 @@ export interface BoardTask {
   warnings: string[];
   /** A session's: the branch or worktree its agent was last seen in, as the panel showed it. */
   git?: PaneGit;
+  /** What the hub found of its branch, kept once its window is gone; missing when there is nothing. Only the hub writes them. */
+  links?: TaskLink[];
   /**
    * In Done: the panes of its window whose agent has been at work, or asking, in every look since it
    * got there, those that did not count for the task then included (taskAgents); missing until the

@@ -27,9 +27,9 @@ export function gitScript(paths: string[], { changes = true }: { changes?: boole
 }
 
 /**
- * What gitScript printed: the home folder; for each folder its worktree (a linked one,
- * whose git dir is …/worktrees/<id>: named after its folder) or else its branch; and the
- * active changes of each folder in a repository that has any.
+ * What gitScript printed: the home folder; for each folder its branch and, in a linked
+ * worktree (whose git dir is …/worktrees/<id>), the worktree's name, that of its folder;
+ * and the active changes of each folder in a repository that has any.
  */
 export function parseGit(out: string): { home?: string; git: Map<string, PaneGit | null>; changes: Map<string, ChangeProgress[]> } {
   let home: string | undefined;
@@ -42,7 +42,7 @@ export function parseGit(out: string): { home?: string; git: Map<string, PaneGit
     else if (kind === 'N' && path) git.set(path, null);
     else if (kind === 'G' && path) {
       if (top) topOf.set(path, top);
-      if (/\/worktrees\/[^/]+$/.test(gitDir ?? '') && top) git.set(path, { worktree: top.replace(/\/+$/, '').split('/').pop()! });
+      if (/\/worktrees\/[^/]+$/.test(gitDir ?? '') && top) git.set(path, { worktree: top.replace(/\/+$/, '').split('/').pop()!, ...(branch && { branch }) });
       else git.set(path, branch ? { branch } : null);
     }
   }

@@ -5,7 +5,7 @@ import { basename, join } from 'node:path';
 import { type AgentId, agentById, agentOf, agentProblem } from '../../shared/agents.js';
 import { duplicateError, expiredDone, moveProblem, newSessions, openTaskOf, openWithAgent, ownTitle, planQueue, queuePlaces, taskAgents, taskError, taskWindow, windowChanges, type MachineWindows, type QueueMachine } from '../../shared/board.js';
 import { parseIssueRef } from '../../shared/github.js';
-import type { BoardTask, ExtLaunchRequest, ExtLaunchResult, GitHubAfterLaunch, HostInfo, PaneInfo, PaneState, TaskAddResult, TaskEdit, TaskOrigin, TaskRequest, TaskSettings, TrelloAfterLaunch, WindowInfo, WorkItemKind } from '../../shared/types.js';
+import type { BoardTask, ExtLaunchRequest, ExtLaunchResult, GitHubAfterLaunch, HostInfo, PaneInfo, PaneState, TaskAddResult, TaskEdit, TaskLink, TaskOrigin, TaskRequest, TaskSettings, TrelloAfterLaunch, WindowInfo, WorkItemKind } from '../../shared/types.js';
 import { branchNameProblem, worktreeNameProblem, worktreeWindowName } from '../../shared/worktree.js';
 import { GitHubPullRequestError, type IssueRead } from './github.js';
 import type { TaskItem } from './tasks.js';
@@ -385,6 +385,15 @@ export class TaskBoard extends EventEmitter {
     if (t.column !== 'inbox') throw new BoardError('La tarea ya se ha lanzado', 409);
     this.checkTarget(t);
     return (await this.launch(t)).task;
+  }
+
+  /** Keeps the links the hub found for a task (task-links.ts): no request writes them. */
+  setLinks(id: string, links: TaskLink[]): void {
+    const t = this.tasks.find((x) => x.id === id);
+    if (!t || JSON.stringify(t.links ?? []) === JSON.stringify(links)) return;
+    if (links.length) t.links = links;
+    else delete t.links;
+    this.save();
   }
 
   /** Removes an Inbox or Done task; its card or issue is left as it is. */

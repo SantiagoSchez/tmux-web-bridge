@@ -44,16 +44,16 @@
 
 ## 5. The hub finds the links
 
-- [ ] 5.1 Delegate this group to `ka-developer`: layers server and web (only the readers of `PaneGit`), tasks 5.3 to 5.9, `design.md` and the spec deltas.
+- [x] 5.1 Delegate this group to `ka-developer`: layers server and web (only the readers of `PaneGit`), tasks 5.3 to 5.9, `design.md` and the spec deltas.
 - [x] 5.2 The session, before delegating: read GitHub's documentation on the permission a fine-grained token needs to list pull requests and on what it answers without it, and write the result in D12. When the documentation does not settle it, say so there and treat only a 403 that names the resource as a missing permission.
-- [ ] 5.3 Test first: `parseGit` keeps the branch of a linked worktree, and one with no branch has none. Then change `PaneGit` and audit its readers in `shared/`, `server/` and `web/` (D11): each still shows the worktree's name. The list goes in the hand-back.
-- [ ] 5.4 Test first, with a fake `fetch`: `GitHubService` lists the pull requests of a branch, with its owner and its branch encoded in the address, and tells a missing permission from any other failure.
-- [ ] 5.5 Test first, in a new `task-links.test.ts`: which pull requests count (open, merged after and before the task was added, five at most), the number of a branch and what it links, and the join of the origin's link with the found ones without repeating one.
-- [ ] 5.6 Test first: `TaskLinks` asks once per repository and branch, on a new branch, at the end of a turn and every 2 minutes only with a panel connected; a failure keeps what there was; a branch with none leaves the earlier links; the number of a change's review gives a link on Bitbucket.
-- [ ] 5.7 Write `shared/task-links.ts` and `server/src/task-links.ts`, the field `links` of `BoardTask` and the repositories without permission of `GitHubInfo`, and wire them in `server/src/index.ts`.
-- [ ] 5.8 Test first: the links are saved, survive a restart of the hub and stay in Done; and no route lets a client write them.
-- [ ] 5.9 Boot smoke test: start the hub with its own data folder, port and tmux socket, wait for its ready line, ask `/api/health` and stop it.
-- [ ] 5.10 Commit the group with `/ka:commit`.
+- [x] 5.3 Test first: `parseGit` keeps the branch of a linked worktree, and one with no branch has none. Then change `PaneGit` and audit its readers in `shared/`, `server/` and `web/` (D11): each still shows the worktree's name. The list goes in the hand-back.
+- [x] 5.4 Test first, with a fake `fetch`: `GitHubService` lists the pull requests of a branch, with its owner and its branch encoded in the address, and tells a missing permission from any other failure.
+- [x] 5.5 Test first, in a new `task-links.test.ts`: which pull requests count (open, merged after and before the task was added, five at most), the number of a branch and what it links, and the join of the origin's link with the found ones without repeating one.
+- [x] 5.6 Test first: `TaskLinks` asks once per repository and branch, on a new branch, at the end of a turn and every 2 minutes only with a panel connected; a failure keeps what there was; a branch with none leaves the earlier links; the number of a change's review gives a link on Bitbucket.
+- [x] 5.7 Write `shared/task-links.ts` and `server/src/task-links.ts`, the field `links` of `BoardTask` and the repositories without permission of `GitHubInfo`, and wire them in `server/src/index.ts`.
+- [x] 5.8 Test first: the links are saved, survive a restart of the hub and stay in Done; and no route lets a client write them.
+- [x] 5.9 Boot smoke test: start the hub with its own data folder, port and tmux socket, wait for its ready line, ask `/api/health` and stop it.
+- [x] 5.10 Commit the group with `/ka:commit`.
 
 ## 6. The board with five columns
 

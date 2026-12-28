@@ -1,18 +1,23 @@
 import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { issueCommentText, parseIssueRef } from '../../shared/github.js';
+import type { PullRef } from '../../shared/task-links.js';
 import type { ExtLaunchResult, GitHubAfterLaunch, GitHubInfo, GitHubIssue, GitHubIssueSummary, GitHubRepo, WorkItemDetail } from '../../shared/types.js';
 
 // The hub's GitHub account (Settings › GitHub): a personal access token, kept in
 // dataDir/github.json (0600). With it the «Tareas» board's explorer lists the repositories
 // and their open issues, a task launched on an issue reads it, assigns it to the token's user
-// and comments where it runs, and a done task closes its issue.
+// and comments where it runs, a done task closes its issue, and the cards link the pull
+// requests of their branches (task-links.ts).
 
 /** GitHub said no to the token, or there is none: fixed in Settings › GitHub. */
 export class GitHubSetupError extends Error {}
 
 /** GitHub answered that what was asked for does not exist (404). */
 export class GitHubNotFoundError extends Error {}
+
+/** The token may not read what was asked: it lacks a permission of its own. */
+export class GitHubPermissionError extends Error {}
 
 /** The number asked for as an issue is a pull request: nothing is launched on it. */
 export class GitHubPullRequestError extends Error {}
@@ -42,6 +47,21 @@ interface ApiIssue {
   assignees?: { login: string }[] | null;
 }
 
+/** A pull request as GitHub's REST API sends it: only what a link uses. */
+interface ApiPull {
+  number: number;
+  state: string;
+  merged_at?: string | null;
+  closed_at?: string | null;
+  head?: { ref?: string } | null;
+}
+
+function pullRef(p: ApiPull): PullRef {
+  const state = p.merged_at ? 'merged' : p.state === 'closed' ? 'closed' : 'open';
+  const endedAt = Date.parse(p.merged_at ?? p.closed_at ?? '');
+  return { number: p.number, state, ...(state !== 'open' && Number.isFinite(endedAt) && { endedAt }) };
+}
+
 /** An issue's labels as the hub keeps them: their names. */
 const labelNames = (labels: ApiIssue['labels']): { name: string }[] => (labels ?? []).map((l) => ({ name: typeof l === 'string' ? l : (l.name ?? '') }));
 
@@ -50,6 +70,8 @@ export class GitHubService {
   private token: string | null = null;
   /** The token's user, as last asked to GitHub (at most every 10 minutes). */
   private user: { at: number; info: GitHubInfo; login?: string } | null = null;
+  /** The repositories whose pull requests the token may not read, by their name in lower case. */
+  private readonly denied = new Map<string, string>();
 
   constructor(
     dataDir: string,
@@ -97,7 +119,10 @@ export class GitHubService {
       } catch {
         // Not JSON: the text as it came.
       }
-      throw new Error(`GitHub: ${message || `error ${res.status}`} (error ${res.status})`);
+      const said = `GitHub: ${message || `error ${res.status}`} (error ${res.status})`;
+      // Its limit of requests answers 403 too, with other words.
+      if (res.status === 403 && message.startsWith('Resource not accessible by')) throw new GitHubPermissionError(said);
+      throw new Error(said);
     }
     return (await res.json()) as T;
   }
@@ -117,9 +142,10 @@ export class GitHubService {
     return entry;
   }
 
-  /** Whether there is an account, and whose. Never the token. */
+  /** Whether there is an account, whose, and what it may not read. Never the token. */
   async info(fresh = false): Promise<GitHubInfo> {
-    return (await this.me(fresh)).info;
+    const { info } = await this.me(fresh);
+    return this.denied.size ? { ...info, pullsDenied: [...this.denied.values()].sort() } : info;
   }
 
   /** Keeps a new token, once GitHub takes it; a token it refuses leaves the one before. */
@@ -131,6 +157,7 @@ export class GitHubService {
     writeFileSync(tmp, JSON.stringify({ token: value }), { mode: 0o600 });
     renameSync(tmp, this.file);
     this.token = value;
+    this.denied.clear();
     const info = { configured: true, user: me.login };
     this.user = { at: Date.now(), info, login: me.login };
     return info;
@@ -139,6 +166,7 @@ export class GitHubService {
   forget(): GitHubInfo {
     this.token = null;
     this.user = null;
+    this.denied.clear();
     rmSync(this.file, { force: true });
     return { configured: false };
   }
@@ -219,6 +247,37 @@ export class GitHubService {
         body: (i.body ?? '').slice(0, MAX_BODY),
         updatedAt: i.updated_at ?? '',
       }));
+  }
+
+  /** The pull requests from a branch of a repository, the last updated first. One from a fork lives in another repository and is not among them. */
+  async pulls(repo: string, branch: string): Promise<PullRef[]> {
+    const ref = parseIssueRef(repo, 1);
+    if (!ref) throw new Error('No se reconoce el repositorio');
+    const head = `${encodeURIComponent(ref.repo.split('/')[0])}:${encodeURIComponent(branch)}`;
+    const list = await this.readPulls<ApiPull[]>(ref.repo, `?head=${head}&state=all&sort=updated&direction=desc&per_page=100`);
+    // GitHub lists every pull request when it cannot read `head`.
+    return list.filter((p) => p.head?.ref === branch).map(pullRef);
+  }
+
+  /** One pull request, for one a card keeps from a branch nothing is on any more. */
+  async pull(repo: string, number: number): Promise<PullRef> {
+    const ref = parseIssueRef(repo, number);
+    if (!ref) throw new Error('No se reconoce la pull request');
+    return pullRef(await this.readPulls<ApiPull>(ref.repo, `/${ref.number}`));
+  }
+
+  /** A reading of a repository's pull requests, noting whether the token may make it. */
+  private async readPulls<T>(repo: string, rest: string): Promise<T> {
+    const token = this.token;
+    try {
+      const out = await this.call<T>('GET', `/repos/${repo}/pulls${rest}`);
+      this.denied.delete(repo.toLowerCase());
+      return out;
+    } catch (err) {
+      // Not for the token that took its place while GitHub answered.
+      if (err instanceof GitHubPermissionError && token === this.token) this.denied.set(repo.toLowerCase(), repo);
+      throw err;
+    }
   }
 
   /**

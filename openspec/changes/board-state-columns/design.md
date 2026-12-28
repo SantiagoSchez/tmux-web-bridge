@@ -124,6 +124,10 @@ Only one column is in view, so the jump goes to the tab, or comes from it. The n
 
 **Consequences**: with 20 branches it is about 600 requests an hour, and a token has 5,000. A merged one is not asked about again. A pull request opened from a fork is not found, since it lives in another repository.
 
+An open pull request that no branch brings again (its task is in Done, its machine is down or its agent changed branch) is read by its number every 2 minutes, with `GET /repos/{o}/{r}/pulls/{n}`, until it ends: its card has to say that it was merged. The answers are filtered by `head.ref`, since GitHub lists every pull request when it cannot read `head`.
+
+A review tells of its pull request and never that a branch has none, so an archived change does not take the link away. What a number is, and the project of a folder, are kept 10 minutes, and a failure is not kept. With «Cambios de OpenSpec» off the hub reads no review, so a task on Bitbucket gets no link.
+
 ### D11. The branch of a linked worktree stays in `PaneGit`
 
 `parseGit` reads it and drops it today. It becomes `{ worktree, branch? }`. Every reader tells the two kinds apart by `worktree`, never by `branch`; the audit of the tasks checks each one, since a reader that asks for `branch` first, as `TaskCard.tsx` does today, would show it in place of the worktree.

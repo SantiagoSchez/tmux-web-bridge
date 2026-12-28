@@ -72,6 +72,7 @@ function fakeTrello(calls: string[], opts: { doing?: boolean; done?: boolean; in
     if (url.pathname === `/1/boards/${BOARD}/members`) return json([{ id: 'm1', fullName: 'Ana Pérez', username: 'ana' }]);
     // Card number 470 of board 0mGPkF10, looked up by its short number like the real API does.
     if (url.pathname === '/1/boards/0mGPkF10/cards/470' && method === 'GET') return json({ id: CARD, shortUrl: 'https://trello.com/c/K9xY2abc' });
+    if (url.pathname === '/1/boards/0mGPkF10' && method === 'GET' && url.searchParams.get('fields') === 'name') return json({ id: BOARD, name: 'Web' });
     // Answers that are not a Trello page: the panel would put them in a tab of its own origin.
     if (url.pathname === '/1/boards/0mGPkF10/cards/471' && method === 'GET') return json({ id: CARD, shortUrl: 'javascript:alert(1)' });
     if (url.pathname === '/1/boards/0mGPkF10/cards/472' && method === 'GET') return json({ id: CARD, shortUrl: 'https://trello.com.example.org/c/x' });
@@ -173,6 +174,17 @@ test(
     await t.set(KEY, TOKEN);
     assert.equal(await t.cardUrl('0mGPkF10', '470'), 'https://trello.com/c/K9xY2abc');
     await assert.rejects(t.cardUrl('0mGPkF10', '9999'), (err: Error) => err instanceof TrelloNotFoundError && /No encuentro la tarjeta 9999/.test(err.message));
+  }),
+);
+
+test(
+  "a card found by its number comes with its board's name",
+  withDir(async (dir) => {
+    const t = new TrelloService(dir, fakeTrello([]));
+    await t.set(KEY, TOKEN);
+    assert.deepEqual(await t.cardByNumber('0mGPkF10', '470'), { url: 'https://trello.com/c/K9xY2abc', board: 'Web' });
+    await assert.rejects(t.cardByNumber('0mGPkF10', '9999'), TrelloNotFoundError);
+    await assert.rejects(t.cardByNumber('0mGPkF10', '471'), /no es de Trello/);
   }),
 );
 

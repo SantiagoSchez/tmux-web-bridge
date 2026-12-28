@@ -35,6 +35,7 @@ import { SpaceRenames, spacePaletteChoice } from './mascot-palette-renames.js';
 import { SPACE_LIST_CHANGED, SpaceOrder, spaceMove } from './space-order.js';
 import { hubStatus } from './status.js';
 import { GitHubService, GitHubSetupError } from './github.js';
+import { TaskLinks } from './task-links.js';
 import { extTargets, launchTask, listBranches, type TaskItem, withMachineAgent } from './tasks.js';
 import { BoardError, EXT_KINDS, TaskBoard } from './board.js';
 import { taskReplyRoutes } from './task-replies.js';
@@ -452,6 +453,8 @@ function attachHost(saved: SavedHost): HostMonitor {
     if (added || connected) void rotation.evaluate();
     // The board's tasks in Doing follow their windows; a machine that connects or drops, or a new usage reading, may move the queue.
     void board.machineChanged(info.id, info).then(() => {
+      // Once the board has followed the windows: the links are those of each task's branch.
+      void taskLinks.machineChanged(info);
       if (added || statusChanged) void board.check();
     });
   });
@@ -459,6 +462,7 @@ function attachHost(saved: SavedHost): HostMonitor {
     notifier.onTransition(t);
     activity.onTransition(t);
     messenger.wake();
+    void taskLinks.turnEnded(t);
   });
   hosts.set(host.id, host);
   accounts.watch(host);
@@ -706,6 +710,21 @@ board.on('launch', (t: BoardTask, r: ExtLaunchResult) => {
   activity.add({ kind: 'launch', source: 'board', host: r.host, hostName: r.hostName, space: r.space, window: r.window, windowName: r.windowName, pane: r.pane, text: t.worktree || undefined });
 });
 board.start();
+/** The pull requests, issue and card of each task's branch (task-links.ts). */
+const taskLinks = new TaskLinks({
+  tasks: () => board.list,
+  save: (id, links) => board.setLinks(id, links),
+  snapshot: (id) => hosts.get(id)?.snapshot,
+  context: async (id, folder) => {
+    const host = hosts.get(id);
+    if (!host) throw new Error('Esa máquina ya no está en el panel');
+    return parseContext(await host.exec.shell(contextScript(folder)));
+  },
+  github,
+  trello,
+  panels: () => clients.size > 0,
+});
+taskLinks.start();
 scheduled.on('change', (list: ScheduledMessage[]) => broadcast({ t: 'scheduled', list }));
 // A message that did not launch says so on the phone, as an automation does: nobody is watching at its time.
 scheduled.on('run', (m: ScheduledMessage) => reportScheduledRun({ activity, push }, hosts.get(m.host), m));
@@ -2184,6 +2203,7 @@ const shutdown = () => {
   geminiAccounts.stop();
   geminiUsage.stop();
   copilotUsage.stop();
+  taskLinks.stop();
   // Before the children of a deletion die with the hub.
   removals.stop();
   activity.save();

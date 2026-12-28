@@ -82,7 +82,7 @@ export function taskView(t: BoardTask, paneId?: string) {
     /** Only what is going on moves: a task in Doing whose window shows an agent. */
     still: t.column !== 'doing' || look.pose === 'rest',
     folder: isTempTarget(t.target) ? 'Carpeta temporal' : (t.target.sub ?? folderName((session && found?.pane?.path) || t.target.folder)),
-    branch: t.worktree ?? git?.branch ?? git?.worktree,
+    branch: t.worktree ?? git?.worktree ?? git?.branch,
     origin: session
       ? [originPlace(t.origin), space].filter(Boolean).join(' · ')
       : [originPlace(t.origin), originNumber(t.origin) === null ? null : `#${originNumber(t.origin)}`].filter(Boolean).join(' '),

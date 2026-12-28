@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import type { QueueMachine } from '../../shared/board.js';
-import type { BoardTask, ExtLaunchRequest, ExtLaunchResult, HostInfo, PaneInfo, PaneState, TaskOrigin, TaskSettings, WindowInfo } from '../../shared/types.js';
+import type { BoardTask, ExtLaunchRequest, ExtLaunchResult, HostInfo, PaneInfo, PaneState, TaskLink, TaskOrigin, TaskSettings, WindowInfo } from '../../shared/types.js';
 import { BoardError, parseTaskEdit, parseTaskRequest, TaskBoard, type BoardDeps } from './board.js';
 import { GitHubPullRequestError } from './github.js';
 import type { TaskItem } from './tasks.js';
@@ -1605,5 +1605,50 @@ test(
     await w.see({ '%1': 'shell' });
     await w.see({ '%1': 'busy' });
     assert.equal(w.column(), 'done');
+  }),
+);
+
+// ---------------------------------------------------------------- the links the hub finds
+
+const LINKS: TaskLink[] = [{ kind: 'pr', number: 231, place: 'acme/shop', url: 'https://github.com/acme/shop/pull/231', state: 'open' }];
+
+test(
+  'the links the hub finds are saved, stay in Done once the window is closed and survive a restart of the hub',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    // A window opened by hand, and another the board launches.
+    await poll(r, machine([win('@9', [agentPane('%9')])]));
+    const { task } = await r.board.add(request(ISSUE, 'now'));
+    const session = r.board.list.find((t) => t.origin.kind === 'session')!;
+    const told: BoardTask[][] = [];
+    r.board.on('change', (tasks: BoardTask[]) => told.push(tasks));
+    r.board.setLinks(task.id, LINKS);
+    r.board.setLinks(session.id, LINKS);
+    // The same again tells nobody, nor does a task that is gone.
+    r.board.setLinks(session.id, LINKS);
+    r.board.setLinks('000000000000', LINKS);
+    assert.equal(told.length, 2);
+    await poll(r, machine([]));
+    await r.board.move(task.id, 'done');
+    for (const board of [r.board, rig(dir).board]) {
+      assert.deepEqual([find(r, task.id).column, board.list.map((t) => t.links)], ['done', [LINKS, LINKS]]);
+    }
+    r.board.setLinks(task.id, []);
+    assert.equal('links' in find(r, task.id), false);
+  }),
+);
+
+test(
+  'no request writes links: what one says of them is not kept',
+  withDir(async (dir) => {
+    const sent = { ...request(ISSUE), links: LINKS, origin: { ...ISSUE, links: LINKS } };
+    const added = parseTaskRequest(sent);
+    assert.equal(JSON.stringify(added).includes('links'), false);
+    assert.equal(JSON.stringify(parseTaskEdit(sent)).includes('links'), false);
+    const r = rig(dir);
+    const { task } = await r.board.add(added);
+    r.board.setLinks(task.id, LINKS);
+    await r.board.edit(task.id, parseTaskEdit({ ...sent, links: [] }));
+    assert.deepEqual(find(r, task.id).links, LINKS);
   }),
 );
