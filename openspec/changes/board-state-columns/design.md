@@ -218,6 +218,44 @@ A card that went and came back unseen changes its place with no slide: nothing c
 
 **Alternative left out**: ordering by the later of `since` and the times of the stage. It needs nothing stored, but the order breaks each time the hub starts again.
 
+### D19. A card says each thing once, in one line
+
+A card said its folder, its branch and the progress of its change under the machine, beside the mascot. In a worktree the folder and the branch are the same text, the origin of a Trello card is the text of its link, and so is the pull request of the progress. Each line broke in two or three, with the room below the mascot empty.
+
+The owner chose what stays: the title, the state, the machine, the origin when no link says it, the branch, the progress and the links. The folder goes to the detail, which keeps showing everything whole. The title and the state stay beside the mascot, and the other lines start below it and take the whole width: one line for the machine and the origin, one for the branch, one for each change, each cut with «…».
+
+The machine and the origin read «linux-box · acme/shop»: «GitHub», «Correo» and «Sesión» are left to the detail, since in a narrow column they took the room of the repository, the account or the space, which is what tells one task from another.
+
+The number of a pull request leaves the progress only when the card has a link to that number. A task whose pull request the hub could not find (no permission, another host) keeps it there.
+
+**Alternative left out**: to float the mascot so that the text goes round it. Each card would have its lines start at a different place, by the length of its title.
+
+### D20. «Marcar como leída» is a route of the task, and marks what the card waits for
+
+A finished turn counted as seen only by looking at it, in its window or in the detail, for a second and a half. With several cards in «Te esperan» the owner had to open each one.
+
+The card's button calls `POST /api/tasks/:id/seen`. The hub works out the panes from the task, with a pure function of `shared/board.ts`: the task's own agent, every agent of the window for a session, and for a card that speaks for its window's state the panes in that state. It turns their mark with the same command of the kit as a look does (`focus`), at once, and reads the machine again. A pane that is no longer finished is left alone, so a second press or another device changes nothing.
+
+It marks all the agents the card waits for, not only the one it shows: with only that one, the card would stay in «Te esperan» for the next one and ask for a press each. The detail still marks only the agent it shows, since the others have not been looked at.
+
+The button sits in the row of the links, as «Ejecutar ya» and «Reintentar» do, so that it adds no row when both fit.
+
+**Alternative left out**: sending the message `view` that a look sends. The hub would then take the device as looking at that window, which decides the notices it gets.
+
+### D21. The time left of a permission is not part of what it asks
+
+Claude Code adds to some permissions «⚠ Claude Code will automatically block this request in 0:46, to avoid holding up an unattended session», and draws the time again each second. The hub ties an answer to its question by a hash of the whole box, so that it never types into another one. With the time in the hash, the question on the card was never the one on the screen a second later: the board and the buttons of the notices refused every answer with «La pregunta ya no está».
+
+The hash leaves out that sentence's time, and how the sentence wraps, which changes with the length of the time. Only a time is left out, in that sentence and nowhere else: a command that differs still makes another question. What wording an agent counts down with is the agent's (`shared/agent-claude.ts`), as what moves by itself on its screen already is.
+
+The card keeps showing the sentence with the time it last read, since it tells the owner how long is left to answer.
+
+**Alternative left out**: to compare only the command and the options. What a box shows besides them (the folder, the warning of a dangerous command) is also what the owner answers to.
+
+### D22. «Ver ventana» is an icon over the terminal of the detail
+
+The button with its text was under the terminal, out of sight until the detail was scrolled. It goes over the top right corner of the screen, outside of what scrolls, with a background of its own so that the text under it does not mix with the icon. The other places that offer «Ver ventana» (the «⋯» menu, a question to answer in the terminal, a task in «Hechas») show no terminal and keep the text.
+
 ## The mock-up and the board
 
 What the owner validated and what is built were compared at 1440, 1000 and 390 px, in both themes. The columns, the parts of a card and their order, the row of links, the tabs, «También en la ventana», the arc, the trail and the times of the jump are the same. These differ:

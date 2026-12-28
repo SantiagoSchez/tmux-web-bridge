@@ -3,6 +3,7 @@ import { agentOf, type AgentId } from '../../../shared/agents';
 import { trailInk } from '../../../shared/board-jump';
 import { isTempTarget, otherAgents, PANE_STATES, taskWindow, waitsForOwner, withAnswered, type TaskState } from '../../../shared/board';
 import { stateAgent } from '../../../shared/mascots';
+import { linkRow } from '../../../shared/task-links';
 import type { BoardTask } from '../../../shared/types';
 import { pressCard } from '../boardSettle';
 import { prefs } from '../prefs';
@@ -14,7 +15,7 @@ import { ago, clock, duration } from '../time';
 import { IconBranch, IconMachine } from './icons';
 import { Mascot, type MascotPoseName } from './Mascot';
 import { ActionButton, taskCalls } from './taskActions';
-import { originNumber, originPlace } from './TaskForm';
+import { originName, originNumber, originPlace } from './TaskForm';
 import { TaskLinks } from './TaskLinks';
 import { TaskMenuButton } from './TaskMenu';
 import { OTHER_WAITS, talkOf, TaskAsk } from './TaskReply';
@@ -71,6 +72,8 @@ export function taskView(t: BoardTask, paneId?: string) {
   const git = found?.pane ? found.pane.git : t.git;
   const space = found?.session.name ?? t.window?.space;
   const folderName = (path: string) => path.replace(/\/+$/, '').split('/').pop();
+  const whole = originPlace(t.origin, space);
+  const number = originNumber(t.origin);
   return {
     host,
     machine,
@@ -90,9 +93,10 @@ export function taskView(t: BoardTask, paneId?: string) {
     still: t.column !== 'doing' || look.pose === 'rest',
     folder: isTempTarget(t.target) ? 'Carpeta temporal' : (t.target.sub ?? folderName((session && found?.pane?.path) || t.target.folder)),
     branch: t.worktree ?? git?.worktree ?? git?.branch,
-    origin: session
-      ? [originPlace(t.origin), space].filter(Boolean).join(' · ')
-      : [originPlace(t.origin), originNumber(t.origin) === null ? null : `#${originNumber(t.origin)}`].filter(Boolean).join(' '),
+    /** Where it comes from as its card says it, without the service: «acme/shop», or «Sesión» for a session with no space to name. */
+    from: originName(t.origin, space) || originPlace(t.origin),
+    /** And whole, as its detail says it: «GitHub · acme/shop #42». */
+    origin: number === null ? whole : `${whole} #${number}`,
     /** The window «Ver ventana» opens, while it is there. */
     openWindow: t.column === 'doing' && found && t.window ? () => openWindow(t.host, t.window!.window, found.pane?.id ?? null) : undefined,
   };
@@ -109,24 +113,6 @@ export function TaskMascot({ view, unseen = false }: { view: TaskView; unseen?: 
 export function focusAgain(el: HTMLElement) {
   el.focus({ preventScroll: true });
   if (el.matches(':focus-visible')) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-}
-
-/** The machine, the folder and, when the hub knows it, the branch. */
-export function TaskPlaces({ view }: { view: TaskView }) {
-  return (
-    <p class="tb-places">
-      <span>
-        <IconMachine />
-        {view.machine}, {view.folder}
-      </span>
-      {view.branch && (
-        <span>
-          <IconBranch />
-          {view.branch}
-        </span>
-      )}
-    </p>
-  );
 }
 
 /** Another agent of a card's window, as «También en la ventana» writes it. */
@@ -213,23 +199,36 @@ export function TaskCard({ t, open, covered }: { t: BoardTask; open: boolean; co
             <span class="tb-card-state">{view.label}</span>
             {view.elapsed && <span>{view.elapsed}</span>}
           </p>
-          {view.state === 'failed' && <p class="tb-card-meta">{t.error}</p>}
-          {view.queue && <p class="tb-card-meta">{view.queue}</p>}
-          {/* A task in Doing says it as its state, and a queued one as why it waits; the rest, here. */}
-          {away && view.state !== 'offline' && !(view.state === 'queued' && t.waiting === `${view.machine} no está conectada`) && (
-            <p class="tb-card-meta">{view.machine} no está conectada</p>
-          )}
-          <p class="tb-card-meta">{view.origin}</p>
-          <TaskPlaces view={view} />
-          {t.column === 'doing' && <ChangeLines pane={view.found?.pane} always />}
-          {t.warnings.length > 0 && (
-            <ul class="tb-warnings">
-              {t.warnings.map((w, i) => (
-                <li key={i}>{w}</li>
-              ))}
-            </ul>
-          )}
         </div>
+      </div>
+      {/* Below the mascot too, as wide as the card: where it runs takes one line each, cut when it does not fit. */}
+      <div class="tb-card-under">
+        {view.state === 'failed' && <p class="tb-card-meta">{t.error}</p>}
+        {view.queue && <p class="tb-card-meta">{view.queue}</p>}
+        {/* A task in Doing says it as its state, and a queued one as why it waits; the rest, here. */}
+        {away && view.state !== 'offline' && !(view.state === 'queued' && t.waiting === `${view.machine} no está conectada`) && (
+          <p class="tb-card-meta">{view.machine} no está conectada</p>
+        )}
+        <p class="tb-card-place">
+          <IconMachine />
+          <span class="tb-card-machine">{view.machine}</span>
+          {/* The link of a Trello card reads its board and number, and an issue's its number. */}
+          {t.origin.kind !== 'trello' && <span class="tb-card-from">{view.from}</span>}
+        </p>
+        {view.branch && (
+          <p class="tb-card-place">
+            <IconBranch />
+            <span>{view.branch}</span>
+          </p>
+        )}
+        {t.column === 'doing' && <ChangeLines pane={view.found?.pane} always said={linkRow(t).map((l) => l.text)} />}
+        {t.warnings.length > 0 && (
+          <ul class="tb-warnings">
+            {t.warnings.map((w, i) => (
+              <li key={i}>{w}</li>
+            ))}
+          </ul>
+        )}
       </div>
       {/* On a row of their own, as wide as the card. */}
       <TaskLinks t={t} />

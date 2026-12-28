@@ -5474,10 +5474,44 @@ textarea.text-input {
   gap: 4px;
   min-width: 0;
 }
-.tb-places svg {
+.tb-places svg,
+.tb-card-place svg {
   flex: none;
   width: 14px;
   height: 14px;
+}
+/* The rest of a card, under its mascot too. */
+.tb-card-under {
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+/* One line: the machine keeps its room and what follows it, the origin, gives way first. */
+.tb-card-place {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--tb-dim);
+  white-space: nowrap;
+}
+.tb-card-place span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tb-card-place .tb-card-machine {
+  flex: none;
+  max-width: calc(100% - 18px); /* The icon and its gap. */
+}
+/* The dot that parts them goes with the origin, so there is none without it, and takes little: 3px
+   at each side, about what a space of the interface's font leaves. */
+.tb-card-place .tb-card-from {
+  margin-left: -1px;
+}
+.tb-card-place .tb-card-from::before {
+  content: '·';
+  margin-right: 3px;
 }
 .tb-card .change-lines {
   margin-top: 4px;
@@ -5684,6 +5718,9 @@ textarea.text-input {
 .tb-detail .change-line {
   font-size: 13px;
   color: var(--tb-dim);
+}
+/* The detail shows it whole; a card, in one line. */
+.tb-detail .change-line {
   white-space: normal;
 }
 .tb-warnings {

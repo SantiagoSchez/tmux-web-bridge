@@ -4,7 +4,7 @@
 
 ### Requirement: A session's card follows its window
 
-The card of a session SHALL show the name of its window as its title, «Sesión» and its space as its origin, its agent, its machine, and the folder and branch where the agent works, each as it is now while its agent is in the window and as it was last after that. It SHALL offer what a launched task offers in Doing: its state, its question and its answers, its terminal, the box to write to its agent, and its «⋯» menu. It SHALL NOT offer to edit it or show anything asked for.
+The card of a session SHALL show the name of its window as its title, its agent, its machine, its space, and the branch where the agent works, with «Sesión» and the folder in its detail, each as it is now while its agent is in the window and as it was last after that. It SHALL offer what a launched task offers in Doing: its state, its question and its answers, its terminal, the box to write to its agent, and its «⋯» menu. It SHALL NOT offer to edit it or show anything asked for.
 
 #### Scenario: The window is renamed
 

@@ -13,6 +13,10 @@ A card does not lead to what the task is about either. Its issue or Trello card 
 - **Five columns by what the agent is doing**: «En cola», «En reposo», «Trabajando», «Te esperan» and «Hechas». «Te esperan» holds the questions, the permissions, the finished turns nobody has looked at, the launches that failed and the windows that were lost: the same tasks the header counts. The hub keeps its three stages (Inbox, Doing, Done), which rule the queue, the limits and what is told to Trello and GitHub.
 - **The last card that moved goes on top** in every column, and the old ones go down. The order is the same on every device. The queue launches in the same order as before, and the «Te esperan» button and the arrows of the detail still start with the most urgent task.
 - **The mascot jumps between columns.** When a task changes column, its mascot leaps in an arc to the new one with a trail of pixels in its own colours behind it, and the card opens where it lands. On a phone it jumps to the tab of the other column. With reduced motion there is no jump and no trail. Six mascots jump at once at most, a number the owner can change on each device.
+- **A card says each thing once, in one line**: the machine and where the task comes from, the branch and the progress of its change. The folder is in the detail.
+- **«Marcar como leída» on the card** of a turn that finished and nobody has looked at: the task goes to «En reposo» without opening it.
+- **«Ver ventana» in the corner of the terminal** of the detail, with only its icon, in place of the button with text under it.
+- **A permission that counts down can be answered.** Claude Code writes in some permissions how long is left before it blocks them. The hub took each second for another question and refused every answer from the board and from the notices.
 - **The cards of a machine that does not answer are dimmed**, in the column where they were.
 - **The card says who else is in its window.** A window keeps one card, that of its most urgent agent. When other panes have an agent, the card ends with «También en la ventana» and one line for each: its mascot, its name and its state.
 - **«Hecha» leaves the card and the detail.** A task is done when its window closes, or, for a session, when its agent leaves too. «Marcar como hecha», in the new «⋯» menu of the card, does it earlier.
@@ -45,6 +49,8 @@ A card does not lead to what the task is about either. Its issue or Trello card 
 - `github-issue-launch`, `trello-card-launch` and `mail-task-launch`: the prompt no longer asks the agent to mark the task done; the email's refusal uses the new words.
 - `browser-extension`: the same instruction and the refusal's words.
 - `work-item-explorer`: the words on an item already on the board.
+- `change-progress`: the line of a change on a card leaves out the pull request the card already links.
+- `task-agent-reply` and `push-notifications`: the time left that a permission counts down does not make it another one.
 - `stream-deck-plugin`: the words on the «Tareas» key.
 - `status-api`: what the two numbers count, now that no column has their names. The payload does not change.
 
@@ -52,7 +58,8 @@ A card does not lead to what the task is about either. Its issue or Trello card 
 
 - **Layers**: `server` (with `shared/`), `web`, `host-kit` and `stream-deck-plugin`. In `browser-extension` only its README and the texts of its tests change.
 - **Contracts**:
-  - A task of the board gains `links`, optional, which the hub fills, saves and sends with the board. It also gains `moved`, optional: the column its card is in and since when, for the order of the cards. No route is new.
+  - A task of the board gains `links`, optional, which the hub fills, saves and sends with the board. It also gains `moved`, optional: the column its card is in and since when, for the order of the cards.
+  - `POST /api/tasks/:id/seen` is new, for the panel only: it marks as read the finished turns a card waits for.
   - `GitHubInfo` gains, optional, the repositories whose pull requests the token may not read.
   - `POST /api/notify` with `state: "task-done"` keeps its answer `{ done }`, now always `false`.
   - `PaneGit` of a linked worktree also carries its branch.

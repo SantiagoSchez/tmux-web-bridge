@@ -18,6 +18,14 @@ test('the line leaves out what the change does not have', () => {
   assert.equal(changeLine(change({ review: { pr: 74, blockers: 0 } })), '☑ PR #74');
 });
 
+test('a line leaves out a pull request that has its link, and keeps any other', () => {
+  const c = change({ tasks: { done: 75, total: 78 }, review: { pr: 380, round: { n: 2, of: 3 }, blockers: 0 } });
+  assert.equal(changeLine(c, ['Web #613', 'PR #380']), '☑ 75/78 (96 %) · ronda 2/3');
+  assert.equal(changeLine(c, ['Issue #380', 'PR #38', 'PR #3800']), '☑ 75/78 (96 %) · PR #380 · ronda 2/3');
+  assert.equal(changeLine(c), '☑ 75/78 (96 %) · PR #380 · ronda 2/3');
+  assert.equal(changeLine(change({ name: 'add-export', review: { pr: 74, blockers: 0 } }), ['PR #74']), '☑ add-export');
+});
+
 test('the percentage of tasks done is rounded down, so 100 % means every task is ticked', () => {
   assert.equal(changeLine(change({ tasks: { done: 119, total: 120 } })), '☑ 119/120 (99 %)');
   assert.equal(changeLine(change({ tasks: { done: 0, total: 5 } })), '☑ 0/5 (0 %)');

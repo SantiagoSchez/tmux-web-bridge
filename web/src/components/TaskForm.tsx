@@ -34,20 +34,28 @@ export function originKey(o: FormOrigin): string {
   }
 }
 
-/** Where a task comes from: «Trello · board», «GitHub · owner/name», «Correo · account», «Escrita por ti» or «Sesión». */
-export function originPlace(o: TaskOrigin): string {
+/** Which one of its service an origin is: its board, its repository, its account or, for a session, its `space`; «Escrita por ti» for a task written by hand. Undefined for a session whose space is unknown. */
+export function originName(o: TaskOrigin, space?: string): string | undefined {
   switch (o.kind) {
     case 'trello':
-      return `Trello · ${o.board.name}`;
+      return o.board.name;
     case 'github':
-      return `GitHub · ${o.repo}`;
+      return o.repo;
     case 'mail':
-      return `Correo · ${o.account}`;
+      return o.account;
     case 'own':
       return 'Escrita por ti';
     case 'session':
-      return 'Sesión';
+      return space;
   }
+}
+
+/** The service an origin is written with; a task written by hand has none. */
+const SERVICES: Record<TaskOrigin['kind'], string | null> = { trello: 'Trello', github: 'GitHub', mail: 'Correo', own: null, session: 'Sesión' };
+
+/** Where a task comes from, whole: «Trello · board», «GitHub · owner/name», «Correo · account», «Sesión · space» or «Escrita por ti». */
+export function originPlace(o: TaskOrigin, space?: string): string {
+  return [SERVICES[o.kind], originName(o, space)].filter(Boolean).join(' · ');
 }
 
 /** Its number as the board shows it: #12. An email, a task written by hand and a session have none. */

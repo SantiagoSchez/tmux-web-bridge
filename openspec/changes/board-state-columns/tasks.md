@@ -155,6 +155,41 @@
 - [x] 7k.3 Check in Chrome, with a hub of its own: pages answered on a card whose state changes, sent, and left with the questions gone; the order of the column and the jump after sending.
 - [x] 7k.4 Run the test commands of group 8 and conclude the merge with `/ka:commit`.
 
+## 7l. The human review: less text on each card
+
+- [x] 7l.1 Delegate this group to `ka-developer`: layers server and web, tasks 7l.2 and 7l.3, `design.md` (D19) and the spec deltas.
+- [x] 7l.2 Test first, in the tests of `shared/change-progress.ts`: the line of a change leaves out a pull request that has its link, and keeps any other.
+- [x] 7l.3 The card: the title and the state beside the mascot; below, at full width and in one line each, the machine with the origin no link says, the branch, and the progress. The folder and the whole texts stay in the detail.
+- [x] 7l.4 Check in Chrome at 1440 and 390 px, with a hub of its own: long titles, branches and origins, a Trello card, an issue, a session, a dimmed card, and a jump.
+- [x] 7l.5 Update the changelog, the README and the feature catalogue where they say what a card shows.
+- [x] 7l.6 Run the test commands of group 8 and commit with `/ka:commit`.
+
+## 7m. The human review: mark a finished turn as read from its card
+
+- [ ] 7m.1 Delegate this group to `ka-developer`: layers server and web, tasks 7m.2 to 7m.4, `design.md` (D20) and the spec deltas.
+- [ ] 7m.2 Test first: the pure function that says which panes' finished turns a card waits for (a task's own agent, a session's, a pane with no state of its own, none).
+- [ ] 7m.3 Test first: `POST /api/tasks/:id/seen` (404, the machine that does not answer, nothing finished, one and several panes), open to the panel only as the other routes of the board that act on an agent.
+- [ ] 7m.4 The button on the card, in the row of the links with «Ejecutar ya» and «Reintentar».
+- [ ] 7m.5 Check in Chrome at 1440 and 390 px, with a hub of its own: the press, two devices, a session with two agents, the jump to «En reposo».
+- [ ] 7m.6 Update the changelog, the README (the route too) and the feature catalogue.
+- [ ] 7m.7 Run the test commands of group 8 and commit with `/ka:commit`.
+
+## 7n. The human review: answer a permission that counts down
+
+- [ ] 7n.1 Delegate this group to `ka-developer`: layer server, tasks 7n.2 and 7n.3, `design.md` (D21) and the spec deltas.
+- [ ] 7n.2 Test first: the same permission with another time left has the same fingerprint, also when the sentence wraps elsewhere; another command, another option and a time in the command do not.
+- [ ] 7n.3 Test first: an answer from the board and one from a notice are typed after the time went by; one for another permission is refused.
+- [ ] 7n.4 Update the changelog, the feature catalogue and, if a reader of a menu needs to know it, the server standards.
+- [ ] 7n.5 Run the test commands of group 8 and commit with `/ka:commit`.
+
+## 7o. The human review: «Ver ventana» over the terminal
+
+- [ ] 7o.1 Delegate this group to `ka-developer`: layer web, task 7o.2, `design.md` (D22) and the spec deltas.
+- [ ] 7o.2 The icon in the top right corner of the terminal of the detail, in place of the button under it.
+- [ ] 7o.3 Check in Chrome at 1440 and 390 px, in both themes: the press, the keyboard, the screen scrolled both ways, a terminal of one line.
+- [ ] 7o.4 Update the changelog and the feature catalogue.
+- [ ] 7o.5 Run the test commands of group 8 and commit with `/ka:commit`.
+
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

@@ -193,6 +193,46 @@ A device that opens the board SHALL show each column with the cards and the orde
 - **WHEN** the hub starts again and the owner opens the board on another device
 - **THEN** the three cards are in the order they had
 
+### Requirement: A finished turn is marked as read from its card
+
+Only the card of a task that waits because of a finished turn the owner has not seen SHALL have the button «Marcar como leída», which opens nothing. A press SHALL count as seen, on every device, every finished turn the card waits for: that of the task's agent and, for a session, those of all the agents of its window. When that cannot be done, the panel SHALL say so and the card SHALL stay as it was.
+
+#### Scenario: A press on the button
+
+- **GIVEN** a task in «Te esperan» with «Turno terminado», which the header and «Pendientes» count
+- **WHEN** the owner presses «Marcar como leída» on its card
+- **THEN** no detail opens, neither the header nor «Pendientes» counts it any more, and its card goes to «En reposo» without the button, on any device
+
+#### Scenario: A session with two finished agents
+
+- **GIVEN** the card of a session whose two agents finished their turn
+- **WHEN** the owner presses «Marcar como leída»
+- **THEN** both turns count as seen and the card goes to «En reposo»
+
+#### Scenario: A launched task with another agent in its window
+
+- **GIVEN** a launched task whose agent finished its turn, with another finished agent in its window
+- **WHEN** the owner presses «Marcar como leída»
+- **THEN** only the turn of the task's agent counts as seen
+
+#### Scenario: An agent that asks
+
+- **GIVEN** the card of a session with an agent that asks a question and another that finished its turn
+- **WHEN** the owner looks at the card
+- **THEN** it has the question and no «Marcar como leída»
+
+#### Scenario: The machine stops answering
+
+- **GIVEN** a card with «Marcar como leída» whose machine has just lost its connection
+- **WHEN** the owner presses the button before the card is dimmed
+- **THEN** a notice says that the turn could not be marked, and the turn still waits once the machine answers again
+
+#### Scenario: The agent works again meanwhile
+
+- **GIVEN** a card with «Marcar como leída» whose agent has just started another turn
+- **WHEN** the owner presses the button before the card changes
+- **THEN** nothing changes in the agent's window and the card goes to «Trabajando»
+
 ## MODIFIED Requirements
 
 ### Requirement: The «Tareas» mode is a board of five columns
@@ -221,7 +261,7 @@ The panel SHALL offer a «Tareas» mode, opened from the «Tareas» button of th
 
 - **GIVEN** a task on the email «Factura de diciembre» of `yo@example.com` for «linux-box»
 - **WHEN** the owner opens the board
-- **THEN** the task shows «Factura de diciembre» with no number, «Correo · yo@example.com» and «linux-box», and its «Correo» link, on the card and in its detail, opens the email's address in a new tab
+- **THEN** the task shows «Factura de diciembre» with no number and «linux-box · yo@example.com», and its «Correo» link, on the card and in its detail, opens the email's address in a new tab
 
 #### Scenario: An empty column
 
@@ -271,7 +311,7 @@ A task SHALL hold its origin (a card, an issue, an email, its owner or an open s
 
 - **GIVEN** the issue 42 «Arreglar el login en móvil» of «acme/shop», with the label «bug»
 - **WHEN** the owner adds it for «linux-box», folder «shop», in a new worktree with base «develop»
-- **THEN** the task shows the issue's title, «GitHub · acme/shop», «linux-box», the prompt «Haz el issue https://github.com/acme/shop/issues/42» and the worktree «bugfix/42-arreglar-el-login-en-movil» from «develop»
+- **THEN** the task's detail shows the issue's title, «GitHub · acme/shop #42», «linux-box», the prompt «Haz el issue https://github.com/acme/shop/issues/42» and the worktree «bugfix/42-arreglar-el-login-en-movil» from «develop»
 
 #### Scenario: A task with Antigravity
 
@@ -289,7 +329,7 @@ A task SHALL hold its origin (a card, an issue, an email, its owner or an open s
 
 - **GIVEN** an email «Factura de diciembre» sent by the mail client with the temporary folder as its target, to the queue
 - **WHEN** the owner opens the board
-- **THEN** the task shows «Factura de diciembre», «Correo · <cuenta>», «linux-box» and «Carpeta temporal» where a folder's name goes
+- **THEN** the task's detail shows «Factura de diciembre», «Correo · <cuenta>», «linux-box» and «Carpeta temporal» where a folder's name goes
 
 ### Requirement: A task is added to run now or to the queue
 
@@ -541,7 +581,7 @@ When the detail of a task shows an agent that finished its turn, on a screen the
 
 ### Requirement: A task has a detail
 
-Tapping a card SHALL open the detail of its task, in any column: its agent's mascot, its state, its machine, folder and branch, its warnings, what was asked for, whole (folded in Doing, where a press opens it), its links, and the actions of its column. A card SHALL also offer on itself the action its state calls for: «Ejecutar ya» in the Inbox, «Reintentar» when it could not launch.
+Tapping a card SHALL open the detail of its task, in any column: its agent's mascot, its state, its machine, folder and branch, its warnings, what was asked for, whole (folded in Doing, where a press opens it), its links, and the actions of its column. A card SHALL also offer on itself the action its state calls for: «Ejecutar ya» in the Inbox, «Reintentar» when it could not launch, «Marcar como leída» when its agent finished a turn not seen yet.
 
 #### Scenario: An Inbox task
 
@@ -567,6 +607,28 @@ Tapping a card SHALL open the detail of its task, in any column: its agent's mas
 - **WHEN** the owner removes that task from a computer
 - **THEN** the detail closes on the phone
 
+### Requirement: The detail of a task in Doing shows its terminal
+
+The detail of a task in Doing SHALL show the screen of its agent's pane, or of its window's active one once that pane is closed, with its colours, read again every few seconds while the detail is visible, and read only: a tap or a key on it SHALL send nothing to the pane. The hub SHALL read no screen for a detail that nobody has open. The button that opens the window, «Ver ventana», SHALL be in the top right corner of that screen, with only the icon of a terminal and its name for a screen reader and on hover, and SHALL stay there while the screen scrolls.
+
+#### Scenario: Watching an agent work
+
+- **GIVEN** the detail of a task whose agent works
+- **WHEN** the agent writes more lines
+- **THEN** the detail shows them within a few seconds, without opening the window
+
+#### Scenario: The window is gone
+
+- **GIVEN** the detail of a task whose window the hub cannot find
+- **WHEN** the owner looks at it
+- **THEN** it says that the window is not found and shows no screen
+
+#### Scenario: Opening the window from its screen
+
+- **GIVEN** the detail of a task in Doing with its screen scrolled to the end
+- **WHEN** the owner presses the terminal icon in the top right corner of the screen
+- **THEN** the panel opens the window in the terminal mode
+
 ### Requirement: A task written by hand is named after its text
 
 The title of a task written by hand SHALL be the first line of its prompt that is not blank, cut to 90 characters with «…», and SHALL follow the prompt when the owner edits the task in the Inbox. At launch, its agent SHALL be asked to rename the window after that title, as for any other task, and the hub SHALL read and change nothing in Trello or GitHub.
@@ -591,19 +653,36 @@ The title of a task written by hand SHALL be the first line of its prompt that i
 
 ### Requirement: A card says what its task is and where it runs
 
-Each column SHALL list its tasks with their title, their origin (with the board, repository or account of a card, an issue or an email; «Escrita por ti» for a task written by hand; «Sesión» and its space for a session), their machine and folder, and the branch or the worktree they work in when the hub knows it.
+Each column SHALL list its tasks with their title, their state, their machine, where they come from (the repository of an issue, the account of an email, «Escrita por ti» for a task written by hand, the space of a session), without the name of the service nor «Sesión», and the branch or the worktree they work in when the hub knows it. In Doing, the card SHALL also show the progress of each OpenSpec change of the task's repository that the hub knows. A card SHALL NOT repeat what its links already say: the origin of a Trello card, whose link reads its board and number, the number of an issue, and in the progress the number of a pull request that has its link.
+
+The machine and the origin, the branch, and each change's progress SHALL take one line each, across the whole width of the card, below the mascot too, and a line that does not fit SHALL be cut with «…». The folder SHALL show in the task's detail and not on the card. The detail SHALL show whole the origin, with its service («GitHub · acme/shop #42») or «Sesión», the machine, the branch and the progress.
 
 #### Scenario: A task written by hand
 
 - **GIVEN** a task written by hand, «Quita los avisos del build», for the folder «shop» of «linux-box»
 - **WHEN** the owner opens the board
-- **THEN** the task shows «Quita los avisos del build», «Escrita por ti», «linux-box» and «shop», with no number and no link to an issue, a card or an email
+- **THEN** the task shows «Quita los avisos del build» and «linux-box · Escrita por ti», with no folder, no number and no link to an issue, a card or an email
+- **AND** its detail shows «shop» too
 
 #### Scenario: A task in a worktree
 
 - **GIVEN** a task in Doing on the issue 42 of «acme/shop», in a worktree with the branch «bugfix/42-arreglar-el-login-en-movil»
 - **WHEN** the owner looks at the board
-- **THEN** its card shows the issue's title, «GitHub · acme/shop», «linux-box», «shop» and that branch
+- **THEN** its card shows the issue's title, «linux-box · acme/shop», that branch in one line and the link «Issue #42»
+- **AND** its detail shows «GitHub · acme/shop #42», «shop» and the whole branch
+
+#### Scenario: A Trello card with its pull request
+
+- **GIVEN** a task in Doing on the card 613 of the board «Web», whose change has 75 of 78 tasks done, the pull request 380 and its second review round of three
+- **WHEN** the owner looks at the board and the task has the links «Web #613» and «PR #380»
+- **THEN** its card shows its machine with no origin beside it, its branch, and «☑ 75/78 (96 %) · ronda 2/3»
+- **AND** its detail shows «Trello · Web #613» and «☑ 75/78 (96 %) · PR #380 · ronda 2/3»
+
+#### Scenario: A pull request that has no link
+
+- **GIVEN** a task in Doing whose change has the pull request 380, which the hub could not find on GitHub
+- **WHEN** the owner looks at the board
+- **THEN** the progress on its card says «PR #380»
 
 ## RENAMED Requirements
 

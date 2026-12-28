@@ -1515,7 +1515,7 @@ El botón «Tareas» de la barra de la lista, o su atajo, abre a pantalla comple
 
 Cada columna se desplaza por su cuenta, con su nombre siempre a la vista: al bajar por las tarjetas de «Trabajando», «Hechas» se queda donde estaba.
 
-La tarea de un correo enseña su asunto, sin número, «Correo · » con la cuenta del correo y la máquina, y su enlace «Correo», en la tarjeta y en el detalle, abre el correo en una pestaña nueva.
+La tarea de un correo enseña su asunto, sin número, y la máquina con la cuenta del correo, como «linux-box · yo@example.com». Su enlace «Correo», en la tarjeta y en el detalle, abre el correo en una pestaña nueva.
 
 ### En qué columna va cada tarea
 <!-- capability: task-board; requirement: a-task-s-stage-and-its-agent-s-state-decide-its-column -->
@@ -1570,7 +1570,15 @@ El servidor central recuerda el orden de las tarjetas de cada columna, también 
 ### Qué dice cada tarjeta
 <!-- capability: task-board; requirement: a-card-says-what-its-task-is-and-where-it-runs -->
 
-Cada tarjeta enseña el título de la tarea, de dónde viene, la máquina y la carpeta en las que corre y, cuando el servidor central la conoce, la rama o el worktree en el que trabaja. El origen es el tablero de Trello, el repositorio de GitHub o la cuenta del correo; una tarea que has escrito tú dice «Escrita por ti» y no lleva número ni enlace a un issue, una tarjeta o un correo, y una sesión que has abierto tú dice «Sesión» y su espacio. Por ejemplo, la de un issue de «acme/shop» enseña su título, «GitHub · acme/shop», «linux-box», «shop» y la rama «bugfix/42-arreglar-el-login-en-movil».
+Cada tarjeta enseña el título de la tarea, su estado, la máquina en la que corre, de dónde viene y, cuando el servidor central la conoce, la rama o el worktree en el que trabaja. El origen va junto a la máquina, sin nombrar el servicio: el repositorio de un issue, como «linux-box · acme/shop», la cuenta de un correo o el espacio de una sesión que has abierto tú. Una tarea que has escrito tú dice «Escrita por ti» y no lleva número ni enlace a un issue, una tarjeta o un correo. Una tarea en marcha enseña también el progreso de cada cambio de OpenSpec de su repositorio (ver [Cambios de OpenSpec](#cambios-de-openspec)).
+
+La tarjeta no repite lo que ya dicen sus enlaces:
+
+- una tarea de Trello no enseña su origen, porque su enlace ya lleva el tablero y el número: «Web #613»;
+- el número de un issue sale solo en su enlace, «Issue #42»;
+- el progreso de un cambio no dice el número de la PR si la tarjeta tiene el enlace a ella: con el enlace «PR #380», pone «☑ 75/78 (96 %) · ronda 2/3». Si el servidor central no ha encontrado la PR en GitHub, no hay enlace y el número sale en el progreso.
+
+La máquina y el origen van en una línea, la rama en otra y cada cambio en la suya, a todo el ancho de la tarjeta, también por debajo de la mascota. Lo que no cabe se corta con «…». El detalle de la tarea lo enseña todo entero: el origen con su servicio y su número («GitHub · acme/shop #42», «Trello · Web #613») o, en una sesión, «Sesión» y su espacio, la máquina, la rama y el progreso con su PR. La carpeta sale solo en el detalle.
 
 ### La mascota del agente en cada tarjeta
 <!-- capability: task-board; requirement: every-card-shows-its-agent-s-mascot -->
@@ -1690,7 +1698,7 @@ Una tarea con Antigravity lo muestra como su agente y, cuando la cola la lanza, 
 
 Al abrir con «Editar» la tarea de un correo que sigue en el Inbox, el formulario enseña el asunto del correo, sin número, «Correo · » con su cuenta, el prompt que mandó el cliente de correo y «Abrir el correo», que abre la dirección del correo.
 
-Una tarea en una carpeta temporal enseña «Carpeta temporal» donde las demás enseñan el nombre de su carpeta. Por ejemplo, la de un correo «Factura de diciembre» que el cliente de correo manda a la cola con la carpeta temporal enseña su asunto, «Correo · » con su cuenta, la máquina y «Carpeta temporal».
+El detalle de una tarea en una carpeta temporal enseña «Carpeta temporal» donde el de las demás enseña el nombre de su carpeta. Por ejemplo, el de un correo «Factura de diciembre» que el cliente de correo manda a la cola con la carpeta temporal enseña su asunto, «Correo · » con su cuenta, la máquina y «Carpeta temporal».
 
 ### Escribir una tarea a mano
 <!-- capability: task-board; requirement: the-owner-writes-a-task-by-hand -->
@@ -2003,7 +2011,7 @@ Una tarea lanzada desde el tablero no sale dos veces: mientras el servidor centr
 ### La tarjeta de una sesión sigue a su ventana
 <!-- capability: board-sessions; requirement: a-session-s-card-follows-its-window -->
 
-La tarjeta de una sesión se llama como su ventana y cambia de nombre con ella: si el agente la renombra de «claude» a «Arreglar el login», la tarjeta también. Como origen dice «Sesión» y su espacio, y enseña su agente, su máquina y la carpeta y la rama en las que trabaja el agente. Cuando el agente ya no está en la ventana, se queda con los últimos datos que tuvo.
+La tarjeta de una sesión se llama como su ventana y cambia de nombre con ella: si el agente la renombra de «claude» a «Arreglar el login», la tarjeta también. Enseña su agente, su máquina, su espacio y la rama en la que trabaja el agente; «Sesión» y la carpeta salen solo en su detalle. Cuando el agente ya no está en la ventana, se queda con los últimos datos que tuvo.
 
 Desde ella puedes hacer lo mismo que con una tarea lanzada que está en Doing: ver su estado y su terminal, contestar a sus preguntas, escribir a su agente y, en su menú «⋯», abrirla con «Ver ventana» o terminarla con «Marcar como hecha». No se puede editar ni enseña lo que se le pidió, porque el tablero no le pidió nada.
 
@@ -2745,7 +2753,7 @@ Cada tarjeta de «Pendientes» muestra, debajo de su línea de estado, las misma
 ### Las mismas líneas en el tablero
 <!-- capability: change-progress; requirement: a-task-s-card-shows-the-same-lines -->
 
-La tarjeta de una tarea de Doing en el tablero «Tareas», y su detalle, muestran las mismas líneas que la fila de la lista para los cambios activos de la carpeta del panel de la tarea: por ejemplo, «☑ 7/23 (30 %) · PR #74». Una tarea sin ventana, como las del Inbox, o cuya ventana no se encuentra, no muestra ninguna, aunque su carpeta tenga un cambio activo.
+La tarjeta de una tarea en marcha en el tablero «Tareas», y su detalle, muestran las mismas líneas que la fila de la lista para los cambios activos de la carpeta del panel de la tarea: por ejemplo, «☑ 7/23 (30 %) · PR #74». Si la tarjeta ya tiene el enlace «PR #74», su línea no repite la PR y se queda en «☑ 7/23 (30 %)», mientras que el detalle la muestra completa. Si al quitar la PR no queda nada que decir del cambio, la línea de la tarjeta muestra su nombre. Una tarea sin ventana, como las que están en cola, o cuya ventana no se encuentra, no muestra ninguna, aunque su carpeta tenga un cambio activo.
 
 ### El grafo, desde la cabecera de la ventana
 <!-- capability: change-progress; requirement: the-open-window-s-header-opens-each-change-s-tasks -->
