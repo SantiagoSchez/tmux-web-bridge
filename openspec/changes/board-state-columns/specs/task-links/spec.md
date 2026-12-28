@@ -30,25 +30,13 @@ Every card and every detail SHALL show a link to the issue, the Trello card and 
 
 ### Requirement: The hub finds the pull requests of a task's branch
 
-For a launched task or a session on a branch of a GitHub repository, the hub SHALL look for the pull requests from that branch: the open ones, and the merged or closed ones that ended after the task was added. It SHALL look when the branch changes, when a turn ends, and every 2 minutes while a panel is connected. An open pull request a task keeps SHALL be followed until it is merged or closed, also when its branch no longer brings it and in Done. A change's review that records its pull request SHALL give the link when GitHub is not asked.
+For a launched task or a session on a branch of a GitHub repository, the hub SHALL look for the pull requests from that branch: the open ones, and the merged or closed ones that ended after the task was added. It SHALL look when the branch changes, when a turn ends, and every 2 minutes while a panel is connected. A change's review that records its pull request SHALL give the link when GitHub is not asked.
 
 #### Scenario: The agent opens it
 
 - **GIVEN** a task in «Trabajando» whose branch has no pull request
 - **WHEN** its agent opens the pull request 231 and finishes its turn
 - **THEN** its card shows «PR #231» without reloading
-
-#### Scenario: It is merged
-
-- **GIVEN** a card with «PR #231», open
-- **WHEN** it is merged on GitHub, and up to 2 minutes pass
-- **THEN** the link has the icon of a merged one, and its name says so
-
-#### Scenario: It is merged once the window is closed
-
-- **GIVEN** a task in «Hechas» with «PR #231», open
-- **WHEN** it is merged on GitHub, and up to 2 minutes pass
-- **THEN** the link has the icon of a merged one, and its name says so
 
 #### Scenario: An old pull request of the same branch
 
@@ -61,6 +49,22 @@ For a launched task or a session on a branch of a GitHub repository, the hub SHA
 - **GIVEN** a task in a repository on Bitbucket whose change's review records the pull request 12
 - **WHEN** the owner looks at its card
 - **THEN** it shows «PR #12», with its Bitbucket address and no state
+
+### Requirement: An open pull request is followed until it ends
+
+An open pull request that a task keeps SHALL be followed until it is merged or closed, also when its branch no longer brings it and when the task is in Done.
+
+#### Scenario: It is merged
+
+- **GIVEN** a card with «PR #231», open
+- **WHEN** it is merged on GitHub, and up to 2 minutes pass
+- **THEN** the link has the icon of a merged one, and its name says so
+
+#### Scenario: It is merged once the window is closed
+
+- **GIVEN** a task in «Hechas» with «PR #231», open
+- **WHEN** it is merged on GitHub, and up to 2 minutes pass
+- **THEN** the link has the icon of a merged one, and its name says so
 
 ### Requirement: A branch with a number links its issue or its card
 
