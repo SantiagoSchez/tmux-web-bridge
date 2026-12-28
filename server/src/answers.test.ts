@@ -626,7 +626,7 @@ test('whether a marked pane asks nothing is looked at once for the devices that 
   assert.equal(looks, 6);
   // A screen that cannot be read says nothing about it.
   const down = { run: async () => Promise.reject(new Error('ssh: no route to host')) } as unknown as TmuxExec;
-  assert.equal(await reader.asksNothing('linux-box', down, pane), false);
+  assert.equal(await reader.asksNothing('linux-box', down, pane), undefined);
 });
 
 test("the board shows a question's options whole, as their styles tell them from their descriptions", async () => {

@@ -392,7 +392,7 @@ async function screenAndWritten(exec: TmuxExec, pane: string): Promise<[screen: 
 export class QuestionReader {
   private readonly entries = new Map<string, { at: number; question: Promise<Omit<TaskQuestion, 'pane'> | null | undefined> }>();
   /** Whether each pane asks nothing, kept as long as its question. */
-  private readonly nothing = new Map<string, { at: number; answer: Promise<boolean> }>();
+  private readonly nothing = new Map<string, { at: number; answer: Promise<boolean | undefined> }>();
   /** Since when each pane has shown no menu that can be read, and the mark it had then. */
   private readonly unread = new Map<string, { from: number; last: number; mark: number | undefined }>();
   private readonly readings = new Map<string, Reading>();
@@ -526,13 +526,15 @@ export class QuestionReader {
     );
   }
 
-  /** What `asksNothing` says of a pane, looked at once for the devices that ask at once. */
-  asksNothing(host: string, exec: TmuxExec, pane: Pick<PaneInfo, 'id' | 'agent' | 'since'>): Promise<boolean> {
+  /**
+   * What `asksNothing` says of a pane, looked at once for the devices that ask at once; undefined when
+   * its screen could not be read, which says nothing about it.
+   */
+  asksNothing(host: string, exec: TmuxExec, pane: Pick<PaneInfo, 'id' | 'agent' | 'since'>): Promise<boolean | undefined> {
     const key = `${host} ${pane.id}`;
     const held = this.nothing.get(key);
     if (held && this.now() - held.at < FRESH_MS) return held.answer;
-    // A screen that cannot be read says nothing about it.
-    const answer = asksNothing(exec, pane).catch(() => false);
+    const answer = asksNothing(exec, pane).catch(() => undefined);
     this.nothing.set(key, { at: this.now(), answer });
     return answer;
   }

@@ -4,7 +4,7 @@ import type { TaskAnswerRequest, TaskMessageRequest, TaskQuestion, TaskQuestions
 import { askingPanes, paneKey, taskWindow } from '../../shared/board';
 import { api } from './api';
 import { hosts, tasks, toast } from './state';
-import { asksNothing, holdAnswered, paneStates, sawQuestion, setAsksNothing } from './taskBoard';
+import { holdAnswered, paneStates, sawQuestion } from './taskBoard';
 import { draftOf, editDraft } from './taskDrafts';
 
 // The questions of the agents of the board's tasks, and what the owner answers and writes to them
@@ -61,7 +61,6 @@ export function useTaskQuestions(): void {
     // Who no longer asks keeps no question: its next one is another.
     const keys = new Set(asking.split('\n'));
     taskQuestions.value = Object.fromEntries(Object.entries(taskQuestions.peek()).filter(([key]) => keys.has(key)));
-    setAsksNothing([...asksNothing.peek()].filter((key) => keys.has(key)));
     if (!asking) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
@@ -72,10 +71,9 @@ export function useTaskQuestions(): void {
       const mine = ++latest;
       if (document.visibilityState === 'visible') {
         try {
-          const { questions, answered } = await api<TaskQuestionsResponse>('/api/tasks/questions');
+          const { questions } = await api<TaskQuestionsResponse>('/api/tasks/questions');
           if (stopped || mine !== latest) return;
           taskQuestions.value = questions;
-          setAsksNothing(answered);
           for (const [key, q] of Object.entries(questions)) if (q) sawQuestion(key.slice(0, key.indexOf(' ')), q);
         } catch {
           /* hub unreachable: try again on the next poll */

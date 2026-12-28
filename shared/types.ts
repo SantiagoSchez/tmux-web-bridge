@@ -1117,6 +1117,12 @@ export interface BoardTask {
    * it. Missing in a task saved without it until the hub sees where it is.
    */
   moved?: { column: BoardColumn; at: number };
+  /**
+   * The panes of its agents whose mark asks but that ask nothing any more, as the hub's reading of the
+   * questions found: the hub and the panel both show them as answered (`withAnswered`). The hub keeps
+   * them, through its restarts, while the mark is there.
+   */
+  unasked?: string[];
   /** The hub is launching it; it counts as Doing for the limits. */
   launching?: boolean;
   /** Why it could not launch (an Inbox task): the queue skips it until the owner retries or edits it. */
@@ -1212,14 +1218,10 @@ export interface TaskQuestion {
  * GET /api/tasks/questions: each agent of a task in Doing that waits for an answer or a permission (a
  * launched task's own, every one of a session's window), by task and pane (paneKey of board.ts): null
  * when its screen cannot be read as one, and absent until it is read: its menu may be about to be drawn.
+ * Which of them ask nothing any more, though still marked, goes with their tasks (`unasked`).
  */
 export interface TaskQuestionsResponse {
   questions: Record<string, TaskQuestion | null>;
-  /**
-   * The keys of those, with null in `questions`, whose agent asks nothing any more though still marked,
-   * as after a refused permission: they take a message.
-   */
-  answered: string[];
 }
 
 /** POST /api/tasks/:id/answer: an option or a text for one answer; every ticked option, a text or both for several. */

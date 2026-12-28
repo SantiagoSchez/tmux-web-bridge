@@ -171,7 +171,7 @@ The hub sends no window of a machine that does not answer, so the browser keeps 
 
 **Context**: the hub puts a task in Doing as soon as it has typed the command. Its pane shows no state then, and `idle` from the start of the agent's session to its first prompt. That is the state of a turn already seen, so the card went to «En reposo» for a few seconds, with «Turno terminado», and jumped twice.
 
-**Decision**: in the 20 seconds after `doingAt`, a launched task whose agent shows no state or is idle keeps the state `launching`, «Lanzando», which `boardColumn` sends to «Trabajando» in Doing. Any other state ends it at once: the agent works, asks to trust the folder or loses its window. The rule is a pure function in `shared/board.ts` that takes the time, and the browser looks again when the 20 seconds are over. `doingAt` is the hub's time and the browser's clock may differ: one 20 seconds ahead or more never shows this state, and one as far behind shows it late, and for 40 seconds at most, instead of until its clock catches up. A session has no launch, and a task reopened keeps its old `doingAt`, so neither is concerned.
+**Decision**: in the 20 seconds after `doingAt`, a launched task whose agent shows no state or is idle keeps the state `launching`, «Lanzando», which `boardColumn` sends to «Trabajando» in Doing. Any other state ends it at once: the agent works, asks to trust the folder or loses its window. The rule is a pure function in `shared/board.ts` that takes the time, and the browser looks again when the 20 seconds are over. `doingAt` is the hub's time, and the browser reads it by the hub's clock (D18), so a device with a wrong clock shows the state as the others do. A time that is not within those 20 seconds, before or after, does not count. A session has no launch, and a task reopened keeps its old `doingAt`, so neither is concerned.
 
 **Alternatives**: keeping `launching` in the hub until the first turn would change what the queue and the limits read, for something only the screen needs.
 
@@ -199,12 +199,14 @@ Measured with 50 cards changing at once at 1440 px, the median of five runs: the
 - The message with the tasks says the hub's time (`now`), and the device adds the difference to its own clock. It keeps the largest difference heard since it connected: a message that arrives late only makes it smaller. The time a task just launched has to start (`withLaunching`) is read by the same clock, or a device an hour ahead would show it in another column.
 - A card the device sees for the first time takes the time the hub has of it, even when its state asks for another column already: the hub's next time follows within a second.
 - A card in use keeps its place, and takes the hub's once it is left.
-- The hub looks again as soon as a change has lasted its second (`lookAt` of `settleColumns`), so its time reaches the devices about when the card moves there.
+- The hub looks again as soon as a change has lasted its second (`lookAt` of `settleColumns`), and when the 20 seconds of a launch are over (D16), so its time reaches the devices about when the card moves there.
 - A machine that does not answer changes no time, so a dimmed card stays where it was.
 
 A card can land below others: it was in use when they got there, or the hub never saw it leave the column it goes back to. The other devices show it there too.
 
-What only a device knows moves the card there at once, with the device's time. For a task just answered, the hub's comes once the agent goes on. For one whose mark outlived its question, the hub keeps the time it got to «Te esperan» until the mark changes: only the browser reads that nothing is asked (`withAnswered`). Until then, a device that opens the board later places that card by the time of its own look. The difference is accepted: it lasts until the agent's next state and changes no column.
+A task whose mark outlived its question gets to «Trabajando» for the hub too. The hub reads the questions for the browsers (`GET /api/tasks/questions`), so that route tells the board which agents ask nothing any more. The board keeps their panes on the task (`unasked`) while the window keeps its mark, also after the hub starts again, and sends them with the tasks. `withAnswered` reads them in the hub and in the browser alike, so no device works it out apart. A read that could not see a screen changes nothing. Without it the hub would record the change when the mark goes, maybe half an hour later, and the card would jump above others without changing column.
+
+A task just answered moves on the device at once, with the device's time, and the hub's comes with its next look or its next read of the questions.
 
 **Alternative left out**: to fix the place of a card as it lands, above or between those already there. Each case the device had not seen (a sleep, a card in use, a time of the hub that comes late, many cards at once) needed a rule of its own.
 

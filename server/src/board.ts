@@ -3,7 +3,7 @@ import { EventEmitter } from 'node:events';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { type AgentId, agentById, agentOf, agentProblem } from '../../shared/agents.js';
-import { boardColumn, cardTime, duplicateError, expiredDone, moveProblem, newSessions, openTaskOf, openWithAgent, ownTitle, planQueue, queuePlaces, settleColumns, taskAgents, taskError, taskState, taskWindow, windowChanges, withLaunching, type MachineWindows, type QueueMachine, type SettledColumn } from '../../shared/board.js';
+import { askingPanes, boardColumn, cardTime, duplicateError, expiredDone, moveProblem, newSessions, openTaskOf, openWithAgent, ownTitle, LAUNCHING_MS, paneKey, planQueue, queuePlaces, settleColumns, taskAgents, taskError, taskState, taskWindow, windowChanges, withAnswered, withLaunching, type MachineWindows, type QueueMachine, type SettledColumn } from '../../shared/board.js';
 import { parseIssueRef } from '../../shared/github.js';
 import type { BoardColumn, BoardTask, ExtLaunchRequest, ExtLaunchResult, GitHubAfterLaunch, HostInfo, PaneInfo, PaneState, TaskAddResult, TaskEdit, TaskLink, TaskOrigin, TaskRequest, TaskSettings, TrelloAfterLaunch, WindowInfo, WorkItemKind } from '../../shared/types.js';
 import { branchNameProblem, worktreeNameProblem, worktreeWindowName } from '../../shared/worktree.js';
@@ -210,7 +210,7 @@ export class TaskBoard extends EventEmitter {
   private tasks: BoardTask[] = [];
   private timer: NodeJS.Timeout | null = null;
   private looks: NodeJS.Timeout | null = null;
-  /** The look for when a change a card waits for has lasted its second (placeCards). */
+  /** The look for when a change a card waits for has lasted its second, or a launch is over (placeCards). */
   private settling: NodeJS.Timeout | null = null;
   private stopped = false;
   /** Since when each task's window has had no agent (agentGone), by its id: kept in memory, so a hub that restarts counts again. */
@@ -301,6 +301,39 @@ export class TaskBoard extends EventEmitter {
     this.emit('change', this.list);
   }
 
+  /**
+   * What a read of the questions (`GET /api/tasks/questions`) found of the agents whose mark asks, as
+   * `paneKey`s: which ask nothing any more and which do. A pane in neither is one it could not tell
+   * of, and keeps what was known. What changes is saved and told at once: it is all a device knows.
+   */
+  heardQuestions(nothing: readonly string[], asks: readonly string[]): void {
+    const answered = new Set(nothing);
+    const asking = new Set(asks);
+    let news = false;
+    for (const t of this.tasks) {
+      for (const { id } of askingPanes(t, this.deps.snapshot(t.host))) {
+        const key = paneKey(t.id, id);
+        const known = !!t.unasked?.includes(id);
+        if (known ? !asking.has(key) : !answered.has(key)) continue;
+        t.unasked = known ? t.unasked!.filter((pane) => pane !== id) : [...(t.unasked ?? []), id];
+        news = true;
+      }
+    }
+    if (news) this.save();
+  }
+
+  /** Forgets the panes of `unasked` whose mark no longer asks, once their machine answers: the next one is another question. */
+  private forgetUnasked(): void {
+    for (const t of this.tasks) {
+      if (!t.unasked) continue;
+      const machine = this.deps.snapshot(t.host);
+      if (t.column === 'doing' && machine?.status !== 'ok') continue;
+      const marked = new Set(askingPanes(t, machine).map((p) => p.id));
+      t.unasked = t.unasked.filter((pane) => marked.has(pane));
+      if (!t.unasked.length) delete t.unasked;
+    }
+  }
+
   /** Saves and tells if anything of the tasks is no longer as in `before`, where their cards are included. */
   private saveChanges(before: string): void {
     this.placeCards();
@@ -310,17 +343,23 @@ export class TaskBoard extends EventEmitter {
   /**
    * Keeps in each task the column its card is in and since when (`moved`, design D18), as a browser
    * that had heard all the hub knows would show it: a change counts once it has lasted a second, from
-   * when it was first seen, and the hub looks again then, so that its time reaches the browsers about
-   * when their cards move.
+   * when it was first seen, and the hub looks again then, and when a launch is no longer recent
+   * (withLaunching), so that its time reaches the browsers about when their cards move.
    */
   private placeCards(): void {
+    this.forgetUnasked();
     const at = this.now;
     const was = new Map<string, SettledColumn>();
     const asked = new Map<string, BoardColumn>();
+    /** When the first launch there is will no longer be recent: nothing else says so. */
+    let launchOver = Infinity;
     for (const t of this.tasks) {
       // After a start of the hub, what it knew of a card is what its task has saved.
       const last = this.cards.get(t.id) ?? (t.moved && { column: t.moved.column, place: t.moved.at });
-      const status = withLaunching(t, taskState(t, this.deps.snapshot(t.host)), at);
+      const machine = this.deps.snapshot(t.host);
+      const launched = withLaunching(t, taskState(t, machine), at);
+      if (t.column === 'doing' && launched?.state === 'launching') launchOver = Math.min(launchOver, t.doingAt! + LAUNCHING_MS);
+      const status = withAnswered(t, taskWindow(t, machine)?.pane?.id, launched);
       // Its machine does not answer and nothing is known of its card: it has no time yet.
       if (status?.state === 'offline' && !last) continue;
       if (last) was.set(t.id, last);
@@ -333,7 +372,8 @@ export class TaskBoard extends EventEmitter {
     const next = settleColumns(lasted, asked, inUse, at);
     this.cards = next.settled;
     this.record(lasted, this.cards, at);
-    this.lookAgain(next.lookAt === undefined ? undefined : next.lookAt - at);
+    const lookAt = Math.min(next.lookAt ?? Infinity, launchOver);
+    this.lookAgain(lookAt === Infinity ? undefined : lookAt - at);
   }
 
   /** Sets the one look that waits for a change, in place of the one there was; none once stopped. */

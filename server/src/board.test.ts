@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, w
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { mock, test } from 'node:test';
-import type { QueueMachine } from '../../shared/board.js';
+import { boardOrder, paneKey, type QueueMachine, type TaskStatus } from '../../shared/board.js';
 import type { BoardTask, ExtLaunchRequest, ExtLaunchResult, HostInfo, PaneInfo, PaneState, TaskLink, TaskOrigin, TaskSettings, WindowInfo } from '../../shared/types.js';
 import { BoardError, parseTaskEdit, parseTaskRequest, TaskBoard, type BoardDeps } from './board.js';
 import { GitHubPullRequestError } from './github.js';
@@ -1661,6 +1661,143 @@ test(
 );
 
 // ---------------------------------------------------------------- since when each card is in its column (design D18)
+
+/** `linux-box` with one agent in each of two windows of `shop`. */
+const twoAgents = (first: PaneState, second: PaneState) => machine([win('@1', [agentPane('%1', { state: first })]), win('@2', [agentPane('%2', { state: second })])]);
+
+test(
+  'a card whose mark outlived its question is recorded at work when the read says so, and keeps that time when the mark goes',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await poll(r, twoAgents('attention', 'idle'));
+    const [first, second] = r.board.list.map((t) => t.id) as [string, string];
+    await wait(r, 60_000);
+    const read = r.clock.now;
+    r.board.heardQuestions([paneKey(first, '%1')], []);
+    await wait(r, 5_000);
+    const atWork = { column: 'working', at: read };
+    assert.deepEqual(movedOf(r, first), atWork);
+    await wait(r, 1_800_000);
+    await poll(r, twoAgents('attention', 'busy'));
+    await wait(r, 600_000);
+    await poll(r, twoAgents('busy', 'busy'));
+    await wait(r, 5_000);
+    assert.deepEqual(movedOf(r, first), atWork);
+    // As a device that opens the board then orders them.
+    const working: TaskStatus = { state: 'working' };
+    const order = boardOrder(r.board.list, new Map([[first, working], [second, working]]));
+    assert.deepEqual(order.working.map((t) => t.id), [second, first]);
+  }),
+);
+
+test(
+  'a new question under the same mark, once read, takes the card back to «Te esperan», and a read that says nothing new changes nothing',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await poll(r, showing('attention'));
+    const key = paneKey(only(r).id, '%1');
+    r.board.heardQuestions([key], []);
+    await wait(r, 5_000);
+    let changes = 0;
+    r.board.on('change', () => changes++);
+    // The same again, and a read that could not tell.
+    r.board.heardQuestions([key], []);
+    r.board.heardQuestions([], []);
+    await wait(r, 5_000);
+    assert.equal(changes, 0);
+    assert.equal(movedOf(r)!.column, 'working');
+    const asked = r.clock.now;
+    r.board.heardQuestions([], [key]);
+    await wait(r, 5_000);
+    assert.deepEqual(movedOf(r), { column: 'needsOwner', at: asked });
+  }),
+);
+
+test(
+  'a mark that goes and comes back is another question',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await poll(r, showing('attention'));
+    r.board.heardQuestions([paneKey(only(r).id, '%1')], []);
+    await wait(r, 5_000);
+    await poll(r, showing('busy'));
+    await wait(r, 5_000);
+    await poll(r, showing('attention'));
+    const asked = r.clock.now;
+    await wait(r, 5_000);
+    assert.deepEqual(movedOf(r), { column: 'needsOwner', at: asked });
+  }),
+);
+
+test(
+  'a machine that does not answer and a hub that starts again keep what is known of a mark that outlived its question',
+  withDir(async (dir) => {
+    let r = rig(dir);
+    await poll(r, showing('attention'));
+    r.board.heardQuestions([paneKey(only(r).id, '%1')], []);
+    await wait(r, 5_000);
+    const atWork = movedOf(r);
+    assert.equal(atWork!.column, 'working');
+    await poll(r, { ...showing('attention'), status: 'error', sessions: [] });
+    await wait(r, 600_000);
+    await poll(r, showing('attention'));
+    await wait(r, 5_000);
+    assert.deepEqual(movedOf(r), atWork);
+    r = restarted(r);
+    r.clock.now += 60_000;
+    await poll(r, { ...showing('attention'), status: 'connecting', sessions: [] });
+    await wait(r, 5_000);
+    await poll(r, showing('attention'));
+    await wait(r, 5_000);
+    assert.deepEqual(movedOf(r), atWork);
+  }),
+);
+
+test(
+  'what a read of the questions found is saved and told at once, also when no card changes column',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await poll(r, machine([win('@1', [agentPane('%1', { state: 'question' }), agentPane('%2', { state: 'attention' })])]));
+    await wait(r, 5_000);
+    const key = paneKey(only(r).id, '%2');
+    let told: (string[] | undefined)[] = [];
+    r.board.on('change', (tasks: BoardTask[]) => told.push(tasks[0]!.unasked));
+    r.board.heardQuestions([key], []);
+    r.board.heardQuestions([key], []);
+    assert.deepEqual(told, [['%2']]);
+    assert.deepEqual(saved(sessionsFile(dir))[0]!.unasked, ['%2']);
+    r.board.heardQuestions([], [key]);
+    assert.deepEqual(told, [['%2'], undefined]);
+    assert.equal(saved(sessionsFile(dir))[0]!.unasked, undefined);
+  }),
+);
+
+test(
+  'the hub looks again when the start of a launched task is over, and records then that its card rests',
+  withDir(async (dir) => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    try {
+      const r = rig(dir);
+      const later = (ms: number) => {
+        r.clock.now += ms;
+        mock.timers.tick(ms);
+      };
+      await r.board.add(request(MAIL));
+      await r.board.check();
+      const launched = r.clock.now;
+      await poll(r, showing('idle'));
+      later(1_000);
+      assert.deepEqual(movedOf(r), { column: 'working', at: launched });
+      later(18_999);
+      later(1);
+      assert.equal(movedOf(r)!.column, 'working');
+      later(1_000);
+      assert.deepEqual(movedOf(r), { column: 'resting', at: launched + 20_000 });
+    } finally {
+      mock.timers.reset();
+    }
+  }),
+);
 
 const movedOf = (r: Rig, id?: string) => (id ? find(r, id) : only(r)).moved;
 

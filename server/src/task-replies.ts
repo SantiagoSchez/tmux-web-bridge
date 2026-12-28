@@ -28,7 +28,7 @@ const NOT_ANSWERED = 'No se ha podido dar la respuesta: revisa la ventana';
 const NOT_SENT = 'No se ha podido enviar: revisa la ventana';
 
 export interface TaskRepliesDeps {
-  board: Pick<TaskBoard, 'list'>;
+  board: Pick<TaskBoard, 'list' | 'heardQuestions'>;
   hosts: ReadonlyMap<string, HostMonitor>;
   locks: PaneLocks;
   windows: TallWindows;
@@ -129,14 +129,16 @@ export function taskReplyRoutes(app: FastifyInstance, { board, hosts, locks, win
       waiting.map(async ({ key, host, pane }) => {
         const question = await questions.read(host.id, host.exec, pane);
         // One not read yet may still draw its menu.
-        const answered = question === null && (await questions.asksNothing(host.id, host.exec, pane));
-        return { key, question: question && { ...question, pane: pane.id }, answered };
+        const nothing = question === null ? await questions.asksNothing(host.id, host.exec, pane) : undefined;
+        return { key, question: question && { ...question, pane: pane.id }, nothing };
       }),
     );
-    return {
-      questions: Object.fromEntries(read.flatMap((p) => (p.question === undefined ? [] : [[p.key, p.question]]))),
-      answered: read.filter((p) => p.answered).map((p) => p.key),
-    };
+    // Who asks nothing any more the board keeps on the task and tells every device; what was not read or could not be says nothing.
+    board.heardQuestions(
+      read.filter((p) => p.nothing).map((p) => p.key),
+      read.filter((p) => p.question || p.nothing === false).map((p) => p.key),
+    );
+    return { questions: Object.fromEntries(read.flatMap((p) => (p.question === undefined ? [] : [[p.key, p.question]]))) };
   });
 
   app.post('/api/tasks/:id/answer', panelOnly, async (req, reply) => {

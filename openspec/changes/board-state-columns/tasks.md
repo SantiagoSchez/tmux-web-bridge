@@ -140,6 +140,14 @@
 - [x] 7i.5 Check in Chrome at 1440 and 390 px, and start the hub until it is ready: the jump lands on top and stays there when the hub's time comes, also with the device's clock an hour off.
 - [x] 7i.6 Run the test commands of group 8 and commit with `/ka:commit`.
 
+## 7j. Fix of round 8
+
+- [x] 7j.1 Delegate this group to `ka-developer`: findings R8-01 and R8-02, layers server and web, tasks 7j.2 to 7j.4, `design.md` (D16, D18) and the spec deltas.
+- [x] 7j.2 R8-01, test first in the board's and the replies' own tests: the read of the questions tells the board which agents ask nothing any more, the hub records then that the card got to «Trabajando», and records nothing when the mark goes; a new question takes it back to «Te esperan».
+- [x] 7j.3 R8-02: the comment of `withLaunching` and the web standards say that the 20 seconds are read by the hub's clock, as D16 does now.
+- [x] 7j.4 Test first: the panes that ask nothing any more travel with the tasks and are the only source of the browser; the route no longer answers `answered`, with every producer and consumer of both payloads listed. The hub looks again when the 20 seconds of a launch are over. Checked in Chrome: a refused permission and a reload keep the card in its place.
+- [x] 7j.5 Run the test commands of group 8 and commit with `/ka:commit`.
+
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

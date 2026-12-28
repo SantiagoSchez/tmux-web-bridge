@@ -1,5 +1,5 @@
 import { computed, effect, signal } from '@preact/signals';
-import { boardOrder, DEFAULT_TASK_SETTINGS, LAUNCHING_MS, machineLoad, paneKey, queuePlaces as placesInQueue, stepWaiting, taskState, taskWindow, waitsForOwner, withAnswered, withLaunching, type SettledColumn, type TaskStatus } from '../../shared/board';
+import { boardOrder, DEFAULT_TASK_SETTINGS, LAUNCHING_MS, machineLoad, queuePlaces as placesInQueue, stepWaiting, taskState, taskWindow, waitsForOwner, withAnswered, withLaunching, type SettledColumn, type TaskStatus } from '../../shared/board';
 import type { BoardTask, TaskQuestion } from '../../shared/types';
 import { hosts, hubAhead, hubSettings, taskDetail, tasks } from './state';
 
@@ -50,18 +50,6 @@ interface Held {
 
 const held = signal<ReadonlyMap<string, Held>>(new Map());
 
-/** The agents (paneKey) still marked as asking that ask nothing any more, as the last read of the questions said (useTaskQuestions). */
-export const asksNothing = signal<ReadonlySet<string>>(new Set());
-
-/** Keeps them; the same ones again change nothing. */
-export function setAsksNothing(keys: string[]): void {
-  const now = asksNothing.peek();
-  if (keys.length !== now.size || keys.some((key) => !now.has(key))) asksNothing.value = new Set(keys);
-}
-
-/** A state as the board shows that of an agent whose mark may have outlived its question (withAnswered). */
-const read = (t: BoardTask, pane: string | undefined, status: TaskStatus | null) => withAnswered(status, !!pane && asksNothing.value.has(paneKey(t.id, pane)));
-
 /**
  * Each task's state as the board shows it: one just answered from here works and, after that, one
  * whose mark outlived its question is answered (withAnswered).
@@ -71,13 +59,13 @@ export const taskStates = computed(
     new Map<string, TaskStatus | null>(
       tasks.value.map((t) => {
         const hold = held.value.get(t.id);
-        return [t.id, hold ? { state: 'working', since: hold.at } : read(t, taskWindow(t, machineOf(t))?.pane?.id, paneStates.value.get(t.id) ?? null)];
+        return [t.id, hold ? { state: 'working', since: hold.at } : withAnswered(t, taskWindow(t, machineOf(t))?.pane?.id, paneStates.value.get(t.id) ?? null)];
       }),
     ),
 );
 
 /** The state of another agent of a task's window than the one its card speaks for, which its detail is on (design D21). */
-export const otherState = (t: BoardTask, pane: string): TaskStatus | null => read(t, pane, taskState(t, machineOf(t), pane));
+export const otherState = (t: BoardTask, pane: string): TaskStatus | null => withAnswered(t, pane, taskState(t, machineOf(t), pane));
 
 const samePane = (a: TaskStatus | null | undefined, b: TaskStatus): boolean => a?.state === b.state && a.since === b.since;
 

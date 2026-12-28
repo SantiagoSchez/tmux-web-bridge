@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { agentOf, type AgentId } from '../../../shared/agents';
 import { trailInk } from '../../../shared/board-jump';
-import { isTempTarget, otherAgents, PANE_STATES, paneKey, taskWindow, waitsForOwner, withAnswered, type TaskState } from '../../../shared/board';
+import { isTempTarget, otherAgents, PANE_STATES, taskWindow, waitsForOwner, withAnswered, type TaskState } from '../../../shared/board';
 import { stateAgent } from '../../../shared/mascots';
 import type { BoardTask } from '../../../shared/types';
 import { pressCard } from '../boardSettle';
@@ -9,7 +9,7 @@ import { prefs } from '../prefs';
 import { openWindow } from '../router';
 import { useScrolledOut } from '../scrolledOut';
 import { hosts, spacePaletteOf } from '../state';
-import { asksNothing, openDetail, otherState, queuePlaces, taskStates } from '../taskBoard';
+import { openDetail, otherState, queuePlaces, taskStates } from '../taskBoard';
 import { ago, clock, duration } from '../time';
 import { IconBranch, IconMachine } from './icons';
 import { Mascot, type MascotPoseName } from './Mascot';
@@ -146,7 +146,7 @@ function otherLines(t: BoardTask, view: TaskView, shown: string | undefined): Ot
   if (view.host?.status !== 'ok') return lastOthers.get(t.id) ?? [];
   const lines = otherAgents(t, view.host, shown).map((p): OtherLine => {
     const state = p.state ? PANE_STATES[p.state] : undefined;
-    const status = withAnswered(state ? { state } : null, asksNothing.value.has(paneKey(t.id, p.id)));
+    const status = withAnswered(t, p.id, state ? { state } : null);
     const look = status ? STATES[status.state] : OPEN;
     const agent = agentOf(p)!;
     return { pane: p.id, agent: agent.id, text: `${agent.name}, ${look.label(view.machine).toLowerCase()}`, pose: look.pose };

@@ -658,31 +658,30 @@ test("another agent of a window has its own state and time, not the card's", () 
 test('what another agent than the one shown waits for is told, a question before a permission', () => {
   const t = session('@1');
   const machine = hostWith([windowOf('@1', [withAgent('%1', 'busy'), withAgent('%2', 'attention'), withAgent('%3', 'question')], 'question')]);
-  const nothing = new Set<string>();
-  assert.equal(otherWaits(t, machine, '%1', nothing), 'question');
-  assert.equal(otherWaits(t, machine, '%3', nothing), 'permission');
+  assert.equal(otherWaits(t, machine, '%1'), 'question');
+  assert.equal(otherWaits(t, machine, '%3'), 'permission');
   // One whose mark outlived what it asked waits for nothing.
-  assert.equal(otherWaits(t, machine, '%1', new Set([paneKey(t.id, '%3')])), 'permission');
-  assert.equal(otherWaits(t, machine, '%1', new Set([paneKey(t.id, '%2'), paneKey(t.id, '%3')])), undefined);
+  assert.equal(otherWaits({ ...t, unasked: ['%3'] }, machine, '%1'), 'permission');
+  assert.equal(otherWaits({ ...t, unasked: ['%2', '%3'] }, machine, '%1'), undefined);
   // The one shown is not another one, and a launched task has only its own.
-  assert.equal(otherWaits(t, hostWith([windowOf('@1', [withAgent('%1', 'question')], 'question')]), '%1', nothing), undefined);
-  assert.equal(otherWaits(inWindow(), machine, '%1', nothing), undefined);
+  assert.equal(otherWaits(t, hostWith([windowOf('@1', [withAgent('%1', 'question')], 'question')]), '%1'), undefined);
+  assert.equal(otherWaits(inWindow(), machine, '%1'), undefined);
 });
 
 test("a session's detail tells of another agent's finished turn, when none of the others asks", () => {
   const t = session('@1');
   const nothing = new Set<string>();
-  assert.equal(otherWaits(t, agents('idle', 'done'), '%1', nothing), 'finished');
-  assert.equal(otherWaits(t, agents('question', 'done'), '%1', nothing), 'finished');
-  assert.equal(otherWaits(t, agents('idle', 'done', 'question'), '%1', nothing), 'question');
-  assert.equal(otherWaits(t, agents('idle', 'done', 'attention'), '%1', nothing), 'permission');
+  assert.equal(otherWaits(t, agents('idle', 'done'), '%1'), 'finished');
+  assert.equal(otherWaits(t, agents('question', 'done'), '%1'), 'finished');
+  assert.equal(otherWaits(t, agents('idle', 'done', 'question'), '%1'), 'question');
+  assert.equal(otherWaits(t, agents('idle', 'done', 'attention'), '%1'), 'permission');
   // One whose mark outlived what it asked leaves the finished one to be told.
-  assert.equal(otherWaits(t, agents('idle', 'done', 'question'), '%1', new Set([paneKey(t.id, '%3')])), 'finished');
+  assert.equal(otherWaits({ ...t, unasked: ['%3'] }, agents('idle', 'done', 'question'), '%1'), 'finished');
   // The one shown is not another one, a seen turn waits for nothing, and a shell is no agent.
-  assert.equal(otherWaits(t, agents('done', 'idle'), '%1', nothing), undefined);
-  assert.equal(otherWaits(t, hostWith([windowOf('@1', [withAgent('%1', 'idle'), pane('%2', 'done')], 'done')]), '%1', nothing), undefined);
-  assert.equal(otherWaits(inWindow(), agents('idle', 'done'), '%1', nothing), undefined);
-  assert.equal(otherWaits(session('@1', { column: 'done' }), agents('idle', 'done'), '%1', nothing), undefined);
+  assert.equal(otherWaits(t, agents('done', 'idle'), '%1'), undefined);
+  assert.equal(otherWaits(t, hostWith([windowOf('@1', [withAgent('%1', 'idle'), pane('%2', 'done')], 'done')]), '%1'), undefined);
+  assert.equal(otherWaits(inWindow(), agents('idle', 'done'), '%1'), undefined);
+  assert.equal(otherWaits(session('@1', { column: 'done' }), agents('idle', 'done'), '%1'), undefined);
 });
 
 test('a session is left to its own rules by those of the launched windows', () => {
@@ -715,12 +714,16 @@ test('the owner is waited for on a question, a permission, a finished turn, a fa
 });
 
 test('a question or permission mark whose agent asks nothing any more is answered, with no time of its own', () => {
-  assert.deepEqual(withAnswered({ state: 'question', since: 5 }, true), { state: 'answered' });
-  assert.deepEqual(withAnswered({ state: 'permission', since: 5 }, true), { state: 'answered' });
-  assert.deepEqual(withAnswered({ state: 'permission', since: 5 }, false), { state: 'permission', since: 5 });
+  const t = { unasked: ['%1'] };
+  assert.deepEqual(withAnswered(t, '%1', { state: 'question', since: 5 }), { state: 'answered' });
+  assert.deepEqual(withAnswered(t, '%1', { state: 'permission', since: 5 }), { state: 'answered' });
+  // Another pane of the task, none, or a task of which nothing of the kind is known.
+  assert.deepEqual(withAnswered(t, '%2', { state: 'permission', since: 5 }), { state: 'permission', since: 5 });
+  assert.deepEqual(withAnswered(t, undefined, { state: 'permission', since: 5 }), { state: 'permission', since: 5 });
+  assert.deepEqual(withAnswered({}, '%1', { state: 'question', since: 5 }), { state: 'question', since: 5 });
   // What was said of an earlier mark says nothing of the one there is now.
-  assert.deepEqual(withAnswered({ state: 'finished', since: 9 }, true), { state: 'finished', since: 9 });
-  assert.equal(withAnswered(null, true), null);
+  assert.deepEqual(withAnswered(t, '%1', { state: 'finished', since: 9 }), { state: 'finished', since: 9 });
+  assert.equal(withAnswered(t, '%1', null), null);
 });
 
 // A task just launched, while its agent starts (design D16).

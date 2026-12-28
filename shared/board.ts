@@ -436,11 +436,11 @@ export function askingPanes(t: BoardTask, machine: TaskMachine | undefined): Pan
 /**
  * What an agent of a task's window other than the one on `shown` waits for, which its card and its
  * detail say (design D21): a question before a permission, then, for a session, a finished turn
- * (D24), and undefined when none waits. `asksNothing`: the paneKeys whose mark outlived what was
- * asked.
+ * (D24), and undefined when none waits. One whose mark outlived what it asked waits for nothing
+ * (`unasked`).
  */
-export function otherWaits(t: BoardTask, machine: TaskMachine | undefined, shown: string, asksNothing: ReadonlySet<string>): 'question' | 'permission' | 'finished' | undefined {
-  const others = askingPanes(t, machine).filter((p) => p.id !== shown && !asksNothing.has(paneKey(t.id, p.id)));
+export function otherWaits(t: BoardTask, machine: TaskMachine | undefined, shown: string): 'question' | 'permission' | 'finished' | undefined {
+  const others = askingPanes(t, machine).filter((p) => p.id !== shown && !t.unasked?.includes(p.id));
   if (others.length) return others.some((p) => p.state === 'question') ? 'question' : 'permission';
   const window = t.column === 'doing' && t.origin.kind === 'session' ? taskWindow(t, machine)?.window : undefined;
   return window?.panes.some((p) => p.id !== shown && p.state === 'done' && agentOf(p)) ? 'finished' : undefined;
@@ -535,12 +535,12 @@ export function taskState(t: BoardTask, machine: TaskMachine | undefined, paneId
 }
 
 /**
- * The status the board shows for a task whose agent asks nothing any more while its window is still
- * marked as asking (`answered` of TaskQuestionsResponse): the mark outlived what was asked. It has no
+ * The status the board shows for the agent of `pane` when it asks nothing any more while its window
+ * is still marked as asking (`unasked` of the task): the mark outlived what was asked. It has no
  * time of its own, since the mark's is when the agent asked.
  */
-export function withAnswered(status: TaskStatus | null, answered: boolean): TaskStatus | null {
-  return answered && (status?.state === 'question' || status?.state === 'permission') ? { state: 'answered' } : status;
+export function withAnswered(t: Pick<BoardTask, 'unasked'>, pane: string | undefined, status: TaskStatus | null): TaskStatus | null {
+  return pane && t.unasked?.includes(pane) && (status?.state === 'question' || status?.state === 'permission') ? { state: 'answered' } : status;
 }
 
 /** How long a task just launched may take to begin its first turn before the board says it rests. */
@@ -549,8 +549,7 @@ export const LAUNCHING_MS = 20_000;
 /**
  * The status the board shows for a launched task whose agent is still starting (design D16): its
  * pane shows no state, then that of a turn already seen, in the LAUNCHING_MS after `doingAt`. Any
- * other state stands. A session has no launch. `now` is the device's clock and `doingAt` the
- * hub's: a device far behind the hub counts no time, or old launches would read as new.
+ * other state stands. A session has no launch. `now` is by the hub's clock, as `doingAt` is.
  */
 export function withLaunching(t: Pick<BoardTask, 'origin' | 'column' | 'doingAt'>, status: TaskStatus | null, now: number): TaskStatus | null {
   if (t.column !== 'doing' || t.origin.kind === 'session' || t.doingAt === undefined) return status;

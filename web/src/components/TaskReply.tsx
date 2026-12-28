@@ -1,7 +1,6 @@
 import { useRef } from 'preact/hooks';
 import { otherWaits, paneKey, talkPane, TASK_TEXT_MAX } from '../../../shared/board';
 import type { BoardTask, TaskQuestion } from '../../../shared/types';
-import { asksNothing } from '../taskBoard';
 import { draftOf, draftsOf, editDraft } from '../taskDrafts';
 import { answerTask, clearReplyError, replyErrors, sending, taskQuestions, writeToTask, type ReplyError } from '../taskReplies';
 import { IconPencil } from './icons';
@@ -43,7 +42,7 @@ export function talkOf(t: BoardTask, view: TaskView, where: 'card' | 'detail', f
     /** While it asks, there is no «Escríbele algo». */
     asking: asksOwner(shown),
     /** What another agent of the window waits for. */
-    other: pane && otherWaits(t, view.host, pane.id, asksNothing.value),
+    other: pane && otherWaits(t, view.host, pane.id),
   };
 }
 

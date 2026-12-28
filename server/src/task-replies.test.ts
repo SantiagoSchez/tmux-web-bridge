@@ -158,6 +158,8 @@ before(async () => {
       window: { session: name, space: name, window, windowName: name, pane: id, serverPid: pane.restarted ? serverPid + 1 : serverPid },
       windowSeen: true,
       warnings: [],
+      // As the hub left it when its mark had outlived what was asked: it asks again under the same one.
+      ...(name === 'changed' ? { unasked: [id] } : {}),
     });
   }
   for (const name of Object.keys(PANES) as Name[]) await until(() => /auto mode on|esc to cancel/.test(screen(name)), `${name} never drew its screen`);
@@ -200,6 +202,8 @@ const message = (id: string, body: object) => request(`/api/tasks/${id}/message`
 const toSession = (to: 'answer' | 'message', name: string, pane: string, body: object) => request(`/api/tasks/${sessions[name]}/${to}`, { pane, ...body });
 const read = async () => (await request('/api/tasks/questions')).body as TaskQuestionsResponse;
 const questions = async () => (await read()).questions;
+/** The panes (paneKey) whose mark asks nothing any more, as the board's tasks say. */
+const unasked = async () => ((await request('/api/tasks')).body as BoardTask[]).flatMap((t) => (t.unasked ?? []).map((pane) => paneKey(t.id, pane)));
 /** The question the card of a task shows. */
 async function question(name: Name): Promise<TaskQuestion> {
   const found = (await questions())[key(name)];
@@ -326,8 +330,8 @@ test('an agent beside the one that asks whose mark asks nothing is told apart by
   const found = await settled(asideKey('mixed'));
   assert.equal(found.questions[key('mixed')]?.pane, paneIds.mixed);
   assert.equal(found.questions[asideKey('mixed')], null);
-  assert.ok(found.answered.includes(asideKey('mixed')));
-  assert.ok(!found.answered.includes(key('mixed')));
+  assert.ok((await unasked()).includes(asideKey('mixed')));
+  assert.ok(!(await unasked()).includes(key('mixed')));
 });
 
 test('a pane of another window, with no agent or that is not the launched task\'s is refused, and nothing is typed', { skip }, async () => {
@@ -419,11 +423,25 @@ async function settled(of: string): Promise<TaskQuestionsResponse> {
   assert.fail(`${of} was never read`);
 }
 
+test('a read of the questions tells the board which agents ask nothing any more and which do again, and their cards change column', { skip }, async () => {
+  const columns = async () => Object.fromEntries(((await request('/api/tasks')).body as BoardTask[]).map((t) => [t.id, t.moved?.column]));
+  await settled(key('refused'));
+  let found = await columns();
+  for (let i = 0; i < 50 && (found.refused !== 'working' || found.changed !== 'needsOwner'); i++) {
+    await new Promise((r) => setTimeout(r, 100));
+    found = await columns();
+  }
+  assert.equal(found.refused, 'working');
+  assert.equal(found.changed, 'needsOwner');
+});
+
 test('after a refused permission the pane, still marked, takes a text, and its task is named apart', { skip }, async () => {
-  const { questions, answered } = await settled(key('refused'));
+  const { questions } = await settled(key('refused'));
   // `mixed` has one too, beside its question.
-  assert.deepEqual(answered.filter((of) => of !== asideKey('mixed')), [key('refused')]);
+  assert.deepEqual((await unasked()).filter((of) => of !== asideKey('mixed')), [key('refused')]);
   assert.equal(questions[key('refused')], null);
+  // Which panes ask nothing travels with the tasks alone.
+  assert.deepEqual(Object.keys(await read()), ['questions']);
   // Past the time a reading is kept: the two devices that ask now share one.
   await new Promise((r) => setTimeout(r, 1600));
   writeFileSync(calls, '');
@@ -442,11 +460,11 @@ test('a pane just marked as asking takes no text yet: its menu may not be drawn'
   assert.deepEqual(await message('marked', { text: 'hola' }), { status: 409, body: { error: ASKING } });
   const before = await read();
   assert.ok(!(key('marked') in before.questions), 'not read yet');
-  assert.ok(!before.answered.includes(key('marked')));
+  assert.ok(!(await unasked()).includes(key('marked')));
   assert.deepEqual(typed(), []);
   const after = await settled(key('marked'));
   assert.equal(after.questions[key('marked')], null);
-  assert.ok(after.answered.includes(key('marked')));
+  assert.ok((await unasked()).includes(key('marked')));
 });
 
 test('Copilot CLI is given no text that starts with «!», which it would run', { skip }, async () => {

@@ -169,6 +169,12 @@ Every column SHALL show on top the last card that got to it, new on the board or
 
 A device that opens the board SHALL show each column with the cards and the order the hub remembers, also after the hub starts again and for a machine that does not answer.
 
+#### Scenario: A mark that goes later than its question
+
+- **GIVEN** a task whose agent was refused a permission at 9:00, with its window still marked as asking, and another one that got to «Trabajando» at 9:30
+- **WHEN** the agent of the first one works again at 9:40
+- **THEN** its card stays below the other one, also on a device that opens the board then
+
 #### Scenario: A device with a wrong clock
 
 - **GIVEN** a phone whose clock is an hour slow
