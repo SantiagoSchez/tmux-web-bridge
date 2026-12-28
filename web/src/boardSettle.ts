@@ -8,8 +8,8 @@ import { taskQuestions } from './taskReplies';
 
 // Where each card of the board is shown: a change of state moves it once it has lasted, and never
 // while the card is in use (design D5, settleColumns), and its place in the column is fixed when it
-// gets there (design D18). Kept for every task while the panel is open, so a card whose machine stops
-// answering stays where it was.
+// gets there, or when the hub says it went and came back (design D18). Kept for every task while the
+// panel is open, so a card whose machine stops answering stays where it was.
 
 /** The task whose card a press is on. */
 const pressed = signal<string | null>(null);

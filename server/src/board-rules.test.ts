@@ -934,7 +934,7 @@ function device() {
   };
 }
 
-test('a card that moves on the screen goes above all the others, whatever the times of the hub say', () => {
+test('a card that moves on the screen goes above all the others while the hub has not said when it got there', () => {
   const look = device();
   const resting: Record<string, Heard> = { a: ['working', 'working', 5000], b: ['working', 'working', 9000] };
   assert.deepEqual(look(0, { ...resting, c: ['needsOwner', 'needsOwner', 100] })('working'), ['b', 'a']);
@@ -981,12 +981,12 @@ test('a card the board first saw before the hub recorded its move takes the time
   assert.deepEqual(look(5000, { a: ['working', 'working', 300], b })('working'), ['a', 'b']);
 });
 
-test('a card in use does not change place, not even once left, when the hub says it went and came back', () => {
+test('a card in use changes place once left when the hub says it went and came back', () => {
   const look = device();
   const b: Heard = ['needsOwner', 'needsOwner', 200];
   look(0, { a: ['needsOwner', 'needsOwner', 100], b });
   assert.deepEqual(look(1000, { a: ['needsOwner', 'needsOwner', 300], b }, ['a'])('needsOwner'), ['b', 'a']);
-  assert.deepEqual(look(2000, { a: ['needsOwner', 'needsOwner', 300], b })('needsOwner'), ['b', 'a']);
+  assert.deepEqual(look(2000, { a: ['needsOwner', 'needsOwner', 300], b })('needsOwner'), ['a', 'b']);
 });
 
 test('cards that move at the same time land in the order the hub has them', () => {
@@ -1000,6 +1000,61 @@ test('cards that move at the same time land in the order the hub has them', () =
   tied(0, cards('resting', 'resting', 1, 2));
   tied(1000, cards('working', 'working', 10, 10));
   assert.deepEqual(tied(2000, cards('working', 'working', 10, 10))('working'), ['b', 'a']);
+});
+
+test('a device that slept through several changes shows the cards as one that opens the board then', () => {
+  const phone = device();
+  phone(0, { a: ['working', 'working', 100], b: ['resting', 'resting', 200] });
+  // B got to work at 1000; A asked at 1005 and was back at 1010.
+  const woken: Record<string, Heard> = { a: ['working', 'working', 1010], b: ['working', 'working', 1000] };
+  phone(5000, woken);
+  assert.deepEqual(phone(6000, woken)('working'), ['a', 'b']);
+  assert.deepEqual(device()(6000, woken)('working'), ['a', 'b']);
+});
+
+test('the cards that land in one look are in the order of the hub, among themselves and with those there', () => {
+  const look = device();
+  look(0, { a: ['working', 'working', 100], b: ['working', 'working', 200], c: ['working', 'working', 300], d: ['resting', 'resting', 50] });
+  // a and b went and came back, d got there between them, and c did not move.
+  const woken: Record<string, Heard> = { a: ['working', 'working', 2000], b: ['working', 'working', 1000], c: ['working', 'working', 300], d: ['working', 'working', 1500] };
+  look(5000, woken);
+  assert.deepEqual(look(6000, woken)('working'), ['a', 'd', 'b', 'c']);
+});
+
+test('a card in use while another one got to its column lands below it once left', () => {
+  const look = device();
+  const b: Heard = ['resting', 'resting', 50];
+  look(0, { a: ['resting', 'resting', 100], b });
+  look(1000, { a: ['working', 'working', 1000], b }, ['a']);
+  const both: Record<string, Heard> = { a: ['working', 'working', 1000], b: ['working', 'working', 2000] };
+  look(2000, both, ['a']);
+  look(3000, both, ['a']);
+  assert.deepEqual(look(4000, both)('working'), ['b', 'a']);
+  assert.deepEqual(device()(4000, both)('working'), ['b', 'a']);
+});
+
+test('a card the hub never saw leave its column takes its old place when it goes back', () => {
+  const look = device();
+  const cards = (a: Heard): Record<string, Heard> => ({ a, b: ['needsOwner', 'needsOwner', 300], c: ['needsOwner', 'needsOwner', 100] });
+  look(0, cards(['needsOwner', 'needsOwner', 200]));
+  // Answered: the device takes it to «Trabajando», while the hub has it waiting still.
+  look(1000, cards(['working', 'needsOwner', 200]));
+  assert.deepEqual(look(2000, cards(['working', 'needsOwner', 200]))('working'), ['a']);
+  look(3000, cards(['needsOwner', 'needsOwner', 200]));
+  assert.deepEqual(look(4000, cards(['needsOwner', 'needsOwner', 200]))('needsOwner'), ['b', 'a', 'c']);
+});
+
+test('a card that lands below a later one leaves those already there as they were', () => {
+  const look = device();
+  const cards = (a: Heard, d: Heard): Record<string, Heard> => ({ a, b: ['working', 'working', 500], c: ['working', 'working', 100], d });
+  const resting: Heard = ['resting', 'resting', 20];
+  look(0, cards(['resting', 'resting', 10], resting));
+  look(1000, cards(['working', 'resting', 10], resting));
+  look(2000, cards(['working', 'resting', 10], resting));
+  // The hub's time for «a», on top on this screen, is older than the one of «b» below it.
+  assert.deepEqual(look(3000, cards(['working', 'working', 400], resting))('working'), ['a', 'b', 'c']);
+  look(4000, cards(['working', 'working', 400], ['working', 'working', 450]));
+  assert.deepEqual(look(5000, cards(['working', 'working', 400], ['working', 'working', 450]))('working'), ['a', 'b', 'd', 'c']);
 });
 
 test("a board opened with a machine down has its card in the hub's column and place, where it stays when the machine answers", () => {

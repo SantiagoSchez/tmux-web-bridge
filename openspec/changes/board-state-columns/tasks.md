@@ -124,6 +124,13 @@
 - [x] 7g.5 Say the order in the server and web standards, the catalogue (`/ka:update-features`), the changelog entry and the pull request's description.
 - [x] 7g.6 Run the test commands of group 8 and commit with `/ka:commit`.
 
+## 7h. Fix of round 6
+
+- [x] 7h.1 Delegate this group to `ka-developer`: finding R6-01, layers server and web, task 7h.2, `design.md` (D18) and the spec deltas.
+- [x] 7h.2 R6-01, test first in `board-rules.test.ts`: a card that moves, or that went and came back unseen, goes on top of its column but below the cards the hub says a later time for: after a sleep, after being in use, and back to a column the hub never saw it leave.
+- [x] 7h.3 R6-02: D18 says which time a task whose mark outlived its question has until the mark changes.
+- [x] 7h.4 Run the test commands of group 8 and commit with `/ka:commit`.
+
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

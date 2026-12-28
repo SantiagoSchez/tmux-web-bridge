@@ -128,6 +128,19 @@ Every column SHALL show on top the last card that got to it, new on the board or
 - **WHEN** the owner answers the third one and its agent goes on
 - **THEN** its card goes to the top of «Trabajando», and the other two stay below it in the order they had
 
+#### Scenario: Several changes while the device was asleep
+
+- **GIVEN** a phone asleep with one task in «Trabajando» and another one in «En reposo», and the second one went to «Trabajando» at 10:00
+- **AND** the first one asked at 10:05 and went back to «Trabajando» at 10:10
+- **WHEN** the phone wakes up
+- **THEN** the first one is above the second one, as on a device that opens the board then
+
+#### Scenario: A card in use while another one gets to its column
+
+- **GIVEN** a task that changed to «Trabajando» with its menu open, so its card has not moved, and another one that got to «Trabajando» after that change
+- **WHEN** the owner closes the menu
+- **THEN** its card goes to «Trabajando», below the other one
+
 #### Scenario: A turn that was seen
 
 - **GIVEN** a task in «En reposo», and another one in «Te esperan» with its turn finished

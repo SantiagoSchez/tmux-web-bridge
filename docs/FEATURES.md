@@ -1558,6 +1558,8 @@ En todas las columnas, arriba está la última tarjeta que llegó, tanto si es n
 
 Una tarjeta solo cambia de sitio cuando cambia de columna. Se queda donde está si su tarea pasa a otro estado de la misma columna, como un turno terminado cuya ventana deja de encontrarse, si el estado dura solo un momento o si su máquina deja de responder.
 
+Si varias tareas cambian de columna mientras tu móvil duerme, al despertar salen en el orden en que llegaron, como en un dispositivo que abre el tablero en ese momento. Una tarjeta que estabas usando, por ejemplo con su menú abierto, pasa a su columna al dejarla, por debajo de las que llegaron después que ella.
+
 La cola lanza las tareas en su propio orden, y cada tarjeta de «En cola» dice su puesto. Con dos tareas de «linux-box» en la cola, la tercera que añades sale arriba, con el tercer puesto, y la primera que se lanza sigue siendo la de abajo.
 
 ### El mismo orden en todos los dispositivos

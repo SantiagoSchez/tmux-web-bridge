@@ -606,11 +606,22 @@ export const cardTime = (t: BoardTask): CardTime => t.moved ?? { at: stageTime(t
 /** The column a task's card is shown in and its place there and, while its state asks for another column, which and since when (epoch ms). */
 export interface SettledColumn {
   column: BoardColumn;
-  /** The higher, the nearer the top. Fixed when the card gets to its column. */
+  /** The higher, the nearer the top. Fixed when the card gets to its column, or gets back to it unseen (landingPlace). */
   place: number;
   /** The latest time of the hub a later one has to beat to move it; missing when the card got here on screen and the hub has not said one yet. */
   hubAt?: number;
   next?: { column: BoardColumn; since: number };
+}
+
+/**
+ * The place of a card among those of the column it gets to: on top, but below the ones the hub says a
+ * later time for than for it. Only times of the hub are compared (design D18).
+ */
+function landingPlace(there: SettledColumn[], hubAt: number | undefined): number {
+  const later = there.filter((c) => hubAt !== undefined && (c.hubAt ?? 0) > hubAt);
+  const over = Math.min(...later.map((c) => c.place)); // Infinity with none
+  const under = Math.max(0, ...there.map((c) => c.place).filter((p) => p < over));
+  return later.length ? (under + over) / 2 : under + 1;
 }
 
 /**
@@ -622,9 +633,9 @@ export interface SettledColumn {
  * does not name is gone. `lookAt` is when a card that waits for its time moves, if nothing changes;
  * missing when none does.
  *
- * A new card takes the hub's time as its place, and one that moves goes above all the others,
- * whatever the clocks of the device and the hub say. From then on its place changes only when the hub
- * says a later time for that column than the last one heard: it went and came back unseen.
+ * A new card takes the hub's time as its place. One that moves, or that went and came back unseen
+ * (the hub says a later time for its column than the last one heard), lands as landingPlace says.
+ * Nothing else changes a place.
  */
 export function settleColumns(
   settled: ReadonlyMap<string, SettledColumn>,
@@ -634,7 +645,8 @@ export function settleColumns(
   times: ReadonlyMap<string, CardTime> = new Map(),
 ): { settled: Map<string, SettledColumn>; lookAt?: number } {
   const out = new Map<string, SettledColumn>();
-  const moving: { id: string; column: BoardColumn; since: number; hubAt?: number }[] = [];
+  // The cards that get a place in this look: those that move and those that went and came back.
+  const landing: { id: string; column: BoardColumn; since: number; hubAt?: number }[] = [];
   let lookAt: number | undefined;
   for (const [id, column] of now) {
     const was = settled.get(id);
@@ -646,24 +658,26 @@ export function settleColumns(
       continue;
     }
     if (was.column === column) {
-      const later = told !== undefined && was.hubAt !== undefined && told > was.hubAt && !inUse.has(id);
-      out.set(id, { column, place: later ? told : was.place, hubAt: told ?? was.hubAt });
+      const used = inUse.has(id);
+      if (!used && told !== undefined && was.hubAt !== undefined && told > was.hubAt) landing.push({ id, column, since: 0, hubAt: told });
+      // The later time a card in use has not taken still counts once it is left.
+      else out.set(id, { column, place: was.place, hubAt: used ? was.hubAt : (told ?? was.hubAt) });
       continue;
     }
     const since = was.next?.column === column ? was.next.since : at;
     // No state that passes takes a task to Done or out of it.
     const due = was.column === 'done' || column === 'done' ? since : since + SETTLE_MS;
     if (at >= due && !inUse.has(id)) {
-      moving.push({ id, column, since, hubAt: told });
+      landing.push({ id, column, since, hubAt: told });
       continue;
     }
     out.set(id, { ...was, next: { column, since } });
     if (due > at) lookAt = Math.min(lookAt ?? due, due);
   }
-  let top = Math.max(0, ...[...settled.values(), ...out.values()].map((c) => c.place));
-  // Those that move together land in the order they changed and, at once, in the hub's.
-  moving.sort((a, b) => a.since - b.since || (a.hubAt ?? 0) - (b.hubAt ?? 0) || a.id.localeCompare(b.id));
-  for (const { id, column, hubAt } of moving) out.set(id, { column, hubAt, place: ++top });
+  // In the order they changed and, at once, in the hub's. Those with a time of the hub end in its order
+  // whatever this one is.
+  landing.sort((a, b) => a.since - b.since || (a.hubAt ?? 0) - (b.hubAt ?? 0) || a.id.localeCompare(b.id));
+  for (const { id, column, hubAt } of landing) out.set(id, { column, hubAt, place: landingPlace([...out.values()].filter((c) => c.column === column), hubAt) });
   return lookAt === undefined ? { settled: out } : { settled: out, lookAt };
 }
 
