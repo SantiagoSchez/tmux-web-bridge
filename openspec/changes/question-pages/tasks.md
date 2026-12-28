@@ -113,7 +113,7 @@
 - [x] 9.2 Run `/ka:adversarial-review question-pages`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
 - [x] 9.3 Open the pull request with `/ka:commit --pr`
 - [x] 9.5 Verify the scope of group 16 with `/opsx:verify`, and update the standards and the changelog entry with `/ka:update-docs`
-- [ ] 9.6 Rewrite the pull request's description to the new scope
+- [x] 9.6 Rewrite the pull request's description to the new scope
 - [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
 ## 10. Update the feature catalogue
