@@ -143,6 +143,8 @@ class Typing {
     private readonly timing: Timing,
     /** Reads the menu being answered off a screen. */
     private readonly menu: (screen: string) => ChoicePrompt | null = (screen) => agent.parseChoices(screen),
+    /** The page being answered, for a refusal to name it. */
+    private readonly page?: number,
   ) {}
 
   /** The screen with its styles, which tell a placeholder from a text, and a label from a description. */
@@ -235,7 +237,7 @@ class Typing {
    */
   async write(prompt: ChoicePrompt, text: string, kept = false): Promise<void> {
     const content = await this.open(prompt);
-    if (content.text !== '' && !(kept && same(content, text))) throw new BoardError(DRAFT, 409);
+    if (content.text !== '' && !(kept && same(content, text))) throw new BoardError(DRAFT, 409, this.page);
     if (content.text === '') {
       await pasteIntoPane(this.exec, this.pane, text, { submit: false });
       await this.until(async () => (holds(await this.field(), text) ? true : null));
@@ -369,7 +371,7 @@ class PageRun {
   /** What types into the page of question `i`, whose options tell its menu. */
   private typing(i: number): Typing {
     const options = this.list.questions[i]?.options.length ?? 0;
-    return new Typing(this.exec, this.pane, this.agent, this.timing, (screen) => this.pages.read(screen, options)?.prompt ?? null);
+    return new Typing(this.exec, this.pane, this.agent, this.timing, (screen) => this.pages.read(screen, options)?.prompt ?? null, i);
   }
 
   /** The page of question `i`, once the screen shows it and it is as `ready` asks. */
@@ -402,7 +404,7 @@ class PageRun {
     if (field) {
       const row = page.rows[this.list.questions[i]!.options.length];
       const given = row?.marked ? row.label.replace(/^✓ /, '') : '';
-      if (field.text && !same(field, given) && !same(field, text)) throw new BoardError(DRAFT, 409);
+      if (field.text && !same(field, given) && !same(field, text)) throw new BoardError(DRAFT, 409, i);
       await typing.keys([close!]);
       await typing.until(async () => ((await typing.field()) ? null : true));
     } else if (page.prompt) await typing.leaveField(page.prompt);
@@ -456,7 +458,7 @@ class PageRun {
     const multiple = this.agent.multipleAnswer!;
     const written = page.rows[question.options.length];
     // Ticked in the window and not among the answers: where the tick cannot be taken off, it would go with them.
-    if (!text && written?.marked && !multiple.dropDraft) throw new BoardError(DRAFT, 409);
+    if (!text && written?.marked && !multiple.dropDraft) throw new BoardError(DRAFT, 409, i);
     let prompt = await typing.tick(page.prompt, options);
     if (text) {
       // Its text already in the row and unticked, where Enter would tick it and go no further.
@@ -477,7 +479,7 @@ class PageRun {
     const proposed = this.list.questions[i]!.default?.[0];
     let field = page.field!;
     if (field.text && !same(field, text)) {
-      if (!proposed || !same(field, proposed)) throw new BoardError(DRAFT, 409);
+      if (!proposed || !same(field, proposed)) throw new BoardError(DRAFT, 409, i);
       await typing.keys(keys.empty);
       field = (await this.sees(i, (now) => now.field?.text === '')).field!;
     }

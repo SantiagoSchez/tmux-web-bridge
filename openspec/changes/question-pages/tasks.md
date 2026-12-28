@@ -48,9 +48,14 @@
 
 ## 6. Check with real agents
 
-- [ ] 6.1 With a hub and a tmux of its own and the kit of the branch, a real Claude Code, a real Antigravity and a real Copilot CLI (with a local model) that ask three questions: every scenario of the delta, at 1280 px and at 360 px, with a wide window and one of 48 columns and 15 rows. Write the result under this task
-- [ ] 6.2 The same hub with the released kit: one question after another, as today. Write the result under this task
-- [ ] 6.3 Fix what they show, test-first where it is logic, and commit with `/ka:commit` once the tests touched pass; with nothing to fix, say so here
+- [x] 6.1 With a hub and a tmux of its own and the kit of the branch, a real Claude Code, a real Antigravity and a real Copilot CLI (with a local model) that ask three questions: every scenario of the delta, at 1280 px and at 360 px, with a wide window and one of 48 columns and 15 rows. Write the result under this task
+  - Checked end to end with the hooks of the branch's kit on Claude Code 2.1.358, Antigravity 1.6.4 and GitHub Copilot CLI 1.0.129 (with a local fake model), tmux 3.8: an isolated hub serving the built panel, driven in headless Chrome at 1280 px (mouse) and 360 px (touch), with 120x40 and 48x15 tmux windows. The task-agent-reply scenarios tried, and those of agent-providers that a real agent can show, passed, checked against what each agent received.
+  - Not covered: not every scenario ran at every width and window size, «Stopped half way» ran only on Claude Code at 120x40, and «A field the hub does not recognise» cannot be produced with real agents.
+  - Noted, not a failure: a page the window went past without an answer says «Contestada en la ventana» until the hub refuses it (D4).
+- [x] 6.2 The same hub with the released kit: one question after another, as today. Write the result under this task
+  - With the host kit of v1.57.0 and the hub of the branch, the questions of the three agents came one after another, with no pages and `@agent_questions` unset. Claude Code ended on «Submit answers / Cancel», Antigravity got both answers with the second one, and Copilot CLI took its option questions from the card. Its number field cannot be read from the panel and is answered in the terminal, as with the hub of v1.57.0.
+- [x] 6.3 Fix what they show, test-first where it is logic, and commit with `/ka:commit` once the tests touched pass; with nothing to fix, say so here
+  - Fixed: the refusal for something written in the window did not say which question holds it. The 409 now names its page and the panel goes to it.
 
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

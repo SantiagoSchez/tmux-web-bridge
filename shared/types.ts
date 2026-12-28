@@ -1228,7 +1228,7 @@ export interface TaskPageAnswer {
 
 /**
  * POST /api/tasks/:id/answers: every question asked at once, answered together. A 409 names in `page`
- * (from 0) the one with no answer in the window that the request gave none for.
+ * (from 0) the one it is about: with no answer in the window nor in the request, or with something else written there.
  */
 export interface TaskAnswersRequest {
   /** As in TaskAnswerRequest. */

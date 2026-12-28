@@ -1359,6 +1359,7 @@ async function answerAll(pane: PaneInfo, list: string, screen: string, steps: [s
   return { log: tmux.log, refused };
 }
 
+const draftOn = (page: number) => `${DRAFT} (${page})`;
 const noAnswer = (page: number) => `409 La pregunta ${page + 1} no tiene respuesta en la ventana (${page})`;
 /** A capture of Copilot without its styles, which tell nothing there, to move its cursor and marks in it. */
 const bare = (name: string) => capture(name, 'copilot').replace(/\x1b\[[0-9;:]*m/g, '');
@@ -1416,7 +1417,19 @@ test('the number Copilot proposes is emptied for another one, which it may hold 
 
 test('another text written in a box of Copilot stops them, and stays there', async () => {
   const other = await answerAll(COPILOT, COPIES, BASE_FIRST, [['keys Enter', PROPOSED.replace('❯ 2', '❯ 7')]], [{ options: ['1'] }, { text: '3' }]);
-  assert.deepEqual(other, { log: ['keys Enter'], refused: DRAFT });
+  assert.deepEqual(other, { log: ['keys Enter'], refused: draftOn(1) });
+});
+
+test('what is written in the window and not sent from the board names its page', async () => {
+  // In the row of another answer, whose field opens with it.
+  const open = bare('pages-other-typing').replace('✓ SQLite', '  SQLite');
+  const other = await answerAll(COPILOT, TWO, BASE_FIRST, [['keys Down Down', open]], [{ text: 'Oracle' }, { options: ['1'] }]);
+  assert.deepEqual(other, { log: ['keys Down Down'], refused: draftOn(0) });
+  // Given with the options of the second page, where Antigravity does not let it be taken off.
+  const given = capture('pages-multi-given-text', 'agy');
+  const steps: [string, string][] = [['keys Left', capture('pages-first', 'agy')], ['keys 1', given]];
+  const multi = await answerAll(AGY, AGY_LIST, given, steps, [{ options: ['1'] }, { options: ['1'] }, { options: ['1'] }]);
+  assert.deepEqual(multi, { log: ['keys Left', 'keys 1'], refused: draftOn(1) });
 });
 
 const NAMED = published([{ header: 'Nombre', text: '¿Cómo se llama?', options: [], multiple: false }, PLACE]);
@@ -1464,7 +1477,7 @@ test('the open field of agy is closed before anything else, when closing it lose
   // Written there and not given: Escape would discard it.
   const unsent = AGY_FIELD.replace(/(Your answer:[^\n]*\n[^\n]*?)MariaDB/, '$1otra cosa');
   assert.notEqual(unsent, AGY_FIELD);
-  assert.deepEqual(await answerAll(AGY, AGY_TWO, unsent, [], [{ text: 'MariaDB' }, { options: ['1'] }]), { log: [], refused: DRAFT });
+  assert.deepEqual(await answerAll(AGY, AGY_TWO, unsent, [], [{ text: 'MariaDB' }, { options: ['1'] }]), { log: [], refused: draftOn(0) });
 });
 
 test('a next page that never shows stops them, with nothing else typed', async () => {

@@ -115,15 +115,15 @@ interface Sent {
   fingerprint?: string;
   /** The list whose pages are sent. */
   list?: string;
-  /** The hub names a page with no answer. */
-  unanswered?: (page: number) => void;
+  /** The hub refuses them for what one page has, or lacks, in the window. */
+  refusedAt?: (page: number) => void;
 }
 
 /**
  * Sends to the agent of one of a task's panes, one thing at a time for the box of `kept`, so a
  * second press sends nothing. `taken` runs when the hub took it, before the task leaves who waits.
  */
-async function send(id: string, { kept, from, path, body, taken, fingerprint, list, unanswered }: Sent): Promise<void> {
+async function send(id: string, { kept, from, path, body, taken, fingerprint, list, refusedAt }: Sent): Promise<void> {
   const key = paneKey(id, kept);
   if (sending.peek().has(key)) return;
   // The task waits for what the pane its card speaks for shows: what another one takes changes nothing of that.
@@ -138,7 +138,7 @@ async function send(id: string, { kept, from, path, body, taken, fingerprint, li
   } catch (err) {
     const { status, message, data } = err as Error & { status?: number; data?: { page?: number } };
     if (status === 404) return toast(message, 'error');
-    if (data?.page !== undefined) unanswered?.(data.page);
+    if (data?.page !== undefined) refusedAt?.(data.page);
     // Answers given half way are seen in the window.
     const error: ReplyError = { from, message: status ? message : 'El hub no responde: no se sabe si ha llegado', window: status === 502 || !!list };
     replyErrors.value = { ...replyErrors.peek(), [key]: error };
@@ -182,9 +182,9 @@ export function answerPages(id: string, pane: string, pages: TaskQuestionPages):
     const unsent = Object.entries(held).flatMap(([i, page]) => (page?.text.trim() && !answers[Number(i)]?.text ? [[i, { options: [], text: page.text, writing: false }]] : []));
     editPages(id, pane, list, () => ({ answers: Object.fromEntries(unsent) }));
   };
-  const unanswered = (page: number) => editPages(id, pane, list, (p) => ({ ...p, page }));
+  const refusedAt = (page: number) => editPages(id, pane, list, (p) => ({ ...p, page }));
   const body: TaskAnswersRequest = { pane, fingerprint: list, answers };
-  void send(id, { kept: pane, from: 'answer', path: `/api/tasks/${id}/answers`, body, taken, fingerprint: list, list, unanswered });
+  void send(id, { kept: pane, from: 'answer', path: `/api/tasks/${id}/answers`, body, taken, fingerprint: list, list, refusedAt });
 }
 
 /**

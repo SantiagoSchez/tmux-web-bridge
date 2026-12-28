@@ -162,7 +162,7 @@ The answers marked and the texts written in the pages SHALL stay while the panel
 
 - **GIVEN** three pages of Copilot CLI answered on the card, the second one a text, in whose field the owner has written another text in the terminal
 - **WHEN** the owner presses «Enviar»
-- **THEN** nothing is confirmed, the text of the window stays, and the panel says that there is something written there
+- **THEN** nothing is confirmed, the text of the window stays, and the panel shows the second page and says that there is something written there
 
 #### Scenario: Other questions
 
