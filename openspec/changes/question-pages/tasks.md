@@ -95,18 +95,18 @@
 - [x] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts
 - [x] 9.2 Run `/ka:adversarial-review question-pages`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
 - [x] 9.3 Open the pull request with `/ka:commit --pr`
-- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [x] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
 ## 10. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 10.1 Run `/ka:update-features question-pages` and verify `ka features-check --strict` exits 0
-- [ ] 10.2 Run the test commands of `server` and `host-kit` and commit with `/ka:commit` once they pass
+- [x] 10.1 Run `/ka:update-features question-pages` and verify `ka features-check --strict` exits 0
+- [x] 10.2 Run the test commands of `server` and `host-kit` and commit with `/ka:commit` once they pass
 
 ## 11. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 11.1 The project has no E2E suite; this step does not apply
+- [x] 11.1 The project has no E2E suite; this step does not apply
 
 ## 12. Human review
 <!-- ka-step: 9 -->

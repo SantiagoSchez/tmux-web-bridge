@@ -1730,17 +1730,17 @@ Mientras el agente de una tarea de Doing te pregunta algo o te pide un permiso, 
 ### Contestar con un toque
 <!-- capability: task-agent-reply; requirement: a-question-with-one-answer-takes-an-option-with-one-press -->
 
-En una pregunta de una sola respuesta, o en un permiso, basta con pulsar una opción: el agente la recibe como si la hubieras elegido en el terminal y sigue. Funciona con Claude Code, Antigravity y Copilot CLI, también en los menús que se manejan con las flechas. Si rechazas un permiso, la orden no se ejecuta. Mientras se da la respuesta, las opciones quedan desactivadas. Si el panel está en el modo de copia de tmux, no se teclea nada y el panel dice que la ventana no lo admite en ese momento.
+En una pregunta de una sola respuesta que sale sin páginas, o en un permiso, basta con pulsar una opción: el agente la recibe como si la hubieras elegido en el terminal y sigue. Funciona con Claude Code, Antigravity y Copilot CLI, también en los menús que se manejan con las flechas. Si rechazas un permiso, la orden no se ejecuta. Mientras se da la respuesta, las opciones quedan desactivadas. Si el panel está en el modo de copia de tmux, no se teclea nada y el panel dice que la ventana no lo admite en ese momento.
 
 ### Preguntas con varias respuestas
 <!-- capability: task-agent-reply; requirement: a-question-with-several-answers-is-sent-with-a-button -->
 
-Una pregunta que admite varias respuestas enseña sus opciones como casillas, marcadas igual que en el terminal, y un botón «Enviar», que no se puede pulsar si no hay nada marcado ni escrito. El agente recibe exactamente las opciones marcadas al pulsar «Enviar»: si en el terminal estaba marcada la segunda y en la tarjeta la quitas y marcas la primera, recibe solo la primera.
+Una pregunta que admite varias respuestas enseña sus opciones como casillas. Si sale sin páginas, están marcadas igual que en el terminal, sobre un botón «Enviar» que no se puede pulsar si no hay nada marcado ni escrito. El agente recibe exactamente las opciones marcadas al pulsar «Enviar»: si en el terminal estaba marcada la segunda y en la tarjeta la quitas y marcas la primera, recibe solo la primera.
 
 ### Contestar con tus palabras
 <!-- capability: task-agent-reply; requirement: a-question-takes-a-free-answer -->
 
-Cuando la pregunta del agente tiene un campo para responder con tus palabras, la tarjeta y el detalle ofrecen «Otra respuesta…», que abre un cuadro de texto con «Responder» y «Cancelar». El texto llega entero, sin los espacios sobrantes de alrededor y con sus saltos de línea, o con espacios en su lugar si el campo del agente no los admite. En una pregunta con varias respuestas se puede mandar junto con las opciones marcadas.
+Cuando la pregunta del agente tiene un campo para responder con tus palabras, la tarjeta y el detalle ofrecen «Otra respuesta…», que abre un cuadro de texto con «Cancelar» y, si la pregunta sale sin páginas, «Responder»; en una página, el texto se manda con el «Enviar» de todas. El texto llega entero, sin los espacios sobrantes de alrededor y con sus saltos de línea, o con espacios en su lugar si el campo del agente no los admite. En una pregunta con varias respuestas se puede mandar junto con las opciones marcadas.
 
 Un permiso solo ofrece sus opciones. Tampoco hay «Otra respuesta…» si el servidor central no reconoce el campo de la pregunta, por ejemplo en una versión nueva del agente: quedan las opciones y «Ver ventana».
 
@@ -1756,10 +1756,72 @@ Con una respuesta escrita, comprueba la pantalla en cada paso y solo la envía c
 
 Mientras el servidor central da una respuesta o un texto a un agente, rechaza cualquier otro para ese agente y dice que ya hay uno en camino. Otro agente de la misma ventana sí puede recibir el suyo mientras tanto. Si contestas la misma pregunta casi a la vez en el móvil y en el ordenador, el agente recibe una sola respuesta y el otro dispositivo te explica por qué no se ha dado la suya.
 
-### Varias preguntas seguidas
-<!-- capability: task-agent-reply; requirement: several-questions-in-a-row-are-answered-one-by-one -->
+### Varias preguntas a la vez, en páginas
+<!-- capability: task-agent-reply; requirement: several-questions-asked-at-once-show-as-pages -->
 
-Si el agente hace varias preguntas de una vez, la tarea enseña la que el agente tiene en pantalla y, al contestarla, la siguiente. Si al final pide confirmarlas todas, como Claude Code, la tarea enseña también ese paso, con las opciones de enviar las respuestas o cancelar. Un agente sin ese paso, como Antigravity, las recibe todas al contestar la última.
+Cuando el agente de una tarea hace varias preguntas a la vez, la tarjeta y el detalle las enseñan todas como páginas, con una a la vista: su número y cuántas son («2/3»), su nombre si el agente le da uno («1/2 · Base») y una flecha a la anterior y otra a la siguiente. Puedes leerlas todas antes de contestar ninguna, sin que se teclee nada en la ventana. La primera a la vista es la primera sin respuesta, y lo que el agente dice de todas ellas, como «¿Cómo montamos el informe?», sale encima de cada página.
+
+Funciona con Claude Code, Antigravity y Copilot CLI. Una pregunta sola sigue sin páginas y se contesta con un toque.
+
+### Cambiar una respuesta antes de enviarlas
+<!-- capability: task-agent-reply; requirement: the-answer-of-a-page-can-be-changed-until-all-are-sent -->
+
+En una página de una sola respuesta, pulsar una opción la marca y pasa a la siguiente página sin respuesta, si queda alguna. En la ventana no se teclea nada: hasta que pulsas «Enviar», puedes volver a cualquier página y cambiar lo que contestaste.
+
+Un texto tuyo también es la respuesta de su página. Si la página admite una sola respuesta, sustituye a la opción marcada: con «PostgreSQL» marcada, escribir «MariaDB» en «Otra respuesta…» la desmarca. Si admite varias, se suma a las opciones que marques, y la página sigue a la vista mientras eliges.
+
+### Páginas de texto y respuestas propuestas
+<!-- capability: task-agent-reply; requirement: a-page-starts-with-its-text-box-or-with-what-the-agent-proposes -->
+
+Una página sin opciones, como la que pide el nombre de un informe, enseña directamente su cuadro de texto. Si el agente propone una respuesta, como hace Copilot CLI, su página ya sale contestada con ella y la primera a la vista es la siguiente sin respuesta; puedes volver y marcar otra. Lo que ya se haya contestado en la ventana cuenta más que la propuesta.
+
+### Un solo «Enviar» para todas las páginas
+<!-- capability: task-agent-reply; requirement: the-answers-of-the-pages-are-sent-together -->
+
+Las páginas tienen un único «Enviar», que da al agente la respuesta de cada una y las confirma, sin nada más que pulsar: el paso con el que Claude Code pide confirmarlas no llega a salir en la tarjeta. Mientras falte alguna respuesta, el botón está desactivado y la tarjeta dice cuántas quedan («Falta 1 pregunta»). Mientras se dan las respuestas, las páginas quedan desactivadas.
+
+Cada pregunta recibe la suya aunque en la ventana hayas ido a otra con las flechas. Vale igual para opciones, textos y números: si Copilot CLI proponía 2 copias y escribes «3», recibe «3».
+
+### Lo que contestas en la ventana también cuenta
+<!-- capability: task-agent-reply; requirement: what-is-answered-in-the-window-counts -->
+
+Puedes contestar unas preguntas en el terminal y otras en el tablero. Las páginas anteriores a la que enseña la ventana cuentan como contestadas allí: dicen «Contestada en la ventana», no retienen «Enviar» y el agente conserva la respuesta que tiene, salvo que des otra en el tablero. Las posteriores cuentan como pendientes, también si las habías contestado en el terminal y luego volviste atrás. Si las contestaste todas en el terminal y solo falta confirmarlas, «Enviar» las confirma.
+
+Si en la ventana pasaste de largo una pregunta sin contestarla, nunca se confirma sin respuesta: al pulsar «Enviar», el agente no sigue, y la tarjeta enseña esa página y dice que no tiene respuesta.
+
+### Lo marcado en la ventana sale marcado en su página
+<!-- capability: task-agent-reply; requirement: the-page-the-window-shows-starts-with-the-options-marked-there -->
+
+La página de la pregunta que enseña la ventana empieza con las opciones que estén marcadas allí, por delante de las que proponga el agente, siempre que se vean en su pantalla y no las acompañe un texto. Si en el terminal marcaste «Correo» sin enviarlo, en la tarjeta sale marcada y puedes quitarla antes de pulsar «Enviar».
+
+### Una marca en el nombre de una opción no es una respuesta
+<!-- capability: task-agent-reply; requirement: a-mark-an-option-carries-in-its-own-name-is-no-answer -->
+
+Si el agente llama a una opción «✔ PostgreSQL», con una marca como la que él mismo pone junto a una respuesta, la opción solo cuenta como marcada cuando el agente la marca de verdad. Mientras tanto, su página sale sin respuesta, y «Enviar» no la da por contestada aunque en la ventana hayas pasado de largo.
+
+### «Otra respuesta…» en las páginas
+<!-- capability: task-agent-reply; requirement: a-page-offers-a-free-answer-when-its-field-is-recognised -->
+
+Una página con opciones ofrece también «Otra respuesta…». Si la ventana enseña una pregunta con opciones cuyo campo el servidor central no reconoce, por ejemplo en una versión nueva del agente, ninguna página con opciones la ofrece: quedan las opciones y «Ver ventana».
+
+Si eso se descubre al enviar, al llegar a una página que lleva un texto, no se confirma nada ni se teclea en esa pregunta: la tarjeta enseña la página, con tu texto a la vista, y dice que no admite texto.
+
+### Las respuestas se conservan hasta que el agente las recibe
+<!-- capability: task-agent-reply; requirement: the-answers-of-the-pages-stay-until-the-agent-takes-them -->
+
+Lo que marcas y escribes en las páginas se conserva mientras el panel esté abierto, aunque abras otra ventana y vuelvas al tablero, con la misma página a la vista. Vale solo para esas preguntas: las siguientes empiezan sin respuestas, aunque sean las mismas. Si contestas en el terminal unas preguntas para las que habías escrito un texto en el tablero, el texto queda como «Tu respuesta sin enviar», para copiarlo, enviarlo o descartarlo.
+
+Si el servidor central no puede darlas todas, por ejemplo porque el agente tarda en enseñar la pregunta siguiente, no confirma ninguna, el panel lo dice y ofrece la ventana, y las páginas conservan sus respuestas. Al pulsar «Enviar» otra vez, el agente recibe las de las páginas, con los textos enteros aunque sean más largos de lo que enseña su campo.
+
+### Un texto de la ventana solo se cambia allí
+<!-- capability: task-agent-reply; requirement: a-text-of-the-window-is-only-changed-there -->
+
+Si la ventana ya tiene un texto como respuesta de una página o a medias en su campo, lo haya escrito quien lo haya escrito, el tablero no lo sustituye por otro. Al pulsar «Enviar» con un texto distinto en esa página, no se confirma nada: el panel enseña la página, dice que hay algo escrito en la ventana y la ofrece para cambiarlo allí. Pasa también si el agente recibió «MariaDB» en un envío que se quedó a medias y después escribes «Oracle». La excepción es el texto que propone el propio agente, que sí se cambia desde el tablero.
+
+### Varias preguntas, de una en una
+<!-- capability: task-agent-reply; requirement: questions-the-hub-cannot-list-are-answered-one-by-one -->
+
+Si la máquina no dice qué preguntas hace el agente a la vez, porque su kit es anterior a las páginas o porque son demasiado largas, o si la pantalla del agente no enseña ninguna de ellas, la tarea no tiene páginas: enseña la que el agente tiene en pantalla y, al contestarla, la siguiente. Si al final pide confirmarlas todas, como Claude Code, la tarea enseña también ese paso, con las opciones de enviar las respuestas o cancelar. Un agente sin ese paso, como Antigravity, las recibe todas al contestar la última.
 
 ### Una pregunta se lee entera aunque su ventana sea baja
 <!-- capability: task-agent-reply; requirement: a-question-is-read-whole-whatever-the-height-of-its-window -->
@@ -4325,6 +4387,13 @@ El kit publica en tmux, con nombres de agente y no de Claude, la conversación, 
 <!-- capability: agent-providers; requirement: the-kit-publishes-agy-s-account-and-quota -->
 
 Cada vez que pinta su status line, el `agy` de un panel dice al kit con qué cuenta de Google trabaja y cuánto le queda de sus cuatro límites. El kit publica el email en el panel (`@agent_account`) y, en una opción de toda la máquina (`@agent_quota`), una entrada por email con sus cuatro límites, la hora a la que se reinicia cada uno, el plan que dice `agy` y la hora de la lectura. Si en la misma máquina trabajan `agy` con dos cuentas, quedan las entradas de las dos; la de un email que no vuelve a leerse se guarda una semana. El servidor central solo lee esas entradas de las máquinas con un kit que ya trae las cuentas de Gemini: de una máquina con un kit anterior no lee nada, y las filas de Gemini siguen con las lecturas del propio servidor central.
+
+### Las preguntas que un agente hace a la vez
+<!-- capability: agent-providers; requirement: the-kit-publishes-the-questions-asked-at-once -->
+
+Mientras un agente espera la respuesta a varias preguntas hechas a la vez, el kit las guarda en su panel de tmux (`@agent_questions`): cuándo las hizo y, en orden, el texto de cada una, su nombre si lo tiene, sus opciones, si admite varias respuestas y la respuesta que propone el agente, junto con lo que dice de todas ellas. De ahí salen las páginas de la tarjeta de una tarea. Funciona con Claude Code, Antigravity, que no pone nombre a sus preguntas, y Copilot CLI, que puede proponer respuestas y cuyo aviso sigue diciendo lo mismo que con una sola pregunta.
+
+El kit las quita cuando el agente sigue, termina o sale del panel. No guarda nada si la pregunta es una sola o si todas juntas son demasiado largas para tmux: el estado del panel y su aviso son entonces los de cualquier pregunta.
 
 ### Actualizar el kit con los agentes en marcha
 <!-- capability: agent-providers; requirement: updating-the-kit-keeps-the-agents-that-are-running -->
