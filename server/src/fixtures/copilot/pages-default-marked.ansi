@@ -1,0 +1,40 @@
+ [1m[97m[44m[Current][0m  Sessions  [2m Issues [0m →
+
+                                               ┃
+ [32m●[39m [1mAsked user [0m¿Cómo montamos el inform… 1m 16s ┃
+   │ Base: MariaDB                             ┃
+   │ Extras: Correo, y PDF                     ┃
+   │ Nombre: Informe anual de ventas del       ┃
+   │ segundo semestre con anexos               [37m┃
+[39m   │ Copias: 3                                 [37m┃
+[39m   └ Sitio: Nube                               [37m┃
+[39m                                               [37m┃
+[39m RESULTADO User responded: base=MariaDB,       [37m┃
+[39m extras=Correo, y PDF, nombre=Informe anual de [37m┃
+[39m ventas del segundo semestre con anexos,       [37m┃
+[39m copias=3, sitio=Nube                          [37m┃
+[39m                                               [37m┃
+[39m ❯ pregunta                              12:06 [37m┃
+[39m                                               [37m┃
+[39m ○ [1mAsking user [0mDatos del informe            6s [37m┃
+[39m                                               [37m┃
+[39m────────────────────────────────────────────────
+ [1mCopilot needs information.[0m                     
+ Datos del informe                      
+
+ [1m[97m[44m[Base][0m  Avisar   Extras                
+
+ [1mBase:
+[0m ¿Qué base de datos quieres que use el servicio
+ de informes que vamos a montar esta semana?
+   PostgreSQL con réplica de lectura en otra
+ máquina distinta
+ [36m✓ SQLite
+[39m [1m[36m❯ Other (type your answer below)[0m              
+
+ [1m↑/↓[0m select · [1menter[0m accept · [1mtab[0m next · [1mctrl+d
+[0m decline · [1mesc[0m cancel                           
+────────────────────────────────────────────────
+[2m────────────────────────────────────────────────
+[0m❯ Type your answer...
+[2m────────────────────────────────────────────────

@@ -124,6 +124,8 @@ export interface AgentProvider {
   /** Absent: the panel offers no answer in one's own words for it. */
   freeAnswer?: FreeAnswer;
   multipleAnswer?: MultipleAnswer;
+  /** Absent: several questions asked at once are offered one at a time, as each shows. */
+  pages?: AgentPages;
   /** It takes files dropped or uploaded into its pane (the 📎). */
   attach: boolean;
   /** The ranges of a terminal line that stand for images it holds (the panel opens them), each with the query that finds them: none for a line that shows none. */
@@ -172,6 +174,52 @@ export interface MultipleAnswer {
   submit(prompt: ChoicePrompt): KeyStep[];
   /** The keys that keep what is left written in the field out of the answer, where it would go with it. */
   dropDraft?(prompt: ChoicePrompt): string[];
+}
+
+/** A page of the questions an agent asks at once, as its screen shows it. */
+export interface PageScreen {
+  /** Its name, where the screen says which page it shows. */
+  name?: string;
+  /** The rows over its options, or over its text box: the question ends them. */
+  above: string[];
+  /** Its menu, with the row to answer in as `freeRow`, or null for a page with no options. */
+  prompt: ChoicePrompt | null;
+  /** The rows of its menu that are of the question, the one to answer in included, and whether each shows the mark of an answer. */
+  rows: { label: string; marked: boolean }[];
+  /** Its row to answer in is there and reads as the agent's: a text for this page can be written in it. */
+  writeIn?: boolean;
+  /** The text box of a page with no options. */
+  field?: FieldContent;
+}
+
+/** How the questions an agent asks at once are gone through. */
+export interface AgentPages {
+  /** The `send-keys` arguments that show the page before, and the one after. */
+  back: string;
+  forward: string;
+  /** Its screen names the page it shows, which has to be that of the question. */
+  named?: boolean;
+  /**
+   * The page on a screen read with `capture-pane -p -e -J`, taken for one of a question with these
+   * `options`, or null. Only what they say tells the agent's mark beside one from a mark in its name.
+   */
+  read(screen: string, options: readonly string[]): PageScreen | null;
+  /**
+   * The key that closes an open field with no answer, discarding what was written and not given with
+   * Enter: page keys do not work inside it. Absent: they do, or `leaveField` takes the cursor off it.
+   */
+  closeField?: string;
+  /** Which questions are answered, on the step that confirms them all, or null when the screen is not that step. */
+  confirm?(screen: string, questions: { header?: string; text: string }[]): boolean[] | null;
+  /** The mark of an answer does not show under the cursor. */
+  hidesCursorMark?: boolean;
+  /** A page with no options: the keys that empty its box, and those that give what it holds. */
+  text?: { empty: string[]; submit: string[] };
+  /**
+   * With no step that confirms them: the keys that send the others from a last page with no answer,
+   * in none and with its field closed, or null where no key gives nothing there.
+   */
+  skip?(page: PageScreen, multiple: boolean): string[] | null;
 }
 
 /** Every agent the panel knows, Claude Code first. */

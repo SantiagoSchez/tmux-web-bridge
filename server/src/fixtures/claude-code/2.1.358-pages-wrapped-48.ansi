@@ -1,0 +1,40 @@
+[38;2;255;255;255m● [39mTus respuestas:
+
+  1. [1mBase de datos: [0mSQLite.
+  2. [1mExtras: [0mCorreo.
+  3. [1mDónde se aloja: [0m«En mi casa». No es ninguna
+     de las opciones que ofrecí (Nube o Local), 
+     así que lo has escrito tú. Lo tomo como    
+     alojamiento local, pero dime si lo quieres
+     de otra forma.                         
+
+  No he tocado nada más.                        
+
+[38;2;168;168;168m✻ Crunched for 6s · done 12:00[39m                  
+
+[38;2;168;168;168m[48;2;50;50;50m❯ [38;2;255;255;255mVuelve a usar AskUserQuestion una sola vez, [39m  
+  [38;2;255;255;255mcon estas dos preguntas a la vez: 1) header [39m  
+  [38;2;255;255;255mBase, question exacta «¿Qué base de datos [39m    
+  [38;2;255;255;255mquieres que use el servicio de informes que [39m  
+  [38;2;255;255;255mvamos a montar esta semana?», opciones [39m       
+  [38;2;255;255;255m«PostgreSQL con réplica de lectura en otra [39m   
+  [38;2;255;255;255mmáquina distinta» y «SQLite»; 2) header [39m      
+  [38;2;255;255;255mSitio, «¿Dónde se aloja?», opciones Nube y [39m   
+  [38;2;255;255;255mLocal.[39m                                        
+
+[38;2;168;168;168m[49m● [39mWorking [38;2;168;168;168m· 9s[39m…                                 
+
+────────────────────────────────────────────────
+  [1mAsk [7m Base [0m  Sitio   Submit                    
+
+  [2m│ [0m¿Qué base de datos quieres que use el       
+  [2m│ [0mservicio de informes que vamos a montar     
+  [2m│ [0mesta semana?
+  [38;2;177;185;249m❯ [38;2;168;168;168m1. [38;2;177;185;249mPostgreSQL con réplica de lectura en[39m  
+[38;2;177;185;249m       otra máquina distinta[39m               
+[38;2;168;168;168m     [39m  [38;2;168;168;168mLectura separada[39m                     
+    [38;2;168;168;168m2. [39mSQLite
+       [38;2;168;168;168mFichero local[39m                            
+    [38;2;168;168;168m3. Type something else
+
+[39m  [38;2;168;168;168menter to select[38;2;255;193;7m [38;2;168;168;168m· esc to cancel[39m

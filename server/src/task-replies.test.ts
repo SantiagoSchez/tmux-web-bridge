@@ -22,11 +22,20 @@ function findTmux(): string | null {
 }
 
 const realTmux = findTmux();
+/** The questions of fake-claude's `pages`. */
+const PAGES = [
+  { header: 'Base', text: '¿Qué base de datos?', options: ['PostgreSQL', 'SQLite'], multiple: false },
+  { header: 'Frutas', text: '¿Qué frutas te gustan?', options: ['Manzana', 'Plátano', 'Fresa'], multiple: true },
+  { header: 'Sitio', text: '¿Dónde se aloja?', options: ['Nube', 'Local'], multiple: false },
+];
+/** Questions as the kit publishes them: one line of JSON in ASCII. */
+const published = (questions: unknown[]) =>
+  JSON.stringify({ at: 1767225600, questions }).replace(/[^\x00-\x7e]/g, (c) => `${String.fromCharCode(92)}u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
 const skip = !realTmux && 'no tmux';
 const AGENT = fileURLToPath(new URL('./fixtures/fake-claude.mjs', import.meta.url));
 
 interface Pane {
-  mode: 'single' | 'multi' | 'box' | 'low';
+  mode: 'single' | 'multi' | 'box' | 'low' | 'pages';
   /** The height of its window, when not 30 rows. */
   rows?: number;
   /** The kit's state icon. */
@@ -48,6 +57,11 @@ interface Pane {
 const PANES = {
   option: { mode: 'single', icon: '🙋' },
   free: { mode: 'single', icon: '🙋' },
+  // Several questions at once, which the kit publishes in the pane's option.
+  paged: { mode: 'pages', icon: '🙋' },
+  halfway: { mode: 'pages', icon: '🙋' },
+  taken: { mode: 'pages', icon: '🙋', extra: '1500' },
+  wordy: { mode: 'pages', icon: '🙋' },
   several: { mode: 'multi', icon: '🙋' },
   changed: { mode: 'single', icon: '🙋' },
   slow: { mode: 'single', icon: '🙋', extra: '1500' },
@@ -134,6 +148,9 @@ before(async () => {
     tmux('set-option', '-wu', '-t', id, 'window-size');
     paneIds[name] = id;
     tmux('set-option', '-p', '-t', id, '@pane_icon', pane.icon);
+    if (pane.mode === 'pages') tmux('set-option', '-p', '-t', id, '@agent_questions', published(PAGES));
+    // Another question's list, left in the pane: it is not what its screen shows.
+    if (name === 'changed') tmux('set-option', '-p', '-t', id, '@agent_questions', published([{ ...PAGES[0], text: '¿Qué motor?' }, PAGES[2]]));
     if (pane.split) {
       const split = name as keyof typeof asides;
       const beside = pane.beside ?? { mode: 'box', icon: '🤖' };
@@ -196,6 +213,9 @@ async function request(path: string, body?: unknown, headers: Record<string, str
 const withPane = (id: string, body: object) => ({ pane: paneIds[id as Name] ?? paneIds.idle, ...body });
 const answer = (id: string, body: object) => request(`/api/tasks/${id}/answer`, withPane(id, body));
 const message = (id: string, body: object) => request(`/api/tasks/${id}/message`, withPane(id, body));
+const answerAll = (id: string, body: object) => request(`/api/tasks/${id}/answers`, withPane(id, body));
+/** A key the owner presses in the window. */
+const press = (name: Name, key: string) => tmux('send-keys', '-t', paneIds[name], key);
 /** The same for a session, whose pane is one of its window's. */
 const toSession = (to: 'answer' | 'message', name: string, pane: string, body: object) => request(`/api/tasks/${sessions[name]}/${to}`, { pane, ...body });
 const read = async () => (await request('/api/tasks/questions')).body as TaskQuestionsResponse;
@@ -212,7 +232,7 @@ test('the questions of the tasks that wait are read, one capture for the devices
   const [first, second] = await Promise.all([questions(), questions()]);
   // `own`, `both` and `mixed` have no task and `restarted` one of another server: their windows have a
   // session, whose every agent that waits is read. A launched task's window is read in its own pane only.
-  const tasks: Name[] = ['changed', 'free', 'low', 'option', 'scrolled', 'several', 'slow', 'two'];
+  const tasks: Name[] = ['changed', 'free', 'halfway', 'low', 'option', 'paged', 'scrolled', 'several', 'slow', 'taken', 'two', 'wordy'];
   const written: Name[] = ['own', 'restarted', 'both', 'mixed'];
   assert.deepEqual(Object.keys(first).sort(), [...tasks, ...written].map((name) => key(name)).concat(asideKey('both')).sort());
   assert.deepEqual(second, first);
@@ -224,6 +244,93 @@ test('the questions of the tasks that wait are read, one capture for the devices
   // One reading for both: the pane as it is, once more right before the resize, and with its window tall.
   assert.deepEqual([captures('option'), resizes('option')], [3, [200, 30]]);
   assert.deepEqual([captures('working'), captures('idle'), captures('draft'), captures('done')], [0, 0, 0, 0]);
+});
+
+test('several questions asked at once are read as pages, with one capture of their pane and nothing typed', { skip }, async () => {
+  writeFileSync(calls, '');
+  const found = await questions();
+  const { pages, ...asked } = found[key('paged')]!;
+  assert.deepEqual([asked.kind, asked.text], ['question', '¿Qué base de datos?']);
+  assert.deepEqual({ ...pages!, fingerprint: '' }, {
+    fingerprint: '',
+    at: 0,
+    pages: PAGES.map(({ options, ...page }) => ({ ...page, options: options.map((label, i) => ({ key: String(i + 1), label })), freeText: true })),
+  });
+  // The list of a pane that shows another question gives nothing.
+  assert.equal(found[key('changed')]?.pages, undefined);
+  assert.deepEqual(typed(), []);
+});
+
+test('the pages are answered together from whichever the window shows, those answered there left as they are', { skip }, async () => {
+  const fingerprint = (await question('paged')).pages!.fingerprint;
+  // The owner answers the last question in the window, which leaves it on the step that confirms them.
+  press('paged', 'Right');
+  press('paged', 'Right');
+  press('paged', '1');
+  await until(() => screen('paged').includes('Submit answers'), 'the step that confirms them never showed');
+  const sent = await answerAll('paged', { fingerprint, answers: [{ options: ['2'] }, { options: ['1', '3'], text: 'y kiwi' }, null] });
+  assert.deepEqual(sent, { status: 200, body: { ok: true } });
+  await until(() => given('paged').length > 0, 'the answers never arrived');
+  assert.deepEqual(given('paged'), [{ answers: [['SQLite'], ['Manzana', 'Fresa', 'y kiwi'], ['Nube']] }]);
+});
+
+test('a page with no answer stops them all with its number, nothing is confirmed, and they can be sent again', { skip }, async () => {
+  const fingerprint = (await question('halfway')).pages!.fingerprint;
+  const answers = [{ options: ['1'] }, null, { options: ['2'] }];
+  const stopped = await answerAll('halfway', { fingerprint, answers });
+  const error = 'La pregunta 2 no tiene respuesta. Contéstala, o pulsa «Enviar» otra vez para enviarla así';
+  assert.deepEqual(stopped, { status: 409, body: { error, page: 1, unanswered: true } });
+  assert.deepEqual(given('halfway'), []);
+  const again = await answerAll('halfway', { fingerprint, answers: [answers[0], { unanswered: 'keep' }, answers[2]] });
+  assert.deepEqual(again, { status: 200, body: { ok: true } });
+  await until(() => given('halfway').length > 0, 'the answers never arrived');
+  assert.deepEqual(given('halfway'), [{ answers: [['PostgreSQL'], [], ['Local']] }]);
+});
+
+test('a text its field shows only the end of is sent again after a stop', { skip }, async () => {
+  const fingerprint = (await question('wordy')).pages!.fingerprint;
+  const text = `${'una base que aguante los informes; '.repeat(4)}y sus copias`;
+  const stopped = await answerAll('wordy', { fingerprint, answers: [{ text }, null, { options: ['2'] }] });
+  assert.equal(stopped.status, 409);
+  // Refused for what the window has written: the card is not told it may send that page without an answer.
+  const other = await answerAll('wordy', { fingerprint, answers: [{ text: 'Otra' }, { options: ['1'] }, { options: ['2'] }] });
+  assert.deepEqual(other, { status: 409, body: { error: 'Hay algo escrito en el campo de respuesta de la ventana', page: 0 } });
+  const again = await answerAll('wordy', { fingerprint, answers: [{ text }, { options: ['1'] }, { options: ['2'] }] });
+  assert.deepEqual(again, { status: 200, body: { ok: true } });
+  await until(() => given('wordy').length > 0, 'the answers never arrived');
+  assert.deepEqual(given('wordy'), [{ answers: [[text], ['Manzana'], ['Local']] }]);
+});
+
+test('the pane is locked while its pages are answered, and a wrong request types nothing', { skip }, async () => {
+  const fingerprint = (await question('taken')).pages!.fingerprint;
+  writeFileSync(calls, '');
+  const answers = [{ text: 'MariaDB' }, { options: ['1'] }, { options: ['1'] }];
+  for (const [body, status] of [
+    [{ fingerprint, answers: answers.slice(0, 2) }, 400],
+    [{ fingerprint, answers: [...answers.slice(0, 2), { options: ['9'] }] }, 400],
+    [{ fingerprint, answers: [...answers.slice(0, 2), { options: ['1', '2'] }] }, 400],
+    [{ fingerprint, answers: [...answers.slice(0, 2), {}] }, 400],
+    [{ fingerprint, answers: [...answers.slice(0, 2), { options: 'x' }] }, 400],
+    [{ fingerprint, answers: [...answers.slice(0, 2), 'Nube'] }, 400],
+    [{ fingerprint, answers: [...answers.slice(0, 2), { unanswered: 'no' }] }, 400],
+    [{ fingerprint, answers: [...answers.slice(0, 2), { unanswered: 'keep', options: ['1'] }] }, 400],
+    [{ fingerprint, answers: [{ unanswered: 'keep' }, { unanswered: 'clear' }, { unanswered: 'keep' }] }, 400],
+    [{ fingerprint }, 400],
+    [{ answers }, 400],
+    [{ fingerprint: 'otra', answers }, 409],
+  ] as const) {
+    assert.equal((await answerAll('taken', body)).status, status, JSON.stringify(body));
+  }
+  assert.equal((await request('/api/tasks/taken/answers', withPane('taken', { fingerprint, answers }), { authorization: `Bearer ${hub.token}` })).status, 401);
+  assert.deepEqual(typed(), []);
+
+  // Its field takes a while to show what is pasted: the second request finds it being typed into.
+  const first = answerAll('taken', { fingerprint, answers });
+  await until(() => typed().length > 0, 'the first request never typed');
+  assert.deepEqual(await answerAll('taken', { fingerprint, answers }), { status: 409, body: { error: 'Ya se está enviando algo a esa ventana' } });
+  assert.deepEqual(await first, { status: 200, body: { ok: true } });
+  await until(() => given('taken').length > 0, 'the answers never arrived');
+  assert.deepEqual(given('taken'), [{ answers: [['MariaDB'], ['Manzana'], ['Nube']] }]);
 });
 
 test('an access token and an agent token are refused on every route, and nothing is typed', { skip }, async () => {

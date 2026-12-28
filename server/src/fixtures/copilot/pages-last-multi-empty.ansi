@@ -1,0 +1,50 @@
+ [1m[97m[44m[Current][0m  Sessions  [2m Issues [0m [2m Pull requests [0m  Gists
+
+                                                                                                                       ┃
+ RESULTADO User responded: extras=Correo, sitio=Nube                                                                   ┃
+                                                                                                                       ┃
+ ❯ pregunta 2                                                                                                    16:27 ┃
+                                                                                                                       ┃
+ [32m●[39m [1mAsked user [0mCaso                                                                                                     ┃
+   │ Base: PostgreSQL                                                                                                  ┃
+   └ Sitio: Nube                                                                                                       ┃
+                                                                                                                       ┃
+ RESULTADO User responded: base=PostgreSQL, sitio=Nube                                                                 [37m┃
+[39m                                                                                                                       [37m┃
+[39m ❯ pregunta 3                                                                                                    16:27 [37m┃
+[39m                                                                                                                       [37m┃
+[39m [32m●[39m [1mAsked user [0mCaso                                                                                                 29s [37m┃
+[39m   │ Base: PostgreSQL                                                                                                  [37m┃
+[39m   │ Extras: Correo                                                                                                    [37m┃
+[39m   └ Sitio: Local                                                                                                      [37m┃
+[39m                                                                                                                       [37m┃
+[39m RESULTADO User responded: base=PostgreSQL, extras=Correo, sitio=Local                                                 [37m┃
+[39m                                                                                                                       [37m┃
+[39m ❯ pregunta 4                                                                                                    16:28 [37m┃
+[39m                                                                                                                       [37m┃
+[39m [32m●[39m [1mAsked user [0mCaso                                                                                                 21s [37m┃
+[39m   │ Base: PostgreSQL                                                                                                  [37m┃
+[39m   │ Extras: Correo                                                                                                    [37m┃
+[39m   └ Sitio: Local                                                                                                      [37m┃
+[39m                                                                                                                       [37m┃
+[39m RESULTADO User responded: base=PostgreSQL, extras=Correo, sitio=Local                                                 [37m┃
+[39m                                                                                                                       [37m┃
+[39m ❯ pregunta 5                                                                                                    16:28 [37m┃
+[39m                                                                                                                       [37m┃
+[39m ○ [1mAsking user [0mCaso                                                                                                    [37m┃
+[39m                                                                                                                       [37m┃
+[39m────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ [1mCopilot needs information.[0m
+ Caso
+
+  Base   Sitio  [1m[97m[44m[Extras][0m
+
+ [1mExtras:[0m
+ ¿Qué extras añado?
+ [1m[36m❯ • Correo[0m
+   • Exportar
+   • Avisos
+   • Other (type your answer)
+
+ [1m↑/↓[0m select · [1mspace[0m toggle · [1menter[0m accept · [1mshift+tab[0m prev · [1mctrl+d[0m decline · [1mesc[0m cancel
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────

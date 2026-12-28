@@ -2,8 +2,8 @@
 // and resume it, and how its screen is read (its input box, an attachment in it, its choice menus).
 // Plain functions: imported by web and server through the registry of shared/agents.ts.
 
-import type { AgentProvider, BoxContent, FieldContent, FreeAnswer, ImageRef, InputBox, LaunchOptions, MultipleAnswer } from './agents.js';
-import { arrowKeys, joinRows, parseChoices, type ChoicePrompt, type FreeOptionAt, type LabelRows } from './choices.js';
+import type { AgentProvider, BoxContent, FieldContent, FreeAnswer, ImageRef, InputBox, LaunchOptions, MultipleAnswer, PageScreen } from './agents.js';
+import { arrowKeys, bareLabel, joinRows, marksOver, parseChoices, rowsAbove, unblanked, type ChoicePrompt, type FreeOptionAt, type LabelRows } from './choices.js';
 import { shellPath, shellWord } from './shell.js';
 
 const RULE = /^─{10,}$/;
@@ -309,10 +309,13 @@ function endsInMenu(screen: string): boolean {
   return QUESTION_FOOTER.test(last) || CONFIRM_FOOTER.test(last);
 }
 
-/** The choice menu Claude Code shows at the bottom of a screen, or null, also when only some of its options are in sight. */
-function choices(screen: string): ChoicePrompt | null {
+/**
+ * The choice menu Claude Code shows at the bottom of a screen, or null, also when only some of its
+ * options are in sight. `freeAt` says which of its rows is the one to write in.
+ */
+function choices(screen: string, freeAt: FreeOptionAt = freeOptionAt): ChoicePrompt | null {
   let hidden = false;
-  const prompt = parseChoices(screen, endsInMenu(screen) ? Infinity : undefined, freeOptionAt, undefined, (below) => {
+  const prompt = parseChoices(screen, endsInMenu(screen) ? Infinity : undefined, freeAt, undefined, (below) => {
     hidden = HIDDEN_OPTIONS.test(below.map((row) => row.trim()).join(' '));
     return labelRows(below);
   });
@@ -332,6 +335,8 @@ const FIELD_ROW = /^ {0,4}❯\s*\d{1,2}\.(?: |$)(?:\[[ ✔✓x×]\](?: |$))?(.*)
 const MORE_LINES = /^\s*↑ \d+ more lines?\b/;
 const CHAT_ROW = /^\s*\d{1,2}\. Chat about this\s*$/;
 const MOVES_ON = /^\s+(?:Submit|Next)\s*$/;
+/** The mark of a question's answer, apart from the text it was written in. */
+const GIVEN_MARK = / {2,}✔$/;
 /** The row that moves on, under the cursor. */
 const ON_MOVES_ON = /^\s*❯\s+(?:Submit|Next)\s*$/;
 
@@ -372,7 +377,8 @@ function readField(screen: string): FieldContent | null {
     else if (!row || row.startsWith('     ')) under.unshift(row);
     else return null;
   }
-  const lines = [...(first === null ? [] : [first]), ...dedent(under)];
+  // An answer already given has its mark beside the first row of its text, which is no part of it.
+  const lines = [...(first === null ? [] : [first.replace(GIVEN_MARK, '')]), ...dedent(under)];
   return { text: lines.join('\n').trim() };
 }
 
@@ -396,6 +402,49 @@ const multipleAnswer: MultipleAnswer = {
   dropDraft: (prompt) => (prompt.freeRow?.checked ? [prompt.freeRow.key] : []),
 };
 
+/** A page of several questions: its menu, with every row of it that is an answer. */
+function readPage(screen: string, options: readonly string[]): PageScreen | null {
+  // With the options known, a row to write in is only one after them: where it is missing, none of them is taken for it.
+  const prompt = choices(screen, (texts, below) => {
+    const at = freeOptionAt(texts, below);
+    return at === options.length ? at : -1;
+  });
+  if (!prompt || prompt.question === REVIEW_TEXT) return null;
+  // The row to answer in too, whatever is typed in it.
+  const all = parseChoices(screen, endsInMenu(screen) ? Infinity : undefined, undefined, undefined, labelRows)!;
+  const rows = all.choices
+    .filter((c) => c.label !== CHAT)
+    .map((c, i) => ({ label: bareLabel(c), marked: c.checked ?? marksOver(c.label, options[i], '✔') }));
+  // Its row has no text of its own to know it by: it is what is typed in it.
+  return { above: rowsAbove(prompt), prompt, rows, writeIn: !!prompt.freeRow };
+}
+
+/**
+ * Which of several questions are answered, as the step that confirms them says, or null when the screen
+ * is not that step or it lists others: each under its header («Not answered» without an answer) or, in
+ * the older form, only the answered ones, each with its text.
+ */
+function confirmStep(screen: string, questions: { header?: string; text: string }[]): boolean[] | null {
+  const prompt = choices(screen);
+  if (prompt?.question !== REVIEW_TEXT) return null;
+  const rows = rowsAbove(prompt).map((row) => row.trim());
+  const listed = rows.filter((row) => row.startsWith('●')).length;
+  if (listed) {
+    const all = unblanked(rows.join(''));
+    const answered = questions.map((q) => all.includes(`●${unblanked(q.text)}→`));
+    return answered.filter(Boolean).length === listed ? answered : null;
+  }
+  const answered: boolean[] = [];
+  let from = 0;
+  for (const { header } of questions) {
+    const at = header === undefined ? -1 : rows.findIndex((row, i) => i >= from && row.startsWith(`${header}:`));
+    if (at < 0) return null;
+    answered.push(rows[at]!.slice(header!.length + 1).trim() !== 'Not answered');
+    from = at + 1;
+  }
+  return answered;
+}
+
 /** Claude Code as the panel's agents describe it. */
 export const claude: AgentProvider = {
   id: 'claude',
@@ -418,10 +467,15 @@ export const claude: AgentProvider = {
   // While a permission waits, the bullet of the tool it is for blinks, and the row over the tool's
   // output counts its seconds. Nothing of a question or its options is at the edge or over a `⎿`.
   steady: (screen) => screen.replace(/^[●⏺]/gm, ' ').replace(/ · (?:\d+[hm] )*\d+s(?=\n {2}⎿)/g, ''),
-  // A digit pressed on the field's row is typed in it.
-  leaveField: (prompt) => (prompt.freeRow?.selected ? { keys: ['Up'], left: (now) => !now.freeRow?.selected } : null),
+  // A digit pressed on the field's row is typed in it. On «Next» (or «Submit»), under the field, it does
+  // nothing, nor do the arrows that change page.
+  leaveField: (prompt) => {
+    if (prompt.freeRow?.selected) return { keys: ['Up'], left: (now) => !now.freeRow?.selected };
+    return prompt.submitAway === 0 ? { keys: ['Up', 'Up'], left: (now) => now.submitAway !== 0 && !now.freeRow?.selected } : null;
+  },
   freeAnswer,
   multipleAnswer,
+  pages: { back: 'Left', forward: 'Right', read: readPage, confirm: confirmStep },
   attach: true,
   imageRefs,
   messages: true,

@@ -415,3 +415,35 @@ export function parseChoices(screen: string, bottomLines = 24, freeAt?: FreeOpti
   if (menu.submit) prompt.submitAway = stops.indexOf(menu.submit) - cursor;
   return prompt;
 }
+
+/** An option's label without its box. */
+export const bareLabel = (c: { label: string }): string => c.label.replace(/^\[.\]\s*/, '');
+
+/**
+ * Whether a row shows `mark` over what its option says, which may have that sign in its name. With no
+ * option, a row the owner writes in, any one counts.
+ */
+export const marksOver = (row: string, option: string | undefined, mark: string): boolean => row.split(mark).length > (option ?? '').split(mark).length;
+
+/** A text as it compares with another that may wrap elsewhere. */
+export const unblanked = (s: string): string => s.replace(/\s/g, '');
+
+const OPTION_ONE = /^[\s│┃|❯›>]*1[.)](?= |$)/;
+/** The sides of a box's rows. */
+const SIDES = /^\s*[│┃]|[│┃]\s*$/g;
+/** A row still between two sides once those of the menu's box are off: Copilot boxes the command inside it. */
+const BOXED_TWICE = /^\s*[│┃].*[│┃]\s*$/;
+
+/** A row without the sides of the boxes around it. */
+function unboxed(row: string): string {
+  const inner = row.replace(SIDES, '');
+  return BOXED_TWICE.test(inner) ? inner.replace(SIDES, '') : inner;
+}
+
+/** The rows of a numbered menu's box over its first option, without the box itself. */
+export function rowsAbove(prompt: ChoicePrompt): string[] {
+  const rows = prompt.identity.split('\n');
+  let first = rows.length - 1;
+  while (first >= 0 && !OPTION_ONE.test(rows[first]!)) first--;
+  return rows.slice(0, Math.max(0, first)).map((row) => unboxed(row).trimEnd());
+}

@@ -368,6 +368,13 @@ test('the field reads what it holds, over several rows', () => {
   assert.deepEqual(field('2.1.358-question-multi-free-typed'), { text: 'kiwi y 3 piñas\notra línea, con coma' });
 });
 
+test('the field of an answer already given is read without the mark beside its first row', () => {
+  assert.deepEqual(field('2.1.358-pages-given-text-on-field'), { text: 'En mi casa' });
+  // A long one has it at the end of its first row, in the middle of the text.
+  const long = Array.from({ length: 30 }, (_, i) => `frase número ${i + 1} del texto largo`).join('; ');
+  assert.equal(field('2.1.358-pages-long-given-on-field')?.text.replace(/\s+/g, ' '), `${long}; final`);
+});
+
 test('a text taller than the pane reads as its end', () => {
   const text = field('2.1.358-question-free-cut')?.text ?? '';
   assert.match(text, /^línea \d+\nlínea \d+\n/);

@@ -375,3 +375,13 @@ test('the line that counts how long Copilot CLI has waited does not count in wha
   assert.equal(at('○ Asking user ¿Cómo ordeno el catálogo… 9s'), at('◉ Asking user ¿Cómo ordeno el catálo… 1m 2s'));
   assert.equal(at('○ Asking user ¿Cómo ordeno el catálogo… 9s'), ' Copilot needs information.'.replace(/^/, '────\n'));
 });
+
+test('in a form, a row with the mark of an answer is an option of its own, not what goes on of the one above', () => {
+  const labels = (name: string) => parseChoices(capture(name, 'copilot'))?.choices.map((c) => c.label);
+  assert.deepEqual(labels('pages-answered'), ['PostgreSQL', 'SQLite']);
+});
+
+test('a page of a form with no options is no menu, whatever list is written in its box', () => {
+  const screen = capture('pages-text-typed', 'copilot').replace('❯ Informe anual', '❯ 1. Ventas\n   2. Compras');
+  assert.equal(parseChoices(screen), null);
+});
