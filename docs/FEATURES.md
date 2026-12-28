@@ -1778,16 +1778,23 @@ Una página sin opciones, como la que pide el nombre de un informe, enseña dire
 ### Un solo «Enviar» para todas las páginas
 <!-- capability: task-agent-reply; requirement: the-answers-of-the-pages-are-sent-together -->
 
-Las páginas tienen un único «Enviar», que da al agente la respuesta de cada una y las confirma, sin nada más que pulsar: el paso con el que Claude Code pide confirmarlas no llega a salir en la tarjeta. Mientras falte alguna respuesta, el botón está desactivado y la tarjeta dice cuántas quedan («Falta 1 pregunta»). Mientras se dan las respuestas, las páginas quedan desactivadas.
+Las páginas tienen un único «Enviar», que da al agente las respuestas y las confirma, sin nada más que pulsar: el paso con el que Claude Code pide confirmarlas no llega a salir en la tarjeta. La tarjeta dice cuántas páginas quedan sin respuesta («Falta 1 pregunta»), y el botón solo está desactivado si no la tiene ninguna. Mientras se dan las respuestas, las páginas quedan desactivadas.
 
 Cada pregunta recibe la suya aunque en la ventana hayas ido a otra con las flechas. Vale igual para opciones, textos y números: si Copilot CLI proponía 2 copias y escribes «3», recibe «3».
+
+### Enviar sin contestarlas todas
+<!-- capability: task-agent-reply; requirement: the-pages-with-no-answer-are-sent-unanswered -->
+
+No hace falta contestar todas las páginas: «Enviar» da al agente las respuestas que haya y deja las demás preguntas sin contestar, sean las que sean. De una pregunta sin contestar, el agente nunca recibe la opción que tenga bajo el cursor ni una propuesta suya que hayas quitado en la tarjeta. Si la habías contestado en la ventana y la tarjeta no lo enseña, por ejemplo porque después volviste atrás en el terminal, se conserva esa respuesta.
+
+Cuando la que queda sin contestar es la última, Antigravity la recibe como omitida. Copilot CLI no puede enviar las demás sin una respuesta a la última si esta tiene opciones y admite una sola: en ese caso recibe «(sin contestar)».
 
 ### Lo que contestas en la ventana también cuenta
 <!-- capability: task-agent-reply; requirement: what-is-answered-in-the-window-counts -->
 
 Puedes contestar unas preguntas en el terminal y otras en el tablero. Las páginas anteriores a la que enseña la ventana cuentan como contestadas allí: dicen «Contestada en la ventana», no retienen «Enviar» y el agente conserva la respuesta que tiene, salvo que des otra en el tablero. Las posteriores cuentan como pendientes, también si las habías contestado en el terminal y luego volviste atrás. Si las contestaste todas en el terminal y solo falta confirmarlas, «Enviar» las confirma.
 
-Si en la ventana pasaste de largo una pregunta sin contestarla, nunca se confirma sin respuesta: al pulsar «Enviar», el agente no sigue, y la tarjeta enseña esa página y dice que no tiene respuesta.
+Si en la ventana pasaste de largo una pregunta sin contestarla, «Enviar» se detiene y te avisa una vez: el agente no sigue, y la tarjeta enseña esa página y dice que no tiene respuesta. Desde entonces cuenta entre las que faltan: puedes contestarla o pulsar «Enviar» otra vez para mandar las demás sin ella.
 
 ### Lo marcado en la ventana sale marcado en su página
 <!-- capability: task-agent-reply; requirement: the-page-the-window-shows-starts-with-the-options-marked-there -->
@@ -1797,7 +1804,7 @@ La página de la pregunta que enseña la ventana empieza con las opciones que es
 ### Una marca en el nombre de una opción no es una respuesta
 <!-- capability: task-agent-reply; requirement: a-mark-an-option-carries-in-its-own-name-is-no-answer -->
 
-Si el agente llama a una opción «✔ PostgreSQL», con una marca como la que él mismo pone junto a una respuesta, la opción solo cuenta como marcada cuando el agente la marca de verdad. Mientras tanto, su página sale sin respuesta, y «Enviar» no la da por contestada aunque en la ventana hayas pasado de largo.
+Si el agente llama a una opción «✔ PostgreSQL», con una marca como la que él mismo pone junto a una respuesta, la opción solo cuenta como marcada cuando el agente la marca de verdad. Mientras tanto, su página sale sin nada marcado y cuenta entre las que faltan. Si en la ventana la pasaste de largo, «Enviar» no la da por contestada: se detiene y la tarjeta dice que no tiene respuesta.
 
 ### «Otra respuesta…» en las páginas
 <!-- capability: task-agent-reply; requirement: a-page-offers-a-free-answer-when-its-field-is-recognised -->
