@@ -60,10 +60,10 @@
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 7.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify they pass
-- [ ] 7.2 Run `pnpm --filter web typecheck` and verify it passes
-- [ ] 7.3 Run the host-kit test command of the rule and verify it passes
-- [ ] 7.4 Run `ka pr-check --before-review` and fix every failure
+- [x] 7.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify they pass
+- [x] 7.2 Run `pnpm --filter web typecheck` and verify it passes
+- [x] 7.3 Run the host-kit test command of the rule and verify it passes
+- [x] 7.4 Run `ka pr-check --before-review` and fix every failure
 
 ## 8. Update the documentation and the changelog
 <!-- ka-step: 5 -->
@@ -75,7 +75,7 @@
 ## 9. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts
 - [ ] 9.2 Run `/ka:adversarial-review question-pages`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
 - [ ] 9.3 Open the pull request with `/ka:commit --pr`
 - [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
