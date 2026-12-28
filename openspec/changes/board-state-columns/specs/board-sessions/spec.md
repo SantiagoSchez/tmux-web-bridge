@@ -20,9 +20,7 @@ The card of a session SHALL show the name of its window as its title, «Sesión�
 
 ### Requirement: A window with several agents has one card
 
-When a window has several panes with an agent, the card of its session SHALL show the one whose state is the most urgent, and its detail that one's state, question and terminal. An answer or a text SHALL reach only the agent shown when the owner sent it, and SHALL be refused when that agent is no longer there. While the owner has something not sent for one of them, what shows it SHALL stay on that one, and SHALL say when another one waits for an answer or has finished its turn.
-
-The card of a window, a launched task's included, SHALL list in a section «También en la ventana», at the end of what it says, every other agent of the window than the one it shows, one line each: its mascot in the pose of its state, its name and its state, in the words the board uses for it. Those lines SHALL NOT be buttons, and those agents SHALL NOT decide the card's column nor make a mascot jump. With no other agent, and in «Hechas», the card SHALL have no such section. With the mascots turned off in the device's settings, each line SHALL keep the name and the state alone. While the machine does not answer, the section SHALL stay as the panel last knew it, dimmed with its card.
+In a window with several agents, the card of its session SHALL show the one whose state is the most urgent, and its detail that one's state, question and terminal. An answer or a text SHALL reach only the agent shown when the owner sent it, and SHALL be refused when it is no longer there. While the owner has something not sent for one, what shows it SHALL stay on that one, and SHALL say when another one waits for an answer or has finished its turn.
 
 #### Scenario: One of two agents asks
 
@@ -36,50 +34,6 @@ The card of a window, a launched task's included, SHALL list in a section «Tamb
 - **WHEN** the agent on the right asks a question
 - **THEN** the detail still shows the agent on the left, at work, and the text, and says that another agent of the window waits for an answer
 - **AND** «Enviar» sends the text to the one on the left, and then the detail shows the question of the one on the right
-
-#### Scenario: Another agent at work in the window
-
-- **GIVEN** a window with Claude Code asking a question and Antigravity at work beside it
-- **WHEN** the owner looks at the board
-- **THEN** the window has one card, in «Te esperan», with Claude Code's mascot and question
-- **AND** it ends with «También en la ventana» and the line «Antigravity, trabajando», with Antigravity's mascot at work
-
-#### Scenario: The most urgent one changes
-
-- **GIVEN** the card of a session in «Trabajando» that shows Claude Code, with «Antigravity, trabajando» in its section
-- **WHEN** Antigravity asks for a permission
-- **THEN** the card shows Antigravity and its permission, and the section says «Claude Code, trabajando»
-- **AND** only Antigravity's mascot jumps to «Te esperan»
-
-#### Scenario: Another agent beside a launched task
-
-- **GIVEN** a launched task whose agent works, and another agent the owner opened beside it in the same window
-- **WHEN** the other agent asks a question
-- **THEN** the card stays in «Trabajando» with its own agent, and the section says that the other one asks
-
-#### Scenario: The only agent of its window
-
-- **GIVEN** a window with an agent and a shell beside it
-- **WHEN** the owner looks at its card
-- **THEN** the card has no «También en la ventana»
-
-#### Scenario: A window with several agents in Hechas
-
-- **GIVEN** the card of a window with two agents
-- **WHEN** the owner chooses «Marcar como hecha»
-- **THEN** the card in «Hechas» has no «También en la ventana»
-
-#### Scenario: The other agents without mascots
-
-- **GIVEN** a device with the mascots turned off, and a window with a second agent at work, Antigravity
-- **WHEN** the owner looks at its card
-- **THEN** the section says «Antigravity, trabajando», with neither a mascot nor an emoji
-
-#### Scenario: The machine of a window with several agents disconnects
-
-- **GIVEN** a card with «Antigravity, trabajando» in its section
-- **WHEN** its machine stops answering
-- **THEN** the card is dimmed with its section, which still says «Antigravity, trabajando»
 
 ### Requirement: A session reaches Done when it ends
 
@@ -152,3 +106,57 @@ No route SHALL take a session as a task to add, from the panel's session or from
 - **GIVEN** a machine that connects with ten agents open
 - **WHEN** their cards appear in Doing
 - **THEN** no device gets a notification for it
+
+## ADDED Requirements
+
+### Requirement: A card lists the other agents of its window
+
+The card of a window, a launched task's included, SHALL end with a section «También en la ventana» that gives every other agent of the window a line: its mascot in the pose of its state, its name and its state, in the board's words. The lines SHALL NOT be buttons, and those agents SHALL NOT decide the card's column nor make a mascot jump. With no other agent, and in «Hechas», there SHALL be no section.
+
+#### Scenario: Another agent at work in the window
+
+- **GIVEN** a window with Claude Code asking a question and Antigravity at work beside it
+- **WHEN** the owner looks at the board
+- **THEN** the window has one card, in «Te esperan», with Claude Code's mascot and question
+- **AND** it ends with «También en la ventana» and the line «Antigravity, trabajando», with Antigravity's mascot at work
+
+#### Scenario: The most urgent one changes
+
+- **GIVEN** the card of a session in «Trabajando» that shows Claude Code, with «Antigravity, trabajando» in its section
+- **WHEN** Antigravity asks for a permission
+- **THEN** the card shows Antigravity and its permission, and the section says «Claude Code, trabajando»
+- **AND** only Antigravity's mascot jumps to «Te esperan»
+
+#### Scenario: Another agent beside a launched task
+
+- **GIVEN** a launched task whose agent works, and another agent the owner opened beside it in the same window
+- **WHEN** the other agent asks a question
+- **THEN** the card stays in «Trabajando» with its own agent, and the section says that the other one asks
+
+#### Scenario: The only agent of its window
+
+- **GIVEN** a window with an agent and a shell beside it
+- **WHEN** the owner looks at its card
+- **THEN** the card has no «También en la ventana»
+
+#### Scenario: A window with several agents in Hechas
+
+- **GIVEN** the card of a window with two agents
+- **WHEN** the owner chooses «Marcar como hecha»
+- **THEN** the card in «Hechas» has no «También en la ventana»
+
+### Requirement: The list of the other agents follows its card
+
+With the mascots turned off in the device's settings, each line of «También en la ventana» SHALL keep the name and the state alone. While the machine does not answer, the section SHALL stay as the panel last knew it, dimmed with its card.
+
+#### Scenario: The other agents without mascots
+
+- **GIVEN** a device with the mascots turned off, and a window with a second agent at work, Antigravity
+- **WHEN** the owner looks at its card
+- **THEN** the section says «Antigravity, trabajando», with neither a mascot nor an emoji
+
+#### Scenario: The machine of a window with several agents disconnects
+
+- **GIVEN** a card with «Antigravity, trabajando» in its section
+- **WHEN** its machine stops answering
+- **THEN** the card is dimmed with its section, which still says «Antigravity, trabajando»

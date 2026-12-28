@@ -81,12 +81,12 @@
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 8.1 `pnpm --filter server test` and `pnpm --filter server typecheck`.
-- [ ] 8.2 `pnpm --filter web typecheck`.
-- [ ] 8.3 `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck`.
-- [ ] 8.4 `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`.
-- [ ] 8.5 `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`.
-- [ ] 8.6 `ka pr-check --before-review`, and commit the fixes with `/ka:commit` once the commands pass.
+- [x] 8.1 `pnpm --filter server test` and `pnpm --filter server typecheck`.
+- [x] 8.2 `pnpm --filter web typecheck`.
+- [x] 8.3 `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck`.
+- [x] 8.4 `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`.
+- [x] 8.5 `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`.
+- [x] 8.6 `ka pr-check --before-review`, and commit the fixes with `/ka:commit` once the commands pass.
 
 ## 9. Update the documentation and the changelog
 <!-- ka-step: 5 -->

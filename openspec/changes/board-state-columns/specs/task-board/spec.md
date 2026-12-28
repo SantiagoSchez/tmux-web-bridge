@@ -96,6 +96,22 @@ Every card and every detail SHALL have a «⋯» button that opens a menu with t
 - **WHEN** the owner looks at its card
 - **THEN** it has no «⋯» button, since nothing can be done to it yet
 
+### Requirement: Each column keeps an order of its own
+
+«En cola» SHALL follow the order the queue launches in. «Trabajando» SHALL start with the tasks whose agent asks nothing any more and follow the order of arrival. «En reposo» SHALL follow the order of arrival, and «Hechas» SHALL start with the last one.
+
+#### Scenario: An answered task goes first
+
+- **GIVEN** two tasks in «Trabajando», and a third one in «Te esperan» whose window is marked as asking
+- **WHEN** its agent asks nothing any more and the mark is still there
+- **THEN** its card goes to the top of «Trabajando»
+
+#### Scenario: A turn that was seen
+
+- **GIVEN** a task in «En reposo» that reached the board first, and another one in «Te esperan» with its turn finished
+- **WHEN** the owner opens the detail of the second one
+- **THEN** its card goes to «En reposo», below the first one
+
 ## MODIFIED Requirements
 
 ### Requirement: The «Tareas» mode is a board of five columns
@@ -308,7 +324,7 @@ Every task card, in every column, SHALL show the mascot of the task's agent: in 
 
 ### Requirement: The tasks that wait for the owner have their own column
 
-A task SHALL wait for the owner when its agent asks a question or a permission or finished a turn the owner has not seen, when it could not launch, or when the hub cannot find its window. «Te esperan» SHALL hold those, by urgency (questions, permissions, finished turns, failed launches, lost windows) and then by who has waited longest, and after them only the dimmed cards that were there when their machine stopped answering. «En cola» SHALL follow the order the queue launches in, «Trabajando» start with the tasks whose agent asks nothing any more and follow the order of arrival, «En reposo» follow the order of arrival, and «Hechas» start with the last one.
+A task SHALL wait for the owner when its agent asks a question or a permission or finished a turn the owner has not seen, when it could not launch, or when the hub cannot find its window. «Te esperan» SHALL hold those, by urgency (questions, permissions, finished turns, failed launches, lost windows) and then by who has waited longest, and after them only the dimmed cards that were there when their machine stopped answering.
 
 #### Scenario: A question goes up
 
