@@ -22,10 +22,10 @@ Mientras el diálogo está abierto, las teclas son suyas: lo que escribes no dis
 
 El diálogo tiene dos botones:
 
-- **A la cola**: la tarea va al final del Inbox del tablero «Tareas» del panel, y la cola la lanza cuando hay sitio dentro de sus límites (en el panel, el botón «Tareas» de la cabecera). El aviso dice su puesto en la cola de su máquina.
-- **Ejecutar ya** (o Ctrl/Cmd+Enter): la lanza en ese momento, aunque la cola esté llena o en pausa, y pasa a Doing. El aviso dice la máquina, el espacio y la ventana, y si la tarjeta se ha movido o el issue se ha asignado.
+- **A la cola**: la tarea va al final de «En cola», en el tablero «Tareas» del panel, y la cola la lanza cuando hay sitio dentro de sus límites (en el panel, el botón «Tareas» de la cabecera). El aviso dice su puesto en la cola de su máquina.
+- **Ejecutar ya** (o Ctrl/Cmd+Enter): la lanza en ese momento, aunque la cola esté llena o en pausa. El aviso dice la máquina, el espacio y la ventana, y si la tarjeta se ha movido o el issue se ha asignado.
 
-Una tarjeta o un issue que ya tiene una tarea en Inbox o en Doing no admite otra: el diálogo lo dice y no añade nada.
+Una tarjeta o un issue que ya tiene una tarea en cola o en marcha no admite otra: el diálogo lo dice y no añade nada.
 
 Al lanzarse la tarea, con un botón o con la cola:
 
@@ -33,7 +33,7 @@ Al lanzarse la tarea, con un botón o con la cola:
 2. Con una tarjeta, el panel la mueve al final de la lista «Doing» de su tablero (la que se llame así, con emoji o sin él). Con un issue, se lo asigna al usuario del token de GitHub del panel.
 3. Y lo comenta: en la tarjeta, «🤖 Lanzada en Mac › proyecto · ventana «…»»; en el issue, «🤖 Lanzada con twb · ventana «…»», sin la máquina ni el espacio, porque un issue de un repositorio público lo lee cualquiera.
 
-El panel lo hace con sus propias cuentas, la de Trello (⚙️ Ajustes › Trello) y la de GitHub (⚙️ Ajustes › GitHub): la extensión no habla con Trello ni con GitHub. Si falla el paso 2 o el 3, la tarea ya está en marcha: sale un aviso, que también queda en la tarea del tablero, y no se deshace nada. Cuando la tarea termina, el tablero la pasa a Done, mueve la tarjeta a la lista «Done» o cierra el issue. El diálogo recuerda la última carpeta y la última rama base de cada tablero y de cada repositorio, no la máquina, que propone según la carga del momento, y el último agente de cada carpeta de cada máquina.
+El panel lo hace con sus propias cuentas, la de Trello (⚙️ Ajustes › Trello) y la de GitHub (⚙️ Ajustes › GitHub): la extensión no habla con Trello ni con GitHub. Si falla el paso 2 o el 3, la tarea ya está en marcha: sale un aviso, que también queda en la tarea del tablero, y no se deshace nada. Cuando la tarea termina, porque cierras su ventana o la marcas como hecha, el tablero la pasa a «Hechas» y mueve la tarjeta a la lista «Done» o cierra el issue. El diálogo recuerda la última carpeta y la última rama base de cada tablero y de cada repositorio, no la máquina, que propone según la carga del momento, y el último agente de cada carpeta de cada máquina.
 
 ## «Abrir carpeta» en este ordenador
 

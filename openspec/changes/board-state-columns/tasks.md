@@ -91,10 +91,10 @@
 ## 9. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 9.1 Run `/ka:update-docs`: the board in the server and web standards (the stage and the visible column, the links, the layer of the jump), and the kit's command in the host-kit ones.
-- [ ] 9.2 Update the `README.md`, and those of the extension and the Stream Deck plugin: the five columns, what ends a task, the links, the token's permission and the key's words.
-- [ ] 9.3 Record the changelog entry with `/ka:changelog`, saying that an agent no longer ends its own task.
-- [ ] 9.4 Commit the group with `/ka:commit`.
+- [x] 9.1 Run `/ka:update-docs`: the board in the server and web standards (the stage and the visible column, the links, the layer of the jump), and the kit's command in the host-kit ones.
+- [x] 9.2 Update the `README.md`, and those of the extension and the Stream Deck plugin: the five columns, what ends a task, the links, the token's permission and the key's words.
+- [x] 9.3 Record the changelog entry with `/ka:changelog`, saying that an agent no longer ends its own task.
+- [x] 9.4 Commit the group with `/ka:commit`.
 
 ## 10. Review loop
 <!-- ka-step: 6 -->
