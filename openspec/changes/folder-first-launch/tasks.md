@@ -161,6 +161,7 @@ The owner tried the sheet on a phone: it flickers while it opens. Frozen at 50 m
 - [x] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
   - at c0049bef: the owner said yes; the hub answers with that commit. Before the trial it ran 75e6fd3c (1.57.0)
   - at 30aa61a7, with the drop-downs' sheet and `master` merged in: the owner said yes; the hub answers with that commit. Before the trial it ran 75e6fd3c (1.57.0)
+  - at 52981671, with the opaque opening: the owner said yes; the hub answers with that commit
 - [ ] 12.2 Ask the owner who reviews the pull request and record the answer
 
 ## 13. features-check before the archive
