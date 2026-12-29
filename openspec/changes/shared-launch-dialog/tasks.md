@@ -64,19 +64,19 @@
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 7.1 `pnpm --filter server test` and `pnpm --filter server typecheck`.
-- [ ] 7.2 `pnpm --filter web test`, in the three browsers, and `pnpm --filter web typecheck`.
-- [ ] 7.3 `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck`.
-- [ ] 7.4 `ka pr-check --before-review`, and commit the fixes with `/ka:commit` once the commands pass.
+- [x] 7.1 `pnpm --filter server test` and `pnpm --filter server typecheck`.
+- [x] 7.2 `pnpm --filter web test`, in the three browsers, and `pnpm --filter web typecheck`.
+- [x] 7.3 `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck`.
+- [x] 7.4 `ka pr-check --before-review`, and commit the fixes with `/ka:commit` once the commands pass.
 
 ## 8. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 8.1 Write `docs/launch-dialog.md` for who writes a client: the messages, the frame's rules, the conditions of the network and the test client as the example.
-- [ ] 8.2 Run `/ka:update-docs`: in the web standards, the second page, its limits and the source of the launch fields; in the extension's, the shell, and what they say of the form, its colours and the keys; in the server's, the page's policy; in the testing ones, the browser tests.
-- [ ] 8.3 Update `README.md` and `browser-extension/README.md`.
-- [ ] 8.4 Record the changelog entry with `/ka:changelog`, with what happens to an extension newer than its hub.
-- [ ] 8.5 Commit the group with `/ka:commit`.
+- [x] 8.1 Write `docs/launch-dialog.md` for who writes a client: the messages, the frame's rules, the conditions of the network and the test client as the example.
+- [x] 8.2 Run `/ka:update-docs`: in the web standards, the second page, its limits and the source of the launch fields; in the extension's, the shell, and what they say of the form, its colours and the keys; in the server's, the page's policy; in the testing ones, the browser tests.
+- [x] 8.3 Update `README.md` and `browser-extension/README.md`.
+- [x] 8.4 Record the changelog entry with `/ka:changelog`, with what happens to an extension newer than its hub.
+- [x] 8.5 Commit the group with `/ka:commit`.
 
 ## 9. Review loop
 <!-- ka-step: 6 -->

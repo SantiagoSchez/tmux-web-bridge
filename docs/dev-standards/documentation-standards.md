@@ -41,6 +41,7 @@ Skip it where the name and the signature already say everything (private helpers
 | Feature catalogue | `docs/FEATURES.md` |
 | Changelog | `CHANGELOG.md`, compiled from `changelogs/unreleased/`; each release's section is also its GitHub release notes |
 | User guide (install, setup, what the kit touches), in Spanish | `README.md` |
+| The dialog other programs show in a frame, for who writes one | `docs/launch-dialog.md` |
 | Security policy (how to report a vulnerability, supported versions), in Spanish | `SECURITY.md` |
 | License and notice (the author, the original repository) | `LICENSE` (the official text, never edited) and `NOTICE` (in Spanish), at the root only |
 | README demo videos | `docs/videos/` |

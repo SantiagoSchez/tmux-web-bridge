@@ -1,6 +1,6 @@
 // Trello's design tokens (--ds-*) reach the shadow root too, since custom properties
-// inherit: the dialog follows Trello's light and dark themes. The fallbacks are the light
-// ones, which the dialog takes on GitHub. The buttons on GitHub's pages use its own tokens.
+// inherit: the toasts follow Trello's light and dark themes. The fallbacks are the light
+// ones, which the toasts take on GitHub. The buttons on GitHub's pages use its own tokens.
 
 /** On Trello: the button on each card, shown while the card is hovered or the button focused. */
 export const TRELLO_PAGE_CSS = `

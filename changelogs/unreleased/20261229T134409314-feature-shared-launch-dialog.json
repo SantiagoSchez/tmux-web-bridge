@@ -1,0 +1,6 @@
+{
+  "type": "added",
+  "scope": "web",
+  "description": "Añadido el diálogo de lanzar una tarea para otros programas: el servidor central lo sirve en `/launch-dialog.html`, y un programa tuyo lo enseña en un `iframe` y le contesta con mensajes, sin darle el token de acceso. También sirve para elegir solo la carpeta, la máquina y el agente. Lo explica `docs/launch-dialog.md`, con un cliente de ejemplo",
+  "breaking": false
+}
