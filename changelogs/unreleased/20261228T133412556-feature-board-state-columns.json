@@ -1,7 +1,0 @@
-{
-  "type": "added",
-  "scope": "web",
-  "description": "Añadido «También en la ventana» a las tarjetas de «Agentes»: cuando la ventana de una tarea tiene más agentes, la tarjeta dice cuáles son y qué hace cada uno",
-  "breaking": false,
-  "pr": "263"
-}

@@ -1,7 +1,0 @@
-{
-  "type": "fixed",
-  "scope": "server",
-  "description": "Corregida la respuesta a los permisos de Claude Code que llevan una cuenta atrás («Claude Code will automatically block this request in 0:46…»): el tablero y los botones de los avisos la rechazaban con «La pregunta ya no está» aunque el permiso seguía en pantalla",
-  "pr": "263",
-  "breaking": false
-}

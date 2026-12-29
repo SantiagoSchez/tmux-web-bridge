@@ -1,7 +1,0 @@
-{
-  "type": "changed",
-  "scope": "web",
-  "description": "Cambiados los desplegables en el móvil y la tableta: en lugar del selector del sistema se abre un panel desde abajo, con el título del campo, el nombre de cada opción a la izquierda y su detalle a la derecha (las máquinas de una carpeta, las tareas en curso de una máquina). Las listas largas llevan un buscador, que no abre el teclado hasta que lo tocas",
-  "pr": "259",
-  "breaking": false
-}

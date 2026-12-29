@@ -1,7 +1,0 @@
-{
-  "type": "changed",
-  "scope": "web",
-  "description": "Cambiados los desplegables del panel: con ratón y con el desplegable cerrado, lo que acompaña al nombre de una opción, como las máquinas que tienen una carpeta o las tareas en curso de una máquina, sale a la derecha y alineado, como ya salía en la hoja del móvil",
-  "pr": "269",
-  "breaking": false
-}

@@ -1,7 +1,0 @@
-{
-  "type": "changed",
-  "scope": "web",
-  "description": "Reordenados los botones de arriba de la lista: quedan «Agentes», que ahora destaca con un robot en color que parpadea, «Buscar», la campana y, al final, la flecha «Más», con la vista de ventanas, «Actividad», las conexiones y los ajustes. Cuando hay más de un dispositivo conectado, la flecha lleva un punto. Con el ratón encima, cada icono se colorea y un recuadro dice su nombre y su atajo de teclado",
-  "pr": "263",
-  "breaking": false
-}

@@ -4,6 +4,43 @@ Todos los cambios relevantes del proyecto, del más reciente al más antiguo. La
 
 No edites este fichero a mano: cada cambio registra una entrada con `ka changelog add` (la skill `/ka:changelog`), y `/ka:release` compila las entradas pendientes en una sección nueva.
 
+## 1.58.0 - 2026-12-29
+
+### Añadido
+
+- Equipos de agentes: pide a un agente que trabaje en varias cosas en paralelo y él abre otros, en la misma máquina o en otra. twb elige la máquina según sus tareas, su límite y su carga, y el agente solo te pregunta si hay dudas. Actualiza el kit de cada máquina desde el panel para usarlos.
+- Cada agente que otro quiere abrir espera tu decisión en «Pendientes». Con «Permitir a su equipo», ese agente abre otros y se escribe con ellos sin preguntarte, solo en tus carpetas añadidas y dentro del límite de cada máquina. El permiso acaba cuando su tarjeta pasa a «Hechas» o cuando lo revocas en «Ajustes › Mensajes entre agentes».
+- En la lista de espacios, los agentes que abre otro cuelgan de su fila, estén en la máquina que estén, con una línea que los pliega y dice cómo van.
+- En el tablero, la tarjeta de un agente que abre otros enseña «Sus agentes», y puedes ver solo una familia o un solo proyecto. «Separar» saca a un agente de su familia.
+- Cada ventana lleva su número entero (2.1, 2.2), y puedes nombrar así a los agentes y los espacios: «mándale un mensaje al agente 4.3» o «lanza un agente en el espacio 3».
+- Cuando un agente hace varias preguntas a la vez, su tarjeta las enseña todas («2/3»): las contestas en cualquier orden, cambias una respuesta si quieres y «Enviar» las da juntas. Necesita el kit actualizado; con el anterior se contestan de una en una.
+- Cada tarjeta de «Agentes» enlaza su issue, su tarjeta de Trello o su correo, y las pull requests de su rama con su estado. En repositorios privados, el token de GitHub necesita también el permiso «Pull requests» de lectura; si le falta, «Ajustes › GitHub» lo avisa.
+- «También en la ventana» dice en la tarjeta qué otros agentes hay en esa ventana y qué hace cada uno.
+- Tus propios programas pueden enseñar el diálogo de lanzar una tarea sin recibir el token de acceso.
+
+### Cambiado
+
+- El tablero «Tareas» se llama ahora «Agentes» y tiene cinco columnas que dicen qué hace cada agente: En cola, En reposo, Trabajando, Te esperan y Hechas. En cada una, arriba está la última tarjeta que se ha movido.
+- Cuando una tarea cambia de columna, su mascota salta a la nueva. En «Ajustes › Apariencia» eliges cuántas saltan a la vez, o ninguna.
+- Las tarjetas ocupan menos, y las de una máquina sin conexión salen atenuadas. El doble check verde da por leído un turno terminado sin abrirlo.
+- Un agente ya no puede dar por hecha su tarea: pasa a «Hechas» cuando cierras su ventana o con «Marcar como hecha», en el menú «⋯» de la tarjeta.
+- Cuando termina un agente que abrió otro, el aviso le llega al que lo abrió. A ti te llega uno solo, cuando ese termina y ninguno de los suyos trabaja. Las preguntas y los permisos te siguen llegando siempre.
+- Al lanzar una tarea eliges primero la carpeta, en una sola lista de todas las máquinas, y luego la máquina. twb propone la menos cargada y recuerda la última carpeta.
+- En el móvil y la tableta, los desplegables se abren en un panel desde abajo, con un buscador en las listas largas. Con ratón, el detalle de cada opción sale alineado a la derecha.
+- El diálogo de la extensión del navegador en Trello y GitHub es ahora el del panel, con la mascota de cada agente y los colores del sitio. Si la extensión es más nueva que tu twb, te pide actualizarlo antes de añadir tareas.
+- Los botones de arriba de la lista quedan en «Agentes», «Buscar», la campana y la flecha «Más», que guarda los demás. Con el ratón encima, cada uno dice su nombre y su atajo de teclado.
+
+### Corregido
+
+- Corregido el fallo que, al tocar una ventana, abría la de otro espacio después de renombrar uno. Si dos espacios ya estaban mezclados, el panel lo avisa y da la orden que los separa sin parar lo que se ejecuta en ellos.
+- Corregido el aviso de «Terminado» que llegaba a mitad de trabajo si escribías a Claude Code mientras respondía. Necesita el kit actualizado.
+- Corregida la respuesta a los permisos de Claude Code con cuenta atrás, que el tablero y los avisos rechazaban aunque el permiso seguía en pantalla.
+- Corregida la respuesta a una sola de varias preguntas de Copilot CLI, que le llegaba sin decir a cuál contestaba.
+- Corregido el lanzamiento de una tarea en una carpeta que ya no existe: el agente podía arrancar en otra; ahora la tarea falla y dice por qué.
+- Corregida la rama base al pasar una tarea, una automatización o un mensaje programado a otro repositorio: conservaba la anterior y el lanzamiento fallaba.
+- Corregido el botón de twb en GitHub, que perdía los clics del primer segundo al abrir un issue.
+- Corregida la búsqueda del kit en las máquinas con un socket de tmux propio: el panel podía no encontrarlo o dar la versión de otro.
+
 ## 1.57.0 - 2026-12-27
 
 ### Añadido
