@@ -14,6 +14,7 @@ Two files complete this document:
 - The hub's version has the page: an older hub answers 404.
 - An access token with read and write permission, from «Ajustes › Tokens de acceso», in the client's server.
 - The browser reaches the hub, not only the client's server.
+- The hub admits the browser at the address of the frame: the one the panel opens at. Behind Tailscale, an address that does not say who asks answers the page with 401, and a user the hub does not allow gets 403. The client's server notices neither: its token works at that address too.
 - The client's content security policy, if it has one, allows the hub's address in `frame-src`.
 - A client on `https://` needs the hub on `https://` too: browsers block an `http://` frame there.
 - A client served from a public address, with the hub on a private one, makes the browser ask the user for access to the local network.
@@ -75,7 +76,7 @@ With `mode: 'destination'` in `init`, the dialog chooses a folder, its machine a
 - **The focus.** Focus the frame before `init`: a frame of another origin cannot take the focus on its own.
 - **The back button of a phone.** While a list is open, going back posts `closeList` and leaves the dialog open.
 - **The on-screen keyboard.** The page cannot measure it inside a frame. Keep the dialog as high as `visualViewport`.
-- **No answer.** A frame does not say that the hub is out of reach. Give up when `ready` has not come in 8 seconds.
+- **No answer.** A frame does not say that the hub is out of reach, nor that it refused the browser or is too old to have the page. Give up when `ready` has not come in 8 seconds. A page of another origin cannot read which of them it was: name the three in the message, with a link to `/launch-dialog.html`, which shows the hub's answer in a tab.
 
 Escape needs nothing: the key stays in the frame, and the page posts `close` when no list is open.
 

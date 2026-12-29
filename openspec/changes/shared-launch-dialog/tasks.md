@@ -87,6 +87,11 @@ The owner asked on 2026-12-29 for R1-04 in this pull request, and for the presse
 - [x] H.4 The standards of the extension say why the buttons wait.
 - [x] H.5 Run the test commands of group 7 and commit with `/ka:commit`.
 
+## Fix of round 4
+
+- [x] I.1 R4-01: `docs/launch-dialog.md` says that the hub must admit the browser at the frame's address, and that a frame with no `ready` can be a refusal or an older hub too. No layer holds the file: the session writes it. It adds no behaviour, so the deltas do not change.
+- [x] I.2 Run the test commands of group 7 and commit with `/ka:commit`.
+
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

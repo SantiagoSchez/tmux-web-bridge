@@ -203,7 +203,7 @@ A browser whose system libraries are missing is skipped with a line that names i
 
 ## Risks / Trade-offs
 
-- **The dialog depends on the browser reaching the hub** → both clients meet it, the documentation says it, and D8 and the timeout of D6 say what happens otherwise.
+- **The dialog depends on the browser reaching the hub, and on the hub admitting it at that address** → both clients meet it, the documentation says both, and D8 and the timeout of D6 say what happens otherwise.
 - **An extension newer than its hub stops working until the hub is updated** → the owner updates the hub first and the kit brings the extension from it, so it only happens after going back to an older hub. D8 says it in words.
 - **Browsers tighten the rules for frames** (local network, mixed content) → the page is an ordinary address, and it can open in a window of its own with the same messages.
 - **Moving the settings out of `prefs.ts` breaks the panel's start** → the boot smoke test, with settings already stored.

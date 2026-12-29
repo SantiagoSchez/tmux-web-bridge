@@ -60,6 +60,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 4,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "9e2e2428594ba403987e91c293cbb0a179378eae",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-29T14:50:39.108Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -148,8 +164,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "99ef2b1998fda1399464b2c39150702a3eb89a06",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 4,
       "reopened": 0,
       "reason": "El dueño pide arreglarla en esta PR",
       "route": "fix",
@@ -239,6 +255,32 @@
       "reopened": 0,
       "reason": null,
       "route": null,
+      "followUp": null
+    },
+    {
+      "line": 16,
+      "category": "contract",
+      "reasoning": "La página pasa por el control de acceso normal del hub y /api/ext/* no: en una dirección que no identifica al usuario, el servidor del cliente funciona y el iframe recibe un 401, sin que `ready` llegue. La guía solo pide que el navegador alcance el hub y atribuye la falta de respuesta a la red.",
+      "triage": {
+        "holds": true,
+        "harm": "cost",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "In Tailscale mode the hub's onRequest hook answers /launch-dialog.html with 401 (no identity header) or 403 (login not allowed) while /api/ext/* passes on the token alone, yet the guide asks only that the browser reaches the hub and explains a missing `ready` only as the hub being out of reach, so a client author would blame the network for a refused address."
+      },
+      "id": "R4-01",
+      "severity": "SUGGESTION",
+      "path": "docs/launch-dialog.md",
+      "symbol": "What it needs",
+      "title": "La guía para clientes no dice que el hub puede rechazar al navegador con 401 o 403",
+      "origin": "introduced",
+      "round": 4,
+      "sha": "9e2e2428594ba403987e91c293cbb0a179378eae",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
       "followUp": null
     }
   ],
