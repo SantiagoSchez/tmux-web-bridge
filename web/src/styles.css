@@ -824,6 +824,42 @@ button.limit-warn {
   color: var(--text);
   box-shadow: inset 0 0 0 1px var(--surface2);
 }
+/* Its robot blinks, now and then twice, and lights its antenna: still most of the time, and only in
+   this button. Two cycles that do not line up. In steps, the cheapest to draw. */
+@media (prefers-reduced-motion: no-preference) {
+  .agents-btn .robot-eye {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: robot-blink 10s step-end infinite;
+  }
+  .agents-btn .robot-lamp {
+    animation: robot-lamp 7s step-end infinite;
+  }
+}
+@keyframes robot-blink {
+  0%,
+  32%,
+  80%,
+  84%,
+  100% {
+    transform: scaleY(1);
+  }
+  30%,
+  78%,
+  82% {
+    transform: scaleY(0.15);
+  }
+}
+@keyframes robot-lamp {
+  0%,
+  72%,
+  100% {
+    opacity: 0;
+  }
+  60% {
+    opacity: 0.5;
+  }
+}
 /* Another device has the panel open: a dot by the chevron. */
 .more-dot {
   position: absolute;
@@ -5512,7 +5548,7 @@ textarea.text-input {
   margin-top: 6px;
   overflow-wrap: anywhere;
 }
-/* One line: the machine keeps its room and what follows it, the origin, gives way first. */
+/* One line: the machine keeps its room and what follows it, the space, gives way first. */
 .tb-card-place {
   display: flex;
   align-items: center;
@@ -5531,12 +5567,12 @@ textarea.text-input {
   flex: none;
   max-width: calc(100% - 18px); /* The icon and its gap. */
 }
-/* The dot that parts them goes with the origin, so there is none without it, and takes little: 3px
-   at each side, about what a space of the interface's font leaves. */
-.tb-card-place .tb-card-from {
+/* The dot that parts them goes with the space and takes little: 3px at each side, about what a space
+   of the interface's font leaves. */
+.tb-card-place .tb-card-space {
   margin-left: -1px;
 }
-.tb-card-place .tb-card-from::before {
+.tb-card-place .tb-card-space::before {
   content: '·';
   margin-right: 3px;
 }
@@ -5974,6 +6010,56 @@ textarea.text-input {
     min-height: 34px;
     padding: 0 12px;
     font-size: 13px;
+  }
+}
+/* «Marcar como leída»: the double tick alone. Its area reaches into the card's padding, so the tick
+   ends near the card's edge. */
+.tb-card-acts.seen {
+  margin-right: -8px;
+}
+.tb-card-seen {
+  color: var(--green);
+}
+.tb-card-seen:hover,
+.tb-card-seen:active {
+  background: color-mix(in srgb, var(--green) 16%, transparent);
+  color: var(--green);
+}
+.tb-card-seen:focus-visible {
+  outline: 2px solid var(--mauve);
+  outline-offset: -2px;
+}
+/* The links take what it leaves, so it never goes to a row of its own. */
+.tb-card-foot:has(.tb-card-seen) .tb-links {
+  flex: 1;
+}
+/* With no link there is no row for it: it sits at the right of the card's last lines, which are cut
+   before it, and reaches into the padding below, so the card does not grow. */
+.tb-card.seen-corner > .tb-card-foot {
+  position: relative;
+  display: block;
+  height: 0;
+  margin: 0;
+}
+.tb-card.seen-corner .tb-card-acts {
+  position: absolute;
+  right: 0;
+  bottom: -10px;
+}
+/* Its width less what reaches into the padding. */
+.tb-card.seen-corner .tb-card-under > :nth-last-child(-n + 2) {
+  padding-right: calc(var(--tap) - 8px);
+}
+@media (hover: hover) and (pointer: fine) {
+  .tb-card-seen {
+    width: 34px;
+    height: 34px;
+  }
+  .tb-card.seen-corner .tb-card-acts {
+    bottom: -8px;
+  }
+  .tb-card.seen-corner .tb-card-under > :nth-last-child(-n + 2) {
+    padding-right: 26px;
   }
 }
 /* On a phone the header keeps its texts for the icons. */

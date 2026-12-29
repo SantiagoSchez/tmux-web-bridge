@@ -3,7 +3,7 @@ import { BOARD_COLUMNS, columnName, DEFAULT_TASK_SETTINGS } from '../../../share
 import type { BoardColumn } from '../../../shared/types';
 import { heldCount, useBoardJumps } from '../boardJump';
 import { isDesktop, reducedMotion } from '../prefs';
-import { closeTasks } from '../router';
+import { leaveTasks } from '../router';
 import { hubSettings, taskDetail, taskLayer, tasks } from '../state';
 import { boardView, openDetail, taskStates } from '../taskBoard';
 import { useTaskQuestions } from '../taskReplies';
@@ -184,7 +184,7 @@ function Header({ paused, inert }: { paused: boolean; inert: boolean }) {
   return (
     <header class="wv-head" inert={inert}>
       {!desktop && (
-        <button class="icon-btn" aria-label="Volver a la lista" onClick={closeTasks}>
+        <button class="icon-btn" aria-label="Volver a la lista" onClick={leaveTasks}>
           <IconBack />
         </button>
       )}
@@ -220,7 +220,7 @@ function Header({ paused, inert }: { paused: boolean; inert: boolean }) {
       {/* Its name stays where the stylesheet hides its text, on a phone. */}
       <ActionButton action="add" class="btn-primary tb-add" aria-label="Añadir" onClick={() => (taskLayer.value = { kind: 'new' })} />
       {desktop && (
-        <button type="button" class="icon-btn" aria-label="Cerrar el tablero" title="Volver a la lista" onClick={closeTasks}>
+        <button type="button" class="icon-btn" aria-label="Cerrar el tablero" title="Volver a la lista" onClick={leaveTasks}>
           <IconClose />
         </button>
       )}

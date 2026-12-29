@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines how the panel's top bar of the list gives access to the views that do not fit in it, the windows view and «Actividad», and how it shows that the windows view is open.
+Defines the buttons of the panel's top bar of the list and the menu that holds what does not fit in it (the windows view, «Actividad», «Conexiones» and «Ajustes»), and how the bar shows that the windows view is open.
 
 ## Requirements
 

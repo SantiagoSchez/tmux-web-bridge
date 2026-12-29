@@ -454,8 +454,8 @@ const BEFORE_TIME = 'Claude Code will automatically block this request in';
 const AFTER_TIME = 'to avoid holding up an unattended session';
 /**
  * The last sentence of a text where Claude Code counts down the time left to answer a permission, under
- * what the permission asks: a command that says the same is above it, and keeps its own time. What
- * comes before the sentence is the first group.
+ * what the permission asks: only the last one is matched, so a command that says the same above it
+ * keeps its own time. What comes before the sentence is the first group.
  */
 const COUNTDOWN = new RegExp(String.raw`^([\s\S]*)(${wrappable(BEFORE_TIME)}${WRAP}${TIME_LEFT},${WRAP}${wrappable(AFTER_TIME)})`);
 

@@ -222,9 +222,9 @@ A card that went and came back unseen changes its place with no slide: nothing c
 
 A card said its folder, its branch and the progress of its change under the machine, beside the mascot. In a worktree the folder and the branch are the same text, the origin of a Trello card is the text of its link, and so is the pull request of the progress. Each line broke in two or three, with the room below the mascot empty.
 
-The owner chose what stays: the title, the state, the machine, the origin when no link says it, the branch, the progress and the links. The folder goes to the detail, which keeps showing everything whole. The title and the state stay beside the mascot, and the other lines start below it and take the whole width: one line for the machine and the origin, one for the branch, one for each change, each cut with «…».
+The owner chose what stays: the title, the state, the machine, the space, the branch, the progress and the links. The origin goes to the detail, which keeps showing everything whole. The title and the state stay beside the mascot, and the other lines start below it and take the whole width: one line for the machine and the space, one for the branch, one for each change, each cut with «…».
 
-The machine and the origin read «linux-box · acme/shop»: «GitHub», «Correo» and «Sesión» are left to the detail, since in a narrow column they took the room of the repository, the account or the space, which is what tells one task from another.
+Beside the machine goes the space, on every card. A first version put the origin there, which was a repository on one card, a space on the next and nothing on a Trello card, whose link already names its board: the same place said three things, and its absence read as a fault. A task that has not launched has no space yet, so it says the folder it will open in, which gives the space its name.
 
 The number of a pull request leaves the progress only when the card has a link to that number. A task whose pull request the hub could not find (no permission, another host) keeps it there.
 
@@ -241,6 +241,8 @@ It marks all the agents the card waits for, not only the one it shows: with only
 The button sits in the row of the links, as «Ejecutar ya» and «Reintentar» do, so that it adds no row when both fit.
 
 **Alternative left out**: sending the message `view` that a look sends. The hub would then take the device as looking at that window, which decides the notices it gets.
+
+On the card it is a green double tick with no text, the sign of what is read in a chat. With its text it was the widest thing of the card and took a row for itself. Its name is in the tip and for a screen reader. It shares the row of the links; a card without links gives it no row of its own.
 
 ### D21. The time left of a permission is not part of what it asks
 
@@ -269,11 +271,18 @@ Only the name on the screen changes, where it names the view: the button, the bo
 The bar had six buttons in the order they were added, with icons of three sizes, and the chevron in the middle. It keeps what is used every day: «Agentes» first, the search and the bell, and the chevron last, as the end of a bar is where the rest is looked for. The connections and the settings go into its menu, which is called «Más» because it no longer holds only views.
 
 - **«Agentes» stands out** with a robot's head in the accent colour over a soft background of the same colour. The board's icon said «Trello», where the panel still uses it.
+- **Its robot blinks and lights its antenna** every few seconds and is still the rest of the time: it calls the eye without tiring it. With reduced motion it is still. It is CSS alone, over opacity and transform, so that an open panel does no more work than before.
 - **The dot on the chevron** keeps the signal the connections button gave when another device had the panel open.
 - **The colour on hover** is one of the palette for each button, with a contrast of 3:1 at least over its background in both themes.
 - **The tip** is the panel's own (`HoverTip`), placed under its button instead of at its side, where it would cover the next ones.
 
 **Alternative left out**: to group the six with gaps between them. At the usual width of the list on a computer there is no room for the gaps.
+
+### D25. The button of the board goes to the list, and its shortcut goes back
+
+The button that closes the board went back in the history: to the list, or to the window the board was opened over. The owner expects the list every time, as its name «Volver a la lista» says. It goes back when the page before is the list, so as not to pile up entries, and otherwise puts the list in the place of the board, so that going back does not open the board again.
+
+The shortcut and the phone's own back button still return to where the board was opened: the shortcut is a look at the board from a window, and the back button follows the history on every page.
 
 ## The mock-up and the board
 

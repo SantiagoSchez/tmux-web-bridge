@@ -5,8 +5,8 @@ import { toast } from '../state';
 import {
   IconBell,
   IconCheck,
+  IconCheckDouble,
   IconClose,
-  IconEye,
   IconGear,
   IconNext,
   IconOpenOutside,
@@ -30,7 +30,7 @@ export const TASK_ACTIONS = {
   add: { label: 'Añadir', Icon: IconPlus },
   run: { label: 'Ejecutar ya', Icon: IconPlay },
   retry: { label: 'Reintentar', Icon: IconReload },
-  seen: { label: 'Marcar como leída', Icon: IconEye },
+  seen: { label: 'Marcar como leída', Icon: IconCheckDouble },
   queue: { label: 'A la cola', Icon: IconQueue },
   save: { label: 'Guardar', Icon: IconCheck },
   done: { label: 'Marcar como hecha', Icon: IconCheck },

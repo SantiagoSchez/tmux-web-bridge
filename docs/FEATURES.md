@@ -1517,11 +1517,13 @@ El recuadro sale solo con ratón o trackpad: en el móvil, tocar y mantener una 
 ### El modo «Agentes»
 <!-- capability: task-board; requirement: the-agentes-mode-is-a-board-of-five-columns -->
 
-El botón «Agentes» de la barra de la lista, o su atajo, abre a pantalla completa un tablero con cinco columnas, en este orden: «En cola», «En reposo», «Trabajando», «Te esperan» y «Hechas». Todos los dispositivos ven las mismas tareas y se ponen al día solos cuando cambian, sin recargar: si se lanza una tarea de «En cola», el móvil y el ordenador la enseñan en «Trabajando». Una columna sin tareas lo dice: con «Trabajando» vacía, que nadie está trabajando ahora mismo. Un botón devuelve el panel a la lista.
+El botón «Agentes» de la barra de la lista, o su atajo, abre a pantalla completa un tablero con cinco columnas, en este orden: «En cola», «En reposo», «Trabajando», «Te esperan» y «Hechas». Todos los dispositivos ven las mismas tareas y se ponen al día solos cuando cambian, sin recargar: si se lanza una tarea de «En cola», el móvil y el ordenador la enseñan en «Trabajando». Una columna sin tareas lo dice: con «Trabajando» vacía, que nadie está trabajando ahora mismo.
+
+El botón que cierra el tablero lleva siempre a la lista de espacios, en el móvil y en el ordenador, también si abriste el tablero desde una ventana; volver atrás en el navegador después no lo abre otra vez. El atajo y el botón atrás del móvil vuelven, en cambio, a donde estabas.
 
 Cada columna se desplaza por su cuenta, con su nombre siempre a la vista: al bajar por las tarjetas de «Trabajando», «Hechas» se queda donde estaba.
 
-La tarea de un correo enseña su asunto, sin número, y la máquina con la cuenta del correo, como «linux-box · yo@example.com». Su enlace «Correo», en la tarjeta y en el detalle, abre el correo en una pestaña nueva.
+La tarea de un correo enseña su asunto, sin número, y, como las demás, la máquina con su espacio o su carpeta: «linux-box · cuentas». La cuenta del correo, como `yo@example.com`, sale en el detalle. Su enlace «Correo», en la tarjeta y en el detalle, abre el correo en una pestaña nueva.
 
 ### En qué columna va cada tarea
 <!-- capability: task-board; requirement: a-task-s-stage-and-its-agent-s-state-decide-its-column -->
@@ -1576,21 +1578,25 @@ El servidor central recuerda el orden de las tarjetas de cada columna, también 
 ### Qué dice cada tarjeta
 <!-- capability: task-board; requirement: a-card-says-what-its-task-is-and-where-it-runs -->
 
-Cada tarjeta enseña el título de la tarea, su estado, la máquina en la que corre, de dónde viene y, cuando el servidor central la conoce, la rama o el worktree en el que trabaja. El origen va junto a la máquina, sin nombrar el servicio: el repositorio de un issue, como «linux-box · acme/shop», la cuenta de un correo o el espacio de una sesión que has abierto tú. Una tarea que has escrito tú dice «Escrita por ti» y no lleva número ni enlace a un issue, una tarjeta o un correo. Una tarea en marcha enseña también el progreso de cada cambio de OpenSpec de su repositorio (ver [Cambios de OpenSpec](#cambios-de-openspec)).
+Cada tarjeta enseña el título de la tarea, su estado, la máquina con su espacio al lado, como «linux-box · shop», y, cuando el servidor central la conoce, la rama o el worktree en el que trabaja. Si la tarea aún no se ha lanzado y no tiene espacio, junto a la máquina va la carpeta en la que se abrirá.
+
+De dónde viene la tarea lo dice su detalle: el repositorio y el número de un issue, el tablero y el número de una tarjeta de Trello, la cuenta de un correo o «Escrita por ti». Una tarea que has escrito tú no lleva número ni enlace a un issue, una tarjeta o un correo.
+
+Una tarea en marcha enseña también el progreso de cada cambio de OpenSpec de su repositorio (ver [Cambios de OpenSpec](#cambios-de-openspec)).
 
 ### La tarjeta no repite sus enlaces
 <!-- capability: task-board; requirement: a-card-does-not-repeat-what-its-links-say -->
 
 La tarjeta no repite lo que ya dicen sus enlaces:
 
-- una tarea de Trello no enseña su origen, porque su enlace ya lleva el tablero y el número: «Web #613»;
+- el tablero y el número de una tarjeta de Trello salen solo en su enlace, «Web #613»;
 - el número de un issue sale solo en su enlace, «Issue #42»;
 - el progreso de un cambio no dice el número de la PR si la tarjeta tiene el enlace a ella: con el enlace «PR #380», pone «☑ 75/78 (96 %) · ronda 2/3». Si el servidor central no ha encontrado la PR en GitHub, no hay enlace y el número sale en el progreso.
 
 ### Una línea para cada dato de la tarjeta
 <!-- capability: task-board; requirement: each-fact-of-a-card-takes-one-line-and-the-detail-shows-them-whole -->
 
-En la tarjeta, la máquina y el origen van en una línea, la rama en otra y cada cambio en la suya, a todo el ancho de la tarjeta, también por debajo de la mascota. Lo que no cabe se corta con «…». El detalle de la tarea lo enseña todo entero: el origen con su servicio y su número («GitHub · acme/shop #42», «Trello · Web #613») o, en una sesión, «Sesión» y su espacio, la máquina, la rama y el progreso con su PR. La carpeta sale solo en el detalle.
+En la tarjeta, la máquina y el espacio van en una línea, la rama en otra y cada cambio en la suya, a todo el ancho de la tarjeta, también por debajo de la mascota. Lo que no cabe se corta con «…». El detalle de la tarea lo enseña todo entero: el origen con su servicio y su número («GitHub · acme/shop #42», «Trello · Web #613») o, en una sesión, «Sesión» y su espacio, la máquina, la rama y el progreso con su PR. También dice la carpeta.
 
 ### La mascota del agente en cada tarjeta
 <!-- capability: task-board; requirement: every-card-shows-its-agent-s-mascot -->
@@ -1654,7 +1660,7 @@ Pasar de largo con las flechas, sin detenerte, no lo marca como visto: la tarea 
 ### Marcar un turno terminado como leído
 <!-- capability: task-board; requirement: a-finished-turn-is-marked-as-read-from-its-card -->
 
-La tarjeta de una tarea que te espera porque su agente ha terminado un turno que aún no has visto tiene el botón «Marcar como leída». Al pulsarlo no se abre nada: el turno cuenta como visto en todos los dispositivos, la cabecera y «Pendientes» dejan de contarlo y la tarjeta pasa a «En reposo», ya sin el botón. Ninguna otra tarjeta lo tiene: si en la ventana de una sesión un agente ha terminado y otro te pregunta algo, su tarjeta enseña la pregunta y no el botón.
+La tarjeta de una tarea que te espera porque su agente ha terminado un turno que aún no has visto tiene el botón «Marcar como leída»: un doble check verde, sin texto, que dice su nombre al pasar el ratón por encima y a los lectores de pantalla. Al pulsarlo no se abre nada: el turno cuenta como visto en todos los dispositivos, la cabecera y «Pendientes» dejan de contarlo y la tarjeta pasa a «En reposo», ya sin el botón. Ninguna otra tarjeta lo tiene: si en la ventana de una sesión un agente ha terminado y otro te pregunta algo, su tarjeta enseña la pregunta y no el botón.
 
 En una sesión que has abierto tú, cuentan como vistos los turnos terminados de todos los agentes de su ventana. En una tarea lanzada desde el tablero, solo el de su agente, aunque en la ventana haya otro que también ha terminado.
 
@@ -2737,6 +2743,11 @@ La lupa «Buscar», justo después de «Agentes» en la barra de la lista, abre 
 <!-- capability: top-bar-views; requirement: the-open-windows-view-shows-in-the-bar-and-in-the-menu -->
 
 En el ordenador, mientras la vista de ventanas está abierta junto a la lista, la flecha «Más» sale resaltada y los lectores de pantalla la anuncian como pulsada. Su menú cambia la primera entrada por «Cerrar la vista de ventanas», seguida de las demás, que no cambian; elegirla cierra la vista, vuelve a donde estabas y quita el resaltado. En el móvil, la vista de ventanas ocupa toda la pantalla, encima de la barra, y se cierra con su propio botón «Volver a la lista».
+
+### El robot de «Agentes» parpadea
+<!-- capability: top-bar-views; requirement: the-icon-of-agentes-moves-a-little -->
+
+El robot del botón «Agentes» parpadea y enciende su antena de vez en cuando, en todos los dispositivos. El botón no cambia de tamaño ni de sitio, y nada más de la barra se mueve. Si el sistema pide reducir el movimiento, el robot se queda quieto.
 
 ### Un punto avisa de otro dispositivo conectado
 <!-- capability: top-bar-views; requirement: another-connected-device-shows-on-the-chevron -->

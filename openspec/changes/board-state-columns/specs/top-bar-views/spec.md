@@ -91,6 +91,22 @@ The list's top bar SHALL show a magnifier named «Buscar», right after «Agente
 
 ## ADDED Requirements
 
+### Requirement: The icon of «Agentes» moves a little
+
+The robot of the «Agentes» button SHALL blink and light its antenna now and then, with no change in the size nor in the place of the button, on every device. It SHALL stay still when the system asks for reduced motion.
+
+#### Scenario: Watching the bar
+
+- **GIVEN** the panel shows the list
+- **WHEN** the owner looks at the top bar for some seconds
+- **THEN** the robot of «Agentes» blinks, and nothing else of the bar moves
+
+#### Scenario: With reduced motion
+
+- **GIVEN** a device that asks for reduced motion
+- **WHEN** the owner looks at the top bar
+- **THEN** the robot of «Agentes» stays still
+
 ### Requirement: Another connected device shows on the chevron
 
 While more than one device has the panel open, the «Más» chevron SHALL carry a dot, its name SHALL say how many connections there are, and «Conexiones» SHALL stand out in its menu.

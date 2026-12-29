@@ -14,7 +14,7 @@ The button that opens the window, «Ver ventana», SHALL be in the top right cor
 
 ### Requirement: A card does not repeat what its links say
 
-A card SHALL NOT repeat what its links already say: the origin of a Trello card, whose link reads its board and number, the number of an issue, and in the progress the number of a pull request that has its link.
+A card SHALL NOT repeat what its links already say: the board and the number of a Trello card, the number of an issue, and in the progress the number of a pull request that has its link.
 
 #### Scenario: A pull request that has no link
 
@@ -24,7 +24,7 @@ A card SHALL NOT repeat what its links already say: the origin of a Trello card,
 
 ### Requirement: Each fact of a card takes one line, and the detail shows them whole
 
-The machine and the origin, the branch, and each change's progress SHALL take one line each, across the whole width of the card, below the mascot too, and a line that does not fit SHALL be cut with «…». The folder SHALL show in the task's detail and not on the card. The detail SHALL show whole the origin, with its service («GitHub · acme/shop #42») or «Sesión», the machine, the branch and the progress.
+The machine and the space, the branch, and each change's progress SHALL take one line each, across the whole width of the card, below the mascot too, and a line that does not fit SHALL be cut with «…». The detail SHALL show the folder, and whole the origin, with its service («GitHub · acme/shop #42») or «Sesión», the machine, the branch and the progress.
 
 #### Scenario: A branch that does not fit
 
@@ -225,13 +225,19 @@ A device that opens the board SHALL show each column with the cards and the orde
 
 ### Requirement: A finished turn is marked as read from its card
 
-Only the card of a task that waits because of a finished turn the owner has not seen SHALL have the button «Marcar como leída», which opens nothing. A press SHALL count as seen, on every device, every finished turn the card waits for: that of the task's agent and, for a session, those of all the agents of its window. When that cannot be done, the panel SHALL say so and the card SHALL stay as it was.
+Only the card of a task that waits because of a finished turn the owner has not seen SHALL have the button «Marcar como leída», a green double tick with no text, which opens nothing. A press SHALL count as seen, on every device, every finished turn the card waits for: that of the task's agent and, for a session, those of all the agents of its window. When that cannot be done, the panel SHALL say so and the card SHALL stay as it was.
 
 #### Scenario: A press on the button
 
 - **GIVEN** a task in «Te esperan» with «Turno terminado», which the header and «Pendientes» count
 - **WHEN** the owner presses «Marcar como leída» on its card
 - **THEN** no detail opens, neither the header nor «Pendientes» counts it any more, and its card goes to «En reposo» without the button, on any device
+
+#### Scenario: The name of the button
+
+- **GIVEN** a card with «Marcar como leída»
+- **WHEN** the owner rests the mouse on its double tick, or reaches it with a screen reader
+- **THEN** the panel says «Marcar como leída»
 
 #### Scenario: A session with two finished agents
 
@@ -267,13 +273,26 @@ Only the card of a task that waits because of a finished turn the owner has not 
 
 ### Requirement: The «Agentes» mode is a board of five columns
 
-The panel SHALL offer an «Agentes» mode, opened from the «Agentes» button of the list's top bar or with its shortcut, that takes the whole screen with a board of five columns: «En cola», «En reposo», «Trabajando», «Te esperan» and «Hechas». The board SHALL show every device the same tasks, updated as the hub changes them. The mode SHALL have a button that takes the panel back to the list. Each column SHALL scroll on its own, with its name in view.
+The panel SHALL offer an «Agentes» mode, opened from the «Agentes» button of the list's top bar or with its shortcut, that takes the whole screen with a board of five columns: «En cola», «En reposo», «Trabajando», «Te esperan» and «Hechas». The board SHALL show every device the same tasks, updated as the hub changes them. The mode SHALL have a button that always takes the panel to the list of spaces, wherever it was opened from. Each column SHALL scroll on its own, with its name in view.
 
 #### Scenario: Opening the board
 
 - **GIVEN** the panel shows the list on a computer
 - **WHEN** the owner taps the «Agentes» button of the top bar
 - **THEN** the board takes the whole screen with the five columns side by side, in that order
+
+#### Scenario: Back from the board opened over a window
+
+- **GIVEN** the board opened with a window on the screen, on a phone or on a computer
+- **WHEN** the owner taps the button that closes the board
+- **THEN** the panel shows the list of spaces, and not that window
+- **AND** going back in the browser does not open the board again
+
+#### Scenario: The phone's own back button
+
+- **GIVEN** the board on a phone, opened with a window on the screen, with nothing open over the board
+- **WHEN** the owner presses the phone's back button
+- **THEN** the panel shows that window again
 
 #### Scenario: Scrolling one column
 
@@ -289,9 +308,9 @@ The panel SHALL offer an «Agentes» mode, opened from the «Agentes» button of
 
 #### Scenario: A task on an email
 
-- **GIVEN** a task on the email «Factura de diciembre» of `yo@example.com` for «linux-box»
+- **GIVEN** a task in «En cola» on the email «Factura de diciembre» of `yo@example.com` for the folder «cuentas» of «linux-box»
 - **WHEN** the owner opens the board
-- **THEN** the task shows «Factura de diciembre» with no number and «linux-box · yo@example.com», and its «Correo» link, on the card and in its detail, opens the email's address in a new tab
+- **THEN** the task shows «Factura de diciembre» with no number and «linux-box · cuentas», its detail shows `yo@example.com`, and its «Correo» link, on both, opens the email's address in a new tab
 
 #### Scenario: An empty column
 
@@ -661,27 +680,27 @@ The title of a task written by hand SHALL be the first line of its prompt that i
 
 ### Requirement: A card says what its task is and where it runs
 
-Each column SHALL list its tasks with their title, their state, their machine, where they come from (the repository of an issue, the account of an email, «Escrita por ti» for a task written by hand, the space of a session), without the name of the service nor «Sesión», and the branch or the worktree they work in when the hub knows it. In Doing, the card SHALL also show the progress of each OpenSpec change of the task's repository that the hub knows.
+Each column SHALL list its tasks with their title, their state, their machine and beside it their space, or the folder it will open in while they have none, and the branch or the worktree they work in when the hub knows it. In Doing, the card SHALL also show the progress of each OpenSpec change of the task's repository that the hub knows.
 
 #### Scenario: A task written by hand
 
 - **GIVEN** a task written by hand, «Quita los avisos del build», for the folder «shop» of «linux-box»
 - **WHEN** the owner opens the board
-- **THEN** the task shows «Quita los avisos del build» and «linux-box · Escrita por ti», with no folder, no number and no link to an issue, a card or an email
-- **AND** its detail shows «shop» too
+- **THEN** the task shows «Quita los avisos del build» and «linux-box · shop», with no number and no link to an issue, a card or an email
+- **AND** its detail shows «Escrita por ti» too
 
 #### Scenario: A task in a worktree
 
-- **GIVEN** a task in Doing on the issue 42 of «acme/shop», in a worktree with the branch «bugfix/42-arreglar-el-login-en-movil»
+- **GIVEN** a task in Doing on the issue 42 of «acme/shop», in the space «shop», in a worktree with the branch «bugfix/42-arreglar-el-login-en-movil»
 - **WHEN** the owner looks at the board
-- **THEN** its card shows the issue's title, «linux-box · acme/shop», that branch in one line and the link «Issue #42»
+- **THEN** its card shows the issue's title, «linux-box · shop», that branch in one line and the link «Issue #42»
 - **AND** its detail shows «GitHub · acme/shop #42», «shop» and the whole branch
 
 #### Scenario: A Trello card with its pull request
 
-- **GIVEN** a task in Doing on the card 613 of the board «Web», whose change has 75 of 78 tasks done, the pull request 380 and its second review round of three
+- **GIVEN** a task in Doing on the card 613 of the board «Web», in the space «shop», whose change has 75 of 78 tasks done, the pull request 380 and its second review round of three
 - **WHEN** the owner looks at the board and the task has the links «Web #613» and «PR #380»
-- **THEN** its card shows its machine with no origin beside it, its branch, and «☑ 75/78 (96 %) · ronda 2/3»
+- **THEN** its card shows its machine and «shop» beside it, its branch, and «☑ 75/78 (96 %) · ronda 2/3»
 - **AND** its detail shows «Trello · Web #613» and «☑ 75/78 (96 %) · PR #380 · ronda 2/3»
 
 ## RENAMED Requirements

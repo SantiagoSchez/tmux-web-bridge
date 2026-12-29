@@ -35,7 +35,7 @@ export function originKey(o: FormOrigin): string {
 }
 
 /** Which one of its service an origin is: its board, its repository, its account or, for a session, its `space`; «Escrita por ti» for a task written by hand. Undefined for a session whose space is unknown. */
-export function originName(o: TaskOrigin, space?: string): string | undefined {
+function originName(o: TaskOrigin, space?: string): string | undefined {
   switch (o.kind) {
     case 'trello':
       return o.board.name;

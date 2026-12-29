@@ -208,6 +208,17 @@
 - [x] 7q.6 Update the changelog, the README and the feature catalogue.
 - [x] 7q.7 Run the test commands of group 8 and commit with `/ka:commit`.
 
+## 7r. The human review: the robot moves and «Marcar como leída» is a double tick
+
+- [x] 7r.1 Delegate this group to `ka-developer`: layer web, tasks 7r.2 to 7r.6, `design.md` (D19, D20, D24 and D25) and the spec deltas.
+- [x] 7r.2 The robot of «Agentes» blinks and lights its antenna in the bar, still with reduced motion.
+- [x] 7r.3 «Marcar como leída» as a green double tick with no text, with its name in the tip and for a screen reader, and no row of its own on a card without links.
+- [x] 7r.4 The button that closes the board always goes to the list (D25), and the shortcut goes back to where it was opened.
+- [x] 7r.5 Every card shows its space beside the machine, or its folder before it launches (D19).
+- [x] 7r.6 Check in Chrome, in both themes, at 1440 and 390 px: the way back from a list and from a window, a card of each origin, the card with and without links, the mouse, the keyboard, a press, reduced motion, and what the animation costs with the panel idle.
+- [x] 7r.7 Update the changelog and the feature catalogue.
+- [x] 7r.8 Run the test commands of group 8 and commit with `/ka:commit`.
+
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

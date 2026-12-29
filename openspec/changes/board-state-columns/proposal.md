@@ -14,7 +14,7 @@ A card does not lead to what the task is about either. Its issue or Trello card 
 - **The last card that moved goes on top** in every column, and the old ones go down. The order is the same on every device. The queue launches in the same order as before, and the «Te esperan» button and the arrows of the detail still start with the most urgent task.
 - **The mascot jumps between columns.** When a task changes column, its mascot leaps in an arc to the new one with a trail of pixels in its own colours behind it, and the card opens where it lands. On a phone it jumps to the tab of the other column. With reduced motion there is no jump and no trail. Six mascots jump at once at most, a number the owner can change on each device.
 - **A card says each thing once, in one line**: the machine and where the task comes from, the branch and the progress of its change. The folder is in the detail.
-- **«Marcar como leída» on the card** of a turn that finished and nobody has looked at: the task goes to «En reposo» without opening it.
+- **«Marcar como leída» on the card** of a turn that finished and nobody has looked at: the task goes to «En reposo» without opening it. It is a green double tick.
 - **«Ver ventana» in the corner of the terminal** of the detail, with only its icon, in place of the button with text under it.
 - **A permission that counts down can be answered.** Claude Code writes in some permissions how long is left before it blocks them. The hub took each second for another question and refused every answer from the board and from the notices.
 - **The view is called «Agentes»**, since its columns say what each agent does and it also holds the sessions no task launched. A card is still a task. The address, the routes and the stored data do not change.

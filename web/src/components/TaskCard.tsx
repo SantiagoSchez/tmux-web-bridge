@@ -14,8 +14,8 @@ import { openDetail, otherState, queuePlaces, taskStates } from '../taskBoard';
 import { ago, clock, duration } from '../time';
 import { IconBranch, IconMachine } from './icons';
 import { Mascot, type MascotPoseName } from './Mascot';
-import { ActionButton, taskCalls } from './taskActions';
-import { originName, originNumber, originPlace } from './TaskForm';
+import { ActionButton, TASK_ACTIONS, taskCalls } from './taskActions';
+import { originNumber, originPlace } from './TaskForm';
 import { TaskLinks } from './TaskLinks';
 import { TaskMenuButton } from './TaskMenu';
 import { OTHER_WAITS, talkOf, TaskAsk } from './TaskReply';
@@ -87,15 +87,15 @@ export function taskView(t: BoardTask, paneId?: string) {
     /** Its place in its machine's queue, and why it waits when the queue says so; null for a task that is not queued. */
     queue: status?.state === 'queued' ? [`Puesto ${queuePlaces.value.get(t.id)} de la cola de ${machine}`, t.waiting && `Espera: ${t.waiting}`].filter(Boolean).join(' · ') : null,
     agent: running ?? t.agent,
+    /** Its space: its window's, or the last one it was in; a task that has not launched has none. */
+    space,
     palette: space ? spacePaletteOf(t.host, space) : 1,
     pose: look.pose,
     /** Only what is going on moves: a task in Doing whose window shows an agent. */
     still: t.column !== 'doing' || look.pose === 'rest',
     folder: isTempTarget(t.target) ? 'Carpeta temporal' : (t.target.sub ?? folderName((session && found?.pane?.path) || t.target.folder)),
     branch: t.worktree ?? git?.worktree ?? git?.branch,
-    /** Where it comes from as its card says it, without the service: «acme/shop», or «Sesión» for a session with no space to name. */
-    from: originName(t.origin, space) || originPlace(t.origin),
-    /** And whole, as its detail says it: «GitHub · acme/shop #42». */
+    /** Where it comes from, whole, as its detail says it: «GitHub · acme/shop #42». */
     origin: number === null ? whole : `${whole} #${number}`,
     /** The window «Ver ventana» opens, while it is there. */
     openWindow: t.column === 'doing' && found && t.window ? () => openWindow(t.host, t.window!.window, found.pane?.id ?? null) : undefined,
@@ -175,6 +175,8 @@ export function TaskCard({ t, open, covered }: { t: BoardTask; open: boolean; co
   const away = t.column !== 'done' && own.host?.status !== 'ok';
   const root = useRef<HTMLLIElement>(null);
   const top = useRef<HTMLDivElement>(null);
+  /** «Marcar como leída» with no link to share a row with: it takes the corner of the card's last lines. */
+  const corner = own.state === 'finished' && !linkRow(t).length;
   const scrolledOut = useScrolledOut(top, (!view.still || others.length > 0) && !covered && !away);
   const unseen = scrolledOut || covered || away;
 
@@ -188,7 +190,7 @@ export function TaskCard({ t, open, covered }: { t: BoardTask; open: boolean; co
   });
 
   return (
-    <li ref={root} class={`tb-card ${t.column} ${own.needs ? 'needs' : ''} ${away ? 'away' : ''}`} style={`--c:var(${view.color})`} data-task={t.id} data-ink={trailInk(view.agent, view.palette).join(' ')} onPointerDown={(e) => pressCard(t.id, e.pointerType)}>
+    <li ref={root} class={`tb-card ${t.column} ${own.needs ? 'needs' : ''} ${away ? 'away' : ''} ${corner ? 'seen-corner' : ''}`} style={`--c:var(${view.color})`} data-task={t.id} data-ink={trailInk(view.agent, view.palette).join(' ')} onPointerDown={(e) => pressCard(t.id, e.pointerType)}>
       <button type="button" class="tb-card-hit" aria-label={`${t.origin.title}. ${view.label}`} aria-current={open || undefined} onClick={() => openDetail(t.id)} />
       <TaskMenuButton t={t} view={own} />
       <div class="tb-card-top" ref={top}>
@@ -212,8 +214,7 @@ export function TaskCard({ t, open, covered }: { t: BoardTask; open: boolean; co
         <p class="tb-card-place">
           <IconMachine />
           <span class="tb-card-machine">{view.machine}</span>
-          {/* The link of a Trello card reads its board and number, and an issue's its number. */}
-          {t.origin.kind !== 'trello' && <span class="tb-card-from">{view.from}</span>}
+          <span class="tb-card-space">{view.space ?? view.folder}</span>
         </p>
         {view.branch && (
           <p class="tb-card-place">
@@ -246,9 +247,20 @@ export function TaskCard({ t, open, covered }: { t: BoardTask; open: boolean; co
 function OwnAction({ t, view }: { t: BoardTask; view: TaskView }) {
   const action = view.state === 'queued' ? 'run' : view.state === 'failed' ? 'retry' : view.state === 'finished' ? 'seen' : null;
   if (!action) return null;
+  if (action === 'seen') {
+    // No text: its name is the tip and what a screen reader says.
+    const { label, Icon } = TASK_ACTIONS.seen;
+    return (
+      <div class="tb-card-acts seen">
+        <button type="button" class="icon-btn tb-card-seen" aria-label={label} title={label} onClick={() => taskCalls.seen(t)}>
+          <Icon />
+        </button>
+      </div>
+    );
+  }
   return (
     <div class="tb-card-acts">
-      <ActionButton action={action} class={action === 'retry' ? 'btn-primary' : ''} onClick={() => (action === 'seen' ? taskCalls.seen(t) : taskCalls.run(t))} />
+      <ActionButton action={action} class={action === 'retry' ? 'btn-primary' : ''} onClick={() => taskCalls.run(t)} />
     </div>
   );
 }

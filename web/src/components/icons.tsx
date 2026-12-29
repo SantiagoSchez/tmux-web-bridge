@@ -105,11 +105,11 @@ export const IconChevronDown = () => (
     <path d="M6 9l6 6 6-6" />
   </Svg>
 );
-/** An eye: seen. «Marcar como leída» on a card of «Agentes». */
-export const IconEye = () => (
-  <Svg size={18}>
-    <path d="M2 12c1-2.5 5-7 10-7s9 4.5 10 7c-1 2.5-5 7-10 7s-9-4.5-10-7z" />
-    <circle cx="12" cy="12" r="3" />
+/** Two ticks, one over the other, as what a chat has read: «Marcar como leída» on a card of «Agentes». */
+export const IconCheckDouble = () => (
+  <Svg>
+    <path d="M18 6 7 17l-5-5" />
+    <path d="m22 10-7.5 7.5L13 16" />
   </Svg>
 );
 /** An eye struck through: hide (a board or a repository of the explorer of «Agentes»). */
@@ -172,14 +172,18 @@ export const IconWorktree = () => (
     <path d="M14 15v6M18.2 18H17a3 3 0 0 1-3-3" />
   </Svg>
 );
-/** A robot's head, with its antenna, ears and eyes: the «Agentes» board. */
+/**
+ * A robot's head, with its antenna, ears and eyes: the «Agentes» board. The classes are what the
+ * button of the top bar moves (styles.css); the glow of the antenna's ball shows nowhere else.
+ */
 export const IconAgents = () => (
   <Svg>
     <rect x="5" y="8" width="14" height="12" rx="4" />
     <path d="M12 8V5M2 13v3M22 13v3" />
+    <circle class="robot-lamp" cx="12" cy="4" r="3.5" fill="currentColor" stroke="none" opacity="0" />
     <circle cx="12" cy="4" r="1" />
-    <circle cx="9.3" cy="14" r="0.6" fill="currentColor" />
-    <circle cx="14.7" cy="14" r="0.6" fill="currentColor" />
+    <circle class="robot-eye" cx="9.3" cy="14" r="0.6" fill="currentColor" />
+    <circle class="robot-eye" cx="14.7" cy="14" r="0.6" fill="currentColor" />
   </Svg>
 );
 /** A kanban board: the Trello drawer. */
