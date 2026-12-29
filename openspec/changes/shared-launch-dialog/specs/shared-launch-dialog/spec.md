@@ -180,6 +180,12 @@ The client SHALL be told when a list or a sheet of the dialog opens and closes, 
 - **WHEN** the owner holds Escape down until the key repeats, and lets it go
 - **THEN** the list closes, and the dialog stays open with the prompt
 
+#### Scenario: An Escape whose release is lost
+
+- **GIVEN** the dialog open with a prompt written, after an Escape whose release went to another window
+- **WHEN** the owner opens a list and presses Escape
+- **THEN** the list closes, and the dialog stays open with the prompt
+
 #### Scenario: The back button of a phone
 
 - **GIVEN** the dialog open in a client on a phone, with the sheet of a drop-down open

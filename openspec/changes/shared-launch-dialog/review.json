@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "pr": null,
+  "pr": 269,
   "budget": {
     "maxRounds": 3,
     "extensions": [],
@@ -22,6 +22,22 @@
         "question": 0,
         "nitpick": 2
       }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "94d18b1e0830f597ca7e7a6525a4e6e29e931045",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-29T14:21:07.499Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -38,8 +54,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "99ef2b1998fda1399464b2c39150702a3eb89a06",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -58,8 +74,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "99ef2b1998fda1399464b2c39150702a3eb89a06",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -84,8 +100,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "99ef2b1998fda1399464b2c39150702a3eb89a06",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": "fix",
@@ -94,7 +110,7 @@
     {
       "line": 168,
       "category": "ux",
-      "reasoning": "En modo `tailscale` la página exige la identidad de Tailscale, mientras que `/api/ext/*` solo pide el token. A quien entra sin esa identidad o con un usuario fuera de `allowedLogins`, el mensaje lo manda a buscar un fallo de red que no existe.",
+      "reasoning": "Con el acceso por Tailscale el hub contesta 401 o 403 a la página y acepta el token en `/api/ext/*`; `dialogCard` convierte cualquier estado distinto de 404 o 2xx en un fallo de conexión, y el usuario busca el problema en la red y no en el acceso.",
       "triage": {
         "holds": true,
         "harm": "cost",
@@ -136,8 +152,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "99ef2b1998fda1399464b2c39150702a3eb89a06",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": "fix",
@@ -180,6 +196,26 @@
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R2-01",
+      "severity": "REQUIRED",
+      "path": "web/src/launch-dialog/LaunchDialog.tsx",
+      "symbol": "useDialogKeys",
+      "line": 54,
+      "title": "Un Escape cuya suelta se pierde deja `leaving` puesto: el siguiente Escape sobre una lista cierra también el diálogo y se pierde el prompt (igual en `onKey` de `browser-extension/src/content.ts`)",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "correctness",
+      "round": 2,
+      "sha": "94d18b1e0830f597ca7e7a6525a4e6e29e931045",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
       "route": null,
       "followUp": null
     }

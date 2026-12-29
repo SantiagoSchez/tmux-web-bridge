@@ -116,6 +116,37 @@ test('closes the dialog once, on the release, when Escape is held down with no l
   expect(await heard.jsonValue()).toEqual([]);
 });
 
+test('closes only the list with the Escape after one whose release went to another window', async ({ client, page }) => {
+  await client.load();
+  const frame = await client.openLoaded();
+  const prompt = frame.getByRole('textbox', { name: 'Prompt' });
+  await prompt.fill('A medio escribir');
+  const heard = await listen(page);
+  // Pressed in the dialog and let go with the focus out of its frame: the release never reaches it.
+  await page.keyboard.down('Escape');
+  await page.evaluate(() => {
+    const around = document.querySelector('dialog')!;
+    around.tabIndex = -1;
+    around.focus();
+  });
+  await page.keyboard.up('Escape');
+  expect(await heard.jsonValue()).toEqual(['keyup Escape']);
+  await frame.getByRole('combobox', { name: 'Carpeta' }).click();
+  await expect(frame.getByRole('listbox')).toBeVisible();
+  const keys = await taken(frame);
+
+  await page.keyboard.press('Escape');
+
+  await expect(frame.getByRole('listbox')).toHaveCount(0);
+  // Seen in the dialog, so a close posted on the release has reached the client before.
+  await client.tell({ type: 'update', notice: { text: 'Sigue abierto' } });
+  await expect(frame.getByText('Sigue abierto')).toBeVisible();
+  await expect(prompt).toHaveValue('A medio escribir');
+  expect(await client.messages('close')).toEqual([]);
+  expect(await keys.jsonValue()).toEqual([{ repeat: false, taken: true }]);
+  expect(await heard.jsonValue()).toEqual(['keyup Escape']);
+});
+
 test('takes an Escape with nothing focused from the browser and posts one close', async ({ client, page }) => {
   await client.load();
   const frame = await client.openLoaded();

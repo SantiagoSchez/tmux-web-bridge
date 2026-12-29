@@ -198,8 +198,9 @@ function onKey(e: KeyboardEvent): void {
   } else if (e.type === 'keydown') {
     e.preventDefault();
     if (e.repeat) return;
+    // Each press decides anew: the release of an earlier one may have gone to another window.
+    d.leaving = !d.listOpen;
     if (d.listOpen) back(d);
-    else d.leaving = true;
   } else if (e.type === 'keyup' && d.leaving) {
     d.leaving = false;
     back(d);

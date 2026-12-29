@@ -50,8 +50,9 @@ function useDialogKeys(close: () => void, run: () => void) {
         ev.preventDefault();
         ev.stopPropagation();
         if (ev.repeat) return;
-        if (list) list();
-        else leaving = true;
+        // Each press decides anew: the release of an earlier one may have gone to another window.
+        leaving = !list;
+        list?.();
       } else if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey) && !list) {
         ev.preventDefault();
         ev.stopPropagation();

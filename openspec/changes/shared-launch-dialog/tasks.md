@@ -71,6 +71,12 @@
 - [x] F.6 The standards and the README of the extension say nothing of the history entry.
 - [x] F.7 Run the test commands of group 7 and commit with `/ka:commit`.
 
+## Fix of round 2
+
+- [x] G.1 Delegate this group to `ka-developer`: layers web and browser-extension, finding R2-01, task G.2, `design.md` (D6) and the delta of `shared-launch-dialog`.
+- [x] G.2 R2-01: a press of Escape decides anew what its release does, in `useDialogKeys` and in `onKey` of `content.ts`. Verify in `web/browser-tests/keys.spec.ts`, failing first.
+- [x] G.3 Run the test commands of group 7 and commit with `/ka:commit`.
+
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
