@@ -24,16 +24,31 @@ const AGY = paneOf('agy');
 const COPILOT = paneOf('copilot');
 
 /**
- * A pane that shows `start`. Each step names what has to reach it (`keys …` or `paste …`) for it to
- * show the next screen: anything else leaves it as it is. `log` is all that reached it.
+ * What takes a fake pane on: the steps it goes through, or what it shows after each thing that reaches it,
+ * nothing when that leaves it as it is.
  */
-function fakeTmux(start: string, steps: [string, string][] = [], published = '') {
+type Steps = [string, string, number?][] | ((did: string) => string | undefined);
+
+/**
+ * A pane that shows `start`. Each step names what has to reach it (`keys …` or `paste …`) for it to
+ * show the next screen: anything else leaves it as it is. A step can say how many looks still show the
+ * screen before it, and keys that do not wait for its own are logged as such. `log` is all that reached it.
+ */
+function fakeTmux(start: string, steps: Steps = [], published = '') {
   let screen = start;
+  let drawing: { next: string; looks: number } | null = null;
+  const look = () => {
+    if (drawing && drawing.looks-- <= 0) {
+      screen = drawing.next;
+      drawing = null;
+    }
+  };
   let buffer = '';
   const log: string[] = [];
-  const queue = [...steps];
+  const queue = typeof steps === 'function' ? [] : [...steps];
   const exec = {
     run: async (args: string[], _timeout?: number, input?: string): Promise<string> => {
+      if (args.includes('capture-pane')) look();
       // As tmux does: the styles of a screen come only with `-e`.
       if (args[0] === 'capture-pane') return args.includes('-e') ? screen : screen.replace(/\x1b\[[0-9;:]*m/g, '');
       // The screen with the time its window last wrote on the row before it.
@@ -43,8 +58,13 @@ function fakeTmux(start: string, steps: [string, string][] = [], published = '')
         return '';
       }
       const did = args[0] === 'paste-buffer' ? `paste ${buffer}` : args[0] === 'send-keys' ? `keys ${args.slice(3).join(' ')}` : args.join(' ');
-      log.push(did);
-      if (queue[0]?.[0] === did) screen = queue.shift()![1];
+      log.push(drawing ? `${did} before the screen showed the last` : did);
+      if (typeof steps === 'function') screen = steps(did) ?? screen;
+      else if (queue[0]?.[0] === did) {
+        const [, next, looks] = queue.shift()!;
+        if (looks) drawing = { next, looks };
+        else screen = next;
+      }
       return '';
     },
   } as unknown as TmuxExec;
@@ -373,19 +393,27 @@ const copilotOn = (row: 1 | 2 | 3) => {
   return menu.replace(`   ${['rojo', 'verde', 'azul'][row - 1]}`, ` ❯ ${['rojo', 'verde', 'azul'][row - 1]}`);
 };
 
-test('Copilot CLI: the arrows climb the lines of a note left in the field before an option is chosen', async () => {
-  // The cursor is on its field, holding three lines: the first Ups move inside the text.
+test('Copilot CLI: the cursor goes to the start of a note left in the field, then up, before an option is chosen', async () => {
+  // The cursor is on its field, holding three lines: Ctrl+Home takes it to the start, whence an Up leaves.
   const written = capture('question-free-list', 'copilot');
-  const climb = 'keys Up Up Up Up Up Up';
+  const climb = 'keys C-Home Up Up Up Up';
   assert.deepEqual(await answer(COPILOT, written, [[climb, copilotOn(1)]], { options: ['2'] }), { log: [climb, 'keys Down Enter'], refused: null });
   // Seen halfway, on the last option, nothing is chosen from there.
   assert.deepEqual(await answer(COPILOT, written, [[climb, copilotOn(3)]], { options: ['2'] }), { log: [climb], refused: FAILED });
 });
 
+test('Copilot CLI: on the row to answer in with its box hidden, only arrows are pressed, as Ctrl+Home scrolls the conversation there', async () => {
+  // Enter on the empty field hides its box, the cursor left on the row.
+  const rows = plain('question-free-list', 'copilot').split('\n');
+  const hidden = rows.slice(0, rows.findIndex((r) => r.includes('enter accept')) + 2).join('\n');
+  const climb = 'keys Up Up Up Up';
+  assert.deepEqual(await answer(COPILOT, hidden, [[climb, copilotOn(1)]], { options: ['2'] }), { log: [climb, 'keys Down Enter'], refused: null });
+});
+
 test('Copilot CLI: several answers are sent from an option, never with Enter inside a note of several lines', async () => {
   const rule = '─'.repeat(100);
   const written = [copilotMulti([true, false, false], 4).replace('  • Other', '❯ • Other'), rule, '❯ pasos:', '  1. uno', rule].join('\n');
-  const climb = 'keys Up Up Up Up Up';
+  const climb = 'keys C-Home Up Up Up Up';
   const steps: [string, string][] = [[climb, copilotMulti([true, false, false], 1)]];
   assert.deepEqual(await answer(COPILOT, written, steps, { options: ['1'] }), { log: [climb, 'keys Enter'], refused: null });
 });
@@ -1533,7 +1561,7 @@ test('Copilot CLI: a page with another name or another text is not that of the l
 });
 
 /** Answers the questions of `list` asked at once, from `screen`, and gives back what reached the pane, or why it was refused. */
-async function answerAll(pane: PaneInfo, list: string, screen: string, steps: [string, string][], answers: (TaskPageAnswer | TaskPageUnanswered | null)[], typed = new TypedTexts()) {
+async function answerAll(pane: PaneInfo, list: string, screen: string, steps: Steps, answers: (TaskPageAnswer | TaskPageUnanswered | null)[], typed = new TypedTexts()) {
   const tmux = fakeTmux(screen, steps, list);
   const fingerprint = readList(list, agentById(pane.agent!)!)!.fingerprint;
   const refused = await answerPages(tmux.exec, pane, { fingerprint, answers }, typed, FAST).then(
@@ -1826,21 +1854,406 @@ test('a last page of Copilot that cannot be written in has to be answered, and o
   const must = await answerAll(COPILOT, TWO, BASE_FIRST, closed, [{ options: ['1'] }, KEEP]);
   assert.deepEqual(must, { log: ['keys Enter', 'keys Down', 'keys Up'], refused: '409 La pregunta 2 hay que contestarla: no se puede enviar sin respuesta (1)' });
   const written = changed(bare('pages-last-other-typed'), '❯ (sin contestar)', '❯ En mi casa');
-  const kept = await answerAll(COPILOT, TWO, BASE_FIRST, [...TO_LAST_SINGLE, ['keys Down Down', written]], [{ options: ['1'] }, KEEP]);
-  assert.deepEqual(kept, { log: ['keys Enter', 'keys Down', 'keys Up', 'keys Down Down'], refused: draftOn(1) });
+  const steps: [string, string][] = [...TO_LAST_SINGLE, ['keys Down Down', written], ['keys C-Home Up Up Up', LAST_SINGLE], ['keys Down Down', written]];
+  const kept = await answerAll(COPILOT, TWO, BASE_FIRST, steps, [{ options: ['1'] }, KEEP]);
+  assert.deepEqual(kept, { log: steps.map(([keys]) => keys), refused: draftOn(1) });
 });
 
-test('a last page of Copilot with several answers, a text or a number, sent unanswered, is left out with Enter', async () => {
+/** A menu of Copilot with its cursor on no row: the last `❯` of the screen, under those of the conversation. */
+const noCursor = (menu: string) => menu.replace(/^ ❯ (?![\s\S]*^ ❯ )/m, '   ');
+
+/** A menu of Copilot with its cursor moved to the row to answer in, and the field that opens under it holding `text`. */
+function onOther(menu: string, text = 'Type your answer...'): string {
+  const row = /^ (?: {2}|✓ )((?:[•✓] )?)Other(?: \(type your answer\)|: .*?) *$/m;
+  const there = changed(noCursor(menu), row, ' ❯ $1Other (type your answer below)').trimEnd();
+  const rule = there.match(/^─+$/gm)!.at(-1)!;
+  return `${there}\n${rule}\n❯ ${text}\n${rule}`;
+}
+
+const NAME = { header: 'Nombre', text: '¿Cómo se llama?', options: [], multiple: false };
+/** A text page of Copilot with «(sin contestar)» pasted in its box. */
+const NAME_UNANSWERED = copilotText('(sin contestar)');
+
+test('a lone answer of Copilot gets «(sin contestar)» in a last page of several answers, a text or a number', async () => {
   const empty = bare('pages-last-multi-empty');
   const moved = changed(changed(empty, '❯ • Correo', '  • Correo'), '  • Exportar', '❯ • Exportar');
   const extras = published([BASE, { ...EXTRAS, text: '¿Qué extras añado?' }]);
-  const several = await answerAll(COPILOT, extras, BASE_FIRST, [['keys Enter', empty], ['keys Down', moved], ['keys Up', empty]], [{ options: ['1'] }, KEEP]);
-  assert.deepEqual(several, { log: ['keys Enter', 'keys Down', 'keys Up', 'keys Enter'], refused: null });
+  const steps: [string, string][] = [
+    ['keys Enter', empty],
+    ['keys Down', moved],
+    ['keys Up', empty],
+    ['keys Down Down Down', onOther(empty)],
+    ['paste (sin contestar)', onOther(empty, '(sin contestar)')],
+  ];
+  const several = await answerAll(COPILOT, extras, BASE_FIRST, steps, [{ options: ['1'] }, KEEP]);
+  assert.deepEqual(several, { log: [...steps.map(([keys]) => keys), 'keys Enter'], refused: null });
+
   const days = published([BASE, { header: 'Dias', text: '¿Cuántos días lo guardo?', options: [], multiple: false }]);
-  for (const [list, page] of [[days, bare('pages-last-number-empty')], [NAMED_LAST, bare('pages-text')]] as const) {
-    const sent = await answerAll(COPILOT, list, BASE_FIRST, [['keys Enter', page]], [{ options: ['1'] }, KEEP]);
-    assert.deepEqual(sent, { log: ['keys Enter', 'keys Enter'], refused: null });
+  const number = bare('pages-last-number-empty');
+  const pages = [
+    [NAMED_LAST, bare('pages-text'), NAME_UNANSWERED],
+    [days, number, changed(number, /^ ❯ *$/m, ' ❯ (sin contestar)')],
+  ] as const;
+  for (const [list, page, written] of pages) {
+    const sent = await answerAll(COPILOT, list, BASE_FIRST, [['keys Enter', page], ['paste (sin contestar)', written]], [{ options: ['1'] }, KEEP]);
+    assert.deepEqual(sent, { log: ['keys Enter', 'paste (sin contestar)', 'keys Enter'], refused: null });
   }
+});
+
+test('a lone answer to the last page of Copilot gets «(sin contestar)» in the one before', async () => {
+  const list = published([BASE, NAME, { header: 'Copias', text: '¿Cuántas?', options: [], multiple: false, default: ['2'] }]);
+  const steps: [string, string][] = [
+    ['keys Down', BASE_SECOND],
+    ['keys Up', BASE_FIRST],
+    ['keys Tab', bare('pages-text')],
+    ['paste (sin contestar)', NAME_UNANSWERED],
+    ['keys Enter', PROPOSED],
+    ['keys Home C-k', NO_COPIES],
+    ['paste 3', THREE_COPIES],
+  ];
+  const sent = await answerAll(COPILOT, list, BASE_FIRST, steps, [KEEP, KEEP, { text: '3' }]);
+  assert.deepEqual(sent, { log: [...steps.map(([keys]) => keys), 'keys Enter'], refused: null });
+
+  // Of two questions, the one before is the first.
+  const two: [string, string][] = [
+    ['keys Down', BASE_SECOND],
+    ['keys Up', BASE_FIRST],
+    ['keys Down Down', onOther(BASE_FIRST)],
+    ['paste (sin contestar)', onOther(BASE_FIRST, '(sin contestar)')],
+    ['keys Enter', PLACE_PAGE],
+  ];
+  const first = await answerAll(COPILOT, TWO, BASE_FIRST, two, [KEEP, { options: ['2'] }]);
+  assert.deepEqual(first, { log: [...two.map(([keys]) => keys), 'keys Down Enter'], refused: null });
+});
+
+test('with another answer in the window of Copilot, no page gets «(sin contestar)» for a lone one of the card', async () => {
+  const list = published([BASE, PLACE, NAME]);
+  const later = await answerAll(COPILOT, list, BASE_FIRST, [['keys Enter', PLACE_MARKED], ['keys Tab', bare('pages-text')]], [{ options: ['1'] }, KEEP, KEEP]);
+  assert.deepEqual(later, { log: ['keys Enter', 'keys Tab', 'keys Enter'], refused: null });
+
+  const copies = published([BASE, NAME, { header: 'Copias', text: '¿Cuántas?', options: [], multiple: false, default: ['2'] }]);
+  const last: [string, string][] = [['keys Home C-k', NO_COPIES], ['paste 3', THREE_COPIES]];
+  const given = [KEEP, KEEP, { text: '3' }];
+  const earlier = await answerAll(COPILOT, copies, BASE_MARKED, [['keys Tab', bare('pages-text')], ['keys Tab', PROPOSED], ...last], given);
+  assert.deepEqual(earlier, { log: ['keys Tab', 'keys Tab', 'keys Home C-k', 'paste 3', 'keys Enter'], refused: null });
+
+  // In the very page that would get it.
+  const steps: [string, string][] = [['keys Down', BASE_SECOND], ['keys Up', BASE_FIRST], ['keys Tab', bare('pages-text-typed')], ['keys Tab', PROPOSED], ...last];
+  const there = await answerAll(COPILOT, copies, BASE_FIRST, steps, given);
+  assert.deepEqual(there, { log: [...steps.map(([keys]) => keys), 'keys Enter'], refused: null });
+});
+
+test('with two answers on the card, a page of Copilot sent unanswered gets no look on the way nor anything written', async () => {
+  const middle = published([BASE, PLACE, { header: 'Copias', text: '¿Cuántas?', options: [], multiple: false, default: ['2'] }]);
+  const steps: [string, string][] = [['keys Enter', PLACE_PAGE], ['keys Tab', PROPOSED], ['keys Home C-k', NO_COPIES], ['paste 3', THREE_COPIES]];
+  const passed = await answerAll(COPILOT, middle, BASE_FIRST, steps, [{ options: ['1'] }, KEEP, { text: '3' }]);
+  assert.deepEqual(passed, { log: [...steps.map(([keys]) => keys), 'keys Enter'], refused: null });
+
+  const list = published([BASE, PLACE, NAME]);
+  const last = await answerAll(COPILOT, list, BASE_FIRST, [['keys Enter', PLACE_PAGE], ['keys Enter', bare('pages-text')]], [{ options: ['1'] }, { options: ['1'] }, KEEP]);
+  assert.deepEqual(last, { log: ['keys Enter', 'keys Enter', 'keys Enter'], refused: null });
+});
+
+test('a page of Copilot that cannot be written in gets no «(sin contestar)» for a lone answer to the last one', async () => {
+  const steps: [string, string][] = [['keys Down', renamed(BASE_SECOND)], ['keys Up', renamed(BASE_FIRST)], ['keys Tab', PLACE_PAGE]];
+  const sent = await answerAll(COPILOT, TWO, renamed(BASE_FIRST), steps, [KEEP, { options: ['2'] }]);
+  assert.deepEqual(sent, { log: ['keys Down', 'keys Up', 'keys Tab', 'keys Down Enter'], refused: null });
+});
+
+/** A menu of Copilot with `text` given in its row to answer in: what was typed there and not given does not show. */
+const givenOther = (menu: string, text: string) =>
+  menu.includes('• Other (type your answer)') ? changed(menu, '• Other (type your answer)', `✓ Other: ${text}`) : changed(menu, '   Other (type your answer)', ` ✓ Other: ${text}`);
+
+const EXTRAS_LAST = published([BASE, { ...EXTRAS, text: '¿Qué extras añado?' }]);
+const SEVERAL = bare('pages-last-multi-empty');
+const SEVERAL_UNANSWERED = givenOther(SEVERAL, '(sin contestar)');
+const PLACE_UNANSWERED = givenOther(PLACE_PAGE, '(sin contestar)');
+/** That page with «Avisos» ticked, the cursor on it. */
+const onAvisos = (menu: string) => changed(changed(menu, '❯ • Correo', '  • Correo'), '  • Avisos', '❯ ✓ Avisos');
+
+/** Sends `answers` from the first page, where the first one is given with Enter, to a last page the steps go through. */
+async function toLast(list: string, page: string, steps: [string, string, number?][], last: TaskPageAnswer | TaskPageUnanswered | null) {
+  const all: [string, string, number?][] = [['keys Enter', page], ...steps];
+  return answerAll(COPILOT, list, BASE_FIRST, all, [{ options: ['1'] }, last]);
+}
+const after = (refused: string | null, ...log: string[]) => ({ log: ['keys Enter', ...log], refused });
+
+test('a text of the card takes the place of «(sin contestar)» in a text or number box of Copilot', async () => {
+  const text = await toLast(NAMED_LAST, NAME_UNANSWERED, [['keys Home C-k', bare('pages-text')], ['paste ventas', copilotText('ventas')]], { text: 'ventas' });
+  assert.deepEqual(text, after(null, 'keys Home C-k', 'paste ventas', 'keys Enter'));
+  const number = await toLast(COPIES, PROPOSED.replace('❯ 2', '❯ (sin contestar)'), [['keys Home C-k', NO_COPIES], ['paste 3', THREE_COPIES]], { text: '3' });
+  assert.deepEqual(number, after(null, 'keys Home C-k', 'paste 3', 'keys Enter'));
+});
+
+test('a text of the card takes the place of «(sin contestar)» in the row for another answer of Copilot, with one answer or several', async () => {
+  const pages = [
+    [TWO, PLACE_UNANSWERED, 'keys Down Down'],
+    [EXTRAS_LAST, SEVERAL_UNANSWERED, 'keys Down Down Down'],
+  ] as const;
+  for (const [list, page, reach] of pages) {
+    const steps: [string, string, number?][] = [
+      [reach, onOther(page, '(sin contestar)')],
+      ['keys C-u', onOther(page), 2],
+      ['paste Fax', onOther(page, 'Fax')],
+    ];
+    assert.deepEqual(await toLast(list, page, steps, { text: 'Fax' }), after(null, reach, 'keys C-u', 'paste Fax', 'keys Enter'));
+  }
+});
+
+test('an option of the card takes the place of «(sin contestar)» in a page of Copilot with one answer', async () => {
+  assert.deepEqual(await toLast(TWO, PLACE_UNANSWERED, [], { options: ['2'] }), after(null, 'keys Down Enter'));
+});
+
+test('options of the card alone take «(sin contestar)» off a page of Copilot with several answers', async () => {
+  const steps: [string, string, number?][] = [
+    ['keys Down Down Down', onOther(SEVERAL_UNANSWERED, '(sin contestar)')],
+    // Each drawn late: a key sent before it shows would be typed in the box, as Space is.
+    ['keys C-u', onOther(SEVERAL_UNANSWERED), 2],
+    // The box hides, with the cursor left on the row.
+    ['keys Enter', changed(noCursor(SEVERAL_UNANSWERED), '   ✓ Other:', ' ❯ ✓ Other:'), 2],
+    ['keys Space', changed(noCursor(SEVERAL), '   • Other', ' ❯ • Other')],
+    ['keys Up Space', onAvisos(SEVERAL)],
+  ];
+  const sent = await toLast(EXTRAS_LAST, SEVERAL_UNANSWERED, steps, { options: ['3'] });
+  assert.deepEqual(sent, after(null, ...steps.map(([keys]) => keys), 'keys Enter'));
+});
+
+test('options and a text of the card take the place of «(sin contestar)» in a page of Copilot with several answers', async () => {
+  const ticked = onAvisos(SEVERAL_UNANSWERED);
+  const steps: [string, string][] = [
+    ['keys Down Down Space', ticked],
+    ['keys Down', onOther(ticked, '(sin contestar)')],
+    ['keys C-u', onOther(ticked)],
+    ['paste Fax', onOther(ticked, 'Fax')],
+  ];
+  const sent = await toLast(EXTRAS_LAST, SEVERAL_UNANSWERED, steps, { options: ['3'], text: 'Fax' });
+  assert.deepEqual(sent, after(null, ...steps.map(([keys]) => keys), 'keys Enter'));
+});
+
+test('a «(sin contestar)» in the window of Copilot stays in a page the card gives no answer or clears, and is sent with a last one', async () => {
+  for (const last of [KEEP, CLEAR, null]) {
+    const row = await toLast(TWO, PLACE_UNANSWERED, [['keys Down Down', onOther(PLACE_UNANSWERED, '(sin contestar)')]], last);
+    assert.deepEqual(row, after(null, 'keys Down Down', 'keys Enter'));
+    assert.deepEqual(await toLast(EXTRAS_LAST, SEVERAL_UNANSWERED, [], last), after(null, 'keys Enter'));
+    assert.deepEqual(await toLast(NAMED_LAST, NAME_UNANSWERED, [], last), after(null, 'keys Enter'));
+  }
+});
+
+test('a last page of Copilot with something else half written over its «(sin contestar)» and one answer is not sent', async () => {
+  // Enter in its box would give what is written there.
+  for (const last of [KEEP, CLEAR, null]) {
+    const sent = await toLast(TWO, PLACE_UNANSWERED, [['keys Down Down', onOther(PLACE_UNANSWERED, 'Fax')]], last);
+    assert.deepEqual(sent, after(draftOn(1), 'keys Down Down'));
+  }
+});
+
+test('a page of Copilot cleared on the way keeps the «(sin contestar)» of its window', async () => {
+  const list = published([BASE, NAME, PLACE]);
+  const passed = await answerAll(COPILOT, list, BASE_FIRST, [['keys Enter', NAME_UNANSWERED], ['keys Tab', PLACE_PAGE]], [{ options: ['1'] }, CLEAR, { options: ['2'] }]);
+  assert.deepEqual(passed, after(null, 'keys Tab', 'keys Down Enter'));
+});
+
+test('any other text in the window of Copilot is still refused, and stays', async () => {
+  const box = await toLast(NAMED_LAST, copilotText('Informe anual'), [], { text: 'ventas' });
+  assert.deepEqual(box, after(draftOn(1)));
+  assert.deepEqual(await toLast(NAMED_LAST, copilotText('Informe anual'), [], CLEAR), after(draftOn(1)));
+
+  const given = givenOther(SEVERAL, 'Fax');
+  assert.deepEqual(await toLast(EXTRAS_LAST, given, [], { options: ['3'] }), after(draftOn(1)));
+  assert.deepEqual(await toLast(EXTRAS_LAST, given, [], CLEAR), after(draftOn(1)));
+  const another = await toLast(EXTRAS_LAST, given, [['keys Down Down Down', onOther(given, 'Fax')]], { text: 'Otro' });
+  assert.deepEqual(another, after(draftOn(1), 'keys Down Down Down'));
+
+  // A text that only ends as it is not it.
+  for (const answer of [{ options: ['3'] }, CLEAR]) {
+    assert.deepEqual(await toLast(EXTRAS_LAST, givenOther(SEVERAL, 'x (sin contestar)'), [], answer), after(draftOn(1)));
+  }
+
+  // Something else half written over it does not show in the row: the field tells.
+  for (const answer of [{ options: ['3'] }, { text: 'Otro' }]) {
+    const sent = await toLast(EXTRAS_LAST, SEVERAL_UNANSWERED, [['keys Down Down Down', onOther(SEVERAL_UNANSWERED, 'Fax')]], answer);
+    assert.deepEqual(sent, after(draftOn(1), 'keys Down Down Down'));
+  }
+});
+
+test('«(sin contestar)» in the field of a single question of Copilot is a draft like any other', async () => {
+  const screen = changed(bare('question-free-open'), 'Type your answer...', '(sin contestar)');
+  assert.deepEqual(await answer(COPILOT, screen, [], { text: 'Oracle' }), { log: [], refused: DRAFT });
+});
+
+/** What a page of Copilot with several answers is looked under its cursor with, to see whether it is answered. */
+const SEVERAL_MOVED = changed(changed(SEVERAL, '❯ • Correo', '  • Correo'), '  • Exportar', '❯ • Exportar');
+
+test('a last page of Copilot with something half written gets no «(sin contestar)», and goes without it when it can', async () => {
+  const several: [string, string, number?][] = [
+    ['keys Down', SEVERAL_MOVED],
+    ['keys Up', SEVERAL],
+    ['keys Down Down Down', onOther(SEVERAL, 'Fax')],
+    // Drawn late: the page is gone on with only once the cursor is off the field.
+    ['keys C-Home Up Up Up Up', SEVERAL, 2],
+  ];
+  const sent = await toLast(EXTRAS_LAST, SEVERAL, several, KEEP);
+  assert.deepEqual(sent, after(null, ...several.map(([keys]) => keys), 'keys Enter'));
+
+  // With one answer no key sends it with none.
+  const open = onOther(PLACE_PAGE, 'Fax');
+  const single: [string, string][] = [['keys Down', LAST_SINGLE_MOVED], ['keys Up', PLACE_PAGE], ['keys Down Down', open], ['keys C-Home Up Up Up', PLACE_PAGE], ['keys Down Down', open]];
+  assert.deepEqual(await toLast(TWO, PLACE_PAGE, single, KEEP), after(draftOn(1), ...single.map(([keys]) => keys)));
+});
+
+test('a «(sin contestar)» left half written in a last page of Copilot is sent as it is', async () => {
+  const steps: [string, string][] = [['keys Down', SEVERAL_MOVED], ['keys Up', SEVERAL], ['keys Down Down Down', onOther(SEVERAL, '(sin contestar)')]];
+  assert.deepEqual(await toLast(EXTRAS_LAST, SEVERAL, steps, KEEP), after(null, ...steps.map(([keys]) => keys), 'keys Enter'));
+});
+
+/** A draft of 25 rows, of which Copilot shows the last ones only. */
+const LONG_DRAFT = Array.from({ length: 25 }, (_, i) => `renglón ${i + 1}`).join('\n  ');
+
+/**
+ * A menu of Copilot with several answers where the owner has left the cursor on the row to answer in, with
+ * `draft` half written there, of which the field shows six rows at most. The arrows move the cursor as they
+ * do there, a row each, those of the draft included, stopping at both ends: down into the field, to its
+ * last row, where it was left. Ctrl+Home takes it to the draft's first row, and from an option it scrolls
+ * the question out of sight. The draft shows only with the cursor there. The keys of `then` work only off
+ * it, the first one taking the pane on.
+ */
+function leftInTheBox(menu: string, draft: string, then: [string, string][] = []) {
+  const bareMenu = noCursor(menu);
+  const rows = bareMenu.match(/^ {3}[•✓] .*$/gm)!;
+  const field = rows.length - 1;
+  const end = field + draft.split('\n').length - 1;
+  const inSight = draft.split('\n').slice(-6).join('\n');
+  let at = end;
+  let gone = false;
+  const shown = () => (at >= field ? onOther(bareMenu, inSight) : changed(bareMenu, rows[at]!, ` ❯${rows[at]!.slice(2)}`));
+  const next = (did: string) => {
+    if ((gone || at < field) && then[0]?.[0] === did) {
+      gone = true;
+      return then.shift()![1];
+    }
+    const pressed = /^keys ((?:C-Home|Up|Down)(?: (?:Up|Down))*)$/.exec(did);
+    if (gone || !pressed) return undefined;
+    for (const key of pressed[1]!.split(' ')) {
+      if (key === 'C-Home' && at < field) return capture('empty', 'copilot');
+      at = key === 'C-Home' ? field : key === 'Up' ? Math.max(0, at - 1) : at === field - 1 ? end : Math.min(end, at + 1);
+    }
+    return shown();
+  };
+  return { start: shown(), next };
+}
+
+test('a lone answer of Copilot with the cursor left on something half written in the page before goes without «(sin contestar)»', async () => {
+  const list = published([EXTRAS, { header: 'Copias', text: '¿Cuántas?', options: [], multiple: false, default: ['2'] }]);
+  // Whatever rows it takes, blank ones and those out of sight too.
+  for (const draft of ['Fax', 'Fax\n  \n  ', '\n  \n  Fax', LONG_DRAFT]) {
+    const page = leftInTheBox(bare('pages-multi'), draft, [['keys Tab', PROPOSED], ['keys Home C-k', NO_COPIES], ['paste 3', THREE_COPIES]]);
+    const sent = await answerAll(COPILOT, list, page.start, page.next, [KEEP, { text: '3' }]);
+    assert.equal(sent.refused, null, JSON.stringify(draft));
+    assert.deepEqual(sent.log.slice(-4), ['keys Tab', 'keys Home C-k', 'paste 3', 'keys Enter']);
+    assert.ok(!sent.log.includes('paste (sin contestar)'));
+  }
+});
+
+test('a last page of Copilot with the cursor left on something half written goes without it', async () => {
+  for (const [last, draft] of [[KEEP, 'Fax'], [CLEAR, 'Fax'], [KEEP, LONG_DRAFT]] as const) {
+    const page = leftInTheBox(SEVERAL, draft);
+    let there = false;
+    const next = (did: string) => (there ? page.next(did) : did === 'keys Enter' ? ((there = true), page.start) : undefined);
+    const sent = await answerAll(COPILOT, EXTRAS_LAST, BASE_FIRST, next, [{ options: ['1'] }, last]);
+    assert.equal(sent.refused, null, JSON.stringify(draft));
+    // Sent with Enter from an option, where what is half written does not go.
+    assert.equal(sent.log.at(-1), 'keys Enter');
+    assert.ok(!sent.log.includes('paste (sin contestar)'));
+  }
+});
+
+test('the page before a lone last answer of Copilot with something half written is passed over, and keeps it', async () => {
+  const steps: [string, string][] = [
+    ['keys Down', BASE_SECOND],
+    ['keys Up', BASE_FIRST],
+    ['keys Down Down', onOther(BASE_FIRST, 'Fax')],
+    ['keys C-Home Up Up Up', BASE_FIRST],
+    ['keys Tab', PLACE_PAGE],
+  ];
+  const sent = await answerAll(COPILOT, TWO, BASE_FIRST, steps, [KEEP, { options: ['2'] }]);
+  assert.deepEqual(sent, { log: [...steps.map(([keys]) => keys), 'keys Down Enter'], refused: null });
+});
+
+/**
+ * Screens of real windows of 17 and 18 rows. A question's box fills the pane there: at 17 rows it cannot
+ * be read once the cursor leaves its first option, and in both the open field leaves no option in sight.
+ */
+const low = (rows: 17 | 18) => ({
+  first: capture(`pages-low-${rows}-first`, 'copilot'),
+  second: capture(`pages-low-${rows}-second`, 'copilot'),
+  /** The row to answer in open, with «Fax» half written there. */
+  field: capture(`pages-low-${rows}-field`, 'copilot'),
+  number: capture(`pages-low-${rows}-number-empty`, 'copilot'),
+  given: changed(bare(`pages-low-${rows}-number-empty`), /^ ❯ *$/m, ' ❯ 3'),
+});
+const LOW_EXTRAS = { header: 'Extras', text: '¿Qué extras?', options: ['Correo', 'Avisos'], multiple: true };
+const LOW_COPIES = { header: 'Copias', text: '¿Cuántas copias?', options: [], multiple: false };
+const LOW = published([LOW_EXTRAS, LOW_COPIES]);
+/** From the second page of `low` to the form sent with 3 copies. */
+const thirdCopies = (rows: 17 | 18): [string, string][] => [['keys Tab', low(rows).number], ['paste 3', low(rows).given]];
+const answered3 = (rows: 17 | 18, first: [string, string, number?][]) =>
+  answerAll(COPILOT, LOW, low(rows).first, [...first, ...thirdCopies(rows)], [KEEP, { text: '3' }]);
+const logged = (first: [string, string, number?][]) => ({ log: [...first.map(([keys]) => keys), 'keys Tab', 'paste 3', 'keys Enter'], refused: null });
+
+test('a page of Copilot passed over whose box fills the pane is not looked at, so it does not stop a lone answer, and gets no «(sin contestar)»', async () => {
+  assert.deepEqual(await answered3(17, []), logged([]));
+});
+
+/** The first page of `BASE` with one option only, from which an arrow down goes to the row to answer in. */
+const ONE_OPTION = changed(BASE_FIRST, /^ {3}SQLite *\n/m, '');
+const ONE_OPTION_LIST = published([{ ...BASE, options: ['PostgreSQL'] }, PLACE]);
+
+test('a page of Copilot passed over with a single option is not looked at either: the field under its row takes rows from its box', async () => {
+  const sent = await answerAll(COPILOT, ONE_OPTION_LIST, ONE_OPTION, [['keys Tab', PLACE_PAGE]], [KEEP, { options: ['2'] }]);
+  assert.deepEqual(sent, { log: ['keys Tab', 'keys Down Enter'], refused: null });
+});
+
+test('the field of a page of Copilot opened to name a lone answer, where no option is left in sight, is left to see the page', async () => {
+  const { first, second, field } = low(18);
+  const steps: [string, string, number?][] = [['keys Down', second], ['keys Up', first], ['keys Down Down', field], ['keys C-Home Up Up Up', first, 2]];
+  assert.deepEqual(await answered3(18, steps), logged(steps));
+});
+
+test('a last page of Copilot whose open field leaves no option in sight is sent with a lone answer', async () => {
+  const { first, second, field } = low(18);
+  const list = published([BASE, LOW_EXTRAS]);
+  const steps: [string, string, number?][] = [['keys Down', second], ['keys Up', first], ['keys Down Down', field], ['keys C-Home Up Up Up', first, 2]];
+  const sent = await toLast(list, first, steps, KEEP);
+  assert.deepEqual(sent, after(null, ...steps.map(([keys]) => keys), 'keys Enter'));
+});
+
+test('after a page of Copilot it did not look at, no later page gets «(sin contestar)» for the lone answer', async () => {
+  const list = published([LOW_EXTRAS, NAME, PLACE]);
+  const steps: [string, string][] = [
+    ['keys Tab', bare('pages-text')],
+    ['keys Tab', PLACE_PAGE],
+  ];
+  const sent = await answerAll(COPILOT, list, low(17).first, steps, [KEEP, KEEP, { options: ['1'] }]);
+  assert.deepEqual(sent, { log: [...steps.map(([keys]) => keys), 'keys Enter'], refused: null });
+});
+
+test('a look a send of Copilot already needed, at a page answered in the window or at the last one, is taken, and stops it where the page cannot be read', async () => {
+  const { first, second } = low(17);
+  const inWindow = await answerAll(COPILOT, LOW, first, [['keys Down', second]], [null, { text: '3' }]);
+  assert.deepEqual(inWindow, { log: ['keys Down'], refused: FAILED });
+
+  const last = await toLast(published([BASE, LOW_EXTRAS]), first, [['keys Down', second]], KEEP);
+  assert.deepEqual(last, after(FAILED, 'keys Down'));
+
+  const steps: [string, string][] = [['keys Down', onOther(ONE_OPTION)], ['keys Up', ONE_OPTION]];
+  const single = await answerAll(COPILOT, ONE_OPTION_LIST, ONE_OPTION, steps, [null, { options: ['2'] }]);
+  assert.deepEqual(single, { log: ['keys Down', 'keys Up'], refused: noAnswer(0) });
+});
+
+test('a question of Copilot cancelled in the terminal while a page is looked at gets no more keys', async () => {
+  // Its input box, where an arrow up brings an earlier prompt.
+  const sent = await answerAll(COPILOT, LOW, low(18).first, [['keys Down', capture('empty', 'copilot')]], [KEEP, { text: '3' }]);
+  assert.deepEqual(sent, { log: ['keys Down'], refused: FAILED });
 });
 
 test('Copilot CLI is given the database, the extras and another number of copies than it proposes', async () => {
@@ -1860,10 +2273,18 @@ test('a proposal of Copilot taken off on the card does not reach it: its ticks a
   const list = published([{ ...EXTRAS, text: '¿Qué extras añado?', default: ['Correo'] }, PLACE]);
   const proposed = bare('pages-multi-default');
   const unticked = changed(proposed, '✓ Correo', '• Correo');
-  const several = await answerAll(COPILOT, list, proposed, [['keys Space', unticked], ['keys Tab', PLACE_PAGE]], [CLEAR, { options: ['2'] }]);
-  assert.deepEqual(several, { log: ['keys Space', 'keys Tab', 'keys Down Enter'], refused: null });
-  const number = await answerAll(COPILOT, COPIES, BASE_FIRST, [['keys Enter', PROPOSED], ['keys Home C-k', NO_COPIES]], [{ options: ['1'] }, CLEAR]);
-  assert.deepEqual(number, { log: ['keys Enter', 'keys Home C-k', 'keys Enter'], refused: null });
+  // The answer of the other page is the only one: the one cleared gets «(sin contestar)», last or not.
+  const named: [string, string][] = [
+    ['keys Space', unticked],
+    ['keys Down Down Down', onOther(unticked)],
+    ['paste (sin contestar)', onOther(unticked, '(sin contestar)')],
+    ['keys Enter', PLACE_PAGE],
+  ];
+  const several = await answerAll(COPILOT, list, proposed, named, [CLEAR, { options: ['2'] }]);
+  assert.deepEqual(several, { log: [...named.map(([keys]) => keys), 'keys Down Enter'], refused: null });
+  const steps: [string, string][] = [['keys Enter', PROPOSED], ['keys Home C-k', NO_COPIES], ['paste (sin contestar)', PROPOSED.replace('❯ 2', '❯ (sin contestar)')]];
+  const number = await answerAll(COPILOT, COPIES, BASE_FIRST, steps, [{ options: ['1'] }, CLEAR]);
+  assert.deepEqual(number, { log: [...steps.map(([keys]) => keys), 'keys Enter'], refused: null });
   const other = await answerAll(COPILOT, COPIES, BASE_FIRST, [['keys Enter', PROPOSED.replace('❯ 2', '❯ 7')]], [{ options: ['1'] }, CLEAR]);
   assert.deepEqual(other, { log: ['keys Enter'], refused: draftOn(1) });
 });

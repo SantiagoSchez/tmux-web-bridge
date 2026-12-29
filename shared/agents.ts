@@ -172,6 +172,14 @@ export interface FreeAnswer {
   read(screen: string): FieldContent | null;
   /** The keys that send what the field holds, from the prompt read before it was opened. */
   submit(prompt: ChoicePrompt): KeyStep[];
+  /** The `send-keys` arguments that empty the open field: only where a page's «(sin contestar)» takes another answer. */
+  empty?: string[];
+  /**
+   * The `send-keys` arguments that take the cursor from the open field to the first option, what is written
+   * kept, without reading where it is there: only for a field open on the screen just read. Needed with
+   * `AgentPages.loneAnswerUnnamed`: a low pane may show nothing of a page with its field open.
+   */
+  leave?(prompt: ChoicePrompt): string[];
   /** While its field is open no option can be picked without losing what is written in it. */
   holdsTheMenu?: boolean;
 }
@@ -184,6 +192,8 @@ export interface MultipleAnswer {
   submit(prompt: ChoicePrompt): KeyStep[];
   /** The keys that keep what is left written in the field out of the answer, where it would go with it. */
   dropDraft?(prompt: ChoicePrompt): string[];
+  /** The keys that, from the open field, take off a text already given: they empty it, close it and untick its row. */
+  untickGiven?: KeyStep[];
 }
 
 /** A page of the questions an agent asks at once, as its screen shows it. */
@@ -198,6 +208,10 @@ export interface PageScreen {
   rows: { label: string; marked: boolean }[];
   /** Its row to answer in is there and reads as the agent's: a text for this page can be written in it. */
   writeIn?: boolean;
+  /** The text given in that row, where the row shows it: with the cursor off it. */
+  given?: string;
+  /** Its box fills the pane: it may be read only with the cursor on its first option. */
+  fillsPane?: boolean;
   /** The text box of a page with no options. */
   field?: FieldContent;
 }
@@ -223,11 +237,14 @@ export interface AgentPages {
   confirm?(screen: string, questions: { header?: string; text: string }[]): boolean[] | null;
   /** The mark of an answer does not show under the cursor. */
   hidesCursorMark?: boolean;
+  /** Its model gets the only answer to a form without the question it answers. */
+  loneAnswerUnnamed?: boolean;
   /** A page with no options: the keys that empty its box, and those that give what it holds. */
   text?: { empty: string[]; submit: string[] };
   /**
    * With no step that confirms them: the keys that send the others from a last page with no answer,
-   * in none and with its field closed, or null where no key gives nothing there.
+   * in none and with its field closed, or null where no key gives nothing there. Not asked of a page
+   * that gets «(sin contestar)» for a lone answer (`loneAnswerUnnamed`).
    */
   skip?(page: PageScreen, multiple: boolean): string[] | null;
 }
