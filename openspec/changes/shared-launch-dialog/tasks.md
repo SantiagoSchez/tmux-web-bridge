@@ -134,7 +134,8 @@ The owner tried the dialog on 2026-12-29, said that it works very well and asked
 - [x] 9.3 Open the pull request with `/ka:commit --pr`.
 - [x] 9.4 The scope the owner added on 2026-12-29: run `/opsx:verify` on it.
 - [x] 9.5 Rewrite the description of the pull request to that scope.
-- [ ] 9.6 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`.
+- [x] 9.6 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`.
+  - The fix of the owner's trial, at 30cfee67: approved in a round of `--source human`, with no findings.
 
 ## 10. Update the feature catalogue
 <!-- ka-step: 7 -->
