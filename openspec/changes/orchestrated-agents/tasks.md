@@ -202,21 +202,21 @@
 ## 10. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 10.1 `pnpm --filter server test` and `pnpm --filter server typecheck` pass
-- [ ] 10.2 `pnpm --filter web test` and `pnpm --filter web typecheck` pass
-- [ ] 10.3 `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck` pass, since it imports `shared/`
-- [ ] 10.4 `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck` pass, since it imports `shared/`
-- [ ] 10.5 `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` passes
-- [ ] 10.6 `ka pr-check --before-review` passes; commit any fix with `/ka:commit` once the commands pass
-  - 3392 server tests, the other layers' tests, every typecheck and the six kit scripts pass; `ka pr-check` passes with the catalogue pending (group 13)
+- [x] 10.1 `pnpm --filter server test` and `pnpm --filter server typecheck` pass
+- [x] 10.2 `pnpm --filter web test` and `pnpm --filter web typecheck` pass
+- [x] 10.3 `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck` pass, since it imports `shared/`
+- [x] 10.4 `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck` pass, since it imports `shared/`
+- [x] 10.5 `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` passes
+- [x] 10.6 `ka pr-check --before-review` passes; commit any fix with `/ka:commit` once the commands pass
+  - at `73fb6e1e`: 3496 server tests, 340 browser tests of `web` (5 skipped), 42 of the extension, 130 of the Stream Deck plugin, every typecheck and the six kit scripts pass; `ka pr-check` passes with the catalogue pending (group 13)
 
 ## 11. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 11.1 Run `/ka:update-docs`: the server, web and host-kit standards say where a family's tie lives, that a finish notice asks `FamilyNotices` first, that an agent's launch goes through the queue, and the new data files
-- [ ] 11.2 Update the README: the feature, the skill, the commands `launch` and `machines`, and the new routes
-- [ ] 11.3 Run `/ka:changelog` and check the entry with `ka changelog release --dry-run`
-- [ ] 11.4 Commit the group with `/ka:commit` once the tests that read those documents pass
+- [x] 11.1 Run `/ka:update-docs`: the server, web and host-kit standards say where a family's tie lives, that a finish notice asks `FamilyNotices` first, that an agent's launch goes through the queue, and the new data files
+- [x] 11.2 Update the README: the feature, the skill, the commands `launch` and `machines`, and the new routes
+- [x] 11.3 Run `/ka:changelog` and check the entry with `ka changelog release --dry-run`
+- [x] 11.4 Commit the group with `/ka:commit` once the tests that read those documents pass
 
 ## 12. Review loop
 <!-- ka-step: 6 -->

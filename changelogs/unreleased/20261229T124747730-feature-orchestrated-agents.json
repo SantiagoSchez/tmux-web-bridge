@@ -1,7 +1,7 @@
 {
   "type": "added",
   "scope": "server",
-  "description": "Añadidos los equipos de agentes: pide a un agente que trabaje en varias cosas en paralelo y él abre otros, en la misma máquina o en otra. twb elige la máquina según sus tareas, su límite y su carga, y el agente solo te pregunta si hay dudas. Cada lanzamiento espera tu decisión en «Pendientes»; con «Permitir a su equipo», ese agente abre otros y se escribe con ellos sin preguntar, solo en tus carpetas añadidas y dentro del límite de cada máquina, hasta que su tarjeta pase a «Hechas» o lo revoques en «Ajustes › Mensajes entre agentes». Con una máquina llena, el lanzamiento espera en la cola. Hace falta actualizar el kit de cada máquina desde el panel: instala la skill que enseña a los agentes a hacerlo y rechaza que abran otros con tmux o ssh por su cuenta",
-  "breaking": false,
-  "pr": "270"
+  "description": "Añadidos los equipos de agentes: pide a un agente que trabaje en varias cosas en paralelo y él abre otros, en la misma máquina o en otra. twb elige la máquina según sus tareas, su límite y su carga, y el agente solo te pregunta si hay dudas. Cada lanzamiento espera tu decisión en «Pendientes»; con «Permitir a su equipo», ese agente abre otros y se escribe con ellos sin preguntar, solo en tus carpetas añadidas y dentro del límite de cada máquina, hasta que su tarjeta pase a «Hechas» o lo revoques en «Ajustes › Mensajes entre agentes». Con una máquina llena, el lanzamiento espera en la cola. También puedes nombrar a los agentes y los espacios por su número en la lista: «mándale un mensaje al agente 4.3» o «lanza un agente en el espacio 3». Hace falta actualizar el kit de cada máquina desde el panel: instala la skill que enseña a los agentes a hacerlo y rechaza que abran otros con tmux o ssh por su cuenta",
+  "pr": "270",
+  "breaking": false
 }
