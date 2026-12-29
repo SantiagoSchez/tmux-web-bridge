@@ -15,6 +15,7 @@ The owner decided that there is one dialog, made in twb, with twb's drop-downs, 
 - **Escape closes the open list first**, and only then the dialog.
 - **The site's scripts cannot read or press the dialog.** Today they can: its elements are open to the page, and it answers a Ctrl+Enter that a script simulates, which launches an agent.
 - **The button on GitHub waits for the page.** It appears once GitHub has built the page, some tenths of a second later than today. Until now a press in the first second was lost, and the buttons of a list made GitHub build the page twice.
+- **What an option adds to its name stands at the right**, in the closed drop-down and in the mouse's list as in the sheet of a phone: a folder's machines, a machine's count. It reaches every drop-down of the panel.
 - **What fails is said inside the dialog**, which keeps what the owner wrote. Today a refusal shows in a notice of the page.
 - **BREAKING for an extension newer than its hub**: with a hub that has no such page, the extension says that the hub must be updated and adds no task. Today it works with fewer choices. An older extension with a newer hub works as before.
 - **The dialog gets tests in real browsers**, run before the merge.
@@ -35,12 +36,14 @@ The owner decided that there is one dialog, made in twb, with twb's drop-downs, 
 - `browser-extension`: the dialog is the hub's page, in the site's light or dark; Escape closes an open list first on GitHub; a hub without the page, or that does not admit the browser, is reported; the button on GitHub is there only once a press on it counts; the behaviour with hubs that announce less goes, since the dialog now comes with the hub.
 - `trello-launch-dialog`: Escape closes an open list before the dialog on Trello.
 - `launch-agent`: the extension's agent selector shows the mascots.
-- `launch-place`: the case of a hub that gives the extension no loads goes.
+- `launch-place`: the case of a hub that gives the extension no loads goes; a folder's machine shows at its right.
+- `task-queue`: a machine's count shows at its right where a drop-down offers it.
+- `panel-dropdowns`: with a mouse and in the closed drop-down, what an option says after its name shows at the right.
 - `panel-build`: the dialog's page is never stored by a browser, like the panel's own.
 
 ## Impact
 
-- **web**: a second build with the dialog, one file with a policy that forbids it any request; the launch fields take their data from who uses them, the panel or the page; the settings of the device are written to the browser's storage only by the panel. Nothing changes in how the panel looks or behaves. The layer gets a test command.
+- **web**: a second build with the dialog, one file with a policy that forbids it any request; the launch fields take their data from who uses them, the panel or the page; the settings of the device are written to the browser's storage only by the panel. The panel behaves as before, and its look changes only in its drop-downs, whose options show their machine or count at the right. The layer gets a test command.
 - **shared**: the types of the messages, and the rules of the choice that today live in the extension.
 - **server**: the page is never cached.
 - **browser-extension**: `content.ts` loses the form and its styles; the extension gains a page of its own, needed because GitHub's policy forbids frames of other sites, and which holds the hub's page.

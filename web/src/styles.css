@@ -4471,12 +4471,34 @@ kbd.shortcut {
   cursor: default;
   opacity: 0.6;
 }
-.select-value {
+/*
+ * An option of a drop-down, closed, in its list and in its sheet: its name at the left and its
+ * detail at the right. Both show whole while they fit; when they do not, a short one still does
+ * and the other takes the rest, and two long ones take half each, going on in more lines.
+ */
+.option-text {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: space-between;
+  align-items: center;
   flex: 1;
   min-width: 0;
+}
+.dropdown-detail {
+  margin-left: 8px;
+  /* --overlay1 falls under 4.5:1 on the list in both themes. */
+  color: var(--subtext1);
+  font: 13px var(--sans);
+  text-align: right;
+}
+/* Closed, one line: each ends in «…» on its own side, and of two long ones the name gets more room. */
+.select-value {
+  grid-template-columns: minmax(16%, auto) auto;
+  white-space: nowrap;
+}
+.select-value > * {
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
 /* The drawing of an option (Select's `icon`), before its text in the closed drop-down and in its list. */
 .select-icon {
@@ -4549,10 +4571,23 @@ kbd.shortcut {
   flex-shrink: 0;
   width: 5px;
   height: 10px;
-  margin: 0 3px -2px auto;
+  margin: 0 3px -2px;
   border: solid currentColor;
   border-width: 0 2px 2px 0;
   transform: translateY(-3px) rotate(45deg);
+}
+/* The tick's room, kept on every option so the details end in line. */
+.dropdown-option:not(.chosen)::after {
+  content: '';
+  flex: none;
+  width: 13px;
+}
+/* Under the highlight, --subtext1 and the warning colour fall under 4.5:1. */
+.dropdown-option.active .dropdown-detail {
+  color: var(--text);
+}
+.dropdown-option.active .dropdown-detail.warn {
+  color: color-mix(in srgb, var(--red) 50%, var(--text));
 }
 .dropdown-option.disabled {
   cursor: default;
@@ -4571,8 +4606,8 @@ kbd.shortcut {
 }
 /*
  * The sheet a drop-down opens on a touch screen: over everything, as its list. Only its options
- * scroll, under the title and the search field. An option has its name, which wraps, and its
- * detail at the right; the name of a group stays at the top while its options scroll.
+ * scroll, under the title and the search field. The name of a group stays at the top while its
+ * options scroll.
  */
 .sheet-backdrop.picker {
   z-index: 80;
@@ -4639,25 +4674,6 @@ kbd.shortcut {
   padding-top: 12px;
   padding-bottom: 6px;
   background: var(--mantle);
-}
-.dropdown-label {
-  flex: 1;
-  min-width: 0;
-}
-.dropdown-detail {
-  max-width: 42%;
-  color: var(--overlay1);
-  font: 13px var(--sans);
-  text-align: right;
-}
-/* The tick's room, kept on every option so the details end in line. */
-.sheet.picker .dropdown-option:not(.chosen)::after {
-  content: '';
-  flex: none;
-  width: 13px;
-}
-.sheet.picker .dropdown-option.chosen::after {
-  margin-left: 3px;
 }
 /*
  * With a mouse, form fields and the options of a drop-down need no finger-sized height. On

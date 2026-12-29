@@ -201,6 +201,12 @@ A browser whose system libraries are missing is skipped with a line that names i
 
 **Alternative.** To follow the press from the button that goes to the one that comes. The list would still be built twice.
 
+### D12. What an option adds to its name stands at the right
+
+The owner asked for it on 2026-12-29, trying the dialog: the folder at the left and its machines at the right, the machine at the left and its count at the right. The sheet of a touch screen already showed them so. `Select` now draws the label and the `detail` as two elements in its three places, the closed drop-down, the mouse's list and the sheet, with the same classes, instead of one text joined with «·» in the first two. `optionText` stays only for the search, whose text goes on holding both.
+
+It is a change of `Select`, so every drop-down of the panel with a `detail` shows it too: the launch forms, the machine of Ajustes › Carpetas, «Rama base» and the keys of the keybar. A variant only for the dialog would leave two looks of one piece, which this change exists to avoid.
+
 ## Risks / Trade-offs
 
 - **The dialog depends on the browser reaching the hub, and on the hub admitting it at that address** → both clients meet it, the documentation says both, and D8 and the timeout of D6 say what happens otherwise.

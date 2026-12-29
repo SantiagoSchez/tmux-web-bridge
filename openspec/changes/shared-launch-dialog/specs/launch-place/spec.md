@@ -42,6 +42,36 @@ When a folder is chosen, the form SHALL propose, of the machines it offers, the 
 - **WHEN** the owner edits it, chooses «mac», then «api», which only «linux-box» has, and then «shop» again
 - **THEN** the form proposes «mac»
 
+## MODIFIED Requirements
+
+### Requirement: Launch forms choose the folder first
+
+The task form, «Nueva tarea», the automation form, the scheduled message form and the extension's dialog SHALL ask for the folder before the machine. The folder list SHALL hold the folders of every connected machine as «Nuevo espacio» groups them: folders of one name on several machines are one row, and with several machines each row says its machine, or how many have it. Folders gone from the disk SHALL be left out.
+
+#### Scenario: A folder on two machines
+
+- **GIVEN** «linux-box» and «mac», both with the folder «shop» inside «projects», and «blog» only on «mac»
+- **WHEN** the owner opens the folder list of the task form
+- **THEN** under «projects» it offers «blog», with «mac» at its right, and «shop» once, with «2 máquinas»
+
+#### Scenario: Kept in different places
+
+- **GIVEN** «shop» inside «projects» on «linux-box», and «shop» added on its own on «mac»
+- **WHEN** the owner opens the folder list of the extension's dialog
+- **THEN** «shop» shows once, for both machines
+
+#### Scenario: Two folders of one name on one machine
+
+- **GIVEN** «linux-box» with «shop» inside «projects» and another «shop» inside «old»
+- **WHEN** the owner opens the folder list
+- **THEN** each one shows under its own heading, and choosing one never takes the other
+
+#### Scenario: One machine
+
+- **GIVEN** a panel with «linux-box» alone
+- **WHEN** the owner opens the folder list
+- **THEN** its rows show the folders' names with no machine beside them
+
 ## REMOVED Requirements
 
 ### Requirement: The least loaded machine is proposed

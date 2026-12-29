@@ -2174,7 +2174,7 @@ Al añadir una tarea con «A la cola», el panel dice qué puesto tiene en la co
 ### Las tareas en curso de cada máquina, al elegirla
 <!-- capability: task-queue; requirement: choosing-a-machine-shows-its-load -->
 
-En todos los sitios del panel donde eliges la máquina de un lanzamiento, cada una enseña sus tareas en curso y su límite, como «linux-box · 3/10 en curso» en «Nueva tarea». En «Nuevo espacio», el paso «¿En qué máquina?» las enseña junto a la ruta de la carpeta en cada una. Cuentan las sesiones abiertas y lo que se está lanzando.
+En todos los sitios del panel donde eliges la máquina de un lanzamiento, cada una enseña sus tareas en curso y su límite: en el campo de la máquina de «Nueva tarea», por ejemplo, «linux-box» lleva a su derecha «3/10 en curso», y «mac», «1/4 en curso». En «Nuevo espacio», el paso «¿En qué máquina?» las enseña junto a la ruta de la carpeta en cada una. Cuentan las sesiones abiertas y lo que se está lanzando.
 
 Si una máquina ha llegado a su límite o lo ha pasado, el recuento de la que has elegido, y el de cada una que sale como botón, se ve en rojo y lo dice con palabras. Aun así se puede elegir: «A la cola» sigue disponible, y «Ejecutar ya» o abrir ahí una ventana lanzan sin preguntar nada más.
 
@@ -2458,7 +2458,7 @@ Con Antigravity elegido, la ventana de la tarea arranca `agy`, y su prompt sigue
 ### Las tareas en curso de cada máquina, en el diálogo
 <!-- capability: browser-extension; requirement: the-dialog-shows-the-tasks-in-course-of-each-machine -->
 
-El diálogo de la extensión enseña, junto a cada máquina, sus tareas en curso y su límite, como «linux-box · 3/10 en curso», con los datos que da el servidor central al abrirlo. Si la máquina elegida ha llegado a su límite o lo ha pasado, el recuento sale en rojo, como «12/10 en curso», y lo dice con palabras; «A la cola» y «Ejecutar ya» se pueden pulsar igual.
+El diálogo de la extensión enseña, a la derecha de cada máquina, sus tareas en curso y su límite, como «3/10 en curso» en «linux-box», con los datos que da el servidor central al abrirlo. Si la máquina elegida ha llegado a su límite o lo ha pasado, el recuento sale en rojo, como «12/10 en curso», y lo dice con palabras; «A la cola» y «Ejecutar ya» se pueden pulsar igual.
 
 ### «Carpeta temporal» en el diálogo
 <!-- capability: browser-extension; requirement: the-dialog-offers-a-temporary-folder-of-a-connected-machine -->
@@ -4002,6 +4002,15 @@ En la hoja, lo que una opción dice además de su nombre, como las máquinas que
 
 Una máquina sin sitio para más tareas enseña su recuento en el color de aviso, por ejemplo «12/10 en curso», y se puede elegir igual.
 
+### Lo que acompaña al nombre de una opción, a la derecha
+<!-- capability: panel-dropdowns; requirement: what-an-option-adds-to-its-name-stands-at-the-right -->
+
+Con ratón, el nombre de cada opción de la lista sale a la izquierda y lo que dice además, como las máquinas que tienen una carpeta o las tareas en curso de una máquina, a la derecha, alineado con el de las demás opciones. En el formulario de una tarea, «shop» y «blog» quedan a la izquierda, y «2 máquinas» y «linux-box» terminan en el mismo punto a la derecha, antes del sitio de la marca de la elegida. Si los dos textos no caben en una fila, ninguno se corta: cada uno sigue en más líneas por su lado. Una opción que solo tiene nombre, como las del selector del agente, no enseña nada a la derecha salvo la marca de la elegida.
+
+El desplegable cerrado los reparte igual, con ratón y en pantalla táctil: «shop» a la izquierda y «2 máquinas» a la derecha, junto a la flecha. Ahí ocupan siempre una sola línea, y un texto largo termina en «…» por su lado, sin tapar el otro ni la flecha.
+
+Una máquina sin sitio para más tareas enseña su recuento, como «12/10 en curso», en el color de aviso, en la lista y en el desplegable cerrado.
+
 ### Cerrar la hoja sin elegir
 <!-- capability: panel-dropdowns; requirement: the-sheet-closes-without-choosing -->
 
@@ -5144,7 +5153,7 @@ Los textos de los diálogos y de los ajustes que hablan del agente que se lanza 
 
 El formulario de la tarea, «Nueva tarea», el de las automatizaciones, «Programar mensaje» y el diálogo de la extensión preguntan primero en qué carpeta y después en qué máquina. La lista de carpetas junta las de todas las máquinas conectadas, agrupadas como en «Nuevo espacio» (ver [Diálogo de «Nuevo espacio»](#diálogo-de-nuevo-espacio)): una carpeta que está con el mismo nombre en varias máquinas sale una sola vez, aunque cada una la guarde en un sitio distinto. Las que ya no están en el disco no salen.
 
-Con varias máquinas, cada carpeta dice cuál la tiene o cuántas son: bajo «projects» salen, por ejemplo, «blog · mac» y «shop · 2 máquinas». Con una sola, sale solo el nombre. Dos carpetas con el mismo nombre en la misma máquina, como un «shop» dentro de «projects» y otro dentro de «old», tienen cada una su fila bajo su grupo.
+Con varias máquinas, cada carpeta dice a su derecha cuál la tiene o cuántas son: bajo «projects» salen, por ejemplo, «blog», con «mac», y «shop» una sola vez, con «2 máquinas». Con una sola máquina, sale solo el nombre. Dos carpetas con el mismo nombre en la misma máquina, como un «shop» dentro de «projects» y otro dentro de «old», tienen cada una su fila bajo su grupo.
 
 ### Solo las máquinas que tienen la carpeta
 <!-- capability: launch-place; requirement: the-machine-list-holds-the-machines-that-have-the-folder -->

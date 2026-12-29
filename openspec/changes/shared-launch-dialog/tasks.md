@@ -97,6 +97,17 @@ The owner asked on 2026-12-29 for R1-04 in this pull request, and for the presse
 - [x] J.1 R5-01: with no `ready` in 8 seconds, the example client (`web/browser-tests/client.html`) names the three causes and links to the page, as the guide asks. Verify in `web/browser-tests/fail.spec.ts`, failing first. The session writes it. The example is a document for who writes a client, not a behaviour of twb: the deltas do not change.
 - [x] J.2 Run the test commands of group 7 and commit with `/ka:commit`.
 
+## Fix of the owner's trial
+
+The owner tried the dialog on 2026-12-29, said that it works very well and asked for two changes of its look: in the folder and machine drop-downs, the name at the left and the rest at the right.
+
+- [x] K.1 Delegate this group to `ka-developer`: layers web and server (`shared/`), tasks K.2 and K.3, `design.md` (D12) and the delta of `panel-dropdowns`. The deltas of `launch-place`, `task-queue` and `browser-extension` quoted the joined text: the session corrects them.
+- [x] K.2 `Select` draws the label and the `detail` apart in the closed drop-down and in the mouse's list too. Verify in `web/browser-tests/look.spec.ts` with the places of both on the screen, failing first, and fix the tests that read the joined text.
+- [x] K.3 The web standards say how a `detail` shows.
+- [x] K.4 The changelog entry of the dialog, or one of its own for the panel, says it.
+- [x] K.5 Run `/ka:update-features shared-launch-dialog` and `ka features-check --strict`.
+- [x] K.6 Run the test commands of group 7 and commit with `/ka:commit`.
+
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
@@ -123,7 +134,7 @@ The owner asked on 2026-12-29 for R1-04 in this pull request, and for the presse
 - [x] 9.3 Open the pull request with `/ka:commit --pr`.
 - [x] 9.4 The scope the owner added on 2026-12-29: run `/opsx:verify` on it.
 - [x] 9.5 Rewrite the description of the pull request to that scope.
-- [x] 9.6 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`.
+- [ ] 9.6 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`.
 
 ## 10. Update the feature catalogue
 <!-- ka-step: 7 -->
@@ -140,8 +151,10 @@ The owner asked on 2026-12-29 for R1-04 in this pull request, and for the presse
 ## 12. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
-- [ ] 12.2 Give the owner the extension built from the branch, to try it on Trello and GitHub, and the test client, for a phone. Ask who reviews the pull request, and record the answer here.
+- [x] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+  - at 2ba55e04: deployed with the owner's yes on 2026-12-29; the hub answers that it runs it, and serves `/launch-dialog.html` on `https://`.
+- [x] 12.2 Give the owner the extension built from the branch, to try it on Trello and GitHub, and the test client, for a phone. Ask who reviews the pull request, and record the answer here.
+  - The owner reviews it. First pass on 2026-12-29, at 2ba55e04: it works, with the two changes of «Fix of the owner's trial».
 - [ ] 12.3 Handle the reviewer's findings until the approval.
 
 ## 13. Features check before the archive

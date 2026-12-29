@@ -188,7 +188,7 @@ export function LaunchPlaceFields({ f, foldersWhere }: { f: LaunchFields; folder
           <Select class="text-input" name="Máquina" value={f.hostId} options={machines} disabled={!f.row} onChange={f.setMachine} />
         </label>
         {f.place?.path && <p class="launch-path dim small">{f.place.path}</p>}
-        {/* The closed drop-down cannot colour its count nor say what it means: the chosen machine's is said again here. */}
+        {/* The closed drop-down colours its count but cannot say what it means: the chosen machine's is said again here. */}
         <p class="machine-load-line small" aria-live="polite">
           {f.place && <MachineLoad source={f.source} host={f.place.host} />}
         </p>

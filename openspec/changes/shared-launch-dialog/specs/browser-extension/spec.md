@@ -140,7 +140,7 @@ The extension's dialog SHALL show, for each machine it offers, its tasks in cour
 
 - **GIVEN** «linux-box» with 3 tasks in course and a limit of 10
 - **WHEN** the owner chooses a folder of «linux-box» in the dialog of a Trello card
-- **THEN** the machine field offers «linux-box · 3/10 en curso»
+- **THEN** the machine field offers «linux-box», with «3/10 en curso» at its right
 
 #### Scenario: Over the limit
 

@@ -160,7 +160,7 @@ test('lists the folders of every connected machine by heading, and says which ar
   await expect(frame.getByRole('option').first()).toHaveText('Elige una carpeta…');
   await expect(frame.getByRole('option', { name: /^Carpeta temporal/ })).toBeVisible();
   await expect(frame.getByRole('group', { name: 'clients' }).getByRole('option')).toHaveCount(2);
-  await expect(frame.getByRole('option', { name: 'shop · 2 máquinas' })).toBeVisible();
+  await expect(frame.getByRole('option', { name: 'shop 2 máquinas' })).toBeVisible();
 });
 
 test('sends the owner to the folder settings of twb when there are no folders', async ({ client }) => {
@@ -177,7 +177,7 @@ test('proposes the least loaded machine, and says in red and in words that one i
   await f.prompt.fill('Haz esto');
   await choose(frame, 'Carpeta', 'shop');
 
-  await expect(f.machine).toContainText('linux-box · 3/10 en curso');
+  await expect(f.machine).toContainText('linux-box 3/10 en curso');
   await expect(frame.getByText('/home/dev/shop')).toBeVisible();
   await choose(frame, 'Carpeta', /^api/);
   const load = frame.locator('.machine-load-line');
