@@ -115,10 +115,10 @@
 ## 11. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 11.1 Run `/ka:update-docs`: the server, web and host-kit standards say where a family's tie lives, that a finish notice asks `FamilyNotices` first, that an agent's launch goes through the queue, and the new data files
-- [ ] 11.2 Update the README: the feature, the skill, the commands `launch` and `machines`, and the new routes
-- [ ] 11.3 Run `/ka:changelog` and check the entry with `ka changelog release --dry-run`
-- [ ] 11.4 Commit the group with `/ka:commit` once the tests that read those documents pass
+- [x] 11.1 Run `/ka:update-docs`: the server, web and host-kit standards say where a family's tie lives, that a finish notice asks `FamilyNotices` first, that an agent's launch goes through the queue, and the new data files
+- [x] 11.2 Update the README: the feature, the skill, the commands `launch` and `machines`, and the new routes
+- [x] 11.3 Run `/ka:changelog` and check the entry with `ka changelog release --dry-run`
+- [x] 11.4 Commit the group with `/ka:commit` once the tests that read those documents pass
 
 ## 12. Review loop
 <!-- ka-step: 6 -->

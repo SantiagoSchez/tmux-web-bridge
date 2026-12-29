@@ -1,0 +1,6 @@
+{
+  "type": "added",
+  "scope": "web",
+  "description": "Añadidas las familias de agentes en el tablero «Agentes»: la tarjeta de un agente que abre otros lleva «Sus agentes», con la máquina y el estado de cada uno, y la de cada uno dice quién la abrió. Se puede ver solo una familia, y también un solo proyecto aunque sus agentes estén en máquinas distintas. «Separar» saca a un agente de su familia, y el espacio que abre un agente se coloca al lado del suyo en la lista",
+  "breaking": false
+}
