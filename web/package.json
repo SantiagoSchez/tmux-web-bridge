@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && vite build -c vite.dialog.config.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p browser-tests",
     "test": "playwright test --config browser-tests/playwright.config.ts"
   },

@@ -1,10 +1,5 @@
 /* Catppuccin: Frappé (dark, like the tmux theme) or Latte (light), chosen per device in the settings. */
 
-/* The terminal's own stylesheet, ahead of every rule here. Imported from here and not from
-   TerminalView.tsx: with two pages (launch-dialog.html), the build puts this file in a chunk of
-   its own, which the panel would then load before xterm's and lose the ties to it. */
-@import '@xterm/xterm/css/xterm.css';
-
 /* JetBrains Mono patched with Nerd Fonts (OFL, see /fonts/OFL.txt), served by the hub.
    Its Powerline separators and prompt icons are drawn to fit its own cells, so the
    tmux status pills join seamlessly, with the same metrics on every device. */

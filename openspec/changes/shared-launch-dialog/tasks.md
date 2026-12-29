@@ -49,15 +49,17 @@
 
 ## 6. The extension shows the page
 
-- [ ] 6.1 Delegate this group to `ka-developer`: layer browser-extension, tasks 6.2 to 6.7, `design.md` (D7, D8) and the spec deltas.
-- [ ] 6.2 Tests first, for what needs no page: the site's theme from its `data-color-mode`, the remembered choice built from `places` and `agents`, what is stored after a task with the data of an older version, and which card of D8 goes with each failure.
-- [ ] 6.3 Tests first, then the service worker: the openings by key, and the refusal of a key it does not know and of a sender that is not the extension's page.
-- [ ] 6.4 `shell.html` and `shell.ts`, with the manifest and the build.
-- [ ] 6.5 `content.ts` opens the shell and says the notices. Its form, its styles and the functions of the form in `logic.ts` go. Verify: the size of `content.js` before and after is written in this task.
-- [ ] 6.6 Check in Chrome with the extension loaded, a hub of its own and a fake agent, on a public Trello board and on a GitHub issue: the scenarios of the `browser-extension` and `trello-launch-dialog` deltas, both themes, an `http://` hub on a private address, the memory of a board kept by the current release, the simulated keys, and `shell.html` shown by the page itself.
-- [ ] 6.7 Check that the panel's bridge (`panel.js`), the options page and the rest of the service worker still work: one press of «Abrir carpeta» and one saved option.
-- [ ] 6.8 Audit the messages between the content script, the shell and the service worker, and those of D4: every one has who sends it and who takes it, and none of the old ones is left.
-- [ ] 6.9 Commit the group with `/ka:commit`.
+- [x] 6.1 Delegate this group to `ka-developer`: layer browser-extension, tasks 6.2 to 6.7, `design.md` (D7, D8) and the spec deltas.
+- [x] 6.2 Tests first, for what needs no page: the site's theme from its `data-color-mode`, the remembered choice built from `places` and `agents`, what is stored after a task with the data of an older version, and which card of D8 goes with each failure.
+- [x] 6.3 Tests first, then the service worker: the openings by key, and the refusal of a key it does not know and of a sender that is not the extension's page.
+- [x] 6.4 `shell.html` and `shell.ts`, with the manifest and the build.
+- [x] 6.5 `content.ts` opens the shell and says the notices. Its form, its styles and the functions of the form in `logic.ts` go. Verify: the size of `content.js` before and after is written in this task: 120,881 bytes before, 57,804 after.
+- [x] 6.6 Check in Chrome with the extension loaded, a hub of its own and a fake agent, on a public Trello board and on a GitHub issue: the scenarios of the `browser-extension` and `trello-launch-dialog` deltas, both themes, an `http://` hub on a private address, the memory of a board kept by the current release, the simulated keys, and `shell.html` shown by the page itself.
+- [x] 6.7 Check that the panel's bridge (`panel.js`), the options page and the rest of the service worker still work: one press of «Abrir carpeta» and one saved option.
+- [x] 6.8 Audit the messages between the content script, the shell and the service worker, and those of D4: every one has who sends it and who takes it, and none of the old ones is left.
+- [x] 6.9 Delegate to `ka-developer`: layers web, server and browser-extension, task 6.10 and what is left of 6.6, `design.md` (D1, D2, D7) and the spec deltas. It comes from 6.6: with a hub on `http://`, the page's files did not load in GitHub.
+- [x] 6.10 Tests first, then the page in one file: it asks for nothing but itself and its fonts, its policy is in it and refuses a script of other text, and the hub sends no policy of its own. Verify: `pnpm build` leaves the panel's files as they were, and the dialog opens and adds a task in GitHub with a real hub on `http://` and a private address.
+- [x] 6.11 Commit the group with `/ka:commit`.
 
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

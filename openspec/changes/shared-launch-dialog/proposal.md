@@ -38,9 +38,9 @@ The owner decided that there is one dialog, made in twb, with twb's drop-downs, 
 
 ## Impact
 
-- **web**: a second entry of the build with the dialog; the launch fields take their data from who uses them, the panel or the page; the settings of the device are written to the browser's storage only by the panel. Nothing changes in how the panel looks or behaves. The layer gets a test command.
+- **web**: a second build with the dialog, one file with a policy that forbids it any request; the launch fields take their data from who uses them, the panel or the page; the settings of the device are written to the browser's storage only by the panel. Nothing changes in how the panel looks or behaves. The layer gets a test command.
 - **shared**: the types of the messages, and the rules of the choice that today live in the extension.
-- **server**: the page is never cached and carries a policy that forbids it any request.
+- **server**: the page is never cached.
 - **browser-extension**: `content.ts` loses the form and its styles; the extension gains a page of its own, needed because GitHub's policy forbids frames of other sites, and which holds the hub's page.
 - **Documentation**: `docs/launch-dialog.md` for who writes a client, the web, extension, server and testing standards, both `README.md` files and the feature catalogue.
 - **External services**: none. Playwright comes in as a development dependency of `web`.

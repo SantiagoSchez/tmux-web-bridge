@@ -1,5 +1,4 @@
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import preact from '@preact/preset-vite';
 import { defineConfig } from 'vite';
 
@@ -17,12 +16,6 @@ export default defineConfig({
   },
   // What the dialog tells its client (web/src/launch-dialog/client.ts).
   define: { __TWB_VERSION__: JSON.stringify(readFileSync(new URL('../VERSION', import.meta.url), 'utf8').trim()) },
-  build: {
-    target: 'es2022',
-    sourcemap: true,
-    // Two pages: the panel, and the dialog other programs show in a frame.
-    rolldownOptions: {
-      input: ['index.html', 'launch-dialog.html'].map((page) => fileURLToPath(new URL(page, import.meta.url))),
-    },
-  },
+  // The panel. The dialog's page is built apart, into one file (vite.dialog.config.ts).
+  build: { target: 'es2022', sourcemap: true },
 });

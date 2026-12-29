@@ -26,9 +26,15 @@ When a folder is chosen, the form SHALL propose, of the machines it offers, the 
 
 #### Scenario: A task ends while the form is open
 
-- **GIVEN** the form with «linux-box» proposed
+- **GIVEN** a form of the panel with «linux-box» proposed
 - **WHEN** «mac», which also has the folder, becomes the least loaded
 - **THEN** the counts change and «linux-box» stays chosen
+
+#### Scenario: A task ends while the dialog of another program is open
+
+- **GIVEN** the dialog open in the extension, with «linux-box» proposed at 3 of 10
+- **WHEN** a task of «linux-box» ends
+- **THEN** the dialog keeps the counts it read when it opened, and «linux-box» stays chosen
 
 #### Scenario: The folder is gone from its machine
 

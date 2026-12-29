@@ -1,5 +1,5 @@
 // The tests of the pages the hub serves to other programs, in real browsers. They need no hub, no
-// tmux and no agent: servers.ts serves the built files with the hub's own headers.
+// tmux and no agent: servers.ts serves the built files as the hub does.
 
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';

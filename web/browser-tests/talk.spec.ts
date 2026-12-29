@@ -100,7 +100,7 @@ test('gives a script of its client\'s page neither what it holds nor its buttons
   expect(client.added()).toEqual([]);
 });
 
-test('asks for nothing but its own files: what it shows and adds goes through its client', async ({ client, page }) => {
+test('asks for nothing but itself and its fonts: what it shows and adds goes through its client', async ({ client, page }) => {
   const requests: { url: string; type: string; dialog: boolean }[] = [];
   page.on('request', (r) => requests.push({ url: r.url(), type: r.resourceType(), dialog: r.frame() !== page.mainFrame() }));
   await client.load();
@@ -113,12 +113,11 @@ test('asks for nothing but its own files: what it shows and adds goes through it
   await frame.getByRole('button', { name: 'A la cola' }).click();
   await expect(page.getByRole('status')).toContainText('En la cola');
 
-  const own = requests.filter((r) => r.dialog);
-  expect(own.length).toBeGreaterThan(1);
-  for (const r of own) {
-    expect(new URL(r.url).origin, r.url).toBe(client.hub);
-    expect(['document', 'script', 'stylesheet', 'font', 'image'], r.url).toContain(r.type);
-  }
+  // A `data:` URL is in the page itself. No script or stylesheet of its own: a site's
+  // `upgrade-insecure-requests` would ask for them over https from a hub that has none.
+  const own = requests.filter((r) => r.dialog && !r.url.startsWith('data:'));
+  expect(own.filter((r) => r.type !== 'font').map((r) => r.url)).toEqual([`${client.hub}/launch-dialog.html`]);
+  for (const r of own.filter((r) => r.type === 'font')) expect(r.url.startsWith(`${client.hub}/fonts/`), r.url).toBe(true);
   // Its machines, branches and task are asked for by the client's page.
   expect(client.asked.map((a) => a.path)).toEqual(['/twb/context', '/twb/branches', '/twb/add']);
 });

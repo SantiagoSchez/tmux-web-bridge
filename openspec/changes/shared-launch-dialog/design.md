@@ -11,7 +11,7 @@ What was checked with a prototype before this design, on 2026-12-29, in Chrome 1
 | Case | Result |
 |---|---|
 | Extension page in GitHub and Trello, with the hub's page inside it | Loads under both sites' policies. Keys reach the inner page only, and Escape does not close the outer `<dialog>` |
-| The same with a hub on `http://` and a private address, in GitHub | Loads and works; Chrome logs a mixed content warning |
+| The same with a hub on `http://` and a private address, in GitHub | Loads and works; Chrome logs a mixed content warning. The prototype's page had its script inside. The built page, with its files apart, failed there: GitHub's `upgrade-insecure-requests` reaches the pages inside the extension's, and Chrome asked for those files on `https://`. D1 takes them into the page |
 | The same with a hub on `https://` and a private address | Loads, with no question about the local network and no host permission for the frame |
 | A page of the same network, in a `<dialog>` that moves and clips, Chrome and Firefox | Loads and works; keys and Escape stay in the frame |
 | A page served from a public address | Chrome asks for the local network permission |
@@ -60,7 +60,9 @@ In the extension there is one page more between the two: content script → the 
 
 **Decision.** `web/launch-dialog.html` with its entry in `web/src/launch-dialog/`, built by the same Vite build as `index.html`. It imports the components from where they are and the whole `styles.css`, plus a small stylesheet of its own.
 
-**Consequences.** No new layer, package or release file. The page loads the panel's stylesheet, about 205 KB before compression, once per release: the hashed files are cached. The components do not move, so the panel keeps its own.
+The page is one file, with its script and its styles inside: a site that sends `upgrade-insecure-requests`, as GitHub does, has the browser ask on `https://` for any file the page loads, also through the extension's page, and a hub on `http://` does not answer there. So it has a build of its own, after the panel's, that puts the two in the page and writes its policy (D2).
+
+**Consequences.** No new layer, package or release file. The page weighs about 270 KB and travels at each opening, since it is never stored: in the network of the hub that is nothing. Its fonts stay apart, since one weighs 1 MB: with a hub on `http://`, GitHub leaves the worktree and branch fields in the system's monospaced font. The components do not move, so the panel keeps its own.
 
 **Alternatives.** The compiled module of the first design: a layer, a release file, a shadow root, copied keys and a copy to update in each client. A frame of the panel itself, with its session: the session cookie does not travel to a frame of another site, and any page could then show the owner's panel in its frame.
 
@@ -68,7 +70,7 @@ In the extension there is one page more between the two: content script → the 
 
 **Decision.** The page cannot use the hub, by three means:
 
-- The hub serves it with `Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'`. It names no `frame-ancestors`, since any client may show it.
+- The page carries, in a `<meta>` before anything else, the policy `default-src 'none'; script-src <hash>; style-src <hash>; font-src 'self'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'`. The build writes the hashes of the script and the styles it has just put in, so they cannot differ, and the hub does not need to know them. Any client may show the page, so there is no `frame-ancestors`, which a `<meta>` could not carry.
 - A rule of `.dependency-cruiser.cjs` forbids the entry to reach, through any chain of imports, `api.ts`, `ws.ts`, `auth.ts`, `router.ts`, `notices.ts` and `prefsStore.ts` (below).
 - The page is a static file, public as `index.html` already is, and holds nothing.
 
@@ -125,6 +127,7 @@ From the client to the page:
 
 - `data` of `context` is `{ targets, item?: { subtitle?, prompt?, worktree? }, remembered? }`. The item can come here and not in `init` because the extension learns the card's prompt from its service worker, with the dialog already open.
 - `remembered` and `remember` are `{ place?: { host, folder, name?, temp?, base? }, agents, worktree, skipPermissions }`. The page checks what comes in, field by field.
+- The page asks for `context` once, so the counts of the machines are those of the moment the dialog opened, as in the extension's form until now. The owner chose this over a message with new targets, which would have every client ask the hub again every few seconds.
 - `request` of `add` is the body of `POST /api/ext/tasks` without `origin`; its `data` is the hub's answer. The page writes the notices from it with `addedNotices` of `shared/board`.
 
 **Compatibility.** The page and the client update apart. Each side ignores the messages and fields it does not know, new fields are optional, and a break is named in the changelog. A test plays a recorded conversation of the first version against the page of each later one.
@@ -151,7 +154,7 @@ The client page of the browser tests does all of this in one short file, and the
 
 ### D7. The extension puts a page of its own in between
 
-**Context.** GitHub's policy allows frames of a few sites only, and the hub is not one. A frame of the extension is exempt, and what is inside it does not depend on the site's policy.
+**Context.** GitHub's policy allows frames of a few sites only, and the hub is not one. A frame of the extension is exempt, and the site's list does not reach what is inside it. Its `upgrade-insecure-requests` does, and D1 answers it.
 
 **Decision.** `content.ts` keeps the buttons on the page, the toasts and the site's theme. On a press it opens a modal `<dialog>` in a closed shadow root with `shell.html`, which holds the hub's page and plays the client of D4 with the service worker.
 

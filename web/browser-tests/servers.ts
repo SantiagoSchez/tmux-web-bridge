@@ -5,7 +5,7 @@ import { createServer, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { extname, join, normalize, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { webHeaders } from '../../server/src/web-cache';
+import { webCacheControl } from '../../server/src/web-cache';
 
 const DIST = fileURLToPath(new URL('../dist', import.meta.url));
 const CLIENT = fileURLToPath(new URL('client.html', import.meta.url));
@@ -43,12 +43,12 @@ async function listen(host: string, answer: (path: string, res: ServerResponse) 
   };
 }
 
-/** The built files of the panel, each with the headers the hub sends with it. */
+/** The built files of the panel, each with the `Cache-Control` the hub sends with it. */
 export function hubServer(): Promise<TestServer> {
   return listen('127.0.0.1', async (path, res) => {
     const file = join(DIST, normalize(path));
     const body = await readFile(file);
-    res.writeHead(200, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream', ...webHeaders(relative(DIST, file)) });
+    res.writeHead(200, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream', 'Cache-Control': webCacheControl(relative(DIST, file)) });
     res.end(body);
   });
 }
