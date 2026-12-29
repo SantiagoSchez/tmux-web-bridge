@@ -1,0 +1,157 @@
+# Tasks
+
+## 1. Create the branch
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create the branch `feature/orchestrated-agents` in its own worktree with `/ka:git-worktree create`; `git branch --show-current` prints it. There is no issue number: the owner asked for it in the chat
+
+## 2. Review the existing tests
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read `board-rules.test.ts`, `board.test.ts`, `task-routes.test.ts` and `task-seen.test.ts` and note, one line per module, whether they describe the current behaviour
+  - the four files: up to date
+- [x] 2.2 Read `agent-messages.test.ts`, `agent-messenger.test.ts`, `agent-store.test.ts`, `agent-window.test.ts` and `agent-tokens.test.ts`, with the same note
+  - the five files: up to date
+- [x] 2.3 Read `notifications.test.ts`, `notices.test.ts`, `open-notices.test.ts`, `space-order.test.ts`, `space-order-list.test.ts` and `git.test.ts`, with the same note
+  - the six files: up to date
+- [x] 2.4 Read the parts of `scripts/test-agent.sh` and `scripts/test-window-title.sh` on `twb-agent.sh`, the permission forms and the start sentence, with the same note
+  - `test-agent.sh`: updated in this change (the lines of `help` it counts); the rest up to date
+  - `test-window-title.sh`: up to date; the new forms are added
+- [x] 2.5 Update the tests that describe what the deltas change (decisions on an opening message, held-back reasons, place of a new space); see each one fail
+  - No case of the hub contradicts the deltas: they are new cases, written failing in groups 3 to 8. The case of `help` in `test-agent.sh` goes with group 7, which makes it pass
+
+## 3. Shared rules and types
+
+- [x] 3.1 Delegate this group to `ka-developer`: layer server, tasks 3.2 to 3.9, `design.md` and the spec deltas
+- [x] 3.2 Add to `shared/types.ts` `TaskParent`, `BoardTask.parent`, `separated` and `repo`, the origin `agent`, `AgentLaunch`, `AgentTeam`, the decision `team`, `by: 'team'` and the bodies and answers of the new routes; every exhaustive `switch` compiles in every layer
+- [x] 3.3 Test-first in `board-rules.test.ts`: `familyRoot`, `familyOf` and `familySummary`, with grandchildren, a closed orchestrator, a disconnected machine and a cycle (D1)
+- [x] 3.4 Test-first: `filterTasks` by family and by project, and the counts and `stepWaiting` over its result (D13)
+- [x] 3.5 Test-first: `roomOn` taken out of `planQueue`, whose tests still pass unchanged (D6)
+- [x] 3.6 Test-first in `agent-messages.test.ts`: `teamAllows` for launches, openings and messages up, down, between siblings, to an agent it did not open and from a grandchild (D4)
+- [x] 3.7 Test-first: the text of the finish notice for one and several agents, the header of a launched prompt, and the English text of each launch state
+- [x] 3.8 Test-first in `space-order-list.test.ts`: `placeAfter`, with spaces already placed for the same agent (D15)
+- [x] 3.9 Test-first: `rankMachines`, with room, load, limits, launches waiting, an account past its limit, a machine not connected and values not known (D20)
+- [x] 3.10 Commit the group with `/ka:commit` once the tests of the shared rules pass, with the change's OpenSpec artifacts
+
+## 4. Families on the hub
+
+- [ ] 4.1 Delegate this group to `ka-developer`: layer server, tasks 4.2 to 4.7, `design.md` and the spec deltas
+- [ ] 4.2 Test-first in `board.test.ts`: `tie` before and after the card appears, kept across a restart of the hub, dropped after 10 minutes, never over a `parent` already set or removed (D2)
+- [ ] 4.3 Test-first: the ties after a tmux restart, with one match and with two, and when a launch drops a session card (D3)
+- [ ] 4.4 Test-first in `agent-messenger.test.ts`: a message that opens a window ties both cards, and one to an open window ties nothing
+- [ ] 4.5 Test-first in `task-routes.test.ts`: `POST /api/tasks/:id/separate` from the panel's session, refused with an agent token or an access token
+- [ ] 4.6 Test-first in `git.test.ts` and `board.test.ts`: the repository of a pane and of a queued task, equal for `ssh` and `https`, without credentials (D14)
+- [ ] 4.7 Test-first in `space-order.test.ts`: a space opened for an agent goes below its family's, and a waiting place wins (D15)
+- [ ] 4.8 Commit the group with `/ka:commit` once the tests of the modules it changed pass
+
+## 5. Team permission and launches on the hub
+
+- [ ] 5.1 Delegate this group to `ka-developer`: layer server, tasks 5.2 to 5.10, `design.md` and the spec deltas
+- [ ] 5.2 Test-first in `agent-store.test.ts`: `AgentTeamStore` and `AgentLaunchStore`, their files, damaged files, and ids shared with the messages (D4, D7)
+- [ ] 5.3 Test-first in `agent-messenger.test.ts`: the decision `team` accepts the opening and the sender's other openings, the permission accepts what `teamAllows` says and sends no push
+- [ ] 5.4 Test-first: an opening under the permission waits for room and opens when there is (D6)
+- [ ] 5.5 Test-first: the permission ends when the card is done, with a tmux restart and when revoked, and stays across a restart of the hub
+- [ ] 5.6 Test-first in a new `agent-launcher.test.ts`: the checks of machine, folder, agent, names, bounds and `skipPermissions`, each with its status code, before anything waits, and `auto` with three launches in a row and with two repositories of the same name (D9, D10, D20)
+- [ ] 5.7 Test-first: an accepted launch becomes a task with its `parent`, waits with its reason when the machine is full or the queue paused, and its result is told to the launching agent
+- [ ] 5.8 Test-first in `board.test.ts`: tasks of the origin `agent` in `agent-tasks.json`, never in `tasks.json`, and refused by `parseTaskRequest`
+- [ ] 5.9 Test-first: `reply` to a launch, from its pane and from another one
+- [ ] 5.10 Add the routes `POST /api/agents/launches` and `GET /api/agents/machines`, the new fields of `GET /api/agents` and of `status`, the WebSocket messages and the events of «Actividad», and wire it all in `index.ts`; route tests cover 400, 401, 404 and 409, and that no agent token decides anything
+- [ ] 5.11 Boot smoke test: start the hub with an empty data directory and with one of the current version, wait for its ready line in each case, and stop it
+- [ ] 5.12 Commit the group with `/ka:commit` once the tests of the modules it changed pass
+
+## 6. Finished turns
+
+- [ ] 6.1 Delegate this group to `ka-developer`: layer server, tasks 6.2 to 6.5, `design.md` and the spec deltas
+- [ ] 6.2 Test-first in a new `family-notices.test.ts`: the notice to an empty box, one for several agents, a child that works again, and the turn marked as seen only after it is written (D11)
+- [ ] 6.3 Test-first in `notifications.test.ts`: both ways to a finish notice ask first, in both orders, and the owner gets it when the orchestrator is gone, disconnected or occupied for 10 minutes; questions and permissions never change
+- [ ] 6.4 Test-first: an orchestrator's finish notice held while its agents work, and sent one minute after the last one stops (D12)
+- [ ] 6.5 Test-first: the two new reasons in the `[push]` log lines
+- [ ] 6.6 Commit the group with `/ka:commit` once the tests of the modules it changed pass
+
+## 7. The kit
+
+- [ ] 7.1 Delegate this group to `ka-developer`: layer host-kit, tasks 7.2 to 7.8, `design.md` and the spec deltas
+- [ ] 7.2 Test-first in `scripts/test-agent.sh`: `launch` with each option, a wrong order, no prompt and each answer of the hub; `launch auto`; `machines` with and without a folder; `list` with «opened by you» and `unreachable`; `status` of a launch
+- [ ] 7.3 Test-first in `scripts/test-window-title.sh`: the forms that run without a prompt and the ones that do not (double quotes, a chained command, another order, the delimiter in the middle), for Claude Code, Antigravity and Copilot CLI (D16)
+- [ ] 7.4 Test-first: the start sentence of the three agents says when to use `launch`, only with an agent token
+- [ ] 7.5 Write `launch` and `machines` in the help of `twb-agent.sh`, checking that an older hub's 404 is told as «the hub does not have this yet»
+- [ ] 7.6 Test-first in `scripts/test-window-title.sh`: `refuse_direct_agent` with `tmux` and `ssh`, and every form that must pass (resuming, print and end, `-S` and `-L`, a here-document, a commit message, no token), for the three agents (D18)
+- [ ] 7.7 Write the skill `twb-orchestrate` with `/ka:writing-skills`, printed too by the help (D19, D20)
+- [ ] 7.8 Test-first in `scripts/test-kit-update.sh`, with a home of its own: the installer writes the skill, updates it, leaves another of the same name and the owner's alone, and obeys `--skip-claude`
+- [ ] 7.9 Commit the group with `/ka:commit` once the tests of the kit pass
+
+## 8. The panel
+
+- [ ] 8.1 Delegate this group to `ka-developer`: layer web, tasks 8.2 to 8.8, `design.md` and the spec deltas
+- [ ] 8.2 Show «Sus agentes» on the card and in the detail, and the name of the orchestrator, with the lines of a disconnected machine dimmed
+- [ ] 8.3 Add the board filter with its button, the choice of project in the header and the back step on the phone (D13)
+- [ ] 8.4 Add «Separar» to the «⋯» menu, with its icon
+- [ ] 8.5 Show waiting launches in «Pendientes» and under the terminal, with «Aceptar», «Rechazar» and «Permitir a su equipo» and what the last one allows; the same button on a message that opens a window (D5)
+- [ ] 8.6 List the team permissions in «Ajustes › Mensajes entre agentes» with «Revocar» and its confirmation
+- [ ] 8.7 Show the new events of «Actividad» and the new origin wherever a task's origin is named
+- [ ] 8.8 Check in a browser with an isolated hub, at 320 px, 390 px and 1440 px, in light and dark: no overflow, targets of 44 px, labels for a screen reader, and the keyboard reaches every new control
+- [ ] 8.9 Commit the group with `/ka:commit` once the web typecheck and the tests of the shared rules pass
+
+## 9. Check with real agents
+
+- [ ] 9.1 Audit the payloads: list every producer and consumer of `BoardTask`, `TaskOrigin`, `AgentDecision`, `AgentMessage.by`, `AgentList` and the activity events (hub, panel, service worker, extension, Stream Deck plugin, kit), and confirm each one was updated or needs no change
+- [ ] 9.2 With an isolated hub and an isolated tmux server (`-S <path>`, `-f /dev/null`, a memory cap), ask a real Claude Code in the owner's plain words («Trabaja en estos issues en paralelo»), naming no command and no machine, to work on two issues, check that it launches without asking where, and that it asks when every machine is full; approve with «Permitir a su equipo», and check the family, the queue with the limit at 1, the notice of each finished turn and the single push of the orchestrator
+- [ ] 9.3 In the same setup, check a tmux restart, the orchestrator closing first, a machine that stops answering, «Separar» and «Revocar»
+- [ ] 9.4 Check `launch` from Antigravity, and from Copilot CLI when it is installed here; note what could not be checked
+- [ ] 9.5 Ask a real Claude Code, Antigravity and, when it is installed here, Copilot CLI to open an agent with `tmux`: each one is refused and goes on with `launch`. Where a hook cannot refuse, correct the spec and D18
+- [ ] 9.6 Fix what the checks find, test-first, and commit with `/ka:commit` once the tests of the modules changed pass
+
+## 10. Run tests, typecheck and lint
+<!-- ka-step: 4 -->
+
+- [ ] 10.1 `pnpm --filter server test` and `pnpm --filter server typecheck` pass
+- [ ] 10.2 `pnpm --filter web typecheck` passes
+- [ ] 10.3 `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck` pass, since it imports `shared/`
+- [ ] 10.4 `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck` pass, since it imports `shared/`
+- [ ] 10.5 `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` passes
+- [ ] 10.6 `ka pr-check --before-review` passes; commit any fix with `/ka:commit` once the commands pass
+
+## 11. Update the documentation and the changelog
+<!-- ka-step: 5 -->
+
+- [ ] 11.1 Run `/ka:update-docs`: the server, web and host-kit standards say where a family's tie lives, that a finish notice asks `FamilyNotices` first, that an agent's launch goes through the queue, and the new data files
+- [ ] 11.2 Update the README: the feature, the skill, the commands `launch` and `machines`, and the new routes
+- [ ] 11.3 Run `/ka:changelog` and check the entry with `ka changelog release --dry-run`
+- [ ] 11.4 Commit the group with `/ka:commit` once the tests that read those documents pass
+
+## 12. Review loop
+<!-- ka-step: 6 -->
+
+- [ ] 12.1 Run `/opsx:verify`, fix what it reports through the artifacts, run the full test commands again if a file changed, and commit with `/ka:commit`
+- [ ] 12.2 Run `/ka:adversarial-review orchestrated-agents`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions and fix its blockers in the group «Fix of the review before the pull request»
+- [ ] 12.3 Open the pull request with `/ka:commit --pr`
+- [ ] 12.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, then offer the suggestions routed to `follow-up`
+
+## 13. Update the feature catalogue
+<!-- ka-step: 7 -->
+
+- [ ] 13.1 Run `/ka:update-features orchestrated-agents`
+- [ ] 13.2 `ka features-check --strict` exits 0
+- [ ] 13.3 Run `ka pr-check --before-review` if a delta changed, run the test command of each layer touched, and commit with `/ka:commit` once they pass
+
+## 14. Green E2E pipeline run
+<!-- ka-step: 8 -->
+
+- [ ] 14.1 The project has no E2E suite; this step does not apply
+
+## 15. Human review
+<!-- ka-step: 9 -->
+
+- [ ] 15.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 15.2 Ask the owner with `AskUserQuestion` who reviews the pull request, and record the answer here
+
+## 16. features-check before the archive
+<!-- ka-step: 10 -->
+
+- [ ] 16.1 `ka features-check --strict` exits 0
+
+## Workflow follow-up
+
+- After the approval: `ka review-rounds human-review`, `openspec archive orchestrated-agents -y`, `ka pr-check --archived`, the tests, and the squash merge, only with the owner's yes.
+- After the merge: `/ka:harness-feedback`, restore the hub after a branch trial, and propose removing the worktree.
+- Then propose a release: the kit's commands reach the machines only with one.

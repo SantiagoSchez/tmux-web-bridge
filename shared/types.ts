@@ -1067,6 +1067,12 @@ export type TaskOrigin =
       title: string;
     }
   | {
+      /** A launch of another agent (AgentLaunch), once accepted: the hub writes its task itself, and no other route takes one. */
+      kind: 'agent';
+      /** The launch's title. */
+      title: string;
+    }
+  | {
       /** A window where an agent runs that no task launched: the hub writes its task itself, and no route takes one. */
       kind: 'session';
       /** The window's name, as it is while it is open and as it was last once it is closed. */
@@ -1091,7 +1097,20 @@ export interface TaskWindow {
   serverPid: number | null;
 }
 
-/** A task of the «Agentes» board (dataDir/tasks.json, and task-sessions.json for those of kind `session`). Times are epoch milliseconds. */
+/** The agent that opened a card's agent through twb, its orchestrator (shared/board.ts familyOf). */
+export interface TaskParent {
+  /** The orchestrator's card. */
+  task: string;
+  /** Where the orchestrator was, to name it once its card is gone. */
+  host: string;
+  space: string;
+  windowName: string;
+}
+
+/**
+ * A task of the «Agentes» board (dataDir/tasks.json, agent-tasks.json for those of kind `agent`
+ * and task-sessions.json for those of kind `session`). Times are epoch milliseconds.
+ */
 export interface BoardTask {
   id: string;
   origin: TaskOrigin;
@@ -1151,12 +1170,18 @@ export interface BoardTask {
   emptied?: boolean;
   /** It came back to Doing on its own: when it reaches Done again, nothing outside the hub is told. */
   returned?: boolean;
+  /** The agent that opened its agent; missing when none did, or once separated. */
+  parent?: TaskParent;
+  /** The owner separated it from its family: nothing ties it to an orchestrator again. */
+  separated?: true;
+  /** The repository of its folder, «github.com/acme/shop», from the remote `origin`; missing with none. */
+  repo?: string;
 }
 
 /** POST /api/tasks and POST /api/ext/tasks: a new task, last in the Inbox or launched at once. */
 export interface TaskRequest {
   /** A task written by hand is sent with nothing else, and only to /api/tasks: the hub names it after its prompt. A session is never sent: the hub finds them. */
-  origin: Exclude<TaskOrigin, { kind: 'session' }> | { kind: 'own' };
+  origin: Exclude<TaskOrigin, { kind: 'agent' | 'session' }> | { kind: 'own' };
   host: string;
   /** A folder of the machine, or `{ temp: true }` (with no worktree and no base). */
   target: TaskTarget;
@@ -1759,10 +1784,12 @@ export type ClientMessage =
   | { t: 'activitySeen' }
   /** The palette (1 to 20) of the mascots of a space, named by its machine and its name; the hub keeps it for every device. */
   | { t: 'spacePalette'; host: string; session: string; palette: number }
-  /** The owner's decision on an agent's message waiting in «Pendientes». */
+  /** The owner's decision on an agent's message or launch waiting in «Pendientes», by their one id. */
   | { t: 'agentDecide'; id: number; decision: AgentDecision }
   /** «Revocar» on a rule of «Ajustes › Mensajes entre agentes». */
   | { t: 'agentRuleRevoke'; id: string }
+  /** «Revocar» on a team permission of the same list. */
+  | { t: 'agentTeamRevoke'; id: string }
   | ({ t: 'action'; id: number; host: string } & ActionOp)
   | ({ t: 'account'; id: number } & AccountOp)
   /** `req` pairs the answer (`{ t: 'result', id: req }`) with the request: `id` of an op is the account's. */
@@ -1803,6 +1830,10 @@ export type ServerMessage =
   | { t: 'agentMessages'; list: AgentMessage[] }
   /** The rules that let two spaces message each other without asking (on connect, and after every change). */
   | { t: 'agentRules'; rules: AgentRule[] }
+  /** The agents' launches waiting for the owner's decision (on connect, and after every change). */
+  | { t: 'agentLaunches'; list: AgentLaunch[] }
+  /** The team permissions in force (on connect, and after every change). */
+  | { t: 'agentTeams'; teams: AgentTeam[] }
   /** The notes of the five scratchpads (on connect, and after every change). */
   | { t: 'scratchpads'; pads: Scratchpads }
   /** The scheduled messages, pending and the results of the last 7 days (on connect, and after every change). */
@@ -2069,7 +2100,9 @@ export interface ActivityEvent {
   id: number;
   /** Epoch milliseconds. */
   at: number;
-  kind: 'question' | 'attention' | 'done' | 'launch' | 'skipped' | 'error' | 'account' | 'message' | 'worktree';
+  kind: 'question' | 'attention' | 'done' | 'launch' | 'skipped' | 'error' | 'account' | 'message' | 'worktree' | 'agentLaunch';
+  /** agentLaunch: an agent's launch that opened its window, was rejected, expired or failed (host is where it was launched). */
+  agentLaunch?: ActivityAgentLaunch;
   /** worktree: the deletion of a closed window's worktree (window and pane are gone, so only the names come). */
   worktree?: ActivityWorktree;
   /** message: an agent's message that reached its end (host, window and pane are its receiver's). */
@@ -2163,8 +2196,12 @@ export interface AgentRef {
  */
 export type AgentMessageStatus = 'pending' | 'accepted' | 'delivering' | 'delivered' | 'rejected' | 'expired' | 'failed';
 
-/** What the owner does with a waiting message: «Aceptar», «Rechazar» or «Permitir siempre». */
-export type AgentDecision = 'accept' | 'reject' | 'always';
+/**
+ * What the owner does with a waiting message or launch: «Aceptar», «Rechazar», «Permitir siempre»
+ * (a message to an open window) or «Permitir a su equipo» (a launch, or a message that opens a
+ * window), which gives the sender the team permission (AgentTeam).
+ */
+export type AgentDecision = 'accept' | 'reject' | 'always' | 'team';
 
 /** Where the notice to the sender of a rejected, expired or undeliverable message is. */
 export type AgentNoticeStatus = 'pending' | 'delivering' | 'delivered' | 'dropped';
@@ -2190,10 +2227,12 @@ export interface AgentMessage {
   /** The message it answers, when sent with «twb-agent.sh reply». */
   replyTo?: number;
   status: AgentMessageStatus;
-  /** Who accepted it: the owner, or a rule between the two spaces. */
-  by?: 'owner' | 'rule';
-  /** When the owner (or a rule) decided (epoch ms). */
+  /** Who accepted it: the owner, a rule between the two spaces or the team permission. */
+  by?: 'owner' | 'rule' | 'team';
+  /** When the owner (or a rule, or the team permission) decided (epoch ms). */
   decidedAt?: number;
+  /** accepted under the team permission: why twb does not open its window yet, in Spanish. */
+  waiting?: string;
   /** When it reached its end (delivered, rejected, expired, failed). */
   endedAt?: number;
   /** expired, failed: why, in Spanish, for the panel. */
@@ -2228,7 +2267,7 @@ export interface ActivityMessage {
   from: Pick<AgentRef, 'hostName' | 'space' | 'windowName'>;
   to: Pick<AgentRef, 'hostName' | 'space' | 'windowName'>;
   outcome: 'delivered' | 'rejected' | 'expired' | 'failed';
-  by?: 'owner' | 'rule';
+  by?: 'owner' | 'rule' | 'team';
   /** Only when twb opened the receiver's window for it. */
   opened?: AgentWindowOpening;
 }
@@ -2245,6 +2284,10 @@ export interface AgentInfo {
   /** The agent that runs in the pane, by its name for people: «Claude Code», «Antigravity», «GitHub Copilot CLI». */
   agent: string;
   state: PaneState | null;
+  /** The caller opened it, and its card is still on the board. */
+  openedByYou?: true;
+  /** One the caller opened whose machine does not answer: what its card knows of it, and no state. */
+  unreachable?: true;
 }
 
 /**
@@ -2311,6 +2354,140 @@ export interface AgentSendResult {
 export interface AgentStatusResult extends AgentSendResult {
   /** expired, failed: why, in Spanish. */
   reason?: string;
+}
+
+/**
+ * Where an agent's launch is: waiting for the owner (pending), accepted and a task of the board
+ * not launched yet, its window opened (launched), or ended with nothing opened: rejected,
+ * expired, failed, or removed by the owner from the queue.
+ */
+export type AgentLaunchStatus = 'pending' | 'accepted' | 'launched' | 'rejected' | 'expired' | 'failed' | 'removed';
+
+/**
+ * An agent's launch of another agent (dataDir/agent-launches.json). Its ids come from the same
+ * counter as the messages', so `status`, `reply` and the owner's decision take one number with one
+ * meaning. Once accepted, its task holds what happens to it.
+ */
+export interface AgentLaunch {
+  id: number;
+  /** When the hub took it (epoch ms). */
+  at: number;
+  /** The launching agent. */
+  from: AgentRef;
+  /** The machine it launches on, chosen already when it asked for `auto`. */
+  host: string;
+  hostName: string;
+  /** The folder by the name `twb-agent.sh machines` prints: «shop», or «projects/shop». */
+  folder: string;
+  target: TaskTarget;
+  title: string;
+  prompt: string;
+  worktree?: string;
+  base?: string;
+  agent: AgentId;
+  status: AgentLaunchStatus;
+  /** Who accepted it. */
+  by?: 'owner' | 'team';
+  decidedAt?: number;
+  /** When it reached its end (launched, rejected, expired, failed, removed). */
+  endedAt?: number;
+  /** The id of its task, once accepted. */
+  task?: string;
+  /** The window opened for it, once launched: the pane that may `reply` to it. */
+  window?: TaskWindow;
+  /** failed: why, in Spanish. */
+  reason?: string;
+  /** rejected, expired, failed, removed: the notice from twb to the launching agent. */
+  notice?: AgentNoticeStatus;
+  /** Asked with `auto`: what its machine had when twb chose it, for the card to say why. */
+  chosen?: { running: number; waiting: number; limit: number; cpu?: number; mem?: number };
+}
+
+/**
+ * The team permission of an orchestrator (dataDir/agent-teams.json): twb accepts, without asking,
+ * its launches and openings in the owner's folders and the messages between it and the agents it
+ * opened (shared/agent-messages.ts teamAllows). It names one window of one tmux server.
+ */
+export interface AgentTeam {
+  id: string;
+  host: string;
+  serverPid: number;
+  window: string;
+  /** The orchestrator's card, when it had one. */
+  task?: string;
+  /** For «Ajustes › Mensajes entre agentes», as they were when it was given. */
+  names: { hostName: string; space: string; windowName: string };
+  createdAt: number;
+}
+
+/** An activity event's launch: who launched what, and what became of it (the event names the machine). */
+export interface ActivityAgentLaunch {
+  id: number;
+  title: string;
+  folder: string;
+  from: Pick<AgentRef, 'hostName' | 'space' | 'windowName'>;
+  outcome: 'launched' | 'rejected' | 'expired' | 'failed';
+  by?: 'owner' | 'team';
+}
+
+/**
+ * Body of `POST /api/agents/launches`: the launching pane of the token's machine, where (a machine's
+ * id, or `auto` for the best one), the folder by name, the new window's title and its prompt. There
+ * is no way to skip permissions: the hub refuses a request that asks for it.
+ */
+export interface AgentLaunchRequest {
+  from: string;
+  machine: string;
+  folder: string;
+  title: string;
+  prompt: string;
+  /** A new git worktree of this name, and the branch of origin it starts from. */
+  worktree?: string;
+  base?: string;
+  /** The machine's default agent when missing. */
+  agent?: AgentId;
+}
+
+/** Answer of `POST /api/agents/launches`, and of `GET /api/agents/messages/:id` for a launch's id. */
+export interface AgentLaunchResult {
+  /** Tells a launch from a message in the answer of `GET /api/agents/messages/:id`. */
+  kind: 'launch';
+  id: number;
+  status: AgentLaunchStatus;
+  /** What became of it, in English, as twb-agent.sh prints it (launchStateText). */
+  state: string;
+  host: string;
+  hostName: string;
+  folder: string;
+  /** `<machine id>:%<pane>` of the launched agent; null until it has a window. */
+  address: string | null;
+  /** Asked with `auto`: why this machine, in English. */
+  why?: string;
+}
+
+/** A machine as `GET /api/agents/machines` lists it. */
+export interface AgentMachine {
+  /** What `twb-agent.sh launch` takes. */
+  host: string;
+  hostName: string;
+  /** Its folders by name, never by path, each with its repository when known. */
+  folders: { name: string; repo?: string }[];
+  /** The agents it has. */
+  agents: AgentId[];
+  /** Its tasks running, those waiting (queued, and launches the owner has not decided) and its limit. */
+  running: number;
+  waiting: number;
+  limit: number;
+  /** Share of its CPU and memory in use, 0–100; missing when not known. */
+  cpu?: number;
+  mem?: number;
+  /** Why a launch there would wait or cannot be taken now, in English. */
+  why?: string;
+}
+
+/** Answer of `GET /api/agents/machines` (with `?folder=`, only those that have it): the best machine first. */
+export interface AgentMachines {
+  machines: AgentMachine[];
 }
 
 /** Body of `POST /api/agent-messages/:id/decide`, from a notification's button. */

@@ -109,8 +109,8 @@ function mailUrl(raw: string): boolean {
   }
 }
 
-/** An origin a request names: any but a session, which the hub alone finds. */
-type NewOrigin = Exclude<TaskOrigin, { kind: 'session' }>;
+/** An origin a request names: any but a session, which the hub alone finds, and an agent's launch, which it alone adds. */
+type NewOrigin = Exclude<TaskOrigin, { kind: 'agent' | 'session' }>;
 
 /** A card, an issue, an email or a task written by hand as a request names it, or why it is not one. */
 function parseOrigin(raw: unknown): NewOrigin | string {
@@ -445,7 +445,8 @@ export class TaskBoard extends EventEmitter {
       case 'trello':
       case 'mail':
       case 'own':
-      case 'session': // no request names one
+      case 'agent': // no request names one, nor a session
+      case 'session':
         return false;
     }
   }
@@ -732,6 +733,7 @@ export class TaskBoard extends EventEmitter {
         break;
       case 'mail': // nothing outside the hub to tell
       case 'own':
+      case 'agent':
       case 'session':
         warnings = [];
         break;
@@ -821,6 +823,9 @@ export class TaskBoard extends EventEmitter {
         case 'mail':
         case 'own':
           item = Promise.resolve({ kind: o.kind, title: o.title });
+          break;
+        case 'agent': // its window keeps the launch's title: no rename instruction
+          item = Promise.resolve(null);
           break;
         case 'session':
           throw new Error('Una sesión no se lanza');

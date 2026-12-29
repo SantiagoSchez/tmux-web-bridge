@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { hiddenSpaces, listSpaces, moveSpaceBefore, type SpaceRef } from '../../shared/space-order.js';
+import { hiddenSpaces, listSpaces, moveSpaceBefore, placeAfter, type SpaceRef } from '../../shared/space-order.js';
 import type { HostInfo, SessionInfo } from '../../shared/types.js';
 
 const space = (name: string, num: number): SessionInfo => ({ id: `$${num}`, name, created: 1, num, icon: '', attached: 0, windows: [] });
@@ -70,4 +70,32 @@ test('a move to its own place, or of or before a space not in the list, moves no
   assert.equal(moveSpaceBefore(LIST, ref('mac', 'shop'), null), null);
   assert.equal(moveSpaceBefore(LIST, ref('mac', 'api'), null), null);
   assert.equal(moveSpaceBefore(LIST, ref('linux-box', 'api'), ref('mac', 'docs')), null);
+});
+
+/** A list written as «linux-box/plan linux-box/docs», and read back. */
+const refs = (text: string) => text.split(' ').map((s) => ref(...(s.split('/') as [string, string])));
+const written = (list: SpaceRef[] | null) => list?.map((s) => `${s.host}/${s.name}`).join(' ') ?? null;
+const [plan, shop, api] = refs('linux-box/plan mac/shop linux-box/api');
+
+test("a space opened for an agent goes right below the agent's, after those already opened for it", () => {
+  const first = placeAfter(refs('linux-box/plan linux-box/docs'), shop, plan, []);
+  assert.equal(written(first), 'linux-box/plan mac/shop linux-box/docs');
+  assert.equal(written(placeAfter(first!, api, plan, [shop])), 'linux-box/plan mac/shop linux-box/api linux-box/docs');
+});
+
+test('a space the list already holds moves there, whatever it was', () => {
+  assert.equal(written(placeAfter(refs('linux-box/plan linux-box/docs mac/shop'), shop, plan, [])), 'linux-box/plan mac/shop linux-box/docs');
+  assert.equal(written(placeAfter(refs('mac/shop linux-box/plan linux-box/docs'), shop, plan, [])), 'linux-box/plan mac/shop linux-box/docs');
+  assert.equal(written(placeAfter(refs('linux-box/plan linux-box/api mac/shop'), api, plan, [shop])), 'linux-box/plan mac/shop linux-box/api');
+});
+
+test('a space the owner moved away from its orchestrator no longer holds the next one there', () => {
+  assert.equal(written(placeAfter(refs('linux-box/plan linux-box/docs mac/shop'), api, plan, [shop])), 'linux-box/plan linux-box/api linux-box/docs mac/shop');
+});
+
+test('there is nothing to place already in its spot, on itself or below a space the list does not have', () => {
+  const list = refs('linux-box/plan mac/shop linux-box/docs');
+  assert.equal(placeAfter(list, shop, plan, []), null);
+  assert.equal(placeAfter(list, plan, plan, [shop]), null);
+  assert.equal(placeAfter(list, api, ref('mac', 'plan'), []), null);
 });

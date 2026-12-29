@@ -11,7 +11,7 @@ import type { TaskItem } from './tasks.js';
 
 const CARD_ID = '6af591872c4200f242148384';
 /** An origin with something outside twb behind it, and its address. */
-type Linked = Exclude<TaskOrigin, { kind: 'own' | 'session' }>;
+type Linked = Exclude<TaskOrigin, { kind: 'own' | 'agent' | 'session' }>;
 const CARD: Linked = {
   kind: 'trello',
   card: CARD_ID,

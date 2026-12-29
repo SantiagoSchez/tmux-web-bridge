@@ -62,3 +62,19 @@ export function moveSpaceBefore<T extends SpaceRef>(list: readonly T[], space: S
   moved.splice(to > from ? to - 1 : to, 0, list[from]);
   return moved;
 }
+
+/**
+ * `list` with `space` right below `parent`'s and the spaces already `placed` there for it, where a
+ * space opened for an agent goes; added when the list does not hold it. Null when nothing would
+ * change, or there is no `parent` to go below.
+ */
+export function placeAfter<T extends SpaceRef>(list: readonly T[], space: T, parent: SpaceRef, placed: readonly SpaceRef[]): T[] | null {
+  const same = (a: SpaceRef) => (b: SpaceRef) => a.host === b.host && a.name === b.name;
+  if (same(space)(parent)) return null;
+  const moved = list.filter((e) => !same(space)(e));
+  let at = moved.findIndex(same(parent));
+  if (at < 0) return null;
+  while (at + 1 < moved.length && placed.some(same(moved[at + 1]))) at++;
+  moved.splice(at + 1, 0, list.find(same(space)) ?? space);
+  return moved.length === list.length && moved.every((e, i) => e === list[i]) ? null : moved;
+}

@@ -31,6 +31,8 @@ export function originKey(o: FormOrigin): string {
       return `mail:${o.account}`;
     case 'own':
       return 'own';
+    case 'agent':
+      return 'agent';
   }
 }
 
@@ -45,13 +47,15 @@ function originName(o: TaskOrigin, space?: string): string | undefined {
       return o.account;
     case 'own':
       return 'Escrita por ti';
+    case 'agent':
+      return 'Lanzada por un agente';
     case 'session':
       return space;
   }
 }
 
 /** The service an origin is written with; a task written by hand has none. */
-const SERVICES: Record<TaskOrigin['kind'], string | null> = { trello: 'Trello', github: 'GitHub', mail: 'Correo', own: null, session: 'Sesión' };
+const SERVICES: Record<TaskOrigin['kind'], string | null> = { trello: 'Trello', github: 'GitHub', mail: 'Correo', own: null, agent: null, session: 'Sesión' };
 
 /** Where a task comes from, whole: «Trello · board», «GitHub · owner/name», «Correo · account», «Sesión · space» or «Escrita por ti». */
 export function originPlace(o: TaskOrigin, space?: string): string {
@@ -67,6 +71,7 @@ export function originNumber(o: TaskOrigin): number | null {
       return o.number;
     case 'mail':
     case 'own':
+    case 'agent':
     case 'session':
       return null;
   }
@@ -82,6 +87,7 @@ function originLink(o: TaskOrigin): { href: string; label: string } | null {
     case 'mail':
       return { href: o.url, label: 'Abrir el correo' };
     case 'own':
+    case 'agent':
     case 'session':
       return null;
   }
@@ -99,6 +105,7 @@ function defaultPrompt(o: FormOrigin): string {
       return renderIssueTemplate(hubSettings.value?.githubPromptTemplate ?? DEFAULT_GITHUB_TEMPLATE, { url: o.url, title: o.title, number: o.number, repo: o.repo });
     case 'mail':
     case 'own': // its prompt is what the owner writes
+    case 'agent': // only edited: it keeps the prompt its launch brought
       return '';
   }
 }
@@ -193,7 +200,8 @@ export function TaskForm({
   };
 
   const add = async (run: TaskRequest['run']) => {
-    if (!ready || busy) return;
+    // An agent's task is only edited here: the hub alone adds one.
+    if (!ready || busy || origin.kind === 'agent') return;
     setBusy(true);
     try {
       const r = await api<TaskAddResult>('/api/tasks', { origin, ...fields(), run } satisfies TaskRequest);

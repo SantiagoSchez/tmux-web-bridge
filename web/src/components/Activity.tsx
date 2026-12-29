@@ -15,7 +15,7 @@ import { Sheet } from './Sheet';
 // whose window is still open opens it, and equal events that follow each other share
 // one, which also expands.
 
-const ICON: Record<ActivityEvent['kind'], string> = { question: '🙋', attention: '💬', done: '✅', launch: '▶', skipped: '⏭', error: '⚠', account: '🔄', message: '📨', worktree: '🗑' };
+const ICON: Record<ActivityEvent['kind'], string> = { question: '🙋', attention: '💬', done: '✅', launch: '▶', skipped: '⏭', error: '⚠', account: '🔄', message: '📨', worktree: '🗑', agentLaunch: '🤖' };
 const LIMIT: Record<UsageLimit, string> = { fiveHour: 'límite de 5 h', sevenDay: 'límite semanal' };
 const GEMINI_LIMIT: Record<UsageLimit, string> = { fiveHour: 'límite de Gemini de 5 h', sevenDay: 'límite semanal de Gemini' };
 const SOURCE: Record<NonNullable<ActivityEvent['source']>, string> = { trello: 'desde Trello', extension: 'desde la extensión de twb', automation: 'por una automatización', scheduled: 'por un mensaje programado', panel: 'desde el panel', board: 'desde el tablero «Agentes»' };
@@ -49,6 +49,8 @@ function what(e: ActivityEvent): string {
       return e.message ? messageText(e.message) : 'Mensaje de otro agente';
     case 'worktree':
       return e.worktree ? worktreeActivityText(e.worktree, e.text) : 'Borrado de un worktree';
+    case 'agentLaunch':
+      return e.agentLaunch ? `Lanzamiento de «${e.agentLaunch.title}» por otro agente` : 'Lanzamiento de otro agente';
   }
 }
 
