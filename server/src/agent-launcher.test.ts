@@ -26,7 +26,7 @@ interface World {
   /** What the queue launched, and what makes its next launch fail. */
   launched: { host: string; req: Omit<ExtLaunchRequest, 'host'> }[];
   fail: { message: string | null };
-  pushes: { payload: PushPayload; about?: NoticeAbout }[];
+  pushes: { payload: PushPayload; about?: NoticeAbout; evenWhenQuiet?: boolean }[];
   events: Omit<ActivityEvent, 'id' | 'at'>[];
   placed: unknown[][];
   launches: AgentLaunchStore;
@@ -86,7 +86,7 @@ function world(fn: (w: World) => Promise<void>): () => Promise<void> {
       const launches = new AgentLaunchStore(dir, messages, () => now.t);
       const tokens = new Set(['linux-box', 'mac']);
       const machineFolders = (host: HostMonitor) => ({ folders: all.find((m) => m.id === host.id)!.folders, command: 'claude' });
-      const push = { send: async (payload: PushPayload, _only?: readonly string[], options?: { about?: NoticeAbout }) => (pushes.push({ payload, about: options?.about }), 1) };
+      const push = { send: async (payload: PushPayload, _only?: readonly string[], options?: { about?: NoticeAbout; evenWhenQuiet?: boolean }) => (pushes.push({ payload, about: options?.about, evenWhenQuiet: options?.evenWhenQuiet }), 1) };
       const activity = { add: (e: Omit<ActivityEvent, 'id' | 'at'>) => (events.push(e), { ...e, id: events.length, at: now.t }) };
       const messenger = new AgentMessenger({ hosts, messages, rules: new AgentRuleStore(dir, () => now.t), tokens, machineFolders, push, activity, locks: new PaneLocks(), teams, launches, now: () => now.t, cooldownMs: 0 });
       const launcher = new AgentLauncher({
@@ -161,6 +161,7 @@ test('a launch with no permission waits for the owner, who is told, and opens no
   assert.deepEqual(sent!.payload.actions?.map((a) => a.action), ['agent:accept', 'agent:reject']);
   assert.deepEqual([sent!.payload.agentMessage, sent!.about], [{ id }, { kind: 'launch', id }]);
   assert.match(sent!.payload.body, /Pagos.*mac.*shop.*Haz los pagos/);
+  assert.ok(!sent!.evenWhenQuiet, 'the mute and the quiet schedule hold it like any other');
 }));
 
 test('an accepted launch is a task of the queue with its orchestrator, and its agent reads who opened it and how to reply', world(async (w) => {

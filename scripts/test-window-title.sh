@@ -2505,6 +2505,9 @@ printf 'TOKEN-AGENTE\n' > "$XDG_CONFIG_HOME/tmux-web-bridge/agent-token"
 copilot_bash "ssh mac claude"
 expect "…abrir un agente por fuera de twb se le niega, con su formato" \
     "$(printf '%s' "$HOOK_OUT" | jq -r '"\(.permissionDecision)|\(.permissionDecisionReason)"' 2>/dev/null)" '^deny[|].*twb-agent.sh" launch'
+copilot_bash "$RENAME_CMD 'tests' && tmux new-window claude"
+expect "…también detrás de renombrar la ventana, que sola se aprueba" \
+    "$(printf '%s' "$HOOK_OUT" | jq -r .permissionDecision 2>/dev/null)" '^deny$'
 copilot_bash "ssh mac uptime"
 expect "…otra orden por ssh, no" "$HOOK_OUT" '^\{\}$'
 rm "$XDG_CONFIG_HOME/tmux-web-bridge/agent-token"

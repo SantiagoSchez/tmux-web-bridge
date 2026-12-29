@@ -342,8 +342,8 @@ fi
 # ------------------------------------------------------------ Copilot CLI
 # Solo donde Copilot CLI está: en el PATH (también en ~/.local/bin, que el PATH de un hook de git
 # o del panel puede no tener) o con su carpeta. Copilot carga todos los *.json de la carpeta hooks
-# de la suya, así que el kit tiene el suyo, tmux-web-bridge.json, y no toca nada más de Copilot: se
-# sustituye entero y se borra al desinstalar.
+# de la suya, así que el kit tiene el suyo, tmux-web-bridge.json, y de Copilot no toca nada más que
+# su skill, más abajo: se sustituye entero y se borra al desinstalar.
 #
 # Su carpeta es la de COPILOT_HOME, si no la recordada en copilot-dir, si no ~/.copilot. El panel
 # pasa el COPILOT_HOME del tmux de la máquina; aquí no se pregunta a tmux (sería el del socket por
@@ -400,7 +400,22 @@ fi
 SKILL_SRC="$KIT/skills/twb-orchestrate/SKILL.md"
 SKILL_MARK='Installed by the tmux-web-bridge kit'
 
-# put_skill <carpeta de skills de un agente>
+# write_skill <destino>: la skill queda entera o lo que había no se toca. Se escribe al lado y se
+# mueve; si el destino es un enlace, se mueve sobre su final y el enlace se queda.
+write_skill() {
+    local file="$1" link new
+    while [ -L "$file" ]; do
+        link="$(readlink "$file")"
+        case "$link" in /*) file="$link" ;; *) file="$(dirname "$file")/$link" ;; esac
+    done
+    new="$file.new.$$"
+    mkdir -p "$(dirname "$file")" 2>/dev/null && cat "$SKILL_SRC" 2>/dev/null > "$new" && mv -f "$new" "$file" 2>/dev/null && return 0
+    rm -f "$new" 2>/dev/null || true
+    return 1
+}
+
+# put_skill <carpeta de skills de un agente>. Una que no se puede escribir (un enlace a una carpeta
+# que ya no está, de solo lectura, un fichero en su sitio) se avisa y la instalación sigue.
 put_skill() {
     local dst="$1/twb-orchestrate/SKILL.md"
     if [ -e "$dst" ] || [ -L "$dst" ]; then
@@ -413,16 +428,21 @@ put_skill() {
             return 0
         fi
     fi
-    mkdir -p "$(dirname "$dst")"
-    cat "$SKILL_SRC" > "$dst"
-    say "Skill twb-orchestrate en $(tilde "$dst")"
+    if write_skill "$dst"; then
+        say "Skill twb-orchestrate en $(tilde "$dst")"
+    else
+        say "Aviso: no se pudo escribir la skill twb-orchestrate en $(tilde "$dst"): revisa esa carpeta"
+    fi
 }
 
 # drop_skill <carpeta de skills>: quita la del kit, salvo de una carpeta compartida.
 drop_skill() {
     local dst="$1/twb-orchestrate/SKILL.md"
     [ -f "$dst" ] && [ ! -L "$dst" ] && grep -qF "$SKILL_MARK" "$dst" && ! shared_dir "$dst" || return 0
-    rm -f "$dst"
+    if ! rm -f "$dst" 2>/dev/null; then
+        say "Aviso: no se pudo quitar la skill twb-orchestrate de $(tilde "$dst"): bórrala a mano"
+        return 0
+    fi
     rmdir "$(dirname "$dst")" 2>/dev/null || true
     say "Quitada la skill twb-orchestrate de $(tilde "$dst")"
 }

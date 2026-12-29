@@ -461,6 +461,78 @@ expect "Con otra carpeta de Copilot, la skill va a ella y se va de la de antes" 
 install_copilot_home "$HOME/.copilot/"
 expect "…y vuelve con ella" "$(kit_skills)[$(ls -d "$COPILOT_WORK/skills/twb-orchestrate" 2>/dev/null)]" '^claude agy copilot \[\]$'
 
+# Una carpeta de skills que no se puede escribir: se avisa, se hace lo que va detrás (los hooks de
+# git) y no queda una skill a medias ni vacía.
+skill_install() {  # [VARIABLE=valor…]: código de salida de install.sh y si llegó a los hooks de git
+    local rc=0
+    rm -f "$KIT/.git/hooks/post-merge"
+    env TWB_NO_TMUX_RELOAD=1 "$@" "$KIT/host-kit/install.sh" > "$T/install-skill.log" 2>&1 || rc=$?
+    printf '%s %s' "$rc" "$([ -x "$KIT/.git/hooks/post-merge" ] && echo hooks)"
+}
+skill_warning() { grep -c 'no se pudo escribir la skill twb-orchestrate en ~/\.claude/skills/twb-orchestrate/SKILL\.md' "$T/install-skill.log" || true; }
+mv "$HOME/.claude/skills" "$T/skills-aparte"
+ln -s "$T/no-esta/skills" "$HOME/.claude/skills"
+rm -rf "$GEMINI/config/skills" "$COPILOT/skills"
+expect "Con la carpeta de skills enlazada a una que ya no está, la instalación acaba, con lo que va detrás" "$(skill_install)" '^0 hooks$'
+expect "…avisa de la que no pudo escribir" "$(skill_warning)" '^1$'
+expect "…escribe las de los otros agentes" "$(kit_skills)" '^agy copilot $'
+expect "…y deja el enlace como estaba" "$([ -L "$HOME/.claude/skills" ] && [ ! -e "$T/no-esta" ] && echo igual)" '^igual$'
+rm -f "$HOME/.claude/skills"
+printf 'no soy una carpeta\n' > "$HOME/.claude/skills"
+expect "Con un fichero en el sitio de la carpeta de skills, también" "$(skill_install) $(skill_warning)" '^0 hooks 1$'
+expect "…y el fichero se queda" "$(cat "$HOME/.claude/skills")" '^no soy una carpeta$'
+rm -f "$HOME/.claude/skills"
+# Como root, una carpeta de solo lectura se escribe igual: no hay nada que comprobar.
+if [ "$(id -u)" != 0 ]; then
+    mkdir "$HOME/.claude/skills"
+    chmod 555 "$HOME/.claude/skills"
+    expect "Con la carpeta de skills de solo lectura, también" "$(skill_install) $(skill_warning)" '^0 hooks 1$'
+    expect "…y sigue vacía" "[$(ls -A "$HOME/.claude/skills")]" '^\[\]$'
+    chmod 755 "$HOME/.claude/skills"
+    rmdir "$HOME/.claude/skills"
+fi
+mv "$T/skills-aparte" "$HOME/.claude/skills"
+
+# Una escritura que falla a medias (el disco lleno): un cat que deja 20 bytes de la skill y falla.
+mkdir -p "$T/catbin"
+cat > "$T/catbin/cat" <<'EOF'
+#!/bin/sh
+case "$1" in */skills/twb-orchestrate/SKILL.md) head -c 20 "$1"; exit 1 ;; esac
+exec /bin/cat "$@"
+EOF
+chmod +x "$T/catbin/cat"
+old_skill() { printf 'Installed by the tmux-web-bridge kit\nde otra versión\n'; }
+OLD_SKILL='^Installed by the tmux-web-bridge kit[|]de otra versión[|]$'
+old_skill > "$CLAUDE_SKILL"
+expect "Con una escritura que falla a medias, la instalación acaba" "$(skill_install PATH="$T/catbin:$PATH") $(skill_warning)" '^0 hooks 1$'
+expect "…deja entera la copia que había" "$(tr '\n' '|' < "$CLAUDE_SKILL")" "$OLD_SKILL"
+expect "…y nada más en su carpeta" "$(ls -A "$(dirname "$CLAUDE_SKILL")" | tr '\n' ' ')" '^SKILL\.md $'
+rm -f "$CLAUDE_SKILL"
+skill_install PATH="$T/catbin:$PATH" > /dev/null
+expect "…y donde no la había no deja una a medias ni vacía" "[$(ls -A "$(dirname "$CLAUDE_SKILL")" 2>/dev/null)]" '^\[\]$'
+# La copia del kit como enlace (unos dotfiles): sigue siendo un enlace, y su destino, entero.
+mkdir -p "$T/skill-enlazada" "$(dirname "$CLAUDE_SKILL")"
+old_skill > "$T/skill-enlazada/SKILL.md"
+rm -f "$CLAUDE_SKILL"
+ln -s ../../../../skill-enlazada/SKILL.md "$CLAUDE_SKILL"
+skill_install PATH="$T/catbin:$PATH" > /dev/null
+expect "Con la skill enlazada y una escritura a medias, el enlace y su destino se quedan" \
+    "$([ -L "$CLAUDE_SKILL" ] && echo enlace) $(tr '\n' '|' < "$T/skill-enlazada/SKILL.md")" "^enlace ${OLD_SKILL#^}"
+expect "Con la skill enlazada, la actualización la escribe en su destino" \
+    "$(skill_install) $([ -L "$CLAUDE_SKILL" ] && echo enlace) $(cmp -s "$SKILL_SRC" "$T/skill-enlazada/SKILL.md" && echo al-día)" '^0 hooks enlace al-día$'
+expect "…sin dejar nada al lado" "$(ls -A "$T/skill-enlazada" | tr '\n' ' ')" '^SKILL\.md $'
+rm -rf "$CLAUDE_SKILL" "$T/skill-enlazada"
+install_kit
+# La de la carpeta de Copilot de antes, que no se puede quitar: tampoco para nada.
+if [ "$(id -u)" != 0 ]; then
+    chmod 555 "$COPILOT/skills/twb-orchestrate"
+    expect "Una skill de la carpeta de Copilot de antes que no se puede quitar no para la instalación" \
+        "$(skill_install COPILOT_HOME="$COPILOT_WORK" PATH="$T/copilotbin:$PATH")" '^0 hooks$'
+    expect "…y lo dice" "$(grep -c 'no se pudo quitar la skill twb-orchestrate de ~/\.copilot/skills' "$T/install-skill.log" || true)" '^1$'
+    chmod 755 "$COPILOT/skills/twb-orchestrate"
+    install_copilot_home "$HOME/.copilot/"
+fi
+
 # ------------------------------------------------------------ extensión de twb
 expect "Sin activarla, no se descarga" "[$(ls "$EXT" 2>/dev/null)]" '^\[\]$'
 mkdir -p "$CHROME/Default" "$BRAVE/Default"

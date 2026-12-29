@@ -299,7 +299,7 @@ The skill SHALL tell the agent to launch without asking where, and to ask its ow
 
 ### Requirement: The kit keeps its skill up to date and touches no other
 
-The kit's installer SHALL write the skill in the skills folder of each agent the machine has that reads one, and update it with each version of the kit. It SHALL leave any other skill as it is, also one of the same name that the kit did not write, and SHALL write none when it is told not to touch the agents' settings.
+The kit's installer SHALL write the skill in the skills folder of each agent the machine has that reads one, and update it with each version of the kit. It SHALL leave any other skill as it is, also one of the same name that the kit did not write, and SHALL write none when it is told not to touch the agents' settings. A skill it cannot write SHALL stop no other step of the installation. Uninstalling the kit SHALL remove its own skill, but for one in a folder shared between machines.
 
 #### Scenario: A first installation
 
@@ -312,6 +312,24 @@ The kit's installer SHALL write the skill in the skills folder of each agent the
 - **GIVEN** the owner has a skill `twb-orchestrate` of their own
 - **WHEN** the kit is installed or updated
 - **THEN** that skill stays as it was, and the installer says so
+
+#### Scenario: A skills folder that cannot be written
+
+- **GIVEN** a machine whose skills folder is a link to a folder that is gone
+- **WHEN** the kit is installed or updated
+- **THEN** the installer warns that it could not write the skill, and does the rest as on any other machine
+
+#### Scenario: Uninstalling the kit
+
+- **GIVEN** the kit's skill in one agent's folder, and an owner's skill of that name in another's
+- **WHEN** the owner uninstalls the kit
+- **THEN** the kit's skill is gone and the owner's is unchanged
+
+#### Scenario: A shared skills folder
+
+- **GIVEN** the kit's skill in a folder of dotfiles shared between machines
+- **WHEN** the owner uninstalls the kit of one of them
+- **THEN** the skill stays, and the uninstall says so
 
 ### Requirement: The kit refuses an agent opened around twb
 

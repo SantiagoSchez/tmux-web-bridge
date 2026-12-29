@@ -128,6 +128,15 @@
   - the tests that were missing
 - [x] 9.11 Commit with `/ka:commit` once the tests of the modules changed pass
 
+## 17. Fix of the review before the pull request
+
+- [x] 17.1 R1-01 to R1-04 and R1-06, in the artifacts: the deltas of `agent-messaging`, `push-notifications` and `agent-launch`, and new ones of `space-list`, `window-title` and `agent-providers`, say what the change made of requirements it had left out
+  - a sweep of every main spec against the code found eleven more of the same kind, amended here too
+- [x] 17.2 Delegate R1-05 to `ka-developer`: layer host-kit, `put_skill` of `install.sh`, test-first in `scripts/test-kit-update.sh`, with the delta of `agent-launch` (scenario «A skills folder that cannot be written»)
+  - a skill that cannot be written or removed is said in the output the panel shows, and the installation goes on. Left as it was: older sections of `install.sh` still stop at a folder of an agent that cannot be written
+- [x] 17.3 Run the full test commands and commit with `/ka:commit`
+  - `/opsx:verify` again on 21 requirements and 91 scenarios: no text lost; two scenarios made precise and three assertions added. 3412 server tests, the other layers' tests, every typecheck and the six kit scripts pass
+
 ## 10. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
@@ -152,7 +161,8 @@
 
 - [x] 12.1 Run `/opsx:verify`, fix what it reports through the artifacts, run the full test commands again if a file changed, and commit with `/ka:commit`
   - 45 requirements and 136 scenarios read against the code by three agents: none missing. The seven differences found are fixed in 9.10 or in the deltas; 3412 server tests, the other layers' tests, every typecheck and the six kit scripts pass afterwards
-- [ ] 12.2 Run `/ka:adversarial-review orchestrated-agents`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions and fix its blockers in the group «Fix of the review before the pull request»
+- [x] 12.2 Run `/ka:adversarial-review orchestrated-agents`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions and fix its blockers in the group «Fix of the review before the pull request»
+  - round 1: no defect of security or logic; four requirements the deltas had left out and two suggestions, all fixed in group 17. No questions
 - [ ] 12.3 Open the pull request with `/ka:commit --pr`
 - [ ] 12.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, then offer the suggestions routed to `follow-up`
 

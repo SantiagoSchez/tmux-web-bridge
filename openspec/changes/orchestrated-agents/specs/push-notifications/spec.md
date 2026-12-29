@@ -68,6 +68,109 @@ When the hub receives a notice from a machine and sends no push notification for
 - **THEN** the hub sends no push notification of that turn
 - **AND** its log has a `[push]` line naming the pane's window and saying that an opening waits for the owner's decision
 
+### Requirement: The quiet schedule covers every push except the test
+
+The quiet schedule SHALL silence every push notification the hub sends: Claude Code's question, attention and finished-turn notices, the notice that an automation could not launch, and the notice of an agent's message or launch waiting for the owner's decision. The test notification sent from «Enviar prueba» SHALL always be sent. Silencing a push does not change pane marks, what waits in «Pendientes» or the activity list.
+
+#### Scenario: An automation fails during the quiet schedule
+
+- **GIVEN** the quiet schedule is on and it is inside its window
+- **WHEN** an automation cannot launch because its machine is not connected
+- **THEN** the hub sends no push notification
+- **AND** the activity list shows the automation's error
+
+#### Scenario: The test notification during the quiet schedule
+
+- **GIVEN** the quiet schedule is on and it is inside its window
+- **WHEN** the owner presses «Enviar prueba» on a subscribed device
+- **THEN** the hub sends the test notification to that device
+
+#### Scenario: An agent's message during the quiet schedule
+
+- **GIVEN** the quiet schedule is on and it is inside its window
+- **WHEN** an agent sends a message that waits for the owner's decision
+- **THEN** the hub sends no push notification
+- **AND** «Pendientes» shows the message
+
+#### Scenario: An agent's launch during the quiet schedule
+
+- **GIVEN** the quiet schedule is on and it is inside its window
+- **WHEN** an agent asks to launch another and it waits for the owner's decision
+- **THEN** the hub sends no push notification
+- **AND** «Pendientes» shows the launch
+
+### Requirement: The mute covers every push except the test
+
+The mute SHALL silence the same push notifications as the quiet schedule: Claude Code's question, attention and finished-turn notices, the notice that an automation or a scheduled message could not launch, and the notice of an agent's message or launch waiting for the owner's decision. The test notification sent from «Enviar prueba» SHALL always be sent. Muting does not change pane marks, the pending list or the activity list.
+
+#### Scenario: An automation fails while muted
+
+- **GIVEN** push notifications are muted
+- **WHEN** an automation cannot launch because its machine is not connected
+- **THEN** the hub sends no push notification
+- **AND** the activity list shows the automation's error
+
+#### Scenario: The test notification while muted
+
+- **GIVEN** push notifications are muted
+- **WHEN** the owner presses «Enviar prueba» on a subscribed device
+- **THEN** the hub sends the test notification to that device
+
+#### Scenario: An agent's message while muted
+
+- **GIVEN** push notifications are muted
+- **WHEN** an agent sends a message that waits for the owner's decision
+- **THEN** the hub sends no push notification
+- **AND** «Pendientes» shows the message
+
+#### Scenario: An agent's launch while muted
+
+- **GIVEN** push notifications are muted
+- **WHEN** an agent asks to launch another and it waits for the owner's decision
+- **THEN** the hub sends no push notification
+- **AND** «Pendientes» shows the launch
+
+### Requirement: The machine records what held back a finish notice
+
+When the machine treats an end of turn as a pause for background work or for text still to read, it SHALL keep, on that machine, a record for that pane of the background tasks and scheduled wakeups that held the notice back, and of how many texts wait. The next pause of the pane replaces the record; a real end of turn and the end of the pane's Claude Code session remove it.
+
+#### Scenario: A pause leaves its record
+
+- **GIVEN** Claude Code in a pane has a subagent running in the background and a scheduled wakeup
+- **WHEN** Claude Code ends its turn in that pane
+- **THEN** the machine keeps a record for that pane listing that subagent and that scheduled wakeup
+- **AND** the record lists no shell command or other task that does not wake Claude
+
+#### Scenario: A real finish removes the record
+
+- **GIVEN** a pane has a record left by an earlier pause
+- **WHEN** Claude Code ends its turn in that pane with nothing that wakes Claude in the background
+- **THEN** the machine no longer keeps a record for that pane
+
+#### Scenario: An idle teammate is left out of the record
+
+- **GIVEN** Claude Code in a pane has an idle teammate and a subagent running in the background
+- **WHEN** Claude Code ends its turn in that pane
+- **THEN** the machine keeps a record for that pane that lists the subagent and no teammate
+
+#### Scenario: A subagent of a subagent is not taken for a teammate
+
+- **GIVEN** Claude Code in a pane has an idle teammate and a subagent running in the background, which has launched a subagent of its own
+- **WHEN** Claude Code ends its turn in that pane
+- **THEN** the machine keeps a record for that pane that lists the first subagent and no teammate
+
+#### Scenario: Only the teammate at work is in the record
+
+- **GIVEN** Claude Code in a pane has an idle teammate and another one at work
+- **WHEN** Claude Code ends its turn in that pane
+- **THEN** the machine keeps a record for that pane that lists the teammate at work, by its name, and not the idle one
+
+#### Scenario: Text still to read
+
+- **GIVEN** Claude Code works in a pane with no background work, and the owner sends it two more texts
+- **WHEN** Claude Code ends that turn
+- **THEN** the machine keeps a record for that pane that says two texts wait
+
 ## ADDED Requirements
 
 ### Requirement: An end of turn with text waiting for Claude Code sends no notice

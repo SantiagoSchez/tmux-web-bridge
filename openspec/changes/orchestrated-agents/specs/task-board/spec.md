@@ -87,3 +87,31 @@ Every card and every detail SHALL have a «⋯» button that opens a menu with t
 - **GIVEN** the card of an agent that works and that another agent opened
 - **WHEN** the owner presses its «⋯» button
 - **THEN** the menu offers «Separar» too
+
+### Requirement: The phone's back button closes what is open over the board
+
+On a phone, the back button SHALL close what is open over the board one step at a time before it leaves the board: the explorer's task form back to its list, a board's cards or a repository's issues back to the boards and repositories, the explorer, the form of an Inbox task, «Nueva tarea», «Límites de la cola», the detail of a task and, last, the filter of a family or a project. What the owner typed in a form SHALL be lost only when that form is closed.
+
+#### Scenario: Back from the explorer's form
+
+- **GIVEN** the board on a phone, with the explorer open on the repository «acme/shop» and the form of its issue 42 shown
+- **WHEN** the owner presses the phone's back button twice
+- **THEN** the first press shows the issues of «acme/shop» again, the second the boards and repositories, and the board is still open under the explorer
+
+#### Scenario: Back from an Inbox task's form
+
+- **GIVEN** the board on a phone, with the form of an Inbox task open
+- **WHEN** the owner presses the phone's back button
+- **THEN** the form closes and the board shows the Inbox
+
+#### Scenario: Back from a form opened from the detail
+
+- **GIVEN** the board on a phone, with the detail of an Inbox task open and its form opened over it with «Editar»
+- **WHEN** the owner presses the phone's back button twice
+- **THEN** the first press shows the detail again, and the second the board
+
+#### Scenario: A project filter
+
+- **GIVEN** the board of a phone filtered to a project, with the detail of a task open
+- **WHEN** the owner goes back twice
+- **THEN** the first closes the detail and the second shows every card again, still on the board

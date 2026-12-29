@@ -1705,6 +1705,9 @@ test('under the permission the orchestrator opens windows in added folders and t
   assert.deepEqual(statuses(w).map(([, by]) => by), ['team', 'team', 'team']);
   assert.deepEqual([down, up, opening].map((r) => r.by), ['team', 'team', 'team']);
   assert.deepEqual(w.pushes, []);
+  await w.messenger.idle();
+  const delivered = w.events.filter((e) => e.message?.outcome === 'delivered');
+  assert.deepEqual([delivered.length > 0, delivered.every((e) => e.message?.by === 'team')], [true, true], '«Actividad» says who let them through');
 }));
 
 test('under the permission still ask: an agent it did not open, one of them to another, a folder that is not added and another sender', world(async (w) => {

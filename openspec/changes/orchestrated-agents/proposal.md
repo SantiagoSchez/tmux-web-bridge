@@ -36,9 +36,11 @@ When one agent splits a job among agents it opens in other spaces and machines, 
 
 - `agent-messaging`: the team permission as a way to accept a message, the decisions on one that opens a window, and the forms that run without a prompt.
 - `task-board`: a new origin, «Separar» in the card's menu, and the project filter.
-- `push-notifications`: two more reasons to hold a notice back, named in the log.
+- `push-notifications`: more reasons to hold a notice back, named in the log, the notice of a launch, and a finish that waits while Claude Code has text to read.
 - `list-order`: where a space that twb opened for an agent goes.
 - `settings-screen`: the row «Mensajes entre agentes» shows how many permissions it lists, which its text left out.
+- `space-list`: «Pendientes» counts and shows the launches that wait for the owner.
+- `window-title` and `agent-providers`: the kit's hooks also refuse an agent opened around twb, and Copilot CLI's folder holds the kit's skill.
 
 ## Impact
 
