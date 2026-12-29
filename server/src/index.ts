@@ -8,7 +8,8 @@ import fastifyWebsocket from '@fastify/websocket';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import type { WebSocket } from 'ws';
 import { markedAgentOf } from '../../shared/agents.js';
-import { machineLoad } from '../../shared/board.js';
+import { machineLoad, type QueueMachine } from '../../shared/board.js';
+import type { SpaceRef } from '../../shared/space-order.js';
 import { UPLOAD_DIR, uploadName } from '../../shared/upload.js';
 import { DEFAULT_COMMAND } from '../../shared/folders.js';
 import { quietReason } from '../../shared/mute.js';
@@ -29,8 +30,10 @@ import { filesContentType, filesSandboxed, pageContentType } from './content-typ
 import { Dictation } from './dictation.js';
 import { openDictation } from './live-dictation.js';
 import { AgentTokenStore } from './agent-tokens.js';
+import { AgentLauncher } from './agent-launcher.js';
 import { AgentError, AgentMessenger } from './agent-messenger.js';
-import { AgentMessageStore, AgentRuleStore, AgentTeamStore } from './agent-store.js';
+import { AgentTeams } from './agent-teams.js';
+import { AgentLaunchStore, AgentMessageStore, AgentRuleStore, AgentTeamStore } from './agent-store.js';
 import { SpaceRenames, spacePaletteChoice } from './mascot-palette-renames.js';
 import { SPACE_LIST_CHANGED, SpaceOrder, spaceMove } from './space-order.js';
 import { hubStatus } from './status.js';
@@ -159,9 +162,24 @@ const activity = new ActivityLog(config.dataDir);
 const agentMessages = new AgentMessageStore(config.dataDir);
 /** The messages the panel shows: only those waiting for the owner's decision, not the whole history. */
 const awaitingOwner = () => agentMessages.list.filter((m) => m.status === 'pending');
+const awaitingLaunches = () => agentLaunches.list.filter((l) => l.status === 'pending');
 const agentRules = new AgentRuleStore(config.dataDir);
 /** agent-teams.json: the one store of the file, shared by all that keep something in it. */
 const agentTeams = new AgentTeamStore(config.dataDir);
+/** The orchestrators' team permissions, while they live (agent-teams.ts). */
+const teamPermissions = new AgentTeams({
+  store: agentTeams,
+  // The board is built further down: nothing asks for its cards before it is.
+  tasks: () => board.list,
+  settings: () => settings.value.tasks,
+  machines: queueMachines,
+  serverPid: (id) => {
+    const info = hosts.get(id)?.snapshot;
+    return info?.status === 'ok' ? info.serverPid : undefined;
+  },
+});
+/** The launches the agents asked for (agent-launcher.ts), numbered with the messages. */
+const agentLaunches = new AgentLaunchStore(config.dataDir, agentMessages);
 /** The panes the board, the notification buttons or a message of another agent are typing into. */
 const paneLocks = new PaneLocks();
 const messenger = new AgentMessenger({
@@ -173,12 +191,16 @@ const messenger = new AgentMessenger({
   push,
   activity,
   locks: paneLocks,
+  teams: teamPermissions,
+  launches: agentLaunches,
   // The board is built further down: a window is only opened once the hub serves.
   tie: (child, parent) => board.tie(child, parent),
-  placeSpace: (space, parent) => {
-    if (spaceOrder.placeAfter(space, parent)) broadcastSpaceOrder();
-  },
+  placeSpace: placeSpaceBelow,
 });
+/** A space twb opened for an agent goes next to its orchestrator's in the list. */
+function placeSpaceBelow(space: SpaceRef, parent: SpaceRef): void {
+  if (spaceOrder.placeAfter(space, parent)) broadcastSpaceOrder();
+}
 // The automatic account switch (Ajustes › Claude Code): evaluated when an account's usage,
 // a statusline reading or the settings change (see the handlers below).
 const rotation = new AccountRotation({
@@ -470,6 +492,8 @@ function attachHost(saved: SavedHost): HostMonitor {
     if (added || connected) void rotation.evaluate();
     // The board's tasks in Doing follow their windows; a machine that connects or drops, or a new usage reading, may move the queue.
     void board.machineChanged(info.id, info).then(() => {
+      // A tmux server that restarted ends the team permissions of its windows.
+      teamPermissions.sync();
       // Once the board has followed the windows: the links are those of each task's branch.
       void taskLinks.machineChanged(info);
       if (added || statusChanged) void board.check();
@@ -517,6 +541,13 @@ agentMessages.on('change', () => {
   settleMessageNotices();
 });
 agentRules.on('change', () => broadcast({ t: 'agentRules', rules: agentRules.list }));
+const settleLaunchNotices = () => push.settle((a) => a.kind === 'launch' && agentLaunches.get(a.id)?.status !== 'pending');
+settleLaunchNotices();
+agentLaunches.on('change', () => {
+  broadcast({ t: 'agentLaunches', list: awaitingLaunches() });
+  settleLaunchNotices();
+});
+agentTeams.on('change', () => broadcast({ t: 'agentTeams', teams: agentTeams.teams }));
 scratchpads.on('change', (pads: Scratchpads) => broadcast({ t: 'scratchpads', pads }));
 accounts.on('change', (info: AccountsInfo) => {
   const check = checkNow();
@@ -664,6 +695,27 @@ scheduled.start();
 
 // ---------------------------------------------------------------- the «Agentes» board
 
+/** Each machine as the queue sees it: whether it answers, its folders and whether its account is past a threshold. */
+function queueMachines(): QueueMachine[] {
+  const info = accounts.info;
+  const readings = [...checkNow().kept.values()].flat();
+  const now = Math.floor(Date.now() / 1000);
+  return hostOrder.list.flatMap((id) => {
+    const host = hosts.get(id);
+    if (!host) return [];
+    const past = machineAccountPast(id, info, readings, settings.value.accountRotation, now);
+    return [
+      {
+        id,
+        name: host.name,
+        connected: host.snapshot.status === 'ok',
+        folders: (settings.value.folders[id] ?? []).map((f) => f.path),
+        accountPast: past ? accountPastReason(host.name, past) : undefined,
+      },
+    ];
+  });
+}
+
 const board = new TaskBoard(config.dataDir, {
   settings: () => settings.value.tasks,
   teams: agentTeams,
@@ -671,26 +723,8 @@ const board = new TaskBoard(config.dataDir, {
     const host = hosts.get(id);
     return host && folderRepo(host.exec, target);
   },
-  // Each machine as the queue sees it: whether it answers, its folders and whether its account is past a threshold.
-  machines: () => {
-    const info = accounts.info;
-    const readings = [...checkNow().kept.values()].flat();
-    const now = Math.floor(Date.now() / 1000);
-    return hostOrder.list.flatMap((id) => {
-      const host = hosts.get(id);
-      if (!host) return [];
-      const past = machineAccountPast(id, info, readings, settings.value.accountRotation, now);
-      return [
-        {
-          id,
-          name: host.name,
-          connected: host.snapshot.status === 'ok',
-          folders: (settings.value.folders[id] ?? []).map((f) => f.path),
-          accountPast: past ? accountPastReason(host.name, past) : undefined,
-        },
-      ];
-    });
-  },
+  machines: queueMachines,
+  agentPrompt: (task) => launcher.agentPrompt(task),
   snapshot: (id) => hosts.get(id)?.snapshot,
   launch: (hostId, req, item) => launchOnHost(hostId, req, item),
   ready: (kind) => {
@@ -725,9 +759,29 @@ board.on('change', (tasks: BoardTask[]) => {
   broadcast({ t: 'tasks', tasks, now: Date.now() });
   // A task added, edited, moved or removed may free a place in the queue.
   void board.check();
+  // A card that reaches Done ends its team permission.
+  teamPermissions.sync();
 });
 board.on('launch', (t: BoardTask, r: ExtLaunchResult) => {
+  // An agent's launch is recorded as such (agent-launcher.ts).
+  if (t.origin.kind === 'agent') return;
   activity.add({ kind: 'launch', source: 'board', host: r.host, hostName: r.hostName, space: r.space, window: r.window, windowName: r.windowName, pane: r.pane, text: t.worktree || undefined });
+});
+const launcher = new AgentLauncher({
+  hosts,
+  launches: agentLaunches,
+  board,
+  teams: teamPermissions,
+  settings: () => settings.value.tasks,
+  machines: queueMachines,
+  stats: (id) => lastStats.get(id),
+  machineFolders,
+  sender: (host, from) => messenger.sender(host, from),
+  tokens: agentTokens,
+  push,
+  activity,
+  wake: () => messenger.wake(),
+  placeSpace: placeSpaceBelow,
 });
 board.start();
 /** The pull requests, issue and card of each task's branch (task-links.ts). */
@@ -774,6 +828,8 @@ app.get('/ws', { websocket: true }, (ws, req) => {
   send(ws, { t: 'tasks', tasks: board.list, now: Date.now() });
   send(ws, { t: 'agentMessages', list: awaitingOwner() });
   send(ws, { t: 'agentRules', rules: agentRules.list });
+  send(ws, { t: 'agentLaunches', list: awaitingLaunches() });
+  send(ws, { t: 'agentTeams', teams: agentTeams.teams });
   send(ws, { t: 'openNotices', ...push.openNotices() });
 
   ws.on('message', async (raw) => {
@@ -845,7 +901,10 @@ app.get('/ws', { websocket: true }, (ws, req) => {
           break;
         }
         case 'agentDecide':
-          if (isDecision(msg.decision)) messenger.decide(msg.id, msg.decision);
+          if (isDecision(msg.decision)) decideAsked(msg.id, msg.decision);
+          break;
+        case 'agentTeamRevoke':
+          teamPermissions.revoke(msg.id);
           break;
         case 'agentRuleRevoke':
           messenger.revokeRule(msg.id);
@@ -2094,8 +2153,10 @@ taskReplyRoutes(app, { board, hosts, locks: paneLocks, windows: tallWindows });
 
 // ---------------------------------------------------------------- agent messages
 
-const DECISIONS: readonly AgentDecision[] = ['accept', 'reject', 'always'];
+const DECISIONS: readonly AgentDecision[] = ['accept', 'reject', 'always', 'team'];
 const isDecision = (d: unknown): d is AgentDecision => DECISIONS.includes(d as AgentDecision);
+/** The owner's decision on what waits for them: messages and launches are numbered together. */
+const decideAsked = (id: number, decision: AgentDecision): boolean => (launcher.has(id) ? launcher.decide(id, decision) : messenger.decide(id, decision));
 
 /** Runs a kit request of the machine its agent token named, turning a refusal into its status. */
 function agentRoute<T>(fn: (host: string, req: FastifyRequest) => T) {
@@ -2135,15 +2196,19 @@ function agentRoutes(server: FastifyInstance): void {
       return messenger.reply(host, agentId(req), { from: pickString(body.from), text: pickString(body.text) } as Partial<AgentReplyRequest>);
     }),
   );
-  server.get(`${AGENTS_ROUTE}/messages/:id`, agentRoute((host, req) => messenger.status(host, agentId(req))));
+  server.get(`${AGENTS_ROUTE}/messages/:id`, agentRoute((host, req) => (launcher.has(agentId(req)) ? launcher.status(host, agentId(req)) : messenger.status(host, agentId(req)))));
+  server.post(`${AGENTS_ROUTE}/launches`, agentRoute((host, req) => launcher.launch(host, req.body)));
+  server.get(`${AGENTS_ROUTE}/machines`, agentRoute((_host, req) => launcher.machines(pickString((req.query as { folder?: unknown }).folder))));
 }
 agentRoutes(app);
 
-/** «Aceptar» or «Rechazar» of a message's push (sw.js), under the session like /api/respond. */
+/** «Aceptar» or «Rechazar» of a message's or a launch's push (sw.js), under the session like /api/respond. */
 app.post('/api/agent-messages/:id/decide', async (req, reply) => {
   const decision = ((req.body ?? {}) as Partial<AgentDecideRequest>).decision;
   if (decision !== 'accept' && decision !== 'reject') return reply.code(400).send({ ok: false, error: 'decisión inválida' });
-  if (!messenger.decide(agentId(req), decision)) return reply.code(409).send({ ok: false, error: 'Ese mensaje ya no espera tu decisión' });
+  const id = agentId(req);
+  const what = launcher.has(id) ? 'Ese lanzamiento' : 'Ese mensaje';
+  if (!decideAsked(id, decision)) return reply.code(409).send({ ok: false, error: `${what} ya no espera tu decisión` });
   return { ok: true };
 });
 
@@ -2189,6 +2254,7 @@ geminiAccounts.start();
 geminiUsage.start();
 copilotUsage.start();
 messenger.start();
+launcher.start();
 // The deletions the last run left under way, told now that «Actividad» and the push are there.
 removals.start();
 await app.listen({ host: config.listen.host, port: config.listen.port });

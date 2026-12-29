@@ -46,18 +46,18 @@
 
 ## 5. Team permission and launches on the hub
 
-- [ ] 5.1 Delegate this group to `ka-developer`: layer server, tasks 5.2 to 5.10, `design.md` and the spec deltas
-- [ ] 5.2 Test-first in `agent-store.test.ts`: `AgentTeamStore` and `AgentLaunchStore`, their files, damaged files, and ids shared with the messages (D4, D7)
-- [ ] 5.3 Test-first in `agent-messenger.test.ts`: the decision `team` accepts the opening and the sender's other openings, the permission accepts what `teamAllows` says and sends no push
-- [ ] 5.4 Test-first: an opening under the permission waits for room and opens when there is (D6)
-- [ ] 5.5 Test-first: the permission ends when the card is done, with a tmux restart and when revoked, and stays across a restart of the hub
-- [ ] 5.6 Test-first in a new `agent-launcher.test.ts`: the checks of machine, folder, agent, names, bounds and `skipPermissions`, each with its status code, before anything waits, and `auto` with three launches in a row and with two repositories of the same name (D9, D10, D20)
-- [ ] 5.7 Test-first: an accepted launch becomes a task with its `parent`, waits with its reason when the machine is full or the queue paused, and its result is told to the launching agent
-- [ ] 5.8 Test-first in `board.test.ts`: tasks of the origin `agent` in `agent-tasks.json`, never in `tasks.json`, and refused by `parseTaskRequest`
-- [ ] 5.9 Test-first: `reply` to a launch, from its pane and from another one
-- [ ] 5.10 Add the routes `POST /api/agents/launches` and `GET /api/agents/machines`, the new fields of `GET /api/agents` and of `status`, the WebSocket messages and the events of «Actividad», and wire it all in `index.ts`; route tests cover 400, 401, 404 and 409, and that no agent token decides anything
-- [ ] 5.11 Boot smoke test: start the hub with an empty data directory and with one of the current version, wait for its ready line in each case, and stop it
-- [ ] 5.12 Commit the group with `/ka:commit` once the tests of the modules it changed pass
+- [x] 5.1 Delegate this group to `ka-developer`: layer server, tasks 5.2 to 5.10, `design.md` and the spec deltas
+- [x] 5.2 Test-first in `agent-store.test.ts`: `AgentTeamStore` and `AgentLaunchStore`, their files, damaged files, and ids shared with the messages (D4, D7)
+- [x] 5.3 Test-first in `agent-messenger.test.ts`: the decision `team` accepts the opening and the sender's other openings, the permission accepts what `teamAllows` says and sends no push
+- [x] 5.4 Test-first: an opening under the permission waits for room and opens when there is (D6)
+- [x] 5.5 Test-first: the permission ends when the card is done, with a tmux restart and when revoked, and stays across a restart of the hub
+- [x] 5.6 Test-first in a new `agent-launcher.test.ts`: the checks of machine, folder, agent, names, bounds and `skipPermissions`, each with its status code, before anything waits, and `auto` with three launches in a row and with two repositories of the same name (D9, D10, D20)
+- [x] 5.7 Test-first: an accepted launch becomes a task with its `parent`, waits with its reason when the machine is full or the queue paused, and its result is told to the launching agent
+- [x] 5.8 Test-first in `board.test.ts`: tasks of the origin `agent` in `agent-tasks.json`, never in `tasks.json`, and refused by `parseTaskRequest`
+- [x] 5.9 Test-first: `reply` to a launch, from its pane and from another one
+- [x] 5.10 Add the routes `POST /api/agents/launches` and `GET /api/agents/machines`, the new fields of `GET /api/agents` and of `status`, the WebSocket messages and the events of «Actividad», and wire it all in `index.ts`; route tests cover 400, 401, 404 and 409, and that no agent token decides anything
+- [x] 5.11 Boot smoke test: start the hub with an empty data directory and with one of the current version, wait for its ready line in each case, and stop it
+- [x] 5.12 Commit the group with `/ka:commit` once the tests of the modules it changed pass
 
 ## 6. Finished turns
 

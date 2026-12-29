@@ -43,6 +43,8 @@ export interface HubOptions {
   /** A program in place of the tmux with no server: one of a test's own server. */
   tmux?: string;
   tasks?: BoardTask[];
+  /** Other files of its dataDir, by name, as JSON. */
+  files?: Record<string, unknown>;
   pollIntervalMs?: number;
 }
 
@@ -60,6 +62,7 @@ export async function startHub(settings: Partial<HubSettings> = {}, options: Hub
   writeFileSync(join(data, 'hosts.json'), JSON.stringify([{ id: 'linux-box', name: 'linux-box', local: true, tmux: options.tmux ?? tmux }]));
   if (options.tasks) writeFileSync(join(data, 'tasks.json'), JSON.stringify({ tasks: options.tasks }));
   writeFileSync(join(data, 'settings.json'), JSON.stringify(settings));
+  for (const [name, content] of Object.entries(options.files ?? {})) writeFileSync(join(data, name), JSON.stringify(content));
   writeFileSync(join(data, 'updates.json'), JSON.stringify({ enabled: false })); // never asks GitHub
   const { token } = new AccessTokenStore(data).make('tests', 'write');
   const agentToken = AgentTokenStore.make();

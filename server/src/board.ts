@@ -27,12 +27,17 @@ import type { CardRead } from './trello.js';
 // is kept in dataDir/task-sessions.json. A task in Done whose agent is at work again goes back to
 // Doing (see comesBack).
 //
+// The task of an agent's launch (agent-launcher.ts) is one more in the Inbox, its card naming the
+// agent that launched it; it is kept in dataDir/agent-tasks.json.
+//
 // Each task also keeps the column its card is in and since when (see placeCards), so that every
 // device shows the cards in one order.
 
 const FILE = 'tasks.json';
 /** The sessions, apart: a hub of an earlier version has no case for their kind, and never reads them. */
 const SESSIONS_FILE = 'task-sessions.json';
+/** The tasks of the agents' launches, apart too: a hub of an earlier version must not take them for its own. */
+const AGENT_FILE = 'agent-tasks.json';
 const TICK_MS = 20_000;
 /** How often the machines' last snapshots are read again, and how long a window has no agent before the board believes it gone. */
 const LOOK_MS = 5_000;
@@ -79,6 +84,8 @@ export interface BoardDeps {
   snapshot(host: string): HostInfo | undefined;
   /** The repository of a task's folder, read on its machine (git.ts folderRepo); nothing when it has none. */
   repoOf?(host: string, target: TaskTarget): Promise<string | undefined>;
+  /** The prompt the agent of a launch's task gets: the task's own, with what twb says before it. */
+  agentPrompt?(task: BoardTask): Promise<string>;
   /** Opens the task's window on its machine; `item` resolves to the read card or issue (its title). Throws why it could not. */
   launch(host: string, req: Omit<ExtLaunchRequest, 'host'>, item: Promise<TaskItem | null>): Promise<ExtLaunchResult>;
   /** Throws (a setup error) when the panel has no account for this kind of origin; an email and a task written by hand need none. */
@@ -215,6 +222,17 @@ export function parseTaskEdit(raw: unknown): TaskEdit | string {
   return parseFields(raw as Record<string, unknown>);
 }
 
+/** What the hub makes a task of once a launch is accepted. */
+export interface AgentTask {
+  host: string;
+  target: TaskTarget;
+  title: string;
+  prompt: string;
+  worktree?: string;
+  base?: string;
+  agent: AgentId;
+}
+
 /**
  * Events: 'change' (BoardTask[]) after every save; 'launch' (BoardTask, ExtLaunchResult)
  * after each launch, for the activity.
@@ -222,6 +240,7 @@ export function parseTaskEdit(raw: unknown): TaskEdit | string {
 export class TaskBoard extends EventEmitter {
   private readonly file: string;
   private readonly sessionsFile: string;
+  private readonly agentFile: string;
   /** What each file holds, so that neither is written unless its tasks change. */
   private readonly written = new Map<string, string>();
   private tasks: BoardTask[] = [];
@@ -245,8 +264,13 @@ export class TaskBoard extends EventEmitter {
     super();
     this.file = join(dataDir, FILE);
     this.sessionsFile = join(dataDir, SESSIONS_FILE);
+    this.agentFile = join(dataDir, AGENT_FILE);
     this.teams = deps.teams ?? new AgentTeamStore(dataDir);
-    this.tasks = [...this.read(this.file, 'el tablero empieza vacío'), ...this.read(this.sessionsFile, 'las tarjetas de las sesiones abiertas se crean otra vez')];
+    this.tasks = [
+      ...this.read(this.file, 'el tablero empieza vacío'),
+      ...this.read(this.sessionsFile, 'las tarjetas de las sesiones abiertas se crean otra vez'),
+      ...this.read(this.agentFile, 'las tareas de los lanzamientos de los agentes se pierden'),
+    ];
     // The hub stopped while launching these: the window may be open already, so never again on its own.
     const interrupted = this.tasks.filter((t) => t.launching);
     for (const t of interrupted) {
@@ -301,8 +325,9 @@ export class TaskBoard extends EventEmitter {
   }
 
   private write(): void {
-    this.put(this.file, this.tasks.filter((t) => t.origin.kind !== 'session'));
+    this.put(this.file, this.tasks.filter((t) => t.origin.kind !== 'session' && t.origin.kind !== 'agent'));
     this.put(this.sessionsFile, this.tasks.filter((t) => t.origin.kind === 'session'));
+    this.put(this.agentFile, this.tasks.filter((t) => t.origin.kind === 'agent'));
   }
 
   private put(file: string, tasks: BoardTask[]): void {
@@ -546,6 +571,30 @@ export class TaskBoard extends EventEmitter {
     console.log(`[tareas] ${task.origin.title}: añadida ${run === 'now' ? 'para ejecutar ya' : 'a la cola'} en ${task.host}`);
     if (run === 'now') return this.launch(task);
     return { task: structuredClone(task), place: queuePlaces(this.tasks).get(task.id) };
+  }
+
+  /**
+   * The task of an accepted launch of the agent in `from`: last in the Inbox, its card naming that
+   * agent's from then on, and never skipping permissions. The queue launches it as any other.
+   */
+  addFromAgent({ title, ...fields }: AgentTask, from: WindowRef | null): BoardTask {
+    this.checkTarget(fields);
+    const parent = from && this.cardOn(from);
+    const task: BoardTask = {
+      ...fields,
+      origin: { kind: 'agent', title },
+      skipPermissions: false,
+      ...(parent && { parent: parentOf(parent) }),
+      id: randomBytes(6).toString('hex'),
+      column: 'inbox',
+      addedAt: this.now,
+      warnings: [],
+    };
+    this.tasks.push(task);
+    this.save();
+    this.readRepo(task);
+    console.log(`[tareas] ${title}: añadida a la cola en ${task.host}, pedida por un agente`);
+    return structuredClone(task);
   }
 
   /** A new machine, folder, prompt or worktree for an Inbox task: its error is cleared and it waits in the queue at its place again. */
@@ -965,6 +1014,7 @@ export class TaskBoard extends EventEmitter {
     let after: (r: ExtLaunchResult) => Promise<TrelloAfterLaunch | GitHubAfterLaunch | null> = async () => null;
     try {
       let item: Promise<TaskItem | null>;
+      let prompt = t.prompt;
       switch (o.kind) {
         case 'trello': {
           const readCard = this.deps.trello.readCard(o.card);
@@ -984,11 +1034,12 @@ export class TaskBoard extends EventEmitter {
           break;
         case 'agent': // its window keeps the launch's title: no rename instruction
           item = Promise.resolve(null);
+          prompt = (await this.deps.agentPrompt?.(structuredClone(t))) ?? t.prompt;
           break;
         case 'session':
           throw new Error('Una sesión no se lanza');
       }
-      const req: Omit<ExtLaunchRequest, 'host'> = { target: t.target, prompt: t.prompt, name: t.worktree ? worktreeWindowName(t.worktree) : o.title };
+      const req: Omit<ExtLaunchRequest, 'host'> = { target: t.target, prompt, name: t.worktree ? worktreeWindowName(t.worktree) : o.title };
       if (t.worktree) req.worktree = t.worktree;
       if (t.base) req.base = t.base;
       req.skipPermissions = t.skipPermissions;

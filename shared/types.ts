@@ -2350,6 +2350,10 @@ export interface AgentSendResult {
   opens?: AgentWindowOpening;
   /** twb already opened the window. */
   opened?: boolean;
+  /** `team`: the team permission let it through, with no rule of the owner. */
+  by?: 'team';
+  /** Accepted under the team permission: why twb does not open its window yet, in English. */
+  waiting?: string;
 }
 
 /** Answer of `GET /api/agents/messages/:id`. */

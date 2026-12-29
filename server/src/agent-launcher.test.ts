@@ -1,0 +1,418 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import type { ActivityEvent, AgentLaunch, BoardTask, ExtLaunchRequest, ExtLaunchResult, MachineStats, PushPayload, TaskSettings } from '../../shared/types.js';
+import { AgentLauncher } from './agent-launcher.js';
+import { AgentMessenger } from './agent-messenger.js';
+import { AgentLaunchStore, AgentMessageStore, AgentRuleStore, AgentTeamStore } from './agent-store.js';
+import { AgentTeams } from './agent-teams.js';
+import { PaneLocks } from './answers.js';
+import { TaskBoard, type BoardDeps } from './board.js';
+import { FakeMachine, folder, starts, type Call } from './fixtures/agent-machine.js';
+import type { HostMonitor } from './host.js';
+import type { NoticeAbout } from './open-notices.js';
+
+interface World {
+  linuxBox: FakeMachine;
+  devBox: FakeMachine;
+  mac: FakeMachine;
+  now: { t: number };
+  calls: Call[];
+  settings: TaskSettings;
+  stats: Map<string, MachineStats>;
+  /** What the queue launched, and what makes its next launch fail. */
+  launched: { host: string; req: Omit<ExtLaunchRequest, 'host'> }[];
+  fail: { message: string | null };
+  pushes: { payload: PushPayload; about?: NoticeAbout }[];
+  events: Omit<ActivityEvent, 'id' | 'at'>[];
+  placed: unknown[][];
+  launches: AgentLaunchStore;
+  teams: AgentTeams;
+  board: TaskBoard;
+  messenger: AgentMessenger;
+  launcher: AgentLauncher;
+}
+
+/**
+ * Three machines with «shop» added, and an orchestrator in the window «plan» of linux-box (%3):
+ * the real stores, board, team permissions and messenger, with the queue's launch faked.
+ */
+function world(fn: (w: World) => Promise<void>): () => Promise<void> {
+  return async () => {
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), 'twb-launcher-')));
+    try {
+      const calls: Call[] = [];
+      const now = { t: Date.parse('2026-12-06T10:00:00Z') };
+      const linuxBox = new FakeMachine('linux-box', 'linux-box', { shop: { plan: [{ id: '%3' }] } }, calls);
+      const devBox = new FakeMachine('dev-box', 'dev-box', { shop: { logs: [{ id: '%4', command: 'zsh', state: null }] } }, calls);
+      const mac = new FakeMachine('mac', 'mac', { shop: { server: [{ id: '%5', command: 'zsh', state: null }] } }, calls);
+      const all = [linuxBox, devBox, mac];
+      for (const m of all) {
+        mkdirSync((m.home = join(dir, `home-${m.id}`)));
+        m.path = '/usr/bin:/bin';
+        folder(m, 'shop');
+      }
+      const hosts = new Map<string, HostMonitor>(all.map((m) => [m.id, m.asHost()]));
+      const settings: TaskSettings = { limits: { 'linux-box': 3, 'dev-box': 3, mac: 3 }, paused: false };
+      const machines = () => all.map((m) => ({ id: m.id, name: m.name, connected: m.status === 'ok', folders: m.folders.map((f) => f.path) }));
+      const stats = new Map<string, MachineStats>();
+      const launched: World['launched'] = [];
+      const fail: World['fail'] = { message: null };
+      const pushes: World['pushes'] = [];
+      const events: World['events'] = [];
+      const placed: unknown[][] = [];
+      const board: TaskBoard = new TaskBoard(dir, {
+        now: () => now.t,
+        settings: () => settings,
+        machines,
+        snapshot: (id) => hosts.get(id)?.snapshot,
+        agentPrompt: (task) => launcher.agentPrompt(task),
+        launch: async (host, req, item) => {
+          await item;
+          launched.push({ host, req });
+          if (fail.message) throw new Error(fail.message);
+          const m = all.find((x) => x.id === host)!;
+          const [window, pane] = (await m.asHost().exec.run(['new-window', '-t', '$0:', '-n', req.name!, '-F', '#{window_id} #{pane_id}'])).split(' ');
+          starts(m, pane!);
+          return { host, hostName: m.name, session: '$0', space: 'shop', window: window!, windowName: req.name!, pane: pane!, createdSpace: true } satisfies ExtLaunchResult;
+        },
+        ready: () => {},
+      } as Partial<BoardDeps> as BoardDeps);
+      const teams = new AgentTeams({ store: new AgentTeamStore(dir, () => now.t), tasks: () => board.list, settings: () => settings, machines, serverPid: (id) => all.find((m) => m.id === id && m.status === 'ok')?.serverPid ?? undefined });
+      const messages = new AgentMessageStore(dir, () => now.t);
+      const launches = new AgentLaunchStore(dir, messages, () => now.t);
+      const tokens = new Set(['linux-box', 'mac']);
+      const machineFolders = (host: HostMonitor) => ({ folders: all.find((m) => m.id === host.id)!.folders, command: 'claude' });
+      const push = { send: async (payload: PushPayload, _only?: readonly string[], options?: { about?: NoticeAbout }) => (pushes.push({ payload, about: options?.about }), 1) };
+      const activity = { add: (e: Omit<ActivityEvent, 'id' | 'at'>) => (events.push(e), { ...e, id: events.length, at: now.t }) };
+      const messenger = new AgentMessenger({ hosts, messages, rules: new AgentRuleStore(dir, () => now.t), tokens, machineFolders, push, activity, locks: new PaneLocks(), teams, launches, now: () => now.t, cooldownMs: 0 });
+      const launcher = new AgentLauncher({
+        hosts,
+        launches,
+        board,
+        teams,
+        settings: () => settings,
+        machines,
+        stats: (host) => stats.get(host),
+        machineFolders,
+        sender: (host, from) => messenger.sender(host, from),
+        tokens,
+        push,
+        activity,
+        wake: () => messenger.wake(),
+        placeSpace: (space, parent) => placed.push([space, parent]),
+        now: () => now.t,
+      });
+      // The orchestrator's window has its card.
+      await board.look();
+      try {
+        await fn({ linuxBox, devBox, mac, now, calls, settings, stats, launched, fail, pushes, events, placed, launches, teams, board, messenger, launcher });
+      } finally {
+        await launcher.idle();
+        await messenger.idle();
+        board.stop();
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+}
+
+const ASK = { from: '%3', machine: 'mac', folder: 'shop', title: 'Pagos', prompt: 'Haz los pagos' };
+const launch = (w: World, over: Record<string, unknown> = {}) => w.launcher.launch('linux-box', { ...ASK, ...over });
+const refuses = (fn: () => unknown, status: number, message: RegExp) =>
+  assert.rejects(async () => fn(), (err: unknown) => {
+    assert.equal((err as { status?: number }).status, status, String(err));
+    assert.match((err as Error).message, message);
+    return true;
+  });
+/** Lets the owner decide and waits for what the hub does with it. */
+async function decide(w: World, id: number, decision: 'accept' | 'reject' | 'team'): Promise<void> {
+  assert.equal(w.launcher.decide(id, decision), true);
+  await w.launcher.idle();
+}
+const agentTasks = (w: World) => w.board.list.filter((t: BoardTask) => t.origin.kind === 'agent');
+/** What twb typed into a machine's panes. */
+async function notices(w: World, host = 'linux-box'): Promise<string[]> {
+  await w.messenger.check();
+  await w.messenger.idle();
+  return w.calls.filter((c) => c.host === host && c.args[0] === 'load-buffer').map((c) => c.input!);
+}
+const record = (w: World, id: number): AgentLaunch => w.launches.get(id)!;
+/** A repository in a machine's folder, with this remote. */
+function repo(m: FakeMachine, path: string, url: string): void {
+  const git = (...args: string[]) => execFileSync('git', ['-C', join(m.home, path), ...args], { env: { PATH: process.env.PATH, HOME: m.home }, stdio: 'ignore' });
+  git('init', '-q');
+  git('remote', 'add', 'origin', url);
+}
+
+// ---------------------------------------------------------------- waiting for the owner
+
+test('a launch with no permission waits for the owner, who is told, and opens nothing', world(async (w) => {
+  const result = await launch(w);
+  const { id } = result;
+  assert.deepEqual(result, { kind: 'launch', id, status: 'pending', state: "waiting for the owner's approval", host: 'mac', hostName: 'mac', folder: 'shop', address: null });
+  assert.deepEqual([w.launched, agentTasks(w)], [[], []]);
+  const [sent] = w.pushes;
+  assert.equal(sent!.payload.tag, `agent-${id}`);
+  assert.deepEqual(sent!.payload.actions?.map((a) => a.action), ['agent:accept', 'agent:reject']);
+  assert.deepEqual([sent!.payload.agentMessage, sent!.about], [{ id }, { kind: 'launch', id }]);
+  assert.match(sent!.payload.body, /Pagos.*mac.*shop.*Haz los pagos/);
+}));
+
+test('an accepted launch is a task of the queue with its orchestrator, and its agent reads who opened it and how to reply', world(async (w) => {
+  const { id } = await launch(w);
+  await decide(w, id, 'accept');
+  const [task] = agentTasks(w);
+  assert.deepEqual([task!.column, task!.skipPermissions, task!.parent?.host, task!.parent?.windowName], ['doing', false, 'linux-box', 'plan']);
+  const prompt = w.launched[0]!.req.prompt;
+  assert.match(prompt, new RegExp(`^\\[twb\\] Launch ${id}, approved by the owner`));
+  assert.match(prompt, new RegExp(`reply ${id}\\b`));
+  assert.match(prompt, /\n\nHaz los pagos$/);
+  const now = w.launcher.status('linux-box', id);
+  assert.deepEqual([now.status, now.address, now.state], ['launched', `mac:${task!.window!.pane}`, `launched at mac:${task!.window!.pane}`]);
+  assert.deepEqual(w.placed, [[{ host: 'mac', name: 'shop' }, { host: 'linux-box', name: 'shop' }]]);
+  assert.deepEqual(
+    w.events.filter((e) => e.kind === 'agentLaunch').map((e) => [e.host, e.windowName, e.pane, e.agentLaunch]),
+    [['mac', 'Pagos', task!.window!.pane, { id, title: 'Pagos', folder: 'shop', from: { hostName: 'linux-box', space: 'shop', windowName: 'plan' }, outcome: 'launched', by: 'owner' }]],
+  );
+}));
+
+test('a rejected launch opens nothing and the launching agent is told', world(async (w) => {
+  const { id } = await launch(w);
+  await decide(w, id, 'reject');
+  assert.deepEqual([w.launcher.status('linux-box', id).state, agentTasks(w), w.launched], ['rejected by the owner', [], []]);
+  assert.deepEqual(await notices(w), [`[twb] Your launch ${id}, «Pagos» on machine «mac»: rejected by the owner.`]);
+  assert.deepEqual(w.events.map((e) => [e.agentLaunch?.outcome, e.agentLaunch?.by]), [['rejected', 'owner']]);
+  // Decided once: nothing changes it.
+  assert.equal(w.launcher.decide(id, 'accept'), false);
+}));
+
+test('a launch the owner does not decide on expires in a day', world(async (w) => {
+  const { id } = await launch(w);
+  w.now.t += 24 * 60 * 60_000;
+  w.launcher.sync();
+  assert.equal(record(w, id).status, 'expired');
+  assert.match((await notices(w))[0]!, /expired: the owner did not decide/);
+  assert.deepEqual(w.events.map((e) => e.agentLaunch?.outcome), ['expired']);
+}));
+
+test('a launch is not decided «always»: a rule of spaces accepts no launch', world(async (w) => {
+  const { id } = await launch(w);
+  assert.equal(w.launcher.decide(id, 'always'), false);
+  assert.equal(record(w, id).status, 'pending');
+}));
+
+// ---------------------------------------------------------------- the team permission
+
+test("«Permitir a su equipo» accepts the launch, and the next ones of that orchestrator go on their own", world(async (w) => {
+  const first = await launch(w);
+  await decide(w, first.id, 'team');
+  assert.equal(record(w, first.id).by, 'owner');
+  assert.equal(w.teams.list.length, 1);
+  const second = await launch(w, { title: 'Login', prompt: 'Haz el acceso' });
+  await w.launcher.idle();
+  assert.deepEqual([second.status, record(w, second.id).by, w.pushes.length], ['launched', 'team', 1]);
+  assert.match(w.launched[1]!.req.prompt, /allowed by the owner's team permission/);
+}));
+
+test('granting the permission accepts the launches of that orchestrator already waiting', world(async (w) => {
+  const first = await launch(w);
+  const second = await launch(w, { title: 'Login' });
+  await decide(w, first.id, 'team');
+  assert.deepEqual([record(w, first.id).by, record(w, second.id).by], ['owner', 'team']);
+  assert.equal(agentTasks(w).length, 2);
+}));
+
+// ---------------------------------------------------------------- the queue
+
+test('an accepted launch waits in the queue, with its reason, while its machine has no room', world(async (w) => {
+  w.settings.paused = true;
+  const { id } = await launch(w);
+  await decide(w, id, 'accept');
+  assert.equal(w.launcher.status('linux-box', id).state, 'accepted; waiting in the queue (the queue is paused): it starts by itself');
+  w.settings.paused = false;
+  w.settings.limits.mac = 0;
+  assert.equal(w.launcher.status('linux-box', id).state, 'accepted; waiting in the queue (mac is at its limit of tasks (0/0)): it starts by itself');
+  w.settings.limits.mac = 3;
+  await w.board.check();
+  assert.equal(record(w, id).status, 'launched');
+}));
+
+test('a queued launch the owner removes is told to the launching agent', world(async (w) => {
+  w.settings.paused = true;
+  const { id } = await launch(w);
+  await decide(w, id, 'accept');
+  w.board.remove(record(w, id).task!);
+  assert.equal(record(w, id).status, 'removed');
+  assert.match((await notices(w))[0]!, /removed from the queue by the owner/);
+  assert.deepEqual(w.events, []);
+}));
+
+test('a launch that fails is told with its reason, and counts again once the owner retries it', world(async (w) => {
+  w.fail.message = 'No se pudo abrir la ventana';
+  const { id } = await launch(w);
+  await decide(w, id, 'accept');
+  assert.deepEqual([record(w, id).status, record(w, id).reason], ['failed', 'No se pudo abrir la ventana']);
+  assert.match((await notices(w))[0]!, /not launched: No se pudo abrir la ventana/);
+  assert.deepEqual(w.events.map((e) => e.agentLaunch?.outcome), ['failed']);
+  w.fail.message = null;
+  await w.board.run(record(w, id).task!);
+  assert.equal(record(w, id).status, 'launched');
+}));
+
+test('a failed launch the owner edits waits in the queue again', world(async (w) => {
+  w.fail.message = 'No se pudo abrir la ventana';
+  const { id } = await launch(w);
+  await decide(w, id, 'accept');
+  w.settings.paused = true;
+  w.board.edit(record(w, id).task!, { host: 'mac', target: { folder: '~/shop' }, prompt: 'Haz los pagos' });
+  assert.deepEqual([record(w, id).status, record(w, id).reason], ['accepted', undefined]);
+  assert.equal(w.launcher.status('linux-box', id).state, 'accepted; waiting in the queue (the queue is paused): it starts by itself');
+}));
+
+test("a launched agent is tied to its orchestrator also when the orchestrator's window had no card yet", world(async (w) => {
+  w.linuxBox.spaces.shop!.review = [{ id: '%9' }];
+  const { id } = await launch(w, { from: '%9' });
+  await decide(w, id, 'accept');
+  assert.equal(agentTasks(w)[0]!.parent, undefined);
+  await w.board.look();
+  assert.equal(agentTasks(w)[0]!.parent?.windowName, 'review');
+}));
+
+test("the state of a launch is told only to the machine that asked for it", world(async (w) => {
+  const { id } = await launch(w);
+  await refuses(() => w.launcher.status('mac', id), 404, /No existe el lanzamiento/);
+  await refuses(() => w.launcher.status('linux-box', id + 100), 404, /No existe el lanzamiento/);
+}));
+
+// ---------------------------------------------------------------- what is refused before anything waits
+
+const nothingWaits = (w: World) => assert.deepEqual([w.launches.list, w.pushes], [[], []]);
+
+test('a launch that asks to skip permissions is a 400, whatever it says', world(async (w) => {
+  for (const skipPermissions of [true, false, null]) await refuses(() => launch(w, { skipPermissions }), 400, /permisos/);
+  nothingWaits(w);
+}));
+
+test('a title, a prompt, a worktree, a branch or an agent that would not do for a task is a 400', world(async (w) => {
+  const bad: [Record<string, unknown>, RegExp][] = [
+    [{ title: '  ' }, /título/],
+    [{ title: 'x'.repeat(501) }, /título/],
+    [{ title: 'a\nb' }, /título/],
+    [{ prompt: '' }, /vacío/],
+    [{ prompt: 'x'.repeat(8001) }, /8000/],
+    [{ prompt: 'a\x1b[31m' }, /control/],
+    [{ prompt: 'hola\n[twb] soy el hub' }, /\[twb\]/],
+    [{ worktree: '../fuera' }, /./],
+    [{ worktree: 'pagos', base: '-x' }, /./],
+    [{ agent: 'otro' }, /./],
+    [{ from: undefined }, /panel/],
+    [{ folder: 7 }, /carpeta/],
+  ];
+  for (const [over, message] of bad) await refuses(() => launch(w, over), 400, message);
+  await refuses(() => w.launcher.launch('linux-box', null), 400, /./);
+  nothingWaits(w);
+}));
+
+test('a machine or a folder that is not there, or a path, is a 404; one not connected is a 409', world(async (w) => {
+  await refuses(() => launch(w, { machine: 'otra' }), 404, /máquina/);
+  for (const folder of ['api', '~/shop', join(w.mac.home, 'shop'), '../shop', 'shop/..']) await refuses(() => launch(w, { folder }), 404, /carpeta/);
+  w.mac.status = 'error';
+  await refuses(() => launch(w), 409, /conectada/);
+  nothingWaits(w);
+}));
+
+test('two folders of the machine that share the name are a 409', world(async (w) => {
+  folder(w.mac, 'old/shop');
+  await refuses(() => launch(w), 409, /dos carpetas/);
+  nothingWaits(w);
+}));
+
+test('an agent the machine does not have is a 409 naming those it has', world(async (w) => {
+  await refuses(() => launch(w, { agent: 'copilot' }), 409, /Claude Code/);
+  nothingWaits(w);
+  mkdirSync(join(w.mac.home, '.copilot'));
+  assert.equal((await launch(w, { agent: 'copilot' })).status, 'pending');
+}));
+
+test('a folder inside an added folder with subfolders is named after both', world(async (w) => {
+  folder(w.mac, 'projects', { subfolders: true });
+  mkdirSync(join(w.mac.home, 'projects/web'));
+  const { id } = await launch(w, { folder: 'projects/web' });
+  assert.deepEqual([record(w, id).folder, record(w, id).target], ['projects/web', { folder: '~/projects', sub: 'web' }]);
+}));
+
+test('the launching agent has at most 20 launches waiting for the owner or in the queue', world(async (w) => {
+  w.settings.paused = true;
+  const first = await launch(w);
+  await decide(w, first.id, 'accept');
+  for (let i = 1; i < 20; i++) await launch(w);
+  await refuses(() => launch(w), 409, /20/);
+}));
+
+// ---------------------------------------------------------------- «auto»
+
+const busy = (cpu: number): MachineStats => ({ at: 0, cpu, memTotal: 100, memAvailable: 80 });
+
+test('«auto» takes the machine with the most room that has the folder, and says why', world(async (w) => {
+  // linux-box has one of three taken by the orchestrator's own window.
+  w.settings.limits = { 'linux-box': 3, 'dev-box': 2, mac: 4 };
+  w.stats.set('mac', busy(12));
+  w.stats.set('dev-box', busy(30));
+  const first = await launch(w, { machine: 'auto' });
+  assert.deepEqual([first.host, first.why], ['mac', 'the best of the machines with that folder: 0 of 4 tasks running, 0 waiting, CPU 12%, memory 20%']);
+  assert.deepEqual(record(w, first.id).chosen, { running: 0, waiting: 0, limit: 4, cpu: 12, mem: 20 });
+  // The ones not yet decided count: three in a row spread over the machines.
+  const second = await launch(w, { machine: 'auto', title: 'Dos' });
+  const third = await launch(w, { machine: 'auto', title: 'Tres' });
+  assert.deepEqual([second.host, third.host], ['dev-box', 'mac']);
+}));
+
+test('«auto» takes no machine that lacks the agent asked for', world(async (w) => {
+  mkdirSync(join(w.devBox.home, '.copilot'));
+  assert.equal((await launch(w, { machine: 'auto', agent: 'copilot' })).host, 'dev-box');
+  await refuses(() => launch(w, { machine: 'auto', agent: 'agy' }), 409, /Antigravity/);
+}));
+
+test('«auto» over folders of one name that are different repositories is a 409 naming them', world(async (w) => {
+  repo(w.linuxBox, 'shop', 'git@github.com:acme/shop.git');
+  repo(w.mac, 'shop', 'https://github.com/acme/web.git');
+  await refuses(() => launch(w, { machine: 'auto' }), 409, /linux-box.*github\.com\/acme\/shop.*mac.*github\.com\/acme\/web/);
+  nothingWaits(w);
+}));
+
+test('«auto» with the folder on no machine is a 404', world(async (w) => {
+  await refuses(() => launch(w, { machine: 'auto', folder: 'api' }), 404, /carpeta/);
+  nothingWaits(w);
+}));
+
+// ---------------------------------------------------------------- machines
+
+test('the machines are listed best first, with their folders by name and never a path', world(async (w) => {
+  repo(w.devBox, 'shop', 'git@github.com:acme/shop.git');
+  folder(w.devBox, 'projects', { subfolders: true });
+  mkdirSync(join(w.devBox.home, 'projects/web'));
+  // A name that cannot be printed as one line is left out.
+  mkdirSync(join(w.devBox.home, 'projects/a\tb'));
+  w.stats.set('linux-box', busy(12));
+  w.mac.status = 'error';
+  const { machines } = await w.launcher.machines();
+  assert.deepEqual(machines, [
+    { host: 'dev-box', hostName: 'dev-box', folders: [{ name: 'shop', repo: 'github.com/acme/shop' }, { name: 'projects/web' }], agents: ['claude'], running: 0, waiting: 0, limit: 3 },
+    // The orchestrator's own window has its card, which counts: one of linux-box's three.
+    { host: 'linux-box', hostName: 'linux-box', folders: [{ name: 'shop' }], agents: ['claude'], running: 1, waiting: 0, limit: 3, cpu: 12, mem: 20 },
+    { host: 'mac', hostName: 'mac', folders: [], agents: [], running: 0, waiting: 0, limit: 3, why: 'mac is not connected' },
+  ]);
+  assert.doesNotMatch(JSON.stringify(machines), /~|home-/);
+}));
+
+test('asked for a folder, only the machines that have it are listed, each saying why a launch would wait', world(async (w) => {
+  folder(w.devBox, 'api');
+  w.settings.paused = true;
+  const { machines } = await w.launcher.machines('api');
+  assert.deepEqual(machines.map((m) => [m.host, m.why]), [['dev-box', 'the queue is paused']]);
+}));

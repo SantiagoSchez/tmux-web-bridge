@@ -1,0 +1,204 @@
+// The fake machines of the tests of the agents' messages and launches. Each records every tmux
+// argument array it is given (a deliberate pin of the command lines) and answers capture-pane with
+// each pane's screen, which the keys, the paste and the Enter change as an agent's input box would.
+// It opens windows and sessions as tmux would, and reads its folders with real scripts against a
+// HOME of its own. The keys themselves are tried on a real tmux in paste.test.ts, and the windows
+// twb opens in agent-window.test.ts.
+
+import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import type { HostInfo, PaneState, SavedFolder } from '../../../shared/types.js';
+import type { HostMonitor } from '../host.js';
+import { environmentScript } from '../tmux-env.js';
+import { capture } from './screen.js';
+
+export const RULE = '─'.repeat(40);
+export const EMPTY_BOX = ['● Listo.', RULE, '❯ \x1b[2mTry "fix lint errors"\x1b[0m', RULE, '  ? for shortcuts'].join('\n');
+export const box = (...rows: string[]) => ['● Listo.', RULE, ...rows, RULE, '  ? for shortcuts'].join('\n');
+export const CUT_BOX = capture('2.1.354-low-pane-cut');
+export const PERMISSION = ['● Bash(rm -rf build)', RULE, 'Do you want to proceed?', '❯ 1. Yes', '  2. No'].join('\n');
+// agy's screens, as `capture-pane -p -e -J` wrote them.
+export const AGY_EMPTY_BOX = capture('empty', 'agy');
+export const AGY_ATTACHED_BOX = capture('attached', 'agy');
+export const agyBox = (row: string) => [RULE, row, RULE, '  ? for shortcuts'].join('\n');
+
+export interface FakePane {
+  id: string;
+  command?: string;
+  state?: PaneState | null;
+  agentSession?: string;
+  inMode?: boolean;
+  screen?: string;
+  /** No key empties its box. */
+  stuck?: boolean;
+  /** A permission is on the screen: it takes neither keys nor a paste. */
+  asking?: boolean;
+  /** Too low to show the whole of what is pasted. */
+  low?: boolean;
+}
+export type Spaces = Record<string, Record<string, FakePane[]>>;
+export interface Call {
+  host: string;
+  args: string[];
+  input?: string;
+}
+
+export class FakeMachine {
+  status: HostInfo['status'] = 'ok';
+  /** The pid of its tmux server; null while none runs. */
+  serverPid: number | null = 100;
+  kitDir = '/home/u/tmux-web-bridge';
+  refreshes = 0;
+  /** Called with every tmux call, before it answers. */
+  onRun: (args: string[]) => void = () => {};
+  /** The machine's HOME, where its folders are, and the folders added for it. */
+  home = '';
+  folders: SavedFolder[] = [];
+  /** The PATH of its scripts; this process's when missing. */
+  path?: string;
+  /** Its scripts never end. */
+  hang = false;
+  /** The next call of this tmux command fails. */
+  failing = '';
+  /** Window ids, kept for as long as the window is there; pane ids of the windows it opens. */
+  private windowIds = new WeakMap<FakePane[], string>();
+  private windows = 0;
+  private panes = 20;
+  /** The tmux buffers loaded and not pasted yet. */
+  private buffers = new Map<string, string>();
+  constructor(
+    readonly id: string,
+    readonly name: string,
+    public spaces: Spaces,
+    readonly calls: Call[],
+  ) {}
+
+  pane(id: string): FakePane {
+    for (const windows of Object.values(this.spaces)) for (const panes of Object.values(windows)) for (const p of panes) if (p.id === id) return p;
+    throw new Error(`no pane ${id}`);
+  }
+
+  private windowId(panes: FakePane[]): string {
+    let id = this.windowIds.get(panes);
+    if (!id) this.windowIds.set(panes, (id = `@${++this.windows}`));
+    return id;
+  }
+
+  /** A new window of a session, with a bare shell. */
+  private open(session: string, windowName: string): { window: string; pane: string } {
+    const pane: FakePane = { id: `%${this.panes++}`, command: 'zsh', state: null };
+    const panes = [pane];
+    this.spaces[session] ??= {};
+    // Two windows of one name cannot be told apart here: no test needs them.
+    assert.equal(this.spaces[session][windowName], undefined, `window ${session}:${windowName} opened twice`);
+    this.spaces[session][windowName] = panes;
+    return { window: this.windowId(panes), pane: pane.id };
+  }
+
+  get snapshot(): HostInfo {
+    const sessions = Object.entries(this.spaces).map(([name, windows], s) => ({
+      id: `$${s}`,
+      name,
+      windows: Object.entries(windows).map(([wname, panes]) => ({
+        id: this.windowId(panes),
+        name: wname,
+        panes: panes.map((p) => ({ id: p.id, command: p.command ?? 'claude', agent: ['claude', 'agy', 'copilot'].includes(p.command ?? 'claude') ? (p.command ?? 'claude') : null, state: p.state === undefined ? 'idle' : p.state, agentSession: p.agentSession, inMode: p.inMode ?? false })),
+      })),
+    }));
+    return { id: this.id, name: this.name, status: this.status, sessions, serverPid: this.serverPid ?? undefined } as unknown as HostInfo;
+  }
+
+  /** What a tmux call does to a pane's box, and what it prints. */
+  private act(args: string[], input?: string): string {
+    const after = (flag: string) => args[args.indexOf(flag) + 1];
+    if (args[0] === this.failing) throw new Error(`tmux ${args[0]} failed`);
+    if (args[0] === 'new-window') {
+      const session = Object.keys(this.spaces)[Number(after('-t').slice(1, -1))];
+      const opened = this.open(session, args.includes('-n') ? after('-n') : 'zsh');
+      return after('-F') === '#{pane_id}' ? opened.pane : `${opened.window} ${opened.pane}`;
+    }
+    if (args[0] === 'new-session') {
+      const { pane } = this.open(after('-s'), args.includes('-n') ? after('-n') : 'zsh');
+      return `$${Object.keys(this.spaces).indexOf(after('-s'))} ${pane}`;
+    }
+    if (args[0] === 'kill-window') {
+      for (const [name, windows] of Object.entries(this.spaces)) {
+        for (const [wname, panes] of Object.entries(windows)) if (panes.some((p) => p.id === after('-t'))) delete windows[wname];
+        if (!Object.keys(windows).length) delete this.spaces[name];
+      }
+      return '';
+    }
+    if (args[0] === 'list-sessions') return Object.keys(this.spaces).map((name, i) => `$${i}\t${name}\n`).join('');
+    if (args[0] === 'display-message') {
+      const window = this.snapshot.sessions.flatMap((x) => x.windows).find((x) => x.panes.some((p) => p.id === after('-t')))!;
+      return `${window.id}\t${this.serverPid}\n`;
+    }
+    if (args[0] === 'load-buffer') this.buffers.set(args[2], input!);
+    if (!['capture-pane', 'paste-buffer', 'send-keys'].includes(args[0])) return '';
+    const p = this.pane(args[args.indexOf('-t') + 1]);
+    const isAgy = p.command === 'agy';
+    const empty = isAgy ? AGY_EMPTY_BOX : EMPTY_BOX;
+    if (args[0] === 'capture-pane') return p.asking ? PERMISSION : (p.screen ?? empty);
+    if (p.asking) return '';
+    if (args[0] === 'paste-buffer') {
+      const text = this.buffers.get(args[args.indexOf('-b') + 1])!.split('\n')[0];
+      p.screen = p.low ? CUT_BOX : isAgy ? agyBox(`> ${text}`) : box(`❯ ${text}`);
+    } else if (args.includes('Enter') || args.includes('Escape') || (args.includes('C-u') && !p.stuck)) {
+      // agy's pending file is not text of the box: only Escape takes it out.
+      p.screen = args.includes('C-u') && p.screen === AGY_ATTACHED_BOX ? AGY_ATTACHED_BOX : empty;
+    }
+    return '';
+  }
+
+  asHost(): HostMonitor {
+    const m = this;
+    return {
+      id: m.id,
+      name: m.name,
+      get snapshot() {
+        return m.snapshot;
+      },
+      findPane: (paneId: string) => {
+        for (const session of m.snapshot.sessions) for (const window of session.windows) for (const pane of window.panes) if (pane.id === paneId) return { session, window, pane };
+        return null;
+      },
+      hostConfig: {},
+      refresh: async () => {
+        m.refreshes++;
+      },
+      exec: {
+        run: async (args: string[], _timeout?: number, input?: string) => {
+          m.onRun(args);
+          m.calls.push({ host: m.id, args, ...(input !== undefined ? { input } : {}) });
+          if (args[0] === 'show-options') return `${m.kitDir}\n`;
+          return m.act(args, input);
+        },
+        runFormat: async (args: string[]) => m.act(args),
+        tmuxCommand: 'false',
+        shell: (script: string) =>
+          // The check of tmux's environment finds a server that lacks nothing: tmux-env.test.ts runs that script.
+          script === environmentScript('false')
+            ? Promise.resolve('tmux-server\trunning\n')
+            : m.failing === 'shell'
+            ? Promise.reject(new Error('timed out'))
+            : m.hang
+            ? new Promise<string>(() => {})
+            : new Promise<string>((resolve, reject) =>
+                execFile('/bin/sh', ['-c', script], { env: { PATH: m.path ?? process.env.PATH, HOME: m.home } }, (err, out) => (err ? reject(err) : resolve(out))),
+              ),
+      },
+    } as unknown as HostMonitor;
+  }
+}
+
+/** A folder of a machine, added for it. */
+export function folder(machine: FakeMachine, path: string, extra: { subfolders?: boolean } = {}): void {
+  mkdirSync(join(machine.home, path), { recursive: true });
+  machine.folders.push({ name: path.split('/').pop()!, path: `~/${path}`, ...extra });
+}
+/** The agent of a pane twb opened starts, waiting with its input box empty. */
+export function starts(machine: FakeMachine, pane: string, state: PaneState | null = 'idle'): void {
+  Object.assign(machine.pane(pane), { command: 'claude', state });
+}

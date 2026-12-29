@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { mock, test } from 'node:test';
 import { boardOrder, paneKey, type QueueMachine, type TaskStatus } from '../../shared/board.js';
 import type { BoardTask, ExtLaunchRequest, ExtLaunchResult, HostInfo, PaneInfo, PaneState, TaskLink, TaskOrigin, TaskSettings, WindowInfo } from '../../shared/types.js';
-import { BoardError, parseTaskEdit, parseTaskRequest, TaskBoard, type BoardDeps } from './board.js';
+import { BoardError, parseTaskEdit, parseTaskRequest, TaskBoard, type AgentTask, type BoardDeps } from './board.js';
 import { GitHubPullRequestError } from './github.js';
 import type { TaskItem } from './tasks.js';
 
@@ -58,7 +58,7 @@ interface Rig {
  * A board over `dir` with a fake launcher (a window per launch, on the tmux server of pid 100)
  * and fake Trello and GitHub services, the third-party boundaries: each notes its calls.
  */
-function rig(dir: string, over: { trelloReady?: boolean; githubReady?: boolean; pullRequest?: number; assigned?: boolean } = {}): Rig {
+function rig(dir: string, over: { trelloReady?: boolean; githubReady?: boolean; pullRequest?: number; assigned?: boolean; agentPrompt?: BoardDeps['agentPrompt'] } = {}): Rig {
   const launched: Rig['launched'] = [];
   const calls: string[] = [];
   const settings: TaskSettings = { limits: { 'linux-box': 2, mac: 2 }, paused: false };
@@ -79,6 +79,7 @@ function rig(dir: string, over: { trelloReady?: boolean; githubReady?: boolean; 
     machines: () => machines,
     snapshot: (id) => snapshots[id],
     repoOf: async (host, target) => ('folder' in target ? repos[`${host}:${target.folder}`] : undefined),
+    agentPrompt: over.agentPrompt,
     launch: async (host, req, item) => {
       const it = await item;
       launched.push({ host, req, item: it });
@@ -2270,5 +2271,52 @@ test(
     await poll(r, open('@1'));
     await poll(r, { ...open('@2'), id: 'mac', name: 'mac' }, 'mac');
     assert.deepEqual(r.board.list.map((t) => t.repo), ['github.com/acme/shop', undefined]);
+  }),
+);
+
+// ---------------------------------------------------------------- an agent's launch
+
+const PAGOS: AgentTask = { host: 'mac', target: { folder: '~/shop' }, title: 'Pagos', prompt: 'Haz los pagos', agent: 'claude' };
+const idsIn = (dir: string, name: string) => (JSON.parse(readFileSync(join(dir, name), 'utf8')) as { tasks: BoardTask[] }).tasks.map((t) => t.id);
+
+test(
+  "an agent's launch is a task of the Inbox with its orchestrator, in a file no older hub reads",
+  withDir(async (dir) => {
+    const r = rig(dir);
+    const orchestrator = (await r.board.add(request(ISSUE, 'now'))).task;
+    const { window, serverPid } = { window: orchestrator.window!.window, serverPid: 100 };
+
+    const task = r.board.addFromAgent(PAGOS, { host: 'linux-box', serverPid, window });
+
+    assert.deepEqual(
+      { origin: task.origin, column: task.column, skipPermissions: task.skipPermissions, parent: task.parent },
+      { origin: { kind: 'agent', title: 'Pagos' }, column: 'inbox', skipPermissions: false, parent: { task: orchestrator.id, host: 'linux-box', space: 'shop', windowName: orchestrator.window!.windowName } },
+    );
+    assert.deepEqual(idsIn(dir, 'agent-tasks.json'), [task.id]);
+    assert.deepEqual(idsIn(dir, 'tasks.json'), [orchestrator.id]);
+    assert.deepEqual(rig(dir).board.list.map((t) => t.id).sort(), [orchestrator.id, task.id].sort());
+    // Only the hub adds one: no request can name that origin.
+    assert.match(String(parseTaskRequest({ ...request(ISSUE), origin: { kind: 'agent', title: 'Pagos' } })), /No se reconoce la tarea/);
+    assert.throws(() => r.board.addFromAgent({ ...PAGOS, target: { folder: '~/other' } }, null), (e: BoardError) => e.status === 400);
+  }),
+);
+
+test(
+  "the queue launches an agent's task by the rules of any other, with the prompt the hub composes",
+  withDir(async (dir) => {
+    const r = rig(dir, { agentPrompt: async (t) => `[twb] Launch 7.\n\n${t.prompt}` });
+    r.settings.limits.mac = 1;
+
+    const first = r.board.addFromAgent(PAGOS, null);
+    const second = r.board.addFromAgent({ ...PAGOS, title: 'Login', worktree: 'feature/login', base: 'develop', agent: 'copilot' }, null);
+    await r.board.check();
+
+    assert.deepEqual(r.launched, [{ host: 'mac', req: { target: { folder: '~/shop' }, prompt: '[twb] Launch 7.\n\nHaz los pagos', name: 'Pagos', skipPermissions: false, agent: 'claude' }, item: null }]);
+    assert.equal(find(r, first.id).column, 'doing');
+    assert.equal(find(r, second.id).column, 'inbox');
+    assert.match(find(r, second.id).waiting!, /al límite/);
+    r.settings.limits.mac = 2;
+    await r.board.check();
+    assert.deepEqual(r.launched[1].req, { target: { folder: '~/shop' }, prompt: '[twb] Launch 7.\n\nHaz los pagos', name: 'feat/login', worktree: 'feature/login', base: 'develop', skipPermissions: false, agent: 'copilot' });
   }),
 );
