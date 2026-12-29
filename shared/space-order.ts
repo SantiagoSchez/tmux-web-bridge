@@ -2,7 +2,7 @@
 // names each space by machine and name, and here it is read against what the machines report.
 
 import { bySpaceOrder } from './list-order.js';
-import type { HostInfo, SessionInfo } from './types.js';
+import type { HostInfo, SessionInfo, WindowInfo } from './types.js';
 
 /** A space, named as the order names it: its machine's id and its name. */
 export interface SpaceRef {
@@ -52,6 +52,49 @@ export function listSpaces(order: readonly SpaceRef[], hosts: readonly HostInfo[
   for (const host of hosts)
     for (const session of [...host.sessions].sort(bySpaceOrder)) if (!named.has(session)) listed.push({ host, session, num: ++num });
   return listed;
+}
+
+/** A space, or one of its windows, as its number in the list names it: «4» or «4.3». */
+export interface SpaceNumber {
+  space: number;
+  /** tmux's window index; missing when only the space is named. */
+  window?: number;
+}
+
+/** The number `raw` writes, up to four digits and, after a point, up to four more; null for anything else. */
+export function parseSpaceNumber(raw: string): SpaceNumber | null {
+  const match = /^([0-9]{1,4})(?:\.([0-9]{1,4}))?$/.exec(raw);
+  if (!match) return null;
+  const [, space, window] = match;
+  return window === undefined ? { space: Number(space) } : { space: Number(space), window: Number(window) };
+}
+
+/**
+ * What a number names in the list: the window, the one of its space when only the space is named and
+ * it has one; else no space of that number, no window of that index in it, or several windows with
+ * none named. All but «no space» carry the space.
+ */
+export type AtNumber = { kind: 'no-space' } | ({ kind: 'found'; window: WindowInfo } & ListedSpace) | ({ kind: 'no-window' | 'several' } & ListedSpace);
+
+/** What `n` names in `list` (listSpaces): nothing in a space of a machine out of reach, though it keeps its number. */
+export function atNumber(list: readonly ListedSpace[], n: SpaceNumber): AtNumber {
+  const listed = list.find((s) => s.num === n.space);
+  // A machine in error keeps listing its spaces for a while, and none of them can be reached.
+  if (listed?.host.status !== 'ok') return { kind: 'no-space' };
+  const { windows } = listed.session;
+  if (n.window === undefined && windows.length > 1) return { kind: 'several', ...listed };
+  const window = n.window === undefined ? windows[0] : windows.find((w) => w.index === n.window);
+  return window ? { kind: 'found', ...listed, window } : { kind: 'no-window', ...listed };
+}
+
+/** The number «2.3» of the window `window` of machine `host`, in the first space of `list` that holds it; null when none does. */
+export function numberOfWindow(list: readonly ListedSpace[], host: string, window: string): string | null {
+  for (const listed of list) {
+    if (listed.host.id !== host) continue;
+    const found = listed.session.windows.find((w) => w.id === window);
+    if (found) return `${listed.num}.${found.index}`;
+  }
+  return null;
 }
 
 /** How many spaces of a machine out of reach take a number without showing. */

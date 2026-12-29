@@ -43,6 +43,35 @@ A launch SHALL name a folder the owner added on that machine, or a subfolder the
 - **WHEN** an agent launches there
 - **THEN** the hub answers 409 saying that the machine is not connected
 
+### Requirement: An agent launches in a space by its number
+
+`twb-agent.sh launch --space <number> '<title>'`, with the options and the prompt of any launch, SHALL open the new agent in a window of the space with that number in the side list, in the added folder that opens that space or, with none of its name, the one its windows work in. The hub SHALL answer 404 when no open space has that number, and 409 when it has no such folder or several. If the space has closed when the launch opens, it SHALL open in the folder's own space.
+
+#### Scenario: A launch in a space
+
+- **GIVEN** the space number 3 is «shop», on `mac`, whose folder «shop» the owner added
+- **WHEN** the owner writes to an agent «Lanza un agente en el espacio 3 que revise los pagos», it runs `twb-agent.sh launch --space 3 'Pagos'` with a prompt and the launch is accepted
+- **THEN** a window opens in «shop» of `mac`, in that folder, and its agent gets the prompt
+- **AND** the command says the machine, the space and the folder
+
+#### Scenario: A space named differently from its folder
+
+- **GIVEN** the space number 3 is «pagos», whose windows work in the added folder «shop»
+- **WHEN** an agent launches in the space 3
+- **THEN** the window opens in «pagos», in the folder «shop»
+
+#### Scenario: A space outside the owner's folders
+
+- **GIVEN** the space number 6 works in a folder the owner did not add
+- **WHEN** an agent launches there
+- **THEN** the hub answers 409 saying so, and nothing waits for the owner
+
+#### Scenario: The list moves while the launch waits
+
+- **GIVEN** a launch in the space 3, «shop» of `mac`, waiting for the owner or in the queue
+- **WHEN** the owner moves that space to the first place and the launch opens
+- **THEN** its window opens in «shop» of `mac`
+
 ### Requirement: An agent sees where it can launch
 
 `twb-agent.sh machines` SHALL print each machine the best place first, with its folders and their repositories, its agents, its tasks running and waiting of its limit, its CPU and memory use when known, and why it cannot take a launch now, if so. `twb-agent.sh machines '<folder>'` SHALL print only the machines that have that folder.
@@ -267,7 +296,7 @@ On a machine that holds an agent token, the sentence that Claude Code, Antigravi
 
 ### Requirement: The owner asks for an orchestrator in plain words
 
-An agent SHALL become an orchestrator by launching others, with no mode to turn on. The kit SHALL install the skill `twb-orchestrate`, which an agent loads when its owner asks to share out work among agents, sessions or machines, or types its name. It SHALL say how to choose machines, launch, give each agent its context and its worktree, ask it for a report, and end the turn until twb writes. An agent with no skills SHALL read the same text in `twb-agent.sh help`.
+An agent SHALL become an orchestrator by launching others, with no mode to turn on. The kit SHALL install the skill `twb-orchestrate`, which an agent loads when its owner asks to share out work among agents or machines, or types its name. It SHALL say how to choose machines, launch, use the numbers of agents and spaces, give each agent its context and worktree, ask it for a report, and end the turn until twb writes. An agent with no skills SHALL read the same text in `twb-agent.sh help`.
 
 #### Scenario: Three issues and no machine named
 

@@ -171,6 +171,33 @@ The hub has no opinion on what a job needs. That is the agent's: the skill lists
 
 **Consequences.** Every orchestrator chooses the same way and the choice has tests, where a model weighing percentages would not. The load is a reading of a moment: a machine about to get busy looks free. The hub reads the load only while the panel shows some of its values; without it, tasks and limits decide.
 
+### D21. The side list hangs a family without changing the order
+
+**Context.** The owner tried the branch and missed the teams in the side list. A block apart from «Espacios» was turned down. Of four versions of the list shown as a page, the owner chose this one, with whole numbers on every window.
+
+**Decision.** `shared/space-teams.ts` is a pure function over `listSpaces()` and the board's tasks. It answers the cards to draw: each with its windows, the rows that hang from each one, and its foot lines. The hub's order and numbers do not change, so shortcuts, search, the windows view and the kit know nothing about it.
+
+- A window's card on the board is the open one, else the one in «Hechas». A window hangs from the nearest ancestor whose window is in the list now, following `parent.task` with a guard against cycles. With none, it stays in its space.
+- Rows that hang go by the number of their space and then their window's.
+- The line of a team counts the rows below it. An agent in the queue has no row, and one on a machine that stopped answering keeps its row only while the list keeps that machine's spaces. The board still shows both.
+- The fold is a list of card ids in the device's preferences. An id whose card has left the board is dropped when the list is written.
+- The list shows some places and hides others, so dragging and the menus speak in shown places and `shownPlace()` and `menuPlaces()` in `shared/list-order.ts` turn them into places of the whole order: before the next shown one, or last. Its own place and the next one move nothing.
+- A row that hangs is not dragged: its place is its parent's. Its menu has «Separar» where the others have «Subir» and «Bajar» and, when its space has no card, that space's entries.
+
+**Consequences.** A list with teams reads «1, 2, 5»: the numbers in between are on the rows that hang. Alternative considered: moving the spaces of a team next to each other in the order. It moves what the owner placed, and a space may hold windows of two teams.
+
+### D22. A number is an address for one moment
+
+**Decision.** `parseSpaceNumber()` and `atNumber()` in `shared/space-order.ts` read «4» and «4.3» and find them in `listSpaces(order, hosts)`, the same function that numbers the panel. The hub resolves the number when the request arrives and from then on works with what it already keeps: the machine and pane of a message, the machine, folder and session name of a launch.
+
+- The answer names the machine, the space and the window, so the agent and the owner see who it was. The kit already prints them.
+- A launch in a space becomes the machine and folder of any other launch plus `space`, the session's name, on the launch and on its task. `launchTask` already opens a window of a session in a folder. If that session is closed by then, the folder opens its own.
+- The folder comes from the ones the owner added, so a launch by number reaches nowhere a launch by name does not. By name first; else the added folder that holds the folder of the space's panes, when they agree on one.
+- `list` gains `num` in each agent, `you` for the caller and `spaceNums` beside `spaces`. `spaces` keeps its form, because older kits read it.
+- `send` tells a number from an address by its form: an address has a colon.
+
+**Consequences.** A number the owner said a minute ago may name another agent now, if the list moved in between. The skill tells the agent to check in `list` that the number is who the owner means when the owner also gave a name.
+
 ## Risks / Trade-offs
 
 - **An orchestrator fooled by malicious text opens agents** → only in the owner's folders, within the machine's limit, at most 20 waiting, never without permission prompts, each one in «Actividad», and the permission ends with the card. The owner accepted what is left.
@@ -182,6 +209,8 @@ The hub has no opinion on what a job needs. That is the agent's: the skill lists
 - **The kit refuses a command it should not** → the forms are narrow, the tests hold the ones that must pass, and the reason tells the agent what happened, so it can tell the owner.
 - **Another branch works on the launch dialog** (`feature/shared-launch-dialog`) → this change adds `addFromAgent` beside `add` and touches neither the dialog nor `launchTask`'s request, so a conflict stays small.
 - **`Notifier`, `AgentMessenger` and `TaskBoard` now need each other** → `index.ts` builds them in today's order and passes functions, not instances. This is wiring: the tasks hold a boot smoke test.
+- **A number names another agent because the list moved** → it is resolved when the command runs, the answer names the window, and without a permission the owner sees that name on the card before it is sent.
+- **An agent disappears from where the owner looks for it** → its number does not change, its space's card says how many went and with whom, and «Separar» brings it back.
 
 ## Migration Plan
 

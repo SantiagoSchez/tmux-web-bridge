@@ -98,7 +98,7 @@ The card of a waiting message to an open window SHALL offer «Permitir siempre»
 
 ### Requirement: The command runs without a permission prompt only in safe forms
 
-The kit's `PreToolUse` hook SHALL let Claude Code run `twb-agent.sh` without a prompt only as `list`, `machines`, alone or with a folder in single quotes, `help`, `status <id>`, or `launch` with its options in order and its names in single quotes, `send <address>`, `send <machine> '<session>' '<window>'` and `reply <id>` with the text in a quoted here-document whose delimiter line appears only at its end. Any other line the kit does not refuse SHALL be left to Claude Code's own permissions.
+The kit's `PreToolUse` hook SHALL let Claude Code run `twb-agent.sh` unprompted only as `list`, `machines`, alone or with a quoted folder, `help`, `status <id>`, or `launch` with its options in order and its names in single quotes, `send <address>`, `send <number>`, `send <machine> '<session>' '<window>'` and `reply <id>` with the text in a quoted here-document whose delimiter line appears only at its end. Any other line the kit does not refuse SHALL be left to Claude Code's own permissions.
 
 #### Scenario: A send with a here-document
 
@@ -120,6 +120,11 @@ The kit's `PreToolUse` hook SHALL let Claude Code run `twb-agent.sh` without a p
 - **WHEN** Claude Code runs `twb-agent.sh send mac 'api' 'tests de «pago»'` with its text in a quoted here-document
 - **THEN** it runs without a permission prompt
 
+#### Scenario: A send and a launch by number
+
+- **WHEN** Claude Code runs `twb-agent.sh send 4.3`, or `twb-agent.sh launch --space 3 'Pagos'`, with its text in a quoted here-document
+- **THEN** it runs without a permission prompt
+
 #### Scenario: A name the shell would expand
 
 - **WHEN** Claude Code runs `twb-agent.sh send mac "$(touch ~/x)" 'tests'`, or a name outside single quotes, with its text in a quoted here-document
@@ -137,14 +142,20 @@ The kit's `PreToolUse` hook SHALL let Claude Code run `twb-agent.sh` without a p
 
 ### Requirement: An agent lists the agents it can message
 
-The kit command `twb-agent.sh list`, run in a pane of a machine that holds an agent token, SHALL print every pane that runs an agent (Claude Code, Antigravity or Copilot CLI) on the hub's connected machines, other than its own pane: for each, its address (machine id and pane id), machine name, space, window name, agent and state. A machine that is not connected SHALL be left out, but for the agents there that the caller opened, as `agent-families` says.
+The kit command `twb-agent.sh list`, run in a pane of a machine that holds an agent token, SHALL print every pane that runs an agent (Claude Code, Antigravity or Copilot CLI) on the hub's connected machines but its own: for each, its number, address (machine id and pane id), machine name, space, window name, agent and state. It SHALL print the caller's number too. A machine that is not connected SHALL be left out, but for the agents there that the caller opened, as `agent-families` says.
 
 #### Scenario: Two machines with Claude Code panes
 
 - **GIVEN** machine `dev-box` has Claude Code in panes `%3` and `%7`, and machine `mac` in pane `%2`, both connected
 - **WHEN** the agent in `dev-box` pane `%3` runs `twb-agent.sh list`
-- **THEN** it prints `dev-box:%7` and `mac:%2`, each with its machine name, space, window name, agent and state
+- **THEN** it prints `dev-box:%7` and `mac:%2`, each with its number, machine name, space, window name, agent and state
 - **AND** it does not print `dev-box:%3`
+
+#### Scenario: The caller's own number
+
+- **GIVEN** the agent of the window 3 of the space number 2
+- **WHEN** it runs `twb-agent.sh list`
+- **THEN** it prints that it is `2.3`
 
 #### Scenario: An Antigravity pane
 
@@ -393,3 +404,75 @@ On the phone, with a window open, the strip under the terminal that lists the ot
 - **GIVEN** a window open on the phone, and the agent of «plan» asks to launch «Pagos»
 - **WHEN** the owner looks at the strip under the terminal and taps the launch
 - **THEN** the strip shows it with 🤖, «plan» and «Pagos», and its card opens over the terminal with its whole prompt
+
+### Requirement: The command says where a message comes from and goes
+
+`twb-agent.sh send`, `reply` and `status` SHALL print, besides the message's id and state, the machine, session and window of its sender and of its receiver, and whether twb opens or opened the receiver's window for it.
+
+#### Scenario: A send to a new window
+
+- **WHEN** an agent of window `checkout` of `shop` on `dev-box` sends a message to the new window `tests` of `api` on `mac`
+- **THEN** the command prints both ends' machine, session and window, and that twb opens the window when the message is accepted
+
+#### Scenario: A send by number
+
+- **WHEN** an agent sends a message to the number `4.3`, the window `tests` of `api` on `mac`
+- **THEN** the command prints `mac`, `api` and `tests` as the receiver's
+
+#### Scenario: A hub that answers without the ends
+
+- **GIVEN** a machine whose kit is newer than the hub
+- **WHEN** an agent sends a message to an address
+- **THEN** the command prints the id and the state, with no error
+
+### Requirement: The list names each machine's open sessions
+
+`twb-agent.sh list` SHALL also print, for each connected machine, the id `send` takes, its name and the names of its open sessions, each with its number in the side list, those without an agent included.
+
+#### Scenario: A session with no agent
+
+- **GIVEN** `mac` is connected and its session `blog`, the space number 5, runs only a shell
+- **WHEN** an agent runs `twb-agent.sh list`
+- **THEN** it prints `mac` with `5` and `blog` among its sessions
+
+#### Scenario: A kit older than the hub
+
+- **GIVEN** a machine whose kit knows no numbers
+- **WHEN** an agent there runs `twb-agent.sh list`
+- **THEN** it prints the agents and the sessions as before
+
+## ADDED Requirements
+
+### Requirement: A message can name its receiver by its number
+
+`twb-agent.sh send <space>.<window>`, with the numbers the side list shows, SHALL send its text to the agent of that window. `send <space>` SHALL do so when that space has one window. The hub SHALL turn the number into its window when the message arrives, and keep that window whatever moves later. It SHALL answer 404 when no space or window has that number, and 409 when the space has several windows and none is named, or the window runs no agent or several, saying which there are.
+
+#### Scenario: An agent by its number
+
+- **GIVEN** the window 3 of the space number 4 runs one agent, in the pane `%2` of `mac`
+- **WHEN** the owner writes to an agent «Mándale un mensaje al agente 4.3» and it runs `twb-agent.sh send 4.3` with a text
+- **THEN** the message goes to `mac:%2`, under the rules of any other message
+
+#### Scenario: The list moves while the message waits
+
+- **GIVEN** a message sent to `4.3` that waits for the owner's decision
+- **WHEN** the owner moves that space to the first place and accepts the message
+- **THEN** it reaches the window that was `4.3` when it was sent
+
+#### Scenario: A space with one window
+
+- **GIVEN** the space number 8 has one window, which runs an agent
+- **WHEN** an agent sends a message to `8`
+- **THEN** it goes to that agent
+
+#### Scenario: A space with several windows
+
+- **GIVEN** the space number 4 has the windows 1 and 3
+- **WHEN** an agent sends a message to `4`
+- **THEN** the hub answers 409 with `4.1` and `4.3` and their names, and keeps no message
+
+#### Scenario: A space of a machine that does not answer
+
+- **GIVEN** the space number 5 is on `mac`, which is not connected
+- **WHEN** an agent sends a message to `5.1`
+- **THEN** the hub answers 404 saying that no open space has the number 5

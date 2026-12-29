@@ -118,7 +118,7 @@ Pressing «Sus agentes» on a card, or the name of its orchestrator, SHALL leave
 
 ### Requirement: The owner separates a card from its family
 
-The «⋯» menu of an agent that another one opened SHALL offer «Separar», which removes its orchestrator. The agents it opened SHALL stay with it as a family of its own. From then on the notices and permissions of its former family SHALL NOT apply to it.
+The «⋯» menu of an agent that another one opened, on the board and in the side list, SHALL offer «Separar», which removes its orchestrator. The agents it opened SHALL stay with it as a family of its own. From then on the notices and permissions of its former family SHALL NOT apply to it.
 
 #### Scenario: Separating a card
 

@@ -16,6 +16,32 @@ export function moveItem(ids: readonly string[], id: string, index: number): str
 }
 
 /**
+ * Where a row dragged to the gap `gap` of those shown goes in the whole order, when a list shows
+ * some of its rows and not others: the place (moveItem) right before the shown row now at `gap`, or
+ * last with none. `shown` are the ids of the rows shown, in the order of `ids`. Null when the row
+ * stays where it shows (its own gap or the next one) or is not shown, so nothing moves.
+ */
+export function shownPlace(ids: readonly string[], shown: readonly string[], id: string, gap: number): number | null {
+  const from = shown.indexOf(id);
+  const to = Math.min(Math.max(gap, 0), shown.length);
+  if (from < 0 || to === from || to === from + 1) return null;
+  return to === shown.length ? ids.length : ids.indexOf(shown[to]);
+}
+
+/** The places of the whole order that «Subir», «Bajar» and «Poner arriba del todo» move a row to; null where one is disabled. */
+export interface MenuPlaces {
+  up: number | null;
+  down: number | null;
+  top: number | null;
+}
+
+/** The menu's moves of a shown row (see shownPlace): past the shown row above or below it, or first in the whole order. */
+export function menuPlaces(ids: readonly string[], shown: readonly string[], id: string): MenuPlaces {
+  const at = shown.indexOf(id);
+  return { up: shownPlace(ids, shown, id, at - 1), down: shownPlace(ids, shown, id, at + 2), top: at > 0 ? 0 : null };
+}
+
+/**
  * The order of a machine's spaces, as the list and the kit's status bar show them: space
  * number (the order chosen in the panel), then session id; spaces without a number last.
  */

@@ -812,27 +812,32 @@ const FAMILY_WORDS: Record<FamilyState, (n: number) => string> = {
   done: (n) => (n === 1 ? 'hecho' : 'hechos'),
 };
 
+/** What a card does, as a family counts it, from its column and its state (taskState). */
+export function familyState(task: Pick<BoardTask, 'column' | 'moved'>, status: TaskStatus | null | undefined): FamilyState {
+  if (status?.state === 'offline' || status?.state === 'finished') return status.state;
+  const column = boardColumn(task, status);
+  return column === 'needsOwner' ? 'waiting' : column;
+}
+
+/** How many of `states` are in each one, as text, the states in `order`: «1 te espera, 2 trabajando». */
+export function familyCounts(states: readonly FamilyState[], order = Object.keys(FAMILY_WORDS) as FamilyState[]): string {
+  return order
+    .flatMap((state) => {
+      const n = states.filter((s) => s === state).length;
+      return n ? [`${n} ${FAMILY_WORDS[state](n)}`] : [];
+    })
+    .join(', ');
+}
+
+export const agentCount = (n: number): string => (n === 1 ? '1 agente' : `${n} agentes`);
+
 /** The agents below the card `id`, at any depth, or null when it has none. `states`: each card's (taskState). */
 export function familySummary(tasks: readonly BoardTask[], id: string, states: ReadonlyMap<string, TaskStatus | null>): FamilySummary | null {
   const agents = familyOf(tasks, id)
     .filter((t) => t.id !== id)
-    .map((task): FamilyAgent => {
-      const status = states.get(task.id) ?? undefined;
-      const column = boardColumn(task, status);
-      const state =
-        status?.state === 'offline' || status?.state === 'finished'
-          ? status.state
-          : column === 'needsOwner'
-            ? 'waiting'
-            : column;
-      return { task, state };
-    });
+    .map((task): FamilyAgent => ({ task, state: familyState(task, states.get(task.id)) }));
   if (!agents.length) return null;
-  const counts = (Object.keys(FAMILY_WORDS) as FamilyState[]).flatMap((state) => {
-    const n = agents.filter((a) => a.state === state).length;
-    return n ? [`${n} ${FAMILY_WORDS[state](n)}`] : [];
-  });
-  return { agents, text: `${agents.length === 1 ? '1 agente' : `${agents.length} agentes`}: ${counts.join(', ')}` };
+  return { agents, text: `${agentCount(agents.length)}: ${familyCounts(agents.map((a) => a.state))}` };
 }
 
 /** Whether a card's menu offers «Separar»: another agent opened it, and it is not being launched. */

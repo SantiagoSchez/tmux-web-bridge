@@ -4,7 +4,13 @@
   "budget": {
     "maxRounds": 3,
     "extensions": [],
-    "resets": []
+    "resets": [
+      {
+        "reason": "The owner tried the branch and asked for two more things: the agents an orchestrator opened hang from its row in the side list, with whole numbers on every window, and agents and spaces can be named by their number",
+        "at": "2026-12-29T17:16:55.358Z",
+        "afterRound": 5
+      }
+    ]
   },
   "rounds": [
     {

@@ -152,24 +152,63 @@
 - [x] 19.3 Run the full test commands and commit with `/ka:commit`
   - 3425 server tests, 56 and 130 of the extension and the Stream Deck plugin, the six kit scripts and every typecheck pass; `/opsx:verify` on what the fix changed found nothing
 
+## 20. Change of scope: rules of the side list and the numbers
+
+- [x] 20.1 Delegate this group to `ka-developer`: layer server (with `shared/`), tasks 20.2 to 20.6, `design.md` (D21, D22) and the spec deltas of `space-list`, `list-order` and `agent-messaging`
+- [x] 20.2 Read `space-list.test.ts`, `space-order-list.test.ts`, `space-order.test.ts`, `list-order.test.ts`, `reorder.test.ts`, `agent-messenger.test.ts`, `agent-launcher.test.ts` and `agent-routes.test.ts` and note whether they describe the current behaviour
+  - `agent-messenger.test.ts`, `agent-launcher.test.ts` and `agent-routes.test.ts`: up to date; group 22 adds the numbers. The other five: up to date
+- [x] 20.3 Test-first in a new `space-teams.test.ts`: `shared/space-teams.ts`, with agents on two machines, grandchildren, a closed orchestrator, a closed agent in the middle, a card in «Hechas», a cycle, a mixed space, a space with no card and agents in the orchestrator's own space
+- [x] 20.4 Test-first: the summary of a team's states, its states when folded, and the whole number of a window
+- [x] 20.5 Test-first: from a shown place to one of the whole order, for spaces and for windows, dragging, up, down and first
+- [x] 20.6 Test-first in `space-order-list.test.ts`: `parseSpaceNumber` and `atNumber`, with a one-window space, several windows, a machine that does not answer and numbers nobody has
+- [x] 20.7 Commit the group with `/ka:commit` once the tests of the shared rules pass, with the change's OpenSpec artifacts
+
+## 21. Change of scope: the side list
+
+- [ ] 21.1 Delegate this group to `ka-developer`: layer web, tasks 21.2 to 21.6, `design.md` (D21) and the spec deltas of `space-list`, `list-order` and `agent-families`
+- [ ] 21.2 Test-first in `web/browser-tests`: the rows that hang, with their number, badge and space, the spaces without a card and the foot line of a mixed one
+- [ ] 21.3 Test-first: the line that folds a team, kept on the device, and the mascots of a folded team and of a folded space
+- [ ] 21.4 Test-first: dragging and «Subir», «Bajar» and «Poner arriba del todo» over the rows shown; a row that hangs is not dragged
+- [ ] 21.5 Test-first: the menu of a row that hangs, with «Separar» and the entries of a space without a card
+- [ ] 21.6 Every window's row shows its whole number, in both views of the list
+- [ ] 21.7 Look at it in a browser at 320, 390 and 1440 px, light and dark, detailed and compact, with a folded team and a long name
+- [ ] 21.8 Commit the group with `/ka:commit` once the tests it touched pass
+
+## 22. Change of scope: numbers in the hub
+
+- [ ] 22.1 Delegate this group to `ka-developer`: layer server, tasks 22.2 to 22.5, `design.md` (D22) and the spec deltas of `agent-messaging` and `agent-launch`
+- [ ] 22.2 Test-first in `agent-messenger.test.ts`: `to` as a number, with each refusal, and a list that moves while the message waits
+- [ ] 22.3 Test-first: `GET /api/agents` with `num`, `you` and `spaceNums`, and `spaces` as it was
+- [ ] 22.4 Test-first in `agent-launcher.test.ts` and `board.test.ts`: a launch by the number of a space, its folder by name and by where it works, each refusal, the session kept by name, one closed before the launch opens, and an edited task
+- [ ] 22.5 Audit who reads and writes `AgentInfo`, `AgentLaunch` and `BoardTask`, and a boot smoke test of the hub
+- [ ] 22.6 Commit the group with `/ka:commit` once the tests it touched pass
+
+## 23. Change of scope: numbers in the kit
+
+- [ ] 23.1 Delegate this group to `ka-developer`: layer host-kit, tasks 23.2 to 23.4, `design.md` (D16, D22) and the spec deltas of `agent-messaging` and `agent-launch`
+- [ ] 23.2 Test-first in `scripts/test-agent.sh`: `send <number>`, `launch --space <number>`, `list` with the numbers, and with a hub that gives none
+- [ ] 23.3 Test-first in `scripts/test-window-title.sh`: the two new forms run without a prompt with the three agents, and their unsafe variants do not
+- [ ] 23.4 `help` and the skill `twb-orchestrate` say how to use the numbers
+- [ ] 23.5 Commit the group with `/ka:commit` once the tests it touched pass
+
 ## 10. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 10.1 `pnpm --filter server test` and `pnpm --filter server typecheck` pass
-- [x] 10.2 `pnpm --filter web typecheck` passes
-- [x] 10.3 `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck` pass, since it imports `shared/`
-- [x] 10.4 `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck` pass, since it imports `shared/`
-- [x] 10.5 `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` passes
-- [x] 10.6 `ka pr-check --before-review` passes; commit any fix with `/ka:commit` once the commands pass
+- [ ] 10.1 `pnpm --filter server test` and `pnpm --filter server typecheck` pass
+- [ ] 10.2 `pnpm --filter web test` and `pnpm --filter web typecheck` pass
+- [ ] 10.3 `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck` pass, since it imports `shared/`
+- [ ] 10.4 `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck` pass, since it imports `shared/`
+- [ ] 10.5 `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` passes
+- [ ] 10.6 `ka pr-check --before-review` passes; commit any fix with `/ka:commit` once the commands pass
   - 3392 server tests, the other layers' tests, every typecheck and the six kit scripts pass; `ka pr-check` passes with the catalogue pending (group 13)
 
 ## 11. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 11.1 Run `/ka:update-docs`: the server, web and host-kit standards say where a family's tie lives, that a finish notice asks `FamilyNotices` first, that an agent's launch goes through the queue, and the new data files
-- [x] 11.2 Update the README: the feature, the skill, the commands `launch` and `machines`, and the new routes
-- [x] 11.3 Run `/ka:changelog` and check the entry with `ka changelog release --dry-run`
-- [x] 11.4 Commit the group with `/ka:commit` once the tests that read those documents pass
+- [ ] 11.1 Run `/ka:update-docs`: the server, web and host-kit standards say where a family's tie lives, that a finish notice asks `FamilyNotices` first, that an agent's launch goes through the queue, and the new data files
+- [ ] 11.2 Update the README: the feature, the skill, the commands `launch` and `machines`, and the new routes
+- [ ] 11.3 Run `/ka:changelog` and check the entry with `ka changelog release --dry-run`
+- [ ] 11.4 Commit the group with `/ka:commit` once the tests that read those documents pass
 
 ## 12. Review loop
 <!-- ka-step: 6 -->
@@ -180,17 +219,19 @@
   - round 1: no defect of security or logic; four requirements the deltas had left out and two suggestions, all fixed in group 17. No questions
 - [x] 12.3 Open the pull request with `/ka:commit --pr`
   - PR #270
-- [x] 12.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, then offer the suggestions routed to `follow-up`
+- [ ] 12.5 Run `/opsx:verify` on the new scope, fix what it reports through the artifacts, run the full test commands again if a file changed, and commit with `/ka:commit`
+- [ ] 12.6 Rewrite the description of PR #270 to the new scope with `gh pr edit 270 --body-file`
+- [ ] 12.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, then offer the suggestions routed to `follow-up`
   - three rounds on PR #270, the last approved on `04978e8` with no findings; the gate passes and no suggestion was routed to `follow-up`
   - `master` merged at `068425d0` (PR #269): every test command passes, the 254 browser tests of `web` included, and the round of `--source conflict` leaves no findings
 
 ## 13. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [x] 13.1 Run `/ka:update-features orchestrated-agents`
+- [ ] 13.1 Run `/ka:update-features orchestrated-agents`
   - 65 sections: 37 new and 28 changed
-- [x] 13.2 `ka features-check --strict` exits 0
-- [x] 13.3 Run `ka pr-check --before-review` if a delta changed, run the test command of each layer touched, and commit with `/ka:commit` once they pass
+- [ ] 13.2 `ka features-check --strict` exits 0
+- [ ] 13.3 Run `ka pr-check --before-review` if a delta changed, run the test command of each layer touched, and commit with `/ka:commit` once they pass
   - no delta changed; 3425 server tests, the extension, the Stream Deck plugin and the six kit scripts pass
 
 ## 14. Green E2E pipeline run
