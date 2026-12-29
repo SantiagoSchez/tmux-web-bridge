@@ -682,6 +682,9 @@ test("a space closed before the launch opens leaves it in the folder's own space
   delete w.mac.spaces.pagos;
   await decide(w, id, 'accept');
   assert.deepEqual(targets(w), [['mac', { folder: '~/shop' }]]);
+  // Its agent and «Actividad» read where it is, not where it was asked.
+  assert.equal(w.launcher.status('linux-box', id).space, 'shop');
+  assert.equal(record(w, id).space, 'shop');
 }));
 
 test('a launch whose task the owner moved elsewhere no longer names its space', world(async (w) => {

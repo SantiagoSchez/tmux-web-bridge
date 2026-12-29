@@ -191,7 +191,7 @@ Under the row of a window whose agent opened others, the side list SHALL show a 
 
 ### Requirement: A row that hangs says where it runs
 
-A row that hangs from an orchestrator SHALL show its whole number, its machine's badge when the panel has more than one machine and, in the detailed list, the name of its space before its branch or folder. It SHALL open its window, show its states and offer its actions as any other row does. When its space has no card of its own, its «⋯» menu SHALL also hold the entries of the space's menu, but for those that move it.
+A row that hangs from an orchestrator SHALL show its whole number, its machine's badge when the panel has more than one machine and, in the detailed list, the name of its space, unless it already heads the row, before its branch or folder. It SHALL open its window, show its states and offer its actions as any other row does. When its space has no card of its own, its «⋯» menu SHALL also hold the entries of the space's menu, but for those that move it.
 
 #### Scenario: An agent on another machine
 
@@ -207,7 +207,7 @@ A row that hangs from an orchestrator SHALL show its whole number, its machine's
 
 ### Requirement: A space keeps only the windows that do not hang
 
-The card of a space SHALL show its windows that hang from no other, and end with one line per orchestrator of another space that its other windows hang from, saying how many and that orchestrator's number and window. A space with no window left for its card SHALL have none. Its place in the list's order SHALL NOT change, and its card SHALL come back there when one of its windows stops hanging.
+The card of a space SHALL show its windows that hang from no other, and end with one line per card of another space where its other windows show, saying how many and the number and window of the orchestrator at the top of that team. A space with no window left for its card SHALL have none. Its place in the list's order SHALL NOT change, and its card SHALL come back there when one of its windows stops hanging.
 
 #### Scenario: A space with some windows in a team
 
@@ -235,7 +235,7 @@ The card of a space SHALL show its windows that hang from no other, and end with
 
 ### Requirement: A line folds an orchestrator's team
 
-Between an orchestrator's row and those that hang from it, a line SHALL say how many of them, at any level, are in each state: waiting for the owner, finished, working, at rest. Pressing it SHALL fold the rows; the line SHALL then say how many agents there are, with the mascot of each state they are in. A new agent SHALL NOT unfold them. The fold SHALL be kept on each device, starting unfolded.
+Under the row of an orchestrator that hangs from none, a line SHALL say how many of the agents below, at any level, are in each state: waiting for the owner, finished, working, at rest. An orchestrator that hangs SHALL have no line of its own. Pressing it SHALL fold the rows; the line SHALL then say how many agents there are, with the mascot of each agent and state shown. A new agent SHALL NOT unfold them. The fold SHALL be kept on each device, starting unfolded.
 
 #### Scenario: The states of a team
 

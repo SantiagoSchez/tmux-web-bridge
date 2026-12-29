@@ -98,7 +98,7 @@ The card of a waiting message to an open window SHALL offer «Permitir siempre»
 
 ### Requirement: The command runs without a permission prompt only in safe forms
 
-The kit's `PreToolUse` hook SHALL let Claude Code run `twb-agent.sh` unprompted only as `list`, `machines`, alone or with a quoted folder, `help`, `status <id>`, or `launch` with its options in order and its names in single quotes, `send <address>`, `send <number>`, `send <machine> '<session>' '<window>'` and `reply <id>` with the text in a quoted here-document whose delimiter line appears only at its end. Any other line the kit does not refuse SHALL be left to Claude Code's own permissions.
+The kit's `PreToolUse` hook SHALL let Claude Code run `twb-agent.sh` unprompted only as `list`, `machines`, alone or with a folder in single quotes, `help`, `status <id>`, or `launch` with its options in order and its names in single quotes, `send <address>`, `send <number>`, `send <machine> '<session>' '<window>'` and `reply <id>` with the text in a quoted here-document whose delimiter line appears only at its end. Any other line the kit does not refuse SHALL be left to Claude Code.
 
 #### Scenario: A send with a here-document
 
@@ -142,7 +142,7 @@ The kit's `PreToolUse` hook SHALL let Claude Code run `twb-agent.sh` unprompted 
 
 ### Requirement: An agent lists the agents it can message
 
-The kit command `twb-agent.sh list`, run in a pane of a machine that holds an agent token, SHALL print every pane that runs an agent (Claude Code, Antigravity or Copilot CLI) on the hub's connected machines but its own: for each, its number, address (machine id and pane id), machine name, space, window name, agent and state. It SHALL print the caller's number too. A machine that is not connected SHALL be left out, but for the agents there that the caller opened, as `agent-families` says.
+The kit command `twb-agent.sh list`, run in a pane of a machine that holds an agent token, SHALL print every pane that runs an agent (Claude Code, Antigravity or Copilot CLI) on the hub's connected machines but the caller's: for each, its number, address (machine id and pane id), machine name, space, window name, agent and state. It SHALL print the caller's number too. A machine that is not connected SHALL be left out, but for the agents there that the caller opened, as `agent-families` says.
 
 #### Scenario: Two machines with Claude Code panes
 

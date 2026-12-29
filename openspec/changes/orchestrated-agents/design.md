@@ -179,6 +179,7 @@ The hub has no opinion on what a job needs. That is the agent's: the skill lists
 
 - A window's card on the board is the open one, else the one in «Hechas». A window hangs from the nearest ancestor whose window is in the list now, following `parent.task` with a guard against cycles. With none, it stays in its space.
 - Rows that hang go by the number of their space and then their window's.
+- Only the row at the top of a tree has the line, which counts every row below it; the foot line of another space names that same row, which is where the owner finds the windows. The number of windows in the header of a folded space counts those that hang elsewhere, since its foot lines are hidden.
 - The line of a team counts the rows below it. An agent in the queue has no row, and one on a machine that stopped answering keeps its row only while the list keeps that machine's spaces. The board still shows both.
 - The fold is a list of card ids in the device's preferences. An id whose card has left the board is dropped when the list is written.
 - The list shows some places and hides others, so dragging and the menus speak in shown places and `shownPlace()` and `menuPlaces()` in `shared/list-order.ts` turn them into places of the whole order: before the next shown one, or last. Its own place and the next one move nothing.
@@ -190,9 +191,9 @@ The hub has no opinion on what a job needs. That is the agent's: the skill lists
 
 **Decision.** `parseSpaceNumber()` and `atNumber()` in `shared/space-order.ts` read «4» and «4.3» and find them in `listSpaces(order, hosts)`, the same function that numbers the panel. The hub resolves the number when the request arrives and from then on works with what it already keeps: the machine and pane of a message, the machine, folder and session name of a launch.
 
-- The answer names the machine, the space and the window, so the agent and the owner see who it was. The kit already prints them.
-- A launch in a space becomes the machine and folder of any other launch plus `space`, the session's name, on the launch and on its task. `launchTask` already opens a window of a session in a folder. If that session is closed by then, the folder opens its own.
-- The folder comes from the ones the owner added, so a launch by number reaches nowhere a launch by name does not. By name first; else the added folder that holds the folder of the space's panes, when they agree on one.
+- The answer names the machine and the space, and the window of a message or the folder of a launch, so the agent and the owner see who it was. The kit already prints them. Once the launch opens, `space` is the one its window opened in.
+- A launch in a space becomes the machine and folder of any other launch plus `space`, the session's name, on the launch and on its task. `launchTask` already opens a window of a session in a folder. If no session has that name by then, closed or renamed, the folder opens its own: a window named in a message is found by its name too.
+- The folder comes from the ones the owner added, so a launch by number reaches nowhere a launch by name does not. By name first; else the added folder that holds the folder of the space's panes, when they agree on one. Panes outside every added folder do not count.
 - `list` gains `num` in each agent, `you` for the caller and `spaceNums` beside `spaces`. `spaces` keeps its form, because older kits read it.
 - `send` tells a number from an address by its form: an address has a colon.
 

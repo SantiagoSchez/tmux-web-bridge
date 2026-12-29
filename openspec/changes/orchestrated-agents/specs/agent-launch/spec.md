@@ -45,7 +45,7 @@ A launch SHALL name a folder the owner added on that machine, or a subfolder the
 
 ### Requirement: An agent launches in a space by its number
 
-`twb-agent.sh launch --space <number> '<title>'`, with the options and the prompt of any launch, SHALL open the new agent in a window of the space with that number in the side list, in the added folder that opens that space or, with none of its name, the one its windows work in. The hub SHALL answer 404 when no open space has that number, and 409 when it has no such folder or several. If the space has closed when the launch opens, it SHALL open in the folder's own space.
+`twb-agent.sh launch --space <number> '<title>'`, with the options and the prompt of any launch, SHALL open the new agent in a window of the space with that number in the side list, in the added folder that opens that space or, with none of its name, the one its windows work in. The hub SHALL answer 404 when no open space has that number, and 409 when it has no such folder or several. If that space is closed or renamed by then, it SHALL open in the folder's own, which the command SHALL name.
 
 #### Scenario: A launch in a space
 
@@ -65,6 +65,12 @@ A launch SHALL name a folder the owner added on that machine, or a subfolder the
 - **GIVEN** the space number 6 works in a folder the owner did not add
 - **WHEN** an agent launches there
 - **THEN** the hub answers 409 saying so, and nothing waits for the owner
+
+#### Scenario: The space closes while the launch waits
+
+- **GIVEN** a launch in the space 3, «pagos», in the folder «shop», waiting for the owner
+- **WHEN** «pagos» closes, the owner accepts and the agent runs `twb-agent.sh status <id>`
+- **THEN** the window opened in the space «shop», and the command names «shop»
 
 #### Scenario: The list moves while the launch waits
 

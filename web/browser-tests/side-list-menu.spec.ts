@@ -15,14 +15,34 @@ test('offers «Separar» instead of the moves, and what closes and renames a spa
   expect(kept(await panel.menu())).toEqual(['Renombrar espacio', 'Colores de las mascotas', 'Renombrar ventana', 'Separar', 'Cerrar espacio']);
 });
 
-test('separates the card of the row', async ({ panel, page }) => {
-  await panel.open(teamFleet());
+test('separates the card of the row, which then shows in its own space', async ({ panel, page }) => {
+  const fleet = teamFleet();
+  await panel.open(fleet);
 
   await panel.row('endpoints').hover();
   await page.getByRole('button', { name: 'Acciones de api' }).click();
   await page.getByRole('button', { name: /Separar$/ }).click();
 
   await expect.poll(() => panel.posted).toEqual([{ path: '/api/tasks/endpoints/separate', body: {} }]);
+
+  // The hub's board with the card on its own: «endpoints» keeps «review», which it opened.
+  panel.show({ ...fleet, tasks: fleet.tasks!.map((t) => (t.id === 'endpoints' ? { ...t, parent: undefined } : t)) });
+
+  await expect
+    .poll(() => panel.outline())
+    .toEqual([
+      '1 shop @linux-box',
+      '  1.1 plan',
+      '  [1 ha terminado]',
+      '    1.2 tests @linux-box (shop)',
+      '2 endpoints @mac (api)',
+      '  [1 trabajando]',
+      '  3.2 review @linux-box (docs)',
+      '3 docs @linux-box',
+      '  3.1 guide',
+      '  [1 más con 2 endpoints]',
+      '4 home @mac (web)',
+    ]);
 });
 
 test('leaves the entries of the space to the header of one that has a card', async ({ panel, page }) => {

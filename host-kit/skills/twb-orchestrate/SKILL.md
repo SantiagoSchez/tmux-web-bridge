@@ -1,6 +1,6 @@
 ---
 name: twb-orchestrate
-description: Share out work among other AI agents, sessions or machines of the owner through twb (tmux-web-bridge), and follow them until they finish. Use when the owner asks for parts of a job to run in parallel, on other agents or on other machines ("in parallel", "orchestrate them", "share out the work", "launch agents", "en paralelo", "orquéstalos", "reparte el trabajo", "lanza agentes", "usa otras máquinas"), or names twb-orchestrate. Not for your own subagents inside this session.
+description: Share out work among other AI agents or machines of the owner through twb (tmux-web-bridge), and follow them until they finish. Use when the owner asks for parts of a job to run in parallel, on other agents or on other machines ("in parallel", "orchestrate them", "share out the work", "launch agents", "en paralelo", "orquéstalos", "reparte el trabajo", "lanza agentes", "usa otras máquinas"), or names twb-orchestrate. Not for your own subagents inside this session.
 ---
 
 <!-- Installed by the tmux-web-bridge kit. While this line is here, updates of the kit replace this file. -->

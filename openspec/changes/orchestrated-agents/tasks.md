@@ -199,6 +199,15 @@
 - [x] 23.4 `help` and the skill `twb-orchestrate` say how to use the numbers
 - [x] 23.5 Commit the group with `/ka:commit` once the tests it touched pass
 
+## 24. Fix of the verification of the new scope
+
+- [x] 24.1 Delegate this group to `ka-developer`: layers server and web, tasks 24.2 to 24.5, `design.md` and the spec deltas
+- [x] 24.2 Once a launch by number has opened, its answer names the space its window opened in, not the one asked, with its test
+- [x] 24.3 On a touch screen, the badge of a row that hangs in a space with several windows takes no width from the lines under its name, with its test
+- [x] 24.4 The test that says a new agent does not unfold a team adds one
+- [x] 24.5 Browser tests for the scenarios of the side list that had none: folding «Espacios» (its five), the badge (a long name, a phone, a folded space in a narrow list), a launch that arrives while «Pendientes» is folded, a window dropped outside its space, a space with several windows that moves, and «Separar»
+- [x] 24.6 Commit the group with `/ka:commit` once the tests it touched pass
+
 ## 10. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
@@ -227,8 +236,9 @@
   - round 1: no defect of security or logic; four requirements the deltas had left out and two suggestions, all fixed in group 17. No questions
 - [x] 12.3 Open the pull request with `/ka:commit --pr`
   - PR #270
-- [ ] 12.5 Run `/opsx:verify` on the new scope, fix what it reports through the artifacts, run the full test commands again if a file changed, and commit with `/ka:commit`
-- [ ] 12.6 Rewrite the description of PR #270 to the new scope with `gh pr edit 270 --body-file`
+- [x] 12.5 Run `/opsx:verify` on the new scope, fix what it reports through the artifacts, run the full test commands again if a file changed, and commit with `/ka:commit`
+  - 25 requirements and 81 scenarios of the new scope read against the code by two agents: none missing. The differences found are fixed in group 24 or in the deltas; 3496 server tests, 373 browser tests of `web` (11 skipped), the other layers' tests, every typecheck and the six kit scripts pass afterwards
+- [x] 12.6 Rewrite the description of PR #270 to the new scope with `gh pr edit 270 --body-file`
 - [ ] 12.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, then offer the suggestions routed to `follow-up`
   - three rounds on PR #270, the last approved on `04978e8` with no findings; the gate passes and no suggestion was routed to `follow-up`
   - `master` merged at `068425d0` (PR #269): every test command passes, the 254 browser tests of `web` included, and the round of `--source conflict` leaves no findings

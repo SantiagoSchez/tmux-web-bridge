@@ -2402,7 +2402,8 @@ export interface AgentLaunch {
   target: TaskTarget;
   /**
    * The session the window was asked to open in, when the launch named a space: it opens there while
-   * it is open, and in the folder's own space once it has closed.
+   * it is open, and in the folder's own space once it has closed. Once launched, the session it
+   * opened in.
    */
   space?: string;
   title: string;
@@ -2487,7 +2488,7 @@ export interface AgentLaunchResult {
   host: string;
   hostName: string;
   folder: string;
-  /** The session it was asked to open in, when the launch named a space. */
+  /** The session it was asked to open in, when the launch named a space; once launched, the one it opened in. */
   space?: string;
   /** `<machine id>:%<pane>` of the launched agent; null until it has a window. */
   address: string | null;

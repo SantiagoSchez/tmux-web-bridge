@@ -545,7 +545,8 @@ export class AgentLauncher {
     // Its agent was told that nothing was opened, or was about to be: it is told where this one is.
     const told = launch.status === 'failed' || failedBefore === true;
     // The owner may have moved the task to another machine while it waited.
-    const next: AgentLaunch = { ...rest, host: task.host, hostName: this.deps.hosts.get(task.host)?.name ?? task.host, ...(task.space !== undefined && { space: task.space }), status: 'launched', window: task.window!, endedAt: this.now, ...(told && { notice: 'pending' as const }) };
+    // A launch in a space reads where its window opened: the folder's own once that space has closed.
+    const next: AgentLaunch = { ...rest, host: task.host, hostName: this.deps.hosts.get(task.host)?.name ?? task.host, ...(task.space !== undefined && { space: task.window!.space }), status: 'launched', window: task.window!, endedAt: this.now, ...(told && { notice: 'pending' as const }) };
     this.deps.launches.update(next);
     this.record(next, 'launched', task);
     if (told) this.deps.wake?.();

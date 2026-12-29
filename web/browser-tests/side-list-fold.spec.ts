@@ -1,6 +1,6 @@
 // Folding a team of agents, and what a folded team and a folded space still show of their states.
 
-import { expect, test } from './panel';
+import { card, expect, test, win } from './panel';
 import { teamFleet } from './side-list-fleet';
 
 test('folds a team from its line, which then says how many agents there are and their mascots', async ({ panel }) => {
@@ -26,8 +26,16 @@ test('keeps a team folded on this device, also with a new agent in it', async ({
   await panel.page.reload();
 
   await expect(panel.teamLine()).toHaveAttribute('aria-expanded', 'false');
+  const linux = fleet.hosts[0]!;
+  linux.sessions[0]!.windows.push(win('@5', 3, 'fixtures', { agent: 'claude', state: 'busy' }));
+  fleet.tasks!.push(card('fixtures', linux, '@5', 'plan'));
+  panel.show(fleet);
+
+  await expect(panel.teamLine().locator('.team-text')).toHaveText('4 agentes');
+  await expect(panel.teamLine()).toHaveAttribute('aria-expanded', 'false');
+  await expect(panel.page.locator('.spaces .team-tree')).toHaveCount(0);
   await panel.teamLine().click();
-  await expect(panel.row('tests')).toBeVisible();
+  await expect(panel.row('fixtures')).toBeVisible();
 });
 
 test('drops the folds of cards that left the board when it writes them', async ({ panel }) => {

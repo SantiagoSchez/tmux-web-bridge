@@ -1689,8 +1689,10 @@ body.list-dragging * {
   .two-acts .win .machine-badge {
     right: calc(5px - 2 * 28px - 4px);
   }
-  .two-acts .win:has(.machine-badge) {
-    padding-right: 28px;
+  /* The line of the name alone leaves room for it, the 28px it reaches into the row less the row's
+     padding: those under it pass below, to the row's end. */
+  .two-acts .win-head:has(> .machine-badge) {
+    padding-right: 16px;
   }
   .session-head:has(.machine-badge) {
     position: relative;
@@ -1728,7 +1730,9 @@ body.list-dragging * {
     .session-head .machine-badge {
       max-width: 60px;
     }
+    /* Tighter too, so the count of many windows and the client's mark stay clear of the badge. */
     .session-toggle:has(> .machine-badge) {
+      gap: 6px;
       padding-right: 0;
     }
     .session-toggle:has(> .machine-badge) > .session-name {

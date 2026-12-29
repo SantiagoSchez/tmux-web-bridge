@@ -61,6 +61,43 @@ test('drops a window right before the row under it, past those the card does not
   await expect.poll(() => panel.outline()).toEqual(['1 shop', '  1.1 plan', '  [1 trabajando]', '    1.2 tests (shop)', '  1.3 docs', '  1.4 logs']);
 });
 
+test("shows no drop place over another space's windows, and moves none when dropped there", async ({ panel }) => {
+  const linux = machine('linux-box', 100, [
+    space('$1', 'shop', 1, [win('@1', 1, 'server'), win('@2', 2, 'logs')]),
+    space('$2', 'docs', 2, [win('@3', 1, 'guide'), win('@4', 2, 'notes')]),
+  ]);
+  await panel.open({ hosts: [linux], order: [['linux-box', 'shop'], ['linux-box', 'docs']] });
+  const before = await panel.outline();
+  const notes = (await panel.row('notes').boundingBox())!;
+
+  // «server» could go to the end of its own space, and is held over the other one.
+  await panel.lift(panel.row('server'), notes.y + 4);
+
+  await expect(panel.page.locator('.dragged')).toHaveCount(1);
+  await expect(panel.page.locator('.drop-before, .drop-after')).toHaveCount(0);
+  await panel.page.mouse.up();
+  await expect(panel.page.locator('.dragged')).toHaveCount(0);
+  expect(panel.messages('action')).toEqual([]);
+  expect(panel.messages('moveSpace')).toEqual([]);
+  expect(await panel.outline()).toEqual(before);
+});
+
+test('renumbers the rows of a space with several windows that moves', async ({ panel, page }) => {
+  const linux = machine('linux-box', 100, [
+    space('$1', 'plan', 1, [win('@1', 1, 'plan')]),
+    space('$2', 'shop', 2, [win('@2', 1, 'server'), win('@3', 2, 'logs')]),
+    space('$3', 'docs', 3, [win('@4', 1, 'docs')]),
+  ]);
+  await panel.open({ hosts: [linux], order: linux.sessions.map((s) => ['linux-box', s.name]) });
+  await expect.poll(() => panel.outline()).toEqual(['1 plan', '2 shop', '  2.1 server', '  2.2 logs', '3 docs']);
+
+  await page.locator('.spaces .session-head').filter({ hasText: 'shop' }).hover();
+  await page.getByRole('button', { name: 'Acciones de shop' }).click();
+  await page.getByRole('button', { name: /Bajar$/ }).click();
+
+  await expect.poll(() => panel.outline()).toEqual(['1 plan', '2 docs', '3 shop', '  3.1 server', '  3.2 logs']);
+});
+
 test('moves a space from its menu past one without a card', async ({ panel, page }) => {
   await panel.open(spaces());
 

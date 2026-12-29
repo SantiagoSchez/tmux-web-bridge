@@ -3,17 +3,18 @@
 
 import { test as base, type Locator, type Page, type WebSocketRoute } from '@playwright/test';
 import type { AgentId } from '../../shared/agents';
-import type { AgentLaunch, BoardTask, ClientMessage, HostInfo, PaneInfo, PaneState, SessionInfo, WindowInfo } from '../../shared/types';
+import type { AgentLaunch, BoardTask, ChangeProgress, ClientMessage, HostInfo, MachineStats, PaneInfo, PaneState, SessionInfo, WindowInfo } from '../../shared/types';
 import { hubServer, type TestServer } from './servers';
 
 export { expect } from '@playwright/test';
 
-/** The hosts of the list, the board's cards, the order of the spaces, by host id and space name, and the launches waiting. */
+/** The hosts of the list, the board's cards, the order of the spaces, by host id and space name, the launches waiting and the load of the machines. */
 export interface Fleet {
   hosts: HostInfo[];
   tasks?: BoardTask[];
   order: [host: string, space: string][];
   launches?: AgentLaunch[];
+  stats?: Record<string, MachineStats>;
 }
 
 interface PaneSpec {
@@ -22,10 +23,11 @@ interface PaneSpec {
   path?: string;
   worktree?: string;
   command?: string;
+  changes?: ChangeProgress[];
 }
 
 /** A window with one pane: `name` set by hand, so it is what a one-window space leads with. */
-export function win(id: string, index: number, name: string, { agent, state, path, worktree, command = agent ?? 'zsh' }: PaneSpec = {}): WindowInfo {
+export function win(id: string, index: number, name: string, { agent, state, path, worktree, changes, command = agent ?? 'zsh' }: PaneSpec = {}): WindowInfo {
   const pane: PaneInfo = {
     id: id.replace('@', '%'),
     index: 0,
@@ -43,6 +45,7 @@ export function win(id: string, index: number, name: string, { agent, state, pat
     dead: false,
     inMode: false,
     git: worktree ? { worktree } : undefined,
+    changes,
   };
   return { id, index, name, active: index === 1, icon: '⬢', state: state ?? null, agent, pinned: true, autoName: false, bell: false, activity: false, zoomed: false, panes: [pane] };
 }
@@ -119,12 +122,13 @@ export class Panel {
   }
 
   /** The hub's messages with the whole list, the board and the launches waiting. */
-  show({ hosts, tasks = [], order, launches = [] }: Fleet): void {
+  show({ hosts, tasks = [], order, launches = [], stats = {} }: Fleet): void {
     const send = (msg: unknown) => this.socket!.send(JSON.stringify(msg));
     send({ t: 'tree', hosts });
     send({ t: 'spaceOrder', spaces: order.map(([host, name]) => ({ host, name })) });
     send({ t: 'tasks', tasks, now: Date.now() });
     send({ t: 'agentLaunches', list: launches });
+    for (const [host, reading] of Object.entries(stats)) send({ t: 'machineStats', host, stats: reading });
   }
 
   /** The row of the list whose window is named `name`. */
@@ -147,6 +151,12 @@ export class Panel {
 
   /** Drags an element with the mouse to the height `y`, and lets go. */
   async drag(from: Locator, y: number): Promise<void> {
+    await this.lift(from, y);
+    await this.page.mouse.up();
+  }
+
+  /** Drags an element with the mouse to the height `y`, and holds it there. */
+  async lift(from: Locator, y: number): Promise<void> {
     const box = (await from.boundingBox())!;
     const x = box.x + 40;
     await this.page.mouse.move(x, box.y + box.height / 2);
@@ -155,7 +165,6 @@ export class Panel {
     await this.page.mouse.move(x, y, { steps: 6 });
     // The drop place follows the pointer once a frame.
     await this.page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-    await this.page.mouse.up();
   }
 
   /** The messages of one type the panel sent. */
