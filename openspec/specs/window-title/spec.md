@@ -179,7 +179,7 @@ The list, the window header and the grid SHALL show a generated title as they sh
 
 ### Requirement: The kit allows Claude to rename its window without asking
 
-Inside tmux, the kit's `PreToolUse` hook SHALL allow, with no permission prompt, a Bash call whose whole command is `tmux rename-window -t "$TMUX_PANE" '<title>'`: the title one argument in single quotes, of 1 to 100 characters, holding no single quote, `;`, backslash, `#` or control character. Every other command, a rename followed by more tmux commands included, SHALL go through Claude Code's permission rules as before. The kit SHALL write no permission rule into Claude Code's settings.
+Inside tmux, the kit's `PreToolUse` hook SHALL allow, with no prompt, a Bash call whose whole command is `tmux rename-window -t "$TMUX_PANE" '<title>'`: the title one argument in single quotes, of 1 to 100 characters, holding no single quote, `;`, backslash, `#` or control character. Every other command, a rename followed by others included, SHALL be left to Claude Code's permission rules, unless another kit rule decides it. The kit SHALL write no permission rule into Claude Code's settings.
 
 #### Scenario: The rename the instruction asks for
 
@@ -252,7 +252,7 @@ When the first turn of a new `agy` conversation ends and the window still waits 
 
 ### Requirement: The kit allows agy to rename its window without asking
 
-Inside tmux, the kit's `PreToolUse` hook of `agy` SHALL approve, with no permission prompt, exactly the rename command it allows Claude Code, and leave every other command to `agy`'s own permissions. The kit SHALL write no permission rule into `agy`'s settings.
+Inside tmux, the kit's `PreToolUse` hook of `agy` SHALL approve, with no permission prompt, exactly the rename command it allows Claude Code, and leave every other command to `agy`'s own permissions, unless the kit allows or refuses it for another reason. The kit SHALL write no permission rule into `agy`'s settings.
 
 #### Scenario: The rename the instruction asks for
 
@@ -296,7 +296,7 @@ On a machine with the kit, the first message of a new Copilot CLI session inside
 
 ### Requirement: The kit allows Copilot CLI to rename its window without asking
 
-Inside tmux, the kit's hook SHALL approve, with no permission prompt, exactly the rename command it allows Claude Code, and leave every other command to Copilot CLI's own permissions. The kit SHALL write no permission rule into Copilot CLI's settings.
+Inside tmux, the kit's hook SHALL approve, with no permission prompt, exactly the rename command it allows Claude Code, and leave every other command to Copilot CLI's own permissions, unless the kit allows or refuses it for another reason. The kit SHALL write no permission rule into Copilot CLI's settings.
 
 #### Scenario: The rename command
 
@@ -309,6 +309,12 @@ Inside tmux, the kit's hook SHALL approve, with no permission prompt, exactly th
 - **GIVEN** a Copilot CLI session in a tmux pane of a machine with the kit
 - **WHEN** it runs `tmux rename-window -t "$TMUX_PANE" 'Login' \; run-shell 'touch /tmp/x'`
 - **THEN** the hook does not approve it, and Copilot CLI asks the owner
+
+#### Scenario: A rename and an agent opened around twb
+
+- **GIVEN** Copilot CLI runs on a machine where the kit has its token for agents
+- **WHEN** it asks to run `tmux rename-window -t "$TMUX_PANE" 'tests' && tmux new-window claude`
+- **THEN** the hook does not approve it as a rename, and refuses it as an agent opened around twb
 
 ### Requirement: A window's or a space's name is kept as given
 

@@ -125,7 +125,7 @@ Inside a section, on a phone and on a computer, each setting SHALL show as a rou
 
 ### Requirement: Each row shows its icon and a short value
 
-Each section's row SHALL show an icon and the section's name. «Apariencia» SHALL show the theme at its right («Oscuro», «Claro» or «Sistema»), «Máquinas» how many machines the hub has, «OpenSpec» and «Dictado» «Activado» or «Desactivado», and «Acerca de twb» the hub's version, or «Nueva: <version>» while the update check is on and has found a newer release. The other rows SHALL show no value.
+Each section's row SHALL show an icon and the section's name. «Apariencia» SHALL show the theme at its right («Oscuro», «Claro» or «Sistema»), «Máquinas» how many machines the hub has, «Mensajes entre agentes» how many permissions its page lists or «Ninguna», «OpenSpec» and «Dictado» «Activado» or «Desactivado», and «Acerca de twb» the hub's version, or «Nueva: <version>» while the update check is on and has found a newer release. The other rows SHALL show no value.
 
 #### Scenario: The values of the rows
 
@@ -144,6 +144,12 @@ Each section's row SHALL show an icon and the section's name. «Apariencia» SHA
 - **GIVEN** the hub on version 1.42.2, whose check found release 1.43.0 before the owner turned «Buscar actualizaciones» off
 - **WHEN** the owner opens «Ajustes»
 - **THEN** «Acerca de twb» shows «1.42.2»
+
+#### Scenario: The permissions between agents
+
+- **GIVEN** two spaces allowed to message each other and one orchestrator with the team permission
+- **WHEN** the owner opens «Ajustes»
+- **THEN** «Mensajes entre agentes» shows «2»
 
 ### Requirement: A section opens as a page of its own on the phone
 
