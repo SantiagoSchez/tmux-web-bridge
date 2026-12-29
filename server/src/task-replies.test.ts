@@ -175,6 +175,8 @@ before(async () => {
       window: { session: name, space: name, window, windowName: name, pane: id, serverPid: pane.restarted ? serverPid + 1 : serverPid },
       windowSeen: true,
       warnings: [],
+      // As the hub left it when its mark had outlived what was asked: it asks again under the same one.
+      ...(name === 'changed' ? { unasked: [id] } : {}),
     });
   }
   for (const name of Object.keys(PANES) as Name[]) await until(() => /auto mode on|esc to cancel/.test(screen(name)), `${name} never drew its screen`);
@@ -220,6 +222,8 @@ const press = (name: Name, key: string) => tmux('send-keys', '-t', paneIds[name]
 const toSession = (to: 'answer' | 'message', name: string, pane: string, body: object) => request(`/api/tasks/${sessions[name]}/${to}`, { pane, ...body });
 const read = async () => (await request('/api/tasks/questions')).body as TaskQuestionsResponse;
 const questions = async () => (await read()).questions;
+/** The panes (paneKey) whose mark asks nothing any more, as the board's tasks say. */
+const unasked = async () => ((await request('/api/tasks')).body as BoardTask[]).flatMap((t) => (t.unasked ?? []).map((pane) => paneKey(t.id, pane)));
 /** The question the card of a task shows. */
 async function question(name: Name): Promise<TaskQuestion> {
   const found = (await questions())[key(name)];
@@ -391,7 +395,7 @@ test('an answer with a body of another shape, for no task or for one in Done is 
     assert.deepEqual(await answer('changed', body), { status: 400, body: { error: 'petición inválida' } }, JSON.stringify(body));
   assert.deepEqual(await answer('changed', { fingerprint: 'x', text: 'a'.repeat(10_001) }), { status: 400, body: { error: 'El texto no puede pasar de 10.000 caracteres' } });
   assert.deepEqual(await answer('nada', { fingerprint: 'x', options: ['1'] }), { status: 404, body: { error: 'Esa tarea ya no está en el tablero' } });
-  assert.deepEqual(await answer('done', { fingerprint: 'x', options: ['1'] }), { status: 409, body: { error: 'La tarea no está en Doing' } });
+  assert.deepEqual(await answer('done', { fingerprint: 'x', options: ['1'] }), { status: 409, body: { error: 'La tarea no está en marcha' } });
   assert.deepEqual(typed(), []);
 });
 
@@ -433,8 +437,8 @@ test('an agent beside the one that asks whose mark asks nothing is told apart by
   const found = await settled(asideKey('mixed'));
   assert.equal(found.questions[key('mixed')]?.pane, paneIds.mixed);
   assert.equal(found.questions[asideKey('mixed')], null);
-  assert.ok(found.answered.includes(asideKey('mixed')));
-  assert.ok(!found.answered.includes(key('mixed')));
+  assert.ok((await unasked()).includes(asideKey('mixed')));
+  assert.ok(!(await unasked()).includes(key('mixed')));
 });
 
 test('a pane of another window, with no agent or that is not the launched task\'s is refused, and nothing is typed', { skip }, async () => {
@@ -455,10 +459,14 @@ test('a pane of another window, with no agent or that is not the launched task\'
   assert.deepEqual(typed(), []);
 });
 
-test('the kit\'s command run in a session\'s pane changes nothing', { skip }, async () => {
+test('the task-done notice an older kit still sends changes nothing, and a malformed one is refused', { skip }, async () => {
   const before = (await request('/api/tasks')).body;
   const kit = { authorization: `Bearer ${NOTIFY_TOKEN}` };
-  assert.deepEqual(await request('/api/notify', { host: 'linux-box', pane: paneIds.own, state: 'task-done' }, kit), { status: 200, body: { done: false } });
+  const notice = (body: object) => request('/api/notify', { state: 'task-done', ...body }, kit);
+  // The pane of a launched task in Doing, and the one of a session.
+  for (const pane of [paneIds.idle, paneIds.own]) assert.deepEqual(await notice({ host: 'linux-box', pane }), { status: 200, body: { done: false } }, pane);
+  const refused = { status: 400, body: { error: 'faltan host o pane' } };
+  for (const bad of [{ pane: paneIds.idle }, { host: 'linux-box' }, { host: 'linux-box', pane: '1' }]) assert.deepEqual(await notice(bad), refused, JSON.stringify(bad));
   assert.deepEqual((await request('/api/tasks')).body, before);
 });
 
@@ -501,7 +509,7 @@ test('a text is not typed over a draft, in copy mode, on a question, out of Doin
   await refused('draft', { text: 'hola' }, 409, 'Hay algo escrito en su cuadro de texto');
   await refused('copying', { text: 'hola' }, 409, 'La ventana está en modo copia: no puede recibirlo ahora');
   await refused('changed', { text: 'hola' }, 409, 'Su agente está preguntando: contesta primero');
-  await refused('done', { text: 'hola' }, 409, 'La tarea no está en Doing');
+  await refused('done', { text: 'hola' }, 409, 'La tarea no está en marcha');
   await refused('nada', { text: 'hola' }, 404, 'Esa tarea ya no está en el tablero');
   await refused('idle', { text: 'a'.repeat(10_001) }, 400, 'El texto no puede pasar de 10.000 caracteres');
   await refused('idle', { text: '  \n ' }, 400, 'petición inválida');
@@ -522,11 +530,25 @@ async function settled(of: string): Promise<TaskQuestionsResponse> {
   assert.fail(`${of} was never read`);
 }
 
+test('a read of the questions tells the board which agents ask nothing any more and which do again, and their cards change column', { skip }, async () => {
+  const columns = async () => Object.fromEntries(((await request('/api/tasks')).body as BoardTask[]).map((t) => [t.id, t.moved?.column]));
+  await settled(key('refused'));
+  let found = await columns();
+  for (let i = 0; i < 50 && (found.refused !== 'working' || found.changed !== 'needsOwner'); i++) {
+    await new Promise((r) => setTimeout(r, 100));
+    found = await columns();
+  }
+  assert.equal(found.refused, 'working');
+  assert.equal(found.changed, 'needsOwner');
+});
+
 test('after a refused permission the pane, still marked, takes a text, and its task is named apart', { skip }, async () => {
-  const { questions, answered } = await settled(key('refused'));
+  const { questions } = await settled(key('refused'));
   // `mixed` has one too, beside its question.
-  assert.deepEqual(answered.filter((of) => of !== asideKey('mixed')), [key('refused')]);
+  assert.deepEqual((await unasked()).filter((of) => of !== asideKey('mixed')), [key('refused')]);
   assert.equal(questions[key('refused')], null);
+  // Which panes ask nothing travels with the tasks alone.
+  assert.deepEqual(Object.keys(await read()), ['questions']);
   // Past the time a reading is kept: the two devices that ask now share one.
   await new Promise((r) => setTimeout(r, 1600));
   writeFileSync(calls, '');
@@ -545,11 +567,11 @@ test('a pane just marked as asking takes no text yet: its menu may not be drawn'
   assert.deepEqual(await message('marked', { text: 'hola' }), { status: 409, body: { error: ASKING } });
   const before = await read();
   assert.ok(!(key('marked') in before.questions), 'not read yet');
-  assert.ok(!before.answered.includes(key('marked')));
+  assert.ok(!(await unasked()).includes(key('marked')));
   assert.deepEqual(typed(), []);
   const after = await settled(key('marked'));
   assert.equal(after.questions[key('marked')], null);
-  assert.ok(after.answered.includes(key('marked')));
+  assert.ok((await unasked()).includes(key('marked')));
 });
 
 test('Copilot CLI is given no text that starts with «!», which it would run', { skip }, async () => {

@@ -16,13 +16,10 @@ The panel SHALL answer these shortcuts, before the terminal sees the key, with t
 | Fold the list | ⌘B | Ctrl+Shift+B |
 | Fold the scratchpads | ⌘. | Ctrl+Shift+. |
 | Quick note | ⌃⌥N | Ctrl+Alt+N |
-| «Tareas» board | ⌃⌥T | Ctrl+Shift+L |
+| «Agentes» board | ⌃⌥T | Ctrl+Shift+L |
 | Next tab of the window | Ctrl+Tab | Ctrl+Tab |
 | Previous tab of the window | Ctrl+Shift+Tab | Ctrl+Shift+Tab |
 | Dictation | Ctrl+Shift+Space | Ctrl+Shift+Space |
-
-The «Tareas» board shortcut SHALL open the board, or close it when it is open, closing the search first when it is open. It SHALL do nothing while a dialog, a sheet, or the explorer or a task form over the board is open, so nothing typed in them is lost. The tab shortcuts SHALL move between the open window's tabs as `window-tabs` says; a browser that keeps Ctrl+Tab for its own tabs never hands it to the panel, so there the owner sets another combination.
-
 #### Scenario: Search outside the Mac
 
 - **GIVEN** the panel on a Linux computer with the default shortcuts
@@ -45,11 +42,11 @@ The «Tareas» board shortcut SHALL open the board, or close it when it is open,
 
 - **GIVEN** the panel on a Linux computer with the default shortcuts, a window open and the terminal with the focus
 - **WHEN** the owner presses Ctrl+Shift+L
-- **THEN** the «Tareas» board opens, and nothing is typed into the terminal
+- **THEN** the «Agentes» board opens, and nothing is typed into the terminal
 
 #### Scenario: The board shortcut closes the board
 
-- **GIVEN** the «Tareas» board open on a Mac, opened from a window with the default shortcuts
+- **GIVEN** the «Agentes» board open on a Mac, opened from a window with the default shortcuts
 - **WHEN** the owner presses ⌃⌥T
 - **THEN** the board closes and the panel shows that window again
 
@@ -57,11 +54,11 @@ The «Tareas» board shortcut SHALL open the board, or close it when it is open,
 
 - **GIVEN** the search open on a Mac with the default shortcuts
 - **WHEN** the owner presses ⌃⌥T
-- **THEN** the search closes and the «Tareas» board opens
+- **THEN** the search closes and the «Agentes» board opens
 
 #### Scenario: The board shortcut with a task form open
 
-- **GIVEN** the «Tareas» board on a Mac with the default shortcuts, and a task form open over it with a prompt being written
+- **GIVEN** the «Agentes» board on a Mac with the default shortcuts, and a task form open over it with a prompt being written
 - **WHEN** the owner presses ⌃⌥T
 - **THEN** nothing happens: the form stays open with its prompt, over the board
 
@@ -95,7 +92,7 @@ The families Ctrl+1…9 (window N of the space), Ctrl+Shift+1…9 (space N) and 
 
 ### Requirement: The «Atajos» settings section
 
-The settings SHALL have an «Atajos» section that lists every shortcut of the panel with its current combination, as the device's keyboard names it. Search, fold the list, fold the scratchpads, quick note, the «Tareas» board, the next and the previous tab of the window, and dictation SHALL each change by pressing «Cambiar» and then the new combination, and «Restablecer» SHALL bring back its default. The dictation section SHALL name the dictation shortcut and lead to «Atajos».
+The settings SHALL have an «Atajos» section that lists every shortcut of the panel with its current combination, as the device's keyboard names it. Search, fold the list, fold the scratchpads, quick note, the «Agentes» board, the next and the previous tab of the window, and dictation SHALL each change by pressing «Cambiar» and then the new combination, and «Restablecer» SHALL bring back its default. The dictation section SHALL name the dictation shortcut and lead to «Atajos».
 
 #### Scenario: Changing a shortcut
 
@@ -118,7 +115,7 @@ The settings SHALL have an «Atajos» section that lists every shortcut of the p
 #### Scenario: Changing the board shortcut
 
 - **GIVEN** the «Atajos» section open on a Linux computer
-- **WHEN** the owner presses «Cambiar» next to the «Tareas» board and then Ctrl+Alt+Y
+- **WHEN** the owner presses «Cambiar» next to the «Agentes» board and then Ctrl+Alt+Y
 - **THEN** the row shows Ctrl+Alt+Y, and from then on Ctrl+Alt+Y opens the board and Ctrl+Shift+L does nothing
 
 #### Scenario: Changing the next tab shortcut
@@ -145,7 +142,7 @@ While the «Atajos» section waits for a new combination, no shortcut SHALL act,
 
 ### Requirement: Where each shortcut is kept
 
-The search, fold, quick note, «Tareas» board, next tab and previous tab shortcuts SHALL be kept on each device, so one computer can use different keys from another; a device that never changed them SHALL use the defaults of its kind (Mac or not). The dictation shortcut SHALL be kept by the hub and SHALL be the same on every device, as before this capability.
+The search, fold, quick note, «Agentes» board, next tab and previous tab shortcuts SHALL be kept on each device, so one computer can use different keys from another; a device that never changed them SHALL use the defaults of its kind (Mac or not). The dictation shortcut SHALL be kept by the hub and SHALL be the same on every device, as before this capability.
 
 #### Scenario: Per device
 
@@ -198,3 +195,23 @@ A new combination SHALL be refused, with the reason shown and the previous one k
 - **GIVEN** a Mac with fold the list changed to ⌘J and the quick note changed to ⌘B
 - **WHEN** the owner presses «Restablecer» on fold the list
 - **THEN** it is refused because ⌘B is the quick note's, and fold the list keeps ⌘J
+
+### Requirement: The board's shortcut opens and closes the board
+
+The «Agentes» board shortcut SHALL open the board, or close it when it is open, closing the search first when it is open. It SHALL do nothing while a dialog, a sheet, or the explorer or a task form over the board is open, so nothing typed in them is lost.
+
+#### Scenario: The shortcut with the explorer open
+
+- **GIVEN** the «Agentes» board with the explorer of boards and repositories open over it
+- **WHEN** the owner presses the board's shortcut
+- **THEN** nothing happens: the explorer stays open, over the board
+
+### Requirement: The tab shortcuts move between the open window's tabs
+
+The tab shortcuts SHALL move between the open window's tabs as `window-tabs` says. In a browser that keeps Ctrl+Tab for its own tabs, which never hands it to the panel, they SHALL work with another combination the owner sets.
+
+#### Scenario: A browser that keeps Ctrl+Tab
+
+- **GIVEN** the panel in a tab of a browser that keeps Ctrl+Tab, and the owner set another combination for «next tab»
+- **WHEN** the owner presses that combination
+- **THEN** the next tab of the open window shows

@@ -58,7 +58,24 @@ interface FakeOpts {
   down?: boolean;
   /** The issue 42 is already closed. */
   closed?: boolean;
+  /** The pull requests of acme/shop, as the API lists them. */
+  pulls?: { number: number; head: { ref: string }; state: string; merged_at: string | null; closed_at: string | null }[];
+  /** What listing or reading a pull request answers instead. */
+  pullsRefused?: { status: number; message: string };
+  /** The list comes whole whatever `head` says, as GitHub does with a `head` it cannot read. */
+  ignoresHead?: boolean;
 }
+
+/** A pull request as GitHub's API gives it: open, merged or closed without merging. */
+const apiPull = (number: number, ref: string, end: { merged?: string; closed?: string } = {}) => ({
+  number,
+  head: { ref },
+  state: end.merged || end.closed ? 'closed' : 'open',
+  merged_at: end.merged ?? null,
+  closed_at: end.merged ?? end.closed ?? null,
+});
+
+const NO_PERMISSION = { status: 403, message: 'Resource not accessible by personal access token' };
 
 /** A GitHub REST API that knows the issue 42 and the pull request 43 of acme/shop; it notes every call with its body. */
 function fakeGitHub(calls: string[], opts: FakeOpts = {}): typeof fetch {
@@ -66,7 +83,7 @@ function fakeGitHub(calls: string[], opts: FakeOpts = {}): typeof fetch {
     if (opts.down) throw new TypeError('fetch failed');
     const url = new URL(String(input));
     const method = init?.method ?? 'GET';
-    calls.push(`${method} ${url.pathname}${init?.body ? ` ${String(init.body)}` : ''}`);
+    calls.push(`${method} ${url.pathname}${url.search}${init?.body ? ` ${String(init.body)}` : ''}`);
     assert.ok(init?.signal, 'every call carries a timeout signal');
     const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status });
     const headers = (init?.headers ?? {}) as Record<string, string>;
@@ -86,6 +103,17 @@ function fakeGitHub(calls: string[], opts: FakeOpts = {}): typeof fetch {
         { ...issue, number: 43, title: 'Arreglo del login', html_url: 'https://github.com/acme/shop/pull/43', pull_request: { url: 'x' }, body: null, updated_at: '2026-12-03T09:00:00Z', assignees: [] },
         { ...issue, number: 7, title: 'Precios', html_url: 'https://github.com/acme/shop/issues/7', labels: [], body: null, updated_at: '2026-12-01T09:00:00Z' },
       ]);
+    }
+    const pull = /^\/repos\/acme\/shop\/pulls(?:\/(\d+))?$/.exec(url.pathname);
+    if (pull && method === 'GET') {
+      if (opts.pullsRefused) return json({ message: opts.pullsRefused.message }, opts.pullsRefused.status);
+      const all = opts.pulls ?? [];
+      if (pull[1]) {
+        const one = all.find((p) => p.number === Number(pull[1]));
+        return one ? json(one) : json({ message: 'Not Found' }, 404);
+      }
+      const head = q.get('head');
+      return json(all.filter((p) => q.get('state') === 'all' && (opts.ignoresHead || head === `acme:${p.head.ref}`)));
     }
     if (opts.readOnly && method === 'PATCH') return json({ message: 'Resource not accessible by personal access token' }, 403);
     if (url.pathname === '/repos/acme/shop/issues/42' && method === 'PATCH') return json({ ...issue, ...(JSON.parse(String(init?.body)) as object) });
@@ -390,5 +418,98 @@ test(
     calls.length = 0;
     await assert.rejects(g.detail('acme/../admin', 1), /No se reconoce el issue/);
     assert.deepEqual(calls, []);
+  }),
+);
+
+// ---------------------------------------------------------------- the pull requests of a branch
+
+const BRANCH = 'feature/214-a&b#c';
+const PULLS = [apiPull(231, BRANCH), apiPull(90, BRANCH, { merged: '2026-12-02T10:00:00Z' }), apiPull(12, BRANCH, { closed: '2026-11-30T09:00:00Z' }), apiPull(7, 'master')];
+
+test(
+  'the pull requests of a branch come with their state and when they ended, the owner and the branch encoded in the address (pins the request)',
+  withDir(async (dir) => {
+    const calls: string[] = [];
+    const g = new GitHubService(dir, fakeGitHub(calls, { pulls: PULLS }));
+    await g.set(TOKEN);
+    calls.length = 0;
+    assert.deepEqual(await g.pulls('acme/shop', BRANCH), [
+      { number: 231, state: 'open' },
+      { number: 90, state: 'merged', endedAt: Date.parse('2026-12-02T10:00:00Z') },
+      { number: 12, state: 'closed', endedAt: Date.parse('2026-11-30T09:00:00Z') },
+    ]);
+    assert.deepEqual(calls, ['GET /repos/acme/shop/pulls?head=acme:feature%2F214-a%26b%23c&state=all&sort=updated&direction=desc&per_page=100']);
+    assert.deepEqual(await g.pull('acme/shop', 90), { number: 90, state: 'merged', endedAt: Date.parse('2026-12-02T10:00:00Z') });
+  }),
+);
+
+test(
+  'a list that did not keep to the branch gives only the pull requests of that branch',
+  withDir(async (dir) => {
+    const g = new GitHubService(dir, fakeGitHub([], { pulls: PULLS, ignoresHead: true }));
+    await g.set(TOKEN);
+    assert.deepEqual((await g.pulls('acme/shop', BRANCH)).map((p) => p.number), [231, 90, 12]);
+  }),
+);
+
+test(
+  'a repository that cannot be a GitHub one has no pull requests to ask for',
+  withDir(async (dir) => {
+    const calls: string[] = [];
+    const g = new GitHubService(dir, fakeGitHub(calls));
+    await g.set(TOKEN);
+    calls.length = 0;
+    for (const repo of ['acme/..', 'acme', 'acme/shop/x']) await assert.rejects(g.pulls(repo, 'main'), /No se reconoce el repositorio/, repo);
+    await assert.rejects(g.pull('acme/shop', 0), /No se reconoce/);
+    assert.deepEqual(calls, []);
+  }),
+);
+
+test(
+  'a token that may not read the pull requests is said with the repository, until GitHub answers for it',
+  withDir(async (dir) => {
+    const opts: FakeOpts = { pulls: PULLS, pullsRefused: NO_PERMISSION };
+    const g = new GitHubService(dir, fakeGitHub([], opts));
+    await g.set(TOKEN);
+    await assert.rejects(g.pulls('acme/shop', BRANCH), /Resource not accessible/);
+    assert.deepEqual(await g.info(), { configured: true, user: 'octocat', pullsDenied: ['acme/shop'] });
+    assert.deepEqual(await g.info(true), { configured: true, user: 'octocat', pullsDenied: ['acme/shop'] });
+    delete opts.pullsRefused;
+    // The same repository in other case.
+    await g.pull('Acme/Shop', 231).catch(() => {});
+    await g.pulls('acme/shop', BRANCH);
+    assert.deepEqual(await g.info(), { configured: true, user: 'octocat' });
+  }),
+);
+
+test(
+  'another 403, such as the limit of requests, a 404 and a network that fails are no missing permission',
+  withDir(async (dir) => {
+    for (const refused of [{ status: 403, message: 'API rate limit exceeded for user ID 1.' }, { status: 404, message: 'Not Found' }, { status: 500, message: 'Resource not accessible' }]) {
+      const g = new GitHubService(dir, fakeGitHub([], { pullsRefused: refused }));
+      await g.set(TOKEN);
+      await assert.rejects(g.pulls('acme/shop', BRANCH));
+      assert.deepEqual(await g.info(), { configured: true, user: 'octocat' }, refused.message);
+    }
+    const opts: FakeOpts = {};
+    const g = new GitHubService(dir, fakeGitHub([], opts));
+    await g.set(TOKEN);
+    opts.down = true;
+    await assert.rejects(g.pull('acme/shop', 231), /No se pudo conectar/);
+    assert.deepEqual(await g.info(), { configured: true, user: 'octocat' });
+  }),
+);
+
+test(
+  'a new token, or none, forgets the repositories that refused the one before',
+  withDir(async (dir) => {
+    const g = new GitHubService(dir, fakeGitHub([], { pullsRefused: NO_PERMISSION }));
+    await g.set(TOKEN);
+    await assert.rejects(g.pulls('acme/shop', BRANCH));
+    assert.deepEqual(await g.set(TOKEN), { configured: true, user: 'octocat' });
+    assert.deepEqual(await g.info(), { configured: true, user: 'octocat' });
+    await assert.rejects(g.pulls('acme/shop', BRANCH));
+    g.forget();
+    assert.deepEqual(await g.info(), { configured: false });
   }),
 );

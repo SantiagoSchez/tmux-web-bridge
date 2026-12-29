@@ -6,6 +6,7 @@ import { answerPages, answerQuestion, asksNothing, fingerprintOf, PaneLocks, Que
 import { BoardError } from './board.js';
 import { locate, readList, shownPages } from './question-pages.js';
 import type { TmuxExec } from './exec.js';
+import { autoContinuing, countingDown } from './fixtures/countdown.js';
 import { lowPane } from './fixtures/low-pane.js';
 import { capture, plainScreen } from './fixtures/screen.js';
 import { TallWindows } from './tall-window.js';
@@ -74,7 +75,7 @@ function fakeTmux(start: string, steps: Steps = [], published = '') {
 async function seen(screen: string, pane: PaneInfo): Promise<string> {
   const asked = await readQuestion(fakeTmux(screen).exec, pane);
   assert.ok(asked, 'the screen shows no question');
-  return fingerprintOf(asked.prompt);
+  return fingerprintOf(asked);
 }
 
 /** Answers the question of `screen` and gives back what reached the pane, or why it was refused. */
@@ -381,7 +382,7 @@ test('Copilot CLI: a note in «No» does not stop another option, though it goes
   assert.deepEqual(await answer(ASKING, COPILOT_NOTE, [['keys Up', left]], { options: ['1'] }), { log: ['keys Up', 'keys 1'], refused: null });
   // The same menu whether the note is in sight or not, with its «No» named as such.
   const [written, empty] = await Promise.all([COPILOT_NOTE, left].map((screen) => readQuestion(fakeTmux(screen).exec, ASKING)));
-  assert.equal(fingerprintOf(written!.prompt), fingerprintOf(empty!.prompt));
+  assert.equal(fingerprintOf(written!), fingerprintOf(empty!));
   assert.equal(written!.prompt.choices[2]!.label, 'No, and tell Copilot what to do differently (Esc to stop)');
 });
 
@@ -568,7 +569,7 @@ test('an option that goes on in more rows is read whole, and the hash of its men
     const drawn = (await readQuestion(fakeTmux(plain(name, agent as 'copilot' | undefined)).exec, pane))!;
     assert.match(taskQuestion(drawn, pane).options[1]!.label, label);
     const styled = agent ? capture(name, agent) : capture(name);
-    assert.deepEqual(await answer(pane, styled, [], { options: ['2'], fingerprint: fingerprintOf(drawn.prompt) }), { log: ['keys 2'], refused: null });
+    assert.deepEqual(await answer(pane, styled, [], { options: ['2'], fingerprint: fingerprintOf(drawn) }), { log: ['keys 2'], refused: null });
   }
 });
 
@@ -656,7 +657,7 @@ test('whether a marked pane asks nothing is looked at once for the devices that 
   assert.equal(looks, 6);
   // A screen that cannot be read says nothing about it.
   const down = { run: async () => Promise.reject(new Error('ssh: no route to host')) } as unknown as TmuxExec;
-  assert.equal(await reader.asksNothing('linux-box', down, pane), false);
+  assert.equal(await reader.asksNothing('linux-box', down, pane), undefined);
 });
 
 test("the board shows a question's options whole, as their styles tell them from their descriptions", async () => {
@@ -791,6 +792,84 @@ for (const [moves, first, later] of [
     assert.deepEqual(pane.resizes, ['200', '15']);
   });
 }
+
+// Claude Code counts down the time left of some permissions, drawn again each second: it is no part
+// of what is asked.
+
+const ASKING_CLAUDE = paneOf('claude', 'attention');
+/** The captured permission to run a command, with that time left. */
+const counting = (time: string, width?: number) => countingDown(capture('2.1.357-permission-first'), time, width);
+
+test('the time a permission counts down makes it no other one, however its sentence wraps', async () => {
+  const fingerprint = await seen(counting('0:46'), ASKING_CLAUDE);
+  for (const time of ['0:45', '0:09', '9:59', '10:00', '12:05', '1:02:03', '46s', '1m 5s']) {
+    for (let width = 30; width <= 120; width++) assert.equal(await seen(counting(time, width), ASKING_CLAUDE), fingerprint, `${time} at ${width} columns`);
+  }
+});
+
+test('a permission that counts down is still another one when anything but that time differs', async () => {
+  const first = counting('0:46');
+  const running = (command: string) => changed(first, 'touch /tmp/my-app/uno.txt\n\x1b[38', `${command}\n\x1b[38`);
+  const lookalike = (time: string, rest = 'to avoid holding up an unattended session') =>
+    running(`echo 'Claude Code will automatically block this request in ${time}, ${rest}'`);
+  const pairs: [string, string, string][] = [
+    ['command', running('sleep 5s'), running('sleep 9s')],
+    ['folder', first, changed(first, '/tmp/my-app \x1b', '/tmp/other \x1b')],
+    ['warning', first, changed(first, 'Crear uno.txt con touch', 'Borrar uno.txt')],
+    ['option', first, changed(first, 'switch to auto mode', 'switch to plan mode')],
+    ['time written in the box', changed(first, 'Crear uno.txt con touch', 'Caduca en 0:46'), changed(first, 'Crear uno.txt con touch', 'Caduca en 0:45')],
+    ['lookalike sentence in the command, over the real one', lookalike('5s'), lookalike('9s')],
+    ['other words after a lookalike', lookalike('5s'), lookalike('5s', 'to avoid nothing')],
+    ['no time where the time goes', counting('a while'), counting('a day')],
+  ];
+  for (const [what, one, other] of pairs) assert.notEqual(await seen(one, ASKING_CLAUDE), await seen(other, ASKING_CLAUDE), what);
+});
+
+test('the card of a permission that counts down says the time left it read', async () => {
+  const asked = await readQuestion(fakeTmux(counting('0:46')).exec, ASKING_CLAUDE);
+  assert.match(taskQuestion(asked!, ASKING_CLAUDE).text, /⚠ Claude Code will automatically block this request in 0:46, to avoid holding up an unattended session\n\nDo you want to proceed\?$/);
+});
+
+test('an answer is typed after the time of its permission went by, and not into another permission', async () => {
+  const fingerprint = await seen(counting('1:00'), ASKING_CLAUDE);
+  // The shorter time wraps the sentence elsewhere.
+  for (const later of [counting('0:40'), counting('0:40', 61)]) {
+    assert.deepEqual(await answer(ASKING_CLAUDE, later, [], { options: ['1'], fingerprint }), { log: ['keys 1'], refused: null });
+  }
+  const another = countingDown(capture('2.1.357-permission-second'), '0:40');
+  assert.deepEqual(await answer(ASKING_CLAUDE, another, [], { options: ['1'], fingerprint }), { log: [], refused: GONE });
+});
+
+test('a permission that counts down in a low pane makes its window tall once, and the card says the time left now', async () => {
+  const [low, tall] = [counting('0:46'), `${counting('0:46')}\n`];
+  const { pane, at } = lowReading(low, tall);
+  const left = async (now: number) => /in (\S+), to avoid/.exec((await at(now, 100, ASKING_CLAUDE))!.text)?.[1];
+  assert.equal(await left(0), '0:46');
+  await settled();
+  for (const [now, time] of [[2000, '0:44'], [4000, '0:42'], [6000, '0:06']] as const) {
+    pane.low = counting(time);
+    pane.written = now;
+    assert.equal(await left(now), time);
+  }
+  assert.deepEqual(pane.resizes, ['200', '15']);
+});
+
+test('a permission that counts down, from a screen not seen to be drawn again, has come out the same after three readings', async () => {
+  const { pane, madeTall } = lowReading(counting('0:59'), counting('0:59'));
+  const ticking = (now: number) => {
+    pane.low = pane.tall = counting(`0:${59 - now / 1000}`.replace(/:(\d)$/, ':0$1'));
+  };
+  assert.deepEqual(await madeTall(polls(0, 20_000), ticking), [0, 2000, 6000]);
+});
+
+test('a question in a low pane that counts to going on by itself makes its window tall once', async () => {
+  const { pane, madeTall } = lowReading(autoContinuing(CUT, 39), autoContinuing(WHOLE, 39));
+  const ticking = (now: number) => {
+    [pane.low, pane.tall] = [autoContinuing(CUT, 39 - now / 1000), autoContinuing(WHOLE, 39 - now / 1000)];
+    pane.written = now;
+  };
+  assert.deepEqual(await madeTall(polls(0, 20_000), ticking), [0]);
+});
 
 test('two permissions that differ only in a time written in what they ask are not taken for one', async () => {
   const asking = (time: string) => capture('2.1.357-permission-first').replace('Crear uno.txt con touch', `Esperar · ${time}`);

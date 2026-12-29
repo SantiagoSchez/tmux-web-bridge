@@ -28,8 +28,8 @@
     },
     {
       "UUID": "dev.twb.status.tasks",
-      "Name": "Tareas",
-      "Tooltip": "Las tareas de Inbox y de Doing del tablero «Tareas». Pulsa para abrir el tablero.",
+      "Name": "Agentes",
+      "Tooltip": "Las tareas en cola y en marcha del tablero «Agentes». Pulsa para abrir el tablero.",
       "Icon": "imgs/action-tasks",
       "PropertyInspectorPath": "ui/tasks.html",
       "Controllers": ["Keypad"],

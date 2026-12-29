@@ -209,7 +209,7 @@ export function OpenSpecChanges({ tabKey, tab, focus, at }: { tabKey: string; ta
   useEffect(() => {
     if (!picking || !shown) return;
     // Only with nothing over the tab, as the explorer's preview: an open drop-down's list, a sheet,
-    // a dialog, the search or the «Tareas» board take Escape first.
+    // a dialog, the search or the «Agentes» board take Escape first.
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || dropdownOpen() || dialog.value || sheet.value || paletteOpen.value || taskLayer.value || taskDetail.value) return;
       if (root.current?.closest('[inert]') || document.querySelector('.sheet-backdrop')) return;

@@ -1,7 +1,7 @@
 # task-agent-reply Specification
 
 ## Purpose
-How the owner answers the agent of a task, and writes to it, from the «Tareas» board without opening its window: what the board offers for each kind of question, what the hub types into the agent's pane and when it types nothing.
+How the owner answers the agent of a task, and writes to it, from the «Agentes» board without opening its window: what the board offers for each kind of question, what the hub types into the agent's pane and when it types nothing.
 
 ## Requirements
 
@@ -120,7 +120,7 @@ When the agent's question has a field for the owner's own words, the card and th
 
 ### Requirement: An answer goes only to the question it was given to
 
-Right before typing, the hub SHALL read the pane again and type nothing unless it shows the same question, with the same options, that the owner saw. While it types a free answer it SHALL check the screen at each step, and SHALL never press the key that submits unless the field of that question shows the text, or what the agent shows of a long one: its end, or its number of lines. An answer it does not give SHALL be refused with a message, and what the owner wrote SHALL stay.
+Right before typing, the hub SHALL read the pane again and type nothing unless it shows the same question, with the same options, that the owner saw. The time left that a question counts down SHALL NOT make it another one. The hub SHALL submit a free answer only while the field of that question shows the text, or what the agent shows of a long one: its end, or its number of lines. An answer it does not give SHALL be refused with a message, and what the owner wrote SHALL stay.
 
 #### Scenario: The question changed
 
@@ -151,6 +151,18 @@ Right before typing, the hub SHALL read the pane again and type nothing unless i
 - **GIVEN** a free answer whose field does not show on the screen after the hub asks for it
 - **WHEN** a few seconds pass
 - **THEN** the hub types no text, submits nothing, and the panel says that the answer could not be given and offers the window
+
+#### Scenario: A permission that counts down
+
+- **GIVEN** the card of a Claude Code permission that says «Claude Code will automatically block this request in 0:46, to avoid holding up an unattended session»
+- **WHEN** the owner presses «Yes» 20 seconds after the card read it, with the permission still on screen
+- **THEN** the agent receives the answer
+
+#### Scenario: Another permission while it counts down
+
+- **GIVEN** that same card, and another permission now on screen, with another command and a time left of its own
+- **WHEN** the owner presses «Yes»
+- **THEN** nothing is typed, and the panel says that the question is no longer there
 
 ### Requirement: Only one thing is typed to an agent at a time
 

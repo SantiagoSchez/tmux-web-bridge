@@ -2,7 +2,7 @@
 
 ## Why
 
-Copilot CLI can ask several questions at once in a form. When only one of them is answered, its model gets the answer without its question: `User responded: 3`, where two answers read `User responded: base=PostgreSQL, copias=3`. The screen of Copilot CLI does show «Copias: 3», so nobody sees that the model has to guess. It happens both from the card of «Tareas» and in the window itself, with Copilot CLI 1.0.129 (Issue [#265](https://github.com/SantiagoSchez/tmux-web-bridge/issues/265)).
+Copilot CLI can ask several questions at once in a form. When only one of them is answered, its model gets the answer without its question: `User responded: 3`, where two answers read `User responded: base=PostgreSQL, copias=3`. The screen of Copilot CLI does show «Copias: 3», so nobody sees that the model has to guess. It happens both from the card of «Agentes» and in the window itself, with Copilot CLI 1.0.129 (Issue [#265](https://github.com/SantiagoSchez/tmux-web-bridge/issues/265)).
 
 ## What Changes
 

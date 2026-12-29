@@ -534,7 +534,7 @@ test('a broken mute in the file loads as not muted', () =>
     assert.equal(new SettingsStore(dir).value.mute, null);
   }));
 
-test('the explorer of «Tareas» hides nothing on a new hub, and a patch replaces the hidden places, malformed keys left out', () =>
+test('the explorer of «Agentes» hides nothing on a new hub, and a patch replaces the hidden places, malformed keys left out', () =>
   withDir((dir) => {
     const store = new SettingsStore(dir);
     assert.deepEqual(store.value.explorerHidden, []);

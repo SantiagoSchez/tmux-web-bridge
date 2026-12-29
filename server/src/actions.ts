@@ -43,6 +43,19 @@ export function runTitleScript(host: HostMonitor, ...args: string[]): Promise<st
   return host.exec.run(['if-shell', TITLE_SCRIPT.has, `run-shell -b '${TITLE_SCRIPT.run(args.join(' '))}'`]);
 }
 
+/** How long the kit, which runs in the background, takes to turn a mark before the machine is read again. */
+const FOCUS_MS = 300;
+
+/**
+ * Counts as seen the finished turn of each of these panes, as when tmux focuses it: the kit's
+ * `focus` turns ✅ into 🤖 and leaves any other mark as it is. Then reads the machine again.
+ */
+export async function markTurnsSeen(host: HostMonitor, panes: string[]): Promise<void> {
+  await Promise.all(panes.map((pane) => runTitleScript(host, 'focus', pane)));
+  await new Promise((resolve) => setTimeout(resolve, FOCUS_MS));
+  await host.refresh();
+}
+
 /**
  * Closes what the owner asked to close, and tells host-kit's tmux-spaces.sh in the same tmux command
  * (`closed`), so it forgets tmux-resurrect's save once no space is left. A close that fails stops

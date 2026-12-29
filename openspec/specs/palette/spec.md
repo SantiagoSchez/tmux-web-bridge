@@ -55,7 +55,7 @@ The «⋯» menu of an open window SHALL have an entry «Buscar» that opens the
 
 ### Requirement: «Acciones» lists the panel's actions
 
-«Acciones» SHALL list, and run when chosen: one «Nuevo espacio», whatever the number of machines, while one is connected, «Nota rápida», «Vista de ventanas», «Actividad», «Tareas», one «Ajustes › …» per settings section and, on a computer, «Plegar la lista» and «Plegar los scratchpads». With a window open it SHALL also list «Nueva ventana en este espacio», «Ficheros cambiados» and «Explorar la carpeta de la ventana». An action with a shortcut SHALL show it.
+«Acciones» SHALL list, and run when chosen: one «Nuevo espacio», whatever the number of machines, while one is connected, «Nota rápida», «Vista de ventanas», «Actividad», «Agentes», one «Ajustes › …» per settings section and, on a computer, «Plegar la lista» and «Plegar los scratchpads». With a window open it SHALL also list «Nueva ventana en este espacio», «Ficheros cambiados» and «Explorar la carpeta de la ventana». An action with a shortcut SHALL show it.
 
 #### Scenario: A settings section
 

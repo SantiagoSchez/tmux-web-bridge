@@ -1,16 +1,39 @@
 import { computed, effect, signal } from '@preact/signals';
-import { boardOrder, DEFAULT_TASK_SETTINGS, machineLoad, paneKey, queuePlaces as placesInQueue, stepWaiting, taskState, taskWindow, waitsForOwner, withAnswered, type TaskStatus } from '../../shared/board';
+import { boardOrder, DEFAULT_TASK_SETTINGS, LAUNCHING_MS, machineLoad, queuePlaces as placesInQueue, stepWaiting, taskState, taskWindow, waitsForOwner, withAnswered, withLaunching, type SettledColumn, type TaskStatus } from '../../shared/board';
 import type { BoardTask, TaskQuestion } from '../../shared/types';
-import { hosts, hubSettings, taskDetail, tasks } from './state';
+import { hosts, hubAhead, hubSettings, taskDetail, tasks } from './state';
 
 // The board as it stands now: each task's state and the order of its cards, by the rules of
 // shared/board.ts, and the detail that is open over it. The header, the columns, the tabs and the
 // detail read it from here.
 
-/** Each task's state by its id, as the hub's snapshot has it; null for a task in Done and for a window that shows no agent state. */
-export const paneStates = computed(() => new Map(tasks.value.map((t) => [t.id, taskState(t, machineOf(t))])));
+/** The hub's clock, which the times of the tasks are by. */
+const hubNow = () => Date.now() + hubAhead.peek();
+
+/** Changes when a launch is no longer recent (withLaunching): nothing from the hub says so. */
+const launchOver = signal(0);
+
+/**
+ * Each task's state by its id, as the hub's snapshot has it, or launching while the agent of one
+ * just launched starts; null for a task in Done and for a window that shows no agent state.
+ */
+export const paneStates = computed(() => {
+  void launchOver.value;
+  const now = hubNow();
+  return new Map(tasks.value.map((t) => [t.id, withLaunching(t, taskState(t, machineOf(t)), now)]));
+});
 
 const machineOf = (t: BoardTask) => hosts.value.find((h) => h.id === t.host);
+
+/** Set for the first launch to be over; none while no task in Doing is launching. */
+let launchTimer: ReturnType<typeof setTimeout> | undefined;
+
+effect(() => {
+  const states = paneStates.value;
+  clearTimeout(launchTimer);
+  const ends = tasks.peek().flatMap((t) => (t.column === 'doing' && states.get(t.id)?.state === 'launching' ? [t.doingAt! + LAUNCHING_MS] : []));
+  if (ends.length) launchTimer = setTimeout(() => launchOver.value++, Math.min(...ends) - hubNow());
+});
 
 /** How long an answered task is left out of who waits while nothing says that its agent took the answer. */
 const HELD_MS = 10_000;
@@ -27,18 +50,6 @@ interface Held {
 
 const held = signal<ReadonlyMap<string, Held>>(new Map());
 
-/** The agents (paneKey) still marked as asking that ask nothing any more, as the last read of the questions said (useTaskQuestions). */
-export const asksNothing = signal<ReadonlySet<string>>(new Set());
-
-/** Keeps them; the same ones again change nothing. */
-export function setAsksNothing(keys: string[]): void {
-  const now = asksNothing.peek();
-  if (keys.length !== now.size || keys.some((key) => !now.has(key))) asksNothing.value = new Set(keys);
-}
-
-/** A state as the board shows that of an agent whose mark may have outlived its question (withAnswered). */
-const read = (t: BoardTask, pane: string | undefined, status: TaskStatus | null) => withAnswered(status, !!pane && asksNothing.value.has(paneKey(t.id, pane)));
-
 /**
  * Each task's state as the board shows it: one just answered from here works and, after that, one
  * whose mark outlived its question is answered (withAnswered).
@@ -48,13 +59,13 @@ export const taskStates = computed(
     new Map<string, TaskStatus | null>(
       tasks.value.map((t) => {
         const hold = held.value.get(t.id);
-        return [t.id, hold ? { state: 'working', since: hold.at } : read(t, taskWindow(t, machineOf(t))?.pane?.id, paneStates.value.get(t.id) ?? null)];
+        return [t.id, hold ? { state: 'working', since: hold.at } : withAnswered(t, taskWindow(t, machineOf(t))?.pane?.id, paneStates.value.get(t.id) ?? null)];
       }),
     ),
 );
 
 /** The state of another agent of a task's window than the one its card speaks for, which its detail is on (design D21). */
-export const otherState = (t: BoardTask, pane: string): TaskStatus | null => read(t, pane, taskState(t, machineOf(t), pane));
+export const otherState = (t: BoardTask, pane: string): TaskStatus | null => withAnswered(t, pane, taskState(t, machineOf(t), pane));
 
 const samePane = (a: TaskStatus | null | undefined, b: TaskStatus): boolean => a?.state === b.state && a.since === b.since;
 
@@ -89,8 +100,11 @@ effect(() => {
   for (const [id, entry] of held.peek()) if (!samePane(states.get(id), entry.was)) release(id, entry);
 });
 
-/** The columns in the order they show their tasks, and those that wait for the owner, the most urgent first. */
-export const boardView = computed(() => boardOrder(tasks.value, taskStates.value));
+/** The column each task's card is shown in and its place there, by its id: only boardSettle.ts writes it. */
+export const shownCards = signal<ReadonlyMap<string, Pick<SettledColumn, 'column' | 'place'>>>(new Map());
+
+/** The tasks of each column in the order it shows them, and those that wait for the owner, the most urgent first. */
+export const boardView = computed(() => boardOrder(tasks.value, taskStates.value, shownCards.value));
 
 /** Each Inbox task's place in the queue of its machine, from 1, by its id. */
 export const queuePlaces = computed(() => placesInQueue(tasks.value));

@@ -28,8 +28,11 @@ export function changeFacts(change: ChangeProgress): string[] {
   return facts;
 }
 
-/** The change's line in the list and the cards: «☑ 7/23 (30 %) · PR #74 · ronda 2/3 · 1 bloqueante», or «☑ <name>» when nothing is known of it. */
-export function changeLine(change: ChangeProgress): string {
-  const facts = changeFacts(change);
+/**
+ * The change's line in the list and the cards: «☑ 7/23 (30 %) · PR #74 · ronda 2/3 · 1 bloqueante», or «☑ <name>» when nothing is known of it.
+ * `said`: what stands beside the line already (the links of a task's card), which it leaves out.
+ */
+export function changeLine(change: ChangeProgress, said: readonly string[] = []): string {
+  const facts = changeFacts(change).filter((f) => !said.includes(f));
   return `☑ ${facts.length ? facts.join(' · ') : change.name}`;
 }

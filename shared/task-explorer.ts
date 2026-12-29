@@ -1,4 +1,4 @@
-// What the explorer of the «Tareas» board needs beyond the hub's data: the key of a Trello
+// What the explorer of the «Agentes» board needs beyond the hub's data: the key of a Trello
 // board or a GitHub repository, which ones the owner hid (a hub setting every device shares),
 // where a tile's name may break, and a repository's issues arranged in a column per label.
 

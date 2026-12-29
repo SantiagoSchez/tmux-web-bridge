@@ -1,8 +1,8 @@
 import { agentOf } from './agents.js';
-import type { BoardTask, GitHubIssue, HostInfo, HostStatus, PaneInfo, PaneState, SessionInfo, TaskAddResult, TaskColumn, TaskOrigin, TaskQuestion, TaskSettings, TrelloCard, ViewInfo, WindowInfo } from './types.js';
+import type { BoardColumn, BoardTask, GitHubIssue, HostInfo, HostStatus, PaneInfo, PaneState, SessionInfo, TaskAddResult, TaskColumn, TaskOrigin, TaskQuestion, TaskSettings, TrelloCard, ViewInfo, WindowInfo } from './types.js';
 import { PRIO } from './window-details.js';
 
-// The rules of the «Tareas» board that the hub applies and the panel shows: which Inbox
+// The rules of the «Agentes» board that the hub applies and the panel shows: which Inbox
 // task the queue launches next and why the others wait, the duplicate rule, the moves
 // between columns, and how long Done keeps a task. Pure: the hub's TaskBoard
 // (server/src/board.ts) feeds them its tasks, its settings and its machines.
@@ -17,11 +17,18 @@ export const TASK_TEXT_MAX = 10_000;
 /** Done empties a task this long after it got there. */
 export const DONE_KEEP_MS = 7 * 86_400_000;
 
-const COLUMN_NAMES: Record<TaskColumn, string> = { inbox: 'Inbox', doing: 'Doing', done: 'Done' };
+const COLUMN_NAMES: Record<BoardColumn, string> = { queued: 'En cola', resting: 'En reposo', working: 'Trabajando', needsOwner: 'Te esperan', done: 'Hechas' };
 
 /** A column as the board names it. */
-export function columnName(c: TaskColumn): string {
+export function columnName(c: BoardColumn): string {
   return COLUMN_NAMES[c];
+}
+
+const STAGE_WORDS: Record<TaskColumn, string> = { inbox: 'en cola', doing: 'en marcha', done: 'hecha' };
+
+/** A task's stage as a sentence says it («ya está en marcha»): no column of the board has its name (design D2). */
+export function stageWords(c: TaskColumn): string {
+  return STAGE_WORDS[c];
 }
 
 export const isTaskLimit = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= TASK_LIMIT_MIN;
@@ -68,7 +75,7 @@ export function addedNotices(r: TaskAddResult, hostName: string): AddedNotice[] 
   if (r.place !== undefined) out.push({ text: `En la cola de ${hostName}: puesto ${r.place}`, kind: 'ok' });
   else if (t.column === 'doing' && t.window) {
     out.push({ text: `Lanzada en ${hostName} › ${t.window.space} · ventana «${t.window.windowName}»${r.followed ? ` · ${r.followed}` : ''}`, kind: 'ok' });
-  } else if (t.error) out.push({ text: `No se ha podido lanzar: ${t.error.replace(/\.$/, '')}. Sigue en el Inbox.`, kind: 'error' });
+  } else if (t.error) out.push({ text: `No se ha podido lanzar: ${t.error.replace(/\.$/, '')}. Te espera en el tablero.`, kind: 'error' });
   for (const w of t.warnings) out.push({ text: w, kind: 'warn' });
   return out;
 }
@@ -116,7 +123,7 @@ export function openTaskOf(tasks: BoardTask[], origin: TaskOrigin): BoardTask | 
 
 /** Why a second task on the same card, issue or email is refused. */
 export function duplicateError(open: BoardTask): string {
-  return `${originNoun(open.origin)} ya tiene una tarea en ${columnName(open.column)}`;
+  return `${originNoun(open.origin)} ya tiene una tarea ${stageWords(open.column)}`;
 }
 
 function originNoun(o: TaskOrigin): string {
@@ -267,8 +274,8 @@ export function planQueue(tasks: BoardTask[], settings: TaskSettings, machines: 
 
 /** Why the owner cannot move a task to `to`, or null: Doing to Done and Done back to Doing only. */
 export function moveProblem(t: BoardTask, to: 'doing' | 'done'): string | null {
-  if (t.column === 'inbox') return 'Una tarea del Inbox pasa a Doing solo al lanzarse';
-  if (t.column === to) return `La tarea ya está en ${columnName(to)}`;
+  if (t.column === 'inbox') return 'Una tarea en cola solo se pone en marcha al lanzarse';
+  if (t.column === to) return `La tarea ya está ${stageWords(to)}`;
   return null;
 }
 
@@ -376,7 +383,8 @@ export interface TaskStatus {
 /** A machine as taskState reads it, from the panel's snapshot. */
 type TaskMachine = Pick<HostInfo, 'status' | 'sessions' | 'serverPid'>;
 
-const PANE_STATES: Partial<Record<PaneState, TaskState>> = { question: 'question', attention: 'permission', done: 'finished', idle: 'seen', busy: 'working' };
+/** The state a task has for each state of the pane it speaks for. */
+export const PANE_STATES: Partial<Record<PaneState, TaskState>> = { question: 'question', attention: 'permission', done: 'finished', idle: 'seen', busy: 'working' };
 
 /**
  * A task's window on its machine, with its space and the pane it speaks for: a launched task's
@@ -426,16 +434,42 @@ export function askingPanes(t: BoardTask, machine: TaskMachine | undefined): Pan
 }
 
 /**
+ * The panes whose finished turn a task's card waits for, which «Marcar como leída» counts as seen
+ * (design D20): a launched task's own, every finished one of a session's window, and every one of the
+ * window when the card speaks for its state. None for a card that waits for something else.
+ */
+export function finishedPanes(t: BoardTask, machine: TaskMachine | undefined): PaneInfo[] {
+  if (taskState(t, machine)?.state !== 'finished') return [];
+  const { window, pane } = taskWindow(t, machine)!;
+  const spoken = t.origin.kind !== 'session' && pane?.state ? [pane] : window.panes;
+  return spoken.filter((p) => p.state === 'done');
+}
+
+/**
  * What an agent of a task's window other than the one on `shown` waits for, which its card and its
  * detail say (design D21): a question before a permission, then, for a session, a finished turn
- * (D24), and undefined when none waits. `asksNothing`: the paneKeys whose mark outlived what was
- * asked.
+ * (D24), and undefined when none waits. One whose mark outlived what it asked waits for nothing
+ * (`unasked`).
  */
-export function otherWaits(t: BoardTask, machine: TaskMachine | undefined, shown: string, asksNothing: ReadonlySet<string>): 'question' | 'permission' | 'finished' | undefined {
-  const others = askingPanes(t, machine).filter((p) => p.id !== shown && !asksNothing.has(paneKey(t.id, p.id)));
+export function otherWaits(t: BoardTask, machine: TaskMachine | undefined, shown: string): 'question' | 'permission' | 'finished' | undefined {
+  const others = askingPanes(t, machine).filter((p) => p.id !== shown && !t.unasked?.includes(p.id));
   if (others.length) return others.some((p) => p.state === 'question') ? 'question' : 'permission';
   const window = t.column === 'doing' && t.origin.kind === 'session' ? taskWindow(t, machine)?.window : undefined;
   return window?.panes.some((p) => p.id !== shown && p.state === 'done' && agentOf(p)) ? 'finished' : undefined;
+}
+
+/**
+ * The agents of a task's window other than the one its card shows, in the order of the window: the
+ * lines of «También en la ventana» (design D15). `shown`: the pane the card talks to (talkPane);
+ * without an agent there, the card stands for its window and shows its most urgent one. None for a
+ * task out of Doing, and none while its window cannot be seen.
+ */
+export function otherAgents(t: BoardTask, machine: TaskMachine | undefined, shown?: string): PaneInfo[] {
+  const window = t.column === 'doing' ? taskWindow(t, machine)?.window : undefined;
+  if (!window) return [];
+  const agents = window.panes.filter(agentOf);
+  const own = agents.find((p) => p.id === shown) ?? agentPane(window);
+  return agents.filter((p) => p !== own);
 }
 
 /**
@@ -513,12 +547,26 @@ export function taskState(t: BoardTask, machine: TaskMachine | undefined, paneId
 }
 
 /**
- * The status the board shows for a task whose agent asks nothing any more while its window is still
- * marked as asking (`answered` of TaskQuestionsResponse): the mark outlived what was asked. It has no
+ * The status the board shows for the agent of `pane` when it asks nothing any more while its window
+ * is still marked as asking (`unasked` of the task): the mark outlived what was asked. It has no
  * time of its own, since the mark's is when the agent asked.
  */
-export function withAnswered(status: TaskStatus | null, answered: boolean): TaskStatus | null {
-  return answered && (status?.state === 'question' || status?.state === 'permission') ? { state: 'answered' } : status;
+export function withAnswered(t: Pick<BoardTask, 'unasked'>, pane: string | undefined, status: TaskStatus | null): TaskStatus | null {
+  return pane && t.unasked?.includes(pane) && (status?.state === 'question' || status?.state === 'permission') ? { state: 'answered' } : status;
+}
+
+/** How long a task just launched may take to begin its first turn before the board says it rests. */
+export const LAUNCHING_MS = 20_000;
+
+/**
+ * The status the board shows for a launched task whose agent is still starting (design D16): its
+ * pane shows no state, then that of a turn already seen, in the LAUNCHING_MS after `doingAt`. Any
+ * other state stands. A session has no launch. `now` is by the hub's clock, as `doingAt` is.
+ */
+export function withLaunching(t: Pick<BoardTask, 'origin' | 'column' | 'doingAt'>, status: TaskStatus | null, now: number): TaskStatus | null {
+  if (t.column !== 'doing' || t.origin.kind === 'session' || t.doingAt === undefined) return status;
+  if (status && status.state !== 'seen') return status;
+  return Math.abs(now - t.doingAt) < LAUNCHING_MS ? { state: 'launching' } : status;
 }
 
 /** The states that wait for the owner, the most urgent first: a question before a permission, as their panes' PRIO. */
@@ -529,40 +577,131 @@ export function waitsForOwner(state: TaskState): boolean {
   return WAITING.includes(state);
 }
 
-/** The tasks of each column as it shows them, and those that wait in the order of «Te esperan». */
-export interface BoardOrder {
-  inbox: BoardTask[];
-  doing: BoardTask[];
-  done: BoardTask[];
-  waiting: BoardTask[];
-}
-
-/** How urgent the states of Doing that do not wait are: an answered one first, since its agent may be idle, and one with no state before the machines that do not answer. */
-const calm = (state: TaskState | undefined): number => (state === 'answered' ? 0 : state === 'working' ? 1 : state === 'seen' ? 2 : state === 'offline' ? 4 : 3);
+/** The columns, in the order the board shows them. */
+export const BOARD_COLUMNS: readonly BoardColumn[] = ['queued', 'resting', 'working', 'needsOwner', 'done'];
 
 /**
- * The order of the board, from each task's state by its id (taskState). Who waits goes by
- * urgency and, inside each state, by who has waited longest: a state the hub did not see begin
- * before any it did, and tasks with no time of their own by when they got to their column. Each
- * column shows those first; then the Inbox follows the queue, Doing goes by the urgency of the
- * state, and Done, where nothing waits, starts with the last one that got there.
+ * The column a task's card goes to, from its stage and its state (taskState). `last`: the column it
+ * is shown in now, where it stays while its machine does not answer; with none, the one the hub
+ * remembers (`moved`) stands for it. One that no task in Doing can be in, as that of a task launched
+ * or reopened since, counts as not known.
  */
-export function boardOrder(tasks: BoardTask[], states: ReadonlyMap<string, TaskStatus | null>): BoardOrder {
+export function boardColumn(task: Pick<BoardTask, 'column' | 'moved'>, status: TaskStatus | null | undefined, last?: BoardColumn): BoardColumn {
+  if (task.column === 'done') return 'done';
+  const state = status?.state;
+  if (task.column === 'inbox') return state === 'failed' ? 'needsOwner' : 'queued';
+  if (state === 'offline') {
+    const known = last ?? task.moved?.column;
+    return known === 'working' || known === 'needsOwner' ? known : 'resting';
+  }
+  if (state === 'working' || state === 'answered' || state === 'launching') return 'working';
+  return state && waitsForOwner(state) ? 'needsOwner' : 'resting';
+}
+
+/** How long a column has to be asked for before a card moves there, so that a state that passes moves none (design D5). */
+export const SETTLE_MS = 1_000;
+
+/** When a task got to its stage. */
+const stageTime = (t: BoardTask): number => (t.column === 'done' ? t.doneAt : t.column === 'doing' ? t.doingAt : undefined) ?? t.addedAt;
+
+/** What gives a card its place in a column (design D18). */
+export interface CardTime {
+  /** The column the time is of, as the hub recorded it; missing when it has recorded none. */
+  column?: BoardColumn;
+  at: number;
+}
+
+/** What the hub has stored of a task's card (`moved`), or the time of its stage for one with nothing. */
+export const cardTime = (t: BoardTask): CardTime => t.moved ?? { at: stageTime(t) };
+
+/** The column a task's card is shown in and its place there and, while its state asks for another column, which and since when (epoch ms). */
+export interface SettledColumn {
+  column: BoardColumn;
+  /** A time of the hub's clock: the later, the nearer the top. */
+  place: number;
+  next?: { column: BoardColumn; since: number };
+}
+
+/**
+ * The columns the cards are shown in from now and their places there, from those of the last look
+ * (`settled`), the columns their states ask for (`now`, boardColumn of every task of the board), the
+ * cards in use (an answer half written or ticked, an open menu, a press under way), which stay where
+ * they are until they are left, and what the hub has stored of each (`times`, cardTime). A new task
+ * is in its column at once, one that reaches Done or leaves it moves with no wait, and a task `now`
+ * does not name is gone. `lookAt` is when a card that waits for its time moves, if nothing changes;
+ * missing when none does. `at` and `lookAt` are by the clock of whoever looks, which is `ahead`
+ * behind the hub's.
+ *
+ * A card's place is the time the hub says it got to the column it is shown in and, while the hub has
+ * said none, when it was first seen to ask for it (design D18). So it does not depend on the other
+ * cards, nor on what this device saw before.
+ */
+export function settleColumns(
+  settled: ReadonlyMap<string, SettledColumn>,
+  now: ReadonlyMap<string, BoardColumn>,
+  inUse: ReadonlySet<string>,
+  at: number,
+  times: ReadonlyMap<string, CardTime> = new Map(),
+  ahead = 0,
+): { settled: Map<string, SettledColumn>; lookAt?: number } {
+  const out = new Map<string, SettledColumn>();
+  let lookAt: number | undefined;
+  for (const [id, column] of now) {
+    const was = settled.get(id);
+    const time = times.get(id);
+    const told = time?.column === column ? time.at : undefined;
+    if (!was) {
+      out.set(id, { column, place: time?.at ?? 0 });
+      continue;
+    }
+    if (was.column === column) {
+      out.set(id, { column, place: inUse.has(id) ? was.place : (told ?? was.place) });
+      continue;
+    }
+    const since = was.next?.column === column ? was.next.since : at;
+    // No state that passes takes a task to Done or out of it.
+    const due = was.column === 'done' || column === 'done' ? since : since + SETTLE_MS;
+    if (at >= due && !inUse.has(id)) {
+      out.set(id, { column, place: told ?? since + ahead });
+      continue;
+    }
+    out.set(id, { ...was, next: { column, since } });
+    if (due > at) lookAt = Math.min(lookAt ?? due, due);
+  }
+  return lookAt === undefined ? { settled: out } : { settled: out, lookAt };
+}
+
+/** The tasks of each column as it shows them, and those that wait for the owner, the most urgent first. */
+export type BoardOrder = Record<BoardColumn, BoardTask[]> & { waiting: BoardTask[] };
+
+/**
+ * The order of the board, from each task's state by its id (taskState). `shown` holds the column
+ * each card is in and its place there (settleColumns); a task it does not name is in the column its
+ * state asks for (boardColumn), at the place the hub's time gives it (cardTime). Every column shows
+ * first the last card that got to it (design D18). Who waits goes apart, by urgency and, inside each
+ * state, by who has waited longest: a state the hub did not see begin before any it did, and tasks
+ * with no time of their own by when they got to their stage.
+ */
+export function boardOrder(tasks: BoardTask[], states: ReadonlyMap<string, TaskStatus | null>, shown: ReadonlyMap<string, Pick<SettledColumn, 'column' | 'place'>> = new Map()): BoardOrder {
   const status = (t: BoardTask) => states.get(t.id) ?? undefined;
-  const rank = (t: BoardTask) => WAITING.indexOf(status(t)!.state);
+  const cards = tasks.map((t) => ({ t, ...(shown.get(t.id) ?? { column: boardColumn(t, status(t)), place: cardTime(t).at }) }));
+  // By the id on a tie, so that every device orders two cards of the same time alike.
+  cards.sort((a, b) => b.place - a.place || b.t.id.localeCompare(a.t.id));
+  const column = (c: BoardColumn) => cards.filter((card) => card.column === c).map((card) => card.t);
   const entered = (t: BoardTask) => t.doingAt ?? t.addedAt;
+  const rank = (state: TaskState) => WAITING.indexOf(state);
+  const urgency = (a: BoardTask, b: BoardTask) => rank(status(a)!.state) - rank(status(b)!.state) || (status(a)!.since ?? 0) - (status(b)!.since ?? 0) || entered(a) - entered(b);
   const waits = (t: BoardTask) => {
     const s = status(t);
     return t.column !== 'done' && s !== undefined && waitsForOwner(s.state);
   };
-  const waiting = tasks.filter(waits).sort((a, b) => rank(a) - rank(b) || (status(a)!.since ?? 0) - (status(b)!.since ?? 0) || entered(a) - entered(b));
-  const column = (c: TaskColumn, rest: BoardTask[]) => [...waiting.filter((t) => t.column === c), ...rest.filter((t) => !waits(t))];
-  const doing = tasks.filter((t) => t.column === 'doing').sort((a, b) => calm(status(a)?.state) - calm(status(b)?.state) || entered(a) - entered(b));
   return {
-    inbox: column('inbox', inboxOrder(tasks)),
-    doing: column('doing', doing),
-    done: tasks.filter((t) => t.column === 'done').sort((a, b) => (b.doneAt ?? 0) - (a.doneAt ?? 0)),
-    waiting,
+    queued: column('queued'),
+    resting: column('resting'),
+    working: column('working'),
+    needsOwner: column('needsOwner'),
+    done: column('done'),
+    waiting: tasks.filter(waits).sort(urgency),
   };
 }
 

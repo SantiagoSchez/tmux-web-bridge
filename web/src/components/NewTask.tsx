@@ -134,7 +134,7 @@ export function NewTask({ close }: { close: () => void }) {
         />
         <LaunchSkipPermissions f={f} />
         <div class="sheet-actions">
-          <ActionButton action="queue" disabled={!ready || busy} title="La última del Inbox: la cola la lanza cuando haya hueco" onClick={() => void add('queue')} />
+          <ActionButton action="queue" disabled={!ready || busy} title="La última de la cola: se lanza cuando haya hueco" onClick={() => void add('queue')} />
           <ActionButton action="run" class="btn-primary" disabled={!ready || busy} title="La lanza ahora, sin mirar los límites" label={busy ? 'Un momento…' : undefined} onClick={() => void add('now')} />
         </div>
         <button type="button" class="link-btn tb-bring" onClick={() => (taskLayer.value = { kind: 'explorer', place: prefs.value.taskPlace ?? undefined })}>

@@ -1,4 +1,4 @@
-// What the explorer of «Tareas» keeps on each device of what it read from Trello and GitHub:
+// What the explorer of «Agentes» keeps on each device of what it read from Trello and GitHub:
 // the boards, the repositories, and the cards or issues of each place opened. The panel keeps
 // it in the browser; this module decides what a kept value is worth (whose account, how old,
 // whether it still has the shape the explorer reads) and what to drop when there are too many.

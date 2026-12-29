@@ -93,7 +93,7 @@ function stepWindowTab(step: 1 | -1): void {
  * opens the search to jump to any window by name; fold the list (⌘B / Ctrl+Shift+B, not
  * Ctrl+B: tmux's prefix) and fold the scratchpads (⌘. / Ctrl+Shift+.) fold or unfold them
  * on a wide screen; quick note (⌃⌥N / Ctrl+Alt+N) opens the quick note dialog, closing the
- * search, unless another dialog is open; the board (⌃⌥T / Ctrl+Shift+L) opens the «Tareas»
+ * search, unless another dialog is open; the board (⌃⌥T / Ctrl+Shift+L) opens the «Agentes»
  * board, or closes it when it is open, closing the search, unless a dialog, a sheet or a
  * layer of the board (its explorer, a task form) is open: closing the board would
  * lose what a form holds, and opening it would put it under the sheet; the next and previous tab

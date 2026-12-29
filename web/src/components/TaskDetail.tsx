@@ -7,19 +7,44 @@ import { openWindow } from '../router';
 import { dialog, paletteOpen, sheet, taskDetail, taskLayer } from '../state';
 import { boardView, detailStep } from '../taskBoard';
 import { hub } from '../ws';
-import { IconClose } from './icons';
+import { IconBranch, IconClose, IconFolder, IconMachine } from './icons';
 import { PaneShot, usePreviews } from './PaneShot';
 import { dropdownOpen } from './Select';
-import { ActionButton, ActionLabel, TASK_ACTIONS, taskCalls } from './taskActions';
-import { focusAgain, TaskMascot, TaskPlaces, taskView, type TaskView } from './TaskCard';
-import { originLink } from './TaskForm';
+import { ActionButton, TASK_ACTIONS, taskCalls } from './taskActions';
+import { focusAgain, TaskMascot, taskView, type TaskView } from './TaskCard';
+import { TaskLinks } from './TaskLinks';
+import { TaskMenuButton } from './TaskMenu';
 import { OTHER_WAITS, talkOf, TaskAsk, TaskWrite } from './TaskReply';
 import { ChangeLines } from './Tree';
 
-// The detail of a task: a panel at the right of the «Tareas» board on a computer, over the whole
+// The detail of a task: a panel at the right of the «Agentes» board on a computer, over the whole
 // board on a phone. Its bar goes through those that wait for the owner; under it, how the task is
 // going, what its agent asks, the actions of its column, its screen and what was asked for, and at
 // the foot the box to write to it.
+
+/** What the card says of where it runs, whole, and the folder when it is not named as that. */
+function TaskPlaces({ view }: { view: TaskView }) {
+  return (
+    <p class="tb-places">
+      <span>
+        <IconMachine />
+        {view.machine}&nbsp;· {view.where}
+      </span>
+      {view.folder !== view.where && (
+        <span>
+          <IconFolder />
+          {view.folder}
+        </span>
+      )}
+      {view.branch && (
+        <span>
+          <IconBranch />
+          {view.branch}
+        </span>
+      )}
+    </p>
+  );
+}
 
 /** The open task's detail. It stays mounted while another task is shown in it. */
 export function TaskDetail({ t }: { t: BoardTask }) {
@@ -88,6 +113,7 @@ export function TaskDetail({ t }: { t: BoardTask }) {
     <div ref={root} class="tb-detail" role="dialog" tabIndex={-1} aria-label={t.origin.title} style={`--c:var(${view.color})`}>
       <div class="tb-detail-bar">
         <Walk id={t.id} onStep={setStepped} />
+        <TaskMenuButton key={t.id} t={t} view={card} />
         <button ref={close} type="button" class="icon-btn tb-detail-close" aria-label="Cerrar el detalle" title="Cerrar" onClick={() => (taskDetail.value = null)}>
           <IconClose />
         </button>
@@ -107,6 +133,7 @@ export function TaskDetail({ t }: { t: BoardTask }) {
             </p>
             <p class="tb-card-meta">{[agent, view.origin].filter(Boolean).join(' · ')}</p>
             <TaskPlaces view={view} />
+            <TaskLinks t={t} />
           </div>
         </header>
         <div class="tb-detail-body scroll">
@@ -129,8 +156,8 @@ export function TaskDetail({ t }: { t: BoardTask }) {
           {view.openWindow && (
             <section>
               <h3>Su terminal</h3>
-              {pane && <TaskScreen key={pane.id} pane={`${t.host}:${pane.id}`} />}
-              <ActionButton action="window" onClick={view.openWindow} />
+              {/* With no pane to show, the window is still there to open. */}
+              {pane ? <TaskScreen key={pane.id} pane={`${t.host}:${pane.id}`} onOpen={view.openWindow} /> : <ActionButton action="window" onClick={view.openWindow} />}
             </section>
           )}
           {t.prompt && (
@@ -198,9 +225,8 @@ function Walk({ id, onStep }: { id: string; onStep: (id: string) => void }) {
   );
 }
 
-/** The actions of the task's column, and the link to where it comes from. */
+/** The actions of the task's column that the detail shows; marking it as done is only in its «⋯» menu. */
 function Actions({ t, view }: { t: BoardTask; view: TaskView }) {
-  const link = originLink(t.origin);
   const remove = <ActionButton action="remove" onClick={() => taskCalls.remove(t)} />;
   // A session goes back only to a window that is there, and a window with an agent keeps its task.
   const goesBack = t.origin.kind !== 'session' || !!view.found;
@@ -214,18 +240,11 @@ function Actions({ t, view }: { t: BoardTask; view: TaskView }) {
           {remove}
         </>
       )}
-      {/* While its agent asks or works, what to do next is the answer or nothing: «Hecha» stands out once the turn has finished. */}
-      {t.column === 'doing' && <ActionButton action="done" class={view.state === 'finished' || view.state === 'seen' ? 'btn-primary' : undefined} onClick={() => taskCalls.done(t)} />}
       {t.column === 'done' && (
         <>
           {goesBack && <ActionButton action="back" class="btn-primary" onClick={() => taskCalls.back(t)} />}
           {!open && remove}
         </>
-      )}
-      {link && (
-        <a class="btn btn-act" href={link.href} target="_blank" rel="noreferrer">
-          <ActionLabel action="open" label={link.label} />
-        </a>
       )}
       {open && (
         <>
@@ -237,8 +256,9 @@ function Actions({ t, view }: { t: BoardTask; view: TaskView }) {
   );
 }
 
-/** The screen of the task's pane, read while the detail shows it and only to look at: nothing is sent to it. */
-function TaskScreen({ pane }: { pane: string }) {
+/** The screen of the task's pane, read while the detail shows it and only to look at: nothing is sent to it. `onOpen` opens its window. */
+function TaskScreen({ pane, onOpen }: { pane: string; onOpen: () => void }) {
+  const { label, Icon } = TASK_ACTIONS.window;
   const preview = usePreviews(pane)[pane];
   const box = useRef<HTMLDivElement>(null);
   const text = preview?.text.replace(/\n+$/, '');
@@ -249,6 +269,9 @@ function TaskScreen({ pane }: { pane: string }) {
   }, [text]);
   return (
     <div class="tb-screen">
+      <button type="button" class="icon-btn tb-screen-open" aria-label={label} title={label} onClick={onOpen}>
+        <Icon />
+      </button>
       <div
         ref={box}
         class="tb-screen-box"

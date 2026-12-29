@@ -3,27 +3,31 @@ import { describeMute, isMutedAt, MUTE_HOURS, type MuteHours } from '../../../sh
 import { openTasks, route, toggleGrid } from '../router';
 import { connections, dialog, hubSettings, openSettings, paletteOpen, pending, sheet, toast, wsStatus } from '../state';
 import { isDesktop, toggleSidebar } from '../prefs';
+import type { PanelShortcutId } from '../../../shared/shortcuts';
 import { shortcutLabel } from '../shortcuts';
 import { clock } from '../time';
 import { hub } from '../ws';
-import { IconActivity, IconBell, IconBellOff, IconBoard, IconChevronDown, IconGear, IconGrid, IconSearch, IconSidebar, IconUsers } from './icons';
+import { hideHoverTip, useHoverTip } from './HoverTip';
+import { IconActivity, IconAgents, IconBell, IconBellOff, IconChevronDown, IconGear, IconGrid, IconSearch, IconSidebar, IconUsers } from './icons';
 
 const STATUS_LABEL = { open: 'Conectado', connecting: 'Conectando…', closed: 'Sin conexión' } as const;
 
 /**
- * Top bar of the list: app name, hub link status, the search, the menu of the views
- * (highlighted while the windows view is open), the «Tareas» board, the mute bell, live
- * connections counter, settings. The six buttons share one width (`--topbar-btn`).
+ * Top bar of the list: app name, hub link status, and four buttons of one width: the «Agentes»
+ * board, which stands out, the search, the mute bell and the «Más» menu (highlighted while the
+ * windows view is open, dotted while another device has the panel open).
  */
 export function Header() {
-  const count = connections.value.length;
   const status = wsStatus.value;
   const waiting = pending.value.length;
+  const foldTip = useBarTip('fold', () => ({ name: 'Ocultar la lista', shortcut: 'foldList' }));
+  const agentsTip = useBarTip('agents', () => ({ name: 'Agentes', shortcut: 'tasks' }));
+  const searchTip = useBarTip('search', () => ({ name: 'Buscar', shortcut: 'search' }));
   return (
     <header class="topbar">
       <div class="brand">
         {isDesktop.value && (
-          <button class="icon-btn sidebar-btn" aria-label="Ocultar la lista" title={`Ocultar la lista (${shortcutLabel('foldList')})`} onClick={toggleSidebar}>
+          <button class="icon-btn sidebar-btn" aria-label="Ocultar la lista" {...foldTip} onClick={pressed(toggleSidebar)}>
             <IconSidebar />
           </button>
         )}
@@ -37,46 +41,103 @@ export function Header() {
         )}
       </div>
       <div class="topbar-actions">
-        <button class="icon-btn" aria-label="Buscar" title={`Buscar (${shortcutLabel('search')})`} onClick={() => (paletteOpen.value = true)}>
+        <button class="icon-btn agents-btn" aria-label="Agentes" {...agentsTip} onClick={pressed(openTasks)}>
+          <IconAgents />
+        </button>
+        <button class="icon-btn search-btn" aria-label="Buscar" {...searchTip} onClick={pressed(() => (paletteOpen.value = true))}>
           <IconSearch />
         </button>
-        <button
-          class={`icon-btn chevron-btn ${route.value.name === 'grid' ? 'on' : ''}`}
-          aria-label="Más vistas"
-          aria-haspopup="menu"
-          aria-pressed={route.value.name === 'grid'}
-          title="Más vistas"
-          onClick={viewsMenu}
-        >
-          <IconChevronDown />
-        </button>
-        <button class="icon-btn" aria-label="Tareas" title={`Tareas (${shortcutLabel('tasks')})`} onClick={openTasks}>
-          <IconBoard />
-        </button>
         <MuteButton />
-        <ConnectionsButton count={count} />
-        <button class="icon-btn" aria-label="Ajustes" onClick={openSettings}>
-          <IconGear />
-        </button>
+        <MoreButton />
       </div>
     </header>
   );
 }
 
+/** What the tip of a button of the bar says. */
+interface BarTip {
+  name: string;
+  shortcut?: PanelShortcutId;
+  detail?: string;
+}
+
 /**
- * The views that do not fit in the bar: the windows view (its entry closes it while it is
- * open) and «Actividad». The «Tareas» board has its own button in the bar.
+ * The handlers that show, under a button of the bar, its name and its shortcut after the mouse
+ * rests on it. `read` runs while the tip shows, so it follows the panel.
  */
-function viewsMenu(): void {
+function useBarTip(key: string, read: () => BarTip) {
+  const handlers = useHoverTip(
+    `bar:${key}`,
+    () => {
+      const tip = read();
+      return (
+        <>
+          <div class="tip-action">
+            <span class="tip-name">{tip.name}</span>
+            {tip.shortcut && <kbd>{shortcutLabel(tip.shortcut)}</kbd>}
+          </div>
+          {tip.detail && <div class="tip-meta">{tip.detail}</div>}
+        </>
+      );
+    },
+    'below',
+  );
+  // The bar leaves with the board, opened by its shortcut too: no pointer leaves a button that is gone.
+  useEffect(() => hideHoverTip, []);
+  return handlers;
+}
+
+/** A press closes the tip, a press from the keyboard too, which no pointer event tells. */
+const pressed = (run: () => void) => () => {
+  hideHoverTip();
+  run();
+};
+
+/** The «Más» chevron: what the bar has no button for, and a dot while another device has the panel open. */
+function MoreButton() {
+  const count = connections.value.length;
+  const gridOpen = route.value.name === 'grid';
+  const tip = useBarTip('more', () => {
+    const now = connections.value.length;
+    return { name: 'Más', detail: now > 1 ? `${now} conexiones` : undefined };
+  });
+  return (
+    <button
+      class={`icon-btn more-btn ${gridOpen ? 'on' : ''}`}
+      aria-label={count > 1 ? `Más, ${count} conexiones` : 'Más'}
+      aria-haspopup="menu"
+      aria-pressed={gridOpen}
+      {...tip}
+      onClick={pressed(moreMenu)}
+    >
+      <IconChevronDown />
+      {count > 1 && <span class="more-dot" aria-hidden="true" />}
+    </button>
+  );
+}
+
+/**
+ * The «Más» menu: the windows view (its entry closes it while it is open), «Actividad», the
+ * connections and the settings.
+ */
+function moreMenu(): void {
   const gridOpen = route.value.name === 'grid';
   dialog.value = {
     kind: 'menu',
-    title: 'Más vistas',
+    title: 'Más',
     items: [
       { label: gridOpen ? 'Cerrar la vista de ventanas' : 'Vista de ventanas', icon: <IconGrid />, run: toggleGrid },
       { label: 'Actividad', icon: <IconActivity />, run: () => (sheet.value = 'activity') },
+      { label: 'Conexiones', icon: <IconUsers />, end: <ConnectionsCount />, run: () => (sheet.value = 'connections') },
+      { label: 'Ajustes', icon: <IconGear />, run: openSettings },
     ],
   };
+}
+
+/** How many devices have the panel open, live while the menu shows; more than one stands out. */
+function ConnectionsCount() {
+  const count = connections.value.length;
+  return <span class={`menu-count ${count > 1 ? 'many' : ''}`}>{count}</span>;
 }
 
 /**
@@ -85,6 +146,11 @@ function viewsMenu(): void {
  * end on its own clock, so the mute shows when the hub sends it back.
  */
 function MuteButton() {
+  const tip = useBarTip('bell', () => {
+    // Read inside: the tip follows the mute while it shows.
+    const mute = hubSettings.value?.mute ?? null;
+    return mute && isMutedAt(mute, clock.value) ? { name: describeMute(mute, clock.value), detail: 'Pulsa para activarlas' } : { name: 'Silenciar notificaciones' };
+  });
   const mute = hubSettings.value?.mute ?? null;
   const muted = isMutedAt(mute, clock.value);
   const until = mute?.until ?? null;
@@ -110,12 +176,12 @@ function MuteButton() {
       };
     };
     return (
-      <button class="icon-btn" aria-label="Silenciar notificaciones" aria-haspopup="menu" title="Silenciar notificaciones" onClick={menu}>
+      <button class="icon-btn bell-btn" aria-label="Silenciar notificaciones" aria-haspopup="menu" {...tip} onClick={pressed(menu)}>
         <IconBell />
       </button>
     );
   }
-  const label = `${describeMute(mute, clock.value)}. Toca para activarlas.`;
+  const label = `${describeMute(mute, clock.value)}. Pulsa para activarlas.`;
   const unmute = () => {
     // hub.send drops a message while the socket is down: say so instead of showing them on.
     if (wsStatus.value !== 'open') return toast('Sin conexión con el servidor central: no se han activado', 'error');
@@ -126,23 +192,8 @@ function MuteButton() {
     toast('Notificaciones activadas');
   };
   return (
-    <button class="icon-btn on" aria-label={label} aria-pressed={true} title={label} onClick={unmute}>
+    <button class="icon-btn bell-btn on" aria-label={label} aria-pressed={true} {...tip} onClick={pressed(unmute)}>
       <IconBellOff />
-    </button>
-  );
-}
-
-/** Live counter of browsers connected to the panel; more than one stands out. */
-function ConnectionsButton({ count }: { count: number }) {
-  return (
-    <button
-      class={`conn-btn ${count > 1 ? 'conn-many' : ''}`}
-      aria-label={`${count} conexiones activas`}
-      title="Conexiones activas al panel"
-      onClick={() => (sheet.value = 'connections')}
-    >
-      <IconUsers />
-      <span class="conn-count">{count}</span>
     </button>
   );
 }

@@ -105,7 +105,14 @@ export const IconChevronDown = () => (
     <path d="M6 9l6 6 6-6" />
   </Svg>
 );
-/** An eye struck through: hide (a board or a repository of the explorer of «Tareas»). */
+/** Two ticks, one over the other, as what a chat has read: «Marcar como leída» on a card of «Agentes». */
+export const IconCheckDouble = () => (
+  <Svg>
+    <path d="M18 6 7 17l-5-5" />
+    <path d="m22 10-7.5 7.5L13 16" />
+  </Svg>
+);
+/** An eye struck through: hide (a board or a repository of the explorer of «Agentes»). */
 export const IconEyeOff = () => (
   <Svg size={16}>
     <path d="M10.6 5.1A9.9 9.9 0 0 1 12 5c5 0 9 4.5 10 7a14 14 0 0 1-2.6 3.6M6.6 6.6C4.3 8 2.7 10.2 2 12c1 2.5 5 7 10 7 1.9 0 3.6-.6 5.1-1.5" />
@@ -113,7 +120,7 @@ export const IconEyeOff = () => (
     <path d="M3 3l18 18" />
   </Svg>
 );
-/** Two arrows apart: open a card or an issue whole (the explorer of «Tareas»). */
+/** Two arrows apart: open a card or an issue whole (the explorer of «Agentes»). */
 export const IconExpand = () => (
   <Svg size={16}>
     <path d="M14 4h6v6M10 20H4v-6" />
@@ -163,6 +170,20 @@ export const IconWorktree = () => (
     <circle cx="14" cy="13" r="1.8" />
     <circle cx="20" cy="18" r="1.8" />
     <path d="M14 15v6M18.2 18H17a3 3 0 0 1-3-3" />
+  </Svg>
+);
+/**
+ * A robot's head, with its antenna, ears and eyes: the «Agentes» board. The classes are what the
+ * button of the top bar moves (styles.css); the glow of the antenna's ball shows nowhere else.
+ */
+export const IconAgents = () => (
+  <Svg>
+    <rect x="5" y="8" width="14" height="12" rx="4" />
+    <path d="M12 8V5M2 13v3M22 13v3" />
+    <circle class="robot-lamp" cx="12" cy="4" r="3.5" fill="currentColor" stroke="none" opacity="0" />
+    <circle cx="12" cy="4" r="1" />
+    <circle class="robot-eye" cx="9.3" cy="14" r="0.6" fill="currentColor" />
+    <circle class="robot-eye" cx="14.7" cy="14" r="0.6" fill="currentColor" />
   </Svg>
 );
 /** A kanban board: the Trello drawer. */
@@ -527,5 +548,42 @@ export const IconGit = () => (
     <circle cx="6" cy="6" r="2.5" />
     <circle cx="18" cy="8" r="2.5" />
     <path d="M6 8.5v7M18 10.5a6 6 0 0 1-6 6H8.5" />
+  </Svg>
+);
+/** The links of a task: a GitHub issue, a Trello card and a pull request open, merged or closed. */
+export const IconIssue = () => (
+  <Svg size={14}>
+    <circle cx="12" cy="12" r="9" />
+    <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+  </Svg>
+);
+export const IconCard = () => (
+  <Svg size={14}>
+    <rect x="3.5" y="3.5" width="17" height="17" rx="2.5" />
+    <path d="M8 8v8M16 8v5" />
+  </Svg>
+);
+export const IconPullRequest = () => (
+  <Svg size={14}>
+    <circle cx="6" cy="6" r="2.5" />
+    <circle cx="6" cy="18" r="2.5" />
+    <circle cx="18" cy="18" r="2.5" />
+    <path d="M6 8.5v7M18 15.5V9a3 3 0 0 0-3-3h-3m2-2.5L11.5 6 14 8.5" />
+  </Svg>
+);
+export const IconPullMerged = () => (
+  <Svg size={14}>
+    <circle cx="6" cy="6" r="2.5" />
+    <circle cx="6" cy="18" r="2.5" />
+    <circle cx="18" cy="12" r="2.5" />
+    <path d="M6 8.5v7M7.5 8c2 3 4.5 4 8 4" />
+  </Svg>
+);
+export const IconPullClosed = () => (
+  <Svg size={14}>
+    <circle cx="6" cy="6" r="2.5" />
+    <circle cx="6" cy="18" r="2.5" />
+    <circle cx="18" cy="18" r="2.5" />
+    <path d="M6 8.5v7M18 11v4.5M15.5 3.5l5 5M20.5 3.5l-5 5" />
   </Svg>
 );

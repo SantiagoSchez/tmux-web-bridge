@@ -170,7 +170,7 @@ A launch, a task, an automation or a scheduled message that names an agent the h
 
 ### Requirement: Stored launches keep their agent
 
-A task of the «Tareas» board, an automation and a scheduled message SHALL keep the agent they were saved with and launch it every time. One saved without an agent, before this change, SHALL launch Claude Code. The automation and scheduled message lists SHALL show each entry's agent.
+A task of the «Agentes» board, an automation and a scheduled message SHALL keep the agent they were saved with and launch it every time. One saved without an agent, before this change, SHALL launch Claude Code. The automation and scheduled message lists SHALL show each entry's agent.
 
 #### Scenario: An automation with Antigravity
 

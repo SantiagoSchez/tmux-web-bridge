@@ -88,7 +88,7 @@ test("a pane takes Claude's folder from @agent_cwd while it is set, and tmux's f
   p = await polled(pane);
   assert.equal(p.path, worktree);
   for (let i = 0; i < 50 && !p.git?.worktree; i++) p = await polled(pane);
-  assert.deepEqual(p.git, { worktree: 'feature-12-login' });
+  assert.deepEqual(p.git, { worktree: 'feature-12-login', branch: 'feature/12-login' });
   assert.deepEqual(p.changes?.map((c) => c.name), ['add-login']);
   // A relative path printed in the pane resolves against the worktree first.
   assert.equal(paneFolders(host, undefined, pane)[0], worktree);

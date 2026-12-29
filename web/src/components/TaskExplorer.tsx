@@ -1,7 +1,7 @@
 import { signal } from '@preact/signals';
 import { Fragment } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { columnName, githubOrigin, openTaskOf } from '../../../shared/board';
+import { githubOrigin, openTaskOf, stageWords } from '../../../shared/board';
 import { isBoards, isIssues, isLists, isRepos } from '../../../shared/explorer-cache';
 import { labelColumns, nameBreaks, placeKey as keyOf, splitHidden } from '../../../shared/task-explorer';
 import type { GitHubInfo, GitHubIssueSummary, GitHubRepo, TrelloBoard, TrelloInfo, TrelloList, WorkItemDetail } from '../../../shared/types';
@@ -18,7 +18,7 @@ import { originPlace, TaskForm } from './TaskForm';
 import { IconChevronDown, IconExpand, IconEyeOff, IconReload } from './icons';
 import { loadTrelloInfo, trelloInfo } from './TrelloSettings';
 
-// The explorer of the «Tareas» board: the Trello boards and GitHub repositories the panel's
+// The explorer of the «Agentes» board: the Trello boards and GitHub repositories the panel's
 // accounts reach as a grid (the ones hidden on any device under «Ocultos»), a board's lists or
 // a repository's labels as columns of cards or issues with their details, one of them whole
 // (its description, checklists, attachments and comments), and the task form for the one
@@ -500,7 +500,7 @@ function ItemCard({ item, pick, view }: { item: Item; pick: (i: Item) => void; v
         </span>
         {desc && <span class="explorer-desc">{desc}</span>}
         <span class="project-hint">{[item.people.length ? item.people.join(', ') : null, `Actualizado ${ago(Date.parse(item.updatedAt))}`].filter(Boolean).join(' · ')}</span>
-        {open && <span class="explorer-on-board">Ya en {columnName(open.column)}</span>}
+        {open && <span class="explorer-on-board">Ya {stageWords(open.column)}</span>}
       </button>
       <button class="icon-btn explorer-expand" aria-label={`Ver entera: #${item.number} ${item.origin.title}`} title="Ver entera" onClick={() => view(item)}>
         <IconExpand />
@@ -572,7 +572,7 @@ function ItemDetail({ place, item, inert, pick, back }: { place: Place; item: It
           <a class="btn" href={item.origin.url} target="_blank" rel="noopener noreferrer">
             {trello ? 'Abrir en Trello' : 'Abrir en GitHub'}
           </a>
-          {open && <span class="explorer-on-board">Ya en {columnName(open.column)}</span>}
+          {open && <span class="explorer-on-board">Ya {stageWords(open.column)}</span>}
         </div>
       </div>
       {error ? (

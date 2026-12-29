@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { test } from 'node:test';
-import type { QueueMachine } from '../../shared/board.js';
-import type { BoardTask, ExtLaunchRequest, ExtLaunchResult, HostInfo, PaneInfo, PaneState, TaskOrigin, TaskSettings, WindowInfo } from '../../shared/types.js';
+import { mock, test } from 'node:test';
+import { boardOrder, paneKey, type QueueMachine, type TaskStatus } from '../../shared/board.js';
+import type { BoardTask, ExtLaunchRequest, ExtLaunchResult, HostInfo, PaneInfo, PaneState, TaskLink, TaskOrigin, TaskSettings, WindowInfo } from '../../shared/types.js';
 import { BoardError, parseTaskEdit, parseTaskRequest, TaskBoard, type BoardDeps } from './board.js';
 import { GitHubPullRequestError } from './github.js';
 import type { TaskItem } from './tasks.js';
@@ -119,8 +119,13 @@ function rig(dir: string, over: { trelloReady?: boolean; githubReady?: boolean; 
       },
     },
   };
-  return { board: new TaskBoard(dir, deps), dir, launched, calls, settings, machines, clock, fail, snapshots, pane, during };
+  const board = new TaskBoard(dir, deps);
+  rigged.push(board);
+  return { board, dir, launched, calls, settings, machines, clock, fail, snapshots, pane, during };
 }
+
+/** The boards of the test under way, stopped with it: one that waits for a change would look again once its folder is gone. */
+const rigged: TaskBoard[] = [];
 
 function withDir(fn: (dir: string) => Promise<void>): () => Promise<void> {
   return async () => {
@@ -128,6 +133,7 @@ function withDir(fn: (dir: string) => Promise<void>): () => Promise<void> {
     try {
       await fn(dir);
     } finally {
+      for (const board of rigged.splice(0)) board.stop();
       rmSync(dir, { recursive: true, force: true });
     }
   };
@@ -485,25 +491,25 @@ test(
 );
 
 test(
-  'a card or an issue that already has a task in Inbox or Doing is refused with its column',
+  'a card or an issue that already has a task queued or under way is refused, saying which',
   withDir(async (dir) => {
     const r = rig(dir);
     await r.board.add(request(CARD));
     await r.board.add(request(ISSUE, 'now'));
-    await assert.rejects(r.board.add(request(CARD)), (e: BoardError) => e.status === 409 && e.message === 'La tarjeta ya tiene una tarea en Inbox');
-    await assert.rejects(r.board.add(request(ISSUE, 'now')), (e: BoardError) => e.status === 409 && e.message === 'El issue ya tiene una tarea en Doing');
+    await assert.rejects(r.board.add(request(CARD)), (e: BoardError) => e.status === 409 && e.message === 'La tarjeta ya tiene una tarea en cola');
+    await assert.rejects(r.board.add(request(ISSUE, 'now')), (e: BoardError) => e.status === 409 && e.message === 'El issue ya tiene una tarea en marcha');
     assert.equal(r.board.list.length, 2);
   }),
 );
 
 test(
-  'an email already in Inbox or Doing is refused with its column; the same Message-ID of another account, or an email in Done, is accepted',
+  'an email already queued or under way is refused, saying which; the same Message-ID of another account, or an email in Done, is accepted',
   withDir(async (dir) => {
     const r = rig(dir);
     await r.board.add(request(mail('abc@x')));
     await r.board.add(request(mail('def@x'), 'now'));
-    await assert.rejects(r.board.add(request(mail('abc@x'))), (e: BoardError) => e.status === 409 && e.message === 'El correo ya tiene una tarea en Inbox');
-    await assert.rejects(r.board.add(request(mail('def@x'), 'now')), (e: BoardError) => e.status === 409 && e.message === 'El correo ya tiene una tarea en Doing');
+    await assert.rejects(r.board.add(request(mail('abc@x'))), (e: BoardError) => e.status === 409 && e.message === 'El correo ya tiene una tarea en cola');
+    await assert.rejects(r.board.add(request(mail('def@x'), 'now')), (e: BoardError) => e.status === 409 && e.message === 'El correo ya tiene una tarea en marcha');
     // Written as the client sends it, the same email is the same email.
     await assert.rejects(r.board.add(request(mail('<abc@x>', 'YO@example.com'))), (e: BoardError) => e.status === 409);
     assert.equal(r.board.list.length, 2);
@@ -645,8 +651,8 @@ test(
     const r = rig(dir);
     const queued = (await r.board.add(request(issue(1)))).task;
     const running = (await r.board.add(request(issue(2), 'now'))).task;
-    assert.throws(() => r.board.edit(running.id, { host: 'mac', target: { folder: '~/shop' }, prompt: 'x' }), (e: BoardError) => e.status === 409);
-    assert.throws(() => r.board.remove(running.id), (e: BoardError) => e.status === 409);
+    assert.throws(() => r.board.edit(running.id, { host: 'mac', target: { folder: '~/shop' }, prompt: 'x' }), (e: BoardError) => e.status === 409 && e.message === 'Solo se edita una tarea en cola');
+    assert.throws(() => r.board.remove(running.id), (e: BoardError) => e.status === 409 && e.message === 'Una tarea en marcha no se quita: márcala como hecha');
     assert.throws(() => r.board.remove('nada'), (e: BoardError) => e.status === 404);
     const before = r.calls.length;
     r.board.remove(queued.id);
@@ -718,6 +724,7 @@ test(
     assert.equal(back.doneAt, undefined);
     assert.equal(r.calls.filter((c) => c.startsWith('trello done')).length, 1);
     await assert.rejects(r.board.move(task.id, 'doing'), (e: BoardError) => e.status === 400);
+    await assert.rejects(r.board.move(task.id, 'inbox'), (e: BoardError) => e.status === 400 && e.message === 'Una tarea solo se puede marcar como hecha o reabrir');
   }),
 );
 
@@ -788,39 +795,6 @@ test(
     assert.equal((await r.board.move(other.id, 'doing')).windowLost, undefined);
     await r.board.machineChanged('linux-box', host([]));
     assert.equal(find(r, other.id).column, 'done');
-  }),
-);
-
-test(
-  "the kit's notice after a restart of tmux moves the new task with that pane id, never the lost one",
-  withDir(async (dir) => {
-    const r = rig(dir);
-    const lost = (await r.board.add(request(issue(1), 'now'))).task;
-    await r.board.machineChanged('linux-box', host(['@1']));
-    r.snapshots['linux-box'] = host([], 200);
-    await r.board.machineChanged('linux-box', host([], 200));
-    assert.equal(find(r, lost.id).windowLost, true);
-    r.pane.next = lost.window!.pane;
-    const fresh = (await r.board.add(request(issue(2), 'now'))).task;
-    assert.equal(fresh.window!.pane, lost.window!.pane);
-    assert.equal(await r.board.doneByPane('linux-box', lost.window!.pane), true);
-    assert.equal(find(r, fresh.id).column, 'done');
-    assert.equal(find(r, lost.id).column, 'doing');
-  }),
-);
-
-test(
-  "the kit's notice moves to Done only the Doing task of that machine and pane, and its window stays",
-  withDir(async (dir) => {
-    const r = rig(dir);
-    const one = (await r.board.add(request(issue(1), 'now'))).task;
-    const two = (await r.board.add(request(issue(2), 'now'))).task;
-    assert.equal(await r.board.doneByPane('mac', one.window!.pane), false);
-    assert.equal(await r.board.doneByPane('linux-box', '%99'), false);
-    assert.equal(await r.board.doneByPane('linux-box', two.window!.pane), true);
-    assert.equal(find(r, two.id).column, 'done');
-    assert.equal(find(r, one.id).column, 'doing');
-    assert.equal(await r.board.doneByPane('linux-box', two.window!.pane), false);
   }),
 );
 
@@ -946,15 +920,17 @@ test(
 );
 
 test(
-  'a task written by hand in Doing reaches Done when its agent marks it, and no card or issue is touched',
+  'a task written by hand in Doing stays there after its turn, and reaches Done when its window closes, touching no card or issue',
   withDir(async (dir) => {
     const r = rig(dir);
     const { task } = await r.board.add(written('Quita los avisos del build', { run: 'now' }));
-    assert.equal(await r.board.doneByPane('linux-box', task.window!.pane), true);
+    await poll(r, showing('busy'));
+    await poll(r, showing('done'));
+    await wait(r, 600_000);
+    assert.equal(find(r, task.id).column, 'doing');
+    await poll(r, machine([]));
     const done = find(r, task.id);
-    assert.equal(done.column, 'done');
-    assert.deepEqual(done.warnings, []);
-    assert.deepEqual(r.calls, []);
+    assert.deepEqual([done.column, done.warnings, r.calls], ['done', [], []]);
   }),
 );
 
@@ -1021,6 +997,7 @@ test(
       window: { session: '$1', space: 'shop', window: '@1', windowName: 'claude', pane: '%1', serverPid: 100 },
       windowSeen: true,
       warnings: [],
+      moved: { column: 'working', at: r.clock.now },
     });
     assert.deepEqual(saved(sessionsFile(dir)), [card]);
     assert.ok(!existsSync(join(dir, 'tasks.json')), 'the sessions never reach tasks.json');
@@ -1254,7 +1231,7 @@ test(
 );
 
 test(
-  '«Hecha» ends a session, and only one whose window is still open goes back to Doing',
+  '«Marcar como hecha» ends a session, and only one whose window is still open goes back to Doing',
   withDir(async (dir) => {
     const r = rig(dir);
     await poll(r, agentIn('@1'));
@@ -1360,30 +1337,15 @@ test(
 );
 
 test(
-  'the turn in which an agent marks its own task done does not bring it back, nor the permission for that command',
+  'the turn under way when the owner marks a task done does not bring it back, nor a permission within it',
   withDir(async (dir) => {
     const r = rig(dir);
     const { task } = await r.board.add(request(ISSUE, 'now'));
     await poll(r, showing('busy'));
-    await poll(r, showing('attention'));
-    assert.equal(await r.board.doneByPane('linux-box', '%1'), true);
+    await r.board.move(task.id, 'done');
     for (const state of ['attention', 'busy', 'done'] as const) await poll(r, showing(state));
     await wait(r, 600_000);
     assert.equal(find(r, task.id).column, 'done');
-  }),
-);
-
-test(
-  'a task marked done by an agent already seen at work comes back with its next request, though no later look saw that turn',
-  withDir(async (dir) => {
-    const r = rig(dir);
-    const { task } = await r.board.add(request(ISSUE, 'now'));
-    await poll(r, showing('busy'));
-    assert.equal(await r.board.doneByPane('linux-box', '%1'), true);
-    await poll(r, showing('done'));
-    assert.equal(find(r, task.id).column, 'done');
-    await poll(r, showing('busy'));
-    assert.equal(find(r, task.id).column, 'doing');
   }),
 );
 
@@ -1488,22 +1450,6 @@ test(
       await poll(r, machine([]));
       r.board.remove(task.id);
     }
-  }),
-);
-
-test(
-  'a task its agent marked done before any poll showed that turn is not brought back by it',
-  withDir(async (dir) => {
-    const r = rig(dir);
-    const { task } = await r.board.add(request(ISSUE, 'now'));
-    await poll(r, showing('done'));
-    assert.equal(await r.board.doneByPane('linux-box', '%1'), true);
-    await r.board.look();
-    await poll(r, showing('busy'));
-    assert.equal(find(r, task.id).column, 'done');
-    await poll(r, showing('done'));
-    await poll(r, showing('busy'));
-    assert.equal(find(r, task.id).column, 'doing');
   }),
 );
 
@@ -1622,11 +1568,12 @@ test(
 );
 
 test(
-  'a task marked done by its agent with another one at work comes back at its agent\'s next request, and not in that same turn',
+  "a task marked done with another agent at work comes back at its agent's next request, and not in the turn under way",
   restartsOrNot(async (w, how) => {
     await w.r.board.add(request(ISSUE, 'now'));
     await w.see({ '%1': 'busy', '%2': 'busy' });
-    assert.equal(await w.r.board.doneByPane('linux-box', '%1'), true);
+    await w.r.board.move(only(w.r).id, 'done');
+    await w.r.board.look();
     for (const [own, other] of [['attention', 'busy'], ['busy', 'done'], ['done', 'busy']] as const) {
       await w.see({ '%1': own, '%2': other });
       assert.equal(w.column(), 'done', `${how}, ${own} ${other}`);
@@ -1634,23 +1581,6 @@ test(
     // The other one never stops again: its own next request is enough.
     await w.see({ '%1': 'busy', '%2': 'busy' });
     assert.equal(w.column(), 'doing', how);
-  }),
-);
-
-test(
-  'a turn that marked its task done before any poll showed it does not bring it back, whatever the other agents of the window do',
-  withDir(async (dir) => {
-    const w = watched(dir, false);
-    await w.r.board.add(request(ISSUE, 'now'));
-    await w.see({ '%1': 'done', '%2': 'busy' });
-    assert.equal(await w.r.board.doneByPane('linux-box', '%1'), true);
-    await w.r.board.look();
-    for (const [own, other] of [['done', 'done'], ['busy', 'done'], ['done', 'busy']] as const) {
-      await w.see({ '%1': own, '%2': other });
-      assert.equal(w.column(), 'done', `${own} ${other}`);
-    }
-    await w.see({ '%1': 'busy', '%2': 'busy' });
-    assert.equal(w.column(), 'doing');
   }),
 );
 
@@ -1682,5 +1612,378 @@ test(
     await w.see({ '%1': 'shell' });
     await w.see({ '%1': 'busy' });
     assert.equal(w.column(), 'done');
+  }),
+);
+
+// ---------------------------------------------------------------- the links the hub finds
+
+const LINKS: TaskLink[] = [{ kind: 'pr', number: 231, place: 'acme/shop', url: 'https://github.com/acme/shop/pull/231', state: 'open' }];
+
+test(
+  'the links the hub finds are saved, stay in Done once the window is closed and survive a restart of the hub',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    // A window opened by hand, and another the board launches.
+    await poll(r, machine([win('@9', [agentPane('%9')])]));
+    const { task } = await r.board.add(request(ISSUE, 'now'));
+    const session = r.board.list.find((t) => t.origin.kind === 'session')!;
+    const told: BoardTask[][] = [];
+    r.board.on('change', (tasks: BoardTask[]) => told.push(tasks));
+    r.board.setLinks(task.id, LINKS);
+    r.board.setLinks(session.id, LINKS);
+    // The same again tells nobody, nor does a task that is gone.
+    r.board.setLinks(session.id, LINKS);
+    r.board.setLinks('000000000000', LINKS);
+    assert.equal(told.length, 2);
+    await poll(r, machine([]));
+    await r.board.move(task.id, 'done');
+    for (const board of [r.board, rig(dir).board]) {
+      assert.deepEqual([find(r, task.id).column, board.list.map((t) => t.links)], ['done', [LINKS, LINKS]]);
+    }
+    r.board.setLinks(task.id, []);
+    assert.equal('links' in find(r, task.id), false);
+  }),
+);
+
+test(
+  'no request writes links: what one says of them is not kept',
+  withDir(async (dir) => {
+    const sent = { ...request(ISSUE), links: LINKS, origin: { ...ISSUE, links: LINKS } };
+    const added = parseTaskRequest(sent);
+    assert.equal(JSON.stringify(added).includes('links'), false);
+    assert.equal(JSON.stringify(parseTaskEdit(sent)).includes('links'), false);
+    const r = rig(dir);
+    const { task } = await r.board.add(added);
+    r.board.setLinks(task.id, LINKS);
+    await r.board.edit(task.id, parseTaskEdit({ ...sent, links: [] }));
+    assert.deepEqual(find(r, task.id).links, LINKS);
+  }),
+);
+
+// ---------------------------------------------------------------- since when each card is in its column (design D18)
+
+/** `linux-box` with one agent in each of two windows of `shop`. */
+const twoAgents = (first: PaneState, second: PaneState) => machine([win('@1', [agentPane('%1', { state: first })]), win('@2', [agentPane('%2', { state: second })])]);
+
+test(
+  'a card whose mark outlived its question is recorded at work when the read says so, and keeps that time when the mark goes',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await poll(r, twoAgents('attention', 'idle'));
+    const [first, second] = r.board.list.map((t) => t.id) as [string, string];
+    await wait(r, 60_000);
+    const read = r.clock.now;
+    r.board.heardQuestions([paneKey(first, '%1')], []);
+    await wait(r, 5_000);
+    const atWork = { column: 'working', at: read };
+    assert.deepEqual(movedOf(r, first), atWork);
+    await wait(r, 1_800_000);
+    await poll(r, twoAgents('attention', 'busy'));
+    await wait(r, 600_000);
+    await poll(r, twoAgents('busy', 'busy'));
+    await wait(r, 5_000);
+    assert.deepEqual(movedOf(r, first), atWork);
+    // As a device that opens the board then orders them.
+    const working: TaskStatus = { state: 'working' };
+    const order = boardOrder(r.board.list, new Map([[first, working], [second, working]]));
+    assert.deepEqual(order.working.map((t) => t.id), [second, first]);
+  }),
+);
+
+test(
+  'a new question under the same mark, once read, takes the card back to «Te esperan», and a read that says nothing new changes nothing',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await poll(r, showing('attention'));
+    const key = paneKey(only(r).id, '%1');
+    r.board.heardQuestions([key], []);
+    await wait(r, 5_000);
+    let changes = 0;
+    r.board.on('change', () => changes++);
+    // The same again, and a read that could not tell.
+    r.board.heardQuestions([key], []);
+    r.board.heardQuestions([], []);
+    await wait(r, 5_000);
+    assert.equal(changes, 0);
+    assert.equal(movedOf(r)!.column, 'working');
+    const asked = r.clock.now;
+    r.board.heardQuestions([], [key]);
+    await wait(r, 5_000);
+    assert.deepEqual(movedOf(r), { column: 'needsOwner', at: asked });
+  }),
+);
+
+test(
+  'a mark that goes and comes back is another question',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await poll(r, showing('attention'));
+    r.board.heardQuestions([paneKey(only(r).id, '%1')], []);
+    await wait(r, 5_000);
+    await poll(r, showing('busy'));
+    await wait(r, 5_000);
+    await poll(r, showing('attention'));
+    const asked = r.clock.now;
+    await wait(r, 5_000);
+    assert.deepEqual(movedOf(r), { column: 'needsOwner', at: asked });
+  }),
+);
+
+test(
+  'a machine that does not answer and a hub that starts again keep what is known of a mark that outlived its question',
+  withDir(async (dir) => {
+    let r = rig(dir);
+    await poll(r, showing('attention'));
+    r.board.heardQuestions([paneKey(only(r).id, '%1')], []);
+    await wait(r, 5_000);
+    const atWork = movedOf(r);
+    assert.equal(atWork!.column, 'working');
+    await poll(r, { ...showing('attention'), status: 'error', sessions: [] });
+    await wait(r, 600_000);
+    await poll(r, showing('attention'));
+    await wait(r, 5_000);
+    assert.deepEqual(movedOf(r), atWork);
+    r = restarted(r);
+    r.clock.now += 60_000;
+    await poll(r, { ...showing('attention'), status: 'connecting', sessions: [] });
+    await wait(r, 5_000);
+    await poll(r, showing('attention'));
+    await wait(r, 5_000);
+    assert.deepEqual(movedOf(r), atWork);
+  }),
+);
+
+test(
+  'what a read of the questions found is saved and told at once, also when no card changes column',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await poll(r, machine([win('@1', [agentPane('%1', { state: 'question' }), agentPane('%2', { state: 'attention' })])]));
+    await wait(r, 5_000);
+    const key = paneKey(only(r).id, '%2');
+    let told: (string[] | undefined)[] = [];
+    r.board.on('change', (tasks: BoardTask[]) => told.push(tasks[0]!.unasked));
+    r.board.heardQuestions([key], []);
+    r.board.heardQuestions([key], []);
+    assert.deepEqual(told, [['%2']]);
+    assert.deepEqual(saved(sessionsFile(dir))[0]!.unasked, ['%2']);
+    r.board.heardQuestions([], [key]);
+    assert.deepEqual(told, [['%2'], undefined]);
+    assert.equal(saved(sessionsFile(dir))[0]!.unasked, undefined);
+  }),
+);
+
+test(
+  'the hub looks again when the start of a launched task is over, and records then that its card rests',
+  withDir(async (dir) => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    try {
+      const r = rig(dir);
+      const later = (ms: number) => {
+        r.clock.now += ms;
+        mock.timers.tick(ms);
+      };
+      await r.board.add(request(MAIL));
+      await r.board.check();
+      const launched = r.clock.now;
+      await poll(r, showing('idle'));
+      later(1_000);
+      assert.deepEqual(movedOf(r), { column: 'working', at: launched });
+      later(18_999);
+      later(1);
+      assert.equal(movedOf(r)!.column, 'working');
+      later(1_000);
+      assert.deepEqual(movedOf(r), { column: 'resting', at: launched + 20_000 });
+    } finally {
+      mock.timers.reset();
+    }
+  }),
+);
+
+const movedOf = (r: Rig, id?: string) => (id ? find(r, id) : only(r)).moved;
+
+test(
+  'the hub records when a card changes column, from when it first saw it, and tells it',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    let changes = 0;
+    r.board.on('change', () => changes++);
+    await poll(r, showing('busy'));
+    const started = r.clock.now;
+    assert.deepEqual(movedOf(r), { column: 'working', at: started });
+    r.clock.now += 60_000;
+    await poll(r, showing('done'));
+    const finished = r.clock.now;
+    // A state has to last a second to move a card.
+    assert.deepEqual(movedOf(r), { column: 'working', at: started });
+    await wait(r, 5_000);
+    assert.deepEqual(movedOf(r), { column: 'needsOwner', at: finished });
+    assert.equal(changes, 2);
+    assert.deepEqual(saved(sessionsFile(dir)), r.board.list);
+    // Its turn seen, it goes to rest; marked as done, to Done, with no wait.
+    await poll(r, showing('idle'));
+    const seen = r.clock.now;
+    await wait(r, 5_000);
+    assert.deepEqual(movedOf(r), { column: 'resting', at: seen });
+    await r.board.move(only(r).id, 'done');
+    assert.deepEqual(movedOf(r), { column: 'done', at: r.clock.now });
+  }),
+);
+
+test(
+  'the hub records a change as soon as it has lasted its second, with no new poll, and nothing once stopped',
+  withDir(async (dir) => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    try {
+      const r = rig(dir);
+      const later = (ms: number) => {
+        r.clock.now += ms;
+        mock.timers.tick(ms);
+      };
+      let changes = 0;
+      await poll(r, showing('busy'));
+      const started = r.clock.now;
+      later(60_000);
+      await poll(r, showing('question'));
+      const asked = r.clock.now;
+      r.board.on('change', () => changes++);
+      later(999);
+      assert.deepEqual([movedOf(r), changes], [{ column: 'working', at: started }, 0]);
+      later(1);
+      assert.deepEqual([movedOf(r), changes], [{ column: 'needsOwner', at: asked }, 1]);
+      assert.deepEqual(saved(sessionsFile(dir)), r.board.list);
+      // Answered three seconds after it was asked: both changes are recorded.
+      later(2_000);
+      await poll(r, showing('busy'));
+      const answered = r.clock.now;
+      later(1_000);
+      assert.deepEqual(movedOf(r), { column: 'working', at: answered });
+      later(60_000);
+      await poll(r, showing('question'));
+      r.board.stop();
+      const told = changes;
+      later(5_000);
+      assert.deepEqual([movedOf(r), changes], [{ column: 'working', at: answered }, told]);
+    } finally {
+      mock.timers.reset();
+    }
+  }),
+);
+
+test(
+  'a state that held a second counts, though it is gone by the time the hub looks again',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await poll(r, showing('busy'));
+    r.clock.now += 60_000;
+    await poll(r, showing('done'));
+    const finished = r.clock.now;
+    r.clock.now += 3_000;
+    await poll(r, showing('busy'));
+    const again = r.clock.now;
+    assert.deepEqual(movedOf(r), { column: 'needsOwner', at: finished });
+    await wait(r, 5_000);
+    assert.deepEqual(movedOf(r), { column: 'working', at: again });
+  }),
+);
+
+test(
+  'a state that passes, another state in the same column and a machine that does not answer record nothing',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await poll(r, showing('question'));
+    const asked = { column: 'needsOwner', at: r.clock.now };
+    r.clock.now += 60_000;
+    await poll(r, showing('attention'));
+    await wait(r, 5_000);
+    assert.deepEqual(movedOf(r), asked);
+    await poll(r, showing('busy'));
+    r.clock.now += 500;
+    await poll(r, showing('question'));
+    await wait(r, 5_000);
+    assert.deepEqual(movedOf(r), asked);
+    await poll(r, { ...showing('question'), status: 'error' });
+    await wait(r, 600_000);
+    assert.deepEqual(movedOf(r), asked);
+    await poll(r, showing('question'));
+    await wait(r, 5_000);
+    assert.deepEqual(movedOf(r), asked);
+  }),
+);
+
+test(
+  'the hub starting again records nothing: each card keeps its column and its time',
+  withDir(async (dir) => {
+    let r = rig(dir);
+    await poll(r, showing('busy'));
+    r.clock.now += 60_000;
+    await poll(r, showing('done'));
+    const finished = { column: 'needsOwner', at: r.clock.now };
+    await wait(r, 5_000);
+    r = restarted(r);
+    r.clock.now += 3_600_000;
+    // Its machine has not answered yet, and then it has.
+    await poll(r, { ...showing('done'), status: 'connecting', sessions: [] });
+    await wait(r, 5_000);
+    await poll(r, showing('done'));
+    await wait(r, 5_000);
+    assert.deepEqual(movedOf(r), finished);
+  }),
+);
+
+test(
+  'a launch, one that fails and a task taken up again are recorded, and the queue still takes the first added first',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    r.settings.paused = true;
+    const first = (await r.board.add(request(ISSUE))).task.id;
+    const added = r.clock.now;
+    assert.deepEqual(movedOf(r, first), { column: 'queued', at: added });
+    r.fail.message = 'No se pudo abrir la ventana';
+    await r.board.run(first);
+    await wait(r, 5_000);
+    assert.deepEqual(movedOf(r, first), { column: 'needsOwner', at: added });
+    r.clock.now += 1_000;
+    const second = (await r.board.add(request(MAIL))).task.id;
+    r.clock.now += 1_000;
+    r.board.edit(first, { host: 'linux-box', target: { folder: '~/shop' }, prompt: 'Otra vez' });
+    const edited = r.clock.now;
+    await wait(r, 5_000);
+    assert.deepEqual(movedOf(r, first), { column: 'queued', at: edited });
+    assert.ok(movedOf(r, first)!.at > movedOf(r, second)!.at);
+    // One at a time: the first added goes first, though its card is the last one that got to «En cola».
+    r.fail.message = null;
+    r.settings.paused = false;
+    r.settings.limits['linux-box'] = 1;
+    r.during.run = async () => {
+      r.clock.now += 3_000;
+      await poll(r, showing('busy'));
+    };
+    await r.board.check();
+    const launched = r.clock.now;
+    await wait(r, 5_000);
+    assert.deepEqual(r.launched.map((l) => l.req.prompt), ['Haz ' + ISSUE.url, 'Otra vez']);
+    assert.deepEqual(movedOf(r, first), { column: 'working', at: launched });
+    assert.deepEqual(movedOf(r, second), { column: 'queued', at: edited - 1_000 });
+    await r.board.move(first, 'done');
+    r.clock.now += 60_000;
+    await r.board.move(first, 'doing');
+    assert.deepEqual(movedOf(r, first), { column: 'working', at: r.clock.now });
+  }),
+);
+
+test(
+  'a task saved with no time takes that of its stage, once its machine answers for one in Doing',
+  withDir(async (dir) => {
+    const task = (id: string, column: BoardTask['column'], over: Partial<BoardTask> = {}) => ({ id, origin: { kind: 'own', title: id }, host: 'linux-box', target: { folder: '~/shop' }, prompt: id, skipPermissions: false, agent: 'claude', column, addedAt: 1_000, warnings: [], ...over });
+    const window = { session: '$1', space: 'shop', window: '@1', windowName: 'claude', pane: '%1', serverPid: 100 };
+    writeFileSync(join(dir, 'tasks.json'), JSON.stringify({ tasks: [task('inbox', 'inbox'), task('doing', 'doing', { doingAt: 2_000, window }), task('done', 'done', { doneAt: 3_000 })] }));
+    const r = rig(dir);
+    r.settings.paused = true;
+    const all = () => r.board.list.map((t) => t.moved);
+    await poll(r, { ...machine([]), status: 'connecting' });
+    assert.deepEqual(all(), [{ column: 'queued', at: 1_000 }, undefined, { column: 'done', at: 3_000 }]);
+    await poll(r, showing('busy'));
+    assert.deepEqual(all(), [{ column: 'queued', at: 1_000 }, { column: 'working', at: 2_000 }, { column: 'done', at: 3_000 }]);
+    assert.deepEqual(saved(join(dir, 'tasks.json')), r.board.list);
   }),
 );

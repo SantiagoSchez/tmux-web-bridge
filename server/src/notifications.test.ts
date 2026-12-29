@@ -15,6 +15,7 @@ import { Notifier, respondToChoice } from './notifications.js';
 import { TallWindows } from './tall-window.js';
 import { paneResolved } from './pane-notice.js';
 import { type NoticeAbout, PushService, type QuietReason } from './push.js';
+import { countingDown } from './fixtures/countdown.js';
 import { capture, plainScreen } from './fixtures/screen.js';
 
 const MAC = 'https://push.example/mac';
@@ -466,6 +467,14 @@ test("a permission's button works while the seconds count and rows are added abo
   assert.deepEqual(await pressLater('agy', agy, edited(agy, /ctrl\+o to expand/, '12s')), TYPED_1);
   const copilot = copilotScreen('permission');
   assert.deepEqual(await pressLater('copilot', copilot, edited(copilot, /awaiting approval/, 'awaiting approval · 12s')), TYPED_1);
+});
+
+test("a permission's button works after the time Claude Code counts down in it went by, and on no other permission", async () => {
+  const first = claudeScreen('2.1.357-permission-first');
+  const noticed = countingDown(first, '1:00');
+  // The shorter time wraps the sentence elsewhere.
+  for (const later of [countingDown(first, '0:40'), countingDown(first, '0:40', 61)]) assert.deepEqual(await pressLater('claude', noticed, later), TYPED_1);
+  assert.deepEqual(await pressLater('claude', noticed, countingDown(claudeScreen('2.1.357-permission-second'), '0:40')), REFUSED);
 });
 
 test("a permission's button works with the cursor moved to another option", async () => {

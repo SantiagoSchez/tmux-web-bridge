@@ -373,6 +373,7 @@ h3 {
 /* The button that folds the list, before the app's name. */
 /* Centred where the strip's own button is, so it does not jump on folding. */
 .topbar .sidebar-btn {
+  width: 38px;
   margin-left: -7px;
   margin-right: -4px;
 }
@@ -800,14 +801,99 @@ button.limit-warn {
   display: flex;
   align-items: center;
   gap: 4px;
+  min-width: 0;
 }
-/* The bar's buttons share one width, narrower at each of the bar's steps below. Set on the
-   bar's children: a container query cannot style the container itself. */
-.topbar > * {
-  --topbar-btn: var(--tap);
+/* The bar's four buttons share one width, a finger's; only a list at its narrowest takes it from
+   them, all alike, since they shrink from the same width while the name and the count keep theirs. */
+.topbar-actions .icon-btn {
+  position: relative;
+  min-width: 32px;
+  flex-shrink: 1;
 }
-.topbar .icon-btn {
-  width: var(--topbar-btn);
+.topbar .icon-btn svg {
+  width: 20px;
+  height: 20px;
+}
+/* «Agentes» stands out: the accent colour over a soft background of it. It is the only one: what is
+   on (a mute, the windows view) takes the text's colour in a ring, never the accent. */
+.topbar .icon-btn.agents-btn {
+  color: var(--mauve);
+  background: color-mix(in srgb, var(--mauve) 16%, transparent);
+}
+.topbar .icon-btn.on {
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--surface2);
+}
+/* Its robot blinks, now and then twice, and lights its antenna: still most of the time, and only in
+   this button. Two cycles that do not line up. In steps, the cheapest to draw. */
+@media (prefers-reduced-motion: no-preference) {
+  .agents-btn .robot-eye {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: robot-blink 10s step-end infinite;
+  }
+  .agents-btn .robot-lamp {
+    animation: robot-lamp 7s step-end infinite;
+  }
+}
+@keyframes robot-blink {
+  0%,
+  32%,
+  80%,
+  84%,
+  100% {
+    transform: scaleY(1);
+  }
+  30%,
+  78%,
+  82% {
+    transform: scaleY(0.15);
+  }
+}
+@keyframes robot-lamp {
+  0%,
+  72%,
+  100% {
+    opacity: 0;
+  }
+  60% {
+    opacity: 0.5;
+  }
+}
+/* Another device has the panel open: a dot by the chevron. */
+.more-dot {
+  position: absolute;
+  top: calc(50% - 12px);
+  left: calc(50% + 6px);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--peach);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .topbar .icon-btn {
+    transition:
+      color 0.15s,
+      background-color 0.15s;
+  }
+}
+/* With a mouse, the icon under it takes a colour of its own. */
+@media (hover: hover) and (pointer: fine) {
+  .topbar .icon-btn.sidebar-btn:hover {
+    color: var(--green);
+  }
+  .topbar .icon-btn.agents-btn:hover {
+    background: color-mix(in srgb, var(--mauve) 26%, transparent);
+  }
+  .topbar .icon-btn.search-btn:hover {
+    color: var(--blue);
+  }
+  .topbar .icon-btn.bell-btn:hover {
+    color: var(--yellow);
+  }
+  .topbar .icon-btn.more-btn:hover {
+    color: var(--teal);
+  }
 }
 .icon-btn {
   display: inline-flex;
@@ -886,42 +972,6 @@ button.limit-warn {
 }
 .pill-dim {
   color: var(--overlay1);
-}
-
-.conn-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-width: var(--tap);
-  height: var(--tap);
-  padding: 0 8px;
-  border-radius: 10px;
-  color: var(--subtext0);
-  flex-shrink: 0;
-}
-.conn-btn:hover,
-.conn-btn:active {
-  background: var(--surface0);
-  color: var(--text);
-}
-.conn-btn svg {
-  width: 18px;
-  height: 18px;
-}
-.conn-count {
-  font: 600 14px var(--mono);
-}
-/* In the bar, as wide as its other buttons: the icon and the count side by side inside. */
-.topbar .conn-btn {
-  width: var(--topbar-btn);
-  min-width: 0;
-  padding: 0;
-  gap: 4px;
-}
-.conn-btn.conn-many {
-  color: var(--peach);
-  background: color-mix(in srgb, var(--peach) 12%, transparent);
 }
 
 .banner {
@@ -2947,7 +2997,7 @@ body.list-dragging * {
   user-select: none;
   -webkit-user-select: none;
 }
-/* The «Tareas» view has no desktop or mobile layout class: the same rules, by the screen's
+/* The «Agentes» view has no desktop or mobile layout class: the same rules, by the screen's
    width (isDesktop's breakpoint). The explorer's own widths come later and win. */
 @media (min-width: 900px) {
   .tasks-layout .sheet-backdrop {
@@ -3511,6 +3561,19 @@ body.list-dragging * {
 .launch-path {
   margin: 0;
   overflow-wrap: anywhere;
+}
+/* A count at the right of a menu's entry; more than one device connected stands out. */
+.menu-count {
+  margin-left: auto;
+  font: 600 14px var(--mono);
+  color: var(--subtext1);
+}
+.menu-item:has(.menu-count.many) {
+  color: var(--peach);
+  background: color-mix(in srgb, var(--peach) 12%, transparent);
+}
+.menu-item:has(.menu-count.many) :is(.menu-icon, .menu-count) {
+  color: inherit;
 }
 .menu-icon {
   flex: none;
@@ -4694,7 +4757,7 @@ textarea.text-input {
   line-height: 1.4;
 }
 
-/* ------------------------------------------------------------ the explorer of «Tareas» (cards and issues) */
+/* ------------------------------------------------------------ the explorer of «Agentes» (cards and issues) */
 
 .trello-top {
   display: flex;
@@ -4831,7 +4894,7 @@ textarea.text-input {
 /* A board's cards or a repository's issues as columns, as on Trello: the sheet keeps its size
    and does not scroll itself; the row of columns scrolls sideways (one column at a time on the
    phone, the next one peeking at the edge) and each column scrolls its own cards. */
-/* The «Tareas» view has no desktop or mobile layout class: its sheets follow the screen's width. */
+/* The «Agentes» view has no desktop or mobile layout class: its sheets follow the screen's width. */
 .sheet.columns-sheet {
   display: flex;
   flex-direction: column;
@@ -5020,7 +5083,7 @@ textarea.text-input {
   margin-bottom: 0;
 }
 
-/* ------------------------------------------------------------ the «Tareas» board */
+/* ------------------------------------------------------------ the «Agentes» board */
 
 .layout.tasks-layout {
   height: 100dvh;
@@ -5235,42 +5298,66 @@ textarea.text-input {
     min-height: 32px;
   }
 }
+/* Painted over the strip of the columns: a count that grows under it makes Chrome give the cards
+   layers of their own for as long as it grows, and a phone flickers as they go. */
 .tb-tabs {
+  position: relative;
+  z-index: 1;
   display: flex;
-  gap: 6px;
-  padding: 10px 12px;
+  gap: 4px;
+  padding: 8px;
 }
+/* One per column, all five on the screen: each with its count over its name, small enough not to be
+   cut at 360 px. The name goes first in the markup, as a screen reader says it. */
 .tb-tab {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
   min-height: var(--tap);
   display: flex;
-  flex-direction: column;
+  flex-direction: column-reverse;
   align-items: center;
   justify-content: center;
-  padding: 4px 6px;
+  gap: 1px;
+  padding: 4px 0;
   border: 1px solid var(--surface0);
   border-radius: 10px;
   background: var(--mantle);
-  font-size: 14px;
+  font-size: 11px;
   font-weight: 600;
+  letter-spacing: -0.02em;
   line-height: 1.3;
+}
+.tb-tab-name {
+  white-space: nowrap;
+}
+.tb-tab .tb-count {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+/* Someone waits in «Te esperan»: tinted, as the header's count is. */
+.tb-tab.hot {
+  border-color: color-mix(in srgb, var(--peach) 60%, var(--surface0));
+  background: color-mix(in srgb, var(--peach) 16%, var(--mantle));
+}
+.tb-tab.hot .tb-tab-name,
+.tb-tab.hot .tb-count {
+  color: var(--tb-warm);
 }
 .tb-tab[aria-selected='true'] {
   border-color: var(--mauve);
   background: var(--surface0);
 }
+/* A box of its own, to grow as a mascot lands in its column. */
 .tb-count {
+  display: inline-block;
   color: var(--tb-dim);
   font-weight: 400;
   font-variant-numeric: tabular-nums;
-}
-.tb-tab-waits {
-  font-size: 12px;
-  color: var(--tb-warm);
+  will-change: transform;
 }
 /* The columns, each scrolling its own cards under its name. On a phone they are a strip as wide as
-   three screens, scrolled sideways one column at a time; the gap is the two paddings that meet
+   a screen per column, scrolled sideways one column at a time; the gap is the two paddings that meet
    between two of them, so each column takes a whole screen's step. */
 .tb-columns {
   flex: 1;
@@ -5283,6 +5370,7 @@ textarea.text-input {
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
   scroll-padding-inline: 12px;
+  isolation: isolate;
 }
 /* As tall as its cards, never taller than the board. */
 .tb-column {
@@ -5294,8 +5382,10 @@ textarea.text-input {
   scroll-snap-align: start;
   scroll-snap-stop: always;
 }
-/* Its padding keeps the cards' focus ring whole and the last card clear of the edge. */
+/* Its padding keeps the cards' focus ring whole and the last card clear of the edge. A card that
+   arrives above what is read makes room there: no column scrolls by itself. */
 .tb-column-scroll {
+  overflow-anchor: none;
   flex: 1 1 auto;
   min-height: 0;
   padding: 10px;
@@ -5321,10 +5411,11 @@ textarea.text-input {
   min-width: 0;
 }
 @media (min-width: 900px) {
-  /* Three of one height, that of the tallest up to the board's. */
+  /* All of one height, that of the tallest up to the board's; too narrow for them, they scroll sideways. */
   .tb-columns {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    /* «Te esperan», the fourth, a little wider: its cards hold the questions. */
+    grid-template-columns: repeat(3, minmax(232px, 1fr)) minmax(232px, 1.25fr) minmax(232px, 1fr);
     grid-template-rows: minmax(0, auto);
     align-content: start;
     align-items: stretch;
@@ -5442,22 +5533,261 @@ textarea.text-input {
 }
 .tb-places > span {
   display: inline-flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 4px;
   min-width: 0;
+  overflow-wrap: anywhere; /* A long name takes more lines: the detail shows it whole. */
 }
-.tb-places svg {
+.tb-places svg,
+.tb-card-place svg {
   flex: none;
   width: 14px;
   height: 14px;
 }
+.tb-places svg {
+  margin-top: 2px; /* Beside the first line of a text that takes several. */
+}
+/* The rest of a card, under its mascot too. */
+.tb-card-under {
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+/* One line: the machine keeps its room and what follows it, the space, gives way first. */
+.tb-card-place {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--tb-dim);
+  white-space: nowrap;
+}
+.tb-card-place span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tb-card-place .tb-card-machine {
+  flex: none;
+  max-width: calc(100% - 18px); /* The icon and its gap. */
+}
+/* The dot that parts them goes with the space and takes little: 3px at each side, about what a space
+   of the interface's font leaves. */
+.tb-card-place .tb-card-space {
+  margin-left: -1px;
+}
+.tb-card-place .tb-card-space::before {
+  content: '·';
+  margin-right: 3px;
+}
 .tb-card .change-lines {
   margin-top: 4px;
+}
+/* A card that changes column (boardJump.ts). The layer its mascot leaps over takes no press and is
+   there only meanwhile; what moves has a layer of its own, or a phone's Chrome flickers as a
+   movement ends. */
+.tb-jumps {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* The trails, one canvas pixel to each square of the mascot's pixels. */
+.tb-jumps > canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  image-rendering: pixelated;
+}
+/* The old card, fading inside what its column showed of it. */
+.tb-jumps-clip {
+  position: absolute;
+  overflow: hidden;
+}
+.tb-jumps-clip > .tb-card {
+  position: absolute;
+  margin: 0;
+  list-style: none;
+  will-change: transform, opacity;
+}
+.tb-flyer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+}
+/* It crouches and lands on its feet. */
+.tb-flyer-body {
+  transform-origin: 50% 90%;
+  will-change: transform;
+}
+.tb-flyer .mascot {
+  display: block;
+  margin: 0;
+}
+/* Its mascot is in the air, over the layer. */
+.tb-card[data-arriving] > .tb-card-top > .mascot {
+  visibility: hidden;
+}
+.tb-card[data-layer] {
+  will-change: transform;
+}
+/* «⋯», at the top right of a card, over the button that opens its detail; the title goes round it. */
+.tb-more {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  border-radius: 10px;
+  color: var(--tb-dim);
+}
+.tb-more:hover {
+  background: var(--surface0);
+}
+.tb-more:focus-visible {
+  outline: 2px solid var(--mauve);
+  outline-offset: -2px;
+}
+.tb-more ~ .tb-card-top .tb-card-title {
+  padding-right: 24px;
+}
+/* The task's links, over the card's button too: only they take a press, so a tap between them still
+   opens the detail. */
+.tb-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+.tb-link {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 28px;
+  padding: 0 9px 0 7px;
+  border: 1px solid var(--surface1);
+  border-radius: 8px;
+  font-size: 12.5px;
+  color: var(--tb-dim);
+  text-decoration: none;
+  pointer-events: auto;
+}
+.tb-link:hover {
+  background: var(--surface0);
+}
+.tb-link:focus-visible {
+  outline: 2px solid var(--mauve);
+  outline-offset: 1px;
+}
+.tb-link svg {
+  flex: none;
+}
+/* «PR #231» stays in one piece; a long board name is cut. */
+.tb-links li {
+  min-width: 0;
+  max-width: 100%;
+}
+.tb-link span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tb-link.pr.open svg {
+  color: var(--green);
+}
+.tb-link.pr.merged svg {
+  color: var(--mauve);
+}
+.tb-link.pr.closed svg {
+  color: var(--red);
+}
+.tb-link.card svg {
+  color: var(--blue);
+}
+@media (pointer: coarse), (max-width: 899px) {
+  .tb-links {
+    gap: 8px;
+  }
+  .tb-link {
+    min-height: 36px;
+    font-size: 13px;
+  }
+  /* Drawn smaller than it takes a tap: the area reaches half the gap above and below, so the areas
+     of two rows meet and do not overlap. */
+  .tb-link::after {
+    content: '';
+    position: absolute;
+    inset: calc(50% - var(--tap) / 2) 0 auto;
+    height: var(--tap);
+  }
+}
+/* «También en la ventana»: the other agents of the card's window, a line each. */
+.tb-also {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--surface1);
+}
+.tb-also h4 {
+  margin: 0 0 4px;
+  font-size: 13px;
+}
+.tb-also ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--tb-dim);
+}
+.tb-also li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  overflow-wrap: anywhere;
+}
+.tb-also li > span[aria-hidden] {
+  flex: none;
+  display: flex;
+}
+.tb-card .tb-also .mascot {
+  --side: 28px;
+  --line: 28px;
+}
+.tb-card .tb-also .mascot-attention {
+  margin-top: 4px;
+}
+/* A card whose machine does not answer (design D13): its mascots and its surface are dimmed, and its
+   words keep their contrast, so never an `opacity` over the whole card. */
+.tb-card.away {
+  border-style: dashed;
+  background: color-mix(in srgb, var(--mantle) 40%, var(--base));
+}
+.tb-card.away .mascot {
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+.tb-card.away .tb-card-title,
+.tb-card.away .tb-also h4 {
+  color: var(--tb-dim);
 }
 .tb-card .change-line,
 .tb-detail .change-line {
   font-size: 13px;
   color: var(--tb-dim);
+}
+/* The detail shows it whole; a card, in one line. */
+.tb-detail .change-line {
   white-space: normal;
 }
 .tb-warnings {
@@ -5660,19 +5990,80 @@ textarea.text-input {
     min-height: 56px;
   }
 }
-.tb-card-acts {
-  position: relative;
+/* The card's links and the action its state calls for: one row while both fit, the action at its end. */
+.tb-card-foot {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
+  align-items: center;
   gap: 8px;
   margin-top: 10px;
+}
+.tb-card-foot:empty {
+  display: none;
+}
+.tb-card-foot .tb-links {
+  min-width: 0;
+  margin: 0;
+}
+.tb-card-acts {
+  position: relative;
+  margin-left: auto;
 }
 @media (min-width: 900px) and (hover: hover) and (pointer: fine) {
   .tb-card-acts .btn {
     min-height: 34px;
     padding: 0 12px;
     font-size: 13px;
+  }
+}
+/* «Marcar como leída»: the double tick alone. Its area reaches into the card's padding, so the tick
+   ends near the card's edge. */
+.tb-card-acts.seen {
+  margin-right: -8px;
+}
+.tb-card-seen {
+  color: var(--green);
+}
+.tb-card-seen:hover,
+.tb-card-seen:active {
+  background: color-mix(in srgb, var(--green) 16%, transparent);
+  color: var(--green);
+}
+.tb-card-seen:focus-visible {
+  outline: 2px solid var(--mauve);
+  outline-offset: -2px;
+}
+/* The links take what it leaves, so it never goes to a row of its own. */
+.tb-card-foot:has(.tb-card-seen) .tb-links {
+  flex: 1;
+}
+/* With no link there is no row for it: it sits at the right of the card's last lines, which are cut
+   before it, and reaches into the padding below, so the card does not grow. */
+.tb-card.seen-corner > .tb-card-foot {
+  position: relative;
+  display: block;
+  height: 0;
+  margin: 0;
+}
+.tb-card.seen-corner .tb-card-acts {
+  position: absolute;
+  right: 0;
+  bottom: -10px;
+}
+/* Its width less what reaches into the padding. */
+.tb-card.seen-corner .tb-card-under > :nth-last-child(-n + 2) {
+  padding-right: calc(var(--tap) - 8px);
+}
+@media (hover: hover) and (pointer: fine) {
+  .tb-card-seen {
+    width: 34px;
+    height: 34px;
+  }
+  .tb-card.seen-corner .tb-card-acts {
+    bottom: -8px;
+  }
+  .tb-card.seen-corner .tb-card-under > :nth-last-child(-n + 2) {
+    padding-right: 26px;
   }
 }
 /* On a phone the header keeps its texts for the icons. */
@@ -5702,10 +6093,6 @@ textarea.text-input {
     border-left: 1px solid var(--surface0);
     border-top: 1px solid var(--surface0);
   }
-  /* Narrower beside the panel, the columns keep a width that can be read: they scroll sideways. */
-  .tb-body:has(> .tb-detail) > .tb-columns {
-    grid-template-columns: repeat(3, minmax(232px, 1fr));
-  }
 }
 @media (max-width: 899px) {
   .tb-detail {
@@ -5725,6 +6112,13 @@ textarea.text-input {
 }
 .tb-detail-close {
   margin-left: auto;
+}
+.tb-detail-bar .tb-more {
+  position: static;
+  margin-left: auto;
+}
+.tb-detail-bar .tb-more + .tb-detail-close {
+  margin-left: 0;
 }
 .tb-walk {
   display: flex;
@@ -5841,11 +6235,37 @@ textarea.text-input {
 }
 /* The agent's screen: as wide as its pane while that can be read, else it scrolls sideways. */
 .tb-screen {
+  position: relative;
   container-type: inline-size;
   margin-bottom: 8px;
 }
+/* «Ver ventana», over its top right corner and out of what scrolls, with a ground of its own so the
+   text under it does not mix with the icon. */
+.tb-screen-open {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  z-index: 1;
+  border: 1px solid var(--surface1);
+  background: var(--mantle);
+  color: var(--text);
+}
+.tb-screen-open:focus-visible {
+  outline: 2px solid var(--mauve);
+  outline-offset: 1px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .tb-screen-open {
+    /* Clear of the vertical scrollbar. */
+    right: 14px;
+    width: 34px;
+    height: 34px;
+  }
+}
 .tb-screen-box {
   height: min(calc(var(--rows, 8) * 1.2em + 18px), 45dvh);
+  /* A terminal of one line still holds the button, with its scrollbar below. */
+  min-height: calc(var(--tap) + 10px);
   overflow: auto;
   overscroll-behavior-x: contain;
   padding: 8px 10px;
@@ -5908,9 +6328,13 @@ textarea.text-input {
   width: 80px;
 }
 .quiet-problem,
-.rotation-problem {
+.rotation-problem,
+.jumps-problem {
   margin: 0 0 12px;
   color: var(--red);
+}
+.setting .jumps-input {
+  width: 7em;
 }
 .day-picker {
   display: flex;
@@ -6003,7 +6427,7 @@ textarea.text-input {
 }
 
 
-/* A narrow header (a phone, or the sidebar): its buttons (the views' chevron, the board, bell, connections, settings) take the room the words would. */
+/* A narrow header (a phone, or the sidebar). */
 .topbar {
   container-type: inline-size;
 }
@@ -6011,39 +6435,19 @@ textarea.text-input {
   .pill-word {
     display: none;
   }
-  .topbar > * {
-    --topbar-btn: 38px;
-  }
 }
-/* Narrower still (the desktop sidebar, 340px, with the button that folds it and Trello's): tighter
-   buttons, so the pending count beside «twb» fits instead of sliding under the grid button. */
+/* The desktop sidebar (340px), with the button that folds it: less space between things. */
 @container (max-width: 380px) {
   .topbar .brand {
     gap: 7px;
   }
   .topbar .topbar-actions {
-    gap: 0;
-  }
-  .topbar > * {
-    --topbar-btn: 32px;
-  }
-  .topbar .conn-btn {
     gap: 2px;
   }
-  .topbar .conn-btn svg {
-    width: 15px;
-    height: 15px;
-  }
-  .topbar .conn-count {
-    font-size: 12px;
-  }
 }
-/* The list at its narrowest on a computer (240px): every button still whole, and a pending
-   count takes the place of the app's name instead of covering the buttons. */
-@container (max-width: 300px) {
-  .topbar > * {
-    --topbar-btn: 28px;
-  }
+/* The list towards its narrowest on a computer (240px): a pending count takes the place of the
+   app's name, so the buttons stay whole. The query measures inside the bar's padding. */
+@container (max-width: 270px) {
   .topbar .brand {
     gap: 3px;
   }
@@ -6053,37 +6457,14 @@ textarea.text-input {
   .topbar .brand:has(.pill) .brand-name {
     display: none;
   }
-  .topbar .conn-btn {
-    gap: 1px;
-  }
-  .topbar .conn-btn svg {
-    width: 14px;
-    height: 14px;
-  }
-  .topbar .conn-count {
-    font-size: 11px;
-    letter-spacing: -0.04em;
-  }
-}
-/* Below a 270px column (a computer's only) the six buttons no longer fit at 28px beside the
-   button that folds the list and a pending count: 24px, the smallest target WCAG 2.2 allows,
-   and 8px at the bar's sides. The query measures inside the bar's padding (16px and 12px),
-   and cannot change it: the margins of its children do. */
-@container (max-width: 241px) {
-  .topbar > * {
-    --topbar-btn: 24px;
-  }
-  .topbar .brand {
-    margin-left: -8px;
-  }
   .topbar .sidebar-btn {
-    margin-left: 0;
-  }
-  .topbar .topbar-actions {
-    margin-right: -4px;
+    width: 32px;
   }
 }
-/* What does not fit is cut from the name, never the count. */
+/* The name and the count are never cut: the buttons give up width first. */
+.topbar .brand {
+  flex-shrink: 0;
+}
 .brand .pill {
   flex-shrink: 0;
 }
@@ -6312,6 +6693,19 @@ textarea.text-input {
   overflow-wrap: anywhere;
   pointer-events: none;
   animation: fade 0.12s ease-out;
+}
+.hover-tip .tip-action {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.hover-tip kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--surface1);
+  border-radius: 5px;
+  background: var(--surface0);
+  font: 11px var(--mono);
 }
 .hover-tip .tip-space {
   color: var(--subtext0);

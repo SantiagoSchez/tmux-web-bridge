@@ -5,6 +5,7 @@ import { toast } from '../state';
 import {
   IconBell,
   IconCheck,
+  IconCheckDouble,
   IconClose,
   IconGear,
   IconNext,
@@ -22,17 +23,18 @@ import {
   IconUndo,
 } from './icons';
 
-// The actions of the «Tareas» board: one text and one icon each, the same wherever the action
+// The actions of the «Agentes» board: one text and one icon each, the same wherever the action
 // appears, and what each one asks of the hub. The card, the detail and the forms take them from here.
 
 export const TASK_ACTIONS = {
   add: { label: 'Añadir', Icon: IconPlus },
   run: { label: 'Ejecutar ya', Icon: IconPlay },
   retry: { label: 'Reintentar', Icon: IconReload },
+  seen: { label: 'Marcar como leída', Icon: IconCheckDouble },
   queue: { label: 'A la cola', Icon: IconQueue },
   save: { label: 'Guardar', Icon: IconCheck },
-  done: { label: 'Hecha', Icon: IconCheck },
-  back: { label: 'Volver a Doing', Icon: IconUndo },
+  done: { label: 'Marcar como hecha', Icon: IconCheck },
+  back: { label: 'Reabrir', Icon: IconUndo },
   edit: { label: 'Editar', Icon: IconPencil },
   remove: { label: 'Quitar', Icon: IconTrash },
   window: { label: 'Ver ventana', Icon: IconTerminal },
@@ -82,6 +84,8 @@ async function call(path: string, body?: unknown, method?: 'DELETE'): Promise<Bo
 export const taskCalls = {
   /** «Ejecutar ya» and «Reintentar»: a launch that fails says why. */
   run: (t: BoardTask) => void call(`/api/tasks/${t.id}/run`, {}).then((r) => r?.error && toast(`No se ha podido lanzar: ${r.error}`, 'error')),
+  /** «Marcar como leída»: every finished turn the card waits for counts as seen. */
+  seen: (t: BoardTask) => void call(`/api/tasks/${t.id}/seen`, {}),
   done: (t: BoardTask) => void call(`/api/tasks/${t.id}/move`, { to: 'done' }),
   back: (t: BoardTask) => void call(`/api/tasks/${t.id}/move`, { to: 'doing' }),
   remove: (t: BoardTask) => void call(`/api/tasks/${t.id}`, undefined, 'DELETE'),

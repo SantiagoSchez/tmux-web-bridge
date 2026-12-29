@@ -5,6 +5,7 @@ import {
   DONE_KEEP_MS,
   duplicateError,
   expiredDone,
+  finishedPanes,
   moveProblem,
   newSessions,
   openTaskOf,
@@ -25,19 +26,26 @@ import {
   talkPane,
   detailView,
   askingPanes,
+  otherAgents,
   otherWaits,
   paneKey,
+  boardColumn,
   boardOrder,
+  settleColumns,
   stepWaiting,
   waitsForOwner,
   withAnswered,
+  withLaunching,
+  LAUNCHING_MS,
   windowChanges,
+  type CardTime,
   type QueueMachine,
+  type SettledColumn,
   type TaskState,
   type TaskStatus,
 } from '../../shared/board.js';
 import { mostUrgent } from '../../shared/window-details.js';
-import type { BoardTask, HostInfo, PaneInfo, PaneState, TaskOrigin, TaskSettings, WindowInfo } from '../../shared/types.js';
+import type { BoardColumn, BoardTask, HostInfo, PaneInfo, PaneState, TaskOrigin, TaskSettings, WindowInfo } from '../../shared/types.js';
 
 const card = (n: number): TaskOrigin => ({
   kind: 'trello',
@@ -239,7 +247,7 @@ test('a paused queue launches nothing, and its tasks say so', () => {
   assert.match(plan.waiting[t.id], /pausa/);
 });
 
-test('a card or an issue with a task in Inbox or Doing is taken, one in Done is not', () => {
+test('a card or an issue with a task queued or under way is taken, and the refusal says which; one done is not', () => {
   const queued = task('mac', { origin: card(500) });
   const running = task('mac', { origin: issue(42), column: 'doing' });
   const done = task('mac', { origin: issue(7), column: 'done' });
@@ -247,8 +255,8 @@ test('a card or an issue with a task in Inbox or Doing is taken, one in Done is 
   assert.equal(openTaskOf(tasks, card(500))?.id, queued.id);
   assert.equal(openTaskOf(tasks, issue(42))?.id, running.id);
   assert.equal(openTaskOf(tasks, issue(7)), undefined);
-  assert.equal(duplicateError(queued), 'La tarjeta ya tiene una tarea en Inbox');
-  assert.equal(duplicateError(running), 'El issue ya tiene una tarea en Doing');
+  assert.equal(duplicateError(queued), 'La tarjeta ya tiene una tarea en cola');
+  assert.equal(duplicateError(running), 'El issue ya tiene una tarea en marcha');
 });
 
 test('a card is known by its id and an issue by its repository and number', () => {
@@ -261,7 +269,7 @@ test('an email is known by its account and its Message-ID', () => {
   assert.notEqual(taskKey(mail('abc@x')), taskKey(mail('abc@x', 'otra@example.com')));
 });
 
-test('an email with a task in Inbox or Doing is taken, in another account or in Done it is not, and the refusal says «El correo»', () => {
+test('an email with a task queued or under way is taken, in another account or done it is not, and the refusal says «El correo»', () => {
   const queued = task('mac', { origin: mail('abc@x') });
   const running = task('mac', { origin: mail('def@x'), column: 'doing' });
   const done = task('mac', { origin: mail('ghi@x'), column: 'done' });
@@ -270,8 +278,8 @@ test('an email with a task in Inbox or Doing is taken, in another account or in 
   assert.equal(openTaskOf(tasks, mail('def@x'))?.id, running.id);
   assert.equal(openTaskOf(tasks, mail('abc@x', 'otra@example.com')), undefined);
   assert.equal(openTaskOf(tasks, mail('ghi@x')), undefined);
-  assert.equal(duplicateError(queued), 'El correo ya tiene una tarea en Inbox');
-  assert.equal(duplicateError(running), 'El correo ya tiene una tarea en Doing');
+  assert.equal(duplicateError(queued), 'El correo ya tiene una tarea en cola');
+  assert.equal(duplicateError(running), 'El correo ya tiene una tarea en marcha');
 });
 
 const own = (title: string): TaskOrigin => ({ kind: 'own', title });
@@ -302,12 +310,13 @@ test('the title of a task written by hand is cut to 90 characters with «…», 
   assert.equal(ownTitle(`${'a'.repeat(88)} bcdef`), `${'a'.repeat(88)}…`);
 });
 
-test('a task moves from Doing to Done and back, never to the Inbox, and an Inbox task only by launching', () => {
+test('a task under way is marked done and one done reopened, and a queued one gets under way only by launching', () => {
   assert.equal(moveProblem(task('mac', { column: 'doing' }), 'done'), null);
   assert.equal(moveProblem(task('mac', { column: 'done' }), 'doing'), null);
-  assert.match(moveProblem(task('mac'), 'done') ?? '', /Inbox/);
-  assert.match(moveProblem(task('mac'), 'doing') ?? '', /Inbox/);
-  assert.match(moveProblem(task('mac', { column: 'doing' }), 'doing') ?? '', /ya está en Doing/);
+  assert.equal(moveProblem(task('mac'), 'done'), 'Una tarea en cola solo se pone en marcha al lanzarse');
+  assert.equal(moveProblem(task('mac'), 'doing'), 'Una tarea en cola solo se pone en marcha al lanzarse');
+  assert.equal(moveProblem(task('mac', { column: 'doing' }), 'doing'), 'La tarea ya está en marcha');
+  assert.equal(moveProblem(task('mac', { column: 'done' }), 'done'), 'La tarea ya está hecha');
 });
 
 test('Done keeps a task 7 days from when it got there', () => {
@@ -650,31 +659,52 @@ test("another agent of a window has its own state and time, not the card's", () 
 test('what another agent than the one shown waits for is told, a question before a permission', () => {
   const t = session('@1');
   const machine = hostWith([windowOf('@1', [withAgent('%1', 'busy'), withAgent('%2', 'attention'), withAgent('%3', 'question')], 'question')]);
-  const nothing = new Set<string>();
-  assert.equal(otherWaits(t, machine, '%1', nothing), 'question');
-  assert.equal(otherWaits(t, machine, '%3', nothing), 'permission');
+  assert.equal(otherWaits(t, machine, '%1'), 'question');
+  assert.equal(otherWaits(t, machine, '%3'), 'permission');
   // One whose mark outlived what it asked waits for nothing.
-  assert.equal(otherWaits(t, machine, '%1', new Set([paneKey(t.id, '%3')])), 'permission');
-  assert.equal(otherWaits(t, machine, '%1', new Set([paneKey(t.id, '%2'), paneKey(t.id, '%3')])), undefined);
+  assert.equal(otherWaits({ ...t, unasked: ['%3'] }, machine, '%1'), 'permission');
+  assert.equal(otherWaits({ ...t, unasked: ['%2', '%3'] }, machine, '%1'), undefined);
   // The one shown is not another one, and a launched task has only its own.
-  assert.equal(otherWaits(t, hostWith([windowOf('@1', [withAgent('%1', 'question')], 'question')]), '%1', nothing), undefined);
-  assert.equal(otherWaits(inWindow(), machine, '%1', nothing), undefined);
+  assert.equal(otherWaits(t, hostWith([windowOf('@1', [withAgent('%1', 'question')], 'question')]), '%1'), undefined);
+  assert.equal(otherWaits(inWindow(), machine, '%1'), undefined);
 });
 
 test("a session's detail tells of another agent's finished turn, when none of the others asks", () => {
   const t = session('@1');
   const nothing = new Set<string>();
-  assert.equal(otherWaits(t, agents('idle', 'done'), '%1', nothing), 'finished');
-  assert.equal(otherWaits(t, agents('question', 'done'), '%1', nothing), 'finished');
-  assert.equal(otherWaits(t, agents('idle', 'done', 'question'), '%1', nothing), 'question');
-  assert.equal(otherWaits(t, agents('idle', 'done', 'attention'), '%1', nothing), 'permission');
+  assert.equal(otherWaits(t, agents('idle', 'done'), '%1'), 'finished');
+  assert.equal(otherWaits(t, agents('question', 'done'), '%1'), 'finished');
+  assert.equal(otherWaits(t, agents('idle', 'done', 'question'), '%1'), 'question');
+  assert.equal(otherWaits(t, agents('idle', 'done', 'attention'), '%1'), 'permission');
   // One whose mark outlived what it asked leaves the finished one to be told.
-  assert.equal(otherWaits(t, agents('idle', 'done', 'question'), '%1', new Set([paneKey(t.id, '%3')])), 'finished');
+  assert.equal(otherWaits({ ...t, unasked: ['%3'] }, agents('idle', 'done', 'question'), '%1'), 'finished');
   // The one shown is not another one, a seen turn waits for nothing, and a shell is no agent.
-  assert.equal(otherWaits(t, agents('done', 'idle'), '%1', nothing), undefined);
-  assert.equal(otherWaits(t, hostWith([windowOf('@1', [withAgent('%1', 'idle'), pane('%2', 'done')], 'done')]), '%1', nothing), undefined);
-  assert.equal(otherWaits(inWindow(), agents('idle', 'done'), '%1', nothing), undefined);
-  assert.equal(otherWaits(session('@1', { column: 'done' }), agents('idle', 'done'), '%1', nothing), undefined);
+  assert.equal(otherWaits(t, agents('done', 'idle'), '%1'), undefined);
+  assert.equal(otherWaits(t, hostWith([windowOf('@1', [withAgent('%1', 'idle'), pane('%2', 'done')], 'done')]), '%1'), undefined);
+  assert.equal(otherWaits(inWindow(), agents('idle', 'done'), '%1'), undefined);
+  assert.equal(otherWaits(session('@1', { column: 'done' }), agents('idle', 'done'), '%1'), undefined);
+});
+
+test("the finished turns a card waits for: the task's own agent's, every one of a session's window, or the window's", () => {
+  const marks = (t: BoardTask, machine: HostInfo) => finishedPanes(t, machine).map((p) => p.id);
+  // A launched task's card speaks for its own agent, whatever another one of its window did.
+  assert.deepEqual(marks(inWindow(), agents('done', 'done')), ['%1']);
+  assert.deepEqual(marks(session('@1'), agents('done', 'busy', 'done')), ['%1', '%3']);
+  // With no state of its own pane, or with the pane gone, the card speaks for its window.
+  assert.deepEqual(marks(inWindow(), hostWith([windowOf('@1', [withAgent('%1', null), withAgent('%2', 'done')], 'done')])), ['%2']);
+  assert.deepEqual(marks(inWindow(), hostWith([windowOf('@1', [withAgent('%2', 'done'), withAgent('%3', 'done')], 'done')])), ['%2', '%3']);
+});
+
+test('a card that does not wait for a finished turn has none to mark as read', () => {
+  const marks = (t: BoardTask, machine: HostInfo | undefined) => finishedPanes(t, machine).map((p) => p.id);
+  for (const state of ['busy', 'idle', 'question', 'attention'] as const) assert.deepEqual(marks(inWindow(), agents(state, 'done')), [], String(state));
+  // A session with an agent that asks waits for that first.
+  assert.deepEqual(marks(session('@1'), agents('done', 'question')), []);
+  assert.deepEqual(marks(inWindow(), { ...agents('done'), status: 'error' }), []);
+  assert.deepEqual(marks(inWindow(), undefined), []);
+  assert.deepEqual(marks(inWindow({ windowLost: true }), agents('done')), []);
+  assert.deepEqual(marks(inWindow({ column: 'done' }), agents('done')), []);
+  assert.deepEqual(marks(inWindow({ column: 'inbox' }), agents('done')), []);
 });
 
 test('a session is left to its own rules by those of the launched windows', () => {
@@ -707,69 +737,483 @@ test('the owner is waited for on a question, a permission, a finished turn, a fa
 });
 
 test('a question or permission mark whose agent asks nothing any more is answered, with no time of its own', () => {
-  assert.deepEqual(withAnswered({ state: 'question', since: 5 }, true), { state: 'answered' });
-  assert.deepEqual(withAnswered({ state: 'permission', since: 5 }, true), { state: 'answered' });
-  assert.deepEqual(withAnswered({ state: 'permission', since: 5 }, false), { state: 'permission', since: 5 });
+  const t = { unasked: ['%1'] };
+  assert.deepEqual(withAnswered(t, '%1', { state: 'question', since: 5 }), { state: 'answered' });
+  assert.deepEqual(withAnswered(t, '%1', { state: 'permission', since: 5 }), { state: 'answered' });
+  // Another pane of the task, none, or a task of which nothing of the kind is known.
+  assert.deepEqual(withAnswered(t, '%2', { state: 'permission', since: 5 }), { state: 'permission', since: 5 });
+  assert.deepEqual(withAnswered(t, undefined, { state: 'permission', since: 5 }), { state: 'permission', since: 5 });
+  assert.deepEqual(withAnswered({}, '%1', { state: 'question', since: 5 }), { state: 'question', since: 5 });
   // What was said of an earlier mark says nothing of the one there is now.
-  assert.deepEqual(withAnswered({ state: 'finished', since: 9 }, true), { state: 'finished', since: 9 });
-  assert.equal(withAnswered(null, true), null);
+  assert.deepEqual(withAnswered(t, '%1', { state: 'finished', since: 9 }), { state: 'finished', since: 9 });
+  assert.equal(withAnswered(t, '%1', null), null);
 });
 
-/** The tasks and their states, for boardOrder. */
-function boardOf(entries: [BoardTask, TaskState | null, number?][]) {
+// A task just launched, while its agent starts (design D16).
+
+const LAUNCHED_AT = 100_000;
+const justLaunched = (over: Partial<BoardTask> = {}) => inWindow({ doingAt: LAUNCHED_AT, ...over });
+const after = (t: BoardTask, state: TaskState | null, ms: number) => withLaunching(t, state && { state, since: LAUNCHED_AT }, LAUNCHED_AT + ms);
+
+test('a task just launched whose agent shows no state, or has begun no turn, is launching for 20 seconds', () => {
+  assert.equal(LAUNCHING_MS, 20_000);
+  for (const state of [null, 'seen'] as const) {
+    assert.deepEqual(after(justLaunched(), state, 0), { state: 'launching' });
+    assert.deepEqual(after(justLaunched(), state, LAUNCHING_MS - 1), { state: 'launching' });
+    assert.equal(after(justLaunched(), state, LAUNCHING_MS)?.state ?? null, state);
+  }
+});
+
+test('a task just launched whose agent works, asks or loses its window says so at once', () => {
+  const states: TaskState[] = ['working', 'answered', 'question', 'permission', 'finished', 'lost', 'offline'];
+  for (const state of states) assert.deepEqual(after(justLaunched(), state, 3000), { state, since: LAUNCHED_AT });
+});
+
+test('a session, a task with no launch time and one out of Doing have no time to launch', () => {
+  const session = justLaunched({ origin: { kind: 'session', title: 'Abierta a mano' } });
+  assert.equal(after(session, null, 0), null);
+  assert.equal(after(inWindow({ doingAt: undefined }), null, 0), null);
+  assert.equal(after(justLaunched({ column: 'done' }), null, 0), null);
+  assert.deepEqual(after(justLaunched({ column: 'inbox' }), 'seen', 0), { state: 'seen', since: LAUNCHED_AT });
+});
+
+test("a device whose clock is far behind the hub's does not take an old launch for a new one", () => {
+  assert.deepEqual(after(justLaunched(), null, -5000), { state: 'launching' });
+  assert.equal(after(justLaunched(), null, -3_600_000), null);
+});
+
+test('a task just launched is in «Trabajando» from its launch to its first turn', () => {
+  const t = justLaunched();
+  assert.equal(columnOf(t, after(t, null, 500)!.state), 'working');
+  assert.equal(columnOf(t, after(t, 'seen', 4000)!.state), 'working');
+  assert.equal(columnOf(t, after(t, 'seen', 25_000)!.state), 'resting');
+  assert.equal(columnOf(t, after(t, 'question', 3000)!.state), 'needsOwner');
+});
+
+// The column each card is shown in (design D1).
+
+const columnOf = (t: BoardTask, state: TaskState | null, last?: BoardColumn) => boardColumn(t, state && { state }, last);
+
+test('a task in the Inbox is queued, one that is launching too, and one that could not launch waits for the owner', () => {
+  assert.equal(columnOf(task('linux-box'), 'queued'), 'queued');
+  assert.equal(columnOf(task('linux-box', { launching: true }), 'launching'), 'queued');
+  assert.equal(columnOf(task('linux-box', { error: 'x' }), 'failed'), 'needsOwner');
+});
+
+test("a task in Doing goes where its agent's state says: at work, waiting for the owner or at rest", () => {
+  const doing = (state: TaskState | null) => columnOf(inWindow(), state);
+  assert.deepEqual((['working', 'answered', 'launching'] as const).map(doing), ['working', 'working', 'working']);
+  assert.deepEqual((['question', 'permission', 'finished', 'lost'] as const).map(doing), ['needsOwner', 'needsOwner', 'needsOwner', 'needsOwner']);
+  assert.deepEqual([doing('seen'), doing(null)], ['resting', 'resting']);
+});
+
+test('a task whose machine does not answer stays in the column it was in, and rests when that is not known', () => {
+  const offline = (last?: BoardColumn) => columnOf(inWindow(), 'offline', last);
+  assert.deepEqual((['working', 'needsOwner', 'resting'] as const).map(offline), ['working', 'needsOwner', 'resting']);
+  assert.equal(offline(), 'resting');
+  // A task launched or reopened since it was last seen: the column it had then is not of a task in Doing.
+  assert.deepEqual((['queued', 'done'] as const).map(offline), ['resting', 'resting']);
+});
+
+test('a task whose machine does not answer, with no column known here, is in the one the hub remembers', () => {
+  const offline = (hub: BoardColumn, last?: BoardColumn) => columnOf(inWindow(movedTo(hub, 100)), 'offline', last);
+  assert.deepEqual((['working', 'needsOwner', 'resting'] as const).map((c) => offline(c)), ['working', 'needsOwner', 'resting']);
+  // What is known here comes before what the hub remembers.
+  assert.deepEqual([offline('working', 'needsOwner'), offline('needsOwner', 'resting')], ['needsOwner', 'resting']);
+  assert.deepEqual((['queued', 'done'] as const).map((c) => offline(c)), ['resting', 'resting']);
+});
+
+test('the last column says nothing of a task whose state is known', () => {
+  assert.equal(columnOf(inWindow(), 'working', 'needsOwner'), 'working');
+  assert.equal(columnOf(task('linux-box'), 'queued', 'needsOwner'), 'queued');
+});
+
+test('a task in Done is done', () => {
+  assert.equal(columnOf(task('linux-box', { column: 'done' }), null, 'working'), 'done');
+});
+
+// The second a change of column waits before it moves its card (design D5).
+
+/** The board as settleColumns leaves it after each look: the columns the cards' states ask for, at a time, with the cards in use. */
+function settling(start: Record<string, BoardColumn>) {
+  let settled: ReadonlyMap<string, SettledColumn> = settleColumns(new Map(), new Map(Object.entries(start)), new Set(), 0).settled;
+  return (at: number, now: Record<string, BoardColumn>, inUse: string[] = []) => {
+    const next = settleColumns(settled, new Map(Object.entries(now)), new Set(inUse), at);
+    settled = next.settled;
+    return { shown: Object.fromEntries([...settled].map(([id, s]) => [id, s.column])), lookAt: next.lookAt };
+  };
+}
+
+test('a new task is in its column at once, and a task that is gone is forgotten', () => {
+  const look = settling({ a: 'working' });
+  assert.deepEqual(look(5000, { a: 'working', b: 'needsOwner' }), { shown: { a: 'working', b: 'needsOwner' }, lookAt: undefined });
+  assert.deepEqual(look(6000, { b: 'needsOwner' }), { shown: { b: 'needsOwner' }, lookAt: undefined });
+});
+
+test('a change that lasts a second moves the card, and says when to look until then', () => {
+  const look = settling({ a: 'working' });
+  assert.deepEqual(look(1000, { a: 'needsOwner' }), { shown: { a: 'working' }, lookAt: 2000 });
+  assert.deepEqual(look(1999, { a: 'needsOwner' }), { shown: { a: 'working' }, lookAt: 2000 });
+  assert.deepEqual(look(2000, { a: 'needsOwner' }), { shown: { a: 'needsOwner' }, lookAt: undefined });
+});
+
+test('a change undone within a second moves no card, and the next one waits a whole second again', () => {
+  const look = settling({ a: 'needsOwner' });
+  look(1000, { a: 'working' });
+  assert.deepEqual(look(1500, { a: 'needsOwner' }), { shown: { a: 'needsOwner' }, lookAt: undefined });
+  assert.deepEqual(look(2100, { a: 'working' }), { shown: { a: 'needsOwner' }, lookAt: 3100 });
+});
+
+test('a second change before the first one moved the card waits its own second', () => {
+  const look = settling({ a: 'working' });
+  look(1000, { a: 'needsOwner' });
+  assert.deepEqual(look(1600, { a: 'resting' }), { shown: { a: 'working' }, lookAt: 2600 });
+  assert.deepEqual(look(2000, { a: 'resting' }), { shown: { a: 'working' }, lookAt: 2600 });
+  assert.deepEqual(look(2600, { a: 'resting' }), { shown: { a: 'resting' }, lookAt: undefined });
+});
+
+test('a card in use stays where it is, and moves as soon as it is left', () => {
+  const look = settling({ a: 'needsOwner' });
+  assert.deepEqual(look(1000, { a: 'working' }, ['a']), { shown: { a: 'needsOwner' }, lookAt: 2000 });
+  // With the second gone by, only leaving the card moves it: there is no time to look at.
+  assert.deepEqual(look(60_000, { a: 'working' }, ['a']), { shown: { a: 'needsOwner' }, lookAt: undefined });
+  assert.deepEqual(look(60_001, { a: 'working' }), { shown: { a: 'working' }, lookAt: undefined });
+});
+
+test('a card left before its change is a second old waits for the rest of it', () => {
+  const look = settling({ a: 'needsOwner' });
+  look(1000, { a: 'working' }, ['a']);
+  assert.deepEqual(look(1400, { a: 'working' }), { shown: { a: 'needsOwner' }, lookAt: 2000 });
+});
+
+test('a task marked as done or reopened moves at once, unless its card is in use', () => {
+  const look = settling({ a: 'working', b: 'done', c: 'working' });
+  assert.deepEqual(look(1000, { a: 'done', b: 'resting', c: 'done' }, ['c']), { shown: { a: 'done', b: 'resting', c: 'working' }, lookAt: undefined });
+  assert.deepEqual(look(1100, { a: 'done', b: 'resting', c: 'done' }), { shown: { a: 'done', b: 'resting', c: 'done' }, lookAt: undefined });
+});
+
+test('with several cards about to move, the board looks again when the first one is due', () => {
+  const look = settling({ a: 'working', b: 'working' });
+  look(1000, { a: 'working', b: 'needsOwner' });
+  assert.equal(look(1300, { a: 'resting', b: 'needsOwner' }).lookAt, 2000);
+});
+
+// The order of the cards inside their columns: the last card that moved on top (design D18).
+
+/** The tasks and their states, for boardOrder, and the column and place of each card that is not where its state asks. */
+function boardOf(entries: [BoardTask, TaskState | null, number?][], shown: [BoardTask, BoardColumn, number][] = []) {
   const states = new Map<string, TaskStatus | null>(entries.map(([t, state, since]) => [t.id, state ? { state, ...(since === undefined ? {} : { since }) } : null]));
   return boardOrder(
     entries.map(([t]) => t),
     states,
+    new Map(shown.map(([t, column, place]) => [t.id, { column, place }])),
   );
 }
 const ids = (list: BoardTask[]) => list.map((t) => t.id);
+/** What the hub has stored of a card: the column it is in and since when. */
+const movedTo = (column: BoardColumn, at: number) => ({ moved: { column, at } });
 
-test('the Inbox shows what could not launch first, and the rest in the order of the queue', () => {
+test('every column shows first the last card that got to it, by the time the hub has for it', () => {
+  // Each pair came to its column the other way round than it came to its stage.
+  const queued = (addedAt: number, at: number) => task('linux-box', { addedAt, ...movedTo('queued', at) });
+  const doing = (column: BoardColumn, doingAt: number, at: number) => inWindow({ doingAt, ...movedTo(column, at) });
+  const done = (doneAt: number, at: number) => task('linux-box', { column: 'done', doneAt, ...movedTo('done', at) });
+  const pairs: [BoardColumn, TaskState | null, BoardTask, BoardTask][] = [
+    ['queued', 'queued', queued(10, 200), queued(20, 100)],
+    ['resting', 'seen', doing('resting', 10, 200), doing('resting', 20, 100)],
+    ['working', 'working', doing('working', 10, 200), doing('working', 20, 100)],
+    ['needsOwner', 'finished', doing('needsOwner', 10, 200), doing('needsOwner', 20, 100)],
+    ['done', null, done(10, 200), done(20, 100)],
+  ];
+  for (const [column, state, last, first] of pairs) assert.deepEqual(ids(boardOf([[first, state], [last, state]])[column]), ids([last, first]), column);
+});
+
+test('a card the hub has no time for yet takes that of its stage', () => {
+  const queued = [task('linux-box', { addedAt: 10 }), task('linux-box', { addedAt: 20 })];
+  const resting = [inWindow({ addedAt: 30, doingAt: 40 }), inWindow({ addedAt: 10, doingAt: 50 })];
+  const done = [task('linux-box', { column: 'done', addedAt: 30, doneAt: 60 }), task('linux-box', { column: 'done', addedAt: 10, doneAt: 70 })];
+  const order = boardOf([...queued.map((t): [BoardTask, TaskState] => [t, 'queued']), ...resting.map((t): [BoardTask, TaskState] => [t, 'seen']), ...done.map((t): [BoardTask, null] => [t, null])]);
+  assert.deepEqual(ids(order.queued), ids([queued[1], queued[0]]));
+  assert.deepEqual(ids(order.resting), ids([resting[1], resting[0]]));
+  assert.deepEqual(ids(order.done), ids([done[1], done[0]]));
+});
+
+test('cards of the same time keep one order, however the tasks are listed', () => {
+  const a = task('linux-box', { id: 'a', addedAt: 10 });
+  const b = task('linux-box', { id: 'b', addedAt: 10 });
+  assert.deepEqual(ids(boardOf([[a, 'queued'], [b, 'queued']]).queued), ['b', 'a']);
+  assert.deepEqual(ids(boardOf([[b, 'queued'], [a, 'queued']]).queued), ['b', 'a']);
+});
+
+/** What a card's state asks for and what the hub has stored of it, as a device hears of them. */
+type Heard = [column: BoardColumn, hubColumn: BoardColumn, hubAt: number];
+
+/**
+ * A device with the board open: each look, at a time of the hub's clock, settles its cards and gives
+ * the ids of a column, top first. `ahead` is what the hub's clock is ahead of the device's.
+ */
+function device(ahead = 0) {
+  let settled: ReadonlyMap<string, SettledColumn> = new Map();
+  return (at: number, cards: Record<string, Heard>, inUse: string[] = []) => {
+    const now = new Map(Object.entries(cards).map(([id, [column]]) => [id, column]));
+    const times = new Map(Object.entries(cards).map(([id, [, column, time]]) => [id, { column, at: time }]));
+    settled = settleColumns(settled, now, new Set(inUse), at - ahead, times, ahead).settled;
+    const view = boardOrder(Object.keys(cards).map((id) => task('linux-box', { id })), new Map(), settled);
+    return (column: BoardColumn) => ids(view[column]);
+  };
+}
+
+test('a card that moves on the screen goes above all the others while the hub has not said when it got there', () => {
+  const look = device();
+  const resting: Record<string, Heard> = { a: ['working', 'working', 5000], b: ['working', 'working', 9000] };
+  assert.deepEqual(look(0, { ...resting, c: ['needsOwner', 'needsOwner', 100] })('working'), ['b', 'a']);
+  // The hub has not said its new time yet, and what it has is older than both.
+  look(10_000, { ...resting, c: ['working', 'needsOwner', 100] });
+  assert.deepEqual(look(11_000, { ...resting, c: ['working', 'needsOwner', 100] })('working'), ['c', 'b', 'a']);
+  assert.deepEqual(look(12_000, { ...resting, c: ['working', 'working', 10_000] })('working'), ['c', 'b', 'a']);
+});
+
+test("the hub's time for a column a card got to on screen leaves it where it is", () => {
+  const look = device();
+  const cards = (a: Heard, b: Heard) => ({ a, b, c: ['working', 'working', 100] as Heard });
+  look(0, cards(['resting', 'resting', 10], ['resting', 'resting', 20]));
+  look(1000, cards(['working', 'resting', 10], ['resting', 'resting', 20]));
+  look(2000, cards(['working', 'resting', 10], ['resting', 'resting', 20]));
+  look(3000, cards(['working', 'resting', 10], ['working', 'resting', 20]));
+  assert.deepEqual(look(4000, cards(['working', 'resting', 10], ['working', 'resting', 20]))('working'), ['b', 'a', 'c']);
+  // The hub records the first one alone: it stays under the one that moved after it.
+  assert.deepEqual(look(5000, cards(['working', 'working', 1000], ['working', 'resting', 20]))('working'), ['b', 'a', 'c']);
+});
+
+test('another state in the same column and a state that passes move no card', () => {
+  const look = device();
+  const b: Heard = ['needsOwner', 'needsOwner', 200];
+  assert.deepEqual(look(0, { a: ['needsOwner', 'needsOwner', 100], b })('needsOwner'), ['b', 'a']);
+  // Its turn is lost in place of finished: the same column, and the same time of the hub.
+  assert.deepEqual(look(1000, { a: ['needsOwner', 'needsOwner', 100], b })('needsOwner'), ['b', 'a']);
+  look(2000, { a: ['working', 'needsOwner', 100], b });
+  assert.deepEqual(look(2500, { a: ['needsOwner', 'needsOwner', 100], b })('needsOwner'), ['b', 'a']);
+});
+
+test('a later time of the hub for the column a card is in counts: it went and came back unseen', () => {
+  const look = device();
+  const b: Heard = ['resting', 'resting', 200];
+  assert.deepEqual(look(0, { a: ['resting', 'resting', 100], b })('resting'), ['b', 'a']);
+  assert.deepEqual(look(60_000, { a: ['resting', 'resting', 300], b })('resting'), ['a', 'b']);
+});
+
+test('a card the board first saw before the hub recorded its move takes the time when it comes', () => {
+  const look = device();
+  const b: Heard = ['working', 'working', 200];
+  // At work already, while the hub still has it waiting since before.
+  assert.deepEqual(look(0, { a: ['working', 'needsOwner', 100], b })('working'), ['b', 'a']);
+  assert.deepEqual(look(5000, { a: ['working', 'working', 300], b })('working'), ['a', 'b']);
+});
+
+test('a card in use changes place once left when the hub says it went and came back', () => {
+  const look = device();
+  const b: Heard = ['needsOwner', 'needsOwner', 200];
+  look(0, { a: ['needsOwner', 'needsOwner', 100], b });
+  assert.deepEqual(look(1000, { a: ['needsOwner', 'needsOwner', 300], b }, ['a'])('needsOwner'), ['b', 'a']);
+  assert.deepEqual(look(2000, { a: ['needsOwner', 'needsOwner', 300], b })('needsOwner'), ['a', 'b']);
+});
+
+test('cards that move at the same time land in the order the hub has them', () => {
+  const cards = (column: BoardColumn, hubColumn: BoardColumn, a: number, b: number): Record<string, Heard> => ({ a: [column, hubColumn, a], b: [column, hubColumn, b] });
+  const look = device();
+  look(0, cards('resting', 'resting', 1, 2));
+  look(1000, cards('working', 'working', 20, 10));
+  assert.deepEqual(look(2000, cards('working', 'working', 20, 10))('working'), ['a', 'b']);
+  // Of one same time, as a device that opens the board then orders them.
+  const tied = device();
+  tied(0, cards('resting', 'resting', 1, 2));
+  tied(1000, cards('working', 'working', 10, 10));
+  assert.deepEqual(tied(2000, cards('working', 'working', 10, 10))('working'), ['b', 'a']);
+});
+
+test('a device that slept through several changes shows the cards as one that opens the board then', () => {
+  const phone = device();
+  phone(0, { a: ['working', 'working', 100], b: ['resting', 'resting', 200] });
+  // B got to work at 1000; A asked at 1005 and was back at 1010.
+  const woken: Record<string, Heard> = { a: ['working', 'working', 1010], b: ['working', 'working', 1000] };
+  phone(5000, woken);
+  assert.deepEqual(phone(6000, woken)('working'), ['a', 'b']);
+  assert.deepEqual(device()(6000, woken)('working'), ['a', 'b']);
+});
+
+test('the cards that land in one look are in the order of the hub, among themselves and with those there', () => {
+  const look = device();
+  look(0, { a: ['working', 'working', 100], b: ['working', 'working', 200], c: ['working', 'working', 300], d: ['resting', 'resting', 50] });
+  // a and b went and came back, d got there between them, and c did not move.
+  const woken: Record<string, Heard> = { a: ['working', 'working', 2000], b: ['working', 'working', 1000], c: ['working', 'working', 300], d: ['working', 'working', 1500] };
+  look(5000, woken);
+  assert.deepEqual(look(6000, woken)('working'), ['a', 'd', 'b', 'c']);
+});
+
+test('a card in use while another one got to its column lands below it once left', () => {
+  const look = device();
+  const b: Heard = ['resting', 'resting', 50];
+  look(0, { a: ['resting', 'resting', 100], b });
+  look(1000, { a: ['working', 'working', 1000], b }, ['a']);
+  const both: Record<string, Heard> = { a: ['working', 'working', 1000], b: ['working', 'working', 2000] };
+  look(2000, both, ['a']);
+  look(3000, both, ['a']);
+  assert.deepEqual(look(4000, both)('working'), ['b', 'a']);
+  assert.deepEqual(device()(4000, both)('working'), ['b', 'a']);
+});
+
+test('a card the hub never saw leave its column takes its old place when it goes back', () => {
+  const look = device();
+  const cards = (a: Heard): Record<string, Heard> => ({ a, b: ['needsOwner', 'needsOwner', 300], c: ['needsOwner', 'needsOwner', 100] });
+  look(0, cards(['needsOwner', 'needsOwner', 200]));
+  // Answered: the device takes it to «Trabajando», while the hub has it waiting still.
+  look(1000, cards(['working', 'needsOwner', 200]));
+  assert.deepEqual(look(2000, cards(['working', 'needsOwner', 200]))('working'), ['a']);
+  look(3000, cards(['needsOwner', 'needsOwner', 200]));
+  assert.deepEqual(look(4000, cards(['needsOwner', 'needsOwner', 200]))('needsOwner'), ['b', 'a', 'c']);
+});
+
+test('fifty cards that change column at once end in the order of the hub', () => {
+  // The ids go against the times, so that a tie would show.
+  const many = Array.from({ length: 50 }, (_, i) => `c${99 - i}`);
+  const start = Date.parse('2026-12-06T10:00:00Z');
+  // One at work since before them all and one since after them all.
+  const cards = (column: BoardColumn, from: number): Record<string, Heard> => ({
+    y: ['working', 'working', start],
+    z: ['working', 'working', start + 10_000],
+    ...Object.fromEntries(many.map((id, i): [string, Heard] => [id, [column, column, from + i]])),
+  });
+  const look = device();
+  look(start + 20_000, cards('resting', start - 60_000));
+  look(start + 30_000, cards('working', start + 5000));
+  assert.deepEqual(look(start + 31_000, cards('working', start + 5000))('working'), ['z', ...many.toReversed(), 'y']);
+});
+
+test('a card in use whose first time of the hub comes meanwhile takes it once left', () => {
+  const look = device();
+  const b: Heard = ['working', 'working', 3000];
+  look(0, { a: ['resting', 'resting', 10], b: ['resting', 'resting', 20] });
+  // Answered on this device: at work here, while the hub has it resting still.
+  look(1000, { a: ['working', 'resting', 10], b: ['resting', 'resting', 20] });
+  look(2000, { a: ['working', 'resting', 10], b: ['resting', 'resting', 20] });
+  look(3000, { a: ['working', 'resting', 10], b });
+  assert.deepEqual(look(4000, { a: ['working', 'resting', 10], b })('working'), ['b', 'a']);
+  look(5000, { a: ['working', 'working', 5000], b }, ['a']);
+  assert.deepEqual(look(6000, { a: ['working', 'working', 5000], b })('working'), ['a', 'b']);
+});
+
+test('a menu closed before the time of the hub comes leaves the card below one that got there after', () => {
+  const look = device();
+  const b: Heard = ['working', 'working', 3000];
+  look(0, { a: ['resting', 'resting', 10], b: ['resting', 'resting', 20] });
+  look(1000, { a: ['working', 'resting', 10], b: ['resting', 'resting', 20] }, ['a']);
+  look(3000, { a: ['working', 'resting', 10], b }, ['a']);
+  look(4000, { a: ['working', 'resting', 10], b }, ['a']);
+  assert.deepEqual(look(5000, { a: ['working', 'resting', 10], b })('working'), ['b', 'a']);
+  assert.deepEqual(look(6000, { a: ['working', 'working', 1000], b })('working'), ['b', 'a']);
+});
+
+test("a device with a wrong clock puts on top the last card that moved, before and after the hub's time comes", () => {
+  const hour = 3_600_000;
+  for (const ahead of [hour, -hour]) {
+    const look = device(ahead);
+    const start = 10 * hour;
+    const c: Heard = ['working', 'working', start - 60_000];
+    const resting: Heard = ['resting', 'resting', start - 90_000];
+    look(start, { a: resting, b: resting, c });
+    look(start + 1000, { a: ['working', 'resting', start - 90_000], b: resting, c });
+    assert.deepEqual(look(start + 2000, { a: ['working', 'resting', start - 90_000], b: resting, c })('working'), ['a', 'c']);
+    // The hub has said the time of the first and not yet that of the second.
+    const a: Heard = ['working', 'working', start + 1000];
+    look(start + 3000, { a, b: ['working', 'resting', start - 90_000], c });
+    assert.deepEqual(look(start + 4000, { a, b: ['working', 'resting', start - 90_000], c })('working'), ['b', 'a', 'c']);
+  }
+});
+
+test("a board opened with a machine down has its card in the hub's column and place, where it stays when the machine answers", () => {
+  const look = device();
+  const down = boardColumn(inWindow(movedTo('needsOwner', 200)), { state: 'offline' });
+  const others: Record<string, Heard> = { a: ['needsOwner', 'needsOwner', 100], c: ['needsOwner', 'needsOwner', 300] };
+  assert.deepEqual(look(0, { ...others, b: [down, 'needsOwner', 200] })('needsOwner'), ['c', 'b', 'a']);
+  assert.deepEqual(look(60_000, { ...others, b: ['needsOwner', 'needsOwner', 200] })('needsOwner'), ['c', 'b', 'a']);
+});
+
+test('a machine that stops answering moves no card', () => {
+  const look = device();
+  const others: Record<string, Heard> = { a: ['working', 'working', 100], c: ['working', 'working', 300] };
+  look(0, { ...others, b: ['working', 'working', 200] });
+  const column = boardColumn(inWindow(), { state: 'offline' }, 'working');
+  assert.deepEqual(look(1000, { ...others, b: [column, 'working', 200] })('working'), ['c', 'b', 'a']);
+  assert.deepEqual(look(60_000, { ...others, b: [column, 'working', 200] })('working'), ['c', 'b', 'a']);
+});
+
+test('«En cola» shows the last one that got there on top, and the queue still takes the first added first', () => {
+  const first = task('linux-box', { addedAt: 10 });
   const second = task('linux-box', { addedAt: 20 });
   const failed = task('linux-box', { addedAt: 30, error: 'x' });
-  const first = task('linux-box', { addedAt: 10, launching: true });
   const order = boardOf([
-    [second, 'queued'],
+    [first, 'queued'],
     [failed, 'failed'],
-    [first, 'launching'],
+    [second, 'queued'],
   ]);
-  assert.deepEqual(ids(order.inbox), ids([failed, first, second]));
+  assert.deepEqual(ids(order.queued), ids([second, first]));
+  assert.deepEqual(ids(order.needsOwner), ids([failed]));
+  const places = queuePlaces([first, failed, second]);
+  assert.deepEqual([places.get(first.id), places.get(second.id)], [1, 2]);
 });
 
-test('Doing shows who waits first, then who works, who was seen and who cannot be told', () => {
-  const at = (doingAt: number) => inWindow({ doingAt });
-  const offline = at(1);
-  const unknown = at(2);
-  const seen = at(3);
-  const workingLater = at(5);
-  const working = at(4);
-  const question = at(6);
+test('«Te esperan» holds the tasks the header counts, and no other column has one of them', () => {
+  const states: TaskState[] = ['working', 'answered', 'seen', 'question', 'permission', 'finished', 'lost'];
   const order = boardOf([
-    [offline, 'offline'],
-    [unknown, null],
-    [seen, 'seen'],
-    [workingLater, 'working', 1],
-    [working, 'working', 2],
-    [question, 'question'],
+    ...states.map((s): [BoardTask, TaskState] => [inWindow(), s]),
+    [task('linux-box', { error: 'x' }), 'failed'],
+    [task('linux-box'), 'queued'],
+    [task('linux-box', { column: 'done' }), null],
   ]);
-  assert.deepEqual(ids(order.doing), ids([question, working, workingLater, seen, unknown, offline]));
+  assert.equal(order.waiting.length, 5);
+  assert.deepEqual(ids(order.needsOwner).sort(), ids(order.waiting).sort());
+  assert.deepEqual([order.queued.length, order.working.length, order.resting.length, order.done.length], [1, 2, 1, 1]);
 });
 
-test('an answered task does not wait, and goes first among those that do not', () => {
-  const at = (doingAt: number) => inWindow({ doingAt });
-  const working = at(1);
-  const seen = at(2);
-  const answered = at(3);
-  const question = at(4);
-  const order = boardOf([
-    [working, 'working'],
-    [seen, 'seen'],
-    [answered, 'answered'],
-    [question, 'question'],
-  ]);
+test('a dimmed card stays in its place in «Te esperan», and the header does not count it', () => {
+  const dimmed = inWindow(movedTo('needsOwner', 200));
+  const question = inWindow(movedTo('needsOwner', 100));
+  const lost = inWindow(movedTo('needsOwner', 300));
+  const order = boardOf(
+    [
+      [dimmed, 'offline'],
+      [question, 'question'],
+      [lost, 'lost'],
+    ],
+    [[dimmed, 'needsOwner', 200]],
+  );
+  assert.deepEqual(ids(order.needsOwner), ids([lost, dimmed, question]));
+  assert.deepEqual(ids(order.waiting), ids([question, lost]));
+});
+
+test('each card is listed in the column it is shown in, at its place there', () => {
+  // Just answered and not moved yet: it keeps the place it had among those that wait.
+  const answered = inWindow(movedTo('working', 500));
+  const question = inWindow(movedTo('needsOwner', 100));
+  // Just reopened and not moved yet.
+  const reopened = inWindow(movedTo('working', 600));
+  const done = task('linux-box', { column: 'done', doneAt: 300 });
+  const order = boardOf(
+    [
+      [question, 'question'],
+      [answered, 'working'],
+      [done, null],
+      [reopened, 'working'],
+    ],
+    [
+      [answered, 'needsOwner', 50],
+      [reopened, 'done', 200],
+    ],
+  );
+  assert.deepEqual(ids(order.needsOwner), ids([question, answered]));
+  assert.deepEqual(ids(order.done), ids([done, reopened]));
+  assert.deepEqual(order.working, []);
   assert.deepEqual(ids(order.waiting), ids([question]));
-  assert.deepEqual(ids(order.doing), ids([question, answered, working, seen]));
 });
 
 test('Done shows the last one that got there first', () => {
@@ -796,8 +1240,17 @@ test('who waits goes by urgency and, inside each, by who has waited longest', ()
     [questionOld, 'question', 300],
   ]);
   assert.deepEqual(ids(order.waiting), ids([questionOld, questionNew, permission, finished, failed, lost]));
-  // Each column shows its own in that order.
-  assert.deepEqual(ids(order.doing), ids([questionOld, questionNew, permission, finished, lost, working]));
+});
+
+test('the header and the arrows go by urgency, whatever the order of the cards', () => {
+  const question = inWindow(movedTo('needsOwner', 100));
+  const finished = inWindow(movedTo('needsOwner', 200));
+  const order = boardOf([
+    [question, 'question', 100],
+    [finished, 'finished', 200],
+  ]);
+  assert.deepEqual(ids(order.needsOwner), ids([finished, question]));
+  assert.deepEqual(ids(order.waiting), ids([question, finished]));
 });
 
 test('a state the hub did not see begin has waited longer than any it did', () => {
@@ -863,6 +1316,41 @@ test('with no other task that waits, the arrows open nothing', () => {
   assert.equal(stepWaiting([], [], 'x', -1), null);
   // One waits, and it is not the open one.
   assert.equal(stepWaiting(['a'], ['a'], 'x', 1), 'a');
+});
+
+// «También en la ventana»: the agents of a card's window other than the one it shows.
+
+/** The panes a card lists under its agent, which it talks to as the card does (talkPane). */
+const beside = (t: BoardTask, machine: HostInfo, drafted: string[] = []) =>
+  otherAgents(t, machine, talkPane(t, machine, drafted).pane?.id).map((p) => p.id);
+
+test("a session's card lists the other agents of its window in the window's order, and no pane without an agent", () => {
+  const machine = hostWith([windowOf('@1', [withAgent('%1', 'busy'), withAgent('%2', 'question'), pane('%3', 'ssh'), pane('%4', null), withAgent('%5', null)], 'question')]);
+  assert.deepEqual(beside(session('@1'), machine), ['%1', '%5']);
+  assert.deepEqual(beside(session('@1'), hostWith([windowOf('@1', [withAgent('%1'), pane('%2', null)])])), []);
+});
+
+test("a launched task's card lists every other agent of its window, one that asks too", () => {
+  const machine = hostWith([windowOf('@1', [withAgent('%1', 'busy'), withAgent('%2', 'question')], 'question')]);
+  assert.deepEqual(beside(inWindow(), machine), ['%2']);
+});
+
+test('a card whose launched pane has no agent left shows the most urgent of its window, and lists the rest', () => {
+  const left = [withAgent('%2', 'busy'), withAgent('%3', 'question')];
+  assert.deepEqual(beside(inWindow(), hostWith([windowOf('@1', [pane('%1', null), ...left], 'question')])), ['%2']);
+  // Its pane gone altogether.
+  assert.deepEqual(beside(inWindow(), hostWith([windowOf('@1', left, 'question')])), ['%2']);
+});
+
+test('a card held on another agent lists the most urgent one, as any other', () => {
+  const two = hostWith([windowOf('@1', [withAgent('%1', 'busy'), withAgent('%2', 'question')], 'question')]);
+  assert.deepEqual(beside(session('@1'), two, ['%1']), ['%2']);
+});
+
+test('a card in Done lists no agent, though its window is still open, nor one of a machine that does not answer', () => {
+  const two = hostWith([windowOf('@1', [withAgent('%1', 'busy'), withAgent('%2', 'question')], 'question')]);
+  assert.deepEqual(beside(inWindow({ column: 'done' }), two), []);
+  assert.deepEqual(beside(inWindow(), { ...two, status: 'error' }), []);
 });
 
 // The view the open detail of a task sends, by which a finished turn counts as seen.

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import type { HostInfo, SavedFolder, TrelloCard } from '../../shared/types.js';
 import { itemWorktreeName, runWorktreeName, WORKTREE_MAX, worktreeNameProblem, worktreeWindowName } from '../../shared/worktree.js';
-import { doneInstruction, extTargets, hostTargets, launchTask, renameInstruction, targetFolder, TASK_DONE_KIT, taskCommand, taskWindowName, withInstructions, withMachineAgent } from './tasks.js';
+import { extTargets, hostTargets, launchTask, renameInstruction, targetFolder, taskCommand, taskWindowName, withInstructions, withMachineAgent } from './tasks.js';
 import { kitAtLeast } from './kit.js';
 import { shellWord } from '../../shared/shell.js';
 import type { HostMonitor } from './host.js';
@@ -256,11 +256,11 @@ test(
 const accountFile = (home: string) => (existsSync(join(home, '.claude.json')) ? JSON.parse(readFileSync(join(home, '.claude.json'), 'utf8')) : null);
 
 test(
-  'a task in the temporary folder opens a new space tmp-xxxx in a new folder, marked, trusts it for Claude Code and types the task with its instructions',
+  'a task in the temporary folder opens a new space tmp-xxxx in a new folder, marked, trusts it for Claude Code and types the task with its instruction',
   withHome(async (home) => {
     const tmux: string[][] = [];
     const host = fakeHost(home, tmux);
-    host.snapshot.kit = TASK_DONE_KIT;
+    host.snapshot.kit = '1.57.0';
     const run = host.exec.run.bind(host.exec);
     let trustedWhenTyped: unknown = 'never typed';
     host.exec.run = async (args: string[]) => {
@@ -288,18 +288,18 @@ test(
     assert.equal(typed.length, 2);
     const prefix = 'claude --dangerously-skip-permissions ';
     assert.ok(typed[0][1].startsWith(prefix) && !typed[0][1].includes('--settings'), typed[0][1]);
-    assert.equal(await shellArg('/bin/bash', typed[0][1].slice(prefix.length)), `${renameInstruction(item)}\n\n${doneInstruction()}\n\n${prompt}`);
+    assert.equal(await shellArg('/bin/bash', typed[0][1].slice(prefix.length)), `${renameInstruction(item)}\n\n${prompt}`);
     assert.deepEqual(typed[1], ['Enter']);
     assert.deepEqual(res, { host: 'mac', hostName: 'Mac', session: '$9', space: `tmp-${suffix}`, window: '@7', windowName: 'la ##tarjeta', pane: '%20', createdSpace: true });
   }),
 );
 
 test(
-  'a task in the temporary folder with Antigravity types --settings with its folder, with its prompt and instructions, and touches no account file',
+  'a task in the temporary folder with Antigravity types --settings with its folder, with its prompt and instruction, and touches no account file',
   withHome(async (home) => {
     const tmux: string[][] = [];
     const host = fakeHost(home, tmux);
-    host.snapshot.kit = TASK_DONE_KIT;
+    host.snapshot.kit = '1.57.0';
     const item = { kind: 'github' as const, title: 'Arreglar el login en móvil' };
     await launchTask(host, { folders: [], command: 'claude' }, { target: { temp: true }, prompt: 'Haz el issue', name: 'Arreglar el login', agent: 'agy' }, { item: Promise.resolve(item) });
     const [suffix] = readdirSync(join(home, 'twb-tmp'));
@@ -307,7 +307,7 @@ test(
     const typed = keys(tmux)[0][1];
     const prefix = `agy --mode auto --settings '{"trustedWorkspaces":["${dir}"]}' -i `;
     assert.ok(typed.startsWith(prefix), typed);
-    assert.equal(await shellArg('/bin/bash', typed.slice(prefix.length)), `${renameInstruction(item)}\n\n${doneInstruction()}\n\nHaz el issue`);
+    assert.equal(await shellArg('/bin/bash', typed.slice(prefix.length)), `${renameInstruction(item)}\n\nHaz el issue`);
     assert.equal(accountFile(home), null);
   }),
 );
@@ -408,14 +408,12 @@ test('an email task first asks the agent to rename its window after the subject,
   );
 });
 
-test('a task written by hand first asks the agent to rename its window after its title, and then to mark it done (pins the instructions)', () => {
+test('a task written by hand first asks the agent to rename its window after its title (pins the instruction)', () => {
   assert.equal(
-    withInstructions('Quita los avisos del build', { kind: 'own', title: 'Quita los avisos del build' }, TASK_DONE_KIT),
+    withInstructions('Quita los avisos del build', { kind: 'own', title: 'Quita los avisos del build' }),
     'Antes de nada, cambia el nombre de la ventana de tmux en la que estás por un resumen del título de esta tarea: ' +
       '«Quita los avisos del build». De 30 caracteres como máximo. ' +
       `Ejecuta: tmux rename-window -t "$TMUX_PANE" '<resumen>'` +
-      '\n\nCuando hayas terminado la tarea por completo, y no antes, márcala como hecha en el tablero de twb. ' +
-      `Ejecuta: "$(tmux show-options -gqv @twb_kit_dir)/host-kit/tmux-window-title.sh" task-done` +
       '\n\nQuita los avisos del build',
   );
 });
@@ -429,39 +427,17 @@ test('a title reaches the instruction on one line, cut when it is very long', ()
   assert.ok(quoted.endsWith('…'));
 });
 
-test('a board task asks the agent to run the kit command once the task is completely done (pins the instruction)', () => {
-  assert.equal(
-    doneInstruction(),
-    'Cuando hayas terminado la tarea por completo, y no antes, márcala como hecha en el tablero de twb. ' +
-      `Ejecuta: "$(tmux show-options -gqv @twb_kit_dir)/host-kit/tmux-window-title.sh" task-done`,
-  );
-});
-
-test('the instructions go before the prompt: renaming first, then marking the task done when the kit has the command', () => {
-  const item = { kind: 'trello' as const, title: CARD.name };
-  const rename = renameInstruction(item);
+test('the renaming instruction goes before the prompt, for a task of any origin, and alone when there is no prompt', () => {
   const prompt = 'Haz la tarjeta https://trello.com/c/aB3dE6fG';
-  assert.equal(withInstructions(prompt, item, TASK_DONE_KIT), `${rename}\n\n${doneInstruction()}\n\n${prompt}`);
-  assert.equal(withInstructions('', item, '2.0.0'), `${rename}\n\n${doneInstruction()}`);
+  for (const kind of ['trello', 'github', 'mail', 'own'] as const) {
+    const item = { kind, title: CARD.name };
+    assert.equal(withInstructions(prompt, item), `${renameInstruction(item)}\n\n${prompt}`, kind);
+    assert.equal(withInstructions('', item), renameInstruction(item), kind);
+  }
 });
 
-test('an email task gets the same instructions: renaming, then marking done when the kit has the command, then the prompt unchanged', () => {
-  const item = { kind: 'mail' as const, title: 'Factura de diciembre' };
-  const prompt = 'Revisa el correo https://mail.example.com/m/abc';
-  assert.equal(withInstructions(prompt, item, TASK_DONE_KIT), `${renameInstruction(item)}\n\n${doneInstruction()}\n\n${prompt}`);
-  assert.equal(withInstructions(prompt, item, '1.39.3'), `${renameInstruction(item)}\n\n${prompt}`);
-});
-
-test('a kit older than the command, or one whose version is unknown, gets no instruction to run it', () => {
-  const item = { kind: 'github' as const, title: 'Arreglar el login en móvil' };
-  const rename = renameInstruction(item);
-  assert.equal(withInstructions('hola', item, '1.39.3'), `${rename}\n\nhola`);
-  assert.equal(withInstructions('hola', item, undefined), `${rename}\n\nhola`);
-  assert.equal(withInstructions('', item, undefined), rename);
-});
-
-test('without a card or an issue the prompt goes alone, whatever the kit', () => {
-  assert.equal(withInstructions('hola', undefined, TASK_DONE_KIT), 'hola');
+test('without a card or an issue the prompt goes alone', () => {
+  assert.equal(withInstructions('hola', undefined), 'hola');
 });
 
 test('a kit version is at least another by its numbers, not by its text', () => {
@@ -478,15 +454,17 @@ test(
   'a launch with a card types the instruction and then the prompt, in a window named and pinned as before',
   withHome(async (home) => {
     const tmux: string[][] = [];
+    const host = fakeHost(home, tmux, [{ id: '$3', name: 'shop' }]);
+    host.snapshot.kit = '1.57.0';
     const prompt = 'Haz la tarjeta https://trello.com/c/aB3dE6fG';
-    await launchTask(fakeHost(home, tmux, [{ id: '$3', name: 'shop' }]), { folders: [], command: 'claude' }, { target: { session: '$3' }, prompt, name: 'feat/481-permitir' }, { item: Promise.resolve({ kind: 'trello', title: CARD.name }) });
+    await launchTask(host, { folders: [], command: 'claude' }, { target: { session: '$3' }, prompt, name: 'feat/481-permitir' }, { item: Promise.resolve({ kind: 'trello', title: CARD.name }) });
     assert.deepEqual(tmux.find((a) => a[0] === 'new-window')?.slice(-2), ['-n', 'feat/481-permitir']);
     assert.ok(tmux.some((a) => a.join(' ') === 'set-option -w -t %21 @name_pinned 1'));
     assert.ok(!tmux.some((a) => a.includes('@name_auto')));
     const typed = keys(tmux)[0][1];
     const prefix = 'claude --permission-mode auto ';
     assert.ok(typed.startsWith(prefix));
-    assert.equal(await shellArg('/bin/bash', typed.slice(prefix.length)), withInstructions(prompt, { kind: 'trello', title: CARD.name }, undefined));
+    assert.equal(await shellArg('/bin/bash', typed.slice(prefix.length)), `${renameInstruction({ kind: 'trello', title: CARD.name })}\n\n${prompt}`);
   }),
 );
 
@@ -506,48 +484,34 @@ test(
 );
 
 test(
-  'a launch with an email types the instruction for the subject, the one to mark it done and then the prompt',
+  'a launch with an email types the instruction for the subject and then the prompt',
   withHome(async (home) => {
     const tmux: string[][] = [];
     const host = fakeHost(home, tmux, [{ id: '$3', name: 'shop' }]);
-    host.snapshot.kit = TASK_DONE_KIT;
+    host.snapshot.kit = '1.57.0';
     const prompt = 'Revisa el correo https://mail.example.com/m/abc';
     const item = { kind: 'mail' as const, title: 'Factura de diciembre' };
     await launchTask(host, { folders: [], command: 'claude' }, { target: { session: '$3' }, prompt }, { item: Promise.resolve(item) });
     const typed = keys(tmux)[0][1];
     const text = await shellArg('/bin/bash', typed.slice('claude --permission-mode auto '.length));
-    assert.equal(text, `${renameInstruction(item)}\n\n${doneInstruction()}\n\n${prompt}`);
+    assert.equal(text, `${renameInstruction(item)}\n\n${prompt}`);
     assert.ok(text.includes('este correo: «Factura de diciembre»'));
     assert.ok(!text.includes('Sin '));
   }),
 );
 
 test(
-  'a launch on a machine whose kit has the command types the instruction to mark the task done',
+  'an agy launch of a card or issue types the same instruction in its -i prompt',
   withHome(async (home) => {
     const tmux: string[][] = [];
     const host = fakeHost(home, tmux, [{ id: '$3', name: 'shop' }]);
-    host.snapshot.kit = TASK_DONE_KIT;
-    const item = { kind: 'github' as const, title: 'Arreglar el login en móvil' };
-    await launchTask(host, { folders: [], command: 'claude' }, { target: { session: '$3' }, prompt: 'Haz el issue' }, { item: Promise.resolve(item) });
-    const typed = keys(tmux)[0][1];
-    const text = await shellArg('/bin/bash', typed.slice('claude --permission-mode auto '.length));
-    assert.equal(text, `${renameInstruction(item)}\n\n${doneInstruction()}\n\nHaz el issue`);
-  }),
-);
-
-test(
-  'an agy launch of a card or issue types the same instructions in its -i prompt',
-  withHome(async (home) => {
-    const tmux: string[][] = [];
-    const host = fakeHost(home, tmux, [{ id: '$3', name: 'shop' }]);
-    host.snapshot.kit = TASK_DONE_KIT;
+    host.snapshot.kit = '1.57.0';
     const item = { kind: 'github' as const, title: 'Arreglar el login en móvil' };
     await launchTask(host, { folders: [], command: 'claude' }, { target: { session: '$3' }, prompt: 'Haz el issue', agent: 'agy' }, { item: Promise.resolve(item) });
     const typed = keys(tmux)[0][1];
     const prefix = 'agy --mode auto -i ';
     assert.ok(typed.startsWith(prefix), typed);
-    assert.equal(await shellArg('/bin/bash', typed.slice(prefix.length)), `${renameInstruction(item)}\n\n${doneInstruction()}\n\nHaz el issue`);
+    assert.equal(await shellArg('/bin/bash', typed.slice(prefix.length)), `${renameInstruction(item)}\n\nHaz el issue`);
   }),
 );
 

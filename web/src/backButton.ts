@@ -23,7 +23,7 @@ import { dialog, dialogStep, drawerOpen, openDropdown, paletteOpen, scratchpadsO
  * the open window one per step of the shown tab's way back (itself, the tabs it was opened from, a drawer
  * at the end: see leaveTab), an explorer's
  * preview or a graph's details one more over the tab, dialog or sheet that holds it, a dialog's step
- * (`dialogStep`) one per step over its dialog, and the «Tareas» board's explorer one per step
+ * (`dialogStep`) one per step over its dialog, and the «Agentes» board's explorer one per step
  * (its boards and repositories, a board's or repository's items, an item whole, an item's form);
  * what else opens over the board is one, and the detail of a task under it is one more.
  * A drop-down counts one more on a touch screen, where it is a sheet; with a mouse each opening
@@ -113,7 +113,7 @@ function closeTop(): void {
   }
 }
 
-/** One step back over the «Tareas» board: the explorer's form to the item whole or its items, the item whole to its items, its items to the boards and repositories, then shut. */
+/** One step back over the «Agentes» board: the explorer's form to the item whole or its items, the item whole to its items, its items to the boards and repositories, then shut. */
 function closeTaskStep(): void {
   const t = taskLayer.value;
   if (t?.kind === 'explorer' && t.picked) taskLayer.value = { ...t, picked: undefined };
