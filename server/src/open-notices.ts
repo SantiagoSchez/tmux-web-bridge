@@ -10,7 +10,7 @@ import { PRIO } from '../../shared/window-details.js';
 /** What a notice depends on: it is resolved once this no longer waits for the owner. */
 export type NoticeAbout =
   | { kind: 'pane'; host: string; serverPid: number | null; pane: string; state: PaneState }
-  | { kind: 'message'; id: number }
+  | { kind: 'message' | 'launch'; id: number }
   | { kind: 'activity' };
 
 const FILE = 'push-notices.json';
@@ -43,7 +43,7 @@ function isAbout(about: unknown): about is NoticeAbout {
   if (kind === 'pane') {
     return typeof host === 'string' && typeof pane === 'string' && (serverPid === null || Number.isFinite(serverPid)) && typeof state === 'string' && Object.hasOwn(PRIO, state);
   }
-  if (kind === 'message') return Number.isFinite(id);
+  if (kind === 'message' || kind === 'launch') return Number.isFinite(id);
   return kind === 'activity';
 }
 

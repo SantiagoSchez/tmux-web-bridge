@@ -49,6 +49,8 @@ export interface AgentWindowOpened {
   pane: string;
   agent: AgentId;
   serverPid: number | null;
+  /** The session opened for it, under the name tmux has it; missing when it was open. */
+  newSpace?: string;
 }
 
 /** The folders named `space` that are there; with none, those that are not, to say which is gone. */
@@ -61,11 +63,14 @@ async function folderCandidates(host: HostMonitor, machine: MachineFolders, spac
 
 /**
  * A new window of an open session: in the folder of its name when there is one, else where the
- * session is, also when the folders cannot be read.
+ * session is, also when the folders cannot be read. A folder of its name that is gone opens
+ * nothing: the agent would start somewhere else. `addedOnly`: in that folder or nowhere.
  */
-async function windowIn(host: HostMonitor, machine: MachineFolders, session: string, space: string, windowName: string): Promise<string> {
-  const folders = (await folderCandidates(host, machine, space).catch(() => [])).filter((f) => !f.missing);
+async function windowIn(host: HostMonitor, machine: MachineFolders, session: string, space: string, windowName: string, addedOnly: boolean): Promise<string> {
+  // The only folder of the name, there or gone: folderWindow refuses a gone one.
+  const folders = await folderCandidates(host, machine, space).catch(() => []);
   if (folders.length === 1) return (await folderWindow(host, machine, { session, ...folders[0] }, windowName, true)).pane;
+  if (addedOnly) throw new Error(`No hay una sola carpeta «${space}» añadida en ${host.name}`);
   const args = ['new-window', '-d', '-P', '-F', '#{pane_id}', '-t', `${session}:`, '-c', '#{pane_current_path}', '-n', tmuxArg(windowName)];
   const pane = (await host.exec.run(args)).trim();
   await pinName(host, pane);
@@ -73,13 +78,14 @@ async function windowIn(host: HostMonitor, machine: MachineFolders, session: str
 }
 
 /** A new session of the one folder of that name, its first window the receiver's. */
-async function windowInNewSession(host: HostMonitor, machine: MachineFolders, space: string, windowName: string): Promise<string> {
+async function windowInNewSession(host: HostMonitor, machine: MachineFolders, space: string, windowName: string, addedOnly: boolean): Promise<{ pane: string; newSpace?: string }> {
   const folders = await folderCandidates(host, machine, space);
   if (!folders.length) throw new Error(`No hay ninguna carpeta «${space}» en ${host.name}`);
   if (folders.length > 1) throw new Error(`Hay varias carpetas «${space}» en ${host.name}`);
   const opened = await openSpace(host, machine, folders[0], windowName);
   // The session was opened meanwhile: its window goes beside the others.
-  return opened.pane ?? windowIn(host, machine, opened.session, space, windowName);
+  if (opened.pane) return { pane: opened.pane, newSpace: opened.name };
+  return { pane: await windowIn(host, machine, opened.session, space, windowName, addedOnly) };
 }
 
 /**
@@ -87,25 +93,26 @@ async function windowInNewSession(host: HostMonitor, machine: MachineFolders, sp
  * client to it, and starts the machine's agent there with its usual permissions. The
  * name is pinned: the kit keeps it, and the next message finds the window by it.
  * It leaves no window behind when it throws: one with a bare shell would refuse every
- * later message to its name.
+ * later message to its name. `addedOnly`: only in the folder of that name the owner added.
  */
 export async function openAgentWindow(
   host: HostMonitor,
   machine: MachineFolders,
   { space, windowName }: { space: string; windowName: string },
+  { addedOnly = false }: { addedOnly?: boolean } = {},
 ): Promise<AgentWindowOpened> {
   const session = findSession(host.snapshot.sessions, space);
   const name = plainName(windowName);
-  const pane = session
-    ? await windowIn(host, machine, session.id, space, name)
-    : await windowInNewSession(host, machine, space, name);
+  const { pane, newSpace } = session
+    ? { pane: await windowIn(host, machine, session.id, space, name, addedOnly), newSpace: undefined }
+    : await windowInNewSession(host, machine, space, name, addedOnly);
   try {
     // Read before the agent is started: nothing that can fail comes after it.
     const [window, pid] = (await host.exec.runFormat(['display-message', '-p', '-t', pane, '#{window_id}\t#{pid}'])).trim().split('\t');
     const command = taskCommand({ command: machine.command, skipPermissions: false, prompt: '' });
     await host.exec.run(['send-keys', '-t', pane, '-l', command]);
     await host.exec.run(['send-keys', '-t', pane, 'Enter']);
-    return { window, pane, agent: machineAgentId(machine.command), serverPid: Number(pid) || null };
+    return { window, pane, agent: machineAgentId(machine.command), serverPid: Number(pid) || null, ...(newSpace !== undefined && { newSpace }) };
   } catch (err) {
     await closeWindow(host, pane);
     throw err;

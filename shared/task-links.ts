@@ -79,7 +79,7 @@ function item(l: TaskLink): TaskLinkItem {
   }
 }
 
-/** The link to what the task is on: its issue, card or email. A task written by hand and a session have none. */
+/** The link to what the task is on: its issue, card or email. A task written by hand, an agent's launch and a session have none. */
 function originItem(o: TaskOrigin): TaskLinkItem | null {
   switch (o.kind) {
     case 'github':
@@ -89,6 +89,7 @@ function originItem(o: TaskOrigin): TaskLinkItem | null {
     case 'mail':
       return { kind: 'mail', text: 'Correo', label: `Correo de ${o.account}`, url: o.url };
     case 'own':
+    case 'agent':
     case 'session':
       return null;
   }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { workedFor } from '../../../shared/activity-groups';
 import { changeLine } from '../../../shared/change-progress';
 import { homePath } from '../../../shared/folders';
 import { ALL_STATS_SHOWN, statsItems, visibleStats } from '../../../shared/machine-stats';
@@ -6,17 +7,18 @@ import { stateAgent } from '../../../shared/mascots';
 import { connectedSummary, machineStatusText, offlineNoticeText, showsOfflineNotice } from '../../../shared/space-list';
 import { oneWindowNames } from '../../../shared/space-names';
 import { hiddenSpaces, type ListedSpace } from '../../../shared/space-order';
+import { spaceMascots, teamSummary, windowNumber, type OwnWindow, type SpaceCard, type TeamFoot, type TeamRow } from '../../../shared/space-teams';
 import type { HostInfo, PaneInfo, SessionInfo, WindowInfo } from '../../../shared/types';
 import { spaceState } from '../../../shared/window-details';
 import { dragAttrs, dropClass, guardTouch, startListDrag } from '../listDrag';
-import { hostMenu, killSession, killWindow, moveHost, moveSpace, moveWindow, newSpace, newWindow, sessionMenu, windowMenu } from '../menus';
+import { dropSpace, dropWindow, hostMenu, killSession, killWindow, moveHost, newSpace, newWindow, sessionMenu, windowMenu } from '../menus';
 import { isTouch, prefs, setPref } from '../prefs';
 import { openWindow, route } from '../router';
-import { activity, agentMessages, hosts, hubSettings, isSolo, listedSpaces, machineStats, multiHost, pending, spaceOrder, spacePaletteOf, stateLabel, toast, wsStatus, type PaneRef } from '../state';
+import { activity, agentAsks, hosts, hubSettings, isSolo, listedSpaces, machineStats, multiHost, pending, spaceCardList, spaceOrder, spacePaletteOf, spaceRowId, stateLabel, tasks, toast, wsStatus, type PaneRef } from '../state';
 import { ago, clock, duration } from '../time';
 import { updateInfo } from '../updates';
 import { hub } from '../ws';
-import { AgentMessageCard } from './AgentMessage';
+import { AgentAskCard } from './AgentAsks';
 import { LoadItems, showHoverTip, spaceTip, statsTip, useHoverTip, windowTip } from './HoverTip';
 import { IconBranch, IconClose, IconMore, IconPlus, IconScheduled, IconWorktree } from './icons';
 import { StateIcon } from './Mascot';
@@ -95,7 +97,7 @@ const FRESH_MS = 10_000;
 
 function Pending() {
   const items = pending.value;
-  const messages = agentMessages.value.filter((m) => m.status === 'pending');
+  const asks = agentAsks.value;
   const seen = useRef<Set<string> | null>(null);
   const cards = useRef(new Map<string, HTMLElement>());
   const [fresh, setFresh] = useState<Set<string>>(new Set());
@@ -121,16 +123,16 @@ function Pending() {
     timers.current.add(t);
   }, [items.map((p) => `${p.host.id}:${p.pane.id}:${p.pane.state}`).join('|')]);
 
-  if (items.length === 0 && messages.length === 0) return null;
+  if (items.length === 0 && asks.length === 0) return null;
   const folded = prefs.value.pendingFolded;
   return (
     <section class={`pending ${folded ? 'folded' : ''}`}>
-      <SectionTitle title="Pendientes" pref="pendingFolded" aside={items.length + messages.length} />
+      <SectionTitle title="Pendientes" pref="pendingFolded" aside={items.length + asks.length} />
       {/* Hidden, not removed: a message shown whole stays so. */}
       <ul class="cards scroll" hidden={folded}>
-        {messages.map((m) => (
-          <li key={`agent-${m.id}`}>
-            <AgentMessageCard message={m} />
+        {asks.map((a) => (
+          <li key={`agent-${a.id}`}>
+            <AgentAskCard ask={a} />
           </li>
         ))}
         {items.map((p) => {
@@ -154,8 +156,7 @@ function PendingCard({ item, fresh, cardRef }: { item: PaneRef; fresh: boolean; 
   const r = route.value;
   const current = r.name === 'window' && r.host === host.id && r.window === window.id;
   // How long it worked before finishing: the activity's last «done» of this pane.
-  const worked =
-    pane.state === 'done' ? activity.value.find((e) => e.host === host.id && e.pane === pane.id && (e.kind === 'done' || e.kind === 'launch'))?.worked : undefined;
+  const worked = pane.state === 'done' ? workedFor(activity.value, host.id, pane.id) : undefined;
   return (
     <li ref={cardRef}>
       <button class={`card state-${pane.state} ${current ? 'current' : ''} ${fresh ? 'fresh' : ''}`} onClick={() => openWindow(host.id, window.id, pane.id)}>
@@ -211,6 +212,7 @@ function OfflineNotices() {
 function Spaces() {
   const list = hosts.value;
   const spaces = listedSpaces.value;
+  const cards = spaceCardList.value;
   const connected = list.some((h) => h.status === 'ok');
   // A single connected machine has no «Máquinas» block: its menu and its load are the head's.
   const single = list.length === 1 && connected ? list[0] : null;
@@ -241,19 +243,16 @@ function Spaces() {
           </button>
         </div>
       )}
-      {!prefs.value.spacesFolded && spaces.map((s, i) => (
-        <SessionBlock key={spaceRowId(s.host, s.session)} {...s} index={i} last={i === spaces.length - 1} />
+      {!prefs.value.spacesFolded && cards.map((card, i) => (
+        <SessionBlock key={spaceRowId(card.host, card.session)} card={card} index={i} last={i === cards.length - 1} />
       ))}
     </section>
   );
 }
 
-/** A space's row among all of them: session ids repeat across machines. Also its windows' drag group. */
-const spaceRowId = (host: HostInfo, session: SessionInfo) => `${host.id} ${session.id}`;
-
 /** A space is dragged along the whole list, by its header or, shown as one row, by that row. */
 function dragSpace(e: PointerEvent, host: HostInfo, session: SessionInfo): void {
-  startListDrag(e, { kind: 'space', id: spaceRowId(host, session), group: '', drop: (i) => moveSpace(host, session, i) });
+  startListDrag(e, { kind: 'space', id: spaceRowId(host, session), group: '', drop: (i) => dropSpace(host, session, i) });
 }
 
 /**
@@ -356,12 +355,18 @@ function MachineLine({ host, head = false }: { host: HostInfo; head?: boolean })
   );
 }
 
-function SessionBlock({ host, session, num, index, last }: ListedSpace & { index: number; last: boolean }) {
+/**
+ * A space's card: the windows that hang from no other, each with the team of agents it opened, and
+ * a line for those that hang from an orchestrator of another space. The drag index is the card's
+ * among those shown.
+ */
+function SessionBlock({ card, index, last }: { card: SpaceCard; index: number; last: boolean }) {
+  const { host, session, num, windows, feet } = card;
   // Before the solo branch: a space can gain or lose its second window while it is shown.
   const headTip = useHoverTip(`space:${host.id}:${session.id}`, spaceTip(host.id, session.id));
   const id = spaceRowId(host, session);
   const drag = { ...dragAttrs('space', '', id), class: dropClass('space', '', id, index, last) };
-  if (isSolo(session)) return <SoloSession host={host} session={session} window={session.windows[0]} num={num} drag={drag} />;
+  if (isSolo(session)) return <SoloSession host={host} session={session} num={num} own={windows[0]} drag={drag} />;
   const key = `${host.id}:${session.name}`;
   const collapsed = prefs.value.collapsedSessions.includes(key);
   const toggle = () => {
@@ -369,9 +374,9 @@ function SessionBlock({ host, session, num, index, last }: ListedSpace & { index
     setPref('collapsedSessions', collapsed ? list : [...list, key]);
   };
   const r = route.value;
-  const holdsCurrent = r.name === 'window' && r.host === host.id && session.windows.some((w) => w.id === r.window);
-  // Folded: the windows' state icons, so a question inside is not hidden: one of each agent's mascot in each state.
-  const icons = collapsed ? [...new Map(session.windows.filter((w) => w.state).map((w) => [`${w.agent}:${w.state}`, w])).values()] : [];
+  const holdsCurrent = r.name === 'window' && cardWindows(card).some((w) => w.host.id === r.host && w.window.id === r.window);
+  // Folded: one of each agent's mascot in each state, its teams' too, so a question inside is not hidden.
+  const icons = collapsed ? spaceMascots(card) : [];
   return (
     <div {...drag} class={`session ${collapsed ? 'collapsed' : ''} ${collapsed && holdsCurrent ? 'holds-current' : ''} ${drag.class}`}>
       <div
@@ -396,7 +401,7 @@ function SessionBlock({ host, session, num, index, last }: ListedSpace & { index
           {collapsed && (
             <span class="session-summary">
               <span class="session-states">
-                {icons.map((w) => (
+                {icons.map(({ host, session, window: w }) => (
                   <StateIcon key={`${w.agent}:${w.state}`} agent={w.agent} state={w.state} icon={w.icon} palette={spacePaletteOf(host.id, session.name)} />
                 ))}
               </span>{' '}
@@ -417,8 +422,11 @@ function SessionBlock({ host, session, num, index, last }: ListedSpace & { index
       </div>
       {!collapsed && (
         <ul class="windows">
-          {session.windows.map((w, i) => (
-            <WindowRow key={w.id} host={host} session={session} window={w} index={i} last={i === session.windows.length - 1} />
+          {windows.map((own, i) => (
+            <WindowItem key={own.window.id} host={host} session={session} num={num} own={own} index={i} last={i === windows.length - 1} />
+          ))}
+          {feet.map((foot) => (
+            <FootLine key={`${foot.host.id} ${foot.window.id}`} foot={foot} />
           ))}
         </ul>
       )}
@@ -426,72 +434,191 @@ function SessionBlock({ host, session, num, index, last }: ListedSpace & { index
   );
 }
 
+/** A card's windows and those that hang under them, at every level. */
+function cardWindows({ host, windows }: SpaceCard): { host: HostInfo; window: WindowInfo }[] {
+  const below = (rows: readonly TeamRow[]): { host: HostInfo; window: WindowInfo }[] => rows.flatMap((row) => [row, ...below(row.rows)]);
+  return windows.flatMap((own) => [{ host, window: own.window }, ...below(own.rows)]);
+}
+
 /** A space with a single window: one row that is both, instead of a header and a window with the same name. */
-function SoloSession({ host, session, window, num, drag }: { host: HostInfo; session: SessionInfo; window: WindowInfo; num: number; drag: Record<string, string> }) {
+function SoloSession({ host, session, num, own, drag }: ListedSpace & { own: OwnWindow; drag: Record<string, string> }) {
+  return (
+    <div {...drag} class={`session solo ${drag.class}`}>
+      <WindowEntry host={host} session={session} num={num} window={own.window} onPointerDown={(e) => dragSpace(e, host, session)} />
+      <Team card={own.card} rows={own.rows} of={oneWindowNames(session, own.window).lead} />
+    </div>
+  );
+}
+
+/** A window of a card with several, dragged by its row with the team under it. `index` is among the card's. */
+function WindowItem({ host, session, num, own: { window, card, rows }, index, last }: ListedSpace & { own: OwnWindow; index: number; last: boolean }) {
+  const group = spaceRowId(host, session);
+  return (
+    <li class={dropClass('window', group, window.id, index, last)} {...dragAttrs('window', group, window.id)}>
+      <WindowEntry
+        host={host}
+        session={session}
+        num={num}
+        window={window}
+        onPointerDown={(e) => startListDrag(e, { kind: 'window', id: window.id, group, drop: (i) => dropWindow(host, session, window, i) })}
+      />
+      <Team card={card} rows={rows} of={window.name} />
+    </li>
+  );
+}
+
+/**
+ * A window's row: the button that opens it and, at its side, its actions. It is that of a one-window
+ * space, which is also the space, or that of a window among others, with its space's number and its
+ * own. `hang` on a row under its orchestrator's, named `under`: it says its machine and its space,
+ * and it is not dragged.
+ */
+function WindowEntry({ host, session, num, window, hang, under, onPointerDown }: ListedSpace & { window: WindowInfo; hang?: TeamRow; under?: string; onPointerDown?: (e: PointerEvent) => void }) {
+  const solo = isSolo(session);
   const r = route.value;
   const current = r.name === 'window' && r.host === host.id && r.window === window.id;
   const active = window.panes.find((p) => p.active) ?? window.panes[0];
-  // The other name starts the second line, where a long leading name cannot hide it; the
-  // condensed list has none, so there it leads the small text after the name. A name tmux gave
-  // is the command, which that small text already shows.
-  const names = oneWindowNames(session, window);
-  const other = names.auto ? '' : names.other;
-  const compact = prefs.value.listView === 'compact';
+  // The other name of a one-window space starts the second line, where a long leading name cannot
+  // hide it; the condensed list has none, so there it leads the small text after the name. A name
+  // tmux gave is the command, which that small text already shows.
+  const names = solo ? oneWindowNames(session, window) : null;
+  const other = names && !names.auto ? names.other : '';
+  const number = windowNumber(num, window, solo);
   const meta = [
-    compact ? other : '',
+    prefs.value.listView === 'compact' ? other : '',
     active?.command,
     window.panes.length > 1 ? `${window.panes.length} paneles` : '',
     window.zoomed ? 'zoom' : '',
   ].filter(Boolean);
-  const tip = useHoverTip(`win:${host.id}:${window.id}`, windowTip(host.id, window.id, { space: true }));
+  const tip = useHoverTip(`win:${host.id}:${window.id}`, windowTip(host.id, window.id, { space: solo || !!hang }));
+  const line = (
+    <span class="win-line">
+      <span class={names ? `session-name ${names.pinned ? 'pinned' : ''}` : `win-name ${window.pinned ? 'pinned' : ''}`}>{names ? names.lead : window.name}</span>
+      <span class="win-meta">{meta.join(' · ')}</span>
+    </span>
+  );
   return (
-    <div {...drag} class={`session solo ${drag.class}`}>
-      <div
-        class={`win-row ${current ? 'current' : ''}`}
-        {...tip}
-        onPointerDown={(e) => {
-          tip.onPointerDown();
-          dragSpace(e, host, session);
-        }}
-      >
-        <button class={`win ${current ? 'current' : ''} ${window.temp ? 'temp' : ''} ${window.state ? `state-${window.state}` : ''}`} onClick={() => openWindow(host.id, window.id)}>
-          <span class="win-num">{num}</span>
-          <span class="win-icon">
-            {window.icon ? (
-              <StateIcon agent={window.agent} state={window.state} icon={window.icon} palette={spacePaletteOf(host.id, session.name)} />
-            ) : (
-              <StateIcon agent={session.agent} state={spaceState(session)} icon={session.icon} palette={spacePaletteOf(host.id, session.name)} />
-            )}
-          </span>
-          <span class="win-body">
-            {/* The badge stays outside .win-line, which would wrap it out of sight. */}
+    <div
+      class={`win-row ${current ? 'current' : ''} ${solo ? '' : 'two-acts'}`}
+      {...tip}
+      onPointerDown={(e) => {
+        tip.onPointerDown();
+        onPointerDown?.(e);
+      }}
+    >
+      <button class={`win ${current ? 'current' : ''} ${window.temp ? 'temp' : ''} ${window.state ? `state-${window.state}` : ''}`} onClick={() => openWindow(host.id, window.id)}>
+        <span class={`win-num ${number.includes('.') ? 'full' : ''}`}>{number}</span>
+        <span class="win-icon">
+          {solo && !window.icon ? (
+            <StateIcon agent={session.agent} state={spaceState(session)} icon={session.icon} palette={spacePaletteOf(host.id, session.name)} />
+          ) : (
+            <StateIcon agent={window.agent} state={window.state} icon={window.icon} palette={spacePaletteOf(host.id, session.name)} />
+          )}
+        </span>
+        <span class="win-body">
+          {solo || hang ? (
+            // The badge stays outside .win-line, which would wrap it out of sight.
             <span class="win-head">
-              <span class="win-line">
-                <span class={`session-name ${names.pinned ? 'pinned' : ''}`}>{names.lead}</span>
-                <span class="win-meta">{meta.join(' · ')}</span>
-              </span>
+              {line}
               {multiHost.value && <MachineBadge name={host.name} />}
             </span>
-            <WhereLine host={host} pane={active} space={other} />
-            <ChangeLines pane={active} />
-          </span>
-          {session.attached > 0 && <span class="attached" title="Hay un cliente de tmux conectado" />}
-          {window.bell && <span class="flag flag-bell" title="Campana" />}
-          {window.activity && <span class="flag flag-activity" title="Actividad" />}
-        </button>
-        <span class="win-acts">
+          ) : (
+            line
+          )}
+          <WhereLine host={host} pane={active} space={solo ? other : hang ? session.name : ''} />
+          <ChangeLines pane={active} />
+        </span>
+        {hang && <span class="visually-hidden">, abierto por {under}</span>}
+        {solo && session.attached > 0 && <span class="attached" title="Hay un cliente de tmux conectado" />}
+        {window.bell && <span class="flag flag-bell" title="Campana" />}
+        {window.activity && <span class="flag flag-activity" title="Actividad" />}
+      </button>
+      <span class="win-acts">
+        {solo && (
           <button class="win-act" aria-label={`Nueva ventana en ${session.name}`} title="Nueva ventana" onClick={() => newWindow(host, session)}>
             <IconPlus />
           </button>
-          <button class="win-act" aria-label={`Acciones de ${session.name}`} title="Acciones" onClick={() => windowMenu(host, session, window, { leave: current })}>
-            <IconMore />
-          </button>
-          <button class="win-act win-close" aria-label={`Cerrar el espacio ${session.name}`} title="Cerrar espacio" onClick={() => killSession(host, session, current)}>
-            <IconClose />
-          </button>
-        </span>
-      </div>
+        )}
+        <button
+          class="win-act"
+          aria-label={solo ? `Acciones de ${session.name}` : `Acciones de la ventana ${window.name}`}
+          title="Acciones"
+          onClick={() => windowMenu(host, session, window, { leave: current, hang })}
+        >
+          <IconMore />
+        </button>
+        <button
+          class="win-act win-close"
+          aria-label={solo ? `Cerrar el espacio ${session.name}` : `Cerrar la ventana ${window.name}`}
+          title={solo ? 'Cerrar espacio' : 'Cerrar ventana'}
+          onClick={() => (solo ? killSession(host, session, current) : killWindow(host, window, current))}
+        >
+          <IconClose />
+        </button>
+      </span>
     </div>
+  );
+}
+
+/**
+ * Under an orchestrator's row: the line of its team, which folds it, and the rows that hang from
+ * it. Which teams are folded is kept on the device, by the orchestrator's card.
+ */
+function Team({ card, rows, of }: { card: string | undefined; rows: readonly TeamRow[]; of: string }) {
+  if (!card || !rows.length) return null;
+  const folded = prefs.value.foldedTeams.includes(card);
+  const summary = teamSummary(rows);
+  const toggle = () => {
+    // The cards that left the board are not kept.
+    const kept = prefs.value.foldedTeams.filter((id) => id !== card && tasks.peek().some((t) => t.id === id));
+    setPref('foldedTeams', folded ? kept : [...kept, card]);
+  };
+  return (
+    <div class="team">
+      <button type="button" class="team-line" aria-expanded={!folded} onClick={toggle}>
+        <span class={`chevron ${folded ? '' : 'open'}`} aria-hidden="true">
+          ›
+        </span>
+        <span class="team-text">{folded ? summary.agents : summary.states}</span>
+        {folded && (
+          <span class="team-states">
+            {summary.mascots.map(({ host, session, window: w }) => (
+              <StateIcon key={`${w.agent}:${w.state}`} agent={w.agent} state={w.state} icon={w.icon} palette={spacePaletteOf(host.id, session.name)} />
+            ))}
+          </span>
+        )}
+      </button>
+      {!folded && <Branches rows={rows} under={of} />}
+    </div>
+  );
+}
+
+/** The rows that hang from the row named `under`, and those under each; styles.css draws the lines that join them. */
+function Branches({ rows, under }: { rows: readonly TeamRow[]; under: string }) {
+  return (
+    <ul class="team-tree">
+      {rows.map((row) => {
+        const name = isSolo(row.session) ? oneWindowNames(row.session, row.window).lead : row.window.name;
+        return (
+          <li key={`${row.host.id} ${row.window.id}`}>
+            <WindowEntry host={row.host} session={row.session} num={row.num} window={row.window} hang={row} under={under} />
+            {row.rows.length > 0 && <Branches rows={row.rows} under={name} />}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** A space's line for its windows that hang from an orchestrator of another space. */
+function FootLine({ foot: { session, num, window, count } }: { foot: TeamFoot }) {
+  const solo = isSolo(session);
+  const name = solo ? oneWindowNames(session, window).lead : window.name;
+  const text = `${count} más con ${windowNumber(num, window, solo)} ${name}`;
+  return (
+    <li class="team-foot" title={text}>
+      {text}
+    </li>
   );
 }
 
@@ -539,53 +666,5 @@ export function ChangeLines({ pane, always = false, said }: { pane: PaneInfo | u
         </span>
       ))}
     </span>
-  );
-}
-
-function WindowRow({ host, session, window, index, last }: { host: HostInfo; session: SessionInfo; window: WindowInfo; index: number; last: boolean }) {
-  const r = route.value;
-  const current = r.name === 'window' && r.host === host.id && r.window === window.id;
-  const active = window.panes.find((p) => p.active) ?? window.panes[0];
-  const tip = useHoverTip(`win:${host.id}:${window.id}`, windowTip(host.id, window.id));
-  const group = spaceRowId(host, session);
-  return (
-    <li
-      class={`win-row ${current ? 'current' : ''} ${dropClass('window', group, window.id, index, last)}`}
-      {...dragAttrs('window', group, window.id)}
-      {...tip}
-      onPointerDown={(e) => {
-        tip.onPointerDown();
-        startListDrag(e, { kind: 'window', id: window.id, group, drop: (i) => moveWindow(host, session, window, i) });
-      }}
-    >
-      <button class={`win ${current ? 'current' : ''} ${window.temp ? 'temp' : ''} ${window.state ? `state-${window.state}` : ''}`} onClick={() => openWindow(host.id, window.id)}>
-        <span class="win-num">{window.index}</span>
-        <span class="win-icon">
-          <StateIcon agent={window.agent} state={window.state} icon={window.icon} palette={spacePaletteOf(host.id, session.name)} />
-        </span>
-        <span class="win-body">
-          <span class="win-line">
-            <span class={`win-name ${window.pinned ? 'pinned' : ''}`}>{window.name}</span>
-            <span class="win-meta">
-              {active?.command}
-              {window.panes.length > 1 ? ` · ${window.panes.length} paneles` : ''}
-              {window.zoomed ? ' · zoom' : ''}
-            </span>
-          </span>
-          <WhereLine host={host} pane={active} />
-          <ChangeLines pane={active} />
-        </span>
-        {window.bell && <span class="flag flag-bell" title="Campana" />}
-        {window.activity && <span class="flag flag-activity" title="Actividad" />}
-      </button>
-      <span class="win-acts">
-        <button class="win-act" aria-label={`Acciones de la ventana ${window.name}`} title="Acciones" onClick={() => windowMenu(host, session, window, { leave: current })}>
-          <IconMore />
-        </button>
-        <button class="win-act win-close" aria-label={`Cerrar la ventana ${window.name}`} title="Cerrar ventana" onClick={() => killWindow(host, window, current)}>
-          <IconClose />
-        </button>
-      </span>
-    </li>
   );
 }

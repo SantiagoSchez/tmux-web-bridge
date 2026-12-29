@@ -3,10 +3,12 @@ import { agentById } from '../../../shared/agents';
 import { detailView, openWithAgent } from '../../../shared/board';
 import type { BoardTask } from '../../../shared/types';
 import { dictating } from '../dictation';
+import { isDesktop } from '../prefs';
 import { openWindow } from '../router';
 import { dialog, paletteOpen, sheet, taskDetail, taskLayer } from '../state';
 import { boardView, detailStep } from '../taskBoard';
 import { hub } from '../ws';
+import { DetailFamily, OpenedBy } from './Family';
 import { IconBranch, IconClose, IconFolder, IconMachine } from './icons';
 import { PaneShot, usePreviews } from './PaneShot';
 import { dropdownOpen } from './Select';
@@ -31,6 +33,7 @@ function TaskPlaces({ view }: { view: TaskView }) {
         <IconMachine />
         {view.machine}&nbsp;· {view.where}
       </span>
+      {view.asked && <span>Espacio «{view.asked}»</span>}
       {view.folder !== view.where && (
         <span>
           <IconFolder />
@@ -132,7 +135,10 @@ export function TaskDetail({ t }: { t: BoardTask }) {
               <span class="tb-card-state">{view.label}</span>
               {view.elapsed && <span>{view.elapsed}</span>}
             </p>
-            <p class="tb-card-meta">{[agent, view.origin].filter(Boolean).join(' · ')}</p>
+            {/* Its orchestrator, on the line below, says where one an agent launched comes from. */}
+            <p class="tb-card-meta">{[agent, t.origin.kind === 'agent' && t.parent ? null : view.origin].filter(Boolean).join(' · ')}</p>
+            {/* Over the board on a phone, the detail would hide what it just filtered. */}
+            <OpenedBy t={t} onShow={() => !isDesktop.value && (taskDetail.value = null)} />
             <TaskPlaces view={view} />
             <TaskLinks t={t} />
           </div>
@@ -154,6 +160,7 @@ export function TaskDetail({ t }: { t: BoardTask }) {
             </ul>
           )}
           {t.column === 'doing' && <ChangeLines pane={view.found?.pane} always />}
+          <DetailFamily t={t} />
           {view.openWindow && (
             <section>
               <h3>Su terminal</h3>

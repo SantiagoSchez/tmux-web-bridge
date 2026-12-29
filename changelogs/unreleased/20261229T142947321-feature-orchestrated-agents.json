@@ -1,0 +1,7 @@
+{
+  "type": "fixed",
+  "scope": "host-kit",
+  "description": "Corregido el aviso de «Terminado» que llegaba a mitad de trabajo: si escribes a Claude Code mientras responde, o le llega un mensaje de otro agente, el panel sigue en 🔨 y solo te avisa cuando acaba también con ese texto. Hace falta actualizar el kit de cada máquina desde el panel",
+  "breaking": false,
+  "pr": "270"
+}

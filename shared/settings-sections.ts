@@ -95,7 +95,7 @@ export interface SectionFacts {
   version: string | null;
   /** The last release found by the update check, if it is on. */
   latest: string | null;
-  /** How many rules let two spaces' agents message each other without asking. */
+  /** How many permissions «Mensajes entre agentes» lists: the rules between spaces and the orchestrators' teams. */
   agentRules: number | null;
 }
 

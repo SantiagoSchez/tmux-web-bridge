@@ -370,6 +370,10 @@ h3 {
 .rail-item.current {
   background: var(--surface0);
 }
+/* What an agent asks to have decided: the colour of the question it is. */
+.rail-ask {
+  --state-color: var(--mauve);
+}
 /* The button that folds the list, before the app's name. */
 /* Centred where the strip's own button is, so it does not jump on folding. */
 .topbar .sidebar-btn {
@@ -1514,6 +1518,29 @@ body.list-dragging * {
   align-self: flex-start;
   margin-top: 4px;
 }
+@media (pointer: coarse), (max-width: 899px) {
+  .agent-card .agent-more {
+    min-height: var(--tap);
+    margin-block: 0 -8px;
+  }
+}
+/* A launch's title over its prompt. */
+.agent-opens.agent-title {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.agent-title + .agent-text {
+  margin-top: 2px;
+}
+/* What «Permitir a su equipo» allows, over the buttons. */
+.agent-allows {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--subtext1);
+  overflow-wrap: anywhere;
+}
 /* The three decisions, in one row: each as wide as its label and a share of what is left. */
 .agent-btns {
   display: flex;
@@ -1658,6 +1685,15 @@ body.list-dragging * {
   .win .machine-badge {
     right: calc(5px - 3 * 28px - 4px);
   }
+  /* A row that hangs in a space with several windows has two: the badge keeps clear of its name. */
+  .two-acts .win .machine-badge {
+    right: calc(5px - 2 * 28px - 4px);
+  }
+  /* The line of the name alone leaves room for it, the 28px it reaches into the row less the row's
+     padding: those under it pass below, to the row's end. */
+  .two-acts .win-head:has(> .machine-badge) {
+    padding-right: 16px;
+  }
   .session-head:has(.machine-badge) {
     position: relative;
     padding-block: 0;
@@ -1694,7 +1730,9 @@ body.list-dragging * {
     .session-head .machine-badge {
       max-width: 60px;
     }
+    /* Tighter too, so the count of many windows and the client's mark stay clear of the badge. */
     .session-toggle:has(> .machine-badge) {
+      gap: 6px;
       padding-right: 0;
     }
     .session-toggle:has(> .machine-badge) > .session-name {
@@ -1807,6 +1845,17 @@ body.list-dragging * {
 .win.current .win-num {
   --num-bg: var(--surface1);
 }
+/* The whole number of a window of a space with several («2.1», «12.10»), wider than the corner of the
+   mascot that is free: it sits higher and further out than a lone number, over cells where no eye is
+   drawn, in the rows of both lists, and more opaque, for it crosses the drawing. */
+.win-num.full {
+  top: 1px;
+  left: 3px;
+  min-width: 20px;
+  height: 10px;
+  background: color-mix(in srgb, var(--num-bg) 88%, transparent);
+  font-variant-numeric: tabular-nums;
+}
 .win-icon {
   width: 2em;
   font-size: 17px;
@@ -1833,6 +1882,100 @@ body.list-dragging * {
 }
 .flag-activity {
   background: var(--lavender);
+}
+
+/* The team of agents an orchestrator's window opened (space-list): the line that folds it, under that
+   window's row, and the rows of its agents, indented, each joined to the row above it by a line. */
+.team {
+  padding-bottom: 6px;
+}
+.team-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 2px 12px 4px 18px;
+  font-size: 12px;
+  text-align: left;
+  color: var(--subtext0);
+}
+.team-line:hover {
+  color: var(--text);
+}
+@media (pointer: coarse) {
+  .team-line {
+    min-height: var(--tap);
+  }
+}
+.team-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A folded team's mascots, one of each agent in each state. */
+.team-states {
+  flex-shrink: 0;
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+  font-size: 13px;
+  line-height: 0;
+}
+.team-tree {
+  --elbow: 28px; /* half a row's height */
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 22px;
+}
+.tree.compact .team-tree {
+  --elbow: 19px;
+}
+/* The lines are drawing only: the tree's nesting says it to a screen reader. They stay over the
+   current row's background. */
+.team-tree > li {
+  position: relative;
+}
+.team-tree > li::before,
+.team-tree > li::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  background: var(--surface2);
+  pointer-events: none;
+}
+.team-tree > li::before {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+.team-tree > li:last-child::before {
+  bottom: auto;
+  height: var(--elbow);
+}
+.team-tree > li::after {
+  top: var(--elbow);
+  width: 9px;
+  height: 1px;
+}
+/* The current window's bar stands beside the tree's line, not under it. */
+.team-tree .win.current::before {
+  left: 1px;
+}
+/* The rows of a team are one block: no line between them, as between a space's windows. */
+.windows .team-tree li + li {
+  border-top: 0;
+}
+/* A space's windows that hang from an orchestrator of another space. */
+.team-foot {
+  padding: 7px 12px 9px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--overlay1);
 }
 
 /* A row's first line: the name and, small after it, the command (and panes, zoom). The name
@@ -1994,6 +2137,11 @@ body.list-dragging * {
 }
 .tree.compact .win-num {
   --num-inset: 5px;
+}
+/* The bubble of a compact row starts beside the label, not under it: «12.10» fits before it only this tight. */
+.tree.compact .win-num.full {
+  padding: 0;
+  letter-spacing: -0.6px;
 }
 .tree.compact .card-body {
   flex-direction: row;
@@ -3792,6 +3940,10 @@ body.list-dragging * {
   font-size: 13px;
   font-weight: 600;
   color: var(--subtext0);
+}
+/* A title between a page's cards (Ajustes › Mensajes entre agentes). */
+.setting + .settings-block-title {
+  margin-top: 22px;
 }
 .settings-rows {
   list-style: none;
@@ -5796,6 +5948,138 @@ textarea.text-input {
 .tb-card.away .tb-card-title,
 .tb-card.away .tb-also h4 {
   color: var(--tb-dim);
+}
+/* «Sus agentes»: how many in each state and a line per agent; its title leaves the family alone on the board. */
+.tb-family h4 button,
+.tb-parent button {
+  /* Over the card's button. */
+  position: relative;
+  z-index: 1;
+  min-height: 30px;
+  color: color-mix(in srgb, var(--blue) 75%, var(--text));
+}
+.tb-family h4 button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+.tb-family h4 button:hover,
+.tb-parent button:hover span {
+  text-decoration: underline;
+}
+.tb-family p {
+  margin: 0 0 2px;
+  font-size: 13px;
+  color: var(--tb-dim);
+}
+.tb-also.tb-family ul {
+  color: var(--text);
+}
+.tb-also.tb-family li {
+  display: block;
+  min-height: 0;
+  padding: 2px 0;
+}
+/* A line whose machine does not answer, dimmed like its card. */
+.tb-also.tb-family li.off {
+  color: var(--tb-dim);
+  font-style: italic;
+}
+/* «Abierto por»: the window of the orchestrator, which leaves the family alone on the board while its card is there. */
+.tb-parent {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--tb-dim);
+}
+.tb-parent,
+.tb-parent button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.tb-parent svg,
+.tb-family h4 svg {
+  flex: none;
+}
+@media (pointer: coarse), (max-width: 899px) {
+  .tb-family h4 button,
+  .tb-parent button {
+    min-height: var(--tap);
+  }
+}
+.tb-family-detail ul {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.tb-family-detail .btn {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 14px;
+  font-weight: 400;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.tb-family-detail .btn.off {
+  color: var(--tb-dim);
+  font-style: italic;
+}
+/* The board's filter: the choice of project and the button that shows every card again. In the header on a computer,
+   in a row under it on a phone. */
+.tb-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.tb-filter-row {
+  flex-shrink: 0;
+  padding: 4px 8px 8px;
+  background: var(--mantle);
+}
+.tb-filter-row:empty {
+  display: none;
+}
+.tb-project {
+  /* A width, not a basis: what sizes the header's row then counts it, and the button beside keeps its words. */
+  width: 220px;
+  min-width: 0;
+  min-height: var(--tap);
+}
+/* Both on one line only when the family's name is short: the choice of project is never cut to a letter. */
+.tb-filter-row .tb-filter {
+  flex-wrap: wrap;
+}
+.tb-filter-row .tb-project {
+  flex: 1 1 200px;
+}
+.tb-filter-row .btn.tb-unfilter {
+  flex: 1 1 auto;
+  max-width: 100%;
+  justify-content: center;
+}
+/* As tall as the header's buttons beside it. */
+.btn.tb-unfilter {
+  min-height: var(--tap);
+  gap: 8px;
+  flex: 0 1 auto;
+  min-width: var(--tap);
+  padding: 0 12px;
+  font-size: 14px;
+}
+.tb-unfilter span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tb-unfilter svg {
+  flex: none;
 }
 .tb-card .change-line,
 .tb-detail .change-line {

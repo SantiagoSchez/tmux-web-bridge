@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { type ActivityGroup, groupActivity } from '../../../shared/activity-groups';
-import type { ActivityAccount, ActivityEvent, ActivityMessage, UsageLimit } from '../../../shared/types';
+import type { ActivityAccount, ActivityAgentLaunch, ActivityEvent, ActivityMessage, UsageLimit } from '../../../shared/types';
 import { worktreeActivityText } from '../../../shared/worktree-removal';
 import { restartGeminiAgy, useGeminiAccount } from '../geminiAccounts';
 import { openWindow } from '../router';
@@ -15,7 +15,7 @@ import { Sheet } from './Sheet';
 // whose window is still open opens it, and equal events that follow each other share
 // one, which also expands.
 
-const ICON: Record<ActivityEvent['kind'], string> = { question: '🙋', attention: '💬', done: '✅', launch: '▶', skipped: '⏭', error: '⚠', account: '🔄', message: '📨', worktree: '🗑' };
+const ICON: Record<ActivityEvent['kind'], string> = { question: '🙋', attention: '💬', done: '✅', launch: '▶', skipped: '⏭', error: '⚠', account: '🔄', message: '📨', worktree: '🗑', agentLaunch: '🤖' };
 const LIMIT: Record<UsageLimit, string> = { fiveHour: 'límite de 5 h', sevenDay: 'límite semanal' };
 const GEMINI_LIMIT: Record<UsageLimit, string> = { fiveHour: 'límite de Gemini de 5 h', sevenDay: 'límite semanal de Gemini' };
 const SOURCE: Record<NonNullable<ActivityEvent['source']>, string> = { trello: 'desde Trello', extension: 'desde la extensión de twb', automation: 'por una automatización', scheduled: 'por un mensaje programado', panel: 'desde el panel', board: 'desde el tablero «Agentes»' };
@@ -49,19 +49,34 @@ function what(e: ActivityEvent): string {
       return e.message ? messageText(e.message) : 'Mensaje de otro agente';
     case 'worktree':
       return e.worktree ? worktreeActivityText(e.worktree, e.text) : 'Borrado de un worktree';
+    case 'agentLaunch':
+      return e.agentLaunch ? launchText(e.agentLaunch) : 'Lanzamiento pedido por un agente';
   }
 }
 
 const OUTCOME: Record<ActivityMessage['outcome'], string> = { delivered: 'entregado', rejected: 'rechazado', expired: 'caducado sin entregar', failed: 'sin entregar' };
 const OPENED: Record<NonNullable<ActivityMessage['opened']>, string> = { new: ' en una ventana nueva', again: ' en su ventana, que twb volvió a abrir' };
 
-/** One end of a message, always with its machine. */
+const LAUNCHED: Record<ActivityAgentLaunch['outcome'], string> = { launched: 'abierto', rejected: 'rechazado', expired: 'caducado sin decidir', failed: 'fallido' };
+const ACCEPTED: Record<NonNullable<ActivityAgentLaunch['by']>, string> = { owner: ', aceptado por ti', team: ', por su permiso de equipo' };
+
+/** A launch an agent asked for that reached its end: who asked for it, where and who accepted it. */
+function launchText(l: ActivityAgentLaunch): string {
+  // `by` is who decided it, a rejection too: only an accepted launch says who accepted it.
+  const accepted = l.by && (l.outcome === 'launched' || l.outcome === 'failed') ? ACCEPTED[l.by] : '';
+  const outcome = LAUNCHED[l.outcome];
+  // Why it failed closes the line, so the outcome comes after who accepted it.
+  const end = l.reason ? `${accepted}, ${outcome}: ${l.reason}` : `, ${outcome}${accepted}`;
+  return `Lanzamiento en «${l.folder}» pedido por ${endPath(l.from)}${end}`;
+}
+
+/** One end of a message or a launch, always with its machine. */
 const endPath = (r: ActivityMessage['from']) => `${r.hostName} › ${r.space} › ${r.windowName}`;
 
 /** An agent's message that reached its end: who sent it to whom and what became of it. */
 function messageText(m: ActivityMessage): string {
   const opened = m.opened ? OPENED[m.opened] : '';
-  const by = m.outcome === 'delivered' && m.by === 'rule' ? ' (permitido siempre)' : '';
+  const by = m.outcome !== 'delivered' ? '' : m.by === 'rule' ? ' (permitido siempre)' : m.by === 'team' ? ' (por el permiso de equipo)' : '';
   return `Mensaje de ${endPath(m.from)} para ${endPath(m.to)}, ${OUTCOME[m.outcome]}${opened}${by}`;
 }
 
@@ -133,7 +148,7 @@ function RestartButton({ event }: { event: ActivityEvent }) {
 
 const timeOfDay = (t: number) => new Date(t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
 const fullDate = (t: number) => new Date(t).toLocaleString('es-ES');
-const titleOf = (e: ActivityEvent) => (e.kind === 'account' ? e.hostName : (e.windowName ?? e.text ?? ''));
+const titleOf = (e: ActivityEvent) => (e.kind === 'account' ? e.hostName : (e.windowName ?? e.agentLaunch?.title ?? e.text ?? ''));
 
 /** The inside of a row, of one event or of a group's newest one with its count and the time it covers. */
 function RowBody({ event: e, words, count, time, timeTitle }: { event: ActivityEvent; words: string; count?: number; time: string; timeTitle: string }) {
@@ -234,7 +249,7 @@ function ActivityList({ close }: { close: () => void }) {
     return () => hub.forgetActivity();
   }, []);
   const now = clock.value;
-  const list = activity.value.filter((e) => filter === 'all' || (filter === 'tasks' ? ['launch', 'skipped', 'error', 'worktree'].includes(e.kind) : ['question', 'attention', 'done', 'message'].includes(e.kind)));
+  const list = activity.value.filter((e) => filter === 'all' || (filter === 'tasks' ? ['launch', 'agentLaunch', 'skipped', 'error', 'worktree'].includes(e.kind) : ['question', 'attention', 'done', 'message'].includes(e.kind)));
   const days: { label: string; events: ActivityEvent[] }[] = [];
   for (const e of list.slice(0, 300)) {
     const label = dayLabel(e.at, now);

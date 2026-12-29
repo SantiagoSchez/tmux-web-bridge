@@ -6,6 +6,7 @@ import type { BoardColumn } from '../../shared/types';
 import { isDesktop, prefs, reducedMotion } from './prefs';
 import { lookNow, lookOnceThere } from './scrolledOut';
 import { dialog, paletteOpen, settingsTab, sheet, taskDetail, taskLayer, wsStatus } from './state';
+import { boardFilter } from './taskBoard';
 
 // How a card of the board is seen to change column (design D6, D7, D8): its mascot leaps over a layer
 // laid on the board while it does, or the card fades from one into the other. The places are measured
@@ -129,7 +130,8 @@ export function beforeCardsMove(shown: ReadonlyMap<string, BoardColumn>, next: R
   keepFocus(pending, changes);
 
   const watched = !document.hidden && !covered();
-  const plan = planMoves(watched ? changes.filter((c) => since(c.id) >= quietUntil) : [], {
+  // A card the board's filter leaves out has no element, and nothing to move.
+  const plan = planMoves(watched ? changes.filter((c) => since(c.id) >= quietUntil && cardOf(c.id)) : [], {
     still: reducedMotion() || !prefs.value.mascots,
     limit: prefs.value.mascotJumps,
     flying: [...flights.keys()].filter((id) => !changes.some((c) => c.id === id)).length,
@@ -502,6 +504,11 @@ export function useBoardJumps(root: RefObject<HTMLElement | null>): void {
     const hidden = effect(() => {
       if (covered()) untracked(cancelAll);
     });
+    // A change of filter takes cards away and brings others: what was on its way is not.
+    const refiltered = effect(() => {
+      void boardFilter.value;
+      untracked(cancelAll);
+    });
     // A jump is between two places measured as it starts: a swipe of the strip or a change of width leaves them behind.
     const strip = board.querySelector<HTMLElement>('.tb-columns')!;
     strip.addEventListener('scroll', cancelAll, { passive: true });
@@ -522,6 +529,7 @@ export function useBoardJumps(root: RefObject<HTMLElement | null>): void {
       sizes.disconnect();
       hubBack();
       hidden();
+      refiltered();
       cancelAll();
       pending = null;
       board = null;

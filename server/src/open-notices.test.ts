@@ -242,3 +242,10 @@ test('a file that holds no list counts as unreadable', (t) => {
     assert.match(String(warn.mock.calls[i]!.arguments[0]), /push-notices\.json ilegible/);
   }
 });
+
+test("the notice of a launch waiting for the owner is still open after a restart of the hub", (t) => {
+  const { dir, notices } = store(t);
+  const at = sent(notices, 'agent-9', { kind: 'launch', id: 9 }, [PHONE]);
+
+  assert.deepEqual(new OpenNotices(dir).list().open, [at]);
+});

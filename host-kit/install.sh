@@ -23,6 +23,11 @@
 #                                       vez de ~/.copilot, la carpeta de $COPILOT_HOME si está, que
 #                                       se recuerda en ~/.config/tmux-web-bridge/copilot-dir; al
 #                                       cambiar de carpeta, el fichero se quita de la de antes
+#   <skills>/twb-orchestrate/SKILL.md   una copia de la skill del kit para repartir trabajo entre
+#                                       agentes: en <config de Claude Code>/skills y, solo si
+#                                       están, en ~/.gemini/config/skills (agy) y ~/.copilot/skills
+#                                       (o las de $COPILOT_HOME). Una con ese nombre que no sea del
+#                                       kit se deja
 #   ~/.config/tmux-web-bridge/notify.env  URL, id y token de esta máquina (no va al repo)
 #   hooks de git post-merge, post-rewrite y post-checkout del clon: tras cada pull o checkout
 #   vuelven a ejecutar este script (recarga el tmux.conf y pone al día los hooks de Claude Code,
@@ -41,7 +46,8 @@
 #   --claude-dir DIR  configuración de Claude Code (por defecto $CLAUDE_CONFIG_DIR o ~/.claude);
 #                   se recuerda en ~/.config/tmux-web-bridge/claude-dir para los hooks de git
 #   --skip-tmux     no toca ~/.tmux.conf
-#   --skip-claude   no toca ~/.claude, ~/.gemini ni los hooks de Copilot CLI (hooks y status line de los agentes)
+#   --skip-claude   no toca ~/.claude, ~/.gemini ni los hooks ni la skill de Copilot CLI (hooks,
+#                   status line y skills de los agentes)
 #   --browser-extension     descarga la extensión de twb de la release del kit en
 #                   ~/.local/share/tmux-web-bridge/browser-extension (para «Cargar descomprimida» en
 #                   Chrome) y la pone al día en cada actualización; se recuerda en
@@ -336,8 +342,8 @@ fi
 # ------------------------------------------------------------ Copilot CLI
 # Solo donde Copilot CLI está: en el PATH (también en ~/.local/bin, que el PATH de un hook de git
 # o del panel puede no tener) o con su carpeta. Copilot carga todos los *.json de la carpeta hooks
-# de la suya, así que el kit tiene el suyo, tmux-web-bridge.json, y no toca nada más de Copilot: se
-# sustituye entero y se borra al desinstalar.
+# de la suya, así que el kit tiene el suyo, tmux-web-bridge.json, y de Copilot no toca nada más que
+# su skill, más abajo: se sustituye entero y se borra al desinstalar.
 #
 # Su carpeta es la de COPILOT_HOME, si no la recordada en copilot-dir, si no ~/.copilot. El panel
 # pasa el COPILOT_HOME del tmux de la máquina; aquí no se pregunta a tmux (sería el del socket por
@@ -383,6 +389,73 @@ if [ "$SKIP_CLAUDE" = 0 ] && { command -v copilot >/dev/null 2>&1 || [ -x "$HOME
         cat "$new" > "$COPILOT_HOOKS"
         rm -f "$new"
         say "Hooks de Copilot CLI en $COPILOT_HOOKS"
+    fi
+fi
+
+# ------------------------------------------------------------ skill twb-orchestrate
+# Cómo repartir trabajo entre agentes, en la carpeta de skills de cada agente que está. Una copia
+# y no un enlace: unos dotfiles pueden llevar esas carpetas a máquinas con el clon en otra ruta.
+# La línea «Installed by the tmux-web-bridge kit» la marca como del kit: una con el mismo nombre
+# sin ella es del dueño y se deja.
+SKILL_SRC="$KIT/skills/twb-orchestrate/SKILL.md"
+SKILL_MARK='Installed by the tmux-web-bridge kit'
+
+# write_skill <destino>: la skill queda entera o lo que había no se toca. Se escribe al lado y se
+# mueve; si el destino es un enlace, se mueve sobre su final y el enlace se queda.
+write_skill() {
+    local file="$1" link new
+    while [ -L "$file" ]; do
+        link="$(readlink "$file")"
+        case "$link" in /*) file="$link" ;; *) file="$(dirname "$file")/$link" ;; esac
+    done
+    new="$file.new.$$"
+    mkdir -p "$(dirname "$file")" 2>/dev/null && cat "$SKILL_SRC" 2>/dev/null > "$new" && mv -f "$new" "$file" 2>/dev/null && return 0
+    rm -f "$new" 2>/dev/null || true
+    return 1
+}
+
+# put_skill <carpeta de skills de un agente>. Una que no se puede escribir (un enlace a una carpeta
+# que ya no está, de solo lectura, un fichero en su sitio) se avisa y la instalación sigue.
+put_skill() {
+    local dst="$1/twb-orchestrate/SKILL.md"
+    if [ -e "$dst" ] || [ -L "$dst" ]; then
+        if ! grep -qF "$SKILL_MARK" "$dst" 2>/dev/null; then
+            say "Skill twb-orchestrate tuya en $(tilde "$dst"), se deja"
+            return 0
+        fi
+        if cmp -s "$SKILL_SRC" "$dst"; then
+            same "Skill twb-orchestrate ya al día en $(tilde "$dst")"
+            return 0
+        fi
+    fi
+    if write_skill "$dst"; then
+        say "Skill twb-orchestrate en $(tilde "$dst")"
+    else
+        say "Aviso: no se pudo escribir la skill twb-orchestrate en $(tilde "$dst"): revisa esa carpeta"
+    fi
+}
+
+# drop_skill <carpeta de skills>: quita la del kit, salvo de una carpeta compartida.
+drop_skill() {
+    local dst="$1/twb-orchestrate/SKILL.md"
+    [ -f "$dst" ] && [ ! -L "$dst" ] && grep -qF "$SKILL_MARK" "$dst" && ! shared_dir "$dst" || return 0
+    if ! rm -f "$dst" 2>/dev/null; then
+        say "Aviso: no se pudo quitar la skill twb-orchestrate de $(tilde "$dst"): bórrala a mano"
+        return 0
+    fi
+    rmdir "$(dirname "$dst")" 2>/dev/null || true
+    say "Quitada la skill twb-orchestrate de $(tilde "$dst")"
+}
+
+if [ "$SKIP_CLAUDE" = 0 ]; then
+    put_skill "$CLAUDE_DIR/skills"
+    if command -v agy >/dev/null 2>&1 || [ -d "$GEMINI_DIR/antigravity-cli" ]; then
+        put_skill "$GEMINI_DIR/config/skills"
+    fi
+    if command -v copilot >/dev/null 2>&1 || [ -x "$HOME/.local/bin/copilot" ] || [ -d "$COPILOT_DIR" ]; then
+        put_skill "$COPILOT_DIR/skills"
+        # Al cambiar de carpeta, la del kit se va de la de antes, como sus hooks.
+        if [ "$COPILOT_DIR" != "$COPILOT_WAS" ]; then drop_skill "$COPILOT_WAS/skills"; fi
     fi
 fi
 

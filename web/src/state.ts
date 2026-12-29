@@ -2,9 +2,10 @@ import { computed, signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { spacePalette } from '../../shared/mascot-palettes';
 import { listSpaces, type SpaceRef } from '../../shared/space-order';
+import { spaceCards } from '../../shared/space-teams';
 import { PRIO } from '../../shared/window-details';
 import type { SettingsSectionId } from '../../shared/settings-sections';
-import type { AccountsInfo, ActivityEvent, AgentMessage, AgentRule, BoardTask, ConnectionInfo, CopilotAccountsInfo, DictationInfo, GeminiAccountsInfo, GitHubRepo, HostInfo, HubSettings, MachinesInfo, MachineStats, PaneInfo, PaneState, ScheduledMessage, Scratchpads, SessionInfo, TaskOrigin, TrelloBoard, UsageSample, WindowInfo, WorktreeRemoval } from '../../shared/types';
+import type { AccountsInfo, ActivityEvent, AgentLaunch, AgentMessage, AgentRule, AgentTeam, BoardTask, ConnectionInfo, CopilotAccountsInfo, DictationInfo, GeminiAccountsInfo, GitHubRepo, HostInfo, HubSettings, MachinesInfo, MachineStats, PaneInfo, PaneState, ScheduledMessage, Scratchpads, SessionInfo, TaskOrigin, TrelloBoard, UsageSample, WindowInfo, WorktreeRemoval } from '../../shared/types';
 
 export type WsStatus = 'connecting' | 'open' | 'closed';
 
@@ -143,7 +144,7 @@ export type Dialog =
   /** «Colores de las mascotas» of a space: its machine's id and the space's name (what the hub keeps the choice under). */
   | { kind: 'mascotPalette'; host: string; session: string }
   /** A waiting message between agents, its card over the terminal (a tap on it in the strip under it). */
-  | { kind: 'agentMessage'; id: number };
+  | { kind: 'agentAsk'; id: number };
 
 /** A Claude about to be closed, and the command that resumes its conversation later. */
 export interface ClaudeResume {
@@ -176,6 +177,13 @@ export const sheet = signal<'connections' | 'settings' | 'activity' | null>(null
 
 /** The tasks of the «Agentes» board (from the hub), in every column. */
 export const tasks = signal<BoardTask[]>([]);
+
+/** A space's row among all of them: session ids repeat across machines. */
+export const spaceRowId = (host: HostInfo, session: SessionInfo): string => `${host.id} ${session.id}`;
+
+/** The cards of the side list: each space with the teams of agents under its windows (spaceCards). */
+export const spaceCardList = computed(() => spaceCards(listedSpaces.value, tasks.value));
+
 /** What the hub's clock is ahead of this device's, as heard with the tasks (design D18). */
 export const hubAhead = signal(0);
 
@@ -213,6 +221,15 @@ export const activity = signal<ActivityEvent[]>([]);
 
 /** The agents' messages waiting for the owner's decision (from the hub; see agent-messenger.ts). */
 export const agentMessages = signal<AgentMessage[]>([]);
+/** The launches of agents waiting for the owner's decision (from the hub; see agent-launcher.ts). Empty on a hub that has none. */
+export const agentLaunches = signal<AgentLaunch[]>([]);
+/** The orchestrators with the team permission (from the hub). */
+export const agentTeams = signal<AgentTeam[]>([]);
+
+/** What an agent asks that waits for the owner: its messages and its launches, which share their ids, the oldest first. */
+export const agentAsks = computed(() =>
+  [...agentMessages.value.filter((m) => m.status === 'pending'), ...agentLaunches.value.filter((l) => l.status === 'pending')].sort((a, b) => a.id - b.id),
+);
 /** The rules that let two spaces' agents message each other without asking (from the hub). */
 export const agentRules = signal<AgentRule[] | null>(null);
 

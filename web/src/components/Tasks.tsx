@@ -5,8 +5,9 @@ import { heldCount, useBoardJumps } from '../boardJump';
 import { isDesktop, reducedMotion } from '../prefs';
 import { leaveTasks } from '../router';
 import { hubSettings, taskDetail, taskLayer, tasks } from '../state';
-import { boardView, openDetail, taskStates } from '../taskBoard';
+import { boardFilter, boardView, openDetail, shownTasks, taskStates } from '../taskBoard';
 import { useTaskQuestions } from '../taskReplies';
+import { BoardFilterBar, filterName } from './BoardFilter';
 import { IconActivity, IconBack, IconClose, IconPause } from './icons';
 import { NewTask } from './NewTask';
 import { Starfield } from './Starfield';
@@ -37,11 +38,12 @@ export function Tasks() {
   const root = useRef<HTMLDivElement>(null);
   useBoardJumps(root);
   useTaskQuestions();
-  // What is open over the board goes with it.
+  // What is open over the board goes with it, and its filter: a board that opens half empty would hide work.
   useEffect(
     () => () => {
       taskLayer.value = null;
       taskDetail.value = null;
+      boardFilter.value = null;
     },
     [],
   );
@@ -55,6 +57,16 @@ export function Tasks() {
     <div ref={root} class="tb">
       <Starfield />
       <Header paused={settings.paused} inert={covered} />
+      {/* A phone's header has no room left: the filter takes a row under it. */}
+      {!desktop && (
+        <div class="tb-filter-row" inert={covered}>
+          <BoardFilterBar />
+        </div>
+      )}
+      {/* There before it has anything to say, so that a screen reader is told when the board is filtered. */}
+      <p class="visually-hidden" role="status">
+        {boardFilter.value ? `Tablero filtrado: ${filterName()}` : ''}
+      </p>
       {!desktop && (
         <div class="tb-tabs" role="tablist" aria-label="Columnas" inert={covered}>
           {BOARD_COLUMNS.map((c) => (
@@ -178,7 +190,7 @@ function useColumnStrip(desktop: boolean) {
 function Header({ paused, inert }: { paused: boolean; inert: boolean }) {
   const desktop = isDesktop.value;
   const { waiting } = boardView.value;
-  const working = tasks.value.filter((t) => taskStates.value.get(t.id)?.state === 'working').length;
+  const working = shownTasks.value.filter((t) => taskStates.value.get(t.id)?.state === 'working').length;
   const text = `${working} trabajando${paused ? ', cola en pausa' : ''}`;
   const waits = waiting.length === 1 ? 'Te espera' : TASK_ACTIONS.waiting.label;
   return (
@@ -207,6 +219,7 @@ function Header({ paused, inert }: { paused: boolean; inert: boolean }) {
           )}
         </div>
       </div>
+      {desktop && <BoardFilterBar />}
       {waiting.length > 0 && (
         <button type="button" class="tb-need" aria-label={`${waits} ${waiting.length}: ver la más urgente`} onClick={() => openDetail(waiting[0].id)}>
           <TASK_ACTIONS.waiting.Icon />

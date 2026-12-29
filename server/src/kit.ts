@@ -312,7 +312,8 @@ const LOWER_REPO = REPO.toLowerCase();
 /**
  * Script that takes off a machine what the kit put there: its block in ~/.tmux.conf, its hooks
  * and status line in Claude Code's settings.json, its entry and status line in agy's hooks.json
- * and settings.json (the rest of those files is the owner's), its own hooks file of Copilot CLI, the links of kits before 1.22, the
+ * and settings.json (the rest of those files is the owner's), its own hooks file of Copilot CLI, its
+ * skill in each agent's skills folder, the links of kits before 1.22, the
  * twb extension's helper in each browser, its config and the clone (the hub's key goes after: removeKeyScript). Copilot CLI's
  * hooks file is looked for in each folder that may hold it: the one install.sh remembers, COPILOT_HOME's (`tmux`, the
  * host's, is asked for it) and ~/.copilot. A file in shared dotfiles (a link,
@@ -422,6 +423,24 @@ for folder in "$remembered" "${'${COPILOT_HOME:-}'}" "$HOME/.copilot"; do
     keep="$ch"
   else
     rm -f "$ch" && echo "Quitados los hooks del kit de Copilot CLI ($ch)"
+  fi
+done
+
+# La skill twb-orchestrate (install.sh): solo la del kit, que lleva su línea; una del dueño con ese
+# nombre se queda.
+seen=
+for folder in "$cdir" "$HOME/.gemini/config" "$remembered" "${'${COPILOT_HOME:-}'}" "$HOME/.copilot"; do
+  folder="${'${folder%/}'}"
+  [ -n "$folder" ] || continue
+  case "$seen" in *"|$folder|"*) continue ;; esac
+  seen="$seen|$folder|"
+  sk="$folder/skills/twb-orchestrate/SKILL.md"
+  [ -f "$sk" ] && grep -qF 'Installed by the tmux-web-bridge kit' "$sk" || continue
+  if shared "$sk"; then
+    left "$sk es compartido (dotfiles): se deja la skill del kit"
+  else
+    rm -f "$sk" && echo "Quitada la skill del kit $sk"
+    rmdir "${'${sk%/*}'}" 2>/dev/null
   fi
 done
 

@@ -10,6 +10,9 @@ import type { Config, HostConfig } from './config.js';
 import { ConnectionRegistry } from './connections.js';
 import { FIELDS, HostMonitor, type PaneContext, type PaneTransition } from './host.js';
 import { BoardError } from './board.js';
+import { finishedNoticeText } from '../../shared/agent-messages.js';
+import { card, familyWorld, mark, MINUTE, pasted, TYPED_BOX, type Family } from './fixtures/family.js';
+import { PERMISSION, type FakeMachine } from './fixtures/agent-machine.js';
 import { lowPane } from './fixtures/low-pane.js';
 import { Notifier, respondToChoice } from './notifications.js';
 import { TallWindows } from './tall-window.js';
@@ -907,3 +910,155 @@ test('a question too tall for a pane a terminal shows has no answer buttons, and
   );
   assert.deepEqual(pane.typed, []);
 });
+
+// ---------------------------------------------------------------- agents opened by other agents (D11, D12)
+
+const TESTS = { host: 'mac', space: 'api', windowName: 'tests', pane: '%2' };
+const NOTICE = finishedNoticeText([TESTS]);
+
+/** The kit's notice of a mark it has just set. */
+async function kitSays(w: Family, machine: FakeMachine, pane: string, state: 'done' | 'question' | 'attention' = 'done', viewed?: boolean) {
+  mark(w, machine, pane, state);
+  const answer = await w.notifier.onScriptNotify({ host: machine.id, pane, state, message: 'Listo', viewed });
+  await w.notices.idle();
+  return answer;
+}
+
+/** The hub reads the mark in a pane, and no script reports it in time. */
+async function hubReads(w: Family, machine: FakeMachine, pane: string, state: 'done' | 'question' = 'done') {
+  const ctx = mark(w, machine, pane, state);
+  const t = { ...ctx, from: 'busy' as const, to: state };
+  w.notices.onTransition(t);
+  w.notifier.onTransition(t);
+  await delay(1);
+  await new Promise(setImmediate);
+  await w.notices.idle();
+}
+
+async function later(w: Family, ms: number) {
+  w.now.t += ms;
+  await w.notices.check();
+}
+
+const pushedTitles = (w: Family) => w.pushes.map((p) => p.title);
+
+test("the kit's notice of an agent's finished turn tells the agent that opened it, and the log says so", async (t) => {
+  await familyWorld(async (w) => {
+    let answer: unknown;
+    const log = await pushLog(t, async () => {
+      answer = await kitSays(w, w.mac, '%2');
+    });
+    assert.deepEqual(answer, { pushed: false, reason: 'orchestrator' });
+    assert.deepEqual(pasted(w, 'dev-box'), [NOTICE]);
+    assert.deepEqual(w.pushes, []);
+    assert.deepEqual(log, ['[push] ✅ tests [api] · Mac: no se envía, se ha avisado al agente que la abrió']);
+  })();
+});
+
+test('a finished turn that only the reading of the pane sees tells the orchestrator too', familyWorld(async (w) => {
+  await hubReads(w, w.mac, '%2');
+  assert.deepEqual(pasted(w, 'dev-box'), [NOTICE]);
+  assert.deepEqual(w.pushes, []);
+}));
+
+test('one turn reported by both ways, in either order, tells the orchestrator once and the owner never', async () => {
+  await familyWorld(async (w) => {
+    await kitSays(w, w.mac, '%2');
+    await hubReads(w, w.mac, '%2');
+    assert.deepEqual([pasted(w, 'dev-box'), w.pushes], [[NOTICE], []]);
+  })();
+  await familyWorld(async (w) => {
+    await hubReads(w, w.mac, '%2');
+    assert.deepEqual(await kitSays(w, w.mac, '%2'), { pushed: false, reason: 'orchestrator' });
+    assert.deepEqual([pasted(w, 'dev-box'), w.pushes], [[NOTICE], []]);
+  })();
+});
+
+test('one turn of an orchestrator that cannot be told, reported by both ways while it waits, is pushed once', familyWorld(async (w) => {
+  w.devBox.pane('%3').screen = TYPED_BOX;
+  await hubReads(w, w.mac, '%2');
+  await kitSays(w, w.mac, '%2');
+  await later(w, 10 * MINUTE);
+  await later(w, MINUTE);
+  // With the kit's words, not the lines of the screen.
+  assert.deepEqual(w.pushes.map((p) => [p.title, p.body]), [['✅ tests [api] · Mac', 'Listo']]);
+}));
+
+test('the owner gets the push as always when the orchestrator is closed or its machine is not connected', async () => {
+  for (const gone of [(w: Family) => delete w.devBox.spaces.shop.plan, (w: Family) => (w.devBox.status = 'error')])
+    for (const path of [kitSays, hubReads])
+      await familyWorld(async (w) => {
+        gone(w);
+        await path(w, w.mac, '%2');
+        assert.deepEqual(pushedTitles(w), ['✅ tests [api] · Mac']);
+      })();
+});
+
+test('muted, the orchestrator is still told; what goes back to the owner stays muted', async (t) => {
+  await familyWorld(async (w) => {
+    w.quiet = 'muted';
+    await kitSays(w, w.mac, '%2');
+    assert.deepEqual(pasted(w, 'dev-box'), [NOTICE]);
+    w.devBox.pane('%3').screen = TYPED_BOX;
+    await kitSays(w, w.mac, '%6');
+    const log = await pushLog(t, () => later(w, 10 * MINUTE));
+    assert.deepEqual(w.pushes, []);
+    assert.ok(log.some((l) => /api.*no se envía, las notificaciones están silenciadas/.test(l)), log.join('\n'));
+  })();
+});
+
+test('a finished turn the owner saw at the terminal is still told to the orchestrator', familyWorld(async (w) => {
+  assert.deepEqual(await kitSays(w, w.mac, '%2', 'done', true), { pushed: false, reason: 'viewed' });
+  assert.deepEqual(pasted(w, 'dev-box'), [NOTICE]);
+  assert.deepEqual(w.pushes, []);
+}));
+
+test('a question, a permission and a failure of an agent reach the owner as always, and no notice goes to the orchestrator', async () => {
+  for (const state of ['question', 'attention'] as const)
+    await familyWorld(async (w) => {
+      // With the menu on screen, the push does not wait for it.
+      w.mac.pane('%2').screen = PERMISSION;
+      assert.deepEqual(await kitSays(w, w.mac, '%2', state), { pushed: true });
+      assert.equal(w.pushes.length, 1);
+      assert.deepEqual(pasted(w, 'dev-box'), []);
+    })();
+  await familyWorld(async (w) => {
+    w.mac.pane('%2').screen = PERMISSION;
+    await hubReads(w, w.mac, '%2', 'question');
+    assert.equal(w.pushes.length, 1);
+    assert.deepEqual(pasted(w, 'dev-box'), []);
+  })();
+});
+
+test("an orchestrator's push waits for its agents, is said in the log and leaves a minute after they stop", async (t) => {
+  for (const path of [kitSays, hubReads])
+    await familyWorld(async (w) => {
+      mark(w, w.mac, '%2', 'busy');
+      mark(w, w.mac, '%6', 'busy');
+      const log = await pushLog(t, async () => void (await path(w, w.devBox, '%3')));
+      assert.deepEqual(w.pushes, []);
+      assert.deepEqual(log, ['[push] ✅ plan [shop] · Dev box: no se envía, los agentes que abrió siguen trabajando']);
+      mark(w, w.mac, '%2', 'idle');
+      mark(w, w.mac, '%6', 'idle');
+      await later(w, 2000);
+      await later(w, MINUTE);
+      assert.deepEqual(pushedTitles(w), ['✅ plan [shop] · Dev box']);
+    })();
+});
+
+test('a held push is not sent if you have the pane open in the web by then', familyWorld(async (w) => {
+  mark(w, w.mac, '%2', 'busy');
+  await kitSays(w, w.devBox, '%3');
+  const tab = w.conns.add({});
+  w.conns.update(tab.id, { visible: true, view: { host: 'dev-box', window: w.devBox.snapshot.sessions[0].windows[0].id, pane: '%3' } });
+  mark(w, w.mac, '%2', 'idle');
+  await later(w, 2000);
+  await later(w, MINUTE);
+  assert.deepEqual(w.pushes, []);
+}));
+
+test('an agent nobody opened and that opened none pushes as always', familyWorld(async (w) => {
+  card(w, 'docs', w.devBox, '%4');
+  assert.deepEqual(await kitSays(w, w.devBox, '%4'), { pushed: true });
+  assert.deepEqual(pushedTitles(w), ['✅ docs [shop] · Dev box']);
+}));

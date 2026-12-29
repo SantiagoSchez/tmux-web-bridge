@@ -2,7 +2,8 @@
 // from a machine (named by its agent token, never by the request), checks its sender is a pane of
 // an agent that takes messages (Claude Code, Antigravity or Copilot CLI) and its receiver is one too,
 // named by its pane or by its session and window, or a window twb can open. It lets it through by a
-// rule between their spaces or asks the owner (the panel and a push), and delivers it at once, even
+// rule between their spaces or by the sender's team permission (agent-teams.ts), or asks the owner
+// (the panel and a push), and delivers it at once, even
 // to a working agent and over whatever its input box holds, which is lost; only a pane that asks its
 // owner something, in copy mode or with no input box holds it. For an accepted message whose window
 // is not there, never opened or closed since, it opens one first (agent-window.ts), one at most per
@@ -16,6 +17,7 @@ import {
   checkAgentText,
   decideMessage,
   deliveredText,
+  launchNoticeText,
   expireMessage,
   findAgentWindow,
   noticeText,
@@ -27,30 +29,37 @@ import {
   AGENT_WAITING_MAX,
   AGENT_WAIT_MS,
 } from '../../shared/agent-messages.js';
-import { agentOf, inputBoxFree, type AgentProvider } from '../../shared/agents.js';
+import { agentById, agentOf, inputBoxFree, type AgentProvider } from '../../shared/agents.js';
 import { spaceName } from '../../shared/launch.js';
 import type {
   ActivityEvent,
   AgentDecision,
   AgentFailure,
+  AgentInfo,
+  AgentLaunch,
   AgentList,
   AgentMessage,
+  AgentNoticeStatus,
   AgentRef,
   AgentReplyRequest,
   AgentSendRequest,
   AgentSendResult,
   AgentStatusResult,
   AgentTarget,
+  AgentTeam,
   AgentWindowOpening,
+  BoardTask,
   HostInfo,
   PushPayload,
 } from '../../shared/types.js';
 import type { MachineFolders } from './actions.js';
-import type { AgentMessageStore, AgentRuleStore } from './agent-store.js';
+import { atNumber, numberOfWindow, parseSpaceNumber, spaceOfAgent, type ListedSpace, type SpaceNumber, type SpaceRef } from '../../shared/space-order.js';
+import type { AgentLaunchStore, AgentMessageStore, AgentRuleStore, WindowRef } from './agent-store.js';
+import type { AgentTeams } from './agent-teams.js';
 import type { PaneLocks } from './answers.js';
 import { foldersNamed, openAgentWindow } from './agent-window.js';
 import type { HostMonitor } from './host.js';
-import type { PushService } from './push.js';
+import { fittedPush, type PushService } from './push.js';
 import { pasteIntoBox } from './paste.js';
 import { hostTargets } from './tasks.js';
 
@@ -71,8 +80,6 @@ const RESTORE_MS = 30_000;
 const NAMES_IN_REFUSAL = 40;
 /** The most characters of a message its notification shows. */
 const NOTICE_TEXT_MAX = 1000;
-/** The most its payload takes in JSON: Web Push carries 4096 bytes, and the rest is for what is added to it. */
-const NOTICE_BYTES_MAX = 3800;
 const NOT_STARTED = 'La ventana se abrió, pero su agente no arrancó';
 const CLOSED = 'La ventana que twb abrió para el mensaje se cerró';
 
@@ -99,6 +106,16 @@ export interface MessengerDeps {
   activity: { add(e: Omit<ActivityEvent, 'id' | 'at'>): ActivityEvent };
   /** The panes the board is answering or writing to: a paste waits its turn. */
   locks: PaneLocks;
+  /** The orchestrators' team permissions; without them every message asks, as with no permission. */
+  teams?: Pick<AgentTeams, 'covers' | 'grant' | 'onGrant' | 'opened' | 'room'>;
+  /** The agents' launches: their agents may reply to them, and a launch that opens nothing is told here. */
+  launches?: Pick<AgentLaunchStore, 'get' | 'list' | 'update'>;
+  /** A window was opened for a message of the agent in `parent`: the board ties their cards. */
+  tie?: (child: WindowRef, parent: WindowRef) => void;
+  /** twb opened a space for a message: it goes next to the sender's in the list (SpaceOrder.placeAfter). */
+  placeSpace?: (space: SpaceRef, parent: SpaceRef) => void;
+  /** Every machine's spaces as the panel lists and numbers them now (listSpaces). */
+  listed: () => ListedSpace[];
   now?: () => number;
   /** How long a pane rests between two pastes (tests pass 0). */
   cooldownMs?: number;
@@ -110,6 +127,8 @@ export interface MessengerDeps {
  */
 type Reach = { host: HostMonitor; pane: string; agent: AgentProvider; waits: boolean } | 'wait' | 'gone';
 
+/** A name of a machine as a refusal writes it, in one line. */
+const oneLine = (name: string) => name.replace(/[\p{Cc}\u2028\u2029]/gu, ' ');
 const names = (r: AgentRef) => ({ hostName: r.hostName, space: r.space, windowName: r.windowName });
 /** An end in a log line: its address, or its window while it is not open. */
 const logged = (r: AgentRef) => (r.pane !== null ? agentAddress(r.host, r.pane) : `${r.host} «${r.windowName}»`);
@@ -123,12 +142,15 @@ const answer = (m: AgentMessage): AgentSendResult => ({
   ...(m.opens && (m.openedAt !== undefined || m.to.pane === null) ? { opens: m.opens } : {}),
   // `openedAt` is saved before the window is asked for: it has a pane only once it did open.
   ...(m.opens && m.openedAt !== undefined && m.to.pane !== null ? { opened: true } : {}),
+  ...(m.by === 'team' && { by: m.by }),
 });
 
 /** Where a message goes, as taken: `opens` only for a window that is not there. */
 interface Receiver {
   ref: AgentRef;
   opens?: AgentWindowOpening;
+  /** opens: the window would open in a folder the owner added; unset while nothing has looked. */
+  addedFolder?: boolean;
 }
 
 /** A window as it is looked for: by its names, and by its ids while the tmux server that gave them is there. */
@@ -148,10 +170,13 @@ export class AgentMessenger {
   private running: Promise<void> | null = null;
   private again = false;
   private timer: NodeJS.Timeout | null = null;
+  /** The acceptances a new team permission is still looking at. */
+  private accepting: Promise<void> = Promise.resolve();
 
   constructor(private readonly deps: MessengerDeps) {
     this.now = deps.now ?? Date.now;
     this.cooldownMs = deps.cooldownMs ?? COOLDOWN_MS;
+    deps.teams?.onGrant((team) => this.acceptCovered(team));
   }
 
   /** Checks every few seconds until stop(). */
@@ -172,73 +197,169 @@ export class AgentMessenger {
 
   /** Resolves once no check is running. */
   async idle(): Promise<void> {
+    await this.accepting;
     while (this.running) await this.running.catch(() => {});
   }
 
-  /** The agents a pane of `host` can message: the agent panes of the connected machines, but its own. */
+  /**
+   * The agents a pane of `host` can message: the agent panes of the connected machines, but its own.
+   * Those it opened are marked, also the ones of a machine that does not answer now. Agents, sessions
+   * and the caller come with their number in the panel's list.
+   */
   list(host: string, from: string | null): AgentList {
+    const opened = this.openedBy(host, from);
+    const listed = this.deps.listed();
+    const caller = from !== null ? this.deps.hosts.get(host)?.findPane(from) : null;
+    const you = caller ? numberOfWindow(listed, host, caller.window.id) : null;
     const agents: AgentList['agents'] = [];
     const machines: AgentList['machines'] = [];
     for (const h of this.deps.hosts.values()) {
       const snap = h.snapshot;
-      if (snap.status !== 'ok') continue;
-      machines.push({ host: h.id, hostName: h.name, spaces: snap.sessions.map((s) => s.name) });
+      if (snap.status !== 'ok') {
+        agents.push(...opened.filter((t) => t.host === h.id && t.column !== 'done').flatMap((t) => unreachable(h, t)));
+        continue;
+      }
+      // The list holds every session of a connected machine.
+      const spaceNums = snap.sessions.map((s) => listed.find((l) => l.host.id === h.id && l.session.name === s.name)!.num);
+      machines.push({ host: h.id, hostName: h.name, spaces: snap.sessions.map((s) => s.name), spaceNums });
       for (const session of snap.sessions)
         for (const window of session.windows)
           for (const pane of window.panes) {
             const agent = agentOf(pane);
             if (!agent?.messages || (h.id === host && pane.id === from)) continue;
-            agents.push({ address: agentAddress(h.id, pane.id), host: h.id, hostName: h.name, space: session.name, windowName: window.name, pane: pane.id, agent: agent.name, state: pane.state });
+            const mine = opened.some((t) => t.host === h.id && t.window?.serverPid === snap.serverPid && t.window?.window === window.id);
+            const num = numberOfWindow(listed, h.id, window.id);
+            agents.push({ address: agentAddress(h.id, pane.id), host: h.id, hostName: h.name, space: session.name, windowName: window.name, pane: pane.id, agent: agent.name, state: pane.state, ...(num !== null && { num }), ...(mine && { openedByYou: true }) });
           }
     }
-    return { agents, machines };
+    return { agents, machines, ...(you !== null && { you }) };
+  }
+
+  /** The cards of the agents the caller opened. */
+  private openedBy(host: string, from: string | null): BoardTask[] {
+    const h = this.deps.hosts.get(host);
+    const ctx = from !== null ? h?.findPane(from) : null;
+    const serverPid = h?.snapshot.serverPid;
+    return ctx && serverPid !== undefined ? (this.deps.teams?.opened({ host, serverPid, window: ctx.window.id }) ?? []) : [];
   }
 
   /** Takes a message from a pane of `host`, the machine its agent token names. */
   async send(host: string, body: Partial<AgentSendRequest>): Promise<AgentSendResult> {
     const from = this.sender(host, body.from);
     const text = this.text(body.text);
-    const to = typeof body.to === 'object' ? await this.named(body.to) : this.addressed(body.to);
+    // Only an address has a colon, so what reads as a number is one.
+    const number = typeof body.to === 'string' ? parseSpaceNumber(body.to) : null;
+    const to = number ? this.numbered(number) : typeof body.to === 'object' ? await this.named(body.to) : this.addressed(body.to);
     if (to.ref.host === host && to.ref.pane === from.pane) throw new AgentError('No puedes enviarte un mensaje a ti mismo', 400);
-    return this.take(from, to, text);
+    return this.take(from, await this.withFolder(from, to), text);
   }
 
-  /** Answers message `id` from the pane it was delivered to, as a new message to its sender's window. */
+  /**
+   * Answers message `id` from the pane it was delivered to, or launch `id` from the pane it was
+   * launched in, as a new message to the window of the one that sent or launched.
+   */
   async reply(host: string, id: number, body: Partial<AgentReplyRequest>): Promise<AgentSendResult> {
-    const original = this.deps.messages.get(id);
-    if (!original) throw new AgentError(`No existe el mensaje ${id}`, 404);
-    if (original.status !== 'delivered' || original.to.host !== host || original.to.pane !== body.from)
-      throw new AgentError('Solo el panel al que se entregó el mensaje puede responderlo, y una vez entregado', 409);
+    const back = this.repliedTo(host, id, body.from);
     const from = this.sender(host, body.from);
     const text = this.text(body.text);
-    const back = original.from;
     const h = this.machine(back.host);
     // Since a restart of its tmux, the ids name other panes, and its windows may still be coming back.
     const restarted = back.serverPid !== null && back.serverPid !== h.snapshot.serverPid;
     // The one replying is not who the reply is for, even alone in the window looked for.
     const except = back.host === host ? from.pane : null;
     const query = { ...(restarted ? { space: back.space, windowName: back.windowName } : back), except };
-    return this.take(from, await this.inWindow(h, query, 'again', restarted ? back.serverPid : null), text, id);
+    return this.take(from, await this.withFolder(from, await this.inWindow(h, query, 'again', restarted ? back.serverPid : null)), text, id);
+  }
+
+  /** Whom a reply to `id` from the pane `from` of `host` is for; refuses whoever may not reply to it. */
+  private repliedTo(host: string, id: number, from: unknown): AgentRef {
+    const m = this.deps.messages.get(id);
+    if (m) {
+      if (m.status !== 'delivered' || m.to.host !== host || m.to.pane !== from)
+        throw new AgentError('Solo el panel al que se entregó el mensaje puede responderlo, y una vez entregado', 409);
+      return m.from;
+    }
+    const launch = this.deps.launches?.get(id);
+    if (!launch) throw new AgentError(`No existe el mensaje ${id}`, 404);
+    const window = launch.status === 'launched' && launch.host === host ? launch.window : undefined;
+    // A pane id names another pane on another run of tmux.
+    const server = this.deps.hosts.get(host)?.snapshot.serverPid;
+    if (!window || window.pane !== from || (window.serverPid !== null && window.serverPid !== server))
+      throw new AgentError('Solo el panel lanzado puede responder a un lanzamiento, y una vez lanzado', 409);
+    return launch.from;
   }
 
   /** Where a message `host` sent is. */
   status(host: string, id: number): AgentStatusResult {
     const m = this.deps.messages.get(id);
     if (!m || m.from.host !== host) throw new AgentError(`No existe el mensaje ${id}`, 404);
-    return { ...answer(m), ...(m.reason ? { reason: m.reason } : {}) };
+    return { ...answer(m), ...this.waitingOf(m), ...(m.reason ? { reason: m.reason } : {}) };
   }
 
-  /** The owner's decision on a waiting message; false when it no longer waits for one. */
+  /** Why the window of a message is not open yet, while it still is, as the kit's answers say it. */
+  private waitingOf(m: AgentMessage): { waiting?: string } {
+    if (m.status !== 'accepted' || m.waiting === undefined) return {};
+    const noRoom = this.deps.teams?.room(m.to.host, this.openings(m.to.host));
+    return noRoom ? { waiting: noRoom.en } : {};
+  }
+
+  /** The windows twb has just opened on a machine for a message, which may have no card yet. */
+  private openings(host: string): WindowRef[] {
+    const now = this.now();
+    return this.deps.messages.list.flatMap(({ to, openedAt, status }) =>
+      to.host === host && openedAt !== undefined && now - openedAt < START_MS && to.window !== null && to.serverPid !== null && status !== 'failed' ? [{ host, serverPid: to.serverPid, window: to.window }] : [],
+    );
+  }
+
+  /**
+   * The owner's decision on a waiting message; false when it no longer waits for one. `team` is
+   * for a message that opens a window: it accepts it and gives its sender's window the permission.
+   */
   decide(id: number, decision: AgentDecision): boolean {
     const m = this.deps.messages.get(id);
     const decided = m ? decideMessage(m, decision, this.now()) : null;
     if (!m || !decided) return false;
+    if (decision === 'team' && (!m.opens || !this.deps.teams)) return false;
     if (decision === 'always') this.deps.rules.add({ host: m.from.host, space: m.from.space }, { host: m.to.host, space: m.to.space });
     this.deps.messages.update(decided);
+    if (decision === 'team') this.deps.teams!.grant(m.from);
     if (decided.status === 'rejected') this.ended(decided);
     this.wake();
-    console.log(`[agentes] mensaje ${id}: ${decision === 'reject' ? 'rechazado' : decision === 'always' ? 'aceptado y permitido siempre' : 'aceptado'}`);
+    console.log(`[agentes] mensaje ${id}: ${DECIDED[decision]}`);
     return true;
+  }
+
+  /** Accepts the other openings of a window that has just been given the permission, those it covers. */
+  private acceptCovered(team: AgentTeam): void {
+    const waits = (m: AgentMessage) => m.status === 'pending' && m.opens !== undefined && m.from.host === team.host && m.from.serverPid === team.serverPid && m.from.window === team.window;
+    this.accepting = this.accepting
+      .then(async () => {
+        for (const { id, to } of this.deps.messages.list.filter(waits)) {
+          const h = this.deps.hosts.get(to.host);
+          if (!h || h.snapshot.status !== 'ok') continue;
+          const addedFolder = await this.addedFolder(h, to.space);
+          // Read again: the owner may have decided on it meanwhile.
+          const m = this.deps.messages.get(id);
+          if (!m || !waits(m) || !this.deps.teams!.covers({ kind: 'open', from: m.from, addedFolder })) continue;
+          this.deps.messages.update({ ...m, status: 'accepted', by: 'team', decidedAt: this.now() });
+          console.log(`[agentes] mensaje ${id}: aceptado por el permiso de equipo`);
+        }
+        this.wake();
+      })
+      .catch((err: Error) => console.warn(`[agentes] permiso de equipo: ${err.message}`));
+  }
+
+  /** Whether a window of the session `space` would open in a folder the owner added: the one of that name. */
+  private async addedFolder(h: HostMonitor, space: string): Promise<boolean> {
+    const targets = await hostTargets(h, this.deps.machineFolders(h), TARGETS_MS);
+    if (!targets.folders) return false;
+    return foldersNamed({ home: targets.home ?? '', folders: targets.folders }, space).filter((f) => !f.missing).length === 1;
+  }
+
+  /** The receiver with its folder looked at, when a permission of the sender could cover its opening. */
+  private async withFolder(from: AgentRef, to: Receiver): Promise<Receiver> {
+    if (!to.opens || to.addedFolder !== undefined || !this.deps.teams?.covers({ kind: 'open', from, addedFolder: true })) return to;
+    return { ...to, addedFolder: await this.addedFolder(this.machine(to.ref.host), to.ref.space) };
   }
 
   /** «Revocar»: false when there was no such rule. */
@@ -265,7 +386,8 @@ export class AgentMessenger {
 
   // ------------------------------------------------------------ taking
 
-  private sender(host: string, from: unknown): AgentRef {
+  /** The agent in a pane of a machine, which sends; throws why there is none. */
+  sender(host: string, from: unknown): AgentRef {
     if (typeof from !== 'string' || !/^%\d+$/.test(from)) throw new AgentError('Falta el panel que envía (TMUX_PANE)', 400);
     const h = this.deps.hosts.get(host);
     if (!h || h.snapshot.status !== 'ok') throw new AgentError('El hub no ve ahora esta máquina: prueba en un momento', 409);
@@ -294,6 +416,35 @@ export class AgentMessenger {
     const opening = this.recentOpening(h, { space: ctx.session.name, windowName: ctx.window.name });
     if (opening?.to.pane !== to.pane) throw new AgentError(`${agentAddress(to.host, to.pane)} no ejecuta ningún agente`, 409);
     return { ref: this.ref(h, to.pane, opening.to.agent) };
+  }
+
+  /**
+   * The receiver in the window a number of the panel's list names now. The number is only read here:
+   * the message keeps the machine, window and pane, and a number never opens a window.
+   */
+  private numbered(n: SpaceNumber): Receiver {
+    const at = atNumber(this.deps.listed(), n);
+    if (at.kind === 'no-space') throw new AgentError(`No hay ningún espacio abierto con el número ${n.space}`, 404);
+    const h = this.machine(at.host.id);
+    const space = `«${oneLine(at.session.name)}», en ${h.name}`;
+    if (at.kind !== 'found') {
+      if (at.kind === 'no-window') throw new AgentError(`El espacio ${n.space} (${space}) no tiene ninguna ventana ${n.window}`, 404);
+      const windows = at.session.windows.map((w) => `${n.space}.${w.index} «${oneLine(w.name)}»`).join(', ');
+      throw new AgentError(`El espacio ${n.space} (${space}) tiene varias ventanas: ${windows}. Envía a una de ellas`, 409);
+    }
+    const { window } = at;
+    const where = `${n.space}.${window.index} («${oneLine(window.name)}» de ${space})`;
+    const agents = window.panes.filter((p) => agentOf(p)?.messages);
+    if (agents.length > 1) {
+      const addresses = agents.map((p) => agentAddress(h.id, p.id)).join(', ');
+      throw new AgentError(`Hay más de un agente en la ventana ${where}: ${addresses}. Envía a una de esas direcciones`, 409);
+    }
+    if (agents.length) return { ref: this.ref(h, agents[0].id) };
+    // A window twb has just opened, whose agent is starting: as in a message to its address.
+    const opening = this.recentOpening(h, { space: at.session.name, windowName: window.name });
+    const starting = opening && window.panes.find((p) => p.id === opening.to.pane);
+    if (!starting) throw new AgentError(`La ventana ${where} no ejecuta ningún agente`, 409);
+    return { ref: this.ref(h, starting.id, opening.to.agent) };
   }
 
   /** The receiver a session and a window name. */
@@ -325,7 +476,8 @@ export class AgentMessenger {
       return { ref: { ...opening.to } };
     }
     const session = found.session?.name ?? (await this.folderSession(h, space));
-    return { ref: { host: h.id, hostName: h.name, space: session, window: null, windowName, pane: null, serverPid }, opens };
+    // A session to open is opened by the one folder of its name.
+    return { ref: { host: h.id, hostName: h.name, space: session, window: null, windowName, pane: null, serverPid }, opens, ...(!found.session && { addedFolder: true }) };
   }
 
   /** The session the one folder of that name would open; refuses none, several, or folders that cannot be read. */
@@ -343,7 +495,7 @@ export class AgentMessenger {
     const names = (all: string[]) => {
       const shown = all.slice(0, left);
       left -= shown.length;
-      const line = shown.map((n) => n.replace(/[\p{Cc}\u2028\u2029]/gu, ' ')).join(', ') || (all.length ? '' : 'ninguna');
+      const line = shown.map(oneLine).join(', ') || (all.length ? '' : 'ninguna');
       return shown.length < all.length ? `${line}…` : line;
     };
     throw new AgentError(`No hay ninguna sesión abierta ni carpeta «${space}» en ${h.name}. Sesiones abiertas: ${names(sessions)}. Carpetas: ${names(folders)}`, 404);
@@ -378,12 +530,16 @@ export class AgentMessenger {
     return { host: h.id, hostName: h.name, space: ctx.session.name, window: ctx.window.id, windowName: ctx.window.name, pane, agent: agentOf(ctx.pane)?.id ?? starting, serverPid: h.snapshot.serverPid ?? null };
   }
 
-  private take(from: AgentRef, { ref: to, opens }: Receiver, text: string, replyTo?: number): AgentSendResult {
+  private take(from: AgentRef, { ref: to, opens, addedFolder }: Receiver, text: string, replyTo?: number): AgentSendResult {
     if (tooManyWaiting(this.deps.messages.list)) throw new AgentError(`Ya hay ${AGENT_WAITING_MAX} mensajes sin entregar, esperando a que el dueño decida o a que su destino pueda recibirlos`, 409);
     const now = this.now();
     const fromSpace = { host: from.host, space: from.space };
     const toSpace = { host: to.host, space: to.space };
-    const allowed = this.deps.rules.list.some((r) => ruleMatches(r, fromSpace, toSpace));
+    const ruled = this.deps.rules.list.some((r) => ruleMatches(r, fromSpace, toSpace));
+    const request = opens ? ({ kind: 'open', from, addedFolder: addedFolder === true } as const) : ({ kind: 'message', from, to } as const);
+    // A rule comes first: what it lets through waits for no room, as ever.
+    const allowed = ruled ? 'rule' : this.deps.teams?.covers(request) ? 'team' : null;
+    const noRoom = allowed === 'team' && opens ? this.deps.teams!.room(to.host, this.openings(to.host)) : null;
     const m = this.deps.messages.add({
       at: now,
       from,
@@ -391,12 +547,13 @@ export class AgentMessenger {
       text,
       ...(replyTo !== undefined ? { replyTo } : {}),
       ...(opens ? { opens } : {}),
-      ...(allowed ? { status: 'accepted', by: 'rule', decidedAt: now } : { status: 'pending' }),
+      ...(allowed ? { status: 'accepted', by: allowed, decidedAt: now } : { status: 'pending' }),
+      ...(noRoom && { waiting: noRoom.text }),
     });
-    console.log(`[agentes] mensaje ${m.id} de ${logged(from)} a ${logged(to)}${allowed ? ': permitido por una regla' : ': espera tu decisión'}`);
+    console.log(`[agentes] mensaje ${m.id} de ${logged(from)} a ${logged(to)}${allowed === 'rule' ? ': permitido por una regla' : allowed ? ': permitido por el permiso de equipo' : ': espera tu decisión'}`);
     if (allowed) this.wake();
     else void this.deps.push.send(this.pushOf(m), undefined, { about: { kind: 'message', id: m.id } }).catch((err: Error) => console.warn(`[agentes] push del mensaje ${m.id}: ${err.message}`));
-    return answer(m);
+    return { ...answer(m), ...this.waitingOf(m) };
   }
 
   private pushOf(m: AgentMessage): PushPayload {
@@ -408,26 +565,18 @@ export class AgentMessenger {
     const opening = m.to.pane !== null || !m.opens ? '' : m.opens === 'new' ? ' (ventana nueva)' : ' (se volverá a abrir)';
     const title = `📨 Mensaje de ${where(m.from)}`;
     const to = `Para ${where(m.to)}${opening}: `;
-    // By code points: a cut never splits a character.
-    const text = [...m.text.replace(/\s+/g, ' ').trim()];
-    const showing = (shown: number): PushPayload => {
-      const missing = text.length - shown;
-      return {
-        title,
-        body: `${to}${text.slice(0, shown).join('')}${missing ? `… (${missing === 1 ? 'falta 1 carácter' : `faltan ${missing} caracteres`})` : ''}`,
-        tag: `agent-${m.id}`,
-        url: '/',
-        actions: [
-          { action: 'agent:accept', title: 'Aceptar' },
-          { action: 'agent:reject', title: 'Rechazar' },
-        ],
-        agentMessage: { id: m.id },
-      };
-    };
     // The names are cut to a length of their own (agentEnd), so some of the text always fits.
-    let shown = Math.min(text.length, NOTICE_TEXT_MAX);
-    while (shown > 0 && Buffer.byteLength(JSON.stringify(showing(shown))) > NOTICE_BYTES_MAX) shown--;
-    return showing(shown);
+    return fittedPush(m.text, NOTICE_TEXT_MAX, (text) => ({
+      title,
+      body: `${to}${text}`,
+      tag: `agent-${m.id}`,
+      url: '/',
+      actions: [
+        { action: 'agent:accept', title: 'Aceptar' },
+        { action: 'agent:reject', title: 'Rechazar' },
+      ],
+      agentMessage: { id: m.id },
+    }));
   }
 
   // ------------------------------------------------------------ delivering
@@ -455,6 +604,9 @@ export class AgentMessenger {
     for (const m of this.deps.messages.list.filter((x) => x.notice === 'pending').sort(byId)) {
       if (claim(`${m.from.host}:${m.from.pane}`)) await this.notify(m);
     }
+    for (const l of (this.deps.launches?.list ?? []).filter((x) => x.notice === 'pending')) {
+      if (claim(`${l.from.host}:${l.from.pane}`)) await this.notifyLaunch(l);
+    }
   }
 
   private resting(key: string, now: number): boolean {
@@ -462,7 +614,7 @@ export class AgentMessenger {
   }
 
   /** Whether a notice may be typed into its sender's pane now: read again, the same tmux server, its agent asking nothing. */
-  private async reach(ref: AgentRef): Promise<Reach> {
+  private async reach(ref: Pick<AgentRef, 'host' | 'pane' | 'serverPid'>): Promise<Reach> {
     const host = this.deps.hosts.get(ref.host);
     if (!host) return 'gone';
     if (host.snapshot.status !== 'ok') return 'wait';
@@ -510,7 +662,10 @@ export class AgentMessenger {
     const release = this.deps.locks.take(host.id, pane.id);
     // Something is being typed into it: the next pass.
     if (!release) return;
-    const delivering: AgentMessage = { ...m, status: 'delivering' };
+    // A notice of a finished turn may have gone in since this pass chose the pane.
+    if (this.resting(`${host.id}:${pane.id}`, this.now())) return release();
+    const { waiting: _, ...ready } = m;
+    const delivering: AgentMessage = { ...ready, status: 'delivering' };
     let current = m;
     let sent: boolean;
     try {
@@ -637,14 +792,31 @@ export class AgentMessenger {
     const opening = this.recentOpening(host, m.to);
     // Opened a moment ago for another message and not seen with its agent yet: it may not be read yet.
     if (opening && opening.to.pane !== null && !this.hasStarted(opening)) return;
+    // Under a permission nobody is asked, so an opening keeps to the added folders and the limits.
+    const underTeam = m.by === 'team';
+    if (underTeam) {
+      // Let through as a message between two open windows: opening one was not covered.
+      if (m.opens === undefined) return this.fail(m, 'no-agent', 'La ventana del destino ya no ejecuta ningún agente');
+      const noRoom = this.deps.teams?.room(host.id, this.openings(host.id));
+      if (noRoom) {
+        if (m.waiting !== noRoom.text) this.deps.messages.update({ ...m, waiting: noRoom.text });
+        return;
+      }
+    }
     const opens = m.to.pane === null ? (m.opens ?? 'new') : 'again';
-    const next: AgentMessage = { ...m, to: { ...m.to, window: null, pane: null, serverPid: null }, opens, openedAt: this.now() };
+    const { waiting: _, ...rest } = m;
+    const next: AgentMessage = { ...rest, to: { ...m.to, window: null, pane: null, serverPid: null }, opens, openedAt: this.now() };
     // Saved before the call: a hub that stops right after finds the window by its name and opens no other.
     this.deps.messages.update(next);
     try {
-      const at = await openAgentWindow(host, this.deps.machineFolders(host), next.to);
+      const { newSpace, ...at } = await openAgentWindow(host, this.deps.machineFolders(host), next.to, { addedOnly: underTeam });
       this.deps.messages.update({ ...next, to: { ...next.to, ...at } });
       console.log(`[agentes] mensaje ${m.id}: ventana abierta en ${logged({ ...next.to, ...at })}`);
+      const { host: from, serverPid, window } = m.from;
+      // The sender's space may have been renamed, or its window moved, since it asked.
+      const sender = spaceOfAgent(this.deps.hosts.get(from)?.snapshot, m.from, m.at);
+      if (newSpace !== undefined && sender) this.deps.placeSpace?.({ host: host.id, name: newSpace }, sender);
+      if (at.serverPid !== null && serverPid !== null && window !== null) this.deps.tie?.({ host: host.id, serverPid: at.serverPid, window: at.window }, { host: from, serverPid, window });
     } catch (err) {
       this.fail(next, 'not-opened', `No se pudo abrir la ventana: ${(err as Error).message}`);
     }
@@ -680,39 +852,88 @@ export class AgentMessenger {
     console.log(`[agentes] mensaje ${m.id} sin entregar: ${reason}`);
   }
 
-  /** The notice to the sender of a message that ended without delivery; dropped once the sender is gone or after a day. */
-  private async notify(m: AgentMessage): Promise<void> {
-    const drop = () => this.deps.messages.update({ ...m, notice: 'dropped' });
-    const late = this.now() - (m.endedAt ?? m.at) >= AGENT_WAIT_MS;
-    const reach = await this.reach(m.from);
-    if (reach === 'gone' || (reach === 'wait' && late)) return drop();
-    if (reach === 'wait') return;
-    const { host, pane, agent, waits } = reach;
-    const release = this.deps.locks.take(host.id, pane);
-    if (!release) return;
+  /**
+   * Whether twb is opening a window for a message of the agent in `from`, whose agent may still
+   * be starting. One that waits for room is not: it may wait for hours.
+   */
+  opening(from: WindowRef): boolean {
+    const now = this.now();
+    return this.deps.messages.list.some(
+      (m) =>
+        (m.status === 'accepted' || m.status === 'delivering') &&
+        m.opens !== undefined &&
+        m.openedAt !== undefined &&
+        now - m.openedAt < START_MS &&
+        m.from.host === from.host &&
+        m.from.serverPid === from.serverPid &&
+        m.from.window === from.window,
+    );
+  }
+
+  /** Whether the owner has yet to decide on something the agent in `from` asked for that opens a window: a launch, or such a message. */
+  undecided(from: WindowRef): boolean {
+    const here = (by: AgentRef) => by.host === from.host && by.serverPid === from.serverPid && by.window === from.window;
+    return (
+      this.deps.messages.list.some((m) => m.status === 'pending' && m.opens !== undefined && here(m.from)) ||
+      (this.deps.launches?.list ?? []).some((l) => l.status === 'pending' && here(l.from))
+    );
+  }
+
+  /** The notice to the sender of a message that ended without delivery. */
+  private notify(m: AgentMessage): Promise<void> {
+    return this.tell(m.from, m.endedAt ?? m.at, noticeText(m), (notice) => this.deps.messages.update({ ...m, notice }));
+  }
+
+  /** The notice to the agent of a launch: it ended with nothing opened, or opened after that. */
+  private notifyLaunch(l: AgentLaunch): Promise<void> {
+    return this.tell(l.from, l.endedAt ?? l.at, launchNoticeText(l), (notice) => {
+      // The owner may retry it while this is typed: what became of it since has a notice of its own.
+      const now = this.deps.launches!.get(l.id);
+      if (now?.status === l.status && now.endedAt === l.endedAt) this.deps.launches!.update({ ...now, notice });
+    });
+  }
+
+  /**
+   * Types a notice of twb into the pane of `to`, or gives it up once its agent is gone or a day
+   * after `since`. `keep` saves how far it got.
+   */
+  private async tell(to: AgentRef, since: number, text: string, keep: (notice: AgentNoticeStatus) => void): Promise<void> {
+    const late = this.now() - since >= AGENT_WAIT_MS;
     let pasting = false;
-    let sent: boolean;
+    const typed = await this.typeNotice(to, text, () => {
+      pasting = true;
+      keep('delivering');
+    });
+    if (typed === 'written') return keep('delivered');
+    if (typed === 'gone' || late) return keep('dropped');
+    if (pasting) keep('pending');
+  }
+
+  /**
+   * Types a notice of twb into the pane of `to`, only into an empty input box, so that nothing
+   * typed there is lost. `waits`: not now (the box is occupied, its agent asks something, the
+   * machine does not answer...). `gone`: never, its agent is not there, or typing failed.
+   * `pasting` is called right before the paste.
+   */
+  async typeNotice(to: Pick<AgentRef, 'host' | 'pane' | 'serverPid'>, text: string, pasting: () => void = () => {}): Promise<'written' | 'waits' | 'gone'> {
+    const reach = await this.reach(to);
+    if (reach === 'gone') return 'gone';
+    if (reach === 'wait') return 'waits';
+    const { host, pane, agent, waits } = reach;
+    const key = `${host.id}:${pane}`;
+    // An agent that has not taken the last Enter yet still shows what was pasted before.
+    if (this.resting(key, this.now())) return 'waits';
+    const release = this.deps.locks.take(host.id, pane);
+    if (!release) return 'waits';
     try {
-      sent = await pasteIntoBox(host.exec, pane, agent, pasteSafe(noticeText(m)), {
-        empty: false,
-        waits,
-        pasting: () => {
-          pasting = true;
-          this.deps.messages.update({ ...m, notice: 'delivering' });
-        },
-      });
+      if (!(await pasteIntoBox(host.exec, pane, agent, pasteSafe(text), { empty: false, waits, pasting }))) return 'waits';
     } catch {
-      return drop();
+      return 'gone';
     } finally {
       release();
     }
-    if (!sent) {
-      if (late) return drop();
-      if (pasting) this.deps.messages.update(m);
-      return;
-    }
-    this.lastPaste.set(`${m.from.host}:${m.from.pane}`, this.now());
-    this.deps.messages.update({ ...m, notice: 'delivered' });
+    this.lastPaste.set(key, this.now());
+    return 'written';
   }
 
   /** The activity event of a message that reached its end, on its receiver's window. */
@@ -739,13 +960,22 @@ export class AgentMessenger {
   }
 }
 
+const DECIDED: Record<AgentDecision, string> = { accept: 'aceptado', reject: 'rechazado', always: 'aceptado y permitido siempre', team: 'aceptado, con permiso para su equipo' };
+
+/** What a card knows of an agent on a machine that does not answer. */
+function unreachable(h: HostMonitor, t: BoardTask): AgentInfo[] {
+  if (!t.window?.pane) return [];
+  const { space, windowName, pane } = t.window;
+  return [{ address: agentAddress(h.id, pane), host: h.id, hostName: h.name, space, windowName, pane, agent: agentById(t.agent)?.name ?? t.agent, state: null, openedByYou: true, unreachable: true }];
+}
+
 /** Whether the machine's tmux server is no longer the one a pane id was taken on. */
-function changedServer(ref: AgentRef, serverPid: number | undefined): boolean {
+function changedServer(ref: Pick<AgentRef, 'serverPid'>, serverPid: number | undefined): boolean {
   return ref.serverPid !== null && serverPid !== undefined && serverPid !== ref.serverPid;
 }
 
 /** The receiving machine's twb-agent.sh, from where its tmux says the kit is. */
-async function kitCommand(host: HostMonitor): Promise<string> {
+export async function kitCommand(host: HostMonitor): Promise<string> {
   const dir = (await host.exec.run(['show-options', '-gqv', '@twb_kit_dir']).catch(() => '')).trim() || '~/tmux-web-bridge';
   return `${dir}/host-kit/twb-agent.sh`;
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bySpaceOrder, dropIndex, edgeStep, moveItem, reindexed } from '../../shared/list-order.js';
+import { bySpaceOrder, dropIndex, edgeStep, menuPlaces, moveItem, reindexed, shownPlace } from '../../shared/list-order.js';
 
 const ids = ['a', 'b', 'c', 'd'];
 
@@ -20,6 +20,54 @@ test('dropping an item in its own place, right after it or for an unknown id lea
   assert.equal(moveItem(ids, 'b', 2), null);
   assert.equal(moveItem(ids, 'x', 0), null);
   assert.deepEqual(ids, ['a', 'b', 'c', 'd']);
+});
+
+// A list that shows «plan», «logs» and «docs» of the order: «tests» and «web» are not shown.
+const whole = ['plan', 'tests', 'logs', 'web', 'docs'];
+const shown = ['plan', 'logs', 'docs'];
+/** The order once `id` is put at `place` of it, as the panel then moves it; null when nothing is asked. */
+const placed = (id: string, place: number | null) => (place === null ? null : moveItem(whole, id, place));
+
+test('a row dropped above a shown one goes right before it, also past those the list does not show', () => {
+  assert.deepEqual(placed('docs', shownPlace(whole, shown, 'docs', 1)), ['plan', 'tests', 'docs', 'logs', 'web']);
+  assert.deepEqual(placed('docs', shownPlace(whole, shown, 'docs', 0)), ['docs', 'plan', 'tests', 'logs', 'web']);
+  assert.deepEqual(placed('plan', shownPlace(whole, shown, 'plan', 2)), ['tests', 'logs', 'web', 'plan', 'docs']);
+});
+
+test('a row dropped after the last shown one goes last', () => {
+  assert.deepEqual(placed('plan', shownPlace(whole, shown, 'plan', 3)), ['tests', 'logs', 'web', 'docs', 'plan']);
+});
+
+test('a row dropped where it shows, or one the list does not show, moves nothing', () => {
+  // Its own gap and the next one: «logs» would otherwise jump over «tests» or «web», unseen.
+  assert.equal(shownPlace(whole, shown, 'logs', 1), null);
+  assert.equal(shownPlace(whole, shown, 'logs', 2), null);
+  assert.equal(shownPlace(whole, shown, 'plan', -1), null);
+  assert.equal(shownPlace(whole, shown, 'docs', 9), null);
+  assert.equal(shownPlace(whole, shown, 'tests', 0), null);
+});
+
+test('the menu moves a row past the shown ones around it, and to the first place of the whole order', () => {
+  const { up, down, top } = menuPlaces(whole, shown, 'logs');
+  assert.deepEqual(placed('logs', up), ['logs', 'plan', 'tests', 'web', 'docs']);
+  assert.deepEqual(placed('logs', down), ['plan', 'tests', 'web', 'docs', 'logs']);
+  assert.deepEqual(placed('logs', top), ['logs', 'plan', 'tests', 'web', 'docs']);
+});
+
+test('moving up goes before the shown row above, and to the top before rows that are not shown too', () => {
+  const order = ['shop', 'plan', 'api', 'docs'];
+  const { up, top } = menuPlaces(order, ['plan', 'docs'], 'docs');
+  assert.deepEqual(moveItem(order, 'docs', up!), ['shop', 'docs', 'plan', 'api']);
+  assert.deepEqual(moveItem(order, 'docs', top!), ['docs', 'shop', 'plan', 'api']);
+});
+
+test('each menu entry is disabled where it would move nothing on the screen', () => {
+  const at = (id: string) => Object.entries(menuPlaces(whole, shown, id)).map(([entry, place]) => `${entry} ${place === null ? 'off' : 'on'}`);
+  assert.deepEqual(at('plan'), ['up off', 'down on', 'top off']);
+  assert.deepEqual(at('logs'), ['up on', 'down on', 'top on']);
+  assert.deepEqual(at('docs'), ['up on', 'down off', 'top on']);
+  assert.deepEqual(at('tests'), ['up off', 'down off', 'top off']);
+  assert.deepEqual(menuPlaces(whole, ['logs'], 'logs'), { up: null, down: null, top: null });
 });
 
 test('spaces sort by their number, then by session id as a number; spaces without one go last', () => {

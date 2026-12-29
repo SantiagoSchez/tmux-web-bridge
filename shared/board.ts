@@ -1,5 +1,7 @@
+import { plainName } from './agent-messages.js';
 import { agentOf } from './agents.js';
-import type { BoardColumn, BoardTask, GitHubIssue, HostInfo, HostStatus, PaneInfo, PaneState, SessionInfo, TaskAddResult, TaskColumn, TaskOrigin, TaskQuestion, TaskSettings, TrelloCard, ViewInfo, WindowInfo } from './types.js';
+import { HIGH, memUse } from './machine-stats.js';
+import type { AgentLaunch, BoardColumn, BoardTask, GitHubIssue, HostInfo, HostStatus, MachineStats, PaneInfo, PaneState, SessionInfo, TaskAddResult, TaskColumn, TaskOrigin, TaskQuestion, TaskSettings, TrelloCard, ViewInfo, WindowInfo } from './types.js';
 import { PRIO } from './window-details.js';
 
 // The rules of the «Agentes» board that the hub applies and the panel shows: which Inbox
@@ -98,7 +100,7 @@ export function ownTitle(prompt: string): string {
 
 /**
  * What a work item is known by on the board: a card by its id, an issue by its repository and number, an email by its
- * account and Message-ID. Null for a task written by hand, which is no other task's work item.
+ * account and Message-ID. Null for a task written by hand, an agent's launch and a session, which are no other task's work item.
  */
 export function taskKey(o: TaskOrigin): string | null {
   switch (o.kind) {
@@ -109,6 +111,7 @@ export function taskKey(o: TaskOrigin): string | null {
     case 'mail':
       return `mail:${o.account}#${o.messageId}`;
     case 'own':
+    case 'agent':
     case 'session':
       return null;
   }
@@ -135,6 +138,7 @@ function originNoun(o: TaskOrigin): string {
     case 'mail':
       return 'El correo';
     case 'own':
+    case 'agent':
       return 'La tarea';
     case 'session':
       return 'La sesión';
@@ -234,6 +238,28 @@ export function queuePlaces(tasks: BoardTask[]): Map<string, number> {
   return places;
 }
 
+/** Why a machine cannot take one more agent now: `text` as the panel shows it, `en` as twb-agent.sh prints it. */
+export interface NoRoom {
+  /** `queue`: what already waits there fills its limit (rankMachines only). */
+  why: 'offline' | 'account' | 'full' | 'paused' | 'queue';
+  text: string;
+  en: string;
+}
+
+/** Why the queue, or an opening under the team permission, starts nothing on a machine now; null with room. */
+export function roomOn(tasks: BoardTask[], settings: TaskSettings, machine: Pick<QueueMachine, 'id' | 'name' | 'connected' | 'accountPast'>): NoRoom | null {
+  const { id, name, connected, accountPast } = machine;
+  if (!connected) return { why: 'offline', text: `${name} no está conectada`, en: `${name} is not connected` };
+  if (accountPast) return { why: 'account', text: accountPast, en: `the account of ${name} is past its usage limit` };
+  const load = machineLoad(tasks, settings, id);
+  const full = loadWarning(load);
+  if (full) {
+    const en = full === 'al límite' ? 'at' : 'over';
+    return { why: 'full', text: `${name} está ${full} (${loadText(load)})`, en: `${name} is ${en} its limit of tasks (${load.running}/${load.limit})` };
+  }
+  return settings.paused ? { why: 'paused', text: 'la cola está en pausa', en: 'the queue is paused' } : null;
+}
+
 /**
  * One check of the queue. It walks the Inbox in arrival order: a task with an error is
  * skipped; a task whose machine cannot take it now (offline, its account past a threshold,
@@ -251,23 +277,9 @@ export function planQueue(tasks: BoardTask[], settings: TaskSettings, machines: 
       plan.errors[t.id] = error;
       continue;
     }
-    const m = machines.find((x) => x.id === t.host)!;
-    const load = machineLoad(tasks, settings, t.host);
-    const full = loadWarning(load);
-    const reason = !m.connected
-      ? `${m.name} no está conectada`
-      : m.accountPast
-        ? m.accountPast
-        : full
-          ? `${m.name} está ${full} (${loadText(load)})`
-          : null;
-    if (reason) {
-      plan.waiting[t.id] = reason;
-      continue;
-    }
-    if (plan.launch) continue;
-    if (settings.paused) plan.waiting[t.id] = 'la cola está en pausa';
-    else plan.launch = t.id;
+    const noRoom = roomOn(tasks, settings, machines.find((x) => x.id === t.host)!);
+    if (noRoom) plan.waiting[t.id] = noRoom.text;
+    else if (!plan.launch) plan.launch = t.id;
   }
   return plan;
 }
@@ -722,4 +734,207 @@ export function stepWaiting(walked: readonly string[], waiting: readonly string[
     if (waits.has(id)) return id;
   }
   return null;
+}
+
+// ---------------------------------------------------------------- families
+
+/**
+ * The card at the top of `id`'s family: the highest orchestrator still on the board above it,
+ * `id` itself when it has none there. A walk stops at a card already visited.
+ */
+export function familyRoot(tasks: readonly BoardTask[], id: string): string {
+  const byId = new Map(tasks.map((t) => [t.id, t]));
+  const seen = new Set([id]);
+  let top = id;
+  for (;;) {
+    const up = byId.get(top)?.parent?.task;
+    if (up === undefined || !byId.has(up) || seen.has(up)) return top;
+    seen.add(up);
+    top = up;
+  }
+}
+
+/**
+ * The card `id` and every card opened from it, at any depth, in the order of `tasks`. The card
+ * itself may have left the board: those that name it, and theirs, are still its family.
+ */
+export function familyOf(tasks: readonly BoardTask[], id: string): BoardTask[] {
+  const byId = new Map(tasks.map((t) => [t.id, t]));
+  const under = (t: BoardTask) => {
+    const seen = new Set<string>();
+    for (let at: string | undefined = t.id; at !== undefined && !seen.has(at); at = byId.get(at)?.parent?.task) {
+      if (at === id) return true;
+      seen.add(at);
+    }
+    return false;
+  };
+  return tasks.filter(under);
+}
+
+/**
+ * The top card a filter on the family of `root` goes on with once the board has changed from
+ * `before` to `after`: `root`, unless its agents name another card now, as when its tmux server
+ * restarts and its window gets a new one. That card is told as the hub tells it, by machine, space
+ * and window name: the only one of those that has agents now and had none.
+ */
+export function familyHeir(before: readonly BoardTask[], after: readonly BoardTask[], root: string): string {
+  const named = (tasks: readonly BoardTask[], id: string) => tasks.some((t) => t.parent?.task === id);
+  const old = before.find((t) => t.id === root);
+  if (!old?.window || !named(before, root) || named(after, root)) return root;
+  const names = ({ host, window }: BoardTask) => window && [host, plainName(window.space), plainName(window.windowName)].join('\n');
+  const heirs = after.filter((t) => t.id !== root && names(t) === names(old) && named(after, t.id) && !named(before, t.id));
+  return heirs.length === 1 ? heirs[0]!.id : root;
+}
+
+/** What an agent of a family does, as «Sus agentes» counts it. */
+export type FamilyState = 'working' | 'waiting' | 'finished' | 'resting' | 'queued' | 'offline' | 'done';
+
+/** A line of «Sus agentes». */
+export interface FamilyAgent {
+  task: BoardTask;
+  state: FamilyState;
+}
+
+/** «Sus agentes»: how many there are and in what states, as text, and one line per agent. */
+export interface FamilySummary {
+  agents: FamilyAgent[];
+  text: string;
+}
+
+/** The states in the order the summary counts them, each as it reads after its count. */
+const FAMILY_WORDS: Record<FamilyState, (n: number) => string> = {
+  working: () => 'trabajando',
+  waiting: (n) => (n === 1 ? 'te espera' : 'te esperan'),
+  finished: (n) => (n === 1 ? 'ha terminado' : 'han terminado'),
+  resting: () => 'en reposo',
+  queued: () => 'en cola',
+  offline: () => 'sin conexión',
+  done: (n) => (n === 1 ? 'hecho' : 'hechos'),
+};
+
+/** What a card does, as a family counts it, from its column and its state (taskState). */
+export function familyState(task: Pick<BoardTask, 'column' | 'moved'>, status: TaskStatus | null | undefined): FamilyState {
+  if (status?.state === 'offline' || status?.state === 'finished') return status.state;
+  const column = boardColumn(task, status);
+  return column === 'needsOwner' ? 'waiting' : column;
+}
+
+/** How many of `states` are in each one, as text, the states in `order`: «1 te espera, 2 trabajando». */
+export function familyCounts(states: readonly FamilyState[], order = Object.keys(FAMILY_WORDS) as FamilyState[]): string {
+  return order
+    .flatMap((state) => {
+      const n = states.filter((s) => s === state).length;
+      return n ? [`${n} ${FAMILY_WORDS[state](n)}`] : [];
+    })
+    .join(', ');
+}
+
+export const agentCount = (n: number): string => (n === 1 ? '1 agente' : `${n} agentes`);
+
+/** The agents below the card `id`, at any depth, or null when it has none. `states`: each card's (taskState). */
+export function familySummary(tasks: readonly BoardTask[], id: string, states: ReadonlyMap<string, TaskStatus | null>): FamilySummary | null {
+  const agents = familyOf(tasks, id)
+    .filter((t) => t.id !== id)
+    .map((task): FamilyAgent => ({ task, state: familyState(task, states.get(task.id)) }));
+  if (!agents.length) return null;
+  return { agents, text: `${agentCount(agents.length)}: ${familyCounts(agents.map((a) => a.state))}` };
+}
+
+/** Whether a card's menu offers «Separar»: another agent opened it, and it is not being launched. */
+export function canSeparate(t: BoardTask): boolean {
+  return !!t.parent && !(t.column === 'inbox' && t.launching);
+}
+
+/** What the board shows one of: a family, by the card at its top, or a project, by its repository. */
+export type BoardFilter = { kind: 'family'; root: string } | { kind: 'project'; repo: string };
+
+/**
+ * What two names of a repository are compared by: not their case, which GitHub, GitLab and
+ * Bitbucket do not tell apart either. The name itself keeps the case its clone was made with.
+ */
+export const repoKey = (repo: string): string => repo.toLowerCase();
+
+/** The cards the board shows under a filter; all of them with none. */
+export function filterTasks(tasks: BoardTask[], filter: BoardFilter | null): BoardTask[] {
+  if (!filter) return tasks;
+  if (filter.kind === 'family') return familyOf(tasks, filter.root);
+  const key = repoKey(filter.repo);
+  return tasks.filter((t) => t.repo !== undefined && repoKey(t.repo) === key);
+}
+
+/**
+ * The repositories of the board's cards, each once. Of several spellings, the first in code unit
+ * order (capitals first), whatever the order of the cards.
+ */
+export function projectsOf(tasks: readonly BoardTask[]): string[] {
+  const names = new Map<string, string>();
+  for (const repo of tasks.flatMap((t) => (t.repo ? [t.repo] : [])).sort()) if (!names.has(repoKey(repo))) names.set(repoKey(repo), repo);
+  return [...names].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, repo]) => repo);
+}
+
+/** The repositories the header offers to choose among: none with fewer than two, whatever filter is on. */
+export function projectChoices(tasks: readonly BoardTask[]): string[] {
+  const repos = projectsOf(tasks);
+  return repos.length > 1 ? repos : [];
+}
+
+/** How a repository is named: «github.com/acme/shop» is «acme/shop». */
+export function projectName(repo: string): string {
+  return repo.slice(repo.indexOf('/') + 1);
+}
+
+/** A machine a launch could go to, with the hub's last reading of its load when it has one. */
+export interface RankCandidate extends Pick<QueueMachine, 'id' | 'name' | 'connected' | 'accountPast'> {
+  stats?: MachineStats;
+}
+
+export interface MachineRank<M> {
+  machine: M;
+  /** Can start a task; can, but with its CPU or memory high; a launch would wait there; cannot take it. */
+  group: 'free' | 'loaded' | 'waits' | 'unreachable';
+  running: number;
+  /** Tasks in its queue and launches the owner has yet to decide on. */
+  waiting: number;
+  limit: number;
+  /** Percentages in use, as the panel shows them; missing when not known. */
+  cpu?: number;
+  mem?: number;
+  /** Why a launch would not start there now. */
+  noRoom?: NoRoom;
+}
+
+const RANK_ORDER: Record<MachineRank<unknown>['group'], number> = { free: 0, loaded: 1, waits: 2, unreachable: 3 };
+
+/**
+ * The machines in the order a launch prefers them: by group, then by the fewest tasks, running and
+ * waiting, for their limit, then by the lowest CPU use. A value not known counts against no machine.
+ */
+export function rankMachines<M extends RankCandidate>(
+  tasks: BoardTask[],
+  settings: TaskSettings,
+  launches: readonly Pick<AgentLaunch, 'host' | 'status'>[],
+  machines: readonly M[],
+): MachineRank<M>[] {
+  const ranks = machines.map((machine): MachineRank<M> => {
+    const { id, name, stats } = machine;
+    const load = machineLoad(tasks, settings, id);
+    const waiting =
+      tasks.filter((t) => t.host === id && t.column === 'inbox' && !t.launching && !t.error).length +
+      launches.filter((l) => l.host === id && l.status === 'pending').length;
+    let noRoom = roomOn(tasks, settings, machine);
+    if (!noRoom && load.running + waiting >= load.limit)
+      noRoom = {
+        why: 'queue',
+        text: `${name} no admite más: ${load.running} en curso y ${waiting} en espera, con un límite de ${load.limit}`,
+        en: `what already waits on ${name} fills its limit of tasks (${load.running} running, ${waiting} waiting, limit ${load.limit})`,
+      };
+    const cpu = stats?.cpu === undefined ? undefined : Math.round(stats.cpu);
+    const used = stats && memUse(stats);
+    const mem = used === undefined ? undefined : Math.round(used);
+    const busy = (cpu ?? 0) >= HIGH.cpu || (mem ?? 0) >= HIGH.mem;
+    const group = !machine.connected ? 'unreachable' : noRoom ? 'waits' : busy ? 'loaded' : 'free';
+    return { machine, group, running: load.running, waiting, limit: load.limit, ...(cpu !== undefined && { cpu }), ...(mem !== undefined && { mem }), ...(noRoom && { noRoom }) };
+  });
+  const share = (r: MachineRank<M>) => (r.running + r.waiting) / r.limit;
+  return ranks.sort((a, b) => RANK_ORDER[a.group] - RANK_ORDER[b.group] || share(a) - share(b) || (a.cpu ?? 0) - (b.cpu ?? 0));
 }

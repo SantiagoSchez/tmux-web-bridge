@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { execFileSync, execFile } from 'node:child_process';
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { setTimeout as sleep } from 'node:timers/promises';
 import type { PaneInfo, PaneState, SessionInfo } from '../../shared/types.js';
-import { GitScanner, gitScript, parseGit } from './git.js';
+import { fakeSsh, stuckSsh } from './fixtures/fake-ssh.js';
+import { folderRepo, GitScanner, gitScript, parseGit, remoteRepo } from './git.js';
 
 const sh = (script: string, home: string) =>
   new Promise<string>((resolve, reject) =>
@@ -341,4 +343,294 @@ test('a reading in flight when the changes were turned off does not bring them b
   await held.finish('H\t/home/u\nG\t/srv/a\t/srv/a\t/srv/a/.git\tmain\n');
   held.scanner.apply(tree(pane('%1', 'busy')));
   assert.equal(held.pending.length, 1, 'the reading that ran without them is not enough');
+});
+
+test('a remote names its repository the same over ssh and https, without the credentials it holds', () => {
+  const cases: [string, string | undefined][] = [
+    ['git@github.com:acme/shop.git', 'github.com/acme/shop'],
+    ['ssh://git@GitHub.com:22/acme/shop', 'github.com/acme/shop'],
+    ['https://github.com/acme/shop.git', 'github.com/acme/shop'],
+    ['https://x-access-token:ghp_secret@github.com/acme/shop/', 'github.com/acme/shop'],
+    ['https://user:p@ss@bitbucket.org/acme/shop.git', 'bitbucket.org/acme/shop'],
+    ['git://git.example.com/shop.git', 'git.example.com/shop'],
+    ['git@gitlab.com:acme/web/shop.git', 'gitlab.com/acme/web/shop'],
+    ['nas:/srv/git/shop.git', 'nas/srv/git/shop'],
+    // Another folder of the machine is no remote repository.
+    ['/srv/git/shop.git', undefined],
+    ['../shop', undefined],
+    ['file:///srv/git/shop.git', undefined],
+    ['./a:b', undefined],
+    ['https://github.com/', undefined],
+    ['', undefined],
+    // Nothing of a password reaches the name: neither one that breaks the address, nor one in its query.
+    ['https://user:pa/ss@github.com/acme/shop', undefined],
+    ['https://github.com/acme/shop.git?token=secret', 'github.com/acme/shop'],
+  ];
+  assert.deepEqual(cases.map(([url]) => remoteRepo(url)), cases.map(([, repo]) => repo));
+});
+
+test('an ssh remote whose host the SSH configuration names as a public site belongs to it, and a site has one name', () => {
+  const cases: [string, string, string | undefined][] = [
+    ['git@work:acme/shop.git', 'github.com', 'github.com/acme/shop'],
+    ['ssh://git@work:22/acme/shop', 'GitHub.com', 'github.com/acme/shop'],
+    ['git@work:acme/shop', 'ssh.github.com', 'github.com/acme/shop'],
+    ['ssh://git@ssh.github.com:443/acme/shop.git', '', 'github.com/acme/shop'],
+    ['ssh://git@altssh.gitlab.com:443/acme/shop', '', 'gitlab.com/acme/shop'],
+    ['git@altssh.bitbucket.org:acme/shop', '', 'bitbucket.org/acme/shop'],
+    // A server of the owner's stays as written: its address may change from one machine to another.
+    ['git@nas:acme/shop', '192.0.2.7', 'nas/acme/shop'],
+    ['git@nas:acme/shop', 'nas.example.com', 'nas/acme/shop'],
+    ['git@work:acme/shop', '', 'work/acme/shop'],
+    // The path keeps the case it was cloned with.
+    ['git@github.com:Acme/Shop.GIT', '', 'github.com/Acme/Shop'],
+    ['git@constructor:acme/shop', '', 'constructor/acme/shop'],
+  ];
+  assert.deepEqual(cases.map(([url, name]) => remoteRepo(url, name)), cases.map(([, , repo]) => repo));
+});
+
+const SSH_CONFIG = 'Host work play\n  HostName github.com\nHost other\n  HostName git.example.com\nHost port\n  HostName ssh.github.com\n  Port 443\n';
+
+/** A home with one repository per remote (none for ''), each with a branch of its own, and an ssh of its own on the PATH. */
+function remotes(urls: string[], config = SSH_CONFIG) {
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'twb-git-')));
+  const env = { PATH: process.env.PATH, HOME: home };
+  const git = (dir: string, ...args: string[]) => execFileSync('git', ['-C', dir, ...args], { env, stdio: 'pipe' });
+  const dirs = urls.map((url, i) => {
+    const dir = join(home, `r${i}`);
+    mkdirSync(dir);
+    git(dir, 'init', '-q', '-b', `b${i}`);
+    if (url) git(dir, 'config', 'remote.origin.url', url);
+    return dir;
+  });
+  const ssh = fakeSsh(home, config);
+  return { home, dirs, ssh, git, path: `${ssh.bin}:${process.env.PATH}` };
+}
+
+/** A machine that runs its scripts with that shell and PATH, and stops them at their limit as TmuxExec does. */
+const machine = (home: string, path: string, shell: string[] = ['/bin/sh']) => ({
+  shell: (script: string, timeoutMs = 10_000) =>
+    new Promise<string>((resolve, reject) =>
+      execFile(shell[0]!, [...shell.slice(1), '-c', script], { env: { PATH: path, HOME: home }, timeout: timeoutMs }, (err, out) => (err ? reject(err) : resolve(out))),
+    ),
+});
+
+/** A scanner over those folders, one pane in each, and the panes once `ready` holds or time runs out. */
+function scanning(exec: ReturnType<typeof machine>, dirs: string[]) {
+  const scanner = new GitScanner(exec, () => {});
+  let state: PaneState = 'busy';
+  const read = async (ready: (panes: PaneInfo[]) => boolean): Promise<PaneInfo[]> => {
+    for (const end = Date.now() + 12_000; ; await sleep(20)) {
+      const shown = tree(...dirs.map((path, i) => ({ ...pane(`%${i}`, state), path })));
+      scanner.apply(shown);
+      const panes = shown[0]!.windows[0]!.panes;
+      if (ready(panes) || Date.now() > end) return panes;
+    }
+  };
+  /** The panes change state, so the next read scans again. */
+  const change = () => (state = state === 'busy' ? 'done' : 'busy');
+  return { read, change };
+}
+
+const branches = (panes: PaneInfo[]) => panes.map((p) => p.git?.branch);
+const projects = (panes: PaneInfo[]) => panes.map((p) => p.repo);
+
+// The shells a machine's /bin/sh may be, those this one has.
+const SHELLS = [['/bin/sh'], ['dash'], ['bash', '--posix'], ['zsh', '--emulate', 'sh']].filter(
+  ([name]) => name!.startsWith('/') || (process.env.PATH ?? '').split(':').some((dir) => existsSync(join(dir, name!))),
+);
+
+test('the hub asks ssh once for each name of an SSH configuration, never for a known site nor https', async () => {
+  const urls = [
+    'git@work:Acme/Shop.git',
+    'ssh://git@work:22/acme/shop',
+    'git+ssh://play/acme/shop',
+    'git@port:acme/shop',
+    'git@other:acme/shop',
+    'git@github.com:acme/shop',
+    'ssh://git@gitlab.com/acme/shop',
+    'git@bitbucket.org:acme/shop',
+    'ssh://git@ssh.github.com:443/acme/shop',
+    'git@ALTSSH.gitlab.com:acme/shop',
+    'ssh://git@altssh.bitbucket.org/acme/shop',
+    'https://work/acme/shop',
+    'git://work/acme/shop',
+  ];
+  const expected = [
+    'github.com/Acme/Shop',
+    'github.com/acme/shop',
+    'github.com/acme/shop',
+    'github.com/acme/shop',
+    'other/acme/shop',
+    'github.com/acme/shop',
+    'gitlab.com/acme/shop',
+    'bitbucket.org/acme/shop',
+    'github.com/acme/shop',
+    'gitlab.com/acme/shop',
+    'bitbucket.org/acme/shop',
+    'work/acme/shop',
+    'work/acme/shop',
+  ];
+  for (const shell of SHELLS) {
+    const { home, dirs, ssh, path } = remotes(urls);
+    try {
+      const exec = machine(home, path, shell);
+      const panes = await scanning(exec, dirs).read((all) => all.every((p) => p.repo));
+      assert.deepEqual(projects(panes), expected, shell.join(' '));
+      assert.deepEqual(ssh.calls().sort(), ['-G -- other', '-G -- play', '-G -- port', '-G -- work'], shell.join(' '));
+      // The read of one folder says the same.
+      assert.equal(await folderRepo(exec, { folder: '~/r0' }), 'github.com/Acme/Shop', shell.join(' '));
+      assert.equal(await folderRepo(exec, { folder: '~/r4' }), 'other/acme/shop', shell.join(' '));
+      assert.equal(ssh.calls().length, 4, 'what the scan learnt serves the read of one folder');
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  }
+});
+
+test('a host that could be read as an option or as shell syntax is never given to ssh', async () => {
+  const { home, dirs, ssh, path } = remotes(['git@-oProxyCommand=x:acme/shop', '-F/dev/null:acme/shop', 'ssh://-v/acme/shop', 'git@a;b:acme/shop', '$(id):acme/shop', "git@a'b:acme/shop", '/srv/git/a:b']);
+  try {
+    const exec = machine(home, path);
+    for (let i = 0; i < dirs.length; i++) await folderRepo(exec, { folder: `~/r${i}` });
+    assert.deepEqual(ssh.calls(), []);
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('with no ssh, or one that fails, the name stays as written', async () => {
+  const { home, ssh, path } = remotes(['git@work:acme/shop']);
+  try {
+    // A PATH with git alone.
+    const only = join(home, 'only');
+    mkdirSync(only);
+    symlinkSync(execFileSync('/bin/sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim(), join(only, 'git'));
+    assert.equal(await folderRepo(machine(home, only), { folder: '~/r0' }), 'work/acme/shop');
+    writeFileSync(join(ssh.bin, 'ssh'), '#!/bin/sh\necho broken >&2\nexit 255\n');
+    assert.equal(await folderRepo(machine(home, path), { folder: '~/r0' }), 'work/acme/shop');
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('a name whose SSH configuration takes too long stays as written and costs the scan nothing else, then and afterwards', async () => {
+  const { home, dirs, ssh, git, path } = remotes(['git@github.com:acme/shop', 'git@work:acme/shop', 'git@slow:acme/api', ''], '');
+  const stuck = stuckSsh(home, 'slow');
+  writeFileSync(join(home, 'ssh_config'), SSH_CONFIG + stuck.config);
+  try {
+    const scanner = scanning(machine(home, path), dirs);
+    const started = Date.now();
+    const first = await scanner.read((all) => all[0]!.git !== undefined);
+    assert.deepEqual(branches(first), ['b0', 'b1', 'b2', 'b3']);
+    assert.deepEqual(projects(first), ['github.com/acme/shop', 'github.com/acme/shop', 'slow/acme/api', undefined]);
+    assert.ok(Date.now() - started < 8000, 'the scan does not wait for the slow command to end');
+    assert.deepEqual(ssh.calls().sort(), ['-G -- slow', '-G -- work']);
+
+    git(dirs[3]!, 'symbolic-ref', 'HEAD', 'refs/heads/next');
+    scanner.change();
+    const again = Date.now();
+    const second = await scanner.read((all) => all[3]!.git?.branch === 'next');
+    assert.deepEqual([branches(second), projects(second)], [['b0', 'b1', 'b2', 'next'], projects(first)]);
+    assert.ok(Date.now() - again < 2000, 'the next scan does not wait for that name');
+    assert.deepEqual(ssh.calls().sort(), ['-G -- slow', '-G -- work']);
+  } finally {
+    stuck.stop();
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+// A HostName with a token ssh does not know makes `ssh -G` fail for that host alone.
+const BROKEN_SSH = `${SSH_CONFIG}Host broken\n  HostName %z\n`;
+
+test('each name is asked once, also when ssh failed for it and when two reads want it at the same time', async () => {
+  const { home, dirs, ssh, git, path } = remotes(['git@work:acme/shop', 'git@broken:acme/shop', 'git@work:acme/api'], BROKEN_SSH);
+  try {
+    const exec = machine(home, path);
+    assert.deepEqual(await Promise.all([folderRepo(exec, { folder: '~/r0' }), folderRepo(exec, { folder: '~/r2' })]), ['github.com/acme/shop', 'github.com/acme/api']);
+    assert.deepEqual(ssh.calls(), ['-G -- work']);
+
+    const scanner = scanning(exec, dirs);
+    const first = await scanner.read((all) => all.every((p) => p.repo));
+    assert.deepEqual(projects(first), ['github.com/acme/shop', 'broken/acme/shop', 'github.com/acme/api']);
+    git(dirs[0]!, 'symbolic-ref', 'HEAD', 'refs/heads/next');
+    scanner.change();
+    const second = await scanner.read((all) => all[0]!.git?.branch === 'next');
+    assert.deepEqual([branches(second)[0], projects(second)], ['next', projects(first)]);
+    assert.equal(await folderRepo(exec, { folder: '~/r1' }), 'broken/acme/shop');
+    assert.deepEqual(ssh.calls(), ['-G -- work', '-G -- broken']);
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('a name is asked again once its answer is an hour old', async (t) => {
+  const { home, ssh, path } = remotes(['git@work:acme/shop']);
+  let now = Date.parse('2026-12-06T10:00:00Z');
+  t.mock.method(Date, 'now', () => now);
+  try {
+    const exec = machine(home, path);
+    const read = () => folderRepo(exec, { folder: '~/r0' });
+    assert.equal(await read(), 'github.com/acme/shop');
+    now += 59 * 60_000;
+    writeFileSync(join(home, 'ssh_config'), 'Host work\n  HostName gitlab.com\n');
+    assert.equal(await read(), 'github.com/acme/shop');
+    now += 2 * 60_000;
+    assert.equal(await read(), 'gitlab.com/acme/shop');
+    assert.deepEqual(ssh.calls(), ['-G -- work', '-G -- work']);
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('the scan and the read of one folder name the repository of its origin remote, a worktree and a detached one included', async () => {
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'twb-git-')));
+  try {
+    const env = { PATH: process.env.PATH, HOME: home };
+    const make = (name: string, remote?: string) => {
+      const dir = join(home, name);
+      mkdirSync(dir);
+      const git = (...args: string[]) => execFileSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { env, stdio: 'pipe' });
+      git('init', '-q', '-b', 'main');
+      git('commit', '-q', '--allow-empty', '-m', 'x');
+      if (remote) git('remote', 'add', 'origin', remote);
+      return { dir, git };
+    };
+    const shop = make('shop', 'https://user:secret@github.com/acme/shop.git');
+    const api = make("it's api", 'git@github.com:acme/api.git');
+    const lone = make('lone');
+    const detached = join(home, 'det');
+    shop.git('worktree', 'add', '-q', '--detach', detached);
+    const read = parseGit(await sh(gitScript([shop.dir, api.dir, lone.dir, detached], { changes: false }), home));
+    assert.deepEqual([...read.remotes], [[shop.dir, 'https://user:secret@github.com/acme/shop.git'], [api.dir, 'git@github.com:acme/api.git'], [detached, 'https://user:secret@github.com/acme/shop.git']]);
+    const panes = await scanning(machine(home, process.env.PATH!), [shop.dir, api.dir, lone.dir, detached]).read((all) => all[0]!.git !== undefined);
+    assert.deepEqual(projects(panes), ['github.com/acme/shop', 'github.com/acme/api', undefined, 'github.com/acme/shop']);
+
+    const exec = { shell: (script: string) => sh(script, home) };
+    assert.equal(await folderRepo(exec, { folder: '~/shop' }), 'github.com/acme/shop');
+    assert.equal(await folderRepo(exec, { folder: '~', sub: "it's api" }), 'github.com/acme/api');
+    assert.equal(await folderRepo(exec, { folder: '~/lone' }), undefined);
+    assert.equal(await folderRepo(exec, { folder: '~/gone' }), undefined);
+    assert.equal(await folderRepo(exec, { temp: true }), undefined);
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('the panes take the repository of their folder, and lose it when it has none any more', async () => {
+  const { scanner, finish, changes } = heldScanner();
+  let state: PaneState = 'busy';
+  const panes = () => tree(pane('%1', state));
+  scanner.apply(panes());
+  await finish('H\t/home/u\nG\t/srv/a\t/srv/a\t/srv/a/.git\tmain\nR\t/srv/a\tgit@github.com:acme/shop.git\n');
+  const shown = panes();
+  scanner.apply(shown);
+  assert.equal(shown[0].windows[0].panes[0].repo, 'github.com/acme/shop');
+
+  // The remote alone changes: the tree goes out again.
+  state = 'done';
+  scanner.apply(panes());
+  await finish('H\t/home/u\nG\t/srv/a\t/srv/a\t/srv/a/.git\tmain\n');
+  assert.equal(changes(), 2);
+  scanner.apply(shown);
+  assert.equal(shown[0].windows[0].panes[0].repo, undefined);
 });

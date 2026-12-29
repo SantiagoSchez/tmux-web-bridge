@@ -70,13 +70,13 @@ A fixture that is poorer than production lets a screen or a function pass every 
 
 ## Tests in real browsers
 
-`web/browser-tests/` tests with Playwright the page the hub serves to other programs, in Chromium, Firefox and Safari's engine (WebKit). It is the level for what depends on the browser between two origins: the focus, the keys, the messages, transparency, what the content policy refuses.
+`web/browser-tests/` tests with Playwright, in Chromium, Firefox and Safari's engine (WebKit), the page the hub serves to other programs and the panel's own screens. It is the level for what depends on the browser: between two origins, the focus, the keys, the messages, transparency, what the content policy refuses; in the panel, what a screen draws from the hub's state and what a gesture sends back.
 
 - They need no hub, tmux or agent: `servers.ts` serves the built page on one origin and the example client, with a server that answers for the hub, on another. The build runs first, so they never see an old page.
 - Assert what the client's page and its server receive and what the user sees, never a signal or a module of the page.
 - They run by hand before the merge, not on a release. A machine without the system libraries of Firefox or WebKit leaves that browser out and says so: `pnpm --filter web exec playwright install --with-deps` brings them.
 - A test left out of one browser says why beside its `skip`.
-- The panel is not tested here: a screen of its own is checked by hand, as the [web standards](web-standards.md#testing) say.
+- A test of the panel starts from `panel.ts`: `Panel.open()` serves the built panel and plays the hub, with the machines, the cards and the order the test gives, and `sent` and `posted` hold what the panel asked of it. A rule that needs no browser stays in `shared/`, with its unit test.
 
 ## Deliberate pins
 

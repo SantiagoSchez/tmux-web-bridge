@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { groupActivity } from '../../shared/activity-groups.js';
+import { groupActivity, workedFor } from '../../shared/activity-groups.js';
 import type { ActivityEvent } from '../../shared/types.js';
 
 /** The panel's words for an event, as far as these tests tell two apart. */
@@ -52,7 +52,7 @@ test('skips and errors join by automation: two names, or one name with two sourc
 });
 
 test('launches, account events, messages and worktree deletions never join', () => {
-  for (const kind of ['launch', 'account', 'message', 'worktree'] as const) {
+  for (const kind of ['launch', 'agentLaunch', 'account', 'message', 'worktree'] as const) {
     const rows = group([event(kind, 2, { source: 'panel' }), event(kind, 1, { source: 'panel' })]);
     assert.deepEqual(rows.map((g) => g.count), [1, 1], kind);
   }
@@ -81,4 +81,12 @@ test('a group keeps the id of its oldest event when a newer equal one joins', ()
   assert.equal(after.count, 3);
   assert.equal(after.events.at(-1)?.id, first.events.at(-1)?.id);
   assert.equal(after.to, 9 * 60_000);
+});
+
+test('how long a pane worked before finishing is told by its last finish, unless something was launched there since', () => {
+  const done = event('done', 5, { worked: 60_000 });
+  assert.equal(workedFor([event('attention', 9), done], 'mac', '%1'), 60_000);
+  assert.equal(workedFor([event('done', 9, { pane: '%2', worked: 1 }), done], 'mac', '%1'), 60_000);
+  assert.equal(workedFor([done], 'linux', '%1'), undefined);
+  for (const kind of ['launch', 'agentLaunch'] as const) assert.equal(workedFor([event(kind, 9), done], 'mac', '%1'), undefined, kind);
 });

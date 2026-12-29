@@ -2,7 +2,7 @@ import type { SpaceRef } from '../../shared/space-order';
 import type { AccountOp, ActionOp, ClientMessage, GeminiOp, ServerMessage, ViewInfo } from '../../shared/types';
 import { recheck, signedOut } from './auth';
 import { closeResolvedNotices } from './notices';
-import { accountsInfo, activity, agentMessages, agentRules, applyHostOrder, clientId, connections, copilotInfo, dictationInfo, geminiInfo, hosts, hubAhead, hubSettings, machinesInfo, machineStats, scheduled, scratchpads, sheet, spaceOrder, tasks, toast, usageSamples, vapidKey, wsStatus } from './state';
+import { accountsInfo, activity, agentLaunches, agentMessages, agentRules, agentTeams, applyHostOrder, clientId, connections, copilotInfo, dictationInfo, geminiInfo, hosts, hubAhead, hubSettings, machinesInfo, machineStats, scheduled, scratchpads, sheet, spaceOrder, tasks, toast, usageSamples, vapidKey, wsStatus } from './state';
 import { updateInfo } from './updates';
 import { closeChangeTabs } from './windowTabs';
 
@@ -149,6 +149,9 @@ class HubSocket {
         vapidKey.value = msg.vapidPublicKey;
         // The snapshot that follows brings every machine's reading again: none kept from before a reconnection.
         machineStats.value = {};
+        // A hub that sends none has none.
+        agentLaunches.value = [];
+        agentTeams.value = [];
         break;
       case 'tree':
         hosts.value = msg.hosts;
@@ -216,6 +219,12 @@ class HubSocket {
         break;
       case 'agentMessages':
         agentMessages.value = msg.list;
+        break;
+      case 'agentLaunches':
+        agentLaunches.value = msg.list;
+        break;
+      case 'agentTeams':
+        agentTeams.value = msg.teams;
         break;
       case 'agentRules':
         agentRules.value = msg.rules;

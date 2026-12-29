@@ -8,7 +8,7 @@ Defines how the owner changes the order of the spaces, windows and machines in t
 
 ### Requirement: A window is moved by dragging it within its space
 
-The owner SHALL be able to drag a window up or down among the windows of its space and drop it in a new place. Dropping it SHALL change the windows' tmux indices so they follow the new order, using the same set of indices the space had. The window SHALL keep its identity: a window open in the panel SHALL stay open.
+The owner SHALL be able to drag a window up or down among the windows of its space and drop it in a new place. Dropping it SHALL change the windows' tmux indices so they follow the new order, using the same set of indices the space had. The window SHALL keep its identity: a window open in the panel SHALL stay open. A row dropped above another SHALL go right before it, also with windows between them that the card does not show. A row that hangs from an orchestrator SHALL NOT be dragged.
 
 #### Scenario: Moving a window down
 
@@ -27,6 +27,18 @@ The owner SHALL be able to drag a window up or down among the windows of its spa
 - **GIVEN** a window being dragged
 - **WHEN** the owner moves it over another space's windows
 - **THEN** no drop place shows there, and dropping it leaves every space's windows as they were
+
+#### Scenario: A row that hangs from an orchestrator
+
+- **GIVEN** «tests», under the agent that opened it
+- **WHEN** the owner drags its row
+- **THEN** nothing is lifted and no order changes
+
+#### Scenario: A window that hangs between two others
+
+- **GIVEN** a space with the windows «1 plan», «2 tests», «3 logs» and «4 docs», «tests» hanging from «plan»
+- **WHEN** the owner drags «docs» between «plan» and «logs»
+- **THEN** its card shows «plan», «docs» and «logs» in that order, with «tests» under «plan»
 
 ### Requirement: Moving a window changes nothing else in tmux
 
@@ -96,7 +108,7 @@ A machine SHALL be dragged by its row of the «Máquinas» block, with a mouse a
 
 ### Requirement: The menus move spaces and windows
 
-The «⋯» menu of a space and that of a window SHALL offer «Subir», «Bajar» and «Poner arriba del todo», which move it one place up, one place down, or to the first place of the whole list of spaces, whatever their machine, or of the windows of its space. Each entry SHALL be disabled where it would not move anything. The menu of a space shown as a single row SHALL move the space.
+The «⋯» menu of a space and that of a window SHALL offer «Subir», «Bajar» and «Poner arriba del todo», which move it one place up, one place down, or to the first place of the whole list of spaces, whatever their machine, or of the windows of its space. Each entry SHALL be disabled where it would not move anything. The menu of a space shown as a single row SHALL move the space. Places the list does not show SHALL NOT count. A row that hangs from an orchestrator SHALL offer «Separar» instead.
 
 #### Scenario: Moving a window up from its menu
 
@@ -115,6 +127,12 @@ The «⋯» menu of a space and that of a window SHALL offer «Subir», «Bajar�
 - **GIVEN** the list «1 shop» on «linux-box» and «2 my-app» on «mac»
 - **WHEN** the owner opens the menu of «my-app» and chooses «Subir»
 - **THEN** the list shows «1 my-app», «2 shop»
+
+#### Scenario: Moving up past a space without a card
+
+- **GIVEN** the list «1 plan», «2 shop» and «3 docs», «shop» without a card because its only window hangs from «plan»
+- **WHEN** the owner opens the menu of «docs» and chooses «Subir»
+- **THEN** «docs» shows above «plan», as number 1
 
 ### Requirement: A machine keeps the order of its spaces
 
@@ -178,7 +196,7 @@ When what the panel sends no longer matches what is open (the space moved, or th
 
 ### Requirement: A space is dragged to any place of the list
 
-The owner SHALL be able to drag a space up or down the whole list and drop it anywhere, also among the spaces of another machine. Every device SHALL show the new order and numbers. The space SHALL stay on its machine, and the move SHALL NOT change anything in any machine's tmux. A space shown as a single row (one window) SHALL be dragged by that row; any other space by its header.
+The owner SHALL be able to drag a space up or down the whole list and drop it anywhere, also among the spaces of another machine. Every device SHALL show the new order and numbers. The space SHALL stay on its machine, and the move SHALL NOT change anything in any machine's tmux. A space shown as a single row (one window) SHALL be dragged by that row; any other space by its header. The rows that hang in it SHALL move with it on the screen, and their own spaces SHALL keep their order.
 
 #### Scenario: Moving a space up
 
@@ -204,9 +222,15 @@ The owner SHALL be able to drag a space up or down the whole list and drop it an
 - **WHEN** the owner drops it back in its own place
 - **THEN** nothing changes and nothing is sent to the hub
 
+#### Scenario: Moving an orchestrator's space
+
+- **GIVEN** the list «1 plan», «2 shop» and «3 docs», the only window of «shop» hanging from «plan»
+- **WHEN** the owner drags «plan» below «docs»
+- **THEN** the list shows «2 docs» and «3 plan», with «1» under «plan»
+
 ### Requirement: The hub keeps one order of every machine's spaces
 
-The hub SHALL keep the order of the spaces of every machine as one list, across its restarts, and give it to every device. A space that opens SHALL go last, unless a place waits for its name. A space that closes SHALL leave the order, except a machine's only one, whose place waits as after a tmux restart. A space renamed, from the panel or in tmux, SHALL keep its place. When the order cannot be written, the hub SHALL keep running with it and write it at the next change.
+The hub SHALL keep the order of the spaces of every machine as one list, across its restarts, and give it to every device. A space that opens SHALL go last, unless a place waits for its name or an agent opened it. A space that closes SHALL leave the order, except a machine's only one, whose place waits as after a tmux restart. A space renamed, from the panel or in tmux, SHALL keep its place. When the order cannot be written, the hub SHALL keep running with it and write it at the next change.
 
 #### Scenario: A new space goes last
 
@@ -325,3 +349,25 @@ While a row is dragged, the list that holds it (the spaces' or the machines') SH
 - **GIVEN** more spaces than fit, and a space being dragged
 - **WHEN** the owner releases it over the «Máquinas» block
 - **THEN** the space stays where it was, whatever spaces the list holds further down
+
+### Requirement: A space opened for an agent goes next to that agent's
+
+A space that twb opens for an agent's message or launch SHALL go right below the space that agent is in when it opens and the spaces already opened for it there, on any machine, unless a place waits for its name. It SHALL be placed only when it opens: the owner's later moves SHALL stay.
+
+#### Scenario: A space opened for an agent
+
+- **GIVEN** the list «1 plan» on «linux-box», «2 docs» on «linux-box», and an agent of «plan» that launches others
+- **WHEN** twb opens for it the space «shop» on «mac» and then «api» on «linux-box»
+- **THEN** the list shows «1 plan», «2 shop», «3 api», «4 docs»
+
+#### Scenario: The owner moves it
+
+- **GIVEN** the list «1 plan», «2 shop», «3 docs», where twb opened «shop» for an agent of «plan»
+- **WHEN** the owner moves «shop» to the end and the hub restarts
+- **THEN** the list shows «1 plan», «2 docs», «3 shop»
+
+#### Scenario: The agent's space is renamed while the owner decides
+
+- **GIVEN** the list «1 plan», «2 docs», and a launch of an agent of «plan» that waits for the owner
+- **WHEN** the owner renames «plan» to «shop-plan» and accepts, and twb opens the space «shop»
+- **THEN** the list shows «1 shop-plan», «2 shop», «3 docs»

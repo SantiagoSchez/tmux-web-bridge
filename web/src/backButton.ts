@@ -2,6 +2,7 @@ import { effect } from '@preact/signals';
 import { finePointer, isDesktop } from './prefs';
 import { closePreviewLayer, previewLayers, leaveTab, shownTab, shownTabSteps } from './windowTabs';
 import { dialog, dialogStep, drawerOpen, openDropdown, paletteOpen, scratchpadsOpen, settingsTab, sheet, taskDetail, taskLayer } from './state';
+import { boardFilter } from './taskBoard';
 
 // The phone's back button closes what is open on top (a drop-down's sheet, a dialog, a menu, a
 // sheet, a section of the settings, the search, a drawer) instead of leaving the page. Each
@@ -25,7 +26,8 @@ import { dialog, dialogStep, drawerOpen, openDropdown, paletteOpen, scratchpadsO
  * preview or a graph's details one more over the tab, dialog or sheet that holds it, a dialog's step
  * (`dialogStep`) one per step over its dialog, and the «Agentes» board's explorer one per step
  * (its boards and repositories, a board's or repository's items, an item whole, an item's form);
- * what else opens over the board is one, and the detail of a task under it is one more.
+ * what else opens over the board is one, the detail of a task under it is one more and, on the phone,
+ * the board's filter under that.
  * A drop-down counts one more on a touch screen, where it is a sheet; with a mouse each opening
  * of its list would leave an entry behind for nothing.
  */
@@ -36,7 +38,8 @@ function layers(): number {
   const steps = dialog.value ? (dialogStep.value?.depth ?? 0) : 0;
   const t = taskLayer.value;
   const board = !t ? 0 : t.kind !== 'explorer' ? 1 : 1 + Number(!!t.place) + Number(!!t.viewing) + Number(!!t.picked);
-  return Number(listOpen()) + Number(!!dialog.value) + steps + Number(!!sheet.value) + Number(settingsSection) + Number(paletteOpen.value) + Number(drawerOpen.value) + Number(scratchpadsOpen.value) + tab + previews + board + Number(!!taskDetail.value);
+  const filtered = !!boardFilter.value && !isDesktop.value;
+  return Number(filtered) + Number(listOpen()) + Number(!!dialog.value) + steps + Number(!!sheet.value) + Number(settingsSection) + Number(paletteOpen.value) + Number(drawerOpen.value) + Number(scratchpadsOpen.value) + tab + previews + board + Number(!!taskDetail.value);
 }
 
 /** Whether a drop-down is open as a layer: only without a fine pointer, where it is a sheet. */
@@ -74,7 +77,7 @@ function topOwner(): unknown {
   if (dialog.value) return dialog.value;
   if (paletteOpen.value) return null;
   if (sheet.value) return sheet.value;
-  if (taskLayer.value || taskDetail.value || scratchpadsOpen.value || drawerOpen.value) return null;
+  if (taskLayer.value || taskDetail.value || boardFilter.value || scratchpadsOpen.value || drawerOpen.value) return null;
   const shown = shownTab();
   return shown ? `${shown.key}#${shown.tab.id}` : null;
 }
@@ -105,6 +108,8 @@ function closeTop(): void {
   else if (sheet.value) sheet.value = null;
   else if (taskLayer.value) closeTaskStep();
   else if (taskDetail.value) taskDetail.value = null;
+  // Under the detail of a task; the board clears it as it goes, so it is only counted while the board shows.
+  else if (boardFilter.value && !isDesktop.value) boardFilter.value = null;
   else if (scratchpadsOpen.value) scratchpadsOpen.value = false;
   else if (drawerOpen.value) drawerOpen.value = false;
   else {

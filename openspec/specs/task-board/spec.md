@@ -89,7 +89,7 @@ On a phone the board SHALL show one column at a time, with a tab for each column
 
 ### Requirement: The phone's back button closes what is open over the board
 
-On a phone, the back button SHALL close what is open over the board one step at a time before it leaves the board: the explorer's task form back to its list, a board's cards or a repository's issues back to the boards and repositories, the explorer, the form of an Inbox task, «Nueva tarea», «Límites de la cola» and the detail of a task. What the owner typed in a form SHALL be lost only when that form is closed.
+On a phone, the back button SHALL close what is open over the board one step at a time before it leaves the board: the explorer's task form back to its list, a board's cards or a repository's issues back to the boards and repositories, the explorer, the form of an Inbox task, «Nueva tarea», «Límites de la cola», the detail of a task and, last, the filter of a family or a project. What the owner typed in a form SHALL be lost only when that form is closed.
 
 #### Scenario: Back from the explorer's form
 
@@ -109,9 +109,15 @@ On a phone, the back button SHALL close what is open over the board one step at 
 - **WHEN** the owner presses the phone's back button twice
 - **THEN** the first press shows the detail again, and the second the board
 
+#### Scenario: A project filter
+
+- **GIVEN** the board of a phone filtered to a project, with the detail of a task open
+- **WHEN** the owner goes back twice
+- **THEN** the first closes the detail and the second shows every card again, still on the board
+
 ### Requirement: A task holds its origin, target and launch options
 
-A task SHALL hold its origin (a card, an issue, an email, its owner or an open session), its machine, its target (a folder of «Nuevo espacio», whose space is opened or reused at launch, or a temporary folder), its prompt, its new worktree with its name and base branch when it has one, whether it skips permissions, and its agent. The prompt, the worktree name and the base SHALL follow the rules of a launch on that origin. It SHALL keep when it was added and, once launched, its window.
+A task SHALL hold its origin (a card, an issue, an email, its owner, an agent or an open session), its machine, its target (a folder of «Nuevo espacio», whose space is opened or reused at launch, or a temporary folder), its prompt, its new worktree with its name and base branch when it has one, whether it skips permissions, and its agent. The prompt, the worktree name and the base SHALL follow the rules of a launch on that origin. It SHALL keep when it was added and, once launched, its window.
 
 #### Scenario: A task from an issue
 
@@ -136,6 +142,12 @@ A task SHALL hold its origin (a card, an issue, an email, its owner or an open s
 - **GIVEN** an email «Factura de diciembre» sent by the mail client with the temporary folder as its target, to the queue
 - **WHEN** the owner opens the board
 - **THEN** the task's detail shows «Factura de diciembre», «Correo · <cuenta>», «linux-box» and «Carpeta temporal» where a folder's name goes
+
+#### Scenario: A task another agent launched
+
+- **GIVEN** the agent in the window «plan» launched «Pagos» on «linux-box», folder «shop», and the launch was accepted
+- **WHEN** the owner opens the task's detail
+- **THEN** it shows «Pagos», that «plan» launched it, «linux-box», «shop» and its prompt
 
 ### Requirement: A task is added to run now or to the queue
 
@@ -937,7 +949,7 @@ The board SHALL NOT let a card be moved to a column that its agent's state does 
 
 ### Requirement: Every card has a menu with its other actions
 
-Every card and every detail SHALL have a «⋯» button that opens a menu with the actions they do not show: «Ver ventana» and «Marcar como hecha» for a task in Doing, «Editar» and «Quitar» for one in the queue, and «Ver ventana», «Reabrir» and «Quitar» for one in «Hechas», each only when it can be done. The button SHALL be at least 44 px on a touch screen, say which task it is for to a screen reader, and open no detail.
+Every card and every detail SHALL have a «⋯» button that opens a menu with the actions they do not show: «Ver ventana» and «Marcar como hecha» for a task in Doing, «Editar» and «Quitar» for one in the queue, and «Ver ventana», «Reabrir» and «Quitar» for one in «Hechas», and «Separar» for one that another agent opened, each only when it can be done. The button SHALL be at least 44 px on a touch screen, say which task it is for to a screen reader, and open no detail.
 
 #### Scenario: A task under way
 
@@ -956,6 +968,12 @@ Every card and every detail SHALL have a «⋯» button that opens a menu with t
 - **GIVEN** a task the hub is launching
 - **WHEN** the owner looks at its card
 - **THEN** it has no «⋯» button, since nothing can be done to it yet
+
+#### Scenario: A task that another agent opened
+
+- **GIVEN** the card of an agent that works and that another agent opened
+- **WHEN** the owner presses its «⋯» button
+- **THEN** the menu offers «Separar» too
 
 ### Requirement: The last card that moved goes on top
 
@@ -1077,3 +1095,38 @@ Only the card of a task that waits because of a finished turn the owner has not 
 - **GIVEN** a card with «Marcar como leída» whose agent has just started another turn
 - **WHEN** the owner presses the button before the card changes
 - **THEN** nothing changes in the agent's window and the card goes to «Trabajando»
+
+### Requirement: The board shows one project when asked
+
+When the cards of the board belong to two or more repositories, its header SHALL offer a choice of project, which leaves only the cards whose folder belongs to that repository, on any machine and in any clone or worktree. The counts of the columns and the jump to who waits SHALL then cover only them. A folder without an `origin` remote SHALL belong to no project. Choosing a project SHALL replace a family filter, and the other way round, and SHALL belong to that device.
+
+#### Scenario: The same repository on two machines
+
+- **GIVEN** agents in «acme/shop» on `linux-box` and in a worktree of it on `mac`, and another in «acme/api»
+- **WHEN** the owner chooses «acme/shop»
+- **THEN** the board shows the first two, each in its column, and a button to see all again
+
+#### Scenario: Two spellings of one repository
+
+- **GIVEN** a clone on `linux-box` whose remote is `git@github.com:Acme/Shop.git`, and one on `mac` whose remote is `git@work:acme/shop`, where `work` is a name of `github.com` in that machine's SSH configuration
+- **WHEN** the owner chooses that project
+- **THEN** the board shows the cards of both, and the header offers it once
+
+#### Scenario: An SSH configuration that takes too long
+
+- **GIVEN** a machine with a folder whose remote is `git@slow:acme/api`, where reading the SSH configuration for `slow` takes longer than the hub waits, and others of «acme/shop»
+- **WHEN** the hub reads the folders of that machine
+- **THEN** every folder shows its branch, those of «acme/shop» belong to their project, and the first one goes by the name written in its remote
+- **AND** the next readings do not wait for that name again
+
+#### Scenario: A queued task
+
+- **GIVEN** a task in «En cola» for a folder of «acme/shop»
+- **WHEN** the owner chooses «acme/shop»
+- **THEN** its card is among the ones shown
+
+#### Scenario: Only one repository
+
+- **GIVEN** every card of the board belongs to «acme/shop» or to no repository
+- **WHEN** the owner looks at the header
+- **THEN** it offers no choice of project

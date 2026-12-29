@@ -7,7 +7,7 @@ What the panel's side list shows of the spaces of every machine: one list whatev
 
 ### Requirement: The side list shows every machine's spaces together
 
-The side list SHALL show the spaces of every machine as one list under the title «Espacios», in the order of `list-order`, with no heading or grouping by machine. A space with several windows SHALL still fold and unfold on its own.
+The side list SHALL show the spaces of every machine as one list under the title «Espacios», in the order of `list-order`, with no heading or grouping by machine. An agent that another one opened SHALL show under that agent's row, as «The agents an orchestrator opened hang from its row» says, and not in its own space. A space with several windows SHALL still fold and unfold on its own.
 
 #### Scenario: Spaces of two machines
 
@@ -17,7 +17,7 @@ The side list SHALL show the spaces of every machine as one list under the title
 
 ### Requirement: A badge names the machine of each space
 
-When the panel has more than one machine, each space SHALL show its machine's name in a badge at the top right corner of its row: the only row of a one-window space, or the header of any other. The rows of a space's windows SHALL NOT carry it. The badge SHALL take no width from the lines under the name and, on a touch screen, SHALL sit above the row's buttons. A name too long for it SHALL be cut with «…» and show whole on hover. With a single machine there SHALL be no badge.
+When the panel has more than one machine, each space SHALL show its machine's name in a badge at the top right corner of its row: the only row of a one-window space, or the header of any other. A space's window rows SHALL NOT carry it, unless they hang from an orchestrator. The badge SHALL take no width from the lines under the name and, on a touch screen, SHALL sit above the row's buttons. A longer name SHALL be cut with «…» and show whole on hover. With a single machine there SHALL be none.
 
 #### Scenario: A space with one window
 
@@ -57,7 +57,7 @@ When the panel has more than one machine, each space SHALL show its machine's na
 
 ### Requirement: The spaces are numbered down the whole list
 
-The side list SHALL number the spaces 1…n from top to bottom across every machine. The spaces of a machine the panel does not see SHALL keep their numbers, so the others are not renumbered while it is away. The number SHALL NOT change the one the machine's own tmux gives the space.
+The side list SHALL number the spaces 1…n from top to bottom across every machine. The spaces of a machine the panel does not see SHALL keep their numbers, so the others are not renumbered while it is away. A space whose windows all hang from orchestrators SHALL keep its number, which its rows show. The number SHALL NOT change the one the machine's own tmux gives the space.
 
 #### Scenario: Numbers across machines
 
@@ -221,7 +221,7 @@ The spaces, with the notices of machines out of reach above them, SHALL scroll a
 
 ### Requirement: A pending card takes one line in a short window
 
-In a window up to 400 px high, the card of a pane SHALL take the one line it takes in the compact list, whatever the view of the list, so that it shows whole in the room «Pendientes» has there. The state of its OpenSpec changes, when it has any, SHALL go under that line, where a scroll may be needed to reach it. A message between agents SHALL keep its lines.
+In a window up to 400 px high, the card of a pane SHALL take the one line it takes in the compact list, whatever the view of the list, so that it shows whole in the room «Pendientes» has there. The state of its OpenSpec changes, when it has any, SHALL go under that line, where a scroll may be needed to reach it. A message between agents and the launch of an agent SHALL keep their lines.
 
 #### Scenario: A phone on its side
 
@@ -237,7 +237,7 @@ In a window up to 400 px high, the card of a pane SHALL take the one line it tak
 
 ### Requirement: The pending cards fold
 
-Pressing the title of «Pendientes» SHALL fold its cards, leaving only the title, and pressing it again SHALL unfold them. At the right of the title, folded or not, SHALL be the number of cards: the panes that wait and the messages between agents to answer. The fold SHALL be kept on each device, starting unfolded, also while nothing is pending. A new card SHALL NOT unfold it.
+Pressing the title of «Pendientes» SHALL fold its cards, leaving only the title, and pressing it again SHALL unfold them. At the right of the title, folded or not, SHALL be the number of cards: the panes that wait, and the messages between agents and the launches of agents to decide. The fold SHALL be kept on each device, starting unfolded, also while nothing is pending. A new card SHALL NOT unfold it.
 
 #### Scenario: Folding the pending cards
 
@@ -263,9 +263,16 @@ Pressing the title of «Pendientes» SHALL fold its cards, leaving only the titl
 - **WHEN** the reader reaches its title
 - **THEN** it reads a collapsed button with «Pendientes» and 3
 
+#### Scenario: A launch while folded
+
+- **GIVEN** «Pendientes» folded with 3 cards
+- **WHEN** an agent asks to launch another
+- **THEN** it stays folded and says 4
+
 ### Requirement: The spaces fold
 
-Pressing «Espacios» SHALL fold the spaces of the list, and pressing it again SHALL unfold them. At its right, folded or not, SHALL be the number of spaces of the list. Folded, the buttons of its head, the notices of machines out of reach and the text of an empty list SHALL stay, and the «Máquinas» block SHALL stay at the bottom. The fold SHALL be kept on each device, starting unfolded, and SHALL NOT change which spaces are folded one by one.
+Pressing «Espacios» SHALL fold the spaces of the list, and pressing it again SHALL unfold them. At its right, folded or not, SHALL be the number of spaces of the list, those without a card of their own included. Folded, the buttons of its head, the notices of machines out of reach and the text of an empty list SHALL stay, and the «Máquinas» block SHALL stay at the bottom. The fold SHALL be kept on each device, starting unfolded, and SHALL NOT change which spaces are folded one by one.
+
 #### Scenario: Folding the spaces
 
 - **GIVEN** twelve spaces of two machines
@@ -295,3 +302,138 @@ Pressing «Espacios» SHALL fold the spaces of the list, and pressing it again S
 - **GIVEN** «Espacios» folded on the phone
 - **WHEN** the owner loads the panel again on the phone, and opens it on the computer
 - **THEN** it is folded on the phone and unfolded on the computer
+
+### Requirement: The agents an orchestrator opened hang from its row
+
+Under the row of a window whose agent opened others, the side list SHALL show a row for each of their windows, on any machine, indented and joined by lines, those of an agent that opened others under it. They SHALL follow the order of the list. A window whose orchestrator's window is not in the list SHALL hang from the nearest agent above that is, or show in its own space when there is none.
+
+#### Scenario: Agents on two machines
+
+- **GIVEN** «plan» in space 1 of «linux-box», which opened «tests» in space 4 of «mac» and «docs» in space 6 of «linux-box»
+- **WHEN** the owner looks at the side list
+- **THEN** «tests» and «docs» show right under «plan», in that order, joined to it by lines
+- **AND** neither shows anywhere else in the list
+
+#### Scenario: An agent opened by one of its agents
+
+- **GIVEN** «plan», which opened «api», which opened «api tests»
+- **WHEN** the owner looks at the side list
+- **THEN** «api tests» shows under «api», one level further in
+
+#### Scenario: The orchestrator's window closes
+
+- **GIVEN** «plan», which opened «tests», alone in space 4
+- **WHEN** the window of «plan» closes
+- **THEN** «tests» shows as space 4 in its own place of the list
+
+#### Scenario: The agent in the middle closes
+
+- **GIVEN** «plan», which opened «api», which opened «api tests»
+- **WHEN** the window of «api» closes and its card is still on the board
+- **THEN** «api tests» hangs from «plan»
+
+#### Scenario: Separating an agent
+
+- **GIVEN** «tests» under «plan»
+- **WHEN** the owner chooses «Separar» in the «⋯» menu of its row
+- **THEN** «tests» shows in its own space, and its card has no orchestrator
+
+### Requirement: A row that hangs says where it runs
+
+A row that hangs from an orchestrator SHALL show its whole number, its machine's badge when the panel has more than one machine and, in the detailed list, the name of its space, unless it already heads the row, before its branch or folder. It SHALL open its window, show its states and offer its actions as any other row does. When its space has no card of its own, its «⋯» menu SHALL also hold the entries of the space's menu, but for those that move it.
+
+#### Scenario: An agent on another machine
+
+- **GIVEN** «plan» on «linux-box», and «tests», which it opened in the space «shop» of «mac», number 4, with two windows
+- **WHEN** the side list shows it detailed
+- **THEN** the row of «tests» reads its number «4.2», the badge «mac», and «shop» before its branch
+
+#### Scenario: Closing the space of an agent that hangs
+
+- **GIVEN** «tests», the only window of its space, under «plan»
+- **WHEN** the owner opens its «⋯» menu
+- **THEN** it offers to rename and to close its space
+
+### Requirement: A space keeps only the windows that do not hang
+
+The card of a space SHALL show its windows that hang from no other, and end with one line per orchestrator of another space whose team holds some of its other windows, saying how many and the number and window of that orchestrator, the one at the top of the team. A space with no window left for its card SHALL have none. Its place in the list's order SHALL NOT change, and its card SHALL come back there when one of its windows stops hanging.
+
+#### Scenario: A space with some windows in a team
+
+- **GIVEN** the space «shop», number 4, with the windows «logs», «tests» and «docs», the last two opened by «plan», in space 2 with number «2.3»
+- **WHEN** the owner looks at the side list
+- **THEN** the card of «shop» shows «logs» and the line «2 más con 2.3 plan»
+
+#### Scenario: Two orchestrators in one space
+
+- **GIVEN** «shop» with «logs», «tests» and «docs», and space 2 with the orchestrators «plan» («2.1»), which opened «tests», and «audit» («2.2»), which opened «docs»
+- **WHEN** the owner looks at the card of «shop»
+- **THEN** it ends with two lines, «1 más con 2.1 plan» and «1 más con 2.2 audit»
+
+#### Scenario: Agents in the orchestrator's own space
+
+- **GIVEN** the space «shop», with «plan» and two agents it opened in that same space
+- **WHEN** the owner looks at its card
+- **THEN** the two hang from «plan», and no line counts them
+
+#### Scenario: Every window of a space in a team
+
+- **GIVEN** the list «1 plan», «2 shop» and «3 docs», the only window of «shop» opened by «plan»
+- **WHEN** the owner looks at the side list
+- **THEN** it shows the cards «1 plan», with «2» under it, and «3 docs», and the title «Espacios» says 3
+
+#### Scenario: A new window in that space
+
+- **GIVEN** the space «shop», with no card because its only window hangs from «plan»
+- **WHEN** the owner opens a second window in it
+- **THEN** the card of «shop» shows in its place with the new window
+
+### Requirement: A line folds an orchestrator's team
+
+Under the row of an orchestrator that hangs from none, a line SHALL say how many of the agents below, at any level, are in each state: waiting for the owner, finished, working, at rest. An orchestrator that hangs SHALL have no line of its own. Pressing it SHALL fold the rows; the line SHALL then say how many agents there are, with the mascot of each agent and state shown. A new agent SHALL NOT unfold them. The fold SHALL be kept on each device, starting unfolded.
+
+#### Scenario: The states of a team
+
+- **GIVEN** «plan» with three agents: one asks a question, one has finished and one works
+- **WHEN** the owner looks at its line
+- **THEN** it reads «1 te espera, 1 ha terminado, 1 trabajando»
+
+#### Scenario: Folding a team
+
+- **GIVEN** that same team
+- **WHEN** the owner presses the line
+- **THEN** its rows hide and the line says «3 agentes», with a mascot that asks among those at its right
+
+#### Scenario: Loading the panel again
+
+- **GIVEN** a team folded on the phone
+- **WHEN** the owner loads the panel again on the phone, and opens it on the computer
+- **THEN** it is folded on the phone and unfolded on the computer
+
+#### Scenario: The space of the orchestrator is folded
+
+- **GIVEN** «plan», in a space with several windows, and one of its agents in another space asks a question
+- **WHEN** the owner folds the space of «plan»
+- **THEN** its team hides with it, and the header shows a mascot that asks
+
+### Requirement: A window shows its whole number
+
+The row of a window SHALL show the number of its space and its own joined by a point, as «2.3», in the card of its space and under an orchestrator. A one-window space shown as a single row SHALL show only the number of its space.
+
+#### Scenario: The windows of a space
+
+- **GIVEN** the space number 2, with the windows 1, 2 and 3 of tmux
+- **WHEN** the side list shows it unfolded
+- **THEN** its rows read «2.1», «2.2» and «2.3»
+
+#### Scenario: A space with one window
+
+- **GIVEN** the space number 8, with one window, shown as a single row
+- **WHEN** the side list shows it
+- **THEN** its row reads «8»
+
+#### Scenario: The space moves
+
+- **GIVEN** the space number 2, with the window «2.1»
+- **WHEN** the owner moves that space to the third place
+- **THEN** its row reads «3.1»

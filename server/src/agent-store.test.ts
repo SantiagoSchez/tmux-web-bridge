@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import type { AgentMessage, AgentRef } from '../../shared/types.js';
-import { AgentMessageStore, AgentRuleStore } from './agent-store.js';
+import type { AgentLaunch, AgentMessage, AgentRef, AgentTeam } from '../../shared/types.js';
+import { AgentLaunchStore, AgentMessageStore, AgentRuleStore, AgentTeamStore } from './agent-store.js';
 
 const DAY = 86_400_000;
 
@@ -116,4 +116,143 @@ test('a rule is saved once per pair of spaces, in either order, and revoked by i
     assert.equal(changes, 2);
     assert.deepEqual(new AgentRuleStore(dir).list, []);
   });
+});
+
+const TEAM: AgentTeam = { id: 'a1b2c3', host: 'dev-box', serverPid: 100, window: '@1', names: { hostName: 'Dev box', space: 'shop', windowName: 'plan' }, createdAt: 500 };
+const TIE = { child: { host: 'mac', serverPid: 200, window: '@4' }, parent: { host: 'dev-box', serverPid: 100, window: '@1' }, createdAt: 1000 };
+const RESTARTED = { host: 'dev-box', task: 'f00ba7', serverPid: 100, space: 'shop', windowName: 'plan' };
+
+test('the pending ties and the cards of a restart are kept beside the teams in agent-teams.json', () => {
+  withDir((dir) => {
+    const path = join(dir, 'agent-teams.json');
+    writeFileSync(path, JSON.stringify({ teams: [TEAM] }));
+    const store = new AgentTeamStore(dir);
+    store.setTies([TIE]);
+    store.setRestarted([RESTARTED]);
+
+    const again = new AgentTeamStore(dir);
+    assert.deepEqual([again.teams, again.ties, again.restarted], [[TEAM], [TIE], [RESTARTED]]);
+    assert.equal(statSync(path).mode & 0o777, 0o600);
+
+    again.setTies([]);
+    again.setRestarted([]);
+    const last = new AgentTeamStore(dir);
+    assert.deepEqual([last.teams, last.ties, last.restarted], [[TEAM], [], []]);
+  });
+});
+
+test('a missing agent-teams.json starts empty, and so does a damaged one', () => {
+  withDir((dir) => {
+    const empty = (s: AgentTeamStore) => assert.deepEqual([s.teams, s.ties, s.restarted], [[], [], []]);
+    empty(new AgentTeamStore(dir));
+    const path = join(dir, 'agent-teams.json');
+    for (const bad of ['{ half', 'null', '{"teams":1,"ties":"x","restarted":{}}', '{"teams":[null,{"id":1}],"ties":[{"child":{}}],"restarted":[7]}']) {
+      writeFileSync(path, bad);
+      empty(new AgentTeamStore(dir));
+    }
+    new AgentTeamStore(dir).setTies([TIE]);
+    assert.deepEqual(new AgentTeamStore(dir).ties, [TIE]);
+  });
+});
+
+const launch = (over: Partial<AgentLaunch> = {}): Omit<AgentLaunch, 'id'> => ({ at: 1000, from: ref('dev-box', 'shop', '%3'), host: 'mac', hostName: 'Mac', folder: 'api', target: { folder: '~/api' }, title: 'Tests', prompt: 'Pasa los tests', agent: 'claude', status: 'pending', ...over });
+
+test('a launch takes its id from the counter of the messages, also after a restart of the hub', () => {
+  withDir((dir) => {
+    const messages = new AgentMessageStore(dir, () => 1000);
+    let changes = 0;
+    messages.on('change', () => changes++);
+    const launches = new AgentLaunchStore(dir, messages, () => 1000);
+    const first = messages.add(draft());
+    const second = launches.add(launch());
+    assert.equal(second.id, first.id + 1);
+    assert.equal(changes, 1, 'taking an id is no change to the messages');
+
+    // The launch took the last id before the restart: no message gets it again.
+    const messagesAgain = new AgentMessageStore(dir, () => 1000);
+    assert.equal(messagesAgain.add(draft()).id, second.id + 1);
+  });
+});
+
+test('launches are saved on every change and come back after a restart', () => {
+  withDir((dir) => {
+    const messages = new AgentMessageStore(dir, () => 1000);
+    const store = new AgentLaunchStore(dir, messages, () => 1000);
+    const seen: number[] = [];
+    store.on('change', (list: AgentLaunch[]) => seen.push(list.length));
+    const a = store.add(launch());
+    const b = store.add(launch({ title: 'Docs' }));
+    store.update({ ...a, status: 'accepted', by: 'owner', decidedAt: 1001, task: 'f00ba7' });
+    assert.deepEqual(seen, [1, 2, 2]);
+    assert.equal(store.get(a.id)?.task, 'f00ba7');
+
+    const again = new AgentLaunchStore(dir, messages, () => 1000);
+    assert.deepEqual(again.list, store.list);
+    assert.deepEqual(again.get(b.id), b);
+    assert.equal(statSync(join(dir, 'agent-launches.json')).mode & 0o777, 0o600);
+  });
+});
+
+test('a launch leaves 7 days after it ended, and one whose task is still on the board stays', () => {
+  withDir((dir) => {
+    let now = 0;
+    const messages = new AgentMessageStore(dir, () => now);
+    const store = new AgentLaunchStore(dir, messages, () => now);
+    const rejected = store.add(launch({ at: 0, status: 'rejected', endedAt: 0 }));
+    const running = store.add(launch({ at: 0, status: 'launched', task: 'f00ba7' }));
+    now = 7 * DAY;
+    store.add(launch({ at: now }));
+    assert.equal(store.get(rejected.id), undefined);
+    assert.ok(store.get(running.id));
+    assert.equal(new AgentLaunchStore(dir, messages, () => now).get(rejected.id), undefined);
+  });
+});
+
+test('a missing or damaged agent-launches.json starts empty', () => {
+  withDir((dir) => {
+    const messages = new AgentMessageStore(dir);
+    assert.deepEqual(new AgentLaunchStore(dir, messages).list, []);
+    for (const bad of ['{ half', 'null', '{"launches":1}', '{"launches":[null,{"id":1},{"id":"2","status":"pending"},{"id":3,"status":"pending","from":{}}]}']) {
+      writeFileSync(join(dir, 'agent-launches.json'), bad);
+      assert.deepEqual(new AgentLaunchStore(dir, messages).list, [], bad);
+    }
+  });
+});
+
+test('a team permission is one per window, kept until revoked, and leaves the ties as they are', () => {
+  withDir((dir) => {
+    const store = new AgentTeamStore(dir, () => 700);
+    const seen: number[] = [];
+    store.on('change', (list: AgentTeam[]) => seen.push(list.length));
+    store.setTies([TIE]);
+    const { id: _, createdAt: __, ...window } = TEAM;
+
+    const team = store.grant(window);
+    assert.deepEqual(team, { ...window, id: team.id, createdAt: 700 });
+    assert.equal(store.grant({ ...window, task: 'f00ba7' }).id, team.id);
+    store.follow(team.id, 'f00ba7');
+    store.follow(team.id, 'f00ba7');
+    assert.deepEqual(seen, [1, 1], 'the grant and the card it now has');
+    assert.deepEqual(new AgentTeamStore(dir).teams, [{ ...team, task: 'f00ba7' }]);
+    // The same window id on another run of tmux, or on another machine, is another window.
+    assert.notEqual(store.grant({ ...window, serverPid: 101 }).id, team.id);
+    assert.notEqual(store.grant({ ...window, host: 'mac' }).id, team.id);
+
+    assert.equal(store.revoke('nope'), false);
+    assert.equal(store.revoke(team.id), true);
+    assert.equal(new AgentTeamStore(dir).teams.length, 2);
+    assert.deepEqual(new AgentTeamStore(dir).ties, [TIE]);
+  });
+});
+
+test("a launch's notice a stop of the hub cut short is never typed again", () => {
+  const dir = mkdtempSync(join(tmpdir(), 'twb-launches-'));
+  try {
+    const messages = new AgentMessageStore(dir);
+    const launches = new AgentLaunchStore(dir, messages);
+    const { id } = launches.add({ at: 1, from: { host: 'linux-box', hostName: 'Linux box', space: 'shop', window: '@1', windowName: 'plan', pane: '%3', serverPid: 100 }, host: 'mac', hostName: 'Mac', folder: 'shop', target: { folder: '~/shop' }, title: 'Pagos', prompt: 'x', agent: 'claude', status: 'rejected', endedAt: Date.now(), notice: 'delivering' });
+    assert.equal(new AgentLaunchStore(dir, messages).get(id)!.notice, 'delivered');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

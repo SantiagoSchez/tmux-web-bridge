@@ -5,201 +5,22 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { mock, test } from 'node:test';
 import { claude } from '../../shared/agent-claude.js';
-import { deliveredText, noticeText } from '../../shared/agent-messages.js';
+import { deliveredText, launchNoticeText, noticeText } from '../../shared/agent-messages.js';
+import { listSpaces, type SpaceRef } from '../../shared/space-order.js';
 import { PaneLocks } from './answers.js';
-import type { ActivityEvent, HostInfo, PaneState, PushPayload, SavedFolder } from '../../shared/types.js';
+import type { ActivityEvent, AgentLaunch, AgentRef, BoardTask, HostInfo, PaneState, PushPayload, SavedFolder, TaskSettings } from '../../shared/types.js';
+import { agyBox, AGY_ATTACHED_BOX, AGY_EMPTY_BOX, box, CUT_BOX, EMPTY_BOX, FakeMachine, folder, PERMISSION, RULE, starts, type Call, type FakePane, type Spaces } from './fixtures/agent-machine.js';
 import { capture } from './fixtures/screen.js';
 import { AgentError, AgentMessenger } from './agent-messenger.js';
-import { AgentMessageStore, AgentRuleStore } from './agent-store.js';
+import { AgentLaunchStore, AgentMessageStore, AgentRuleStore, AgentTeamStore, type WindowRef } from './agent-store.js';
+import { AgentTeams } from './agent-teams.js';
 import type { HostMonitor } from './host.js';
 import type { NoticeAbout } from './push.js';
 import { environmentScript } from './tmux-env.js';
 
-// The fake machines record every tmux argument array the messenger runs (a deliberate pin of the
-// command lines) and answer capture-pane with each pane's screen, which the keys, the paste and the
-// Enter change as an agent's input box would. They open windows and sessions as tmux would, and
-// read their folders with real scripts against a HOME of their own. The keys themselves are tried
-// on a real tmux in paste.test.ts, and the windows twb opens in agent-window.test.ts.
-
 const DAY = 86_400_000;
-const RULE = '─'.repeat(40);
-const EMPTY_BOX = ['● Listo.', RULE, '❯ \x1b[2mTry "fix lint errors"\x1b[0m', RULE, '  ? for shortcuts'].join('\n');
-const box = (...rows: string[]) => ['● Listo.', RULE, ...rows, RULE, '  ? for shortcuts'].join('\n');
 const TYPED_BOX = box('❯ estoy escribiendo');
 const DRAFT_BOX = box('❯ línea uno', '  línea dos', '  línea tres');
-const CUT_BOX = capture('2.1.354-low-pane-cut');
-const PERMISSION = ['● Bash(rm -rf build)', RULE, 'Do you want to proceed?', '❯ 1. Yes', '  2. No'].join('\n');
-// agy's screens, as `capture-pane -p -e -J` wrote them.
-const AGY_EMPTY_BOX = capture('empty', 'agy');
-const AGY_ATTACHED_BOX = capture('attached', 'agy');
-const agyBox = (row: string) => [RULE, row, RULE, '  ? for shortcuts'].join('\n');
-
-interface FakePane {
-  id: string;
-  command?: string;
-  state?: PaneState | null;
-  agentSession?: string;
-  inMode?: boolean;
-  screen?: string;
-  /** No key empties its box. */
-  stuck?: boolean;
-  /** A permission is on the screen: it takes neither keys nor a paste. */
-  asking?: boolean;
-  /** Too low to show the whole of what is pasted. */
-  low?: boolean;
-}
-type Spaces = Record<string, Record<string, FakePane[]>>;
-interface Call {
-  host: string;
-  args: string[];
-  input?: string;
-}
-
-class FakeMachine {
-  status: HostInfo['status'] = 'ok';
-  /** The pid of its tmux server; null while none runs. */
-  serverPid: number | null = 100;
-  kitDir = '/home/u/tmux-web-bridge';
-  refreshes = 0;
-  /** Called with every tmux call, before it answers. */
-  onRun: (args: string[]) => void = () => {};
-  /** The machine's HOME, where its folders are, and the folders added for it. */
-  home = '';
-  folders: SavedFolder[] = [];
-  /** Its scripts never end. */
-  hang = false;
-  /** The next call of this tmux command fails. */
-  failing = '';
-  /** Window ids, kept for as long as the window is there; pane ids of the windows it opens. */
-  private windowIds = new WeakMap<FakePane[], string>();
-  private windows = 0;
-  private panes = 20;
-  /** The tmux buffers loaded and not pasted yet. */
-  private buffers = new Map<string, string>();
-  constructor(
-    readonly id: string,
-    readonly name: string,
-    public spaces: Spaces,
-    readonly calls: Call[],
-  ) {}
-
-  pane(id: string): FakePane {
-    for (const windows of Object.values(this.spaces)) for (const panes of Object.values(windows)) for (const p of panes) if (p.id === id) return p;
-    throw new Error(`no pane ${id}`);
-  }
-
-  private windowId(panes: FakePane[]): string {
-    let id = this.windowIds.get(panes);
-    if (!id) this.windowIds.set(panes, (id = `@${++this.windows}`));
-    return id;
-  }
-
-  /** A new window of a session, with a bare shell. */
-  private open(session: string, windowName: string): { window: string; pane: string } {
-    const pane: FakePane = { id: `%${this.panes++}`, command: 'zsh', state: null };
-    const panes = [pane];
-    this.spaces[session] ??= {};
-    // Two windows of one name cannot be told apart here: no test needs them.
-    assert.equal(this.spaces[session][windowName], undefined, `window ${session}:${windowName} opened twice`);
-    this.spaces[session][windowName] = panes;
-    return { window: this.windowId(panes), pane: pane.id };
-  }
-
-  get snapshot(): HostInfo {
-    const sessions = Object.entries(this.spaces).map(([name, windows], s) => ({
-      id: `$${s}`,
-      name,
-      windows: Object.entries(windows).map(([wname, panes]) => ({
-        id: this.windowId(panes),
-        name: wname,
-        panes: panes.map((p) => ({ id: p.id, command: p.command ?? 'claude', agent: ['claude', 'agy', 'copilot'].includes(p.command ?? 'claude') ? (p.command ?? 'claude') : null, state: p.state === undefined ? 'idle' : p.state, agentSession: p.agentSession, inMode: p.inMode ?? false })),
-      })),
-    }));
-    return { id: this.id, name: this.name, status: this.status, sessions, serverPid: this.serverPid ?? undefined } as unknown as HostInfo;
-  }
-
-  /** What a tmux call does to a pane's box, and what it prints. */
-  private act(args: string[], input?: string): string {
-    const after = (flag: string) => args[args.indexOf(flag) + 1];
-    if (args[0] === this.failing) throw new Error(`tmux ${args[0]} failed`);
-    if (args[0] === 'new-window') {
-      const session = Object.keys(this.spaces)[Number(after('-t').slice(1, -1))];
-      const opened = this.open(session, args.includes('-n') ? after('-n') : 'zsh');
-      return after('-F') === '#{pane_id}' ? opened.pane : `${opened.window} ${opened.pane}`;
-    }
-    if (args[0] === 'new-session') {
-      const { pane } = this.open(after('-s'), args.includes('-n') ? after('-n') : 'zsh');
-      return `$${Object.keys(this.spaces).indexOf(after('-s'))} ${pane}`;
-    }
-    if (args[0] === 'kill-window') {
-      for (const [name, windows] of Object.entries(this.spaces)) {
-        for (const [wname, panes] of Object.entries(windows)) if (panes.some((p) => p.id === after('-t'))) delete windows[wname];
-        if (!Object.keys(windows).length) delete this.spaces[name];
-      }
-      return '';
-    }
-    if (args[0] === 'list-sessions') return Object.keys(this.spaces).map((name, i) => `$${i}\t${name}\n`).join('');
-    if (args[0] === 'display-message') {
-      const window = this.snapshot.sessions.flatMap((x) => x.windows).find((x) => x.panes.some((p) => p.id === after('-t')))!;
-      return `${window.id}\t${this.serverPid}\n`;
-    }
-    if (args[0] === 'load-buffer') this.buffers.set(args[2], input!);
-    if (!['capture-pane', 'paste-buffer', 'send-keys'].includes(args[0])) return '';
-    const p = this.pane(args[args.indexOf('-t') + 1]);
-    const isAgy = p.command === 'agy';
-    const empty = isAgy ? AGY_EMPTY_BOX : EMPTY_BOX;
-    if (args[0] === 'capture-pane') return p.asking ? PERMISSION : (p.screen ?? empty);
-    if (p.asking) return '';
-    if (args[0] === 'paste-buffer') {
-      const text = this.buffers.get(args[args.indexOf('-b') + 1])!.split('\n')[0];
-      p.screen = p.low ? CUT_BOX : isAgy ? agyBox(`> ${text}`) : box(`❯ ${text}`);
-    } else if (args.includes('Enter') || args.includes('Escape') || (args.includes('C-u') && !p.stuck)) {
-      // agy's pending file is not text of the box: only Escape takes it out.
-      p.screen = args.includes('C-u') && p.screen === AGY_ATTACHED_BOX ? AGY_ATTACHED_BOX : empty;
-    }
-    return '';
-  }
-
-  asHost(): HostMonitor {
-    const m = this;
-    return {
-      id: m.id,
-      name: m.name,
-      get snapshot() {
-        return m.snapshot;
-      },
-      findPane: (paneId: string) => {
-        for (const session of m.snapshot.sessions) for (const window of session.windows) for (const pane of window.panes) if (pane.id === paneId) return { session, window, pane };
-        return null;
-      },
-      hostConfig: {},
-      refresh: async () => {
-        m.refreshes++;
-      },
-      exec: {
-        run: async (args: string[], _timeout?: number, input?: string) => {
-          m.onRun(args);
-          m.calls.push({ host: m.id, args, ...(input !== undefined ? { input } : {}) });
-          if (args[0] === 'show-options') return `${m.kitDir}\n`;
-          return m.act(args, input);
-        },
-        runFormat: async (args: string[]) => m.act(args),
-        tmuxCommand: 'false',
-        shell: (script: string) =>
-          // The check of tmux's environment finds a server that lacks nothing: tmux-env.test.ts runs that script.
-          script === environmentScript('false')
-            ? Promise.resolve('tmux-server\trunning\n')
-            : m.failing === 'shell'
-            ? Promise.reject(new Error('timed out'))
-            : m.hang
-            ? new Promise<string>(() => {})
-            : new Promise<string>((resolve, reject) =>
-                execFile('/bin/sh', ['-c', script], { env: { PATH: process.env.PATH, HOME: m.home } }, (err, out) => (err ? reject(err) : resolve(out))),
-              ),
-      },
-    } as unknown as HostMonitor;
-  }
-}
 
 interface World {
   dir: string;
@@ -209,6 +30,12 @@ interface World {
   /** What each push said it depends on. */
   abouts: (NoticeAbout | undefined)[];
   events: ActivityEvent[];
+  /** The windows the messenger tied, child and parent. */
+  ties: [WindowRef, WindowRef][];
+  /** The spaces twb opened for an agent, each with the space it goes next to. */
+  placed: [SpaceRef, SpaceRef][];
+  /** The owner's order of the panel's list of spaces, which numbers them: shop 1, api 2, web 3. */
+  order: SpaceRef[];
   devBox: FakeMachine;
   mac: FakeMachine;
   tokens: Set<string>;
@@ -217,6 +44,12 @@ interface World {
   messenger: AgentMessenger;
   hosts: Map<string, HostMonitor>;
   locks: PaneLocks;
+  /** The board's cards, its settings and the team permissions over them. */
+  tasks: BoardTask[];
+  settings: TaskSettings;
+  teams: AgentTeams;
+  /** The launches the messenger may be asked to reply to. */
+  launches: AgentLaunchStore;
 }
 
 /** A messenger with no rest between pastes, unless one is given (null for the hub's own). */
@@ -227,6 +60,11 @@ function makeMessenger(w: Omit<World, 'messenger'>, tokens: { has(host: string):
     rules: w.rules,
     tokens,
     locks: w.locks,
+    teams: w.teams,
+    launches: w.launches,
+    tie: (child, parent) => w.ties.push([child, parent]),
+    placeSpace: (space, parent) => w.placed.push([space, parent]),
+    listed: () => listSpaces(w.order, [w.devBox.snapshot, w.mac.snapshot]),
     machineFolders: (host) => ({ folders: (host.id === 'mac' ? w.mac : w.devBox).folders, command: 'claude' }),
     push: {
       send: async (p, _only, options) => {
@@ -260,7 +98,13 @@ function world(fn: (w: World) => Promise<void>): () => Promise<void> {
         ['dev-box', devBox.asHost()],
         ['mac', mac.asHost()],
       ]);
-      const base = { dir, now, calls, pushes: [], abouts: [], events: [], devBox, mac, tokens: new Set(['dev-box', 'mac']), messages: new AgentMessageStore(dir, () => now.t), rules: new AgentRuleStore(dir, () => now.t), hosts, locks: new PaneLocks() };
+      const tasks: BoardTask[] = [];
+      const settings: TaskSettings = { limits: { 'dev-box': 5, mac: 5 }, paused: false };
+      const machines = () => [devBox, mac].map((m) => ({ id: m.id, name: m.name, connected: m.status === 'ok', folders: [] }));
+      const teams = new AgentTeams({ store: new AgentTeamStore(dir, () => now.t), tasks: () => tasks, settings: () => settings, machines, serverPid: (id) => [devBox, mac].find((m) => m.id === id && m.status === 'ok')?.serverPid ?? undefined });
+      const messages = new AgentMessageStore(dir, () => now.t);
+      const order = [{ host: 'dev-box', name: 'shop' }, { host: 'mac', name: 'api' }, { host: 'dev-box', name: 'web' }];
+      const base = { dir, now, calls, pushes: [], abouts: [], events: [], ties: [], placed: [], order, devBox, mac, tokens: new Set(['dev-box', 'mac']), messages, rules: new AgentRuleStore(dir, () => now.t), hosts, locks: new PaneLocks(), tasks, settings, teams, launches: new AgentLaunchStore(dir, messages, () => now.t) };
       const messenger = makeMessenger(base);
       try {
         await fn({ ...base, messenger });
@@ -284,15 +128,7 @@ const API_END = { host: 'mac', hostName: 'Mac', space: 'api', windowName: 'serve
 
 /** The sessions and windows the hub opened on a machine: their tmux calls. */
 const opened = (w: World, host: string) => w.calls.filter((c) => c.host === host && ['new-window', 'new-session'].includes(c.args[0])).map((c) => c.args);
-/** A folder of a machine, added for it. */
-function folder(machine: FakeMachine, path: string, extra: { subfolders?: boolean } = {}): void {
-  mkdirSync(join(machine.home, path), { recursive: true });
-  machine.folders.push({ name: path.split('/').pop()!, path: `~/${path}`, ...extra });
-}
-/** The agent of a pane twb opened starts, waiting with its input box empty. */
-function starts(machine: FakeMachine, pane: string, state: PaneState | null = 'idle'): void {
-  Object.assign(machine.pane(pane), { command: 'claude', state });
-}
+
 /** A send from `checkout` of dev-box to a window of mac by its names. */
 const toWindow = (w: World, session: string, window: string, text = 'hola') => w.messenger.send('dev-box', { from: '%3', to: { machine: 'mac', session, window }, text });
 
@@ -317,7 +153,7 @@ test('the list holds the Claude Code panes of the connected machines but the cal
   w.mac.status = 'error';
   const list = w.messenger.list('dev-box', '%3');
   assert.deepEqual(list.agents.map((a) => a.address), ['dev-box:%8']);
-  assert.deepEqual(list.agents[0], { address: 'dev-box:%8', host: 'dev-box', hostName: 'Dev box', space: 'web', windowName: 'front', pane: '%8', agent: 'Claude Code', state: 'idle' });
+  assert.deepEqual(list.agents[0], { address: 'dev-box:%8', host: 'dev-box', hostName: 'Dev box', space: 'web', windowName: 'front', pane: '%8', agent: 'Claude Code', state: 'idle', num: '3.1' });
   w.mac.status = 'ok';
   assert.deepEqual(w.messenger.list('dev-box', '%3').agents.map((a) => a.address), ['dev-box:%8', 'mac:%2', 'mac:%6']);
 }));
@@ -334,11 +170,28 @@ test('the list names each pane\'s agent, Claude Code or Antigravity', world(asyn
 test('the list names each connected machine and its open sessions, those without an agent included', world(async (w) => {
   w.mac.spaces.blog = { sh: [{ id: '%12', command: 'zsh', state: null }] };
   assert.deepEqual(w.messenger.list('dev-box', '%3').machines, [
-    { host: 'dev-box', hostName: 'Dev box', spaces: ['shop', 'web'] },
-    { host: 'mac', hostName: 'Mac', spaces: ['api', 'blog'] },
+    { host: 'dev-box', hostName: 'Dev box', spaces: ['shop', 'web'], spaceNums: [1, 3] },
+    { host: 'mac', hostName: 'Mac', spaces: ['api', 'blog'], spaceNums: [2, 4] },
   ]);
   w.mac.status = 'error';
   assert.deepEqual(w.messenger.list('dev-box', '%3').machines.map((m) => m.host), ['dev-box']);
+}));
+
+test("the list numbers the caller and each agent as the panel's list does, with the window always", world(async (w) => {
+  w.mac.indexes['api:server'] = 3;
+  const list = w.messenger.list('dev-box', '%3');
+  assert.equal(list.you, '1.1');
+  assert.deepEqual(list.agents.map((a) => [a.address, a.num]), [['dev-box:%8', '3.1'], ['mac:%2', '2.3'], ['mac:%6', '2.3']]);
+  w.order.reverse();
+  assert.equal(w.messenger.list('dev-box', '%3').you, '3.1');
+  // Nobody to say it of: no pane, or one that is not there.
+  assert.ok(!('you' in w.messenger.list('dev-box', null)));
+  assert.ok(!('you' in w.messenger.list('dev-box', '%99')));
+}));
+
+test('a space of a machine out of reach keeps its number, and no other takes it', world(async (w) => {
+  w.mac.status = 'error';
+  assert.deepEqual(w.messenger.list('dev-box', '%3').machines, [{ host: 'dev-box', hostName: 'Dev box', spaces: ['shop', 'web'], spaceNums: [1, 3] }]);
 }));
 
 test("a shell that kept the kit's Claude Code session is no agent: not listed, not a receiver, not a sender", world(async (w) => {
@@ -1131,6 +984,58 @@ test('a new session opens from the folder of its name, with the window of the me
   assert.equal(w.events[0].space, 'blog');
 }));
 
+/** The window of a name on a fake machine, as the board knows it. */
+const windowOf = (machine: FakeMachine, name: string): WindowRef => ({ host: machine.id, serverPid: 100, window: machine.snapshot.sessions.flatMap((s) => s.windows).find((x) => x.name === name)!.id });
+
+test("a window opened for a message is tied to the sender's, which a message to an open window is not", world(async (w) => {
+  await accept(w, 'mac:%2');
+  assert.deepEqual(w.ties, []);
+  await toWindow(w, 'api', 'tests');
+  w.messenger.decide(2, 'accept');
+  await w.messenger.idle();
+  assert.deepEqual(w.ties, [[windowOf(w.mac, 'tests'), windowOf(w.devBox, 'checkout')]]);
+  // The delivery into the window it opened ties nothing more.
+  starts(w.mac, '%20');
+  await w.messenger.check();
+  assert.equal(w.messages.get(2)!.status, 'delivered');
+  assert.equal(w.ties.length, 1);
+}));
+
+test("a space opened for a message goes next to the sender's, which a window in an open space does not", world(async (w) => {
+  folder(w.mac, 'shop');
+  await acceptWindow(w, 'shop', 'tests');
+  assert.deepEqual(w.placed, [[{ host: 'mac', name: 'shop' }, { host: 'dev-box', name: 'shop' }]]);
+  await acceptWindow(w, 'api', 'tests');
+  assert.equal(opened(w, 'mac').length, 2);
+  assert.equal(w.placed.length, 1);
+}));
+
+test("a space opened for a message goes next to the one the sender's window is in by then", world(async (w) => {
+  folder(w.mac, 'shop');
+  await toWindow(w, 'shop', 'tests');
+  w.devBox.spaces = { tienda: w.devBox.spaces.shop!, web: w.devBox.spaces.web! };
+  w.messenger.decide(1, 'accept');
+  await w.messenger.idle();
+  assert.deepEqual(w.placed, [[{ host: 'mac', name: 'shop' }, { host: 'dev-box', name: 'tienda' }]]);
+}));
+
+test("with the sender's window closed, a space opened for its message goes next to its space, if it is still that one", world(async (w) => {
+  folder(w.mac, 'shop');
+  folder(w.mac, 'blog');
+  await toWindow(w, 'shop', 'tests');
+  await toWindow(w, 'blog', 'posts');
+  w.devBox.spaces.shop = { logs: [{ id: '%9', command: 'zsh', state: null }] };
+  w.messenger.decide(1, 'accept');
+  await w.messenger.idle();
+  assert.deepEqual(w.placed, [[{ host: 'mac', name: 'shop' }, { host: 'dev-box', name: 'shop' }]]);
+  // Another space has taken that name since the agent asked: the new one goes last, as any.
+  w.devBox.created.shop = w.now.t / 1000 + 60;
+  w.messenger.decide(2, 'accept');
+  await w.messenger.idle();
+  assert.equal(opened(w, 'mac').length, 2);
+  assert.equal(w.placed.length, 1);
+}));
+
 test('a rule that allows both spaces accepts a message to a window that is not open, and twb opens it', world(async (w) => {
   // Saved before messages could open windows: a rule names spaces, and says nothing of windows.
   w.rules.add({ host: 'dev-box', space: 'shop' }, { host: 'mac', space: 'api' });
@@ -1736,4 +1641,311 @@ test('a message never lands in the field of a question of Copilot CLI, where it 
   await accept(w, 'mac:%9');
   assert.deepEqual(typed(w, 'mac'), []);
   assert.equal(w.messages.get(1)!.status, 'accepted');
+}));
+
+// ---------------------------------------------------------------- the team permission
+
+/** The orchestrator of these tests: the agent of `checkout` of dev-box. */
+const shopWindow = (w: World) => w.devBox.snapshot.sessions[0].windows[0].id;
+const shopAgent = (w: World): AgentRef => ({ host: 'dev-box', hostName: 'Dev box', space: 'shop', window: shopWindow(w), windowName: 'checkout', pane: '%3', serverPid: 100 });
+/** A card in Doing of the window of a pane. */
+function cardOf(w: World, id: string, machine: FakeMachine, pane: string, over: Partial<BoardTask> = {}): BoardTask {
+  const session = machine.snapshot.sessions.find((s) => s.windows.some((x) => x.panes.some((p) => p.id === pane)))!;
+  const window = session.windows.find((x) => x.panes.some((p) => p.id === pane))!;
+  const card: BoardTask = {
+    id,
+    origin: { kind: 'session', title: window.name },
+    host: machine.id,
+    target: { folder: '~/x' },
+    prompt: '',
+    skipPermissions: false,
+    agent: 'claude',
+    column: 'doing',
+    addedAt: 1,
+    window: { session: session.id, space: session.name, window: window.id, windowName: window.name, pane, serverPid: machine.serverPid! },
+    warnings: [],
+    ...over,
+  };
+  w.tasks.push(card);
+  return card;
+}
+/** The card of the orchestrator, and of `server` of mac as one it opened. */
+function family(w: World): void {
+  cardOf(w, 'plan', w.devBox, '%3');
+  cardOf(w, 'child', w.mac, '%2', { parent: { task: 'plan', host: 'dev-box', space: 'shop', windowName: 'checkout' } });
+}
+const statuses = (w: World) => w.messages.list.map((m) => [m.status, m.by]);
+
+test('«Permitir a su equipo» accepts the opening, gives the permission and accepts the other openings of its sender, and nothing else', world(async (w) => {
+  folder(w.mac, 'api');
+  folder(w.mac, 'blog');
+  cardOf(w, 'plan', w.devBox, '%3');
+  const first = await toWindow(w, 'api', 'tests');
+  const second = await toWindow(w, 'blog', 'posts');
+  const open = await w.messenger.send('dev-box', { from: '%3', to: 'mac:%6', text: 'hola' });
+  const unadded = await toWindow(w, 'blog', 'x');
+  w.mac.folders.pop();
+  const other = await w.messenger.send('dev-box', { from: '%8', to: { machine: 'mac', session: 'api', window: 'docs' }, text: 'hola' });
+
+  assert.equal(w.messenger.decide(first.id, 'team'), true);
+  await w.messenger.idle();
+  assert.deepEqual(w.teams.list.map((t) => [t.host, t.window, t.task]), [['dev-box', shopWindow(w), 'plan']]);
+  const at = (id: number) => [w.messages.get(id)!.status, w.messages.get(id)!.by];
+  assert.equal(at(first.id)[1], 'owner');
+  assert.notEqual(at(first.id)[0], 'pending');
+  // `blog` is no folder of mac any more: the two openings there still ask.
+  assert.deepEqual([at(second.id), at(unadded.id), at(open.id), at(other.id)], Array(4).fill(['pending', undefined]));
+}));
+
+test('the other openings in added folders are accepted with the permission', world(async (w) => {
+  folder(w.mac, 'api');
+  folder(w.mac, 'blog');
+  const first = await toWindow(w, 'api', 'tests');
+  const second = await toWindow(w, 'blog', 'posts');
+  w.messenger.decide(first.id, 'team');
+  await w.messenger.idle();
+  assert.deepEqual([w.messages.get(second.id)!.status, w.messages.get(second.id)!.by], ['accepted', 'team']);
+  assert.equal(w.pushes.length, 2, 'the two that asked');
+}));
+
+test('«Permitir a su equipo» is for a message that opens a window: on any other it decides nothing', world(async (w) => {
+  const { id } = await w.messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: 'hola' });
+  assert.equal(w.messenger.decide(id, 'team'), false);
+  assert.equal(w.messages.get(id)!.status, 'pending');
+  assert.deepEqual(w.teams.list, []);
+}));
+
+test('under the permission the orchestrator opens windows in added folders and talks with the agents it opened, both ways, with no push', world(async (w) => {
+  folder(w.mac, 'blog');
+  family(w);
+  w.teams.grant(shopAgent(w));
+  const down = await w.messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: 'hola' });
+  const up = await w.messenger.send('mac', { from: '%2', to: 'dev-box:%3', text: 'hecho' });
+  const opening = await toWindow(w, 'blog', 'posts');
+  assert.deepEqual([down, up, opening].map((r) => r.status), ['accepted', 'accepted', 'accepted']);
+  assert.deepEqual(statuses(w).map(([, by]) => by), ['team', 'team', 'team']);
+  assert.deepEqual([down, up, opening].map((r) => r.by), ['team', 'team', 'team']);
+  assert.deepEqual(w.pushes, []);
+  await w.messenger.idle();
+  const delivered = w.events.filter((e) => e.message?.outcome === 'delivered');
+  assert.deepEqual([delivered.length > 0, delivered.every((e) => e.message?.by === 'team')], [true, true], '«Actividad» says who let them through');
+}));
+
+test('under the permission still ask: an agent it did not open, one of them to another, a folder that is not added and another sender', world(async (w) => {
+  folder(w.mac, 'blog');
+  family(w);
+  cardOf(w, 'child2', w.devBox, '%8', { parent: { task: 'plan', host: 'dev-box', space: 'shop', windowName: 'checkout' } });
+  w.teams.grant(shopAgent(w));
+  w.mac.spaces.web = { x: [{ id: '%12' }] };
+  const asked = [
+    await w.messenger.send('dev-box', { from: '%3', to: 'mac:%12', text: 'hola' }),
+    await w.messenger.send('mac', { from: '%2', to: 'dev-box:%8', text: 'hola' }),
+    // `web` is open on mac and no folder of that name was added: its window would open anywhere.
+    await toWindow(w, 'web', 'docs'),
+    await w.messenger.send('mac', { from: '%2', to: { machine: 'mac', session: 'blog', window: 'posts' }, text: 'hola' }),
+  ];
+  assert.deepEqual(asked.map((r) => r.status), ['pending', 'pending', 'pending', 'pending']);
+  assert.equal(w.pushes.length, 4);
+}));
+
+test('a rule of the owner still accepts an opening over the limit, as ever', world(async (w) => {
+  folder(w.mac, 'blog');
+  w.settings.limits.mac = 0;
+  w.settings.paused = true;
+  w.rules.add({ host: 'dev-box', space: 'shop' }, { host: 'mac', space: 'blog' });
+  w.teams.grant(shopAgent(w));
+  await toWindow(w, 'blog', 'posts');
+  await w.messenger.idle();
+  assert.deepEqual(statuses(w), [['accepted', 'rule']]);
+  assert.equal(opened(w, 'mac').length, 1);
+}));
+
+test('an opening under the permission waits while its machine is at the limit, says why, and opens once there is room', world(async (w) => {
+  folder(w.mac, 'blog');
+  w.settings.limits.mac = 1;
+  cardOf(w, 'busy', w.mac, '%2');
+  w.teams.grant(shopAgent(w));
+  const sent = await toWindow(w, 'blog', 'posts');
+  await w.messenger.idle();
+  assert.deepEqual(opened(w, 'mac'), []);
+  assert.equal(w.messages.get(sent.id)!.waiting, 'Mac está al límite (1/1 en curso)');
+  assert.deepEqual([sent.status, sent.waiting], ['accepted', 'Mac is at its limit of tasks (1/1)']);
+  assert.equal(w.messenger.status('dev-box', sent.id).waiting, 'Mac is at its limit of tasks (1/1)');
+
+  w.tasks.length = 0;
+  await w.messenger.check();
+  assert.equal(opened(w, 'mac').length, 1);
+  assert.equal(w.messages.get(sent.id)!.waiting, undefined);
+  assert.equal(w.messenger.status('dev-box', sent.id).waiting, undefined);
+}));
+
+test('two openings under the permission at once do not pass the limit: the second one waits', world(async (w) => {
+  folder(w.mac, 'blog');
+  w.settings.limits.mac = 1;
+  w.teams.grant(shopAgent(w));
+  const one = await toWindow(w, 'blog', 'one');
+  const two = await toWindow(w, 'blog', 'two');
+  await w.messenger.idle();
+  await w.messenger.check();
+  assert.equal(opened(w, 'mac').length, 1);
+  assert.equal(w.messages.get(one.id)!.waiting, undefined);
+  assert.equal(w.messages.get(two.id)!.waiting, 'Mac está al límite (1/1 en curso)');
+}));
+
+test('a paused queue holds an opening under the permission', world(async (w) => {
+  folder(w.mac, 'blog');
+  w.settings.paused = true;
+  w.teams.grant(shopAgent(w));
+  const { id } = await toWindow(w, 'blog', 'posts');
+  await w.messenger.idle();
+  assert.deepEqual(opened(w, 'mac'), []);
+  assert.equal(w.messages.get(id)!.waiting, 'la cola está en pausa');
+}));
+
+test('a waiting opening accepted by the permission is still opened after it is revoked', world(async (w) => {
+  folder(w.mac, 'blog');
+  w.settings.paused = true;
+  const team = w.teams.grant(shopAgent(w))!;
+  await toWindow(w, 'blog', 'posts');
+  await w.messenger.idle();
+  w.teams.revoke(team.id);
+  w.settings.paused = false;
+  await w.messenger.check();
+  assert.equal(opened(w, 'mac').length, 1);
+  assert.equal((await toWindow(w, 'blog', 'more')).status, 'pending');
+}));
+
+test('a folder gone by the time of the opening: the permission opens nothing anywhere else', world(async (w) => {
+  folder(w.mac, 'api');
+  w.settings.paused = true;
+  w.teams.grant(shopAgent(w));
+  const { id } = await toWindow(w, 'api', 'tests');
+  await w.messenger.idle();
+  w.mac.folders.length = 0;
+  w.settings.paused = false;
+  await w.messenger.check();
+  assert.deepEqual(opened(w, 'mac'), []);
+  assert.deepEqual([w.messages.get(id)!.status, w.messages.get(id)!.failure], ['failed', 'not-opened']);
+}));
+
+test('a message the permission let through to an open window opens none when that window closed first', world(async (w) => {
+  family(w);
+  w.teams.grant(shopAgent(w));
+  w.mac.pane('%2').asking = true;
+  w.mac.pane('%2').state = 'question';
+  const { id } = await w.messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: 'hola' });
+  await w.messenger.idle();
+  delete w.mac.spaces.api.server;
+  await w.messenger.check();
+  assert.deepEqual(opened(w, 'mac'), []);
+  assert.deepEqual([w.messages.get(id)!.status, w.messages.get(id)!.failure], ['failed', 'no-agent']);
+}));
+
+test('the list marks the agents the caller opened, and keeps those of a machine that does not answer as unreachable', world(async (w) => {
+  family(w);
+  cardOf(w, 'gone', w.mac, '%6', { column: 'done', doneAt: 2, parent: { task: 'plan', host: 'dev-box', space: 'shop', windowName: 'checkout' } });
+  const flags = () => w.messenger.list('dev-box', '%3').agents.map((a) => [a.address, a.openedByYou, a.unreachable]);
+  assert.deepEqual(flags(), [['dev-box:%8', undefined, undefined], ['mac:%2', true, undefined], ['mac:%6', true, undefined]]);
+  w.mac.status = 'error';
+  assert.deepEqual(flags(), [['dev-box:%8', undefined, undefined], ['mac:%2', true, true]]);
+  assert.deepEqual(w.messenger.list('dev-box', '%3').agents[1], { address: 'mac:%2', host: 'mac', hostName: 'Mac', space: 'api', windowName: 'server', pane: '%2', agent: 'Claude Code', state: null, openedByYou: true, unreachable: true });
+  // Another caller opened none of them.
+  assert.deepEqual(w.messenger.list('dev-box', '%8').agents.map((a) => [a.address, a.openedByYou]), [['dev-box:%3', undefined]]);
+}));
+
+// ---------------------------------------------------------------- replying to a launch
+
+/** A launch of the orchestrator's, launched in `server` of mac. */
+function launchedIn(w: World, over: Partial<AgentLaunch> = {}): number {
+  const window = cardOf(w, 'child', w.mac, '%2', { parent: { task: 'plan', host: 'dev-box', space: 'shop', windowName: 'checkout' } }).window!;
+  return w.launches.add({ at: 1, from: shopAgent(w), host: 'mac', hostName: 'Mac', folder: 'api', target: { folder: '~/api' }, title: 'Tests', prompt: 'x', agent: 'claude', status: 'launched', task: 'child', window, ...over }).id;
+}
+
+test('reply to a launch reaches the launching agent, from the pane it was launched in and under the rules of a message', world(async (w) => {
+  const id = launchedIn(w);
+  const sent = await w.messenger.reply('mac', id, { from: '%2', text: 'hecho' });
+  assert.deepEqual([sent.status, sent.to.address], ['pending', 'dev-box:%3']);
+  assert.equal(w.messages.get(sent.id)!.replyTo, id);
+  cardOf(w, 'plan', w.devBox, '%3');
+  w.teams.grant(shopAgent(w));
+  assert.equal((await w.messenger.reply('mac', id, { from: '%2', text: 'y otra' })).status, 'accepted');
+}));
+
+test('reply to a launch from another pane, or before it is launched, is a 409 and no message', world(async (w) => {
+  const id = launchedIn(w);
+  const reply = (host: string, from: string) => () => w.messenger.reply(host, id, { from, text: 'hecho' });
+  await refuses(reply('mac', '%6'), 409, /Solo el panel/);
+  await refuses(reply('dev-box', '%2'), 409, /Solo el panel/);
+  // The same pane id on another run of tmux is another pane.
+  w.mac.serverPid = 101;
+  await refuses(reply('mac', '%2'), 409, /Solo el panel/);
+  w.mac.serverPid = 100;
+  w.launches.update({ ...w.launches.get(id)!, status: 'pending', window: undefined });
+  await refuses(reply('mac', '%2'), 409, /Solo el panel/);
+  await refuses(() => w.messenger.reply('mac', 99, { from: '%2', text: 'x' }), 404, /No existe el mensaje 99/);
+  assert.deepEqual(w.messages.list, []);
+}));
+
+test("the notice of a launch that ended with nothing opened is typed into the pane that asked for it, once", world(async (w) => {
+  const id = launchedIn(w, { status: 'rejected', task: undefined, window: undefined, endedAt: w.now.t, notice: 'pending' });
+  await w.messenger.check();
+  await w.messenger.check();
+  assert.deepEqual(acts(w, 'dev-box'), SENT);
+  assert.equal(w.calls.find((c) => c.host === 'dev-box' && c.args[0] === 'load-buffer')!.input, launchNoticeText(w.launches.get(id)!));
+  assert.equal(w.launches.get(id)!.notice, 'delivered');
+}));
+
+// ---------------------------------------------------------------- a receiver named by its number
+
+/** The message from `checkout` of dev-box (%3) to a number of the list. */
+const toNumber = (w: World, to: string) => w.messenger.send('dev-box', { from: '%3', to, text: 'hola' });
+/** A window of api with one agent, at the index `index`. */
+function testsWindow(w: World, index = 3): void {
+  w.mac.spaces.api.tests = [{ id: '%9' }];
+  w.mac.indexes['api:tests'] = index;
+}
+
+test('a message by number goes to the window the list has there when it arrives, whatever moves later', world(async (w) => {
+  testsWindow(w);
+  const res = await toNumber(w, '2.3');
+  assert.deepEqual(res.to, { host: 'mac', hostName: 'Mac', space: 'api', windowName: 'tests', address: 'mac:%9', agent: 'Claude Code' });
+  w.order.reverse();
+  w.messenger.decide(res.id, 'accept');
+  await w.messenger.idle();
+  assert.equal(w.messages.get(res.id)!.status, 'delivered');
+  assert.deepEqual(acts(w, 'mac'), SENT);
+  assert.ok(typed(w, 'mac').find((c) => c.args[0] === 'paste-buffer')!.args.includes('%9'));
+}));
+
+test('a space with one window is named by its number alone', world(async (w) => {
+  const res = await toNumber(w, '3');
+  assert.equal(res.to.address, 'dev-box:%8');
+}));
+
+test('a number with no open space or window is refused', world(async (w) => {
+  await refuses(() => toNumber(w, '9'), 404, /No hay ningún espacio abierto con el número 9/);
+  await refuses(() => toNumber(w, '2.7'), 404, /El espacio 2 \(«api», en Mac\) no tiene ninguna ventana 7/);
+  w.mac.status = 'error';
+  await refuses(() => toNumber(w, '2.1'), 404, /No hay ningún espacio abierto con el número 2/);
+  assert.equal(w.messages.list.length, 0);
+}));
+
+test('a number of a space with several windows, or of a window without one agent, is refused and opens nothing', world(async (w) => {
+  testsWindow(w);
+  await refuses(() => toNumber(w, '2'), 409, /tiene varias ventanas: 2\.1 «server», 2\.2 «logs», 2\.3 «tests»/);
+  await refuses(() => toNumber(w, '2.2'), 409, /La ventana 2\.2 \(«logs» de «api», en Mac\) no ejecuta ningún agente/);
+  await refuses(() => toNumber(w, '2.1'), 409, /Hay más de un agente en la ventana 2\.1 \(«server» de «api», en Mac\): mac:%2, mac:%6/);
+  await refuses(() => toNumber(w, '1.1'), 400, /a ti mismo/);
+  assert.equal(w.messages.list.length, 0);
+  assert.equal(w.pushes.length, 0);
+  assert.deepEqual(opened(w, 'mac'), []);
+}));
+
+test('a number reaches the window twb has just opened for a message, whose agent is starting', world(async (w) => {
+  w.mac.folders = [];
+  const first = await toWindow(w, 'api', 'tests');
+  w.messenger.decide(first.id, 'accept');
+  await w.messenger.idle();
+  const res = await toNumber(w, '2.3');
+  assert.equal(res.to.address, w.messenger.status('dev-box', first.id).to.address);
 }));

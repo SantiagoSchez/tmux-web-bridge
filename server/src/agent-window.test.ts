@@ -122,6 +122,17 @@ test('in an open session with no folder of its name the window starts in the fol
   assert.equal(await show(opened.pane, '#{@name_pinned} #{@name_auto}'), '1 ');
 });
 
+test('in an open session whose folder is gone no window opens: the agent starts nowhere else', { skip }, async () => {
+  const work = folder('work');
+  await openedSpace('moved', work);
+  const gone = folder('moved');
+  rmSync(gone, { recursive: true });
+
+  await assert.rejects(open('moved', 'tests', machine([added(gone)])), { message: `La carpeta ${gone} no está en Dev box` });
+
+  assert.equal(await show('=moved:', '#{session_windows}'), '1');
+});
+
 test('in an open session two folders of its name are none', { skip }, async () => {
   const work = folder('work');
   await openedSpace('site', work);

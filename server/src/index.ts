@@ -8,7 +8,8 @@ import fastifyWebsocket from '@fastify/websocket';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import type { WebSocket } from 'ws';
 import { markedAgentOf } from '../../shared/agents.js';
-import { machineLoad } from '../../shared/board.js';
+import { machineLoad, type QueueMachine } from '../../shared/board.js';
+import { listSpaces, type ListedSpace, type SpaceRef } from '../../shared/space-order.js';
 import { UPLOAD_DIR, uploadName } from '../../shared/upload.js';
 import { DEFAULT_COMMAND } from '../../shared/folders.js';
 import { quietReason } from '../../shared/mute.js';
@@ -29,16 +30,20 @@ import { filesContentType, filesSandboxed, pageContentType } from './content-typ
 import { Dictation } from './dictation.js';
 import { openDictation } from './live-dictation.js';
 import { AgentTokenStore } from './agent-tokens.js';
+import { AgentLauncher } from './agent-launcher.js';
 import { AgentError, AgentMessenger } from './agent-messenger.js';
-import { AgentMessageStore, AgentRuleStore } from './agent-store.js';
+import { AgentTeams } from './agent-teams.js';
+import { AgentLaunchStore, AgentMessageStore, AgentRuleStore, AgentTeamStore } from './agent-store.js';
 import { SpaceRenames, spacePaletteChoice } from './mascot-palette-renames.js';
 import { SPACE_LIST_CHANGED, SpaceOrder, spaceMove } from './space-order.js';
 import { hubStatus } from './status.js';
+import { FamilyNotices } from './family-notices.js';
+import { folderRepo } from './git.js';
 import { GitHubService, GitHubSetupError } from './github.js';
 import { TaskLinks } from './task-links.js';
 import { extTargets, launchTask, listBranches, type TaskItem, withMachineAgent } from './tasks.js';
 import { BoardError, EXT_KINDS, TaskBoard } from './board.js';
-import { taskReplyRoutes } from './task-replies.js';
+import { panelOnly, taskReplyRoutes } from './task-replies.js';
 import { TallWindows } from './tall-window.js';
 import { machineAccountPast } from '../../shared/rotation.js';
 import { isCardRef, TrelloNotFoundError, TrelloService, TrelloSetupError } from './trello.js';
@@ -138,7 +143,6 @@ const spaceRenames = new SpaceRenames();
 const push = new PushService(config, () => quietReason(settings.value.mute, settings.value.quietHours, new Date()));
 /** The windows made tall to read a question that does not fit in its pane: one for all who read, and for the previews. */
 const tallWindows = new TallWindows();
-const notifier = new Notifier(config, hosts, push, conns, tallWindows);
 // The GitHub Copilot accounts of the machines' Copilot CLI and their month's usage (copilot-usage.ts).
 const copilotUsage = new CopilotUsageWatch({
   hosts: () => hostOrder.list.map((id) => hosts.get(id)).filter((h): h is HostMonitor => !!h),
@@ -158,10 +162,51 @@ const activity = new ActivityLog(config.dataDir);
 const agentMessages = new AgentMessageStore(config.dataDir);
 /** The messages the panel shows: only those waiting for the owner's decision, not the whole history. */
 const awaitingOwner = () => agentMessages.list.filter((m) => m.status === 'pending');
+const awaitingLaunches = () => agentLaunches.list.filter((l) => l.status === 'pending');
 const agentRules = new AgentRuleStore(config.dataDir);
+/** agent-teams.json: the one store of the file, shared by all that keep something in it. */
+const agentTeams = new AgentTeamStore(config.dataDir);
+/** The orchestrators' team permissions, while they live (agent-teams.ts). */
+const teamPermissions = new AgentTeams({
+  store: agentTeams,
+  // The board is built further down: nothing asks for its cards before it is.
+  tasks: () => board.list,
+  settings: () => settings.value.tasks,
+  machines: queueMachines,
+  serverPid: (id) => {
+    const info = hosts.get(id)?.snapshot;
+    return info?.status === 'ok' ? info.serverPid : undefined;
+  },
+});
+/** The launches the agents asked for (agent-launcher.ts), numbered with the messages. */
+const agentLaunches = new AgentLaunchStore(config.dataDir, agentMessages);
 /** The panes the board, the notification buttons or a message of another agent are typing into. */
 const paneLocks = new PaneLocks();
-const messenger = new AgentMessenger({ hosts, messages: agentMessages, rules: agentRules, tokens: agentTokens, machineFolders, push, activity, locks: paneLocks });
+/** Every machine's spaces, listed and numbered as the panel does. */
+const listedSpaces = (): ListedSpace[] => listSpaces(spaceOrder.list, hostOrder.list.flatMap((id) => hosts.get(id)?.snapshot ?? []));
+const messenger = new AgentMessenger({
+  hosts,
+  listed: listedSpaces,
+  messages: agentMessages,
+  rules: agentRules,
+  tokens: agentTokens,
+  machineFolders,
+  push,
+  activity,
+  locks: paneLocks,
+  teams: teamPermissions,
+  launches: agentLaunches,
+  // The board is built further down: a window is only opened once the hub serves.
+  tie: (child, parent) => board.tie(child, parent),
+  placeSpace: placeSpaceBelow,
+});
+/** The notices of finished turns in a family of agents (family-notices.ts). */
+const familyNotices = new FamilyNotices({ hosts, tasks: () => board.list, messenger });
+const notifier = new Notifier(config, hosts, push, conns, tallWindows, familyNotices);
+/** A space twb opened for an agent goes next to its orchestrator's in the list. */
+function placeSpaceBelow(space: SpaceRef, parent: SpaceRef): void {
+  if (spaceOrder.placeAfter(space, parent)) broadcastSpaceOrder();
+}
 // The automatic account switch (Ajustes › Claude Code): evaluated when an account's usage,
 // a statusline reading or the settings change (see the handlers below).
 const rotation = new AccountRotation({
@@ -453,12 +498,16 @@ function attachHost(saved: SavedHost): HostMonitor {
     if (added || connected) void rotation.evaluate();
     // The board's tasks in Doing follow their windows; a machine that connects or drops, or a new usage reading, may move the queue.
     void board.machineChanged(info.id, info).then(() => {
+      // A tmux server that restarted ends the team permissions of its windows.
+      teamPermissions.sync();
       // Once the board has followed the windows: the links are those of each task's branch.
       void taskLinks.machineChanged(info);
       if (added || statusChanged) void board.check();
     });
   });
   host.on('transition', (t) => {
+    // First: a pane that works again drops the finished turn it had.
+    familyNotices.onTransition(t);
     notifier.onTransition(t);
     activity.onTransition(t);
     messenger.wake();
@@ -500,6 +549,13 @@ agentMessages.on('change', () => {
   settleMessageNotices();
 });
 agentRules.on('change', () => broadcast({ t: 'agentRules', rules: agentRules.list }));
+const settleLaunchNotices = () => push.settle((a) => a.kind === 'launch' && agentLaunches.get(a.id)?.status !== 'pending');
+settleLaunchNotices();
+agentLaunches.on('change', () => {
+  broadcast({ t: 'agentLaunches', list: awaitingLaunches() });
+  settleLaunchNotices();
+});
+agentTeams.on('change', () => broadcast({ t: 'agentTeams', teams: agentTeams.teams }));
 scratchpads.on('change', (pads: Scratchpads) => broadcast({ t: 'scratchpads', pads }));
 accounts.on('change', (info: AccountsInfo) => {
   const check = checkNow();
@@ -647,28 +703,36 @@ scheduled.start();
 
 // ---------------------------------------------------------------- the «Agentes» board
 
+/** Each machine as the queue sees it: whether it answers, its folders and whether its account is past a threshold. */
+function queueMachines(): QueueMachine[] {
+  const info = accounts.info;
+  const readings = [...checkNow().kept.values()].flat();
+  const now = Math.floor(Date.now() / 1000);
+  return hostOrder.list.flatMap((id) => {
+    const host = hosts.get(id);
+    if (!host) return [];
+    const past = machineAccountPast(id, info, readings, settings.value.accountRotation, now);
+    return [
+      {
+        id,
+        name: host.name,
+        connected: host.snapshot.status === 'ok',
+        folders: (settings.value.folders[id] ?? []).map((f) => f.path),
+        accountPast: past ? accountPastReason(host.name, past) : undefined,
+      },
+    ];
+  });
+}
+
 const board = new TaskBoard(config.dataDir, {
   settings: () => settings.value.tasks,
-  // Each machine as the queue sees it: whether it answers, its folders and whether its account is past a threshold.
-  machines: () => {
-    const info = accounts.info;
-    const readings = [...checkNow().kept.values()].flat();
-    const now = Math.floor(Date.now() / 1000);
-    return hostOrder.list.flatMap((id) => {
-      const host = hosts.get(id);
-      if (!host) return [];
-      const past = machineAccountPast(id, info, readings, settings.value.accountRotation, now);
-      return [
-        {
-          id,
-          name: host.name,
-          connected: host.snapshot.status === 'ok',
-          folders: (settings.value.folders[id] ?? []).map((f) => f.path),
-          accountPast: past ? accountPastReason(host.name, past) : undefined,
-        },
-      ];
-    });
+  teams: agentTeams,
+  repoOf: async (id, target) => {
+    const host = hosts.get(id);
+    return host && folderRepo(host.exec, target);
   },
+  machines: queueMachines,
+  agentPrompt: (task) => launcher.agentPrompt(task),
   snapshot: (id) => hosts.get(id)?.snapshot,
   launch: (hostId, req, item) => launchOnHost(hostId, req, item),
   ready: (kind) => {
@@ -703,9 +767,30 @@ board.on('change', (tasks: BoardTask[]) => {
   broadcast({ t: 'tasks', tasks, now: Date.now() });
   // A task added, edited, moved or removed may free a place in the queue.
   void board.check();
+  // A card that reaches Done ends its team permission.
+  teamPermissions.sync();
 });
 board.on('launch', (t: BoardTask, r: ExtLaunchResult) => {
+  // An agent's launch is recorded as such (agent-launcher.ts).
+  if (t.origin.kind === 'agent') return;
   activity.add({ kind: 'launch', source: 'board', host: r.host, hostName: r.hostName, space: r.space, window: r.window, windowName: r.windowName, pane: r.pane, text: t.worktree || undefined });
+});
+const launcher = new AgentLauncher({
+  hosts,
+  launches: agentLaunches,
+  board,
+  teams: teamPermissions,
+  settings: () => settings.value.tasks,
+  machines: queueMachines,
+  stats: (id) => lastStats.get(id),
+  machineFolders,
+  sender: (host, from) => messenger.sender(host, from),
+  tokens: agentTokens,
+  push,
+  activity,
+  wake: () => messenger.wake(),
+  placeSpace: placeSpaceBelow,
+  listed: listedSpaces,
 });
 board.start();
 /** The pull requests, issue and card of each task's branch (task-links.ts). */
@@ -727,7 +812,8 @@ scheduled.on('change', (list: ScheduledMessage[]) => broadcast({ t: 'scheduled',
 // A message that did not launch says so on the phone, as an automation does: nobody is watching at its time.
 scheduled.on('run', (m: ScheduledMessage) => reportScheduledRun({ activity, push }, hosts.get(m.host), m));
 
-app.get('/ws', { websocket: true }, (ws, req) => {
+// The panel's socket decides for the owner what agents ask and their team permissions, so it takes no token.
+app.get('/ws', { websocket: true, ...panelOnly }, (ws, req) => {
   bindSession(req, ws);
   heartbeat.watch(ws);
   const conn = conns.add(identify(req));
@@ -752,6 +838,8 @@ app.get('/ws', { websocket: true }, (ws, req) => {
   send(ws, { t: 'tasks', tasks: board.list, now: Date.now() });
   send(ws, { t: 'agentMessages', list: awaitingOwner() });
   send(ws, { t: 'agentRules', rules: agentRules.list });
+  send(ws, { t: 'agentLaunches', list: awaitingLaunches() });
+  send(ws, { t: 'agentTeams', teams: agentTeams.teams });
   send(ws, { t: 'openNotices', ...push.openNotices() });
 
   ws.on('message', async (raw) => {
@@ -823,7 +911,10 @@ app.get('/ws', { websocket: true }, (ws, req) => {
           break;
         }
         case 'agentDecide':
-          if (isDecision(msg.decision)) messenger.decide(msg.id, msg.decision);
+          if (isDecision(msg.decision)) decideAsked(msg.id, msg.decision);
+          break;
+        case 'agentTeamRevoke':
+          teamPermissions.revoke(msg.id);
           break;
         case 'agentRuleRevoke':
           messenger.revokeRule(msg.id);
@@ -1193,7 +1284,8 @@ app.post('/api/tasks', async (req, reply) => {
  * A new machine, folder, prompt or worktree for an Inbox task. A body without an agent keeps the
  * task's own (it always has one): the machine's agent is not filled in, it would replace it.
  */
-app.patch('/api/tasks/:id', async (req, reply) => {
+// Editing, launching and deleting a card, which an agent does not do with its token: the card may be one it asked for.
+app.patch('/api/tasks/:id', panelOnly, async (req, reply) => {
   try {
     return board.edit((req.params as { id: string }).id, req.body ?? {});
   } catch (err) {
@@ -1202,7 +1294,7 @@ app.patch('/api/tasks/:id', async (req, reply) => {
 });
 
 /** «Ejecutar ya» on an Inbox task, or «Reintentar» on one that failed. */
-app.post('/api/tasks/:id/run', async (req, reply) => {
+app.post('/api/tasks/:id/run', panelOnly, async (req, reply) => {
   try {
     return await board.run((req.params as { id: string }).id);
   } catch (err) {
@@ -1219,7 +1311,16 @@ app.post('/api/tasks/:id/move', async (req, reply) => {
   }
 });
 
-app.delete('/api/tasks/:id', async (req, reply) => {
+/** «Separar»: the owner takes a card out of its family, which no agent does with its token. */
+app.post('/api/tasks/:id/separate', panelOnly, async (req, reply) => {
+  try {
+    return board.separate((req.params as { id: string }).id);
+  } catch (err) {
+    return boardError(reply, err);
+  }
+});
+
+app.delete('/api/tasks/:id', panelOnly, async (req, reply) => {
   try {
     board.remove((req.params as { id: string }).id);
     return { ok: true };
@@ -2063,8 +2164,10 @@ taskReplyRoutes(app, { board, hosts, locks: paneLocks, windows: tallWindows });
 
 // ---------------------------------------------------------------- agent messages
 
-const DECISIONS: readonly AgentDecision[] = ['accept', 'reject', 'always'];
+const DECISIONS: readonly AgentDecision[] = ['accept', 'reject', 'always', 'team'];
 const isDecision = (d: unknown): d is AgentDecision => DECISIONS.includes(d as AgentDecision);
+/** The owner's decision on what waits for them: messages and launches are numbered together. */
+const decideAsked = (id: number, decision: AgentDecision): boolean => (launcher.has(id) ? launcher.decide(id, decision) : messenger.decide(id, decision));
 
 /** Runs a kit request of the machine its agent token named, turning a refusal into its status. */
 function agentRoute<T>(fn: (host: string, req: FastifyRequest) => T) {
@@ -2104,15 +2207,19 @@ function agentRoutes(server: FastifyInstance): void {
       return messenger.reply(host, agentId(req), { from: pickString(body.from), text: pickString(body.text) } as Partial<AgentReplyRequest>);
     }),
   );
-  server.get(`${AGENTS_ROUTE}/messages/:id`, agentRoute((host, req) => messenger.status(host, agentId(req))));
+  server.get(`${AGENTS_ROUTE}/messages/:id`, agentRoute((host, req) => (launcher.has(agentId(req)) ? launcher.status(host, agentId(req)) : messenger.status(host, agentId(req)))));
+  server.post(`${AGENTS_ROUTE}/launches`, agentRoute((host, req) => launcher.launch(host, req.body)));
+  server.get(`${AGENTS_ROUTE}/machines`, agentRoute((_host, req) => launcher.machines(pickString((req.query as { folder?: unknown }).folder))));
 }
 agentRoutes(app);
 
-/** «Aceptar» or «Rechazar» of a message's push (sw.js), under the session like /api/respond. */
-app.post('/api/agent-messages/:id/decide', async (req, reply) => {
+/** «Aceptar» or «Rechazar» of a message's or a launch's push (sw.js), under the session like /api/respond. */
+app.post('/api/agent-messages/:id/decide', panelOnly, async (req, reply) => {
   const decision = ((req.body ?? {}) as Partial<AgentDecideRequest>).decision;
   if (decision !== 'accept' && decision !== 'reject') return reply.code(400).send({ ok: false, error: 'decisión inválida' });
-  if (!messenger.decide(agentId(req), decision)) return reply.code(409).send({ ok: false, error: 'Ese mensaje ya no espera tu decisión' });
+  const id = agentId(req);
+  const what = launcher.has(id) ? 'Ese lanzamiento' : 'Ese mensaje';
+  if (!decideAsked(id, decision)) return reply.code(409).send({ ok: false, error: `${what} ya no espera tu decisión` });
   return { ok: true };
 });
 
@@ -2158,6 +2265,8 @@ geminiAccounts.start();
 geminiUsage.start();
 copilotUsage.start();
 messenger.start();
+launcher.start();
+familyNotices.start();
 // The deletions the last run left under way, told now that «Actividad» and the push are there.
 removals.start();
 await app.listen({ host: config.listen.host, port: config.listen.port });
@@ -2202,6 +2311,7 @@ const shutdown = () => {
   geminiUsage.stop();
   copilotUsage.stop();
   taskLinks.stop();
+  familyNotices.stop();
   // Before the children of a deletion die with the hub.
   removals.stop();
   activity.save();

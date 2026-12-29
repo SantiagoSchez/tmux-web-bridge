@@ -23,4 +23,6 @@ export const taskCalls = {
   done: (t: BoardTask) => void call(`/api/tasks/${t.id}/move`, { to: 'done' }),
   back: (t: BoardTask) => void call(`/api/tasks/${t.id}/move`, { to: 'doing' }),
   remove: (t: BoardTask) => void call(`/api/tasks/${t.id}`, undefined, 'DELETE'),
+  /** «Separar»: the card leaves its family; those it opened stay with it. */
+  separate: (t: BoardTask) => void call(`/api/tasks/${t.id}/separate`, {}),
 };

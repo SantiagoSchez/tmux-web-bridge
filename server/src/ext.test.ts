@@ -222,6 +222,21 @@ test(
 );
 
 test(
+  'a task whose folder is gone opens nothing, although its space is open',
+  withHome(async (home) => {
+    mkdirSync(join(home, 'Proyectos'));
+    const tmux: string[][] = [];
+    const folders: SavedFolder[] = [{ name: 'shop', path: '~/shop' }, { name: 'Proyectos', path: '~/Proyectos', subfolders: true }];
+    const host = fakeHost(home, tmux, [{ id: '$3', name: 'shop' }, { id: '$4', name: 'blog' }]);
+    const launch = (target: { folder: string; sub?: string }) => launchTask(host, { folders, command: 'claude' }, { target, prompt: 'hola', name: 'Tarjeta' });
+    // The words of a launch with no space open, not a window in whatever folder the space is in.
+    await assert.rejects(launch({ folder: '~/shop' }), { message: 'La carpeta ~/shop no está en Mac' });
+    await assert.rejects(launch({ folder: '~/Proyectos', sub: 'blog' }), { message: 'No existe la carpeta ~/Proyectos/blog' });
+    assert.deepEqual(tmux.filter((a) => a[0] !== 'list-sessions'), []);
+  }),
+);
+
+test(
   'an open space with a folder gets a new window in that folder',
   withHome(async (home) => {
     mkdirSync(join(home, 'Proyectos/blog'), { recursive: true });

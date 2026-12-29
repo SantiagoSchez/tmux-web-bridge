@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Prueba de host-kit/tmux-window-title.sh: cuándo le dice al hub que ya estás viendo un
 # panel (viewed), cuándo deja ✅ en un panel terminado y cuándo un fin de turno es una
-# pausa (trabajo en segundo plano) que no avisa, y que la espera del candado de estados acaba
+# pausa (trabajo en segundo plano, o texto en la cola de Claude Code) que no avisa, y que la espera del candado de estados acaba
 # pase lo que pase con su carpeta. Ejecuta el script de verdad contra
 # un tmux propio (socket y TMUX_TMPDIR de una carpeta temporal) y un hub falso en un puerto
 # de loopback que guarda lo que recibe en /api/notify. KEEP=1 conserva la carpeta.
@@ -397,6 +397,173 @@ env TMUX="$TMUX_VALUE" TMUX_PANE="$PANE" "$KIT_SCRIPT" clear </dev/null
 expect "…al cerrarse la sesión, el registro desaparece" \
     "$([ -e "$(pause_file)" ] && echo 'sigue' || echo 'no está')" '^no está$'
 
+# Lo que se escribe mientras Claude Code trabaja espera en su cola y abre otro turno en cuanto
+# este acaba, sin hook que lo diga: el transcript (transcript_path del Stop) anota cada texto
+# encolado y cada uno que sale. Las líneas tienen las claves y el orden de las de Claude Code
+# 2.1.358.
+TRANSCRIPT="$T/transcript.jsonl"
+STOP_QUEUE="{\"last_assistant_message\":\"Listo\",\"transcript_path\":\"$TRANSCRIPT\",\"background_tasks\":[],\"session_crons\":[]}"
+q() {  # operación [contenido]: una línea queue-operation
+    jq -cn --arg op "$1" --argjson has "$(($# > 1))" --arg content "${2:-}" \
+        '{type: "queue-operation", operation: $op, timestamp: "2026-01-01T00:00:00.000Z", sessionId: "s1"}
+         + (if $has == 1 then {content: $content} else {} end)' >> "$TRANSCRIPT"
+}
+line() {  # tipo contenido-en-JSON [claves de más en JSON]: una línea user o assistant
+    local more="${3:-}"
+    [ -n "$more" ] || more='{}'
+    jq -cn --arg type "$1" --argjson content "$2" --argjson more "$more" \
+        '{parentUuid: "u0", isSidechain: false, promptId: "p1", type: $type, message: {role: $type, content: $content}} + $more' >> "$TRANSCRIPT"
+}
+typed() { line user "$(jq -cn --arg text "$1" '$text')"; }
+answer() { line assistant '[{"type":"text","text":"Hecho"}]'; }
+new_transcript() { : > "$TRANSCRIPT"; typed 'arregla el login'; answer; }
+queued_in_pause() { jq -r '.queued // "sin queued"' "$(pause_file)" 2>/dev/null || echo 'sin registro'; }
+expect_queued() {  # textos en espera
+    web_terminal
+    WAIT=20 finish real "$STOP_QUEUE"
+    expect "…no avisa al hub" "$VIEWED" '^sin aviso$'
+    expect "…y el panel sigue con 🔨" "$ICON" '^🔨$'
+    same "…y el registro de la pausa dice cuántos esperan" "$(queued_in_pause)" "$1"
+}
+expect_done() {  # [JSON del Stop]
+    web_terminal
+    finish real "${1:-$STOP_QUEUE}"
+    expect "…avisa al hub, no como visto" "$VIEWED" "^prueba $PANE viewed=false\$"
+    expect "…y el panel pasa a ✅" "$ICON" '^✅$'
+}
+
+echo "Claude cierra el turno con un texto en su cola"
+new_transcript
+q enqueue 'y revisa también el registro'
+answer
+expect_queued 1
+avisos_antes="$(wc -l < "$T/hub.log")"
+q dequeue
+typed 'y revisa también el registro'
+answer
+finish real "$STOP_QUEUE"
+expect "…al acabar el turno siguiente, el hub recibe un solo aviso" "$(( $(wc -l < "$T/hub.log") - avisos_antes ))" '^1$'
+expect "…y el panel pasa a ✅" "$ICON" '^✅$'
+expect "…y no queda registro de pausa" "$([ -e "$(pause_file)" ] && echo 'sigue' || echo 'no está')" '^no está$'
+
+echo "Claude leyó dentro del turno lo que estaba en su cola"
+new_transcript
+q enqueue 'usa la rama principal'
+q remove 'usa la rama principal'
+answer
+expect_done
+
+echo "En la cola de Claude solo hay órdenes (/model, !ls)"
+new_transcript
+q enqueue '/model'
+q enqueue '!ls'
+expect_done
+
+echo "De la cola sale una orden y el texto que había detrás sigue esperando"
+new_transcript
+q enqueue '/model'
+q enqueue 'sigue con las pruebas'
+q dequeue
+expect_queued 1
+
+echo "Claude Code se cerró con un texto en la cola y la conversación se reanudó después"
+new_transcript
+q enqueue 'esto se quedó sin leer'
+typed 'continúa donde lo dejaste'
+answer
+expect_done
+
+echo "Dos textos esperan y Claude Code los toma a la vez"
+new_transcript
+q enqueue 'primero'
+q enqueue 'segundo'
+expect_queued 2
+avisos_antes="$(wc -l < "$T/hub.log")"
+q dequeue
+q dequeue
+typed 'primero'
+typed 'segundo'
+answer
+finish real "$STOP_QUEUE"
+expect "…al acabar el turno siguiente, el hub recibe un solo aviso" "$(( $(wc -l < "$T/hub.log") - avisos_antes ))" '^1$'
+
+echo "Los textos de la cola vuelven al cuadro de escritura (popAll)"
+new_transcript
+q enqueue 'primero'
+q enqueue 'segundo'
+q popAll 'primero'
+q popAll 'segundo'
+expect_done
+new_transcript
+q enqueue 'primero'
+q enqueue 'segundo'
+q popAll
+expect_done
+
+echo "Lo que espera es un aviso de Claude Code (una tarea en segundo plano que acabó)"
+new_transcript
+q enqueue '<task-notification><task-id>b1</task-id></task-notification>'
+expect_queued 1
+
+echo "Entre el texto encolado y el final del turno, Claude Code escribe líneas suyas como user"
+new_transcript
+q enqueue 'y el registro'
+line user '"<system-reminder>…</system-reminder>"' '{"isMeta":true}'
+line user '"Resumen de la conversación hasta aquí"' '{"isCompactSummary":true}'
+expect_queued 1
+
+echo "El texto de una herramienta nombra la cola o un mensaje del usuario"
+new_transcript
+typed 'mira {"type":"queue-operation","operation":"enqueue","content":"falso"}'
+line user '[{"type":"tool_result","tool_use_id":"t1","content":"{\"type\":\"queue-operation\",\"operation\":\"enqueue\",\"content\":\"falso\"}"}]' \
+    '{"toolUseResult":{"type":"queue-operation","operation":"enqueue","content":"falso"}}'
+expect_done
+new_transcript
+q enqueue 'y el registro'
+line user '[{"type":"tool_result","tool_use_id":"t1","content":"ok"}]' \
+    '{"toolUseResult":{"message":{"role":"user","content":"no es una línea"}}}'
+expect_queued 1
+
+echo "Claude cierra el turno con un subagente en segundo plano y un texto en su cola"
+new_transcript
+q enqueue 'y el registro'
+web_terminal
+WAIT=20 finish real "$(jq -c --arg path "$TRANSCRIPT" '. + {transcript_path: $path}' <<< "$STOP_SUBAGENT")"
+expect "…no avisa al hub" "$VIEWED" '^sin aviso$'
+same "…y el registro de la pausa lista las dos cosas" \
+    "$(jq -r '"\([.background_tasks[].id] | join(",")) \(.queued)"' "$(pause_file)" 2>/dev/null || echo 'sin registro')" 'a1 1'
+
+# Con la duda, es un final: nunca un panel en 🔨 para siempre.
+echo "El transcript del Stop no existe"
+rm -f "$TRANSCRIPT"
+expect_done
+echo "El transcript tiene una línea de la cola que no es JSON"
+new_transcript
+q enqueue 'y el registro'
+printf '{"type":"queue-operation","operation":"deq\n' >> "$TRANSCRIPT"
+expect_done
+echo "La línea de la cola no trae el texto"
+new_transcript
+q enqueue
+expect_done
+
+# Los transcripts pasan de los 100 MB y una línea, de varios: el kit solo lee el final.
+echo "Antes del texto encolado hay una línea de varios MB, y la lectura empieza a mitad de ella"
+new_transcript
+{ printf '{"parentUuid":"u0","isSidechain":false,"type":"user","message":{"role":"user","content":[{"type":"tool_result","content":"'
+  head -c 6000000 /dev/zero | tr '\0' 'A'
+  printf '"}]}}\n'; } >> "$TRANSCRIPT"
+q enqueue 'y el registro'
+answer
+expect_queued 1
+
+echo "Copilot CLI no tiene esa cola: con el mismo JSON, es un final"
+new_transcript
+q enqueue 'y el registro'
+web_terminal
+TWB_AGENT=copilot finish real "$STOP_QUEUE"
+expect "…avisa al hub, no como visto" "$VIEWED" "^prueba $PANE viewed=false\$"
+
 echo "Claude empieza una sesión en un panel (hook SessionStart, context)"
 new_server
 CONTEXT="$(env TMUX="$TMUX_VALUE" TMUX_PANE="$PANE" "$KIT_SCRIPT" context </dev/null)"
@@ -415,10 +582,13 @@ expect "…fuera de un panel no dice nada" \
 AGENT_CMD="$REPO/host-kit/twb-agent.sh"
 agent_context() { env TMUX="$TMUX_VALUE" TMUX_PANE="$PANE" "$KIT_SCRIPT" context </dev/null | jq -r '.hookSpecificOutput.additionalContext' 2>/dev/null; }
 expect "…sin token de mensajes, no habla de los mensajes entre agentes" "[$(agent_context | grep -c 'agents' || true)]" '^\[0\]$'
+expect "…ni de abrir otros" "[$(agent_context | grep -c 'launch' || true)]" '^\[0\]$'
 expect "…ni de twb-agent.sh" "[$(agent_context | grep -c twb-agent.sh || true)]" '^\[0\]$'
 printf 'TOKEN-AGENTE\n' > "$XDG_CONFIG_HOME/tmux-web-bridge/agent-token"
 expect "…con él, dice que puede escribir a otros agentes y cómo aprenderlo, con la ruta entera" \
     "$(agent_context)" "message.*agents.*\"$AGENT_CMD\" help"
+expect "…y que para abrir otro agente use launch, no ssh ni tmux" \
+    "$(agent_context)" "launch another agent.*\"$AGENT_CMD\" launch.*instead of ssh or tmux"
 expect "…sin perder lo de las rutas" "$(agent_context)" 'Markdown link'
 expect "…y nombra a los agentes con los que puede hablar: Claude Code, Antigravity y Copilot CLI" \
     "$(agent_context)" 'agents \(Claude Code, Antigravity or Copilot CLI\)'
@@ -625,7 +795,20 @@ for cmd in \
     "\"$AGENT_CMD\" send dev-box:%3 <<'TWB_MSG'"$'\n'"Hola, soy el agente de «checkout».\$(no se ejecuta)"$'\n'"TWB_MSG" \
     "$AGENT_CMD reply 42 <<'FIN'"$'\n'"Hecho."$'\n\n'"Dos párrafos."$'\n'"FIN" \
     "\"$AGENT_CMD\" send mac 'api' 'tests de «pago»' <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
-    "$AGENT_CMD send dev-box 'mi tienda 🚀' '\$(no se ejecuta) \"dobles\"; #1' <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG"; do
+    "$AGENT_CMD send dev-box 'mi tienda 🚀' '\$(no se ejecuta) \"dobles\"; #1' <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" machines" \
+    "$AGENT_CMD machines 'shop'" \
+    "\"$AGENT_CMD\" machines 'projects/mi tienda'" \
+    "\"$AGENT_CMD\" launch mac 'shop' 'Pagos' <<'TWB_MSG'"$'\n'"Cobra \$(no se ejecuta)"$'\n'"TWB_MSG" \
+    "$AGENT_CMD launch auto 'shop' 'Pagos' <<'TWB_MSG'"$'\n'"Cobra"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch mac 'shop' 'Pagos' --worktree 'feature/pagos' --base 'develop' --agent claude <<'TWB_MSG'"$'\n'"Cobra"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch mac 'shop' 'Pagos' --worktree 'feature/pagos' <<'TWB_MSG'"$'\n'"Cobra"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch mac 'shop' 'Pagos' --agent agy <<'TWB_MSG'"$'\n'"Cobra"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send 4.3 <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "$AGENT_CMD send 4 <<'FIN'"$'\n'"Hola"$'\n'"FIN" \
+    "\"$AGENT_CMD\" send 9999.9999 <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch --space 3 'Pagos' <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch --space 1234 'Pagos de \$(no se ejecuta)' --worktree 'feature/pagos' --base 'develop' --agent claude <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG"; do
     pre_tool Bash "$cmd"
     expect "…$(head -n 1 <<< "${cmd#*twb-agent.sh}")" "$(decision)" '^allow$'
 done
@@ -670,10 +853,134 @@ for cmd in \
     "\"$AGENT_CMD\" send mac 'api' 'tests' <<'TWB_MSG'"$'\n'"hola"$'\n'"TWB_MSG"$'\n'"touch $T/nada"$'\n'"TWB_MSG" \
     "\"$AGENT_CMD\" send mac 'api' 'tests' <<'TWB_MSG' > $T/nada"$'\n'"hola"$'\n'"TWB_MSG" \
     "\"$AGENT_CMD\" send mac 'api' 'tests' <<'TWB_MSG'; touch $T/nada"$'\n'"hola"$'\n'"TWB_MSG" \
-    "\"$AGENT_CMD\" send mac 'api' 'tests'"; do
+    "\"$AGENT_CMD\" send mac 'api' 'tests'" \
+    "\"$AGENT_CMD\" machines shop" \
+    "\"$AGENT_CMD\" machines \"shop\"" \
+    "\"$AGENT_CMD\" machines 'shop' 'api'" \
+    "\"$AGENT_CMD\" machines 'shop'\$(touch $T/nada)" \
+    "\"$AGENT_CMD\" machines; touch $T/nada" \
+    "\"$AGENT_CMD\" launch mac \"\$(touch $T/nada)\" 'Pagos' <<'TWB_MSG'"$'\n'"Cobra"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch mac 'shop' \"Pagos\" <<'TWB_MSG'"$'\n'"Cobra"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch mac shop 'Pagos' <<'TWB_MSG'"$'\n'"Cobra"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch mac 'shop' <<'TWB_MSG'"$'\n'"Cobra"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch mac 'shop' 'Pagos' --worktree \"feature/pagos\" <<'TWB_MSG'"$'\n'"Cobra"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch mac 'shop' 'Pagos' --worktree feature/pagos <<'TWB_MSG'"$'\n'"Cobra"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch mac 'shop' 'Pagos' --base 'develop' <<'TWB_MSG'"$'\n'"Cobra"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch mac 'shop' 'Pagos' --agent claude --worktree 'x' <<'TWB_MSG'"$'\n'"Cobra"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch mac 'shop' 'Pagos' --agent \$(touch $T/nada) <<'TWB_MSG'"$'\n'"Cobra"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch mac 'shop' 'Pagos' --skip-permissions <<'TWB_MSG'"$'\n'"Cobra"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch mac 'shop' 'Pagos' <<TWB_MSG"$'\n'"\$(touch $T/nada)"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch mac 'shop' 'Pagos' <<'TWB_MSG'"$'\n'"Cobra"$'\n'"TWB_MSG"$'\n'"touch $T/nada"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch mac 'shop' 'Pagos' <<'TWB_MSG' > $T/nada"$'\n'"Cobra"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch mac 'shop' 'Pagos'; touch $T/nada <<'TWB_MSG'"$'\n'"Cobra"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send 4.3.1 <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send 12345 <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send 4.12345 <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send 4. <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send .3 <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send 4 3 <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send 4.3; touch $T/nada <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send \$(touch $T/nada) <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send 4.3\$(touch $T/nada) <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch --space 12345 'Pagos' <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch --space 3.1 'Pagos' <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch --space \$(touch $T/nada) 'Pagos' <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch --space 3 \"Pagos\" <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch --space 3 Pagos <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch --space 3 \"\$(touch $T/nada)\" <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch --space 3 'Pagos'\$(touch $T/nada) <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch --space 3 <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch --space 3 'shop' 'Pagos' <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch 'Pagos' --space 3 <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch mac 'shop' 'Pagos' --space 3 <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch --space 'shop' 'Pagos' <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch --space=3 'Pagos' <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch --space 3 'Pagos' --agent claude --worktree 'x' <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch --space 3 'Pagos' --base 'develop' <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch --space 3 'Pagos'; touch $T/nada <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send 4.3 <<TWB_MSG"$'\n'"\$(touch $T/nada)"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch --space 3 'Pagos' <<'TWB_MSG'"$'\n'"Cobra"$'\n'"TWB_MSG"$'\n'"touch $T/nada" \
+    "\"$AGENT_CMD\" send 4.3" \
+    "\"$AGENT_CMD\" launch --space 3 'Pagos'" \
+    "\"$AGENT_CMD\" launch mac 'shop' 'Pagos'"; do
     pre_tool Bash "$cmd"
     expect "…$(tr '\n' ' ' <<< "${cmd#*twb-agent.sh}" | cut -c1-60)" "$PRE_OUT|" '^[|]$'
 done
+
+echo "Abrir otro agente por fuera de twb se rechaza, con el token de mensajes"
+pre_tool Bash 'tmux new-window claude'
+expect "…sin token, launch no funciona y no se rechaza" "$PRE_OUT|" '^[|]$'
+printf 'TOKEN-AGENTE\n' > "$XDG_CONFIG_HOME/tmux-web-bridge/agent-token"
+pre_tool Bash 'tmux new-window -n tests '\''claude "Run the tests"'\'''
+expect "…una ventana nueva con un agente" "$(decision)" '^deny$'
+expect "…y la razón nombra launch y la ayuda, con su ruta" \
+    "$(printf '%s' "$PRE_OUT" | jq -r '.hookSpecificOutput.permissionDecisionReason' 2>/dev/null)" \
+    "\"$AGENT_CMD\" launch.*\"$AGENT_CMD\" help"
+for cmd in \
+    "tmux send-keys -t '=shop:' 'claude \"Run the tests\"' Enter" \
+    "tmux send-keys -t %3 claude Enter" \
+    "tmux send -t %3 'cd ~/shop && claude' C-m" \
+    "tmux send-keys -t %3 C-c 'agy' Enter" \
+    "tmux new-session -d -s tests claude" \
+    "tmux new -ds tests 'claude --model opus'" \
+    "tmux neww -d 'cd /w && copilot'" \
+    "tmux split-window -h -c /w ~/.local/bin/agy -i 'Run the tests'" \
+    "tmux respawn-pane -k -t %2 \"bash -lc 'exec claude --dangerously-skip-permissions'\"" \
+    "tmux respawn-window -k -t %2 'env FOO=1 nohup claude'" \
+    "tmux display-popup -E claude" \
+    "tmux new-window -d \\; send-keys 'claude' Enter" \
+    "cd /w && tmux new-window claude 2>&1 | head" \
+    "pane=\$(tmux new-window -P -F '#{pane_id}' claude)" \
+    "if tmux has-session -t x; then tmux new-window -t x claude; fi" \
+    "cat > notas <<'EOF'"$'\n'"it's \"done\""$'\n'"EOF"$'\n'"tmux new-window claude" \
+    "ssh mac \"tmux new-session -d -s tests claude\"" \
+    "ssh mac claude" \
+    "ssh -p 2222 dev@mac 'cd ~/shop && claude \"Fix it\"'" \
+    "ssh -t mac -o BatchMode=yes 'agy'" \
+    "bash -c 'tmux new-window claude'"; do
+    pre_tool Bash "$cmd"
+    expect "…$(tr '\n' ' ' <<< "$cmd" | cut -c1-60)" "$(decision)" '^deny$'
+done
+
+echo "Lo que no abre un agente en una ventana, o solo lo nombra, no se rechaza"
+for cmd in \
+    "tmux send-keys -t '=shop:' 'claude --resume 1a2b' Enter" \
+    "tmux new-window 'claude -c'" \
+    "tmux new-window 'claude --continue'" \
+    "tmux send-keys -t %3 'agy --conversation 1a2b' Enter" \
+    "tmux new-window 'claude -p \"Summarise\" > out.txt'" \
+    "ssh mac 'claude --version'" \
+    "ssh mac claude mcp list" \
+    "ssh mac claude update" \
+    "tmux -S /tmp/test.sock new-session -d claude" \
+    "tmux -L pruebas new-window claude" \
+    "env -u TMUX TMUX_TMPDIR=/tmp/x tmux -f /dev/null new-session -d claude" \
+    "ssh mac 'tmux -L pruebas new-session -d claude'" \
+    "git commit -m 'tmux new-window claude'" \
+    "git commit -m \"\$(cat <<'EOF'"$'\n'"feat: \"tmux\" new-window claude"$'\n\n'"ssh mac claude"$'\n'"EOF"$'\n'")\"" \
+    "git commit -m \"\$(printf \"a; tmux new-window claude\")\"" \
+    "echo 'tmux new-window claude'" \
+    "rg 'tmux new-window claude' docs" \
+    "ls # tmux new-window claude" \
+    "tmux send-keys -t %3 'claude is done, check the diff' Enter" \
+    "tmux send-keys -t %3 'Please do not run tmux new-window claude' Enter" \
+    "tmux send-keys -t %3 -X cancel; echo claude" \
+    "tmux new-window -n claude 'pnpm test'" \
+    "tmux new-window -c ~/.claude" \
+    "ssh mac ls ~/.claude" \
+    "ssh claude uptime" \
+    "which claude && tmux list-windows" \
+    "claude -p 'x' && claude mcp list" \
+    "tmux new-window 'claude \"sin cerrar'" \
+    "echo \"it's; tmux new-window claude"; do
+    pre_tool Bash "$cmd"
+    expect "…$(tr '\n' ' ' <<< "$cmd" | cut -c1-60)" "$PRE_OUT|" '^[|]$'
+done
+pre_tool Bash "\"$AGENT_CMD\" send dev-box:%3 <<'TWB_MSG'"$'\n'"Run tmux new-window claude"$'\n'"TWB_MSG"
+expect "…un mensaje que las nombra pasa como cualquier send" "$(decision)" '^allow$'
+pre_tool Read 'tmux new-window claude'
+expect "…ni otra herramienta que no sea Bash" "$PRE_OUT|" '^[|]$'
+rm "$XDG_CONFIG_HOME/tmux-web-bridge/agent-token"
 
 echo "Un comando suelto como primer prompt (/model)"
 new_server
@@ -1369,6 +1676,7 @@ printf 'TOKEN-AGENTE\n' > "$XDG_CONFIG_HOME/tmux-web-bridge/agent-token"
 agy_hook SessionStart "$(agy_event SessionStart)"
 rm "$XDG_CONFIG_HOME/tmux-web-bridge/agent-token"
 expect "…le dice que puede escribir a otros agentes y cómo aprenderlo, con la ruta entera" "$(injected)" "message.*agents.*\"$AGENT_CMD\" help"
+expect "…y que para abrir otro use launch, no ssh ni tmux" "$(injected)" "\"$AGENT_CMD\" launch.*instead of ssh or tmux"
 expect "…sin perder lo de las rutas ni el título" "$(injected)" 'Markdown link.*tmux rename-window'
 expect "…en un solo mensaje" "$(printf '%s' "$HOOK_OUT" | jq '.injectSteps | length' 2>/dev/null)" '^1$'
 expect "…y nombra a los agentes con los que puede hablar: Claude Code, Antigravity y Copilot CLI" "$(injected)" 'agents \(Claude Code, Antigravity or Copilot CLI\)'
@@ -1435,6 +1743,24 @@ pre_agy run_command "$(agy_cmd_args "\"$AGENT_CMD\" send dev-box:%3 <<'TWB_MSG'"
 expect "…un send con su here-document también" "$(approved)" '^\{"decision":"auto_approve"\}$'
 pre_agy run_command "$(agy_cmd_args "\"$AGENT_CMD\" send mac 'api' 'tests de «pago»' <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG")"
 expect "…y uno a una ventana por su nombre" "$(approved)" '^\{"decision":"auto_approve"\}$'
+pre_agy run_command "$(agy_cmd_args "\"$AGENT_CMD\" machines 'shop'")"
+expect "…machines, con su carpeta" "$(approved)" '^\{"decision":"auto_approve"\}$'
+pre_agy run_command "$(agy_cmd_args "\"$AGENT_CMD\" launch mac 'shop' 'Pagos' --worktree 'feature/pagos' <<'TWB_MSG'"$'\n'"Cobra"$'\n'"TWB_MSG")"
+expect "…y un launch con sus opciones" "$(approved)" '^\{"decision":"auto_approve"\}$'
+pre_agy run_command "$(agy_cmd_args "\"$AGENT_CMD\" launch mac \"shop\" 'Pagos' <<'TWB_MSG'"$'\n'"Cobra"$'\n'"TWB_MSG")"
+expect "…con un nombre entre comillas dobles, no" "$(approved)" '^\{\}$'
+pre_agy run_command "$(agy_cmd_args "\"$AGENT_CMD\" send 4.3 <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG")"
+expect "…un send por el número de la lista" "$(approved)" '^\{"decision":"auto_approve"\}$'
+pre_agy run_command "$(agy_cmd_args "\"$AGENT_CMD\" launch --space 3 'Pagos' <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG")"
+expect "…y un launch en un espacio por su número" "$(approved)" '^\{"decision":"auto_approve"\}$'
+pre_agy run_command "$(agy_cmd_args "\"$AGENT_CMD\" launch --space 3 \"Pagos\" <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG")"
+expect "…con el título entre comillas dobles, no" "$(approved)" '^\{\}$'
+printf 'TOKEN-AGENTE\n' > "$XDG_CONFIG_HOME/tmux-web-bridge/agent-token"
+pre_agy run_command "$(agy_cmd_args "tmux new-window claude")"
+expect "…abrir un agente por fuera de twb se le niega, con su formato" "$(approved)" '^\{"decision":"deny","reason":".*twb-agent.sh\\" launch.*\}$'
+pre_agy run_command "$(agy_cmd_args "tmux -S $T/otro.sock new-session -d claude")"
+expect "…en un tmux aparte, no" "$(approved)" '^\{\}$'
+rm "$XDG_CONFIG_HOME/tmux-web-bridge/agent-token"
 pre_agy run_command "$(agy_cmd_args "\"$AGENT_CMD\" send mac \"\$(touch $T/nada)\" 'tests' <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG")"
 expect "…con un nombre que la shell expandiría, no" "$(approved)" '^\{\}$'
 pre_agy run_command "$(agy_cmd_args "\"$AGENT_CMD\" list; rm -rf $T/nada")"
@@ -2149,6 +2475,14 @@ expect "…el panel pasa a 🤖 con su agente copilot y su carpeta" \
     "^idle[|]${HOME##*/}[|][|]copilot[|]🤖\$"
 expect "…y publica @agent, sin sesión ni carpeta todavía" "$(agent_options)" '^copilot[|][|]$'
 
+echo "Copilot CLI empieza una conversación en una máquina con token de mensajes"
+new_copilot
+printf 'TOKEN-AGENTE\n' > "$XDG_CONFIG_HOME/tmux-web-bridge/agent-token"
+copilot_hook SessionStart "$(copilot_event SessionStart '. + {source: "new", initial_prompt: "arregla el login"}')"
+rm "$XDG_CONFIG_HOME/tmux-web-bridge/agent-token"
+expect "…le dice que para abrir otro agente use launch, no ssh ni tmux" \
+    "$(printf '%s' "$HOOK_OUT" | jq -r .additionalContext | tr '\n' ' ')" "\"$AGENT_CMD\" help.*\"$AGENT_CMD\" launch.*instead of ssh or tmux"
+
 echo "Copilot CLI empieza una conversación nueva (SessionStart, con el primer mensaje)"
 new_copilot
 avisos_antes="$(hub_lines)"
@@ -2203,6 +2537,26 @@ expect "…un send a una ventana por su nombre se aprueba" \
     "$(printf '%s' "$HOOK_OUT" | jq -r .permissionDecision 2>/dev/null)" '^allow$'
 copilot_bash "\"$AGENT_CMD\" send mac \"\$(touch $T/nada)\" 'tests' <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG"
 expect "…con un nombre que la shell expandiría, no" "$HOOK_OUT" '^\{\}$'
+copilot_bash "\"$AGENT_CMD\" launch auto 'shop' 'Pagos' --agent copilot <<'TWB_MSG'"$'\n'"Cobra"$'\n'"TWB_MSG"
+expect "…un launch con sus opciones, sí" "$(printf '%s' "$HOOK_OUT" | jq -r .permissionDecision 2>/dev/null)" '^allow$'
+copilot_bash "\"$AGENT_CMD\" launch mac shop 'Pagos' <<'TWB_MSG'"$'\n'"Cobra"$'\n'"TWB_MSG"
+expect "…con la carpeta sin comillas, no" "$HOOK_OUT" '^\{\}$'
+copilot_bash "\"$AGENT_CMD\" send 4 <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG"
+expect "…un send por el número de la lista, sí" "$(printf '%s' "$HOOK_OUT" | jq -r .permissionDecision 2>/dev/null)" '^allow$'
+copilot_bash "\"$AGENT_CMD\" launch --space 3 'Pagos' --agent copilot <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG"
+expect "…y un launch en un espacio por su número" "$(printf '%s' "$HOOK_OUT" | jq -r .permissionDecision 2>/dev/null)" '^allow$'
+copilot_bash "\"$AGENT_CMD\" send 4.3.1 <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG"
+expect "…con un número mal escrito, no" "$HOOK_OUT" '^\{\}$'
+printf 'TOKEN-AGENTE\n' > "$XDG_CONFIG_HOME/tmux-web-bridge/agent-token"
+copilot_bash "ssh mac claude"
+expect "…abrir un agente por fuera de twb se le niega, con su formato" \
+    "$(printf '%s' "$HOOK_OUT" | jq -r '"\(.permissionDecision)|\(.permissionDecisionReason)"' 2>/dev/null)" '^deny[|].*twb-agent.sh" launch'
+copilot_bash "$RENAME_CMD 'tests' && tmux new-window claude"
+expect "…también detrás de renombrar la ventana, que sola se aprueba" \
+    "$(printf '%s' "$HOOK_OUT" | jq -r .permissionDecision 2>/dev/null)" '^deny$'
+copilot_bash "ssh mac uptime"
+expect "…otra orden por ssh, no" "$HOOK_OUT" '^\{\}$'
+rm "$XDG_CONFIG_HOME/tmux-web-bridge/agent-token"
 
 echo "Copilot con un jq que sale con 0 sin entrada: solo aprueba lo que el kit permite"
 with_jq16 copilot_hook PreToolUse "$(copilot_event PreToolUse '. + {tool_name: "Bash", tool_input: {command: "rm -rf build"}}')"

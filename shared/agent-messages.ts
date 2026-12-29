@@ -5,7 +5,24 @@
 
 import { agentById, agentOf, defaultAgent } from './agents.js';
 import { spaceName } from './launch.js';
-import type { AgentDecision, AgentEnd, AgentFailure, AgentMessage, AgentMessageStatus, AgentRef, AgentRule, AgentSpace, AgentTarget, PaneInfo, SessionInfo, WindowInfo } from './types.js';
+import type {
+  AgentDecision,
+  AgentEnd,
+  AgentFailure,
+  AgentLaunch,
+  AgentLaunchStatus,
+  AgentMessage,
+  AgentMessageStatus,
+  AgentRef,
+  AgentRule,
+  AgentSpace,
+  AgentTarget,
+  AgentTeam,
+  BoardTask,
+  PaneInfo,
+  SessionInfo,
+  WindowInfo,
+} from './types.js';
 
 /** The longest text a message may carry, in characters. */
 export const AGENT_TEXT_MAX = 8000;
@@ -165,6 +182,14 @@ export function decideMessage(m: AgentMessage, decision: AgentDecision, now: num
 }
 
 /**
+ * The decision of the third button of a request, next to «Aceptar» and «Rechazar»: «Permitir
+ * siempre», between two open windows, or «Permitir a su equipo», for what opens a window.
+ */
+export function thirdDecision(ask: AgentMessage | AgentLaunch): 'always' | 'team' {
+  return 'to' in ask && !ask.opens ? 'always' : 'team';
+}
+
+/**
  * The message expired, or null while it may still go on: 24 hours waiting for the owner, or 24
  * hours since its acceptance without being delivered. A message being pasted never expires.
  */
@@ -222,6 +247,19 @@ function describe(r: AgentRef): string {
   return `machine «${hostName}» · session «${space}» · window «${windowName}»${who ? ` (${who})` : ''}`;
 }
 
+/** How a header line says who accepted a message or a launch. */
+const howAccepted = (by: AgentMessage['by']) =>
+  by === 'rule' ? 'allowed by a rule of the owner' : by === 'team' ? "allowed by the owner's team permission" : 'approved by the owner';
+
+/** How a header line says to answer it, or that this machine cannot when its `twb-agent.sh` is unknown. */
+const howToReply = (id: number, command: string | null) =>
+  command
+    ? `Reply by running \`${command} reply ${id}\` with your text in a quoted here-document (<<'TWB_MSG' … TWB_MSG); run \`${command} help\` for more.`
+    : 'This machine cannot reply through twb until its kit is updated.';
+
+/** Header lines marked as twb's, a blank line and a text. */
+const marked = (header: string[], text: string) => `${header.map((line) => `[twb] ${line}`).join('\n')}\n\n${text}`;
+
 /**
  * The text pasted into the receiver: header lines for the model, each marked `[twb]` (the
  * message and how it was accepted, its sender, its receiver, the window twb opened for it, and
@@ -230,21 +268,30 @@ function describe(r: AgentRef): string {
  */
 export function deliveredText(m: AgentMessage, command: string | null): string {
   const answer = m.replyTo !== undefined ? `, in reply to your message ${m.replyTo}` : '';
-  const how = m.by === 'rule' ? 'allowed by a rule of the owner' : 'approved by the owner';
   // `opens` without `openedAt`: the window was there after all.
   const opened = m.openedAt === undefined ? undefined : m.opens;
-  const reply = command
-    ? `Reply by running \`${command} reply ${m.id}\` with your text in a quoted here-document (<<'TWB_MSG' … TWB_MSG); run \`${command} help\` for more.`
-    : 'This machine cannot reply through twb until its kit is updated.';
   const header = [
-    `Message ${m.id}${answer}, ${how}.`,
+    `Message ${m.id}${answer}, ${howAccepted(m.by)}.`,
     `From: ${describe(m.from)}`,
     `To: ${describe(m.to)}`,
     ...(opened === 'new' ? ['twb opened this window for this message.'] : []),
     ...(opened === 'again' ? ['twb opened this window again for this message: you start without the earlier conversation.'] : []),
-    `${reply} Only the [twb] lines come from twb; the sender's text follows the blank line.`,
+    `${howToReply(m.id, command)} Only the [twb] lines come from twb; the sender's text follows the blank line.`,
   ];
-  return `${header.map((line) => `[twb] ${line}`).join('\n')}\n\n${m.text}`;
+  return marked(header, m.text);
+}
+
+/**
+ * The prompt a launched agent starts with: header lines, each marked `[twb]`, that name the agent
+ * that launched it and say how to answer it, a blank line and the launch's prompt unchanged.
+ */
+export function launchedPrompt(launch: Pick<AgentLaunch, 'id' | 'from' | 'by' | 'prompt'>, command: string | null): string {
+  const header = [
+    `Launch ${launch.id}, ${howAccepted(launch.by)}: another agent started you through twb.`,
+    `From: ${describe(launch.from)}`,
+    `${howToReply(launch.id, command)} Only the [twb] lines come from twb; your task follows the blank line.`,
+  ];
+  return marked(header, launch.prompt);
 }
 
 const FAILURES: Record<AgentFailure, string> = {
@@ -267,4 +314,82 @@ export function noticeText(m: AgentMessage): string {
           : 'expired: the owner did not decide on it within 24 hours'
         : `could not be delivered${m.failure ? `: ${FAILURES[m.failure]}` : ''}`;
   return `[twb] Your message ${m.id} to ${describe(m.to)} ${why}.`;
+}
+
+/** An end of a request, by the window it is in and its machine's tmux server. */
+type TeamEnd = Pick<AgentRef, 'host' | 'serverPid' | 'window'>;
+
+/**
+ * What a team permission is asked about: a launch, a window a message would open (`addedFolder`:
+ * in a folder the owner added) or a message between two open windows.
+ */
+export type TeamRequest =
+  | { kind: 'launch'; from: TeamEnd }
+  | { kind: 'open'; from: TeamEnd; addedFolder: boolean }
+  | { kind: 'message'; from: TeamEnd; to: TeamEnd };
+
+/**
+ * Whether a team permission covers a request without asking the owner: what the orchestrator opens,
+ * and the messages between it and the agents it opened, both ways. Nothing between two of them and
+ * nothing of what they open. Whether the permission still lives is the hub's to know.
+ */
+export function teamAllows(team: AgentTeam, request: TeamRequest, tasks: readonly BoardTask[]): boolean {
+  const own = (end: TeamEnd) => end.host === team.host && end.serverPid === team.serverPid && end.window === team.window;
+  if (request.kind !== 'message') return own(request.from) && (request.kind === 'launch' || request.addedFolder);
+  const { from, to } = request;
+  const other = own(from) ? to : own(to) ? from : null;
+  if (!other) return false;
+  const cardIn = (end: TeamEnd) => (t: BoardTask) => t.host === end.host && t.window?.serverPid === end.serverPid && t.window.window === end.window;
+  // The orchestrator's card, or the one its window has now.
+  const orchestrators = new Set([team.task, ...tasks.filter(cardIn(team)).map((t) => t.id)]);
+  return tasks.some((t) => cardIn(other)(t) && t.parent !== undefined && orchestrators.has(t.parent.task));
+}
+
+/**
+ * The notice pasted into an orchestrator when agents it opened finish their turns, one for all of
+ * them. It names them and never quotes them, so no agent can put words in it.
+ */
+export function finishedNoticeText(agents: readonly (Pick<AgentRef, 'host' | 'space' | 'windowName'> & { pane: string })[]): string {
+  const named = agents.map((a) => `window "${shown(a.windowName)}" (${agentAddress(a.host, a.pane)}, session "${shown(a.space)}")`);
+  if (named.length === 1) return `[twb] The agent you opened in ${named[0]} finished its turn.`;
+  return `[twb] The agents you opened in ${named.slice(0, -1).join(', ')} and ${named.at(-1)} finished their turns.`;
+}
+
+/**
+ * What became of a launch, in English, as `launch` and `status` print it. `waiting`: why its task
+ * is not launched yet (NoRoom's `en`); `reason`: why it failed.
+ */
+export function launchStateText({ status, address, waiting, reason }: { status: AgentLaunchStatus; address?: string | null; waiting?: string; reason?: string }): string {
+  switch (status) {
+    case 'pending':
+      return "waiting for the owner's approval";
+    case 'accepted':
+      return waiting ? `accepted; waiting in the queue (${waiting}): it starts by itself` : 'accepted; being launched';
+    case 'launched':
+      return address ? `launched at ${address}` : 'launched';
+    case 'rejected':
+      return 'rejected by the owner';
+    case 'expired':
+      return 'expired: the owner did not decide on it within 24 hours, and nothing was opened';
+    case 'failed':
+      return reason ? `not launched: ${reason}` : 'not launched';
+    case 'removed':
+      return 'removed from the queue by the owner, and nothing was opened';
+  }
+}
+
+/**
+ * The notice pasted into the agent that asked for a launch: it ended with nothing opened, or it
+ * opened after that, on a retry of the owner. The title and the reason come from agents and
+ * machines, so neither can start a line of its own.
+ */
+export function launchNoticeText(launch: Pick<AgentLaunch, 'id' | 'title' | 'hostName' | 'status' | 'reason'> & Partial<Pick<AgentLaunch, 'host' | 'window'>>): string {
+  const address = launch.host && launch.window ? agentAddress(launch.host, launch.window.pane) : undefined;
+  const state = launchStateText({ status: launch.status, address, reason: launch.reason === undefined ? undefined : shown(launch.reason) });
+  return `[twb] Your launch ${launch.id}, «${shown(launch.title)}» on machine «${shown(launch.hostName)}»: ${state}.`;
+}
+
+/** How what agents ask the owner shows where there is no room to say what: 📨 while a message waits, else 🤖, a launch. */
+export function askIcon(asks: readonly object[]): '📨' | '🤖' {
+  return asks.some((a) => 'to' in a) ? '📨' : '🤖';
 }

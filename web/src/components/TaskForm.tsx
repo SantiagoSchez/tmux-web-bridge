@@ -32,11 +32,17 @@ export function originKey(o: FormOrigin): string {
       return `mail:${o.account}`;
     case 'own':
       return 'own';
+    case 'agent':
+      return 'agent';
   }
 }
 
-/** Which one of its service an origin is: its board, its repository, its account or, for a session, its `space`; «Escrita por ti» for a task written by hand. Undefined for a session whose space is unknown. */
-function originName(o: TaskOrigin, space?: string): string | undefined {
+/**
+ * Which one of its service an origin is: its board, its repository, its account or, for a session, its `space`; «Escrita
+ * por ti» for a task written by hand, and for one an agent launched, its orchestrator's window, `by`, while the card
+ * keeps it. Undefined for a session whose space is unknown.
+ */
+function originName(o: TaskOrigin, space?: string, by?: string): string | undefined {
   switch (o.kind) {
     case 'trello':
       return o.board.name;
@@ -46,17 +52,19 @@ function originName(o: TaskOrigin, space?: string): string | undefined {
       return o.account;
     case 'own':
       return 'Escrita por ti';
+    case 'agent':
+      return `Lanzada por ${by ? `«${by}»` : 'un agente'}`;
     case 'session':
       return space;
   }
 }
 
 /** The service an origin is written with; a task written by hand has none. */
-const SERVICES: Record<TaskOrigin['kind'], string | null> = { trello: 'Trello', github: 'GitHub', mail: 'Correo', own: null, session: 'Sesión' };
+const SERVICES: Record<TaskOrigin['kind'], string | null> = { trello: 'Trello', github: 'GitHub', mail: 'Correo', own: null, agent: null, session: 'Sesión' };
 
-/** Where a task comes from, whole: «Trello · board», «GitHub · owner/name», «Correo · account», «Sesión · space» or «Escrita por ti». */
-export function originPlace(o: TaskOrigin, space?: string): string {
-  return [SERVICES[o.kind], originName(o, space)].filter(Boolean).join(' · ');
+/** Where a task comes from, whole: «Trello · board», «GitHub · owner/name», «Correo · account», «Sesión · space», «Escrita por ti» or «Lanzada por «plan»». */
+export function originPlace(o: TaskOrigin, space?: string, by?: string): string {
+  return [SERVICES[o.kind], originName(o, space, by)].filter(Boolean).join(' · ');
 }
 
 /** Its number as the board shows it: #12. An email, a task written by hand and a session have none. */
@@ -68,6 +76,7 @@ export function originNumber(o: TaskOrigin): number | null {
       return o.number;
     case 'mail':
     case 'own':
+    case 'agent':
     case 'session':
       return null;
   }
@@ -83,6 +92,7 @@ function originLink(o: TaskOrigin): { href: string; label: string } | null {
     case 'mail':
       return { href: o.url, label: 'Abrir el correo' };
     case 'own':
+    case 'agent':
     case 'session':
       return null;
   }
@@ -100,6 +110,7 @@ function defaultPrompt(o: FormOrigin): string {
       return renderIssueTemplate(hubSettings.value?.githubPromptTemplate ?? DEFAULT_GITHUB_TEMPLATE, { url: o.url, title: o.title, number: o.number, repo: o.repo });
     case 'mail':
     case 'own': // its prompt is what the owner writes
+    case 'agent': // only edited: it keeps the prompt its launch brought
       return '';
   }
 }
@@ -194,7 +205,8 @@ export function TaskForm({
   };
 
   const add = async (run: TaskRequest['run']) => {
-    if (!ready || busy) return;
+    // An agent's task is only edited here: the hub alone adds one.
+    if (!ready || busy || origin.kind === 'agent') return;
     setBusy(true);
     try {
       const r = await api<TaskAddResult>('/api/tasks', { origin, ...fields(), run } satisfies TaskRequest);
@@ -221,7 +233,7 @@ export function TaskForm({
   };
 
   return (
-    <Sheet title={number === null ? origin.title : `#${number} ${origin.title}`} subtitle={originPlace(origin)} class="task-form-sheet" back={back && { label: 'Volver', onClick: back }} onClose={back ?? close}>
+    <Sheet title={number === null ? origin.title : `#${number} ${origin.title}`} subtitle={originPlace(origin, undefined, task?.parent?.windowName)} class="task-form-sheet" back={back && { label: 'Volver', onClick: back }} onClose={back ?? close}>
       <form
         class="folder-picker"
         onSubmit={(e) => {

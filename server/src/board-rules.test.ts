@@ -38,6 +38,18 @@ import {
   withLaunching,
   LAUNCHING_MS,
   windowChanges,
+  familyOf,
+  familyHeir,
+  projectChoices,
+  canSeparate,
+  familyRoot,
+  familySummary,
+  filterTasks,
+  roomOn,
+  rankMachines,
+  type RankCandidate,
+  projectName,
+  projectsOf,
   type CardTime,
   type QueueMachine,
   type SettledColumn,
@@ -1394,4 +1406,243 @@ test('a detail out of Doing, or of a machine that does not answer, shows no pane
   assert.equal(viewing(inWindow(), { ...machine, status: 'error' }), null);
   assert.equal(viewing(inWindow(), undefined), null);
   assert.equal(viewing(inWindow({ windowLost: true }), machine), null);
+});
+
+// ---------------------------------------------------------------- families
+
+/** A card in course that `of`'s agent opened. */
+const childOf = (of: BoardTask, over: Partial<BoardTask> = {}) =>
+  task(of.host, { column: 'doing', parent: { task: of.id, host: of.host, space: 'shop', windowName: 'plan' }, ...over });
+
+test('a family is rooted at the card at its top, from any depth', () => {
+  const plan = task('linux-box', { column: 'doing' });
+  const api = childOf(plan);
+  const apiTests = childOf(api);
+  assert.equal(familyRoot([plan, api, apiTests], apiTests.id), plan.id);
+});
+
+test('a card whose orchestrator is gone heads its own family, and a cycle does not loop', () => {
+  const gone = task('linux-box', { column: 'doing' });
+  const orphan = childOf(gone);
+  assert.equal(familyRoot([orphan], orphan.id), orphan.id);
+  const a = task('mac', { column: 'doing' });
+  const b = childOf(a);
+  a.parent = { task: b.id, host: 'mac', space: 'shop', windowName: 'b' };
+  assert.equal(familyRoot([a, b], a.id), b.id);
+});
+
+test('a family is a card and every card opened from it, whoever else is on the board', () => {
+  const plan = task('linux-box', { column: 'doing' });
+  const api = childOf(plan);
+  const apiTests = childOf(api);
+  const tests = childOf(plan, { host: 'mac' });
+  const other = task('mac');
+  const all = [other, apiTests, plan, api, tests];
+  assert.deepEqual(familyOf(all, plan.id), [apiTests, plan, api, tests]);
+  assert.deepEqual(familyOf(all, api.id), [apiTests, api]);
+});
+
+test('the cards of an orchestrator that left the board are still its family', () => {
+  const plan = task('linux-box', { column: 'doing' });
+  const api = childOf(plan);
+  const apiTests = childOf(api);
+  assert.deepEqual(familyOf([api, apiTests, task('mac')], plan.id), [api, apiTests]);
+});
+
+/** The panel's states of those cards, `[card, state]` each. */
+const statesOf = (...all: [BoardTask, TaskState][]) => new Map<string, TaskStatus>(all.map(([t, state]) => [t.id, { state }]));
+
+test('an orchestrator counts the agents below it, grandchildren too, by what each one does', () => {
+  const plan = task('linux-box', { column: 'doing' });
+  const api = childOf(plan);
+  const apiTests = childOf(api);
+  const web = childOf(plan, { host: 'mac' });
+  const asks = childOf(plan);
+  const ready = childOf(plan);
+  const all = [plan, api, apiTests, web, asks, ready];
+  const states = statesOf([plan, 'seen'], [api, 'working'], [apiTests, 'answered'], [web, 'working'], [asks, 'permission'], [ready, 'finished']);
+  const summary = familySummary(all, plan.id, states)!;
+  assert.equal(summary.text, '5 agentes: 3 trabajando, 1 te espera, 1 ha terminado');
+  assert.deepEqual(
+    summary.agents.map((a) => [a.task.id, a.state]),
+    [[api.id, 'working'], [apiTests.id, 'working'], [web.id, 'working'], [asks.id, 'waiting'], [ready.id, 'finished']],
+  );
+});
+
+test('a closed orchestrator still counts its agents, one out of reach whatever it was doing', () => {
+  const plan = task('linux-box', { column: 'done' });
+  const api = childOf(plan);
+  const away = childOf(plan, { host: 'mac', moved: { column: 'needsOwner', at: 1 } });
+  const queued = childOf(plan, { column: 'inbox' });
+  const resting = childOf(plan);
+  const closed = childOf(plan, { column: 'done' });
+  const summary = familySummary([plan, api, away, queued, resting, closed], plan.id, statesOf([api, 'working'], [away, 'offline'], [queued, 'queued'], [resting, 'seen']))!;
+  assert.equal(summary.text, '5 agentes: 1 trabajando, 1 en reposo, 1 en cola, 1 sin conexión, 1 hecho');
+  assert.equal(summary.agents[1].state, 'offline');
+  assert.equal(familySummary([plan, api], plan.id, statesOf([api, 'working']))!.text, '1 agente: 1 trabajando');
+});
+
+test('a card that opened no agent has no summary, and two that opened each other count each other once', () => {
+  const alone = task('mac', { column: 'doing' });
+  assert.equal(familySummary([alone], alone.id, statesOf()), null);
+  const a = task('mac', { column: 'doing' });
+  const b = childOf(a);
+  a.parent = { task: b.id, host: 'mac', space: 'shop', windowName: 'b' };
+  assert.equal(familySummary([a, b], a.id, statesOf([a, 'working'], [b, 'working']))!.text, '1 agente: 1 trabajando');
+});
+
+test('filtered to a family, the columns, their counts and the jump over who waits cover only it', () => {
+  const plan = task('linux-box', { column: 'doing' });
+  const api = childOf(plan);
+  const tests = childOf(plan, { host: 'mac' });
+  const outside = task('mac', { column: 'doing' });
+  const all = [plan, api, tests, outside];
+  const states = statesOf([plan, 'seen'], [api, 'working'], [tests, 'question'], [outside, 'permission']);
+  const order = boardOrder(filterTasks(all, { kind: 'family', root: plan.id }), states);
+  assert.deepEqual([order.resting.length, order.working.length, order.needsOwner.length], [1, 1, 1]);
+  assert.deepEqual(order.waiting.map((t) => t.id), [tests.id]);
+  assert.equal(stepWaiting([tests.id, outside.id], order.waiting.map((t) => t.id), tests.id, 1), null);
+  assert.equal(filterTasks(all, null), all);
+});
+
+test('filtered to a project, the board holds its cards on every machine, queued ones too', () => {
+  const shop = 'github.com/acme/shop';
+  const linux = task('linux-box', { column: 'doing', repo: shop });
+  const worktree = task('mac', { column: 'doing', repo: shop });
+  const queued = task('mac', { repo: shop });
+  const api = task('linux-box', { column: 'doing', repo: 'github.com/acme/api' });
+  const none = task('mac', { column: 'doing' });
+  const all = [linux, worktree, queued, api, none];
+  const only = filterTasks(all, { kind: 'project', repo: shop });
+  assert.deepEqual(only, [linux, worktree, queued]);
+  const order = boardOrder(only, statesOf([linux, 'finished'], [worktree, 'working'], [queued, 'queued']));
+  assert.deepEqual([order.queued.length, order.working.length, order.needsOwner.length, order.resting.length], [1, 1, 1, 0]);
+  assert.deepEqual(order.waiting, [linux]);
+});
+
+test('the projects of a board are its repositories, each once, named without their site', () => {
+  const tasks = [task('mac', { repo: 'github.com/acme/shop' }), task('linux-box', { repo: 'github.com/acme/api' }), task('mac', { repo: 'github.com/acme/shop' }), task('mac')];
+  assert.deepEqual(projectsOf(tasks), ['github.com/acme/api', 'github.com/acme/shop']);
+  assert.equal(projectName('github.com/acme/shop'), 'acme/shop');
+});
+
+test('spellings of one repository that differ only in case are one project, under one name', () => {
+  const upper = task('linux-box', { repo: 'github.com/Acme/Shop' });
+  const lower = task('mac', { repo: 'github.com/acme/shop' });
+  const api = task('mac', { repo: 'github.com/acme/api' });
+  for (const tasks of [[upper, lower, api], [lower, api, upper]]) {
+    assert.deepEqual(projectsOf(tasks), ['github.com/acme/api', 'github.com/Acme/Shop']);
+    for (const repo of ['github.com/Acme/Shop', 'github.com/acme/shop']) assert.deepEqual(filterTasks(tasks, { kind: 'project', repo }), tasks.filter((t) => t !== api));
+  }
+  assert.deepEqual(projectChoices([upper, lower]), []);
+});
+
+test('a family filter goes on with the new card of its top agent when the family moves to it', () => {
+  const at = (serverPid: number, windowName = 'plan') => ({ session: '$0', space: 'shop', window: '@1', windowName, pane: '%1', serverPid });
+  const plan = task('linux-box', { column: 'doing', window: at(100) });
+  const tests = childOf(plan, { host: 'mac' });
+  const before = [plan, tests];
+  const again = task('linux-box', { column: 'doing', window: at(200) });
+  const moved = { ...tests, parent: { ...tests.parent!, task: again.id } };
+  const done: BoardTask = { ...plan, column: 'done' };
+  assert.equal(familyHeir(before, [done, moved, again], plan.id), again.id);
+  // Also with the old card off the board.
+  assert.equal(familyHeir(before, [moved, again], plan.id), again.id);
+  assert.equal(familyHeir(before, before, plan.id), plan.id);
+  // «Separar» leaves the family with no agent, which no other card takes.
+  assert.equal(familyHeir(before, [plan, { ...tests, parent: undefined }, again], plan.id), plan.id);
+  // Its agent went to a card of another window, or of another machine.
+  for (const other of [{ ...again, window: at(200, 'docs') }, { ...again, host: 'dev-box' }]) {
+    assert.equal(familyHeir(before, [done, moved, other], plan.id), plan.id);
+  }
+  // Two cards of that name: neither is taken.
+  const twin = task('linux-box', { column: 'doing', window: at(200) });
+  const second = childOf(twin);
+  assert.equal(familyHeir(before, [done, moved, again, twin, second], plan.id), plan.id);
+});
+
+test('a board offers a choice of project only with two or more of them', () => {
+  const shop = task('mac', { repo: 'github.com/acme/shop' });
+  const api = task('linux-box', { repo: 'github.com/acme/api' });
+  assert.deepEqual(projectChoices([shop, api, task('mac')]), ['github.com/acme/api', 'github.com/acme/shop']);
+  assert.deepEqual(projectChoices([shop, task('linux-box', { repo: 'github.com/acme/shop' }), task('mac')]), []);
+  assert.deepEqual(projectChoices([]), []);
+});
+
+test('«Separar» is offered for a card another agent opened, and not while it launches', () => {
+  const plan = task('linux-box', { column: 'doing' });
+  assert.equal(canSeparate(plan), false);
+  for (const column of ['inbox', 'doing', 'done'] as const) assert.equal(canSeparate(childOf(plan, { column })), true, column);
+  assert.equal(canSeparate(childOf(plan, { column: 'inbox', launching: true })), false);
+});
+
+test('a machine has no room while it is out of reach, its account past, full or the queue paused', () => {
+  const paused = { ...LIMITS, paused: true };
+  assert.equal(roomOn(busy('mac', 1), LIMITS, machine('mac')), null);
+  assert.deepEqual(roomOn(busy('mac', 2), LIMITS, machine('mac')), { why: 'full', text: 'mac está al límite (2/2 en curso)', en: 'mac is at its limit of tasks (2/2)' });
+  assert.deepEqual(roomOn(busy('mac', 3), LIMITS, machine('mac')), { why: 'full', text: 'mac está por encima de su límite (3/2 en curso)', en: 'mac is over its limit of tasks (3/2)' });
+  assert.deepEqual(roomOn(busy('mac', 2), paused, machine('mac', { connected: false, accountPast: 'La cuenta va por el 96 %' })), { why: 'offline', text: 'mac no está conectada', en: 'mac is not connected' });
+  assert.deepEqual(roomOn(busy('mac', 2), paused, machine('mac', { accountPast: 'La cuenta va por el 96 %' })), { why: 'account', text: 'La cuenta va por el 96 %', en: 'the account of mac is past its usage limit' });
+  assert.deepEqual(roomOn([], paused, machine('mac')), { why: 'paused', text: 'la cola está en pausa', en: 'the queue is paused' });
+});
+
+// ---------------------------------------------------------------- the machine a launch goes to
+
+const GB = 1024 ** 3;
+/** A machine with a reading of its load, CPU and memory as percentages. */
+const loaded = (id: string, cpu: number, mem = 30, over: Partial<RankCandidate> = {}): RankCandidate => ({
+  id,
+  name: id,
+  connected: true,
+  stats: { at: 1, cpu, memTotal: 100 * GB, memAvailable: (100 - mem) * GB },
+  ...over,
+});
+const THREE: TaskSettings = { limits: { a: 3, b: 3, c: 3 }, paused: false };
+const ranked = (tasks: BoardTask[], machines: RankCandidate[], settings = THREE, launches: { host: string; status: 'pending' | 'accepted' | 'rejected' }[] = []) =>
+  rankMachines(tasks, settings, launches, machines).map((r) => `${r.machine.id} ${r.group}`);
+
+test('a machine that can start a task goes before one that is free of tasks but loaded', () => {
+  const tasks = busy('a', 2);
+  assert.deepEqual(ranked(tasks, [loaded('b', 95), loaded('a', 20)]), ['a free', 'b loaded']);
+  assert.deepEqual(ranked(tasks, [loaded('b', 20, 90), loaded('a', 20)]), ['a free', 'b loaded']);
+  assert.deepEqual(ranked(tasks, [loaded('b', 89.4, 89), loaded('a', 20)]), ['b free', 'a free']);
+});
+
+test('the fewest tasks for its limit goes first, then the lowest CPU use, a value not known counting against none', () => {
+  const settings = { limits: { a: 2, b: 8 }, paused: false };
+  assert.deepEqual(ranked([...busy('a', 1), ...busy('b', 2)], [loaded('a', 10), loaded('b', 50)], settings), ['b free', 'a free']);
+  assert.deepEqual(ranked([], [loaded('a', 40), loaded('b', 10)]), ['b free', 'a free']);
+  assert.deepEqual(ranked([], [loaded('a', 1), { id: 'b', name: 'b', connected: true }]), ['b free', 'a free']);
+});
+
+test('a machine where a launch would wait goes after those that can start, and one out of reach last', () => {
+  const machines = [loaded('a', 1, 1, { connected: false }), loaded('b', 1, 1, { accountPast: 'La cuenta va por el 96 %' }), loaded('c', 99)];
+  const ranks = rankMachines([], THREE, [], machines);
+  assert.deepEqual(ranks.map((r) => [r.machine.id, r.group, r.noRoom?.why]), [['c', 'loaded', undefined], ['b', 'waits', 'account'], ['a', 'unreachable', 'offline']]);
+  assert.deepEqual(ranked(busy('a', 3), [loaded('a', 1), loaded('b', 99)]), ['b loaded', 'a waits']);
+  assert.deepEqual(ranked([], [loaded('a', 1)], { ...THREE, paused: true }), ['a waits']);
+});
+
+test('the launches waiting count, so several in a row spread out', () => {
+  const machines = [loaded('a', 10), loaded('b', 20), loaded('c', 30)];
+  assert.deepEqual(ranked([], machines, THREE, [{ host: 'a', status: 'pending' }]), ['b free', 'c free', 'a free']);
+  assert.deepEqual(ranked([], machines, THREE, [{ host: 'a', status: 'pending' }, { host: 'b', status: 'pending' }]), ['c free', 'a free', 'b free']);
+  // An accepted launch is counted by its card; a decided one waits for nothing.
+  assert.deepEqual(ranked([], machines, THREE, [{ host: 'a', status: 'accepted' }, { host: 'a', status: 'rejected' }])[0], 'a free');
+});
+
+test('what already waits on a machine fills its limit, whatever it runs', () => {
+  const tasks = [...busy('a', 1), task('a'), task('a', { error: 'No existe la carpeta' }), ...busy('b', 2)];
+  const machines = [loaded('a', 1), loaded('b', 1), loaded('c', 50)];
+  const ranks = rankMachines(tasks, THREE, [{ host: 'a', status: 'pending' }, { host: 'c', status: 'pending' }], machines);
+  assert.deepEqual(
+    ranks.map((r) => [r.machine.id, r.group, r.running, r.waiting, r.limit, r.cpu, r.mem]),
+    [['c', 'free', 0, 1, 3, 50, 30], ['b', 'free', 2, 0, 3, 1, 30], ['a', 'waits', 1, 2, 3, 1, 30]],
+  );
+  assert.deepEqual(ranks[2].noRoom, { why: 'queue', text: 'a no admite más: 1 en curso y 2 en espera, con un límite de 3', en: 'what already waits on a fills its limit of tasks (1 running, 2 waiting, limit 3)' });
+});
+
+test('with every machine full, the one with the fewest tasks for its limit goes first', () => {
+  const settings = { limits: { a: 1, b: 2 }, paused: false };
+  assert.deepEqual(ranked([...busy('a', 1), task('a'), ...busy('b', 2), task('b')], [loaded('a', 1), loaded('b', 99)], settings), ['b waits', 'a waits']);
 });

@@ -13,7 +13,9 @@ before(async () => {
   const doing: BoardTask = { id: 'doing1', origin: { kind: 'own', title: 'En marcha' }, host: 'linux-box', target: { folder: '~/shop' }, prompt: 'x', skipPermissions: false, agent: 'claude', column: 'doing', addedAt: 1, warnings: [] };
   // In Done, where the hub's machine, which has no tmux server, leaves it as it is.
   const session: BoardTask = { id: 'sesion1', origin: { kind: 'session', title: 'login' }, host: 'linux-box', target: { folder: '/home/yo/shop' }, prompt: '', skipPermissions: false, agent: 'claude', column: 'done', addedAt: 1, doneAt: Date.now(), window: { session: '$1', space: 'shop', window: '@1', windowName: 'login', pane: '%1', serverPid: 100 }, windowSeen: true, warnings: [] };
-  hub = await startHub(settings, { tasks: [doing, session] });
+  // An agent that another one opened.
+  const child: BoardTask = { ...session, id: 'hijo01', origin: { kind: 'session', title: 'tests' }, window: { ...session.window!, window: '@2', windowName: 'tests', pane: '%2' }, parent: { task: 'sesion1', host: 'linux-box', space: 'shop', windowName: 'login' } };
+  hub = await startHub(settings, { tasks: [doing, session, child] });
 });
 after(() => hub?.stop());
 
@@ -74,4 +76,68 @@ test('no client adds, edits or launches a session: 400, and the board is unchang
     assert.deepEqual(await res.json(), { error: 'Una sesión no se edita ni se lanza' });
   }
   assert.deepEqual(await everyTask(), before);
+});
+
+const separate = (id: string, headers: Record<string, string>) => fetch(`${hub.url}/api/tasks/${id}/separate`, { method: 'POST', headers });
+
+test("«Separar» takes a card out of its family from the panel's session, never with a token", async () => {
+  const before = await everyTask();
+  assert.equal(before.find((t) => t.id === 'hijo01')!.parent?.task, 'sesion1');
+  for (const token of [hub.token, hub.agentToken]) {
+    // Even from the panel's own origin: what refuses it is that it carries a token.
+    const res = await separate('hijo01', { authorization: `Bearer ${token}`, origin: hub.url });
+    assert.equal(res.status, 401);
+    assert.deepEqual(await res.json(), { error: 'Solo se puede desde el panel' });
+  }
+  assert.deepEqual(await everyTask(), before);
+
+  const res = await separate('hijo01', { origin: hub.url });
+  assert.equal(res.status, 200, await res.clone().text());
+  const card = (await res.json()) as BoardTask;
+  assert.deepEqual([card.id, card.parent, card.separated], ['hijo01', undefined, true]);
+  assert.equal((await everyTask()).find((t) => t.id === 'hijo01')!.separated, true);
+
+  assert.equal((await separate('hijo01', { origin: hub.url })).status, 409);
+  assert.equal((await separate('no-such', { origin: hub.url })).status, 404);
+});
+
+/** Whether the hub lets a socket of the panel's open with these headers. */
+const socket = (headers: Record<string, string>) =>
+  new Promise<'open' | 'refused'>((resolve) => {
+    const ws = new WebSocket(`${hub.url.replace('http', 'ws')}/ws`, { headers } as unknown as string[]);
+    ws.addEventListener('open', () => {
+      resolve('open');
+      ws.close();
+    });
+    ws.addEventListener('error', () => resolve('refused'));
+  });
+
+test("what is the owner's to decide on a card or on what an agent asks is done from the panel, never with a token", async () => {
+  const before = await everyTask();
+  const send = (method: string, path: string, headers: Record<string, string>) =>
+    fetch(`${hub.url}${path}`, {
+      method,
+      headers: { ...headers, ...(method === 'DELETE' ? {} : { 'content-type': 'application/json' }) },
+      ...(method === 'DELETE' ? {} : { body: JSON.stringify({ decision: 'accept' }) }),
+    });
+  const routes = (task: string) => [
+    ['PATCH', `/api/tasks/${task}`],
+    ['POST', `/api/tasks/${task}/run`],
+    ['DELETE', `/api/tasks/${task}`],
+    ['POST', '/api/agent-messages/999/decide'],
+  ] as const;
+  for (const token of [hub.token, hub.agentToken]) {
+    // With the owner's identity and from the panel's own origin: what refuses it is the token.
+    const headers = { authorization: `Bearer ${token}`, origin: hub.url };
+    for (const [method, path] of routes('doing1')) {
+      const res = await send(method, path, headers);
+      assert.equal(res.status, 401, `${method} ${path}`);
+      assert.deepEqual(await res.json(), { error: 'Solo se puede desde el panel' });
+    }
+    assert.equal(await socket(headers), 'refused');
+  }
+  assert.deepEqual(await everyTask(), before);
+
+  for (const [method, path] of routes('no-such')) assert.notEqual((await send(method, path, { origin: hub.url })).status, 401, `${method} ${path}`);
+  assert.equal(await socket({ origin: hub.url }), 'open');
 });
