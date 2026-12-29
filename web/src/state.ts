@@ -2,6 +2,7 @@ import { computed, signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { spacePalette } from '../../shared/mascot-palettes';
 import { listSpaces, type SpaceRef } from '../../shared/space-order';
+import { spaceCards } from '../../shared/space-teams';
 import { PRIO } from '../../shared/window-details';
 import type { SettingsSectionId } from '../../shared/settings-sections';
 import type { AccountsInfo, ActivityEvent, AgentLaunch, AgentMessage, AgentRule, AgentTeam, BoardTask, ConnectionInfo, CopilotAccountsInfo, DictationInfo, GeminiAccountsInfo, GitHubRepo, HostInfo, HubSettings, MachinesInfo, MachineStats, PaneInfo, PaneState, ScheduledMessage, Scratchpads, SessionInfo, TaskOrigin, TrelloBoard, UsageSample, WindowInfo, WorktreeRemoval } from '../../shared/types';
@@ -176,6 +177,13 @@ export const sheet = signal<'connections' | 'settings' | 'activity' | null>(null
 
 /** The tasks of the «Agentes» board (from the hub), in every column. */
 export const tasks = signal<BoardTask[]>([]);
+
+/** A space's row among all of them: session ids repeat across machines. */
+export const spaceRowId = (host: HostInfo, session: SessionInfo): string => `${host.id} ${session.id}`;
+
+/** The cards of the side list: each space with the teams of agents under its windows (spaceCards). */
+export const spaceCardList = computed(() => spaceCards(listedSpaces.value, tasks.value));
+
 /** What the hub's clock is ahead of this device's, as heard with the tasks (design D18). */
 export const hubAhead = signal(0);
 

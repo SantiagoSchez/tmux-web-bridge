@@ -165,15 +165,17 @@
 
 ## 21. Change of scope: the side list
 
-- [ ] 21.1 Delegate this group to `ka-developer`: layer web, tasks 21.2 to 21.8, `design.md` (D21) and the spec deltas of `space-list`, `list-order` and `agent-families`
-- [ ] 21.2 Test-first in `web/browser-tests`: the rows that hang, with their number, badge and space, the spaces without a card and the foot line of a mixed one
-- [ ] 21.3 Test-first: the line that folds a team, kept on the device, and the mascots of a folded team and of a folded space
-- [ ] 21.4 Test-first: dragging and «Subir», «Bajar» and «Poner arriba del todo» over the rows shown; a row that hangs is not dragged
-- [ ] 21.5 Test-first: the menu of a row that hangs, with «Separar» and the entries of a space without a card
-- [ ] 21.6 Every window's row shows its whole number, in both views of the list
-- [ ] 21.7 Test-first: the card of a waiting launch and the board show the space the launch named
-- [ ] 21.8 Look at it in a browser at 320, 390 and 1440 px, light and dark, detailed and compact, with a folded team and a long name
-- [ ] 21.9 Commit the group with `/ka:commit` once the tests it touched pass
+- [x] 21.1 Delegate this group to `ka-developer`: layer web, tasks 21.2 to 21.8, `design.md` (D21) and the spec deltas of `space-list`, `list-order` and `agent-families`
+- [x] 21.2 Test-first in `web/browser-tests`: the rows that hang, with their number, badge and space, the spaces without a card and the foot line of a mixed one
+- [x] 21.3 Test-first: the line that folds a team, kept on the device, and the mascots of a folded team and of a folded space
+- [x] 21.4 Test-first: dragging and «Subir», «Bajar» and «Poner arriba del todo» over the rows shown; a row that hangs is not dragged
+- [x] 21.5 Test-first: the menu of a row that hangs, with «Separar» and the entries of a space without a card
+  - folding, dragging and the menu: their tests were written after the code and each seen failing against the previous `web/src` and with a mutation of its behaviour
+- [x] 21.6 Every window's row shows its whole number, in both views of the list
+- [x] 21.7 Test-first: the card of a waiting launch and the board show the space the launch named
+- [x] 21.8 Look at it in a browser at 320, 390 and 1440 px, light and dark, detailed and compact, with a folded team and a long name
+  - looked at in Chromium at the three widths, both themes and both views: the whole number moved up and out so that it does not cover the eyes of the mascot
+- [x] 21.9 Commit the group with `/ka:commit` once the tests it touched pass
 
 ## 22. Change of scope: numbers in the hub
 

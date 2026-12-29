@@ -1,20 +1,24 @@
 import { h, type ComponentChildren } from 'preact';
-import { moveItem, reindexed } from '../../shared/list-order';
+import { canSeparate } from '../../shared/board';
+import { menuPlaces, moveItem, reindexed, shownPlace } from '../../shared/list-order';
 import { spaceMoveTo } from '../../shared/space-list';
 import { moveSpaceBefore } from '../../shared/space-order';
 import { agentById, markedAgentOf } from '../../shared/agents';
 import { stateAgent } from '../../shared/mascots';
 import { agentsPhrase, countAgents, resumableSession, resumeCommand } from '../../shared/panes';
 import { oneWindowNames } from '../../shared/space-names';
+import type { TeamRow } from '../../shared/space-teams';
 import type { ActionOp, HostInfo, PaneInfo, SessionInfo, WindowInfo } from '../../shared/types';
 import { agentProposal, choosesAgent, rememberAction } from './launchAgent';
 import { prefs, setPref } from './prefs';
 import { goHome, openWindow, route } from './router';
-import { applyHostOrder, dialog, hosts, hubSettings, isSolo, listedSpaces, multiHost, paletteOpen, spaceOrder, toast, wsStatus, type ClaudeResume, type MenuItem } from './state';
+import { applyHostOrder, dialog, hosts, hubSettings, isSolo, listedSpaces, multiHost, paletteOpen, spaceCardList, spaceOrder, spaceRowId, tasks, toast, wsStatus, type ClaudeResume, type MenuItem } from './state';
 import { kitBehind, kitUpdating, latestRelease } from './updates';
 import { hub } from './ws';
 import { openChange, openChanges, openFile } from './components/Files';
 import { IconPalette, IconSearch } from './components/icons';
+import { TASK_ACTIONS } from './components/taskActions';
+import { taskCalls } from './components/taskCalls';
 
 // Tree actions shared by the list and the window view. Anything that destroys
 // something asks first.
@@ -295,10 +299,13 @@ export function windowMenu(
   host: HostInfo,
   session: SessionInfo,
   window: WindowInfo,
-  { pane, extra = [], leave = false, top, inView = false }: { pane?: PaneInfo; extra?: MenuItem[]; leave?: boolean; top?: ComponentChildren; inView?: boolean } = {},
+  { pane, extra = [], leave = false, top, inView = false, hang }: { pane?: PaneInfo; extra?: MenuItem[]; leave?: boolean; top?: ComponentChildren; inView?: boolean; hang?: TeamRow } = {},
 ): void {
   const target = pane ?? window.panes.find((p) => p.active) ?? window.panes[0];
   const solo = isSolo(session);
+  // The space's own entries: in the menu of the row that is the space, and in that of a row that hangs
+  // from its orchestrator when no card holds the space's menu.
+  const withSpace = solo || hang?.spaceCarded === false;
   // The proposal of each active OpenSpec change of the pane's repository (its tasks open from the header).
   const proposals: MenuItem[] = target
     ? (target.changes ?? [])
@@ -313,7 +320,7 @@ export function windowMenu(
     // Also where a finished worktree, whose changes are archived on its branch and have no header button, opens them; only while OpenSpec is on.
     ...(hubSettings.value?.openspec && target?.git ? [{ label: 'Cambios de OpenSpec', icon: '☑', run: () => openChange({ host: host.id, window: window.id, pane: target.id }, target.changes?.[0]?.name ?? '') }] : []),
     { label: 'Recargar ventana (.zshrc y el agente)', icon: '↻', run: () => reloadWindow(host, window) },
-    ...(solo
+    ...(withSpace
       ? [
           { label: 'Renombrar espacio', icon: '✎', run: () => renameSession(host, session) },
           { label: 'Colores de las mascotas', icon: h(IconPalette, null), run: () => mascotPalettes(host, session) },
@@ -326,15 +333,19 @@ export function windowMenu(
   ];
   if (window.panes.length > 1)
     items.push({ label: window.zoomed ? 'Quitar zoom' : 'Zoom al panel', icon: '⤢', run: () => target && void hub.action(host.id, { op: 'zoomPane', pane: target.id }) });
-  // A single-row space moves as a space; any other window, among its space's windows.
-  if (solo) items.push(...spaceOrderItems(host, session));
-  else items.push(...orderItems(session.windows.findIndex((w) => w.id === window.id), session.windows.length, (i) => moveWindow(host, session, window, i)));
+  if (hang) {
+    // Its place is its orchestrator's: it is separated from it, not moved.
+    const card = tasks.peek().find((t) => t.id === hang.card);
+    if (card && canSeparate(card)) items.push({ label: TASK_ACTIONS.separate.label, icon: h(TASK_ACTIONS.separate.Icon, null), run: () => void taskCalls.separate(card) });
+  } else if (solo) {
+    // A single-row space moves as a space; any other window, among its space's windows.
+    items.push(...spaceOrderItems(host, session));
+  } else {
+    items.push(...orderItems(session.windows.map((w) => w.id), shownWindows(host, session), window.id, (i) => moveWindow(host, session, window, i)));
+  }
   items.push(...extra);
-  items.push(
-    solo
-      ? { label: 'Cerrar espacio', icon: '✕', danger: true, run: () => killSession(host, session, leave) }
-      : { label: 'Cerrar ventana', icon: '✕', danger: true, run: () => killWindow(host, window, leave) },
-  );
+  if (!solo) items.push({ label: 'Cerrar ventana', icon: '✕', danger: true, run: () => killWindow(host, window, leave) });
+  if (withSpace) items.push({ label: 'Cerrar espacio', icon: '✕', danger: true, run: () => killSession(host, session, leave) });
   // A one-window space is named as its row names it (oneWindowNames).
   const names = solo ? oneWindowNames(session, window) : { lead: window.name, other: session.name };
   const title = names.lead;
@@ -354,22 +365,39 @@ export function sessionMenu(host: HostInfo, session: SessionInfo): void {
 }
 
 /**
- * «Subir», «Bajar» and «Poner arriba del todo» for the item at `i` of `count`, each disabled
- * where it would not move; `move(index)` puts it before the one now at `index`.
+ * «Subir», «Bajar» and «Poner arriba del todo» for the row `id` of the order `ids`, of which the
+ * list shows `shown`, each disabled where it would not move it past a row shown; `move(index)` puts
+ * it before the one now at `index` of the order.
  */
-function orderItems(i: number, count: number, move: (index: number) => void): MenuItem[] {
-  if (i < 0 || count < 2) return [];
-  return [
-    { label: 'Subir', icon: '↑', disabled: i === 0, run: () => move(i - 1) },
-    { label: 'Bajar', icon: '↓', disabled: i === count - 1, run: () => move(i + 2) },
-    { label: 'Poner arriba del todo', icon: '⤒', disabled: i === 0, run: () => move(0) },
-  ];
+function orderItems(ids: readonly string[], shown: readonly string[], id: string, move: (index: number) => void): MenuItem[] {
+  if (ids.length < 2) return [];
+  const places = menuPlaces(ids, shown, id);
+  const entry = (label: string, icon: string, place: number | null): MenuItem => ({ label, icon, disabled: place === null, run: () => place !== null && move(place) });
+  return [entry('Subir', '↑', places.up), entry('Bajar', '↓', places.down), entry('Poner arriba del todo', '⤒', places.top)];
 }
+
+const listedIds = () => listedSpaces.value.map((s) => spaceRowId(s.host, s.session));
+/** The spaces that show a card: those a row can be moved past. */
+const shownSpaces = () => spaceCardList.value.map((c) => spaceRowId(c.host, c.session));
+/** The windows the card of a space shows, none when it has no card. */
+const shownWindows = (host: HostInfo, session: SessionInfo): string[] =>
+  spaceCardList.value.find((c) => c.host.id === host.id && c.session.id === session.id)?.windows.map((w) => w.window.id) ?? [];
 
 /** The order entries of a space: it moves along the whole list, whatever the machine. */
 function spaceOrderItems(host: HostInfo, session: SessionInfo): MenuItem[] {
-  const spaces = listedSpaces.value;
-  return orderItems(spaces.findIndex((s) => s.host.id === host.id && s.session.id === session.id), spaces.length, (i) => moveSpace(host, session, i));
+  return orderItems(listedIds(), shownSpaces(), spaceRowId(host, session), (i) => moveSpace(host, session, i));
+}
+
+/** A space's card dropped before the card now at `gap` of those shown (their count: last). */
+export function dropSpace(host: HostInfo, session: SessionInfo, gap: number): void {
+  const place = shownPlace(listedIds(), shownSpaces(), spaceRowId(host, session), gap);
+  if (place !== null) moveSpace(host, session, place);
+}
+
+/** A window dropped before the one now at `gap` of those its card shows (their count: last). */
+export function dropWindow(host: HostInfo, session: SessionInfo, window: WindowInfo, gap: number): void {
+  const place = shownPlace(session.windows.map((w) => w.id), shownWindows(host, session), window.id, gap);
+  if (place !== null) moveWindow(host, session, window, place);
 }
 
 /**
@@ -403,7 +431,7 @@ function reorder(next: HostInfo, op: ActionOp): void {
  * new order shows at once; on failure (shown by hub.moveSpace) the one before comes back,
  * unless the hub has sent another since.
  */
-export function moveSpace(host: HostInfo, session: SessionInfo, index: number): void {
+function moveSpace(host: HostInfo, session: SessionInfo, index: number): void {
   const space = { host: host.id, name: session.name };
   const move = spaceMoveTo(
     listedSpaces.value.map((s) => ({ host: s.host.id, name: s.session.name })),
@@ -424,7 +452,7 @@ export function moveSpace(host: HostInfo, session: SessionInfo, index: number): 
  * Moves a window so it lands before the one now at `index` of its space (their count: last),
  * on the indices the space has, as the hub swaps them.
  */
-export function moveWindow(host: HostInfo, session: SessionInfo, window: WindowInfo, index: number): void {
+function moveWindow(host: HostInfo, session: SessionInfo, window: WindowInfo, index: number): void {
   const current = hosts.value.find((h) => h.id === host.id);
   const space = current?.sessions.find((s) => s.id === session.id);
   const ids = space && moveItem(space.windows.map((w) => w.id), window.id, index);

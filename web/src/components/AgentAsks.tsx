@@ -135,6 +135,12 @@ export function AgentAskCard({ ask, whole }: { ask: AgentAsk; whole?: boolean })
         <dd>{endName(ask.from)}</dd>
         <dt>Máquina</dt>
         <dd>{ask.hostName}</dd>
+        {ask.space && (
+          <>
+            <dt>Espacio</dt>
+            <dd>{ask.space}</dd>
+          </>
+        )}
         <dt>Carpeta</dt>
         <dd>{ask.folder}</dd>
         {ask.worktree && (

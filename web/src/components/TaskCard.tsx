@@ -98,6 +98,8 @@ export function taskView(t: BoardTask, paneId?: string) {
     /** What the card and the detail say beside the machine: its space, its window's or the last one it
      *  was in; a task that has not launched has none, and says the folder it will open in. */
     where: space ?? folder,
+    /** The space a launch named (`twb-agent.sh`), while its task has no window that says where it runs. */
+    asked: space === undefined ? t.space : undefined,
     branch: t.worktree ?? git?.worktree ?? git?.branch,
     /** Where it comes from, whole, as its detail says it: «GitHub · acme/shop #42». */
     origin: number === null ? whole : `${whole} #${number}`,
@@ -221,6 +223,7 @@ export function TaskCard({ t, open, covered }: { t: BoardTask; open: boolean; co
           <span class="tb-card-machine">{view.machine}</span>
           <span class="tb-card-space">{view.where}</span>
         </p>
+        {view.asked && <p class="tb-card-meta">Espacio «{view.asked}»</p>}
         {view.branch && (
           <p class="tb-card-place">
             <IconBranch />

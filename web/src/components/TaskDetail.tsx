@@ -33,6 +33,7 @@ function TaskPlaces({ view }: { view: TaskView }) {
         <IconMachine />
         {view.machine}&nbsp;· {view.where}
       </span>
+      {view.asked && <span>Espacio «{view.asked}»</span>}
       {view.folder !== view.where && (
         <span>
           <IconFolder />
