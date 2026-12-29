@@ -62,7 +62,7 @@ The worktree a dialog offers for an issue SHALL be `bugfix/` when one of its lab
 
 ### Requirement: An issue's task renames its window after the issue
 
-When a task of the «Tareas» board on a GitHub issue is launched, the text typed into its new window SHALL start with an instruction, in Spanish, for the agent to rename its own tmux window before anything else. The instruction SHALL quote the issue's title, ask for a summary of it without its number and of at most 30 characters, and give the command that renames the window the agent runs in. The task's prompt SHALL follow it, after the instruction to mark the task done when the machine's kit has that command, unchanged.
+When a task of the «Agentes» board on a GitHub issue is launched, the text typed into its new window SHALL start with an instruction, in Spanish, for the agent to rename its own tmux window before anything else. The instruction SHALL quote the issue's title, ask for a summary of it without its number and of at most 30 characters, and give the command that renames the window the agent runs in. The task's prompt SHALL follow it, unchanged, with no other instruction between them.
 
 #### Scenario: An issue launched with its prompt
 
@@ -72,7 +72,7 @@ When a task of the «Tareas» board on a GitHub issue is launched, the text type
 
 #### Scenario: An issue launched with the prompt emptied
 
-- **GIVEN** a task on the issue 42 in a new worktree, with the prompt emptied, on a machine whose kit has no command to mark a task done
+- **GIVEN** a task on the issue 42 in a new worktree, with the prompt emptied
 - **WHEN** it launches
 - **THEN** the typed text is the instruction to rename the window, alone
 

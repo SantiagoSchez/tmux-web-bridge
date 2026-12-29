@@ -721,7 +721,7 @@ The hooks with which the machine follows Claude Code's teammates SHALL always le
 
 ### Requirement: An answer button answers only the request its notice was about
 
-The hub SHALL send the keys of an answer button only while the pane shows the same request the notice was sent for, whatever agent asks it. Two requests SHALL count as the same only when all that their boxes show is the same: what is asked for (the command, the change to a file, the folder), the question, and every option with its whole text and description. Otherwise the hub SHALL type nothing and answer that the question is no longer there.
+The hub SHALL send the keys of an answer button only while the pane shows the same request the notice was sent for, whatever agent asks it. Two requests SHALL count as the same only when their boxes show the same: what is asked for (the command, the change to a file, the folder), the question, and every option whole, with its description. The time left that a box counts down does not count. Otherwise the hub SHALL type nothing and answer that the question is no longer there.
 
 #### Scenario: Another command with the same question
 
@@ -767,7 +767,7 @@ The hub SHALL send the keys of an answer button only while the pane shows the sa
 
 ### Requirement: An answer button works while its request waits
 
-A request SHALL count as the same one while it waits, though the cursor moves over its options and the conversation above its box changes, so its notice's buttons keep answering it, unless its window takes no answer then.
+A request SHALL count as the same one while it waits, though the cursor moves over its options, the conversation above its box changes and the time left it counts down goes by, so its notice's buttons keep answering it, unless its window takes no answer then.
 
 #### Scenario: The conversation above goes on
 
@@ -792,6 +792,12 @@ A request SHALL count as the same one while it waits, though the cursor moves ov
 - **GIVEN** a notice of a Copilot CLI question whose options are «5 GB» and «> 10 GB», with the cursor on the first
 - **WHEN** the owner moves the cursor to «> 10 GB» in the terminal and then presses the button of «5 GB» on the notice
 - **THEN** the hub sends `Up` and `Enter` to the pane
+
+#### Scenario: The time left goes by
+
+- **GIVEN** a notice of a Claude Code permission still on screen, whose box says that it will be blocked in 0:46
+- **WHEN** 20 seconds pass and the owner presses «Yes» on the notice
+- **THEN** the hub types `1` into the pane
 
 ### Requirement: A window's notice closes once its pane no longer waits
 
@@ -1021,7 +1027,7 @@ While the pane is in tmux's copy mode, or the hub is typing something else into 
 
 #### Scenario: While the board answers
 
-- **GIVEN** a notice of a question, whose answer the hub is typing from the «Tareas» board
+- **GIVEN** a notice of a question, whose answer the hub is typing from the «Agentes» board
 - **WHEN** the owner presses a button of the notice
 - **THEN** the hub types nothing more into the pane
 
@@ -1049,7 +1055,7 @@ A question that takes several answers SHALL give a notice with the question and 
 
 ### Requirement: Claude Code's notices offer only options
 
-A notice of a Claude Code question with one answer SHALL offer as answer buttons its own options, and SHALL leave out the row to answer in one's own words. A question that does not fit in its pane SHALL be read whole, as for the «Tareas» board; when it cannot be, the notice SHALL have no answer buttons.
+A notice of a Claude Code question with one answer SHALL offer as answer buttons its own options, and SHALL leave out the row to answer in one's own words. A question that does not fit in its pane SHALL be read whole, as for the «Agentes» board; when it cannot be, the notice SHALL have no answer buttons.
 
 #### Scenario: The row to write in
 

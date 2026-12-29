@@ -42,13 +42,13 @@ The hub SHALL answer 400 «No se reconoce el correo» to an email origin whose a
 
 ### Requirement: An email has one open task per account
 
-An email SHALL be known by its account and its `Message-ID`. A task on an email that already has one in Inbox or Doing SHALL be refused with 409 «El correo ya tiene una tarea en Inbox» (or «en Doing»). The same `Message-ID` in another account, and an email whose task is in Done, SHALL be accepted.
+An email SHALL be known by its account and its `Message-ID`. A task on an email that already has one in Inbox or Doing SHALL be refused with 409 «El correo ya tiene una tarea en cola» (or «en marcha»). The same `Message-ID` in another account, and an email whose task is in Done, SHALL be accepted.
 
 #### Scenario: The same email twice
 
 - **GIVEN** the email `<abc@x>` of `yo@example.com` has a task in the Inbox
 - **WHEN** the mail client sends another task on it
-- **THEN** the hub answers 409 «El correo ya tiene una tarea en Inbox»
+- **THEN** the hub answers 409 «El correo ya tiene una tarea en cola»
 
 #### Scenario: The same email in another account
 
@@ -74,13 +74,13 @@ A task on an email SHALL be accepted and launched whether or not the hub has a T
 
 ### Requirement: An email's task renames its window after the subject
 
-When a task on an email launches, the text typed into its window SHALL start with the instruction, in Spanish, to rename the window with a summary of the title of «este correo», quoting its subject, of at most 30 characters and with no mention of a number. The instruction to mark the task done SHALL follow when the machine's kit has that command, then the task's prompt, unchanged.
+When a task on an email launches, the text typed into its window SHALL start with the instruction, in Spanish, to rename the window with a summary of the title of «este correo», quoting its subject, of at most 30 characters and with no mention of a number. The task's prompt SHALL follow it, unchanged, with no other instruction between them.
 
 #### Scenario: An email launched with its prompt
 
-- **GIVEN** a task on the email «Factura de diciembre» with the prompt «Revisa el correo https://mail.example.com/m/abc», on a machine whose kit can mark a task done
+- **GIVEN** a task on the email «Factura de diciembre» with the prompt «Revisa el correo https://mail.example.com/m/abc»
 - **WHEN** it launches
-- **THEN** the typed text starts with the instruction to rename the window with a summary of the title of este correo, «Factura de diciembre», which names no number, then asks to mark the task done, and ends with «Revisa el correo https://mail.example.com/m/abc»
+- **THEN** the typed text starts with the instruction to rename the window with a summary of the title of este correo, «Factura de diciembre», which names no number, and ends with «Revisa el correo https://mail.example.com/m/abc»
 
 ### Requirement: A done email task changes nothing outside the hub
 

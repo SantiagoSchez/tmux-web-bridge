@@ -40,7 +40,7 @@ The explorer SHALL remember, on each device, the last board or repository opened
 
 ### Requirement: The explorer shows each card or issue with its details
 
-Opening a board or a repository SHALL show its open cards or issues as a board of columns: a Trello board's open lists in their order, each with its open cards; a GitHub repository's open issues, without pull requests, in a column per label (its name, alphabetically), an issue with several labels in each of their columns, and a last «Sin etiqueta» column for the issues without any. Each item SHALL show its title, its number, its labels, its assignees or members, the first lines of its description, and when it was last updated. An item that already has a task in Inbox or Doing SHALL say so. A search field SHALL filter the items by title or by number in every column, leaving out the columns with no match.
+Opening a board or a repository SHALL show its open cards or issues as a board of columns: a Trello board's open lists in their order, or a GitHub repository's open issues, without pull requests, in a column per label, alphabetically, with an issue in the column of each of its labels and a last «Sin etiqueta» column. Each item SHALL show its title, its number, its labels, its assignees or members, the first lines of its description, and when it was last updated.
 
 #### Scenario: A board's lists as columns
 
@@ -64,7 +64,7 @@ Opening a board or a repository SHALL show its open cards or issues as a board o
 
 - **GIVEN** the issue 42 has a task in Doing
 - **WHEN** the owner opens its repository
-- **THEN** the issue 42 says it is in Doing, and it cannot be added again
+- **THEN** the issue 42 says «Ya en marcha», and it cannot be added again
 
 ### Requirement: Choosing an item opens the task form
 
@@ -227,3 +227,23 @@ The board's form «Nueva tarea» SHALL have a link that opens the explorer in th
 - **GIVEN** the board on a computer
 - **WHEN** the owner presses «Añadir» and then the link that brings a card or an issue
 - **THEN** the explorer opens and the form is no longer on the screen
+
+### Requirement: An item of the explorer says it has a task
+
+An item of the explorer whose card or issue already has a task SHALL say «Ya en cola» while the task is in the Inbox and «Ya en marcha» while it is in Doing, and SHALL NOT be added again.
+
+#### Scenario: A queued issue
+
+- **GIVEN** the issue 42 has a task in the Inbox
+- **WHEN** the owner opens its repository in the explorer
+- **THEN** the issue 42 says «Ya en cola», and it cannot be added again
+
+### Requirement: The explorer's search filters every column
+
+The search field of the explorer SHALL filter the items by title or by number in every column, leaving out the columns with no match.
+
+#### Scenario: Searching by title
+
+- **GIVEN** a board open in the explorer
+- **WHEN** the owner types «login» in the search
+- **THEN** only the cards with «login» in their title are shown, each in the column of its list

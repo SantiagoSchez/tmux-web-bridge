@@ -612,27 +612,32 @@
       "followUp": null
     },
     {
+      "line": 639,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
       "id": "R12-01",
       "severity": "NITPICK",
       "path": "openspec/changes/board-state-columns/specs/task-board/spec.md",
       "symbol": null,
-      "line": 639,
       "title": "«A task has a detail» still lists the machine, folder and branch, without the space the detail now shows",
-      "reasoning": null,
       "origin": "introduced",
-      "category": "artifacts",
       "round": 12,
       "sha": "99786b49496e590163363ece4f79b67e1194c3ba",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "triage": null,
       "route": null,
       "followUp": null
     }
   ],
   "escapes": [],
   "outcome": null,
-  "humanReview": null
+  "humanReview": {
+    "kind": "taken-as-good",
+    "reviewer": null,
+    "sha": "ca3dc716775b207d7e4a14f22fefbb455c8992bc",
+    "at": "2026-12-29T01:22:39.452Z"
+  }
 }

@@ -277,10 +277,11 @@
   - at 98837f6a: deployed on the owner's yes, with groups 7g to 7k and pull request #262; the hub answers with that commit.
   - at 52f0e140: deployed on the owner's yes, with groups 7l to 7q; the hub answers with that commit. The owner said it works and asked for group 7r.
   - at 911c5e48: deployed on the owner's yes, with groups 7r and 7s; the hub answers with that commit.
-- [ ] 13.2 Ask the owner who reviews the pull request, and record the answer here.
-- [ ] 13.3 Handle the reviewer's findings until the approval.
+- [x] 13.2 Ask the owner who reviews the pull request, and record the answer here.
+  - The owner tried 911c5e48 on the hub and took the pull request as good.
+- [x] 13.3 Handle the reviewer's findings until the approval.
 
 ## 14. Features check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 14.1 `ka features-check --strict` exits 0.
+- [x] 14.1 `ka features-check --strict` exits 0.
