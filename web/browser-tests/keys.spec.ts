@@ -2,7 +2,7 @@
 // Escape closes the open list first and the dialog then. And the list the client hears about, to
 // close it with a phone's back button.
 
-import type { Page } from '@playwright/test';
+import type { Frame, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 
 /** The keys the client's page hears from now on, and whether its modal dialog is asked to close. */
@@ -53,18 +53,82 @@ test('closes the open list with the first Escape and the dialog with the next', 
   expect(await heard.jsonValue()).toEqual([]);
 });
 
-test('posts one close for two Escapes on the list and the dialog, also with nothing focused', async ({ client, page }) => {
+/** The keys the dialog's page hears from now on: whether each is a repeat and is taken from the browser. */
+const taken = (frame: Frame) =>
+  frame.evaluateHandle(() => {
+    const keys: { repeat: boolean; taken: boolean }[] = [];
+    // Heard after the page's own listener, which was added first.
+    window.addEventListener('keydown', (ev) => keys.push({ repeat: ev.repeat, taken: ev.defaultPrevented }), true);
+    return keys;
+  });
+
+// A key pressed again with no release in between is one held down until it repeats.
+const holdEscape = async (page: Page) => {
+  await page.keyboard.down('Escape');
+  await page.keyboard.down('Escape');
+};
+
+const HELD = [
+  { repeat: false, taken: true },
+  { repeat: true, taken: true },
+];
+
+test('closes only the list when Escape is held down over it, and keeps the dialog with what was written', async ({ client, page }) => {
+  await client.load();
+  const frame = await client.openLoaded();
+  const prompt = frame.getByRole('textbox', { name: 'Prompt' });
+  await prompt.fill('A medio escribir');
+  await frame.getByRole('combobox', { name: 'Carpeta' }).click();
+  await expect(frame.getByRole('listbox')).toBeVisible();
+  const heard = await listen(page);
+  const keys = await taken(frame);
+
+  await holdEscape(page);
+  await page.keyboard.up('Escape');
+
+  await expect(frame.getByRole('listbox')).toHaveCount(0);
+  // Seen in the dialog, so a close posted on the release has reached the client before.
+  await client.tell({ type: 'update', notice: { text: 'Sigue abierto' } });
+  await expect(frame.getByText('Sigue abierto')).toBeVisible();
+  await expect(prompt).toHaveValue('A medio escribir');
+  expect(await client.messages('close')).toEqual([]);
+  expect(await keys.jsonValue()).toEqual(HELD);
+  expect(await heard.jsonValue()).toEqual([]);
+});
+
+test('closes the dialog once, on the release, when Escape is held down with no list open', async ({ client, page }) => {
+  await client.load();
+  const frame = await client.openLoaded();
+  const heard = await listen(page);
+  const keys = await taken(frame);
+
+  await holdEscape(page);
+
+  await client.tell({ type: 'update', notice: { text: 'Aún sin soltar' } });
+  await expect(frame.getByText('Aún sin soltar')).toBeVisible();
+  expect(await client.messages('close')).toEqual([]);
+  expect(await keys.jsonValue()).toEqual(HELD);
+
+  await page.keyboard.up('Escape');
+
+  await expect(page.locator('iframe')).toHaveCount(0);
+  expect(await client.messages('close')).toHaveLength(1);
+  expect(await heard.jsonValue()).toEqual([]);
+});
+
+test('takes an Escape with nothing focused from the browser and posts one close', async ({ client, page }) => {
   await client.load();
   const frame = await client.openLoaded();
   const heard = await listen(page);
   await frame.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-  // Heard after the page's own listener: whether the key is taken from the browser, which with
-  // nothing focused may otherwise close the client's modal dialog itself.
-  const taken = frame.evaluate(() => new Promise<boolean>((done) => addEventListener('keydown', (ev) => done(ev.defaultPrevented), { capture: true, once: true })));
+  const keys = await taken(frame);
 
-  await page.keyboard.press('Escape');
+  // Read with the key still down: the release closes the dialog and takes its frame away.
+  await page.keyboard.down('Escape');
+  // With nothing focused, a browser may close the client's modal dialog itself unless the page takes the key.
+  expect(await keys.jsonValue()).toEqual([{ repeat: false, taken: true }]);
+  await page.keyboard.up('Escape');
 
-  expect(await taken).toBe(true);
   await expect(page.locator('iframe')).toHaveCount(0);
   expect(await client.messages('close')).toHaveLength(1);
   expect(await heard.jsonValue()).toEqual([]);

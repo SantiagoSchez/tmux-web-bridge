@@ -319,13 +319,21 @@ test('reads the branches of the folder chosen and drops an answer that comes lat
 
   await choose(frame, 'Carpeta', 'blog');
   await expect(f.base).toContainText('trunk');
+  // The answers the page is sent from now on. Its own listener came first: one seen here, it has taken.
+  const answers = await frame.evaluateHandle(() => {
+    const seen: unknown[] = [];
+    addEventListener('message', (ev) => ev.data?.type === 'answer' && seen.push(ev.data));
+    return seen;
+  });
   release();
-  await expect.poll(() => client.asked.filter((a) => a.path === '/twb/branches').map((a) => a.body)).toEqual([
+  await expect.poll(async () => (await answers.jsonValue()).length).toBe(1);
+  expect(client.asked.filter((a) => a.path === '/twb/branches').map((a) => a.body)).toEqual([
     { host: 'linux-box', target: { folder: '/home/dev/shop' } },
     { host: 'linux-box', target: { folder: '/home/dev/blog' } },
   ]);
-  // The late answer has reached the page by the time a later message of the client has.
-  await frame.evaluate(() => new Promise((done) => setTimeout(done, 200)));
+  // Seen in the dialog, so it has been drawn again since that answer.
+  await client.tell({ type: 'update', notice: { text: 'Después de la respuesta' } });
+  await expect(frame.getByText('Después de la respuesta')).toBeVisible();
   await expect(f.base).toContainText('trunk');
 });
 

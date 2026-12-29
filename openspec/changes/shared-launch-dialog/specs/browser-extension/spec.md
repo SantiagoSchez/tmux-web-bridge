@@ -4,7 +4,7 @@
 
 ### Requirement: The extension's dialog is twb's shared one
 
-The extension SHALL show, on a Trello card and on a GitHub issue, the hub's dialog of `shared-launch-dialog`, with the agents' mascots always on. It SHALL be dark when the site shows itself dark and light otherwise, and SHALL follow the site when that changes with the dialog open. When the site follows the system's theme, so SHALL the dialog.
+The extension SHALL show, on a Trello card and on a GitHub issue, the hub's dialog of `shared-launch-dialog`, with the agents' mascots always on. It SHALL be dark when the site shows itself dark and light otherwise, and SHALL follow the site when that changes with the dialog open. When the site follows the system's theme, so SHALL the dialog. It SHALL leave the tab's history as it was.
 
 #### Scenario: A dark Trello board
 
@@ -17,6 +17,12 @@ The extension SHALL show, on a Trello card and on a GitHub issue, the hub's dial
 - **GIVEN** GitHub set to follow the system, the system in light, and the dialog open on an issue
 - **WHEN** the system changes to dark
 - **THEN** the dialog changes to twb's dark colours and keeps what the owner had filled in
+
+#### Scenario: The tab's history
+
+- **GIVEN** an issue the owner has reached by going back in the tab
+- **WHEN** they open the dialog, open and close its folder list, and close the dialog
+- **THEN** going forward still leads to the page they came back from
 
 #### Scenario: A hub with no encryption
 

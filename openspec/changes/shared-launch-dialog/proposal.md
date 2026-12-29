@@ -35,6 +35,7 @@ The owner decided that there is one dialog, made in twb, with twb's drop-downs, 
 - `trello-launch-dialog`: Escape closes an open list before the dialog on Trello.
 - `launch-agent`: the extension's agent selector shows the mascots.
 - `launch-place`: the case of a hub that gives the extension no loads goes.
+- `panel-build`: the dialog's page is never stored by a browser, like the panel's own.
 
 ## Impact
 

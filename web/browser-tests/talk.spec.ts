@@ -39,19 +39,27 @@ test('sends nothing to a window that is not the one that holds it', async ({ cli
   await client.load();
   const frame = await client.open();
   await expect(frame.getByRole('combobox', { name: 'Carpeta' })).toBeVisible();
+  const mascot = frame.getByRole('combobox', { name: 'Agente' }).locator('svg.mascot');
+  await expect(mascot).toHaveCount(1);
   // Another frame of the client's window asks for the dialog's data as a client would.
-  const heard = await page.evaluate(async (hub) => {
+  await page.evaluate(async (hub) => {
     const other = document.createElement('iframe');
     other.srcdoc = `<script>
       addEventListener('message', (ev) => parent.postMessage({ heardByOther: ev.data }, '*'));
       for (const type of ['init', 'update']) parent.frames[0].postMessage({ twb: 'launch-dialog', type, title: 'x', theme: 'dark', notice: { text: 'De otra ventana' } }, '${hub}');
     </scr` + 'ipt>';
+    // Its script has run, and posted, once it has loaded.
+    const loaded = new Promise((done) => (other.onload = done));
     document.querySelector('dialog')!.append(other);
-    await new Promise((done) => setTimeout(done, 300));
-    return window.received.filter((m) => (m as { heardByOther?: unknown }).heardByOther);
+    await loaded;
   }, client.hub);
 
-  expect(heard).toEqual([]);
+  // A later message of the client, seen in the dialog, so what the other window sent has been taken.
+  // It changes the mascots alone, which leaves what that window tried to change as it would be.
+  await client.tell({ type: 'update', mascots: false });
+  await expect(mascot).toHaveCount(0);
+  expect((await client.received()).filter((m) => (m as { heardByOther?: unknown }).heardByOther)).toEqual([]);
+  await expect(frame.locator('html')).toHaveAttribute('data-theme', 'light');
   await expect(frame.getByRole('dialog', { name: 'Añadir tarea a twb' })).toBeVisible();
   // Its frame is of the client's own origin: only being another window refuses what it sends.
   await expect(frame.getByText('De otra ventana')).toHaveCount(0);

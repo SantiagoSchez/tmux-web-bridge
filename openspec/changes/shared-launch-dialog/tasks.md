@@ -61,6 +61,16 @@
 - [x] 6.10 Tests first, then the page in one file: it asks for nothing but itself and its fonts, its policy is in it and refuses a script of other text, and the hub sends no policy of its own. Verify: `pnpm build` leaves the panel's files as they were, and the dialog opens and adds a task in GitHub with a real hub on `http://` and a private address.
 - [x] 6.11 Commit the group with `/ka:commit`.
 
+## Fix of the review before the pull request
+
+- [x] F.1 Delegate this group to `ka-developer`: layers web and browser-extension, findings R1-02, R1-03, R1-05 and the nitpick on a title of `keys.spec.ts`, tasks F.3 to F.6, `design.md` (D6, D7) and the spec deltas.
+- [x] F.2 R1-01, in the artifacts: the delta of `panel-build`. The code already does it, with its test in `server/src/web-cache.test.ts`. The nitpick on the list of `browser-extension/README.md`.
+- [x] F.3 R1-02: the repeats of an Escape held down neither close the dialog nor its list twice, in the page and in `content.ts`. Verify in `web/browser-tests/keys.spec.ts`, failing first.
+- [x] F.4 R1-03: the extension adds no entry to the tab's history. Verify in Chrome with the extension loaded: the scenario «The tab's history».
+- [x] F.5 R1-05: the two tests that wait a fixed time wait for a later message of the client. Verify: each fails with what it guards taken out.
+- [x] F.6 The standards and the README of the extension say nothing of the history entry.
+- [x] F.7 Run the test commands of group 7 and commit with `/ka:commit`.
+
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
@@ -82,7 +92,8 @@
 <!-- ka-step: 6 -->
 
 - [x] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 7 again when a file changed, and commit with `/ka:commit` once they pass.
-- [ ] 9.2 Run `/ka:adversarial-review shared-launch-dialog`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says.
+- [x] 9.2 Run `/ka:adversarial-review shared-launch-dialog`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says.
+  - Round 1, at 99ef2b19: two REQUIRED (R1-01, R1-02), three suggestions (R1-03 and R1-05 routed to `fix`, R1-04 to `follow-up`) and two nitpicks. All but R1-04 are fixed in «Fix of the review before the pull request», and `/opsx:verify` found nothing to correct after it.
 - [ ] 9.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 9.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`.
 

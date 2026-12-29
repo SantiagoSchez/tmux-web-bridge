@@ -145,7 +145,7 @@ From the client to the page:
 - It goes inside a modal `<dialog>`, the client's own if it has one. The top layer keeps the page from taking the focus back, as Trello does.
 - **Focus.** Chrome does not let a frame of another origin take the focus on its own. The client focuses the frame at `ready` and only then sends `init`; the page focuses its field at `init`. WebKit ignores that last step until the owner presses something inside the frame, though the keys do reach the page. So when a key that writes a character arrives with no field focused, the page focuses the prompt during that `keydown`, and the character lands in it. There the prompt shows no caret until then.
 - **Transparency.** A browser paints a frame opaque when its colour scheme differs from its page's. The frame element and the page's document therefore always have the same one, `light`, whatever the theme; the theme's own scheme goes on the card. `styles.css` sets it on `:root`, and the page's stylesheet overrides it.
-- **Escape.** The page closes its open list, else posts `close`. The key does not leave the frame, so the client's `cancel` does not fire.
+- **Escape.** The page closes its open list, else posts `close`. One press does one of the two: the repeats of a key held down do nothing. The key does not leave the frame, so the client's `cancel` does not fire.
 - **The back button.** The client knows from `list` whether a sheet is open, and posts `closeList`.
 - **The on-screen keyboard.** Inside a frame the page cannot measure it. The client keeps the frame as high as its own `visualViewport`.
 - **The hub does not answer.** The client gives up when `ready` does not come in a few seconds.
@@ -163,6 +163,7 @@ The client page of the browser tests does all of this in one short file, and the
 - Once the shell loads, the content script gives it one end of a `MessageChannel`, posted to the frame's window alone. The theme goes in by it, and the notices and the closing come out: nothing goes through the site's `window`.
 - The content script stays able to say a late refusal: with `pending` it hides the dialog and keeps it until `done`.
 - While the dialog is open and the focus is outside the frame, the keys are kept from the page, as today, and the focus goes back.
+- It adds nothing to the tab's history: an entry behind each open list would drop the pages ahead in a tab that is not twb's. Where the browser has a back button, its press reaches the modal `<dialog>` as `cancel`, which closes the open list first.
 
 **Consequences.** `content.js` gets smaller in every page of both sites: Preact and the mascots are in the hub's page. The mixed content warning of an `http://` hub stays in the console. If Chrome ever blocks those frames, such a hub needs `https://`, or `shell.html` in a window of its own.
 

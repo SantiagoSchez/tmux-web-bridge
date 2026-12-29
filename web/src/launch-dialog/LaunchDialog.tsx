@@ -36,7 +36,8 @@ function useOpeningFocus(card: { current: HTMLElement | null }) {
  * Escape and Ctrl+Enter (⌘+Enter) wherever the focus is, ahead of the drop-downs, to which Enter
  * opens their list. Escape is always taken: left to the browser, one pressed with nothing focused
  * would also close the client's modal dialog. It closes the open list, else the dialog, then on the
- * key's release: with the frame gone on the press, the release would reach the client's page.
+ * key's release: with the frame gone on the press, the release would reach the client's page. One
+ * press does one of the two: the repeats of a key held down do nothing.
  */
 function useDialogKeys(close: () => void, run: () => void) {
   const now = useRef({ close, run });
@@ -48,6 +49,7 @@ function useDialogKeys(close: () => void, run: () => void) {
       if (ev.key === 'Escape') {
         ev.preventDefault();
         ev.stopPropagation();
+        if (ev.repeat) return;
         if (list) list();
         else leaving = true;
       } else if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey) && !list) {

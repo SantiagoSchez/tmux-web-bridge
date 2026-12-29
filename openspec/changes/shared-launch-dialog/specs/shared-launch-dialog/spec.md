@@ -174,6 +174,12 @@ The client SHALL be told when a list or a sheet of the dialog opens and closes, 
 - **WHEN** the owner presses Escape twice
 - **THEN** the first press closes the list alone, and the second asks the client, once, to close the dialog
 
+#### Scenario: Escape held down
+
+- **GIVEN** the dialog in a client, with a prompt written and a list open
+- **WHEN** the owner holds Escape down until the key repeats, and lets it go
+- **THEN** the list closes, and the dialog stays open with the prompt
+
 #### Scenario: The back button of a phone
 
 - **GIVEN** the dialog open in a client on a phone, with the sheet of a drop-down open

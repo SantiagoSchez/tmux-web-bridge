@@ -73,6 +73,8 @@ interface Dialog {
   busy: boolean;
   /** A list or a sheet of the dialog is open. */
   listOpen: boolean;
+  /** An Escape that reached this page is down: its release closes the dialog. */
+  leaving: boolean;
 }
 
 /** The dialog shown. One hidden while its task is on its way is no longer it, and lives until its `done`. */
@@ -94,7 +96,6 @@ function focusDialog(d: Dialog): void {
 function leave(d: Dialog): void {
   if (current !== d) return;
   current = null;
-  syncHistory();
   const was = d.previous;
   // A task button shows on hover only: the one the focus goes back to stays until it loses it.
   if (was?.matches('[class*="twb-launch"]')) {
@@ -124,7 +125,7 @@ function hear(d: Dialog, msg: FromShell): void {
   switch (msg.type) {
     case 'list':
       d.listOpen = msg.open;
-      return syncHistory();
+      return;
     case 'busy':
       d.busy = msg.busy;
       return;
@@ -151,7 +152,7 @@ function openDialog(source: Source, name: string): void {
   if (current) remove(current);
   const frame = el('iframe', { title: 'Añadir una tarea a twb' });
   const box = el('dialog', { class: 'dialog' }, frame);
-  const d: Dialog = { box, frame, previous: document.activeElement as HTMLElement | null, busy: false, listOpen: false };
+  const d: Dialog = { box, frame, previous: document.activeElement as HTMLElement | null, busy: false, listOpen: false, leaving: false };
   shadow().append(box);
   // Shown at once: from here on the keys are the dialog's.
   box.showModal();
@@ -180,7 +181,9 @@ function openDialog(source: Source, name: string): void {
 
 // Captured before the site's own shortcuts: while the dialog is open, keys are its own. Those
 // pressed in the frame never come here; these are what a script simulates, and what is pressed
-// if the focus left the frame, which takes it back.
+// if the focus left the frame, which takes it back. One press of Escape closes the open list, on
+// the press, or else the dialog, on the release: closed on the press, its repeats and its release
+// would reach the site. The repeats of a key held down do nothing.
 const KEY_EVENTS = ['keydown', 'keypress', 'keyup'] as const;
 
 function onKey(e: KeyboardEvent): void {
@@ -189,14 +192,17 @@ function onKey(e: KeyboardEvent): void {
   // The site replaced its page, and the dialog with it.
   if (!d.box.isConnected) return remove(d);
   e.stopPropagation();
-  if (e.type !== 'keydown' || !e.isTrusted) return;
-  if (e.key === 'Escape') {
+  if (!e.isTrusted) return;
+  if (e.key !== 'Escape') {
+    if (e.type === 'keydown') focusDialog(d);
+  } else if (e.type === 'keydown') {
     e.preventDefault();
-    // This Escape's keyup is still to come, and is the dialog's too.
-    window.addEventListener('keyup', (up) => up.stopPropagation(), { capture: true, once: true });
+    if (e.repeat) return;
+    if (d.listOpen) back(d);
+    else d.leaving = true;
+  } else if (e.type === 'keyup' && d.leaving) {
+    d.leaving = false;
     back(d);
-  } else {
-    focusDialog(d);
   }
 }
 for (const type of KEY_EVENTS) window.addEventListener(type, onKey, true);
@@ -215,36 +221,6 @@ function themeChanged(): void {
 }
 systemDark.addEventListener('change', themeChanged);
 new MutationObserver(themeChanged).observe(document.documentElement, { attributeFilter: ['data-color-mode'] });
-
-// A history entry behind an open list, so the back button closes the list. Its popstate is kept
-// from the site's router, which has nothing to do with it.
-let entry: 'none' | 'held' | 'leaving' = 'none';
-
-function syncHistory(): void {
-  const wanted = !!current?.listOpen;
-  if (wanted && entry === 'none') {
-    history.pushState({ twbList: true }, '');
-    entry = 'held';
-  } else if (!wanted && entry === 'held') {
-    entry = 'leaving';
-    history.back();
-  }
-}
-
-window.addEventListener(
-  'popstate',
-  (e) => {
-    // With no entry held, only going forward onto one of before is the dialog's.
-    if (entry === 'none' && !(e.state as { twbList?: boolean } | null)?.twbList) return;
-    e.stopImmediatePropagation();
-    const was = entry;
-    entry = 'none';
-    // A list opened again while the entry was on its way out.
-    if (was === 'leaving') syncHistory();
-    else if (was === 'held' && current) tell(current, { type: 'closeList' });
-  },
-  true,
-);
 
 // ---------------------------------------------------------------- the buttons on the page
 
