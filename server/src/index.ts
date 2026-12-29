@@ -37,6 +37,7 @@ import { AgentLaunchStore, AgentMessageStore, AgentRuleStore, AgentTeamStore } f
 import { SpaceRenames, spacePaletteChoice } from './mascot-palette-renames.js';
 import { SPACE_LIST_CHANGED, SpaceOrder, spaceMove } from './space-order.js';
 import { hubStatus } from './status.js';
+import { FamilyNotices } from './family-notices.js';
 import { folderRepo } from './git.js';
 import { GitHubService, GitHubSetupError } from './github.js';
 import { TaskLinks } from './task-links.js';
@@ -142,7 +143,6 @@ const spaceRenames = new SpaceRenames();
 const push = new PushService(config, () => quietReason(settings.value.mute, settings.value.quietHours, new Date()));
 /** The windows made tall to read a question that does not fit in its pane: one for all who read, and for the previews. */
 const tallWindows = new TallWindows();
-const notifier = new Notifier(config, hosts, push, conns, tallWindows);
 // The GitHub Copilot accounts of the machines' Copilot CLI and their month's usage (copilot-usage.ts).
 const copilotUsage = new CopilotUsageWatch({
   hosts: () => hostOrder.list.map((id) => hosts.get(id)).filter((h): h is HostMonitor => !!h),
@@ -197,6 +197,9 @@ const messenger = new AgentMessenger({
   tie: (child, parent) => board.tie(child, parent),
   placeSpace: placeSpaceBelow,
 });
+/** The notices of finished turns in a family of agents (family-notices.ts). */
+const familyNotices = new FamilyNotices({ hosts, tasks: () => board.list, messenger });
+const notifier = new Notifier(config, hosts, push, conns, tallWindows, familyNotices);
 /** A space twb opened for an agent goes next to its orchestrator's in the list. */
 function placeSpaceBelow(space: SpaceRef, parent: SpaceRef): void {
   if (spaceOrder.placeAfter(space, parent)) broadcastSpaceOrder();
@@ -500,6 +503,8 @@ function attachHost(saved: SavedHost): HostMonitor {
     });
   });
   host.on('transition', (t) => {
+    // First: a pane that works again drops the finished turn it had.
+    familyNotices.onTransition(t);
     notifier.onTransition(t);
     activity.onTransition(t);
     messenger.wake();
@@ -2255,6 +2260,7 @@ geminiUsage.start();
 copilotUsage.start();
 messenger.start();
 launcher.start();
+familyNotices.start();
 // The deletions the last run left under way, told now that «Actividad» and the push are there.
 removals.start();
 await app.listen({ host: config.listen.host, port: config.listen.port });
@@ -2299,6 +2305,7 @@ const shutdown = () => {
   geminiUsage.stop();
   copilotUsage.stop();
   taskLinks.stop();
+  familyNotices.stop();
   // Before the children of a deletion die with the hub.
   removals.stop();
   activity.save();

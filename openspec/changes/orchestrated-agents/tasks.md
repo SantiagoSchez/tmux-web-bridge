@@ -61,12 +61,12 @@
 
 ## 6. Finished turns
 
-- [ ] 6.1 Delegate this group to `ka-developer`: layer server, tasks 6.2 to 6.5, `design.md` and the spec deltas
-- [ ] 6.2 Test-first in a new `family-notices.test.ts`: the notice to an empty box, one for several agents, a child that works again, and the turn marked as seen only after it is written (D11)
-- [ ] 6.3 Test-first in `notifications.test.ts`: both ways to a finish notice ask first, in both orders, and the owner gets it when the orchestrator is gone, disconnected or occupied for 10 minutes; questions and permissions never change
-- [ ] 6.4 Test-first: an orchestrator's finish notice held while its agents work, and sent one minute after the last one stops (D12)
-- [ ] 6.5 Test-first: the two new reasons in the `[push]` log lines
-- [ ] 6.6 Commit the group with `/ka:commit` once the tests of the modules it changed pass
+- [x] 6.1 Delegate this group to `ka-developer`: layer server, tasks 6.2 to 6.5, `design.md` and the spec deltas
+- [x] 6.2 Test-first in a new `family-notices.test.ts`: the notice to an empty box, one for several agents, a child that works again, and the turn marked as seen only after it is written (D11)
+- [x] 6.3 Test-first in `notifications.test.ts`: both ways to a finish notice ask first, in both orders, and the owner gets it when the orchestrator is gone, disconnected or occupied for 10 minutes; questions and permissions never change
+- [x] 6.4 Test-first: an orchestrator's finish notice held while its agents work, and sent one minute after the last one stops (D12)
+- [x] 6.5 Test-first: the two new reasons in the `[push]` log lines
+- [x] 6.6 Commit the group with `/ka:commit` once the tests of the modules it changed pass
 
 ## 7. The kit
 

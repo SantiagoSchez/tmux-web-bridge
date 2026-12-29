@@ -21,6 +21,12 @@ export interface AgentTeamsDeps {
 
 const inWindow = (at: WindowRef) => (t: BoardTask) => t.host === at.host && t.window?.serverPid === at.serverPid && t.window.window === at.window;
 
+/** The card of a window: the one still on the board outside Done, else the last that had it. */
+export function cardIn(tasks: readonly BoardTask[], at: WindowRef): BoardTask | undefined {
+  const cards = tasks.filter(inWindow(at));
+  return cards.find((t) => t.column !== 'done') ?? cards.at(-1);
+}
+
 export class AgentTeams {
   private readonly granted: ((team: AgentTeam) => void)[] = [];
 
@@ -49,7 +55,7 @@ export class AgentTeams {
     if (window === null || serverPid === null) return null;
     const seen = this.deps.serverPid(host);
     if (seen !== undefined && seen !== serverPid) return null;
-    const card = this.cardOf({ host, serverPid, window });
+    const card = cardIn(this.deps.tasks(), { host, serverPid, window });
     const { hostName, space, windowName } = agentEnd(from);
     const names = { hostName, space, windowName };
     const team = this.deps.store.grant({ host, serverPid, window, ...(card && { task: card.id }), names });
@@ -95,10 +101,5 @@ export class AgentTeams {
     const queued = settings.paused ? 0 : tasks.filter((t) => t.host === host && t.column === 'inbox' && !t.launching && !t.error).length;
     const taken = Array.from({ length: uncarded + queued }, (_, i) => ({ id: `opening-${i}`, host, column: 'doing' }) as BoardTask);
     return roomOn([...tasks, ...taken], settings, machine);
-  }
-
-  private cardOf(at: WindowRef): BoardTask | undefined {
-    const cards = this.deps.tasks().filter(inWindow(at));
-    return cards.find((t) => t.column !== 'done') ?? cards.at(-1);
   }
 }

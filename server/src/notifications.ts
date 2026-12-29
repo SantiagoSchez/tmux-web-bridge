@@ -4,6 +4,7 @@ import { type Asked, COPY_MODE, fingerprintOf, pickChoice, readQuestion, refuseC
 import { BoardError } from './board.js';
 import type { Config } from './config.js';
 import type { ConnectionRegistry } from './connections.js';
+import type { FamilyNotices } from './family-notices.js';
 import type { HostMonitor, PaneContext, PaneTransition } from './host.js';
 import { type AlertState, noticeState } from './pane-notice.js';
 import { type NoticeAbout, QUIET_LOG, type PushService, type QuietReason } from './push.js';
@@ -64,6 +65,9 @@ function summarize(capture: string): string {
  * Nothing is pushed for a pane someone has open in the web app. While you are
  * working at a device that reports your presence, nothing is pushed if the app is
  * on screen there, and otherwise the push goes only to that device.
+ *
+ * Both ask `family` about a finished turn before pushing it: an agent's goes to
+ * the agent that opened it, and that one's waits for its agents (family-notices.ts).
  */
 export class Notifier {
   private readonly timers = new Map<string, NodeJS.Timeout>();
@@ -75,6 +79,7 @@ export class Notifier {
     private readonly push: PushService,
     private readonly conns: ConnectionRegistry,
     private readonly windows: TallWindows,
+    private readonly family?: Pick<FamilyNotices, 'finished'>,
   ) {}
 
   private title(ctx: PaneContext, state: AlertState): string {
@@ -115,6 +120,15 @@ export class Notifier {
     if ((this.scriptAt.get(key) ?? 0) >= since - 2000) return;
     const ctx = host.findPane(paneId);
     if (!ctx || ctx.pane.state !== state) return;
+    const push = (now: PaneContext) => this.pushRead(now, state);
+    if (state === 'done' && (await this.family?.finished(ctx, push, this.title(ctx, state)))) return;
+    await push(ctx);
+  }
+
+  /** Pushes an alert with what the pane shows, unless something holds it back. */
+  private async pushRead(ctx: PaneContext, state: AlertState): Promise<void> {
+    const { host } = ctx;
+    const paneId = ctx.pane.id;
     if (this.conns.isWatched(host.id, paneId, ctx.window.id)) return;
     if (this.quiet(host, ctx, state)) return;
     const route = this.route(ctx, state);
@@ -146,6 +160,12 @@ export class Notifier {
       this.timers.delete(key);
     }
     if (req.viewed) {
+      // Seen by you, its orchestrator has still to hear it.
+      if (req.state === 'done' && this.family) {
+        await host.refresh().catch(() => {});
+        const seen = host.findPane(req.pane);
+        if (seen) await this.family.finished(seen, null, this.title(seen, req.state));
+      }
       // The tree the hub already holds is enough to name the window in the log.
       console.log(`[push] ${this.what(host, host.findPane(req.pane), req.state)}: no se envía, ya lo has visto en la terminal`);
       return { pushed: false, reason: 'viewed' };
@@ -154,6 +174,16 @@ export class Notifier {
     // The script runs right after setting the icon; poll so the tree has the new state and names.
     await host.refresh().catch(() => {});
     const ctx = host.findPane(req.pane);
+    if (ctx && req.state === 'done') {
+      const push = (now: PaneContext) => this.pushNotified(host, now, req);
+      const kept = await this.family?.finished(ctx, push, this.title(ctx, req.state));
+      if (kept) return { pushed: false, reason: kept };
+    }
+    return this.pushNotified(host, ctx, req);
+  }
+
+  /** Pushes a script's notice, unless something holds it back. */
+  private async pushNotified(host: HostMonitor, ctx: PaneContext | null, req: NotifyRequest & { state: AlertState }): Promise<{ pushed: boolean; reason?: string }> {
     if (ctx && this.conns.isWatched(host.id, req.pane, ctx.window.id)) {
       console.log(`[push] ${this.title(ctx, req.state)}: no se envía, lo tienes abierto en la web`);
       return { pushed: false, reason: 'watched in web' };
@@ -168,7 +198,7 @@ export class Notifier {
     if (ctx) {
       await this.send(ctx, state, body, route.only);
     } else {
-      await this.deliver({ title: req.title || `${ALERT[state].icon} ${host.name}`, body, tag: key, url: '/' }, route.only);
+      await this.deliver({ title: req.title || `${ALERT[state].icon} ${host.name}`, body, tag: `${host.id}:${req.pane}`, url: '/' }, route.only);
     }
     return { pushed: true };
   }

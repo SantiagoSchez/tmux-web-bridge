@@ -582,7 +582,7 @@ export class AgentMessenger {
   }
 
   /** Whether a notice may be typed into its sender's pane now: read again, the same tmux server, its agent asking nothing. */
-  private async reach(ref: AgentRef): Promise<Reach> {
+  private async reach(ref: Pick<AgentRef, 'host' | 'pane' | 'serverPid'>): Promise<Reach> {
     const host = this.deps.hosts.get(ref.host);
     if (!host) return 'gone';
     if (host.snapshot.status !== 'ok') return 'wait';
@@ -630,6 +630,8 @@ export class AgentMessenger {
     const release = this.deps.locks.take(host.id, pane.id);
     // Something is being typed into it: the next pass.
     if (!release) return;
+    // A notice of a finished turn may have gone in since this pass chose the pane.
+    if (this.resting(`${host.id}:${pane.id}`, this.now())) return release();
     const { waiting: _, ...ready } = m;
     const delivering: AgentMessage = { ...ready, status: 'delivering' };
     let current = m;
@@ -816,6 +818,24 @@ export class AgentMessenger {
     console.log(`[agentes] mensaje ${m.id} sin entregar: ${reason}`);
   }
 
+  /**
+   * Whether twb is opening a window for a message of the agent in `from`, whose agent may still
+   * be starting. One that waits for room is not: it may wait for hours.
+   */
+  opening(from: WindowRef): boolean {
+    const now = this.now();
+    return this.deps.messages.list.some(
+      (m) =>
+        (m.status === 'accepted' || m.status === 'delivering') &&
+        m.opens !== undefined &&
+        m.openedAt !== undefined &&
+        now - m.openedAt < START_MS &&
+        m.from.host === from.host &&
+        m.from.serverPid === from.serverPid &&
+        m.from.window === from.window,
+    );
+  }
+
   /** The notice to the sender of a message that ended without delivery. */
   private notify(m: AgentMessage): Promise<void> {
     return this.tell(m.from, m.endedAt ?? m.at, noticeText(m), (notice) => this.deps.messages.update({ ...m, notice }));
@@ -832,35 +852,41 @@ export class AgentMessenger {
    */
   private async tell(to: AgentRef, since: number, text: string, keep: (notice: AgentNoticeStatus) => void): Promise<void> {
     const late = this.now() - since >= AGENT_WAIT_MS;
-    const reach = await this.reach(to);
-    if (reach === 'gone' || (reach === 'wait' && late)) return keep('dropped');
-    if (reach === 'wait') return;
-    const { host, pane, agent, waits } = reach;
-    const release = this.deps.locks.take(host.id, pane);
-    if (!release) return;
     let pasting = false;
-    let sent: boolean;
+    const typed = await this.typeNotice(to, text, () => {
+      pasting = true;
+      keep('delivering');
+    });
+    if (typed === 'written') return keep('delivered');
+    if (typed === 'gone' || late) return keep('dropped');
+    if (pasting) keep('pending');
+  }
+
+  /**
+   * Types a notice of twb into the pane of `to`, only into an empty input box, so that nothing
+   * typed there is lost. `waits`: not now (the box is occupied, its agent asks something, the
+   * machine does not answer...). `gone`: never, its agent is not there, or typing failed.
+   * `pasting` is called right before the paste.
+   */
+  async typeNotice(to: Pick<AgentRef, 'host' | 'pane' | 'serverPid'>, text: string, pasting: () => void = () => {}): Promise<'written' | 'waits' | 'gone'> {
+    const reach = await this.reach(to);
+    if (reach === 'gone') return 'gone';
+    if (reach === 'wait') return 'waits';
+    const { host, pane, agent, waits } = reach;
+    const key = `${host.id}:${pane}`;
+    // An agent that has not taken the last Enter yet still shows what was pasted before.
+    if (this.resting(key, this.now())) return 'waits';
+    const release = this.deps.locks.take(host.id, pane);
+    if (!release) return 'waits';
     try {
-      sent = await pasteIntoBox(host.exec, pane, agent, pasteSafe(text), {
-        empty: false,
-        waits,
-        pasting: () => {
-          pasting = true;
-          keep('delivering');
-        },
-      });
+      if (!(await pasteIntoBox(host.exec, pane, agent, pasteSafe(text), { empty: false, waits, pasting }))) return 'waits';
     } catch {
-      return keep('dropped');
+      return 'gone';
     } finally {
       release();
     }
-    if (!sent) {
-      if (late) return keep('dropped');
-      if (pasting) keep('pending');
-      return;
-    }
-    this.lastPaste.set(`${to.host}:${to.pane}`, this.now());
-    keep('delivered');
+    this.lastPaste.set(key, this.now());
+    return 'written';
   }
 
   /** The activity event of a message that reached its end, on its receiver's window. */
@@ -897,7 +923,7 @@ function unreachable(h: HostMonitor, t: BoardTask): AgentInfo[] {
 }
 
 /** Whether the machine's tmux server is no longer the one a pane id was taken on. */
-function changedServer(ref: AgentRef, serverPid: number | undefined): boolean {
+function changedServer(ref: Pick<AgentRef, 'serverPid'>, serverPid: number | undefined): boolean {
   return ref.serverPid !== null && serverPid !== undefined && serverPid !== ref.serverPid;
 }
 

@@ -28,6 +28,8 @@ export interface FakePane {
   id: string;
   command?: string;
   state?: PaneState | null;
+  /** When its state changed, as the hub stamps it. */
+  since?: number;
   agentSession?: string;
   inMode?: boolean;
   screen?: string;
@@ -104,7 +106,7 @@ export class FakeMachine {
       windows: Object.entries(windows).map(([wname, panes]) => ({
         id: this.windowId(panes),
         name: wname,
-        panes: panes.map((p) => ({ id: p.id, command: p.command ?? 'claude', agent: ['claude', 'agy', 'copilot'].includes(p.command ?? 'claude') ? (p.command ?? 'claude') : null, state: p.state === undefined ? 'idle' : p.state, agentSession: p.agentSession, inMode: p.inMode ?? false })),
+        panes: panes.map((p) => ({ id: p.id, command: p.command ?? 'claude', agent: ['claude', 'agy', 'copilot'].includes(p.command ?? 'claude') ? (p.command ?? 'claude') : null, state: p.state === undefined ? 'idle' : p.state, since: p.since, agentSession: p.agentSession, inMode: p.inMode ?? false })),
       })),
     }));
     return { id: this.id, name: this.name, status: this.status, sessions, serverPid: this.serverPid ?? undefined } as unknown as HostInfo;
@@ -135,6 +137,9 @@ export class FakeMachine {
       const window = this.snapshot.sessions.flatMap((x) => x.windows).find((x) => x.panes.some((p) => p.id === after('-t')))!;
       return `${window.id}\t${this.serverPid}\n`;
     }
+    // The kit's `focus`, which turns a finished turn into a seen one (actions.ts markTurnsSeen).
+    const focused = args[0] === 'if-shell' && /\bfocus (%\d+)/.exec(args.join(' '));
+    if (focused && this.pane(focused[1]).state === 'done') this.pane(focused[1]).state = 'idle';
     if (args[0] === 'load-buffer') this.buffers.set(args[2], input!);
     if (!['capture-pane', 'paste-buffer', 'send-keys'].includes(args[0])) return '';
     const p = this.pane(args[args.indexOf('-t') + 1]);
@@ -154,14 +159,15 @@ export class FakeMachine {
 
   asHost(): HostMonitor {
     const m = this;
-    return {
+    const host = {
       id: m.id,
       name: m.name,
+      permissionAsked: () => {},
       get snapshot() {
         return m.snapshot;
       },
       findPane: (paneId: string) => {
-        for (const session of m.snapshot.sessions) for (const window of session.windows) for (const pane of window.panes) if (pane.id === paneId) return { session, window, pane };
+        for (const session of m.snapshot.sessions) for (const window of session.windows) for (const pane of window.panes) if (pane.id === paneId) return { host, session, window, pane };
         return null;
       },
       hostConfig: {},
@@ -190,6 +196,7 @@ export class FakeMachine {
               ),
       },
     } as unknown as HostMonitor;
+    return host;
   }
 }
 

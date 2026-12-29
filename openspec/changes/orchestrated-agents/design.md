@@ -102,13 +102,15 @@ An accepted launch is added to the Inbox, never launched directly, whoever accep
 - Once written, `markTurnsSeen()` runs on the child. That is what moves its card from «Te esperan» to «En reposo», with no new state.
 - If it cannot write it in 10 minutes, or at once when the orchestrator's window is gone or its machine is not connected, the notice goes back to `Notifier`, which applies mute, quiet hours and the rest as always.
 
+A turn the owner already saw, at the terminal or in the panel, is still told to the orchestrator, which has not seen it. The notice does not wait for the orchestrator to end its turn: the agent queues what it gets while it works.
+
 The list is in memory. If the hub restarts, the turns not told are still unseen, and the owner sees them on the board.
 
 The text is `[twb] The agent you opened in window "tests" (mac:%2, session "shop") finished its turn.` It holds only names twb already checks with `pasteSafe()`. It never quotes the child, so a child cannot put words in the notice.
 
 ### D12. An orchestrator's finished turn is held while its agents work
 
-An orchestrator that ends its turn to wait would send one push per agent that finishes. The hub already holds a finish notice while Claude Code has background tasks; a family gets the same treatment. Only agents that work or launch hold it: one in «En cola» may wait for hours. When none works, the hub waits one minute for the orchestrator to start a turn (the notice of D11 usually wakes it) and then sends it.
+An orchestrator that ends its turn to wait would send one push per agent that finishes. The hub already holds a finish notice while Claude Code has background tasks; a family gets the same treatment. Only agents that work or launch hold it: one in «En cola» may wait for hours. A notice of D11 still to be written and a window being opened for a message of the family hold it too, since both are about to wake it. An agent that has agents of its own is told to its orchestrator once its family has been quiet for that same minute. When none works, the hub waits one minute for the orchestrator to start a turn (the notice of D11 usually wakes it) and then sends it.
 
 The card shows the finished turn from the start. An owner who looks at the board sees it before the push arrives. The cost is that a question an orchestrator writes as plain text, without its question tool, reaches the phone later.
 
