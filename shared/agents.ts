@@ -164,6 +164,12 @@ export interface FreeAnswer {
   submit(prompt: ChoicePrompt): KeyStep[];
   /** The `send-keys` arguments that empty the open field: only where a page's «(sin contestar)» takes another answer. */
   empty?: string[];
+  /**
+   * The `send-keys` arguments that take the cursor from the open field to the first option, what is written
+   * kept, without reading where it is there: only for a field open on the screen just read. Needed with
+   * `AgentPages.loneAnswerUnnamed`: a low pane may show nothing of a page with its field open.
+   */
+  leave?(prompt: ChoicePrompt): string[];
   /** While its field is open no option can be picked without losing what is written in it. */
   holdsTheMenu?: boolean;
 }
@@ -194,6 +200,8 @@ export interface PageScreen {
   writeIn?: boolean;
   /** The text given in that row, where the row shows it: with the cursor off it. */
   given?: string;
+  /** Its box fills the pane: it may be read only with the cursor on its first option. */
+  fillsPane?: boolean;
   /** The text box of a page with no options. */
   field?: FieldContent;
 }
@@ -221,12 +229,6 @@ export interface AgentPages {
   hidesCursorMark?: boolean;
   /** Its model gets the only answer to a form without the question it answers. */
   loneAnswerUnnamed?: boolean;
-  /**
-   * The keys that put the cursor on the first option of a page with options from any of its rows, the
-   * field too, whose draft takes `lines` more, without reading where it is. Needed with
-   * `loneAnswerUnnamed`: a low pane may show nothing of a page with its cursor moved.
-   */
-  toFirst?(prompt: ChoicePrompt, lines: number): string[];
   /** A page with no options: the keys that empty its box, and those that give what it holds. */
   text?: { empty: string[]; submit: string[] };
   /**

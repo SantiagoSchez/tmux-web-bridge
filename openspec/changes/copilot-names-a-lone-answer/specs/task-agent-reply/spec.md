@@ -2,7 +2,7 @@
 
 ### Requirement: A lone answer reaches the model with its question
 
-Where the agent's model gets a lone answer without the question it answers, as Copilot CLI's does, «Enviar» SHALL also answer another question with «(sin contestar)» when only one of several has an answer, those of the window included, as long as that question takes a text and has none half written in the window, which SHALL stay there and out of the answers.
+Where the agent's model gets a lone answer without the question it answers, as Copilot CLI's does, «Enviar» SHALL also answer another question with «(sin contestar)» when only one of several has an answer, those of the window included, as long as that question takes a text, does not offer a single option, fits in the window and has none half written there, which SHALL stay there and out of the answers.
 
 #### Scenario: A lone answer in Copilot CLI
 
@@ -24,15 +24,21 @@ Where the agent's model gets a lone answer without the question it answers, as C
 
 #### Scenario: Something half written in the window of Copilot CLI
 
-- **GIVEN** a task whose Copilot CLI asks two questions, the last one with several answers, in whose row for another answer the owner has written «Fax» in the terminal without giving it, and only the first one answered on the card
+- **GIVEN** a task whose Copilot CLI asks two questions, the last one with several answers, in whose row for another answer the owner has written «Fax» and two blank lines, or a text longer than the field shows, in the terminal without giving it, and only the first one answered on the card
 - **WHEN** the owner presses «Enviar»
-- **THEN** Copilot CLI goes on with that answer alone, without «Fax», and its model gets the note about a lone answer
+- **THEN** Copilot CLI goes on with that answer alone, without that text, and its model gets the note about a lone answer
 
 #### Scenario: A question that does not fit in the window
 
 - **GIVEN** a task whose Copilot CLI asks two questions in a window as low as the first one, with options, whose size the hub cannot change, and only the second one answered on the card
 - **WHEN** the owner presses «Enviar»
 - **THEN** Copilot CLI goes on with that answer alone, and its model gets the note about a lone answer
+
+#### Scenario: A question cancelled in the terminal while the hub answers it
+
+- **GIVEN** a task whose Copilot CLI asks two questions with options, and only the second one answered on the card
+- **WHEN** the owner presses «Enviar» and cancels the question in the terminal while the hub looks at the first one
+- **THEN** the card says to check the window, and the hub presses no more keys there
 
 ## MODIFIED Requirements
 

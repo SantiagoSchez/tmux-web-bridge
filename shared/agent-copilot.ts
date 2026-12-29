@@ -156,7 +156,7 @@ export function parseQuestion(screen: string): ChoicePrompt | null {
  * of the first. `count`, the options the question has, tells its last row, to answer in, by its place:
  * with a text given there, it reads as that text.
  */
-function readQuestion(screen: string, count?: number): { prompt: ChoicePrompt; rows: PageScreen['rows']; top: number } | null {
+function readQuestion(screen: string, count?: number): { prompt: ChoicePrompt; rows: PageScreen['rows']; top: number; full: boolean } | null {
   const rows = plain(screen).map((r) => r.trimEnd());
   const footer = questionFooter(rows);
   if (footer < 0) return null;
@@ -214,7 +214,7 @@ function readQuestion(screen: string, count?: number): { prompt: ChoicePrompt; r
     const { selected, checked } = writeIn;
     prompt.freeRow = { key: String(at + 1), selected, away: at - chosen, ...(checked === undefined ? {} : { checked }), ...(selected && field ? { height: field.box.height } : {}) };
   }
-  return { prompt, rows: options.map(({ label, marked }) => ({ label, marked })), top: options[0]!.top };
+  return { prompt, rows: options.map(({ label, marked }) => ({ label, marked })), top: options[0]!.top, full };
 }
 
 /** The footer of a page with no options, a text or a number: of the several questions of a form. */
@@ -271,7 +271,7 @@ function readPage(screen: string, options: readonly string[]): PageScreen | null
   const written = question.rows[options.length]?.label;
   const writeIn = written !== undefined && (WRITE_IN.includes(written) || WRITTEN_IN.test(written));
   const given = writeIn && WRITTEN_IN.test(written) ? { given: written.replace(WRITTEN_IN, '') } : {};
-  return { name, above: asks(question.top), prompt: question.prompt, rows: question.rows, writeIn, ...given };
+  return { name, above: asks(question.top), prompt: question.prompt, rows: question.rows, writeIn, ...given, ...(question.full ? { fillsPane: true } : {}) };
 }
 
 /** What ends the «No» of a permission, where what to do instead can be typed. */
@@ -356,6 +356,20 @@ function fieldContent(written: string): FieldContent {
   return folded ? { text, pastedLines: Number(folded[1]) } : { text };
 }
 
+/** The arrows to the first option from any row above the field, or from the start of its text. They stop there, so the one to spare is harmless. */
+function upToFirst(prompt: ChoicePrompt): string[] {
+  return Array<string>(prompt.choices.length + 1).fill('Up');
+}
+
+/**
+ * From the open field. Its text takes an arrow for each of its rows, blank ones and those out of sight
+ * too, so they are not counted: Ctrl+Home goes to its start, and the first Up then leaves it. Never with
+ * the cursor on an option, where Ctrl+Home scrolls the conversation and hides the question.
+ */
+function leaveOpenField(prompt: ChoicePrompt): string[] {
+  return ['C-Home', ...upToFirst(prompt)];
+}
+
 /** Copilot's field for an answer of one's own: the arrows reach it, and its box opens with the cursor on its row. */
 const freeAnswer: FreeAnswer = {
   // On its row with the box hidden (Enter on the empty field hides it), leaving it and coming back shows it.
@@ -364,6 +378,7 @@ const freeAnswer: FreeAnswer = {
   submit: () => [{ keys: ['Enter'] }],
   // What was given stays in the row until something else is.
   empty: ['C-u'],
+  leave: leaveOpenField,
 };
 
 /** A question with several answers: space ticks the option under the cursor, and Enter on an option sends them. */
@@ -386,15 +401,9 @@ function leaveField(prompt: ChoicePrompt): LeaveField | null {
   if (prompt.note?.selected) return { keys: ['Up'], left: (now) => !now.note?.selected };
   const field = prompt.freeRow;
   if (!field?.selected) return null;
-  // The cursor is only known to have settled once it is on the first option.
-  return { keys: toFirst(prompt, field.height ?? 1), left: (now) => !!now.choices[0]?.selected };
-}
-
-/** The arrows to the first option from the field, holding `lines`, or from any row above it. */
-function toFirst(prompt: ChoicePrompt, lines: number): string[] {
-  // What is written in the field takes the Ups first, one per line. They stop at the first option, so
-  // one too many is harmless.
-  return Array<string>(lines + prompt.choices.length).fill('Up');
+  // With its box hidden nothing is written there. The cursor is only known to have settled once it is on
+  // the first option.
+  return { keys: field.height === undefined ? upToFirst(prompt) : leaveOpenField(prompt), left: (now) => !!now.choices[0]?.selected };
 }
 
 /** A typed command that starts Copilot CLI: its program is `copilot`, by name or by path, maybe after environment assignments. */
@@ -455,7 +464,6 @@ export const copilot: AgentProvider = {
     hidesCursorMark: true,
     // `User responded: 3`, where two answers read `User responded: base=PostgreSQL, copias=3`.
     loneAnswerUnnamed: true,
-    toFirst,
     text: { empty: ['Home', 'C-k'], submit: ['Enter'] },
     read: readPage,
     // Enter leaves out a box with nothing and several answers with none ticked; on one answer it gives the option under the cursor.
