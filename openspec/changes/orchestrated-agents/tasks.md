@@ -180,19 +180,23 @@
   - round 1: no defect of security or logic; four requirements the deltas had left out and two suggestions, all fixed in group 17. No questions
 - [x] 12.3 Open the pull request with `/ka:commit --pr`
   - PR #270
-- [ ] 12.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, then offer the suggestions routed to `follow-up`
+- [x] 12.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, then offer the suggestions routed to `follow-up`
+  - three rounds on PR #270, the last approved on `04978e8` with no findings; the gate passes and no suggestion was routed to `follow-up`
 
 ## 13. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 13.1 Run `/ka:update-features orchestrated-agents`
-- [ ] 13.2 `ka features-check --strict` exits 0
-- [ ] 13.3 Run `ka pr-check --before-review` if a delta changed, run the test command of each layer touched, and commit with `/ka:commit` once they pass
+- [x] 13.1 Run `/ka:update-features orchestrated-agents`
+  - 65 sections: 37 new and 28 changed
+- [x] 13.2 `ka features-check --strict` exits 0
+- [x] 13.3 Run `ka pr-check --before-review` if a delta changed, run the test command of each layer touched, and commit with `/ka:commit` once they pass
+  - no delta changed; 3425 server tests, the extension, the Stream Deck plugin and the six kit scripts pass
 
 ## 14. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 14.1 The project has no E2E suite; this step does not apply
+- [x] 14.1 The project has no E2E suite; this step does not apply
+  - does not apply: no E2E suite
 
 ## 15. Human review
 <!-- ka-step: 9 -->

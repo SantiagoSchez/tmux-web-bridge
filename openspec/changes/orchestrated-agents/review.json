@@ -54,6 +54,22 @@
         "question": 0,
         "nitpick": 1
       }
+    },
+    {
+      "n": 4,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "04978e851a3182bb73b322a46906401ea56da69b",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-29T16:20:39.641Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -262,42 +278,42 @@
       "followUp": null
     },
     {
+      "line": 54,
+      "category": "reliability",
+      "reasoning": null,
+      "triage": null,
       "id": "R3-01",
       "severity": "REQUIRED",
       "path": "server/src/git.ts",
       "symbol": "ORIGIN_FUNCTION",
-      "line": 54,
       "title": "The git scan runs `ssh -G` with no time limit of its own: it executes the user's `Match exec` commands on every scan, and a slow one loses the whole machine's scan (branches, worktrees, OpenSpec changes, repositories) and the repository check of `launch auto`",
-      "reasoning": null,
       "origin": "introduced",
-      "category": "reliability",
       "round": 3,
       "sha": "3891e16c47b7d1c518c0c53a66e0134b997a1226",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 4,
       "reopened": 0,
       "reason": null,
-      "triage": null,
       "route": null,
       "followUp": null
     },
     {
+      "line": 146,
+      "category": "process",
+      "reasoning": null,
+      "triage": null,
       "id": "R3-02",
       "severity": "NITPICK",
       "path": "openspec/changes/orchestrated-agents/tasks.md",
       "symbol": null,
-      "line": 146,
       "title": "The note of task 18.4 starts with a doubled dash",
-      "reasoning": null,
       "origin": "introduced",
-      "category": "process",
       "round": 3,
       "sha": "3891e16c47b7d1c518c0c53a66e0134b997a1226",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 4,
       "reopened": 0,
       "reason": null,
-      "triage": null,
       "route": null,
       "followUp": null
     }
