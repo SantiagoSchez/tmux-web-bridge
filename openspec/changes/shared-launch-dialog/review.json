@@ -76,6 +76,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 5,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "5f57f31e7be43a73342ab2b142f5648861609da3",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-29T14:57:58.706Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -276,6 +292,32 @@
       "origin": "introduced",
       "round": 4,
       "sha": "9e2e2428594ba403987e91c293cbb0a179378eae",
+      "state": "fixed",
+      "fixedIn": 5,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    },
+    {
+      "line": 79,
+      "category": "artifacts",
+      "reasoning": "La guía manda partir de web/browser-tests/client.html, que a los 8 segundos solo dice «No se ha podido conectar con twb» (líneas 71 a 75). Quien lo copie mandará al usuario a mirar la red cuando el hub ha rechazado al navegador o es demasiado antiguo, justo lo que la línea nueva quiere evitar.",
+      "triage": {
+        "holds": true,
+        "harm": "cost",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "The guide says to start from client.html, but its 8-second timeout only says «No se ha podido conectar con twb», with no other cause and no link to /launch-dialog.html, so a client copied from it blames the connection when the hub refused the browser or is too old, against the guide's own «No answer» rule."
+      },
+      "id": "R5-01",
+      "severity": "SUGGESTION",
+      "path": "docs/launch-dialog.md",
+      "symbol": "The frame",
+      "title": "El cliente de ejemplo no nombra las tres causas ni da el enlace que la guía pide ahora",
+      "origin": "introduced",
+      "round": 5,
+      "sha": "5f57f31e7be43a73342ab2b142f5648861609da3",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,

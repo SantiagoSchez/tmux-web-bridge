@@ -68,10 +68,13 @@
     launch.replaceChildren(frame);
     launch.showModal();
     fit();
-    // The hub may be out of reach, and a frame does not say so.
+    // A frame does not say why it has no dialog. The link shows what the hub answers.
     timer = setTimeout(() => {
       discard();
-      say('No se ha podido conectar con twb');
+      say('twb no contesta, no admite este navegador o es una versión sin este diálogo. ');
+      const link = document.createElement('a');
+      Object.assign(link, { href: `${HUB}/launch-dialog.html`, target: '_blank', rel: 'noreferrer', textContent: 'Ver qué responde' });
+      document.getElementById('notice').append(link);
     }, 8000);
   }
   function discard() {

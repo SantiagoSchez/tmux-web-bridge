@@ -92,6 +92,11 @@ The owner asked on 2026-12-29 for R1-04 in this pull request, and for the presse
 - [x] I.1 R4-01: `docs/launch-dialog.md` says that the hub must admit the browser at the frame's address, and that a frame with no `ready` can be a refusal or an older hub too. No layer holds the file: the session writes it. It adds no behaviour, so the deltas do not change.
 - [x] I.2 Run the test commands of group 7 and commit with `/ka:commit`.
 
+## Fix of round 5
+
+- [x] J.1 R5-01: with no `ready` in 8 seconds, the example client (`web/browser-tests/client.html`) names the three causes and links to the page, as the guide asks. Verify in `web/browser-tests/fail.spec.ts`, failing first. The session writes it. The example is a document for who writes a client, not a behaviour of twb: the deltas do not change.
+- [x] J.2 Run the test commands of group 7 and commit with `/ka:commit`.
+
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

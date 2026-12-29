@@ -58,6 +58,19 @@ test('shows the client\'s button with an error that comes with one, and tells th
   expect(await client.messages('action')).toEqual([{ twb: 'launch-dialog', type: 'action', id: 'setup' }]);
 });
 
+test('the client says what it can be, with a link to the page, when the hub refuses the browser', async ({ client, page }) => {
+  await page.clock.install();
+  await page.route('**/launch-dialog.html', (route) => route.fulfill({ status: 401, body: 'No' }));
+  await client.load();
+  await page.getByRole('button', { name: 'Añadir tarea a twb' }).click();
+
+  await page.clock.runFor(8000);
+
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('status')).toHaveText('twb no contesta, no admite este navegador o es una versión sin este diálogo. Ver qué responde');
+  await expect(page.getByRole('link', { name: 'Ver qué responde' })).toHaveAttribute('href', `${client.hub}/launch-dialog.html`);
+});
+
 test('shows the button of a refusal too', async ({ client }) => {
   await client.load(undefined, { add: () => ({ status: 401, json: { error: 'El token ya no vale.', action: SETUP } }) });
   const frame = await client.openLoaded();
