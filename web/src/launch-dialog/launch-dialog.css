@@ -1,0 +1,81 @@
+/* The dialog's page (launch-dialog.html), over the panel's stylesheet. */
+
+/* The browser paints a frame opaque when its colour scheme differs from its page's: the document
+   keeps the frame element's, `light`, whatever the theme, and the theme's own goes on the card. */
+:root:root {
+  color-scheme: light;
+}
+/* The client's page shows around the card. */
+:root,
+:root body {
+  background: transparent;
+}
+/* Opened on its own there is no client's page behind: it paints its own background. */
+.ld-alone {
+  margin: 0;
+  min-height: 100dvh;
+  padding: 24px;
+  background: var(--base);
+  color: var(--text);
+}
+.ld-veil {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  padding: 16px;
+  overflow-y: auto;
+  background: var(--backdrop-soft);
+}
+.ld-card {
+  color-scheme: dark;
+  width: min(460px, 100%);
+  /* Centred, and from the top when it is taller than the window. */
+  margin: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-radius: 16px;
+  background: var(--mantle);
+  color: var(--text);
+  box-shadow: 0 8px 40px var(--shadow);
+}
+:root[data-theme='light'] .ld-card {
+  color-scheme: light;
+}
+.ld-card h2,
+.ld-card p {
+  margin: 0;
+}
+.ld-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.ld-card .kb-check {
+  align-self: flex-start;
+}
+.ld-card .sheet-actions {
+  margin-top: 4px;
+}
+.ld-notice,
+.ld-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.ld-error {
+  color: color-mix(in srgb, var(--red) 60%, var(--text));
+}
+
+/* A drop-down's list and sheet hang from the body, outside the card: they take the theme's colour scheme as it does. */
+:root .sheet {
+  color-scheme: dark;
+}
+:root[data-theme='light'] .sheet {
+  color-scheme: light;
+}

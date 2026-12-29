@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
-    "typecheck": "tsc --noEmit"
+    "build": "vite build && vite build -c vite.dialog.config.ts",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p browser-tests",
+    "test": "playwright test --config browser-tests/playwright.config.ts"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",
@@ -29,7 +30,9 @@
     "preact": "^11.0.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@preact/preset-vite": "^2.10.6",
+    "@types/node": "^26.6.5",
     "typescript": "^7.0.2",
     "vite": "^8.3.4"
   }

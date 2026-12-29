@@ -45,6 +45,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Tareas desde correos](#tareas-desde-correos): las tareas que un cliente de correo añade al tablero con un token de acceso, qué correos acepta el servidor central, una sola tarea abierta por correo y cuenta, y cómo se lanzan y se cierran sin leer ni tocar el correo.
 - [Diálogo de la extensión de Trello](#diálogo-de-la-extensión-de-trello): por qué lo que escribes en el diálogo de la extensión no dispara los atajos de Trello.
 - [Extensión de twb](#extensión-de-twb): la extensión de Chrome que añade tareas al tablero desde Trello y GitHub, dónde pone sus botones, qué recuerda y cómo llega a cada máquina.
+- [Diálogo para otros programas](#diálogo-para-otros-programas): el diálogo de añadir una tarea que el servidor central ofrece a la extensión, a un cliente de correo o a un programa tuyo, qué le da y qué recibe cada programa, cómo se comporta sobre una página ajena y cómo elige solo un destino.
 - [Tokens de acceso](#tokens-de-acceso): los tokens con nombre con los que la extensión, un cliente de correo o un widget hablan con el servidor central, de solo lectura o de lectura y escritura, qué abre cada uno, cuándo se usó, cómo se revoca y qué pasa con los tokens de versiones anteriores.
 - [Ruta de estado](#ruta-de-estado): la dirección de solo lectura que dice a un programa de fuera del panel (una botonera, un widget, un atajo) qué agente te espera en cada máquina, la carga de cada máquina y los límites de cada cuenta, y el token de acceso que la abre.
 - [Mensajes programados](#mensajes-programados): prompts que el servidor central lanza una sola vez, a la hora elegida, para gastar el límite que sobra.
@@ -2202,7 +2203,7 @@ Al añadir una tarea con «A la cola», el panel dice qué puesto tiene en la co
 ### Las tareas en curso de cada máquina, al elegirla
 <!-- capability: task-queue; requirement: choosing-a-machine-shows-its-load -->
 
-En todos los sitios del panel donde eliges la máquina de un lanzamiento, cada una enseña sus tareas en curso y su límite, como «linux-box · 3/10 en curso» en «Nueva tarea». En «Nuevo espacio», el paso «¿En qué máquina?» las enseña junto a la ruta de la carpeta en cada una. Cuentan las sesiones abiertas y lo que se está lanzando.
+En todos los sitios del panel donde eliges la máquina de un lanzamiento, cada una enseña sus tareas en curso y su límite: en el campo de la máquina de «Nueva tarea», por ejemplo, «linux-box» lleva a su derecha «3/10 en curso», y «mac», «1/4 en curso». En «Nuevo espacio», el paso «¿En qué máquina?» las enseña junto a la ruta de la carpeta en cada una. Cuentan las sesiones abiertas y lo que se está lanzando.
 
 Si una máquina ha llegado a su límite o lo ha pasado, el recuento de la que has elegido, y el de cada una que sale como botón, se ve en rojo y lo dice con palabras. Aun así se puede elegir: «A la cola» sigue disponible, y «Ejecutar ya» o abrir ahí una ventana lanzan sin preguntar nada más.
 
@@ -2429,9 +2430,9 @@ Al activar el worktree nuevo en el formulario de la tarea de un correo, el nombr
 ### El diálogo abierto se queda con el teclado
 <!-- capability: trello-launch-dialog; requirement: the-open-dialog-keeps-the-keyboard-from-trello -->
 
-Mientras el diálogo de la extensión está abierto sobre un tablero de Trello, Trello no recibe ninguna tecla como atajo. Cada letra que escribes en el prompt o en el nombre del worktree entra en el campo, también las que en Trello son atajos (`q`, `f`, `b`, `t`…), y Trello no te saca el foco ni abre su filtro o sus menús. Las teclas propias del navegador, como Tab o las flechas, funcionan como en cualquier página.
+Mientras el diálogo de la extensión está abierto sobre un tablero de Trello, Trello no recibe ninguna tecla como atajo. Cada letra que escribes en el prompt o en el nombre del worktree entra en el campo, también las que en Trello son atajos (`q`, `f`, `b`, `t`…), y Trello no te saca el foco ni abre su filtro o sus menús. Tab, las flechas y las teclas de las listas funcionan como en cualquier página: con la lista de máquinas abierta, ↓ y Enter eligen la siguiente, y Trello no selecciona otra tarjeta.
 
-Escape cierra el diálogo y devuelve el foco a donde estaba, sin que Trello lo note. Ctrl+Enter (Cmd+Enter en el Mac) lanza la tarea al momento desde cualquier campo, como el botón «Ejecutar ya», sin añadir un salto de línea al prompt. Al cerrar el diálogo, los atajos de Trello vuelven a funcionar como siempre.
+Con una lista abierta, Escape cierra solo la lista y deja el foco en su desplegable; sin ninguna abierta, cierra el diálogo y devuelve el foco a donde estaba. En los dos casos, Trello no lo nota. Con el formulario ya a la vista, Ctrl+Enter (Cmd+Enter en el Mac) lanza la tarea al momento desde cualquier campo, como el botón «Ejecutar ya», sin añadir un salto de línea al prompt. Al cerrar el diálogo, los atajos de Trello vuelven a funcionar como siempre.
 
 ## Extensión de twb
 
@@ -2444,6 +2445,15 @@ La extensión de Chrome se llama «twb» y su descripción dice que manda tarjet
 <!-- capability: browser-extension; requirement: a-github-issue-offers-to-launch-a-task -->
 
 En github.com, la extensión pone un botón junto al título de la página de cada issue, abierto o cerrado, y en cada fila de la lista de issues de un repositorio, donde aparece al pasar el ratón. El botón abre el diálogo de la tarea de ese issue, con los mismos campos que en una tarjeta de Trello, sin salir de la página. Las pull requests no tienen botón.
+
+Los botones salen cuando GitHub ha terminado de montar la página o, si GitHub no lo dice, a los pocos segundos. Así, el botón funciona desde el momento en que aparece, y GitHub no tiene que rehacer la página por su culpa.
+
+### El mismo diálogo que en otros programas
+<!-- capability: browser-extension; requirement: the-extension-s-dialog-is-twb-s-shared-one -->
+
+Sobre una tarjeta de Trello o un issue de GitHub, la extensión enseña el [diálogo para otros programas](#diálogo-para-otros-programas) del servidor central, siempre con las mascotas de los agentes. Sale oscuro si la web se ve oscura y claro si no, aunque el sistema diga otra cosa, y cambia con ella si cambia mientras está abierto, sin perder lo que habías rellenado. Si la web sigue el tema del sistema, el diálogo también.
+
+Abrirlo y cerrarlo no toca el historial de la pestaña: si habías llegado al issue yendo atrás, puedes seguir yendo adelante. Funciona también con un servidor central de la red local cuya dirección empieza por `http://`.
 
 ### Lo que recuerda por repositorio
 <!-- capability: browser-extension; requirement: the-dialog-remembers-its-choices-per-repository -->
@@ -2458,7 +2468,14 @@ El diálogo recuerda, para cada máquina y carpeta, el agente de la última tare
 ### El diálogo abierto se queda con el teclado en GitHub
 <!-- capability: browser-extension; requirement: the-open-dialog-keeps-the-keyboard-from-github -->
 
-Mientras el diálogo está abierto sobre una página de GitHub, ninguna tecla llega a sus atajos: lo que escribes en un campo entra en él, también las letras que en GitHub son atajos (`s`, `c`, `g`, `i`, `/`, `?`), y GitHub no abre su búsqueda, un issue nuevo ni su ayuda. Escape cierra el diálogo sin que GitHub lo note, y Ctrl+Enter (Cmd+Enter en el Mac) ejecuta la tarea al momento, como en Trello.
+Mientras el diálogo está abierto sobre una página de GitHub, ninguna tecla llega a sus atajos: lo que escribes en un campo entra en él, también las letras que en GitHub son atajos (`s`, `c`, `g`, `i`, `/`, `?`), y GitHub no abre su búsqueda, un issue nuevo ni su ayuda. Las listas también reciben todas las teclas: en una lista de carpetas larga puedes escribir para buscar y elegir con ↓ y Enter.
+
+Con una lista abierta, Escape cierra solo la lista; sin ninguna abierta, cierra el diálogo. En los dos casos, GitHub no lo nota. Con el formulario ya a la vista, Ctrl+Enter (Cmd+Enter en el Mac) ejecuta la tarea al momento, como en Trello.
+
+### La web no puede manejar el diálogo
+<!-- capability: browser-extension; requirement: the-site-s-scripts-cannot-use-the-dialog -->
+
+Mientras el diálogo está abierto, ningún script de Trello o de GitHub puede leer sus máquinas, sus carpetas ni su prompt, ni lo que la extensión dice de la tarea. Tampoco puede añadir una tarea simulando una tecla o un clic: si un script simula Ctrl+Enter, el diálogo se queda como estaba.
 
 ### El diálogo añade la tarea al tablero
 <!-- capability: browser-extension; requirement: the-dialog-adds-a-task-to-the-board -->
@@ -2468,36 +2485,49 @@ El diálogo de la extensión, sobre una tarjeta de Trello o un issue de GitHub, 
 Con Antigravity elegido, la ventana de la tarea arranca `agy`, y su prompt sigue pidiendo que renombre la ventana con el nombre del issue o la tarjeta.
 
 ### Las tareas en curso de cada máquina, en el diálogo
-<!-- capability: browser-extension; requirement: the-dialog-shows-the-load-of-each-machine -->
+<!-- capability: browser-extension; requirement: the-dialog-shows-the-tasks-in-course-of-each-machine -->
 
-El diálogo de la extensión enseña, junto a cada máquina, sus tareas en curso y su límite, como «linux-box · 3/10 en curso», con los datos que da el servidor central al abrirlo. Si la máquina elegida ha llegado a su límite o lo ha pasado, el recuento sale en rojo, como «12/10 en curso», y lo dice con palabras; «A la cola» y «Ejecutar ya» se pueden pulsar igual. Con un servidor central de una versión anterior, que no da esos números, sale solo el nombre de la máquina.
+El diálogo de la extensión enseña, a la derecha de cada máquina, sus tareas en curso y su límite, como «3/10 en curso» en «linux-box», con los datos que da el servidor central al abrirlo. Si la máquina elegida ha llegado a su límite o lo ha pasado, el recuento sale en rojo, como «12/10 en curso», y lo dice con palabras; «A la cola» y «Ejecutar ya» se pueden pulsar igual.
 
 ### «Carpeta temporal» en el diálogo
-<!-- capability: browser-extension; requirement: the-dialog-offers-the-temporary-folder -->
+<!-- capability: browser-extension; requirement: the-dialog-offers-a-temporary-folder-of-a-connected-machine -->
 
-Cuando el panel dice que acepta tareas en una carpeta temporal y hay alguna máquina conectada, el diálogo de la extensión ofrece «Carpeta temporal» junto a las carpetas; con un panel de una versión anterior, la lista solo tiene las carpetas de las máquinas, como antes. Al elegirla se ocultan el worktree nuevo, su nombre y su rama base, y la tarea llega al Inbox del tablero con «Carpeta temporal» y sin worktree.
+Cuando hay alguna máquina conectada, el diálogo de la extensión ofrece «Carpeta temporal» junto a las carpetas; si no hay ninguna, no la ofrece. Al elegirla se ocultan el worktree nuevo, su nombre y su rama base, y la tarea llega al Inbox del tablero con «Carpeta temporal» y sin worktree.
 
 El diálogo recuerda esta elección por tablero de Trello o por repositorio de GitHub, igual que una carpeta: después de añadir una tarea del repositorio «acme/shop» en una carpeta temporal de «linux-box», al abrirlo sobre otro issue de ese repositorio propone «Carpeta temporal» y la máquina conectada con menos carga, sea o no «linux-box».
 
-### Solo los agentes que lanza el panel
-<!-- capability: browser-extension; requirement: the-dialog-offers-only-the-agents-the-hub-launches -->
+### Los agentes que lanza el panel
+<!-- capability: browser-extension; requirement: the-dialog-offers-the-agents-of-its-hub -->
 
-El diálogo ofrece los agentes que el panel dice que lanza, de los que la extensión conoce: con un panel al día, Claude Code, Antigravity y GitHub Copilot CLI. Si falta alguno porque el panel es de una versión anterior, avisa de que hay que actualizarlo para lanzarlo, en lugar de añadir una tarea que arrancaría otro agente.
-
-| Panel | Agentes que ofrece | Aviso |
-|---|---|---|
-| Dice qué agentes lanza, y son los tres | Claude Code, Antigravity y GitHub Copilot CLI | Ninguno |
-| Solo dice qué agente lanza cada máquina | Claude Code y Antigravity | Hay que actualizarlo para lanzar GitHub Copilot CLI |
-| No dice ni lo uno ni lo otro | Claude Code | Hay que actualizarlo para lanzar Antigravity y GitHub Copilot CLI |
-
-Con un panel más nuevo que la extensión, que lanza además un agente que ella no conoce, el diálogo ofrece los que conoce, sin aviso.
+El diálogo de la extensión ofrece los agentes que lanza el servidor central, y ningún otro: por ejemplo, Claude Code, Antigravity y GitHub Copilot CLI. Si una versión nueva del panel lanza un agente más, el diálogo lo ofrece también, aunque la extensión aún no se haya actualizado.
 
 ### Lo que el panel no acepta
-<!-- capability: browser-extension; requirement: the-dialog-reports-what-the-hub-refuses -->
+<!-- capability: browser-extension; requirement: the-dialog-says-why-a-task-was-refused -->
 
-Si la tarjeta o el issue ya tienen una tarea en cola o en marcha, el diálogo enseña el mensaje del panel, como «El issue ya tiene una tarea en cola», y no se añade nada. Si el panel es de una versión anterior al tablero de tareas pero acepta el token de la extensión, el diálogo dice que hay que actualizar el panel, en lugar de mandarte a las opciones a por otro token.
+Si la tarjeta o el issue ya tienen una tarea en el Inbox o en Doing, el diálogo enseña el mensaje del panel, como «El issue ya tiene una tarea en cola», y no se añade nada.
 
-Si el token de la extensión es de solo lectura, el diálogo lo dice y te manda a crear uno de lectura y escritura en ⚙️ Ajustes › Tokens de acceso, sin confundirlo con un panel antiguo, y no se añade nada.
+Si el token de la extensión es de solo lectura, el diálogo lo dice y te manda a crear uno de lectura y escritura en ⚙️ Ajustes › Tokens de acceso, y no se añade nada.
+
+### Por qué no se abre el diálogo
+<!-- capability: browser-extension; requirement: the-extension-says-why-the-dialog-cannot-open -->
+
+Cuando el diálogo no se puede abrir, la extensión dice por qué en su lugar, con un mensaje que se puede cerrar, también con Escape:
+
+| Qué pasa | Qué dice la extensión | «Abrir opciones» |
+|---|---|---|
+| La dirección del panel falta o no está permitida | Lo que le pasa a la dirección | Sí |
+| El servidor central no contesta | Que no ha podido conectar con twb | No |
+| El servidor central no admite el navegador | Que compruebes que la dirección es la misma con la que abres el panel | Sí |
+| El panel es de una versión anterior a este diálogo | Que hay que actualizar el panel | No |
+
+El tercer caso se da, por ejemplo, con un servidor central detrás de Tailscale, si la dirección guardada no le dice quién entra. Un panel antiguo no se confunde con un problema del token.
+
+### Del diálogo a las opciones
+<!-- capability: browser-extension; requirement: the-extension-s-dialog-leads-to-the-options -->
+
+Si no se pueden leer las máquinas o añadir la tarea por algo que se arregla en las opciones de la extensión, como un token revocado, el diálogo dice qué pasa y ofrece «Abrir opciones», que las abre.
+
+Cuando el kit ha dejado en el ordenador una versión más nueva de la extensión, el diálogo dice cuál es y ofrece «Recargar». La tarea se puede añadir igual sin recargarla.
 
 ### Las opciones avisan de un token que no añade tareas
 <!-- capability: browser-extension; requirement: the-options-page-says-when-the-token-cannot-add-tasks -->
@@ -2528,6 +2558,76 @@ La extensión le dice al panel, en el navegador donde está cargada, si su ayuda
 <!-- capability: browser-extension; requirement: the-options-page-says-whether-the-helper-answers -->
 
 Las opciones de la extensión dicen dónde abre «Abrir carpeta»: en este ordenador, cuando el ayudante contesta, o en la máquina del fichero, cuando no. En ese caso explican que, para abrirlas aquí, hay que activar la extensión para esta máquina en ⚙️ Ajustes › Extensión, con el kit al día.
+
+## Diálogo para otros programas
+
+### Un solo diálogo para todos los programas
+<!-- capability: shared-launch-dialog; requirement: one-dialog-for-every-client -->
+
+El servidor central tiene un diálogo para añadir una tarea al tablero «Agentes» que cualquier programa de fuera del panel, como la extensión del navegador o un cliente de correo, enseña encima de su propia página. Tiene la carpeta, la máquina, el agente, el prompt, el worktree nuevo con su nombre y su rama base, y «Saltar permisos», y los botones «A la cola» y «Ejecutar ya». Propone la carpeta, la máquina y la rama base con las mismas reglas que los formularios del panel (ver [Sitio de cada lanzamiento](#sitio-de-cada-lanzamiento)), y sus desplegables son [los del panel](#desplegables-del-panel): en una pantalla táctil, las opciones se abren en una hoja desde abajo.
+
+Dos programas que le dan los mismos datos enseñan el mismo diálogo, con los mismos campos, las mismas propuestas y el mismo aspecto. Como lo sirve el servidor central, se actualiza con él: si una versión nueva lanza un agente más, el diálogo lo ofrece sin tocar el programa. Cómo enseñarlo en un programa tuyo está en [la guía del diálogo](launch-dialog.md).
+
+### Los textos y el prompt los da el programa
+<!-- capability: shared-launch-dialog; requirement: the-client-gives-the-texts-and-the-starting-values -->
+
+El programa que abre el diálogo puede darle un título, un subtítulo, un prompt inicial, un texto de ayuda para el prompt y un nombre para el worktree. Un cliente de correo, por ejemplo, puede abrirlo con el prompt «Responde a este correo» y la ayuda «El correo va adjunto a la tarea». El prompt se puede retocar y la tarea lo lleva tal como lo dejes. Lo que el programa no da no deja ningún hueco: con solo un título, el prompt y el nombre del worktree salen vacíos, sin subtítulo ni ayuda.
+
+### El diálogo solo trata con su programa
+<!-- capability: shared-launch-dialog; requirement: the-dialog-reads-and-sends-only-through-its-client -->
+
+El diálogo le pide al programa que lo enseña las máquinas, las carpetas y las ramas de la carpeta elegida, y le entrega la tarea para que la añada él. No llama por su cuenta al servidor central ni recibe nunca el token de acceso. Tampoco usa la sesión del panel, así que funciona en un navegador en el que nunca has entrado en él y no pide ninguna contraseña. La tarea sale del diálogo completa salvo por su origen (el correo, la tarjeta o el issue del que viene), que lo pone el programa.
+
+### Abierto sin un programa no enseña nada
+<!-- capability: shared-launch-dialog; requirement: the-dialog-alone-shows-nothing -->
+
+Si alguien abre la dirección del diálogo en una pestaña del navegador, no ve ninguna máquina, carpeta ni tarea, ni nada que pulsar. Dentro de un programa, el diálogo solo hace caso a la ventana que lo contiene: ignora los mensajes de cualquier otra y no le contesta. Lo que escribes en él solo se envía al sitio que lo abrió.
+
+### Los fallos se dicen en el diálogo
+<!-- capability: shared-launch-dialog; requirement: what-fails-is-said-inside-the-dialog -->
+
+Si no se pueden leer las máquinas o no se puede añadir la tarea, el diálogo enseña el mensaje que le da el programa y, si este lo ofrece, un botón para arreglarlo, como «Abrir opciones». Cuando falla la tarea, el formulario se queda como lo tenías, con el prompt que habías escrito, listo para volver a pulsar.
+
+Si cierras el diálogo mientras la tarea se está añadiendo, desaparece al momento, y el programa recibe después lo que haya que decir, por ejemplo que el servidor central la ha rechazado, para enseñarlo él.
+
+### Lo que recuerda lo guarda el programa
+<!-- capability: shared-launch-dialog; requirement: the-client-keeps-what-the-dialog-remembers -->
+
+El diálogo no guarda nada en el navegador ni cambia los ajustes del panel en ese dispositivo: abrirlo en oscuro y con mascotas deja el panel en claro y sin ellas, si así lo tenías. Con cada tarea entrega al programa lo que hay que recordar (la última máquina, carpeta y rama base, el agente de cada máquina y carpeta, y las dos casillas), y la próxima vez propone lo que el programa le devuelve. Si lo recordado falta, está dañado o es de otra versión, se abre como si no recordara nada.
+
+### Los colores de twb, en claro o en oscuro
+<!-- capability: shared-launch-dialog; requirement: twb-s-colours-in-the-theme-the-client-says -->
+
+El diálogo lleva siempre los colores de twb, claros u oscuros según diga el programa. Si el programa cambia de tema con el diálogo abierto, este cambia con él sin perder el foco ni lo que habías rellenado. Alrededor de la tarjeta del diálogo se sigue viendo la página, atenuada y sin un fondo opaco que la tape, también cuando una está en claro y el otro en oscuro. El programa puede quitar las mascotas de los agentes.
+
+### Dentro de un diálogo del programa
+<!-- capability: shared-launch-dialog; requirement: the-dialog-works-inside-its-client-s-own-dialog -->
+
+El diálogo funciona también dentro de una ventana modal del propio programa que ocupe toda la página. Sus listas se ven enteras junto a su desplegable, aunque la ventana sea baja y el desplegable esté cerca del borde. Lo que escribes nada más abrirlo va al prompt, sin tener que pulsar antes en él, en Chrome, en Firefox y en Safari. Mientras tiene el foco, ninguna tecla llega a la página: si esta tiene atajos de una letra o usa las flechas, no reacciona a lo que haces en el diálogo.
+
+### Escape cierra antes la lista abierta
+<!-- capability: shared-launch-dialog; requirement: the-open-list-closes-before-the-dialog -->
+
+Con una lista abierta, Escape cierra solo la lista y deja abiertos el diálogo y la ventana del programa que lo contiene; sin ninguna lista abierta, cierra el diálogo. Mantener Escape pulsado sobre una lista cierra la lista, pero no el diálogo, así que no pierdes el prompt.
+
+El programa sabe en cada momento si hay una lista o una hoja abierta y puede cerrarla. Así, en un móvil, el botón de atrás puede cerrar la hoja de un desplegable y dejar el diálogo abierto.
+
+### La página que lo abre no puede manejarlo
+<!-- capability: shared-launch-dialog; requirement: the-client-s-page-cannot-use-the-dialog -->
+
+Ningún script de la página sobre la que se abre el diálogo puede leer lo que enseña, como el prompt o los nombres de las máquinas, ni pulsar sus botones o escribir en él simulando teclas o clics. Si un script simula Ctrl+Enter, no se añade ninguna tarea.
+
+### Elegir un destino sin añadir una tarea
+<!-- capability: shared-launch-dialog; requirement: a-destination-without-a-task -->
+
+Un programa puede abrir el diálogo solo para elegir una carpeta, su máquina y su agente, por ejemplo en sus ajustes, para decir adónde van sus tareas. Entonces no salen el prompt, el worktree ni los permisos, y en lugar de los botones que añaden una tarea está «Guardar», que entrega la elección al programa y no añade nada.
+
+Un destino guardado que las máquinas ya no ofrecen se sigue enseñando y sigue elegido hasta que escojas otro; si su máquina se ha quitado, sale como «sin conexión».
+
+### Programas y servidores de versiones distintas
+<!-- capability: shared-launch-dialog; requirement: clients-and-hubs-of-different-versions -->
+
+El diálogo dice al programa de qué versión es su servidor central. Un programa hecho para una versión anterior sigue funcionando con un servidor central más nuevo, y uno más nuevo puede dar datos que el servidor central aún no conoce: lo que una de las dos partes no entiende, lo ignora sin dar ningún error, y la tarea se añade igual.
 
 ## Tokens de acceso
 
@@ -3938,6 +4038,15 @@ En la hoja, lo que una opción dice además de su nombre, como las máquinas que
 
 Una máquina sin sitio para más tareas enseña su recuento en el color de aviso, por ejemplo «12/10 en curso», y se puede elegir igual.
 
+### Lo que acompaña al nombre de una opción, a la derecha
+<!-- capability: panel-dropdowns; requirement: what-an-option-adds-to-its-name-stands-at-the-right -->
+
+Con ratón, el nombre de cada opción de la lista sale a la izquierda y lo que dice además, como las máquinas que tienen una carpeta o las tareas en curso de una máquina, a la derecha, alineado con el de las demás opciones. En el formulario de una tarea, «shop» y «blog» quedan a la izquierda, y «2 máquinas» y «linux-box» terminan en el mismo punto a la derecha, antes del sitio de la marca de la elegida. Si los dos textos no caben en una fila, ninguno se corta: cada uno sigue en más líneas por su lado. Una opción que solo tiene nombre, como las del selector del agente, no enseña nada a la derecha salvo la marca de la elegida.
+
+El desplegable cerrado los reparte igual, con ratón y en pantalla táctil: «shop» a la izquierda y «2 máquinas» a la derecha, junto a la flecha. Ahí ocupan siempre una sola línea, y un texto largo termina en «…» por su lado, sin tapar el otro ni la flecha.
+
+Una máquina sin sitio para más tareas enseña su recuento, como «12/10 en curso», en el color de aviso, en la lista y en el desplegable cerrado.
+
 ### Cerrar la hoja sin elegir
 <!-- capability: panel-dropdowns; requirement: the-sheet-closes-without-choosing -->
 
@@ -4021,7 +4130,7 @@ En un servidor central instalado o actualizado a mano, como explica el README, `
 ### El navegador no guarda la página del panel
 <!-- capability: panel-build; requirement: browsers-never-keep-the-panel-s-shell -->
 
-El servidor central sirve la página del panel, su service worker y su manifiesto con la orden de no guardarlos nunca, así que ningún navegador puede volver a enseñar una copia vieja al restaurar la pestaña o la app instalada. Los ficheros del panel cuyo nombre cambia con su contenido se guardan un año, porque una versión nueva siempre trae nombres nuevos, y el resto (fuentes, iconos) se vuelve a comprobar con el servidor cada vez.
+El servidor central sirve la página del panel, su service worker y su manifiesto con la orden de no guardarlos nunca, así que ningún navegador puede volver a enseñar una copia vieja al restaurar la pestaña o la app instalada. Lo mismo vale para la página del [diálogo que enseñan otros programas](#diálogo-para-otros-programas). Los ficheros del panel cuyo nombre cambia con su contenido se guardan un año, porque una versión nueva siempre trae nombres nuevos, y el resto (fuentes, iconos) se vuelve a comprobar con el servidor cada vez.
 
 ### El panel comprueba que es la versión del servidor
 <!-- capability: panel-build; requirement: the-panel-checks-that-it-runs-the-hub-s-build -->
@@ -5273,9 +5382,9 @@ Los diálogos que lanzan un agente ofrecen, junto a la opción de saltarse los p
 ### La mascota de cada agente en el selector
 <!-- capability: launch-agent; requirement: each-agent-of-the-selector-shows-its-mascot -->
 
-El selector del agente es un desplegable con una opción por agente. Cerrado, enseña el agente elegido; abierto, los tres. Cada uno lleva junto a su nombre la mascota que el panel dibuja para ese agente: Clawd junto a «Claude Code», la de Antigravity junto a «Antigravity» y la de Copilot CLI junto a «GitHub Copilot CLI». Al elegir otro, la lista se cierra y el selector enseña su mascota y su nombre. Es el mismo desplegable en los diálogos que abren un espacio o una ventana y en los formularios de tarea, de automatización y de mensaje programado.
+El selector del agente es un desplegable con una opción por agente. Cerrado, enseña el agente elegido; abierto, los tres. Cada uno lleva junto a su nombre la mascota que el panel dibuja para ese agente: Clawd junto a «Claude Code», la de Antigravity junto a «Antigravity» y la de Copilot CLI junto a «GitHub Copilot CLI». Al elegir otro, la lista se cierra y el selector enseña su mascota y su nombre. Es el mismo desplegable en los diálogos que abren un espacio o una ventana, en los formularios de tarea, de automatización y de mensaje programado, y en el diálogo de la extensión.
 
-Las mascotas están despiertas, con los ojos abiertos y un movimiento tranquilo propio: no duermen, no les sube ninguna «z» ni llevan bocadillo, ni ponen la pose de ningún estado. Con «Mascotas de los agentes» apagado en el dispositivo, el selector enseña solo los nombres. El diálogo de la extensión enseña siempre solo los nombres.
+Las mascotas están despiertas, con los ojos abiertos y un movimiento tranquilo propio: no duermen, no les sube ninguna «z» ni llevan bocadillo, ni ponen la pose de ningún estado. Con «Mascotas de los agentes» apagado en el dispositivo, el selector del panel enseña solo los nombres. El diálogo de la extensión enseña siempre las mascotas, diga lo que diga ese ajuste del panel.
 
 ### El selector cabe en el diálogo
 <!-- capability: launch-agent; requirement: the-agent-selector-fits-the-width-of-its-dialog -->
@@ -5325,7 +5434,7 @@ Los textos de los diálogos y de los ajustes que hablan del agente que se lanza 
 
 El formulario de la tarea, «Nueva tarea», el de las automatizaciones, «Programar mensaje» y el diálogo de la extensión preguntan primero en qué carpeta y después en qué máquina. La lista de carpetas junta las de todas las máquinas conectadas, agrupadas como en «Nuevo espacio» (ver [Diálogo de «Nuevo espacio»](#diálogo-de-nuevo-espacio)): una carpeta que está con el mismo nombre en varias máquinas sale una sola vez, aunque cada una la guarde en un sitio distinto. Las que ya no están en el disco no salen.
 
-Con varias máquinas, cada carpeta dice cuál la tiene o cuántas son: bajo «projects» salen, por ejemplo, «blog · mac» y «shop · 2 máquinas». Con una sola, sale solo el nombre. Dos carpetas con el mismo nombre en la misma máquina, como un «shop» dentro de «projects» y otro dentro de «old», tienen cada una su fila bajo su grupo.
+Con varias máquinas, cada carpeta dice a su derecha cuál la tiene o cuántas son: bajo «projects» salen, por ejemplo, «blog», con «mac», y «shop» una sola vez, con «2 máquinas». Con una sola máquina, sale solo el nombre. Dos carpetas con el mismo nombre en la misma máquina, como un «shop» dentro de «projects» y otro dentro de «old», tienen cada una su fila bajo su grupo.
 
 ### Solo las máquinas que tienen la carpeta
 <!-- capability: launch-place; requirement: the-machine-list-holds-the-machines-that-have-the-folder -->
@@ -5335,11 +5444,11 @@ Una vez elegida la carpeta, el campo de la máquina ofrece solo las máquinas co
 Mientras no hay carpeta, el campo no ofrece ninguna máquina, pide «Elige primero la carpeta» y el formulario no se puede guardar.
 
 ### Propone la máquina menos cargada
-<!-- capability: launch-place; requirement: the-least-loaded-machine-is-proposed -->
+<!-- capability: launch-place; requirement: the-machine-with-the-least-load-is-proposed -->
 
-Al elegir una carpeta, el formulario propone, de las máquinas que la tienen, la que tiene ocupada una parte menor de su límite: con 3 tareas en curso de 10 en «linux-box» y 2 de 4 en «mac», propone «linux-box». Si empatan, la que tiene menos tareas en curso y, si también empatan en eso, la primera en el orden del panel. Una máquina cuya carga no se conoce va detrás de las demás, así que, con un servidor central de una versión anterior que no da la carga, la extensión propone la primera. Si editas algo guardado en una máquina que ya no tiene su carpeta, esa máquina va la última.
+Al elegir una carpeta, el formulario propone, de las máquinas que la tienen, la que tiene ocupada una parte menor de su límite: con 3 tareas en curso de 10 en «linux-box» y 2 de 4 en «mac», propone «linux-box». Si empatan, la que tiene menos tareas en curso y, si también empatan en eso, la primera en el orden del panel. Una máquina cuya carga no se conoce va detrás de las demás. Si editas algo guardado en una máquina que ya no tiene su carpeta, esa máquina va la última.
 
-Si la única que tiene la carpeta ha pasado su límite, la propone igual, con el recuento en rojo, y «Ejecutar ya» lanza en ella. La propuesta se hace al elegir la carpeta o al abrir el formulario con una ya puesta: si la carga cambia mientras está abierto, cambian los números, pero no la máquina elegida.
+Si la única que tiene la carpeta ha pasado su límite, la propone igual, con el recuento en rojo, y «Ejecutar ya» lanza en ella. La propuesta se hace al elegir la carpeta o al abrir el formulario con una ya puesta: si la carga cambia mientras está abierto, en el panel cambian los números, pero no la máquina elegida. El diálogo que enseñan otros programas, como el de la extensión, conserva también los números que leyó al abrirse.
 
 ### La máquina que eliges a mano se queda
 <!-- capability: launch-place; requirement: a-machine-chosen-by-hand-stays -->

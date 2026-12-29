@@ -23,3 +23,7 @@ test('fonts and icons are kept but checked with the hub before each use', () => 
 test('only the shell at the top of the panel is never stored, not a file of the same name below it', () => {
   assert.equal(webCacheControl('icons/index.html'), 'no-cache');
 });
+
+test('the launch dialog is never stored, so a client cannot show the dialog of an older build', () => {
+  assert.equal(webCacheControl('launch-dialog.html'), 'no-store');
+});

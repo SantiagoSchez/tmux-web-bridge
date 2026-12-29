@@ -1,0 +1,572 @@
+{
+  "adding": [
+    {
+      "page": {
+        "twb": "launch-dialog",
+        "type": "ready",
+        "version": "1.58.0"
+      }
+    },
+    {
+      "client": {
+        "twb": "launch-dialog",
+        "type": "init",
+        "title": "Añadir tarea a twb",
+        "subtitle": "Correo de un cliente",
+        "promptHelp": "El correo va adjunto a la tarea",
+        "theme": "light",
+        "mascots": true,
+        "notice": {
+          "text": "Hay una versión nueva del programa.",
+          "action": {
+            "id": "reload",
+            "label": "Recargar"
+          }
+        },
+        "mode": "task"
+      }
+    },
+    {
+      "page": {
+        "twb": "launch-dialog",
+        "type": "request",
+        "id": 1,
+        "what": "context"
+      }
+    },
+    {
+      "client": {
+        "twb": "launch-dialog",
+        "type": "answer",
+        "id": 1,
+        "ok": true,
+        "data": {
+          "targets": {
+            "hosts": [
+              {
+                "id": "linux-box",
+                "name": "linux-box",
+                "status": "ok",
+                "agent": "claude",
+                "running": 1,
+                "limit": 10,
+                "folders": [
+                  {
+                    "name": "shop",
+                    "path": "/home/dev/shop",
+                    "missing": false,
+                    "children": []
+                  }
+                ],
+                "spaces": []
+              },
+              {
+                "id": "mac",
+                "name": "mac",
+                "status": "ok",
+                "agent": "claude",
+                "running": 2,
+                "limit": 4,
+                "folders": [
+                  {
+                    "name": "shop",
+                    "path": "/Users/dev/shop",
+                    "missing": false,
+                    "children": []
+                  }
+                ],
+                "spaces": []
+              }
+            ],
+            "tempTasks": true,
+            "agents": [
+              "claude",
+              "agy",
+              "copilot"
+            ]
+          },
+          "item": {
+            "subtitle": "Arreglar el menú en el móvil",
+            "prompt": "Arregla el menú",
+            "worktree": "feature/12-menu"
+          },
+          "remembered": {
+            "place": {
+              "host": "mac",
+              "folder": "folder:/Users/dev/shop",
+              "name": "shop",
+              "base": "develop"
+            },
+            "agents": {
+              "linux-box\tfolder:/home/dev/shop": "agy"
+            },
+            "worktree": true,
+            "skipPermissions": false
+          }
+        }
+      }
+    },
+    {
+      "page": {
+        "twb": "launch-dialog",
+        "type": "request",
+        "id": 2,
+        "what": "branches",
+        "host": "linux-box",
+        "target": {
+          "folder": "/home/dev/shop"
+        }
+      }
+    },
+    {
+      "client": {
+        "twb": "launch-dialog",
+        "type": "answer",
+        "id": 2,
+        "ok": true,
+        "data": {
+          "repo": true,
+          "base": "master",
+          "branches": [
+            "develop",
+            "master"
+          ]
+        }
+      }
+    },
+    {
+      "owner": {
+        "press": "Recargar"
+      }
+    },
+    {
+      "page": {
+        "twb": "launch-dialog",
+        "type": "action",
+        "id": "reload"
+      }
+    },
+    {
+      "client": {
+        "twb": "launch-dialog",
+        "type": "update",
+        "theme": "dark",
+        "mascots": false,
+        "notice": null
+      }
+    },
+    {
+      "owner": {
+        "open": "Agente"
+      }
+    },
+    {
+      "page": {
+        "twb": "launch-dialog",
+        "type": "list",
+        "open": true
+      }
+    },
+    {
+      "client": {
+        "twb": "launch-dialog",
+        "type": "closeList"
+      }
+    },
+    {
+      "page": {
+        "twb": "launch-dialog",
+        "type": "list",
+        "open": false
+      }
+    },
+    {
+      "owner": {
+        "fill": "Prompt",
+        "text": "Arregla el menú en el móvil"
+      }
+    },
+    {
+      "owner": {
+        "check": "Saltar permisos"
+      }
+    },
+    {
+      "owner": {
+        "press": "Ejecutar ya"
+      }
+    },
+    {
+      "page": {
+        "twb": "launch-dialog",
+        "type": "request",
+        "id": 3,
+        "what": "add",
+        "request": {
+          "host": "linux-box",
+          "target": {
+            "folder": "/home/dev/shop"
+          },
+          "prompt": "Arregla el menú en el móvil",
+          "skipPermissions": true,
+          "agent": "agy",
+          "run": "now",
+          "worktree": "feature/12-menu",
+          "base": "develop"
+        },
+        "remember": {
+          "place": {
+            "host": "linux-box",
+            "folder": "folder:/home/dev/shop",
+            "name": "shop",
+            "base": "develop"
+          },
+          "agents": {
+            "linux-box\tfolder:/home/dev/shop": "agy"
+          },
+          "worktree": true,
+          "skipPermissions": true
+        }
+      }
+    },
+    {
+      "client": {
+        "twb": "launch-dialog",
+        "type": "answer",
+        "id": 3,
+        "ok": true,
+        "data": {
+          "task": {
+            "id": "t1",
+            "column": "doing",
+            "warnings": [],
+            "window": {
+              "space": "shop",
+              "windowName": "feature/12-menu"
+            }
+          }
+        }
+      }
+    },
+    {
+      "page": {
+        "twb": "launch-dialog",
+        "type": "done",
+        "notices": [
+          {
+            "text": "Lanzada en linux-box › shop · ventana «feature/12-menu»",
+            "kind": "ok"
+          }
+        ]
+      }
+    }
+  ],
+  "refusedAndClosed": [
+    {
+      "page": {
+        "twb": "launch-dialog",
+        "type": "ready",
+        "version": "1.58.0"
+      }
+    },
+    {
+      "client": {
+        "twb": "launch-dialog",
+        "type": "init",
+        "title": "Añadir tarea a twb",
+        "theme": "dark"
+      }
+    },
+    {
+      "page": {
+        "twb": "launch-dialog",
+        "type": "request",
+        "id": 1,
+        "what": "context"
+      }
+    },
+    {
+      "client": {
+        "twb": "launch-dialog",
+        "type": "answer",
+        "id": 1,
+        "ok": true,
+        "data": {
+          "targets": {
+            "hosts": [
+              {
+                "id": "linux-box",
+                "name": "linux-box",
+                "status": "ok",
+                "agent": "claude",
+                "running": 1,
+                "limit": 10,
+                "folders": [
+                  {
+                    "name": "shop",
+                    "path": "/home/dev/shop",
+                    "missing": false,
+                    "children": []
+                  }
+                ],
+                "spaces": []
+              },
+              {
+                "id": "mac",
+                "name": "mac",
+                "status": "ok",
+                "agent": "claude",
+                "running": 2,
+                "limit": 4,
+                "folders": [
+                  {
+                    "name": "shop",
+                    "path": "/Users/dev/shop",
+                    "missing": false,
+                    "children": []
+                  }
+                ],
+                "spaces": []
+              }
+            ],
+            "tempTasks": true,
+            "agents": [
+              "claude",
+              "agy",
+              "copilot"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "owner": {
+        "fill": "Prompt",
+        "text": "Haz esto"
+      }
+    },
+    {
+      "owner": {
+        "choose": "Carpeta",
+        "option": "shop"
+      }
+    },
+    {
+      "owner": {
+        "press": "A la cola"
+      }
+    },
+    {
+      "page": {
+        "twb": "launch-dialog",
+        "type": "request",
+        "id": 2,
+        "what": "add",
+        "request": {
+          "host": "linux-box",
+          "target": {
+            "folder": "/home/dev/shop"
+          },
+          "prompt": "Haz esto",
+          "skipPermissions": false,
+          "agent": "claude",
+          "run": "queue"
+        }
+      }
+    },
+    {
+      "client": {
+        "twb": "launch-dialog",
+        "type": "answer",
+        "id": 2,
+        "ok": false,
+        "error": "El token ya no vale.",
+        "action": {
+          "id": "setup",
+          "label": "Abrir opciones"
+        }
+      }
+    },
+    {
+      "owner": {
+        "press": "Abrir opciones"
+      }
+    },
+    {
+      "page": {
+        "twb": "launch-dialog",
+        "type": "action",
+        "id": "setup"
+      }
+    },
+    {
+      "owner": {
+        "press": "A la cola"
+      }
+    },
+    {
+      "page": {
+        "twb": "launch-dialog",
+        "type": "request",
+        "id": 3,
+        "what": "add"
+      }
+    },
+    {
+      "owner": {
+        "press": "Cancelar"
+      }
+    },
+    {
+      "page": {
+        "twb": "launch-dialog",
+        "type": "close",
+        "pending": true
+      }
+    },
+    {
+      "client": {
+        "twb": "launch-dialog",
+        "type": "answer",
+        "id": 3,
+        "ok": false,
+        "error": "La máquina no responde."
+      }
+    },
+    {
+      "page": {
+        "twb": "launch-dialog",
+        "type": "done",
+        "notices": [
+          {
+            "text": "La máquina no responde.",
+            "kind": "error"
+          }
+        ]
+      }
+    }
+  ],
+  "destination": [
+    {
+      "page": {
+        "twb": "launch-dialog",
+        "type": "ready",
+        "version": "1.58.0"
+      }
+    },
+    {
+      "client": {
+        "twb": "launch-dialog",
+        "type": "init",
+        "title": "Destino de las tareas",
+        "theme": "dark",
+        "mode": "destination"
+      }
+    },
+    {
+      "page": {
+        "twb": "launch-dialog",
+        "type": "request",
+        "id": 1,
+        "what": "context"
+      }
+    },
+    {
+      "client": {
+        "twb": "launch-dialog",
+        "type": "answer",
+        "id": 1,
+        "ok": true,
+        "data": {
+          "targets": {
+            "hosts": [
+              {
+                "id": "linux-box",
+                "name": "linux-box",
+                "status": "ok",
+                "agent": "claude",
+                "running": 1,
+                "limit": 10,
+                "folders": [
+                  {
+                    "name": "shop",
+                    "path": "/home/dev/shop",
+                    "missing": false,
+                    "children": []
+                  }
+                ],
+                "spaces": []
+              },
+              {
+                "id": "mac",
+                "name": "mac",
+                "status": "ok",
+                "agent": "claude",
+                "running": 2,
+                "limit": 4,
+                "folders": [
+                  {
+                    "name": "shop",
+                    "path": "/Users/dev/shop",
+                    "missing": false,
+                    "children": []
+                  }
+                ],
+                "spaces": []
+              }
+            ],
+            "tempTasks": true,
+            "agents": [
+              "claude",
+              "agy",
+              "copilot"
+            ]
+          },
+          "remembered": {
+            "place": {
+              "host": "mac",
+              "folder": "folder:/Users/dev/shop",
+              "name": "shop"
+            },
+            "agents": {},
+            "worktree": false,
+            "skipPermissions": false
+          }
+        }
+      }
+    },
+    {
+      "owner": {
+        "press": "Guardar"
+      }
+    },
+    {
+      "page": {
+        "twb": "launch-dialog",
+        "type": "done",
+        "notices": [],
+        "saved": {
+          "host": "mac",
+          "hostName": "mac",
+          "target": {
+            "folder": "/Users/dev/shop"
+          },
+          "name": "shop",
+          "agent": "claude",
+          "remember": {
+            "place": {
+              "host": "mac",
+              "folder": "folder:/Users/dev/shop",
+              "name": "shop"
+            },
+            "agents": {
+              "mac\tfolder:/Users/dev/shop": "claude"
+            },
+            "worktree": false,
+            "skipPermissions": false
+          }
+        }
+      }
+    }
+  ]
+}

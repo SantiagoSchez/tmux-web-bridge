@@ -8,10 +8,11 @@
     "jsxImportSource": "preact",
     "strict": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "skipLibCheck": true,
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
     "types": ["vite/client"]
   },
-  "include": ["src", "../shared", "vite.config.ts"]
+  "include": ["src", "../shared", "vite.config.ts", "vite.dialog.config.ts"]
 }

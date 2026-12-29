@@ -1,7 +1,7 @@
 import { Fragment, type ComponentChildren } from 'preact';
 import { createPortal } from 'preact/compat';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { chosenOption, dropdownPlacement, edgeOption, filterOptions, optionRuns, optionText, showsSearch, stepOption, typeAhead, type SelectOption } from '../../../shared/dropdown';
+import { chosenOption, dropdownPlacement, edgeOption, filterOptions, optionRuns, showsSearch, stepOption, typeAhead, type SelectOption } from '../../../shared/dropdown';
 import { finePointer } from '../prefs';
 import { openDropdown } from '../state';
 import { Sheet } from './Sheet';
@@ -29,6 +29,25 @@ interface SelectProps {
    * decorates: the text names the option.
    */
   icon?: (value: string) => ComponentChildren;
+}
+
+/**
+ * An option's name, with what tells it apart (`detail`) at the right: the one drawing of the
+ * closed drop-down, the mouse's list and the sheet. The space keeps a screen reader from reading
+ * both as one word.
+ */
+function optionContent({ label, detail, warn }: Pick<SelectOption, 'label' | 'detail' | 'warn'>, extra = '') {
+  return (
+    <span class={`option-text ${extra}`}>
+      <span class="dropdown-label">{label}</span>
+      {detail && (
+        <>
+          {' '}
+          <span class={`dropdown-detail ${warn ? 'warn' : ''}`}>{detail}</span>
+        </>
+      )}
+    </span>
+  );
 }
 
 /**
@@ -306,14 +325,7 @@ export function Select(p: SelectProps) {
       onClick={() => choose(i)}
     >
       {drawing(o.value)}
-      {sheet ? (
-        <>
-          <span class="dropdown-label">{o.label}</span>
-          {o.detail && <span class={`dropdown-detail ${o.warn ? 'warn' : ''}`}>{o.detail}</span>}
-        </>
-      ) : (
-        optionText(o)
-      )}
+      {optionContent(o)}
     </li>
   );
   const content = open && (
@@ -394,7 +406,7 @@ export function Select(p: SelectProps) {
       >
         {chosen && drawing(chosen.value)}
         {/* A value no option has shows nothing; the space keeps the line's height. */}
-        <span class="select-value">{chosen ? optionText(chosen) : '\u00a0'}</span>
+        {optionContent(chosen ?? { label: '\u00a0' }, 'select-value')}
       </button>
       {open &&
         createPortal(

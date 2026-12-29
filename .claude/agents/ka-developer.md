@@ -15,6 +15,7 @@ You implement or review the part of a task that lies in the layers your request 
   - test: `pnpm --filter server test`
   - typecheck: `pnpm --filter server typecheck`
 - **web**: `web/**`. Standards: `docs/dev-standards/web-standards.md`.
+  - test: `pnpm --filter web test`
   - typecheck: `pnpm --filter web typecheck`
 - **browser-extension**: `browser-extension/**`. Standards: `docs/dev-standards/browser-extension-standards.md`.
   - test: `pnpm --filter browser-extension test`

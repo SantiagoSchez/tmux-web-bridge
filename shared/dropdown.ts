@@ -6,7 +6,7 @@ import { fold } from './text.js';
 export interface SelectOption {
   value: string;
   label: string;
-  /** What tells it apart besides its name (a folder's machine, a machine's count): shown apart where there is room. */
+  /** What tells it apart besides its name (a folder's machine, a machine's count): shown apart, at the right. */
   detail?: string;
   /** Its detail is a warning: a machine with no room left. */
   warn?: boolean;
@@ -14,7 +14,7 @@ export interface SelectOption {
   group?: string;
 }
 
-/** An option as one text, for whatever holds no more: «shop · mac». */
+/** An option as the one text its search looks in: «shop · mac». */
 export function optionText({ label, detail }: Pick<SelectOption, 'label' | 'detail'>): string {
   return detail ? `${label} · ${detail}` : label;
 }

@@ -68,6 +68,16 @@ A fixture that is poorer than production lets a screen or a function pass every 
 
 - **Tests that start tmux use a server of their own.** Unset `TMUX` and `TMUX_PANE`, point `TMUX_TMPDIR` at a temporary directory and pass `-L`/`-S` to every `tmux` call: a bare `tmux` reaches the developer's real server, and a fake `HOME` does not isolate it. `TMUX_TMPDIR` alone never isolates: a `tmux` with `TMUX` set (any shell inside a tmux pane) uses the socket `TMUX` names and ignores `TMUX_TMPDIR`, so `TMUX_TMPDIR=… tmux kill-server` closes the real server. Every call, the `kill-server` of the teardown included, either names its socket with `-S <path>` or runs under `env -u TMUX -u TMUX_PANE` (in a script, an `unset` at its top, or a function such as `tmd` of `scripts/test-*.sh` for the default socket of its own `TMUX_TMPDIR`); an `unset` in one shell command does not carry to the next one, so a check run as separate commands repeats it in each, or calls a wrapper that does it. Start the server with `-f /dev/null` (or under a fake `HOME`): a new server reads the developer's `~/.tmux.conf`, whose session plugins can restore the real sessions into it and resume their Claude conversations. A hub started for a test also needs its own `TMUX_TMPDIR`, because a `local: true` machine is the hub's own tmux, and that machine gets a `tmux` wrapper that unsets `TMUX` and `TMUX_PANE`, exports that `TMUX_TMPDIR` and runs `tmux -f /dev/null` (`"tmux"` in its `hosts.json` entry), since the hub may start the server itself; the hub is started, and its tmux set up and closed, through that wrapper or under `env -u TMUX -u TMUX_PANE`.
 
+## Tests in real browsers
+
+`web/browser-tests/` tests with Playwright the page the hub serves to other programs, in Chromium, Firefox and Safari's engine (WebKit). It is the level for what depends on the browser between two origins: the focus, the keys, the messages, transparency, what the content policy refuses.
+
+- They need no hub, tmux or agent: `servers.ts` serves the built page on one origin and the example client, with a server that answers for the hub, on another. The build runs first, so they never see an old page.
+- Assert what the client's page and its server receive and what the user sees, never a signal or a module of the page.
+- They run by hand before the merge, not on a release. A machine without the system libraries of Firefox or WebKit leaves that browser out and says so: `pnpm --filter web exec playwright install --with-deps` brings them.
+- A test left out of one browser says why beside its `skip`.
+- The panel is not tested here: a screen of its own is checked by hand, as the [web standards](web-standards.md#testing) say.
+
 ## Deliberate pins
 
 Some tests look like call assertions and are exactly what they should be. Keep them, and keep their intent visible:
