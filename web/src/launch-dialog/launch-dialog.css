@@ -10,6 +10,14 @@
 :root body {
   background: transparent;
 }
+/* Opened on its own there is no client's page behind: it paints its own background. */
+.ld-alone {
+  margin: 0;
+  min-height: 100dvh;
+  padding: 24px;
+  background: var(--base);
+  color: var(--text);
+}
 .ld-veil {
   position: fixed;
   inset: 0;
@@ -33,5 +41,41 @@
   box-shadow: 0 8px 40px var(--shadow);
 }
 :root[data-theme='light'] .ld-card {
+  color-scheme: light;
+}
+.ld-card h2,
+.ld-card p {
+  margin: 0;
+}
+.ld-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.ld-card .kb-check {
+  align-self: flex-start;
+}
+.ld-card .sheet-actions {
+  margin-top: 4px;
+}
+.ld-notice,
+.ld-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.ld-error {
+  color: color-mix(in srgb, var(--red) 60%, var(--text));
+}
+
+/* A drop-down's list and sheet hang from the body, outside the card: they take the theme's colour scheme as it does. */
+:root .sheet {
+  color-scheme: dark;
+}
+:root[data-theme='light'] .sheet {
   color-scheme: light;
 }

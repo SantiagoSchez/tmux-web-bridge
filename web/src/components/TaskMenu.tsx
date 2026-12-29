@@ -4,7 +4,8 @@ import type { BoardTask } from '../../../shared/types';
 import { openWindow } from '../router';
 import { dialog, taskLayer, type MenuItem } from '../state';
 import { IconMore } from './icons';
-import { TASK_ACTIONS, taskCalls, type TaskAction } from './taskActions';
+import { TASK_ACTIONS, type TaskAction } from './taskActions';
+import { taskCalls } from './taskCalls';
 import type { TaskView } from './TaskCard';
 
 // The «⋯» menu of a task, the same on its card and its detail (design D3): the actions neither

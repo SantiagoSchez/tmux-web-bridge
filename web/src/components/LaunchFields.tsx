@@ -79,7 +79,9 @@ export interface LaunchValue {
  */
 export function useLaunchFields(init: LaunchInit, source: LaunchSource) {
   const [name, setName] = useState(init.name ?? '');
-  const [saved] = useState(init.saved);
+  /** What the form starts from: `init`, with what the source says when its machines arrive. */
+  const [start, setStart] = useState(init);
+  const saved = start.saved;
   // What is edited starts on its place before the machines are read.
   const [choice, setChoice] = useState(() => (saved ? startingChoice(savedFolders(source.hosts(), saved), { saved }, source.loadOf) : NO_CHOICE));
   const [prompt, setPrompt] = useState(init.prompt ?? '');
@@ -94,9 +96,15 @@ export function useLaunchFields(init: LaunchInit, source: LaunchSource) {
 
   useEffect(() => {
     source.targets().then(
-      ({ hosts: list }) => {
+      ({ hosts: list, start: late }) => {
+        const from = { ...init, ...late };
+        if (late) {
+          setStart(from);
+          setWorktree(from.worktree ?? false);
+          setSkip(from.skipPermissions ?? false);
+        }
         setTargets(list);
-        setChoice(startingChoice(launchFolders(list, !!init.temp, saved), init, source.loadOf));
+        setChoice(startingChoice(launchFolders(list, !!from.temp, from.saved), from, source.loadOf));
       },
       (err: Error) => {
         setFailed(true);
@@ -107,7 +115,7 @@ export function useLaunchFields(init: LaunchInit, source: LaunchSource) {
 
   // Until the targets arrive, and when their request fails, the list holds only the place of what is being edited.
   const known = targets ? undefined : source.hosts();
-  const rows = useMemo(() => (targets ? launchFolders(targets, !!init.temp, saved) : saved ? savedFolders(known!, saved) : []), [targets, known]);
+  const rows = useMemo(() => (targets ? launchFolders(targets, !!start.temp, saved) : saved ? savedFolders(known!, saved) : []), [targets, known]);
   const row = rows.find((r) => r.key === choice.row);
   const place = placeOn(row, choice.host);
   const hostId = place?.host ?? '';
@@ -121,15 +129,15 @@ export function useLaunchFields(init: LaunchInit, source: LaunchSource) {
   const proposer = hostId || (source.proposingMachine() ?? '');
   const agent = picked ?? source.agentProposal(proposer, finalTarget && launchPlace(finalTarget));
   const onSavedFolder = isSavedFolder(row, saved);
-  const finalBase = launchBase(base, init.base, row, saved);
+  const finalBase = launchBase(base, start.base, row, saved);
   const value: LaunchValue | null =
-    (init.named === false || name.trim()) && hostId && folderTarget && prompt.trim()
+    (start.named === false || name.trim()) && hostId && folderTarget && prompt.trim()
       ? { name: name.trim(), host: hostId, target: folderTarget, prompt: prompt.trim(), worktree, base: worktree ? finalBase : undefined, skipPermissions: skip, agent }
       : null;
   const setFolder = (key: string) => setChoice((now) => chooseFolder(rows, now, key, source.loadOf));
   const setMachine = (host: string) => setChoice((now) => ({ ...now, host, byHand: true }));
 
-  return { source, init, name, setName, hostId, prompt, setPrompt, worktree, worktreeOn, setWorktree, base, setBase, finalBase, onSavedFolder, skip, setSkip, agent, picked, setAgent: setPicked, targets, rows, row, place, setFolder, setMachine, finalTarget, isTemp, value, failed };
+  return { source, init: start, name, setName, hostId, prompt, setPrompt, worktree, worktreeOn, setWorktree, base, setBase, finalBase, onSavedFolder, skip, setSkip, agent, picked, setAgent: setPicked, targets, rows, row, place, setFolder, setMachine, finalTarget, isTemp, value, failed };
 }
 
 export type LaunchFields = ReturnType<typeof useLaunchFields>;
@@ -153,8 +161,8 @@ export function LaunchTargetFields({ f, namePlaceholder }: { f: LaunchFields; na
   );
 }
 
-/** The folder, with a note on the folders the list lacks, then the machine, with its path and load. */
-export function LaunchPlaceFields({ f }: { f: LaunchFields }) {
+/** The folder, with a note on the folders the list lacks, then the machine, with its path and load. `foldersWhere` names where folders are added, to who is not in the panel. */
+export function LaunchPlaceFields({ f, foldersWhere }: { f: LaunchFields; foldersWhere?: string }) {
   const folders: SelectOption[] = [
     { value: '', label: f.targets ? 'Elige una carpeta…' : f.failed ? 'No se han podido leer las carpetas' : 'Cargando…', disabled: true },
     ...f.rows.map((r) => ({ value: r.key, label: r.label, detail: r.detail, group: r.group })),
@@ -169,7 +177,7 @@ export function LaunchPlaceFields({ f }: { f: LaunchFields }) {
         <Select class="text-input" name="Carpeta" value={f.row?.key ?? ''} options={folders} onChange={f.setFolder} />
       </label>
       {f.targets &&
-        folderNotes(f.targets).map((note) => (
+        folderNotes(f.targets, foldersWhere).map((note) => (
           <p key={note} class="settings-state small">
             {note}
           </p>
@@ -219,12 +227,12 @@ export function LaunchWorktreeFields({
   );
 }
 
-/** «Saltarse los permisos». */
-export function LaunchSkipPermissions({ f }: { f: LaunchFields }) {
+/** «Saltarse los permisos», or as `label` words it. */
+export function LaunchSkipPermissions({ f, label = 'Saltarse los permisos' }: { f: LaunchFields; label?: string }) {
   return (
     <label class="kb-check">
       <input type="checkbox" checked={f.skip} onChange={(e) => f.setSkip(e.currentTarget.checked)} />
-      Saltarse los permisos
+      {label}
     </label>
   );
 }

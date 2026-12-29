@@ -17,9 +17,16 @@ test('loads under the hub\'s policy with no error', async ({ client, page }) => 
   });
   page.on('pageerror', (error) => errors.push(error.message));
   await client.load();
-  const frame = await client.open();
+  const frame = await client.openLoaded();
   // The stylesheet and the script are in: the card has the panel's colours.
   await expect(frame.getByRole('dialog')).toHaveCSS('background-color', /^rgb/);
+  // With what draws itself once used: the mascots of a list and the branches of a worktree.
+  await frame.getByRole('combobox', { name: 'Carpeta' }).click();
+  await frame.getByRole('option').filter({ hasText: 'shop' }).click();
+  await frame.getByRole('checkbox', { name: 'En un worktree nuevo' }).check();
+  await expect(frame.getByRole('combobox', { name: 'Rama base' })).toContainText('master');
+  await frame.getByRole('combobox', { name: 'Agente' }).click();
+  await expect(frame.getByRole('listbox').locator('svg.mascot')).toHaveCount(3);
   await frame.evaluate(() => document.fonts.ready);
 
   expect(errors).toEqual([]);
@@ -72,33 +79,6 @@ test('takes the focus to its prompt only for a key that writes, with nothing els
   });
   await page.keyboard.press('a');
   await expect(frame.getByRole('button', { name: 'Otro' })).toBeFocused();
-});
-
-test('keeps one-letter keys and Escape inside its frame', async ({ client, page }) => {
-  await client.load();
-  const frame = await client.open();
-  const prompt = frame.getByRole('textbox', { name: 'Prompt' });
-  await expect(prompt).toBeVisible();
-  const heard = await page.evaluateHandle(() => {
-    const events: string[] = [];
-    for (const type of ['keydown', 'keypress', 'keyup'] as const) window.addEventListener(type, (ev) => events.push(`${type} ${ev.key}`), true);
-    document.querySelector('dialog')!.addEventListener('cancel', () => events.push('cancel'));
-    return events;
-  });
-  const pressKeys = async () => {
-    await page.keyboard.type('q');
-    await page.keyboard.press('ArrowDown');
-    // More than once: a browser closes a modal dialog on a repeated Escape whatever its page does.
-    for (let press = 0; press < 3; press++) await page.keyboard.press('Escape');
-  };
-
-  // Just opened, and again while writing in its field.
-  await pressKeys();
-  await prompt.click();
-  await pressKeys();
-
-  expect(await heard.jsonValue()).toEqual([]);
-  await expect(page.getByRole('dialog', { name: 'Añadir tarea a twb' })).toBeVisible();
 });
 
 /** The panel's card colour (`--mantle`) of each theme. */

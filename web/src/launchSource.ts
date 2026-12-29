@@ -5,12 +5,19 @@
 
 import type { AgentId } from '../../shared/agents';
 import type { LaunchPlace } from '../../shared/launch-agents';
-import type { LoadOf } from '../../shared/launch-choices';
+import type { LaunchStart, LoadOf } from '../../shared/launch-choices';
 import type { BranchList, ExtHostTargets, ExtLaunchTarget, ExtTargets } from '../../shared/types';
 
+/** What a form starts from, where only the answer with the machines says it. */
+export interface LateStart extends LaunchStart {
+  temp?: boolean;
+  worktree?: boolean;
+  skipPermissions?: boolean;
+}
+
 export interface LaunchSource {
-  /** The machines with their folders. */
-  targets(): Promise<ExtTargets>;
+  /** The machines with their folders, and `start` from a source that learns with them what the form starts from. */
+  targets(): Promise<ExtTargets & { start?: LateStart }>;
   /** The branches of `origin` of a target's repository. */
   branches(host: string, target: ExtLaunchTarget): Promise<BranchList>;
   /** A machine's tasks in course against its limit, or undefined where it is not known. */

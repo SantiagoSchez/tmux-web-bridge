@@ -8,5 +8,11 @@ import './launch-dialog.css';
 import { connect } from './client';
 import { LaunchDialog } from './LaunchDialog';
 
-render(<LaunchDialog />, document.getElementById('app')!);
-connect();
+const app = document.getElementById('app')!;
+// Opened on its own there is nobody to show anything to: it only says what it is.
+if (window.parent === window) {
+  render(<p class="ld-alone">Este es el diálogo de twb para añadir tareas: lo abre, dentro de su propia página, el programa que lo usa.</p>, app);
+} else {
+  render(<LaunchDialog />, app);
+  connect();
+}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { agentMemory, placeMemory, rememberAgent, rememberedAgent, rememberedKey, rememberPlace, taskRequest } from '../../shared/launch-dialog.js';
+import { agentMemory, keptMemory, launchMemory, placeMemory, rememberAgent, rememberedAgent, rememberedKey, rememberPlace, savedPlace, taskRequest } from '../../shared/launch-dialog.js';
 import { TEMP_KEY } from '../../shared/launch-choices.js';
 
 test('the memory of a place keeps the machine, the folder, its name and the base, and no space', () => {
@@ -70,4 +70,40 @@ test('the agents memory as saved: a memory of before has none, an agent this ver
   assert.deepEqual(agentMemory(undefined), {});
   assert.deepEqual(agentMemory('agy'), {});
   assert.deepEqual(agentMemory({ 'a\tb': 'agy', 'c\td': 'gemini', 'e\tf': 3, 'g\th': 'claude' }), { 'a\tb': 'agy', 'g\th': 'claude' });
+});
+
+test('what a client kept is read field by field: a damaged or missing one is as if never kept', () => {
+  const place = { host: 'mac', folder: 'folder:~/dotfiles', name: 'dotfiles', base: 'develop' };
+  const agents = { 'mac\tfolder:~/dotfiles': 'agy' };
+  assert.deepEqual(launchMemory({ place, agents, worktree: true, skipPermissions: true, more: 1 }), { place, agents, worktree: true, skipPermissions: true });
+  const nothing = { agents: {}, worktree: false, skipPermissions: false };
+  for (const raw of [undefined, null, 'x', 7, {}, { place: 3, agents: 'x', worktree: 'yes', skipPermissions: 1 }]) assert.deepEqual(launchMemory(raw), nothing, JSON.stringify(raw));
+  // A folder that is not text is no folder to propose.
+  assert.equal(rememberedKey(launchMemory({ place: { host: 'mac', folder: 7 } }).place!), '');
+});
+
+test('what is kept after a task: its place, the agent of that folder and both boxes', () => {
+  const prev = { place: { host: 'mac', folder: 'folder:~/old', name: 'old', base: 'main' }, agents: { 'mac\tfolder:~/old': 'agy' as const }, worktree: true, skipPermissions: true };
+  const choice = { host: 'linux-box', target: { folder: '~/code', sub: 'api' }, name: 'api', agent: 'copilot' as const, worktree: false, skipPermissions: false };
+  assert.deepEqual(keptMemory(prev, choice), {
+    place: { host: 'linux-box', folder: 'sub:~/code\napi', name: 'api', base: 'main' },
+    agents: { 'mac\tfolder:~/old': 'agy', 'linux-box\tsub:~/code\napi': 'copilot' },
+    worktree: false,
+    skipPermissions: false,
+  });
+  assert.equal(keptMemory(prev, { ...choice, worktree: true, base: 'develop' }).place!.base, 'develop');
+});
+
+test('a task in a temporary folder keeps the worktree box of before, which it had no say in', () => {
+  const prev = { agents: {}, worktree: true, skipPermissions: false };
+  const kept = keptMemory(prev, { host: 'mac', target: { temp: true }, name: 'Carpeta temporal', agent: 'claude', worktree: false, skipPermissions: true });
+  assert.deepEqual(kept, { place: { host: 'mac', folder: '', name: 'Carpeta temporal', temp: true }, agents: { [`mac\t${TEMP_KEY}`]: 'claude' }, worktree: true, skipPermissions: true });
+});
+
+test('a kept place is where its machine opens it: a folder, one inside another or the temporary one', () => {
+  assert.deepEqual(savedPlace({ host: 'mac', folder: 'folder:~/dotfiles' }), { host: 'mac', target: { folder: '~/dotfiles' } });
+  assert.deepEqual(savedPlace({ host: 'mac', folder: 'sub:~/code\napi' }), { host: 'mac', target: { folder: '~/code', sub: 'api' } });
+  assert.deepEqual(savedPlace({ host: 'mac', folder: '', temp: true }), { host: 'mac', target: { temp: true } });
+  assert.equal(savedPlace({ host: 'mac', folder: '' }), undefined);
+  assert.equal(savedPlace(undefined), undefined);
 });

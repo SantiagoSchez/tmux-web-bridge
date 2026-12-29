@@ -238,6 +238,11 @@ function rowWith<T extends Row>(rows: readonly T[], host: string, key: string): 
   return rows.find((row) => row.places.some((p) => p.host === host && targetKey(p.target) === key));
 }
 
+/** The target of a key of `targetKey`; undefined for no key of one. */
+export function keyTarget(key: string): TaskTarget | undefined {
+  return key === TEMP_KEY ? { temp: true } : keyFolder(key);
+}
+
 /** The folder of a key of the list; undefined for the temporary folder's and for no key of a folder. */
 function keyFolder(key: string): { folder: string; sub?: string } | undefined {
   if (key.startsWith('folder:')) return { folder: key.slice('folder:'.length) };

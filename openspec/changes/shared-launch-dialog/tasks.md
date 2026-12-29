@@ -37,15 +37,15 @@
 
 ## 5. The dialog
 
-- [ ] 5.1 Delegate this group to `ka-developer`: layers web and server (`shared/`), tasks 5.2 to 5.8, `design.md` (D4, D5, D6, D9) and the spec deltas.
-- [ ] 5.2 Browser tests first, then who may talk: another window, another origin after `init`, a tab of its own, and no request but for its own files.
-- [ ] 5.3 Browser tests first, then the form: the texts, the fields, what it proposes, the branches with an answer that arrives late, the request with no origin, what it gives to remember and damaged memory.
-- [ ] 5.4 Browser tests first, then what fails: a refusal keeps the form, an error with a button, and an answer that comes after closing.
-- [ ] 5.5 Browser tests first, then the look: the theme changed while open, the mascots off, a list near the edge, the sheet on a touch screen, and the panel's stored settings untouched.
-- [ ] 5.6 Browser tests first, then `list`, `closeList` and Escape once for the list and once for the dialog.
-- [ ] 5.7 Browser tests first, then the destination mode, with a saved machine that is gone.
-- [ ] 5.8 Record the conversation of this first version as a sample, and test the page against it, with fields and messages it does not know.
-- [ ] 5.9 Commit the group with `/ka:commit`.
+- [x] 5.1 Delegate this group to `ka-developer`: layers web and server (`shared/`), tasks 5.2 to 5.8, `design.md` (D4, D5, D6, D9) and the spec deltas.
+- [x] 5.2 Browser tests first, then who may talk: another window, another origin after `init`, a tab of its own, and no request but for its own files.
+- [x] 5.3 Browser tests first, then the form: the texts, the fields, what it proposes, the branches with an answer that arrives late, the request with no origin, what it gives to remember and damaged memory.
+- [x] 5.4 Browser tests first, then what fails: a refusal keeps the form, an error with a button, and an answer that comes after closing.
+- [x] 5.5 Browser tests first, then the look: the theme changed while open, the mascots off, a list near the edge, the sheet on a touch screen, and the panel's stored settings untouched.
+- [x] 5.6 Browser tests first, then `list`, `closeList` and Escape once for the list and once for the dialog.
+- [x] 5.7 Browser tests first, then the destination mode, with a saved machine that is gone.
+- [x] 5.8 Record the conversation of this first version as a sample, and test the page against it, with fields and messages it does not know.
+- [x] 5.9 Commit the group with `/ka:commit`.
 
 ## 6. The extension shows the page
 

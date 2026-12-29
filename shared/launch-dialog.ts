@@ -4,9 +4,9 @@
 // fields it does not know, and a new field is optional.
 
 import { agentById, type AgentId } from './agents.js';
-import { isTempTarget } from './board.js';
-import { TEMP_KEY } from './launch-choices.js';
-import type { TaskRequest } from './types.js';
+import { isTempTarget, type AddedNotice } from './board.js';
+import { keyTarget, TEMP_KEY, targetKey, type SavedPlace } from './launch-choices.js';
+import type { ExtLaunchTarget, ExtTargets, TaskRequest, TaskTarget } from './types.js';
 
 /** What every message carries as `twb`, so neither side takes another script's for its own. */
 export const LAUNCH_DIALOG = 'launch-dialog';
@@ -19,13 +19,107 @@ export interface LaunchDialogReady {
   version: string;
 }
 
+/** A button the client gives: pressing it sends the client `action` with its `id`. */
+export interface LaunchAction {
+  id: string;
+  label: string;
+}
+
+/** Something the client has to say in the dialog. */
+export interface LaunchNotice {
+  text: string;
+  action?: LaunchAction;
+}
+
+export type LaunchTheme = 'light' | 'dark';
+
 /** The client's answer to `ready`, once the frame has the focus: what the dialog is drawn with. */
 export interface LaunchDialogInit {
   twb: typeof LAUNCH_DIALOG;
   type: 'init';
   title: string;
-  theme: 'light' | 'dark';
+  theme: LaunchTheme;
+  subtitle?: string;
+  /** Said beside the prompt field. */
+  promptHelp?: string;
+  /** The agents' mascots; missing: shown. */
+  mascots?: boolean;
+  notice?: LaunchNotice;
+  /** `destination`: only a folder, its machine and its agent are chosen, and nothing is added. Missing: `task`. */
+  mode?: 'task' | 'destination';
 }
+
+/** The client's answer to a request: its data, or why there is none. */
+export type LaunchAnswer = { twb: typeof LAUNCH_DIALOG; type: 'answer'; id: number } & ({ ok: true; data: unknown } | { ok: false; error: string; action?: LaunchAction });
+
+/** What the client says after `init`: a new theme, mascots or notice (null removes it). */
+export interface LaunchUpdate {
+  twb: typeof LAUNCH_DIALOG;
+  type: 'update';
+  theme?: LaunchTheme;
+  mascots?: boolean;
+  notice?: LaunchNotice | null;
+}
+
+/** The back button of the client's phone: the open list or sheet closes. */
+export interface LaunchCloseList {
+  twb: typeof LAUNCH_DIALOG;
+  type: 'closeList';
+}
+
+export type ClientMessage = LaunchDialogInit | LaunchAnswer | LaunchUpdate | LaunchCloseList;
+
+/** The data of `context`: what the dialog is filled with. */
+export interface LaunchContext {
+  /** What GET /api/ext/targets answers. */
+  targets: ExtTargets;
+  /** What the task starts from. It may come here and not in `init`: a client can learn it with the dialog open. */
+  item?: { subtitle?: string; prompt?: string; worktree?: string };
+  /** What the client kept from before (`LaunchMemory`), as it kept it. */
+  remembered?: unknown;
+}
+
+/** What the client keeps for the dialog and hands it back the next time. */
+export interface LaunchMemory {
+  place?: PlaceMemory;
+  agents: Record<string, AgentId>;
+  worktree: boolean;
+  skipPermissions: boolean;
+}
+
+/** Where the client's tasks go, as saved in destination mode. */
+export interface LaunchDestination {
+  host: string;
+  hostName: string;
+  target: TaskTarget;
+  /** The folder's name. */
+  name: string;
+  agent: AgentId;
+  /** What to keep, and hand back as `remembered`. */
+  remember: LaunchMemory;
+}
+
+type Request = { twb: typeof LAUNCH_DIALOG; type: 'request'; id: number };
+
+/** What the page asks its client for, answered with the same `id`. */
+export type LaunchRequest = Request &
+  (
+    | { what: 'context' }
+    | { what: 'branches'; host: string; target: ExtLaunchTarget }
+    /** `request` is the body of POST /api/ext/tasks without `origin`; the data answered is the hub's. */
+    | { what: 'add'; request: Omit<TaskRequest, 'origin'>; remember: LaunchMemory }
+  );
+
+export type PageMessage =
+  | LaunchDialogReady
+  | LaunchRequest
+  /** A list or a sheet opened or closed. */
+  | { twb: typeof LAUNCH_DIALOG; type: 'list'; open: boolean }
+  | { twb: typeof LAUNCH_DIALOG; type: 'action'; id: string }
+  /** The owner wants out. With `pending` a task is on its way: the client hides the frame and waits for `done`. */
+  | { twb: typeof LAUNCH_DIALOG; type: 'close'; pending: boolean }
+  /** It is over: the client removes the frame and says the notices. */
+  | { twb: typeof LAUNCH_DIALOG; type: 'done'; notices: AddedNotice[]; saved?: LaunchDestination };
 
 // ---------------------------------------------------------------- what the client remembers
 
@@ -94,6 +188,35 @@ export function agentMemory(raw: unknown): Record<string, AgentId> {
     if (agent) agents[key] = agent.id;
   }
   return agents;
+}
+
+/** What a client kept, as it hands it back: a field that is missing or no longer reads is as if never kept. */
+export function launchMemory(raw: unknown): LaunchMemory {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as { place?: unknown; agents?: unknown; worktree?: unknown; skipPermissions?: unknown };
+  const place = placeMemory(r.place);
+  return { ...(place && { place }), agents: agentMemory(r.agents), worktree: r.worktree === true, skipPermissions: r.skipPermissions === true };
+}
+
+/** What to keep after a task added on a folder; a temporary one, which takes no worktree, leaves that box as it was. */
+export function keptMemory(
+  prev: LaunchMemory,
+  choice: { host: string; target: TaskTarget; name: string; agent: AgentId; worktree: boolean; base?: string; skipPermissions: boolean },
+): LaunchMemory {
+  const { host, target, name, agent, worktree, base, skipPermissions } = choice;
+  const temp = isTempTarget(target);
+  const folder = targetKey(target);
+  return {
+    place: rememberPlace(prev.place, { host, folder, name, temp, worktree: !temp && worktree, base }),
+    agents: rememberAgent(prev.agents, host, folder, agent),
+    worktree: temp ? prev.worktree : worktree,
+    skipPermissions,
+  };
+}
+
+/** A kept place as its machine opens it, for what is shown as it was saved; undefined with no folder kept. */
+export function savedPlace(place: PlaceMemory | undefined): SavedPlace | undefined {
+  const target = place && keyTarget(rememberedKey(place));
+  return target && { host: place.host, target };
 }
 
 // ---------------------------------------------------------------- what adding sends

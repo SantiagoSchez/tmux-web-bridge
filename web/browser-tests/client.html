@@ -13,6 +13,7 @@
   #launch iframe { display: block; width: 100%; height: 100%; border: 0; color-scheme: light; }
 </style>
 <button id="add">Añadir tarea a twb</button>
+<button id="destination">Elegir destino</button>
 <p id="notice" role="status"></p>
 <!-- A modal dialog, in the top layer: a page cannot take the focus back from inside it. -->
 <dialog id="launch" aria-label="Añadir tarea a twb"></dialog>
@@ -20,13 +21,47 @@
   const HUB = '%HUB%'; // the address of your twb hub
   const launch = document.getElementById('launch');
   let frame = null;
+  let mode;
   let timer;
   let listOpen = false;
 
   const theme = () => new URLSearchParams(location.search).get('theme') ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-  const post = (message) => frame.contentWindow.postMessage({ twb: 'launch-dialog', ...message }, new URL(HUB).origin);
+  const post = (message) => frame?.contentWindow.postMessage({ twb: 'launch-dialog', ...message }, new URL(HUB).origin);
+  const say = (text) => (document.getElementById('notice').textContent = text);
+  const remembered = () => JSON.parse(localStorage.getItem('twb') ?? 'null') ?? undefined;
+  const remember = (memory) => localStorage.setItem('twb', JSON.stringify(memory));
 
-  document.getElementById('add').addEventListener('click', () => {
+  // The client's own server, which holds the token and talks to the hub.
+  async function server(path, body) {
+    const res = await fetch(path, body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const data = await res.json();
+    if (!res.ok) throw data; // { error, action? }
+    return data;
+  }
+  // One for each `what` of a request.
+  const answers = {
+    // { targets, item }: what GET /api/ext/targets answers, and what the task starts from.
+    context: async () => ({ ...(await server('/twb/context')), remembered: remembered() }),
+    branches: ({ host, target }) => server('/twb/branches', { host, target }),
+    // The server adds the task's origin and posts it to /api/ext/tasks.
+    add: async (m) => {
+      const result = await server('/twb/add', m.request);
+      remember(m.remember);
+      return result;
+    },
+  };
+  async function answer(m) {
+    try {
+      post({ type: 'answer', id: m.id, ok: true, data: await answers[m.what](m) });
+    } catch (e) {
+      post({ type: 'answer', id: m.id, ok: false, error: e.error ?? 'No se ha podido conectar con twb', action: e.action });
+    }
+  }
+
+  function open(as) {
+    discard();
+    mode = as;
+    say('');
     frame = document.createElement('iframe');
     frame.title = 'Añadir tarea a twb';
     frame.src = `${HUB}/launch-dialog.html`;
@@ -35,30 +70,45 @@
     fit();
     // The hub may be out of reach, and a frame does not say so.
     timer = setTimeout(() => {
-      launch.close();
-      document.getElementById('notice').textContent = 'No se ha podido conectar con twb';
+      discard();
+      say('No se ha podido conectar con twb');
     }, 8000);
-  });
-
-  launch.addEventListener('close', () => {
+  }
+  function discard() {
     clearTimeout(timer);
     onList(false);
+    launch.close();
     frame?.remove();
     frame = null;
-  });
+  }
+  document.getElementById('add').addEventListener('click', () => open('task'));
+  document.getElementById('destination').addEventListener('click', () => open('destination'));
+  launch.addEventListener('cancel', discard);
 
   addEventListener('message', (ev) => {
     // Only what the dialog's own frame says, from the hub.
     if (!frame || ev.source !== frame.contentWindow || ev.origin !== new URL(HUB).origin || ev.data?.twb !== 'launch-dialog') return;
-    if (ev.data.type === 'ready') {
+    const m = ev.data;
+    if (m.type === 'ready') {
       clearTimeout(timer);
       // The focus first: a frame of another origin cannot take it on its own.
       frame.focus();
-      post({ type: 'init', title: 'Añadir tarea a twb', theme: theme() });
-    } else if (ev.data.type === 'list') {
-      onList(ev.data.open);
-    } else if (ev.data.type === 'close') {
-      launch.close();
+      // `window.options`: anything else of `init` (subtitle, promptHelp, mascots, notice).
+      post({ type: 'init', title: 'Añadir tarea a twb', theme: theme(), mode, ...window.options });
+    } else if (m.type === 'request') {
+      answer(m);
+    } else if (m.type === 'list') {
+      onList(m.open);
+    } else if (m.type === 'action') {
+      say(`Acción pedida: ${m.id}`); // the button the client gave with a notice or an error
+    } else if (m.type === 'close') {
+      // With a task on its way, the dialog goes from sight and stays until its `done`.
+      if (m.pending) launch.close();
+      else discard();
+    } else if (m.type === 'done') {
+      discard();
+      say(m.notices.map((n) => n.text).join(' · '));
+      if (m.saved) remember(m.saved.remember);
     }
   });
 
