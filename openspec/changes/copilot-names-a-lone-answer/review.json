@@ -70,6 +70,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 5,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "8a4239eb8cc24a5f10b605d664425564205fd33a",
+      "counted": false,
+      "source": "conflict",
+      "at": "2026-12-29T01:49:57.051Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [

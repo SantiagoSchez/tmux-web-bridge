@@ -105,10 +105,10 @@
 - [x] 11.2 Run `/ka:adversarial-review copilot-names-a-lone-answer`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
   - Round recorded: R1-01, R1-02 and a nitpick on the wording of the spec, fixed in group 6. The first review of the pull request verifies the fix
 - [x] 11.3 Open the pull request with `/ka:commit --pr`
-- [ ] 11.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [x] 11.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
   - Three counted rounds: the first left R2-01 (fixed in group 7), the second R3-01, R3-02 and a nitpick (fixed in group 8), the third approved 7939c71c with no findings. The gate passes and there are no suggestions to offer
   - Seen by the last round and not raised as a finding: when the question is cancelled in the terminal just as the hub is about to type, the text can stay in Copilot CLI's input box, not sent. This change does not touch that write
-  - `master` merged after PR #263: one conflict, in `server-standards.md`, kept with both texts, and the board named «Agentes» as it is now. Full tests of `server` (3213) and `host-kit` pass on the merge. Reviewed in a round of `--source conflict`
+  - `master` merged after PR #263: one conflict, in `server-standards.md`, kept with both texts, and the board named «Agentes» as it is now. Full tests of `server` (3213) and `host-kit` pass on the merge. Reviewed in a round of `--source conflict`, with no findings
 
 ## 12. Update the feature catalogue
 <!-- ka-step: 7 -->
