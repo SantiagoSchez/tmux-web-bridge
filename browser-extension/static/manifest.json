@@ -16,6 +16,18 @@
   "background": {
     "service_worker": "background.js"
   },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "shell.html"
+      ],
+      "matches": [
+        "https://trello.com/*",
+        "https://github.com/*"
+      ],
+      "use_dynamic_url": true
+    }
+  ],
   "content_scripts": [
     {
       "matches": [

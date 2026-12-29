@@ -8,7 +8,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const dist = `${root}dist`;
 const watch = process.argv.includes('--watch');
 // panel: the content script of the panel's own origin, registered at run time by background.
-const ENTRIES = ['content', 'panel', 'background', 'options'];
+const ENTRIES = ['content', 'shell', 'panel', 'background', 'options'];
 
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });

@@ -24,7 +24,8 @@ li[data-testid="list-card"] { position: relative; }
   cursor: pointer;
 }
 li[data-testid="list-card"]:hover > .twb-launch,
-.twb-launch:focus-visible { display: flex; }
+.twb-launch:focus-visible,
+.twb-launch.twb-return { display: flex; }
 .twb-launch:hover { background: var(--ds-surface-overlay-hovered, #f1f2f4); color: var(--ds-icon, #44546f); }
 .twb-launch:focus-visible { outline: 2px solid var(--ds-border-focused, #388bff); outline-offset: 1px; }
 `;
@@ -51,101 +52,52 @@ export const GITHUB_PAGE_CSS = `
 [data-twb-row] { position: relative; }
 .twb-launch-row { position: absolute; top: 50%; right: 56px; z-index: 2; display: none; transform: translateY(-50%); }
 [data-twb-row]:hover > .twb-launch-row,
-.twb-launch-row:focus-visible { display: flex; }
+.twb-launch-row:focus-visible,
+.twb-launch-row.twb-return { display: flex; }
 .twb-launch-issue:hover, .twb-launch-row:hover { background: var(--bgColor-muted, #f6f8fa); color: var(--fgColor-default, #1f2328); }
 .twb-launch-issue:focus-visible, .twb-launch-row:focus-visible { outline: 2px solid var(--focus-outlineColor, #0969da); outline-offset: 1px; }
 `;
 
-export const DIALOG_CSS = `
+/**
+ * In the content script's shadow root: the modal dialog that holds the extension's page, which
+ * covers the window and shows nothing of its own (the hub's page draws the veil and the card),
+ * and the toasts.
+ */
+export const OVERLAY_CSS = `
 :host { all: initial; }
 * { box-sizing: border-box; }
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 2147483000;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding: 12vh 16px 16px;
-  background: var(--ds-blanket, #091e427d);
-  font: 14px/20px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", Ubuntu, sans-serif;
-  color: var(--ds-text, #172b4d);
-}
 .dialog {
-  width: min(460px, 100%);
-  max-height: 76vh;
-  overflow: auto;
-  border-radius: 12px;
-  background: var(--ds-surface-overlay, #fff);
-  box-shadow: var(--ds-shadow-overlay, 0 8px 12px #091e4226, 0 0 1px #091e424f);
-}
-header { padding: 20px 24px 8px; }
-h2 { margin: 0; font-size: 16px; line-height: 20px; font-weight: 600; }
-.card-name { margin: 4px 0 0; color: var(--ds-text-subtle, #44546f); overflow-wrap: anywhere; }
-.body { display: flex; flex-direction: column; gap: 12px; padding: 8px 24px 4px; }
-.field { display: flex; flex-direction: column; gap: 4px; }
-.field[hidden] { display: none; }
-.field > span { font-size: 12px; font-weight: 600; color: var(--ds-text-subtle, #44546f); }
-select, textarea, input[type='text'] {
+  position: fixed;
+  top: 0;
+  left: 0;
   width: 100%;
-  box-sizing: border-box;
-  padding: 8px 10px;
-  border: 1px solid var(--ds-border-input, #8590a2);
-  border-radius: 4px;
-  background: var(--ds-background-input, #fff);
-  color: inherit;
-  font: inherit;
-}
-textarea { resize: vertical; min-height: 64px; }
-select:focus, textarea:focus, input[type='text']:focus, input:focus-visible, .btn:focus-visible { outline: 2px solid var(--ds-border-focused, #388bff); outline-offset: 0; }
-.check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
-.check[hidden] { display: none; }
-.check input { width: 16px; height: 16px; margin: 0; }
-code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; padding: 1px 4px; border-radius: 3px; background: var(--ds-background-neutral, #091e420f); }
-.muted { margin: 0; color: var(--ds-text-subtle, #44546f); }
-.small { font-size: 12px; line-height: 16px; }
-.small:empty { display: none; }
-.path { overflow-wrap: anywhere; }
-.muted.full { color: var(--ds-text-danger, #ae2e24); font-weight: 600; }
-.update {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 4px 24px 0;
-  padding: 8px 12px;
-  border-radius: 4px;
-  background: var(--ds-background-information, #e9f2ff);
-  color: var(--ds-text-information, #0055cc);
-  font-size: 13px;
-}
-.update span { flex: 1; }
-.error { margin: 0; padding: 8px 12px; border-radius: 4px; background: var(--ds-background-danger, #ffeceb); color: var(--ds-text-danger, #ae2e24); }
-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 16px 24px 20px; }
-.btn {
-  padding: 6px 12px;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
   border: 0;
-  border-radius: 4px;
-  background: var(--ds-background-neutral, #091e420f);
-  color: var(--ds-text, #172b4d);
-  font: inherit;
-  font-weight: 500;
-  cursor: pointer;
+  overflow: hidden;
+  background: transparent;
+  /* A browser paints a frame opaque when its colour scheme differs from its page's. */
+  color-scheme: light;
 }
-.btn:hover { background: var(--ds-background-neutral-hovered, #091e4224); }
-.btn.primary { background: var(--ds-background-brand-bold, #0c66e4); color: var(--ds-text-inverse, #fff); }
-.btn.primary:hover { background: var(--ds-background-brand-bold-hovered, #0055cc); }
-.btn:disabled { opacity: .5; cursor: not-allowed; }
+.dialog:not([open]) { display: none; }
+.dialog::backdrop { background: transparent; }
+.dialog iframe { display: block; width: 100%; height: 100%; border: 0; color-scheme: light; }
+/* A popover, to show over the dialog too: its own look replaces the browser's. */
 .toasts {
   position: fixed;
-  left: 16px;
-  bottom: 16px;
-  z-index: 2147483001;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  inset: auto auto 16px 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: transparent;
   max-width: min(420px, calc(100vw - 32px));
   font: 14px/20px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", Ubuntu, sans-serif;
 }
+.toasts:popover-open { display: flex; flex-direction: column; gap: 8px; }
 .toast {
   padding: 10px 14px;
   border-radius: 8px;
@@ -156,4 +108,56 @@ footer { display: flex; justify-content: flex-end; gap: 8px; padding: 16px 24px 
 }
 .toast.warn { background: var(--ds-background-warning-bold, #f5cd47); color: var(--ds-text-warning-inverse, #172b4d); }
 .toast.error { background: var(--ds-background-danger-bold, #c9372c); }
+`;
+
+/**
+ * The extension's page (shell.html): the frame of the hub's dialog, and the card shown when
+ * there is none, in twb's colours (Catppuccin Frappé and Latte).
+ */
+export const SHELL_CSS = `
+:root { color-scheme: light; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+iframe { display: block; width: 100%; height: 100%; border: 0; color-scheme: light; }
+.veil {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  padding: 16px;
+  overflow-y: auto;
+  background: #11111b99;
+  font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --card: #292c3c;
+  --text: #c6d0f5;
+  --button: #414559;
+  --accent: #ca9ee6;
+  --on-accent: #232634;
+}
+.veil[data-theme='light'] {
+  background: #4c4f6959;
+  --card: #e6e9ef;
+  --text: #4c4f69;
+  --button: #ccd0da;
+  --accent: #8839ef;
+  --on-accent: #dce0e8;
+}
+.card {
+  box-sizing: border-box;
+  width: min(380px, 100%);
+  margin: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 8px 24px #0006;
+  color-scheme: dark;
+}
+.veil[data-theme='light'] .card { color-scheme: light; }
+.card p { margin: 0; overflow-wrap: anywhere; }
+.buttons { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+button { padding: 8px 14px; border: 0; border-radius: 8px; background: var(--button); color: inherit; font: inherit; cursor: pointer; }
+button.primary { background: var(--accent); color: var(--on-accent); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 `;

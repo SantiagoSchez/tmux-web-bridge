@@ -1,5 +1,4 @@
-import { agentMemory, placeMemory } from './logic';
-import type { Memory, PlaceMemory, Settings } from './types';
+import type { Settings, StoredMemory } from './types';
 
 const DEFAULTS: Settings = { hubUrl: '', hubToken: '' };
 
@@ -13,18 +12,12 @@ export async function saveSettings(settings: Settings): Promise<void> {
   await chrome.storage.local.set({ settings });
 }
 
-export async function loadMemory(): Promise<Memory> {
+export async function loadMemory(): Promise<StoredMemory> {
   const { memory } = await chrome.storage.local.get('memory');
-  const m = (memory ?? {}) as { places?: Record<string, unknown>; skipPermissions?: unknown; worktree?: unknown; agents?: unknown };
-  const places: Record<string, PlaceMemory> = {};
-  for (const [place, raw] of Object.entries(m.places ?? {})) {
-    const p = placeMemory(raw);
-    if (p) places[place] = p;
-  }
-  return { places, skipPermissions: m.skipPermissions === true, worktree: m.worktree === true, agents: agentMemory(m.agents) };
+  return (memory ?? {}) as StoredMemory;
 }
 
-export async function saveMemory(memory: Memory): Promise<void> {
+export async function saveMemory(memory: StoredMemory): Promise<void> {
   await chrome.storage.local.set({ memory });
 }
 
