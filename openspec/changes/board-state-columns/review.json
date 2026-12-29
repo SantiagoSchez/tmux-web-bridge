@@ -182,6 +182,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 12,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "99786b49496e590163363ece4f79b67e1194c3ba",
+      "counted": false,
+      "source": "human",
+      "at": "2026-12-29T00:33:25.111Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 1
+      }
     }
   ],
   "findings": [
@@ -588,11 +604,31 @@
       "origin": "introduced",
       "round": 11,
       "sha": "0349834c5ca48aba5444268c37fa8505454a0e1e",
+      "state": "fixed",
+      "fixedIn": 12,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    },
+    {
+      "id": "R12-01",
+      "severity": "NITPICK",
+      "path": "openspec/changes/board-state-columns/specs/task-board/spec.md",
+      "symbol": null,
+      "line": 639,
+      "title": "«A task has a detail» still lists the machine, folder and branch, without the space the detail now shows",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "artifacts",
+      "round": 12,
+      "sha": "99786b49496e590163363ece4f79b67e1194c3ba",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "route": "fix",
+      "triage": null,
+      "route": null,
       "followUp": null
     }
   ],

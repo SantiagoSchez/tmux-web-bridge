@@ -253,6 +253,7 @@
   - The fix of the human review (groups 7e and 7f) was reviewed at d9d3c40c, in a round of `--source human`: approved, no findings.
   - The order of the cards (groups 7g to 7j) and the merge of `master` (group 7k) were reviewed up to cd4970da, in rounds of `--source human`: approved, no findings open and no suggestion to follow up.
   - The compact card, «Marcar como leída», the icon of «Ver ventana», the permissions that count down, the name «Agentes» and the top bar (groups 7l to 7q) were reviewed up to 2eba4b25, in a round of `--source human`: approved, with two nitpicks and no suggestion.
+  - The robot, the double tick, the space on every card and the way back to the list (group 7r) were reviewed at 0349834c, and the space in the detail (group 7s) at 99786b49, in rounds of `--source human`: approved, with one nitpick open and no suggestion to follow up.
 
 ## 11. Update the feature catalogue
 <!-- ka-step: 7 -->
