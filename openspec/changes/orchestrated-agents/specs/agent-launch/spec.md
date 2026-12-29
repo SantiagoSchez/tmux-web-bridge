@@ -142,9 +142,15 @@ An accepted launch SHALL enter the board as a task with the origin of an agent, 
 - **WHEN** the owner removes it
 - **THEN** nothing opens, and the agent that launched it gets a notice that the owner removed it
 
+#### Scenario: Its folder is gone and its space is open
+
+- **GIVEN** an accepted launch in `shop`, whose folder is no longer on the machine, while the space `shop` is still open there
+- **WHEN** the queue launches it
+- **THEN** nothing opens, its card shows that the folder is not on the machine, and the launching agent gets a notice with the reason
+
 ### Requirement: The launching agent knows what became of its launch
 
-`twb-agent.sh launch` SHALL print the launch's id and whether it waits for the owner, waits in the queue and why, or was launched. `twb-agent.sh status <id>` SHALL print the same, with the new agent's address once it has one. When a launch is rejected, expires, fails or is removed, the hub SHALL write the launching agent a notice with the reason.
+`twb-agent.sh launch` SHALL print the launch's id and whether it waits for the owner, waits in the queue and why, or was launched. `twb-agent.sh status <id>` SHALL print the same, with the new agent's address once it has one. When a launch is rejected, expires, fails or is removed, the hub SHALL write the launching agent a notice with the reason. When a launch it was told had failed opens its window after all, the hub SHALL write it a notice with the new agent's address.
 
 #### Scenario: Waiting for room
 
@@ -163,6 +169,12 @@ An accepted launch SHALL enter the board as a task with the origin of an agent, 
 - **GIVEN** an accepted launch whose worktree cannot be created
 - **WHEN** the hub tries to launch it
 - **THEN** its card shows the error as any failed launch, and the launching agent gets a notice with the reason
+
+#### Scenario: The owner retries a failed launch
+
+- **GIVEN** the launching agent got the notice that its launch failed
+- **WHEN** the owner presses «Reintentar» on its card and the window opens
+- **THEN** the launching agent gets a notice that it was launched, with the new agent's address
 
 ### Requirement: An agent never launches without permissions
 
@@ -205,7 +217,7 @@ The prompt a launched agent gets SHALL start with lines marked `[twb]` that name
 
 ### Requirement: «Actividad» records each launch of an agent
 
-«Actividad» SHALL record each launch of an agent when it opens its window, is rejected, expires or fails, with who launched it, where, and whether the owner or the team permission accepted it. These events SHALL never be grouped.
+«Actividad» SHALL record each launch of an agent when it opens its window, is rejected, expires or fails, with who launched it, where, whether the owner or the team permission accepted it, and why it failed, if so. These events SHALL never be grouped.
 
 #### Scenario: A launch under the team permission
 

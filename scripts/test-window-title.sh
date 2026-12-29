@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Prueba de host-kit/tmux-window-title.sh: cuándo le dice al hub que ya estás viendo un
 # panel (viewed), cuándo deja ✅ en un panel terminado y cuándo un fin de turno es una
-# pausa (trabajo en segundo plano) que no avisa, y que la espera del candado de estados acaba
+# pausa (trabajo en segundo plano, o texto en la cola de Claude Code) que no avisa, y que la espera del candado de estados acaba
 # pase lo que pase con su carpeta. Ejecuta el script de verdad contra
 # un tmux propio (socket y TMUX_TMPDIR de una carpeta temporal) y un hub falso en un puerto
 # de loopback que guarda lo que recibe en /api/notify. KEEP=1 conserva la carpeta.
@@ -396,6 +396,173 @@ expect "…la pausa deja registro" "$([ -e "$(pause_file)" ] && echo 'está' || 
 env TMUX="$TMUX_VALUE" TMUX_PANE="$PANE" "$KIT_SCRIPT" clear </dev/null
 expect "…al cerrarse la sesión, el registro desaparece" \
     "$([ -e "$(pause_file)" ] && echo 'sigue' || echo 'no está')" '^no está$'
+
+# Lo que se escribe mientras Claude Code trabaja espera en su cola y abre otro turno en cuanto
+# este acaba, sin hook que lo diga: el transcript (transcript_path del Stop) anota cada texto
+# encolado y cada uno que sale. Las líneas tienen las claves y el orden de las de Claude Code
+# 2.1.358.
+TRANSCRIPT="$T/transcript.jsonl"
+STOP_QUEUE="{\"last_assistant_message\":\"Listo\",\"transcript_path\":\"$TRANSCRIPT\",\"background_tasks\":[],\"session_crons\":[]}"
+q() {  # operación [contenido]: una línea queue-operation
+    jq -cn --arg op "$1" --argjson has "$(($# > 1))" --arg content "${2:-}" \
+        '{type: "queue-operation", operation: $op, timestamp: "2026-01-01T00:00:00.000Z", sessionId: "s1"}
+         + (if $has == 1 then {content: $content} else {} end)' >> "$TRANSCRIPT"
+}
+line() {  # tipo contenido-en-JSON [claves de más en JSON]: una línea user o assistant
+    local more="${3:-}"
+    [ -n "$more" ] || more='{}'
+    jq -cn --arg type "$1" --argjson content "$2" --argjson more "$more" \
+        '{parentUuid: "u0", isSidechain: false, promptId: "p1", type: $type, message: {role: $type, content: $content}} + $more' >> "$TRANSCRIPT"
+}
+typed() { line user "$(jq -cn --arg text "$1" '$text')"; }
+answer() { line assistant '[{"type":"text","text":"Hecho"}]'; }
+new_transcript() { : > "$TRANSCRIPT"; typed 'arregla el login'; answer; }
+queued_in_pause() { jq -r '.queued // "sin queued"' "$(pause_file)" 2>/dev/null || echo 'sin registro'; }
+expect_queued() {  # textos en espera
+    web_terminal
+    WAIT=20 finish real "$STOP_QUEUE"
+    expect "…no avisa al hub" "$VIEWED" '^sin aviso$'
+    expect "…y el panel sigue con 🔨" "$ICON" '^🔨$'
+    same "…y el registro de la pausa dice cuántos esperan" "$(queued_in_pause)" "$1"
+}
+expect_done() {  # [JSON del Stop]
+    web_terminal
+    finish real "${1:-$STOP_QUEUE}"
+    expect "…avisa al hub, no como visto" "$VIEWED" "^prueba $PANE viewed=false\$"
+    expect "…y el panel pasa a ✅" "$ICON" '^✅$'
+}
+
+echo "Claude cierra el turno con un texto en su cola"
+new_transcript
+q enqueue 'y revisa también el registro'
+answer
+expect_queued 1
+avisos_antes="$(wc -l < "$T/hub.log")"
+q dequeue
+typed 'y revisa también el registro'
+answer
+finish real "$STOP_QUEUE"
+expect "…al acabar el turno siguiente, el hub recibe un solo aviso" "$(( $(wc -l < "$T/hub.log") - avisos_antes ))" '^1$'
+expect "…y el panel pasa a ✅" "$ICON" '^✅$'
+expect "…y no queda registro de pausa" "$([ -e "$(pause_file)" ] && echo 'sigue' || echo 'no está')" '^no está$'
+
+echo "Claude leyó dentro del turno lo que estaba en su cola"
+new_transcript
+q enqueue 'usa la rama principal'
+q remove 'usa la rama principal'
+answer
+expect_done
+
+echo "En la cola de Claude solo hay órdenes (/model, !ls)"
+new_transcript
+q enqueue '/model'
+q enqueue '!ls'
+expect_done
+
+echo "De la cola sale una orden y el texto que había detrás sigue esperando"
+new_transcript
+q enqueue '/model'
+q enqueue 'sigue con las pruebas'
+q dequeue
+expect_queued 1
+
+echo "Claude Code se cerró con un texto en la cola y la conversación se reanudó después"
+new_transcript
+q enqueue 'esto se quedó sin leer'
+typed 'continúa donde lo dejaste'
+answer
+expect_done
+
+echo "Dos textos esperan y Claude Code los toma a la vez"
+new_transcript
+q enqueue 'primero'
+q enqueue 'segundo'
+expect_queued 2
+avisos_antes="$(wc -l < "$T/hub.log")"
+q dequeue
+q dequeue
+typed 'primero'
+typed 'segundo'
+answer
+finish real "$STOP_QUEUE"
+expect "…al acabar el turno siguiente, el hub recibe un solo aviso" "$(( $(wc -l < "$T/hub.log") - avisos_antes ))" '^1$'
+
+echo "Los textos de la cola vuelven al cuadro de escritura (popAll)"
+new_transcript
+q enqueue 'primero'
+q enqueue 'segundo'
+q popAll 'primero'
+q popAll 'segundo'
+expect_done
+new_transcript
+q enqueue 'primero'
+q enqueue 'segundo'
+q popAll
+expect_done
+
+echo "Lo que espera es un aviso de Claude Code (una tarea en segundo plano que acabó)"
+new_transcript
+q enqueue '<task-notification><task-id>b1</task-id></task-notification>'
+expect_queued 1
+
+echo "Entre el texto encolado y el final del turno, Claude Code escribe líneas suyas como user"
+new_transcript
+q enqueue 'y el registro'
+line user '"<system-reminder>…</system-reminder>"' '{"isMeta":true}'
+line user '"Resumen de la conversación hasta aquí"' '{"isCompactSummary":true}'
+expect_queued 1
+
+echo "El texto de una herramienta nombra la cola o un mensaje del usuario"
+new_transcript
+typed 'mira {"type":"queue-operation","operation":"enqueue","content":"falso"}'
+line user '[{"type":"tool_result","tool_use_id":"t1","content":"{\"type\":\"queue-operation\",\"operation\":\"enqueue\",\"content\":\"falso\"}"}]' \
+    '{"toolUseResult":{"type":"queue-operation","operation":"enqueue","content":"falso"}}'
+expect_done
+new_transcript
+q enqueue 'y el registro'
+line user '[{"type":"tool_result","tool_use_id":"t1","content":"ok"}]' \
+    '{"toolUseResult":{"message":{"role":"user","content":"no es una línea"}}}'
+expect_queued 1
+
+echo "Claude cierra el turno con un subagente en segundo plano y un texto en su cola"
+new_transcript
+q enqueue 'y el registro'
+web_terminal
+WAIT=20 finish real "$(jq -c --arg path "$TRANSCRIPT" '. + {transcript_path: $path}' <<< "$STOP_SUBAGENT")"
+expect "…no avisa al hub" "$VIEWED" '^sin aviso$'
+same "…y el registro de la pausa lista las dos cosas" \
+    "$(jq -r '"\([.background_tasks[].id] | join(",")) \(.queued)"' "$(pause_file)" 2>/dev/null || echo 'sin registro')" 'a1 1'
+
+# Con la duda, es un final: nunca un panel en 🔨 para siempre.
+echo "El transcript del Stop no existe"
+rm -f "$TRANSCRIPT"
+expect_done
+echo "El transcript tiene una línea de la cola que no es JSON"
+new_transcript
+q enqueue 'y el registro'
+printf '{"type":"queue-operation","operation":"deq\n' >> "$TRANSCRIPT"
+expect_done
+echo "La línea de la cola no trae el texto"
+new_transcript
+q enqueue
+expect_done
+
+# Los transcripts pasan de los 100 MB y una línea, de varios: el kit solo lee el final.
+echo "Antes del texto encolado hay una línea de varios MB, y la lectura empieza a mitad de ella"
+new_transcript
+{ printf '{"parentUuid":"u0","isSidechain":false,"type":"user","message":{"role":"user","content":[{"type":"tool_result","content":"'
+  head -c 6000000 /dev/zero | tr '\0' 'A'
+  printf '"}]}}\n'; } >> "$TRANSCRIPT"
+q enqueue 'y el registro'
+answer
+expect_queued 1
+
+echo "Copilot CLI no tiene esa cola: con el mismo JSON, es un final"
+new_transcript
+q enqueue 'y el registro'
+web_terminal
+TWB_AGENT=copilot finish real "$STOP_QUEUE"
+expect "…avisa al hub, no como visto" "$VIEWED" "^prueba $PANE viewed=false\$"
 
 echo "Claude empieza una sesión en un panel (hook SessionStart, context)"
 new_server

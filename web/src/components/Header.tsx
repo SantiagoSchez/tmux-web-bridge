@@ -1,7 +1,7 @@
 import { useEffect } from 'preact/hooks';
 import { describeMute, isMutedAt, MUTE_HOURS, type MuteHours } from '../../../shared/mute';
 import { openTasks, route, toggleGrid } from '../router';
-import { connections, dialog, hubSettings, openSettings, paletteOpen, pending, sheet, toast, wsStatus } from '../state';
+import { agentAsks, connections, dialog, hubSettings, openSettings, paletteOpen, pending, sheet, toast, wsStatus } from '../state';
 import { isDesktop, toggleSidebar } from '../prefs';
 import type { PanelShortcutId } from '../../../shared/shortcuts';
 import { shortcutLabel } from '../shortcuts';
@@ -19,7 +19,7 @@ const STATUS_LABEL = { open: 'Conectado', connecting: 'Conectando…', closed: '
  */
 export function Header() {
   const status = wsStatus.value;
-  const waiting = pending.value.length;
+  const waiting = pending.value.length + agentAsks.value.length;
   const foldTip = useBarTip('fold', () => ({ name: 'Ocultar la lista', shortcut: 'foldList' }));
   const agentsTip = useBarTip('agents', () => ({ name: 'Agentes', shortcut: 'tasks' }));
   const searchTip = useBarTip('search', () => ({ name: 'Buscar', shortcut: 'search' }));

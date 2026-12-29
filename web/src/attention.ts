@@ -1,10 +1,11 @@
 import { effect } from '@preact/signals';
+import { askIcon } from '../../shared/agent-messages';
 import type { PaneState } from '../../shared/types';
 import { agentAsks, pending } from './state';
 
 // While something waits for you, the tab says so: the most urgent emoji on the
-// favicon (📨 > 🙋 > 💬 > ✅, as in the pending list, where what an agent asks
-// for your decision, a message or a launch, comes first) and the count in the title.
+// favicon (📨 > 🤖 > 🙋 > 💬 > ✅, as in the pending list, where what an agent asks
+// for your decision, a message 📨 or a launch 🤖, comes first) and the count in the title.
 
 const ICON = '/icons/icon.svg';
 const TITLE = 'twb';
@@ -39,11 +40,11 @@ function setIcon(href: string, type: string): void {
 let shown = '';
 effect(() => {
   const list = pending.value;
-  const asks = agentAsks.value.length;
-  const count = list.length + asks;
+  const asks = agentAsks.value;
+  const count = list.length + asks.length;
   document.title = count ? `(${count}) ${TITLE}` : TITLE;
   // The list is most urgent first.
-  const emoji = asks ? '📨' : (list[0]?.pane.state && EMOJI[list[0].pane.state]) || '';
+  const emoji = asks.length ? askIcon(asks) : (list[0]?.pane.state && EMOJI[list[0].pane.state]) || '';
   if (emoji === shown) return;
   shown = emoji;
   if (!emoji) return setIcon(ICON, 'image/svg+xml');

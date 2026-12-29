@@ -26,6 +26,13 @@ export function endName(r: AgentRef, separator = ' · '): string {
   return [`máquina ${r.hostName}`, `espacio ${r.space}`, `ventana ${r.windowName}`].join(separator);
 }
 
+/** What a button that opens a waiting card is called. */
+export function askLabel(a: AgentAsk): string {
+  return isMessage(a)
+    ? `Mensaje de ${endName(a.from, ', ')} para ${endName(a.to, ', ')}`
+    : `Lanzamiento de «${a.title}» en la máquina ${a.hostName}, pedido por ${endName(a.from, ', ')}`;
+}
+
 /** Opens a waiting card over what shows. The focus leaves the terminal, so no key reaches it from behind the sheet. */
 export function openAgentAsk(id: number): void {
   (document.activeElement as HTMLElement | null)?.blur();

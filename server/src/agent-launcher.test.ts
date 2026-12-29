@@ -11,7 +11,7 @@ import { AgentLaunchStore, AgentMessageStore, AgentRuleStore, AgentTeamStore } f
 import { AgentTeams } from './agent-teams.js';
 import { PaneLocks } from './answers.js';
 import { TaskBoard, type BoardDeps } from './board.js';
-import { FakeMachine, folder, starts, type Call } from './fixtures/agent-machine.js';
+import { FakeMachine, box, folder, starts, type Call } from './fixtures/agent-machine.js';
 import type { HostMonitor } from './host.js';
 import type { NoticeAbout } from './open-notices.js';
 
@@ -179,6 +179,8 @@ test('an accepted launch is a task of the queue with its orchestrator, and its a
     w.events.filter((e) => e.kind === 'agentLaunch').map((e) => [e.host, e.windowName, e.pane, e.agentLaunch]),
     [['mac', 'Pagos', task!.window!.pane, { id, title: 'Pagos', folder: 'shop', from: { hostName: 'linux-box', space: 'shop', windowName: 'plan' }, outcome: 'launched', by: 'owner' }]],
   );
+  // One that opens at once needs no notice.
+  assert.deepEqual(await notices(w), []);
 }));
 
 test('a rejected launch opens nothing and the launching agent is told', world(async (w) => {
@@ -258,10 +260,67 @@ test('a launch that fails is told with its reason, and counts again once the own
   await decide(w, id, 'accept');
   assert.deepEqual([record(w, id).status, record(w, id).reason], ['failed', 'No se pudo abrir la ventana']);
   assert.match((await notices(w))[0]!, /not launched: No se pudo abrir la ventana/);
-  assert.deepEqual(w.events.map((e) => e.agentLaunch?.outcome), ['failed']);
+  assert.deepEqual(w.events.map((e) => [e.agentLaunch?.outcome, e.agentLaunch?.reason]), [['failed', 'No se pudo abrir la ventana']]);
   w.fail.message = null;
   await w.board.run(record(w, id).task!);
   assert.equal(record(w, id).status, 'launched');
+}));
+
+/** A launch the owner accepted that could not be opened; its task. */
+async function failedLaunch(w: World): Promise<{ id: number; task: string }> {
+  w.fail.message = 'No se pudo abrir la ventana';
+  const { id } = await launch(w);
+  await decide(w, id, 'accept');
+  w.fail.message = null;
+  return { id, task: record(w, id).task! };
+}
+const launchedNotice = (w: World, id: number) => `[twb] Your launch ${id}, «Pagos» on machine «mac»: launched at mac:${record(w, id).window!.pane}.`;
+
+test('an agent told that its launch failed is told its address when a retry opens it', world(async (w) => {
+  const { id, task } = await failedLaunch(w);
+  assert.equal((await notices(w)).length, 1);
+  await w.board.run(task);
+  const typed = await notices(w);
+  assert.deepEqual([typed.length, typed[1]], [2, launchedNotice(w, id)]);
+  w.launcher.sync();
+  assert.equal((await notices(w)).length, 2);
+}));
+
+test('the retry that goes back to the queue first is told all the same', world(async (w) => {
+  const { id, task } = await failedLaunch(w);
+  await notices(w);
+  w.settings.paused = true;
+  w.board.edit(task, { host: 'mac', target: { folder: '~/shop' }, prompt: 'Haz los pagos' });
+  w.settings.paused = false;
+  await w.board.check();
+  const typed = await notices(w);
+  assert.deepEqual([record(w, id).status, typed.length, typed[1]], ['launched', 2, launchedNotice(w, id)]);
+}));
+
+test('a failure not written yet when the retry opens the launch is not written at all: one notice, the good one', world(async (w) => {
+  w.linuxBox.pane('%3').screen = box('❯ estoy escribiendo');
+  const { id, task } = await failedLaunch(w);
+  assert.deepEqual(await notices(w), []);
+  await w.board.run(task);
+  w.linuxBox.pane('%3').screen = undefined;
+  assert.deepEqual(await notices(w), [launchedNotice(w, id)]);
+}));
+
+test('a retry that opens the launch while the failure is being pasted is still told', world(async (w) => {
+  w.linuxBox.pane('%3').screen = box('❯ estoy escribiendo');
+  const { id } = await failedLaunch(w);
+  await w.messenger.idle();
+  w.linuxBox.pane('%3').screen = undefined;
+  w.linuxBox.onRun = (args) => {
+    if (args[0] !== 'paste-buffer') return;
+    w.linuxBox.onRun = () => {};
+    const { reason: _, ...failed } = record(w, id);
+    w.launches.update({ ...failed, status: 'launched', window: { session: '$0', space: 'shop', window: '@9', windowName: 'Pagos', pane: '%30', serverPid: 100 }, notice: 'pending' });
+  };
+  await notices(w);
+  const typed = await notices(w);
+  assert.equal(record(w, id).status, 'launched');
+  assert.equal(typed[1], launchedNotice(w, id));
 }));
 
 test('a failed launch the owner edits waits in the queue again', world(async (w) => {

@@ -836,14 +836,27 @@ export class AgentMessenger {
     );
   }
 
+  /** Whether the owner has yet to decide on something the agent in `from` asked for that opens a window: a launch, or such a message. */
+  undecided(from: WindowRef): boolean {
+    const here = (by: AgentRef) => by.host === from.host && by.serverPid === from.serverPid && by.window === from.window;
+    return (
+      this.deps.messages.list.some((m) => m.status === 'pending' && m.opens !== undefined && here(m.from)) ||
+      (this.deps.launches?.list ?? []).some((l) => l.status === 'pending' && here(l.from))
+    );
+  }
+
   /** The notice to the sender of a message that ended without delivery. */
   private notify(m: AgentMessage): Promise<void> {
     return this.tell(m.from, m.endedAt ?? m.at, noticeText(m), (notice) => this.deps.messages.update({ ...m, notice }));
   }
 
-  /** The notice to the agent whose launch ended with nothing opened. */
+  /** The notice to the agent of a launch: it ended with nothing opened, or opened after that. */
   private notifyLaunch(l: AgentLaunch): Promise<void> {
-    return this.tell(l.from, l.endedAt ?? l.at, launchNoticeText(l), (notice) => this.deps.launches!.update({ ...l, notice }));
+    return this.tell(l.from, l.endedAt ?? l.at, launchNoticeText(l), (notice) => {
+      // The owner may retry it while this is typed: what became of it since has a notice of its own.
+      const now = this.deps.launches!.get(l.id);
+      if (now?.status === l.status && now.endedAt === l.endedAt) this.deps.launches!.update({ ...now, notice });
+    });
   }
 
   /**

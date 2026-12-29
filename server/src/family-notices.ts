@@ -27,14 +27,14 @@ const SAME_TURN_MS = 15_000;
 /** Sends the owner the push of a finished turn, with everything that may hold one back. */
 export type TellOwner = (ctx: PaneContext) => Promise<unknown>;
 
-/** Why the family keeps a turn from the owner now: its orchestrator is told, or its agents still work. */
+/** Why the family keeps a turn from the owner now: its orchestrator is told, or it is not the last of its own. */
 export type FamilyKept = 'orchestrator' | 'agents';
 
 export interface FamilyNoticesDeps {
   hosts: Map<string, HostMonitor>;
   /** The board's cards. */
   tasks: () => readonly BoardTask[];
-  messenger: Pick<AgentMessenger, 'typeNotice' | 'opening'>;
+  messenger: Pick<AgentMessenger, 'typeNotice' | 'opening' | 'undecided'>;
   now?: () => number;
 }
 
@@ -57,6 +57,15 @@ interface Turn {
   /** Null once the owner has seen it. */
   owner: TellOwner | null;
 }
+
+/** What a held turn waits for: its agents, or the owner's decision on an opening. */
+type Waiting = 'agents' | 'decision';
+
+/** What the `[push]` line of a held turn says after «no se envía, ». */
+const HELD_LOG: Record<Waiting, string> = {
+  agents: 'los agentes que abrió siguen trabajando',
+  decision: 'una apertura que pidieron él o sus agentes espera tu decisión',
+};
 
 /** Where a notice is typed. */
 type Orchestrator = { host: string; pane: string; serverPid: number };
@@ -128,9 +137,10 @@ export class FamilyNotices {
     if (!card) return null;
     const turn = { ctx, serverPid: serverOf(ctx), since: ctx.pane.since, askedAt: now, queuedAt: now, quietSince: null, title, owner };
     // An orchestrator the owner saw has nothing to hold, unless it is to be told to one above.
-    if ((owner || card.parent) && this.awaited(card)) {
+    const wait = owner || card.parent ? this.awaited(card) : null;
+    if (wait) {
       this.turns.set(key, { ...turn, phase: 'held', kept: 'agents' });
-      if (owner) console.log(`[push] ${title}: no se envía, los agentes que abrió siguen trabajando`);
+      if (owner) console.log(`[push] ${title}: no se envía, ${HELD_LOG[wait]}`);
       return 'agents';
     }
     if (!this.orchestratorOf(card)) return null;
@@ -284,18 +294,18 @@ export class FamilyNotices {
   }
 
   /**
-   * Whether something below a card is still to come: an agent of its family that works or is being
-   * launched, a turn of one not dealt with yet, or a window being opened for a message of theirs.
+   * What is still to come below a card, or null. `agents`: an agent of its family works or is being
+   * launched, a turn of one is not dealt with yet, or a window is being opened for a message of
+   * theirs. `decision`, with none of that: an opening that it or one of them asked for waits for
+   * the owner.
    */
-  private awaited(card: BoardTask): boolean {
+  private awaited(card: BoardTask): Waiting | null {
     const below = this.below(card);
     const ids = new Set(below.map((t) => t.id));
     const pending = [...this.turns.values()].some((turn) => turn.phase !== 'over' && ids.has(this.cardOf(turn.ctx)?.id ?? ''));
-    return (
-      pending ||
-      below.some((t) => this.works(t)) ||
-      [card, ...below].some(({ host, window }) => window?.serverPid != null && this.deps.messenger.opening({ host, serverPid: window.serverPid, window: window.window }))
-    );
+    const family = [card, ...below].flatMap(({ host, window }) => (window?.serverPid == null ? [] : [{ host, serverPid: window.serverPid, window: window.window }]));
+    if (pending || below.some((t) => this.works(t)) || family.some((from) => this.deps.messenger.opening(from))) return 'agents';
+    return family.some((from) => this.deps.messenger.undecided(from)) ? 'decision' : null;
   }
 
   private works(card: BoardTask): boolean {

@@ -6,6 +6,7 @@ import {
   finishedNoticeText,
   launchedPrompt,
   launchStateText,
+  askIcon,
   launchNoticeText,
   agentAddress,
   agentEnd,
@@ -563,6 +564,20 @@ test('each state of a launch is told in English', () => {
     [{ status: 'removed' }, 'removed from the queue by the owner, and nothing was opened'],
   ];
   for (const [launch, text] of states) assert.equal(launchStateText(launch), text, launch.status);
+});
+
+test('the notice of a launch that opened after all gives the address of its agent', () => {
+  const window = { session: '$0', space: 'shop', window: '@1', windowName: 'Pagos', pane: '%7', serverPid: 100 };
+  assert.equal(
+    launchNoticeText({ id: 57, title: 'Pa\ngos', host: 'mac', hostName: 'Mac', status: 'launched', window }),
+    '[twb] Your launch 57, «Pa gos» on machine «Mac»: launched at mac:%7.',
+  );
+});
+
+test('what an agent asks shows as a message or as a launch', () => {
+  const message = { to: {} };
+  const launch = { prompt: 'x' };
+  assert.deepEqual([askIcon([message]), askIcon([launch]), askIcon([launch, message])], ['📨', '🤖', '📨']);
 });
 
 test('the notice of a launch that ended with nothing opened names it and says why, on one line', () => {

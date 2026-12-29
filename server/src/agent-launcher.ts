@@ -431,17 +431,20 @@ export class AgentLauncher {
       } else if (l.status === 'failed') {
         // Retried by the owner: it waits in the queue again.
         const { reason: _reason, endedAt: _endedAt, notice: _notice, ...rest } = l;
-        this.deps.launches.update({ ...rest, status: 'accepted' });
+        this.deps.launches.update({ ...rest, status: 'accepted', failedBefore: true });
       }
     }
   }
 
   private opened(launch: AgentLaunch, task: BoardTask): void {
-    const { reason: _reason, notice: _notice, ...rest } = launch;
+    const { reason: _reason, notice: _notice, failedBefore, ...rest } = launch;
+    // Its agent was told that nothing was opened, or was about to be: it is told where this one is.
+    const told = launch.status === 'failed' || failedBefore === true;
     // The owner may have moved the task to another machine while it waited.
-    const next: AgentLaunch = { ...rest, host: task.host, hostName: this.deps.hosts.get(task.host)?.name ?? task.host, status: 'launched', window: task.window!, endedAt: this.now };
+    const next: AgentLaunch = { ...rest, host: task.host, hostName: this.deps.hosts.get(task.host)?.name ?? task.host, status: 'launched', window: task.window!, endedAt: this.now, ...(told && { notice: 'pending' as const }) };
     this.deps.launches.update(next);
     this.record(next, 'launched', task);
+    if (told) this.deps.wake?.();
   }
 
   /** A launch that ended with nothing opened: its agent is told. */
@@ -461,7 +464,7 @@ export class AgentLauncher {
       host: l.host,
       hostName: l.hostName,
       ...(w && { space: w.space, window: w.window, windowName: w.windowName, pane: w.pane }),
-      agentLaunch: { id: l.id, title: l.title, folder: l.folder, from: names(l.from), outcome, ...(l.by && { by: l.by }) },
+      agentLaunch: { id: l.id, title: l.title, folder: l.folder, from: names(l.from), outcome, ...(l.by && { by: l.by }), ...(l.reason !== undefined && { reason: l.reason }) },
     });
   }
 

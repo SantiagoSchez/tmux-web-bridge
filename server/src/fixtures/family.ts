@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { BoardTask, PaneState, PushPayload } from '../../../shared/types.js';
 import { AgentMessenger } from '../agent-messenger.js';
-import { AgentMessageStore, AgentRuleStore } from '../agent-store.js';
+import { AgentLaunchStore, AgentMessageStore, AgentRuleStore } from '../agent-store.js';
 import { PaneLocks } from '../answers.js';
 import type { Config } from '../config.js';
 import { ConnectionRegistry } from '../connections.js';
@@ -36,6 +36,7 @@ export interface Family {
   quiet: QuietReason | null;
   conns: ConnectionRegistry;
   messages: AgentMessageStore;
+  launches: AgentLaunchStore;
   notices: FamilyNotices;
   notifier: Notifier;
 }
@@ -100,9 +101,11 @@ export function familyWorld(fn: (w: Family) => Promise<void>): () => Promise<voi
         },
       } as unknown as PushService;
       w.messages = new AgentMessageStore(dir, () => now.t);
+      w.launches = new AgentLaunchStore(dir, w.messages, () => now.t);
       const messenger = new AgentMessenger({
         hosts,
         messages: w.messages,
+        launches: w.launches,
         rules: new AgentRuleStore(dir, () => now.t),
         tokens: { has: () => true },
         locks: new PaneLocks(),

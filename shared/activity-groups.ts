@@ -54,3 +54,11 @@ export function groupActivity(events: ActivityEvent[], textOf: (e: ActivityEvent
   }
   return groups;
 }
+
+/**
+ * How long a pane had worked when it last finished, from the events newest first. None once
+ * something was launched there since: that finish was another task's.
+ */
+export function workedFor(events: ActivityEvent[], host: string, pane: string): number | undefined {
+  return events.find((e) => e.host === host && e.pane === pane && (e.kind === 'done' || e.kind === 'launch' || e.kind === 'agentLaunch'))?.worked;
+}

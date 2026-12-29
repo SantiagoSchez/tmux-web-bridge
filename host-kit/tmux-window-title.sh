@@ -58,6 +58,10 @@
 # idle, un /loop...) es una pausa: el panel sigue en 🔨 y no se avisa (background_wakeups).
 # Lo que la retuvo queda en $STATE_DIR/<panel>.pause hasta la siguiente pausa o el final de
 # verdad.
+# También es una pausa el fin de turno de Claude Code (no el de agy ni el de Copilot CLI) con
+# texto esperando en su cola, el que se escribe mientras trabaja: otro turno le sigue al
+# momento y ningún hook lo dice. Lo dice su transcript (queued_texts), y el registro lleva
+# cuántos esperan en queued.
 # Los compañeros del panel quedan en $STATE_DIR/<panel>.teammates, una línea
 # «<working|idle>\t<agent_id>\t<nombre>» por compañero, porque el JSON del Stop no dice si
 # trabaja: SubagentStart lo marca working, y SubagentStop y StopFailure, idle (teammate); una
@@ -472,6 +476,68 @@ background_wakeups() {
             | select((.background_tasks | length > 0) or (.session_crons | length > 0))' <<< "$1" 2>/dev/null
 }
 
+# Cuántos textos esperan en la cola de Claude Code al acabar un turno (JSON del hook Stop en
+# $1); falla si no se sabe: sin jq, sin transcript o con una línea de la cola que no se entiende.
+# En la duda, el turno es un final, como siempre: nunca un panel en 🔨 para siempre.
+# Claude Code anota en el transcript cada texto que encola mientras trabaja (queue-operation,
+# enqueue), lo que escribes y sus propios <task-notification>, y cada uno que sale: dequeue
+# (abre un turno), remove (leído dentro del turno) y popAll (vuelve al cuadro de escritura).
+# En el Stop, los que siguen dentro abrirán otro turno: el dequeue del siguiente lo escribe
+# después de los hooks. Una orden (/model, !ls) no cuenta, porque puede no abrir ninguno.
+# La cola se cuenta desde tu último mensaje (una línea user con texto, que no sea de las que
+# Claude Code añade por su cuenta: isMeta, el resumen al compactar), así que lo que dejó sin
+# leer una sesión cerrada y reanudada no retiene nada.
+# Un transcript pasa de los 100 MB y una línea, de varios (imágenes): se leen solo sus últimos
+# QUEUE_TAIL bytes, sin la línea cortada del principio, y a jq llegan solo las líneas que
+# pueden contar. Dentro del texto de una herramienta las comillas van escapadas y no casan; una
+# que case anidada en su JSON la descarta jq, que mira el type de la línea entera. Lo que se
+# encoló antes de la parte leída no cuenta.
+QUEUE_TAIL=4194304
+queued_texts() {
+    local transcript size
+    [ -n "$1" ] && command -v jq >/dev/null 2>&1 || return 1
+    transcript="$(jq -r '.transcript_path // empty' <<< "$1" 2>/dev/null)"
+    [ -f "$transcript" ] || return 1
+    size="$(wc -c < "$transcript" 2>/dev/null)" || return 1
+    if [ "$size" -gt "$QUEUE_TAIL" ]; then
+        tail -c "$QUEUE_TAIL" "$transcript" | tail -n +2
+    else
+        cat "$transcript"
+    fi 2>/dev/null |
+        LC_ALL=C grep -F -e '"type":"queue-operation"' -e '"role":"user","content":"' |
+        jq -nR 'reduce (inputs | fromjson) as $line ([];
+                if $line.type == "queue-operation" then
+                    if $line.operation == "enqueue" then . + [$line.content // ""]
+                    elif $line.operation == "dequeue" then .[1:]
+                    elif $line.operation == "remove" or $line.operation == "popAll" then
+                        (if $line.content == null then null else index([$line.content]) end) as $at
+                        | if $at != null then del(.[$at])
+                          elif $line.operation == "popAll" then []
+                          else .[1:] end
+                    else error("queue operation the kit does not know") end
+                elif $line.type == "user" and ($line.message.content | type) == "string"
+                    and $line.isMeta != true and $line.isCompactSummary != true and $line.isSidechain != true
+                then []
+                else . end)
+            | [.[] | select(type == "string" and . != "" and (startswith("/") or startswith("!") | not))]
+            | length' 2>/dev/null
+}
+
+# Lo que hace de un fin de turno (JSON del hook Stop en $1) una pausa, para su registro: el
+# trabajo en segundo plano (background_wakeups) y, en Claude Code, los textos de su cola
+# (queued_texts), en queued. Falla si es un final de verdad.
+turn_pause() {
+    local work="" queued=""
+    work="$(background_wakeups "$1")"
+    [ "${TWB_AGENT:-claude}" != claude ] || queued="$(queued_texts "$1")"
+    if [ "${queued:-0}" -gt 0 ]; then
+        jq -cn --argjson work "${work:-null}" --argjson queued "$queued" \
+            '($work // {background_tasks: [], session_crons: []}) + {queued: $queued}'
+        return
+    fi
+    [ -n "$work" ] && printf '%s\n' "$work"
+}
+
 # El estado de un panel y, en <panel>.agent, su agente (read_state dice por qué aparte). Los
 # hooks de Claude Code no dicen cuál es: el agente, claude. agy-hook.sh, agy-statusline.sh y
 # copilot-hook.sh sí, con TWB_AGENT (agy, copilot), que manda sobre el agente que ya tuviera el
@@ -588,8 +654,9 @@ cmd_state() {
     if [ "$state" = "attention" ] && [ "${old_state:-}" = "question" ]; then
         state="question"; event=""
     fi
-    # Fin de turno con trabajo que despertará a Claude: es una pausa, no un final.
-    if [ "$state" = "done" ] && wakeups="$(background_wakeups "$payload")"; then
+    # Fin de turno con trabajo que despertará a Claude, o con texto en su cola: es una pausa,
+    # no un final.
+    if [ "$state" = "done" ] && wakeups="$(turn_pause "$payload")"; then
         state="busy"; event=""
     fi
     # Terminado: si lo estás viendo no hay nada pendiente de ver.

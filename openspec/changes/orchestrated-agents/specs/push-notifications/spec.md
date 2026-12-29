@@ -4,7 +4,7 @@
 
 ### Requirement: A notice the hub holds back leaves a log line
 
-When the hub receives a notice from a machine and sends no push notification for it, it SHALL write one `[push]` log line that names the notice and the reason in Spanish: the machine is not one of the hub's machines, the machine reported it as seen, the pane is open in the web app, the web app is on screen at the device where the owner is working, the agent that opened that one is told instead, the agents it opened still work, the notifications are muted, or it is inside the quiet schedule.
+When the hub receives a notice from a machine and sends no push notification for it, it SHALL write one `[push]` log line with the notice and the reason in Spanish: the machine is not one of the hub's, the machine reported it as seen, the pane is open in the web app, the web app is on screen where the owner is working, the agent that opened it is told instead, its agents still work, an opening of its family awaits the owner, the notifications are muted, or it is inside the quiet schedule.
 #### Scenario: The machine reports the notice as seen
 
 - **GIVEN** a machine reports a finished turn as seen
@@ -53,3 +53,41 @@ When the hub receives a notice from a machine and sends no push notification for
 - **WHEN** it finishes a turn and the hub writes the notice to the agent that opened it
 - **THEN** the hub sends no push notification
 - **AND** its log has a `[push]` line naming the pane's window and saying that the agent that opened it was told
+
+#### Scenario: An opening waits for the owner
+
+- **GIVEN** an agent asked twb to launch another one, and the owner has not decided yet
+- **WHEN** it finishes its turn
+- **THEN** the hub sends no push notification of that turn
+- **AND** its log has a `[push]` line naming the pane's window and saying that an opening waits for the owner's decision
+
+## ADDED Requirements
+
+### Requirement: An end of turn with text waiting for Claude Code sends no notice
+
+When Claude Code ends its turn in a pane while text typed during that turn, by the owner or by twb, still waits to be read, the machine SHALL send no notice to the hub and the pane SHALL keep the working mark (🔨), since another turn follows at once. The pane's record of the pause SHALL say how many texts waited. A queued command that starts with `/` or `!`, and a queue the machine cannot read, SHALL NOT hold the notice back.
+
+#### Scenario: A message arrives during a long answer
+
+- **GIVEN** Claude Code writes an answer in a pane, and a message of another agent is typed into it meanwhile
+- **WHEN** it ends that turn, reads the message in another turn that lasts two minutes, and ends it
+- **THEN** the machine reports one finished turn to the hub, the second one
+- **AND** the pane's window shows 🔨 until then
+
+#### Scenario: Claude Code read it within the turn
+
+- **GIVEN** text was typed into the pane while Claude Code used its tools, and Claude Code read it in the same turn
+- **WHEN** it ends the turn
+- **THEN** the machine reports the finished turn to the hub
+
+#### Scenario: A queued command
+
+- **GIVEN** the owner typed `/model` while Claude Code worked
+- **WHEN** Claude Code ends its turn
+- **THEN** the machine reports the finished turn to the hub
+
+#### Scenario: Text left from a session that was closed
+
+- **GIVEN** a conversation whose Claude Code was closed with text waiting, resumed since
+- **WHEN** Claude Code ends a turn during which nothing was typed
+- **THEN** the machine reports the finished turn to the hub

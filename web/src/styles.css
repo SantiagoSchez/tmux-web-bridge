@@ -370,6 +370,10 @@ h3 {
 .rail-item.current {
   background: var(--surface0);
 }
+/* What an agent asks to have decided: the colour of the question it is. */
+.rail-ask {
+  --state-color: var(--mauve);
+}
 /* The button that folds the list, before the app's name. */
 /* Centred where the strip's own button is, so it does not jump on folding. */
 .topbar .sidebar-btn {

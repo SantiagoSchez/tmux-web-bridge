@@ -2403,8 +2403,10 @@ export interface AgentLaunch {
   window?: TaskWindow;
   /** failed: why, in Spanish. */
   reason?: string;
-  /** rejected, expired, failed, removed: the notice from twb to the launching agent. */
+  /** The notice from twb to the launching agent: of one rejected, expired, failed or removed, or launched after it failed. */
   notice?: AgentNoticeStatus;
+  /** It failed and the owner retried it: once it opens, its agent is told. */
+  failedBefore?: true;
   /** Asked with `auto`: what its machine had when twb chose it, for the card to say why. */
   chosen?: { running: number; waiting: number; limit: number; cpu?: number; mem?: number };
 }
@@ -2434,6 +2436,8 @@ export interface ActivityAgentLaunch {
   from: Pick<AgentRef, 'hostName' | 'space' | 'windowName'>;
   outcome: 'launched' | 'rejected' | 'expired' | 'failed';
   by?: 'owner' | 'team';
+  /** failed: why, in Spanish. */
+  reason?: string;
 }
 
 /**

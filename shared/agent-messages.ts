@@ -371,10 +371,17 @@ export function launchStateText({ status, address, waiting, reason }: { status: 
 }
 
 /**
- * The notice pasted into the agent that asked for a launch when it ends with nothing opened. The
- * title and the reason come from agents and machines, so neither can start a line of its own.
+ * The notice pasted into the agent that asked for a launch: it ended with nothing opened, or it
+ * opened after that, on a retry of the owner. The title and the reason come from agents and
+ * machines, so neither can start a line of its own.
  */
-export function launchNoticeText(launch: Pick<AgentLaunch, 'id' | 'title' | 'hostName' | 'status' | 'reason'>): string {
-  const state = launchStateText({ status: launch.status, reason: launch.reason === undefined ? undefined : shown(launch.reason) });
+export function launchNoticeText(launch: Pick<AgentLaunch, 'id' | 'title' | 'hostName' | 'status' | 'reason'> & Partial<Pick<AgentLaunch, 'host' | 'window'>>): string {
+  const address = launch.host && launch.window ? agentAddress(launch.host, launch.window.pane) : undefined;
+  const state = launchStateText({ status: launch.status, address, reason: launch.reason === undefined ? undefined : shown(launch.reason) });
   return `[twb] Your launch ${launch.id}, «${shown(launch.title)}» on machine «${shown(launch.hostName)}»: ${state}.`;
+}
+
+/** How what agents ask the owner shows where there is no room to say what: 📨 while a message waits, else 🤖, a launch. */
+export function askIcon(asks: readonly object[]): '📨' | '🤖' {
+  return asks.some((a) => 'to' in a) ? '📨' : '🤖';
 }

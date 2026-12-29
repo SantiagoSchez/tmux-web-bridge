@@ -63,10 +63,12 @@ async function folderCandidates(host: HostMonitor, machine: MachineFolders, spac
 
 /**
  * A new window of an open session: in the folder of its name when there is one, else where the
- * session is, also when the folders cannot be read. `addedOnly`: in that folder or nowhere.
+ * session is, also when the folders cannot be read. A folder of its name that is gone opens
+ * nothing: the agent would start somewhere else. `addedOnly`: in that folder or nowhere.
  */
 async function windowIn(host: HostMonitor, machine: MachineFolders, session: string, space: string, windowName: string, addedOnly: boolean): Promise<string> {
-  const folders = (await folderCandidates(host, machine, space).catch(() => [])).filter((f) => !f.missing);
+  // The only folder of the name, there or gone: folderWindow refuses a gone one.
+  const folders = await folderCandidates(host, machine, space).catch(() => []);
   if (folders.length === 1) return (await folderWindow(host, machine, { session, ...folders[0] }, windowName, true)).pane;
   if (addedOnly) throw new Error(`No hay una sola carpeta «${space}» añadida en ${host.name}`);
   const args = ['new-window', '-d', '-P', '-F', '#{pane_id}', '-t', `${session}:`, '-c', '#{pane_current_path}', '-n', tmuxArg(windowName)];

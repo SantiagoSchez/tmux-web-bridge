@@ -324,3 +324,65 @@ test("an orchestrator nothing wakes is pushed a minute after its agents' windows
   await later(w, 1);
   assert.deepEqual(owed, ['%3']);
 }));
+
+/** The pane starts another turn. */
+function starts(w: Family, machine: FakeMachine, pane: string): void {
+  w.notices.onTransition({ ...mark(w, machine, pane, 'busy'), from: 'done', to: 'busy' });
+}
+
+// ---------------------------------------------------------------- what waits for the owner's decision
+
+/** A launch the agent of a pane asked for, as the hub keeps it. */
+function asked(w: Family, host: string, pane: string, status: 'pending' | 'accepted') {
+  const machine = host === 'mac' ? w.mac : w.devBox;
+  const { window } = w.hosts.get(host)!.findPane(pane)!;
+  return w.launches.add({
+    at: w.now.t,
+    from: { host, hostName: machine.name, space: 'shop', window: window.id, windowName: window.name, pane, serverPid: 100 },
+    host: 'mac',
+    hostName: 'Mac',
+    folder: 'shop',
+    target: { folder: '~/shop' },
+    title: 'tests',
+    prompt: 'x',
+    agent: 'claude',
+    status,
+  });
+}
+
+test("an orchestrator's finished turn is not pushed while a launch it or an agent below it asked for waits for the owner", async (t) => {
+  const log = logged(t);
+  for (const [host, pane] of [['dev-box', '%3'], ['mac', '%2']] as const)
+    await familyWorld(async (w) => {
+      // With no agent of its own working, and for `plan` itself with none yet.
+      if (host === 'dev-box') w.tasks.splice(1);
+      const launch = asked(w, host, pane, 'pending');
+      const owed: Owed = [];
+      assert.equal(await finish(w, owed, w.devBox, '%3'), 'agents');
+      assert.match(log().at(-1)!, /plan.*no se envía, una apertura que pidieron él o sus agentes espera tu decisión$/);
+      await later(w, 30 * MINUTE);
+      assert.deepEqual(owed, []);
+      // Any decision, or its expiry, ends the wait.
+      w.launches.update({ ...launch, status: 'expired', endedAt: w.now.t });
+      await later(w, 2000);
+      await later(w, MINUTE);
+      assert.deepEqual(owed, ['%3']);
+    })();
+});
+
+test('a message that would open a window, waiting for the owner, holds the turn; one to an open agent does not', familyWorld(async (w) => {
+  const ref = { hostName: 'x', space: 'shop', windowName: 'plan', serverPid: 100 };
+  const from = { ...ref, host: 'dev-box', window: w.tasks[0]!.window!.window, pane: '%3' };
+  const open = w.messages.add({ at: w.now.t, from, to: { ...ref, host: 'mac', window: '@9', pane: '%2' }, text: 'hola', status: 'pending' });
+  assert.equal(await finish(w, [], w.devBox, '%3'), null);
+  starts(w, w.devBox, '%3');
+  w.messages.update({ ...open, status: 'rejected', endedAt: w.now.t });
+  w.messages.add({ at: w.now.t, from, to: { ...ref, host: 'mac', windowName: 'new', window: null, pane: null }, text: 'hola', opens: 'new', status: 'pending' });
+  w.now.t += MINUTE;
+  assert.equal(await finish(w, [], w.devBox, '%3'), 'agents');
+}));
+
+test('a launch already accepted and waiting in the queue holds no turn', familyWorld(async (w) => {
+  asked(w, 'dev-box', '%3', 'accepted');
+  assert.equal(await finish(w, [], w.devBox, '%3'), null);
+}));

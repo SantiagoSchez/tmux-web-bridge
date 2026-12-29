@@ -155,7 +155,7 @@ export interface OpenedSpace {
   session: string;
   /** Its name (the folder's). */
   name: string;
-  /** Its folder on the host, as an absolute path ('' if it is gone). */
+  /** Its folder on the host, as an absolute path ('' for a space that was open and asked for with no window name). */
   dir: string;
   /** Its first pane, with a bare shell, when the space was made now (missing: it was open already). */
   pane?: string;
@@ -208,7 +208,8 @@ export function folderPath(host: HostMonitor, machine: MachineFolders, action: {
 /**
  * The space of an added folder (or of `sub`, a folder inside one with subfolders, made
  * first with `create`): the open one of that name, or a new one there with a bare shell.
- * `windowName` names (and pins) the first window of a new space.
+ * `windowName` names (and pins) the first window of a new space. A caller that gives one is
+ * to open a window in the folder, which then has to be there also when the space is open.
  */
 export async function openSpace(
   host: HostMonitor,
@@ -223,7 +224,7 @@ export async function openSpace(
   const existing = await host.exec.runFormat(['list-sessions', '-F', '#{session_id}\t#{session_name}']).catch(() => '');
   const open = existing.split('\n').find((l) => l.split('\t')[1] === space);
   if (open) {
-    const abs = windowName === undefined ? '' : folderLine(await host.exec.shell(`cd ${shPath(f.dir)} 2>/dev/null && pwd || true`));
+    const abs = windowName === undefined ? '' : await folderOnHost(host, f, false);
     return { session: open.split('\t')[0], name: space, dir: abs };
   }
 

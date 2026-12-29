@@ -1,8 +1,9 @@
+import { askIcon } from '../../../shared/agent-messages';
 import { stateAgent } from '../../../shared/mascots';
 import type { HostInfo, PaneInfo } from '../../../shared/types';
 import { openWindow } from '../router';
 import { agentAsks, multiHost, pending, spacePaletteOf } from '../state';
-import { endName, isMessage, openAgentAsk } from './AgentAsks';
+import { askLabel, isMessage, openAgentAsk } from './AgentAsks';
 import { StateIcon } from './Mascot';
 
 /**
@@ -21,15 +22,11 @@ export function PendingStrip({ host, pane }: { host: HostInfo; pane: PaneInfo })
           key={`agent-${a.id}`}
           class="pchip pchip-message"
           aria-haspopup="dialog"
-          aria-label={
-            isMessage(a)
-              ? `Mensaje de ${endName(a.from, ', ')} para ${endName(a.to, ', ')}`
-              : `Lanzamiento de «${a.title}» en la máquina ${a.hostName}, pedido por ${endName(a.from, ', ')}`
-          }
+          aria-label={askLabel(a)}
           onPointerDown={(e) => e.preventDefault()}
           onClick={() => openAgentAsk(a.id)}
         >
-          <span>{isMessage(a) ? '📨' : '🤖'}</span>
+          <span>{askIcon([a])}</span>
           <span class="pchip-name">{a.from.windowName}</span>
           <span>→</span>
           <span class="pchip-name">{isMessage(a) ? a.to.windowName : a.title}</span>

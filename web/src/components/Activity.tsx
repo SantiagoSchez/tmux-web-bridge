@@ -64,7 +64,10 @@ const ACCEPTED: Record<NonNullable<ActivityAgentLaunch['by']>, string> = { owner
 function launchText(l: ActivityAgentLaunch): string {
   // `by` is who decided it, a rejection too: only an accepted launch says who accepted it.
   const accepted = l.by && (l.outcome === 'launched' || l.outcome === 'failed') ? ACCEPTED[l.by] : '';
-  return `Lanzamiento en «${l.folder}» pedido por ${endPath(l.from)}, ${LAUNCHED[l.outcome]}${accepted}`;
+  const outcome = LAUNCHED[l.outcome];
+  // Why it failed closes the line, so the outcome comes after who accepted it.
+  const end = l.reason ? `${accepted}, ${outcome}: ${l.reason}` : `, ${outcome}${accepted}`;
+  return `Lanzamiento en «${l.folder}» pedido por ${endPath(l.from)}${end}`;
 }
 
 /** One end of a message or a launch, always with its machine. */

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { workedFor } from '../../../shared/activity-groups';
 import { changeLine } from '../../../shared/change-progress';
 import { homePath } from '../../../shared/folders';
 import { ALL_STATS_SHOWN, statsItems, visibleStats } from '../../../shared/machine-stats';
@@ -154,8 +155,7 @@ function PendingCard({ item, fresh, cardRef }: { item: PaneRef; fresh: boolean; 
   const r = route.value;
   const current = r.name === 'window' && r.host === host.id && r.window === window.id;
   // How long it worked before finishing: the activity's last «done» of this pane.
-  const worked =
-    pane.state === 'done' ? activity.value.find((e) => e.host === host.id && e.pane === pane.id && (e.kind === 'done' || e.kind === 'launch'))?.worked : undefined;
+  const worked = pane.state === 'done' ? workedFor(activity.value, host.id, pane.id) : undefined;
   return (
     <li ref={cardRef}>
       <button class={`card state-${pane.state} ${current ? 'current' : ''} ${fresh ? 'fresh' : ''}`} onClick={() => openWindow(host.id, window.id, pane.id)}>

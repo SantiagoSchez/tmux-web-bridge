@@ -95,22 +95,41 @@
 
 ## 9. Check with real agents
 
-- [ ] 9.1 Audit the payloads: list every producer and consumer of `BoardTask`, `TaskOrigin`, `AgentDecision`, `AgentMessage.by`, `AgentList` and the activity events (hub, panel, service worker, extension, Stream Deck plugin, kit), and confirm each one was updated or needs no change
-- [ ] 9.2 With an isolated hub and an isolated tmux server (`-S <path>`, `-f /dev/null`, a memory cap), ask a real Claude Code in the owner's plain words («Trabaja en estos issues en paralelo»), naming no command and no machine, to work on two issues, check that it launches without asking where, and that it asks when every machine is full; approve with «Permitir a su equipo», and check the family, the queue with the limit at 1, the notice of each finished turn and the single push of the orchestrator
-- [ ] 9.3 In the same setup, check a tmux restart, the orchestrator closing first, a machine that stops answering, «Separar» and «Revocar»
-- [ ] 9.4 Check `launch` from Antigravity, and from Copilot CLI when it is installed here; note what could not be checked
-- [ ] 9.5 Ask a real Claude Code, Antigravity and, when it is installed here, Copilot CLI to open an agent with `tmux`: each one is refused and goes on with `launch`. Where a hook cannot refuse, correct the spec and D18
-- [ ] 9.6 Fix what the checks find, test-first, and commit with `/ka:commit` once the tests of the modules changed pass
+- [x] 9.1 Audit the payloads: list every producer and consumer of `BoardTask`, `TaskOrigin`, `AgentDecision`, `AgentMessage.by`, `AgentList` and the activity events (hub, panel, service worker, extension, Stream Deck plugin, kit), and confirm each one was updated or needs no change
+  - done: no broken payload. The gaps found are in 9.6. Left as they are: a kit newer than its hub refuses `tmux` and gets a 404 from `launch` (until the hub is updated); «Permitir a su equipo» on an orchestrator whose tmux restarted saves no permission (the next launch asks again); older kits show some new fields with less detail; a message that waits for room is told to its sender only
+- [x] 9.2 With an isolated hub and an isolated tmux server (`-S <path>`, `-f /dev/null`, a memory cap), ask a real Claude Code in the owner's plain words («Trabaja en estos issues en paralelo»), naming no command and no machine, to work on two issues, check that it launches without asking where, and that it asks when every machine is full; approve with «Permitir a su equipo», and check the family, the queue with the limit at 1, the notice of each finished turn and the single push of the orchestrator
+  - done with real Claude Code: launches without asking where, asks when every machine is full, the team permission, the queue with the limit at 1 and the notices work. Found: the owner got two pushes for one orchestrator (9.6)
+- [x] 9.3 In the same setup, check a tmux restart, the orchestrator closing first, a machine that stops answering, «Separar» and «Revocar»
+  - done: all as specified. The family ties again after a tmux restart when the window keeps its name, as the kit restores it
+- [x] 9.4 Check `launch` from Antigravity, and from Copilot CLI when it is installed here; note what could not be checked
+  - done from Antigravity. Copilot CLI not checked. The machines were one computer behind a fake `ssh`, so a real network drop and another system are not checked either
+- [x] 9.5 Ask a real Claude Code, Antigravity and, when it is installed here, Copilot CLI to open an agent with `tmux`: each one is refused and goes on with `launch`. Where a hook cannot refuse, correct the spec and D18
+  - done: Claude Code and Antigravity are refused; Claude Code goes on with `launch` by itself, Antigravity once its owner asks again. Copilot CLI not checked
+- [x] 9.6 Delegate the fixes of what the checks found to `ka-developer`: layers server and web, test-first, with `design.md` (D11, D12) and the spec deltas of `agent-families` and `agent-launch`
+  - the owner gets one push for an orchestrator whose agents report while it works
+  - an orchestrator's finish waits while an opening of its family waits for the owner's decision
+  - the launching agent hears when a launch that had failed opens after a retry
+  - «Actividad» says why a launch failed
+  - the counts of the header and of the folded list include what the agents ask for, the tab icon tells a launch from a message, and the worked time of a pane stops at an agent's launch
+- [x] 9.7 Run the double push again with real agents
+  - done: one push in five of six turns. A second turn with no tool that lasted 67 s still gave two; and a launch whose folder was gone opened in another folder, since the space of that name was open. Both are in 9.8
+- [x] 9.8 Delegate to `ka-developer`: layers host-kit and server, test-first, with `design.md` (D12) and the spec deltas of `push-notifications`, `agent-families` and `agent-launch`
+  - the kit takes a `Stop` with text waiting in Claude Code's queue for a pause, and the hub's one-minute hold for what it typed goes away
+  - a launch in a folder that is gone fails, also when its space is open
+  - the log of a held push says when it waits for the owner's decision
+- [x] 9.9 Run the long second turn again with real agents, and commit with `/ka:commit` once the tests of the modules changed pass
+  - done: with real Claude Code, one push after the last `Stop` in every case: a second turn with no tool 90 s after the first, an orchestrator whose first launch is rejected while it writes, and a launch whose folder is gone. A queued `/context` holds nothing back. Copilot CLI, macOS, real SSH, Safari, Firefox and a real phone are not checked
 
 ## 10. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 10.1 `pnpm --filter server test` and `pnpm --filter server typecheck` pass
-- [ ] 10.2 `pnpm --filter web typecheck` passes
-- [ ] 10.3 `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck` pass, since it imports `shared/`
-- [ ] 10.4 `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck` pass, since it imports `shared/`
-- [ ] 10.5 `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` passes
-- [ ] 10.6 `ka pr-check --before-review` passes; commit any fix with `/ka:commit` once the commands pass
+- [x] 10.1 `pnpm --filter server test` and `pnpm --filter server typecheck` pass
+- [x] 10.2 `pnpm --filter web typecheck` passes
+- [x] 10.3 `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck` pass, since it imports `shared/`
+- [x] 10.4 `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck` pass, since it imports `shared/`
+- [x] 10.5 `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` passes
+- [x] 10.6 `ka pr-check --before-review` passes; commit any fix with `/ka:commit` once the commands pass
+  - 3392 server tests, the other layers' tests, every typecheck and the six kit scripts pass; `ka pr-check` passes with the catalogue pending (group 13)
 
 ## 11. Update the documentation and the changelog
 <!-- ka-step: 5 -->

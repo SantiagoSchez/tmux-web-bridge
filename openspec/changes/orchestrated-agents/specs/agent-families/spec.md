@@ -280,13 +280,25 @@ When the notice of a finished turn cannot be written to the orchestrator, becaus
 
 ### Requirement: An orchestrator's finished turn waits for its agents
 
-While an agent of its family below it works, the hub SHALL hold back the push notification of an orchestrator's finished turn. When none works any more and the orchestrator starts no turn within one minute, the hub SHALL send it, unless the turn was seen. Its card SHALL show the finished turn meanwhile.
+The hub SHALL hold back the push notification of an orchestrator's finished turn while an agent of its family below it works, or an opening one of them asked for waits for the owner's decision. A turn that ends with text of twb still to read is not its last, as `push-notifications` says. Once nothing holds it and the orchestrator starts no turn within one minute, the hub SHALL send it, unless the turn was seen. Its card SHALL show the finished turn meanwhile.
 
 #### Scenario: Waiting for its agents
 
 - **GIVEN** «plan» opened «api» and «tests», which work
 - **WHEN** «plan» finishes its turn, then both finish, and «plan» works on their results and finishes
 - **THEN** the owner gets one push notification, for the last turn of «plan»
+
+#### Scenario: A report arrives while it works
+
+- **GIVEN** «plan» works, no agent of its family does any more, and twb writes the report of «tests» into «plan»
+- **WHEN** «plan» finishes that turn, reads the report in another one right after, and finishes it
+- **THEN** the owner gets one push notification, for the last turn of «plan»
+
+#### Scenario: A launch waits for the owner
+
+- **GIVEN** «plan» asked to launch «tests», and the owner has not decided yet
+- **WHEN** «plan» finishes its turn
+- **THEN** the owner gets the push notification of the launch, and none of the finished turn
 
 #### Scenario: Nothing wakes it
 

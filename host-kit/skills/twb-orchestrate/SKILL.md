@@ -21,7 +21,7 @@ Run the `twb-agent.sh` whose full path the sentence about twb at the start of yo
    - the work needs something that only some machines may have (a check in Safari needs the Mac: launch it there when you know which one that is, ask when you do not),
    - folders of that name belong to different repositories.
 
-   Offer the machines with their tasks and load, the one you recommend first.
+   Offer the machines with their tasks, CPU and memory use as `machines` prints them, the one you recommend first, and waiting in the queue as one more option.
 
 ## Launch
 
