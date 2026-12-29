@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addedNotices, agentChoices, agentMemory, agentToShow, commentText, dialogStart, findDoingList, folderChoices, githubItem, hostLoad, hostLoadNote, hubFailure, issueFromHref, isIssueList, launchFolders, machineChoices, normalizeHubUrl, olderHub, pingReport, placeAgent, placeMemory, probesOlderHub, proposedAgent, rememberAgent, rememberPlace, rememberedKey, renderTemplate, spaceName, targetLoads, TEMP_KEY, taskRequest, trelloItem, unplacedAgent } from './logic';
+import { addedNotices, commentText, dialogAnswer, dialogCard, dialogContext, findDoingList, githubItem, hubFailure, issueFromHref, isIssueList, mayAddButton, normalizeHubUrl, pingReport, rememberedFor, renderTemplate, siteTheme, spaceName, storedAfter, trelloItem, updateNotice } from './logic';
+import { launchMemory } from '../../shared/launch-dialog';
 import type { BoardTask, CardInfo, ExtHostTargets, ExtTargets, GitHubIssue, TaskAddResult } from './types';
 
 const card: CardInfo = {
@@ -13,22 +14,6 @@ const card: CardInfo = {
   board: { id: 'b1', name: 'Producto' },
   labels: [],
 };
-
-test('the load of a machine of the targets, and none from a hub that gives no numbers', () => {
-  assert.deepEqual(hostLoad({ ...host, running: 0, limit: 10 }), { running: 0, limit: 10 });
-  assert.deepEqual(hostLoad({ ...host, running: 12, limit: 10 }), { running: 12, limit: 10 });
-  assert.equal(hostLoad(host), undefined);
-  assert.equal(hostLoad({ ...host, running: 3 }), undefined);
-  assert.equal(hostLoad(undefined), undefined);
-});
-
-test('under the machine field, the chosen one says its count, and at its limit or over it that too', () => {
-  assert.deepEqual(hostLoadNote({ ...host, running: 3, limit: 10 }), { text: '3/10 en curso', full: false });
-  assert.deepEqual(hostLoadNote({ ...host, running: 4, limit: 4 }), { text: '4/4 en curso · al límite', full: true });
-  assert.deepEqual(hostLoadNote({ ...host, running: 12, limit: 10 }), { text: '12/10 en curso · por encima de su límite', full: true });
-  assert.deepEqual(hostLoadNote(host), { text: '', full: false });
-  assert.deepEqual(hostLoadNote(undefined), { text: '', full: false });
-});
 
 test('the template gets the card variables and keeps anything else', () => {
   assert.equal(renderTemplate('Haz la tarjeta {url}', card), 'Haz la tarjeta https://trello.com/c/aB3xYz9q');
@@ -74,139 +59,6 @@ const host: ExtHostTargets = {
 
 test('a space takes the folder\'s name without the characters tmux refuses', () => {
   assert.equal(spaceName('a.b:c'), 'a-b-c');
-});
-
-test('the memory of a place keeps the machine, the folder, its name and the base, and no space', () => {
-  const first = rememberPlace(undefined, { host: 'mac', folder: 'folder:~/dotfiles', name: 'dotfiles', worktree: true, base: 'develop' });
-  assert.deepEqual(first, { host: 'mac', folder: 'folder:~/dotfiles', name: 'dotfiles', base: 'develop' });
-  // A task without a worktree keeps the base for the next one.
-  const next = rememberPlace(first, { host: 'linux-box', folder: 'sub:~/Proyectos\ntwb', name: 'twb', worktree: false, base: 'main' });
-  assert.deepEqual(next, { host: 'linux-box', folder: 'sub:~/Proyectos\ntwb', name: 'twb', base: 'develop' });
-});
-
-test('a temporary folder is remembered beside an empty folder, and proposed again by its key', () => {
-  const temp = rememberPlace(undefined, { host: 'linux-box', folder: '', name: 'Carpeta temporal', temp: true, worktree: false });
-  assert.deepEqual(temp, { host: 'linux-box', folder: '', name: 'Carpeta temporal', temp: true });
-  assert.equal(rememberedKey(temp), TEMP_KEY);
-  assert.equal(rememberedKey({ host: 'mac', folder: 'folder:~/dotfiles' }), 'folder:~/dotfiles');
-  assert.equal(rememberedKey({ host: 'mac', folder: '' }), '');
-  // The base of an earlier worktree task survives a temporary one, and a folder after it drops the temporary mark.
-  const withBase = rememberPlace({ host: 'mac', folder: 'folder:~/dotfiles', base: 'develop' }, { host: 'mac', folder: '', name: 'Carpeta temporal', temp: true, worktree: false });
-  assert.deepEqual(withBase, { host: 'mac', folder: '', name: 'Carpeta temporal', temp: true, base: 'develop' });
-  assert.deepEqual(rememberPlace(withBase, { host: 'mac', folder: 'folder:~/dotfiles', name: 'dotfiles', worktree: false }), { host: 'mac', folder: 'folder:~/dotfiles', name: 'dotfiles', base: 'develop' });
-});
-
-test('the folder\'s name saved reads back, and one that is not text is dropped', () => {
-  assert.deepEqual(placeMemory({ host: 'mac', folder: 'folder:~/shop', name: 'shop' }), { host: 'mac', folder: 'folder:~/shop', name: 'shop' });
-  for (const name of [7, '', null, {}]) assert.deepEqual(placeMemory({ host: 'mac', folder: 'folder:~/shop', name }), { host: 'mac', folder: 'folder:~/shop' }, JSON.stringify(name));
-});
-
-test('the saved memory of a temporary folder reads back, and one of before (no temp) reads as now', () => {
-  assert.deepEqual(placeMemory({ host: 'mac', folder: '', temp: true, base: 'main' }), { host: 'mac', folder: '', temp: true, base: 'main' });
-  assert.deepEqual(placeMemory({ host: 'mac', folder: 'folder:~/dotfiles' }), { host: 'mac', folder: 'folder:~/dotfiles' });
-  assert.deepEqual(placeMemory({ host: 'mac', folder: 'folder:~/dotfiles', temp: 'yes' }), { host: 'mac', folder: 'folder:~/dotfiles' });
-});
-
-test('the request of a temporary choice has no worktree and no base, even with both filled in', () => {
-  const choice = { host: 'mac', prompt: 'Haz esto', skipPermissions: false, agent: 'claude' as const, run: 'queue' as const, worktree: 'feat-x', base: 'main' };
-  assert.deepEqual(taskRequest({ ...choice, target: { temp: true } }), { host: 'mac', target: { temp: true }, prompt: 'Haz esto', skipPermissions: false, agent: 'claude', run: 'queue' });
-  assert.deepEqual(taskRequest({ ...choice, target: { folder: '~/dotfiles' } }), { host: 'mac', target: { folder: '~/dotfiles' }, prompt: 'Haz esto', skipPermissions: false, agent: 'claude', run: 'queue', worktree: 'feat-x', base: 'main' });
-  assert.equal('worktree' in taskRequest({ ...choice, target: { temp: true } }), false);
-});
-
-test('a memory of before, with an open space, still reads: its folder, or none when it was a space alone', () => {
-  assert.deepEqual(placeMemory({ host: 'mac', destination: 'folder:~/dotfiles', space: 'space:twb', base: 'develop' }), { host: 'mac', folder: 'folder:~/dotfiles', base: 'develop' });
-  assert.deepEqual(placeMemory({ host: 'mac', destination: 'space:twb' }), { host: 'mac', folder: '' });
-  assert.deepEqual(placeMemory({ host: 'mac', folder: 'sub:~/Proyectos\ntwb' }), { host: 'mac', folder: 'sub:~/Proyectos\ntwb' });
-  assert.equal(placeMemory({ folder: 'folder:~/x' }), undefined);
-  assert.equal(placeMemory('mac'), undefined);
-});
-
-// ---------------------------------------------------------------- the dialog's folder, then its machine
-
-type Folder = NonNullable<ExtHostTargets['folders']>[number];
-const folder = (name: string, path: string): Folder => ({ name, path, missing: false, children: [] });
-const box = (id: string, over: Partial<ExtHostTargets> = {}): ExtHostTargets => ({ id, name: id, status: 'ok', spaces: [], folders: [], running: 0, limit: 10, ...over });
-/** «shop» on both, the busier one first in the panel's order; «api» on «linux-box» alone. */
-const linux = box('linux-box', { folders: [folder('api', '/home/dev/api'), folder('shop', '/home/dev/shop')], running: 3 });
-const mac = box('mac', { folders: [folder('shop', '/Users/dev/code/shop')], running: 1 });
-/** What the dialog shows when it opens: the folder's name, the machine and whether chosen by hand. */
-const opened = (hosts: ExtHostTargets[], remembered?: Parameters<typeof dialogStart>[1], temp = false) => {
-  const rows = launchFolders(hosts, temp);
-  const choice = dialogStart(rows, remembered, targetLoads(hosts));
-  return [rows.find((r) => r.key === choice.row)?.name ?? choice.row, choice.host, choice.byHand];
-};
-
-test('the folder a repository remembers opens on the least loaded machine that has it, not on the one it was used on', () => {
-  assert.deepEqual(opened([linux, mac], { host: 'linux-box', folder: 'folder:/home/dev/shop', name: 'shop', base: 'develop' }), ['shop', 'mac', false]);
-});
-
-test('a memory saved by the released version, with no name, finds its folder on another machine', () => {
-  const remembered = placeMemory({ host: 'linux-box', folder: 'folder:/home/dev/shop' });
-  assert.deepEqual(opened([box('linux-box', { status: 'error' }), mac], remembered), ['shop', 'mac', false]);
-});
-
-test('the name saved finds on another machine a folder that is called otherwise than its path', () => {
-  const tienda = box('mac', { folders: [folder('Tienda', '/Users/dev/t')] });
-  assert.deepEqual(opened([box('linux-box', { status: 'error' }), tienda], { host: 'linux-box', folder: 'folder:/home/dev/shop', name: 'Tienda' }), ['Tienda', 'mac', false]);
-});
-
-test('a remembered temporary folder opens on the connected machine with the least load', () => {
-  assert.deepEqual(opened([linux, mac], { host: 'linux-box', folder: '', temp: true }, true), ['Carpeta temporal', 'mac', false]);
-});
-
-test('with nothing remembered, or a folder no connected machine has, neither folder nor machine is chosen', () => {
-  assert.deepEqual(opened([linux, mac]), ['', '', false]);
-  assert.deepEqual(opened([linux, mac], { host: 'linux-box', folder: 'folder:/home/dev/gone', name: 'gone' }), ['', '', false]);
-  // A memory of before with an open space alone has no folder.
-  assert.deepEqual(opened([linux, mac], placeMemory({ host: 'mac', destination: 'space:twb' })), ['', '', false]);
-});
-
-test('the machine field offers only the machines that have the folder, each with its tasks in course', () => {
-  const hosts = [linux, mac, box('dev-box', { folders: [folder('blog', '/srv/blog')] })];
-  const shop = launchFolders(hosts, false).find((r) => r.name === 'shop');
-  assert.deepEqual(machineChoices(shop, targetLoads(hosts)), [
-    { value: 'linux-box', label: 'linux-box · 3/10 en curso' },
-    { value: 'mac', label: 'mac · 1/10 en curso' },
-  ]);
-});
-
-test('the folder field says in one text each folder with the machine that has it or how many do, under its heading', () => {
-  const rows = launchFolders([linux, mac], true);
-  const choices = folderChoices(rows);
-  assert.deepEqual(
-    choices.map((c) => [c.group, c.label]),
-    [
-      [undefined, 'Carpeta temporal'],
-      ['Sueltas', 'api · linux-box'],
-      ['Sueltas', 'shop · 2 máquinas'],
-    ],
-  );
-  assert.deepEqual(choices.map((c) => c.value), rows.map((r) => r.key));
-});
-
-test('with no folder chosen the machine field offers none and asks for the folder', () => {
-  assert.deepEqual(machineChoices(undefined, targetLoads([linux, mac])), [{ value: '', label: 'Elige primero la carpeta', disabled: true }]);
-});
-
-test('with an older hub, that gives no loads, the first machine in order is proposed and only the names show', () => {
-  const hosts = [linux, mac].map((h) => ({ ...h, running: undefined, limit: undefined }));
-  const remembered = { host: 'mac', folder: 'folder:/Users/dev/code/shop', name: 'shop' };
-  assert.deepEqual(opened(hosts, remembered), ['shop', 'linux-box', false]);
-  const shop = launchFolders(hosts, false).find((r) => r.name === 'shop');
-  assert.deepEqual(machineChoices(shop, targetLoads(hosts)).map((c) => c.label), ['linux-box', 'mac']);
-});
-
-test('the agent proposed follows the folder and the machine shown', () => {
-  const hosts: ExtHostTargets[] = [{ ...linux, agent: 'claude' }, { ...mac, agent: 'agy' }];
-  const targets: ExtTargets = { hosts, agents: ['claude', 'agy'], tempTasks: true };
-  const rows = launchFolders(hosts, true);
-  const placeOf = (name: string, host: string) => rows.find((r) => r.name === name)!.places.find((p) => p.host === host)!;
-  const agents = rememberAgent(rememberAgent({}, 'linux-box', 'folder:/home/dev/shop', 'agy'), 'mac', TEMP_KEY, 'claude');
-  assert.equal(placeAgent(targets, placeOf('shop', 'linux-box'), agents), 'agy');
-  assert.equal(placeAgent(targets, placeOf('api', 'linux-box'), agents), 'claude');
-  assert.equal(placeAgent(targets, placeOf('shop', 'mac'), agents), 'agy');
-  assert.equal(placeAgent(targets, placeOf('Carpeta temporal', 'mac'), agents), 'claude');
 });
 
 test('the comment on the card', () => {
@@ -284,6 +136,16 @@ const task: BoardTask = {
   warnings: [],
 };
 
+test('a button waits to go into an app of GitHub until the app says it is loaded', () => {
+  assert.equal(mayAddButton(false, 0), false);
+  assert.equal(mayAddButton(false, 4999), false);
+  assert.equal(mayAddButton(true, 0), true);
+});
+
+test('an app that never says it is loaded gets the button after five seconds', () => {
+  assert.equal(mayAddButton(false, 5000), true);
+});
+
 test('a queued task says its place in the queue of its machine', () => {
   assert.deepEqual(addedNotices({ task, place: 3 }, 'linux-box'), [{ text: 'En la cola de linux-box: puesto 3', kind: 'ok' }]);
 });
@@ -303,56 +165,34 @@ test('a task that could not launch says why, and that it waits for the owner on 
   assert.deepEqual(addedNotices({ task: { ...task, error: 'linux-box no está conectada' } }, 'linux-box'), [{ text: 'No se ha podido lanzar: linux-box no está conectada. Te espera en el tablero.', kind: 'error' }]);
 });
 
-const OLD = 'El panel de twb es anterior al tablero de tareas: actualízalo.';
 
 test("the hub's refusal of a second task on the same issue is shown with its own words", () => {
-  assert.deepEqual(hubFailure(409, JSON.stringify({ error: 'El issue ya tiene una tarea en cola' }), OLD), { message: 'El issue ya tiene una tarea en cola', setup: false });
+  assert.deepEqual(hubFailure(409, JSON.stringify({ error: 'El issue ya tiene una tarea en cola' })), { message: 'El issue ya tiene una tarea en cola', setup: false });
 });
 
-test('a 404 is a hub older than the board; a 401 is fixed in the options', () => {
-  assert.deepEqual(hubFailure(404, 'Not Found', OLD), { message: OLD, setup: false });
-  assert.equal(hubFailure(401, '', OLD).setup, true);
-});
-
-test('a hub older than the board answers its tasks with 404, or with 401 or 403 while the token still reads the machines', () => {
-  assert.equal(olderHub(404, false), true);
-  assert.equal(olderHub(401, true), true);
-  assert.equal(olderHub(403, true), true);
-  assert.equal(olderHub(401, false), false, 'a token the hub refuses everywhere');
-  assert.equal(olderHub(403, false), false);
-  assert.equal(olderHub(409, true), false);
-  assert.equal(olderHub(400, true), false);
+test("a 404 says the hub's own words: a card Trello no longer finds is no older hub", () => {
+  assert.deepEqual(hubFailure(404, JSON.stringify({ error: 'Trello no lo encuentra' })), { message: 'Trello no lo encuentra', setup: false });
 });
 
 const READ_ONLY_BODY = JSON.stringify({ error: 'Este token es de solo lectura', code: 'read-only' });
 
 test('a 401 sends the owner to make another token in «Ajustes › Tokens de acceso»', () => {
-  assert.deepEqual(hubFailure(401, '', OLD), {
+  assert.deepEqual(hubFailure(401, ''), {
     message: 'twb no acepta el token: genera otro en Ajustes › Tokens de acceso y pégalo en las opciones.',
     setup: true,
   });
 });
 
 test('a 403 read-only is a read-only token that is fixed in the options, not the hub own words and not an older hub', () => {
-  const failure = hubFailure(403, READ_ONLY_BODY, OLD);
+  const failure = hubFailure(403, READ_ONLY_BODY);
   assert.equal(failure.setup, true);
   assert.match(failure.message, /solo lectura/);
   assert.match(failure.message, /Ajustes › Tokens de acceso/);
-  assert.doesNotMatch(failure.message, /anterior|actualízalo/);
 });
 
 test('a 403 without the read-only code is not taken for a read-only token', () => {
-  assert.deepEqual(hubFailure(403, JSON.stringify({ error: 'Origen no permitido' }), OLD), { message: 'Origen no permitido', setup: false });
-  assert.deepEqual(hubFailure(403, 'Forbidden', OLD), { message: 'twb: Forbidden', setup: false });
-});
-
-test('the older-hub probe is skipped for a read-only token, and runs for any other 401 or 403 of an addition', () => {
-  assert.equal(probesOlderHub(403, READ_ONLY_BODY), false);
-  assert.equal(probesOlderHub(403, JSON.stringify({ error: 'Origen no permitido' })), true);
-  assert.equal(probesOlderHub(403, ''), true);
-  assert.equal(probesOlderHub(401, JSON.stringify({ error: 'Token inválido o revocado' })), true);
-  assert.equal(probesOlderHub(409, ''), false);
-  assert.equal(probesOlderHub(404, ''), false);
+  assert.deepEqual(hubFailure(403, JSON.stringify({ error: 'Origen no permitido' })), { message: 'Origen no permitido', setup: false });
+  assert.deepEqual(hubFailure(403, 'Forbidden'), { message: 'twb: Forbidden', setup: false });
 });
 
 test('the options page says a read-only token is connected but cannot add tasks', () => {
@@ -372,114 +212,128 @@ test('the options page says connected, with no warning, for a read-write token o
 });
 
 test("a hub's answer that is not JSON still says something", () => {
-  assert.deepEqual(hubFailure(502, 'Bad Gateway', OLD), { message: 'twb: Bad Gateway', setup: false });
-  assert.deepEqual(hubFailure(500, '', OLD), { message: 'twb: HTTP 500', setup: false });
+  assert.deepEqual(hubFailure(502, 'Bad Gateway'), { message: 'twb: Bad Gateway', setup: false });
+  assert.deepEqual(hubFailure(500, ''), { message: 'twb: HTTP 500', setup: false });
 });
 
-const agyHost: ExtHostTargets = { ...host, id: 'linux-box', name: 'Linux', agent: 'agy' };
-const claudeHost: ExtHostTargets = { ...host, agent: 'claude' };
+// ---------------------------------------------------------------- the client of the hub's dialog
 
-/** The targets of a hub that says each machine's agent but not which agents it launches. */
-const twoAgentHub = (...hosts: ExtHostTargets[]): ExtTargets => ({ hosts });
-/** The targets of an up-to-date hub. */
-const fullHub = (...hosts: ExtHostTargets[]): ExtTargets => ({ hosts, agents: ['claude', 'agy', 'copilot'] });
-
-const CLAUDE = { id: 'claude', name: 'Claude Code' };
-const AGY = { id: 'agy', name: 'Antigravity' };
-const COPILOT = { id: 'copilot', name: 'GitHub Copilot CLI' };
-
-test('with no folder chosen the agent shown is that of the first connected machine', () => {
-  const off: ExtHostTargets = { ...claudeHost, id: 'dev-box', status: 'error' };
-  assert.equal(unplacedAgent(fullHub(off, agyHost, claudeHost)), 'agy');
-  assert.equal(unplacedAgent(twoAgentHub(claudeHost, agyHost)), 'claude');
+test('the dialog is dark when the site shows itself dark, and light otherwise, whatever the system says', () => {
+  assert.equal(siteTheme('dark', false), 'dark');
+  assert.equal(siteTheme('light', true), 'light');
+  assert.equal(siteTheme(null, true), 'light', 'a site that says nothing shows itself light');
 });
 
-test('with no folder chosen Claude Code is shown when no machine is connected, the hub says no agent or does not launch it', () => {
-  assert.equal(unplacedAgent(fullHub({ ...agyHost, status: 'error' })), 'claude');
-  assert.equal(unplacedAgent(twoAgentHub(host)), 'claude');
-  assert.equal(unplacedAgent({ hosts: [agyHost], agents: ['claude'] }), 'claude');
+test("a site that follows the system's theme gives the dialog the system's", () => {
+  assert.equal(siteTheme('auto', true), 'dark');
+  assert.equal(siteTheme('auto', false), 'light');
 });
 
-test('an up-to-date hub offers the three agents, by name, with no note', () => {
-  assert.deepEqual(agentChoices(fullHub(claudeHost, agyHost)), { options: [CLAUDE, AGY, COPILOT] });
+/** What the current release stores, with a board of an older one beside it. */
+const STORED = {
+  places: {
+    'trello:b1': { host: 'linux-box', folder: 'folder:/home/dev/shop', name: 'shop', base: 'develop' },
+    'trello:old': { host: 'mac', destination: 'folder:/Users/dev/blog', space: 'blog' },
+  },
+  agents: { 'linux-box\tfolder:/home/dev/shop': 'agy' },
+  skipPermissions: true,
+  worktree: false,
+};
+
+test("the dialog is handed what the extension had stored for the card's board, and reads it", () => {
+  assert.deepEqual(launchMemory(rememberedFor(STORED, 'trello:b1')), {
+    place: { host: 'linux-box', folder: 'folder:/home/dev/shop', name: 'shop', base: 'develop' },
+    agents: { 'linux-box\tfolder:/home/dev/shop': 'agy' },
+    worktree: false,
+    skipPermissions: true,
+  });
+  assert.deepEqual(launchMemory(rememberedFor(STORED, 'trello:old')).place, { host: 'mac', folder: 'folder:/Users/dev/blog' });
+  assert.equal(launchMemory(rememberedFor(STORED, 'github:acme/shop')).place, undefined);
 });
 
-test('a hub that says each machine\'s agent but not which it launches offers Claude Code and Antigravity, and the note to update it', () => {
-  assert.deepEqual(agentChoices(twoAgentHub(claudeHost, agyHost)), { options: [CLAUDE, AGY], note: 'Actualiza el hub para lanzar GitHub Copilot CLI' });
+test('a memory from before the agents, or none at all, is handed as nothing remembered', () => {
+  const before = { places: { 'trello:b1': { host: 'mac', folder: 'folder:/srv/shop' } }, skipPermissions: false };
+  assert.deepEqual(rememberedFor(before, 'trello:b1'), { place: { host: 'mac', folder: 'folder:/srv/shop' }, agents: {}, worktree: false, skipPermissions: false });
+  assert.deepEqual(rememberedFor({}, 'trello:b1'), { agents: {}, worktree: false, skipPermissions: false });
+  assert.deepEqual(rememberedFor({ places: null, agents: 'x', worktree: 'yes' } as never, 'trello:b1'), { agents: {}, worktree: false, skipPermissions: false });
 });
 
-test('a hub that says no machine\'s agent is older: only Claude Code, and the note to update it', () => {
-  const older = { options: [CLAUDE], note: 'Actualiza el hub para lanzar Antigravity y GitHub Copilot CLI' };
-  assert.deepEqual(agentChoices(twoAgentHub(host)), older);
-  assert.deepEqual(agentChoices(twoAgentHub()), older);
+test('an agent this extension does not know yet is kept and handed back to the dialog', () => {
+  const stored = storedAfter({}, 'trello:b1', JSON.parse(JSON.stringify({ agents: { 'mac\tfolder:/srv/shop': 'another' }, worktree: true, skipPermissions: false })));
+  assert.deepEqual(rememberedFor(stored, 'trello:b1'), { agents: { 'mac\tfolder:/srv/shop': 'another' }, worktree: true, skipPermissions: false });
 });
 
-test('an agent the hub launches and the extension does not know is not offered, with no note', () => {
-  // Read from JSON, as the service worker gets it: an id outside AgentId.
-  const newer: ExtTargets = JSON.parse(JSON.stringify({ hosts: [claudeHost], agents: ['claude', 'agy', 'copilot', 'another'] }));
-  assert.deepEqual(agentChoices(newer), { options: [CLAUDE, AGY, COPILOT] });
+test("after a task, the board's place is the new one, the other boards and agents stay as they were, and the boxes are the last", () => {
+  const remember = {
+    place: { host: 'mac', folder: 'folder:/Users/dev/shop', name: 'shop' },
+    agents: { 'mac\tfolder:/Users/dev/shop': 'claude' as const },
+    worktree: true,
+    skipPermissions: false,
+  };
+  const stored = storedAfter(STORED, 'trello:b1', remember);
+  assert.deepEqual(stored, {
+    places: { 'trello:b1': remember.place, 'trello:old': STORED.places['trello:old'] },
+    agents: { 'linux-box\tfolder:/home/dev/shop': 'agy', 'mac\tfolder:/Users/dev/shop': 'claude' },
+    worktree: true,
+    skipPermissions: false,
+  });
+  assert.equal(STORED.places['trello:b1'].host, 'linux-box', 'what was stored is not written over in place');
 });
 
-test('an agent the hub does not list is left out and named in the note, whatever the machines say', () => {
-  assert.deepEqual(agentChoices({ hosts: [host], agents: ['claude', 'copilot'] }), { options: [CLAUDE, COPILOT], note: 'Actualiza el hub para lanzar Antigravity' });
+test('a task handed back with no place leaves the stored places as they were', () => {
+  const stored = storedAfter(STORED, 'trello:b1', { agents: {}, worktree: false, skipPermissions: true });
+  assert.deepEqual(stored.places, STORED.places);
 });
 
-test('the agent proposed for a folder is the one remembered for it, else the machine\'s', () => {
-  const hub = twoAgentHub(claudeHost, agyHost);
-  const agents = { 'linux-box\tfolder:~/shop': 'agy' as const, 'mac\tfolder:~/dotfiles': 'claude' as const };
-  assert.equal(proposedAgent(hub, agyHost, agents, 'folder:~/shop'), 'agy');
-  assert.equal(proposedAgent(hub, claudeHost, { 'mac\tfolder:~/dotfiles': 'agy' }, 'folder:~/dotfiles'), 'agy');
-  // No task added for this folder: the machine's command decides.
-  assert.equal(proposedAgent(hub, agyHost, agents, 'folder:~/api'), 'agy');
-  assert.equal(proposedAgent(hub, claudeHost, agents, 'folder:~/api'), 'claude');
-  // The same folder on another machine is another memory.
-  assert.equal(proposedAgent(hub, { ...agyHost, id: 'other' }, { 'linux-box\tfolder:~/shop': 'claude' }, 'folder:~/shop'), 'agy');
+test("the dialog's context carries the targets, the card's title, prompt and worktree, and what was remembered", () => {
+  const targets: ExtTargets = { hosts: [host], agents: ['claude'] };
+  const item = trelloItem(card, 'Haz la tarjeta {url}');
+  assert.deepEqual(dialogContext(item, targets, STORED), {
+    targets,
+    item: { subtitle: 'Arreglar el login', prompt: 'Haz la tarjeta https://trello.com/c/aB3xYz9q', worktree: 'feature/142-arreglar-el-login' },
+    remembered: rememberedFor(STORED, 'trello:b1'),
+  });
 });
 
-test('an older hub proposes Claude Code even for a folder remembered with Antigravity', () => {
-  assert.equal(proposedAgent(twoAgentHub(host), host, { 'mac\tfolder:~/dotfiles': 'agy' }, 'folder:~/dotfiles'), 'claude');
+test('with no address or no permission, the card says it and offers the options', () => {
+  assert.deepEqual(dialogCard({ kind: 'setup', message: 'Falta la dirección o el token de twb en las opciones.' }), {
+    text: 'Falta la dirección o el token de twb en las opciones.',
+    options: true,
+  });
 });
 
-test('a remembered agent the hub does not launch falls back to Claude Code', () => {
-  const agents = { 'linux-box\tfolder:~/shop': 'copilot' as const };
-  assert.equal(proposedAgent(fullHub(claudeHost, agyHost), agyHost, agents, 'folder:~/shop'), 'copilot');
-  assert.equal(proposedAgent(twoAgentHub(claudeHost, agyHost), agyHost, agents, 'folder:~/shop'), 'claude');
-  assert.equal(proposedAgent({ hosts: [agyHost], agents: ['claude', 'agy'] }, agyHost, agents, 'folder:~/shop'), 'claude');
+test('a hub that does not answer, or whose dialog never says it is ready, is said to be out of reach', () => {
+  const unreachable = { text: 'No se ha podido conectar con twb' };
+  assert.deepEqual(dialogCard({ kind: 'page', status: null }), unreachable);
+  assert.deepEqual(dialogCard({ kind: 'silent' }), unreachable);
+  assert.deepEqual(dialogCard({ kind: 'page', status: 502 }), unreachable, 'a proxy in front of a hub that is down');
 });
 
-test('an agent picked by hand stays while the machine or the folder changes; the proposal applies only until one is picked', () => {
-  const hub = twoAgentHub(claudeHost, agyHost);
-  const agents = { 'linux-box\tfolder:~/shop': 'agy' as const };
-  // Nothing picked: the dialog follows the proposal of each machine and folder.
-  assert.equal(agentToShow(null, proposedAgent(hub, agyHost, agents, 'folder:~/shop')), 'agy');
-  assert.equal(agentToShow(null, proposedAgent(hub, claudeHost, agents, 'folder:~/api')), 'claude');
-  // Antigravity picked by hand on a folder proposing Claude Code: another folder or machine keeps it.
-  assert.equal(agentToShow('agy', proposedAgent(hub, claudeHost, agents, 'folder:~/api')), 'agy');
-  assert.equal(agentToShow('agy', proposedAgent(hub, claudeHost, agents, 'folder:~/other')), 'agy');
-  // Claude Code picked by hand stays even where the proposal is Antigravity.
-  assert.equal(agentToShow('claude', proposedAgent(hub, agyHost, agents, 'folder:~/shop')), 'claude');
+test('a hub with no dialog page is an older one, to be updated; a hub with it opens the dialog', () => {
+  assert.deepEqual(dialogCard({ kind: 'page', status: 404 }), { text: 'Actualiza twb para usar esta versión de la extensión' });
+  assert.equal(dialogCard({ kind: 'page', status: 200 }), null);
 });
 
-test('a task added remembers its agent for its machine and folder, and keeps the others', () => {
-  const first = rememberAgent({}, 'linux-box', 'folder:~/shop', 'agy');
-  assert.deepEqual(first, { 'linux-box\tfolder:~/shop': 'agy' });
-  assert.deepEqual(rememberAgent(first, 'mac', 'sub:~/Proyectos\ntwb', 'claude'), { 'linux-box\tfolder:~/shop': 'agy', 'mac\tsub:~/Proyectos\ntwb': 'claude' });
-  assert.deepEqual(rememberAgent(first, 'linux-box', 'folder:~/shop', 'claude'), { 'linux-box\tfolder:~/shop': 'claude' });
-  // The saved memory is not edited in place.
-  assert.deepEqual(first, { 'linux-box\tfolder:~/shop': 'agy' });
+test('a hub that does not admit the browser says to check the address, and offers the options', () => {
+  const refused = { text: 'twb no ha admitido este navegador. Comprueba en las opciones que la dirección es la misma con la que abres el panel.', options: true };
+  assert.deepEqual(dialogCard({ kind: 'page', status: 401 }), refused);
+  assert.deepEqual(dialogCard({ kind: 'page', status: 403 }), refused);
 });
 
-test('the agents memory as saved: a memory of before has none, an agent the extension does not know is dropped', () => {
-  assert.deepEqual(agentMemory(undefined), {});
-  assert.deepEqual(agentMemory('agy'), {});
-  assert.deepEqual(agentMemory({ 'a\tb': 'agy', 'c\td': 'gemini', 'e\tf': 3, 'g\th': 'claude' }), { 'a\tb': 'agy', 'g\th': 'claude' });
+test('what the hub refuses is answered to the dialog, with «Abrir opciones» when the options fix it', () => {
+  assert.deepEqual(dialogAnswer(3, { ok: false, error: 'El issue ya tiene una tarea en cola' }), {
+    twb: 'launch-dialog', type: 'answer', id: 3, ok: false, error: 'El issue ya tiene una tarea en cola',
+  });
+  assert.deepEqual(dialogAnswer(4, { ok: false, error: 'twb no acepta el token', setup: true }), {
+    twb: 'launch-dialog', type: 'answer', id: 4, ok: false, error: 'twb no acepta el token', action: { id: 'openOptions', label: 'Abrir opciones' },
+  });
+  assert.deepEqual(dialogAnswer(5, { ok: true, data: { place: 1 } }), { twb: 'launch-dialog', type: 'answer', id: 5, ok: true, data: { place: 1 } });
 });
 
-test('the agent of a temporary task is remembered per machine, under the temporary key, apart from its folders', () => {
-  const agents = rememberAgent({}, 'linux-box', TEMP_KEY, 'agy');
-  const hosts = [claudeHost, { ...agyHost, agent: 'claude' as const }];
-  const hub = twoAgentHub(...hosts);
-  assert.equal(proposedAgent(hub, hosts[1], agents, TEMP_KEY), 'agy');
-  assert.equal(proposedAgent(hub, hosts[1], agents, 'folder:~/shop'), 'claude');
-  assert.equal(proposedAgent(hub, claudeHost, agents, TEMP_KEY), 'claude');
+test('a newer version of the extension is named in the dialog, with «Recargar»', () => {
+  assert.deepEqual(updateNotice('1.60.0'), {
+    text: 'Versión 1.60.0 de la extensión lista: recárgala en chrome://extensions.',
+    action: { id: 'reload', label: 'Recargar' },
+  });
+  assert.equal(updateNotice(null), undefined);
 });

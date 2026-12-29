@@ -5,6 +5,7 @@ import type { Automation, AutomationInfo } from '../../../shared/types';
 import { runWorktreeName } from '../../../shared/worktree';
 import { RUN_LABEL, runAutomation } from '../actions';
 import { api } from '../api';
+import { panelLaunchSource } from '../panelLaunchSource';
 import { openWindow } from '../router';
 import { DayPicker } from './DayPicker';
 import { Select } from './Select';
@@ -136,7 +137,7 @@ type Mode = Schedule['kind'];
 
 function AutomationForm(props: { initial: Partial<Automation>; onSave: (a: Partial<Automation>) => Promise<void>; onCancel: () => void; onDelete?: () => void }) {
   const init = props.initial;
-  const f = useLaunchFields(launchInit(init));
+  const f = useLaunchFields(launchInit(init), panelLaunchSource);
   const s = init.schedule;
   const [mode, setMode] = useState<Mode>(s?.kind ?? 'days');
   const [days, setDays] = useState<number[]>(s?.kind === 'days' ? s.days : [1, 2, 3, 4, 5]);

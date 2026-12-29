@@ -8,6 +8,7 @@ import type { BoardTask, TaskAddResult, TaskEdit, TaskOrigin, TaskRequest } from
 import { itemWorktreeName, worktreeNameProblem } from '../../../shared/worktree';
 import { api } from '../api';
 import { rememberLaunch } from '../launchAgent';
+import { panelLaunchSource } from '../panelLaunchSource';
 import { prefs, setPref } from '../prefs';
 import { hubSettings, toast } from '../state';
 import { LaunchOptionFields, LaunchTargetFields, useLaunchFields } from './LaunchFields';
@@ -154,7 +155,7 @@ export function TaskForm({
     skipPermissions: task?.skipPermissions ?? prefs.value.skipPermissions,
     // An edited task shows its own agent (one saved before agents were chosen launches Claude Code); a new one follows the folder.
     agent: task?.agent,
-  });
+  }, panelLaunchSource);
   const own = origin.kind === 'own';
   const itemName = () => itemWorktreeName({ number: originNumber(origin) ?? undefined, title: origin.title, labels });
   /**

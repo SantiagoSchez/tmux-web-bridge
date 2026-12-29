@@ -20,6 +20,14 @@ module.exports = {
       to: { path: `^(${LAYERS.join('|')})/` },
     },
     {
+      name: 'launch-dialog-reaches-the-panel-session-or-storage',
+      comment:
+        "The dialog's page (web/launch-dialog.html) has no session, stores nothing and makes no request: nothing it imports, through any chain, may reach the panel's modules that do.",
+      severity: 'error',
+      from: { path: '^web/src/launch-dialog/' },
+      to: { path: '^web/src/(api|ws|auth|router|notices|prefsStore)\\.ts$', reachable: true },
+    },
+    {
       name: 'voice-library-outside-the-voice-process',
       comment: 'Only server/src/speech-worker.ts loads sherpa-onnx: in the hub, its memory makes every command the hub starts slow.',
       severity: 'error',

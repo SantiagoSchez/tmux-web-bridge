@@ -6,6 +6,7 @@ import type { TaskAddResult, TaskRequest } from '../../../shared/types';
 import { worktreeNameProblem } from '../../../shared/worktree';
 import { api } from '../api';
 import { rememberLaunch } from '../launchAgent';
+import { panelLaunchSource } from '../panelLaunchSource';
 import { finePointer, prefs, setPref } from '../prefs';
 import { taskLayer, toast } from '../state';
 import { newTaskDraft, newTaskSending } from '../taskDrafts';
@@ -36,7 +37,7 @@ export function NewTask({ close }: { close: () => void }) {
     worktree: draft?.worktree ?? prefs.value.taskWorktree,
     skipPermissions: draft?.skip ?? prefs.value.skipPermissions,
     agent: draft?.agent,
-  });
+  }, panelLaunchSource);
   const [handName, setHandName] = useState(draft?.name);
   const wtName = handName ?? textWorktreeName(f.prompt);
   // The base branch is the folder's, shared with «Nuevo worktree».

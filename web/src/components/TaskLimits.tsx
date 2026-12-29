@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { isTaskLimit, TASK_LIMIT_MIN } from '../../../shared/board';
 import type { TaskSettings } from '../../../shared/types';
+import { panelLaunchSource } from '../panelLaunchSource';
 import { hosts, toast, wsStatus } from '../state';
 import { loadOf } from '../taskBoard';
 import { hub } from '../ws';
@@ -53,7 +54,7 @@ function LimitField({ name, host, value, onSave }: { name: string; host: string;
       <span class="tb-limit-name">
         <span>{name}</span>
         <span class="small">
-          <MachineLoad host={host} />
+          <MachineLoad source={panelLaunchSource} host={host} />
         </span>
       </span>
       <input

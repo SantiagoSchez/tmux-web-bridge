@@ -16,11 +16,8 @@ import {
   type LaunchStart,
   type SavedPlace,
 } from '../../../shared/launch-choices';
-import type { Automation, ScheduledMessage, ExtHostTargets, ExtTargets, TaskTarget } from '../../../shared/types';
-import { api } from '../api';
-import { agentProposal, proposingMachine } from '../launchAgent';
-import { hosts, toast } from '../state';
-import { loadOf } from '../taskBoard';
+import type { Automation, ScheduledMessage, ExtHostTargets, TaskTarget } from '../../../shared/types';
+import type { LaunchSource } from '../launchSource';
 import { AgentPicker } from './AgentPicker';
 import { BaseBranchSelect } from './BaseBranch';
 import { MachineLoad } from './MachineLoad';
@@ -30,7 +27,8 @@ import { Select, type SelectOption } from './Select';
 // message, a task of the «Agentes» board): its name, folder, machine and prompt, and its
 // options (the agent, new worktree, its base branch, skipping permissions). Each form puts its own
 // «when» between the two groups. The folder is chosen first, in one list over every machine, then
-// one of the machines that have it (shared/launch-choices.ts).
+// one of the machines that have it (shared/launch-choices.ts). What the fields read and report
+// comes through a LaunchSource, so they can be shown with no session of the panel's.
 
 /** Where the task opens: an added folder, or `sub`, one inside a folder with subfolders. */
 export type LaunchTarget = { folder: string; sub?: string };
@@ -74,16 +72,18 @@ export interface LaunchValue {
 }
 
 /**
- * The state of the launch fields, the machines and folders read from /api/targets, and the value to save once they are
+ * The state of the launch fields, the machines and folders its `source` answers, and the value to save once they are
  * complete: `value` is for a folder (null while the temporary folder is chosen, which only a form with `temp` offers, and
  * reads `finalTarget` and `worktreeOn` instead). The place is a row of the folder list and a machine, and the target is
  * that row's on that machine. The machine proposed is worked out when a row is chosen or first shown, never as the loads change.
  */
-export function useLaunchFields(init: LaunchInit) {
+export function useLaunchFields(init: LaunchInit, source: LaunchSource) {
   const [name, setName] = useState(init.name ?? '');
-  const [saved] = useState(init.saved);
+  /** What the form starts from: `init`, with what the source says when its machines arrive. */
+  const [start, setStart] = useState(init);
+  const saved = start.saved;
   // What is edited starts on its place before the machines are read.
-  const [choice, setChoice] = useState(() => (saved ? startingChoice(savedFolders(hosts.value, saved), { saved }, loadOf) : NO_CHOICE));
+  const [choice, setChoice] = useState(() => (saved ? startingChoice(savedFolders(source.hosts(), saved), { saved }, source.loadOf) : NO_CHOICE));
   const [prompt, setPrompt] = useState(init.prompt ?? '');
   const [worktree, setWorktree] = useState(init.worktree ?? false);
   /** What the base branch list shows: '' is the project's base; undefined, the list is not read. */
@@ -95,21 +95,27 @@ export function useLaunchFields(init: LaunchInit) {
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    api<ExtTargets>('/api/targets').then(
-      ({ hosts: list }) => {
+    source.targets().then(
+      ({ hosts: list, start: late }) => {
+        const from = { ...init, ...late };
+        if (late) {
+          setStart(from);
+          setWorktree(from.worktree ?? false);
+          setSkip(from.skipPermissions ?? false);
+        }
         setTargets(list);
-        setChoice(startingChoice(launchFolders(list, !!init.temp, saved), init, loadOf));
+        setChoice(startingChoice(launchFolders(list, !!from.temp, from.saved), from, source.loadOf));
       },
       (err: Error) => {
         setFailed(true);
-        toast(err.message, 'error');
+        source.failed(err.message);
       },
     );
   }, []);
 
   // Until the targets arrive, and when their request fails, the list holds only the place of what is being edited.
-  const known = targets ? undefined : hosts.value;
-  const rows = useMemo(() => (targets ? launchFolders(targets, !!init.temp, saved) : saved ? savedFolders(known!, saved) : []), [targets, known]);
+  const known = targets ? undefined : source.hosts();
+  const rows = useMemo(() => (targets ? launchFolders(targets, !!start.temp, saved) : saved ? savedFolders(known!, saved) : []), [targets, known]);
   const row = rows.find((r) => r.key === choice.row);
   const place = placeOn(row, choice.host);
   const hostId = place?.host ?? '';
@@ -120,18 +126,18 @@ export function useLaunchFields(init: LaunchInit) {
   const folderTarget = finalTarget && !isTempTarget(finalTarget) ? finalTarget : undefined;
   // Until the owner touches the selector, it shows the agent last launched in the folder, else on the machine, else the machine's.
   // With no folder chosen there is no place: it is the agent of the machine «Nuevo espacio» would take.
-  const proposer = hostId || (proposingMachine(hosts.value.filter((h) => h.status === 'ok').map((h) => h.id)) ?? '');
-  const agent = picked ?? agentProposal(proposer, finalTarget && launchPlace(finalTarget));
+  const proposer = hostId || (source.proposingMachine() ?? '');
+  const agent = picked ?? source.agentProposal(proposer, finalTarget && launchPlace(finalTarget));
   const onSavedFolder = isSavedFolder(row, saved);
-  const finalBase = launchBase(base, init.base, row, saved);
+  const finalBase = launchBase(base, start.base, row, saved);
   const value: LaunchValue | null =
-    (init.named === false || name.trim()) && hostId && folderTarget && prompt.trim()
+    (start.named === false || name.trim()) && hostId && folderTarget && prompt.trim()
       ? { name: name.trim(), host: hostId, target: folderTarget, prompt: prompt.trim(), worktree, base: worktree ? finalBase : undefined, skipPermissions: skip, agent }
       : null;
-  const setFolder = (key: string) => setChoice((now) => chooseFolder(rows, now, key, loadOf));
+  const setFolder = (key: string) => setChoice((now) => chooseFolder(rows, now, key, source.loadOf));
   const setMachine = (host: string) => setChoice((now) => ({ ...now, host, byHand: true }));
 
-  return { init, name, setName, hostId, prompt, setPrompt, worktree, worktreeOn, setWorktree, base, setBase, finalBase, onSavedFolder, skip, setSkip, agent, picked, setAgent: setPicked, targets, rows, row, place, setFolder, setMachine, finalTarget, isTemp, value, failed };
+  return { source, init: start, name, setName, hostId, prompt, setPrompt, worktree, worktreeOn, setWorktree, base, setBase, finalBase, onSavedFolder, skip, setSkip, agent, picked, setAgent: setPicked, targets, rows, row, place, setFolder, setMachine, finalTarget, isTemp, value, failed };
 }
 
 export type LaunchFields = ReturnType<typeof useLaunchFields>;
@@ -155,14 +161,14 @@ export function LaunchTargetFields({ f, namePlaceholder }: { f: LaunchFields; na
   );
 }
 
-/** The folder, with a note on the folders the list lacks, then the machine, with its path and load. */
-export function LaunchPlaceFields({ f }: { f: LaunchFields }) {
+/** The folder, with a note on the folders the list lacks, then the machine, with its path and load. `foldersWhere` names where folders are added, to who is not in the panel. */
+export function LaunchPlaceFields({ f, foldersWhere }: { f: LaunchFields; foldersWhere?: string }) {
   const folders: SelectOption[] = [
     { value: '', label: f.targets ? 'Elige una carpeta…' : f.failed ? 'No se han podido leer las carpetas' : 'Cargando…', disabled: true },
     ...f.rows.map((r) => ({ value: r.key, label: r.label, detail: r.detail, group: r.group })),
   ];
   const machines: SelectOption[] = f.row
-    ? f.row.places.map((p) => ({ value: p.host, ...machineOption(p.hostName, p.connected, loadOf(p.host)) }))
+    ? f.row.places.map((p) => ({ value: p.host, ...machineOption(p.hostName, p.connected, f.source.loadOf(p.host)) }))
     : [{ value: '', label: 'Elige primero la carpeta', disabled: true }];
   return (
     <>
@@ -171,7 +177,7 @@ export function LaunchPlaceFields({ f }: { f: LaunchFields }) {
         <Select class="text-input" name="Carpeta" value={f.row?.key ?? ''} options={folders} onChange={f.setFolder} />
       </label>
       {f.targets &&
-        folderNotes(f.targets).map((note) => (
+        folderNotes(f.targets, foldersWhere).map((note) => (
           <p key={note} class="settings-state small">
             {note}
           </p>
@@ -182,9 +188,9 @@ export function LaunchPlaceFields({ f }: { f: LaunchFields }) {
           <Select class="text-input" name="Máquina" value={f.hostId} options={machines} disabled={!f.row} onChange={f.setMachine} />
         </label>
         {f.place?.path && <p class="launch-path dim small">{f.place.path}</p>}
-        {/* The closed drop-down cannot colour its count nor say what it means: the chosen machine's is said again here. */}
+        {/* The closed drop-down colours its count but cannot say what it means: the chosen machine's is said again here. */}
         <p class="machine-load-line small" aria-live="polite">
-          {f.place && <MachineLoad host={f.place.host} />}
+          {f.place && <MachineLoad source={f.source} host={f.place.host} />}
         </p>
       </div>
     </>
@@ -216,17 +222,17 @@ export function LaunchWorktreeFields({
         </label>
       )}
       {f.worktreeOn && name}
-      {f.worktreeOn && <BaseBranchSelect hostId={f.hostId} target={f.finalTarget} remembered={remembered} value={f.base} onChange={f.setBase} projectOption={projectOption} saved={f.onSavedFolder} />}
+      {f.worktreeOn && <BaseBranchSelect source={f.source} hostId={f.hostId} target={f.finalTarget} remembered={remembered} value={f.base} onChange={f.setBase} projectOption={projectOption} saved={f.onSavedFolder} />}
     </>
   );
 }
 
-/** «Saltarse los permisos». */
-export function LaunchSkipPermissions({ f }: { f: LaunchFields }) {
+/** «Saltarse los permisos», or as `label` words it. */
+export function LaunchSkipPermissions({ f, label = 'Saltarse los permisos' }: { f: LaunchFields; label?: string }) {
   return (
     <label class="kb-check">
       <input type="checkbox" checked={f.skip} onChange={(e) => f.setSkip(e.currentTarget.checked)} />
-      Saltarse los permisos
+      {label}
     </label>
   );
 }

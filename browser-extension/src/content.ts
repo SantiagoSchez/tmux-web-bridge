@@ -1,35 +1,24 @@
-import { addedNotices, agentChoices, agentToShow, chooseFolder, dialogStart, folderChoices, folderNotes, hostLoadNote, isTempTarget, issueFromHref, issueFromPath, isIssueList, launchFolders, machineChoices, pickBase, placeAgent, placeOn, targetLoads, taskRequest, unplacedAgent, worktreeNameProblem } from './logic';
-import type { AgentId } from '../../shared/agents';
-import { optionText } from '../../shared/dropdown';
-import type { BranchList, ExtHostTargets, LaunchContext, Reply, Request, Source, TaskAddResult } from './types';
-import { DIALOG_CSS, GITHUB_PAGE_CSS, TRELLO_PAGE_CSS } from './styles';
+import { issueFromHref, issueFromPath, isIssueList, mayAddButton, siteTheme } from './logic';
+import type { FromShell, Reply, Request, ShellHello, Source, ToShell } from './types';
+import { GITHUB_PAGE_CSS, OVERLAY_CSS, TRELLO_PAGE_CSS } from './styles';
 
 // On trello.com, a button on every card of the board (shown on hover); on github.com, one
 // beside an issue's title and one on each row of a repository's issue list (shown on hover).
 // Each opens the task dialog, which adds the card or the issue to twb's «Agentes» board, to
-// the queue or run now. Everything else (twb, and through it Trello and GitHub) happens in
-// the service worker. One dialog for both sites, one adapter per site.
+// the queue or run now. The dialog is the hub's own, shown by the extension's page (shell.ts);
+// everything that takes the token happens in the service worker. One adapter per site.
 
 const ICON = `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M2.5 3.5h11a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1Zm0 1.5v6.5h11V5h-11Zm1.7 1.2 2.3 1.8-2.3 1.8-.9-1.1L4.5 8l-1.2-.9.9-.9ZM7.5 9.5h3.5V11H7.5V9.5Z"/></svg>`;
-
-class AskError extends Error {
-  constructor(
-    message: string,
-    readonly setup = false,
-  ) {
-    super(message);
-  }
-}
 
 async function ask<T>(msg: Request): Promise<T> {
   let reply: Reply<T> | undefined;
   try {
     reply = await chrome.runtime.sendMessage(msg);
   } catch {
-    throw new AskError('La extensión se ha actualizado: recarga la página.');
+    throw new Error('La extensión se ha actualizado: recarga la página.');
   }
-  if (!reply) throw new AskError('La extensión no ha contestado: recarga la página.');
-  if (!reply.ok) throw new AskError(reply.error, reply.setup);
+  if (!reply) throw new Error('La extensión no ha contestado: recarga la página.');
+  if (!reply.ok) throw new Error(reply.error);
   return reply.data;
 }
 
@@ -46,312 +35,193 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLEl
 
 let root: ShadowRoot | null = null;
 
+/** Closed: no script of the site reaches the dialog's frame, nor reads what is said of a task. */
 function shadow(): ShadowRoot {
   if (root?.host.isConnected) return root;
   const host = el('div', { id: 'twb-launcher-root' });
   document.body.append(host);
-  root = host.attachShadow({ mode: 'open' });
-  root.append(el('style', { textContent: DIALOG_CSS }), el('div', { class: 'toasts', role: 'status' }));
+  root = host.attachShadow({ mode: 'closed' });
+  root.append(el('style', { textContent: OVERLAY_CSS }), el('div', { class: 'toasts', role: 'status', popover: 'manual' }));
   return root;
 }
 
 function toast(text: string, kind: 'ok' | 'warn' | 'error' = 'ok'): void {
-  const box = shadow().querySelector('.toasts')!;
+  const box = shadow().querySelector<HTMLElement>('.toasts')!;
   const t = el('div', { class: `toast ${kind}` }, text);
   box.append(t);
+  // Shown again, to be over an open dialog.
+  if (box.matches(':popover-open')) box.hidePopover();
+  box.showPopover();
   setTimeout(() => t.remove(), kind === 'ok' ? 6000 : 12000);
   t.addEventListener('click', () => t.remove());
 }
 
 // ---------------------------------------------------------------- dialog
 
-let open: { close: () => void } | null = null;
+// The dialog is the hub's page, in a frame of the extension's page (shell.ts) inside a modal
+// <dialog>: the top layer keeps the site from taking the focus back, and the keys pressed in the
+// frame never reach the site. What the two scripts say to each other goes over a MessageChannel.
+
+interface Dialog {
+  box: HTMLDialogElement;
+  frame: HTMLIFrameElement;
+  /** Where the focus was before. */
+  previous: HTMLElement | null;
+  key?: string;
+  port?: MessagePort;
+  /** A task is on its way. */
+  busy: boolean;
+  /** A list or a sheet of the dialog is open. */
+  listOpen: boolean;
+  /** An Escape that reached this page is down: its release closes the dialog. */
+  leaving: boolean;
+}
+
+/** The dialog shown. One hidden while its task is on its way is no longer it, and lives until its `done`. */
+let current: Dialog | null = null;
+
+const systemDark = matchMedia('(prefers-color-scheme: dark)');
+const theme = () => siteTheme(document.documentElement.getAttribute('data-color-mode'), systemDark.matches);
+
+function tell(d: Dialog, msg: ToShell): void {
+  d.port?.postMessage(msg);
+}
+
+function focusDialog(d: Dialog): void {
+  d.frame.focus();
+  tell(d, { type: 'focus' });
+}
+
+/** No longer the dialog shown: hidden or gone, the focus goes back where it was. */
+function leave(d: Dialog): void {
+  if (current !== d) return;
+  current = null;
+  const was = d.previous;
+  // A task button shows on hover only: the one the focus goes back to stays until it loses it.
+  if (was?.matches('[class*="twb-launch"]')) {
+    was.classList.add('twb-return');
+    was.addEventListener('blur', () => was.classList.remove('twb-return'), { once: true });
+  }
+  d.box.close();
+  was?.focus?.();
+}
+
+function remove(d: Dialog): void {
+  leave(d);
+  d.port?.close();
+  d.box.remove();
+  if (d.key) void ask({ type: 'discard', key: d.key }).catch(() => {});
+}
+
+/** Escape, or a close request of the browser (the back button of a phone), that reached this page and not the frame. */
+function back(d: Dialog): void {
+  if (d.listOpen) tell(d, { type: 'closeList' });
+  else if (!d.busy) remove(d);
+  else focusDialog(d);
+}
+
+/** What the dialog's page says. */
+function hear(d: Dialog, msg: FromShell): void {
+  switch (msg.type) {
+    case 'list':
+      d.listOpen = msg.open;
+      return;
+    case 'busy':
+      d.busy = msg.busy;
+      return;
+    case 'close':
+      // With a task on its way, its `done` still has something to say.
+      return msg.pending ? leave(d) : remove(d);
+    case 'done':
+      remove(d);
+      for (const n of msg.notices) toast(n.text, n.kind);
+  }
+}
+
+function connect(d: Dialog, name: string): void {
+  const channel = new MessageChannel();
+  d.port = channel.port1;
+  channel.port1.onmessage = ({ data }: MessageEvent<FromShell>) => hear(d, data);
+  const hello: ShellHello = { twb: 'launch-shell', theme: theme(), name };
+  // To the extension's origin: the frame's dynamic address redirects to it.
+  d.frame.contentWindow!.postMessage(hello, `chrome-extension://${chrome.runtime.id}`, [channel.port2]);
+  d.frame.focus();
+}
+
+function openDialog(source: Source, name: string): void {
+  if (current) remove(current);
+  const frame = el('iframe', { title: 'Añadir una tarea a twb' });
+  const box = el('dialog', { class: 'dialog' }, frame);
+  const d: Dialog = { box, frame, previous: document.activeElement as HTMLElement | null, busy: false, listOpen: false, leaving: false };
+  shadow().append(box);
+  // Shown at once: from here on the keys are the dialog's.
+  box.showModal();
+  current = d;
+  fit();
+  box.addEventListener('cancel', (e) => {
+    e.preventDefault();
+    back(d);
+  });
+  // The browser closes it all the same after a second close request with no press in between.
+  box.addEventListener('close', () => {
+    if (current === d) remove(d);
+  });
+  void ask<string>({ type: 'open', source })
+    .then((key) => {
+      d.key = key;
+      if (current !== d) return remove(d);
+      frame.addEventListener('load', () => connect(d, name), { once: true });
+      frame.src = chrome.runtime.getURL(`shell.html?key=${key}`);
+    })
+    .catch((err: Error) => {
+      remove(d);
+      toast(err.message, 'error');
+    });
+}
+
+// Captured before the site's own shortcuts: while the dialog is open, keys are its own. Those
+// pressed in the frame never come here; these are what a script simulates, and what is pressed
+// if the focus left the frame, which takes it back. One press of Escape closes the open list, on
+// the press, or else the dialog, on the release: closed on the press, its repeats and its release
+// would reach the site. The repeats of a key held down do nothing.
 const KEY_EVENTS = ['keydown', 'keypress', 'keyup'] as const;
 
-function openDialog(source: Source, fallbackName: string): void {
-  open?.close();
-  const r = shadow();
-  const body = el('div', { class: 'body' }, el('p', { class: 'muted' }, source.kind === 'trello' ? 'Cargando máquinas y tarjeta…' : 'Cargando máquinas e issue…'));
-  const footer = el('footer');
-  const title = el('h2', { id: 'twb-title' }, 'Añadir una tarea a twb');
-  const sub = el('p', { class: 'card-name' }, fallbackName);
-  const dialog = el('div', { class: 'dialog', role: 'dialog' }, el('header', {}, title, sub), body, footer);
-  dialog.setAttribute('aria-modal', 'true');
-  dialog.setAttribute('aria-labelledby', 'twb-title');
-  const backdrop = el('div', { class: 'backdrop' }, dialog);
-  r.append(backdrop);
-
-  const previous = document.activeElement as HTMLElement | null;
-  const close = () => {
-    backdrop.remove();
-    for (const type of KEY_EVENTS) document.removeEventListener(type, onKey, true);
-    open = null;
-    previous?.focus?.();
-  };
-  open = { close };
-  let submit: (() => void) | null = null;
-  // Captured before the site's own shortcuts: while the dialog is open, keys are its own.
-  // Trello answers keypress and keyup on document too, and sees this shadow root's host as
-  // the target, not a text field, so all three are stopped; GitHub's listen to keydown on
-  // document, stopped as well. Stopping keeps the typing.
-  const onKey = (e: KeyboardEvent) => {
-    if (e.type === 'keydown') {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        close();
-        // Closed on keydown: this Escape's keyup is still to come, and is the dialog's too.
-        document.addEventListener('keyup', (up) => up.stopPropagation(), { capture: true, once: true });
-      } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && submit) {
-        e.preventDefault();
-        submit();
-      }
-    }
-    e.stopPropagation();
-  };
-  for (const type of KEY_EVENTS) document.addEventListener(type, onKey, true);
-  backdrop.addEventListener('mousedown', (e) => {
-    if (e.target === backdrop) close();
-  });
-
-  const cancel = el('button', { type: 'button', class: 'btn' }, 'Cancelar');
-  cancel.addEventListener('click', close);
-  footer.append(cancel);
-  cancel.focus();
-
-  const fail = (err: unknown) => {
-    const e = err instanceof AskError ? err : new AskError((err as Error).message);
-    body.replaceChildren(el('p', { class: 'error' }, e.message));
-    if (e.setup) {
-      const opts = el('button', { type: 'button', class: 'btn primary' }, 'Abrir opciones');
-      opts.addEventListener('click', () => {
-        void ask({ type: 'openOptions' });
-        close();
-      });
-      footer.append(opts);
-    }
-  };
-
-  // A newer version on disk: said above the form, with the way to load it.
-  ask<{ version: string | null }>({ type: 'update' }).then(({ version }) => {
-    if (!version || open?.close !== close) return;
-    const reload = el('button', { type: 'button', class: 'btn' }, 'Recargar');
-    reload.addEventListener('click', () => void ask({ type: 'openExtensions' }));
-    dialog.insertBefore(el('div', { class: 'update' }, el('span', {}, `Versión ${version} de la extensión lista: recárgala en chrome://extensions.`), reload), body);
-  }, () => {});
-
-  ask<LaunchContext>({ type: 'context', source }).then((ctx) => {
-    if (open?.close !== close) return;
-    sub.textContent = ctx.item.title;
-    submit = buildForm(ctx, body, footer, close, fail);
-  }, fail);
-}
-
-/** Fills the dialog with the form. Returns what runs it at once («Ejecutar ya»), for Ctrl+Enter. */
-function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, close: () => void, fail: (err: unknown) => void): () => void {
-  const hosts = ctx.targets.hosts;
-  const rows = launchFolders(hosts, ctx.targets.tempTasks === true);
-  const loadOf = targetLoads(hosts);
-  /** The folder and the machine chosen: the task's target is that folder's on that machine. */
-  let choice = dialogStart(rows, ctx.remembered, loadOf);
-  const destSel = el('select', { id: 'twb-dest' });
-  destSel.append(el('option', { value: '', disabled: true }, 'Elige una carpeta…'));
-  const folders = folderChoices(rows);
-  for (const group of new Set(folders.map((f) => f.group))) {
-    const parent = group ? el('optgroup', { label: group }) : destSel;
-    for (const f of folders.filter((x) => x.group === group)) parent.append(el('option', { value: f.value }, f.label));
-    if (group) destSel.append(parent);
+function onKey(e: KeyboardEvent): void {
+  const d = current;
+  if (!d) return;
+  // The site replaced its page, and the dialog with it.
+  if (!d.box.isConnected) return remove(d);
+  e.stopPropagation();
+  if (!e.isTrusted) return;
+  if (e.key !== 'Escape') {
+    if (e.type === 'keydown') focusDialog(d);
+  } else if (e.type === 'keydown') {
+    e.preventDefault();
+    if (e.repeat) return;
+    // Each press decides anew: the release of an earlier one may have gone to another window.
+    d.leaving = !d.listOpen;
+    if (d.listOpen) back(d);
+  } else if (e.type === 'keyup' && d.leaving) {
+    d.leaving = false;
+    back(d);
   }
-  destSel.value = choice.row;
-  /** The folders the list lacks, and why. */
-  const notes = folderNotes(hosts, 'Ajustes › Carpetas de twb').map((text) => el('p', { class: 'muted small' }, text));
-  const hostSel = el('select', { id: 'twb-host' });
-  /** Where the chosen machine keeps the folder. */
-  const path = el('p', { class: 'muted small path' });
-  /** The chosen machine's count, under the field: an option cannot be coloured. */
-  const loadNote = el('p', { class: 'muted small', ariaLive: 'polite' });
-  const showLoad = (host: ExtHostTargets | undefined) => {
-    const { text, full } = hostLoadNote(host);
-    loadNote.textContent = text;
-    loadNote.classList.toggle('full', full);
-  };
-  const choices = agentChoices(ctx.targets);
-  const agentSel = el('select', { id: 'twb-agent' });
-  for (const a of choices.options) agentSel.append(el('option', { value: a.id }, a.name));
-  /** The agent the owner picked by hand: once set, a change of machine or folder keeps it. */
-  let pickedAgent: AgentId | null = null;
-  const agentNote = el('p', { class: 'muted small' }, choices.note ?? '');
-  const prompt = el('textarea', { id: 'twb-prompt', rows: 3, value: ctx.item.prompt });
-  const skip = el('input', { type: 'checkbox', id: 'twb-skip', checked: ctx.skipPermissions });
-  const inWorktree = el('input', { type: 'checkbox', id: 'twb-wt', checked: ctx.worktree });
-  const wtRow = el('label', { class: 'check' }, inWorktree, el('span', {}, 'En un worktree nuevo'));
-  const wtName = el('input', { type: 'text', id: 'twb-wt-name', value: ctx.item.worktree, spellcheck: false, autocomplete: 'off' });
-  const wtNote = el('p', { class: 'error small' });
-  const wtField = el('label', { class: 'field' }, el('span', {}, 'Worktree (y rama)'), wtName, wtNote);
-  const baseSel = el('select', { id: 'twb-base' });
-  const baseNote = el('p', { class: 'muted small' });
-  const baseAgain = el('button', { type: 'button', class: 'btn' }, 'Volver a leer');
-  const baseField = el('div', {}, el('label', { class: 'field' }, el('span', {}, 'Rama base (de origin)'), baseSel, baseNote), baseAgain);
-  const queueBtn = el('button', { type: 'button', class: 'btn' }, 'A la cola');
-  const nowBtn = el('button', { type: 'button', class: 'btn primary', title: 'Ctrl+Enter' }, 'Ejecutar ya');
-
-  const row = () => rows.find((r) => r.key === choice.row);
-  const place = () => placeOn(row(), choice.host);
-  const target = () => place()?.target;
-  /** «Carpeta temporal» chosen: no worktree, so its fields go and the task adds none. */
-  const temp = () => isTempTarget(target());
-  /** Whether the task goes in a new worktree: the box, unless the temporary folder is chosen. */
-  const worktreeOn = () => inWorktree.checked && !temp();
-  /** The base branch choice follows the folder: read again from the hub when it changes. */
-  let branchesKey = '';
-  let baseReady = false;
-  const loadBranches = () => {
-    const dest = target();
-    const host = choice.host;
-    const key = worktreeOn() && dest && !isTempTarget(dest) ? `${host}\n${JSON.stringify(dest)}` : '';
-    if (key === branchesKey) return;
-    branchesKey = key;
-    baseReady = false;
-    baseNote.textContent = '';
-    baseAgain.hidden = true;
-    baseSel.disabled = true;
-    baseSel.replaceChildren(el('option', {}, key ? 'Cargando ramas…' : 'Elige primero la carpeta'));
-    if (!key || !dest || isTempTarget(dest)) return;
-    const settle = (note: string) => {
-      baseNote.textContent = note;
-      update();
-    };
-    /** No branch to pick: the task runs without a base, and the list can be read again. */
-    const withoutBase = (note: string) => {
-      baseSel.append(el('option', { value: '' }, 'Sin rama base'));
-      baseReady = true;
-      baseAgain.hidden = false;
-      settle(`${note} Puedes añadirla igualmente, sin rama base.`);
-    };
-    ask<BranchList>({ type: 'branches', host, target: dest }).then(
-      (list) => {
-        if (branchesKey !== key) return;
-        baseSel.replaceChildren();
-        if (!list.repo) return settle('La carpeta no es un repositorio git: la tarea no puede ir en un worktree.');
-        if (!list.branches.length) {
-          return withoutBase(list.fetchError ? `No hay ramas de origin: ${list.fetchError.replace(/\.$/, '')}.` : 'origin no tiene ramas de las que partir.');
-        }
-        for (const b of list.branches) baseSel.append(el('option', { value: b }, optionText({ label: b, detail: b === list.base ? 'base del proyecto' : undefined })));
-        baseSel.value = pickBase(ctx.remembered?.base, list) ?? list.branches[0];
-        baseSel.disabled = false;
-        baseReady = true;
-        settle(list.fetchError ? `No se han podido actualizar las ramas: ${list.fetchError}` : '');
-      },
-      (err: Error) => {
-        if (branchesKey !== key) return;
-        baseSel.replaceChildren();
-        withoutBase(`No se han podido leer las ramas: ${err.message.replace(/\.$/, '')}.`);
-      },
-    );
-  };
-  let busy = false;
-  const update = () => {
-    loadBranches();
-    const wt = worktreeOn();
-    const problem = wt ? worktreeNameProblem(wtName.value.trim()) : null;
-    wtField.hidden = !wt;
-    baseField.hidden = !wt;
-    wtRow.hidden = temp();
-    wtNote.textContent = problem ?? '';
-    const blocked = busy || !target() || (!prompt.value.trim() && !wt) || !!problem || (wt && !baseReady);
-    queueBtn.disabled = blocked;
-    nowBtn.disabled = blocked;
-  };
-  /** The machine field, what goes under it and the agent, for the folder and the machine chosen. */
-  const showPlace = () => {
-    const shown = place();
-    hostSel.replaceChildren(...machineChoices(row(), loadOf).map((m) => el('option', { value: m.value, disabled: m.disabled === true }, m.label)));
-    hostSel.value = choice.host;
-    hostSel.disabled = !shown;
-    path.textContent = shown?.path ?? '';
-    showLoad(hosts.find((h) => h.id === shown?.host));
-    // The last agent added there, else the machine's; with no folder yet, the first machine's.
-    agentSel.value = agentToShow(pickedAgent, shown ? placeAgent(ctx.targets, shown, ctx.agents) : unplacedAgent(ctx.targets));
-  };
-  showPlace();
-
-  destSel.addEventListener('change', () => {
-    choice = chooseFolder(rows, choice, destSel.value, loadOf);
-    showPlace();
-    update();
-  });
-  hostSel.addEventListener('change', () => {
-    choice = { ...choice, host: hostSel.value, byHand: true };
-    showPlace();
-    update();
-  });
-  agentSel.addEventListener('change', () => {
-    pickedAgent = agentSel.value as AgentId;
-  });
-  baseAgain.addEventListener('click', () => {
-    branchesKey = '';
-    update();
-  });
-  prompt.addEventListener('input', update);
-  inWorktree.addEventListener('change', update);
-  wtName.addEventListener('input', update);
-  update();
-
-  body.replaceChildren(
-    el('label', { class: 'field' }, el('span', {}, 'Carpeta'), destSel),
-    ...notes,
-    el('div', { class: 'field' }, el('label', { class: 'field' }, el('span', {}, 'Máquina'), hostSel), path, loadNote),
-    el('label', { class: 'field' }, el('span', {}, 'Agente'), agentSel),
-    agentNote,
-    el('label', { class: 'field' }, el('span', {}, 'Prompt'), prompt),
-    wtRow,
-    wtField,
-    baseField,
-    el('label', { class: 'check' }, skip, el('span', {}, 'Saltar permisos ', el('code', {}, '--dangerously-skip-permissions'))),
-  );
-  footer.append(queueBtn, nowBtn);
-  (target() ? nowBtn : destSel).focus();
-
-  const add = async (run: 'queue' | 'now') => {
-    const at = place();
-    const folderName = row()?.name;
-    if (!at || !folderName || nowBtn.disabled) return;
-    const btn = run === 'now' ? nowBtn : queueBtn;
-    const label = btn.textContent;
-    busy = true;
-    update();
-    btn.textContent = run === 'now' ? 'Lanzando…' : 'Añadiendo…';
-    try {
-      const worktree = worktreeOn() ? wtName.value.trim() : undefined;
-      const r = await ask<TaskAddResult>({
-        type: 'add',
-        item: ctx.item,
-        worktree: worktreeOn(),
-        folderName,
-        req: taskRequest({
-          host: at.host,
-          target: at.target,
-          prompt: prompt.value.trim(),
-          skipPermissions: skip.checked,
-          agent: agentSel.value as AgentId,
-          worktree,
-          base: worktree && baseSel.value ? baseSel.value : undefined,
-          run,
-        }),
-      });
-      close();
-      for (const n of addedNotices(r, at.hostName)) toast(n.text, n.kind);
-    } catch (err) {
-      busy = false;
-      btn.textContent = label;
-      update();
-      if (err instanceof AskError && err.setup) fail(err);
-      else toast((err as Error).message, 'error');
-    }
-  };
-  queueBtn.addEventListener('click', () => void add('queue'));
-  nowBtn.addEventListener('click', () => void add('now'));
-  return () => void add('now');
 }
+for (const type of KEY_EVENTS) window.addEventListener(type, onKey, true);
+
+/** The frame is as high as what shows of the page, which an on-screen keyboard shortens. */
+function fit(): void {
+  if (!current || !window.visualViewport) return;
+  current.box.style.height = `${window.visualViewport.height}px`;
+  current.box.style.top = `${window.visualViewport.offsetTop}px`;
+}
+window.visualViewport?.addEventListener('resize', fit);
+window.visualViewport?.addEventListener('scroll', fit);
+
+function themeChanged(): void {
+  if (current) tell(current, { type: 'theme', theme: theme() });
+}
+systemDark.addEventListener('change', themeChanged);
+new MutationObserver(themeChanged).observe(document.documentElement, { attributeFilter: ['data-color-mode'] });
 
 // ---------------------------------------------------------------- the buttons on the page
 
@@ -407,6 +277,24 @@ const trello: Adapter = {
 // Issues are found by their address (the page's, and each link's), never by GitHub's class
 // names, which change with each redesign. Pull requests have other addresses: no button.
 
+/** When each app of GitHub still being built was first waited for. */
+const waitingSince = new WeakMap<Element, number>();
+
+/**
+ * Whether a button may go into this place now: GitHub sends its pages built, and nothing is
+ * added to one of its apps until React has made it its own (the class only says when). If not
+ * yet, the page is scanned again shortly: the observer does not see a class change.
+ */
+function ready(place: Element): boolean {
+  const app = place.closest('react-app');
+  if (!app) return true;
+  const since = waitingSince.get(app) ?? performance.now();
+  waitingSince.set(app, since);
+  if (mayAddButton(app.classList.contains('loaded'), performance.now() - since)) return true;
+  schedule();
+  return false;
+}
+
 /** The issue page's button, where it was put, and for which issue. */
 let issueButton: { btn: HTMLElement; key: string; anchor: Element | null } | null = null;
 
@@ -424,6 +312,9 @@ function scanIssuePage(): void {
   b?.btn.remove();
   issueButton = null;
   if (!here) return;
+  // With no title, an app still being built may be the one that brings it: no floating button yet.
+  const place = anchor ?? document.querySelector('react-app:not(.loaded)');
+  if (place && !ready(place)) return;
   const btn = launchButton(`twb-launch-issue${anchor ? '' : ' floating'}`, () => openDialog({ kind: 'github', ...here }, issueTitle()?.textContent?.trim() ?? ''));
   if (!anchor) document.body.append(btn);
   else if (anchor.matches('[data-testid="issue-title"]')) anchor.after(btn);
@@ -436,7 +327,7 @@ function scanIssueList(): void {
   for (const a of document.querySelectorAll<HTMLAnchorElement>('a[href*="/issues/"]')) {
     const issue = issueFromHref(a.getAttribute('href') ?? '');
     const row = issue && a.closest('li, [role="row"], [role="listitem"]');
-    if (!issue || !row || row.querySelector(':scope > .twb-launch-row')) continue;
+    if (!issue || !row || row.querySelector(':scope > .twb-launch-row') || !ready(row)) continue;
     row.setAttribute('data-twb-row', '');
     row.append(launchButton('twb-launch-row', () => openDialog({ kind: 'github', ...issue }, a.textContent?.trim() ?? '')));
   }

@@ -1,3 +1,5 @@
+// First: the device's settings are read from storage before any module uses them.
+import './prefsStore';
 import { render } from 'preact';
 import './attention';
 import { boot } from './auth';

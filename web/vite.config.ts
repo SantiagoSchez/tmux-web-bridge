@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import preact from '@preact/preset-vite';
 import { defineConfig } from 'vite';
 
@@ -13,5 +14,8 @@ export default defineConfig({
       '/ws': { target: hub.replace(/^http/, 'ws'), ws: true },
     },
   },
+  // What the dialog tells its client (web/src/launch-dialog/client.ts).
+  define: { __TWB_VERSION__: JSON.stringify(readFileSync(new URL('../VERSION', import.meta.url), 'utf8').trim()) },
+  // The panel. The dialog's page is built apart, into one file (vite.dialog.config.ts).
   build: { target: 'es2022', sourcemap: true },
 });

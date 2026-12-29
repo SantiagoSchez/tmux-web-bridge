@@ -5,6 +5,7 @@ import type { ScheduledMessage } from '../../../shared/types';
 import { runWorktreeName } from '../../../shared/worktree';
 import { api } from '../api';
 import { isDesktop, prefs, setPref } from '../prefs';
+import { panelLaunchSource } from '../panelLaunchSource';
 import { openWindow } from '../router';
 import { dialog, findWindow, hosts, hubSettings, scheduled, scratchpadsOpen, toast, type Dialog } from '../state';
 import { LaunchOptionFields, LaunchTargetFields, launchInit, useLaunchFields } from './LaunchFields';
@@ -39,7 +40,7 @@ function resets(hostId: string): { five: number | null; seven: number | null } {
 
 export function ScheduledDialog({ d, close }: { d: Extract<Dialog, { kind: 'scheduled' }>; close: () => void }) {
   const m = d.message;
-  const f = useLaunchFields(launchInit(m));
+  const f = useLaunchFields(launchInit(m), panelLaunchSource);
   const [at, setAt] = useState(m ? localInput(m.at) : '');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

@@ -4,5 +4,7 @@ data/
 config.yaml
 !openspec/config.yaml
 *.log
+# Traces and screenshots of the browser tests of web.
+web/browser-tests/results/
 .DS_Store
 browser-extension/*.zip

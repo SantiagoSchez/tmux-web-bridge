@@ -1,0 +1,369 @@
+{
+  "version": 1,
+  "pr": 269,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": [
+      {
+        "reason": "El dueño amplía el cambio: los clics en el botón de GitHub durante la carga no se pierden",
+        "at": "2026-12-29T14:36:46.944Z",
+        "afterRound": 3
+      }
+    ]
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "99ef2b1998fda1399464b2c39150702a3eb89a06",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-29T13:57:55.123Z",
+      "counts": {
+        "critical": 0,
+        "required": 2,
+        "suggestion": 3,
+        "question": 0,
+        "nitpick": 2
+      }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "94d18b1e0830f597ca7e7a6525a4e6e29e931045",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-29T14:21:07.499Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "f655edd4ea1256bb9972c81329dac2d55b2ebf7f",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-29T14:31:27.992Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 4,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "9e2e2428594ba403987e91c293cbb0a179378eae",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-29T14:50:39.108Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 5,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "5f57f31e7be43a73342ab2b142f5648861609da3",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-29T14:57:58.706Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 6,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "b6a98437884d20f049dcf38e766a0762d04995d1",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-29T15:05:54.663Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 7,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "30cfee67acf4bb8a7183d2b10c205c283560b26c",
+      "counted": false,
+      "source": "human",
+      "at": "2026-12-29T15:53:40.297Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 11,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "openspec/specs/panel-build/spec.md",
+      "symbol": "Browsers never keep the panel's shell",
+      "title": "El delta no recoge que `launch-dialog.html` se sirve con `no-store`: la spec `panel-build` vigente exige `no-cache` para ese fichero",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "99ef2b1998fda1399464b2c39150702a3eb89a06",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 52,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-02",
+      "severity": "REQUIRED",
+      "path": "web/src/launch-dialog/LaunchDialog.tsx",
+      "symbol": "useDialogKeys",
+      "title": "Mantener pulsado Escape con una lista abierta cierra también el diálogo y se pierde el prompt",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "99ef2b1998fda1399464b2c39150702a3eb89a06",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 226,
+      "category": "ux",
+      "reasoning": "Comprobado en Chromium: tras abrir y cerrar una lista, «Adelante» ya no lleva a la página que había, sino a una entrada fantasma de la misma. La extensión solo corre en ordenadores, donde el propio panel no apunta los desplegables en el historial, y el delta no menciona este comportamiento.",
+      "triage": {
+        "holds": true,
+        "harm": "defect",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "`syncHistory` calls `history.pushState` on the site's tab each time a list opens, with no check for a touch screen, so on a computer opening a list after going back drops the tab's forward entries and leaves a `twbList` one."
+      },
+      "id": "R1-03",
+      "severity": "SUGGESTION",
+      "path": "browser-extension/src/content.ts",
+      "symbol": "syncHistory",
+      "title": "Abrir cualquier lista del diálogo borra el historial hacia delante de la pestaña de Trello o GitHub",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "99ef2b1998fda1399464b2c39150702a3eb89a06",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    },
+    {
+      "line": 168,
+      "category": "ux",
+      "reasoning": "Con el acceso por Tailscale el hub contesta 401 o 403 a la página y acepta el token en `/api/ext/*`; `dialogCard` convierte cualquier estado distinto de 404 o 2xx en un fallo de conexión, y el usuario busca el problema en la red y no en el acceso.",
+      "triage": {
+        "holds": true,
+        "harm": "cost",
+        "scope": "diff",
+        "fix": "design",
+        "reason": "In tailscale mode the hub answers `/launch-dialog.html` with 401 or 403 while `/api/ext/*` accepts the token, and `dialogCard` turns any status other than 404 or 2xx into «No se ha podido conectar con twb», a message that misleads about an access refusal; the spec and design D8 list a closed set of reasons without this one."
+      },
+      "id": "R1-04",
+      "severity": "SUGGESTION",
+      "path": "browser-extension/src/logic.ts",
+      "symbol": "dialogCard",
+      "title": "Un 401 o un 403 de `/launch-dialog.html` se cuenta como «No se ha podido conectar con twb»",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "99ef2b1998fda1399464b2c39150702a3eb89a06",
+      "state": "fixed",
+      "fixedIn": 4,
+      "reopened": 0,
+      "reason": "El dueño pide arreglarla en esta PR",
+      "route": "fix",
+      "followUp": null
+    },
+    {
+      "line": 328,
+      "category": "tests",
+      "reasoning": "Si la respuesta tardía o el mensaje ajeno llega después de la espera, la prueba pasa aunque el comportamiento esté roto. El comentario de `form.spec.ts` dice además que espera a un mensaje posterior del cliente, y no lo hace.",
+      "triage": {
+        "holds": true,
+        "harm": "cost",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "`form.spec.ts` sleeps 200 ms (its comment claims a later client message that is never sent) and `talk.spec.ts` sleeps 300 ms before asserting an absence, so a late answer or message lets either test pass with the behaviour broken."
+      },
+      "id": "R1-05",
+      "severity": "SUGGESTION",
+      "path": "web/browser-tests/form.spec.ts",
+      "symbol": null,
+      "title": "Dos pruebas de «no pasa nada» esperan un tiempo fijo (200 y 300 ms) en vez de una señal",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "99ef2b1998fda1399464b2c39150702a3eb89a06",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    },
+    {
+      "line": 15,
+      "category": "process",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-06",
+      "severity": "NITPICK",
+      "path": "browser-extension/README.md",
+      "symbol": null,
+      "title": "Faltan los saltos de línea entre «Máquina», «Agente» y «Prompt»: la lista se ve como un solo punto",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "99ef2b1998fda1399464b2c39150702a3eb89a06",
+      "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 56,
+      "category": "tests",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-07",
+      "severity": "NITPICK",
+      "path": "web/browser-tests/keys.spec.ts",
+      "symbol": null,
+      "title": "El título habla de dos Escapes sobre la lista y el diálogo, pero la prueba pulsa uno y sin lista abierta",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "99ef2b1998fda1399464b2c39150702a3eb89a06",
+      "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 54,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
+      "id": "R2-01",
+      "severity": "REQUIRED",
+      "path": "web/src/launch-dialog/LaunchDialog.tsx",
+      "symbol": "useDialogKeys",
+      "title": "Un Escape cuya suelta se pierde deja `leaving` puesto: el siguiente Escape sobre una lista cierra también el diálogo y se pierde el prompt (igual en `onKey` de `browser-extension/src/content.ts`)",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "94d18b1e0830f597ca7e7a6525a4e6e29e931045",
+      "state": "fixed",
+      "fixedIn": 3,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 16,
+      "category": "contract",
+      "reasoning": "La página pasa por el control de acceso normal del hub y /api/ext/* no: en una dirección que no identifica al usuario, el servidor del cliente funciona y el iframe recibe un 401, sin que `ready` llegue. La guía solo pide que el navegador alcance el hub y atribuye la falta de respuesta a la red.",
+      "triage": {
+        "holds": true,
+        "harm": "cost",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "In Tailscale mode the hub's onRequest hook answers /launch-dialog.html with 401 (no identity header) or 403 (login not allowed) while /api/ext/* passes on the token alone, yet the guide asks only that the browser reaches the hub and explains a missing `ready` only as the hub being out of reach, so a client author would blame the network for a refused address."
+      },
+      "id": "R4-01",
+      "severity": "SUGGESTION",
+      "path": "docs/launch-dialog.md",
+      "symbol": "What it needs",
+      "title": "La guía para clientes no dice que el hub puede rechazar al navegador con 401 o 403",
+      "origin": "introduced",
+      "round": 4,
+      "sha": "9e2e2428594ba403987e91c293cbb0a179378eae",
+      "state": "fixed",
+      "fixedIn": 5,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    },
+    {
+      "line": 79,
+      "category": "artifacts",
+      "reasoning": "La guía manda partir de web/browser-tests/client.html, que a los 8 segundos solo dice «No se ha podido conectar con twb» (líneas 71 a 75). Quien lo copie mandará al usuario a mirar la red cuando el hub ha rechazado al navegador o es demasiado antiguo, justo lo que la línea nueva quiere evitar.",
+      "triage": {
+        "holds": true,
+        "harm": "cost",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "The guide says to start from client.html, but its 8-second timeout only says «No se ha podido conectar con twb», with no other cause and no link to /launch-dialog.html, so a client copied from it blames the connection when the hub refused the browser or is too old, against the guide's own «No answer» rule."
+      },
+      "id": "R5-01",
+      "severity": "SUGGESTION",
+      "path": "docs/launch-dialog.md",
+      "symbol": "The frame",
+      "title": "El cliente de ejemplo no nombra las tres causas ni da el enlace que la guía pide ahora",
+      "origin": "introduced",
+      "round": 5,
+      "sha": "5f57f31e7be43a73342ab2b142f5648861609da3",
+      "state": "fixed",
+      "fixedIn": 6,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null,
+  "humanReview": {
+    "kind": "reviewer",
+    "reviewer": "SantiagoSchez",
+    "sha": "4c380c40347391d1ad3ff49d228cfb829ba32d37",
+    "at": "2026-12-29T16:01:10.830Z"
+  }
+}

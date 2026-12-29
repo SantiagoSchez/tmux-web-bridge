@@ -1,0 +1,7 @@
+{
+  "type": "changed",
+  "scope": "browser-extension",
+  "description": "Cambiado el diálogo de la extensión del navegador en Trello y GitHub: ahora es el del panel, con sus desplegables, la mascota de cada agente y sus colores, claros u oscuros según el tema del sitio. Lo sirve el servidor central, así que se actualiza con él. Una extensión más nueva que su servidor central no añade tareas: lo dice al abrir el diálogo y pide actualizar twb",
+  "breaking": false,
+  "pr": "269"
+}

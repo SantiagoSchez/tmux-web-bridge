@@ -1,59 +1,20 @@
-import { AGENTS, agentById, type AgentId } from '../../shared/agents';
-import { githubOrigin, isTempTarget, loadLine, loadWarning, machineOption, trelloOrigin, type MachineLoad } from '../../shared/board';
-import { optionText } from '../../shared/dropdown';
+import { githubOrigin, trelloOrigin } from '../../shared/board';
 import { issueFromPath, renderIssueTemplate } from '../../shared/github';
+import { LAUNCH_DIALOG, type LaunchAnswer, type LaunchContext, type LaunchMemory, type LaunchNotice, type LaunchTheme } from '../../shared/launch-dialog';
 import { renderTemplate } from '../../shared/trello';
-import { startingChoice, targetKey, TEMP_KEY, type LaunchChoice, type LaunchFolder, type LoadOf, type RowPlace } from '../../shared/launch-choices';
 import { itemWorktreeName } from '../../shared/worktree';
-import type { CardInfo, ExtHostTargets, ExtTargets, GitHubIssue, LaunchItem, PlaceMemory, TaskRequest } from './types';
+import type { CardInfo, DialogCard, ExtTargets, GitHubIssue, LaunchItem, Reply, StoredMemory } from './types';
 
-// What the dialog, the panel and the hub share lives in shared/: the choice of the folder and
-// the machine in launch-choices.ts, the folders' keys and the comment in launch.ts, a task's
-// origin and what adding it says in board.ts, Trello's template and Doing list in trello.ts,
-// GitHub's in github.ts, the worktree names in worktree.ts, and the messages of «Abrir
-// carpeta» on this computer in local-folder.ts. This extension bundles them.
-export { addedNotices, isTempTarget, type AddedNotice } from '../../shared/board';
-export { chooseFolder, folderNotes, launchFolders, placeOn, targetKey, TEMP_KEY } from '../../shared/launch-choices';
-export { commentText, folderKey, spaceName } from '../../shared/launch';
-export { DEFAULT_TEMPLATE, findDoingList, renderTemplate } from '../../shared/trello';
-export { DEFAULT_GITHUB_TEMPLATE, issueFromPath, parseIssueRef, renderIssueTemplate } from '../../shared/github';
-export { itemWorktreeName, pickBase, worktreeNameProblem, worktreeWindowName } from '../../shared/worktree';
+// What the extension, the hub and the dialog share lives in shared/: a task's origin and what
+// adding it says in board.ts, Trello's template and Doing list in trello.ts, GitHub's in
+// github.ts, the worktree names in worktree.ts, the messages of «Abrir carpeta» on this computer
+// in local-folder.ts, and the messages of the hub's dialog, with what is remembered of a task
+// added, in launch-dialog.ts. This extension bundles them.
+export { addedNotices, type AddedNotice } from '../../shared/board';
+export { commentText, spaceName } from '../../shared/launch';
+export { findDoingList, renderTemplate } from '../../shared/trello';
+export { issueFromPath, parseIssueRef } from '../../shared/github';
 export { isPanelToExt, localRevealResult } from '../../shared/local-folder';
-
-/** A machine's tasks in course and its limit, as they were when the dialog opened; undefined with a hub that gives none. */
-export function hostLoad(h: ExtHostTargets | undefined): MachineLoad | undefined {
-  return h?.running === undefined || h.limit === undefined ? undefined : { running: h.running, limit: h.limit };
-}
-
-/** The machines' loads, as the choice of a launch place reads them to propose one. */
-export function targetLoads(hosts: readonly ExtHostTargets[]): LoadOf {
-  return (id) => hostLoad(hosts.find((h) => h.id === id));
-}
-
-/** The folder field: the rows of the list, each with its machine or how many have it, under its heading. */
-export function folderChoices(rows: readonly LaunchFolder[]): { value: string; label: string; group?: string }[] {
-  return rows.map((r) => ({ value: r.key, label: optionText(r), group: r.group }));
-}
-
-/** The machine field: the machines that have the folder, each with its load; with no folder, only the request to choose it. */
-export function machineChoices(row: LaunchFolder | undefined, loadOf: LoadOf): { value: string; label: string; disabled?: true }[] {
-  if (!row) return [{ value: '', label: 'Elige primero la carpeta', disabled: true }];
-  return row.places.map((p) => ({ value: p.host, label: optionText(machineOption(p.hostName, p.connected, loadOf(p.host))) }));
-}
-
-/**
- * The folder and the machine the dialog opens with: the folder its place remembers, wherever a
- * connected machine has it, on the least loaded of those; nothing chosen otherwise.
- */
-export function dialogStart(rows: readonly LaunchFolder[], remembered: PlaceMemory | undefined, loadOf: LoadOf): LaunchChoice {
-  return startingChoice(rows, { remembered: remembered && { host: remembered.host, target: rememberedKey(remembered), name: remembered.name } }, loadOf);
-}
-
-/** What goes under the machine field: the chosen one's count, `full` (shown in red) at its limit or over it; empty with no count. */
-export function hostLoadNote(h: ExtHostTargets | undefined): { text: string; full: boolean } {
-  const load = hostLoad(h);
-  return load ? { text: loadLine(load), full: loadWarning(load) !== null } : { text: '', full: false };
-}
 
 /** The panel's address as the extension keeps it: http(s), origin and path, no trailing slash. */
 export function normalizeHubUrl(value: string): string {
@@ -100,47 +61,16 @@ export function isIssueList(pathname: string): boolean {
   return /^\/[^/]+\/[^/]+\/issues\/?$/.test(pathname);
 }
 
-/** A place's memory as saved: one of before (a folder key in `destination`, an open space in `space` or `destination`) still reads, its space left out. */
-export function placeMemory(raw: unknown): PlaceMemory | undefined {
-  if (!raw || typeof raw !== 'object') return undefined;
-  const r = raw as { host?: unknown; folder?: unknown; destination?: unknown; base?: unknown; temp?: unknown; name?: unknown };
-  if (typeof r.host !== 'string') return undefined;
-  const key = typeof r.folder === 'string' ? r.folder : typeof r.destination === 'string' ? r.destination : '';
-  const m: PlaceMemory = { host: r.host, folder: /^(folder|sub):/.test(key) ? key : '' };
-  if (r.temp === true) m.temp = true;
-  if (typeof r.base === 'string') m.base = r.base;
-  if (typeof r.name === 'string' && r.name) m.name = r.name;
-  return m;
-}
-
-/** The folder-list key a place's memory proposes again: the temporary folder, a folder's key, or '' when none. */
-export function rememberedKey(m: PlaceMemory): string {
-  return m.temp ? TEMP_KEY : m.folder;
-}
-
-/** The task the dialog adds: a temporary folder never carries a worktree or a base, whatever the fields held. */
-export function taskRequest(choice: Omit<TaskRequest, 'origin' | 'worktree' | 'base'> & { worktree?: string; base?: string }): Omit<TaskRequest, 'origin'> {
-  const { worktree, base, ...rest } = choice;
-  return isTempTarget(choice.target) ? rest : { ...rest, worktree, base };
-}
-
-/** A place's memory after a task added there: a temporary folder is kept as `temp` beside an empty folder, and a task without a worktree keeps the base remembered for the next one. */
-export function rememberPlace(prev: PlaceMemory | undefined, choice: { host: string; folder: string; name: string; temp?: boolean; worktree: boolean; base?: string }): PlaceMemory {
-  const base = choice.worktree && choice.base ? choice.base : prev?.base;
-  const place: PlaceMemory = { host: choice.host, folder: choice.temp ? '' : choice.folder, name: choice.name };
-  if (choice.temp) place.temp = true;
-  if (base) place.base = base;
-  return place;
-}
+/** How long a button waits for an app of GitHub that never says it is loaded. */
+const APP_WAIT_MS = 5000;
 
 /**
- * Whether the answer to a new endpoint means a hub older than it. A released hub answers a
- * route it does not know with a 404, or, before it knows it as the extension's, with a 401
- * or a 403 of its panel's own checks: those are an older hub only while the same token still
- * reads `/api/ext/targets`, and a token problem otherwise.
+ * Whether a button may go into a `react-app` of github.com: the app has said the page is its
+ * own (hydration over), or has been waited for long enough. An element put in before that makes
+ * React build the page again, and the button goes with it.
  */
-export function olderHub(status: number, tokenWorks: boolean): boolean {
-  return status === 404 || ((status === 401 || status === 403) && tokenWorks);
+export function mayAddButton(loaded: boolean, waitedMs: number): boolean {
+  return loaded || waitedMs >= APP_WAIT_MS;
 }
 
 /** Whether a refusal is the hub saying the token only reads: a 403 whose body has `code: 'read-only'`. */
@@ -153,21 +83,12 @@ function isReadOnlyRefusal(status: number, body: string): boolean {
   }
 }
 
-/**
- * Whether a refused addition may be a hub older than the board, and so is worth the probe of
- * a read that still works. A read-only token is not: the hub knows the route and refuses the token.
- */
-export function probesOlderHub(status: number, body: string): boolean {
-  return (status === 401 || status === 403) && !isReadOnlyRefusal(status, body);
-}
-
-/** What a failed answer of the hub tells the owner: the hub's own words, or a hub older than the call, or the options to fix. */
-export function hubFailure(status: number, body: string, tooOld: string): { message: string; setup: boolean } {
+/** What a failed answer of the hub tells the owner: the hub's own words, or the options to fix. */
+export function hubFailure(status: number, body: string): { message: string; setup: boolean } {
   if (status === 401) return { message: 'twb no acepta el token: genera otro en Ajustes › Tokens de acceso y pégalo en las opciones.', setup: true };
   if (isReadOnlyRefusal(status, body)) {
     return { message: 'El token de la extensión es de solo lectura y no puede añadir tareas: crea uno de lectura y escritura en Ajustes › Tokens de acceso y pégalo en las opciones.', setup: true };
   }
-  if (status === 404) return { message: tooOld, setup: false };
   try {
     const data = JSON.parse(body) as { error?: unknown; message?: unknown };
     const said = typeof data.error === 'string' ? data.error : typeof data.message === 'string' ? data.message : '';
@@ -190,70 +111,91 @@ export function pingReport(body: unknown): [ok: boolean, text: string] {
   return [true, 'twb: conectado.'];
 }
 
-/** What the dialog's agent choice offers: the agents the hub launches, with a note when one of this extension is left out. */
-export interface AgentChoices {
-  options: { id: AgentId; name: string }[];
-  note?: string;
+// ---------------------------------------------------------------- the client of the hub's dialog
+
+/**
+ * The dialog's theme from the site's `data-color-mode`: dark when the site shows itself dark,
+ * the system's when it follows it, light otherwise.
+ */
+export function siteTheme(colorMode: string | null, systemDark: boolean): LaunchTheme {
+  return colorMode === 'dark' || (colorMode === 'auto' && systemDark) ? 'dark' : 'light';
+}
+
+function record(raw: unknown): Record<string, unknown> | undefined {
+  return raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : undefined;
 }
 
 /**
- * The agents the dialog offers: those this extension knows among the ones the hub launches, since a hub asked
- * for another refuses the task or starts another agent. A hub that does not list them launches Claude Code and
- * Antigravity when a machine says its agent, and only Claude Code otherwise.
+ * What was kept for a board or a repository, as the dialog reads it (`LaunchMemory`). The
+ * place and the agents go as they are stored: the dialog checks them, and it may know more
+ * than this extension (an agent added since).
  */
-export function agentChoices({ hosts, agents }: ExtTargets): AgentChoices {
-  const launched: AgentId[] = agents ?? (hosts.some((h) => h.agent) ? ['claude', 'agy'] : ['claude']);
-  const options = AGENTS.filter((a) => launched.includes(a.id)).map((a) => ({ id: a.id, name: a.name }));
-  const missing = AGENTS.filter((a) => !launched.includes(a.id)).map((a) => a.name);
-  if (!missing.length) return { options };
-  return { options, note: `Actualiza el hub para lanzar ${new Intl.ListFormat('es').format(missing)}` };
+export function rememberedFor(stored: StoredMemory, place: string) {
+  const saved = record(stored.places)?.[place];
+  return {
+    ...(saved !== undefined && { place: saved }),
+    agents: record(stored.agents) ?? {},
+    worktree: stored.worktree === true,
+    skipPermissions: stored.skipPermissions === true,
+  };
 }
 
-/** Where the last agent of a machine's folder is remembered. */
-function agentKey(host: string, folder: string): string {
-  return `${host}\t${folder}`;
+/** What to store after a task added, from what the dialog hands back: the other places stay as they were. */
+export function storedAfter(stored: StoredMemory, place: string, remember: LaunchMemory): StoredMemory {
+  const kept = record(remember.place);
+  return {
+    places: { ...record(stored.places), ...(kept && { [place]: kept }) },
+    agents: { ...record(stored.agents), ...record(remember.agents) },
+    worktree: remember.worktree === true,
+    skipPermissions: remember.skipPermissions === true,
+  };
 }
 
-/** `wanted` while the hub launches it, else Claude Code, which every hub does. */
-function offeredAgent(targets: ExtTargets, wanted: AgentId = 'claude'): AgentId {
-  return agentChoices(targets).options.some((o) => o.id === wanted) ? wanted : 'claude';
+/** What the dialog is filled with for a card or an issue. */
+export function dialogContext(item: LaunchItem, targets: ExtTargets, stored: StoredMemory): LaunchContext {
+  return {
+    targets,
+    item: { subtitle: item.title, prompt: item.prompt, worktree: item.worktree },
+    remembered: rememberedFor(stored, item.place),
+  };
 }
 
-/** The agent the dialog proposes for a machine's folder: the one of the last task added there, else the machine's, within what the hub offers. */
-export function proposedAgent(targets: ExtTargets, host: ExtHostTargets, agents: Record<string, AgentId>, folder: string): AgentId {
-  return offeredAgent(targets, agents[agentKey(host.id, folder)] ?? host.agent);
-}
+/** Why the hub's dialog cannot open. */
+export type DialogFailure =
+  /** No address, token or permission for it. */
+  | { kind: 'setup'; message: string }
+  /** The answer of the hub's /launch-dialog.html; null when none came. */
+  | { kind: 'page'; status: number | null }
+  /** The frame never said it was ready. */
+  | { kind: 'silent' };
 
-/** The agent proposed for the folder and the machine shown (`proposedAgent`): `place` is one of `targets`. */
-export function placeAgent(targets: ExtTargets, place: RowPlace, agents: Record<string, AgentId>): AgentId {
-  return proposedAgent(targets, targets.hosts.find((h) => h.id === place.host)!, agents, targetKey(place.target));
-}
-
-/**
- * The agent the dialog shows with no folder chosen: that of the first connected machine that says one,
- * as the extension knows no open window. A hub says Claude Code for a machine whose command starts none.
- */
-export function unplacedAgent(targets: ExtTargets): AgentId {
-  return offeredAgent(targets, targets.hosts.find((h) => h.status === 'ok' && h.agent)?.agent);
-}
-
-/** The agent the dialog shows: the one the owner picked by hand, else the proposal for the machine and folder chosen. */
-export function agentToShow(picked: AgentId | null, proposal: AgentId): AgentId {
-  return picked ?? proposal;
-}
-
-/** The agents memory after a task added on a machine's folder. */
-export function rememberAgent(agents: Record<string, AgentId>, host: string, folder: string, agent: AgentId): Record<string, AgentId> {
-  return { ...agents, [agentKey(host, folder)]: agent };
-}
-
-/** The agents memory as saved: absent in a memory of before, and an agent this version does not know is dropped. */
-export function agentMemory(raw: unknown): Record<string, AgentId> {
-  const agents: Record<string, AgentId> = {};
-  if (!raw || typeof raw !== 'object') return agents;
-  for (const [key, id] of Object.entries(raw)) {
-    const agent = typeof id === 'string' ? agentById(id) : null;
-    if (agent) agents[key] = agent.id;
+/** The card shown in place of the dialog; null when the dialog opens, and says what fails inside. */
+export function dialogCard(failure: DialogFailure): DialogCard | null {
+  if (failure.kind === 'setup') return { text: failure.message, options: true };
+  if (failure.kind === 'page' && failure.status !== null) {
+    // Every hub that serves the dialog has the page: without it, the hub is older.
+    if (failure.status === 404) return { text: 'Actualiza twb para usar esta versión de la extensión' };
+    if (failure.status >= 200 && failure.status < 300) return null;
+    // The page takes no token: the hub refuses who asks for it, at an address that does not say who.
+    if (failure.status === 401 || failure.status === 403) {
+      return { text: 'twb no ha admitido este navegador. Comprueba en las opciones que la dirección es la misma con la que abres el panel.', options: true };
+    }
   }
-  return agents;
+  return { text: 'No se ha podido conectar con twb' };
+}
+
+/** The ids of the buttons the extension gives the dialog. */
+export const OPEN_OPTIONS = 'openOptions';
+export const RELOAD = 'reload';
+
+/** The answer to the dialog's request: what the options fix comes with the button that opens them. */
+export function dialogAnswer(id: number, reply: Reply<unknown>): LaunchAnswer {
+  if (reply.ok) return { twb: LAUNCH_DIALOG, type: 'answer', id, ok: true, data: reply.data };
+  return { twb: LAUNCH_DIALOG, type: 'answer', id, ok: false, error: reply.error, ...(reply.setup && { action: { id: OPEN_OPTIONS, label: 'Abrir opciones' } }) };
+}
+
+/** What the dialog says of a newer version of the extension waiting on disk. */
+export function updateNotice(version: string | null): LaunchNotice | undefined {
+  if (!version) return undefined;
+  return { text: `Versión ${version} de la extensión lista: recárgala en chrome://extensions.`, action: { id: RELOAD, label: 'Recargar' } };
 }
