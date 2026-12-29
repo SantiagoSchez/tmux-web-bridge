@@ -13,7 +13,7 @@ The task form, «Nueva tarea», the automation form, the scheduled message form 
 
 - **GIVEN** «linux-box» and «mac», both with the folder «shop» inside «projects», and «blog» only on «mac»
 - **WHEN** the owner opens the folder list of the task form
-- **THEN** under «projects» it offers «blog · mac» and «shop · 2 máquinas» once
+- **THEN** under «projects» it offers «blog», with «mac» at its right, and «shop» once, with «2 máquinas»
 
 #### Scenario: Kept in different places
 
@@ -54,46 +54,6 @@ Once a folder is chosen, the machine field SHALL offer the connected machines th
 - **GIVEN** the automation form of a new automation
 - **WHEN** the owner looks at the machine field before choosing a folder
 - **THEN** it says to choose the folder first, and the form cannot be saved
-
-### Requirement: The least loaded machine is proposed
-
-When a folder is chosen, the form SHALL propose, of the machines it offers, the one with the smallest share of its limit in course; between equal shares, the one with fewer tasks in course, then the first in the panel's order. A machine whose load is not known SHALL come after those whose load is, and one that lost the folder of what is being edited, last. The proposal SHALL be made when the folder is chosen or first shown and SHALL NOT move while the form is open because the loads change.
-
-#### Scenario: Different limits
-
-- **GIVEN** «shop» on «linux-box», with 3 of 10 in course, and on «mac», with 2 of 4
-- **WHEN** the owner chooses «shop»
-- **THEN** the form proposes «linux-box»
-
-#### Scenario: The same share
-
-- **GIVEN** «shop» on «linux-box» and «mac», both with nothing in course
-- **WHEN** the owner chooses «shop»
-- **THEN** the form proposes the first of the two in the panel's order
-
-#### Scenario: A machine over its limit is the only one
-
-- **GIVEN** «blog» only on «mac», with 5 of 4 in course
-- **WHEN** the owner chooses «blog»
-- **THEN** the form proposes «mac» with its count in red, and «Ejecutar ya» launches there
-
-#### Scenario: A task ends while the form is open
-
-- **GIVEN** the form with «linux-box» proposed
-- **WHEN** «mac», which also has the folder, becomes the least loaded
-- **THEN** the counts change and «linux-box» stays chosen
-
-#### Scenario: An older hub
-
-- **GIVEN** the extension with a hub that gives no loads
-- **WHEN** the owner chooses a folder of several machines
-- **THEN** the dialog proposes the first of them in the panel's order
-
-#### Scenario: The folder is gone from its machine
-
-- **GIVEN** an Inbox task for «shop» of «linux-box», connected and with no load, where that folder was deleted, and «shop» also on «mac»
-- **WHEN** the owner edits it, chooses «mac», then «api», which only «linux-box» has, and then «shop» again
-- **THEN** the form proposes «mac»
 
 ### Requirement: A machine chosen by hand stays
 
@@ -176,3 +136,43 @@ Under the folder list, the form SHALL name the machines whose folders it does no
 - **GIVEN** «linux-box» connected, whose folders could not be read in time
 - **WHEN** the owner opens the extension's dialog
 - **THEN** it names «linux-box» with the reason, and offers the folders of the other machines
+
+### Requirement: The machine with the least load is proposed
+
+When a folder is chosen, the form SHALL propose, of the machines it offers, the one with the smallest share of its limit in course; between equal shares, the one with fewer tasks in course, then the first in the panel's order. A machine whose load is not known SHALL come after those whose load is, and one that lost the folder of what is being edited, last. The proposal SHALL be made when the folder is chosen or first shown and SHALL NOT move while the form is open because the loads change.
+
+#### Scenario: Different limits
+
+- **GIVEN** «shop» on «linux-box», with 3 of 10 in course, and on «mac», with 2 of 4
+- **WHEN** the owner chooses «shop»
+- **THEN** the form proposes «linux-box»
+
+#### Scenario: The same share
+
+- **GIVEN** «shop» on «linux-box» and «mac», both with nothing in course
+- **WHEN** the owner chooses «shop»
+- **THEN** the form proposes the first of the two in the panel's order
+
+#### Scenario: A machine over its limit is the only one
+
+- **GIVEN** «blog» only on «mac», with 5 of 4 in course
+- **WHEN** the owner chooses «blog»
+- **THEN** the form proposes «mac» with its count in red, and «Ejecutar ya» launches there
+
+#### Scenario: A task ends while the form is open
+
+- **GIVEN** a form of the panel with «linux-box» proposed
+- **WHEN** «mac», which also has the folder, becomes the least loaded
+- **THEN** the counts change and «linux-box» stays chosen
+
+#### Scenario: A task ends while the dialog of another program is open
+
+- **GIVEN** the dialog open in the extension, with «linux-box» proposed at 3 of 10
+- **WHEN** a task of «linux-box» ends
+- **THEN** the dialog keeps the counts it read when it opened, and «linux-box» stays chosen
+
+#### Scenario: The folder is gone from its machine
+
+- **GIVEN** an Inbox task for «shop» of «linux-box», connected and with no load, where that folder was deleted, and «shop» also on «mac»
+- **WHEN** the owner edits it, chooses «mac», then «api», which only «linux-box» has, and then «shop» again
+- **THEN** the form proposes «mac»

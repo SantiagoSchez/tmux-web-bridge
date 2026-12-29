@@ -154,14 +154,16 @@ The owner tried the dialog on 2026-12-29, said that it works very well and asked
 
 - [x] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
   - at 2ba55e04: deployed with the owner's yes on 2026-12-29; the hub answers that it runs it, and serves `/launch-dialog.html` on `https://`.
+  - at 4c380c40: deployed with the owner's yes on 2026-12-29, with the drop-downs of the owner's trial.
 - [x] 12.2 Give the owner the extension built from the branch, to try it on Trello and GitHub, and the test client, for a phone. Ask who reviews the pull request, and record the answer here.
   - The owner reviews it. First pass on 2026-12-29, at 2ba55e04: it works, with the two changes of «Fix of the owner's trial».
-- [ ] 12.3 Handle the reviewer's findings until the approval.
+- [x] 12.3 Handle the reviewer's findings until the approval.
+  - The owner approved it on 2026-12-29, after trying 4c380c40 on the hub.
 
 ## 13. Features check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 13.1 `ka features-check --strict` exits 0.
+- [x] 13.1 `ka features-check --strict` exits 0.
 
 ## Workflow follow-up
 

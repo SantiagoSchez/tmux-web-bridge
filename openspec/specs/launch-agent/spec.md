@@ -35,7 +35,7 @@ The launch dialogs SHALL offer the agent to start, Claude Code, Antigravity or C
 
 ### Requirement: Each agent of the selector shows its mascot
 
-The agent selector of the panel SHALL be a drop-down with one option per agent. Closed, it SHALL show the chosen agent, and each option of its list its agent: the mascot, the same figure the panel draws for that agent, beside the name, standing awake: eyes open, with a calm motion of its own, never asleep nor in a state's pose. With «Mascotas de los agentes» off on the device, the options SHALL show only the names. The extension's dialog SHALL show only the names.
+The agent selector of the panel and of the extension's dialog SHALL be a drop-down with one option per agent. Closed, it SHALL show the chosen agent, and each option its own: the mascot the panel draws for that agent beside the name, standing awake: eyes open, with a calm motion of its own, never asleep nor in a state's pose. With «Mascotas de los agentes» off on the device, the panel's options SHALL show only the names. The extension's dialog SHALL always show the mascots.
 
 #### Scenario: Mascots on
 
@@ -61,6 +61,12 @@ The agent selector of the panel SHALL be a drop-down with one option per agent. 
 - **GIVEN** the selector of «Nuevo espacio» open, with Claude Code chosen
 - **WHEN** the owner chooses «Antigravity»
 - **THEN** the list closes and the selector shows Antigravity's mascot beside «Antigravity»
+
+#### Scenario: The extension's dialog
+
+- **GIVEN** a hub that launches Claude Code, Antigravity and GitHub Copilot CLI
+- **WHEN** the owner opens the agent selector of the extension's dialog on a card
+- **THEN** its list shows each agent's mascot beside its name, whatever «Mascotas de los agentes» says in the panel
 
 #### Scenario: The forms
 

@@ -8,11 +8,16 @@ The panel a device shows is the build the hub serves: how the hub lets browsers 
 
 ### Requirement: Browsers never keep the panel's shell
 
-The hub SHALL serve the panel's shell, its page `index.html`, its service worker `sw.js` and its manifest `manifest.webmanifest`, with `Cache-Control: no-store`. The panel's built files whose name carries their content's hash (under `assets/`) SHALL be served as cacheable for a year and immutable. Every other file of the panel (fonts, icons) SHALL be served with `Cache-Control: no-cache`.
+The hub SHALL serve the panel's shell, its page `index.html`, its service worker `sw.js` and its manifest `manifest.webmanifest`, and the page of the dialog other programs show, `launch-dialog.html`, with `Cache-Control: no-store`. The panel's built files whose name carries their content's hash (under `assets/`) SHALL be served as cacheable for a year and immutable. Every other file of the panel (fonts, icons) SHALL be served with `Cache-Control: no-cache`.
 
 #### Scenario: The page is never stored
 
 - **WHEN** a browser asks the hub for `/`, `/index.html`, `/sw.js` or `/manifest.webmanifest`
+- **THEN** the answer carries `Cache-Control: no-store`
+
+#### Scenario: The dialog's page is never stored
+
+- **WHEN** a browser asks the hub for `/launch-dialog.html`
 - **THEN** the answer carries `Cache-Control: no-store`
 
 #### Scenario: A hashed built file is kept
