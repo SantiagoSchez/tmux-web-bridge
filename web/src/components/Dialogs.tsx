@@ -10,6 +10,7 @@ import { worktreeNameProblem } from '../../../shared/worktree';
 import { blockedReason, worktreeRemoval, worktreeWarnings } from '../../../shared/worktree-removal';
 import { agentProposal, choosesAgent, proposingMachine, rememberAction, rememberLaunch } from '../launchAgent';
 import { newSession, newWindow, openNewWindow, openSessionWhenReady, openWindowWhenReady, startingHost } from '../menus';
+import { panelLaunchSource } from '../panelLaunchSource';
 import { isDesktop, prefs, setPref } from '../prefs';
 import { accountsInfo, dialog, dialogStep, dismissToast, hosts, hubSettings, multiHost, openFolderSettings, spacePaletteOf, toast, toasts, type Dialog, wsStatus } from '../state';
 import { AgentMessageDialog } from './AgentMessage';
@@ -933,7 +934,7 @@ function MachineStep(props: {
                 <span class="project-name">{host.name}</span>
                 {hint && <span class="project-hint">{hint}</span>}
                 <span class="project-hint">
-                  <MachineLoad host={host.id} />
+                  <MachineLoad source={panelLaunchSource} host={host.id} />
                 </span>
               </span>
             </button>
@@ -1111,7 +1112,7 @@ function WorktreeStep(props: { d: Extract<Dialog, { kind: 'project' }>; host: Ho
           />
         </label>
         {problem && <p class="settings-state small">{problem}</p>}
-        <BaseBranchSelect hostId={host.id} target={target} remembered={prefs.value.worktreeBases[baseKey]} value={base} onChange={setBase} />
+        <BaseBranchSelect source={panelLaunchSource} hostId={host.id} target={target} remembered={prefs.value.worktreeBases[baseKey]} value={base} onChange={setBase} />
         <label class="folder-name">
           <span class="dim small">Prompt (opcional)</span>
           <textarea class="text-input" rows={3} value={prompt} onInput={(e) => setPrompt(e.currentTarget.value)} />

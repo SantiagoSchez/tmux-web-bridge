@@ -28,12 +28,12 @@
 
 ## 4. The launch fields take their data from a source
 
-- [ ] 4.1 Delegate this group to `ka-developer`: layers web, server and browser-extension (`logic.ts`), tasks 4.2 to 4.5, `design.md` (D3) and the spec deltas.
-- [ ] 4.2 Before changing anything, take screenshots of the panel's forms with a hub of its own and an isolated tmux: the task, the automation, the scheduled message and «Nuevo worktree», at 1440 and 390 px in both themes.
-- [ ] 4.3 Give `useLaunchFields`, `LaunchPlaceFields`, `BaseBranchSelect` and `MachineLoad` their source, and write the panel's. Verify: the screenshots taken again have no different pixel, or each difference is explained in this task.
-- [ ] 4.4 Add and edit a task, an automation and a scheduled message on that hub. Verify: each keeps its folder, machine, agent and base.
-- [ ] 4.5 Move the functions of the remembered choice and the request, with their tests, from the extension's `logic.ts` to `shared/launch-dialog.ts`, beside the types of the messages. Verify: the tests pass there, and the extension's pass without them.
-- [ ] 4.6 Commit the group with `/ka:commit`.
+- [x] 4.1 Delegate this group to `ka-developer`: layers web, server and browser-extension (`logic.ts`), tasks 4.2 to 4.5, `design.md` (D3) and the spec deltas.
+- [x] 4.2 Before changing anything, take screenshots of the panel's forms with a hub of its own and an isolated tmux: the task, the automation, the scheduled message and «Nuevo worktree», at 1440 and 390 px in both themes.
+- [x] 4.3 Give `useLaunchFields`, `LaunchPlaceFields`, `BaseBranchSelect` and `MachineLoad` their source, and write the panel's. Verify: the screenshots taken again have no different pixel, or each difference is explained in this task.
+- [x] 4.4 Add and edit a task, an automation and a scheduled message on that hub. Verify: each keeps its folder, machine, agent and base.
+- [x] 4.5 Move the functions of the remembered choice and the request, with their tests, from the extension's `logic.ts` to `shared/launch-dialog.ts`, beside the types of the messages. Verify: the tests pass there, and the extension's pass without them.
+- [x] 4.6 Commit the group with `/ka:commit`.
 
 ## 5. The dialog
 

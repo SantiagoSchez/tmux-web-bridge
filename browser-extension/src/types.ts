@@ -1,8 +1,10 @@
 // The extension's API in twb (/api/ext/*) is typed in shared/types.ts.
 import type { AgentId } from '../../shared/agents';
+import type { PlaceMemory } from '../../shared/launch-dialog';
 import type { ExtLaunchTarget, ExtTargets, LocalRevealRequest, TaskOrigin, TaskRequest } from '../../shared/types';
 
 export type { BoardTask, BranchList, ExtHostTargets, ExtLaunchTarget, ExtTargets, ExtToPanel, GitHubIssue, LocalHelperRequest, LocalRevealRequest, LocalRevealResult, PanelToExt, TaskAddResult, TaskOrigin, TaskRequest, TrelloCard as CardInfo } from '../../shared/types';
+export type { PlaceMemory };
 
 // ---------------------------------------------------------------- the extension's own
 
@@ -14,20 +16,6 @@ export interface Settings {
   /** The twb panel, e.g. https://twb.example.com (no trailing slash). */
   hubUrl: string;
   hubToken: string;
-}
-
-/** Where the last task of a place (a Trello board, a GitHub repository) went. */
-export interface PlaceMemory {
-  /** The machine it went to: it only tells which folder it was, and is not proposed again. */
-  host: string;
-  /** The folder's key on that machine (folderKey); '' when none. */
-  folder: string;
-  /** The name of the folder's row, by which another machine's is found; missing in a memory from before. */
-  name?: string;
-  /** The last task went to a temporary folder; `folder` is '' then. */
-  temp?: true;
-  /** The last base branch of a worktree. */
-  base?: string;
 }
 
 /** The last choice of the launch dialog: per place, and the checkboxes for all. */

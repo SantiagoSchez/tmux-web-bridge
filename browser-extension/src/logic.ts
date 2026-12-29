@@ -1,20 +1,23 @@
-import { AGENTS, agentById, type AgentId } from '../../shared/agents';
-import { githubOrigin, isTempTarget, loadLine, loadWarning, machineOption, trelloOrigin, type MachineLoad } from '../../shared/board';
+import { AGENTS, type AgentId } from '../../shared/agents';
+import { githubOrigin, loadLine, loadWarning, machineOption, trelloOrigin, type MachineLoad } from '../../shared/board';
 import { optionText } from '../../shared/dropdown';
 import { issueFromPath, renderIssueTemplate } from '../../shared/github';
+import { rememberedAgent, rememberedKey, type PlaceMemory } from '../../shared/launch-dialog';
 import { renderTemplate } from '../../shared/trello';
-import { startingChoice, targetKey, TEMP_KEY, type LaunchChoice, type LaunchFolder, type LoadOf, type RowPlace } from '../../shared/launch-choices';
+import { startingChoice, targetKey, type LaunchChoice, type LaunchFolder, type LoadOf, type RowPlace } from '../../shared/launch-choices';
 import { itemWorktreeName } from '../../shared/worktree';
-import type { CardInfo, ExtHostTargets, ExtTargets, GitHubIssue, LaunchItem, PlaceMemory, TaskRequest } from './types';
+import type { CardInfo, ExtHostTargets, ExtTargets, GitHubIssue, LaunchItem } from './types';
 
 // What the dialog, the panel and the hub share lives in shared/: the choice of the folder and
 // the machine in launch-choices.ts, the folders' keys and the comment in launch.ts, a task's
 // origin and what adding it says in board.ts, Trello's template and Doing list in trello.ts,
-// GitHub's in github.ts, the worktree names in worktree.ts, and the messages of «Abrir
-// carpeta» on this computer in local-folder.ts. This extension bundles them.
+// GitHub's in github.ts, the worktree names in worktree.ts, the messages of «Abrir
+// carpeta» on this computer in local-folder.ts, and what is remembered of a task added and
+// sent to add it in launch-dialog.ts. This extension bundles them.
 export { addedNotices, isTempTarget, type AddedNotice } from '../../shared/board';
 export { chooseFolder, folderNotes, launchFolders, placeOn, targetKey, TEMP_KEY } from '../../shared/launch-choices';
 export { commentText, folderKey, spaceName } from '../../shared/launch';
+export { agentMemory, placeMemory, rememberAgent, rememberPlace, taskRequest } from '../../shared/launch-dialog';
 export { DEFAULT_TEMPLATE, findDoingList, renderTemplate } from '../../shared/trello';
 export { DEFAULT_GITHUB_TEMPLATE, issueFromPath, parseIssueRef, renderIssueTemplate } from '../../shared/github';
 export { itemWorktreeName, pickBase, worktreeNameProblem, worktreeWindowName } from '../../shared/worktree';
@@ -100,39 +103,6 @@ export function isIssueList(pathname: string): boolean {
   return /^\/[^/]+\/[^/]+\/issues\/?$/.test(pathname);
 }
 
-/** A place's memory as saved: one of before (a folder key in `destination`, an open space in `space` or `destination`) still reads, its space left out. */
-export function placeMemory(raw: unknown): PlaceMemory | undefined {
-  if (!raw || typeof raw !== 'object') return undefined;
-  const r = raw as { host?: unknown; folder?: unknown; destination?: unknown; base?: unknown; temp?: unknown; name?: unknown };
-  if (typeof r.host !== 'string') return undefined;
-  const key = typeof r.folder === 'string' ? r.folder : typeof r.destination === 'string' ? r.destination : '';
-  const m: PlaceMemory = { host: r.host, folder: /^(folder|sub):/.test(key) ? key : '' };
-  if (r.temp === true) m.temp = true;
-  if (typeof r.base === 'string') m.base = r.base;
-  if (typeof r.name === 'string' && r.name) m.name = r.name;
-  return m;
-}
-
-/** The folder-list key a place's memory proposes again: the temporary folder, a folder's key, or '' when none. */
-export function rememberedKey(m: PlaceMemory): string {
-  return m.temp ? TEMP_KEY : m.folder;
-}
-
-/** The task the dialog adds: a temporary folder never carries a worktree or a base, whatever the fields held. */
-export function taskRequest(choice: Omit<TaskRequest, 'origin' | 'worktree' | 'base'> & { worktree?: string; base?: string }): Omit<TaskRequest, 'origin'> {
-  const { worktree, base, ...rest } = choice;
-  return isTempTarget(choice.target) ? rest : { ...rest, worktree, base };
-}
-
-/** A place's memory after a task added there: a temporary folder is kept as `temp` beside an empty folder, and a task without a worktree keeps the base remembered for the next one. */
-export function rememberPlace(prev: PlaceMemory | undefined, choice: { host: string; folder: string; name: string; temp?: boolean; worktree: boolean; base?: string }): PlaceMemory {
-  const base = choice.worktree && choice.base ? choice.base : prev?.base;
-  const place: PlaceMemory = { host: choice.host, folder: choice.temp ? '' : choice.folder, name: choice.name };
-  if (choice.temp) place.temp = true;
-  if (base) place.base = base;
-  return place;
-}
-
 /**
  * Whether the answer to a new endpoint means a hub older than it. A released hub answers a
  * route it does not know with a 404, or, before it knows it as the extension's, with a 401
@@ -209,11 +179,6 @@ export function agentChoices({ hosts, agents }: ExtTargets): AgentChoices {
   return { options, note: `Actualiza el hub para lanzar ${new Intl.ListFormat('es').format(missing)}` };
 }
 
-/** Where the last agent of a machine's folder is remembered. */
-function agentKey(host: string, folder: string): string {
-  return `${host}\t${folder}`;
-}
-
 /** `wanted` while the hub launches it, else Claude Code, which every hub does. */
 function offeredAgent(targets: ExtTargets, wanted: AgentId = 'claude'): AgentId {
   return agentChoices(targets).options.some((o) => o.id === wanted) ? wanted : 'claude';
@@ -221,7 +186,7 @@ function offeredAgent(targets: ExtTargets, wanted: AgentId = 'claude'): AgentId 
 
 /** The agent the dialog proposes for a machine's folder: the one of the last task added there, else the machine's, within what the hub offers. */
 export function proposedAgent(targets: ExtTargets, host: ExtHostTargets, agents: Record<string, AgentId>, folder: string): AgentId {
-  return offeredAgent(targets, agents[agentKey(host.id, folder)] ?? host.agent);
+  return offeredAgent(targets, rememberedAgent(agents, host.id, folder) ?? host.agent);
 }
 
 /** The agent proposed for the folder and the machine shown (`proposedAgent`): `place` is one of `targets`. */
@@ -240,20 +205,4 @@ export function unplacedAgent(targets: ExtTargets): AgentId {
 /** The agent the dialog shows: the one the owner picked by hand, else the proposal for the machine and folder chosen. */
 export function agentToShow(picked: AgentId | null, proposal: AgentId): AgentId {
   return picked ?? proposal;
-}
-
-/** The agents memory after a task added on a machine's folder. */
-export function rememberAgent(agents: Record<string, AgentId>, host: string, folder: string, agent: AgentId): Record<string, AgentId> {
-  return { ...agents, [agentKey(host, folder)]: agent };
-}
-
-/** The agents memory as saved: absent in a memory of before, and an agent this version does not know is dropped. */
-export function agentMemory(raw: unknown): Record<string, AgentId> {
-  const agents: Record<string, AgentId> = {};
-  if (!raw || typeof raw !== 'object') return agents;
-  for (const [key, id] of Object.entries(raw)) {
-    const agent = typeof id === 'string' ? agentById(id) : null;
-    if (agent) agents[key] = agent.id;
-  }
-  return agents;
 }

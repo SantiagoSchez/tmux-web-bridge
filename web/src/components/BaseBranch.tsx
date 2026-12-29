@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { BranchList, ExtLaunchTarget } from '../../../shared/types';
 import { pickBase, pickSavedBase } from '../../../shared/worktree';
-import { hub } from '../ws';
+import type { LaunchSource } from '../launchSource';
 import { Select } from './Select';
 
 // The base branch of a new worktree: the branches of origin of the target's repository,
@@ -18,6 +18,7 @@ import { Select } from './Select';
  * marked, so editing does not drop it unseen.
  */
 export function BaseBranchSelect(props: {
+  source: Pick<LaunchSource, 'branches'>;
   hostId: string;
   target: ExtLaunchTarget | undefined;
   remembered?: string;
@@ -26,7 +27,7 @@ export function BaseBranchSelect(props: {
   projectOption?: boolean;
   saved?: boolean;
 }) {
-  const { hostId, target, remembered, value, onChange, projectOption, saved } = props;
+  const { source, hostId, target, remembered, value, onChange, projectOption, saved } = props;
   // Keyed by the target's content: callers may build a new object each render.
   const key = hostId && target ? `${hostId}\n${JSON.stringify(target)}` : '';
   const [reads, setReads] = useState(0);
@@ -37,8 +38,7 @@ export function BaseBranchSelect(props: {
     setState({ key });
     if (!key || !target) return;
     let live = true;
-    // The note below the field says what failed: no toast of its own.
-    hub.action<BranchList>(hostId, { op: 'listBranches', target }, { quiet: true }).then(
+    source.branches(hostId, target).then(
       (list) => {
         if (!live) return;
         setState({ key, list });
