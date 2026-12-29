@@ -182,6 +182,7 @@
   - PR #270
 - [x] 12.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, then offer the suggestions routed to `follow-up`
   - three rounds on PR #270, the last approved on `04978e8` with no findings; the gate passes and no suggestion was routed to `follow-up`
+  - `master` merged at `068425d0` (PR #269): every test command passes, the 254 browser tests of `web` included, and the round of `--source conflict` leaves no findings
 
 ## 13. Update the feature catalogue
 <!-- ka-step: 7 -->
