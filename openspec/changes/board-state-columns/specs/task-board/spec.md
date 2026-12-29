@@ -24,13 +24,19 @@ A card SHALL NOT repeat what its links already say: the board and the number of 
 
 ### Requirement: Each fact of a card takes one line, and the detail shows them whole
 
-The machine and the space, the branch, and each change's progress SHALL take one line each, across the whole width of the card, below the mascot too, and a line that does not fit SHALL be cut with «…». The detail SHALL show the folder, and whole the origin, with its service («GitHub · acme/shop #42») or «Sesión», the machine, the branch and the progress.
+The machine and the space, the branch, and each change's progress SHALL take one line each, across the whole width of the card, below the mascot too, and a line that does not fit SHALL be cut with «…». The detail SHALL show whole the origin, with its service («GitHub · acme/shop #42») or «Sesión», the machine, the space, the folder when it is not named as the space, the branch and the progress.
 
 #### Scenario: A branch that does not fit
 
 - **GIVEN** a task in Doing whose branch is longer than the card is wide
 - **WHEN** the owner looks at the card and opens its detail
 - **THEN** the card cuts the branch with «…» in its one line, from the left edge of the card, and the detail shows it whole
+
+#### Scenario: A space that is not named as its folder
+
+- **GIVEN** a task in Doing in the space «plataforma-de-pedidos», launched in the folder «shop» of «linux-box»
+- **WHEN** the owner opens its detail
+- **THEN** it shows «linux-box · plataforma-de-pedidos» whole, and «shop»
 
 ### Requirement: A task's stage and its agent's state decide its column
 

@@ -74,6 +74,7 @@ export function taskView(t: BoardTask, paneId?: string) {
   const folderName = (path: string) => path.replace(/\/+$/, '').split('/').pop();
   const whole = originPlace(t.origin, space);
   const number = originNumber(t.origin);
+  const folder = isTempTarget(t.target) ? 'Carpeta temporal' : (t.target.sub ?? folderName((session && found?.pane?.path) || t.target.folder));
   return {
     host,
     machine,
@@ -87,13 +88,14 @@ export function taskView(t: BoardTask, paneId?: string) {
     /** Its place in its machine's queue, and why it waits when the queue says so; null for a task that is not queued. */
     queue: status?.state === 'queued' ? [`Puesto ${queuePlaces.value.get(t.id)} de la cola de ${machine}`, t.waiting && `Espera: ${t.waiting}`].filter(Boolean).join(' · ') : null,
     agent: running ?? t.agent,
-    /** Its space: its window's, or the last one it was in; a task that has not launched has none. */
-    space,
     palette: space ? spacePaletteOf(t.host, space) : 1,
     pose: look.pose,
     /** Only what is going on moves: a task in Doing whose window shows an agent. */
     still: t.column !== 'doing' || look.pose === 'rest',
-    folder: isTempTarget(t.target) ? 'Carpeta temporal' : (t.target.sub ?? folderName((session && found?.pane?.path) || t.target.folder)),
+    folder,
+    /** What the card and the detail say beside the machine: its space, its window's or the last one it
+     *  was in; a task that has not launched has none, and says the folder it will open in. */
+    where: space ?? folder,
     branch: t.worktree ?? git?.worktree ?? git?.branch,
     /** Where it comes from, whole, as its detail says it: «GitHub · acme/shop #42». */
     origin: number === null ? whole : `${whole} #${number}`,
@@ -214,7 +216,7 @@ export function TaskCard({ t, open, covered }: { t: BoardTask; open: boolean; co
         <p class="tb-card-place">
           <IconMachine />
           <span class="tb-card-machine">{view.machine}</span>
-          <span class="tb-card-space">{view.space ?? view.folder}</span>
+          <span class="tb-card-space">{view.where}</span>
         </p>
         {view.branch && (
           <p class="tb-card-place">

@@ -166,6 +166,22 @@
         "question": 0,
         "nitpick": 2
       }
+    },
+    {
+      "n": 11,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "0349834c5ca48aba5444268c37fa8505454a0e1e",
+      "counted": false,
+      "source": "human",
+      "at": "2026-12-29T00:17:32.182Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -514,43 +530,69 @@
       "followUp": null
     },
     {
+      "line": 457,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
       "id": "R10-01",
       "severity": "NITPICK",
       "path": "shared/agent-claude.ts",
       "symbol": "COUNTDOWN",
-      "line": 457,
       "title": "The comment says a command with the countdown's sentence keeps its own time, which only holds when the box counts down too",
-      "reasoning": null,
       "origin": "introduced",
-      "category": "correctness",
       "round": 10,
       "sha": "2eba4b2552e16518e63602225c53bb02e6ac177a",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 11,
       "reopened": 0,
       "reason": null,
-      "triage": null,
       "route": null,
       "followUp": null
     },
     {
+      "line": 3,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
       "id": "R10-02",
       "severity": "NITPICK",
       "path": "openspec/changes/board-state-columns/specs/top-bar-views/spec.md",
       "symbol": null,
-      "line": 3,
       "title": "The Purpose of the main spec top-bar-views still names only the windows view and «Actividad»",
-      "reasoning": null,
       "origin": "introduced",
-      "category": "artifacts",
       "round": 10,
       "sha": "2eba4b2552e16518e63602225c53bb02e6ac177a",
+      "state": "fixed",
+      "fixedIn": 11,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 31,
+      "category": "ux",
+      "reasoning": "The card now shows the space beside the machine and cuts it when it does not fit, while the detail shows only the machine, the folder and the branch; originPlace adds the space for sessions alone. When the space is not named as the folder, the owner has to open the window to learn which one it is, against D19 («the detail keeps showing everything whole»).",
+      "triage": {
+        "holds": true,
+        "harm": "cost",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "`TaskPlaces` prints only machine, folder and branch, and `originPlace` names the space only for sessions, so when a launched task's space differs from its folder and the card cuts it with «…», the owner must leave the board to read it; the delta's normative sentence does not list the space for the detail, so this is a recurring cost rather than a wrong result."
+      },
+      "id": "R11-01",
+      "severity": "SUGGESTION",
+      "path": "web/src/components/TaskDetail.tsx",
+      "symbol": "TaskPlaces",
+      "title": "The detail does not show the space of a launched task, which its card can cut with «…»",
+      "origin": "introduced",
+      "round": 11,
+      "sha": "0349834c5ca48aba5444268c37fa8505454a0e1e",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "triage": null,
-      "route": null,
+      "route": "fix",
       "followUp": null
     }
   ],

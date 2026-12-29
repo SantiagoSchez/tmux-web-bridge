@@ -5533,15 +5533,19 @@ textarea.text-input {
 }
 .tb-places > span {
   display: inline-flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 4px;
   min-width: 0;
+  overflow-wrap: anywhere; /* A long name takes more lines: the detail shows it whole. */
 }
 .tb-places svg,
 .tb-card-place svg {
   flex: none;
   width: 14px;
   height: 14px;
+}
+.tb-places svg {
+  margin-top: 2px; /* Beside the first line of a text that takes several. */
 }
 /* The rest of a card, under its mascot too. */
 .tb-card-under {

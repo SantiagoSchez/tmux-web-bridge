@@ -7,7 +7,7 @@ import { openWindow } from '../router';
 import { dialog, paletteOpen, sheet, taskDetail, taskLayer } from '../state';
 import { boardView, detailStep } from '../taskBoard';
 import { hub } from '../ws';
-import { IconBranch, IconClose, IconMachine } from './icons';
+import { IconBranch, IconClose, IconFolder, IconMachine } from './icons';
 import { PaneShot, usePreviews } from './PaneShot';
 import { dropdownOpen } from './Select';
 import { ActionButton, TASK_ACTIONS, taskCalls } from './taskActions';
@@ -22,14 +22,20 @@ import { ChangeLines } from './Tree';
 // going, what its agent asks, the actions of its column, its screen and what was asked for, and at
 // the foot the box to write to it.
 
-/** The machine, the folder and, when the hub knows it, the branch, each whole. */
+/** What the card says of where it runs, whole, and the folder when it is not named as that. */
 function TaskPlaces({ view }: { view: TaskView }) {
   return (
     <p class="tb-places">
       <span>
         <IconMachine />
-        {view.machine}, {view.folder}
+        {view.machine}&nbsp;· {view.where}
       </span>
+      {view.folder !== view.where && (
+        <span>
+          <IconFolder />
+          {view.folder}
+        </span>
+      )}
       {view.branch && (
         <span>
           <IconBranch />

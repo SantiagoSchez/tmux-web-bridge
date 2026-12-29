@@ -219,6 +219,12 @@
 - [x] 7r.7 Update the changelog and the feature catalogue.
 - [x] 7r.8 Run the test commands of group 8 and commit with `/ka:commit`.
 
+## 7s. Fix of round 11: the detail shows the space
+
+- [x] 7s.1 Delegate this group to `ka-developer`: layer web, finding R11-01, `design.md` (D19) and the spec deltas.
+- [x] 7s.2 The detail shows the space beside the machine, whole, and the folder when its name is another; checked in Chrome.
+- [x] 7s.3 Run the test commands of group 8 and commit with `/ka:commit`.
+
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

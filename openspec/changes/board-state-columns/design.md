@@ -222,7 +222,7 @@ A card that went and came back unseen changes its place with no slide: nothing c
 
 A card said its folder, its branch and the progress of its change under the machine, beside the mascot. In a worktree the folder and the branch are the same text, the origin of a Trello card is the text of its link, and so is the pull request of the progress. Each line broke in two or three, with the room below the mascot empty.
 
-The owner chose what stays: the title, the state, the machine, the space, the branch, the progress and the links. The origin goes to the detail, which keeps showing everything whole. The title and the state stay beside the mascot, and the other lines start below it and take the whole width: one line for the machine and the space, one for the branch, one for each change, each cut with «…».
+The owner chose what stays: the title, the state, the machine, the space, the branch, the progress and the links. The origin goes to the detail, which keeps showing everything whole, the space too, and the folder when its name is another. The title and the state stay beside the mascot, and the other lines start below it and take the whole width: one line for the machine and the space, one for the branch, one for each change, each cut with «…».
 
 Beside the machine goes the space, on every card. A first version put the origin there, which was a repository on one card, a space on the next and nothing on a Trello card, whose link already names its board: the same place said three things, and its absence read as a fault. A task that has not launched has no space yet, so it says the folder it will open in, which gives the space its name.
 
@@ -296,8 +296,8 @@ What the owner validated and what is built were compared at 1440, 1000 and 390 p
 | Order of the cards | No rule | The last one that moved on top, in every column | D18. |
 | 1440 and 1000 px | 12 px between columns and around them | 16 px between them and 20 px around | The board's own spacing. |
 | 1440 px | «Te esperan» 8 px wider than the others | A quarter wider: 318 px, and 254 px the others | Its cards hold the question and its options. Below about 1260 px all have the same width, as in the mock-up. |
-| Card | No origin when it has a link | The origin always | «A card says what its task is and where it runs» asks for it, and the link does not name the repository or the board on the screen. |
-| Card written by hand | «Escrita a mano» | «Escrita por ti» | The board's own words, which the spec keeps. |
+| Card | The origin, when it has no link | The space always, and the origin in the detail | D19. |
+| Task written by hand | «Escrita a mano», on the card | «Escrita por ti», in the detail | The board's own words, which the spec keeps. |
 | Card in «En cola» | Its state and its time | Also its place in the queue and why it waits | The board had them. |
 | Card in «En reposo» | «En reposo», in grey | «Turno terminado» in green, or «Abierta» | The words of a state do not change (`taskState`); the column already says that it rests. |
 | Card with a question | Its options | Also «Otra respuesta…» | The board had it. |

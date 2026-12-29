@@ -1596,7 +1596,7 @@ La tarjeta no repite lo que ya dicen sus enlaces:
 ### Una línea para cada dato de la tarjeta
 <!-- capability: task-board; requirement: each-fact-of-a-card-takes-one-line-and-the-detail-shows-them-whole -->
 
-En la tarjeta, la máquina y el espacio van en una línea, la rama en otra y cada cambio en la suya, a todo el ancho de la tarjeta, también por debajo de la mascota. Lo que no cabe se corta con «…». El detalle de la tarea lo enseña todo entero: el origen con su servicio y su número («GitHub · acme/shop #42», «Trello · Web #613») o, en una sesión, «Sesión» y su espacio, la máquina, la rama y el progreso con su PR. También dice la carpeta.
+En la tarjeta, la máquina y el espacio van en una línea, la rama en otra y cada cambio en la suya, a todo el ancho de la tarjeta, también por debajo de la mascota. Lo que no cabe se corta con «…». El detalle de la tarea lo enseña todo entero: el origen con su servicio y su número («GitHub · acme/shop #42», «Trello · Web #613») o, en una sesión, «Sesión» y su espacio, la máquina, el espacio, la rama y el progreso con su PR. También dice la carpeta, si no se llama igual que el espacio.
 
 ### La mascota del agente en cada tarjeta
 <!-- capability: task-board; requirement: every-card-shows-its-agent-s-mascot -->
