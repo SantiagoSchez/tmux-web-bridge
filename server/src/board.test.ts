@@ -2353,3 +2353,37 @@ test(
     assert.deepEqual(r.launched[1].req, { target: { folder: '~/shop' }, prompt: '[twb] Launch 7.\n\nHaz los pagos', name: 'feat/login', worktree: 'feature/login', base: 'develop', skipPermissions: false, agent: 'copilot' });
   }),
 );
+
+test(
+  "a task with a space opens its window in that session while it is open, and in its folder's own once it is closed",
+  withDir(async (dir) => {
+    const r = rig(dir);
+    const shop = host([]).sessions[0]!;
+    r.snapshots.mac = { ...host([]), id: 'mac', name: 'mac', sessions: [shop, { ...shop, id: '$4', name: 'pagos' }] };
+
+    const open = r.board.addFromAgent({ ...PAGOS, space: 'pagos' }, null);
+    r.board.addFromAgent({ ...PAGOS, title: 'Login', space: 'cerrado' }, null);
+    await r.board.check();
+
+    assert.deepEqual(r.launched.map((l) => l.req.target), [{ session: '$4', folder: '~/shop' }, { folder: '~/shop' }]);
+    // What the card holds is the name, which a hub that restarts reads back.
+    assert.deepEqual(find(r, open.id).target, { folder: '~/shop' });
+    assert.equal(find(rig(dir), open.id).space, 'pagos');
+  }),
+);
+
+test(
+  'a queued task keeps its space while it is edited on its machine and folder, and drops it when it moves',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    r.settings.paused = true;
+    r.machines[1]!.folders.push('~/api');
+    const add = () => r.board.addFromAgent({ ...PAGOS, space: 'pagos' }, null).id;
+    const edit = { host: 'mac', target: { folder: '~/shop' }, prompt: 'Otra vez' };
+
+    assert.equal(r.board.edit(add(), edit).space, 'pagos');
+    assert.equal(r.board.edit(add(), { ...edit, target: { folder: '~/api' } }).space, undefined);
+    assert.equal(r.board.edit(add(), { ...edit, host: 'linux-box' }).space, undefined);
+    assert.equal(r.board.edit(add(), { ...edit, target: { temp: true } }).space, undefined);
+  }),
+);

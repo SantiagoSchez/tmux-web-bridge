@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { mock, test } from 'node:test';
 import { claude } from '../../shared/agent-claude.js';
 import { deliveredText, launchNoticeText, noticeText } from '../../shared/agent-messages.js';
-import type { SpaceRef } from '../../shared/space-order.js';
+import { listSpaces, type SpaceRef } from '../../shared/space-order.js';
 import { PaneLocks } from './answers.js';
 import type { ActivityEvent, AgentLaunch, AgentRef, BoardTask, HostInfo, PaneState, PushPayload, SavedFolder, TaskSettings } from '../../shared/types.js';
 import { agyBox, AGY_ATTACHED_BOX, AGY_EMPTY_BOX, box, CUT_BOX, EMPTY_BOX, FakeMachine, folder, PERMISSION, RULE, starts, type Call, type FakePane, type Spaces } from './fixtures/agent-machine.js';
@@ -34,6 +34,8 @@ interface World {
   ties: [WindowRef, WindowRef][];
   /** The spaces twb opened for an agent, each with the space it goes next to. */
   placed: [SpaceRef, SpaceRef][];
+  /** The owner's order of the panel's list of spaces, which numbers them: shop 1, api 2, web 3. */
+  order: SpaceRef[];
   devBox: FakeMachine;
   mac: FakeMachine;
   tokens: Set<string>;
@@ -62,6 +64,7 @@ function makeMessenger(w: Omit<World, 'messenger'>, tokens: { has(host: string):
     launches: w.launches,
     tie: (child, parent) => w.ties.push([child, parent]),
     placeSpace: (space, parent) => w.placed.push([space, parent]),
+    listed: () => listSpaces(w.order, [w.devBox.snapshot, w.mac.snapshot]),
     machineFolders: (host) => ({ folders: (host.id === 'mac' ? w.mac : w.devBox).folders, command: 'claude' }),
     push: {
       send: async (p, _only, options) => {
@@ -100,7 +103,8 @@ function world(fn: (w: World) => Promise<void>): () => Promise<void> {
       const machines = () => [devBox, mac].map((m) => ({ id: m.id, name: m.name, connected: m.status === 'ok', folders: [] }));
       const teams = new AgentTeams({ store: new AgentTeamStore(dir, () => now.t), tasks: () => tasks, settings: () => settings, machines, serverPid: (id) => [devBox, mac].find((m) => m.id === id && m.status === 'ok')?.serverPid ?? undefined });
       const messages = new AgentMessageStore(dir, () => now.t);
-      const base = { dir, now, calls, pushes: [], abouts: [], events: [], ties: [], placed: [], devBox, mac, tokens: new Set(['dev-box', 'mac']), messages, rules: new AgentRuleStore(dir, () => now.t), hosts, locks: new PaneLocks(), tasks, settings, teams, launches: new AgentLaunchStore(dir, messages, () => now.t) };
+      const order = [{ host: 'dev-box', name: 'shop' }, { host: 'mac', name: 'api' }, { host: 'dev-box', name: 'web' }];
+      const base = { dir, now, calls, pushes: [], abouts: [], events: [], ties: [], placed: [], order, devBox, mac, tokens: new Set(['dev-box', 'mac']), messages, rules: new AgentRuleStore(dir, () => now.t), hosts, locks: new PaneLocks(), tasks, settings, teams, launches: new AgentLaunchStore(dir, messages, () => now.t) };
       const messenger = makeMessenger(base);
       try {
         await fn({ ...base, messenger });
@@ -149,7 +153,7 @@ test('the list holds the Claude Code panes of the connected machines but the cal
   w.mac.status = 'error';
   const list = w.messenger.list('dev-box', '%3');
   assert.deepEqual(list.agents.map((a) => a.address), ['dev-box:%8']);
-  assert.deepEqual(list.agents[0], { address: 'dev-box:%8', host: 'dev-box', hostName: 'Dev box', space: 'web', windowName: 'front', pane: '%8', agent: 'Claude Code', state: 'idle' });
+  assert.deepEqual(list.agents[0], { address: 'dev-box:%8', host: 'dev-box', hostName: 'Dev box', space: 'web', windowName: 'front', pane: '%8', agent: 'Claude Code', state: 'idle', num: '3.1' });
   w.mac.status = 'ok';
   assert.deepEqual(w.messenger.list('dev-box', '%3').agents.map((a) => a.address), ['dev-box:%8', 'mac:%2', 'mac:%6']);
 }));
@@ -166,11 +170,28 @@ test('the list names each pane\'s agent, Claude Code or Antigravity', world(asyn
 test('the list names each connected machine and its open sessions, those without an agent included', world(async (w) => {
   w.mac.spaces.blog = { sh: [{ id: '%12', command: 'zsh', state: null }] };
   assert.deepEqual(w.messenger.list('dev-box', '%3').machines, [
-    { host: 'dev-box', hostName: 'Dev box', spaces: ['shop', 'web'] },
-    { host: 'mac', hostName: 'Mac', spaces: ['api', 'blog'] },
+    { host: 'dev-box', hostName: 'Dev box', spaces: ['shop', 'web'], spaceNums: [1, 3] },
+    { host: 'mac', hostName: 'Mac', spaces: ['api', 'blog'], spaceNums: [2, 4] },
   ]);
   w.mac.status = 'error';
   assert.deepEqual(w.messenger.list('dev-box', '%3').machines.map((m) => m.host), ['dev-box']);
+}));
+
+test("the list numbers the caller and each agent as the panel's list does, with the window always", world(async (w) => {
+  w.mac.indexes['api:server'] = 3;
+  const list = w.messenger.list('dev-box', '%3');
+  assert.equal(list.you, '1.1');
+  assert.deepEqual(list.agents.map((a) => [a.address, a.num]), [['dev-box:%8', '3.1'], ['mac:%2', '2.3'], ['mac:%6', '2.3']]);
+  w.order.reverse();
+  assert.equal(w.messenger.list('dev-box', '%3').you, '3.1');
+  // Nobody to say it of: no pane, or one that is not there.
+  assert.ok(!('you' in w.messenger.list('dev-box', null)));
+  assert.ok(!('you' in w.messenger.list('dev-box', '%99')));
+}));
+
+test('a space of a machine out of reach keeps its number, and no other takes it', world(async (w) => {
+  w.mac.status = 'error';
+  assert.deepEqual(w.messenger.list('dev-box', '%3').machines, [{ host: 'dev-box', hostName: 'Dev box', spaces: ['shop', 'web'], spaceNums: [1, 3] }]);
 }));
 
 test("a shell that kept the kit's Claude Code session is no agent: not listed, not a receiver, not a sender", world(async (w) => {
@@ -1872,4 +1893,59 @@ test("the notice of a launch that ended with nothing opened is typed into the pa
   assert.deepEqual(acts(w, 'dev-box'), SENT);
   assert.equal(w.calls.find((c) => c.host === 'dev-box' && c.args[0] === 'load-buffer')!.input, launchNoticeText(w.launches.get(id)!));
   assert.equal(w.launches.get(id)!.notice, 'delivered');
+}));
+
+// ---------------------------------------------------------------- a receiver named by its number
+
+/** The message from `checkout` of dev-box (%3) to a number of the list. */
+const toNumber = (w: World, to: string) => w.messenger.send('dev-box', { from: '%3', to, text: 'hola' });
+/** A window of api with one agent, at the index `index`. */
+function testsWindow(w: World, index = 3): void {
+  w.mac.spaces.api.tests = [{ id: '%9' }];
+  w.mac.indexes['api:tests'] = index;
+}
+
+test('a message by number goes to the window the list has there when it arrives, whatever moves later', world(async (w) => {
+  testsWindow(w);
+  const res = await toNumber(w, '2.3');
+  assert.deepEqual(res.to, { host: 'mac', hostName: 'Mac', space: 'api', windowName: 'tests', address: 'mac:%9', agent: 'Claude Code' });
+  w.order.reverse();
+  w.messenger.decide(res.id, 'accept');
+  await w.messenger.idle();
+  assert.equal(w.messages.get(res.id)!.status, 'delivered');
+  assert.deepEqual(acts(w, 'mac'), SENT);
+  assert.ok(typed(w, 'mac').find((c) => c.args[0] === 'paste-buffer')!.args.includes('%9'));
+}));
+
+test('a space with one window is named by its number alone', world(async (w) => {
+  const res = await toNumber(w, '3');
+  assert.equal(res.to.address, 'dev-box:%8');
+}));
+
+test('a number with no open space or window is refused', world(async (w) => {
+  await refuses(() => toNumber(w, '9'), 404, /No hay ningún espacio abierto con el número 9/);
+  await refuses(() => toNumber(w, '2.7'), 404, /El espacio 2 \(«api», en Mac\) no tiene ninguna ventana 7/);
+  w.mac.status = 'error';
+  await refuses(() => toNumber(w, '2.1'), 404, /No hay ningún espacio abierto con el número 2/);
+  assert.equal(w.messages.list.length, 0);
+}));
+
+test('a number of a space with several windows, or of a window without one agent, is refused and opens nothing', world(async (w) => {
+  testsWindow(w);
+  await refuses(() => toNumber(w, '2'), 409, /tiene varias ventanas: 2\.1 «server», 2\.2 «logs», 2\.3 «tests»/);
+  await refuses(() => toNumber(w, '2.2'), 409, /La ventana 2\.2 \(«logs» de «api», en Mac\) no ejecuta ningún agente/);
+  await refuses(() => toNumber(w, '2.1'), 409, /Hay más de un agente en la ventana 2\.1 \(«server» de «api», en Mac\): mac:%2, mac:%6/);
+  await refuses(() => toNumber(w, '1.1'), 400, /a ti mismo/);
+  assert.equal(w.messages.list.length, 0);
+  assert.equal(w.pushes.length, 0);
+  assert.deepEqual(opened(w, 'mac'), []);
+}));
+
+test('a number reaches the window twb has just opened for a message, whose agent is starting', world(async (w) => {
+  w.mac.folders = [];
+  const first = await toWindow(w, 'api', 'tests');
+  w.messenger.decide(first.id, 'accept');
+  await w.messenger.idle();
+  const res = await toNumber(w, '2.3');
+  assert.equal(res.to.address, w.messenger.status('dev-box', first.id).to.address);
 }));

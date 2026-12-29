@@ -3,10 +3,10 @@ import { EventEmitter } from 'node:events';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { type AgentId, agentById, agentOf, agentProblem } from '../../shared/agents.js';
-import { askingPanes, boardColumn, cardTime, duplicateError, expiredDone, familyOf, moveProblem, newSessions, openTaskOf, openWithAgent, ownTitle, LAUNCHING_MS, paneKey, planQueue, queuePlaces, settleColumns, taskAgents, taskError, taskState, taskWindow, windowChanges, withAnswered, withLaunching, type MachineWindows, type QueueMachine, type SettledColumn } from '../../shared/board.js';
+import { askingPanes, boardColumn, cardTime, duplicateError, expiredDone, familyOf, isTempTarget, moveProblem, newSessions, openTaskOf, openWithAgent, ownTitle, LAUNCHING_MS, paneKey, planQueue, queuePlaces, settleColumns, taskAgents, taskError, taskState, taskWindow, windowChanges, withAnswered, withLaunching, type MachineWindows, type QueueMachine, type SettledColumn } from '../../shared/board.js';
 import { plainName } from '../../shared/agent-messages.js';
 import { parseIssueRef } from '../../shared/github.js';
-import type { BoardColumn, BoardTask, ExtLaunchRequest, ExtLaunchResult, GitHubAfterLaunch, HostInfo, PaneInfo, PaneState, TaskAddResult, TaskEdit, TaskLink, TaskOrigin, TaskParent, TaskRequest, TaskSettings, TaskTarget, TrelloAfterLaunch, WindowInfo, WorkItemKind } from '../../shared/types.js';
+import type { BoardColumn, BoardTask, ExtLaunchRequest, ExtLaunchResult, ExtLaunchTarget, GitHubAfterLaunch, HostInfo, PaneInfo, PaneState, TaskAddResult, TaskEdit, TaskLink, TaskOrigin, TaskParent, TaskRequest, TaskSettings, TaskTarget, TrelloAfterLaunch, WindowInfo, WorkItemKind } from '../../shared/types.js';
 import { branchNameProblem, worktreeNameProblem, worktreeWindowName } from '../../shared/worktree.js';
 import { AgentTeamStore, type WindowRef } from './agent-store.js';
 import { GitHubPullRequestError, type IssueRead } from './github.js';
@@ -231,6 +231,8 @@ export interface AgentTask {
   worktree?: string;
   base?: string;
   agent: AgentId;
+  /** For a launch in a space by its number: the session its window opens in while open. */
+  space?: string;
 }
 
 /**
@@ -609,6 +611,8 @@ export class TaskBoard extends EventEmitter {
     const title = t.origin.kind === 'own' ? ownTitle(fields.prompt) : null;
     if (title === '') throw new BoardError('Falta el prompt', 400);
     this.checkTarget(fields);
+    // The space the launch named is one of that machine, for work in that folder.
+    if (fields.host !== t.host || JSON.stringify(fields.target) !== JSON.stringify(t.target)) delete t.space;
     for (const k of ['worktree', 'base', 'error', 'waiting', 'repo'] as const) delete t[k];
     Object.assign(t, fields);
     if (title) t.origin = { kind: 'own', title };
@@ -997,6 +1001,13 @@ export class TaskBoard extends EventEmitter {
     return true;
   }
 
+  /** Where a launch of the task opens: its folder, in the session it names while its machine has one of that name. */
+  private targetOf({ host, target, space }: BoardTask): ExtLaunchTarget {
+    if (space === undefined || isTempTarget(target)) return target;
+    const session = this.deps.snapshot(host)?.sessions.find((s) => s.name === space);
+    return session ? { session: session.id, ...target } : target;
+  }
+
   /**
    * Launches an Inbox task: saved as launching first; the card is read while the window opens,
    * the issue before (a pull request launches nothing); then the task is in Doing and its card
@@ -1039,7 +1050,7 @@ export class TaskBoard extends EventEmitter {
         case 'session':
           throw new Error('Una sesión no se lanza');
       }
-      const req: Omit<ExtLaunchRequest, 'host'> = { target: t.target, prompt, name: t.worktree ? worktreeWindowName(t.worktree) : o.title };
+      const req: Omit<ExtLaunchRequest, 'host'> = { target: this.targetOf(t), prompt, name: t.worktree ? worktreeWindowName(t.worktree) : o.title };
       if (t.worktree) req.worktree = t.worktree;
       if (t.base) req.base = t.base;
       req.skipPermissions = t.skipPermissions;

@@ -1119,6 +1119,11 @@ export interface BoardTask {
   host: string;
   /** A folder of «Nuevo espacio» of the machine (its path), or `sub` inside one with subfolders: its space is opened, or reused when open; or the temporary folder, made when it launches. A session's: the folder its agent works in, absolute. */
   target: TaskTarget;
+  /**
+   * An agent's launch in a space: the session its window opens in while it is open, in the folder's
+   * own space once it has closed. Dropped when the task is edited to another machine or folder.
+   */
+  space?: string;
   prompt: string;
   /** Run in a new git worktree of this name. */
   worktree?: string;
@@ -2286,6 +2291,11 @@ export interface AgentInfo {
   /** The agent that runs in the pane, by its name for people: «Claude Code», «Antigravity», «GitHub Copilot CLI». */
   agent: string;
   state: PaneState | null;
+  /**
+   * Its window's number in the panel's list, «4.3»: the space's there and the window's index in tmux,
+   * always with the window. Missing when its machine does not answer.
+   */
+  num?: string;
   /** The caller opened it, and its card is still on the board. */
   openedByYou?: true;
   /** One the caller opened whose machine does not answer: what its card knows of it, and no state. */
@@ -2299,7 +2309,10 @@ export interface AgentInfo {
  */
 export interface AgentList {
   agents: AgentInfo[];
-  machines: { host: string; hostName: string; spaces: string[] }[];
+  /** `spaceNums` holds each session's number in the panel's list, in the order of `spaces`. */
+  machines: { host: string; hostName: string; spaces: string[]; spaceNums: number[] }[];
+  /** The number of the caller's window, «2.3»; missing when the hub does not see it. */
+  you?: string;
 }
 
 /** A receiver named by its session and window, open or not: `machine` is the id `twb-agent.sh list` prints. */
@@ -2311,7 +2324,8 @@ export interface AgentTarget {
 
 /**
  * Body of `POST /api/agents/messages`: the sending pane of the token's machine, the receiver (its
- * address, or its session and window) and the text.
+ * address, its number in the panel's list as `AgentInfo.num` or a space's alone when it has one
+ * window, or its session and window) and the text.
  */
 export interface AgentSendRequest {
   from: string;
@@ -2386,6 +2400,11 @@ export interface AgentLaunch {
   /** The folder by the name `twb-agent.sh machines` prints: «shop», or «projects/shop». */
   folder: string;
   target: TaskTarget;
+  /**
+   * The session the window was asked to open in, when the launch named a space: it opens there while
+   * it is open, and in the folder's own space once it has closed.
+   */
+  space?: string;
   title: string;
   prompt: string;
   worktree?: string;
@@ -2441,14 +2460,13 @@ export interface ActivityAgentLaunch {
 }
 
 /**
- * Body of `POST /api/agents/launches`: the launching pane of the token's machine, where (a machine's
- * id, or `auto` for the best one), the folder by name, the new window's title and its prompt. There
- * is no way to skip permissions: the hub refuses a request that asks for it.
+ * Body of `POST /api/agents/launches`: the launching pane of the token's machine, where, the new
+ * window's title and its prompt. Where is a machine (its id, or `auto` for the best one) and the
+ * folder by name, or else the number of a space in the panel's list («3»). There is no way to skip
+ * permissions: the hub refuses a request that asks for it.
  */
-export interface AgentLaunchRequest {
+export type AgentLaunchRequest = ({ machine: string; folder: string; space?: never } | { space: string; machine?: never; folder?: never }) & {
   from: string;
-  machine: string;
-  folder: string;
   title: string;
   prompt: string;
   /** A new git worktree of this name, and the branch of origin it starts from. */
@@ -2469,6 +2487,8 @@ export interface AgentLaunchResult {
   host: string;
   hostName: string;
   folder: string;
+  /** The session it was asked to open in, when the launch named a space. */
+  space?: string;
   /** `<machine id>:%<pane>` of the launched agent; null until it has a window. */
   address: string | null;
   /** Asked with `auto`: why this machine, in English. */

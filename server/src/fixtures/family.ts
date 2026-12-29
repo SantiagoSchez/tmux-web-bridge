@@ -5,6 +5,7 @@
 import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { listSpaces } from '../../../shared/space-order.js';
 import type { BoardTask, PaneState, PushPayload } from '../../../shared/types.js';
 import { AgentMessenger } from '../agent-messenger.js';
 import { AgentLaunchStore, AgentMessageStore, AgentRuleStore } from '../agent-store.js';
@@ -104,6 +105,7 @@ export function familyWorld(fn: (w: Family) => Promise<void>): () => Promise<voi
       w.launches = new AgentLaunchStore(dir, w.messages, () => now.t);
       const messenger = new AgentMessenger({
         hosts,
+        listed: () => listSpaces([], [devBox.snapshot, mac.snapshot]),
         messages: w.messages,
         launches: w.launches,
         rules: new AgentRuleStore(dir, () => now.t),

@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { listSpaces, type SpaceRef } from '../../shared/space-order.js';
 import type { ActivityEvent, AgentLaunch, BoardTask, ExtLaunchRequest, ExtLaunchResult, MachineStats, PushPayload, TaskSettings } from '../../shared/types.js';
 import { AgentLauncher } from './agent-launcher.js';
 import { AgentMessenger } from './agent-messenger.js';
@@ -26,6 +27,8 @@ interface World {
   stats: Map<string, MachineStats>;
   /** What the queue launched, and what makes its next launch fail. */
   launched: { host: string; req: Omit<ExtLaunchRequest, 'host'> }[];
+  /** The panel's manual order of the spaces; one not named there follows, by machine. */
+  order: SpaceRef[];
   fail: { message: string | null };
   pushes: { payload: PushPayload; about?: NoticeAbout; evenWhenQuiet?: boolean }[];
   events: Omit<ActivityEvent, 'id' | 'at'>[];
@@ -89,8 +92,11 @@ function world(fn: (w: World) => Promise<void>): () => Promise<void> {
       const machineFolders = (host: HostMonitor) => ({ folders: all.find((m) => m.id === host.id)!.folders, command: 'claude' });
       const push = { send: async (payload: PushPayload, _only?: readonly string[], options?: { about?: NoticeAbout; evenWhenQuiet?: boolean }) => (pushes.push({ payload, about: options?.about, evenWhenQuiet: options?.evenWhenQuiet }), 1) };
       const activity = { add: (e: Omit<ActivityEvent, 'id' | 'at'>) => (events.push(e), { ...e, id: events.length, at: now.t }) };
-      const messenger = new AgentMessenger({ hosts, messages, rules: new AgentRuleStore(dir, () => now.t), tokens, machineFolders, push, activity, locks: new PaneLocks(), teams, launches, now: () => now.t, cooldownMs: 0 });
+      const world = { order: [] as SpaceRef[] } as World;
+      const listed = () => listSpaces(world.order, all.map((m) => m.snapshot));
+      const messenger = new AgentMessenger({ listed, hosts, messages, rules: new AgentRuleStore(dir, () => now.t), tokens, machineFolders, push, activity, locks: new PaneLocks(), teams, launches, now: () => now.t, cooldownMs: 0 });
       const launcher = new AgentLauncher({
+        listed,
         hosts,
         launches,
         board,
@@ -110,7 +116,7 @@ function world(fn: (w: World) => Promise<void>): () => Promise<void> {
       // The orchestrator's window has its card.
       await board.look();
       try {
-        await fn({ linuxBox, devBox, mac, now, calls, settings, stats, launched, fail, pushes, events, placed, launches, teams, board, messenger, launcher });
+        await fn(Object.assign(world, { linuxBox, devBox, mac, now, calls, settings, stats, launched, fail, pushes, events, placed, launches, teams, board, messenger, launcher }));
       } finally {
         await launcher.idle();
         await messenger.idle();
@@ -592,4 +598,140 @@ test('asked for a folder, only the machines that have it are listed, each saying
   w.settings.paused = true;
   const { machines } = await w.launcher.machines('api');
   assert.deepEqual(machines.map((m) => [m.host, m.why]), [['dev-box', 'the queue is paused']]);
+}));
+
+// ---------------------------------------------------------------- a space by its number
+
+// With no manual order: shop of linux-box is 1, of dev-box 2 and of mac 3; another space of mac is 4.
+const inSpace = (w: World, space: unknown, over: Record<string, unknown> = {}) => w.launcher.launch('linux-box', { from: '%3', space, title: 'Pagos', prompt: 'Haz los pagos', ...over });
+/** A space of mac with a shell in each of these folders, given as their paths from its HOME, or whole. */
+function spaceAt(w: World, name: string, ...paths: string[]): void {
+  w.mac.spaces[name] = Object.fromEntries(
+    paths.map((path, i) => {
+      const dir = path.startsWith('/') ? path : join(w.mac.home, path);
+      mkdirSync(dir, { recursive: true });
+      return [`w${i}`, [{ id: `%${6 + i}`, command: 'zsh', state: null, path: dir }]];
+    }),
+  );
+}
+const targets = (w: World) => w.launched.map((l) => [l.host, l.req.target]);
+
+test('a launch in a space by its number opens a window of that space in the folder that opens it', world(async (w) => {
+  const result = await inSpace(w, '3');
+  const { id } = result;
+  assert.deepEqual([result.host, result.folder, result.space], ['mac', 'shop', 'shop']);
+  assert.deepEqual([record(w, id).target, record(w, id).space], [{ folder: '~/shop' }, 'shop']);
+  assert.equal(w.pushes[0]!.payload.body, 'Pagos en mac › shop: Haz los pagos');
+
+  await decide(w, id, 'accept');
+
+  assert.deepEqual(targets(w), [['mac', { session: '$0', folder: '~/shop' }]]);
+  assert.equal(agentTasks(w)[0]!.space, 'shop');
+  assert.equal(w.launcher.status('linux-box', id).space, 'shop');
+}));
+
+test('a space named unlike its folder opens in the added folder its windows work in', world(async (w) => {
+  // A shell that works outside every added folder says nothing about the space's.
+  spaceAt(w, 'pagos', 'shop/src', 'shop', '/tmp');
+
+  const result = await inSpace(w, '4');
+  assert.deepEqual([result.host, result.folder, result.space], ['mac', 'shop', 'pagos']);
+  // The owner reads both: the space it opens in and the folder its agent works in.
+  assert.equal(w.pushes[0]!.payload.body, 'Pagos en mac › pagos (carpeta shop): Haz los pagos');
+  await decide(w, result.id, 'accept');
+
+  assert.deepEqual(targets(w), [['mac', { session: '$1', folder: '~/shop' }]]);
+}));
+
+test("a space's windows may work in a subfolder the panel offers", world(async (w) => {
+  folder(w.mac, 'code', { subfolders: true });
+  spaceAt(w, 'pagos', 'code/api/lib', 'code/api');
+
+  const result = await inSpace(w, '4');
+  assert.equal(result.folder, 'code/api');
+  await decide(w, result.id, 'accept');
+
+  assert.deepEqual(targets(w), [['mac', { session: '$1', folder: '~/code', sub: 'api' }]]);
+}));
+
+test("the folder of the space's name goes before the one its windows work in", world(async (w) => {
+  folder(w.mac, 'api');
+  w.mac.pane('%5').path = join(w.mac.home, 'api');
+  assert.equal((await inSpace(w, '3')).folder, 'shop');
+}));
+
+test('a folder added through a link holds what works in the folder it points to', world(async (w) => {
+  mkdirSync(join(w.mac.home, 'real/blog'), { recursive: true });
+  symlinkSync(join(w.mac.home, 'real/blog'), join(w.mac.home, 'blog'));
+  folder(w.mac, 'blog');
+  spaceAt(w, 'web', 'real/blog');
+
+  assert.equal((await inSpace(w, '4')).folder, 'blog');
+}));
+
+test('the list moving while a launch waits leaves it in the space the number named', world(async (w) => {
+  const { id } = await inSpace(w, '3');
+  w.order = [{ host: 'mac', name: 'shop' }];
+  await decide(w, id, 'accept');
+  assert.deepEqual(targets(w), [['mac', { session: '$0', folder: '~/shop' }]]);
+}));
+
+test("a space closed before the launch opens leaves it in the folder's own space", world(async (w) => {
+  spaceAt(w, 'pagos', 'shop');
+  const { id } = await inSpace(w, '4');
+  delete w.mac.spaces.pagos;
+  await decide(w, id, 'accept');
+  assert.deepEqual(targets(w), [['mac', { folder: '~/shop' }]]);
+}));
+
+test('a launch whose task the owner moved elsewhere no longer names its space', world(async (w) => {
+  w.settings.paused = true;
+  const { id } = await inSpace(w, '3');
+  await decide(w, id, 'accept');
+  w.board.edit(agentTasks(w)[0]!.id, { host: 'dev-box', target: { folder: '~/shop' }, prompt: 'Haz los pagos' });
+  assert.equal(w.launcher.status('linux-box', id).space, undefined);
+
+  w.settings.paused = false;
+  await w.board.check();
+  await w.launcher.idle();
+  w.launcher.sync();
+
+  assert.deepEqual(targets(w), [['dev-box', { folder: '~/shop' }]]);
+  assert.deepEqual([record(w, id).status, record(w, id).host, record(w, id).space], ['launched', 'dev-box', undefined]);
+}));
+
+test('a number with no open space behind it, or a space with no one folder, is refused before anything waits', world(async (w) => {
+  await refuses(() => inSpace(w, '9'), 404, /^No hay ningún espacio abierto con el número 9$/);
+  w.mac.status = 'error';
+  await refuses(() => inSpace(w, '3'), 404, /^No hay ningún espacio abierto con el número 3$/);
+  w.mac.status = 'ok';
+
+  spaceAt(w, 'pagos', '/tmp');
+  await refuses(() => inSpace(w, '4'), 409, /^Ninguna ventana del espacio 4 \(«pagos», en mac\) trabaja en una carpeta añadida/);
+  folder(w.mac, 'api');
+  spaceAt(w, 'pagos', 'shop', 'api');
+  await refuses(() => inSpace(w, '4'), 409, /^Las ventanas del espacio 4 \(«pagos», en mac\) trabajan en varias carpetas añadidas \(«shop», «api»\)/);
+  await refuses(() => inSpace(w, '3', { agent: 'copilot' }), 409, /^mac no tiene GitHub Copilot CLI/);
+
+  folder(w.mac, 'code', { subfolders: true });
+  mkdirSync(join(w.mac.home, 'code/shop'));
+  await refuses(() => inSpace(w, '3'), 409, /^En mac hay varias carpetas «shop» \(shop, code\/shop\)/);
+  rmSync(join(w.mac.home, 'code/shop'), { recursive: true });
+
+  // The folder of its name is not there now: the space's windows do not stand in for it.
+  rmSync(join(w.mac.home, 'shop'), { recursive: true });
+  w.mac.pane('%5').path = join(w.mac.home, 'api');
+  await refuses(() => inSpace(w, '3'), 409, /^La carpeta ~\/shop no está en mac$/);
+
+  w.mac.failing = 'shell';
+  await refuses(() => inSpace(w, '3'), 409, /^No se han podido leer las carpetas de mac/);
+  nothingWaits(w);
+}));
+
+test('a space is a number, and it takes the place of the machine and the folder', world(async (w) => {
+  for (const space of ['3.1', 'tres', '', 3, '12345']) await refuses(() => inSpace(w, space), 400, /número del espacio/);
+  await refuses(() => inSpace(w, '3', { machine: 'mac' }), 400, /a un espacio o a una máquina y una carpeta/);
+  await refuses(() => inSpace(w, '3', { folder: 'shop' }), 400, /a un espacio o a una máquina y una carpeta/);
+  await refuses(() => inSpace(w, undefined), 400, /Falta la carpeta/);
+  nothingWaits(w);
 }));

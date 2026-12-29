@@ -53,7 +53,7 @@ import type {
   PushPayload,
 } from '../../shared/types.js';
 import type { MachineFolders } from './actions.js';
-import { spaceOfAgent, type SpaceRef } from '../../shared/space-order.js';
+import { atNumber, numberOfWindow, parseSpaceNumber, spaceOfAgent, type ListedSpace, type SpaceNumber, type SpaceRef } from '../../shared/space-order.js';
 import type { AgentLaunchStore, AgentMessageStore, AgentRuleStore, WindowRef } from './agent-store.js';
 import type { AgentTeams } from './agent-teams.js';
 import type { PaneLocks } from './answers.js';
@@ -114,6 +114,8 @@ export interface MessengerDeps {
   tie?: (child: WindowRef, parent: WindowRef) => void;
   /** twb opened a space for a message: it goes next to the sender's in the list (SpaceOrder.placeAfter). */
   placeSpace?: (space: SpaceRef, parent: SpaceRef) => void;
+  /** Every machine's spaces as the panel lists and numbers them now (listSpaces). */
+  listed: () => ListedSpace[];
   now?: () => number;
   /** How long a pane rests between two pastes (tests pass 0). */
   cooldownMs?: number;
@@ -125,6 +127,8 @@ export interface MessengerDeps {
  */
 type Reach = { host: HostMonitor; pane: string; agent: AgentProvider; waits: boolean } | 'wait' | 'gone';
 
+/** A name of a machine as a refusal writes it, in one line. */
+const oneLine = (name: string) => name.replace(/[\p{Cc}\u2028\u2029]/gu, ' ');
 const names = (r: AgentRef) => ({ hostName: r.hostName, space: r.space, windowName: r.windowName });
 /** An end in a log line: its address, or its window while it is not open. */
 const logged = (r: AgentRef) => (r.pane !== null ? agentAddress(r.host, r.pane) : `${r.host} «${r.windowName}»`);
@@ -199,10 +203,14 @@ export class AgentMessenger {
 
   /**
    * The agents a pane of `host` can message: the agent panes of the connected machines, but its own.
-   * Those it opened are marked, also the ones of a machine that does not answer now.
+   * Those it opened are marked, also the ones of a machine that does not answer now. Agents, sessions
+   * and the caller come with their number in the panel's list.
    */
   list(host: string, from: string | null): AgentList {
     const opened = this.openedBy(host, from);
+    const listed = this.deps.listed();
+    const caller = from !== null ? this.deps.hosts.get(host)?.findPane(from) : null;
+    const you = caller ? numberOfWindow(listed, host, caller.window.id) : null;
     const agents: AgentList['agents'] = [];
     const machines: AgentList['machines'] = [];
     for (const h of this.deps.hosts.values()) {
@@ -211,17 +219,20 @@ export class AgentMessenger {
         agents.push(...opened.filter((t) => t.host === h.id && t.column !== 'done').flatMap((t) => unreachable(h, t)));
         continue;
       }
-      machines.push({ host: h.id, hostName: h.name, spaces: snap.sessions.map((s) => s.name) });
+      // The list holds every session of a connected machine.
+      const spaceNums = snap.sessions.map((s) => listed.find((l) => l.host.id === h.id && l.session.name === s.name)!.num);
+      machines.push({ host: h.id, hostName: h.name, spaces: snap.sessions.map((s) => s.name), spaceNums });
       for (const session of snap.sessions)
         for (const window of session.windows)
           for (const pane of window.panes) {
             const agent = agentOf(pane);
             if (!agent?.messages || (h.id === host && pane.id === from)) continue;
             const mine = opened.some((t) => t.host === h.id && t.window?.serverPid === snap.serverPid && t.window?.window === window.id);
-            agents.push({ address: agentAddress(h.id, pane.id), host: h.id, hostName: h.name, space: session.name, windowName: window.name, pane: pane.id, agent: agent.name, state: pane.state, ...(mine && { openedByYou: true }) });
+            const num = numberOfWindow(listed, h.id, window.id);
+            agents.push({ address: agentAddress(h.id, pane.id), host: h.id, hostName: h.name, space: session.name, windowName: window.name, pane: pane.id, agent: agent.name, state: pane.state, ...(num !== null && { num }), ...(mine && { openedByYou: true }) });
           }
     }
-    return { agents, machines };
+    return { agents, machines, ...(you !== null && { you }) };
   }
 
   /** The cards of the agents the caller opened. */
@@ -236,7 +247,9 @@ export class AgentMessenger {
   async send(host: string, body: Partial<AgentSendRequest>): Promise<AgentSendResult> {
     const from = this.sender(host, body.from);
     const text = this.text(body.text);
-    const to = typeof body.to === 'object' ? await this.named(body.to) : this.addressed(body.to);
+    // Only an address has a colon, so what reads as a number is one.
+    const number = typeof body.to === 'string' ? parseSpaceNumber(body.to) : null;
+    const to = number ? this.numbered(number) : typeof body.to === 'object' ? await this.named(body.to) : this.addressed(body.to);
     if (to.ref.host === host && to.ref.pane === from.pane) throw new AgentError('No puedes enviarte un mensaje a ti mismo', 400);
     return this.take(from, await this.withFolder(from, to), text);
   }
@@ -405,6 +418,35 @@ export class AgentMessenger {
     return { ref: this.ref(h, to.pane, opening.to.agent) };
   }
 
+  /**
+   * The receiver in the window a number of the panel's list names now. The number is only read here:
+   * the message keeps the machine, window and pane, and a number never opens a window.
+   */
+  private numbered(n: SpaceNumber): Receiver {
+    const at = atNumber(this.deps.listed(), n);
+    if (at.kind === 'no-space') throw new AgentError(`No hay ningún espacio abierto con el número ${n.space}`, 404);
+    const h = this.machine(at.host.id);
+    const space = `«${oneLine(at.session.name)}», en ${h.name}`;
+    if (at.kind !== 'found') {
+      if (at.kind === 'no-window') throw new AgentError(`El espacio ${n.space} (${space}) no tiene ninguna ventana ${n.window}`, 404);
+      const windows = at.session.windows.map((w) => `${n.space}.${w.index} «${oneLine(w.name)}»`).join(', ');
+      throw new AgentError(`El espacio ${n.space} (${space}) tiene varias ventanas: ${windows}. Envía a una de ellas`, 409);
+    }
+    const { window } = at;
+    const where = `${n.space}.${window.index} («${oneLine(window.name)}» de ${space})`;
+    const agents = window.panes.filter((p) => agentOf(p)?.messages);
+    if (agents.length > 1) {
+      const addresses = agents.map((p) => agentAddress(h.id, p.id)).join(', ');
+      throw new AgentError(`Hay más de un agente en la ventana ${where}: ${addresses}. Envía a una de esas direcciones`, 409);
+    }
+    if (agents.length) return { ref: this.ref(h, agents[0].id) };
+    // A window twb has just opened, whose agent is starting: as in a message to its address.
+    const opening = this.recentOpening(h, { space: at.session.name, windowName: window.name });
+    const starting = opening && window.panes.find((p) => p.id === opening.to.pane);
+    if (!starting) throw new AgentError(`La ventana ${where} no ejecuta ningún agente`, 409);
+    return { ref: this.ref(h, starting.id, opening.to.agent) };
+  }
+
   /** The receiver a session and a window name. */
   private async named(raw: unknown): Promise<Receiver> {
     const given = (raw ?? {}) as Partial<Record<keyof AgentTarget, unknown>>;
@@ -453,7 +495,7 @@ export class AgentMessenger {
     const names = (all: string[]) => {
       const shown = all.slice(0, left);
       left -= shown.length;
-      const line = shown.map((n) => n.replace(/[\p{Cc}\u2028\u2029]/gu, ' ')).join(', ') || (all.length ? '' : 'ninguna');
+      const line = shown.map(oneLine).join(', ') || (all.length ? '' : 'ninguna');
       return shown.length < all.length ? `${line}…` : line;
     };
     throw new AgentError(`No hay ninguna sesión abierta ni carpeta «${space}» en ${h.name}. Sesiones abiertas: ${names(sessions)}. Carpetas: ${names(folders)}`, 404);

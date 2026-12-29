@@ -39,6 +39,8 @@ export interface FakePane {
   asking?: boolean;
   /** Too low to show the whole of what is pasted. */
   low?: boolean;
+  /** Where it works, as the hub reads it (PaneInfo.path). */
+  path?: string;
 }
 export type Spaces = Record<string, Record<string, FakePane[]>>;
 export interface Call {
@@ -53,6 +55,8 @@ export class FakeMachine {
   serverPid: number | null = 100;
   /** When each space was created, in seconds; one not named here has been there since the start. */
   created: Record<string, number> = {};
+  /** The index tmux gives a window, by `session:window`; one not named here has its place in the session, from 1. */
+  indexes: Record<string, number> = {};
   kitDir = '/home/u/tmux-web-bridge';
   refreshes = 0;
   /** Called with every tmux call, before it answers. */
@@ -106,10 +110,11 @@ export class FakeMachine {
       id: `$${s}`,
       name,
       created: this.created[name] ?? 0,
-      windows: Object.entries(windows).map(([wname, panes]) => ({
+      windows: Object.entries(windows).map(([wname, panes], w) => ({
         id: this.windowId(panes),
         name: wname,
-        panes: panes.map((p) => ({ id: p.id, command: p.command ?? 'claude', agent: ['claude', 'agy', 'copilot'].includes(p.command ?? 'claude') ? (p.command ?? 'claude') : null, state: p.state === undefined ? 'idle' : p.state, since: p.since, agentSession: p.agentSession, inMode: p.inMode ?? false })),
+        index: this.indexes[`${name}:${wname}`] ?? w + 1,
+        panes: panes.map((p) => ({ id: p.id, command: p.command ?? 'claude', agent: ['claude', 'agy', 'copilot'].includes(p.command ?? 'claude') ? (p.command ?? 'claude') : null, state: p.state === undefined ? 'idle' : p.state, since: p.since, agentSession: p.agentSession, inMode: p.inMode ?? false, path: p.path })),
       })),
     }));
     return { id: this.id, name: this.name, status: this.status, sessions, serverPid: this.serverPid ?? undefined } as unknown as HostInfo;

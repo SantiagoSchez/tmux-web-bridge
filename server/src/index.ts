@@ -9,7 +9,7 @@ import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest }
 import type { WebSocket } from 'ws';
 import { markedAgentOf } from '../../shared/agents.js';
 import { machineLoad, type QueueMachine } from '../../shared/board.js';
-import type { SpaceRef } from '../../shared/space-order.js';
+import { listSpaces, type ListedSpace, type SpaceRef } from '../../shared/space-order.js';
 import { UPLOAD_DIR, uploadName } from '../../shared/upload.js';
 import { DEFAULT_COMMAND } from '../../shared/folders.js';
 import { quietReason } from '../../shared/mute.js';
@@ -182,8 +182,11 @@ const teamPermissions = new AgentTeams({
 const agentLaunches = new AgentLaunchStore(config.dataDir, agentMessages);
 /** The panes the board, the notification buttons or a message of another agent are typing into. */
 const paneLocks = new PaneLocks();
+/** Every machine's spaces, listed and numbered as the panel does. */
+const listedSpaces = (): ListedSpace[] => listSpaces(spaceOrder.list, hostOrder.list.flatMap((id) => hosts.get(id)?.snapshot ?? []));
 const messenger = new AgentMessenger({
   hosts,
+  listed: listedSpaces,
   messages: agentMessages,
   rules: agentRules,
   tokens: agentTokens,
@@ -787,6 +790,7 @@ const launcher = new AgentLauncher({
   activity,
   wake: () => messenger.wake(),
   placeSpace: placeSpaceBelow,
+  listed: listedSpaces,
 });
 board.start();
 /** The pull requests, issue and card of each task's branch (task-links.ts). */

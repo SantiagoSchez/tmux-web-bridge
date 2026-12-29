@@ -165,23 +165,28 @@
 
 ## 21. Change of scope: the side list
 
-- [ ] 21.1 Delegate this group to `ka-developer`: layer web, tasks 21.2 to 21.6, `design.md` (D21) and the spec deltas of `space-list`, `list-order` and `agent-families`
+- [ ] 21.1 Delegate this group to `ka-developer`: layer web, tasks 21.2 to 21.8, `design.md` (D21) and the spec deltas of `space-list`, `list-order` and `agent-families`
 - [ ] 21.2 Test-first in `web/browser-tests`: the rows that hang, with their number, badge and space, the spaces without a card and the foot line of a mixed one
 - [ ] 21.3 Test-first: the line that folds a team, kept on the device, and the mascots of a folded team and of a folded space
 - [ ] 21.4 Test-first: dragging and «Subir», «Bajar» and «Poner arriba del todo» over the rows shown; a row that hangs is not dragged
 - [ ] 21.5 Test-first: the menu of a row that hangs, with «Separar» and the entries of a space without a card
 - [ ] 21.6 Every window's row shows its whole number, in both views of the list
-- [ ] 21.7 Look at it in a browser at 320, 390 and 1440 px, light and dark, detailed and compact, with a folded team and a long name
-- [ ] 21.8 Commit the group with `/ka:commit` once the tests it touched pass
+- [ ] 21.7 Test-first: the card of a waiting launch and the board show the space the launch named
+- [ ] 21.8 Look at it in a browser at 320, 390 and 1440 px, light and dark, detailed and compact, with a folded team and a long name
+- [ ] 21.9 Commit the group with `/ka:commit` once the tests it touched pass
 
 ## 22. Change of scope: numbers in the hub
 
-- [ ] 22.1 Delegate this group to `ka-developer`: layer server, tasks 22.2 to 22.5, `design.md` (D22) and the spec deltas of `agent-messaging` and `agent-launch`
-- [ ] 22.2 Test-first in `agent-messenger.test.ts`: `to` as a number, with each refusal, and a list that moves while the message waits
-- [ ] 22.3 Test-first: `GET /api/agents` with `num`, `you` and `spaceNums`, and `spaces` as it was
-- [ ] 22.4 Test-first in `agent-launcher.test.ts` and `board.test.ts`: a launch by the number of a space, its folder by name and by where it works, each refusal, the session kept by name, one closed before the launch opens, and an edited task
-- [ ] 22.5 Audit who reads and writes `AgentInfo`, `AgentLaunch` and `BoardTask`, and a boot smoke test of the hub
-- [ ] 22.6 Commit the group with `/ka:commit` once the tests it touched pass
+- [x] 22.1 Delegate this group to `ka-developer`: layer server, tasks 22.2 to 22.5, `design.md` (D22) and the spec deltas of `agent-messaging` and `agent-launch`
+- [x] 22.2 Test-first in `agent-messenger.test.ts`: `to` as a number, with each refusal, and a list that moves while the message waits
+- [x] 22.3 Test-first: `GET /api/agents` with `num`, `you` and `spaceNums`, and `spaces` as it was
+- [x] 22.4 Test-first in `agent-launcher.test.ts` and `board.test.ts`: a launch by the number of a space, its folder by name and by where it works, each refusal, the session kept by name, one closed before the launch opens, and an edited task
+- [x] 22.5 Audit who reads and writes `AgentInfo`, `AgentLaunch` and `BoardTask`, and a boot smoke test of the hub
+  - `AgentInfo` and `AgentList`: written by `agent-messenger.ts`, read by `twb-agent.sh list` only, which takes a hub without numbers
+  - `AgentLaunchRequest` and `AgentLaunchResult`: `twb-agent.sh launch` and `agent-launcher.ts`, both with `space`
+  - `AgentLaunch` and `BoardTask`: `space` is optional; the web shows it (21.7), the extension re-exports the type, the Stream Deck plugin reads counts only
+  - boot: the hub started isolated, answered a list and a launch by number, and stopped
+- [x] 22.6 Commit the group with `/ka:commit` once the tests it touched pass
 
 ## 23. Change of scope: numbers in the kit
 

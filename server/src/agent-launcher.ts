@@ -9,7 +9,7 @@ import { AGENT_WAIT_MS, agentAddress, agentEnd, checkAgentText, launchedPrompt, 
 import { AGENTS, agentById, agentProblem, type AgentId } from '../../shared/agents.js';
 import { machineLoad, rankMachines, repoKey, roomOn, type MachineRank, type QueueMachine, type RankCandidate } from '../../shared/board.js';
 import { childPath } from '../../shared/folders.js';
-import { spaceOfAgent, type SpaceRef } from '../../shared/space-order.js';
+import { atNumber, parseSpaceNumber, spaceOfAgent, type ListedSpace, type SpaceRef } from '../../shared/space-order.js';
 import type {
   ActivityAgentLaunch,
   ActivityEvent,
@@ -23,6 +23,7 @@ import type {
   BoardTask,
   ExtLaunchResult,
   MachineStats,
+  ProjectList,
   PushPayload,
   TaskSettings,
   TaskTarget,
@@ -32,6 +33,7 @@ import type { MachineFolders } from './actions.js';
 import { AgentError, kitCommand } from './agent-messenger.js';
 import type { AgentLaunchStore } from './agent-store.js';
 import type { AgentTeams } from './agent-teams.js';
+import { foldersNamed, type SessionFolder } from './agent-window.js';
 import { BoardError, type TaskBoard } from './board.js';
 import { EXTRA_PATH, shPath } from './exec.js';
 import { originCommand, repositories } from './git.js';
@@ -67,6 +69,8 @@ export interface LauncherDeps {
   machines(): QueueMachine[];
   stats(host: string): MachineStats | undefined;
   machineFolders(host: HostMonitor): MachineFolders;
+  /** Every machine's spaces as the panel lists and numbers them now (listSpaces). */
+  listed: () => ListedSpace[];
   /** The agent in a pane of a machine, as the messenger reads it; throws why there is none. */
   sender(host: string, from: unknown): AgentRef;
   /** Which machines hold an agent token, so their agents can reply. */
@@ -90,6 +94,8 @@ interface NamedFolder {
 /** What a connected machine says it has. */
 interface Probe {
   folders: NamedFolder[];
+  /** The added folders as the machine reads them, and its HOME. */
+  list: ProjectList;
   agents: AgentId[];
 }
 
@@ -97,6 +103,8 @@ interface Place {
   host: HostMonitor;
   folder: NamedFolder;
   agent: AgentId;
+  /** The session the launch's window opens in, for a launch in a space by its number. */
+  space?: string;
   chosen?: AgentLaunch['chosen'];
 }
 
@@ -121,6 +129,11 @@ function optional(value: unknown, problem: (v: string) => string | null): string
   if (wrong) throw bad(wrong);
   return value;
 }
+
+/** A path of a machine as it is compared: its HOME written out, and no slash at its end. */
+const normalPath = (home: string, path: string) => path.replace(/^~(?=\/|$)/, home).replace(/(?<=.)\/+$/, '');
+const inside = (path: string, dir: string) => path === dir || path.startsWith(`${dir.replace(/\/$/, '')}/`);
+const quoted = (folders: readonly NamedFolder[]) => folders.map((f) => `«${f.name}»`).join(', ');
 
 /** Events of the launches themselves are the store's 'change'. */
 export class AgentLauncher {
@@ -181,9 +194,7 @@ export class AgentLauncher {
     const problem = agentProblem(b.agent);
     if (problem) throw bad(problem);
     const asked = b.agent as AgentId | undefined;
-    const folder = line(b.folder, 'Falta la carpeta, con el nombre que da «twb-agent.sh machines»');
-    const machine = line(b.machine, 'Falta la máquina, o «auto»');
-    const place = machine === 'auto' ? await this.placeAuto(folder, asked) : await this.placeOn(machine, folder, asked);
+    const place = await this.place(b, asked);
 
     // Checked right before it is kept, with nothing to wait for in between.
     if (this.waitingOf(from) >= LAUNCH_WAITING_MAX) throw new AgentError(`Ya tienes ${LAUNCH_WAITING_MAX} lanzamientos esperando al dueño o en la cola`, 409);
@@ -200,6 +211,7 @@ export class AgentLauncher {
       ...(worktree !== undefined && { worktree }),
       ...(base !== undefined && { base }),
       agent: place.agent,
+      ...(place.space !== undefined && { space: place.space }),
       status: 'pending',
       ...(place.chosen && { chosen: place.chosen }),
     });
@@ -222,6 +234,17 @@ export class AgentLauncher {
 
   // ------------------------------------------------------------ what each machine has
 
+  /** Where a launch goes: the space of a number, or a machine (or «auto») and a folder. */
+  private place(b: Record<string, unknown>, asked: AgentId | undefined): Promise<Place> {
+    if (b.space !== undefined) {
+      if (b.machine !== undefined || b.folder !== undefined) throw bad('Un lanzamiento va a un espacio o a una máquina y una carpeta, no a las dos cosas');
+      return this.placeInSpace(b.space, asked);
+    }
+    const folder = line(b.folder, 'Falta la carpeta, con el nombre que da «twb-agent.sh machines»');
+    const machine = line(b.machine, 'Falta la máquina, o «auto»');
+    return machine === 'auto' ? this.placeAuto(folder, asked) : this.placeOn(machine, folder, asked);
+  }
+
   /** The added folders of a machine, by the names an agent gives them, and the agents it has. */
   private async probe(host: HostMonitor): Promise<Probe> {
     const machine = this.deps.machineFolders(host);
@@ -233,15 +256,21 @@ export class AgentLauncher {
       // A name that could not be printed as one line is not offered.
       if (CONTROL.test(name)) return;
       // One folder added twice counts once.
-      const key = path.replace(/^~(?=\/|$)/, home).replace(/(?<=.)\/+$/, '');
-      if (!found.has(`${name}\0${key}`)) found.set(`${name}\0${key}`, { name, path, target });
+      const key = `${name}\0${normalPath(home, path)}`;
+      if (!found.has(key)) found.set(key, { name, path, target });
     };
     for (const f of targets.folders) {
       if (f.missing) continue;
       if (!f.subfolders) add(f.name, f.path, { folder: f.path });
       else for (const sub of f.children) add(`${f.name}/${sub}`, childPath(f.path, sub), { folder: f.path, sub });
     }
-    return { folders: [...found.values()], agents };
+    return { folders: [...found.values()], list: { home, folders: targets.folders }, agents };
+  }
+
+  private probeOn(host: HostMonitor): Promise<Probe> {
+    return this.probe(host).catch((err: Error) => {
+      throw new AgentError(`No se han podido leer las carpetas de ${host.name}: ${err.message}`, 409);
+    });
   }
 
   /**
@@ -287,13 +316,79 @@ export class AgentLauncher {
     const host = this.deps.hosts.get(id);
     if (!host) throw new AgentError(`No existe la máquina «${id}»`, 404);
     if (host.snapshot.status !== 'ok') throw new AgentError(`La máquina ${host.name} no está conectada`, 409);
-    const probe = await this.probe(host).catch((err: Error) => {
-      throw new AgentError(`No se han podido leer las carpetas de ${host.name}: ${err.message}`, 409);
-    });
+    const probe = await this.probeOn(host);
     const folder = this.folderIn(probe, name, host.name);
+    return { host, folder, agent: this.agentOn(host, probe, asked) };
+  }
+
+  /** The agent a launch runs on a machine: the one asked for, else the machine's, when it has it. */
+  private agentOn(host: HostMonitor, probe: Probe, asked: AgentId | undefined): AgentId {
     const agent = asked ?? machineAgentId(this.deps.machineFolders(host).command);
     if (!probe.agents.includes(agent)) throw this.lacks(host.name, agent, probe.agents);
-    return { host, folder, agent };
+    return agent;
+  }
+
+  /**
+   * The space of the side list a number names, as it is numbered now: its machine, its session and
+   * the added folder the launch works in (design D22). That folder is the one that opens a session
+   * of its name; with none of that name, the one its panes work in, when they agree on one.
+   */
+  private async placeInSpace(number: unknown, asked: AgentId | undefined): Promise<Place> {
+    const n = typeof number === 'string' ? parseSpaceNumber(number) : null;
+    if (!n || n.window !== undefined) throw bad('El número del espacio no es válido: es el que da «twb-agent.sh list», sin la ventana');
+    const at = atNumber(this.deps.listed(), n);
+    const host = at.kind === 'no-space' ? undefined : this.deps.hosts.get(at.host.id);
+    if (at.kind === 'no-space' || !host) throw new AgentError(`No hay ningún espacio abierto con el número ${n.space}`, 404);
+    const probe = await this.probeOn(host);
+    const folder = this.folderNamed(probe, at.session.name, host.name) ?? (await this.folderOfPanes(host, probe, at));
+    return { host, folder, agent: this.agentOn(host, probe, asked), space: at.session.name };
+  }
+
+  /** The folder that opens a session of that name; null when no added folder has it. */
+  private folderNamed(probe: Probe, space: string, hostName: string): NamedFolder | null {
+    const named = foldersNamed(probe.list, space);
+    if (!named.length) return null;
+    const pathOf = (f: SessionFolder) => normalPath(probe.list.home, f.sub === undefined ? f.folder : childPath(f.folder, f.sub));
+    const there = new Set(named.filter((f) => !f.missing).map(pathOf));
+    const [folder, ...others] = probe.folders.filter((f) => there.has(normalPath(probe.list.home, f.path)));
+    if (!folder) throw new AgentError(`La carpeta ${named[0]!.folder} no está en ${hostName}`, 409);
+    if (there.size > 1) throw new AgentError(`En ${hostName} hay varias carpetas «${folder.name}» (${[folder, ...others].map((f) => f.name).join(', ')}): lanza con la máquina y el nombre de una de ellas`, 409);
+    return folder;
+  }
+
+  /** The one added folder the panes of a space work in; those that work outside every one say nothing. */
+  private async folderOfPanes(host: HostMonitor, probe: Probe, { session, num }: ListedSpace): Promise<NamedFolder> {
+    const panes = session.windows.flatMap((w) => w.panes).flatMap((p) => p.path ?? []);
+    const real = await this.realPaths(host, probe.list.home, [...probe.folders.map((f) => f.path), ...panes]);
+    const holding = new Map<string, NamedFolder>();
+    for (const path of panes.map(real)) {
+      // The deepest of those that hold it.
+      let best: { dir: string; folder: NamedFolder } | undefined;
+      for (const folder of probe.folders) {
+        const dir = real(folder.path);
+        if (inside(path, dir) && (!best || dir.length > best.dir.length)) best = { dir, folder };
+      }
+      if (best && !holding.has(best.dir)) holding.set(best.dir, best.folder);
+    }
+    const [folder, another] = holding.values();
+    const space = `del espacio ${num} («${session.name.replace(new RegExp(CONTROL, 'g'), ' ')}», en ${host.name})`;
+    if (!folder) throw new AgentError(`Ninguna ventana ${space} trabaja en una carpeta añadida: lanza con la máquina y una carpeta de «twb-agent.sh machines»`, 409);
+    if (another) throw new AgentError(`Las ventanas ${space} trabajan en varias carpetas añadidas (${quoted([...holding.values()])}): lanza con la máquina y una de ellas`, 409);
+    return folder;
+  }
+
+  /** Each of those paths of a machine with its links followed; one that cannot be followed stays as written. */
+  private async realPaths(host: HostMonitor, home: string, paths: readonly string[]): Promise<(path: string) => string> {
+    const asked = [...new Set(paths)];
+    const script = asked.map((path, i) => `printf '%s\\t%s\\n' ${i} "$(cd -P -- ${shPath(path)} 2>/dev/null && pwd -P)"`).join('\n');
+    const out = asked.length ? await host.exec.shell(script, PROBE_MS).catch(() => '') : '';
+    const found = new Map<string, string>();
+    for (const row of out.split('\n')) {
+      const tab = row.indexOf('\t');
+      const real = row.slice(tab + 1);
+      if (tab > 0 && real) found.set(asked[Number(row.slice(0, tab))]!, real);
+    }
+    return (path) => found.get(path) ?? normalPath(home, path);
   }
 
   /** The best machine that has the folder and the agent, counting what already waits on each. */
@@ -404,11 +499,11 @@ export class AgentLauncher {
 
   /** Makes the accepted launch a task of the queue, and waits a little for the queue to start it. */
   private async accept(launch: AgentLaunch, by: 'owner' | 'team'): Promise<void> {
-    const { host, target, title, prompt, worktree, base, agent, from } = launch;
+    const { host, target, title, prompt, worktree, base, agent, space, from } = launch;
     const decided = { by, decidedAt: this.now };
     let task: BoardTask;
     try {
-      task = this.deps.board.addFromAgent({ host, target, title, prompt, agent, ...(worktree !== undefined && { worktree }), ...(base !== undefined && { base }) }, windowOf(from));
+      task = this.deps.board.addFromAgent({ host, target, title, prompt, agent, ...(worktree !== undefined && { worktree }), ...(base !== undefined && { base }), ...(space !== undefined && { space }) }, windowOf(from));
     } catch (err) {
       if (!(err instanceof BoardError)) throw err;
       return this.end(launch, 'failed', { ...decided, reason: err.message });
@@ -446,11 +541,11 @@ export class AgentLauncher {
   }
 
   private opened(launch: AgentLaunch, task: BoardTask): void {
-    const { reason: _reason, notice: _notice, failedBefore, ...rest } = launch;
+    const { reason: _reason, notice: _notice, failedBefore, space: _space, ...rest } = launch;
     // Its agent was told that nothing was opened, or was about to be: it is told where this one is.
     const told = launch.status === 'failed' || failedBefore === true;
     // The owner may have moved the task to another machine while it waited.
-    const next: AgentLaunch = { ...rest, host: task.host, hostName: this.deps.hosts.get(task.host)?.name ?? task.host, status: 'launched', window: task.window!, endedAt: this.now, ...(told && { notice: 'pending' as const }) };
+    const next: AgentLaunch = { ...rest, host: task.host, hostName: this.deps.hosts.get(task.host)?.name ?? task.host, ...(task.space !== undefined && { space: task.space }), status: 'launched', window: task.window!, endedAt: this.now, ...(told && { notice: 'pending' as const }) };
     this.deps.launches.update(next);
     this.record(next, 'launched', task);
     if (told) this.deps.wake?.();
@@ -514,6 +609,8 @@ export class AgentLauncher {
     const task = l.status === 'accepted' ? this.deps.board.list.find((t) => t.id === l.task) : undefined;
     const waiting = task && task.column === 'inbox' && !task.launching ? this.waitingFor(task) : undefined;
     const { chosen } = l;
+    // The owner may have edited its task, which then no longer goes to that space.
+    const space = task ? task.space : l.space;
     const percent = (name: string, value: number | undefined) => (value === undefined ? '' : `, ${name} ${value}%`);
     return {
       kind: 'launch',
@@ -523,6 +620,7 @@ export class AgentLauncher {
       host: l.host,
       hostName: l.hostName,
       folder: l.folder,
+      ...(space !== undefined && { space }),
       address,
       ...(chosen && { why: `the best of the machines with that folder: ${chosen.running} of ${chosen.limit} tasks running, ${chosen.waiting} waiting${percent('CPU', chosen.cpu)}${percent('memory', chosen.mem)}` }),
     };
@@ -543,10 +641,13 @@ export class AgentLauncher {
 
   private pushOf(l: AgentLaunch): PushPayload {
     const from = agentEnd(l.from);
-    const to = agentEnd({ ...l.from, host: l.host, hostName: l.hostName, space: l.folder, windowName: l.title });
+    const end = (space: string) => agentEnd({ ...l.from, host: l.host, hostName: l.hostName, space, windowName: l.title });
+    const to = end(l.space ?? l.folder);
+    // A space named unlike its folder says both.
+    const where = l.space === undefined || l.space === l.folder ? to.space : `${to.space} (carpeta ${end(l.folder).space})`;
     return fittedPush(l.prompt, PUSH_PROMPT_MAX, (prompt) => ({
       title: `🤖 ${from.hostName} › ${from.space} › ${from.windowName} quiere abrir un agente`,
-      body: `${to.windowName} en ${to.hostName} › ${to.space}: ${prompt}`,
+      body: `${to.windowName} en ${to.hostName} › ${where}: ${prompt}`,
       tag: `agent-${l.id}`,
       url: '/',
       actions: [
