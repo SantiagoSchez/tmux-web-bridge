@@ -112,15 +112,15 @@ The owner asked on 2026-12-29 for R1-04 in this pull request, and for the presse
   - Round 1, at 99ef2b19: two REQUIRED (R1-01, R1-02), three suggestions (R1-03 and R1-05 routed to `fix`, R1-04 to `follow-up`) and two nitpicks. All but R1-04 are fixed in «Fix of the review before the pull request», and `/opsx:verify` found nothing to correct after it.
 - [x] 9.3 Open the pull request with `/ka:commit --pr`.
 - [x] 9.4 The scope the owner added on 2026-12-29: run `/opsx:verify` on it.
-- [ ] 9.5 Rewrite the description of the pull request to that scope.
+- [x] 9.5 Rewrite the description of the pull request to that scope.
 - [ ] 9.6 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`.
 
 ## 10. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 10.1 Run `/ka:update-features shared-launch-dialog`.
-- [ ] 10.2 `ka features-check --strict` exits 0.
-- [ ] 10.3 Run `ka pr-check --before-review` if a spec delta changed, then the test commands of group 7, and commit with `/ka:commit` once they pass.
+- [x] 10.1 Run `/ka:update-features shared-launch-dialog`.
+- [x] 10.2 `ka features-check --strict` exits 0.
+- [x] 10.3 Run `ka pr-check --before-review` if a spec delta changed, then the test commands of group 7, and commit with `/ka:commit` once they pass.
 
 ## 11. Green E2E pipeline run
 <!-- ka-step: 8 -->
