@@ -843,15 +843,28 @@ export function canSeparate(t: BoardTask): boolean {
 /** What the board shows one of: a family, by the card at its top, or a project, by its repository. */
 export type BoardFilter = { kind: 'family'; root: string } | { kind: 'project'; repo: string };
 
+/**
+ * What two names of a repository are compared by: not their case, which GitHub, GitLab and
+ * Bitbucket do not tell apart either. The name itself keeps the case its clone was made with.
+ */
+export const repoKey = (repo: string): string => repo.toLowerCase();
+
 /** The cards the board shows under a filter; all of them with none. */
 export function filterTasks(tasks: BoardTask[], filter: BoardFilter | null): BoardTask[] {
   if (!filter) return tasks;
-  return filter.kind === 'family' ? familyOf(tasks, filter.root) : tasks.filter((t) => t.repo === filter.repo);
+  if (filter.kind === 'family') return familyOf(tasks, filter.root);
+  const key = repoKey(filter.repo);
+  return tasks.filter((t) => t.repo !== undefined && repoKey(t.repo) === key);
 }
 
-/** The repositories of the board's cards, each once. */
+/**
+ * The repositories of the board's cards, each once. Of several spellings, the first in code unit
+ * order (capitals first), whatever the order of the cards.
+ */
 export function projectsOf(tasks: readonly BoardTask[]): string[] {
-  return [...new Set(tasks.flatMap((t) => (t.repo ? [t.repo] : [])))].sort();
+  const names = new Map<string, string>();
+  for (const repo of tasks.flatMap((t) => (t.repo ? [t.repo] : [])).sort()) if (!names.has(repoKey(repo))) names.set(repoKey(repo), repo);
+  return [...names].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, repo]) => repo);
 }
 
 /** The repositories the header offers to choose among: none with fewer than two, whatever filter is on. */

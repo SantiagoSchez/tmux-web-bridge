@@ -59,7 +59,7 @@ import type { AgentTeams } from './agent-teams.js';
 import type { PaneLocks } from './answers.js';
 import { foldersNamed, openAgentWindow } from './agent-window.js';
 import type { HostMonitor } from './host.js';
-import type { PushService } from './push.js';
+import { fittedPush, type PushService } from './push.js';
 import { pasteIntoBox } from './paste.js';
 import { hostTargets } from './tasks.js';
 
@@ -80,8 +80,6 @@ const RESTORE_MS = 30_000;
 const NAMES_IN_REFUSAL = 40;
 /** The most characters of a message its notification shows. */
 const NOTICE_TEXT_MAX = 1000;
-/** The most its payload takes in JSON: Web Push carries 4096 bytes, and the rest is for what is added to it. */
-const NOTICE_BYTES_MAX = 3800;
 const NOT_STARTED = 'La ventana se abrió, pero su agente no arrancó';
 const CLOSED = 'La ventana que twb abrió para el mensaje se cerró';
 
@@ -525,26 +523,18 @@ export class AgentMessenger {
     const opening = m.to.pane !== null || !m.opens ? '' : m.opens === 'new' ? ' (ventana nueva)' : ' (se volverá a abrir)';
     const title = `📨 Mensaje de ${where(m.from)}`;
     const to = `Para ${where(m.to)}${opening}: `;
-    // By code points: a cut never splits a character.
-    const text = [...m.text.replace(/\s+/g, ' ').trim()];
-    const showing = (shown: number): PushPayload => {
-      const missing = text.length - shown;
-      return {
-        title,
-        body: `${to}${text.slice(0, shown).join('')}${missing ? `… (${missing === 1 ? 'falta 1 carácter' : `faltan ${missing} caracteres`})` : ''}`,
-        tag: `agent-${m.id}`,
-        url: '/',
-        actions: [
-          { action: 'agent:accept', title: 'Aceptar' },
-          { action: 'agent:reject', title: 'Rechazar' },
-        ],
-        agentMessage: { id: m.id },
-      };
-    };
     // The names are cut to a length of their own (agentEnd), so some of the text always fits.
-    let shown = Math.min(text.length, NOTICE_TEXT_MAX);
-    while (shown > 0 && Buffer.byteLength(JSON.stringify(showing(shown))) > NOTICE_BYTES_MAX) shown--;
-    return showing(shown);
+    return fittedPush(m.text, NOTICE_TEXT_MAX, (text) => ({
+      title,
+      body: `${to}${text}`,
+      tag: `agent-${m.id}`,
+      url: '/',
+      actions: [
+        { action: 'agent:accept', title: 'Aceptar' },
+        { action: 'agent:reject', title: 'Rechazar' },
+      ],
+      agentMessage: { id: m.id },
+    }));
   }
 
   // ------------------------------------------------------------ delivering

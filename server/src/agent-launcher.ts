@@ -7,7 +7,7 @@
 
 import { AGENT_WAIT_MS, agentAddress, agentEnd, checkAgentText, launchedPrompt, launchStateText } from '../../shared/agent-messages.js';
 import { AGENTS, agentById, agentProblem, type AgentId } from '../../shared/agents.js';
-import { machineLoad, rankMachines, roomOn, type MachineRank, type QueueMachine, type RankCandidate } from '../../shared/board.js';
+import { machineLoad, rankMachines, repoKey, roomOn, type MachineRank, type QueueMachine, type RankCandidate } from '../../shared/board.js';
 import { childPath } from '../../shared/folders.js';
 import { spaceOfAgent, type SpaceRef } from '../../shared/space-order.js';
 import type {
@@ -34,9 +34,9 @@ import type { AgentLaunchStore } from './agent-store.js';
 import type { AgentTeams } from './agent-teams.js';
 import { BoardError, type TaskBoard } from './board.js';
 import { EXTRA_PATH, shPath } from './exec.js';
-import { remoteRepo } from './git.js';
+import { ORIGIN_FUNCTION, remoteRepo } from './git.js';
 import type { HostMonitor } from './host.js';
-import type { PushService } from './push.js';
+import { fittedPush, type PushService } from './push.js';
 import { hostTargets, machineAgentId } from './tasks.js';
 
 /** How many launches of one agent may wait for the owner or in the queue. */
@@ -261,12 +261,12 @@ export class AgentLauncher {
   private async reposOf(host: HostMonitor, folders: readonly NamedFolder[]): Promise<Map<NamedFolder, string>> {
     const repos = new Map<NamedFolder, string>();
     if (!folders.length) return repos;
-    const script = folders.map((f, i) => `printf '%s\\t%s\\n' ${i} "$(git -C ${shPath(f.path)} remote get-url origin 2>/dev/null | head -n 1)"`).join('\n');
+    const script = ORIGIN_FUNCTION + '\n' + folders.map((f, i) => `read_origin ${shPath(f.path)}; printf '%s\\t%s\\t%s\\n' ${i} "$url" "$sshname"`).join('\n');
     const out = await host.exec.shell(script, PROBE_MS).catch(() => '');
     for (const row of out.split('\n')) {
-      const tab = row.indexOf('\t');
-      const folder = tab > 0 ? folders[Number(row.slice(0, tab))] : undefined;
-      const repo = folder && remoteRepo(row.slice(tab + 1));
+      const [i, url, sshName] = row.split('\t');
+      const folder = i ? folders[Number(i)] : undefined;
+      const repo = folder && remoteRepo(url ?? '', sshName);
       if (folder && repo) repos.set(folder, repo);
     }
     return repos;
@@ -313,7 +313,7 @@ export class AgentLauncher {
       }),
     );
     const known = found.flat();
-    if (new Set(known.map((r) => r.repo)).size > 1) {
+    if (new Set(known.map((r) => repoKey(r.repo))).size > 1) {
       const where = [...new Set(known.map((r) => `${r.host}: ${r.repo}`))];
       throw new AgentError(`«${name}» no es el mismo repositorio en todas las máquinas (${where.join(', ')}): di en cuál`, 409);
     }
@@ -545,12 +545,9 @@ export class AgentLauncher {
   private pushOf(l: AgentLaunch): PushPayload {
     const from = agentEnd(l.from);
     const to = agentEnd({ ...l.from, host: l.host, hostName: l.hostName, space: l.folder, windowName: l.title });
-    // By code points: a cut never splits a character.
-    const text = [...l.prompt.replace(/\s+/g, ' ').trim()];
-    const missing = Math.max(0, text.length - PUSH_PROMPT_MAX);
-    return {
-      title: `🚀 ${from.hostName} › ${from.space} › ${from.windowName} quiere abrir un agente`,
-      body: `${to.windowName} en ${to.hostName} › ${to.space}: ${text.slice(0, PUSH_PROMPT_MAX).join('')}${missing ? `… (${missing === 1 ? 'falta 1 carácter' : `faltan ${missing} caracteres`})` : ''}`,
+    return fittedPush(l.prompt, PUSH_PROMPT_MAX, (prompt) => ({
+      title: `🤖 ${from.hostName} › ${from.space} › ${from.windowName} quiere abrir un agente`,
+      body: `${to.windowName} en ${to.hostName} › ${to.space}: ${prompt}`,
       tag: `agent-${l.id}`,
       url: '/',
       actions: [
@@ -558,6 +555,6 @@ export class AgentLauncher {
         { action: 'agent:reject', title: 'Rechazar' },
       ],
       agentMessage: { id: l.id },
-    };
+    }));
   }
 }

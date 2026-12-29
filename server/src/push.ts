@@ -44,6 +44,26 @@ type Delivery = 'sent' | 'failed' | 'refused';
 /** How long a closing push is kept for a phone without connection. */
 const CLOSE_TTL = 24 * 60 * 60;
 
+/** The most a payload may take in JSON: Web Push carries 4096 bytes, less what is added to it. */
+const PAYLOAD_BYTES_MAX = 3800;
+
+/**
+ * The notice `notice` builds with a text in one line, of which it shows at most `most` characters,
+ * fewer when its JSON would not fit what Web Push carries, and then how many are missing. What
+ * `notice` adds around the text has to fit on its own: names are cut to a length before.
+ */
+export function fittedPush(text: string, most: number, notice: (shown: string) => PushPayload): PushPayload {
+  // By code points: a cut never splits a character.
+  const points = [...text.replace(/\s+/g, ' ').trim()];
+  const showing = (shown: number): PushPayload => {
+    const missing = points.length - shown;
+    return notice(`${points.slice(0, shown).join('')}${missing ? `… (${missing === 1 ? 'falta 1 carácter' : `faltan ${missing} caracteres`})` : ''}`);
+  };
+  let shown = Math.min(points.length, most);
+  while (shown > 0 && Buffer.byteLength(JSON.stringify(showing(shown))) > PAYLOAD_BYTES_MAX) shown--;
+  return showing(shown);
+}
+
 /** What the `[push]` line says after «no se envía, » for each reason. */
 export const QUIET_LOG: Record<QuietReason, string> = {
   muted: 'las notificaciones están silenciadas',

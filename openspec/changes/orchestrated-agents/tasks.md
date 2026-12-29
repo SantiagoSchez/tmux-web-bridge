@@ -137,6 +137,14 @@
 - [x] 17.3 Run the full test commands and commit with `/ka:commit`
   - `/opsx:verify` again on 21 requirements and 91 scenarios: no text lost; two scenarios made precise and three assertions added. 3412 server tests, the other layers' tests, every typecheck and the six kit scripts pass
 
+## 18. Fix of round 2
+
+- [x] 18.1 Delegate this group to `ka-developer`: layer server (with `shared/`), findings R2-01 and R2-02 of `review.json`, tasks 18.2 and 18.3, `design.md` and the spec deltas of `task-board` and `agent-launch`
+- [x] 18.2 R2-01: clones of one repository are one project whatever the case of their remote and the SSH name of its host, on the board and in `launch auto`, test-first (scenario «Two spellings of one repository»)
+- [x] 18.3 R2-02: the push of a launch always fits what Web Push carries, as a message's does, test-first (scenario «A launch with long names and a long prompt»); its title carries the 🤖 the panel shows a launch with
+- [x] 18.4 Run the full test commands and commit with `/ka:commit`
+  - - 3421 server tests, 56 and 130 of the extension and the Stream Deck plugin, the six kit scripts and every typecheck pass; `/opsx:verify` on what the fix changed found nothing
+
 ## 10. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

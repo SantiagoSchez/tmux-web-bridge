@@ -12,6 +12,12 @@ When the cards of the board belong to two or more repositories, its header SHALL
 - **WHEN** the owner chooses «acme/shop»
 - **THEN** the board shows the first two, each in its column, and a button to see all again
 
+#### Scenario: Two spellings of one repository
+
+- **GIVEN** a clone on `linux-box` whose remote is `git@github.com:Acme/Shop.git`, and one on `mac` whose remote is `git@work:acme/shop`, where `work` is a name of `github.com` in that machine's SSH configuration
+- **WHEN** the owner chooses that project
+- **THEN** the board shows the cards of both, and the header offers it once
+
 #### Scenario: A queued task
 
 - **GIVEN** a task in «En cola» for a folder of «acme/shop»

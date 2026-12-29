@@ -12,6 +12,7 @@ import { AgentTeams } from './agent-teams.js';
 import { PaneLocks } from './answers.js';
 import { TaskBoard, type BoardDeps } from './board.js';
 import { FakeMachine, box, folder, starts, type Call } from './fixtures/agent-machine.js';
+import { fakeSsh } from './fixtures/fake-ssh.js';
 import type { HostMonitor } from './host.js';
 import type { NoticeAbout } from './open-notices.js';
 
@@ -162,6 +163,31 @@ test('a launch with no permission waits for the owner, who is told, and opens no
   assert.deepEqual([sent!.payload.agentMessage, sent!.about], [{ id }, { kind: 'launch', id }]);
   assert.match(sent!.payload.body, /Pagos.*mac.*shop.*Haz los pagos/);
   assert.ok(!sent!.evenWhenQuiet, 'the mute and the quiet schedule hold it like any other');
+}));
+
+test('the notice of a launch with long names and a long prompt fits what Web Push carries, and says how much is missing', world(async (w) => {
+  // Every name a notification shows, at the longest it shows it, and four bytes a character.
+  const name = (emoji: string) => emoji.repeat(100);
+  w.linuxBox.spaces = { [name('🟥')]: { [name('🟧')]: [{ id: '%3' }] } };
+  Object.assign(w.linuxBox, { name: name('🟨') });
+  Object.assign(w.mac, { name: name('🟩') });
+  // A folder's name is at most 255 bytes.
+  folder(w.mac, '🟦'.repeat(60));
+  await w.launcher.launch('linux-box', { ...ASK, folder: '🟦'.repeat(60), title: '🟪'.repeat(200), prompt: '😀'.repeat(2000) });
+  const { payload } = w.pushes[0]!;
+  const bytes = Buffer.byteLength(JSON.stringify(payload));
+  assert.ok(bytes <= 3800, `${bytes} bytes`);
+  const [, shown, missing] = /: ((?:😀)+)… \(faltan (\d+) caracteres\)$/u.exec(payload.body)!;
+  assert.equal([...shown!].length + Number(missing), 2000);
+  // One more emoji would not have fitted.
+  assert.ok(bytes + 4 > 3800, `${bytes} bytes`);
+  assert.ok(payload.title.startsWith('🤖 '), payload.title);
+  assert.deepEqual(payload.actions?.map((a) => a.action), ['agent:accept', 'agent:reject']);
+}));
+
+test("a launch's notice shows the first 600 characters of its prompt in one line", world(async (w) => {
+  await launch(w, { prompt: `  ${'x'.repeat(300)}\n\n${'y'.repeat(300)}` });
+  assert.equal(w.pushes[0]!.payload.body, `Pagos en mac › shop: ${'x'.repeat(300)} ${'y'.repeat(299)}… (falta 1 carácter)`);
 }));
 
 test('an accepted launch is a task of the queue with its orchestrator, and its agent reads who opened it and how to reply', world(async (w) => {
@@ -475,6 +501,30 @@ test('«auto» compares the repositories of every folder of the name, also of a 
   repo(w.mac, 'shop', 'git@github.com:acme/shop.git');
   repo(w.mac, 'old/shop', 'https://github.com/acme/web.git');
   await refuses(() => launch(w, { machine: 'auto' }), 409, /no es el mismo repositorio.*github\.com\/acme\/shop.*github\.com\/acme\/web/);
+  nothingWaits(w);
+}));
+
+const WORK_SSH = 'Host work\n  HostName github.com\nHost other\n  HostName git.example.com\n';
+
+/** Gives each machine an SSH configuration of its own, read by a real `ssh -G`. */
+function sshConfig(w: World, config: string): void {
+  for (const m of [w.linuxBox, w.devBox, w.mac]) m.path = `${fakeSsh(m.home, config).bin}:/usr/bin:/bin`;
+}
+
+test('«auto» takes one repository spelled three ways for one: its case, and a name of the SSH configuration', world(async (w) => {
+  sshConfig(w, WORK_SSH);
+  repo(w.linuxBox, 'shop', 'git@github.com:Acme/Shop.git');
+  repo(w.mac, 'shop', 'https://github.com/acme/shop');
+  repo(w.devBox, 'shop', 'git@work:acme/shop');
+  assert.equal((await launch(w, { machine: 'auto' })).status, 'pending');
+  assert.deepEqual((await w.launcher.machines()).machines.map((m) => m.folders[0]!.repo).sort(), ['github.com/Acme/Shop', 'github.com/acme/shop', 'github.com/acme/shop']);
+}));
+
+test('«auto» still tells apart the same path on a host the SSH configuration does not send to the same site', world(async (w) => {
+  sshConfig(w, WORK_SSH);
+  repo(w.linuxBox, 'shop', 'git@work:acme/shop');
+  repo(w.mac, 'shop', 'git@other:acme/shop');
+  await refuses(() => launch(w, { machine: 'auto' }), 409, /linux-box: github\.com\/acme\/shop, mac: other\/acme\/shop/);
   nothingWaits(w);
 }));
 

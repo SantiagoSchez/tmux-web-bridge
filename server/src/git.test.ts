@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { execFileSync, execFile } from 'node:child_process';
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import type { PaneInfo, PaneState, SessionInfo } from '../../shared/types.js';
+import { fakeSsh } from './fixtures/fake-ssh.js';
 import { folderRepo, GitScanner, gitScript, parseGit, remoteRepo } from './git.js';
 
 const sh = (script: string, home: string) =>
@@ -365,6 +366,119 @@ test('a remote names its repository the same over ssh and https, without the cre
     ['https://github.com/acme/shop.git?token=secret', 'github.com/acme/shop'],
   ];
   assert.deepEqual(cases.map(([url]) => remoteRepo(url)), cases.map(([, repo]) => repo));
+});
+
+test('an ssh remote whose host the SSH configuration names as a public site belongs to it, and a site has one name', () => {
+  const cases: [string, string, string | undefined][] = [
+    ['git@work:acme/shop.git', 'github.com', 'github.com/acme/shop'],
+    ['ssh://git@work:22/acme/shop', 'GitHub.com', 'github.com/acme/shop'],
+    ['git@work:acme/shop', 'ssh.github.com', 'github.com/acme/shop'],
+    ['ssh://git@ssh.github.com:443/acme/shop.git', '', 'github.com/acme/shop'],
+    ['ssh://git@altssh.gitlab.com:443/acme/shop', '', 'gitlab.com/acme/shop'],
+    ['git@altssh.bitbucket.org:acme/shop', '', 'bitbucket.org/acme/shop'],
+    // A server of the owner's stays as written: its address may change from one machine to another.
+    ['git@nas:acme/shop', '192.0.2.7', 'nas/acme/shop'],
+    ['git@nas:acme/shop', 'nas.example.com', 'nas/acme/shop'],
+    ['git@work:acme/shop', '', 'work/acme/shop'],
+    // The path keeps the case it was cloned with.
+    ['git@github.com:Acme/Shop.GIT', '', 'github.com/Acme/Shop'],
+    ['git@constructor:acme/shop', '', 'constructor/acme/shop'],
+  ];
+  assert.deepEqual(cases.map(([url, name]) => remoteRepo(url, name)), cases.map(([, , repo]) => repo));
+});
+
+const SSH_CONFIG = 'Host work play\n  HostName github.com\nHost other\n  HostName git.example.com\nHost port\n  HostName ssh.github.com\n  Port 443\n';
+
+/** A home with one repository per remote, and an ssh of its own on the PATH. */
+function remotes(urls: string[]) {
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'twb-git-')));
+  const env = { PATH: process.env.PATH, HOME: home };
+  const dirs = urls.map((url, i) => {
+    const dir = join(home, `r${i}`);
+    mkdirSync(dir);
+    execFileSync('git', ['-C', dir, 'init', '-q'], { env, stdio: 'pipe' });
+    execFileSync('git', ['-C', dir, 'config', 'remote.origin.url', url], { env, stdio: 'pipe' });
+    return dir;
+  });
+  return { home, dirs, ssh: fakeSsh(home, SSH_CONFIG) };
+}
+
+const run = (shell: string[], script: string, home: string, path: string) =>
+  new Promise<string>((resolve, reject) =>
+    execFile(shell[0]!, [...shell.slice(1), '-c', script], { env: { PATH: path, HOME: home } }, (err, out) => (err ? reject(err) : resolve(out))),
+  );
+
+// The shells a machine's /bin/sh may be, those this one has.
+const SHELLS = [['/bin/sh'], ['dash'], ['bash', '--posix'], ['zsh', '--emulate', 'sh']].filter(
+  ([name]) => name!.startsWith('/') || (process.env.PATH ?? '').split(':').some((dir) => existsSync(join(dir, name!))),
+);
+
+test('the scan asks ssh once for each name of an SSH configuration, never for a known site nor https', async () => {
+  const urls = [
+    'git@work:Acme/Shop.git',
+    'ssh://git@work:22/acme/shop',
+    'git+ssh://play/acme/shop',
+    'git@port:acme/shop',
+    'git@other:acme/shop',
+    'git@github.com:acme/shop',
+    'ssh://git@gitlab.com/acme/shop',
+    'git@bitbucket.org:acme/shop',
+    'https://work/acme/shop',
+    'git://work/acme/shop',
+  ];
+  const expected = [
+    'github.com/Acme/Shop',
+    'github.com/acme/shop',
+    'github.com/acme/shop',
+    'github.com/acme/shop',
+    'other/acme/shop',
+    'github.com/acme/shop',
+    'gitlab.com/acme/shop',
+    'bitbucket.org/acme/shop',
+    'work/acme/shop',
+    'work/acme/shop',
+  ];
+  for (const shell of SHELLS) {
+    const { home, dirs, ssh } = remotes(urls);
+    try {
+      const path = `${ssh.bin}:${process.env.PATH}`;
+      const { repos } = parseGit(await run(shell, gitScript(dirs), home, path));
+      assert.deepEqual(dirs.map((d) => repos.get(d)), expected, shell.join(' '));
+      assert.deepEqual(ssh.calls(), ['-G -- work', '-G -- play', '-G -- port', '-G -- other'], shell.join(' '));
+      // The read of one folder says the same.
+      const exec = { shell: (script: string) => run(shell, script, home, path) };
+      assert.equal(await folderRepo(exec, { folder: '~/r0' }), 'github.com/Acme/Shop', shell.join(' '));
+      assert.equal(await folderRepo(exec, { folder: '~/r4' }), 'other/acme/shop', shell.join(' '));
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  }
+});
+
+test('a host that could be read as an option or as shell syntax is never given to ssh', async () => {
+  const { home, dirs, ssh } = remotes(['git@-oProxyCommand=x:acme/shop', '-F/dev/null:acme/shop', 'ssh://-v/acme/shop', 'git@a;b:acme/shop', '$(id):acme/shop', '/srv/git/a:b']);
+  try {
+    parseGit(await run(['/bin/sh'], gitScript(dirs), home, `${ssh.bin}:${process.env.PATH}`));
+    assert.deepEqual(ssh.calls(), []);
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('with no ssh, or one that fails, the name stays as written and nothing is printed for it', async () => {
+  const { home, dirs, ssh } = remotes(['git@work:acme/shop']);
+  try {
+    // A PATH with git alone.
+    const only = join(home, 'only');
+    mkdirSync(only);
+    symlinkSync(execFileSync('/bin/sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim(), join(only, 'git'));
+    const read = async (path: string) => parseGit(await run(['/bin/sh'], gitScript(dirs, { changes: false }), home, path)).repos.get(dirs[0]!);
+    assert.equal(await read(only), 'work/acme/shop');
+    writeFileSync(join(ssh.bin, 'ssh'), '#!/bin/sh\necho broken >&2\nexit 255\n');
+    assert.equal(await read(`${ssh.bin}:${process.env.PATH}`), 'work/acme/shop');
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
 });
 
 test('the scan and the read of one folder name the repository of its origin remote, a worktree and a detached one included', async () => {

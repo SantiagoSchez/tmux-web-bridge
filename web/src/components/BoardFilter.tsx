@@ -1,4 +1,4 @@
-import { projectChoices, projectName } from '../../../shared/board';
+import { projectChoices, projectName, repoKey } from '../../../shared/board';
 import { tasks } from '../state';
 import { boardFilter } from '../taskBoard';
 import { IconClose } from './icons';
@@ -32,7 +32,8 @@ export function BoardFilterBar() {
         <Select
           class="text-input tb-project"
           name="Proyecto"
-          value={filter?.kind === 'project' ? filter.repo : ''}
+          // The choice of the filter's repository, which may now be listed under another spelling.
+          value={(filter?.kind === 'project' && repos.find((repo) => repoKey(repo) === repoKey(filter.repo))) || ''}
           options={[{ value: '', label: 'Todos los proyectos' }, ...repos.map((repo) => ({ value: repo, label: projectName(repo) }))]}
           onChange={(repo) => (boardFilter.value = repo ? { kind: 'project', repo } : null)}
         />

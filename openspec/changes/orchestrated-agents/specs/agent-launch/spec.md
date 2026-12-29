@@ -120,6 +120,12 @@ A launch that no team permission covers SHALL wait for the owner: in «Pendiente
 - **THEN** the command prints the launch's id and that it waits for the owner, and nothing opens
 - **AND** the card in «Pendientes» offers «Aceptar», «Rechazar» and «Permitir a su equipo»
 
+#### Scenario: A launch with long names and a long prompt
+
+- **GIVEN** a launch whose names and prompt are all emojis, too long for a push notification
+- **WHEN** it starts to wait
+- **THEN** the notification arrives with the prompt cut, and says how much is missing
+
 #### Scenario: Two spaces with a rule
 
 - **GIVEN** a rule lets the spaces «shop» of `linux-box` and «shop» of `mac` message each other

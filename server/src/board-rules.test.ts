@@ -1526,6 +1526,17 @@ test('the projects of a board are its repositories, each once, named without the
   assert.equal(projectName('github.com/acme/shop'), 'acme/shop');
 });
 
+test('spellings of one repository that differ only in case are one project, under one name', () => {
+  const upper = task('linux-box', { repo: 'github.com/Acme/Shop' });
+  const lower = task('mac', { repo: 'github.com/acme/shop' });
+  const api = task('mac', { repo: 'github.com/acme/api' });
+  for (const tasks of [[upper, lower, api], [lower, api, upper]]) {
+    assert.deepEqual(projectsOf(tasks), ['github.com/acme/api', 'github.com/Acme/Shop']);
+    for (const repo of ['github.com/Acme/Shop', 'github.com/acme/shop']) assert.deepEqual(filterTasks(tasks, { kind: 'project', repo }), tasks.filter((t) => t !== api));
+  }
+  assert.deepEqual(projectChoices([upper, lower]), []);
+});
+
 test('a family filter goes on with the new card of its top agent when the family moves to it', () => {
   const at = (serverPid: number, windowName = 'plan') => ({ session: '$0', space: 'shop', window: '@1', windowName, pane: '%1', serverPid });
   const plan = task('linux-box', { column: 'doing', window: at(100) });

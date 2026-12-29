@@ -7,31 +7,66 @@ import { shPath, shQuote as quote, type TmuxExec } from './exec.js';
 const RESCAN_MS = 15_000;
 const MAX_PATHS = 100;
 
+/** The public sites by each of their host names: their own, and the one that takes SSH where port 22 is closed. */
+const SITE_OF = new Map([
+  ['github.com', 'github.com'],
+  ['gitlab.com', 'gitlab.com'],
+  ['bitbucket.org', 'bitbucket.org'],
+  ['ssh.github.com', 'github.com'],
+  ['altssh.gitlab.com', 'gitlab.com'],
+  ['altssh.bitbucket.org', 'bitbucket.org'],
+]);
+
 /**
  * The repository a git remote names, «host/owner/name», the same over ssh and https and without
- * the credentials it may hold; nothing for a path of the machine itself.
+ * the credentials it may hold; nothing for a path of the machine itself. `sshName` is the host
+ * name ssh gives an ssh remote's host (ORIGIN_FUNCTION), empty when it was not asked: it counts only
+ * when it is a public site, since a server of the owner's may have another address on each machine.
+ * Compare two with repoKey: the path keeps its case.
  */
-export function remoteRepo(url: string): string | undefined {
+export function remoteRepo(url: string, sshName = ''): string | undefined {
   // `scheme://[user[:password]@]host[:port]/path`, or ssh's short form `[user@]host:path`.
   const m = /^(?:(?:https?|ssh|git|git\+ssh):\/\/([^/]*)\/|([^/:]{2,}):(?!\/\/))(.*)$/i.exec(url.trim());
   if (!m) return undefined;
   const authority = m[1] ?? m[2];
   const host = authority.slice(authority.lastIndexOf('@') + 1).replace(/:\d+$/, '').toLowerCase();
-  const path = m[3].replace(/[?#].*$/, '').replace(/^\/+|\/+$/g, '').replace(/\.git$/, '');
+  const path = m[3].replace(/[?#].*$/, '').replace(/^\/+|\/+$/g, '').replace(/\.git$/i, '');
   // A host with anything else in it is a piece of `user:password` whose password broke the address.
-  return path && /^(?:[\w.-]+|\[[0-9a-f:]+\])$/.test(host) ? `${host}/${path}` : undefined;
+  if (!path || !/^(?:[\w.-]+|\[[0-9a-f:]+\])$/.test(host)) return undefined;
+  return `${SITE_OF.get(sshName.toLowerCase()) ?? SITE_OF.get(host) ?? host}/${path}`;
 }
+
+/**
+ * A shell function `read_origin <folder>`, for the scripts that run on a machine: it leaves in
+ * `$url` the URL of the folder's `origin` and in `$sshname` the HostName ssh gives the host of an
+ * ssh one, so that a name of the machine's SSH configuration (`git@work:acme/shop`) counts as the
+ * site it stands for. `ssh -G` only reads that configuration and connects to nothing. It is asked
+ * once per host and script, never for the sites themselves nor for what is no plain host name (nor
+ * starts like an option), and where ssh is missing or fails `$sshname` stays empty. The two go to
+ * remoteRepo.
+ */
+export const ORIGIN_FUNCTION =
+  `ssh_names=; read_origin() { url=$(git -C "$1" remote get-url origin 2>/dev/null); sshname=; ` +
+  `case $url in ssh://*|git+ssh://*) host=\${url#*://}; host=\${host%%/*} ;; *://*) return ;; *:*) host=\${url%%:*} ;; *) return ;; esac; ` +
+  `host=\${host##*@}; host=\${host%:*}; ` +
+  `case $host in github.com|gitlab.com|bitbucket.org|''|-*|*[!A-Za-z0-9._-]*) return ;; esac; ` +
+  `case $ssh_names in *"|$host="*) sshname=\${ssh_names##*"|$host="}; sshname=\${sshname%%"|"*}; return ;; esac; ` +
+  `sshname=$(ssh -G -- "$host" 2>/dev/null </dev/null | while read -r key value; do [ "$key" = hostname ] && printf '%s' "$value"; done); ` +
+  `ssh_names="$ssh_names|$host=$sshname|"; }; `;
 
 /** The repository of a task's folder, read on its machine; nothing for a temporary folder. */
 export async function folderRepo(exec: Pick<TmuxExec, 'shell'>, target: TaskTarget): Promise<string | undefined> {
   if (!('folder' in target)) return undefined;
   const path = target.sub ? childPath(target.folder, target.sub) : target.folder;
-  return remoteRepo(await exec.shell(`git -C ${shPath(path)} remote get-url origin 2>/dev/null; true`));
+  const out = await exec.shell(`${ORIGIN_FUNCTION}read_origin ${shPath(path)}; printf '%s\\t%s\\n' "$url" "$sshname"`);
+  const [url = '', sshName] = out.split('\n')[0]!.split('\t');
+  return remoteRepo(url, sshName);
 }
 
 /**
  * One shell script for every folder: $HOME, then each one's top folder, git dir and branch
- * (or N: not in a repo), and the URL of its `origin` remote when it has one; then, once per top
+ * (or N: not in a repo), and the URL of its `origin` remote when it has one, with the name ssh
+ * gives its host (ORIGIN_FUNCTION); then, once per top
  * folder, its active OpenSpec changes when it runs the ka harness (change-progress.ts). With
  * `changes: false` the script leaves that part out and reads nothing under `openspec/`.
  */
@@ -39,12 +74,12 @@ export function gitScript(paths: string[], { changes = true }: { changes?: boole
   const each = paths.map(quote).join(' ');
   const tail = changes ? `printf '%s' "$tops" | sort -u | while IFS= read -r top; do ${CHANGES_SCRIPT}done; ` : '';
   return (
-    `printf 'H\\t%s\\n' "$HOME"; tops=; for p in ${each}; do ` +
+    `printf 'H\\t%s\\n' "$HOME"; tops=; ${ORIGIN_FUNCTION}for p in ${each}; do ` +
     `top=$(git -C "$p" rev-parse --show-toplevel 2>/dev/null) || { printf 'N\\t%s\\n' "$p"; continue; }; ` +
     `gd=$(git -C "$p" rev-parse --absolute-git-dir 2>/dev/null); ` +
     `b=$(git -C "$p" symbolic-ref --short -q HEAD 2>/dev/null); ` +
     `printf 'G\\t%s\\t%s\\t%s\\t%s\\n' "$p" "$top" "$gd" "$b"; ` +
-    `r=$(git -C "$p" remote get-url origin 2>/dev/null) && printf 'R\\t%s\\t%s\\n' "$p" "$r"; ` +
+    `read_origin "$p"; [ -n "$url" ] && printf 'R\\t%s\\t%s\\t%s\\n' "$p" "$url" "$sshname"; ` +
     `tops="$tops$top\n"; done; ` +
     `${tail}true`
   );
@@ -67,7 +102,8 @@ export function parseGit(out: string): { home?: string; git: Map<string, PaneGit
     if (kind === 'H') home = path || undefined;
     else if (kind === 'N' && path) git.set(path, null);
     else if (kind === 'R' && path) {
-      const repo = remoteRepo(top ?? '');
+      // Here the third and fourth fields are the URL and the name ssh gives its host.
+      const repo = remoteRepo(top ?? '', gitDir);
       if (repo) repos.set(path, repo);
     }
     else if (kind === 'G' && path) {
