@@ -132,11 +132,14 @@ setup() {
     IFS= read -r TOKEN < "$TOKEN_FILE" || [ -n "${TOKEN:-}" ] || fail "$TOKEN_FILE está vacío"
 }
 
+# Los segundos que se espera la respuesta del hub.
+WAIT=10
+
 # call MÉTODO RUTA [curl…]: deja la respuesta en BODY; una negativa sale con su mensaje.
 call() {
     local method="$1" route="$2" out code
     shift 2
-    out="$(curl -sS -m 10 -X "$method" -w '\n%{http_code}' \
+    out="$(curl -sS -m "$WAIT" -X "$method" -w '\n%{http_code}' \
         -H @<(printf 'Authorization: Bearer %s\n' "$TOKEN") \
         "$@" "${HUB_URL%/}$route" 2>/dev/null)" || fail "el servidor central de twb no responde ($HUB_URL)"
     code="${out##*$'\n'}"
@@ -302,6 +305,13 @@ esac
 setup
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/twb-agent.XXXXXX")" || fail "no se pudo crear una carpeta temporal"
 trap 'rm -rf "$WORK"' EXIT
+
+# El hub lee las carpetas de las máquinas antes de contestar a machines y a launch, y abre la
+# ventana antes de contestar a launch: hasta unos 15 s. Con menos, el agente no sabría el número
+# de su lanzamiento y podría lanzar otro.
+case "$action" in
+    machines|launch) WAIT=30 ;;
+esac
 
 case "$action" in
     machines)

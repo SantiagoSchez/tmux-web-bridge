@@ -38,6 +38,7 @@ When one agent splits a job among agents it opens in other spaces and machines, 
 - `task-board`: a new origin, «Separar» in the card's menu, and the project filter.
 - `push-notifications`: two more reasons to hold a notice back, named in the log.
 - `list-order`: where a space that twb opened for an agent goes.
+- `settings-screen`: the row «Mensajes entre agentes» shows how many permissions it lists, which its text left out.
 
 ## Impact
 

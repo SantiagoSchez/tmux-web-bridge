@@ -4,7 +4,7 @@
 
 ### Requirement: The board shows one project when asked
 
-When the cards of the board belong to two or more repositories, its header SHALL offer a choice of project, which leaves only the cards whose folder belongs to that repository, on any machine and in any clone or worktree. The counts of the columns and the jump to who waits SHALL then cover only them. A folder without a remote repository SHALL belong to no project. Choosing a project SHALL replace a family filter, and the other way round, and SHALL belong to that device.
+When the cards of the board belong to two or more repositories, its header SHALL offer a choice of project, which leaves only the cards whose folder belongs to that repository, on any machine and in any clone or worktree. The counts of the columns and the jump to who waits SHALL then cover only them. A folder without an `origin` remote SHALL belong to no project. Choosing a project SHALL replace a family filter, and the other way round, and SHALL belong to that device.
 
 #### Scenario: The same repository on two machines
 

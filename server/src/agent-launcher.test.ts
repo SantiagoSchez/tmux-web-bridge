@@ -183,6 +183,30 @@ test('an accepted launch is a task of the queue with its orchestrator, and its a
   assert.deepEqual(await notices(w), []);
 }));
 
+test('a launch with a worktree and a base is a task with them, which the queue launches', world(async (w) => {
+  const { id } = await launch(w, { worktree: 'pagos', base: 'develop' });
+  await decide(w, id, 'accept');
+  const [task] = agentTasks(w);
+  assert.deepEqual([task!.worktree, task!.base], ['pagos', 'develop']);
+  assert.deepEqual([w.launched[0]!.req.worktree, w.launched[0]!.req.base], ['pagos', 'develop']);
+}));
+
+test("a launched agent's space goes next to the one its orchestrator's window is in when it opens", world(async (w) => {
+  const { id } = await launch(w);
+  w.linuxBox.spaces = { tienda: w.linuxBox.spaces.shop! };
+  await decide(w, id, 'accept');
+  assert.deepEqual(w.placed, [[{ host: 'mac', name: 'shop' }, { host: 'linux-box', name: 'tienda' }]]);
+}));
+
+test("with the orchestrator's window closed and another space under its space's name, the new space goes last", world(async (w) => {
+  const { id } = await launch(w);
+  w.linuxBox.spaces = { shop: { logs: [{ id: '%9', command: 'zsh', state: null }] } };
+  w.linuxBox.created.shop = w.now.t / 1000 + 60;
+  await decide(w, id, 'accept');
+  assert.equal(w.launched.length, 1);
+  assert.deepEqual(w.placed, []);
+}));
+
 test('a rejected launch opens nothing and the launching agent is told', world(async (w) => {
   const { id } = await launch(w);
   await decide(w, id, 'reject');
@@ -444,6 +468,26 @@ test('«auto» over folders of one name that are different repositories is a 409
   nothingWaits(w);
 }));
 
+test('«auto» compares the repositories of every folder of the name, also of a machine that has two', world(async (w) => {
+  folder(w.mac, 'old/shop');
+  repo(w.linuxBox, 'shop', 'git@github.com:acme/shop.git');
+  repo(w.mac, 'shop', 'git@github.com:acme/shop.git');
+  repo(w.mac, 'old/shop', 'https://github.com/acme/web.git');
+  await refuses(() => launch(w, { machine: 'auto' }), 409, /no es el mismo repositorio.*github\.com\/acme\/shop.*github\.com\/acme\/web/);
+  nothingWaits(w);
+}));
+
+test('«auto» does not choose a machine where two folders share the name, and with no other it is a 409', world(async (w) => {
+  w.settings.limits = { 'linux-box': 3, 'dev-box': 2, mac: 4 };
+  folder(w.mac, 'old/shop');
+  for (const path of ['shop', 'old/shop']) repo(w.mac, path, 'git@github.com:acme/shop.git');
+  assert.equal((await launch(w, { machine: 'auto' })).host, 'dev-box');
+  // Only mac has it then: the sender's own machine stays connected, with no such folder.
+  w.linuxBox.folders = [];
+  w.devBox.status = 'error';
+  await refuses(() => launch(w, { machine: 'auto', title: 'Dos' }), 409, /En mac hay dos carpetas/);
+}));
+
 test('«auto» with the folder on no machine is a 404', world(async (w) => {
   await refuses(() => launch(w, { machine: 'auto', folder: 'api' }), 404, /carpeta/);
   nothingWaits(w);
@@ -467,6 +511,14 @@ test('the machines are listed best first, with their folders by name and never a
     { host: 'mac', hostName: 'mac', folders: [], agents: [], running: 0, waiting: 0, limit: 3, why: 'mac is not connected' },
   ]);
   assert.doesNotMatch(JSON.stringify(machines), /~|home-/);
+}));
+
+test('a connected machine whose folders could not be read is listed last, with that reason', world(async (w) => {
+  w.devBox.status = 'error';
+  // Idle, it would rank first.
+  w.mac.failing = 'shell';
+  const { machines } = await w.launcher.machines();
+  assert.deepEqual(machines.map((m) => [m.host, m.why]), [['linux-box', undefined], ['dev-box', 'dev-box is not connected'], ['mac', 'twb could not read its folders']]);
 }));
 
 test('asked for a folder, only the machines that have it are listed, each saying why a launch would wait', world(async (w) => {

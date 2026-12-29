@@ -39,6 +39,9 @@ import {
   LAUNCHING_MS,
   windowChanges,
   familyOf,
+  familyHeir,
+  projectChoices,
+  canSeparate,
   familyRoot,
   familySummary,
   filterTasks,
@@ -1521,6 +1524,45 @@ test('the projects of a board are its repositories, each once, named without the
   const tasks = [task('mac', { repo: 'github.com/acme/shop' }), task('linux-box', { repo: 'github.com/acme/api' }), task('mac', { repo: 'github.com/acme/shop' }), task('mac')];
   assert.deepEqual(projectsOf(tasks), ['github.com/acme/api', 'github.com/acme/shop']);
   assert.equal(projectName('github.com/acme/shop'), 'acme/shop');
+});
+
+test('a family filter goes on with the new card of its top agent when the family moves to it', () => {
+  const at = (serverPid: number, windowName = 'plan') => ({ session: '$0', space: 'shop', window: '@1', windowName, pane: '%1', serverPid });
+  const plan = task('linux-box', { column: 'doing', window: at(100) });
+  const tests = childOf(plan, { host: 'mac' });
+  const before = [plan, tests];
+  const again = task('linux-box', { column: 'doing', window: at(200) });
+  const moved = { ...tests, parent: { ...tests.parent!, task: again.id } };
+  const done: BoardTask = { ...plan, column: 'done' };
+  assert.equal(familyHeir(before, [done, moved, again], plan.id), again.id);
+  // Also with the old card off the board.
+  assert.equal(familyHeir(before, [moved, again], plan.id), again.id);
+  assert.equal(familyHeir(before, before, plan.id), plan.id);
+  // «Separar» leaves the family with no agent, which no other card takes.
+  assert.equal(familyHeir(before, [plan, { ...tests, parent: undefined }, again], plan.id), plan.id);
+  // Its agent went to a card of another window, or of another machine.
+  for (const other of [{ ...again, window: at(200, 'docs') }, { ...again, host: 'dev-box' }]) {
+    assert.equal(familyHeir(before, [done, moved, other], plan.id), plan.id);
+  }
+  // Two cards of that name: neither is taken.
+  const twin = task('linux-box', { column: 'doing', window: at(200) });
+  const second = childOf(twin);
+  assert.equal(familyHeir(before, [done, moved, again, twin, second], plan.id), plan.id);
+});
+
+test('a board offers a choice of project only with two or more of them', () => {
+  const shop = task('mac', { repo: 'github.com/acme/shop' });
+  const api = task('linux-box', { repo: 'github.com/acme/api' });
+  assert.deepEqual(projectChoices([shop, api, task('mac')]), ['github.com/acme/api', 'github.com/acme/shop']);
+  assert.deepEqual(projectChoices([shop, task('linux-box', { repo: 'github.com/acme/shop' }), task('mac')]), []);
+  assert.deepEqual(projectChoices([]), []);
+});
+
+test('«Separar» is offered for a card another agent opened, and not while it launches', () => {
+  const plan = task('linux-box', { column: 'doing' });
+  assert.equal(canSeparate(plan), false);
+  for (const column of ['inbox', 'doing', 'done'] as const) assert.equal(canSeparate(childOf(plan, { column })), true, column);
+  assert.equal(canSeparate(childOf(plan, { column: 'inbox', launching: true })), false);
 });
 
 test('a machine has no room while it is out of reach, its account past, full or the queue paused', () => {

@@ -989,6 +989,32 @@ test("a space opened for a message goes next to the sender's, which a window in 
   assert.equal(w.placed.length, 1);
 }));
 
+test("a space opened for a message goes next to the one the sender's window is in by then", world(async (w) => {
+  folder(w.mac, 'shop');
+  await toWindow(w, 'shop', 'tests');
+  w.devBox.spaces = { tienda: w.devBox.spaces.shop!, web: w.devBox.spaces.web! };
+  w.messenger.decide(1, 'accept');
+  await w.messenger.idle();
+  assert.deepEqual(w.placed, [[{ host: 'mac', name: 'shop' }, { host: 'dev-box', name: 'tienda' }]]);
+}));
+
+test("with the sender's window closed, a space opened for its message goes next to its space, if it is still that one", world(async (w) => {
+  folder(w.mac, 'shop');
+  folder(w.mac, 'blog');
+  await toWindow(w, 'shop', 'tests');
+  await toWindow(w, 'blog', 'posts');
+  w.devBox.spaces.shop = { logs: [{ id: '%9', command: 'zsh', state: null }] };
+  w.messenger.decide(1, 'accept');
+  await w.messenger.idle();
+  assert.deepEqual(w.placed, [[{ host: 'mac', name: 'shop' }, { host: 'dev-box', name: 'shop' }]]);
+  // Another space has taken that name since the agent asked: the new one goes last, as any.
+  w.devBox.created.shop = w.now.t / 1000 + 60;
+  w.messenger.decide(2, 'accept');
+  await w.messenger.idle();
+  assert.equal(opened(w, 'mac').length, 2);
+  assert.equal(w.placed.length, 1);
+}));
+
 test('a rule that allows both spaces accepts a message to a window that is not open, and twb opens it', world(async (w) => {
   // Saved before messages could open windows: a rule names spaces, and says nothing of windows.
   w.rules.add({ host: 'dev-box', space: 'shop' }, { host: 'mac', space: 'api' });

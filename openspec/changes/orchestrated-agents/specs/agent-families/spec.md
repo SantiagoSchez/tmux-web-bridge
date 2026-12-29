@@ -90,7 +90,7 @@ The card and the detail of an agent that another one opened SHALL show the windo
 
 ### Requirement: The board shows one family at a time when asked
 
-Pressing «Sus agentes» on a card, or the name of its orchestrator, SHALL leave on the board only the cards of that whole family, from the agent at its top down. The counts of the columns and the jump to who waits SHALL then cover only that family. A visible button SHALL name the family by its top agent's window and remove the filter. The filter SHALL belong to that device and end when the family has no card left.
+Pressing «Sus agentes» on a card, or the name of its orchestrator, SHALL leave on the board only the cards of that whole family, from the agent at its top down. The counts of the columns and the jump to who waits SHALL then cover only that family. A visible button SHALL name the family by its top agent's window and remove the filter. The filter SHALL belong to that device, follow the family when its agents move to new cards, and end when it has no card left.
 
 #### Scenario: Filtering from a child
 
@@ -109,6 +109,12 @@ Pressing «Sus agentes» on a card, or the name of its orchestrator, SHALL leave
 - **GIVEN** the board filtered to a family
 - **WHEN** the owner presses the button that names it, or goes back on the phone
 - **THEN** the board shows every card again
+
+#### Scenario: Its agents restart
+
+- **GIVEN** the board filtered to the family of «plan»
+- **WHEN** the tmux of its machine restarts and «plan» and its agents come back in new cards
+- **THEN** the board shows the new cards of the family
 
 ### Requirement: The owner separates a card from its family
 
@@ -144,7 +150,7 @@ When the window of an orchestrator closes, its card in «Hechas» SHALL still li
 
 ### Requirement: Agents on a disconnected machine stay in the family
 
-While the machine of an agent does not answer, its line in «Sus agentes» SHALL be dimmed and say «sin conexión» instead of its state, and the summary SHALL count it so. `twb-agent.sh list` SHALL print, for each agent the caller opened that is still on the board, that the caller opened it, and SHALL include the ones whose machine does not answer as `unreachable`.
+While the machine of an agent does not answer, its line in «Sus agentes» SHALL be dimmed and say «sin conexión» instead of its state, and the summary SHALL count it so. `twb-agent.sh list` SHALL print, for each agent the caller opened that is still on the board, that the caller opened it, and SHALL include as `unreachable` the ones whose machine does not answer and whose card is not in «Hechas».
 
 #### Scenario: A machine that sleeps
 
@@ -204,7 +210,7 @@ The team permission SHALL accept, on any machine, a launch or a message from the
 
 ### Requirement: Openings under the team permission respect the machine's limit
 
-A message that the team permission accepted and that has to open a window SHALL wait while its machine is at its limit of tasks or the queue is paused, and open it when there is room. `twb-agent.sh status` SHALL say that it waits and why. A message the owner or a space rule accepted SHALL open its window as before.
+A message that the team permission accepted and that has to open a window SHALL wait while the queue could start no task on that machine, whose tasks already waiting go first, and open it when there is room. `twb-agent.sh status` SHALL say that it waits and why. A message the owner or a space rule accepted SHALL open its window as before.
 
 #### Scenario: A full machine
 
@@ -241,8 +247,7 @@ The team permission SHALL end when the orchestrator's card goes to «Hechas», w
 
 ### Requirement: The orchestrator hears when one of its agents finishes
 
-When an agent that another one opened finishes a turn, the hub SHALL write a notice to its orchestrator, once its input box is empty and without changing what is typed there. The notice SHALL be written by twb alone, name the agent, its machine and its address, and hold nothing the agent wrote. Agents that finish while the notice waits SHALL share one. Once written, the finished turn SHALL count as seen and the owner SHALL get no push notification for it.
-
+When an agent that another one opened finishes a turn, the hub SHALL write a notice to its orchestrator, once its input box is empty and without changing what is typed there. The notice SHALL be written by twb alone, name the agent, its machine and its address, and hold nothing the agent wrote. Agents that finish while it waits SHALL share one. Once written, the turn SHALL count as seen and the owner SHALL get no push notification for it.
 #### Scenario: An agent finishes
 
 - **GIVEN** «plan» opened «tests» on `mac`, and the input box of «plan» is empty
@@ -262,6 +267,12 @@ When an agent that another one opened finishes a turn, the hub SHALL write a not
 - **WHEN** «tests» asks for permission or asks its owner something
 - **THEN** the owner gets the push notification as for any other agent, and «plan» gets none
 
+#### Scenario: An agent with agents of its own
+
+- **GIVEN** «plan» opened «api», and «api» opened «tests», which works
+- **WHEN** «api» finishes its turn, then «tests» finishes and «api» starts no turn in one minute
+- **THEN** «plan» gets the notice of «api» then, and not before
+
 ### Requirement: The owner hears when the orchestrator cannot
 
 When the notice of a finished turn cannot be written to the orchestrator, because its window closed, its machine does not answer or 10 minutes pass without an empty input box, the owner SHALL get the push notification of that finished turn, unless the turn was seen or the agent works again.
@@ -280,7 +291,7 @@ When the notice of a finished turn cannot be written to the orchestrator, becaus
 
 ### Requirement: An orchestrator's finished turn waits for its agents
 
-The hub SHALL hold back the push notification of an orchestrator's finished turn while an agent of its family below it works, or an opening one of them asked for waits for the owner's decision. A turn that ends with text of twb still to read is not its last, as `push-notifications` says. Once nothing holds it and the orchestrator starts no turn within one minute, the hub SHALL send it, unless the turn was seen. Its card SHALL show the finished turn meanwhile.
+The hub SHALL hold back an orchestrator's finished turn, for the owner and for the agent that opened it, while an agent of its family below it works or is being opened, a notice for it is not written yet, or an opening one of them asked for waits for the owner. Once nothing holds it and the orchestrator starts no turn within one minute, the hub SHALL send it, unless the turn was seen. Its card SHALL show the finished turn meanwhile.
 
 #### Scenario: Waiting for its agents
 
@@ -305,3 +316,9 @@ The hub SHALL hold back the push notification of an orchestrator's finished turn
 - **GIVEN** «plan» finished its turn while «tests» worked
 - **WHEN** the owner closes the window of «tests» and «plan» starts no turn in one minute
 - **THEN** the owner gets the push notification of «plan»
+
+#### Scenario: The hub restarts meanwhile
+
+- **GIVEN** the finished turn of «plan» waits for its agents
+- **WHEN** the hub restarts
+- **THEN** that turn sends no notice, and the card of «plan» still shows it as finished and not seen

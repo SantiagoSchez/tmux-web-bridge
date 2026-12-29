@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import type { HostInfo } from '../../shared/types.js';
+import { spaceOfAgent } from '../../shared/space-order.js';
 import { SpaceOrder, spaceMove } from './space-order.js';
 
 const CHANGED = /La lista de espacios ha cambiado: vuelve a intentarlo/;
@@ -24,7 +25,7 @@ function snap(host: string, boot: number, ...spaces: string[]): HostInfo {
 function hub(t: TestContext, machines = ['linux-box', 'mac', 'dev-box']) {
   const dir = mkdtempSync(join(tmpdir(), 'twb-spaces-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  return { file: join(dir, 'space-order.json'), open: () => new SpaceOrder(dir, () => machines) };
+  return { file: join(dir, 'space-order.json'), open: (now?: () => number) => new SpaceOrder(dir, () => machines, now) };
 }
 
 const read = (order: SpaceOrder) => order.list.map((r) => `${r.host}/${r.name}`);
@@ -409,6 +410,21 @@ test('a space opened for an agent is placed once: where the owner then puts it, 
   assert.deepEqual(read(later), ['linux-box/plan', 'linux-box/docs', 'linux-box/shop']);
 });
 
+test('a space opened for an agent that no reading shows within a few minutes is not placed by it any more', (t) => {
+  let now = 0;
+  const order = hub(t).open(() => now);
+  order.see(snap('linux-box', 1, '0:plan', '1:docs'));
+  order.placeAfter(ref('linux-box/shop'), ref('linux-box/plan'));
+  order.placeAfter(ref('linux-box/api'), ref('linux-box/plan'));
+  now = 9 * 60_000;
+  order.see(snap('linux-box', 1, '0:plan', '1:docs', '2:shop'));
+  assert.deepEqual(read(order), ['linux-box/plan', 'linux-box/shop', 'linux-box/docs']);
+  // A space of that name opened long after is nobody's.
+  now = 11 * 60_000;
+  order.see(snap('linux-box', 1, '0:plan', '1:docs', '2:shop', '3:api'));
+  assert.deepEqual(read(order), ['linux-box/plan', 'linux-box/shop', 'linux-box/docs', 'linux-box/api']);
+});
+
 test('the spaces opened for an agent stay theirs when its space is renamed', (t) => {
   const order = hub(t).open();
   order.see(snap('linux-box', 1, '0:plan', '1:docs', '2:shop'));
@@ -432,3 +448,23 @@ for (const recorded of ['before', 'after'] as const) {
     assert.deepEqual(read(order), ['linux-box/plan', 'linux-box/docs', 'linux-box/shop']);
   });
 }
+
+test('the space of an agent that asked is the one its window is in now, or its old name while that is the same space', () => {
+  // Spaces are created in seconds, a little after the machine's boot number; the agent asked at 200 s.
+  const info: HostInfo = { ...snap('linux-box', 1, '0:shop', '1:api'), serverPid: 100 };
+  const window = (id: string) => ({ id }) as HostInfo['sessions'][number]['windows'][number];
+  info.sessions[0]!.windows = [window('@1')];
+  info.sessions[1]!.windows = [window('@1'), window('@2')];
+  const from: Parameters<typeof spaceOfAgent>[1] = { serverPid: 100, window: '@1', space: 'api' };
+  const of = (over: Partial<typeof from>, machine: HostInfo | undefined = info) => spaceOfAgent(machine, { ...from, ...over }, 200_000);
+  // A window in two spaces is taken in the one it was in.
+  assert.deepEqual(of({}), { host: 'linux-box', name: 'api' });
+  assert.deepEqual(of({ space: 'gone' }), { host: 'linux-box', name: 'shop' });
+  // Another tmux server: its window ids name other windows.
+  assert.deepEqual(of({ serverPid: 99, window: '@2', space: 'shop' }), { host: 'linux-box', name: 'shop' });
+  assert.deepEqual(of({ window: '@9', space: 'shop' }), { host: 'linux-box', name: 'shop' });
+  assert.equal(of({ window: null, space: 'gone' }), null);
+  assert.equal(spaceOfAgent(info, { ...from, window: null, space: 'shop' }, 50_000), null);
+  assert.equal(of({}, { ...info, status: 'error' }), null);
+  assert.equal(spaceOfAgent(undefined, from, 200_000), null);
+});

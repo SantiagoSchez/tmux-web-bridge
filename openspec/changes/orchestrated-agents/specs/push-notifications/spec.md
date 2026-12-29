@@ -4,7 +4,14 @@
 
 ### Requirement: A notice the hub holds back leaves a log line
 
-When the hub receives a notice from a machine and sends no push notification for it, it SHALL write one `[push]` log line with the notice and the reason in Spanish: the machine is not one of the hub's, the machine reported it as seen, the pane is open in the web app, the web app is on screen where the owner is working, the agent that opened it is told instead, its agents still work, an opening of its family awaits the owner, the notifications are muted, or it is inside the quiet schedule.
+When the hub receives a notice from a machine and sends no push notification for it, it SHALL write one `[push]` line with the notice and the reason in Spanish: the machine is not one of the hub's or reported it as seen, its pane is open in the web app or this is on screen where the owner is, the agent that opened it is told instead, its agents work, an opening of its family awaits the owner, a turn that waited was seen or is not the last, the notifications are muted, or the quiet schedule.
+
+#### Scenario: The agent works again before its orchestrator is told
+
+- **GIVEN** «plan» opened «tests», whose finished turn waits for the input box of «plan» to be empty
+- **WHEN** «tests» starts another turn
+- **THEN** the hub writes one `[push]` line with that finished turn and that the agent works again
+
 #### Scenario: The machine reports the notice as seen
 
 - **GIVEN** a machine reports a finished turn as seen

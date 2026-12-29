@@ -52,7 +52,7 @@ test('skips and errors join by automation: two names, or one name with two sourc
 });
 
 test('launches, account events, messages and worktree deletions never join', () => {
-  for (const kind of ['launch', 'account', 'message', 'worktree'] as const) {
+  for (const kind of ['launch', 'agentLaunch', 'account', 'message', 'worktree'] as const) {
     const rows = group([event(kind, 2, { source: 'panel' }), event(kind, 1, { source: 'panel' })]);
     assert.deepEqual(rows.map((g) => g.count), [1, 1], kind);
   }

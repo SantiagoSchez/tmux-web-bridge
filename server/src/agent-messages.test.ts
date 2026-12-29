@@ -26,9 +26,10 @@ import {
   ruleMatches,
   samePair,
   tooManyWaiting,
+  thirdDecision,
 } from '../../shared/agent-messages.js';
 import type { AgentId } from '../../shared/agents.js';
-import type { AgentMessage, AgentMessageStatus, AgentRef, AgentRule, AgentTeam, BoardTask } from '../../shared/types.js';
+import type { AgentLaunch, AgentMessage, AgentMessageStatus, AgentRef, AgentRule, AgentTeam, BoardTask } from '../../shared/types.js';
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -564,6 +565,12 @@ test('each state of a launch is told in English', () => {
     [{ status: 'removed' }, 'removed from the queue by the owner, and nothing was opened'],
   ];
   for (const [launch, text] of states) assert.equal(launchStateText(launch), text, launch.status);
+});
+
+test('the third button allows the two spaces of a message, and the team of what opens a window', () => {
+  assert.equal(thirdDecision(msg()), 'always');
+  assert.equal(thirdDecision(msg({ opens: 'new' })), 'team');
+  assert.equal(thirdDecision({ id: 57, title: 'Pagos', prompt: 'x' } as AgentLaunch), 'team');
 });
 
 test('the notice of a launch that opened after all gives the address of its agent', () => {

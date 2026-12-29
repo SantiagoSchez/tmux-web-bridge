@@ -808,7 +808,8 @@ scheduled.on('change', (list: ScheduledMessage[]) => broadcast({ t: 'scheduled',
 // A message that did not launch says so on the phone, as an automation does: nobody is watching at its time.
 scheduled.on('run', (m: ScheduledMessage) => reportScheduledRun({ activity, push }, hosts.get(m.host), m));
 
-app.get('/ws', { websocket: true }, (ws, req) => {
+// The panel's socket decides for the owner what agents ask and their team permissions, so it takes no token.
+app.get('/ws', { websocket: true, ...panelOnly }, (ws, req) => {
   bindSession(req, ws);
   heartbeat.watch(ws);
   const conn = conns.add(identify(req));
@@ -1279,7 +1280,8 @@ app.post('/api/tasks', async (req, reply) => {
  * A new machine, folder, prompt or worktree for an Inbox task. A body without an agent keeps the
  * task's own (it always has one): the machine's agent is not filled in, it would replace it.
  */
-app.patch('/api/tasks/:id', async (req, reply) => {
+// Editing, launching and deleting a card, which an agent does not do with its token: the card may be one it asked for.
+app.patch('/api/tasks/:id', panelOnly, async (req, reply) => {
   try {
     return board.edit((req.params as { id: string }).id, req.body ?? {});
   } catch (err) {
@@ -1288,7 +1290,7 @@ app.patch('/api/tasks/:id', async (req, reply) => {
 });
 
 /** «Ejecutar ya» on an Inbox task, or «Reintentar» on one that failed. */
-app.post('/api/tasks/:id/run', async (req, reply) => {
+app.post('/api/tasks/:id/run', panelOnly, async (req, reply) => {
   try {
     return await board.run((req.params as { id: string }).id);
   } catch (err) {
@@ -1314,7 +1316,7 @@ app.post('/api/tasks/:id/separate', panelOnly, async (req, reply) => {
   }
 });
 
-app.delete('/api/tasks/:id', async (req, reply) => {
+app.delete('/api/tasks/:id', panelOnly, async (req, reply) => {
   try {
     board.remove((req.params as { id: string }).id);
     return { ok: true };
@@ -2208,7 +2210,7 @@ function agentRoutes(server: FastifyInstance): void {
 agentRoutes(app);
 
 /** «Aceptar» or «Rechazar» of a message's or a launch's push (sw.js), under the session like /api/respond. */
-app.post('/api/agent-messages/:id/decide', async (req, reply) => {
+app.post('/api/agent-messages/:id/decide', panelOnly, async (req, reply) => {
   const decision = ((req.body ?? {}) as Partial<AgentDecideRequest>).decision;
   if (decision !== 'accept' && decision !== 'reject') return reply.code(400).send({ ok: false, error: 'decisión inválida' });
   const id = agentId(req);

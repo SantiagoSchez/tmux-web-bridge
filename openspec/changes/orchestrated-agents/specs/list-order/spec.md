@@ -4,7 +4,7 @@
 
 ### Requirement: A space opened for an agent goes next to that agent's
 
-A space that twb opens for an agent's message or launch SHALL go right below that agent's space and the spaces already opened for it there, on any machine, unless a place waits for its name. It SHALL be placed only when it opens: the owner's later moves SHALL stay.
+A space that twb opens for an agent's message or launch SHALL go right below the space that agent is in when it opens and the spaces already opened for it there, on any machine, unless a place waits for its name. It SHALL be placed only when it opens: the owner's later moves SHALL stay.
 
 #### Scenario: A space opened for an agent
 
@@ -17,6 +17,12 @@ A space that twb opens for an agent's message or launch SHALL go right below tha
 - **GIVEN** the list «1 plan», «2 shop», «3 docs», where twb opened «shop» for an agent of «plan»
 - **WHEN** the owner moves «shop» to the end and the hub restarts
 - **THEN** the list shows «1 plan», «2 docs», «3 shop»
+
+#### Scenario: The agent's space is renamed while the owner decides
+
+- **GIVEN** the list «1 plan», «2 docs», and a launch of an agent of «plan» that waits for the owner
+- **WHEN** the owner renames «plan» to «shop-plan» and accepts, and twb opens the space «shop»
+- **THEN** the list shows «1 shop-plan», «2 shop», «3 docs»
 
 ## MODIFIED Requirements
 

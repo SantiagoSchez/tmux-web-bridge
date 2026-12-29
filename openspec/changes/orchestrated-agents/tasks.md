@@ -119,6 +119,14 @@
   - the log of a held push says when it waits for the owner's decision
 - [x] 9.9 Run the long second turn again with real agents, and commit with `/ka:commit` once the tests of the modules changed pass
   - done: with real Claude Code, one push after the last `Stop` in every case: a second turn with no tool 90 s after the first, an orchestrator whose first launch is rejected while it writes, and a launch whose folder is gone. A queued `/context` holds nothing back. Copilot CLI, macOS, real SSH, Safari, Firefox and a real phone are not checked
+- [x] 9.10 Delegate to `ka-developer`: layers server, web and host-kit, test-first, what `/opsx:verify` found in the code, with `design.md` and the spec deltas
+  - done: eleven points confirmed in the code and fixed. Left as it was: `POST /api/tasks` and the move of a card take no token by themselves, and need the panel's session or identity as before
+  - a space opened for an agent goes below the space that agent is in when it opens, also after a rename; an opening whose space never shows is forgotten
+  - an agent's token cannot edit a task; `launch auto` compares every folder of that name; a machine whose folders could not be read goes last
+  - a waiting turn that is seen, superseded or whose window closed leaves its log line; the family filter follows a tmux restart; one repository offers no choice of project
+  - `launch` and `machines` wait for the hub longer than the hub may take
+  - the tests that were missing
+- [x] 9.11 Commit with `/ka:commit` once the tests of the modules changed pass
 
 ## 10. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
@@ -142,7 +150,8 @@
 ## 12. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 12.1 Run `/opsx:verify`, fix what it reports through the artifacts, run the full test commands again if a file changed, and commit with `/ka:commit`
+- [x] 12.1 Run `/opsx:verify`, fix what it reports through the artifacts, run the full test commands again if a file changed, and commit with `/ka:commit`
+  - 45 requirements and 136 scenarios read against the code by three agents: none missing. The seven differences found are fixed in 9.10 or in the deltas; 3412 server tests, the other layers' tests, every typecheck and the six kit scripts pass afterwards
 - [ ] 12.2 Run `/ka:adversarial-review orchestrated-agents`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions and fix its blockers in the group «Fix of the review before the pull request»
 - [ ] 12.3 Open the pull request with `/ka:commit --pr`
 - [ ] 12.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, then offer the suggestions routed to `follow-up`

@@ -100,3 +100,44 @@ test("«Separar» takes a card out of its family from the panel's session, never
   assert.equal((await separate('hijo01', { origin: hub.url })).status, 409);
   assert.equal((await separate('no-such', { origin: hub.url })).status, 404);
 });
+
+/** Whether the hub lets a socket of the panel's open with these headers. */
+const socket = (headers: Record<string, string>) =>
+  new Promise<'open' | 'refused'>((resolve) => {
+    const ws = new WebSocket(`${hub.url.replace('http', 'ws')}/ws`, { headers } as unknown as string[]);
+    ws.addEventListener('open', () => {
+      resolve('open');
+      ws.close();
+    });
+    ws.addEventListener('error', () => resolve('refused'));
+  });
+
+test("what is the owner's to decide on a card or on what an agent asks is done from the panel, never with a token", async () => {
+  const before = await everyTask();
+  const send = (method: string, path: string, headers: Record<string, string>) =>
+    fetch(`${hub.url}${path}`, {
+      method,
+      headers: { ...headers, ...(method === 'DELETE' ? {} : { 'content-type': 'application/json' }) },
+      ...(method === 'DELETE' ? {} : { body: JSON.stringify({ decision: 'accept' }) }),
+    });
+  const routes = (task: string) => [
+    ['PATCH', `/api/tasks/${task}`],
+    ['POST', `/api/tasks/${task}/run`],
+    ['DELETE', `/api/tasks/${task}`],
+    ['POST', '/api/agent-messages/999/decide'],
+  ] as const;
+  for (const token of [hub.token, hub.agentToken]) {
+    // With the owner's identity and from the panel's own origin: what refuses it is the token.
+    const headers = { authorization: `Bearer ${token}`, origin: hub.url };
+    for (const [method, path] of routes('doing1')) {
+      const res = await send(method, path, headers);
+      assert.equal(res.status, 401, `${method} ${path}`);
+      assert.deepEqual(await res.json(), { error: 'Solo se puede desde el panel' });
+    }
+    assert.equal(await socket(headers), 'refused');
+  }
+  assert.deepEqual(await everyTask(), before);
+
+  for (const [method, path] of routes('no-such')) assert.notEqual((await send(method, path, { origin: hub.url })).status, 401, `${method} ${path}`);
+  assert.equal(await socket({ origin: hub.url }), 'open');
+});

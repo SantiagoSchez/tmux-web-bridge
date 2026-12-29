@@ -75,9 +75,15 @@ The hub SHALL order the machines: first those that can start a task now, without
 - **WHEN** an agent asks for the machines
 - **THEN** `mac` goes after the machines that can start a task, with that reason
 
+#### Scenario: Folders that could not be read
+
+- **GIVEN** `mac` is connected and idle, but the hub could not read its folders
+- **WHEN** an agent asks for the machines
+- **THEN** `mac` goes last, with that reason
+
 ### Requirement: twb chooses the machine of a launch
 
-`twb-agent.sh launch auto '<folder>' '<title>'` SHALL launch on the best machine that has that folder and the agent asked for, counting the launches already waiting. When folders of that name belong to different repositories, it SHALL be refused with 409 naming them. The command and the launch's card SHALL say which machine it is and why. With no machine that has the folder it SHALL be refused with 404.
+`twb-agent.sh launch auto '<folder>' '<title>'` SHALL launch on the best machine that has that folder and the agent asked for, counting the launches already waiting. When folders of that name belong to different repositories, it SHALL be refused with 409 naming them. A machine where two folders share the name SHALL not be chosen. The command and the launch's card SHALL say which machine it is and why. With no machine that has the folder it SHALL be refused with 404.
 
 #### Scenario: Three launches in a row
 
@@ -96,6 +102,12 @@ The hub SHALL order the machines: first those that can start a task now, without
 - **GIVEN** «api» is «acme/api» on `mac` and «other/api» on `linux-box`
 - **WHEN** an agent runs `launch auto 'api' 'Pagos'`
 - **THEN** the hub answers 409 naming both, and nothing waits for the owner
+
+#### Scenario: Two folders of that name on one machine
+
+- **GIVEN** `mac` has two folders «api», of «acme/api» and «other/api», and `linux-box` one of «acme/api»
+- **WHEN** an agent runs `launch auto 'api' 'Pagos'`
+- **THEN** the hub answers 409 naming both repositories, and nothing waits for the owner
 
 ### Requirement: A launch waits for the owner's decision
 
@@ -150,7 +162,7 @@ An accepted launch SHALL enter the board as a task with the origin of an agent, 
 
 ### Requirement: The launching agent knows what became of its launch
 
-`twb-agent.sh launch` SHALL print the launch's id and whether it waits for the owner, waits in the queue and why, or was launched. `twb-agent.sh status <id>` SHALL print the same, with the new agent's address once it has one. When a launch is rejected, expires, fails or is removed, the hub SHALL write the launching agent a notice with the reason. When a launch it was told had failed opens its window after all, the hub SHALL write it a notice with the new agent's address.
+`twb-agent.sh launch` SHALL print the launch's id and whether it waits for the owner, waits in the queue and why, or was launched. `twb-agent.sh status <id>` SHALL print the same, with the new agent's address once it has one. When a launch is rejected, expires, fails or is removed from the queue, the hub SHALL write the launching agent a notice with the reason. When a launch it was told had failed opens its window after all, the hub SHALL write it a notice with the new agent's address.
 
 #### Scenario: Waiting for room
 
@@ -184,6 +196,12 @@ A launch from an agent SHALL never skip the new agent's permission prompts: the 
 
 - **WHEN** a client with an agent token posts a launch with `skipPermissions`
 - **THEN** the hub answers 400 and keeps no launch
+
+#### Scenario: An agent edits the task
+
+- **GIVEN** the launch of «plan» waits in «En cola»
+- **WHEN** a client with an agent token asks the hub to edit that task
+- **THEN** the hub refuses it, and the task keeps its options
 
 ### Requirement: Launches are bounded
 

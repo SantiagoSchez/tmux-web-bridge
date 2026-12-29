@@ -51,6 +51,8 @@ export class FakeMachine {
   status: HostInfo['status'] = 'ok';
   /** The pid of its tmux server; null while none runs. */
   serverPid: number | null = 100;
+  /** When each space was created, in seconds; one not named here has been there since the start. */
+  created: Record<string, number> = {};
   kitDir = '/home/u/tmux-web-bridge';
   refreshes = 0;
   /** Called with every tmux call, before it answers. */
@@ -103,6 +105,7 @@ export class FakeMachine {
     const sessions = Object.entries(this.spaces).map(([name, windows], s) => ({
       id: `$${s}`,
       name,
+      created: this.created[name] ?? 0,
       windows: Object.entries(windows).map(([wname, panes]) => ({
         id: this.windowId(panes),
         name: wname,

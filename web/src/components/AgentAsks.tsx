@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useId, useState } from 'preact/hooks';
+import { thirdDecision } from '../../../shared/agent-messages';
 import { agentById } from '../../../shared/agents';
 import type { AgentDecision, AgentLaunch, AgentMessage, AgentRef, AgentWindowOpening } from '../../../shared/types';
 import { agentAsks, dialog } from '../state';
@@ -116,7 +117,7 @@ function chosenWhy({ running, waiting, limit, cpu, mem }: NonNullable<AgentLaunc
 export function AgentAskCard({ ask, whole }: { ask: AgentAsk; whole?: boolean }) {
   if (isMessage(ask))
     return (
-      <AskCard ask={ask} icon="📨" title={ask.replyTo !== undefined ? `Respuesta al mensaje ${ask.replyTo}` : 'Mensaje'} third={ask.opens ? 'team' : 'always'}>
+      <AskCard ask={ask} icon="📨" title={ask.replyTo !== undefined ? `Respuesta al mensaje ${ask.replyTo}` : 'Mensaje'} third={thirdDecision(ask)}>
         <dl class="agent-ends">
           <dt>De</dt>
           <dd>{endName(ask.from)}</dd>
@@ -128,7 +129,7 @@ export function AgentAskCard({ ask, whole }: { ask: AgentAsk; whole?: boolean })
       </AskCard>
     );
   return (
-    <AskCard ask={ask} icon="🤖" title="Lanzar un agente" third="team">
+    <AskCard ask={ask} icon="🤖" title="Lanzar un agente" third={thirdDecision(ask)}>
       <dl class="agent-ends">
         <dt>De</dt>
         <dd>{endName(ask.from)}</dd>

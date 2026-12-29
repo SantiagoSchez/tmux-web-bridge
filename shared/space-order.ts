@@ -10,6 +10,19 @@ export interface SpaceRef {
   name: string;
 }
 
+/**
+ * The space an agent is in as `machine` reads now, `from` being where it was when it asked, at
+ * `askedAt` (epoch ms): the one its window is in; with the window gone, the space of its old name,
+ * unless that one is newer than the asking and so another space. Null when it cannot be told.
+ */
+export function spaceOfAgent(machine: HostInfo | undefined, from: { serverPid: number | null; window: string | null; space: string }, askedAt: number): SpaceRef | null {
+  if (machine?.status !== 'ok') return null;
+  const holding = from.serverPid !== null && from.serverPid === machine.serverPid ? machine.sessions.filter((s) => s.windows.some((w) => w.id === from.window)) : [];
+  const session =
+    holding.find((s) => s.name === from.space) ?? holding[0] ?? machine.sessions.find((s) => s.name === from.space && s.created * 1000 <= askedAt);
+  return session ? { host: machine.id, name: session.name } : null;
+}
+
 /** A space the panel shows, with its number in the list (not the one its machine's tmux gives it). */
 export interface ListedSpace {
   host: HostInfo;

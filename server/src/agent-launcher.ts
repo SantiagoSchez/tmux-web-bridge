@@ -9,7 +9,7 @@ import { AGENT_WAIT_MS, agentAddress, agentEnd, checkAgentText, launchedPrompt, 
 import { AGENTS, agentById, agentProblem, type AgentId } from '../../shared/agents.js';
 import { machineLoad, rankMachines, roomOn, type MachineRank, type QueueMachine, type RankCandidate } from '../../shared/board.js';
 import { childPath } from '../../shared/folders.js';
-import type { SpaceRef } from '../../shared/space-order.js';
+import { spaceOfAgent, type SpaceRef } from '../../shared/space-order.js';
 import type {
   ActivityAgentLaunch,
   ActivityEvent,
@@ -43,7 +43,7 @@ import { hostTargets, machineAgentId } from './tasks.js';
 const LAUNCH_WAITING_MAX = 20;
 /** The longest title of a task, as one written by hand. */
 const TITLE_MAX = 500;
-/** How long a machine has to say what it has: `twb-agent.sh` waits 10 s for the whole answer. */
+/** How long a machine has to say what it has: `twb-agent.sh` waits 30 s for the whole answer, which may read them twice and open a window. */
 const PROBE_MS = 6000;
 /** How long an accepted launch is waited for before its state is answered. */
 const START_WAIT_MS = 3000;
@@ -305,13 +305,20 @@ export class AgentLauncher {
       return folders.length ? [{ host, probe: probe!, folders }] : [];
     });
     if (!having.length) throw new AgentError(`Ninguna máquina conectada tiene una carpeta «${name}»: mira «twb-agent.sh machines»`, 404);
+    // Every folder of that name, also the two of a machine that is not chosen: they say what the name stands for.
+    const found = await Promise.all(
+      having.map(async (h) => {
+        const repos = await this.reposOf(h.host, h.folders);
+        return h.folders.flatMap((f) => (repos.has(f) ? [{ host: h.host.name, repo: repos.get(f)! }] : []));
+      }),
+    );
+    const known = found.flat();
+    if (new Set(known.map((r) => r.repo)).size > 1) {
+      const where = [...new Set(known.map((r) => `${r.host}: ${r.repo}`))];
+      throw new AgentError(`«${name}» no es el mismo repositorio en todas las máquinas (${where.join(', ')}): di en cuál`, 409);
+    }
     const single = having.filter((h) => h.folders.length === 1);
     if (!single.length) this.folderIn(having[0]!.probe, name, having[0]!.host.name);
-    const repos = await Promise.all(single.map(async (h) => ({ host: h.host, repo: (await this.reposOf(h.host, h.folders)).get(h.folders[0]!) })));
-    const known = repos.filter((r) => r.repo);
-    if (new Set(known.map((r) => r.repo)).size > 1) {
-      throw new AgentError(`«${name}» no es el mismo repositorio en todas las máquinas (${known.map((r) => `${r.host.name}: ${r.repo}`).join(', ')}): di en cuál`, 409);
-    }
     const able = single.flatMap((h) => {
       const agent = asked ?? machineAgentId(this.deps.machineFolders(h.host).command);
       return h.probe.agents.includes(agent) ? [{ host: h.host, folder: h.folders[0]!, agent }] : [];
@@ -343,12 +350,15 @@ export class AgentLauncher {
   /** The machines an agent can launch on, best first: all of them, or those that have `folder`. */
   async machines(folder?: string): Promise<AgentMachines> {
     const probed = new Map((await this.probeAll()).map((p) => [p.host.id, p]));
+    const unread = (r: MachineRank<RankCandidate>) => r.machine.connected && !probed.get(r.machine.id)!.probe;
+    // One connected whose folders could not be read takes nothing: it goes last, whatever its load.
+    const ranked = this.rank([...probed.keys()]).sort((a, b) => Number(unread(a)) - Number(unread(b)));
     const listed = await Promise.all(
-      this.rank([...probed.keys()]).map(async (r): Promise<AgentMachine | null> => {
+      ranked.map(async (r): Promise<AgentMachine | null> => {
         const { host, probe } = probed.get(r.machine.id)!;
         if (folder !== undefined && !probe?.folders.some((f) => f.name === folder)) return null;
         const repos = probe ? await this.reposOf(host, probe.folders) : new Map<NamedFolder, string>();
-        const why = r.machine.connected && !probe ? 'twb could not read its folders' : r.noRoom?.en;
+        const why = unread(r) ? 'twb could not read its folders' : r.noRoom?.en;
         return {
           host: host.id,
           hostName: host.name,
@@ -476,7 +486,9 @@ export class AgentLauncher {
     const child = task.window && windowOf({ host: task.host, ...task.window });
     const parent = windowOf(launch.from);
     if (child && parent) this.deps.board.tie(child, parent);
-    if (r.createdSpace) this.deps.placeSpace?.({ host: task.host, name: r.space }, { host: launch.from.host, name: launch.from.space });
+    // Its space may have been renamed, or its window moved, since it asked.
+    const orchestrator = spaceOfAgent(this.deps.hosts.get(launch.from.host)?.snapshot, launch.from, launch.at);
+    if (r.createdSpace && orchestrator) this.deps.placeSpace?.({ host: task.host, name: r.space }, orchestrator);
   }
 
   // ------------------------------------------------------------ telling

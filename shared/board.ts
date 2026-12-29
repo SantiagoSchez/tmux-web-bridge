@@ -1,3 +1,4 @@
+import { plainName } from './agent-messages.js';
 import { agentOf } from './agents.js';
 import { HIGH, memUse } from './machine-stats.js';
 import type { AgentLaunch, BoardColumn, BoardTask, GitHubIssue, HostInfo, HostStatus, MachineStats, PaneInfo, PaneState, SessionInfo, TaskAddResult, TaskColumn, TaskOrigin, TaskQuestion, TaskSettings, TrelloCard, ViewInfo, WindowInfo } from './types.js';
@@ -770,6 +771,21 @@ export function familyOf(tasks: readonly BoardTask[], id: string): BoardTask[] {
   return tasks.filter(under);
 }
 
+/**
+ * The top card a filter on the family of `root` goes on with once the board has changed from
+ * `before` to `after`: `root`, unless its agents name another card now, as when its tmux server
+ * restarts and its window gets a new one. That card is told as the hub tells it, by machine, space
+ * and window name: the only one of those that has agents now and had none.
+ */
+export function familyHeir(before: readonly BoardTask[], after: readonly BoardTask[], root: string): string {
+  const named = (tasks: readonly BoardTask[], id: string) => tasks.some((t) => t.parent?.task === id);
+  const old = before.find((t) => t.id === root);
+  if (!old?.window || !named(before, root) || named(after, root)) return root;
+  const names = ({ host, window }: BoardTask) => window && [host, plainName(window.space), plainName(window.windowName)].join('\n');
+  const heirs = after.filter((t) => t.id !== root && names(t) === names(old) && named(after, t.id) && !named(before, t.id));
+  return heirs.length === 1 ? heirs[0]!.id : root;
+}
+
 /** What an agent of a family does, as «Sus agentes» counts it. */
 export type FamilyState = 'working' | 'waiting' | 'finished' | 'resting' | 'queued' | 'offline' | 'done';
 
@@ -819,6 +835,11 @@ export function familySummary(tasks: readonly BoardTask[], id: string, states: R
   return { agents, text: `${agents.length === 1 ? '1 agente' : `${agents.length} agentes`}: ${counts.join(', ')}` };
 }
 
+/** Whether a card's menu offers «Separar»: another agent opened it, and it is not being launched. */
+export function canSeparate(t: BoardTask): boolean {
+  return !!t.parent && !(t.column === 'inbox' && t.launching);
+}
+
 /** What the board shows one of: a family, by the card at its top, or a project, by its repository. */
 export type BoardFilter = { kind: 'family'; root: string } | { kind: 'project'; repo: string };
 
@@ -828,9 +849,15 @@ export function filterTasks(tasks: BoardTask[], filter: BoardFilter | null): Boa
   return filter.kind === 'family' ? familyOf(tasks, filter.root) : tasks.filter((t) => t.repo === filter.repo);
 }
 
-/** The repositories of the board's cards, each once: with two or more, it offers a choice of project. */
+/** The repositories of the board's cards, each once. */
 export function projectsOf(tasks: readonly BoardTask[]): string[] {
   return [...new Set(tasks.flatMap((t) => (t.repo ? [t.repo] : [])))].sort();
+}
+
+/** The repositories the header offers to choose among: none with fewer than two, whatever filter is on. */
+export function projectChoices(tasks: readonly BoardTask[]): string[] {
+  const repos = projectsOf(tasks);
+  return repos.length > 1 ? repos : [];
 }
 
 /** How a repository is named: «github.com/acme/shop» is «acme/shop». */

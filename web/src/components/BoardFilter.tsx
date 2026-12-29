@@ -1,4 +1,4 @@
-import { projectName, projectsOf } from '../../../shared/board';
+import { projectChoices, projectName } from '../../../shared/board';
 import { tasks } from '../state';
 import { boardFilter } from '../taskBoard';
 import { IconClose } from './icons';
@@ -23,9 +23,8 @@ export function filterName(): string {
 /** The header's choice of project, when the cards are of two or more, and the button that shows every card again. */
 export function BoardFilterBar() {
   const filter = boardFilter.value;
-  const repos = projectsOf(tasks.value);
-  const project = filter?.kind === 'project' ? filter.repo : '';
-  const choice = repos.length > 1 || !!project;
+  const repos = projectChoices(tasks.value);
+  const choice = repos.length > 0;
   if (!choice && !filter) return null;
   return (
     <div class="tb-filter">
@@ -33,7 +32,7 @@ export function BoardFilterBar() {
         <Select
           class="text-input tb-project"
           name="Proyecto"
-          value={project}
+          value={filter?.kind === 'project' ? filter.repo : ''}
           options={[{ value: '', label: 'Todos los proyectos' }, ...repos.map((repo) => ({ value: repo, label: projectName(repo) }))]}
           onChange={(repo) => (boardFilter.value = repo ? { kind: 'project', repo } : null)}
         />

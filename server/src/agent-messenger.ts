@@ -53,7 +53,7 @@ import type {
   PushPayload,
 } from '../../shared/types.js';
 import type { MachineFolders } from './actions.js';
-import type { SpaceRef } from '../../shared/space-order.js';
+import { spaceOfAgent, type SpaceRef } from '../../shared/space-order.js';
 import type { AgentLaunchStore, AgentMessageStore, AgentRuleStore, WindowRef } from './agent-store.js';
 import type { AgentTeams } from './agent-teams.js';
 import type { PaneLocks } from './answers.js';
@@ -780,8 +780,10 @@ export class AgentMessenger {
       const { newSpace, ...at } = await openAgentWindow(host, this.deps.machineFolders(host), next.to, { addedOnly: underTeam });
       this.deps.messages.update({ ...next, to: { ...next.to, ...at } });
       console.log(`[agentes] mensaje ${m.id}: ventana abierta en ${logged({ ...next.to, ...at })}`);
-      const { host: from, serverPid, window, space } = m.from;
-      if (newSpace !== undefined) this.deps.placeSpace?.({ host: host.id, name: newSpace }, { host: from, name: space });
+      const { host: from, serverPid, window } = m.from;
+      // The sender's space may have been renamed, or its window moved, since it asked.
+      const sender = spaceOfAgent(this.deps.hosts.get(from)?.snapshot, m.from, m.at);
+      if (newSpace !== undefined && sender) this.deps.placeSpace?.({ host: host.id, name: newSpace }, sender);
       if (at.serverPid !== null && serverPid !== null && window !== null) this.deps.tie?.({ host: host.id, serverPid: at.serverPid, window: at.window }, { host: from, serverPid, window });
     } catch (err) {
       this.fail(next, 'not-opened', `No se pudo abrir la ventana: ${(err as Error).message}`);

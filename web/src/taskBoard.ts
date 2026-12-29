@@ -1,5 +1,5 @@
 import { computed, effect, signal } from '@preact/signals';
-import { boardOrder, DEFAULT_TASK_SETTINGS, familyRoot, filterTasks, LAUNCHING_MS, machineLoad, queuePlaces as placesInQueue, stepWaiting, taskState, taskWindow, waitsForOwner, withAnswered, withLaunching, type BoardFilter, type SettledColumn, type TaskStatus } from '../../shared/board';
+import { boardOrder, DEFAULT_TASK_SETTINGS, familyHeir, familyRoot, filterTasks, LAUNCHING_MS, machineLoad, queuePlaces as placesInQueue, stepWaiting, taskState, taskWindow, waitsForOwner, withAnswered, withLaunching, type BoardFilter, type SettledColumn, type TaskStatus } from '../../shared/board';
 import type { BoardTask, TaskQuestion } from '../../shared/types';
 import { hosts, hubAhead, hubSettings, taskDetail, tasks } from './state';
 
@@ -114,10 +114,24 @@ export function showFamily(id: string): void {
 /** The cards the board shows: all of them, or those of its filter. */
 export const shownTasks = computed(() => filterTasks(tasks.value, boardFilter.value));
 
-// A filter ends when nothing is left of what it showed.
+/** The board as it was when the filter last looked at it: what tells that a family moved to new cards. */
+let filtered = tasks.peek();
+
+// A family filter follows its agents to their new cards, and a filter ends when nothing is left of what it showed.
 effect(() => {
+  const now = tasks.value;
+  const before = filtered;
+  filtered = now;
   const filter = boardFilter.value;
-  if (filter && !filterTasks(tasks.value, filter).length) boardFilter.value = null;
+  if (!filter) return;
+  if (filter.kind === 'family') {
+    const root = familyHeir(before, now, filter.root);
+    if (root !== filter.root) {
+      boardFilter.value = { kind: 'family', root };
+      return;
+    }
+  }
+  if (!filterTasks(now, filter).length) boardFilter.value = null;
 });
 
 /** The tasks of each column in the order it shows them, and those that wait for the owner, the most urgent first. */

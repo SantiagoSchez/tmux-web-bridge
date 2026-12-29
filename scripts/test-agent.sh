@@ -318,10 +318,15 @@ run '' status 33
 line "…de uno ya entregado" "Message 33: delivered. It was $TEAM."
 run '' status 34
 line "…y de uno que falló, con su motivo" "Message 34: not delivered (El agente no arrancó). It was $TEAM."
+same "…las demás órdenes esperan 10 s al hub" "$(grep -x -A1 -e '-m' "$T/curl.args" | tail -n 1)" 10
 
 echo "machines"
 run '' machines
 same "…termina bien" "$CODE|$ERR" '0|'
+# Lo más que curl espera al hub en la última orden: lo que sigue a su último -m.
+limit() { grep -x -A1 -e '-m' "$T/curl.args" | tail -n 1; }
+# El hub puede tardar unos 15 s en leer las carpetas de las máquinas y abrir la ventana.
+same "…espera al hub 30 s, más de lo que este puede tardar" "$(limit)" 30
 expect "…pregunta al hub con el token de la máquina" "$(cat "$T/req/$(last).line")" '^GET /api/agents/machines Bearer TOKEN-AGENTE$'
 same "…las máquinas en el orden del hub" "$(sed -n 's/  machine ".*//p' <<< "$OUT" | paste -sd ' ')" 'linux-box dev-box mac'
 line "…cada una con sus tareas y su límite, el procesador y la memoria" \
@@ -352,6 +357,7 @@ run "$PROMPT" launch mac 'shop' 'Pagos de «hoy»'
 same "…termina bien" "$CODE|$ERR" '0|'
 N="$(last)"
 expect "…a la ruta de lanzamientos" "$(cat "$T/req/$N.line")" '^POST /api/agents/launches Bearer TOKEN-AGENTE$'
+same "…y también 30 s por él, que si no el agente no sabe el número y lanza otro" "$(limit)" 30
 same "…con el panel, la máquina, la carpeta y el título, sin nada que no se ha pedido" \
     "$(jq -cS 'del(.prompt)' "$T/req/$N.body")" '{"folder":"shop","from":"%5","machine":"mac","title":"Pagos de «hoy»"}'
 same "…y el encargo tal cual, salto final incluido" "$(jq -j .prompt "$T/req/$N.body"; printf '|')" "$PROMPT|"

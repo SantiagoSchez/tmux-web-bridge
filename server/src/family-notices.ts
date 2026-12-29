@@ -56,6 +56,8 @@ interface Turn {
   title: string;
   /** Null once the owner has seen it. */
   owner: TellOwner | null;
+  /** Its `[push]` line is written: it gets no other. */
+  logged?: true;
 }
 
 /** What a held turn waits for: its agents, or the owner's decision on an opening. */
@@ -66,6 +68,11 @@ const HELD_LOG: Record<Waiting, string> = {
   agents: 'los agentes que abrió siguen trabajando',
   decision: 'una apertura que pidieron él o sus agentes espera tu decisión',
 };
+
+/** What the `[push]` line of a waiting turn says when its pane starts another one. */
+const againLog = (state: string | null) => (state === 'busy' ? 'su agente vuelve a trabajar' : 'su agente pregunta');
+const CLOSED_LOG = 'su ventana se ha cerrado';
+const SEEN_LOG = 'ya se ha visto';
 
 /** Where a notice is typed. */
 type Orchestrator = { host: string; pane: string; serverPid: number };
@@ -110,7 +117,7 @@ export class FamilyNotices {
 
   /** A pane that works again, or asks something, has no finished turn any more. */
   onTransition(t: PaneTransition): void {
-    if (worksAgain(t.to)) this.turns.delete(`${t.host.id}:${t.pane.id}`);
+    if (worksAgain(t.to)) this.drop(`${t.host.id}:${t.pane.id}`, againLog(t.to));
     if (this.turns.size) this.wake();
   }
 
@@ -127,20 +134,24 @@ export class FamilyNotices {
     const key = keyOf(ctx);
     const known = this.turns.get(key);
     const now = this.now();
+    // Seen at the terminal: the caller writes the line of the notice that says so.
+    if (known && !owner) known.logged = true;
     if (known && known.serverPid === serverOf(ctx) && now - known.askedAt < SAME_TURN_MS && (ctx.pane.state !== 'done' || ctx.pane.since === known.since)) {
       // The kit's words, when they come after the reading of the pane.
       if (owner && known.owner) known.owner = owner;
       return known.kept;
     }
-    this.turns.delete(key);
+    if (known && known.since !== ctx.pane.since) this.drop(key, known.serverPid === serverOf(ctx) ? 'su agente ha terminado otro turno' : CLOSED_LOG);
+    else this.turns.delete(key);
     const card = this.cardOf(ctx);
     if (!card) return null;
     const turn = { ctx, serverPid: serverOf(ctx), since: ctx.pane.since, askedAt: now, queuedAt: now, quietSince: null, title, owner };
     // An orchestrator the owner saw has nothing to hold, unless it is to be told to one above.
     const wait = owner || card.parent ? this.awaited(card) : null;
     if (wait) {
-      this.turns.set(key, { ...turn, phase: 'held', kept: 'agents' });
-      if (owner) console.log(`[push] ${title}: no se envía, ${HELD_LOG[wait]}`);
+      const held: Turn = { ...turn, phase: 'held', kept: 'agents' };
+      this.turns.set(key, held);
+      this.unsent(held, HELD_LOG[wait]);
       return 'agents';
     }
     if (!this.orchestratorOf(card)) return null;
@@ -181,17 +192,37 @@ export class FamilyNotices {
   /** Takes what its pane shows now: another turn, a turn seen, or no pane. */
   private look(key: string, turn: Turn): void {
     const host = this.deps.hosts.get(turn.ctx.host.id);
-    if (!host) return void this.turns.delete(key);
+    if (!host) return this.drop(key, 'su máquina ya no está en el panel');
     const { status, serverPid = null } = host.snapshot;
     if (status !== 'ok') return;
     // Another tmux server: its pane ids name other panes.
-    if (serverPid !== turn.serverPid) return void this.turns.delete(key);
+    if (serverPid !== turn.serverPid) return this.drop(key, CLOSED_LOG);
     const ctx = host.findPane(turn.ctx.pane.id);
     // A closed window leaves nothing to show the owner.
-    if (!ctx) return void (turn.owner = null);
+    if (!ctx) return this.spare(turn, CLOSED_LOG);
     turn.ctx = ctx;
-    if (worksAgain(ctx.pane.state)) this.turns.delete(key);
-    else if (ctx.pane.state === 'idle') turn.owner = null;
+    if (worksAgain(ctx.pane.state)) this.drop(key, againLog(ctx.pane.state));
+    else if (ctx.pane.state === 'idle') this.spare(turn, SEEN_LOG);
+  }
+
+  /** The one `[push]` line of a turn the owner is not sent, by the first thing that keeps it from them. */
+  private unsent(turn: Turn, why: string): void {
+    if (!turn.owner || turn.logged || turn.phase === 'over') return;
+    turn.logged = true;
+    console.log(`[push] ${turn.title}: no se envía, ${why}`);
+  }
+
+  /** The owner is not to hear of a turn any more; its orchestrator may still be told. */
+  private spare(turn: Turn, why: string): void {
+    this.unsent(turn, why);
+    turn.owner = null;
+  }
+
+  /** Forgets the turn of a pane, if it has one. */
+  private drop(key: string, why: string): void {
+    const turn = this.turns.get(key);
+    if (turn) this.unsent(turn, why);
+    this.turns.delete(key);
   }
 
   /** A held turn: sent on once nothing below it has worked for a minute. */
@@ -245,8 +276,8 @@ export class FamilyNotices {
         await this.giveUp(turn);
         continue;
       }
+      this.unsent(turn, 'se ha avisado al agente que la abrió');
       turn.phase = 'over';
-      if (turn.owner) console.log(`[push] ${turn.title}: no se envía, se ha avisado al agente que la abrió`);
       const host = this.deps.hosts.get(turn.ctx.host.id);
       if (host && turn.ctx.pane.state === 'done') seen.set(host, [...(seen.get(host) ?? []), turn.ctx.pane.id]);
     }

@@ -182,6 +182,14 @@ export function decideMessage(m: AgentMessage, decision: AgentDecision, now: num
 }
 
 /**
+ * The decision of the third button of a request, next to «Aceptar» and «Rechazar»: «Permitir
+ * siempre», between two open windows, or «Permitir a su equipo», for what opens a window.
+ */
+export function thirdDecision(ask: AgentMessage | AgentLaunch): 'always' | 'team' {
+  return 'to' in ask && !ask.opens ? 'always' : 'team';
+}
+
+/**
  * The message expired, or null while it may still go on: 24 hours waiting for the owner, or 24
  * hours since its acceptance without being delivered. A message being pasted never expires.
  */

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'preact/hooks';
-import { openWithAgent } from '../../../shared/board';
+import { canSeparate, openWithAgent } from '../../../shared/board';
 import type { BoardTask } from '../../../shared/types';
 import { openWindow } from '../router';
 import { dialog, taskLayer, type MenuItem } from '../state';
@@ -17,7 +17,7 @@ function items(t: BoardTask, view: TaskView): MenuItem[] {
     return { label, icon: <Icon />, run, danger };
   };
   const remove = item('remove', () => taskCalls.remove(t), true);
-  const separate = t.parent ? [item('separate', () => taskCalls.separate(t))] : [];
+  const separate = canSeparate(t) ? [item('separate', () => taskCalls.separate(t))] : [];
   if (t.column === 'inbox') return t.launching ? [] : [item('edit', () => (taskLayer.value = { kind: 'edit', task: t })), ...separate, remove];
   const see = view.found && t.window ? [item('window', () => openWindow(t.host, t.window!.window, view.found!.pane?.id ?? null))] : [];
   if (t.column === 'doing') return [...see, item('done', () => taskCalls.done(t)), ...separate];

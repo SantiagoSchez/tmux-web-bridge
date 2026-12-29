@@ -187,6 +187,52 @@ test('the next turn of the same agent is told too', familyWorld(async (w) => {
   assert.equal(pasted(w, 'dev-box').length, 2);
 }));
 
+test('a turn that waited for its orchestrator and is dropped leaves one log line with why', async (t) => {
+  const log = logged(t);
+  const drops: [string, (w: Family) => unknown][] = [
+    ['su agente vuelve a trabajar', (w) => w.notices.onTransition({ ...mark(w, w.mac, '%2', 'busy'), from: 'done', to: 'busy' })],
+    // Found by the look, with no transition told.
+    ['su agente vuelve a trabajar', (w) => mark(w, w.mac, '%2', 'busy')],
+    ['su agente pregunta', (w) => mark(w, w.mac, '%2', 'question')],
+    ['ya se ha visto', (w) => mark(w, w.mac, '%2', 'idle')],
+    ['su ventana se ha cerrado', (w) => delete w.mac.spaces.api!.tests],
+    ['su ventana se ha cerrado', (w) => (w.mac.serverPid = 200)],
+    ['su máquina ya no está en el panel', (w) => w.hosts.delete('mac')],
+  ];
+  for (const [why, drop] of drops)
+    await familyWorld(async (w) => {
+      const before = log().length;
+      w.devBox.pane('%3').screen = TYPED_BOX;
+      await finish(w, [], w.mac, '%2');
+      drop(w);
+      await later(w, 2000);
+      w.devBox.pane('%3').screen = undefined;
+      await later(w, 2000);
+      await later(w, 20 * MINUTE);
+      assert.deepEqual(log().slice(before), [`[push] ✅ tests: no se envía, ${why}`], why);
+    })();
+});
+
+test('a waiting turn that another one of its agent replaces leaves its own line', (t) =>
+  familyWorld(async (w) => {
+    const log = logged(t);
+    w.devBox.pane('%3').screen = TYPED_BOX;
+    await finish(w, [], w.mac, '%2');
+    w.now.t += MINUTE;
+    await finish(w, [], w.mac, '%2');
+    assert.deepEqual(log(), ['[push] ✅ tests: no se envía, su agente ha terminado otro turno']);
+  })());
+
+test('a turn the machine then reports as seen gets no second line from the family: the notifier writes it', (t) =>
+  familyWorld(async (w) => {
+    const log = logged(t);
+    w.devBox.pane('%3').screen = TYPED_BOX;
+    await finish(w, [], w.mac, '%2');
+    await w.notices.finished(mark(w, w.mac, '%2', 'idle'), null, '✅ tests');
+    await later(w, 2000);
+    assert.deepEqual(log(), []);
+  })());
+
 // ---------------------------------------------------------------- the orchestrator's own turn (D12)
 
 /** Both agents of `plan` work. */
@@ -286,7 +332,8 @@ test('a notice still to be written to the orchestrator holds its turn', familyWo
   assert.equal(await finish(w, owed, w.devBox, '%3'), 'agents');
 }));
 
-test('an agent with agents of its own is told to its orchestrator once its family stops', familyWorld(async (w) => {
+test('an agent with agents of its own is told to its orchestrator once its family stops', (t) => familyWorld(async (w) => {
+  const log = logged(t);
   card(w, 'api-tests', w.mac, '%8', childOf('api'));
   mark(w, w.mac, '%8', 'busy');
   const owed: Owed = [];
@@ -298,7 +345,9 @@ test('an agent with agents of its own is told to its orchestrator once its famil
   await later(w, MINUTE);
   assert.deepEqual(pasted(w, 'dev-box'), [finishedNoticeText([API])]);
   assert.deepEqual([owed, w.mac.pane('%6').state], [[], 'idle']);
-}));
+  // One line for the turn, the one it was held with.
+  assert.deepEqual(log(), ['[push] ✅ api: no se envía, los agentes que abrió siguen trabajando']);
+})());
 
 test('an agent with agents of its own, seen by the owner, is still told to its orchestrator', familyWorld(async (w) => {
   card(w, 'api-tests', w.mac, '%8', childOf('api'));

@@ -20,6 +20,9 @@ interface Entry extends SpaceRef {
   under?: SpaceRef;
 }
 
+/** How long a space twb opened for an agent is waited for, to be put next to that agent's. */
+const OPENED_MS = 10 * 60_000;
+
 const same = (a: SpaceRef, b: SpaceRef) => a.host === b.host && a.name === b.name;
 const key = ({ host, name }: SpaceRef) => JSON.stringify([host, name]);
 
@@ -52,8 +55,8 @@ export class SpaceOrder {
   private entries: Entry[] = [];
   /** Machines a space of which has entered the order: their later ones go last. */
   private seen = new Set<string>();
-  /** Spaces twb has opened for an agent that no reading has shown yet, and the space each goes below. */
-  private readonly opened = new Map<string, SpaceRef>();
+  /** Spaces twb has opened for an agent that no reading has shown yet, the space each goes below and since when. */
+  private readonly opened = new Map<string, { parent: SpaceRef; at: number }>();
   /** The entries that took a place waiting for their name: they stay where they waited. */
   private readonly returned = new WeakSet<Entry>();
 
@@ -61,6 +64,7 @@ export class SpaceOrder {
     dataDir: string,
     /** The machines' ids in the panel's order, which places a machine's first spaces. */
     private readonly hostOrder: () => string[],
+    private readonly now: () => number = Date.now,
   ) {
     this.path = join(dataDir, 'space-order.json');
     try {
@@ -83,6 +87,7 @@ export class SpaceOrder {
    */
   see(info: HostInfo): boolean {
     if (info.status !== 'ok') return false;
+    for (const [space, { at }] of this.opened) if (this.now() - at >= OPENED_MS) this.opened.delete(space);
     const list = JSON.stringify(this.list);
     const state = this.state();
     const sessions = [...info.sessions].sort(bySpaceOrder);
@@ -125,10 +130,10 @@ export class SpaceOrder {
     const added: Entry[] = fresh.map((s) => ({ host: info.id, name: s.name, id: s.id, created: s.created }));
     this.insert(info.id, added);
     for (const entry of added) {
-      const parent = this.opened.get(key(entry));
-      if (!parent) continue;
+      const wait = this.opened.get(key(entry));
+      if (!wait) continue;
       this.opened.delete(key(entry));
-      this.below(entry, parent);
+      this.below(entry, wait.parent);
     }
     if (this.state() !== state) this.save();
     return JSON.stringify(this.list) !== list;
@@ -157,7 +162,7 @@ export class SpaceOrder {
   placeAfter(space: SpaceRef, parent: SpaceRef): boolean {
     const entry = this.entries.find((e) => same(e, space));
     if (!entry) {
-      this.opened.set(key(space), parent);
+      this.opened.set(key(space), { parent, at: this.now() });
       return false;
     }
     if (entry.away || this.returned.has(entry)) return false;
@@ -176,7 +181,7 @@ export class SpaceOrder {
 
   /** The spaces opened for a space's agents are still theirs under its new name. */
   private renamed(host: string, from: string, to: string): void {
-    for (const under of [...this.entries.map((e) => e.under), ...this.opened.values()])
+    for (const under of [...this.entries.map((e) => e.under), ...[...this.opened.values()].map((w) => w.parent)])
       if (under && same(under, { host, name: from })) under.name = to;
   }
 

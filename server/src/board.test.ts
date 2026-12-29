@@ -2103,6 +2103,39 @@ test(
   }),
 );
 
+test(
+  'a card keeps its orchestrator when its agent exits and starts again in the same window',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await poll(r, running(['plan:@1', 'tests:@2']));
+    r.board.tie(at('@2'), at('@1'));
+    const { id } = carded(r, '@2');
+    const exited = machine([win('@1', [agentPane('%1')], 'plan'), win('@2', [shellPane('%2')], 'zsh')]);
+    await poll(r, exited);
+    r.clock.now += 60_000;
+    await poll(r, exited);
+    assert.equal(find(r, id).column, 'done');
+    await poll(r, running(['plan:@1', 'tests:@2']));
+    assert.equal(find(r, id).column, 'doing');
+    assert.deepEqual(find(r, id).parent, childOf(r, '@1'));
+  }),
+);
+
+test(
+  "an agent keeps its orchestrator's name once that card is removed from the board",
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await poll(r, running(['plan:@1', 'tests:@2']));
+    r.board.tie(at('@2'), at('@1'));
+    const parent = childOf(r, '@1');
+    await poll(r, running(['tests:@2']));
+    r.board.remove(parent.task);
+    await poll(r, running(['tests:@2']));
+    assert.equal(r.board.list.some((t) => t.id === parent.task), false);
+    assert.deepEqual(carded(r, '@2').parent, parent);
+  }),
+);
+
 const onMac = (windows: string[], serverPid = 200) => running(windows, { id: 'mac', name: 'mac', serverPid });
 const childrenOf = (r: Rig, id: string) => r.board.list.filter((t) => t.parent?.task === id).map((t) => t.id);
 
