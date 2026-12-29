@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import type { AgentMessage, AgentRef } from '../../shared/types.js';
-import { AgentMessageStore, AgentRuleStore } from './agent-store.js';
+import type { AgentMessage, AgentRef, AgentTeam } from '../../shared/types.js';
+import { AgentMessageStore, AgentRuleStore, AgentTeamStore } from './agent-store.js';
 
 const DAY = 86_400_000;
 
@@ -115,5 +115,42 @@ test('a rule is saved once per pair of spaces, in either order, and revoked by i
     assert.equal(rules.revoke(r.id), true);
     assert.equal(changes, 2);
     assert.deepEqual(new AgentRuleStore(dir).list, []);
+  });
+});
+
+const TEAM: AgentTeam = { id: 'a1b2c3', host: 'dev-box', serverPid: 100, window: '@1', names: { hostName: 'Dev box', space: 'shop', windowName: 'plan' }, createdAt: 500 };
+const TIE = { child: { host: 'mac', serverPid: 200, window: '@4' }, parent: { host: 'dev-box', serverPid: 100, window: '@1' }, createdAt: 1000 };
+const RESTARTED = { host: 'dev-box', task: 'f00ba7', serverPid: 100, space: 'shop', windowName: 'plan' };
+
+test('the pending ties and the cards of a restart are kept beside the teams in agent-teams.json', () => {
+  withDir((dir) => {
+    const path = join(dir, 'agent-teams.json');
+    writeFileSync(path, JSON.stringify({ teams: [TEAM] }));
+    const store = new AgentTeamStore(dir);
+    store.setTies([TIE]);
+    store.setRestarted([RESTARTED]);
+
+    const again = new AgentTeamStore(dir);
+    assert.deepEqual([again.teams, again.ties, again.restarted], [[TEAM], [TIE], [RESTARTED]]);
+    assert.equal(statSync(path).mode & 0o777, 0o600);
+
+    again.setTies([]);
+    again.setRestarted([]);
+    const last = new AgentTeamStore(dir);
+    assert.deepEqual([last.teams, last.ties, last.restarted], [[TEAM], [], []]);
+  });
+});
+
+test('a missing agent-teams.json starts empty, and so does a damaged one', () => {
+  withDir((dir) => {
+    const empty = (s: AgentTeamStore) => assert.deepEqual([s.teams, s.ties, s.restarted], [[], [], []]);
+    empty(new AgentTeamStore(dir));
+    const path = join(dir, 'agent-teams.json');
+    for (const bad of ['{ half', 'null', '{"teams":1,"ties":"x","restarted":{}}', '{"teams":[null,{"id":1}],"ties":[{"child":{}}],"restarted":[7]}']) {
+      writeFileSync(path, bad);
+      empty(new AgentTeamStore(dir));
+    }
+    new AgentTeamStore(dir).setTies([TIE]);
+    assert.deepEqual(new AgentTeamStore(dir).ties, [TIE]);
   });
 });

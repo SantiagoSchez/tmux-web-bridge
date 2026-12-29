@@ -49,6 +49,8 @@ export interface AgentWindowOpened {
   pane: string;
   agent: AgentId;
   serverPid: number | null;
+  /** The session opened for it, under the name tmux has it; missing when it was open. */
+  newSpace?: string;
 }
 
 /** The folders named `space` that are there; with none, those that are not, to say which is gone. */
@@ -73,13 +75,14 @@ async function windowIn(host: HostMonitor, machine: MachineFolders, session: str
 }
 
 /** A new session of the one folder of that name, its first window the receiver's. */
-async function windowInNewSession(host: HostMonitor, machine: MachineFolders, space: string, windowName: string): Promise<string> {
+async function windowInNewSession(host: HostMonitor, machine: MachineFolders, space: string, windowName: string): Promise<{ pane: string; newSpace?: string }> {
   const folders = await folderCandidates(host, machine, space);
   if (!folders.length) throw new Error(`No hay ninguna carpeta «${space}» en ${host.name}`);
   if (folders.length > 1) throw new Error(`Hay varias carpetas «${space}» en ${host.name}`);
   const opened = await openSpace(host, machine, folders[0], windowName);
   // The session was opened meanwhile: its window goes beside the others.
-  return opened.pane ?? windowIn(host, machine, opened.session, space, windowName);
+  if (opened.pane) return { pane: opened.pane, newSpace: opened.name };
+  return { pane: await windowIn(host, machine, opened.session, space, windowName) };
 }
 
 /**
@@ -96,8 +99,8 @@ export async function openAgentWindow(
 ): Promise<AgentWindowOpened> {
   const session = findSession(host.snapshot.sessions, space);
   const name = plainName(windowName);
-  const pane = session
-    ? await windowIn(host, machine, session.id, space, name)
+  const { pane, newSpace } = session
+    ? { pane: await windowIn(host, machine, session.id, space, name), newSpace: undefined }
     : await windowInNewSession(host, machine, space, name);
   try {
     // Read before the agent is started: nothing that can fail comes after it.
@@ -105,7 +108,7 @@ export async function openAgentWindow(
     const command = taskCommand({ command: machine.command, skipPermissions: false, prompt: '' });
     await host.exec.run(['send-keys', '-t', pane, '-l', command]);
     await host.exec.run(['send-keys', '-t', pane, 'Enter']);
-    return { window, pane, agent: machineAgentId(machine.command), serverPid: Number(pid) || null };
+    return { window, pane, agent: machineAgentId(machine.command), serverPid: Number(pid) || null, ...(newSpace !== undefined && { newSpace }) };
   } catch (err) {
     await closeWindow(host, pane);
     throw err;

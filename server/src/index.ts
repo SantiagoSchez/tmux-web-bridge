@@ -30,15 +30,16 @@ import { Dictation } from './dictation.js';
 import { openDictation } from './live-dictation.js';
 import { AgentTokenStore } from './agent-tokens.js';
 import { AgentError, AgentMessenger } from './agent-messenger.js';
-import { AgentMessageStore, AgentRuleStore } from './agent-store.js';
+import { AgentMessageStore, AgentRuleStore, AgentTeamStore } from './agent-store.js';
 import { SpaceRenames, spacePaletteChoice } from './mascot-palette-renames.js';
 import { SPACE_LIST_CHANGED, SpaceOrder, spaceMove } from './space-order.js';
 import { hubStatus } from './status.js';
+import { folderRepo } from './git.js';
 import { GitHubService, GitHubSetupError } from './github.js';
 import { TaskLinks } from './task-links.js';
 import { extTargets, launchTask, listBranches, type TaskItem, withMachineAgent } from './tasks.js';
 import { BoardError, EXT_KINDS, TaskBoard } from './board.js';
-import { taskReplyRoutes } from './task-replies.js';
+import { panelOnly, taskReplyRoutes } from './task-replies.js';
 import { TallWindows } from './tall-window.js';
 import { machineAccountPast } from '../../shared/rotation.js';
 import { isCardRef, TrelloNotFoundError, TrelloService, TrelloSetupError } from './trello.js';
@@ -159,9 +160,25 @@ const agentMessages = new AgentMessageStore(config.dataDir);
 /** The messages the panel shows: only those waiting for the owner's decision, not the whole history. */
 const awaitingOwner = () => agentMessages.list.filter((m) => m.status === 'pending');
 const agentRules = new AgentRuleStore(config.dataDir);
+/** agent-teams.json: the one store of the file, shared by all that keep something in it. */
+const agentTeams = new AgentTeamStore(config.dataDir);
 /** The panes the board, the notification buttons or a message of another agent are typing into. */
 const paneLocks = new PaneLocks();
-const messenger = new AgentMessenger({ hosts, messages: agentMessages, rules: agentRules, tokens: agentTokens, machineFolders, push, activity, locks: paneLocks });
+const messenger = new AgentMessenger({
+  hosts,
+  messages: agentMessages,
+  rules: agentRules,
+  tokens: agentTokens,
+  machineFolders,
+  push,
+  activity,
+  locks: paneLocks,
+  // The board is built further down: a window is only opened once the hub serves.
+  tie: (child, parent) => board.tie(child, parent),
+  placeSpace: (space, parent) => {
+    if (spaceOrder.placeAfter(space, parent)) broadcastSpaceOrder();
+  },
+});
 // The automatic account switch (Ajustes › Claude Code): evaluated when an account's usage,
 // a statusline reading or the settings change (see the handlers below).
 const rotation = new AccountRotation({
@@ -649,6 +666,11 @@ scheduled.start();
 
 const board = new TaskBoard(config.dataDir, {
   settings: () => settings.value.tasks,
+  teams: agentTeams,
+  repoOf: async (id, target) => {
+    const host = hosts.get(id);
+    return host && folderRepo(host.exec, target);
+  },
   // Each machine as the queue sees it: whether it answers, its folders and whether its account is past a threshold.
   machines: () => {
     const info = accounts.info;
@@ -1214,6 +1236,15 @@ app.post('/api/tasks/:id/run', async (req, reply) => {
 app.post('/api/tasks/:id/move', async (req, reply) => {
   try {
     return await board.move((req.params as { id: string }).id, ((req.body ?? {}) as { to?: unknown }).to);
+  } catch (err) {
+    return boardError(reply, err);
+  }
+});
+
+/** «Separar»: the owner takes a card out of its family, which no agent does with its token. */
+app.post('/api/tasks/:id/separate', panelOnly, async (req, reply) => {
+  try {
+    return board.separate((req.params as { id: string }).id);
   } catch (err) {
     return boardError(reply, err);
   }

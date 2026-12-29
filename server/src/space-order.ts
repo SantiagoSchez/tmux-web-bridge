@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { bySpaceOrder } from '../../shared/list-order.js';
-import { moveSpaceBefore, type SpaceRef } from '../../shared/space-order.js';
+import { moveSpaceBefore, placeAfter, type SpaceRef } from '../../shared/space-order.js';
 import type { HostInfo, SessionInfo } from '../../shared/types.js';
 
 // The panel's one list of the spaces of every machine, in the order the owner set by hand. The hub
@@ -16,7 +16,12 @@ interface Entry extends SpaceRef {
   created: number;
   /** Its tmux ended or started again and it has not come back: it keeps its place, and no device knows of it. */
   away?: true;
+  /** The space of the agent twb opened it for, below which it was placed. */
+  under?: SpaceRef;
 }
+
+const same = (a: SpaceRef, b: SpaceRef) => a.host === b.host && a.name === b.name;
+const key = ({ host, name }: SpaceRef) => JSON.stringify([host, name]);
 
 const isEntry = (v: unknown): v is Entry => {
   const e = v as Partial<Entry> | null;
@@ -47,6 +52,10 @@ export class SpaceOrder {
   private entries: Entry[] = [];
   /** Machines a space of which has entered the order: their later ones go last. */
   private seen = new Set<string>();
+  /** Spaces twb has opened for an agent that no reading has shown yet, and the space each goes below. */
+  private readonly opened = new Map<string, SpaceRef>();
+  /** The entries that took a place waiting for their name: they stay where they waited. */
+  private readonly returned = new WeakSet<Entry>();
 
   constructor(
     dataDir: string,
@@ -77,11 +86,11 @@ export class SpaceOrder {
     const list = JSON.stringify(this.list);
     const state = this.state();
     const sessions = [...info.sessions].sort(bySpaceOrder);
-    const same = (e: Entry, s: SessionInfo) => e.id === s.id && e.created === s.created;
+    const sameSession = (e: Entry, s: SessionInfo) => e.id === s.id && e.created === s.created;
 
     // None of the sessions it had: its tmux ended or is another one, which may restore them by name.
     const open = this.entries.filter((e) => e.host === info.id && !e.away);
-    if (open.length && !open.some((e) => sessions.some((s) => same(e, s)))) {
+    if (open.length && !open.some((e) => sessions.some((s) => sameSession(e, s)))) {
       const names = new Set(sessions.map((s) => s.name));
       this.entries = this.entries.filter((e) => e.host !== info.id || !e.away || names.has(e.name));
       for (const e of this.entries) if (e.host === info.id) e.away = true;
@@ -92,7 +101,7 @@ export class SpaceOrder {
     const taken = new Map<Entry, SessionInfo>();
     const fresh: SessionInfo[] = [];
     const unmatched = sessions.filter((s) => {
-      const entry = mine.find((e) => same(e, s));
+      const entry = mine.find((e) => sameSession(e, s));
       if (entry) taken.set(entry, s);
       return !entry;
     });
@@ -102,15 +111,25 @@ export class SpaceOrder {
       else fresh.push(s);
     }
     for (const [entry, s] of taken) {
+      if (entry.away) this.returned.add(entry);
+      if (entry.name !== s.name) this.renamed(info.id, entry.name, s.name);
       Object.assign(entry, { name: s.name, id: s.id, created: s.created });
       delete entry.away;
+      this.opened.delete(key(entry));
     }
 
     // Gone from a tmux that is still the same: closed. An away one whose name another space has now goes too.
     const names = new Set(sessions.map((s) => s.name));
     this.entries = this.entries.filter((e) => e.host !== info.id || taken.has(e) || (e.away === true && !names.has(e.name)));
 
-    this.insert(info.id, fresh.map((s) => ({ host: info.id, name: s.name, id: s.id, created: s.created })));
+    const added: Entry[] = fresh.map((s) => ({ host: info.id, name: s.name, id: s.id, created: s.created }));
+    this.insert(info.id, added);
+    for (const entry of added) {
+      const parent = this.opened.get(key(entry));
+      if (!parent) continue;
+      this.opened.delete(key(entry));
+      this.below(entry, parent);
+    }
     if (this.state() !== state) this.save();
     return JSON.stringify(this.list) !== list;
   }
@@ -128,6 +147,37 @@ export class SpaceOrder {
     this.entries = moveSpaceBefore(this.entries, space, before) ?? this.entries;
     this.save();
     return true;
+  }
+
+  /**
+   * Puts the space twb has just opened for an agent of `parent` right below that one and those
+   * already opened for it there: now, or once a reading shows it. A place waiting for its name
+   * wins. True when `list` changed.
+   */
+  placeAfter(space: SpaceRef, parent: SpaceRef): boolean {
+    const entry = this.entries.find((e) => same(e, space));
+    if (!entry) {
+      this.opened.set(key(space), parent);
+      return false;
+    }
+    if (entry.away || this.returned.has(entry)) return false;
+    const list = JSON.stringify(this.list);
+    const state = this.state();
+    this.below(entry, parent);
+    if (this.state() !== state) this.save();
+    return JSON.stringify(this.list) !== list;
+  }
+
+  private below(entry: Entry, parent: SpaceRef): void {
+    const placed = this.entries.filter((e) => e !== entry && e.under && same(e.under, parent));
+    this.entries = placeAfter(this.entries, entry, parent, placed) ?? this.entries;
+    entry.under = { host: parent.host, name: parent.name };
+  }
+
+  /** The spaces opened for a space's agents are still theirs under its new name. */
+  private renamed(host: string, from: string, to: string): void {
+    for (const under of [...this.entries.map((e) => e.under), ...this.opened.values()])
+      if (under && same(under, { host, name: from })) under.name = to;
   }
 
   /** A machine left the hub: its spaces go, and one added again with the same id is a new one. */

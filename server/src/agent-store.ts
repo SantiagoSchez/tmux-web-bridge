@@ -3,12 +3,13 @@ import { EventEmitter } from 'node:events';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pruneMessages, samePair } from '../../shared/agent-messages.js';
-import type { AgentMessage, AgentRule, AgentSpace } from '../../shared/types.js';
+import type { AgentMessage, AgentRule, AgentSpace, AgentTeam } from '../../shared/types.js';
 
 // What the hub keeps of the agents' messages: the messages, waiting or on their way and the
 // outcomes of the last 7 days (dataDir/agent-messages.json), and the owner's rules that let two
 // spaces message each other (dataDir/agent-rules.json). A message found being pasted when the
-// hub starts counts as delivered: a hub that stopped in the middle never pastes it twice.
+// hub starts counts as delivered: a hub that stopped in the middle never pastes it twice. And
+// of the agents' families, what outlives a card of the board (dataDir/agent-teams.json).
 
 function load<T>(file: string, tag: string): T | null {
   if (!existsSync(file)) return null;
@@ -125,5 +126,94 @@ export class AgentRuleStore extends EventEmitter {
   private changed(): void {
     save(this.file, { rules: this.rules });
     this.emit('change', this.list);
+  }
+}
+
+/** A window of a machine, on one run of its tmux server: what a window id names something on. */
+export interface WindowRef {
+  host: string;
+  serverPid: number;
+  window: string;
+}
+
+/** A window opened for an agent, until the board has a card of both ends (design D2). */
+export interface PendingTie {
+  child: WindowRef;
+  /** The window of the agent that opened it, its orchestrator. */
+  parent: WindowRef;
+  createdAt: number;
+}
+
+/** A card whose tmux server ended, so the window restored for it takes its family ties (design D3). */
+export interface RestartedCard {
+  host: string;
+  /** The card's id. */
+  task: string;
+  /** The pid of the server that ended. */
+  serverPid: number;
+  /** The names of its space and window, as plainName() reads them. */
+  space: string;
+  windowName: string;
+}
+
+const isText = (v: unknown): v is string => typeof v === 'string';
+const isRef = (v: unknown): v is WindowRef => {
+  const r = v as Partial<WindowRef> | null | undefined;
+  return isText(r?.host) && typeof r.serverPid === 'number' && isText(r.window);
+};
+const isTeam = (v: unknown): v is AgentTeam => {
+  const t = v as Partial<AgentTeam> | null;
+  return isText(t?.id) && isText(t.names?.space) && isText(t.names.windowName) && typeof t.createdAt === 'number' && isRef(t);
+};
+const isTie = (v: unknown): v is PendingTie => {
+  const t = v as Partial<PendingTie> | null;
+  return isRef(t?.child) && isRef(t.parent) && typeof t.createdAt === 'number';
+};
+const isRestarted = (v: unknown): v is RestartedCard => {
+  const c = v as Partial<RestartedCard> | null;
+  return isText(c?.host) && isText(c.task) && typeof c.serverPid === 'number' && isText(c.space) && isText(c.windowName);
+};
+const entries = <T>(v: unknown, is: (x: unknown) => x is T): T[] => (Array.isArray(v) ? v.filter(is) : []);
+
+/**
+ * The families of the agents, in dataDir/agent-teams.json: the orchestrators' team permissions,
+ * and what the board has pending of its cards' ties. The hub builds one: each write is the whole file.
+ */
+export class AgentTeamStore {
+  private readonly file: string;
+  private data: { teams: AgentTeam[]; ties: PendingTie[]; restarted: RestartedCard[] };
+
+  constructor(dataDir: string) {
+    this.file = join(dataDir, 'agent-teams.json');
+    const data = load<{ teams?: unknown; ties?: unknown; restarted?: unknown }>(this.file, 'agent-teams.json');
+    this.data = { teams: entries(data?.teams, isTeam), ties: entries(data?.ties, isTie), restarted: entries(data?.restarted, isRestarted) };
+  }
+
+  get teams(): AgentTeam[] {
+    return [...this.data.teams];
+  }
+
+  get ties(): PendingTie[] {
+    return [...this.data.ties];
+  }
+
+  get restarted(): RestartedCard[] {
+    return [...this.data.restarted];
+  }
+
+  setTies(ties: PendingTie[]): void {
+    this.keep({ ties });
+  }
+
+  setRestarted(restarted: RestartedCard[]): void {
+    this.keep({ restarted });
+  }
+
+  /** Writes what changed, if anything did. */
+  private keep(change: Partial<AgentTeamStore['data']>): void {
+    const next = { ...this.data, ...change };
+    if (JSON.stringify(next) === JSON.stringify(this.data)) return;
+    this.data = next;
+    save(this.file, next);
   }
 }

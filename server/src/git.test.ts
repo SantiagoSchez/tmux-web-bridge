@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import type { PaneInfo, PaneState, SessionInfo } from '../../shared/types.js';
-import { GitScanner, gitScript, parseGit } from './git.js';
+import { folderRepo, GitScanner, gitScript, parseGit, remoteRepo } from './git.js';
 
 const sh = (script: string, home: string) =>
   new Promise<string>((resolve, reject) =>
@@ -341,4 +341,79 @@ test('a reading in flight when the changes were turned off does not bring them b
   await held.finish('H\t/home/u\nG\t/srv/a\t/srv/a\t/srv/a/.git\tmain\n');
   held.scanner.apply(tree(pane('%1', 'busy')));
   assert.equal(held.pending.length, 1, 'the reading that ran without them is not enough');
+});
+
+test('a remote names its repository the same over ssh and https, without the credentials it holds', () => {
+  const cases: [string, string | undefined][] = [
+    ['git@github.com:acme/shop.git', 'github.com/acme/shop'],
+    ['ssh://git@GitHub.com:22/acme/shop', 'github.com/acme/shop'],
+    ['https://github.com/acme/shop.git', 'github.com/acme/shop'],
+    ['https://x-access-token:ghp_secret@github.com/acme/shop/', 'github.com/acme/shop'],
+    ['https://user:p@ss@bitbucket.org/acme/shop.git', 'bitbucket.org/acme/shop'],
+    ['git://git.example.com/shop.git', 'git.example.com/shop'],
+    ['git@gitlab.com:acme/web/shop.git', 'gitlab.com/acme/web/shop'],
+    ['nas:/srv/git/shop.git', 'nas/srv/git/shop'],
+    // Another folder of the machine is no remote repository.
+    ['/srv/git/shop.git', undefined],
+    ['../shop', undefined],
+    ['file:///srv/git/shop.git', undefined],
+    ['./a:b', undefined],
+    ['https://github.com/', undefined],
+    ['', undefined],
+    // Nothing of a password reaches the name: neither one that breaks the address, nor one in its query.
+    ['https://user:pa/ss@github.com/acme/shop', undefined],
+    ['https://github.com/acme/shop.git?token=secret', 'github.com/acme/shop'],
+  ];
+  assert.deepEqual(cases.map(([url]) => remoteRepo(url)), cases.map(([, repo]) => repo));
+});
+
+test('the scan and the read of one folder name the repository of its origin remote, a worktree and a detached one included', async () => {
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'twb-git-')));
+  try {
+    const env = { PATH: process.env.PATH, HOME: home };
+    const make = (name: string, remote?: string) => {
+      const dir = join(home, name);
+      mkdirSync(dir);
+      const git = (...args: string[]) => execFileSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { env, stdio: 'pipe' });
+      git('init', '-q', '-b', 'main');
+      git('commit', '-q', '--allow-empty', '-m', 'x');
+      if (remote) git('remote', 'add', 'origin', remote);
+      return { dir, git };
+    };
+    const shop = make('shop', 'https://user:secret@github.com/acme/shop.git');
+    const api = make("it's api", 'git@github.com:acme/api.git');
+    const lone = make('lone');
+    const detached = join(home, 'det');
+    shop.git('worktree', 'add', '-q', '--detach', detached);
+    const read = parseGit(await sh(gitScript([shop.dir, api.dir, lone.dir, detached], { changes: false }), home));
+    assert.deepEqual([...read.repos], [[shop.dir, 'github.com/acme/shop'], [api.dir, 'github.com/acme/api'], [detached, 'github.com/acme/shop']]);
+
+    const exec = { shell: (script: string) => sh(script, home) };
+    assert.equal(await folderRepo(exec, { folder: '~/shop' }), 'github.com/acme/shop');
+    assert.equal(await folderRepo(exec, { folder: '~', sub: "it's api" }), 'github.com/acme/api');
+    assert.equal(await folderRepo(exec, { folder: '~/lone' }), undefined);
+    assert.equal(await folderRepo(exec, { folder: '~/gone' }), undefined);
+    assert.equal(await folderRepo(exec, { temp: true }), undefined);
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('the panes take the repository of their folder, and lose it when it has none any more', async () => {
+  const { scanner, finish, changes } = heldScanner();
+  let state: PaneState = 'busy';
+  const panes = () => tree(pane('%1', state));
+  scanner.apply(panes());
+  await finish('H\t/home/u\nG\t/srv/a\t/srv/a\t/srv/a/.git\tmain\nR\t/srv/a\tgit@github.com:acme/shop.git\n');
+  const shown = panes();
+  scanner.apply(shown);
+  assert.equal(shown[0].windows[0].panes[0].repo, 'github.com/acme/shop');
+
+  // The remote alone changes: the tree goes out again.
+  state = 'done';
+  scanner.apply(panes());
+  await finish('H\t/home/u\nG\t/srv/a\t/srv/a\t/srv/a/.git\tmain\n');
+  assert.equal(changes(), 2);
+  scanner.apply(shown);
+  assert.equal(shown[0].windows[0].panes[0].repo, undefined);
 });

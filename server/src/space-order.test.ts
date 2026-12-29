@@ -376,3 +376,59 @@ test('a move message of an unknown machine, a bad name or a malformed destinatio
   ];
   for (const msg of bad) assert.equal(spaceMove(msg, known), null, JSON.stringify(msg));
 });
+
+// A space twb opens for an agent goes next to that agent's (design D15).
+
+test('a space opened for an agent goes below its space and those already opened for it there, seen before or after it is recorded', (t) => {
+  const { open } = hub(t);
+  const order = open();
+  order.see(snap('linux-box', 1, '0:plan', '1:docs'));
+  // Recorded before any reading shows it.
+  assert.equal(order.placeAfter(ref('mac/shop'), ref('linux-box/plan')), false);
+  order.see(snap('mac', 1, '0:shop'));
+  assert.deepEqual(read(order), ['linux-box/plan', 'mac/shop', 'linux-box/docs']);
+  // Recorded once a reading has shown it, by a hub started again in between.
+  const later = open();
+  later.see(snap('linux-box', 1, '0:plan', '1:docs', '2:api'));
+  assert.equal(later.placeAfter(ref('linux-box/api'), ref('linux-box/plan')), true);
+  const PLACED = ['linux-box/plan', 'mac/shop', 'linux-box/api', 'linux-box/docs'];
+  assert.deepEqual(read(later), PLACED);
+  assert.deepEqual(read(open()), PLACED);
+});
+
+test('a space opened for an agent is placed once: where the owner then puts it, it stays', (t) => {
+  const { open } = hub(t);
+  const order = open();
+  order.placeAfter(ref('linux-box/shop'), ref('linux-box/plan'));
+  order.see(snap('linux-box', 1, '0:plan', '1:docs'));
+  order.see(snap('linux-box', 1, '0:plan', '1:docs', '2:shop'));
+  assert.deepEqual(read(order), ['linux-box/plan', 'linux-box/shop', 'linux-box/docs']);
+  order.move(ref('linux-box/shop'), null);
+  const later = open();
+  later.see(snap('linux-box', 1, '0:plan', '1:docs', '2:shop'));
+  assert.deepEqual(read(later), ['linux-box/plan', 'linux-box/docs', 'linux-box/shop']);
+});
+
+test('the spaces opened for an agent stay theirs when its space is renamed', (t) => {
+  const order = hub(t).open();
+  order.see(snap('linux-box', 1, '0:plan', '1:docs', '2:shop'));
+  order.placeAfter(ref('linux-box/shop'), ref('linux-box/plan'));
+  order.see(snap('linux-box', 1, '0:design', '1:docs', '2:shop'));
+  order.see(snap('linux-box', 1, '0:design', '1:docs', '2:shop', '3:api'));
+  order.placeAfter(ref('linux-box/api'), ref('linux-box/design'));
+  assert.deepEqual(read(order), ['linux-box/design', 'linux-box/shop', 'linux-box/api', 'linux-box/docs']);
+});
+
+for (const recorded of ['before', 'after'] as const) {
+  test(`a place waiting for its name wins over the one next to its agent, recorded ${recorded} the reading`, (t) => {
+    const order = hub(t).open();
+    order.see(snap('linux-box', 1, '0:plan', '1:docs', '2:shop'));
+    // Its tmux starts again: «shop» is not back yet, and keeps its place.
+    order.see(snap('linux-box', 2, '0:plan', '1:docs'));
+    const record = () => order.placeAfter(ref('linux-box/shop'), ref('linux-box/plan'));
+    if (recorded === 'before') record();
+    order.see(snap('linux-box', 2, '0:plan', '1:docs', '2:shop'));
+    if (recorded === 'after') record();
+    assert.deepEqual(read(order), ['linux-box/plan', 'linux-box/docs', 'linux-box/shop']);
+  });
+}

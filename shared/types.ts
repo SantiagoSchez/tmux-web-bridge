@@ -40,6 +40,8 @@ export interface PaneInfo {
   agentSession?: string;
   /** The git worktree or branch of its folder, when it is in a repo (read by the hub every few seconds). */
   git?: PaneGit;
+  /** The repository of its folder, «github.com/acme/shop», from the remote `origin` (read with `git`); missing with none. */
+  repo?: string;
   /** The active OpenSpec changes of its repository, when it runs the ka harness (read with `git`); missing when there is none. */
   changes?: ChangeProgress[];
   /** When it got its current state (epoch ms), as the hub saw it; missing when it had it before the hub started. */

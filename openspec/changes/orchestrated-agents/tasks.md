@@ -35,14 +35,14 @@
 
 ## 4. Families on the hub
 
-- [ ] 4.1 Delegate this group to `ka-developer`: layer server, tasks 4.2 to 4.7, `design.md` and the spec deltas
-- [ ] 4.2 Test-first in `board.test.ts`: `tie` before and after the card appears, kept across a restart of the hub, dropped after 10 minutes, never over a `parent` already set or removed (D2)
-- [ ] 4.3 Test-first: the ties after a tmux restart, with one match and with two, and when a launch drops a session card (D3)
-- [ ] 4.4 Test-first in `agent-messenger.test.ts`: a message that opens a window ties both cards, and one to an open window ties nothing
-- [ ] 4.5 Test-first in `task-routes.test.ts`: `POST /api/tasks/:id/separate` from the panel's session, refused with an agent token or an access token
-- [ ] 4.6 Test-first in `git.test.ts` and `board.test.ts`: the repository of a pane and of a queued task, equal for `ssh` and `https`, without credentials (D14)
-- [ ] 4.7 Test-first in `space-order.test.ts`: a space opened for an agent goes below its family's, and a waiting place wins (D15)
-- [ ] 4.8 Commit the group with `/ka:commit` once the tests of the modules it changed pass
+- [x] 4.1 Delegate this group to `ka-developer`: layer server, tasks 4.2 to 4.7, `design.md` and the spec deltas
+- [x] 4.2 Test-first in `board.test.ts`: `tie` before and after the card appears, kept across a restart of the hub, dropped after 10 minutes, never over a `parent` already set or removed (D2)
+- [x] 4.3 Test-first: the ties after a tmux restart, with one match and with two, and when a launch drops a session card (D3)
+- [x] 4.4 Test-first in `agent-messenger.test.ts`: a message that opens a window ties both cards, and one to an open window ties nothing
+- [x] 4.5 Test-first in `task-routes.test.ts`: `POST /api/tasks/:id/separate` from the panel's session, refused with an agent token or an access token
+- [x] 4.6 Test-first in `git.test.ts` and `board.test.ts`: the repository of a pane and of a queued task, equal for `ssh` and `https`, without credentials (D14)
+- [x] 4.7 Test-first in `space-order.test.ts`: a space opened for an agent goes below its family's, and a waiting place wins (D15)
+- [x] 4.8 Commit the group with `/ka:commit` once the tests of the modules it changed pass
 
 ## 5. Team permission and launches on the hub
 

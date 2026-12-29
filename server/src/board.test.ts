@@ -50,6 +50,8 @@ interface Rig {
   pane: { next: string | null };
   /** What happens while a launch is under way: its window is open and the hub does not know its id yet. */
   during: { run: (() => Promise<void>) | null };
+  /** The repository each machine's folders are clones of, «machine:folder», as its scan of one finds it. */
+  repos: Record<string, string | Promise<string>>;
 }
 
 /**
@@ -69,12 +71,14 @@ function rig(dir: string, over: { trelloReady?: boolean; githubReady?: boolean; 
   const snapshots: Rig['snapshots'] = { 'linux-box': host([]), mac: { ...host([]), id: 'mac', name: 'mac' } };
   const pane: Rig['pane'] = { next: null };
   const during: Rig['during'] = { run: null };
+  const repos: Rig['repos'] = {};
   let n = 0;
   const deps: BoardDeps = {
     now: () => clock.now,
     settings: () => settings,
     machines: () => machines,
     snapshot: (id) => snapshots[id],
+    repoOf: async (host, target) => ('folder' in target ? repos[`${host}:${target.folder}`] : undefined),
     launch: async (host, req, item) => {
       const it = await item;
       launched.push({ host, req, item: it });
@@ -121,7 +125,7 @@ function rig(dir: string, over: { trelloReady?: boolean; githubReady?: boolean; 
   };
   const board = new TaskBoard(dir, deps);
   rigged.push(board);
-  return { board, dir, launched, calls, settings, machines, clock, fail, snapshots, pane, during };
+  return { board, dir, launched, calls, settings, machines, clock, fail, snapshots, pane, during, repos };
 }
 
 /** The boards of the test under way, stopped with it: one that waits for a change would look again once its folder is gone. */
@@ -1985,5 +1989,286 @@ test(
     await poll(r, showing('busy'));
     assert.deepEqual(all(), [{ column: 'queued', at: 1_000 }, { column: 'working', at: 2_000 }, { column: 'done', at: 3_000 }]);
     assert.deepEqual(saved(join(dir, 'tasks.json')), r.board.list);
+  }),
+);
+
+// The families: which agent opened the window of a card (design D1 to D3).
+
+/** A window of linux-box, on the tmux server of pid 100 unless another. */
+const at = (window: string, serverPid = 100) => ({ host: 'linux-box', serverPid, window });
+/** linux-box with a window per name, «name:@n», each with one agent in a pane of its own. */
+const running = (windows: string[], over: Partial<HostInfo> = {}): HostInfo =>
+  machine(windows.map((w) => w.split(':')).map(([name, id]) => win(id, [agentPane(`%${id.slice(1)}`)], name)), over);
+const carded = (r: Rig, window: string) => r.board.list.find((t) => t.window?.window === window && t.column !== 'done')!;
+/** The parent the card of `window` should have when the card of `of` opened it. */
+const childOf = (r: Rig, of: string) => {
+  const p = carded(r, of);
+  return { task: p.id, host: p.host, space: p.window!.space, windowName: p.window!.windowName };
+};
+
+test(
+  'a tie between two windows with their cards is made at once, saved and told',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await poll(r, running(['plan:@1', 'tests:@2']));
+    let told: BoardTask[] = [];
+    r.board.on('change', (list) => (told = list));
+    r.board.tie(at('@2'), at('@1'));
+    assert.deepEqual(carded(r, '@2').parent, childOf(r, '@1'));
+    assert.equal(carded(r, '@1').parent, undefined);
+    assert.deepEqual(told, r.board.list);
+    assert.deepEqual(saved(sessionsFile(dir)), r.board.list);
+  }),
+);
+
+test(
+  'a tie made before the cards are there waits for both, also across a restart of the hub',
+  withDir(async (dir) => {
+    const first = rig(dir);
+    first.board.tie(at('@2'), at('@1'));
+    await poll(first, running(['tests:@2']));
+    assert.equal(carded(first, '@2').parent, undefined);
+    const r = restarted(first);
+    r.clock.now += 9 * 60_000;
+    await poll(r, running(['tests:@2', 'plan:@1']));
+    assert.deepEqual(carded(r, '@2').parent, childOf(r, '@1'));
+    assert.deepEqual(carded(restarted(r), '@2').parent, childOf(r, '@1'));
+  }),
+);
+
+test(
+  'a tie whose cards do not appear is dropped after 10 minutes',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await poll(r, running(['plan:@1']));
+    r.board.tie(at('@2'), at('@1'));
+    r.clock.now += 10 * 60_000 + 1;
+    await poll(r, running(['plan:@1', 'tests:@2']));
+    assert.equal(carded(r, '@2').parent, undefined);
+  }),
+);
+
+test(
+  'a tie never takes the place of a parent already set, nor of one the owner removed',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await poll(r, running(['plan:@1', 'tests:@2', 'other:@3']));
+    r.board.tie(at('@2'), at('@1'));
+    r.board.tie(at('@2'), at('@3'));
+    assert.deepEqual(carded(r, '@2').parent, childOf(r, '@1'));
+    r.board.separate(carded(r, '@2').id);
+    r.board.tie(at('@2'), at('@3'));
+    assert.equal(carded(r, '@2').parent, undefined);
+    assert.equal(carded(r, '@2').separated, true);
+  }),
+);
+
+test(
+  'no card is its own orchestrator, nor one of an agent below it',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await poll(r, running(['plan:@1', 'api:@2', 'api-tests:@3']));
+    r.board.tie(at('@1'), at('@1'));
+    r.board.tie(at('@2'), at('@1'));
+    r.board.tie(at('@3'), at('@2'));
+    r.board.tie(at('@1'), at('@3'));
+    assert.equal(carded(r, '@1').parent, undefined);
+  }),
+);
+
+test(
+  'the window of an orchestrator, opened again for a report of its agent, is not tied under it',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await poll(r, running(['plan:@1', 'api:@2', 'api-tests:@3']));
+    r.board.tie(at('@2'), at('@1'));
+    r.board.tie(at('@3'), at('@2'));
+    await poll(r, running(['api:@2', 'api-tests:@3']));
+    // «plan» closed, and a message of its grandchild opens it: that message's sender is no orchestrator of it.
+    await poll(r, running(['api:@2', 'api-tests:@3', 'plan:@9']));
+    r.board.tie(at('@9'), at('@3'));
+    assert.equal(carded(r, '@9').parent, undefined);
+  }),
+);
+
+test(
+  "a card's parent takes the names its orchestrator's card shows now",
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await poll(r, running(['plan:@1', 'tests:@2']));
+    r.board.tie(at('@2'), at('@1'));
+    await poll(r, running(['Plan del pago:@1', 'tests:@2']));
+    assert.equal(carded(r, '@2').parent!.windowName, 'Plan del pago');
+  }),
+);
+
+const onMac = (windows: string[], serverPid = 200) => running(windows, { id: 'mac', name: 'mac', serverPid });
+const childrenOf = (r: Rig, id: string) => r.board.list.filter((t) => t.parent?.task === id).map((t) => t.id);
+
+test(
+  'after a restart of tmux the new card of a window takes the family ties of the one it had',
+  withDir(async (dir) => {
+    const first = rig(dir);
+    await poll(first, running(['plan:@1']));
+    await poll(first, onMac(['tests:@4']), 'mac');
+    first.board.tie({ host: 'mac', serverPid: 200, window: '@4' }, at('@1'));
+    const oldTests = carded(first, '@4').id;
+    // The server of linux-box starts again, and its window is restored a poll later, after the hub restarts too.
+    await poll(first, running([], { serverPid: 300 }));
+    const r = restarted(first);
+    await poll(r, running(['plan:@7'], { serverPid: 300 }));
+    const plan = carded(r, '@7').id;
+    assert.deepEqual(carded(r, '@4').parent, childOf(r, '@7'));
+    assert.deepEqual(childrenOf(r, plan), [oldTests]);
+    // Then that of mac: the new card takes its orchestrator, and the one it had no longer counts.
+    await poll(r, onMac(['tests:@9'], 400), 'mac');
+    assert.deepEqual(childrenOf(r, plan), [carded(r, '@9').id]);
+    assert.deepEqual(carded(r, '@9').parent, childOf(r, '@7'));
+  }),
+);
+
+test(
+  'two windows of the same name take no ties after the restart, whenever each comes back',
+  withDir(async (dir) => {
+    for (const restored of [[['tests:@8', 'tests:@9']], [['tests:@8'], ['tests:@8', 'tests:@9']]]) {
+      const r = rig(mkdtempSync(join(dir, 'hub-')));
+      await poll(r, running(['plan:@1', 'tests:@2', 'tests:@3']));
+      r.board.tie(at('@2'), at('@1'));
+      for (const windows of restored) await poll(r, running(['plan:@7', ...windows], { serverPid: 300 }));
+      for (const w of ['@8', '@9']) assert.equal(carded(r, w).parent, undefined);
+    }
+  }),
+);
+
+test(
+  'a window closed before the restart is no match for the one restored',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await poll(r, running(['plan:@1', 'tests:@2']));
+    await poll(r, running(['plan:@1']));
+    await poll(r, running(['plan:@1', 'tests:@3']));
+    r.board.tie(at('@3'), at('@1'));
+    await poll(r, running(['plan:@7', 'tests:@8'], { serverPid: 300 }));
+    // The one there was when the server ended is the second `tests`, though both cards are on the board.
+    assert.deepEqual(carded(r, '@8').parent, childOf(r, '@7'));
+  }),
+);
+
+test(
+  'a card the owner separated is still separated once its window is restored',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await poll(r, running(['plan:@1', 'tests:@2']));
+    r.board.tie(at('@2'), at('@1'));
+    r.board.separate(carded(r, '@2').id);
+    await poll(r, running(['plan:@7', 'tests:@8'], { serverPid: 300 }));
+    r.board.tie(at('@8', 300), at('@7', 300));
+    assert.equal(carded(r, '@8').separated, true);
+    assert.equal(carded(r, '@8').parent, undefined);
+  }),
+);
+
+test(
+  'a launched task whose server ends passes its ties to the card of its window restored',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    const { task } = await r.board.add(written('plan', { run: 'now' }));
+    await poll(r, running(['plan:@1', 'tests:@2']));
+    r.board.tie(at('@2'), at('@1'));
+    await poll(r, running(['plan:@7', 'tests:@8'], { serverPid: 300 }));
+    assert.equal(find(r, task.id).windowLost, true);
+    assert.deepEqual(childrenOf(r, task.id), []);
+    assert.deepEqual(carded(r, '@8').parent, childOf(r, '@7'));
+    // And only once: a window of that name opened later is another one.
+    await poll(r, running(['plan:@7', 'tests:@8', 'tests:@9'], { serverPid: 300 }));
+    assert.equal(carded(r, '@9').parent, undefined);
+  }),
+);
+
+test(
+  'a launch that takes the window of a session takes the ties of its card',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await poll(r, running(['plan:@5', 'tests:@1', 'api:@3']));
+    r.board.tie(at('@1'), at('@5'));
+    r.board.tie(at('@3'), at('@1'));
+    // The launcher of the rig opens window @1, which has its session card already.
+    const { task } = await r.board.add(written('tests', { run: 'now' }));
+    assert.deepEqual(find(r, task.id).parent, childOf(r, '@5'));
+    assert.equal(carded(r, '@3').parent!.task, task.id);
+  }),
+);
+
+// The repository of a card (design D14).
+
+const scanned = () => new Promise((resolve) => setImmediate(resolve));
+
+test(
+  'a queued task takes the repository of its folder, and that of the new one once edited',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    for (const m of r.machines) m.folders.push('~/api');
+    r.repos['linux-box:~/shop'] = 'github.com/acme/shop';
+    r.repos['mac:~/api'] = 'github.com/acme/api';
+    let told: BoardTask[] = [];
+    r.board.on('change', (list) => (told = list));
+    const { task } = await r.board.add(request(CARD));
+    await scanned();
+    assert.equal(r.board.list[0].repo, 'github.com/acme/shop');
+    assert.equal(told[0].repo, 'github.com/acme/shop');
+    assert.equal(restarted(r).board.list[0].repo, 'github.com/acme/shop');
+
+    r.board.edit(task.id, { host: 'mac', target: { folder: '~/api' }, prompt: 'x' });
+    await scanned();
+    assert.equal(r.board.list[0].repo, 'github.com/acme/api');
+    r.board.edit(task.id, { host: 'mac', target: { folder: '~/shop' }, prompt: 'x' });
+    assert.equal(r.board.list[0].repo, undefined, 'the old folder’s goes at once');
+    await scanned();
+    assert.equal(r.board.list[0].repo, undefined, 'a folder with no remote has none');
+  }),
+);
+
+test(
+  'a scan that ends after the task has changed folder does not give it the old repository',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    r.machines[0].folders.push('~/api');
+    let read = (_repo: string) => {};
+    r.repos['linux-box:~/shop'] = new Promise<string>((resolve) => (read = resolve));
+    const { task } = await r.board.add(request(CARD));
+    r.board.edit(task.id, { host: 'linux-box', target: { folder: '~/api' }, prompt: 'x' });
+    read('github.com/acme/shop');
+    await scanned();
+    assert.equal(r.board.list[0].repo, undefined);
+  }),
+);
+
+test(
+  'a session’s card takes the repository of its pane, and follows it to another folder',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    const at = (over: Partial<PaneInfo>) => machine([win('@1', [agentPane('%1', over)])]);
+    await poll(r, at({ repo: 'github.com/acme/shop' }));
+    assert.equal(only(r).repo, 'github.com/acme/shop');
+    // A look before the folder was read says nothing of its repository.
+    await poll(r, at({}));
+    assert.equal(only(r).repo, 'github.com/acme/shop');
+    await poll(r, at({ path: '/home/dev/notes' }));
+    assert.equal(only(r).repo, undefined);
+    await poll(r, at({ path: '/home/dev/api', repo: 'github.com/acme/api' }));
+    assert.equal(only(r).repo, 'github.com/acme/api');
+  }),
+);
+
+test(
+  'a launched task whose folder was not read takes the repository of its window’s pane, one in a temporary folder none',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await r.board.add(request(CARD, 'now'));
+    await r.board.add({ ...request(ISSUE, 'now', 'mac'), target: { temp: true } });
+    const open = (id: string) => machine([win(id, [agentPane('%1', { repo: 'github.com/acme/shop' })])]);
+    await poll(r, open('@1'));
+    await poll(r, { ...open('@2'), id: 'mac', name: 'mac' }, 'mac');
+    assert.deepEqual(r.board.list.map((t) => t.repo), ['github.com/acme/shop', undefined]);
   }),
 );

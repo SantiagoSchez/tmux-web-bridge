@@ -3,10 +3,12 @@ import { EventEmitter } from 'node:events';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { type AgentId, agentById, agentOf, agentProblem } from '../../shared/agents.js';
-import { askingPanes, boardColumn, cardTime, duplicateError, expiredDone, moveProblem, newSessions, openTaskOf, openWithAgent, ownTitle, LAUNCHING_MS, paneKey, planQueue, queuePlaces, settleColumns, taskAgents, taskError, taskState, taskWindow, windowChanges, withAnswered, withLaunching, type MachineWindows, type QueueMachine, type SettledColumn } from '../../shared/board.js';
+import { askingPanes, boardColumn, cardTime, duplicateError, expiredDone, familyOf, moveProblem, newSessions, openTaskOf, openWithAgent, ownTitle, LAUNCHING_MS, paneKey, planQueue, queuePlaces, settleColumns, taskAgents, taskError, taskState, taskWindow, windowChanges, withAnswered, withLaunching, type MachineWindows, type QueueMachine, type SettledColumn } from '../../shared/board.js';
+import { plainName } from '../../shared/agent-messages.js';
 import { parseIssueRef } from '../../shared/github.js';
-import type { BoardColumn, BoardTask, ExtLaunchRequest, ExtLaunchResult, GitHubAfterLaunch, HostInfo, PaneInfo, PaneState, TaskAddResult, TaskEdit, TaskLink, TaskOrigin, TaskRequest, TaskSettings, TrelloAfterLaunch, WindowInfo, WorkItemKind } from '../../shared/types.js';
+import type { BoardColumn, BoardTask, ExtLaunchRequest, ExtLaunchResult, GitHubAfterLaunch, HostInfo, PaneInfo, PaneState, TaskAddResult, TaskEdit, TaskLink, TaskOrigin, TaskParent, TaskRequest, TaskSettings, TaskTarget, TrelloAfterLaunch, WindowInfo, WorkItemKind } from '../../shared/types.js';
 import { branchNameProblem, worktreeNameProblem, worktreeWindowName } from '../../shared/worktree.js';
+import { AgentTeamStore, type WindowRef } from './agent-store.js';
 import { GitHubPullRequestError, type IssueRead } from './github.js';
 import type { TaskItem } from './tasks.js';
 import type { CardRead } from './trello.js';
@@ -35,6 +37,8 @@ const TICK_MS = 20_000;
 /** How often the machines' last snapshots are read again, and how long a window has no agent before the board believes it gone. */
 const LOOK_MS = 5_000;
 const GONE_MS = 30_000;
+/** How long a tie between two windows waits for the cards of both. */
+const TIE_MS = 10 * 60_000;
 /** The pane states of an agent that works or asks. */
 const AT_WORK: ReadonlySet<PaneState> = new Set(['busy', 'question', 'attention']);
 const atWork = (p: PaneInfo): boolean => !!agentOf(p) && p.state !== null && AT_WORK.has(p.state);
@@ -68,9 +72,13 @@ export class BoardError extends Error {
 /** What the board needs from the rest of the hub. */
 export interface BoardDeps {
   settings(): TaskSettings;
+  /** Where the ties between windows wait for their cards; the hub's one store, or one over the board's folder. */
+  teams?: AgentTeamStore;
   machines(): QueueMachine[];
   /** The machine's last snapshot: its status, the pid of its tmux server and its windows. */
   snapshot(host: string): HostInfo | undefined;
+  /** The repository of a task's folder, read on its machine (git.ts folderRepo); nothing when it has none. */
+  repoOf?(host: string, target: TaskTarget): Promise<string | undefined>;
   /** Opens the task's window on its machine; `item` resolves to the read card or issue (its title). Throws why it could not. */
   launch(host: string, req: Omit<ExtLaunchRequest, 'host'>, item: Promise<TaskItem | null>): Promise<ExtLaunchResult>;
   /** Throws (a setup error) when the panel has no account for this kind of origin; an email and a task written by hand need none. */
@@ -92,6 +100,11 @@ const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
 
 /** What one of the board's files holds for these tasks. */
 const serialize = (tasks: BoardTask[]): string => JSON.stringify({ tasks }, null, 2);
+
+/** What a card keeps of the card that opened it: its id and its names. */
+function parentOf({ id, host, window }: BoardTask): TaskParent {
+  return { task: id, host, space: plainName(window!.space), windowName: plainName(window!.windowName) };
+}
 
 /** A snapshot as windowChanges reads it. */
 function machineWindows(info: HostInfo): MachineWindows {
@@ -221,6 +234,7 @@ export class TaskBoard extends EventEmitter {
   private readonly gone = new Map<string, number>();
   /** Where each task's card is, and the change it waits for, by its id (placeCards). */
   private cards = new Map<string, SettledColumn>();
+  private readonly teams: AgentTeamStore;
   private checking: Promise<void> | null = null;
   private again = false;
 
@@ -231,6 +245,7 @@ export class TaskBoard extends EventEmitter {
     super();
     this.file = join(dataDir, FILE);
     this.sessionsFile = join(dataDir, SESSIONS_FILE);
+    this.teams = deps.teams ?? new AgentTeamStore(dataDir);
     this.tasks = [...this.read(this.file, 'el tablero empieza vacío'), ...this.read(this.sessionsFile, 'las tarjetas de las sesiones abiertas se crean otra vez')];
     // The hub stopped while launching these: the window may be open already, so never again on its own.
     const interrupted = this.tasks.filter((t) => t.launching);
@@ -301,6 +316,7 @@ export class TaskBoard extends EventEmitter {
 
   private save(): void {
     this.placeCards();
+    this.nameParents();
     this.write();
     this.emit('change', this.list);
   }
@@ -397,6 +413,70 @@ export class TaskBoard extends EventEmitter {
     }
   }
 
+  /**
+   * The window `child` was opened for the agent in `parent` (design D2): its card names that
+   * agent's as its orchestrator, now or once both cards are there, within 10 minutes.
+   */
+  tie(child: WindowRef, parent: WindowRef): void {
+    const before = JSON.stringify(this.tasks);
+    this.teams.setTies([...this.teams.ties, { child, parent, createdAt: this.now }]);
+    this.applyTies();
+    this.saveChanges(before);
+  }
+
+  /** Takes a card out of its family («Separar»): the agents it opened stay with it. */
+  separate(id: string): BoardTask {
+    const t = this.find(id);
+    if (!t.parent) throw new BoardError('A esa tarea no la ha abierto ningún agente', 409);
+    delete t.parent;
+    t.separated = true;
+    this.save();
+    return structuredClone(t);
+  }
+
+  /** The card of a window: the one not in Done when there are several. */
+  private cardOn({ host, serverPid, window }: WindowRef): BoardTask | undefined {
+    const on = this.tasks.filter((t) => t.host === host && t.window?.window === window && (t.window.serverPid === serverPid || t.window.serverPid === null));
+    return on.find((t) => t.column !== 'done') ?? on[0];
+  }
+
+  /** Makes the pending ties whose cards are there, and drops those that waited too long. */
+  private applyTies(): void {
+    const left = this.teams.ties.filter((tie) => {
+      if (this.now - tie.createdAt > TIE_MS) return false;
+      const child = this.cardOn(tie.child);
+      const parent = this.cardOn(tie.parent);
+      if (!child || !parent) return true;
+      // Never its own orchestrator, nor an agent below it.
+      if (!child.parent && !child.separated && !familyOf(this.tasks, child.id).includes(parent) && !this.under(parent, child)) child.parent = parentOf(parent);
+      return false;
+    });
+    this.teams.setTies(left);
+  }
+
+  /**
+   * Whether the window of `card` is that of an agent above `t`, by the names kept: a message of an
+   * agent may open the closed window of its orchestrator again, which must stay on top.
+   */
+  private under(t: BoardTask, { host, window }: BoardTask): boolean {
+    const space = plainName(window!.space);
+    const windowName = plainName(window!.windowName);
+    const seen = new Set<string>();
+    for (let up = t.parent; up && !seen.has(up.task); up = this.tasks.find((x) => x.id === up!.task)?.parent) {
+      if (up.host === host && up.space === space && up.windowName === windowName) return true;
+      seen.add(up.task);
+    }
+    return false;
+  }
+
+  /** Keeps in each card the names its orchestrator's card shows now; they stay once that card is gone. */
+  private nameParents(): void {
+    for (const t of this.tasks) {
+      const parent = t.parent && this.tasks.find((x) => x.id === t.parent!.task);
+      if (parent?.window) t.parent = parentOf(parent);
+    }
+  }
+
   private find(id: string): BoardTask {
     const t = this.tasks.find((x) => x.id === id);
     if (!t) throw new BoardError('Esa tarea ya no está en el tablero', 404);
@@ -462,6 +542,7 @@ export class TaskBoard extends EventEmitter {
     const task: BoardTask = { ...fields, skipPermissions: fields.skipPermissions === true, agent: fields.agent ?? 'claude', id: randomBytes(6).toString('hex'), column: 'inbox', addedAt: this.now, warnings: [] };
     this.tasks.push(task);
     this.save();
+    this.readRepo(task);
     console.log(`[tareas] ${task.origin.title}: añadida ${run === 'now' ? 'para ejecutar ya' : 'a la cola'} en ${task.host}`);
     if (run === 'now') return this.launch(task);
     return { task: structuredClone(task), place: queuePlaces(this.tasks).get(task.id) };
@@ -479,10 +560,11 @@ export class TaskBoard extends EventEmitter {
     const title = t.origin.kind === 'own' ? ownTitle(fields.prompt) : null;
     if (title === '') throw new BoardError('Falta el prompt', 400);
     this.checkTarget(fields);
-    for (const k of ['worktree', 'base', 'error', 'waiting'] as const) delete t[k];
+    for (const k of ['worktree', 'base', 'error', 'waiting', 'repo'] as const) delete t[k];
     Object.assign(t, fields);
     if (title) t.origin = { kind: 'own', title };
     this.save();
+    this.readRepo(t);
     return structuredClone(t);
   }
 
@@ -494,6 +576,23 @@ export class TaskBoard extends EventEmitter {
     if (t.column !== 'inbox') throw new BoardError('La tarea ya se ha lanzado', 409);
     this.checkTarget(t);
     return (await this.launch(t)).task;
+  }
+
+  /**
+   * Reads the repository of a task's folder for its card, without holding up who asked; a machine
+   * that cannot answer leaves it for the pane of its window to say.
+   */
+  private readRepo({ id, host, target }: BoardTask): void {
+    void this.deps.repoOf?.(host, target).then(
+      (repo) => {
+        const t = this.tasks.find((x) => x.id === id);
+        // Removed or edited while it was read: it has another read of its own, or needs none.
+        if (!repo || !t || t.host !== host || JSON.stringify(t.target) !== JSON.stringify(target)) return;
+        t.repo = repo;
+        this.save();
+      },
+      () => {},
+    );
   }
 
   /** Keeps the links the hub found for a task (task-links.ts): no request writes them. */
@@ -581,6 +680,7 @@ export class TaskBoard extends EventEmitter {
       this.saveChanges(before);
       return;
     }
+    if (info) this.noteRestart(host, info);
     const changes = info ? windowChanges(own, host, machineWindows(info)) : { done: [], lost: [], found: [] };
     const ended: { id: string; why: string; emptied?: boolean }[] = changes.done.map((id) => ({ id, why: 'se ha cerrado su ventana' }));
     for (const t of own) {
@@ -590,13 +690,21 @@ export class TaskBoard extends EventEmitter {
         t.windowSeen = true;
       }
       if (info && t.column === 'done' && this.comesBack(t, info)) this.comeBack(t);
-      if (t.origin.kind !== 'session') continue;
+      if (t.origin.kind !== 'session') {
+        // A folder its machine could not answer for when the task was added.
+        const repo = info && !t.repo && 'folder' in t.target ? taskWindow(t, info)?.pane?.repo : undefined;
+        if (repo) t.repo = repo;
+        continue;
+      }
       if (info) this.follow(t, info);
       if (t.column !== 'doing') continue;
       const end = this.ending(t, info);
       if (end) ended.push({ id: t.id, ...end });
     }
-    if (info) this.adopt(host, info);
+    const added = info ? this.adopt(host, info) : [];
+    // A window the hub opened is told apart first: the names of a restored one only guess.
+    this.applyTies();
+    this.takeRestartedTies(added);
     this.saveChanges(before);
     for (const { id, why, emptied } of ended) {
       const t = this.tasks.find((x) => x.id === id);
@@ -679,20 +787,25 @@ export class TaskBoard extends EventEmitter {
     if (!pane) return;
     t.origin = { kind: 'session', title: window.name };
     t.agent = agentOf(pane)!.id;
-    // The branch is read apart from the panes: only another folder forgets it.
-    if (!('folder' in t.target) || t.target.folder !== pane.path) delete t.git;
+    // The branch and the repository are read apart from the panes: only another folder forgets them.
+    if (!('folder' in t.target) || t.target.folder !== pane.path) {
+      delete t.git;
+      delete t.repo;
+    }
     t.target = { folder: pane.path };
     if (pane.git) t.git = pane.git;
+    if (pane.repo) t.repo = pane.repo;
   }
 
   /**
-   * Gives each window with an agent that no task holds its session. None while the machine
-   * launches a task: a launch opens its window before the hub knows its id, and it would get two.
+   * Gives each window with an agent that no task holds its session, and answers their cards. None
+   * while the machine launches a task: a launch opens its window before the hub knows its id, and
+   * it would get two.
    */
-  private adopt(host: string, info: HostInfo): void {
-    if (this.tasks.some((t) => t.host === host && t.launching)) return;
-    for (const { session, window, pane } of newSessions(this.tasks, host, info)) {
-      this.tasks.push({
+  private adopt(host: string, info: HostInfo): BoardTask[] {
+    if (this.tasks.some((t) => t.host === host && t.launching)) return [];
+    return newSessions(this.tasks, host, info).map(({ session, window, pane }) => {
+      const card: BoardTask = {
         id: randomBytes(6).toString('hex'),
         origin: { kind: 'session', title: window.name },
         host,
@@ -707,9 +820,54 @@ export class TaskBoard extends EventEmitter {
         windowSeen: true,
         warnings: [],
         ...(pane.git && { git: pane.git }),
-      });
+        ...(pane.repo && { repo: pane.repo }),
+      };
+      this.tasks.push(card);
       console.log(`[tareas] ${window.name}: sesión en ${host} › ${session.name} (${window.id})`);
+      return card;
+    });
+  }
+
+  /** Notes the cards whose tmux server has just ended, for the windows restored to take their ties (design D3). */
+  private noteRestart(host: string, info: HostInfo): void {
+    const ended = this.tasks.filter((t) => t.host === host && t.column === 'doing' && !t.windowLost && t.window && t.window.serverPid !== null && t.window.serverPid !== info.serverPid);
+    if (!ended.length) return;
+    // What an earlier restart of the machine left no longer stands.
+    const pids = new Set(ended.map((t) => t.window!.serverPid));
+    const kept = this.teams.restarted.filter((c) => c.host !== host || pids.has(c.serverPid));
+    const known = new Set(kept.map((c) => c.task));
+    const noted = ended
+      .filter((t) => !known.has(t.id))
+      .map((t) => ({ host, task: t.id, serverPid: t.window!.serverPid!, space: plainName(t.window!.space), windowName: plainName(t.window!.windowName) }));
+    this.teams.setRestarted([...kept, ...noted]);
+  }
+
+  /**
+   * Gives each new card the family ties of the one its window had before a restart of tmux: the
+   * only one of its machine, space and window name. With two of those names, or two new windows of
+   * them, there is no telling which is which.
+   */
+  private takeRestartedTies(added: BoardTask[]): void {
+    let left = this.teams.restarted.filter((c) => this.tasks.some((t) => t.id === c.task));
+    const names = ({ host, window }: BoardTask) => [host, plainName(window!.space), plainName(window!.windowName)].join('\n');
+    for (const card of added) {
+      const key = names(card);
+      const found = left.filter((c) => [c.host, c.space, c.windowName].join('\n') === key);
+      if (found.length !== 1 || added.filter((x) => names(x) === key).length > 1) continue;
+      this.moveTies(this.tasks.find((t) => t.id === found[0].task)!, card);
+      left = left.filter((c) => c !== found[0]);
     }
+    this.teams.setRestarted(left);
+  }
+
+  /** The card `to` takes the place of `from` in its family: under its orchestrator and over its agents. */
+  private moveTies(from: BoardTask, to: BoardTask): void {
+    if (!to.parent && !to.separated) {
+      if (from.parent) to.parent = from.parent;
+      if (from.separated) to.separated = true;
+    }
+    delete from.parent;
+    for (const t of this.tasks) if (t.parent?.task === from.id) t.parent = parentOf(to);
   }
 
   private async done(t: BoardTask, why: string): Promise<void> {
@@ -843,9 +1001,11 @@ export class TaskBoard extends EventEmitter {
       t.doingAt = this.now;
       t.window = { session: r.session, space: r.space, window: r.window, windowName: r.windowName, pane: r.pane, serverPid: this.deps.snapshot(t.host)?.serverPid ?? null };
       t.warnings = r.notice ? [r.notice] : [];
-      // Its window has one card: a session on it goes.
+      // Its window has one card: a session on it goes, and its family ties stay with the window.
       const w = t.window;
-      this.tasks = this.tasks.filter((x) => !(x.origin.kind === 'session' && x.host === t.host && x.window?.window === w.window && x.window.serverPid === w.serverPid));
+      const dropped = this.tasks.filter((x) => x.origin.kind === 'session' && x.host === t.host && x.window?.window === w.window && x.window.serverPid === w.serverPid);
+      this.tasks = this.tasks.filter((x) => !dropped.includes(x));
+      for (const x of dropped) this.moveTies(x, t);
       this.save();
       console.log(`[tareas] ${o.title}: lanzada en ${t.host} › ${r.space} (${r.window})`);
       this.emit('launch', structuredClone(t), r);

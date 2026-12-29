@@ -118,7 +118,7 @@ The card shows the finished turn from the start. An owner who looks at the board
 
 ### D14. A card knows its repository through the git scan
 
-`gitScript` also prints the URL of the `origin` remote. `parseRemote` turns it into `github.com/acme/shop`, the same for `ssh` and `https` and with no credentials, and the board keeps it as `BoardTask.repo`. A queued task gets it from a scan of its folder when it is added or edited. The header shows `acme/shop`.
+`gitScript` also prints the URL of the `origin` remote. `remoteRepo()` in `git.ts` turns it into `github.com/acme/shop`, the same for `ssh` and `https`, with no credentials and for any host (`parseRemote` knows only GitHub and Bitbucket, and gives no host), and the board keeps it as `BoardTask.repo`. A queued task gets it from a scan of its folder when it is added or edited. The header shows `acme/shop`.
 
 ### D15. A space opened for an agent goes below its family's
 

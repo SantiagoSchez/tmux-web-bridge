@@ -46,7 +46,8 @@ import type {
   PushPayload,
 } from '../../shared/types.js';
 import type { MachineFolders } from './actions.js';
-import type { AgentMessageStore, AgentRuleStore } from './agent-store.js';
+import type { SpaceRef } from '../../shared/space-order.js';
+import type { AgentMessageStore, AgentRuleStore, WindowRef } from './agent-store.js';
 import type { PaneLocks } from './answers.js';
 import { foldersNamed, openAgentWindow } from './agent-window.js';
 import type { HostMonitor } from './host.js';
@@ -99,6 +100,10 @@ export interface MessengerDeps {
   activity: { add(e: Omit<ActivityEvent, 'id' | 'at'>): ActivityEvent };
   /** The panes the board is answering or writing to: a paste waits its turn. */
   locks: PaneLocks;
+  /** A window was opened for a message of the agent in `parent`: the board ties their cards. */
+  tie?: (child: WindowRef, parent: WindowRef) => void;
+  /** twb opened a space for a message: it goes next to the sender's in the list (SpaceOrder.placeAfter). */
+  placeSpace?: (space: SpaceRef, parent: SpaceRef) => void;
   now?: () => number;
   /** How long a pane rests between two pastes (tests pass 0). */
   cooldownMs?: number;
@@ -642,9 +647,12 @@ export class AgentMessenger {
     // Saved before the call: a hub that stops right after finds the window by its name and opens no other.
     this.deps.messages.update(next);
     try {
-      const at = await openAgentWindow(host, this.deps.machineFolders(host), next.to);
+      const { newSpace, ...at } = await openAgentWindow(host, this.deps.machineFolders(host), next.to);
       this.deps.messages.update({ ...next, to: { ...next.to, ...at } });
       console.log(`[agentes] mensaje ${m.id}: ventana abierta en ${logged({ ...next.to, ...at })}`);
+      const { host: from, serverPid, window, space } = m.from;
+      if (newSpace !== undefined) this.deps.placeSpace?.({ host: host.id, name: newSpace }, { host: from, name: space });
+      if (at.serverPid !== null && serverPid !== null && window !== null) this.deps.tie?.({ host: host.id, serverPid: at.serverPid, window: at.window }, { host: from, serverPid, window });
     } catch (err) {
       this.fail(next, 'not-opened', `No se pudo abrir la ventana: ${(err as Error).message}`);
     }

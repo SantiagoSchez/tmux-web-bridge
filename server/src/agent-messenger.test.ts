@@ -6,11 +6,12 @@ import { join } from 'node:path';
 import { mock, test } from 'node:test';
 import { claude } from '../../shared/agent-claude.js';
 import { deliveredText, noticeText } from '../../shared/agent-messages.js';
+import type { SpaceRef } from '../../shared/space-order.js';
 import { PaneLocks } from './answers.js';
 import type { ActivityEvent, HostInfo, PaneState, PushPayload, SavedFolder } from '../../shared/types.js';
 import { capture } from './fixtures/screen.js';
 import { AgentError, AgentMessenger } from './agent-messenger.js';
-import { AgentMessageStore, AgentRuleStore } from './agent-store.js';
+import { AgentMessageStore, AgentRuleStore, type WindowRef } from './agent-store.js';
 import type { HostMonitor } from './host.js';
 import type { NoticeAbout } from './push.js';
 import { environmentScript } from './tmux-env.js';
@@ -209,6 +210,10 @@ interface World {
   /** What each push said it depends on. */
   abouts: (NoticeAbout | undefined)[];
   events: ActivityEvent[];
+  /** The windows the messenger tied, child and parent. */
+  ties: [WindowRef, WindowRef][];
+  /** The spaces twb opened for an agent, each with the space it goes next to. */
+  placed: [SpaceRef, SpaceRef][];
   devBox: FakeMachine;
   mac: FakeMachine;
   tokens: Set<string>;
@@ -227,6 +232,8 @@ function makeMessenger(w: Omit<World, 'messenger'>, tokens: { has(host: string):
     rules: w.rules,
     tokens,
     locks: w.locks,
+    tie: (child, parent) => w.ties.push([child, parent]),
+    placeSpace: (space, parent) => w.placed.push([space, parent]),
     machineFolders: (host) => ({ folders: (host.id === 'mac' ? w.mac : w.devBox).folders, command: 'claude' }),
     push: {
       send: async (p, _only, options) => {
@@ -260,7 +267,7 @@ function world(fn: (w: World) => Promise<void>): () => Promise<void> {
         ['dev-box', devBox.asHost()],
         ['mac', mac.asHost()],
       ]);
-      const base = { dir, now, calls, pushes: [], abouts: [], events: [], devBox, mac, tokens: new Set(['dev-box', 'mac']), messages: new AgentMessageStore(dir, () => now.t), rules: new AgentRuleStore(dir, () => now.t), hosts, locks: new PaneLocks() };
+      const base = { dir, now, calls, pushes: [], abouts: [], events: [], ties: [], placed: [], devBox, mac, tokens: new Set(['dev-box', 'mac']), messages: new AgentMessageStore(dir, () => now.t), rules: new AgentRuleStore(dir, () => now.t), hosts, locks: new PaneLocks() };
       const messenger = makeMessenger(base);
       try {
         await fn({ ...base, messenger });
@@ -1129,6 +1136,32 @@ test('a new session opens from the folder of its name, with the window of the me
   await w.messenger.check();
   assert.equal(w.messages.get(1)!.status, 'delivered');
   assert.equal(w.events[0].space, 'blog');
+}));
+
+/** The window of a name on a fake machine, as the board knows it. */
+const windowOf = (machine: FakeMachine, name: string): WindowRef => ({ host: machine.id, serverPid: 100, window: machine.snapshot.sessions.flatMap((s) => s.windows).find((x) => x.name === name)!.id });
+
+test("a window opened for a message is tied to the sender's, which a message to an open window is not", world(async (w) => {
+  await accept(w, 'mac:%2');
+  assert.deepEqual(w.ties, []);
+  await toWindow(w, 'api', 'tests');
+  w.messenger.decide(2, 'accept');
+  await w.messenger.idle();
+  assert.deepEqual(w.ties, [[windowOf(w.mac, 'tests'), windowOf(w.devBox, 'checkout')]]);
+  // The delivery into the window it opened ties nothing more.
+  starts(w.mac, '%20');
+  await w.messenger.check();
+  assert.equal(w.messages.get(2)!.status, 'delivered');
+  assert.equal(w.ties.length, 1);
+}));
+
+test("a space opened for a message goes next to the sender's, which a window in an open space does not", world(async (w) => {
+  folder(w.mac, 'shop');
+  await acceptWindow(w, 'shop', 'tests');
+  assert.deepEqual(w.placed, [[{ host: 'mac', name: 'shop' }, { host: 'dev-box', name: 'shop' }]]);
+  await acceptWindow(w, 'api', 'tests');
+  assert.equal(opened(w, 'mac').length, 2);
+  assert.equal(w.placed.length, 1);
 }));
 
 test('a rule that allows both spaces accepts a message to a window that is not open, and twb opens it', world(async (w) => {

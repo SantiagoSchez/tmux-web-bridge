@@ -39,7 +39,7 @@ export interface TaskRepliesDeps {
 }
 
 /** Refuses a bearer token (an access token, a machine's agent token), which the panel never sends. */
-const panelOnly = {
+export const panelOnly = {
   onRequest: async (req: FastifyRequest, reply: FastifyReply) => {
     if (/^\s*bearer\b/i.test(req.headers.authorization ?? '')) return reply.code(401).send({ error: 'Solo se puede desde el panel' });
   },

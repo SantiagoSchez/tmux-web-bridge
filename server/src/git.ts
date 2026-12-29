@@ -1,16 +1,39 @@
-import type { ChangeProgress, PaneGit, PaneInfo, SessionInfo } from '../../shared/types.js';
+import { childPath } from '../../shared/folders.js';
+import type { ChangeProgress, PaneGit, PaneInfo, SessionInfo, TaskTarget } from '../../shared/types.js';
 import { CHANGES_SCRIPT, parseChanges } from './change-progress.js';
-import { shQuote as quote, type TmuxExec } from './exec.js';
+import { shPath, shQuote as quote, type TmuxExec } from './exec.js';
 
 /** How often the folders already known are read again (a branch changed, a repo made). */
 const RESCAN_MS = 15_000;
 const MAX_PATHS = 100;
 
 /**
+ * The repository a git remote names, «host/owner/name», the same over ssh and https and without
+ * the credentials it may hold; nothing for a path of the machine itself.
+ */
+export function remoteRepo(url: string): string | undefined {
+  // `scheme://[user[:password]@]host[:port]/path`, or ssh's short form `[user@]host:path`.
+  const m = /^(?:(?:https?|ssh|git|git\+ssh):\/\/([^/]*)\/|([^/:]{2,}):(?!\/\/))(.*)$/i.exec(url.trim());
+  if (!m) return undefined;
+  const authority = m[1] ?? m[2];
+  const host = authority.slice(authority.lastIndexOf('@') + 1).replace(/:\d+$/, '').toLowerCase();
+  const path = m[3].replace(/[?#].*$/, '').replace(/^\/+|\/+$/g, '').replace(/\.git$/, '');
+  // A host with anything else in it is a piece of `user:password` whose password broke the address.
+  return path && /^(?:[\w.-]+|\[[0-9a-f:]+\])$/.test(host) ? `${host}/${path}` : undefined;
+}
+
+/** The repository of a task's folder, read on its machine; nothing for a temporary folder. */
+export async function folderRepo(exec: Pick<TmuxExec, 'shell'>, target: TaskTarget): Promise<string | undefined> {
+  if (!('folder' in target)) return undefined;
+  const path = target.sub ? childPath(target.folder, target.sub) : target.folder;
+  return remoteRepo(await exec.shell(`git -C ${shPath(path)} remote get-url origin 2>/dev/null; true`));
+}
+
+/**
  * One shell script for every folder: $HOME, then each one's top folder, git dir and branch
- * (or N: not in a repo); then, once per top folder, its active OpenSpec changes when it runs
- * the ka harness (change-progress.ts). With `changes: false` the script leaves that part out and
- * reads nothing under `openspec/`.
+ * (or N: not in a repo), and the URL of its `origin` remote when it has one; then, once per top
+ * folder, its active OpenSpec changes when it runs the ka harness (change-progress.ts). With
+ * `changes: false` the script leaves that part out and reads nothing under `openspec/`.
  */
 export function gitScript(paths: string[], { changes = true }: { changes?: boolean } = {}): string {
   const each = paths.map(quote).join(' ');
@@ -21,6 +44,7 @@ export function gitScript(paths: string[], { changes = true }: { changes?: boole
     `gd=$(git -C "$p" rev-parse --absolute-git-dir 2>/dev/null); ` +
     `b=$(git -C "$p" symbolic-ref --short -q HEAD 2>/dev/null); ` +
     `printf 'G\\t%s\\t%s\\t%s\\t%s\\n' "$p" "$top" "$gd" "$b"; ` +
+    `r=$(git -C "$p" remote get-url origin 2>/dev/null) && printf 'R\\t%s\\t%s\\n' "$p" "$r"; ` +
     `tops="$tops$top\n"; done; ` +
     `${tail}true`
   );
@@ -29,17 +53,23 @@ export function gitScript(paths: string[], { changes = true }: { changes?: boole
 /**
  * What gitScript printed: the home folder; for each folder its branch and, in a linked
  * worktree (whose git dir is …/worktrees/<id>), the worktree's name, that of its folder;
- * and the active changes of each folder in a repository that has any.
+ * the active changes of each folder in a repository that has any; and the repository of each one
+ * with a remote (remoteRepo).
  */
-export function parseGit(out: string): { home?: string; git: Map<string, PaneGit | null>; changes: Map<string, ChangeProgress[]> } {
+export function parseGit(out: string): { home?: string; git: Map<string, PaneGit | null>; changes: Map<string, ChangeProgress[]>; repos: Map<string, string> } {
   let home: string | undefined;
   const git = new Map<string, PaneGit | null>();
+  const repos = new Map<string, string>();
   const topOf = new Map<string, string>();
   const lines = out.split('\n');
   for (const line of lines) {
     const [kind, path, top, gitDir, branch] = line.split('\t');
     if (kind === 'H') home = path || undefined;
     else if (kind === 'N' && path) git.set(path, null);
+    else if (kind === 'R' && path) {
+      const repo = remoteRepo(top ?? '');
+      if (repo) repos.set(path, repo);
+    }
     else if (kind === 'G' && path) {
       if (top) topOf.set(path, top);
       if (/\/worktrees\/[^/]+$/.test(gitDir ?? '') && top) git.set(path, { worktree: top.replace(/\/+$/, '').split('/').pop()!, ...(branch && { branch }) });
@@ -52,7 +82,7 @@ export function parseGit(out: string): { home?: string; git: Map<string, PaneGit
     const found = byTop.get(top);
     if (found?.length) changes.set(path, found);
   }
-  return { home, git, changes };
+  return { home, git, changes, repos };
 }
 
 /**
@@ -65,6 +95,7 @@ export class GitScanner {
   home?: string;
   private known = new Map<string, PaneGit | null>();
   private changes = new Map<string, ChangeProgress[]>();
+  private repos = new Map<string, string>();
   private scanning = false;
   private lastScan = 0;
   /** The state of each pane at the last apply, to notice a change. */
@@ -114,6 +145,9 @@ export class GitScanner {
           const g = this.known.get(p.path);
           if (g) p.git = g;
           else delete p.git;
+          const r = this.repos.get(p.path);
+          if (r) p.repo = r;
+          else delete p.repo;
           const c = this.changes.get(p.path);
           if (c) p.changes = c;
           else delete p.changes;
@@ -130,14 +164,16 @@ export class GitScanner {
     this.due = false;
     try {
       const read = parseGit(await this.exec.shell(gitScript(paths, { changes: this.showChanges })));
-      const { home, git } = read;
+      const { home, git, repos } = read;
       // Read at the end: the setting may have gone off while the machine was answering.
       const changes = this.showChanges ? read.changes : new Map<string, ChangeProgress[]>();
-      const before = JSON.stringify([this.home, [...this.known], [...this.changes]]);
+      const held = () => JSON.stringify([this.home, [...this.known], [...this.changes], [...this.repos]]);
+      const before = held();
       this.home = home;
       this.known = git;
       this.changes = changes;
-      if (JSON.stringify([this.home, [...this.known], [...this.changes]]) !== before) this.onChange();
+      this.repos = repos;
+      if (held() !== before) this.onChange();
     } catch {
       // No shell or no git there: the list goes without it, and it is tried again later.
       for (const p of paths) if (!this.known.has(p)) this.known.set(p, null);
