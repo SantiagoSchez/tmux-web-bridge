@@ -1,5 +1,5 @@
 import { computed, effect, signal } from '@preact/signals';
-import { boardOrder, DEFAULT_TASK_SETTINGS, LAUNCHING_MS, machineLoad, queuePlaces as placesInQueue, stepWaiting, taskState, taskWindow, waitsForOwner, withAnswered, withLaunching, type SettledColumn, type TaskStatus } from '../../shared/board';
+import { boardOrder, DEFAULT_TASK_SETTINGS, familyRoot, filterTasks, LAUNCHING_MS, machineLoad, queuePlaces as placesInQueue, stepWaiting, taskState, taskWindow, waitsForOwner, withAnswered, withLaunching, type BoardFilter, type SettledColumn, type TaskStatus } from '../../shared/board';
 import type { BoardTask, TaskQuestion } from '../../shared/types';
 import { hosts, hubAhead, hubSettings, taskDetail, tasks } from './state';
 
@@ -103,8 +103,25 @@ effect(() => {
 /** The column each task's card is shown in and its place there, by its id: only boardSettle.ts writes it. */
 export const shownCards = signal<ReadonlyMap<string, Pick<SettledColumn, 'column' | 'place'>>>(new Map());
 
+/** The one family or project the board is showing, or null. Never saved: a board that opens half empty would hide work. */
+export const boardFilter = signal<BoardFilter | null>(null);
+
+/** Leaves on the board the whole family of the card `id`, from the agent at its top down. */
+export function showFamily(id: string): void {
+  boardFilter.value = { kind: 'family', root: familyRoot(tasks.peek(), id) };
+}
+
+/** The cards the board shows: all of them, or those of its filter. */
+export const shownTasks = computed(() => filterTasks(tasks.value, boardFilter.value));
+
+// A filter ends when nothing is left of what it showed.
+effect(() => {
+  const filter = boardFilter.value;
+  if (filter && !filterTasks(tasks.value, filter).length) boardFilter.value = null;
+});
+
 /** The tasks of each column in the order it shows them, and those that wait for the owner, the most urgent first. */
-export const boardView = computed(() => boardOrder(tasks.value, taskStates.value, shownCards.value));
+export const boardView = computed(() => boardOrder(shownTasks.value, taskStates.value, shownCards.value));
 
 /** Each Inbox task's place in the queue of its machine, from 1, by its id. */
 export const queuePlaces = computed(() => placesInQueue(tasks.value));

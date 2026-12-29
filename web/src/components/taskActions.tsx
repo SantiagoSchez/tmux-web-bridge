@@ -18,6 +18,7 @@ import {
   IconQueue,
   IconReload,
   IconSend,
+  IconSeparate,
   IconTerminal,
   IconTrash,
   IconUndo,
@@ -37,6 +38,7 @@ export const TASK_ACTIONS = {
   back: { label: 'Reabrir', Icon: IconUndo },
   edit: { label: 'Editar', Icon: IconPencil },
   remove: { label: 'Quitar', Icon: IconTrash },
+  separate: { label: 'Separar', Icon: IconSeparate },
   window: { label: 'Ver ventana', Icon: IconTerminal },
   open: { label: 'Abrir', Icon: IconOpenOutside },
   send: { label: 'Enviar', Icon: IconSend },
@@ -89,4 +91,6 @@ export const taskCalls = {
   done: (t: BoardTask) => void call(`/api/tasks/${t.id}/move`, { to: 'done' }),
   back: (t: BoardTask) => void call(`/api/tasks/${t.id}/move`, { to: 'doing' }),
   remove: (t: BoardTask) => void call(`/api/tasks/${t.id}`, undefined, 'DELETE'),
+  /** «Separar»: the card leaves its family; those it opened stay with it. */
+  separate: (t: BoardTask) => void call(`/api/tasks/${t.id}/separate`, {}),
 };

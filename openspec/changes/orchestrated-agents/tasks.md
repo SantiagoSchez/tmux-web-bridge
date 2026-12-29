@@ -90,8 +90,8 @@
 - [x] 8.5 Show waiting launches in «Pendientes» and under the terminal, with «Aceptar», «Rechazar» and «Permitir a su equipo» and what the last one allows; the same button on a message that opens a window (D5)
 - [x] 8.6 List the team permissions in «Ajustes › Mensajes entre agentes» with «Revocar» and its confirmation
 - [x] 8.7 Show the new events of «Actividad» and the new origin wherever a task's origin is named
-- [ ] 8.8 Check in a browser with an isolated hub, at 320 px, 390 px and 1440 px, in light and dark: no overflow, targets of 44 px, labels for a screen reader, and the keyboard reaches every new control
-- [ ] 8.9 Commit the group with `/ka:commit` once the web typecheck and the tests of the shared rules pass
+- [x] 8.8 Check in a browser with an isolated hub, at 320 px, 390 px and 1440 px, in light and dark: no overflow, targets of 44 px, labels for a screen reader, and the keyboard reaches every new control
+- [x] 8.9 Commit the group with `/ka:commit` once the web typecheck and the tests of the shared rules pass
 
 ## 9. Check with real agents
 

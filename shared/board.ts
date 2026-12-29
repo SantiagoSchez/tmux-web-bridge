@@ -777,8 +777,6 @@ export type FamilyState = 'working' | 'waiting' | 'finished' | 'resting' | 'queu
 export interface FamilyAgent {
   task: BoardTask;
   state: FamilyState;
-  /** The column its card is in: while its machine does not answer, the last one known. */
-  column: BoardColumn;
 }
 
 /** «Sus agentes»: how many there are and in what states, as text, and one line per agent. */
@@ -811,7 +809,7 @@ export function familySummary(tasks: readonly BoardTask[], id: string, states: R
           : column === 'needsOwner'
             ? 'waiting'
             : column;
-      return { task, state, column };
+      return { task, state };
     });
   if (!agents.length) return null;
   const counts = (Object.keys(FAMILY_WORDS) as FamilyState[]).flatMap((state) => {

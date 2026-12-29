@@ -1,34 +1,38 @@
 import { stateAgent } from '../../../shared/mascots';
 import type { HostInfo, PaneInfo } from '../../../shared/types';
 import { openWindow } from '../router';
-import { agentMessages, multiHost, pending, spacePaletteOf } from '../state';
-import { endName, openAgentMessage } from './AgentMessage';
+import { agentAsks, multiHost, pending, spacePaletteOf } from '../state';
+import { endName, isMessage, openAgentAsk } from './AgentAsks';
 import { StateIcon } from './Mascot';
 
 /**
- * What waits for you, under the terminal, without going to the list: the agents' messages to decide on (those about
- * the open window too: nothing else on this screen says they wait), then the other panes (a question, a request for
+ * What waits for you, under the terminal, without going to the list: the agents' messages and launches to decide on
+ * (those about the open window too: nothing else on this screen says they wait), then the other panes (a question, a request for
  * attention, a finished task), to jump between them.
  */
 export function PendingStrip({ host, pane }: { host: HostInfo; pane: PaneInfo }) {
-  const messages = agentMessages.value.filter((m) => m.status === 'pending');
+  const asks = agentAsks.value;
   const others = pending.value.filter((p) => !(p.host.id === host.id && p.pane.id === pane.id));
-  if (!messages.length && !others.length) return null;
+  if (!asks.length && !others.length) return null;
   return (
     <div class="pending-strip scroll-x" role="navigation" aria-label="Pendientes">
-      {messages.map((m) => (
+      {asks.map((a) => (
         <button
-          key={`agent-${m.id}`}
+          key={`agent-${a.id}`}
           class="pchip pchip-message"
           aria-haspopup="dialog"
-          aria-label={`Mensaje de ${endName(m.from, ', ')} para ${endName(m.to, ', ')}`}
+          aria-label={
+            isMessage(a)
+              ? `Mensaje de ${endName(a.from, ', ')} para ${endName(a.to, ', ')}`
+              : `Lanzamiento de «${a.title}» en la máquina ${a.hostName}, pedido por ${endName(a.from, ', ')}`
+          }
           onPointerDown={(e) => e.preventDefault()}
-          onClick={() => openAgentMessage(m.id)}
+          onClick={() => openAgentAsk(a.id)}
         >
-          <span>📨</span>
-          <span class="pchip-name">{m.from.windowName}</span>
+          <span>{isMessage(a) ? '📨' : '🤖'}</span>
+          <span class="pchip-name">{a.from.windowName}</span>
           <span>→</span>
-          <span class="pchip-name">{m.to.windowName}</span>
+          <span class="pchip-name">{isMessage(a) ? a.to.windowName : a.title}</span>
         </button>
       ))}
       {others.map((p) => (

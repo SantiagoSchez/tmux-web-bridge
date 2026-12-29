@@ -17,12 +17,13 @@ function items(t: BoardTask, view: TaskView): MenuItem[] {
     return { label, icon: <Icon />, run, danger };
   };
   const remove = item('remove', () => taskCalls.remove(t), true);
-  if (t.column === 'inbox') return t.launching ? [] : [item('edit', () => (taskLayer.value = { kind: 'edit', task: t })), remove];
+  const separate = t.parent ? [item('separate', () => taskCalls.separate(t))] : [];
+  if (t.column === 'inbox') return t.launching ? [] : [item('edit', () => (taskLayer.value = { kind: 'edit', task: t })), ...separate, remove];
   const see = view.found && t.window ? [item('window', () => openWindow(t.host, t.window!.window, view.found!.pane?.id ?? null))] : [];
-  if (t.column === 'doing') return [...see, item('done', () => taskCalls.done(t))];
+  if (t.column === 'doing') return [...see, item('done', () => taskCalls.done(t)), ...separate];
   // A session goes back only to a window that is there, and a window with an agent keeps its task.
   const back = t.origin.kind !== 'session' || !!view.found;
-  return [...see, ...(back ? [item('back', () => taskCalls.back(t))] : []), ...(openWithAgent(t, view.host) ? [] : [remove])];
+  return [...see, ...(back ? [item('back', () => taskCalls.back(t))] : []), ...separate, ...(openWithAgent(t, view.host) ? [] : [remove])];
 }
 
 /** The «⋯» button of a task, and nothing when its menu would be empty. */

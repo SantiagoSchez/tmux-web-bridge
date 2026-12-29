@@ -1514,6 +1514,29 @@ body.list-dragging * {
   align-self: flex-start;
   margin-top: 4px;
 }
+@media (pointer: coarse), (max-width: 899px) {
+  .agent-card .agent-more {
+    min-height: var(--tap);
+    margin-block: 0 -8px;
+  }
+}
+/* A launch's title over its prompt. */
+.agent-opens.agent-title {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.agent-title + .agent-text {
+  margin-top: 2px;
+}
+/* What «Permitir a su equipo» allows, over the buttons. */
+.agent-allows {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--subtext1);
+  overflow-wrap: anywhere;
+}
 /* The three decisions, in one row: each as wide as its label and a share of what is left. */
 .agent-btns {
   display: flex;
@@ -3793,6 +3816,10 @@ body.list-dragging * {
   font-weight: 600;
   color: var(--subtext0);
 }
+/* A title between a page's cards (Ajustes › Mensajes entre agentes). */
+.setting + .settings-block-title {
+  margin-top: 22px;
+}
 .settings-rows {
   list-style: none;
   margin: 0;
@@ -5780,6 +5807,138 @@ textarea.text-input {
 .tb-card.away .tb-card-title,
 .tb-card.away .tb-also h4 {
   color: var(--tb-dim);
+}
+/* «Sus agentes»: how many in each state and a line per agent; its title leaves the family alone on the board. */
+.tb-family h4 button,
+.tb-parent button {
+  /* Over the card's button. */
+  position: relative;
+  z-index: 1;
+  min-height: 30px;
+  color: color-mix(in srgb, var(--blue) 75%, var(--text));
+}
+.tb-family h4 button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+.tb-family h4 button:hover,
+.tb-parent button:hover span {
+  text-decoration: underline;
+}
+.tb-family p {
+  margin: 0 0 2px;
+  font-size: 13px;
+  color: var(--tb-dim);
+}
+.tb-also.tb-family ul {
+  color: var(--text);
+}
+.tb-also.tb-family li {
+  display: block;
+  min-height: 0;
+  padding: 2px 0;
+}
+/* A line whose machine does not answer, dimmed like its card. */
+.tb-also.tb-family li.off {
+  color: var(--tb-dim);
+  font-style: italic;
+}
+/* «Abierto por»: the window of the orchestrator, which leaves the family alone on the board while its card is there. */
+.tb-parent {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--tb-dim);
+}
+.tb-parent,
+.tb-parent button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.tb-parent svg,
+.tb-family h4 svg {
+  flex: none;
+}
+@media (pointer: coarse), (max-width: 899px) {
+  .tb-family h4 button,
+  .tb-parent button {
+    min-height: var(--tap);
+  }
+}
+.tb-family-detail ul {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.tb-family-detail .btn {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 14px;
+  font-weight: 400;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.tb-family-detail .btn.off {
+  color: var(--tb-dim);
+  font-style: italic;
+}
+/* The board's filter: the choice of project and the button that shows every card again. In the header on a computer,
+   in a row under it on a phone. */
+.tb-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.tb-filter-row {
+  flex-shrink: 0;
+  padding: 4px 8px 8px;
+  background: var(--mantle);
+}
+.tb-filter-row:empty {
+  display: none;
+}
+.tb-project {
+  /* A width, not a basis: what sizes the header's row then counts it, and the button beside keeps its words. */
+  width: 220px;
+  min-width: 0;
+  min-height: var(--tap);
+}
+/* Both on one line only when the family's name is short: the choice of project is never cut to a letter. */
+.tb-filter-row .tb-filter {
+  flex-wrap: wrap;
+}
+.tb-filter-row .tb-project {
+  flex: 1 1 200px;
+}
+.tb-filter-row .btn.tb-unfilter {
+  flex: 1 1 auto;
+  max-width: 100%;
+  justify-content: center;
+}
+/* As tall as the header's buttons beside it. */
+.btn.tb-unfilter {
+  min-height: var(--tap);
+  gap: 8px;
+  flex: 0 1 auto;
+  min-width: var(--tap);
+  padding: 0 12px;
+  font-size: 14px;
+}
+.tb-unfilter span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tb-unfilter svg {
+  flex: none;
 }
 .tb-card .change-line,
 .tb-detail .change-line {

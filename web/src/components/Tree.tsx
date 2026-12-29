@@ -12,11 +12,11 @@ import { dragAttrs, dropClass, guardTouch, startListDrag } from '../listDrag';
 import { hostMenu, killSession, killWindow, moveHost, moveSpace, moveWindow, newSpace, newWindow, sessionMenu, windowMenu } from '../menus';
 import { isTouch, prefs, setPref } from '../prefs';
 import { openWindow, route } from '../router';
-import { activity, agentMessages, hosts, hubSettings, isSolo, listedSpaces, machineStats, multiHost, pending, spaceOrder, spacePaletteOf, stateLabel, toast, wsStatus, type PaneRef } from '../state';
+import { activity, agentAsks, hosts, hubSettings, isSolo, listedSpaces, machineStats, multiHost, pending, spaceOrder, spacePaletteOf, stateLabel, toast, wsStatus, type PaneRef } from '../state';
 import { ago, clock, duration } from '../time';
 import { updateInfo } from '../updates';
 import { hub } from '../ws';
-import { AgentMessageCard } from './AgentMessage';
+import { AgentAskCard } from './AgentAsks';
 import { LoadItems, showHoverTip, spaceTip, statsTip, useHoverTip, windowTip } from './HoverTip';
 import { IconBranch, IconClose, IconMore, IconPlus, IconScheduled, IconWorktree } from './icons';
 import { StateIcon } from './Mascot';
@@ -95,7 +95,7 @@ const FRESH_MS = 10_000;
 
 function Pending() {
   const items = pending.value;
-  const messages = agentMessages.value.filter((m) => m.status === 'pending');
+  const asks = agentAsks.value;
   const seen = useRef<Set<string> | null>(null);
   const cards = useRef(new Map<string, HTMLElement>());
   const [fresh, setFresh] = useState<Set<string>>(new Set());
@@ -121,16 +121,16 @@ function Pending() {
     timers.current.add(t);
   }, [items.map((p) => `${p.host.id}:${p.pane.id}:${p.pane.state}`).join('|')]);
 
-  if (items.length === 0 && messages.length === 0) return null;
+  if (items.length === 0 && asks.length === 0) return null;
   const folded = prefs.value.pendingFolded;
   return (
     <section class={`pending ${folded ? 'folded' : ''}`}>
-      <SectionTitle title="Pendientes" pref="pendingFolded" aside={items.length + messages.length} />
+      <SectionTitle title="Pendientes" pref="pendingFolded" aside={items.length + asks.length} />
       {/* Hidden, not removed: a message shown whole stays so. */}
       <ul class="cards scroll" hidden={folded}>
-        {messages.map((m) => (
-          <li key={`agent-${m.id}`}>
-            <AgentMessageCard message={m} />
+        {asks.map((a) => (
+          <li key={`agent-${a.id}`}>
+            <AgentAskCard ask={a} />
           </li>
         ))}
         {items.map((p) => {

@@ -144,13 +144,13 @@ When the window of an orchestrator closes, its card in «Hechas» SHALL still li
 
 ### Requirement: Agents on a disconnected machine stay in the family
 
-While the machine of an agent does not answer, its line in «Sus agentes» SHALL be dimmed and keep the last state known, and the summary SHALL count it as «sin conexión». `twb-agent.sh list` SHALL print, for each agent the caller opened that is still on the board, that the caller opened it, and SHALL include the ones whose machine does not answer as `unreachable`.
+While the machine of an agent does not answer, its line in «Sus agentes» SHALL be dimmed and say «sin conexión» instead of its state, and the summary SHALL count it so. `twb-agent.sh list` SHALL print, for each agent the caller opened that is still on the board, that the caller opened it, and SHALL include the ones whose machine does not answer as `unreachable`.
 
 #### Scenario: A machine that sleeps
 
 - **GIVEN** «plan» opened «tests» on `mac` and «api» on `linux-box`, both working
 - **WHEN** `mac` stops answering
-- **THEN** the card of «plan» shows «2 agentes: 1 trabajando, 1 sin conexión», with the line of «tests» dimmed
+- **THEN** the card of «plan» shows «2 agentes: 1 trabajando, 1 sin conexión», with the line of «tests» dimmed and ending in «sin conexión»
 
 #### Scenario: The orchestrator asks
 

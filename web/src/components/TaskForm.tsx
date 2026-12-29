@@ -36,8 +36,12 @@ export function originKey(o: FormOrigin): string {
   }
 }
 
-/** Which one of its service an origin is: its board, its repository, its account or, for a session, its `space`; «Escrita por ti» for a task written by hand. Undefined for a session whose space is unknown. */
-function originName(o: TaskOrigin, space?: string): string | undefined {
+/**
+ * Which one of its service an origin is: its board, its repository, its account or, for a session, its `space`; «Escrita
+ * por ti» for a task written by hand, and for one an agent launched, its orchestrator's window, `by`, while the card
+ * keeps it. Undefined for a session whose space is unknown.
+ */
+function originName(o: TaskOrigin, space?: string, by?: string): string | undefined {
   switch (o.kind) {
     case 'trello':
       return o.board.name;
@@ -48,7 +52,7 @@ function originName(o: TaskOrigin, space?: string): string | undefined {
     case 'own':
       return 'Escrita por ti';
     case 'agent':
-      return 'Lanzada por un agente';
+      return `Lanzada por ${by ? `«${by}»` : 'un agente'}`;
     case 'session':
       return space;
   }
@@ -57,9 +61,9 @@ function originName(o: TaskOrigin, space?: string): string | undefined {
 /** The service an origin is written with; a task written by hand has none. */
 const SERVICES: Record<TaskOrigin['kind'], string | null> = { trello: 'Trello', github: 'GitHub', mail: 'Correo', own: null, agent: null, session: 'Sesión' };
 
-/** Where a task comes from, whole: «Trello · board», «GitHub · owner/name», «Correo · account», «Sesión · space» or «Escrita por ti». */
-export function originPlace(o: TaskOrigin, space?: string): string {
-  return [SERVICES[o.kind], originName(o, space)].filter(Boolean).join(' · ');
+/** Where a task comes from, whole: «Trello · board», «GitHub · owner/name», «Correo · account», «Sesión · space», «Escrita por ti» or «Lanzada por «plan»». */
+export function originPlace(o: TaskOrigin, space?: string, by?: string): string {
+  return [SERVICES[o.kind], originName(o, space, by)].filter(Boolean).join(' · ');
 }
 
 /** Its number as the board shows it: #12. An email, a task written by hand and a session have none. */
@@ -228,7 +232,7 @@ export function TaskForm({
   };
 
   return (
-    <Sheet title={number === null ? origin.title : `#${number} ${origin.title}`} subtitle={originPlace(origin)} class="task-form-sheet" back={back && { label: 'Volver', onClick: back }} onClose={back ?? close}>
+    <Sheet title={number === null ? origin.title : `#${number} ${origin.title}`} subtitle={originPlace(origin, undefined, task?.parent?.windowName)} class="task-form-sheet" back={back && { label: 'Volver', onClick: back }} onClose={back ?? close}>
       <form
         class="folder-picker"
         onSubmit={(e) => {

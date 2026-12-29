@@ -155,6 +155,20 @@ export const IconGrip = () => (
     <circle cx="15" cy="18" r="1" />
   </Svg>
 );
+/** A family of agents: one above, and those it opened under it. */
+export const IconFamily = () => (
+  <Svg size={14}>
+    <rect x="3" y="3" width="8" height="6" rx="1.5" />
+    <rect x="13" y="15" width="8" height="6" rx="1.5" />
+    <path d="M7 9v7a2 2 0 0 0 2 2h4" />
+  </Svg>
+);
+/** «Separar»: a link broken in two. */
+export const IconSeparate = () => (
+  <Svg>
+    <path d="M9 7H7a5 5 0 0 0 0 10h2M15 7h2a5 5 0 0 1 0 10h-2M12 3v3M12 18v3" />
+  </Svg>
+);
 /** A git branch, as in the detailed list of spaces. */
 export const IconBranch = () => (
   <Svg size={13}>

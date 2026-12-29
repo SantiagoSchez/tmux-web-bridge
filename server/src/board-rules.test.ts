@@ -1466,7 +1466,7 @@ test('an orchestrator counts the agents below it, grandchildren too, by what eac
   );
 });
 
-test('a closed orchestrator still counts its agents, one out of reach keeping its last column', () => {
+test('a closed orchestrator still counts its agents, one out of reach whatever it was doing', () => {
   const plan = task('linux-box', { column: 'done' });
   const api = childOf(plan);
   const away = childOf(plan, { host: 'mac', moved: { column: 'needsOwner', at: 1 } });
@@ -1475,7 +1475,7 @@ test('a closed orchestrator still counts its agents, one out of reach keeping it
   const closed = childOf(plan, { column: 'done' });
   const summary = familySummary([plan, api, away, queued, resting, closed], plan.id, statesOf([api, 'working'], [away, 'offline'], [queued, 'queued'], [resting, 'seen']))!;
   assert.equal(summary.text, '5 agentes: 1 trabajando, 1 en reposo, 1 en cola, 1 sin conexión, 1 hecho');
-  assert.equal(summary.agents[1].column, 'needsOwner');
+  assert.equal(summary.agents[1].state, 'offline');
   assert.equal(familySummary([plan, api], plan.id, statesOf([api, 'working']))!.text, '1 agente: 1 trabajando');
 });
 

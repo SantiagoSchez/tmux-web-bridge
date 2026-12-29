@@ -12,7 +12,7 @@ import type { MachineStatsShow, QuietHours } from '../../../shared/types';
 import { shortcutText } from '../shortcuts';
 import { dictationShortcut, notReady } from '../dictation';
 import { sectionValue, settingsBlocks, type SectionFacts, type SettingsBlock, type SettingsSection } from '../../../shared/settings-sections';
-import { agentRules, dialog, dictationInfo, hubSettings, machinesInfo, settingsTab, sheet, toast, vapidKey, wsStatus, type SettingsTab } from '../state';
+import { agentRules, agentTeams, dialog, dictationInfo, hubSettings, machinesInfo, settingsTab, sheet, toast, vapidKey, wsStatus, type SettingsTab } from '../state';
 import { newer } from '../../../shared/versions';
 import { latestRelease, updateInfo } from '../updates';
 import { hub } from '../ws';
@@ -188,7 +188,8 @@ function rowFacts(): SectionFacts {
     version: info?.current ?? null,
     // Empty while «Buscar actualizaciones» is off, as the notice's: the row says nothing new then.
     latest: latestRelease.value,
-    agentRules: agentRules.value?.length ?? null,
+    // Every permission the section lists: the rules between spaces and the teams.
+    agentRules: agentRules.value ? agentRules.value.length + agentTeams.value.length : null,
   };
 }
 
