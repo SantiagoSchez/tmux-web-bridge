@@ -1,5 +1,9 @@
-import { signal, effect } from '@preact/signals';
-import { MASCOT_JUMPS_DEFAULT, storedMascotJumps } from '../../shared/board-jump';
+// This device's settings, with their defaults. The panel reads and writes the browser's storage in
+// prefsStore.ts; the dialog other programs show (launch-dialog/) imports only this module, so it
+// never touches the panel's settings.
+
+import { signal } from '@preact/signals';
+import { MASCOT_JUMPS_DEFAULT } from '../../shared/board-jump';
 import { COLUMN_DEFAULT } from '../../shared/column-width';
 import type { LaunchAgents } from '../../shared/launch-agents';
 import type { TaskLaunchMemory } from '../../shared/launch-choices';
@@ -62,26 +66,8 @@ export interface Prefs {
 const DEFAULTS: Prefs = { termFontSize: 13, pendingFolded: false, spacesFolded: false, machinesFolded: false, collapsedSessions: [], silenceWhilePresent: false, theme: 'dark', skipPermissions: false, listView: 'detailed', mascots: true, mascotJumps: MASCOT_JUMPS_DEFAULT,
   taskPlace: null, taskLaunch: {}, taskWorktree: false, worktreeBases: {}, launchAgents: {}, sidebarCollapsed: false, scratchpadsCollapsed: false, listWidth: COLUMN_DEFAULT.list, padsWidth: COLUMN_DEFAULT.pads, scheduledFolded: false, scratchpad: 0, shortcuts: {},
   padsTab: 'notes', treeHidden: false, changesTree: false, wrapLines: false };
-const KEY = 'tmux-web-bridge:prefs';
 
-function load(): Prefs {
-  try {
-    const kept: Prefs = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
-    return { ...kept, mascotJumps: storedMascotJumps(kept.mascotJumps) };
-  } catch {
-    return DEFAULTS;
-  }
-}
-
-export const prefs = signal<Prefs>(load());
-
-effect(() => {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(prefs.value));
-  } catch {
-    /* private mode: preferences last for this tab only */
-  }
-});
+export const prefs = signal<Prefs>(DEFAULTS);
 
 export function setPref<K extends keyof Prefs>(key: K, value: Prefs[K]): void {
   prefs.value = { ...prefs.value, [key]: value };

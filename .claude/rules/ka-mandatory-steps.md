@@ -70,6 +70,7 @@ The agent must run these for every layer the change touches and verify they pass
   - test: `pnpm --filter server test`
   - typecheck: `pnpm --filter server typecheck`
 - **web**:
+  - test: `pnpm --filter web test`
   - typecheck: `pnpm --filter web typecheck`
 - **browser-extension**:
   - test: `pnpm --filter browser-extension test`

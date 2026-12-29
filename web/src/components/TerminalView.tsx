@@ -10,7 +10,6 @@ import { columnDrag } from '../columns';
 import { canHover, hidePeek, PEEK_DELAY, peekFile } from './FilePeek';
 import { openExplorer, openFile } from './Files';
 import { type IBufferRange, type ILink, type ILinkProvider, Terminal } from '@xterm/xterm';
-import '@xterm/xterm/css/xterm.css';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { AgentImagesResult, HostInfo, PaneInfo, SessionInfo, TerminalExit, TrelloCardUrl, WindowInfo } from '../../../shared/types';

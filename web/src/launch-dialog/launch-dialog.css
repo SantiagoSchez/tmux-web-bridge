@@ -1,0 +1,37 @@
+/* The dialog's page (launch-dialog.html), over the panel's stylesheet. */
+
+/* The browser paints a frame opaque when its colour scheme differs from its page's: the document
+   keeps the frame element's, `light`, whatever the theme, and the theme's own goes on the card. */
+:root:root {
+  color-scheme: light;
+}
+/* The client's page shows around the card. */
+:root,
+:root body {
+  background: transparent;
+}
+.ld-veil {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  padding: 16px;
+  overflow-y: auto;
+  background: var(--backdrop-soft);
+}
+.ld-card {
+  color-scheme: dark;
+  width: min(460px, 100%);
+  /* Centred, and from the top when it is taller than the window. */
+  margin: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-radius: 16px;
+  background: var(--mantle);
+  color: var(--text);
+  box-shadow: 0 8px 40px var(--shadow);
+}
+:root[data-theme='light'] .ld-card {
+  color-scheme: light;
+}

@@ -80,7 +80,7 @@ import { TwoFactor } from './twofactor.js';
 import { UpdateChecker } from './updates.js';
 import { UsageHistory } from './usage.js';
 import { type RemovalDone, reportRemoval, WorktreeRemovals } from './worktree-remove.js';
-import { webCacheControl } from './web-cache.js';
+import { webHeaders } from './web-cache.js';
 
 if (process.argv[2] === 'hash-password') {
   await hashPasswordCli().catch((err: Error) => {
@@ -2143,7 +2143,7 @@ if (existsSync(webDist)) {
   await app.register(fastifyStatic, {
     root: webDist,
     setHeaders(res, path) {
-      res.header('Cache-Control', webCacheControl(relative(webDist, path)));
+      for (const [name, value] of Object.entries(webHeaders(relative(webDist, path)))) res.header(name, value);
     },
   });
 } else {

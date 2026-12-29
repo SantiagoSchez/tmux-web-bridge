@@ -35,7 +35,10 @@
       "name": "web",
       "paths": ["web/**"],
       "standards": "docs/dev-standards/web-standards.md",
-      "commands": { "typecheck": "pnpm --filter web typecheck" }
+      "commands": {
+        "test": "pnpm --filter web test",
+        "typecheck": "pnpm --filter web typecheck"
+      }
     },
     {
       "name": "browser-extension",

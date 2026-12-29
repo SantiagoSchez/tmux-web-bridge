@@ -6,9 +6,9 @@
   "managed": {
     ".claude/agents/ka-evaluator.md": "0206d610d358290f84c2179ec1a60446bf779be6bd31802328b901935f5d9ae3",
     ".claude/agents/ka-reviewer.md": "e59dc326da68b8c5087c6eb4e797be24d7a353db03a7f4a751ecff3419c37294",
-    ".claude/rules/ka-mandatory-steps.md": "3f8b06a760ebe5d67a2e3734dbe58e2a365a009b233e6e3590b5fb8c59153646",
+    ".claude/rules/ka-mandatory-steps.md": "4d71e5a8b36a2d086cae6e40629f6f1c24c2168700c2793b2dacdeee4b5d94be",
     "docs/dev-standards/ka.md": "1472a920c064e2c132c32c84152012148d028478371b4611b2b73e9494ba981b",
-    ".claude/agents/ka-developer.md": "a6bc9fb5e66cf4dda3172764924602b0abcde8ea7c8653bea293904c05072f8d",
+    ".claude/agents/ka-developer.md": "3a8820e4c34338bc4e46abb1f22fde8e463990d6072337ae42c3a68ad85aeea5",
     ".claude/agents/ka-eval-judge.md": "b811de5e8bbd290e0815df43ee8acce35fc0a638c5fc6530a5c4c7a1d41fadfe"
   },
   "scaffold": {

@@ -1,0 +1,114 @@
+# Tasks
+
+## 1. Create the branch
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create `feature/shared-launch-dialog` from `master` in its own worktree with `/ka:git-worktree create`. Verify: `git branch --show-current` prints it.
+
+## 2. Review the existing tests
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read the extension's tests and mark which go with the form, which move to `shared/` with their functions (D3) and which stay. Output: one line per file.
+  - `browser-extension/src/logic.test.ts`: tests updated in this change. Go with the form (task 6.5): the drop-downs' texts, the load notes, the older hubs' agents and loads, the hand-picked agent. Move to `shared/` (task 4.5): the memory of a place, its key, the memory of the agents and the request. Stay: the card and issue items, the hub's address, the hub's failures and the options page.
+- [x] 2.2 Read the server's tests of what the page rests on (`launch-choices`, `dropdown`, `board-rules`, `worktree`, `launch-agents`, `web-cache`, `mascots`). Output: one line per file.
+  - `launch-choices.test.ts`: tests up to date; the case of a hub that gives no loads stays, since a client may leave them out.
+  - `dropdown.test.ts`, `board-rules.test.ts`, `worktree-base.test.ts`, `launch-agents.test.ts`, `mascots.test.ts`, `ext.test.ts`: tests up to date.
+  - `web-cache.test.ts`: tests added in this change (task 3.2).
+
+## 3. The page and its test bench
+
+- [x] 3.1 Delegate this group to `ka-developer`: layers web and server, tasks 3.2 to 3.7, `design.md` (D1, D2, D6, D10) and the spec deltas.
+- [x] 3.2 Test first, in the server: the page is never stored and carries its policy, and `index.html` does not. Then `web-cache.ts` and the static files of `index.ts`.
+- [x] 3.3 The second entry in Vite, with a page that only posts `ready`. Verify: `pnpm build` leaves both pages, and the hub serves the new one with no session.
+- [x] 3.4 Move the reading and writing of the device's settings to `prefsStore.ts`, and add the `.dependency-cruiser.cjs` rule of D2. Verify: an import of `api.ts` two modules away from the entry fails `pnpm boundaries`; it is then removed.
+- [x] 3.5 Boot smoke test: start a hub of its own with settings stored in the browser from before, open the panel in Chrome and wait for the list of machines. Verify: theme, folds and widths are the stored ones, a change is kept after a reload, and the console has no error.
+- [x] 3.6 The Playwright bench: the test client of another origin, the three browsers and a line for each one skipped. Add the `test` command to `web` in `.claude/ka.json` and run `ka sync`. Install the browsers and WebKit's system libraries on this machine.
+- [x] 3.7 Check in the three browsers what rests on the browser: focus on `init`, Escape and one-letter keys that stay in the frame, and the transparent frame with the four combinations of themes. Write the result in the design's context. When one fails, change the decision that rests on it before going on.
+- [x] 3.8 Commit the group with `/ka:commit`, with the change's OpenSpec artifacts.
+
+## 4. The launch fields take their data from a source
+
+- [ ] 4.1 Delegate this group to `ka-developer`: layers web, server and browser-extension (`logic.ts`), tasks 4.2 to 4.5, `design.md` (D3) and the spec deltas.
+- [ ] 4.2 Before changing anything, take screenshots of the panel's forms with a hub of its own and an isolated tmux: the task, the automation, the scheduled message and «Nuevo worktree», at 1440 and 390 px in both themes.
+- [ ] 4.3 Give `useLaunchFields`, `LaunchPlaceFields`, `BaseBranchSelect` and `MachineLoad` their source, and write the panel's. Verify: the screenshots taken again have no different pixel, or each difference is explained in this task.
+- [ ] 4.4 Add and edit a task, an automation and a scheduled message on that hub. Verify: each keeps its folder, machine, agent and base.
+- [ ] 4.5 Move the functions of the remembered choice and the request, with their tests, from the extension's `logic.ts` to `shared/launch-dialog.ts`, beside the types of the messages. Verify: the tests pass there, and the extension's pass without them.
+- [ ] 4.6 Commit the group with `/ka:commit`.
+
+## 5. The dialog
+
+- [ ] 5.1 Delegate this group to `ka-developer`: layers web and server (`shared/`), tasks 5.2 to 5.8, `design.md` (D4, D5, D6, D9) and the spec deltas.
+- [ ] 5.2 Browser tests first, then who may talk: another window, another origin after `init`, a tab of its own, and no request but for its own files.
+- [ ] 5.3 Browser tests first, then the form: the texts, the fields, what it proposes, the branches with an answer that arrives late, the request with no origin, what it gives to remember and damaged memory.
+- [ ] 5.4 Browser tests first, then what fails: a refusal keeps the form, an error with a button, and an answer that comes after closing.
+- [ ] 5.5 Browser tests first, then the look: the theme changed while open, the mascots off, a list near the edge, the sheet on a touch screen, and the panel's stored settings untouched.
+- [ ] 5.6 Browser tests first, then `list`, `closeList` and Escape once for the list and once for the dialog.
+- [ ] 5.7 Browser tests first, then the destination mode, with a saved machine that is gone.
+- [ ] 5.8 Record the conversation of this first version as a sample, and test the page against it, with fields and messages it does not know.
+- [ ] 5.9 Commit the group with `/ka:commit`.
+
+## 6. The extension shows the page
+
+- [ ] 6.1 Delegate this group to `ka-developer`: layer browser-extension, tasks 6.2 to 6.7, `design.md` (D7, D8) and the spec deltas.
+- [ ] 6.2 Tests first, for what needs no page: the site's theme from its `data-color-mode`, the remembered choice built from `places` and `agents`, what is stored after a task with the data of an older version, and which card of D8 goes with each failure.
+- [ ] 6.3 Tests first, then the service worker: the openings by key, and the refusal of a key it does not know and of a sender that is not the extension's page.
+- [ ] 6.4 `shell.html` and `shell.ts`, with the manifest and the build.
+- [ ] 6.5 `content.ts` opens the shell and says the notices. Its form, its styles and the functions of the form in `logic.ts` go. Verify: the size of `content.js` before and after is written in this task.
+- [ ] 6.6 Check in Chrome with the extension loaded, a hub of its own and a fake agent, on a public Trello board and on a GitHub issue: the scenarios of the `browser-extension` and `trello-launch-dialog` deltas, both themes, an `http://` hub on a private address, the memory of a board kept by the current release, the simulated keys, and `shell.html` shown by the page itself.
+- [ ] 6.7 Check that the panel's bridge (`panel.js`), the options page and the rest of the service worker still work: one press of «Abrir carpeta» and one saved option.
+- [ ] 6.8 Audit the messages between the content script, the shell and the service worker, and those of D4: every one has who sends it and who takes it, and none of the old ones is left.
+- [ ] 6.9 Commit the group with `/ka:commit`.
+
+## 7. Run tests, typecheck and lint
+<!-- ka-step: 4 -->
+
+- [ ] 7.1 `pnpm --filter server test` and `pnpm --filter server typecheck`.
+- [ ] 7.2 `pnpm --filter web test`, in the three browsers, and `pnpm --filter web typecheck`.
+- [ ] 7.3 `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck`.
+- [ ] 7.4 `ka pr-check --before-review`, and commit the fixes with `/ka:commit` once the commands pass.
+
+## 8. Update the documentation and the changelog
+<!-- ka-step: 5 -->
+
+- [ ] 8.1 Write `docs/launch-dialog.md` for who writes a client: the messages, the frame's rules, the conditions of the network and the test client as the example.
+- [ ] 8.2 Run `/ka:update-docs`: in the web standards, the second page, its limits and the source of the launch fields; in the extension's, the shell, and what they say of the form, its colours and the keys; in the server's, the page's policy; in the testing ones, the browser tests.
+- [ ] 8.3 Update `README.md` and `browser-extension/README.md`.
+- [ ] 8.4 Record the changelog entry with `/ka:changelog`, with what happens to an extension newer than its hub.
+- [ ] 8.5 Commit the group with `/ka:commit`.
+
+## 9. Review loop
+<!-- ka-step: 6 -->
+
+- [ ] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 7 again when a file changed, and commit with `/ka:commit` once they pass.
+- [ ] 9.2 Run `/ka:adversarial-review shared-launch-dialog`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says.
+- [ ] 9.3 Open the pull request with `/ka:commit --pr`.
+- [ ] 9.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`.
+
+## 10. Update the feature catalogue
+<!-- ka-step: 7 -->
+
+- [ ] 10.1 Run `/ka:update-features shared-launch-dialog`.
+- [ ] 10.2 `ka features-check --strict` exits 0.
+- [ ] 10.3 Run `ka pr-check --before-review` if a spec delta changed, then the test commands of group 7, and commit with `/ka:commit` once they pass.
+
+## 11. Green E2E pipeline run
+<!-- ka-step: 8 -->
+
+- [ ] 11.1 The project has no E2E suite: this step does not apply. The browser tests of `web` need no hub and run in group 7. Record it here.
+
+## 12. Human review
+<!-- ka-step: 9 -->
+
+- [ ] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+- [ ] 12.2 Give the owner the extension built from the branch, to try it on Trello and GitHub, and the test client, for a phone. Ask who reviews the pull request, and record the answer here.
+- [ ] 12.3 Handle the reviewer's findings until the approval.
+
+## 13. Features check before the archive
+<!-- ka-step: 10 -->
+
+- [ ] 13.1 `ka features-check --strict` exits 0.
+
+## Workflow follow-up
+
+- Archive, merge on the owner's yes, and the cleanup.
+- After the release that has the page, on the owner's yes: tell the session that waits for it the version and the messages as they came out.

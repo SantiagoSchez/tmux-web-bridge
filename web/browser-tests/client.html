@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Cliente de prueba</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { background: light-dark(rgb(240 180 40), rgb(20 90 160)); }
+  /* The frame covers the window and has no border: the dialog draws its own veil and card. */
+  #launch { box-sizing: border-box; position: fixed; top: 0; left: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; overflow: hidden; }
+  #launch::backdrop { background: transparent; }
+  /* The scheme of the frame element is the dialog's page's: with another one, the browser paints the frame opaque. */
+  #launch iframe { display: block; width: 100%; height: 100%; border: 0; color-scheme: light; }
+</style>
+<button id="add">Añadir tarea a twb</button>
+<p id="notice" role="status"></p>
+<!-- A modal dialog, in the top layer: a page cannot take the focus back from inside it. -->
+<dialog id="launch" aria-label="Añadir tarea a twb"></dialog>
+<script>
+  const HUB = '%HUB%'; // the address of your twb hub
+  const launch = document.getElementById('launch');
+  let frame = null;
+  let timer;
+  let listOpen = false;
+
+  const theme = () => new URLSearchParams(location.search).get('theme') ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  const post = (message) => frame.contentWindow.postMessage({ twb: 'launch-dialog', ...message }, new URL(HUB).origin);
+
+  document.getElementById('add').addEventListener('click', () => {
+    frame = document.createElement('iframe');
+    frame.title = 'Añadir tarea a twb';
+    frame.src = `${HUB}/launch-dialog.html`;
+    launch.replaceChildren(frame);
+    launch.showModal();
+    fit();
+    // The hub may be out of reach, and a frame does not say so.
+    timer = setTimeout(() => {
+      launch.close();
+      document.getElementById('notice').textContent = 'No se ha podido conectar con twb';
+    }, 8000);
+  });
+
+  launch.addEventListener('close', () => {
+    clearTimeout(timer);
+    onList(false);
+    frame?.remove();
+    frame = null;
+  });
+
+  addEventListener('message', (ev) => {
+    // Only what the dialog's own frame says, from the hub.
+    if (!frame || ev.source !== frame.contentWindow || ev.origin !== new URL(HUB).origin || ev.data?.twb !== 'launch-dialog') return;
+    if (ev.data.type === 'ready') {
+      clearTimeout(timer);
+      // The focus first: a frame of another origin cannot take it on its own.
+      frame.focus();
+      post({ type: 'init', title: 'Añadir tarea a twb', theme: theme() });
+    } else if (ev.data.type === 'list') {
+      onList(ev.data.open);
+    } else if (ev.data.type === 'close') {
+      launch.close();
+    }
+  });
+
+  // The back button of a phone closes an open list of the dialog, not the page.
+  function onList(open) {
+    if (open === listOpen) return;
+    listOpen = open;
+    if (open) history.pushState({ twbList: true }, '');
+    else if (history.state?.twbList) history.back();
+  }
+  addEventListener('popstate', () => {
+    if (!listOpen) return;
+    listOpen = false;
+    post({ type: 'closeList' });
+  });
+
+  // Inside a frame the dialog cannot measure the on-screen keyboard: keep it as high as what is visible.
+  function fit() {
+    launch.style.height = `${visualViewport.height}px`;
+    launch.style.top = `${visualViewport.offsetTop}px`;
+  }
+  visualViewport.addEventListener('resize', fit);
+  visualViewport.addEventListener('scroll', fit);
+</script>
