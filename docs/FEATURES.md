@@ -1786,9 +1786,24 @@ Cada pregunta recibe la suya aunque en la ventana hayas ido a otra con las flech
 ### Enviar sin contestarlas todas
 <!-- capability: task-agent-reply; requirement: the-pages-with-no-answer-are-sent-unanswered -->
 
-No hace falta contestar todas las páginas: «Enviar» da al agente las respuestas que haya y deja las demás preguntas sin contestar, sean las que sean. De una pregunta sin contestar, el agente nunca recibe la opción que tenga bajo el cursor ni una propuesta suya que hayas quitado en la tarjeta. Si la habías contestado en la ventana y la tarjeta no lo enseña, por ejemplo porque después volviste atrás en el terminal, se conserva esa respuesta.
+No hace falta contestar todas las páginas: «Enviar» da al agente las respuestas que haya y deja las demás preguntas sin contestar, sean las que sean, salvo la que haga falta para dar nombre a una respuesta sola. De una pregunta sin contestar, el agente nunca recibe la opción que tenga bajo el cursor ni una propuesta suya que hayas quitado en la tarjeta. Si la habías contestado en la ventana y la tarjeta no lo enseña, por ejemplo porque después volviste atrás en el terminal, se conserva esa respuesta.
 
-Cuando la que queda sin contestar es la última, Antigravity la recibe como omitida. Copilot CLI no puede enviar las demás sin una respuesta a la última si esta tiene opciones y admite una sola: en ese caso recibe «(sin contestar)».
+Cuando la que queda sin contestar es la última, Antigravity la recibe como omitida. Copilot CLI no puede enviar las demás sin una respuesta a la última si esta tiene opciones y admite una sola: en ese caso recibe «(sin contestar)». Si la última es de texto y has contestado las otras dos de tres, sigue solo con esas dos respuestas.
+
+### Una respuesta sola llega con su pregunta
+<!-- capability: task-agent-reply; requirement: a-lone-answer-reaches-the-model-with-its-question -->
+
+Cuando un formulario de varias preguntas lleva una sola respuesta, Copilot CLI se la da a su modelo sin decir a qué pregunta contesta. Para que no tenga que adivinarlo, «Enviar» contesta también otra pregunta con «(sin contestar)», y las dos llegan con su nombre. Si de una base de datos, un nombre y un número de copias solo contestas las copias, con 3, el modelo recibe 3 como copias, «(sin contestar)» como nombre y nada de la base de datos. Lo que hayas contestado en la ventana también cuenta, aunque la tarjeta no lo enseñe: con una respuesta allí y otra en la tarjeta, el modelo recibe las dos con su nombre y no se añade nada.
+
+La respuesta se envía sola, y el kit avisa al modelo de que solo se contestó una, si esa otra pregunta:
+
+- no admite un texto o solo ofrece una opción;
+- no cabe en la ventana y el servidor central no puede cambiar su tamaño;
+- tiene algo a medio escribir en la ventana, que se queda allí y no se envía.
+
+Hay un caso en el que el envío se detiene, como con cualquier respuesta que el servidor central no puede dar: lo que está a medio escribir es de la última pregunta y esta tiene opciones y admite una sola. Copilot CLI no puede enviar las demás sin una respuesta a esa.
+
+Si cancelas las preguntas en el terminal mientras el servidor central las contesta, no pulsa más teclas y la tarjeta dice que mires la ventana.
 
 ### Lo que contestas en la ventana también cuenta
 <!-- capability: task-agent-reply; requirement: what-is-answered-in-the-window-counts -->
@@ -1824,7 +1839,7 @@ Si el servidor central no puede darlas todas, por ejemplo porque el agente tarda
 ### Un texto de la ventana solo se cambia allí
 <!-- capability: task-agent-reply; requirement: a-text-of-the-window-is-only-changed-there -->
 
-Si la ventana ya tiene un texto como respuesta de una página o a medias en su campo, lo haya escrito quien lo haya escrito, el tablero no lo sustituye por otro. Al pulsar «Enviar» con un texto distinto en esa página, no se confirma nada: el panel enseña la página, dice que hay algo escrito en la ventana y la ofrece para cambiarlo allí. Pasa también si el agente recibió «MariaDB» en un envío que se quedó a medias y después escribes «Oracle». La excepción es el texto que propone el propio agente, que sí se cambia desde el tablero.
+Si la ventana ya tiene un texto como respuesta de una página o a medias en su campo, lo haya escrito quien lo haya escrito, el tablero no lo sustituye por otro. Al pulsar «Enviar» con un texto distinto en esa página, no se confirma nada: el panel enseña la página, dice que hay algo escrito en la ventana y la ofrece para cambiarlo allí. Pasa también si el agente recibió «MariaDB» en un envío que se quedó a medias y después escribes «Oracle». Hay dos textos que sí se cambian desde el tablero, por otro texto o por una opción: el que propone el propio agente y, en Copilot CLI, «(sin contestar)», que solo dice que nadie ha contestado. Si un envío a medias lo dejó en una pregunta y luego la contestas en la tarjeta, Copilot CLI recibe solo tu respuesta.
 
 ### Varias preguntas, de una en una
 <!-- capability: task-agent-reply; requirement: questions-the-hub-cannot-list-are-answered-one-by-one -->
@@ -4416,6 +4431,13 @@ Cada vez que pinta su status line, el `agy` de un panel dice al kit con qué cue
 Mientras un agente espera la respuesta a varias preguntas hechas a la vez, el kit las guarda en su panel de tmux (`@agent_questions`): cuándo las hizo y, en orden, el texto de cada una, su nombre si lo tiene, sus opciones, si admite varias respuestas y la respuesta que propone el agente, junto con lo que dice de todas ellas. De ahí salen las páginas de la tarjeta de una tarea. Funciona con Claude Code, Antigravity, que no pone nombre a sus preguntas, y Copilot CLI, que puede proponer respuestas y cuyo aviso sigue diciendo lo mismo que con una sola pregunta.
 
 El kit las quita cuando el agente sigue, termina o sale del panel. No guarda nada si la pregunta es una sola o si todas juntas son demasiado largas para tmux: el estado del panel y su aviso son entonces los de cualquier pregunta.
+
+### Aviso de una respuesta sola en Copilot CLI
+<!-- capability: agent-providers; requirement: the-kit-says-when-a-lone-answer-of-copilot-cli-has-no-question -->
+
+Si Copilot CLI hace varias preguntas a la vez y solo contestas una, su modelo recibe la respuesta sin saber a cuál corresponde, por ejemplo `User responded: 3`. El kit le añade entonces una nota: cuántas preguntas tenía el formulario, que solo se contestó una y que Copilot CLI no dice cuál. La nota llega también cuando la respuesta es un texto que parece llevar nombre, como «base=x».
+
+En los demás casos no añade nada: con dos respuestas o más, que ya llegan con su nombre, con un formulario de una sola pregunta o con uno enviado sin respuestas, rechazado o cancelado.
 
 ### Actualizar el kit con los agentes en marcha
 <!-- capability: agent-providers; requirement: updating-the-kit-keeps-the-agents-that-are-running -->
