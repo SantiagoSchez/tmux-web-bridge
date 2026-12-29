@@ -34,7 +34,7 @@ import type { AgentLaunchStore } from './agent-store.js';
 import type { AgentTeams } from './agent-teams.js';
 import { BoardError, type TaskBoard } from './board.js';
 import { EXTRA_PATH, shPath } from './exec.js';
-import { ORIGIN_FUNCTION, remoteRepo } from './git.js';
+import { originCommand, repositories } from './git.js';
 import type { HostMonitor } from './host.js';
 import { fittedPush, type PushService } from './push.js';
 import { hostTargets, machineAgentId } from './tasks.js';
@@ -259,17 +259,16 @@ export class AgentLauncher {
 
   /** The repository of each of those folders, from its remote `origin`; none for one that has none. */
   private async reposOf(host: HostMonitor, folders: readonly NamedFolder[]): Promise<Map<NamedFolder, string>> {
-    const repos = new Map<NamedFolder, string>();
-    if (!folders.length) return repos;
-    const script = ORIGIN_FUNCTION + '\n' + folders.map((f, i) => `read_origin ${shPath(f.path)}; printf '%s\\t%s\\t%s\\n' ${i} "$url" "$sshname"`).join('\n');
+    if (!folders.length) return new Map();
+    const script = folders.map((f, i) => `printf '%s\\t%s\\n' ${i} "$(${originCommand(shPath(f.path))})"`).join('\n');
     const out = await host.exec.shell(script, PROBE_MS).catch(() => '');
+    const urls = new Map<NamedFolder, string>();
     for (const row of out.split('\n')) {
-      const [i, url, sshName] = row.split('\t');
+      const [i, url] = row.split('\t');
       const folder = i ? folders[Number(i)] : undefined;
-      const repo = folder && remoteRepo(url ?? '', sshName);
-      if (folder && repo) repos.set(folder, repo);
+      if (folder && url) urls.set(folder, url);
     }
-    return repos;
+    return repositories(host.exec, urls);
   }
 
   /** The folder of that name among a machine's, or why there is not exactly one. */

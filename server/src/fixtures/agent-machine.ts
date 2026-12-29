@@ -186,7 +186,7 @@ export class FakeMachine {
         },
         runFormat: async (args: string[]) => m.act(args),
         tmuxCommand: 'false',
-        shell: (script: string) =>
+        shell: (script: string, timeoutMs = 10_000) =>
           // The check of tmux's environment finds a server that lacks nothing: tmux-env.test.ts runs that script.
           script === environmentScript('false')
             ? Promise.resolve('tmux-server\trunning\n')
@@ -195,7 +195,7 @@ export class FakeMachine {
             : m.hang
             ? new Promise<string>(() => {})
             : new Promise<string>((resolve, reject) =>
-                execFile('/bin/sh', ['-c', script], { env: { PATH: m.path ?? process.env.PATH, HOME: m.home } }, (err, out) => (err ? reject(err) : resolve(out))),
+                execFile('/bin/sh', ['-c', script], { env: { PATH: m.path ?? process.env.PATH, HOME: m.home }, timeout: timeoutMs }, (err, out) => (err ? reject(err) : resolve(out))),
               ),
       },
     } as unknown as HostMonitor;

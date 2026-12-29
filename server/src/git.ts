@@ -18,55 +18,106 @@ const SITE_OF = new Map([
 ]);
 
 /**
+ * The parts of a remote URL of another machine: `scheme://[user[:password]@]host[:port]/path`, or
+ * ssh's short form `[user@]host:path`, whose scheme is `ssh`. The host is as written.
+ */
+function remoteParts(url: string): { scheme: string; host: string; path: string } | undefined {
+  const m = /^(?:(https?|ssh|git|git\+ssh):\/\/([^/]*)\/|([^/:]{2,}):(?!\/\/))(.*)$/i.exec(url.trim());
+  if (!m) return undefined;
+  const authority = m[2] ?? m[3]!;
+  const host = authority.slice(authority.lastIndexOf('@') + 1).replace(/:\d+$/, '');
+  return { scheme: m[1]?.toLowerCase() ?? 'ssh', host, path: m[4]! };
+}
+
+/**
  * The repository a git remote names, «host/owner/name», the same over ssh and https and without
  * the credentials it may hold; nothing for a path of the machine itself. `sshName` is the host
- * name ssh gives an ssh remote's host (ORIGIN_FUNCTION), empty when it was not asked: it counts only
+ * name ssh gives an ssh remote's host, empty when it was not asked or could not tell: it counts only
  * when it is a public site, since a server of the owner's may have another address on each machine.
  * Compare two with repoKey: the path keeps its case.
  */
 export function remoteRepo(url: string, sshName = ''): string | undefined {
-  // `scheme://[user[:password]@]host[:port]/path`, or ssh's short form `[user@]host:path`.
-  const m = /^(?:(?:https?|ssh|git|git\+ssh):\/\/([^/]*)\/|([^/:]{2,}):(?!\/\/))(.*)$/i.exec(url.trim());
-  if (!m) return undefined;
-  const authority = m[1] ?? m[2];
-  const host = authority.slice(authority.lastIndexOf('@') + 1).replace(/:\d+$/, '').toLowerCase();
-  const path = m[3].replace(/[?#].*$/, '').replace(/^\/+|\/+$/g, '').replace(/\.git$/i, '');
+  const parts = remoteParts(url);
+  if (!parts) return undefined;
+  const host = parts.host.toLowerCase();
+  const path = parts.path.replace(/[?#].*$/, '').replace(/^\/+|\/+$/g, '').replace(/\.git$/i, '');
   // A host with anything else in it is a piece of `user:password` whose password broke the address.
   if (!path || !/^(?:[\w.-]+|\[[0-9a-f:]+\])$/.test(host)) return undefined;
   return `${SITE_OF.get(sshName.toLowerCase()) ?? SITE_OF.get(host) ?? host}/${path}`;
 }
 
 /**
- * A shell function `read_origin <folder>`, for the scripts that run on a machine: it leaves in
- * `$url` the URL of the folder's `origin` and in `$sshname` the HostName ssh gives the host of an
- * ssh one, so that a name of the machine's SSH configuration (`git@work:acme/shop`) counts as the
- * site it stands for. `ssh -G` only reads that configuration and connects to nothing. It is asked
- * once per host and script, never for the sites themselves nor for what is no plain host name (nor
- * starts like an option), and where ssh is missing or fails `$sshname` stays empty. The two go to
- * remoteRepo.
+ * The host of an ssh remote that only the machine's SSH configuration can tell the site of
+ * (`git@work:acme/shop`): nothing for another protocol, for the public sites themselves, nor for
+ * what is no plain host name or starts like an option of ssh.
  */
-export const ORIGIN_FUNCTION =
-  `ssh_names=; read_origin() { url=$(git -C "$1" remote get-url origin 2>/dev/null); sshname=; ` +
-  `case $url in ssh://*|git+ssh://*) host=\${url#*://}; host=\${host%%/*} ;; *://*) return ;; *:*) host=\${url%%:*} ;; *) return ;; esac; ` +
-  `host=\${host##*@}; host=\${host%:*}; ` +
-  `case $host in github.com|gitlab.com|bitbucket.org|''|-*|*[!A-Za-z0-9._-]*) return ;; esac; ` +
-  `case $ssh_names in *"|$host="*) sshname=\${ssh_names##*"|$host="}; sshname=\${sshname%%"|"*}; return ;; esac; ` +
-  `sshname=$(ssh -G -- "$host" 2>/dev/null </dev/null | while read -r key value; do [ "$key" = hostname ] && printf '%s' "$value"; done); ` +
-  `ssh_names="$ssh_names|$host=$sshname|"; }; `;
+function sshHost(url: string): string | undefined {
+  const parts = remoteParts(url);
+  if (!parts || (parts.scheme !== 'ssh' && parts.scheme !== 'git+ssh') || !remoteRepo(url)) return undefined;
+  const { host } = parts;
+  return !SITE_OF.has(host.toLowerCase()) && /^[A-Za-z0-9._][A-Za-z0-9._-]*$/.test(host) ? host : undefined;
+}
+
+/** How long a machine has to say which host its SSH configuration gives a name. */
+const SSH_NAME_MS = 2500;
+/** How long what it said is kept, the failure to say it included. */
+const SSH_NAME_KEPT_MS = 60 * 60_000;
+
+/**
+ * What each machine was asked of each host, the answers still on their way included. By its exec,
+ * which is one for as long as the hub holds the machine with those settings.
+ */
+const sshNames = new WeakMap<Pick<TmuxExec, 'shell'>, Map<string, { at: number; name: Promise<string> }>>();
+
+/**
+ * The HostName the machine's SSH configuration gives that host; empty when it could not tell.
+ * `ssh -G` opens no connection, but it runs the `Match exec` commands of the configuration and may
+ * look a name up, and either can take long. So it goes in a command of its own with a short limit,
+ * never in a script that reads something else, and it is asked once an hour.
+ */
+function sshName(exec: Pick<TmuxExec, 'shell'>, host: string): Promise<string> {
+  let asked = sshNames.get(exec);
+  if (!asked) sshNames.set(exec, (asked = new Map()));
+  let answer = asked.get(host);
+  if (!answer || Date.now() - answer.at >= SSH_NAME_KEPT_MS) {
+    const name = exec.shell(`ssh -G -- ${quote(host)} 2>/dev/null </dev/null`, SSH_NAME_MS).then(
+      (out) => /^hostname (.+)$/m.exec(out)?.[1] ?? '',
+      () => '',
+    );
+    asked.set(host, (answer = { at: Date.now(), name }));
+  }
+  return answer.name;
+}
+
+/** The shell command that prints the URL of the `origin` remote of the folder that shell word names. */
+export const originCommand = (folder: string): string => `git -C ${folder} remote get-url origin 2>/dev/null`;
+
+/**
+ * The repository each of those `origin` URLs read on a machine names (remoteRepo), under the same
+ * keys; none for a URL that names none. It asks the machine, all at once, for the ssh names it does
+ * not know, so it waits SSH_NAME_MS at most and never fails.
+ */
+export async function repositories<K>(exec: Pick<TmuxExec, 'shell'>, urls: ReadonlyMap<K, string>): Promise<Map<K, string>> {
+  const named = await Promise.all(
+    [...urls].map(async ([key, url]) => {
+      const host = sshHost(url);
+      return { key, repo: remoteRepo(url, host ? await sshName(exec, host) : '') };
+    }),
+  );
+  return new Map(named.flatMap(({ key, repo }) => (repo ? [[key, repo]] : [])));
+}
 
 /** The repository of a task's folder, read on its machine; nothing for a temporary folder. */
 export async function folderRepo(exec: Pick<TmuxExec, 'shell'>, target: TaskTarget): Promise<string | undefined> {
   if (!('folder' in target)) return undefined;
   const path = target.sub ? childPath(target.folder, target.sub) : target.folder;
-  const out = await exec.shell(`${ORIGIN_FUNCTION}read_origin ${shPath(path)}; printf '%s\\t%s\\n' "$url" "$sshname"`);
-  const [url = '', sshName] = out.split('\n')[0]!.split('\t');
-  return remoteRepo(url, sshName);
+  const out = await exec.shell(`${originCommand(shPath(path))}; true`);
+  return (await repositories(exec, new Map([[path, out.split('\n')[0]!]]))).get(path);
 }
 
 /**
  * One shell script for every folder: $HOME, then each one's top folder, git dir and branch
- * (or N: not in a repo), and the URL of its `origin` remote when it has one, with the name ssh
- * gives its host (ORIGIN_FUNCTION); then, once per top
+ * (or N: not in a repo), and the URL of its `origin` remote when it has one; then, once per top
  * folder, its active OpenSpec changes when it runs the ka harness (change-progress.ts). With
  * `changes: false` the script leaves that part out and reads nothing under `openspec/`.
  */
@@ -74,12 +125,12 @@ export function gitScript(paths: string[], { changes = true }: { changes?: boole
   const each = paths.map(quote).join(' ');
   const tail = changes ? `printf '%s' "$tops" | sort -u | while IFS= read -r top; do ${CHANGES_SCRIPT}done; ` : '';
   return (
-    `printf 'H\\t%s\\n' "$HOME"; tops=; ${ORIGIN_FUNCTION}for p in ${each}; do ` +
+    `printf 'H\\t%s\\n' "$HOME"; tops=; for p in ${each}; do ` +
     `top=$(git -C "$p" rev-parse --show-toplevel 2>/dev/null) || { printf 'N\\t%s\\n' "$p"; continue; }; ` +
     `gd=$(git -C "$p" rev-parse --absolute-git-dir 2>/dev/null); ` +
     `b=$(git -C "$p" symbolic-ref --short -q HEAD 2>/dev/null); ` +
     `printf 'G\\t%s\\t%s\\t%s\\t%s\\n' "$p" "$top" "$gd" "$b"; ` +
-    `read_origin "$p"; [ -n "$url" ] && printf 'R\\t%s\\t%s\\t%s\\n' "$p" "$url" "$sshname"; ` +
+    `url=$(${originCommand('"$p"')}); [ -n "$url" ] && printf 'R\\t%s\\t%s\\n' "$p" "$url"; ` +
     `tops="$tops$top\n"; done; ` +
     `${tail}true`
   );
@@ -88,24 +139,21 @@ export function gitScript(paths: string[], { changes = true }: { changes?: boole
 /**
  * What gitScript printed: the home folder; for each folder its branch and, in a linked
  * worktree (whose git dir is …/worktrees/<id>), the worktree's name, that of its folder;
- * the active changes of each folder in a repository that has any; and the repository of each one
- * with a remote (remoteRepo).
+ * the active changes of each folder in a repository that has any; and the URL of the `origin`
+ * remote of each one that has it (repositories).
  */
-export function parseGit(out: string): { home?: string; git: Map<string, PaneGit | null>; changes: Map<string, ChangeProgress[]>; repos: Map<string, string> } {
+export function parseGit(out: string): { home?: string; git: Map<string, PaneGit | null>; changes: Map<string, ChangeProgress[]>; remotes: Map<string, string> } {
   let home: string | undefined;
   const git = new Map<string, PaneGit | null>();
-  const repos = new Map<string, string>();
+  const remotes = new Map<string, string>();
   const topOf = new Map<string, string>();
   const lines = out.split('\n');
   for (const line of lines) {
     const [kind, path, top, gitDir, branch] = line.split('\t');
     if (kind === 'H') home = path || undefined;
     else if (kind === 'N' && path) git.set(path, null);
-    else if (kind === 'R' && path) {
-      // Here the third and fourth fields are the URL and the name ssh gives its host.
-      const repo = remoteRepo(top ?? '', gitDir);
-      if (repo) repos.set(path, repo);
-    }
+    // Here the third field is the URL.
+    else if (kind === 'R' && path && top) remotes.set(path, top);
     else if (kind === 'G' && path) {
       if (top) topOf.set(path, top);
       if (/\/worktrees\/[^/]+$/.test(gitDir ?? '') && top) git.set(path, { worktree: top.replace(/\/+$/, '').split('/').pop()!, ...(branch && { branch }) });
@@ -118,7 +166,7 @@ export function parseGit(out: string): { home?: string; git: Map<string, PaneGit
     const found = byTop.get(top);
     if (found?.length) changes.set(path, found);
   }
-  return { home, git, changes, repos };
+  return { home, git, changes, remotes };
 }
 
 /**
@@ -200,7 +248,10 @@ export class GitScanner {
     this.due = false;
     try {
       const read = parseGit(await this.exec.shell(gitScript(paths, { changes: this.showChanges })));
-      const { home, git, repos } = read;
+      const { home, git } = read;
+      // Waited for before anything goes out, so a folder never shows under one project and then
+      // under another; a slow name costs that wait once an hour and nothing of what was read.
+      const repos = await repositories(this.exec, read.remotes);
       // Read at the end: the setting may have gone off while the machine was answering.
       const changes = this.showChanges ? read.changes : new Map<string, ChangeProgress[]>();
       const held = () => JSON.stringify([this.home, [...this.known], [...this.changes], [...this.repos]]);

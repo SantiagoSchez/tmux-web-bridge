@@ -12,7 +12,7 @@ import { AgentTeams } from './agent-teams.js';
 import { PaneLocks } from './answers.js';
 import { TaskBoard, type BoardDeps } from './board.js';
 import { FakeMachine, box, folder, starts, type Call } from './fixtures/agent-machine.js';
-import { fakeSsh } from './fixtures/fake-ssh.js';
+import { fakeSsh, stuckSsh } from './fixtures/fake-ssh.js';
 import type { HostMonitor } from './host.js';
 import type { NoticeAbout } from './open-notices.js';
 
@@ -526,6 +526,21 @@ test('«auto» still tells apart the same path on a host the SSH configuration d
   repo(w.mac, 'shop', 'git@other:acme/shop');
   await refuses(() => launch(w, { machine: 'auto' }), 409, /linux-box: github\.com\/acme\/shop, mac: other\/acme\/shop/);
   nothingWaits(w);
+}));
+
+test('a name whose SSH configuration takes too long on one machine does not hide its other repositories from «auto»', world(async (w) => {
+  const stuck = stuckSsh(w.mac.home, 'slow');
+  w.mac.path = `${fakeSsh(w.mac.home, stuck.config).bin}:/usr/bin:/bin`;
+  folder(w.mac, 'old/shop');
+  repo(w.linuxBox, 'shop', 'git@github.com:acme/shop.git');
+  repo(w.mac, 'shop', 'https://github.com/acme/web.git');
+  repo(w.mac, 'old/shop', 'git@slow:acme/shop');
+  try {
+    await refuses(() => launch(w, { machine: 'auto' }), 409, /linux-box: github\.com\/acme\/shop, mac: github\.com\/acme\/web, mac: slow\/acme\/shop/);
+    nothingWaits(w);
+  } finally {
+    stuck.stop();
+  }
 }));
 
 test('«auto» does not choose a machine where two folders share the name, and with no other it is a 409', world(async (w) => {

@@ -18,6 +18,13 @@ When the cards of the board belong to two or more repositories, its header SHALL
 - **WHEN** the owner chooses that project
 - **THEN** the board shows the cards of both, and the header offers it once
 
+#### Scenario: An SSH configuration that takes too long
+
+- **GIVEN** a machine with a folder whose remote is `git@slow:acme/api`, where reading the SSH configuration for `slow` takes longer than the hub waits, and others of «acme/shop»
+- **WHEN** the hub reads the folders of that machine
+- **THEN** every folder shows its branch, those of «acme/shop» belong to their project, and the first one goes by the name written in its remote
+- **AND** the next readings do not wait for that name again
+
 #### Scenario: A queued task
 
 - **GIVEN** a task in «En cola» for a folder of «acme/shop»

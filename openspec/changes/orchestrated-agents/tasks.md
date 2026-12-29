@@ -143,7 +143,14 @@
 - [x] 18.2 R2-01: clones of one repository are one project whatever the case of their remote and the SSH name of its host, on the board and in `launch auto`, test-first (scenario «Two spellings of one repository»)
 - [x] 18.3 R2-02: the push of a launch always fits what Web Push carries, as a message's does, test-first (scenario «A launch with long names and a long prompt»); its title carries the 🤖 the panel shows a launch with
 - [x] 18.4 Run the full test commands and commit with `/ka:commit`
-  - - 3421 server tests, 56 and 130 of the extension and the Stream Deck plugin, the six kit scripts and every typecheck pass; `/opsx:verify` on what the fix changed found nothing
+  - 3421 server tests, 56 and 130 of the extension and the Stream Deck plugin, the six kit scripts and every typecheck pass; `/opsx:verify` on what the fix changed found nothing
+
+## 19. Fix of round 3
+
+- [x] 19.1 Delegate this group to `ka-developer`: layer server, the finding R3-01 of `review.json`, task 19.2, `design.md` (D14) and the spec delta of `task-board`
+- [x] 19.2 The SSH names of the hosts are asked apart from the git scan, with a short limit, and remembered for each machine and host, failures included, test-first (scenario «An SSH configuration that takes too long»); the comments of `git.ts` and `fixtures/fake-ssh.ts` say what `ssh -G` runs
+- [x] 19.3 Run the full test commands and commit with `/ka:commit`
+  - 3425 server tests, 56 and 130 of the extension and the Stream Deck plugin, the six kit scripts and every typecheck pass; `/opsx:verify` on what the fix changed found nothing
 
 ## 10. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

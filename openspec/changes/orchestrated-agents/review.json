@@ -38,6 +38,22 @@
         "question": 0,
         "nitpick": 1
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "3891e16c47b7d1c518c0c53a66e0134b997a1226",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-29T16:04:50.204Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 1
+      }
     }
   ],
   "findings": [
@@ -192,8 +208,8 @@
       "origin": "introduced",
       "round": 2,
       "sha": "bdd33079e699a06880a3a636d8de95be488cfd24",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
       "route": "fix",
@@ -218,8 +234,8 @@
       "origin": "introduced",
       "round": 2,
       "sha": "bdd33079e699a06880a3a636d8de95be488cfd24",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
       "route": "fix",
@@ -242,6 +258,46 @@
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R3-01",
+      "severity": "REQUIRED",
+      "path": "server/src/git.ts",
+      "symbol": "ORIGIN_FUNCTION",
+      "line": 54,
+      "title": "The git scan runs `ssh -G` with no time limit of its own: it executes the user's `Match exec` commands on every scan, and a slow one loses the whole machine's scan (branches, worktrees, OpenSpec changes, repositories) and the repository check of `launch auto`",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "reliability",
+      "round": 3,
+      "sha": "3891e16c47b7d1c518c0c53a66e0134b997a1226",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R3-02",
+      "severity": "NITPICK",
+      "path": "openspec/changes/orchestrated-agents/tasks.md",
+      "symbol": null,
+      "line": 146,
+      "title": "The note of task 18.4 starts with a doubled dash",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "process",
+      "round": 3,
+      "sha": "3891e16c47b7d1c518c0c53a66e0134b997a1226",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
       "route": null,
       "followUp": null
     }
