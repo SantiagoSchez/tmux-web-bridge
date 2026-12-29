@@ -422,6 +422,45 @@ expect "Un COPILOT_HOME relativo no se usa: sigue la recordada" \
 install_copilot_home "$HOME/.copilot/"
 expect "Al volver a ~/.copilot se olvida la carpeta y el fichero vuelve a ella" "$(copilot_hooks_in) [$(copilot_memory)]" '^\[\.copilot\] \[\]$'
 
+# ------------------------------------------------------------ skill twb-orchestrate
+# Copiada en la carpeta de skills de cada agente que está; la línea del kit la distingue de una
+# del dueño con el mismo nombre, que no se toca.
+SKILL_SRC="$KIT/host-kit/skills/twb-orchestrate/SKILL.md"
+CLAUDE_SKILL="$HOME/.claude/skills/twb-orchestrate/SKILL.md"
+AGY_SKILL="$GEMINI/config/skills/twb-orchestrate/SKILL.md"
+COPILOT_SKILL="$COPILOT/skills/twb-orchestrate/SKILL.md"
+kit_skills() {  # cuáles de los tres agentes tienen la copia al día de la skill
+    local pair out=""
+    for pair in "claude:$CLAUDE_SKILL" "agy:$AGY_SKILL" "copilot:$COPILOT_SKILL"; do
+        [ -f "${pair#*:}" ] && [ ! -L "${pair#*:}" ] && cmp -s "$SKILL_SRC" "${pair#*:}" && out="$out${pair%%:*} "
+    done
+    printf '%s' "$out"
+}
+expect "Tras actualizar, la skill está, copiada, en Claude Code, agy y Copilot CLI" "$(kit_skills)" '^claude agy copilot $'
+expect "…con la línea que la marca como del kit" "$(grep -c 'Installed by the tmux-web-bridge kit' "$CLAUDE_SKILL" 2>/dev/null || true)" '^1$'
+expect "…sin la ruta de twb-agent.sh, que cambia de una máquina a otra" "[$(grep -c 'host-kit' "$SKILL_SRC" 2>/dev/null || true)]" '^\[0\]$'
+mkdir -p "$HOME/.claude/skills/mia"
+printf 'mi skill\n' > "$HOME/.claude/skills/mia/SKILL.md"
+for f in "$CLAUDE_SKILL" "$AGY_SKILL" "$COPILOT_SKILL"; do printf 'Installed by the tmux-web-bridge kit\nde otra versión\n' > "$f"; done
+install_kit
+expect "Una versión anterior del kit se pone al día" "$(kit_skills)" '^claude agy copilot $'
+expect "…y las otras skills del dueño se quedan" "$(cat "$HOME/.claude/skills/mia/SKILL.md")" '^mi skill$'
+TWB_NO_TMUX_RELOAD=1 "$KIT/host-kit/install.sh" > "$T/install-skill.log" 2>&1
+expect "Reinstalar no dice que la haya escrito" "[$(grep -c 'Skill twb-orchestrate en ' "$T/install-skill.log" || true)]" '^\[0\]$'
+printf 'mi orquestador\n' > "$CLAUDE_SKILL"
+TWB_NO_TMUX_RELOAD=1 "$KIT/host-kit/install.sh" > "$T/install-skill.log" 2>&1
+expect "Una skill del dueño con el mismo nombre se queda como estaba" "$(cat "$CLAUDE_SKILL")" '^mi orquestador$'
+expect "…y el instalador lo dice" "$(grep 'Skill twb-orchestrate tuya' "$T/install-skill.log" || true)" '\.claude/skills/twb-orchestrate/SKILL\.md'
+rm -rf "$HOME/.claude/skills/twb-orchestrate" "$GEMINI/config/skills" "$COPILOT/skills"
+install_kit --skip-claude
+expect "Con --skip-claude no se escribe ninguna" "[$(ls -d "$HOME/.claude/skills/twb-orchestrate" "$GEMINI/config/skills" "$COPILOT/skills" 2>/dev/null)]" '^\[\]$'
+install_kit
+install_copilot_home "$COPILOT_WORK"
+expect "Con otra carpeta de Copilot, la skill va a ella y se va de la de antes" \
+    "$(cmp -s "$SKILL_SRC" "$COPILOT_WORK/skills/twb-orchestrate/SKILL.md" && echo está) [$(ls -d "$COPILOT/skills/twb-orchestrate" 2>/dev/null)]" '^está \[\]$'
+install_copilot_home "$HOME/.copilot/"
+expect "…y vuelve con ella" "$(kit_skills)[$(ls -d "$COPILOT_WORK/skills/twb-orchestrate" 2>/dev/null)]" '^claude agy copilot \[\]$'
+
 # ------------------------------------------------------------ extensión de twb
 expect "Sin activarla, no se descarga" "[$(ls "$EXT" 2>/dev/null)]" '^\[\]$'
 mkdir -p "$CHROME/Default" "$BRAVE/Default"
@@ -473,6 +512,8 @@ expect "El aviso sale una sola vez" "$(grep -c 'ahora es la extensión de twb' "
 # Un nombre que un atajo del kit dejó a medias: la desinstalación no lo deja en tu tmux.
 tmux -L twbkit set -g @twb_text sobra
 expect "Con el kit, el servidor sigue aunque no le queden espacios" "$(tmux -L twbkit show -sv exit-empty)" '^off$'
+# Una skill del dueño con el nombre de la del kit, en la carpeta de agy.
+printf 'la de agy es mía\n' > "$AGY_SKILL"
 # tmux info falla sin nadie conectado en tmux 3.2a a 3.5a: la desinstalación no puede fiarse de él.
 expect "Nadie está conectado a su tmux" "[$(tmux -L twbkit list-clients -F '#{client_name}')]" '^\[\]$'
 expect "Desinstalar" "$(run uninstall)" "^OK\$"
@@ -488,6 +529,8 @@ expect "…ni los hooks de Copilot CLI, y el fichero del dueño se queda" \
     "$([ -e "$COPILOT_HOOKS" ] && echo sigue || echo no) $(jq -c . "$COPILOT/hooks/other.json")" '^no \{"version":1,"hooks":\{\}\}$'
 expect "…con una copia de cada uno" "$(grep -c -E 'Quitada la (entrada|status line) del kit de .*(hooks|settings)\.json \(copia:' "$T/driver.log")" '^2$'
 expect "…ni el ayudante en los navegadores" "$(helper_in)" '^\[\]$'
+expect "…ni la skill del kit" "[$(ls -d "$HOME/.claude/skills/twb-orchestrate" "$COPILOT/skills/twb-orchestrate" 2>/dev/null)]" '^\[\]$'
+expect "…y las del dueño se quedan, también la que se llama como la del kit" "$(cat "$HOME/.claude/skills/mia/SKILL.md")|$(cat "$AGY_SKILL")" '^mi skill[|]la de agy es mía$'
 expect "…ni la configuración" "[$(ls -d "$HOME/.config/tmux-web-bridge" 2>/dev/null)]" '^\[\]$'
 expect "…ni el token de mensajes entre agentes" "[$(ls "$AGENT_TOKEN_FILE" 2>/dev/null)]" '^\[\]$'
 expect "…ni la clave del hub, y las demás se quedan" "$(cat "$HOME/.ssh/authorized_keys")" '^ssh-ed25519 AAAAotra yo$'
@@ -512,6 +555,9 @@ echo "Quitar la máquina con un settings.json de agy compartido (un enlace)"
 mv "$AGY_SETTINGS" "$T/dotfiles/agy-settings.json"
 ln -s "$T/dotfiles/agy-settings.json" "$AGY_SETTINGS"
 : > "$T/driver.log"
+# Y las skills de Claude Code en unos dotfiles.
+mv "$HOME/.claude/skills" "$T/dotfiles/claude-skills"
+ln -s "$T/dotfiles/claude-skills" "$HOME/.claude/skills"
 # Un exit-empty tuyo, que el kit no tiene que pisar al irse.
 printf 'set -s exit-empty off\n' >> "$HOME/.tmux.conf"
 expect "Desinstalar" "$(run uninstall)" "^OK\$"
@@ -520,6 +566,9 @@ expect "…deja el enlace como estaba y avisa de que lo deja" \
     "$([ -L "$AGY_SETTINGS" ] && echo enlace) $(jq -r '.statusLine.command | test("agy-statusline")' "$T/dotfiles/agy-settings.json") $(grep -c "^LEFT $AGY_SETTINGS es compartido" "$T/driver.log")" '^enlace true 1$'
 expect "…pero sí quita la entrada de hooks.json, que no es un enlace" "$(jq -c keys "$AGY_HOOKS")" '^\["other"\]$'
 expect "…y, como esa status line aún llama al clon, el clon se queda" "[$(ls -d "$KIT" 2>/dev/null)] $(grep -c "se deja el clon, porque $AGY_SETTINGS aún lo usa" "$T/driver.log")" "^\[$KIT\] 1\$"
+
+expect "…y deja la skill del kit de la carpeta compartida, y lo dice" \
+    "$(cmp -s "$REPO/host-kit/skills/twb-orchestrate/SKILL.md" "$CLAUDE_SKILL" && echo sigue) $(grep -c "^LEFT $CLAUDE_SKILL es compartido" "$T/driver.log")" '^sigue 1$'
 
 # ------------------------------------------------------------ quitar la máquina sin espacios
 echo "Quitar la máquina con su tmux sin ningún espacio"

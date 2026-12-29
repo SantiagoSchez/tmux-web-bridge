@@ -70,25 +70,26 @@
 
 ## 7. The kit
 
-- [ ] 7.1 Delegate this group to `ka-developer`: layer host-kit, tasks 7.2 to 7.8, `design.md` and the spec deltas
-- [ ] 7.2 Test-first in `scripts/test-agent.sh`: `launch` with each option, a wrong order, no prompt and each answer of the hub; `launch auto`; `machines` with and without a folder; `list` with «opened by you» and `unreachable`; `status` of a launch
-- [ ] 7.3 Test-first in `scripts/test-window-title.sh`: the forms that run without a prompt and the ones that do not (double quotes, a chained command, another order, the delimiter in the middle), for Claude Code, Antigravity and Copilot CLI (D16)
-- [ ] 7.4 Test-first: the start sentence of the three agents says when to use `launch`, only with an agent token
-- [ ] 7.5 Write `launch` and `machines` in the help of `twb-agent.sh`, checking that an older hub's 404 is told as «the hub does not have this yet»
-- [ ] 7.6 Test-first in `scripts/test-window-title.sh`: `refuse_direct_agent` with `tmux` and `ssh`, and every form that must pass (resuming, print and end, `-S` and `-L`, a here-document, a commit message, no token), for the three agents (D18)
-- [ ] 7.7 Write the skill `twb-orchestrate` with `/ka:writing-skills`, printed too by the help (D19, D20)
-- [ ] 7.8 Test-first in `scripts/test-kit-update.sh`, with a home of its own: the installer writes the skill, updates it, leaves another of the same name and the owner's alone, and obeys `--skip-claude`
-- [ ] 7.9 Commit the group with `/ka:commit` once the tests of the kit pass
+- [x] 7.1 Delegate this group to `ka-developer`: layer host-kit, tasks 7.2 to 7.8, `design.md` and the spec deltas
+- [x] 7.2 Test-first in `scripts/test-agent.sh`: `launch` with each option, a wrong order, no prompt and each answer of the hub; `launch auto`; `machines` with and without a folder; `list` with «opened by you» and `unreachable`; `status` of a launch
+- [x] 7.3 Test-first in `scripts/test-window-title.sh`: the forms that run without a prompt and the ones that do not (double quotes, a chained command, another order, the delimiter in the middle), for Claude Code, Antigravity and Copilot CLI (D16)
+- [x] 7.4 Test-first: the start sentence of the three agents says when to use `launch`, only with an agent token
+- [x] 7.5 Write `launch` and `machines` in the help of `twb-agent.sh`, checking that an older hub's 404 is told as «the hub does not have this yet»
+- [x] 7.6 Test-first in `scripts/test-window-title.sh`: `refuse_direct_agent` with `tmux` and `ssh`, and every form that must pass (resuming, print and end, `-S` and `-L`, a here-document, a commit message, no token), for the three agents (D18)
+- [x] 7.7 Write the skill `twb-orchestrate` with `/ka:writing-skills`, printed too by the help (D19, D20)
+  - The skills folder of agy comes from its built-in docs and that of Copilot CLI from GitHub's: 9.4 and 9.5 try them with the real agents installed here
+- [x] 7.8 Test-first in `scripts/test-kit-update.sh`, with a home of its own: the installer writes the skill, updates it, leaves another of the same name and the owner's alone, and obeys `--skip-claude`
+- [x] 7.9 Commit the group with `/ka:commit` once the tests of the kit pass
 
 ## 8. The panel
 
-- [ ] 8.1 Delegate this group to `ka-developer`: layer web, tasks 8.2 to 8.8, `design.md` and the spec deltas
-- [ ] 8.2 Show «Sus agentes» on the card and in the detail, and the name of the orchestrator, with the lines of a disconnected machine dimmed
-- [ ] 8.3 Add the board filter with its button, the choice of project in the header and the back step on the phone (D13)
-- [ ] 8.4 Add «Separar» to the «⋯» menu, with its icon
-- [ ] 8.5 Show waiting launches in «Pendientes» and under the terminal, with «Aceptar», «Rechazar» and «Permitir a su equipo» and what the last one allows; the same button on a message that opens a window (D5)
-- [ ] 8.6 List the team permissions in «Ajustes › Mensajes entre agentes» with «Revocar» and its confirmation
-- [ ] 8.7 Show the new events of «Actividad» and the new origin wherever a task's origin is named
+- [x] 8.1 Delegate this group to `ka-developer`: layer web, tasks 8.2 to 8.8, `design.md` and the spec deltas
+- [x] 8.2 Show «Sus agentes» on the card and in the detail, and the name of the orchestrator, with the lines of a disconnected machine dimmed
+- [x] 8.3 Add the board filter with its button, the choice of project in the header and the back step on the phone (D13)
+- [x] 8.4 Add «Separar» to the «⋯» menu, with its icon
+- [x] 8.5 Show waiting launches in «Pendientes» and under the terminal, with «Aceptar», «Rechazar» and «Permitir a su equipo» and what the last one allows; the same button on a message that opens a window (D5)
+- [x] 8.6 List the team permissions in «Ajustes › Mensajes entre agentes» with «Revocar» and its confirmation
+- [x] 8.7 Show the new events of «Actividad» and the new origin wherever a task's origin is named
 - [ ] 8.8 Check in a browser with an isolated hub, at 320 px, 390 px and 1440 px, in light and dark: no overflow, targets of 44 px, labels for a screen reader, and the keyboard reaches every new control
 - [ ] 8.9 Commit the group with `/ka:commit` once the web typecheck and the tests of the shared rules pass
 

@@ -658,7 +658,7 @@ CONTEXT_PATHS='In your replies in this terminal, whenever you name a file or a f
 # aprende cómo. Lo demás está en esa ayuda, no en cada sesión.
 AGENT_CMD="${SELF%/*}/twb-agent.sh"
 AGENT_TOKEN="${XDG_CONFIG_HOME:-$HOME/.config}/tmux-web-bridge/agent-token"
-CONTEXT_AGENTS="Through twb you can message the owner's other agents (Claude Code, Antigravity or Copilot CLI) on their machines and receive their messages, which start with a [twb] header naming the sender. Run \`\"$AGENT_CMD\" help\` to learn how, before you send one."
+CONTEXT_AGENTS="Through twb you can message the owner's other agents (Claude Code, Antigravity or Copilot CLI) on their machines and receive their messages, which start with a [twb] header naming the sender. Run \`\"$AGENT_CMD\" help\` to learn how, before you send one. To launch another agent, use \`\"$AGENT_CMD\" launch\` instead of ssh or tmux, so that the owner can follow it."
 cmd_context() {
     [ -n "${TMUX_PANE:-}" ] || return 0
     if [ -r "$AGENT_TOKEN" ] && command -v jq >/dev/null 2>&1; then
@@ -711,17 +711,20 @@ allow_rename() {
 }
 
 # Las órdenes de twb-agent.sh también pasan sin pedir permiso, en las formas exactas que
-# enseña su ayuda: list, help, status <id>, y send o reply con el texto en un here-document
+# enseña su ayuda: list, help, status <id>, machines (sola o con una carpeta), y launch (con sus
+# opciones en su orden), send o reply con el texto en un here-document
 # con el delimitador entre comillas simples (nada se expande en él), cuya última línea es el
 # delimitador y ninguna anterior lo es (si no, lo que sigue se ejecutaría). Se mira línea a
 # línea, no con una sola expresión regular. Lo demás lo deciden los permisos de Claude.
-# send toma una dirección, o una máquina y los nombres de la sesión y la ventana, cada uno
+# send toma una dirección, o una máquina y los nombres de la sesión y la ventana; launch, una
+# máquina (o auto), la carpeta y el título, y los de --worktree y --base. Cada nombre va
 # entre comillas simples (nada se expande en ellas) y sin saltos ni caracteres de control. Su
 # longitud la mira el servidor central: aquí una cota contaría bytes en una locale sin UTF-8, y
 # negaría nombres que caben.
-AGENT_SIMPLE='^(list|help|status [0-9]{1,9})$'
 AGENT_NAME="'[^'[:cntrl:]]+'"
-AGENT_HEREDOC="^(send [A-Za-z0-9._-]+:%[0-9]{1,9}|send [A-Za-z0-9._-]+ $AGENT_NAME $AGENT_NAME|reply [0-9]{1,9}) <<'([A-Za-z_][A-Za-z0-9_]{0,31})'\$"
+AGENT_SIMPLE="^(list|help|status [0-9]{1,9}|machines( $AGENT_NAME)?)\$"
+AGENT_LAUNCH="launch [A-Za-z0-9._-]+ $AGENT_NAME $AGENT_NAME( --worktree $AGENT_NAME( --base $AGENT_NAME)?)?( --agent (claude|agy|copilot))?"
+AGENT_HEREDOC="^(send [A-Za-z0-9._-]+:%[0-9]{1,9}|send [A-Za-z0-9._-]+ $AGENT_NAME $AGENT_NAME|reply [0-9]{1,9}|$AGENT_LAUNCH) <<'[A-Za-z_][A-Za-z0-9_]{0,31}'\$"
 allow_agent() {
     local cmd line rest="" delim="" n=0 ended=0
     [[ "$PAYLOAD" == *twb-agent.sh* ]] && command -v jq >/dev/null 2>&1 || return 0
@@ -735,7 +738,9 @@ allow_agent() {
                 "$AGENT_CMD "*) [[ "$AGENT_CMD" =~ ^[A-Za-z0-9._/-]+$ ]] && rest="${line#"$AGENT_CMD" }" ;;
             esac
             if [[ "$rest" =~ $AGENT_HEREDOC ]]; then
-                delim="${BASH_REMATCH[2]}"
+                # El delimitador, lo que va entre las últimas comillas de la línea.
+                delim="${rest##*<<\'}"
+                delim="${delim%\'}"
             elif [[ ! "$rest" =~ $AGENT_SIMPLE ]]; then
                 return 0
             fi
@@ -748,6 +753,144 @@ allow_agent() {
     [ -z "$delim" ] || [ "$ended" = 1 ] || return 0
     jq -nc '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "allow",
         permissionDecisionReason: "tmux-web-bridge: a twb-agent.sh command in the form its help gives"}}'
+}
+
+# Abrir otro agente por fuera de twb (tmux o ssh) se rechaza y se le dice cuál es la orden, para
+# que el dueño pueda seguirlo. Es una guía, no una barrera: ante la duda no rechaza. Solo mira el
+# programa que ejecuta cada orden, sin los here-documents, y lo que tmux o ssh reciben como orden;
+# una palabra en el texto de cualquier otro programa no cuenta. Pasan retomar una conversación
+# (--resume, --continue), lo que responde y termina (-p, --version, claude mcp…) y los tmux
+# nombrados con -S o -L. Sin token de mensajes no hace nada: launch no funcionaría.
+# Devuelve 0 si ha rechazado.
+refuse_direct_agent() {
+    local program
+    [[ "$PAYLOAD" == *tmux* || "$PAYLOAD" == *ssh* ]] && [ -r "$AGENT_TOKEN" ] &&
+        command -v jq >/dev/null 2>&1 || return 1
+    IFS= read -r -d '' program <<'JQ'
+# Los cuerpos de los here-documents y sus líneas de cierre, fuera, línea a línea.
+def without_heredocs:
+  reduce (split("\n")[]) as $line ({out: [], open: []};
+    if (.open | length) > 0 then
+      .open[0] as $h
+      | if (if $h.tabs then ($line | sub("^\t+"; "")) else $line end) == $h.end then .open |= .[1:] else . end
+    else
+      .out += [$line]
+      | .open = [$line | scan("(?<!<)<<(?!<)-?[ \t]*\\\\?[\"']?[A-Za-z_][A-Za-z0-9_-]*")
+          | {tabs: startswith("<<-"), end: sub("^<<-?[ \t]*\\\\?[\"']?"; "")}]
+    end)
+  | .out | join("\n");
+def word_end:
+  if .word == null then . elif .drop then .word = null | .drop = false else .words += [.word] | .word = null end;
+def command_end:
+  word_end | (if (.words | length) > 0 then .cmds += [.words] else . end) | .words = [] | .drop = false;
+def add($s; $q): .word = {w: ((.word.w // "") + $s), q: (.word.q == true or $q)};
+# Las órdenes simples de un texto de shell, cada una una lista de palabras {w, q: entrecomillada}.
+# null si unas comillas no cierran.
+def commands:
+  [scan("\\\\\n|[ \t\r]+|\n|(?<![^ \t\r\n;&|()<>])#[^\n]*|'[^']*'|\"(?:[^\"\\\\$]|\\\\[\\s\\S]|\\$\\((?:[^()\"']|\"(?:[^\"\\\\]|\\\\[\\s\\S])*\"|'[^']*'|\\((?:[^()])*\\))*\\)|\\$(?!\\())*\"|\\\\[\\s\\S]|[0-9]*(?:>>|>&|<&|>\\||<>|<<<|<<-?|>|<)|&>>?|&&|\\|\\||;;|\\|&|[;&|()]|[^ \t\r\n\"'\\\\;&|()<>#]+|[\\s\\S]")]
+  | if any(.[]; . == "\"" or . == "'") then null else
+      reduce .[] as $t ({cmds: [], words: [], word: null, drop: false};
+        if $t == "\\\n" then .
+        elif ($t | test("^[ \t\r]+$")) then word_end
+        elif ($t | test("^(?:\n|&&|\\|\\||;;|\\|&|[;&|()])$")) then command_end
+        elif .word == null and ($t | startswith("#")) then .
+        elif ($t | test("^(?:[0-9]*(?:>>|>&|<&|>\\||<>|<<<|<<-?|>|<)|&>>?)$")) then word_end | .drop = true
+        elif ($t | startswith("'")) then add($t[1:-1]; true)
+        elif ($t | startswith("\"")) then
+          add($t[1:-1] | gsub("\\\\\n"; "") | gsub("\\\\(?<c>[\"\\\\$\\x60])"; .c); true)
+        elif ($t | length) == 2 and ($t | startswith("\\")) then add($t[1:]; true)
+        else add($t; false) end)
+      | command_end | .cmds
+    end;
+def base: split("/") | last // "";
+# Lo que sigue a las opciones, como lo lee getopt; $valued son las letras que toman valor.
+def operands($valued):
+  if length == 0 then .
+  elif .[0].w == "--" then .[1:]
+  elif (.[0].w | test("^-.")) then
+    (.[0].w[1:] | [scan(".")]) as $l
+    | ([range(0; $l | length) | select($l[.] as $c | $valued | contains($c))] | first) as $i
+    | (if $i != null and $i == ($l | length) - 1 then .[2:] else .[1:] end) | operands($valued)
+  else . end;
+def after_options($valued):
+  if length == 0 then .
+  elif (.[0].w as $w | $valued | index($w)) != null then .[2:] | after_options($valued)
+  elif (.[0].w | startswith("-")) then .[1:] | after_options($valued)
+  else . end;
+# Desde el programa que ejecuta la orden: sin asignaciones, palabras de la shell ni envoltorios.
+def program:
+  if length == 0 then .
+  else .[0].w as $w
+    | if ($w | test("^(?:if|then|elif|else|while|until|do|!|\\{|time|exec|command|nohup|setsid)$|^[A-Za-z_][A-Za-z0-9_]*="))
+      then .[1:] | program
+      elif ($w | base) == "env" then .[1:] | after_options(["-u", "-C", "-S"]) | program
+      elif ($w | base) == "nice" then .[1:] | after_options(["-n"]) | program
+      elif ($w | base) == "timeout" then .[1:] | after_options(["-s", "-k"]) | .[1:] | program
+      else . end
+  end;
+# Los argumentos de claude, agy o copilot, ¿abren una conversación nueva que se queda?
+def opens($ctx):
+  . as $a | [.[].w] as $w
+  | if any($w[]; test("^(?:--(?:resume|continue|conversation|from-pr|print|prompt|version|help)(?:=.*)?|-[rcpvVh])$")) then false
+    elif (($w[0] // "") | test("^(?:agents|attach|auth|changelog|completion|config|daemon|doctor|help|install|kill|login|logout|logs|mcp|models|plugin|plugins|respawn|rm|server|setup-token|stop|update|upgrade|usage|version)$")) then false
+    # Tecleado en un panel, «claude is done» es prosa para quien esté allí.
+    elif $ctx == "typed" and ($a | length) >= 2 and all($a[0:2][]; (.q | not) and (.w | startswith("-") | not)) then false
+    else true end;
+# ¿La orden (sus palabras) abre un agente por fuera de twb? $ctx: local (la del agente), window
+# (la de una ventana de tmux), remote (la de otra máquina) o typed (tecleada en un panel).
+def refused($ctx):
+  def line($c): commands | . != null and any(.[]; refused($c));
+  def spawn_letters:
+    {"new-window": "cenFt", neww: "cenFt", "new-session": "cefFnstxy", new: "cefFnstxy",
+     "split-window": "ceFlpt", splitw: "ceFlpt", "respawn-pane": "cet", respawnp: "cet",
+     "respawn-window": "cet", respawnw: "cet", "display-popup": "bcdehsStTwxy", popup: "bcdehsStTwxy"};
+  def tmux_command:
+    if length == 0 then false else
+      .[0].w as $name | .[1:] as $args
+      | (spawn_letters[$name]) as $letters
+      | if $letters != null then
+          $args | operands($letters)
+          | if length == 0 then false elif length == 1 then .[0].w | line("window") else refused("window") end
+        elif $name == "send-keys" or $name == "send" then
+          ($args | operands("cNt")) as $keys
+          | if any($args[0:($args | length) - ($keys | length)][]; .w | test("^-[A-Za-z]*X")) then false
+            else reduce $keys[] as $k ("";
+                . + (if $k.w == "Space" then " "
+                     elif ($k.w | test("^(?:Enter|KPEnter|Escape|C-[a-z])$")) then "\n"
+                     else $k.w end))
+              | line("typed") end
+        else false end
+    end;
+  def tmux:
+    . as $a | operands("cfLST") as $rest
+    | if any($a[0:($a | length) - ($rest | length)][]; .w | test("^-[2CDlNuv]*[LS]")) then false
+      else any(reduce $rest[] as $w ([[]]; if $w.w == ";" then . + [[]] else .[-1] += [$w] end) | .[]; tmux_command)
+      end;
+  def ssh:
+    operands("BbcDEeFIiJLlmOoPpRSWw")
+    | if length == 0 then false else .[1:] | operands("BbcDEeFIiJLlmOoPpRSWw") | [.[].w] | join(" ") | line("remote") end;
+  def shell:
+    . as $a
+    | ([range(0; length) | select($a[.].w | test("^-[a-z]*c[a-z]*$"))] | first) as $i
+    | if $i == null then false else $a[$i + 1:] | operands("") | if length == 0 then false else .[0].w | line($ctx) end end;
+  program
+  | if length == 0 then false else
+      (.[0].w | base) as $p | .[1:]
+      | if $p == "tmux" then tmux
+        elif $p == "ssh" then ssh
+        elif ($p | test("^(?:ba|z|da)?sh$")) then shell
+        elif $ctx != "local" and ($p | test("^(?:claude|agy|copilot)$")) then opens($ctx)
+        else false end
+    end;
+select(.tool_name == "Bash") | .tool_input.command | strings
+# Con TMUX_TMPDIR es otro tmux; una orden enorme no se lee.
+| select(length <= 100000 and (contains("TMUX_TMPDIR=") | not))
+| without_heredocs | select(length <= 20000 and test("tmux|ssh"))
+| commands | select(. != null and any(.[]; refused("local"))) | "refuse"
+JQ
+    [ "$(jq -r "$program" <<< "$PAYLOAD" 2>/dev/null)" = refuse ] || return 1
+    jq -nc --arg kit "\"$AGENT_CMD\"" '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny",
+        permissionDecisionReason: ("tmux-web-bridge: do not start another agent with tmux or ssh, the owner cannot follow it. Launch it through twb with \($kit) launch instead; \($kit) help gives the form. Resuming a conversation with --resume or --continue is allowed.")}}'
 }
 
 # Las preguntas que un agente hace a la vez (JSON del hook), para @agent_questions: una línea de
@@ -1396,7 +1539,8 @@ esac
 # Un hook de subagente (agent_id) sale sin comparar: su carpeta no es la del panel. Si el
 # "agent_id" estaba dentro de la entrada de una herramienta de la sesión principal, esa
 # llamada no apunta un cambio de carpeta y lo apunta el hook siguiente.
-[ "$action" = "tool" ] && [ "${1:-}" = "pre" ] && [ -n "${TMUX_PANE:-}" ] && { allow_rename; allow_agent; wake_teammate; }
+[ "$action" = "tool" ] && [ "${1:-}" = "pre" ] && [ -n "${TMUX_PANE:-}" ] &&
+    { refuse_direct_agent || { allow_rename; allow_agent; }; wake_teammate; }
 if [ "$action" = "tool" ] && [ -n "${TMUX_PANE:-}" ] && [ -f "$STATE_DIR/$TMUX_PANE" ] &&
     [[ ! "$PAYLOAD" =~ \"tool_name\"[[:space:]]*:[[:space:]]*\"(AskUserQuestion|ExitPlanMode)\" ]]; then
     IFS=$'\t' read -r fast_state _ < "$STATE_DIR/$TMUX_PANE"

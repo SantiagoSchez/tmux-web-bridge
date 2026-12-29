@@ -64,12 +64,34 @@ const machines = [
   { host: "mac", hostName: "Mac", spaces: ["api", "blog", "diseño «web»"] },
   { host: "linux-box", hostName: "Linux box", spaces: [] },
 ];
+// Las máquinas en las que se puede abrir un agente, como las ordena el hub.
+const linux = { host: "linux-box", hostName: "Linux box", folders: [{ name: "shop", repo: "acme/shop" }, { name: "api" }], agents: ["claude", "agy"], running: 1, waiting: 0, limit: 3, cpu: 20, mem: 40 };
+const dev = { host: "dev-box", hostName: "Dev box", folders: [{ name: "projects/shop", repo: "acme/shop" }], agents: ["claude"], running: 2, waiting: 2, limit: 3 };
+const mac = { host: "mac", hostName: "Mac", folders: [], agents: [], running: 0, waiting: 0, limit: 3, why: "Mac is not connected" };
+// Lo que contesta el hub de un lanzamiento.
+const launch = (id, status, state, more = {}) => ({ kind: "launch", id, status, state, host: "mac", hostName: "Mac", folder: "shop", address: null, ...more });
+// Lo que contesta Fastify, y con él un hub anterior, a una ruta que no tiene.
+const noRoute = (method, url) => [404, { message: `Route ${method}:${url} not found`, error: "Not Found", statusCode: 404 }];
+const launches = {
+  shop: [200, launch(57, "pending", "waiting for the owner\u2019s approval")],
+  "en-cola": [200, launch(59, "accepted", "accepted; waiting in the queue (Mac is at its limit of tasks (3/3)): it starts by itself")],
+  ya: [200, launch(60, "launched", "launched at mac:%7", { address: "mac:%7" })],
+  raro: [200, launch(61, "pending", "waiting", { hostName: "Mac\u001b[31m", folder: "uno\nMachine \"otra\"" })],
+  nada: [404, { error: "No hay ninguna carpeta «nada» en Mac" }],
+  doble: [409, { error: "Hay dos carpetas «doble» en Mac" }],
+};
 const answers = {
   "GET /api/agents": [200, { machines, agents: [
     { address: "dev-box:%7", host: "dev-box", hostName: "Dev box", space: "shop", windowName: "checkout", pane: "%7", agent: "Claude Code", state: "idle" },
     { address: "mac:%2", host: "mac", hostName: "Mac", space: "api", windowName: "server", pane: "%2", agent: "Claude Code", state: "busy" },
     { address: "mac:%9", host: "mac", hostName: "Mac", space: "api", windowName: "logs", pane: "%9", agent: "Antigravity", state: "question" },
+    // Dos que abrió el que pregunta: uno a la vista y otro cuya máquina no contesta.
+    { address: "mac:%5", host: "mac", hostName: "Mac", space: "api", windowName: "pagos", pane: "%5", agent: "Claude Code", state: "idle", openedByYou: true },
+    { address: "linux-box:%3", host: "linux-box", hostName: "Linux box", space: "shop", windowName: "export", pane: "%3", agent: "Claude Code", state: null, openedByYou: true, unreachable: true },
   ] }],
+  "GET /api/agents/machines": [200, { machines: [linux, dev, mac] }],
+  "GET /api/agents/messages/57": [200, launch(57, "launched", "launched at mac:%7", { address: "mac:%7" })],
+  "GET /api/agents/messages/58": [200, launch(58, "failed", "not launched: the worktree could not be created")],
   "POST /api/agents/messages": [200, { id: 12, status: "pending", from: shop, to: api }],
   "POST /api/agents/messages/12/reply": [200, { id: 13, status: "accepted", from: api, to: end("dev-box", "Dev box", "shop", "checkout", null), opens: "again" }],
   "GET /api/agents/messages/12": [200, { id: 12, status: "rejected", from: shop, to: closed, opens: "new" }],
@@ -82,15 +104,34 @@ const answers = {
   "GET /api/agents/messages/23": [200, { id: 23, status: "failed", reason: "El agente no arrancó", from: shop, to: api, opens: "new", opened: true }],
   // La ventana apareció antes de aceptarlo: twb no abrió ninguna.
   "GET /api/agents/messages/24": [200, { id: 24, status: "delivered", from: shop, to: api, opens: "new", opened: false }],
+  // Aceptados por el permiso del equipo: con la ventana a la espera de sitio, y sin ventana que abrir.
+  "POST /api/agents/messages/30/reply": [200, { id: 31, status: "accepted", by: "team", waiting: "the queue is paused", from: api, to: closed, opens: "again" }],
+  "GET /api/agents/messages/31": [200, { id: 31, status: "accepted", by: "team", waiting: "the queue is paused", from: api, to: closed, opens: "again" }],
+  "GET /api/agents/messages/32": [200, { id: 32, status: "accepted", by: "team", from: shop, to: api }],
+  "GET /api/agents/messages/33": [200, { id: 33, status: "delivered", by: "team", from: shop, to: api, opens: "new", opened: true }],
+  "GET /api/agents/messages/34": [200, { id: 34, status: "failed", by: "team", reason: "El agente no arrancó", from: shop, to: api }],
 };
 // Según lo que se pida, otra respuesta.
 const variant = (req, body) => {
   const url = req.url;
   if (url === "/api/agents?from=%256") return [200, { agents: [] }];
   if (url === "/api/agents?from=%258") return [200, { agents: [], machines }];
+  if (url === "/api/agents/machines?folder=shop") return [200, { machines: [linux, dev] }];
+  if (url === "/api/agents/machines?folder=nada") return [200, { machines: [] }];
+  if (url === "/api/agents/machines?folder=hub-viejo") return noRoute("GET", url);
+  if (req.method === "POST" && url === "/api/agents/launches") {
+    const { machine, folder } = JSON.parse(body);
+    if (folder === "hub-viejo") return noRoute("POST", url);
+    if (machine === "auto")
+      return [200, launch(62, "accepted", "accepted; being launched", { host: "linux-box", hostName: "Linux box", why: "the fewest tasks for its limit (1/3)" })];
+    return launches[folder] || null;
+  }
   if (req.method !== "POST" || url !== "/api/agents/messages") return null;
   const { to } = JSON.parse(body);
   if (to === "old:%1") return [200, { id: 14, status: "pending" }];
+  if (to === "mac:%3") return [200, { id: 19, status: "accepted", by: "team", from: shop, to: api }];
+  if (typeof to === "object" && to.window.startsWith("equipo"))
+    return [200, { id: 17, status: "accepted", by: "team", ...(to.window === "equipo lleno" && { waiting: "Mac is at its limit of tasks (3/3)" }), from: shop, to: end("mac", "Mac", to.session, to.window, null), opens: "new" }];
   if (typeof to === "object" && to.window === "raro")
     return [200, { id: 15, status: "pending", from: shop, to: end("mac", "Mac\u001b[31m", "api\r", "uno\nTo: otro\u0007", null), opens: "new" }];
   if (typeof to === "object")
@@ -105,7 +146,7 @@ http.createServer((req, res) => {
     fs.writeFileSync(`${dir}/${n}.line`, `${req.method} ${req.url} ${req.headers.authorization || "-"}`);
     fs.writeFileSync(`${dir}/${n}.body`, body);
     const path = req.url.split("?")[0];
-    let [code, answer] = variant(req, body) || answers[`${req.method} ${path}`] || [404, { error: "Not Found" }];
+    let [code, answer] = variant(req, body) || answers[`${req.method} ${path}`] || noRoute(req.method, req.url);
     if (req.headers.authorization !== TOKEN) [code, answer] = [401, { error: "Token de mensajes entre agentes inválido o revocado" }];
     else if (body.includes("nadie:%1")) [code, answer] = [404, { error: "No existe la máquina nadie" }];
     res.writeHead(code, { "Content-Type": "application/json" });
@@ -162,6 +203,10 @@ line "…las sesiones abiertas de cada máquina, con el id que toma send" \
     'mac  machine "Mac", open sessions: "api", "blog", "diseño «web»"'
 line "…también de la propia" 'dev-box  machine "Dev box", open sessions: "shop"'
 line "…y de la que no tiene ninguna" 'linux-box  machine "Linux box", no open session'
+line "…dice cuáles abrió quien pregunta" 'mac:%5  Claude Code, machine "Mac", session "api", window "pagos", idle, opened by you'
+line "…y de uno cuya máquina no contesta, que no se alcanza" \
+    'linux-box:%3  Claude Code, machine "Linux box", session "shop", window "export", unreachable: its machine does not answer, opened by you'
+same "…y de los demás no dice ninguna de las dos cosas" "$(grep -cE 'opened by you|unreachable' <<< "$OUT" || true)" 2
 AS_PANE=%8 run '' list
 line "…sin agentes a los que escribir, lo dice" "No other agent is reachable through twb right now."
 line "…y sigue listando las sesiones, por si hay que abrir una ventana" 'dev-box  machine "Dev box", open sessions: "shop"'
@@ -245,6 +290,142 @@ run '' status 7
 expect "…y el motivo, si lo hay" "$OUT" '7.*El destino se cerró'
 same "…de un hub sin extremos, solo esa línea" "$(wc -l <<< "$OUT" | tr -d ' ')|$ERR" '1|'
 
+echo "con el permiso del equipo"
+TEAM="accepted under the owner's permission for your team"
+run 'Hola' send mac 'api' 'equipo lleno'
+line "send con la ventana a la espera: dice que lo aceptó el permiso del equipo" "Message 17 sent: $TEAM."
+line "…y que la ventana espera, por qué, y que se abre sola" \
+    "The window is not open and waits: Mac is at its limit of tasks (3/3). twb opens it by itself, with an agent that starts fresh."
+same "…sin decir que llega ya ni que la abre ahora" "$(grep -ciE 'at once|opens it now' <<< "$OUT" || true)" 0
+run 'Hola' send mac 'api' 'equipo'
+line "send con sitio: el permiso del equipo" "Message 17 sent: $TEAM."
+line "…y la abre ya" "The window is not open: twb opens it now, with an agent that starts fresh."
+run 'Hola' send mac:%3
+line "send a una ventana abierta: el permiso del equipo, y cuándo llega" \
+    "Message 19 sent: $TEAM, it is delivered at once, even while the receiver works, and waits only while the receiver asks its owner something."
+run 'Hecho.' reply 30
+line "reply a la espera: lo mismo" "Reply 31 sent: $TEAM."
+line "…con el motivo" \
+    "The window closed and waits: the queue is paused. twb opens it by itself, with an agent that does not know the earlier conversation, so include the context it needs."
+run '' status 31
+line "status a la espera: aceptado por el permiso y sin entregar" "Message 31: $TEAM; not delivered yet."
+line "…con el motivo" \
+    "The window closed and waits: the queue is paused. twb opens it by itself, with an agent that does not know the earlier conversation, so include the context it needs."
+run '' status 32
+line "status de uno aceptado sin ventana que abrir" \
+    "Message 32: $TEAM; not delivered yet: it is delivered at once, even while the receiver works, and waits only while the receiver asks its owner something."
+run '' status 33
+line "…de uno ya entregado" "Message 33: delivered. It was $TEAM."
+run '' status 34
+line "…y de uno que falló, con su motivo" "Message 34: not delivered (El agente no arrancó). It was $TEAM."
+
+echo "machines"
+run '' machines
+same "…termina bien" "$CODE|$ERR" '0|'
+expect "…pregunta al hub con el token de la máquina" "$(cat "$T/req/$(last).line")" '^GET /api/agents/machines Bearer TOKEN-AGENTE$'
+same "…las máquinas en el orden del hub" "$(sed -n 's/  machine ".*//p' <<< "$OUT" | paste -sd ' ')" 'linux-box dev-box mac'
+line "…cada una con sus tareas y su límite, el procesador y la memoria" \
+    'linux-box  machine "Linux box": 1/3 tasks running, 0 waiting, CPU 20 %, memory 40 %'
+line "…sus carpetas, con el repositorio de las que lo tienen" '  folders: "shop" (acme/shop), "api"'
+line "…y sus agentes" '  agents: claude, agy'
+line "…sin procesador ni memoria si no se saben" 'dev-box  machine "Dev box": 2/3 tasks running, 2 waiting'
+line "…y por qué una no puede ahora" '  right now: Mac is not connected'
+line "…sin carpetas, lo dice" '  folders: none'
+run '' machines shop
+expect "…con una carpeta, pregunta solo por ella" "$(cat "$T/req/$(last).line")" '^GET /api/agents/machines\?folder=shop '
+same "…y lista las que la tienen" "$(sed -n 's/  machine ".*//p' <<< "$OUT" | paste -sd ' ')" 'linux-box dev-box'
+run '' machines nada
+same "…si ninguna la tiene, lo dice" "$CODE|$OUT" '0|No machine has the folder "nada".'
+run '' machines hub-viejo
+expect "…de un hub anterior, que todavía no lo tiene" "$CODE|$ERR" '^1\|.*todavía no'
+same "…sin nada por stdout" "$OUT" ""
+BEFORE="$(last)"
+run '' machines shop sobra
+expect "…con argumentos de más dice cómo se usa" "$CODE|$ERR" "^1\|.*machines \['<carpeta>'\]"
+run '' machines ''
+expect "…y con una carpeta vacía" "$CODE|$ERR" "^1\|.*machines \['<carpeta>'\]"
+same "…sin llamar al hub" "$(last)" "$BEFORE"
+
+echo "launch"
+PROMPT=$'Revisa «esto»: "dobles", \'simples\', $(echo no) y `tampoco`\nsegunda línea\n'
+run "$PROMPT" launch mac 'shop' 'Pagos de «hoy»'
+same "…termina bien" "$CODE|$ERR" '0|'
+N="$(last)"
+expect "…a la ruta de lanzamientos" "$(cat "$T/req/$N.line")" '^POST /api/agents/launches Bearer TOKEN-AGENTE$'
+same "…con el panel, la máquina, la carpeta y el título, sin nada que no se ha pedido" \
+    "$(jq -cS 'del(.prompt)' "$T/req/$N.body")" '{"folder":"shop","from":"%5","machine":"mac","title":"Pagos de «hoy»"}'
+same "…y el encargo tal cual, salto final incluido" "$(jq -j .prompt "$T/req/$N.body"; printf '|')" "$PROMPT|"
+line "…dice el id y que espera al dueño" "Launch 57: waiting for the owner’s approval."
+line "…y en qué máquina y carpeta" 'Machine "Mac" (mac), folder "shop".'
+same "…sin explicar una máquina que ha elegido quien lanza" "$(grep -c 'Why this machine' <<< "$OUT" || true)" 0
+options() { jq -cS '{worktree, base, agent} | with_entries(select(.value != null))' "$T/req/$(last).body"; }
+run 'x' launch mac 'shop' 'Pagos' --worktree 'feature/pagos' --base 'develop' --agent claude
+same "…con worktree, base y agente" "$CODE|$(options)" '0|{"agent":"claude","base":"develop","worktree":"feature/pagos"}'
+run 'x' launch mac 'shop' 'Pagos' --worktree 'feature/pagos'
+same "…con worktree solo" "$CODE|$(options)" '0|{"worktree":"feature/pagos"}'
+run 'x' launch mac 'shop' 'Pagos' --worktree 'feature/pagos' --base 'develop'
+same "…con worktree y base" "$CODE|$(options)" '0|{"base":"develop","worktree":"feature/pagos"}'
+run 'x' launch mac 'shop' 'Pagos' --worktree 'feature/pagos' --agent agy
+same "…con worktree y agente" "$CODE|$(options)" '0|{"agent":"agy","worktree":"feature/pagos"}'
+run 'x' launch mac 'shop' 'Pagos' --agent copilot
+same "…con el agente solo" "$CODE|$(options)" '0|{"agent":"copilot"}'
+run 'x' launch auto 'shop' 'Pagos'
+same "…con auto, la máquina la pide el hub" "$(jq -r .machine "$T/req/$(last).body")" auto
+line "…dice cuál ha elegido" 'Machine "Linux box" (linux-box), folder "shop".'
+line "…y por qué" 'Why this machine: the fewest tasks for its limit (1/3)'
+line "…y en qué queda" 'Launch 62: accepted; being launched.'
+run 'x' launch mac 'en-cola' 'Pagos'
+line "…en cola, con el motivo" 'Launch 59: accepted; waiting in the queue (Mac is at its limit of tasks (3/3)): it starts by itself.'
+run 'x' launch mac 'ya' 'Pagos'
+line "…lanzado, con su dirección" 'Launch 60: launched at mac:%7.'
+run 'x' launch mac 'raro' 'Pagos'
+same "…los nombres de otra máquina no meten caracteres de control en la salida" \
+    "$(printf '%s' "$OUT" | tr -d '\n' | LC_ALL=C tr -cd '\000-\037\177' | wc -c | tr -d ' ')" 0
+line "…ni parten su línea" 'Machine "Mac [31m" (mac), folder "uno Machine "otra"".'
+run 'x' launch mac 'nada' 'Pagos'
+same "…una carpeta que no está sale con 1, con lo que dice el hub" "$CODE|$OUT|$ERR" '1||twb-agent.sh: No hay ninguna carpeta «nada» en Mac'
+run 'x' launch mac 'doble' 'Pagos'
+expect "…y lo que el hub rechaza, también" "$CODE|$ERR" '^1\|.*Hay dos carpetas «doble»'
+run 'x' launch mac 'hub-viejo' 'Pagos'
+expect "…un hub anterior dice que todavía no lo tiene" "$CODE|$ERR" '^1\|.*todavía no'
+BEFORE="$(last)"
+USAGE="^1\|.*launch <máquina>\|auto '<carpeta>' '<título>' \[--worktree '<nombre>' \[--base '<rama>'\]\] \[--agent <agente>\]"
+refused() {  # argumentos…
+    run 'x' launch "$@"
+    expect "…launch $* se niega y dice el orden bueno" "$CODE|$ERR" "$USAGE"
+}
+refused
+refused mac
+refused mac shop
+refused mac shop ''
+refused mac '' Pagos
+refused 'mi mac' shop Pagos
+refused mac shop Pagos sobra
+refused mac shop --agent claude
+refused mac --agent claude shop Pagos
+refused --agent claude mac shop Pagos
+refused mac shop Pagos --agent claude --worktree x
+refused mac shop Pagos --base develop
+refused mac shop Pagos --base develop --worktree x
+refused mac shop Pagos --worktree
+refused mac shop Pagos --worktree ''
+refused mac shop Pagos --worktree x --base
+refused mac shop Pagos --worktree x --agent
+refused mac shop Pagos --agent claude --agent agy
+refused mac shop Pagos --skip-permissions
+run '' launch mac shop Pagos
+expect "…sin encargo, dice por dónde va" "$CODE|$ERR" "^1\|.*entrada estándar.*<<'TWB_MSG'"
+run $' \n\n' launch mac shop Pagos
+expect "…ni con un encargo en blanco" "$CODE|$ERR" '^1\|.*entrada estándar'
+same "…y ninguno llama al hub" "$(last)" "$BEFORE"
+
+echo "status de un lanzamiento"
+run '' status 57
+same "…termina bien" "$CODE|$ERR" '0|'
+same "…dice en qué está, con la dirección del agente nuevo" "$OUT" $'Launch 57: launched at mac:%7.\nMachine "Mac" (mac), folder "shop".'
+run '' status 58
+line "…y por qué no se lanzó" 'Launch 58: not launched: the worktree could not be created.'
+
 echo "errores"
 run 'hola' send nadie:%1
 same "…una negativa del hub sale con 1" "$CODE" 1
@@ -294,10 +475,19 @@ expect "…y send por el nombre de la sesión y la ventana" "$OUT" "send <machin
 HELP_LINE="$(tr -s ' \n' ' ' <<< "$OUT")"
 expect "…cuándo abre twb una ventana" "$HELP_LINE" 'not open.*twb opens it once the message is accepted'
 expect "…y que la reabierta no sabe la conversación anterior" "$HELP_LINE" 'opened again.*does not know the earlier conversation'
-expect "…y reply, list y status" "$(grep -cE 'reply <id>|list|status <id>' <<< "$OUT")" '^[3-9]'
+expect "…y reply, list y status" "$(grep -cE 'reply <id>|list|status <id>' <<< "$OUT")" '^([3-9]|[1-9][0-9])$'
+line "…y launch, con sus opciones en orden" "  \"$AGENT\" launch <machine>|auto '<folder>' '<title>' [--worktree '<name>' [--base '<branch>']] [--agent <agent>] <<'TWB_MSG'"
+line "…machines" "  \"$AGENT\" machines"
+line "…también de una carpeta" "  \"$AGENT\" machines '<folder>'"
+expect "…que status dice también en qué queda un lanzamiento" "$HELP_LINE" 'status <id> Where a message you sent, or a launch of yours, stands'
 expect "…con la ruta entera de la orden" "$OUT" "\"$AGENT\" list"
 expect "…y qué texto rechaza el servidor central" "$OUT" 'no line may start with \[twb\]'
 expect "…y cuándo llega un mensaje aceptado" "$(tr '\n' ' ' <<< "$OUT")" "$AT_ONCE"
+SKILL="$REPO/host-kit/skills/twb-orchestrate/SKILL.md"
+same "…y tras las órdenes, el texto de la skill de orquestar, sin su cabecera ni la línea del kit" \
+    "$(sed -n '/^# Orchestrate agents through twb$/,$p' <<< "$OUT")" "$(sed -n '/^# Orchestrate agents through twb$/,$p' "$SKILL")"
+line "…que empieza en su título" "# Orchestrate agents through twb"
+expect "…sin el frontmatter" "[$(grep -c -e '^name: ' -e '^description: ' -e 'Installed by the tmux-web-bridge kit' <<< "$OUT" || true)]" '^\[0\]$'
 CODE=0; "$AGENT" help >/dev/null 2>&1 || CODE=$?
 same "…también fuera de tmux" "$CODE" 0
 

@@ -148,9 +148,10 @@ case "$EVENT" in
             mkdir -p "$STATE_DIR" && printf '%s\n' "$last" > "$STATE_DIR/$TMUX_PANE.lasttool"
             out="$(verb "$mapped" tool pre "$NAME")"
             # Solo el texto «allow»: sin respuesta, jq 1.6 sale con 0 y con -e sería un sí.
-            if [ "$(jq -r '.hookSpecificOutput.permissionDecision // empty' 2>/dev/null <<< "$out")" = allow ]; then
-                ANSWER='{"decision":"auto_approve"}'
-            fi
+            case "$(jq -r '.hookSpecificOutput.permissionDecision // empty' 2>/dev/null <<< "$out")" in
+                allow) ANSWER='{"decision":"auto_approve"}' ;;
+                deny) ANSWER="$(jq -c '{decision: "deny", reason: .hookSpecificOutput.permissionDecisionReason}' <<< "$out")" ;;
+            esac
         else
             verb "$mapped" tool post "$NAME" >/dev/null
         fi

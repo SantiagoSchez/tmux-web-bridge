@@ -144,9 +144,11 @@ case "$EVENT" in
         if [ "$EVENT" = PreToolUse ]; then
             out="$(verb "$mapped" tool pre "$NAME")"
             # Solo el texto «allow»: sin respuesta, jq 1.6 sale con 0 y con -e sería un sí.
-            if [ "$(jq -r '.hookSpecificOutput.permissionDecision // empty' 2>/dev/null <<< "$out")" = allow ]; then
-                ANSWER="$(jq -c '{permissionDecision: "allow", permissionDecisionReason: (.hookSpecificOutput.permissionDecisionReason // "tmux-web-bridge")}' <<< "$out")"
-            fi
+            case "$(jq -r '.hookSpecificOutput.permissionDecision // empty' 2>/dev/null <<< "$out")" in
+                allow | deny)
+                    ANSWER="$(jq -c '.hookSpecificOutput | {permissionDecision, permissionDecisionReason: (.permissionDecisionReason // "tmux-web-bridge")}' <<< "$out")"
+                    ;;
+            esac
         else
             verb "$mapped" tool post "$NAME" >/dev/null
             note="$(jq -c "$LONE_ANSWER" 2>/dev/null <<< "$PAYLOAD")"
