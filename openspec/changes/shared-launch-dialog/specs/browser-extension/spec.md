@@ -42,7 +42,7 @@ While the extension's dialog is open, no script of Trello or GitHub SHALL be abl
 
 ### Requirement: The extension says why the dialog cannot open
 
-When the hub's dialog cannot open, the extension SHALL say why in its place, with a way to close it: the hub's address is not set or not allowed, with «Abrir opciones»; the hub does not answer; or the hub is older than the dialog and must be updated. It SHALL NOT take an older hub for a token problem.
+When the hub's dialog cannot open, the extension SHALL say why in its place, with a way to close it: the hub's address is not set or not allowed, with «Abrir opciones»; the hub does not answer; the hub does not admit the browser, also with «Abrir opciones»; or the hub is older than the dialog and must be updated. It SHALL NOT take an older hub for a token problem.
 
 #### Scenario: No address
 
@@ -55,6 +55,12 @@ When the hub's dialog cannot open, the extension SHALL say why in its place, wit
 - **GIVEN** a computer that cannot reach the hub
 - **WHEN** the owner presses the button of a card
 - **THEN** the extension says that it could not reach twb, and Escape closes that message
+
+#### Scenario: The hub does not admit the browser
+
+- **GIVEN** a hub that answers the dialog's page with 401 or 403, as one behind Tailscale does at an address that does not say who asks
+- **WHEN** the owner presses the button of a card
+- **THEN** the extension says that twb has not admitted the browser and to check that the address is the one the panel opens at, and offers «Abrir opciones»
 
 #### Scenario: An older hub
 
@@ -143,6 +149,40 @@ The extension's dialog SHALL show, for each machine it offers, its tasks in cour
 - **THEN** «12/10 en curso» was shown in red before, and the task launches
 
 ## MODIFIED Requirements
+
+### Requirement: A GitHub issue offers to launch a task
+
+On github.com the extension SHALL add a button to the header of an issue's page, open or closed, and to each row of a repository's issue list, shown on hover in the list. It SHALL add them once GitHub has finished building the page, or after a few seconds when GitHub does not say so. The button SHALL open the task dialog of that issue, with the same fields as on a Trello card. Pull requests SHALL get no button.
+
+#### Scenario: An issue's page
+
+- **GIVEN** the page of the issue 42 of «acme/shop» on github.com
+- **WHEN** the owner presses the extension's button in its header
+- **THEN** the task dialog opens with the issue's title, its prompt, its worktree name and the machines of the hub
+
+#### Scenario: A press as soon as the button shows
+
+- **GIVEN** the page of an issue that is still loading
+- **WHEN** the owner presses the extension's button the moment it appears
+- **THEN** the task dialog opens
+
+#### Scenario: GitHub's own work on the page
+
+- **GIVEN** the issue list of a repository, which GitHub sends built and then takes over
+- **WHEN** the page loads with the extension on
+- **THEN** GitHub does not build the page again because of the buttons
+
+#### Scenario: The issue list
+
+- **GIVEN** the issue list of «acme/shop»
+- **WHEN** the owner moves the pointer over the row of the issue 7 and presses its button
+- **THEN** the task dialog of the issue 7 opens, without opening the issue's page
+
+#### Scenario: A pull request
+
+- **GIVEN** the page of a pull request, or a pull request listed in a search
+- **WHEN** the page is shown
+- **THEN** no button is added
 
 ### Requirement: The open dialog keeps the keyboard from GitHub
 

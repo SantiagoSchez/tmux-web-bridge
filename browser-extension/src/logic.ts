@@ -61,6 +61,18 @@ export function isIssueList(pathname: string): boolean {
   return /^\/[^/]+\/[^/]+\/issues\/?$/.test(pathname);
 }
 
+/** How long a button waits for an app of GitHub that never says it is loaded. */
+const APP_WAIT_MS = 5000;
+
+/**
+ * Whether a button may go into a `react-app` of github.com: the app has said the page is its
+ * own (hydration over), or has been waited for long enough. An element put in before that makes
+ * React build the page again, and the button goes with it.
+ */
+export function mayAddButton(loaded: boolean, waitedMs: number): boolean {
+  return loaded || waitedMs >= APP_WAIT_MS;
+}
+
 /** Whether a refusal is the hub saying the token only reads: a 403 whose body has `code: 'read-only'`. */
 function isReadOnlyRefusal(status: number, body: string): boolean {
   if (status !== 403) return false;
@@ -164,6 +176,10 @@ export function dialogCard(failure: DialogFailure): DialogCard | null {
     // Every hub that serves the dialog has the page: without it, the hub is older.
     if (failure.status === 404) return { text: 'Actualiza twb para usar esta versión de la extensión' };
     if (failure.status >= 200 && failure.status < 300) return null;
+    // The page takes no token: the hub refuses who asks for it, at an address that does not say who.
+    if (failure.status === 401 || failure.status === 403) {
+      return { text: 'twb no ha admitido este navegador. Comprueba en las opciones que la dirección es la misma con la que abres el panel.', options: true };
+    }
   }
   return { text: 'No se ha podido conectar con twb' };
 }

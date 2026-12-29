@@ -175,6 +175,7 @@ The shell asks the service worker for the context at the same time as it loads t
 |---|---|---|
 | No address, or no permission for it | The service worker's check, before the frame | The message of today and «Abrir opciones» |
 | The hub does not answer | The request fails | «No se ha podido conectar con twb» and «Cerrar» |
+| The hub does not admit the browser | It answers its `/launch-dialog.html` with 401 or 403: behind Tailscale, at an address that does not say who asks, while its API takes the token | «twb no ha admitido este navegador. Comprueba en las opciones que la dirección es la misma con la que abres el panel.» and «Abrir opciones» |
 | Older hub | It answers, and its `/launch-dialog.html` is a 404 | «Actualiza twb para usar esta versión de la extensión» and «Cerrar» |
 | No `ready` in 8 seconds | A timer | The same as when it does not answer |
 
@@ -191,6 +192,14 @@ This changes what the request asked for, which was the fields on their own, and 
 The `web` layer gets a `test` command with Playwright: a test client serves a page of another origin that shows the built dialog, and the tests use the real mouse, keyboard and touch in Chromium, Firefox and WebKit. A small static server sends the page with the hub's own headers, taken from the module the hub uses. They need no hub, no tmux and no agent.
 
 A browser whose system libraries are missing is skipped with a line that names it, and Chromium cannot be skipped. The owner chose these tests, run before the merge and not in the release. They are not an E2E suite: step 8 of the workflow still does not apply.
+
+### D11. The buttons wait for GitHub
+
+**Context.** GitHub sends its pages built and React takes them over (hydration) in the first second. Measured on 2026-12-29 on an issue and on an issue list, in Chromium: the extension put its button at about 0.45 s. On an issue GitHub replaces the title at about 0.8 s, with the extension or without it, and the button with it: a press that falls there is lost, and a press before it makes React take the page over at that moment, so it is lost too. On a list, only the buttons make GitHub build the page again: they are elements React does not expect.
+
+**Decision.** The extension adds nothing inside a `react-app` element until that element has the class `loaded`, which GitHub sets once the page is its own, some hundredths of a second after it replaces that title. A few seconds after it first waits for one, it adds the buttons anyway: the class is GitHub's, and a redesign that drops it must not take the button away. A place outside a `react-app` waits for nothing.
+
+**Alternative.** To follow the press from the button that goes to the one that comes. The list would still be built twice.
 
 ## Risks / Trade-offs
 

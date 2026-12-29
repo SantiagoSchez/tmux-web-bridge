@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addedNotices, commentText, dialogAnswer, dialogCard, dialogContext, findDoingList, githubItem, hubFailure, issueFromHref, isIssueList, normalizeHubUrl, pingReport, rememberedFor, renderTemplate, siteTheme, spaceName, storedAfter, trelloItem, updateNotice } from './logic';
+import { addedNotices, commentText, dialogAnswer, dialogCard, dialogContext, findDoingList, githubItem, hubFailure, issueFromHref, isIssueList, mayAddButton, normalizeHubUrl, pingReport, rememberedFor, renderTemplate, siteTheme, spaceName, storedAfter, trelloItem, updateNotice } from './logic';
 import { launchMemory } from '../../shared/launch-dialog';
 import type { BoardTask, CardInfo, ExtHostTargets, ExtTargets, GitHubIssue, TaskAddResult } from './types';
 
@@ -135,6 +135,16 @@ const task: BoardTask = {
   addedAt: 0,
   warnings: [],
 };
+
+test('a button waits to go into an app of GitHub until the app says it is loaded', () => {
+  assert.equal(mayAddButton(false, 0), false);
+  assert.equal(mayAddButton(false, 4999), false);
+  assert.equal(mayAddButton(true, 0), true);
+});
+
+test('an app that never says it is loaded gets the button after five seconds', () => {
+  assert.equal(mayAddButton(false, 5000), true);
+});
 
 test('a queued task says its place in the queue of its machine', () => {
   assert.deepEqual(addedNotices({ task, place: 3 }, 'linux-box'), [{ text: 'En la cola de linux-box: puesto 3', kind: 'ok' }]);
@@ -302,6 +312,12 @@ test('a hub that does not answer, or whose dialog never says it is ready, is sai
 test('a hub with no dialog page is an older one, to be updated; a hub with it opens the dialog', () => {
   assert.deepEqual(dialogCard({ kind: 'page', status: 404 }), { text: 'Actualiza twb para usar esta versión de la extensión' });
   assert.equal(dialogCard({ kind: 'page', status: 200 }), null);
+});
+
+test('a hub that does not admit the browser says to check the address, and offers the options', () => {
+  const refused = { text: 'twb no ha admitido este navegador. Comprueba en las opciones que la dirección es la misma con la que abres el panel.', options: true };
+  assert.deepEqual(dialogCard({ kind: 'page', status: 401 }), refused);
+  assert.deepEqual(dialogCard({ kind: 'page', status: 403 }), refused);
 });
 
 test('what the hub refuses is answered to the dialog, with «Abrir opciones» when the options fix it', () => {

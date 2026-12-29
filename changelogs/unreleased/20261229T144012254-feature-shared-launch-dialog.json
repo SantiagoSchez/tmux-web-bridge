@@ -1,0 +1,7 @@
+{
+  "type": "fixed",
+  "scope": "browser-extension",
+  "description": "Corregido el botón de twb en GitHub: al abrir un issue, los clics del primer segundo se perdían. Ahora el botón sale cuando GitHub ha terminado de montar la página, unas décimas más tarde, y ya no la hace montarse dos veces en la lista de issues",
+  "pr": "269",
+  "breaking": false
+}

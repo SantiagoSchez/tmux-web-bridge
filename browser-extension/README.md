@@ -20,7 +20,7 @@ Lo pulsas y se abre el diálogo de twb, el mismo del panel, con sus desplegables
 
 Mientras el diálogo está abierto, las teclas son suyas: lo que escribes no dispara los atajos de Trello ni los de GitHub. Escape cierra la lista abierta y, sin ninguna, el diálogo.
 
-Si el diálogo no se puede abrir, una tarjeta dice por qué: falta la dirección, el token o el permiso (con un botón que abre las opciones), el panel no contesta, o es anterior a la extensión y hay que actualizarlo.
+Si el diálogo no se puede abrir, una tarjeta dice por qué: falta la dirección, el token o el permiso (con un botón que abre las opciones), el panel no contesta, no admite este navegador porque la dirección no es la misma con la que abres el panel (con el mismo botón), o es anterior a la extensión y hay que actualizarlo.
 
 El diálogo tiene dos botones:
 

@@ -1,4 +1,4 @@
-import { issueFromHref, issueFromPath, isIssueList, siteTheme } from './logic';
+import { issueFromHref, issueFromPath, isIssueList, mayAddButton, siteTheme } from './logic';
 import type { FromShell, Reply, Request, ShellHello, Source, ToShell } from './types';
 import { GITHUB_PAGE_CSS, OVERLAY_CSS, TRELLO_PAGE_CSS } from './styles';
 
@@ -277,6 +277,24 @@ const trello: Adapter = {
 // Issues are found by their address (the page's, and each link's), never by GitHub's class
 // names, which change with each redesign. Pull requests have other addresses: no button.
 
+/** When each app of GitHub still being built was first waited for. */
+const waitingSince = new WeakMap<Element, number>();
+
+/**
+ * Whether a button may go into this place now: GitHub sends its pages built, and nothing is
+ * added to one of its apps until React has made it its own (the class only says when). If not
+ * yet, the page is scanned again shortly: the observer does not see a class change.
+ */
+function ready(place: Element): boolean {
+  const app = place.closest('react-app');
+  if (!app) return true;
+  const since = waitingSince.get(app) ?? performance.now();
+  waitingSince.set(app, since);
+  if (mayAddButton(app.classList.contains('loaded'), performance.now() - since)) return true;
+  schedule();
+  return false;
+}
+
 /** The issue page's button, where it was put, and for which issue. */
 let issueButton: { btn: HTMLElement; key: string; anchor: Element | null } | null = null;
 
@@ -294,6 +312,9 @@ function scanIssuePage(): void {
   b?.btn.remove();
   issueButton = null;
   if (!here) return;
+  // With no title, an app still being built may be the one that brings it: no floating button yet.
+  const place = anchor ?? document.querySelector('react-app:not(.loaded)');
+  if (place && !ready(place)) return;
   const btn = launchButton(`twb-launch-issue${anchor ? '' : ' floating'}`, () => openDialog({ kind: 'github', ...here }, issueTitle()?.textContent?.trim() ?? ''));
   if (!anchor) document.body.append(btn);
   else if (anchor.matches('[data-testid="issue-title"]')) anchor.after(btn);
@@ -306,7 +327,7 @@ function scanIssueList(): void {
   for (const a of document.querySelectorAll<HTMLAnchorElement>('a[href*="/issues/"]')) {
     const issue = issueFromHref(a.getAttribute('href') ?? '');
     const row = issue && a.closest('li, [role="row"], [role="listitem"]');
-    if (!issue || !row || row.querySelector(':scope > .twb-launch-row')) continue;
+    if (!issue || !row || row.querySelector(':scope > .twb-launch-row') || !ready(row)) continue;
     row.setAttribute('data-twb-row', '');
     row.append(launchButton('twb-launch-row', () => openDialog({ kind: 'github', ...issue }, a.textContent?.trim() ?? '')));
   }

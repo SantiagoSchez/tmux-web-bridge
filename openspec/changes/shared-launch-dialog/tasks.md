@@ -77,6 +77,16 @@
 - [x] G.2 R2-01: a press of Escape decides anew what its release does, in `useDialogKeys` and in `onKey` of `content.ts`. Verify in `web/browser-tests/keys.spec.ts`, failing first.
 - [x] G.3 Run the test commands of group 7 and commit with `/ka:commit`.
 
+## Fix of round 3
+
+The owner asked on 2026-12-29 for R1-04 in this pull request, and for the presses that GitHub's page loses while it loads.
+
+- [x] H.1 Delegate this group to `ka-developer`: layer browser-extension, finding R1-04, tasks H.2 to H.4, `design.md` (D8, D11) and the delta of `browser-extension`.
+- [x] H.2 R1-04: `dialogCard` says that the hub does not admit the browser on a 401 or a 403, with «Abrir opciones». Verify in `logic.test.ts`, failing first.
+- [x] H.3 The buttons of GitHub wait for the `react-app` that holds them, or a few seconds. Verify the rule in `logic.test.ts`, failing first, and on github.com in Chrome with the extension loaded: a press at the moment the button appears opens the dialog, in ten loads of ten; the list is built once; the button comes also after GitHub's navigation inside the page.
+- [x] H.4 The standards of the extension say why the buttons wait.
+- [x] H.5 Run the test commands of group 7 and commit with `/ka:commit`.
+
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
@@ -101,7 +111,9 @@
 - [x] 9.2 Run `/ka:adversarial-review shared-launch-dialog`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says.
   - Round 1, at 99ef2b19: two REQUIRED (R1-01, R1-02), three suggestions (R1-03 and R1-05 routed to `fix`, R1-04 to `follow-up`) and two nitpicks. All but R1-04 are fixed in «Fix of the review before the pull request», and `/opsx:verify` found nothing to correct after it.
 - [x] 9.3 Open the pull request with `/ka:commit --pr`.
-- [ ] 9.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`.
+- [x] 9.4 The scope the owner added on 2026-12-29: run `/opsx:verify` on it.
+- [ ] 9.5 Rewrite the description of the pull request to that scope.
+- [ ] 9.6 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`.
 
 ## 10. Update the feature catalogue
 <!-- ka-step: 7 -->
