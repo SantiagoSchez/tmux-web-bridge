@@ -123,7 +123,7 @@ The owner asked on 2026-12-29 for R1-04 in this pull request, and for the presse
 - [x] 9.3 Open the pull request with `/ka:commit --pr`.
 - [x] 9.4 The scope the owner added on 2026-12-29: run `/opsx:verify` on it.
 - [x] 9.5 Rewrite the description of the pull request to that scope.
-- [ ] 9.6 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`.
+- [x] 9.6 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`.
 
 ## 10. Update the feature catalogue
 <!-- ka-step: 7 -->
@@ -135,7 +135,7 @@ The owner asked on 2026-12-29 for R1-04 in this pull request, and for the presse
 ## 11. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 11.1 The project has no E2E suite: this step does not apply. The browser tests of `web` need no hub and run in group 7. Record it here.
+- [x] 11.1 The project has no E2E suite: this step does not apply. The browser tests of `web` need no hub and run in group 7. Record it here.
 
 ## 12. Human review
 <!-- ka-step: 9 -->
