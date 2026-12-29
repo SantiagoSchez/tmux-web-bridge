@@ -248,17 +248,20 @@ The findings are of the deltas and lie in no layer: the session writes the fix.
 - [x] 12.5 Run `/opsx:verify` on the new scope, fix what it reports through the artifacts, run the full test commands again if a file changed, and commit with `/ka:commit`
   - 25 requirements and 81 scenarios of the new scope read against the code by two agents: none missing. The differences found are fixed in group 24 or in the deltas; 3496 server tests, 373 browser tests of `web` (11 skipped), the other layers' tests, every typecheck and the six kit scripts pass afterwards
 - [x] 12.6 Rewrite the description of PR #270 to the new scope with `gh pr edit 270 --body-file`
-- [ ] 12.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, then offer the suggestions routed to `follow-up`
+- [x] 12.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, then offer the suggestions routed to `follow-up`
+  - after the change of scope, two rounds more: the first asked for two corrections of the deltas (group 25) and the second approves `2ed4e6f6` with no findings; the gate passes, with no suggestion nor question
   - three rounds on PR #270, the last approved on `04978e8` with no findings; the gate passes and no suggestion was routed to `follow-up`
   - `master` merged at `068425d0` (PR #269): every test command passes, the 254 browser tests of `web` included, and the round of `--source conflict` leaves no findings
 
 ## 13. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 13.1 Run `/ka:update-features orchestrated-agents`
+- [x] 13.1 Run `/ka:update-features orchestrated-agents`
+  - after the change of scope: 7 sections more, and 15 updated
   - 65 sections: 37 new and 28 changed
-- [ ] 13.2 `ka features-check --strict` exits 0
-- [ ] 13.3 Run `ka pr-check --before-review` if a delta changed, run the test command of each layer touched, and commit with `/ka:commit` once they pass
+- [x] 13.2 `ka features-check --strict` exits 0
+- [x] 13.3 Run `ka pr-check --before-review` if a delta changed, run the test command of each layer touched, and commit with `/ka:commit` once they pass
+  - after the change of scope: no delta changed; 3497 server tests, 379 browser tests of `web`, the extension, the Stream Deck plugin and the six kit scripts pass
   - no delta changed; 3425 server tests, the extension, the Stream Deck plugin and the six kit scripts pass
 
 ## 14. Green E2E pipeline run

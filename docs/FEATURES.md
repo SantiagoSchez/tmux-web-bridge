@@ -55,7 +55,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Grafo de un cambio](#grafo-de-un-cambio): los cambios de OpenSpec del worktree de una ventana, activos y archivados, en su pestaña «Cambios», cada uno con su plan, sus grupos de tareas, sus rondas de revisión, las marcas del presupuesto y sus hallazgos, los detalles de cada uno, el zoom, la rueda, el pellizco y el arrastre.
 - [Botón de dictado](#botón-de-dictado): qué muestra el botón 🎤 mientras grabas un dictado y mientras se transcribe.
 - [Dictado](#dictado): cómo empiezan y acaban los dictados con el botón 🎤 y con su atajo, y cuándo se envía el texto con Enter.
-- [Lista de espacios](#lista-de-espacios): los espacios de todas las máquinas en una sola lista, con su número y una etiqueta que dice su máquina, los botones de la cabecera y el aviso de una máquina sin conexión.
+- [Lista de espacios](#lista-de-espacios): los espacios de todas las máquinas en una sola lista, con su número y una etiqueta que dice su máquina, los agentes de un orquestador bajo su fila, los botones de la cabecera y el aviso de una máquina sin conexión.
 - [Orden de la lista](#orden-de-la-lista): cómo se reordenan las máquinas, los espacios y las ventanas de la lista, arrastrándolos o desde sus menús, cómo guarda el servidor central un solo orden para los espacios de todas las máquinas y cómo numera cada máquina los suyos.
 - [Espacios de una sola ventana](#espacios-de-una-sola-ventana): qué nombre lleva delante un espacio con una sola ventana (el de la ventana, salvo si lo pone tmux) en la lista, la cabecera, el menú y la paleta, y dónde va el otro.
 - [Persistencia de los espacios](#persistencia-de-los-espacios): cuánto duran los espacios de una máquina y su servidor de tmux, cuáles vuelven al reiniciarla y cuáles no, y cómo queda tmux al quitar el kit.
@@ -3194,19 +3194,56 @@ La primera vez que activas el dictado, el servidor central descarga los modelos 
 ### Los espacios de todas las máquinas, juntos
 <!-- capability: space-list; requirement: the-side-list-shows-every-machine-s-spaces-together -->
 
-La lista lateral enseña los espacios de todas las máquinas en una sola lista, bajo el título «Espacios» y en el orden que tú les des, sin cabeceras ni grupos por máquina: «shop» de una máquina, «my-app» de otra y «api» de la primera salen seguidos. Así encuentras un espacio sin recordar en qué máquina está. Un espacio con varias ventanas se sigue plegando y desplegando por su cuenta.
+La lista lateral enseña los espacios de todas las máquinas en una sola lista, bajo el título «Espacios» y en el orden que tú les des, sin cabeceras ni grupos por máquina: «shop» de una máquina, «my-app» de otra y «api» de la primera salen seguidos. Así encuentras un espacio sin recordar en qué máquina está. Un agente al que ha abierto otro agente sale bajo la fila de quien lo abrió, y no en su propio espacio (ver [Los agentes de un orquestador, bajo su fila](#los-agentes-de-un-orquestador-bajo-su-fila)). Un espacio con varias ventanas se sigue plegando y desplegando por su cuenta.
 
 ### La etiqueta con la máquina de cada espacio
 <!-- capability: space-list; requirement: a-badge-names-the-machine-of-each-space -->
 
-Cuando el panel tiene más de una máquina, cada espacio lleva en la esquina superior derecha de su fila una etiqueta con el nombre de la suya: en su única fila si tiene una sola ventana, y si no, en su cabecera. Las filas de sus ventanas no la llevan. Si el nombre del espacio es largo, se corta él con «…» y la etiqueta sigue en su esquina; un nombre de máquina que no cabe en la etiqueta también se corta, y sale entero al pasar el ratón. Con una sola máquina no hay etiquetas.
+Cuando el panel tiene más de una máquina, cada espacio lleva en la esquina superior derecha de su fila una etiqueta con el nombre de la suya: en su única fila si tiene una sola ventana, y si no, en su cabecera. Las filas de sus ventanas no la llevan, salvo las que cuelgan de un orquestador. Si el nombre del espacio es largo, se corta él con «…» y la etiqueta sigue en su esquina; un nombre de máquina que no cabe en la etiqueta también se corta, y sale entero al pasar el ratón. Con una sola máquina no hay etiquetas.
 
 La etiqueta no quita ancho a las líneas que van bajo el nombre. En una pantalla táctil, donde los botones de la fila están siempre a la vista, va encima de ellos: el nombre, la carpeta y los cambios ocupan todo el ancho hasta los botones, que se pulsan igual que sin ella. En la cabecera de un espacio plegado, aunque la lista sea muy estrecha, el número de ventanas y la marca de que hay un cliente de tmux conectado se ven enteros, sin que los tapen la etiqueta ni los botones; si falta sitio, se cortan antes los iconos de estado.
 
 ### Un número por espacio en toda la lista
 <!-- capability: space-list; requirement: the-spaces-are-numbered-down-the-whole-list -->
 
-Los espacios se numeran 1, 2, 3… de arriba abajo, sean de la máquina que sean. Los de una máquina que el panel no ve conservan su número, así que los demás no cambian mientras falta: si «my-app» era el 2 y su máquina pierde la conexión, la lista queda en «1 shop» y «3 api». Es el número de la lista del panel y no cambia el que el tmux de cada máquina da a sus espacios.
+Los espacios se numeran 1, 2, 3… de arriba abajo, sean de la máquina que sean. Los de una máquina que el panel no ve conservan su número, así que los demás no cambian mientras falta: si «my-app» era el 2 y su máquina pierde la conexión, la lista queda en «1 shop» y «3 api». También lo conserva un espacio que no tiene tarjeta porque todas sus ventanas cuelgan de un orquestador: lo enseñan sus filas. Es el número de la lista del panel y no cambia el que el tmux de cada máquina da a sus espacios.
+
+### El número completo de cada ventana
+<!-- capability: space-list; requirement: a-window-shows-its-whole-number -->
+
+La fila de una ventana lleva el número de su espacio y el suyo, unidos por un punto: las ventanas 1, 2 y 3 del espacio 2 son «2.1», «2.2» y «2.3», tanto en la tarjeta de su espacio como bajo un orquestador. Un espacio de una sola ventana, que la lista muestra en una fila, lleva solo el número del espacio, como «8».
+
+El número sigue a la lista: si mueves el espacio 2 al tercer puesto, su ventana «2.1» pasa a ser «3.1».
+
+### Los agentes de un orquestador, bajo su fila
+<!-- capability: space-list; requirement: the-agents-an-orchestrator-opened-hang-from-its-row -->
+
+Bajo la fila de un agente que abrió otros salen las ventanas de todos ellos, estén en la máquina que estén, con sangría y unidas a la suya por líneas. Van en el orden de la lista y no salen en ningún otro sitio de ella. Si uno de esos agentes abrió a su vez otro, este sale debajo de él, un nivel más adentro. Así ves un equipo entero junto, aunque esté repartido entre varias máquinas.
+
+Cuando se cierra la ventana de quien los abrió, sus agentes cuelgan del más cercano por encima que siga en la lista y, si no queda ninguno, vuelven a su propio espacio. También vuelve a su espacio el que separas con «Separar», en el menú «⋯» de su fila (ver [Separar un agente de su familia](#separar-un-agente-de-su-familia)).
+
+### Dónde está cada agente del equipo
+<!-- capability: space-list; requirement: a-row-that-hangs-says-where-it-runs -->
+
+La fila que cuelga de un orquestador dice dónde está su ventana: lleva su número completo, la etiqueta de su máquina si el panel tiene más de una y, en la lista detallada, el nombre de su espacio delante de la rama o de la carpeta, salvo que ese nombre ya encabece la fila. Por ejemplo, «4.2», la etiqueta «mac» y «shop» antes de la rama.
+
+Por lo demás es una fila como las otras: abre su ventana, enseña sus estados y ofrece las mismas acciones. Si su espacio no tiene tarjeta propia, su menú «⋯» incluye también las opciones del espacio, como cambiarle el nombre o cerrarlo, menos las de moverlo.
+
+### Lo que queda en la tarjeta de un espacio
+<!-- capability: space-list; requirement: a-space-keeps-only-the-windows-that-do-not-hang -->
+
+La tarjeta de un espacio enseña solo las ventanas que no cuelgan de otra. Si algunas están en el equipo de un orquestador de otro espacio, acaba con una línea que dice cuántas y con quién, como «2 más con 2.3 plan»: el número y la ventana del agente que encabeza el equipo. Hay una línea por cada uno de esos orquestadores. Los agentes abiertos en el mismo espacio que su orquestador cuelgan de él ahí mismo y no se cuentan en ninguna línea.
+
+Un espacio con todas sus ventanas en equipos no tiene tarjeta, pero conserva su puesto y su número: con «1 plan», «2 shop» y «3 docs», si la única ventana de «shop» cuelga de «plan», la lista enseña las tarjetas 1 y 3, y el «2» bajo «plan». La tarjeta vuelve a su sitio en cuanto el espacio tiene una ventana que no cuelga, por ejemplo al abrir otra en él.
+
+### Plegar un equipo
+<!-- capability: space-list; requirement: a-line-folds-an-orchestrator-s-team -->
+
+Bajo la fila del agente que encabeza un equipo, una línea dice cuántos de los que tiene por debajo, a cualquier nivel, están en cada estado: «1 te espera, 1 ha terminado, 1 trabajando». Un orquestador que cuelga de otro no lleva línea propia.
+
+Al pulsarla, las filas del equipo se pliegan y la línea pasa a decir cuántos agentes son, como «3 agentes», con las mascotas de cada agente y estado a su derecha, así que se sigue viendo si alguno te pregunta algo. Un agente nuevo no lo despliega. Empieza desplegado y cada dispositivo recuerda cómo lo dejaste.
+
+Si pliegas el espacio del orquestador, su equipo se pliega con él y la cabecera enseña también las mascotas de sus agentes.
 
 ### Los botones de la cabecera
 <!-- capability: space-list; requirement: the-list-s-head-opens-a-space-and-schedules-a-message -->
@@ -3273,7 +3310,7 @@ Una tarjeta nueva no lo despliega: si estaba plegado con 3, sigue plegado y dice
 ### Plegar los espacios
 <!-- capability: space-list; requirement: the-spaces-fold -->
 
-El título «Espacios» pliega todos los espacios de la lista y los vuelve a desplegar. A su derecha, plegado o no, sale cuántos espacios hay en la lista; los de una máquina sin conexión que ya no salen en ella no cuentan. Empieza desplegado y cada dispositivo recuerda cómo lo dejaste: puede estar plegado en el móvil y desplegado en el ordenador.
+El título «Espacios» pliega todos los espacios de la lista y los vuelve a desplegar. A su derecha, plegado o no, sale cuántos espacios hay en la lista; cuentan también los que no tienen tarjeta propia porque sus ventanas cuelgan de un orquestador, y no los de una máquina sin conexión que ya no salen en ella. Empieza desplegado y cada dispositivo recuerda cómo lo dejaste: puede estar plegado en el móvil y desplegado en el ordenador.
 
 Plegado, siguen a la vista «Nuevo espacio» y «Programar mensaje», los avisos de máquinas sin conexión y el texto de la lista vacía, y el bloque «Máquinas» no se mueve del pie. Al desplegarlo, cada espacio vuelve como estaba, también los que habías plegado uno a uno.
 
@@ -3284,7 +3321,7 @@ Con una sola máquina, su línea de carga va justo debajo del título: un toque 
 ### Mover un espacio a cualquier sitio de la lista
 <!-- capability: list-order; requirement: a-space-is-dragged-to-any-place-of-the-list -->
 
-Un espacio se arrastra arriba o abajo por toda la lista y se suelta donde quieras, también entre los espacios de otra máquina. Todos los dispositivos ven el nuevo orden y los nuevos números. Un espacio con una sola ventana, que la lista muestra en una fila, se arrastra por esa fila; los demás, por su cabecera.
+Un espacio se arrastra arriba o abajo por toda la lista y se suelta donde quieras, también entre los espacios de otra máquina. Todos los dispositivos ven el nuevo orden y los nuevos números. Un espacio con una sola ventana, que la lista muestra en una fila, se arrastra por esa fila; los demás, por su cabecera. Las filas que cuelgan de un orquestador de ese espacio se mueven con él en la pantalla, pero los espacios de esas ventanas conservan su puesto: si bajas «1 plan» por debajo de «3 docs», queda como «3 plan», y el espacio «shop» que cuelga de él pasa del 2 al 1.
 
 Moverlo solo cambia su sitio en la lista: el espacio sigue en su máquina y en el tmux de las máquinas no cambia nada, tampoco los números que cada una da a sus espacios. Si se suelta en el mismo sitio, no se envía nada al servidor central.
 
@@ -3328,6 +3365,8 @@ Una ventana se arrastra arriba o abajo entre las ventanas de su espacio. Al solt
 
 Si se mueve una ventana dos veces seguidas antes de que termine el primer movimiento (por ejemplo, dos «Bajar» desde su menú), el espacio acaba en el orden que mostraba el panel después del segundo. Una ventana no puede pasar a otro espacio: sobre las ventanas de otro espacio no aparece ningún sitio donde soltarla.
 
+Una fila que cuelga de un orquestador no se arrastra. Si entre las ventanas de un espacio hay alguna que su tarjeta no enseña en su sitio porque cuelga de otra, la que sueltas queda justo delante de la que tiene debajo.
+
 ### Mover una ventana no cambia nada más en tmux
 <!-- capability: list-order; requirement: moving-a-window-changes-nothing-else-in-tmux -->
 
@@ -3358,6 +3397,8 @@ Una fila que sueltas fuera de la parte visible de su lista se queda en su sitio:
 <!-- capability: list-order; requirement: the-menus-move-spaces-and-windows -->
 
 El menú «⋯» de un espacio y el de una ventana tienen «Subir», «Bajar» y «Poner arriba del todo»: mueven el espacio por toda la lista, sean de la máquina que sean los demás, o la ventana entre las de su espacio, un puesto arriba, un puesto abajo o al primer puesto. Cada opción sale desactivada donde no movería nada; por ejemplo, en el primer espacio de la lista, «Subir» y «Poner arriba del todo» están desactivadas. En un espacio que la lista muestra en una sola fila, el menú mueve el espacio.
+
+Los puestos que la lista no enseña no cuentan: si entre «plan» y «docs» hay un espacio sin tarjeta porque su única ventana cuelga de «plan», un solo «Subir» pone «docs» por encima de «plan». Una fila que cuelga de un orquestador ofrece «Separar» en lugar de estas opciones.
 
 ### Cada máquina conserva el orden de sus espacios
 <!-- capability: list-order; requirement: a-machine-keeps-the-order-of-its-spaces -->
@@ -4542,12 +4583,12 @@ Abrir la app desde su icono, sin un sitio concreto del panel, solo trae al frent
 ### Ver a quién se puede escribir
 <!-- capability: agent-messaging; requirement: an-agent-lists-the-agents-it-can-message -->
 
-Un agente de una máquina con el kit al día ejecuta `twb-agent.sh list` y ve los demás agentes, Claude Code, Antigravity o Copilot CLI, de las máquinas conectadas al servidor central: de cada uno, su dirección (la máquina y el panel, como `dev-box:%7`), el nombre de la máquina, el espacio, el nombre de la ventana, qué agente es y su estado. No sale su propio panel, ni los paneles de una máquina desconectada, salvo los de los agentes que abrió él, que salen como `unreachable` (ver [Familias de agentes](#familias-de-agentes)).
+Un agente de una máquina con el kit al día ejecuta `twb-agent.sh list` y ve los demás agentes, Claude Code, Antigravity o Copilot CLI, de las máquinas conectadas al servidor central: de cada uno, su número en la lista lateral, como «4.3», su dirección (la máquina y el panel, como `dev-box:%7`), el nombre de la máquina, el espacio, el nombre de la ventana, qué agente es y su estado. Su propio panel no sale entre ellos, pero la orden le dice qué número tiene. Tampoco salen los paneles de una máquina desconectada, salvo los de los agentes que abrió él, que salen como `unreachable` (ver [Familias de agentes](#familias-de-agentes)).
 
 ### Ver los espacios abiertos de cada máquina
 <!-- capability: agent-messaging; requirement: the-list-names-each-machine-s-open-sessions -->
 
-Después de los agentes, `twb-agent.sh list` enseña cada máquina conectada, con el identificador que se usa para escribirle, su nombre y los nombres de sus espacios abiertos, también los que no tienen ningún agente, como uno que solo ejecuta un shell. Así un agente sabe a qué espacios puede escribir por su nombre.
+Después de los agentes, `twb-agent.sh list` enseña cada máquina conectada, con el identificador que se usa para escribirle, su nombre y los nombres de sus espacios abiertos, cada uno con su número en la lista lateral. Salen también los que no tienen ningún agente, como uno que solo ejecuta un shell. Así un agente sabe a qué espacios puede escribir, por su nombre o por su número. Con un kit anterior, la orden enseña los agentes y los espacios como antes, sin números.
 
 ### La máquina que escribe la dice su token
 <!-- capability: agent-messaging; requirement: the-sending-machine-comes-from-its-agent-token -->
@@ -4568,6 +4609,19 @@ Un mensaje sale de un panel con un agente (Claude Code, Antigravity o Copilot CL
 <!-- capability: agent-messaging; requirement: a-message-can-name-its-receiver-by-session-and-window -->
 
 Además de por su dirección, un agente puede escribir a otro por el nombre de su ventana: `twb-agent.sh send <máquina> '<espacio>' '<ventana>'` manda el texto al agente de esa ventana, igual que si se usara su dirección. Si la ventana está abierta y no ejecuta ningún agente, el servidor central lo rechaza (409), no guarda nada y no escribe nada en ella. Si hay más de un agente en ventanas con ese nombre, también lo rechaza, y responde con la dirección de cada uno para elegir.
+
+### Escribir a un agente por su número
+<!-- capability: agent-messaging; requirement: a-message-can-name-its-receiver-by-its-number -->
+
+Los números de la lista lateral también sirven para escribir: si le dices a un agente «Mándale un mensaje al agente 4.3», ejecuta `twb-agent.sh send 4.3` y el texto va al agente de la ventana 3 del espacio 4, con las reglas de cualquier otro mensaje. Si el espacio tiene una sola ventana, basta su número, como `send 8`.
+
+El número se convierte en su ventana en cuanto llega el mensaje. Si después mueves los espacios, el mensaje llega a la ventana que tenía ese número al enviarlo.
+
+#### Cuándo se rechaza
+
+- Ningún espacio abierto o ninguna ventana tiene ese número, por ejemplo porque su máquina no está conectada (404).
+- El número es el de un espacio con varias ventanas y no dice cuál: la respuesta (409) las enumera, con su número y su nombre.
+- La ventana no ejecuta ningún agente, o ejecuta varios (409).
 
 ### Escribir a una ventana que no está abierta
 <!-- capability: agent-messaging; requirement: a-message-to-a-window-that-is-not-open-is-taken-when-it-can-be-opened -->
@@ -4707,7 +4761,7 @@ Si la ventana del remitente se cerró, la respuesta se acepta igual: twb la vuel
 ### La orden dice de dónde sale y a dónde va
 <!-- capability: agent-messaging; requirement: the-command-says-where-a-message-comes-from-and-goes -->
 
-Al enviar un mensaje, al responder y al preguntar en qué quedó, `twb-agent.sh` enseña, además del número y el estado, la máquina, el espacio y la ventana de quien lo envía y de quien lo recibe, y si twb abre o abrió la ventana de destino para entregarlo. Con un servidor central anterior, que no manda esos datos, la orden enseña solo el número y el estado, sin dar error.
+Al enviar un mensaje, al responder y al preguntar en qué quedó, `twb-agent.sh` enseña, además del número y el estado, la máquina, el espacio y la ventana de quien lo envía y de quien lo recibe, y si twb abre o abrió la ventana de destino para entregarlo. También al escribir a un número, como «4.3», dice a qué ventana corresponde. Con un servidor central anterior, que no manda esos datos, la orden enseña solo el número y el estado, sin dar error.
 
 ### Caducidad
 <!-- capability: agent-messaging; requirement: a-message-nobody-decides-on-expires -->
@@ -4722,7 +4776,7 @@ En una máquina con token de mensajes, cada sesión de Claude Code que arranca r
 ### Sin preguntar, solo en sus formas seguras
 <!-- capability: agent-messaging; requirement: the-command-runs-without-a-permission-prompt-only-in-safe-forms -->
 
-Claude Code ejecuta `twb-agent.sh` sin pedirte permiso solo en las formas que enseña su ayuda: `list`, `help`, `status <número>`, `machines`, solo o con una carpeta, y `launch` con sus opciones en orden, `send <dirección>`, `send <máquina> '<espacio>' '<ventana>'` o `reply <número>` con el texto en un here-document de delimitador entre comillas, que solo aparece al final. Cualquier otra forma (otra orden encadenada detrás, el delimitador en mitad del texto, un nombre de espacio, de ventana, de carpeta o de worktree que no vaya entre comillas simples) pasa por tus permisos de Claude Code como siempre, salvo las que abren un agente por fuera de twb, que el kit rechaza (ver [Lanzamientos entre agentes](#lanzamientos-entre-agentes)).
+Claude Code ejecuta `twb-agent.sh` sin pedirte permiso solo en las formas que enseña su ayuda: `list`, `help`, `status <número>`, `machines`, solo o con una carpeta, y `launch`, también con `--space`, con sus opciones en orden, `send <dirección>`, `send` con el número de un agente o de un espacio, como `send 4.3`, `send <máquina> '<espacio>' '<ventana>'` o `reply <número>` con el texto en un here-document de delimitador entre comillas, que solo aparece al final. Cualquier otra forma (otra orden encadenada detrás, el delimitador en mitad del texto, un nombre de espacio, de ventana, de carpeta o de worktree que no vaya entre comillas simples) pasa por tus permisos de Claude Code como siempre, salvo las que abren un agente por fuera de twb, que el kit rechaza (ver [Lanzamientos entre agentes](#lanzamientos-entre-agentes)).
 
 ### Antigravity sabe que puede escribir
 <!-- capability: agent-messaging; requirement: antigravity-learns-about-the-command-when-its-conversation-starts -->
@@ -4790,7 +4844,7 @@ Un botón a la vista lleva el nombre de la ventana del agente de arriba y quita 
 ### Separar un agente de su familia
 <!-- capability: agent-families; requirement: the-owner-separates-a-card-from-its-family -->
 
-El menú «⋯» de un agente que ha abierto otro ofrece «Separar», que lo deja sin orquestador. Los agentes que abrió él se quedan con él, como una familia aparte. Desde ese momento no se le aplican ni los avisos ni los permisos de la familia que deja: cuando termine un turno, el aviso te llega a ti y no a su antiguo orquestador.
+El menú «⋯» de un agente al que ha abierto otro agente, en el tablero y en su fila de la lista lateral mientras cuelga de quien lo abrió, ofrece «Separar», que lo deja sin orquestador. Los agentes que abrió él se quedan con él, como una familia aparte. Desde ese momento no se le aplican ni los avisos ni los permisos de la familia que deja: cuando termine un turno, el aviso te llega a ti y no a su antiguo orquestador.
 
 ### La familia sigue sin su orquestador
 <!-- capability: agent-families; requirement: a-family-outlives-its-orchestrator -->
@@ -4881,6 +4935,15 @@ Si la máquina no tiene el agente pedido, el servidor central lo rechaza (409), 
 
 Un agente solo puede lanzar en una carpeta que hayas añadido en esa máquina, o en una de las subcarpetas que el panel ofrece de ella, con el nombre que enseña `twb-agent.sh machines`. Cualquier otra se rechaza (404), y también un nombre que comparten dos carpetas de la máquina (409) o una máquina que no está conectada (409). En todos esos casos no te llega nada que decidir.
 
+### Lanzar en un espacio por su número
+<!-- capability: agent-launch; requirement: an-agent-launches-in-a-space-by-its-number -->
+
+Un agente también puede lanzar otro en un espacio abierto con el número que le da la lista lateral: si le pides «Lanza un agente en el espacio 3 que revise los pagos», ejecuta `twb-agent.sh launch --space 3 'Pagos'`, con el prompt y las opciones de cualquier lanzamiento. El agente nuevo se abre en una ventana de ese espacio, en la carpeta añadida que lo abre o, si ninguna se llama como él, en la carpeta añadida en la que trabajan sus ventanas. La orden dice la máquina, el espacio y la carpeta.
+
+Si mueves los espacios mientras el lanzamiento espera, se abre igualmente en el que tenía ese número al pedirlo. Si ese espacio se ha cerrado o ha cambiado de nombre, se abre en el espacio propio de la carpeta, y `twb-agent.sh status` dice cuál es.
+
+Si ningún espacio abierto tiene ese número, el servidor central lo rechaza (404). También si el espacio no trabaja en ninguna de tus carpetas añadidas, o si le corresponden varias (409). En esos casos no te llega nada que decidir.
+
 ### Ver dónde se puede lanzar
 <!-- capability: agent-launch; requirement: an-agent-sees-where-it-can-launch -->
 
@@ -4908,7 +4971,7 @@ Si las carpetas con ese nombre son de repositorios distintos, lo rechaza (409) y
 ### El lanzamiento espera a que decidas
 <!-- capability: agent-launch; requirement: a-launch-waits-for-the-owner-s-decision -->
 
-Un lanzamiento que no cubre ningún permiso de equipo espera tu decisión, como un mensaje: sale en «Pendientes» en todos los dispositivos y llega una notificación push con «Aceptar» y «Rechazar». Su tarjeta enseña qué agente lo pide, la máquina, la carpeta, el worktree y su rama base, el agente que arrancará, el título y el prompt, entero o con «Ver todo». Si el prompt no cabe en la notificación, sale cortado y dice cuánto falta.
+Un lanzamiento que no cubre ningún permiso de equipo espera tu decisión, como un mensaje: sale en «Pendientes» en todos los dispositivos y llega una notificación push con «Aceptar» y «Rechazar». Su tarjeta enseña qué agente lo pide, la máquina, el espacio si lo pidió por su número, la carpeta, el worktree y su rama base, el agente que arrancará, el título y el prompt, entero o con «Ver todo». Si el prompt no cabe en la notificación, sale cortado y dice cuánto falta.
 
 «Aceptar» vale solo para ese lanzamiento; «Permitir a su equipo», en la tarjeta, también para los siguientes de ese agente (ver [Familias de agentes](#familias-de-agentes)). Una regla de «Permitir siempre» entre dos espacios no acepta lanzamientos. Si no decides, caduca igual que un mensaje.
 
@@ -4956,9 +5019,9 @@ En una máquina con token de mensajes, la frase que reciben Claude Code, Antigra
 ### Pedirlo con tus palabras
 <!-- capability: agent-launch; requirement: the-owner-asks-for-an-orchestrator-in-plain-words -->
 
-No hay ningún modo que activar: un agente se convierte en orquestador al lanzar otros. Basta con pedirle que reparta el trabajo entre agentes, sesiones o máquinas, por ejemplo «Trabaja en los issues 41, 42 y 43 en paralelo». El kit instala para eso la skill `twb-orchestrate`, que el agente carga con una petición así o cuando escribes su nombre; un agente sin skills lee lo mismo en `twb-agent.sh help`.
+No hay ningún modo que activar: un agente se convierte en orquestador al lanzar otros. Basta con pedirle que reparta el trabajo entre agentes o máquinas, por ejemplo «Trabaja en los issues 41, 42 y 43 en paralelo». El kit instala para eso la skill `twb-orchestrate`, que el agente carga con una petición así o cuando escribes su nombre; un agente sin skills lee lo mismo en `twb-agent.sh help`.
 
-Con ella, el agente lanza uno por issue, cada uno en su worktree y donde twb ve mejor sitio, y te dice cuál ha ido a cada máquina y por qué. Si nombras las máquinas («en linux-box y mac»), usa solo esas. A cada agente le da su contexto y le pide un informe. Después acaba su turno, sin preguntar una y otra vez cómo van, y sigue cuando twb le escribe que uno ha terminado o cuando uno le contesta.
+Con ella, el agente lanza uno por issue, cada uno en su worktree y donde twb ve mejor sitio, y te dice cuál ha ido a cada máquina y por qué. Si nombras las máquinas («en linux-box y mac»), usa solo esas. También entiende los números de la lista lateral, como «el agente 4.3» o «el espacio 3». A cada agente le da su contexto y le pide un informe. Después acaba su turno, sin preguntar una y otra vez cómo van, y sigue cuando twb le escribe que uno ha terminado o cuando uno le contesta.
 
 ### Solo pregunta dónde si hay dudas
 <!-- capability: agent-launch; requirement: the-orchestrator-asks-where-only-when-in-doubt -->
@@ -5287,9 +5350,12 @@ Así, en gris, un `agy` que pregunta y otro que pide atención se siguen disting
 ### El número de la ventana, en una esquina
 <!-- capability: agent-mascots; requirement: the-side-tree-s-window-rows-put-the-number-in-a-corner -->
 
-En la lista lateral, la fila de una ventana y la de un espacio de una sola ventana empiezan por la mascota, dibujada en una caja cuadrada, y llevan su número en un cuadradito translúcido que flota sobre la esquina superior izquierda de la mascota, que se ve a través de él. El cuadradito va redondeado como la esquina del elemento, separado de su borde y de la barra que marca la ventana actual, no tapa ninguna de las marcas de la mascota y no hace la fila más alta. La cabecera de un espacio enseña su número en un cuadrado del mismo tamaño que los de sus ventanas.
+En la lista lateral, la fila de una ventana y la de un espacio de una sola ventana empiezan por la mascota, dibujada en una caja cuadrada, con su número sobre la esquina superior izquierda. El número va separado del borde del elemento y de la barra que marca la ventana actual, no tapa ninguna de las marcas de la mascota y no hace la fila más alta. Su forma depende de cuál sea:
 
-Así, en un espacio 2 «shop» con las ventanas 1 y 2, la fila de la 2, con Claude Code trabajando, empieza por Clawd con «2» flotando sobre su esquina superior izquierda, con Clawd asomando a través del cuadradito, y la cabecera del espacio enseña «2» en un cuadrado igual. Un espacio 3 «api» de una sola ventana con `agy` en espera enseña «3» en su esquina y la mascota de Antigravity dormida junto al nombre. Con la ventana 1 abierta, su cuadradito queda libre de la barra de la ventana actual y del borde redondeado de la fila. Un número de dos cifras, como el 12, tapa parte de la esquina de la mascota pero no el bocadillo de su «!», arriba a la derecha de la mascota, tanto en la vista normal como en la compacta. Y en una ventana desechable el cuadradito queda por encima del contorno discontinuo, que no cruza ninguna de sus cifras.
+- el número suelto de un espacio, como «3», va en un cuadradito translúcido, redondeado como la esquina del elemento. Es igual en la fila de un espacio de una sola ventana y en la cabecera de los demás;
+- el número completo de una ventana, como «2.1», va en una etiqueta más ancha y casi opaca.
+
+Así, en un espacio 1 «shop» con las ventanas 1 y 2, la fila de la 2, con Claude Code trabajando, empieza por Clawd con «1.2» sobre su esquina superior izquierda. Un espacio 3 «api» de una sola ventana con `agy` en espera enseña «3» en su esquina y la mascota de Antigravity dormida junto al nombre. Un número largo, como «12.10», tapa parte de lo alto de la mascota, pero no el bocadillo de su «!», arriba a la derecha, tanto en la vista normal como en la compacta. En la ventana abierta, la etiqueta queda libre de la barra de la ventana actual y del borde redondeado de la fila. Y en una ventana desechable queda por encima del contorno discontinuo, que no cruza ninguna de sus cifras.
 
 ### La mascota se mueve, salvo con el movimiento reducido
 <!-- capability: agent-mascots; requirement: the-mascot-moves-on-screen-and-stays-still-when-motion-is-reduced -->
