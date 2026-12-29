@@ -803,7 +803,12 @@ for cmd in \
     "$AGENT_CMD launch auto 'shop' 'Pagos' <<'TWB_MSG'"$'\n'"Cobra"$'\n'"TWB_MSG" \
     "\"$AGENT_CMD\" launch mac 'shop' 'Pagos' --worktree 'feature/pagos' --base 'develop' --agent claude <<'TWB_MSG'"$'\n'"Cobra"$'\n'"TWB_MSG" \
     "\"$AGENT_CMD\" launch mac 'shop' 'Pagos' --worktree 'feature/pagos' <<'TWB_MSG'"$'\n'"Cobra"$'\n'"TWB_MSG" \
-    "\"$AGENT_CMD\" launch mac 'shop' 'Pagos' --agent agy <<'TWB_MSG'"$'\n'"Cobra"$'\n'"TWB_MSG"; do
+    "\"$AGENT_CMD\" launch mac 'shop' 'Pagos' --agent agy <<'TWB_MSG'"$'\n'"Cobra"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send 4.3 <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "$AGENT_CMD send 4 <<'FIN'"$'\n'"Hola"$'\n'"FIN" \
+    "\"$AGENT_CMD\" send 9999.9999 <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch --space 3 'Pagos' <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch --space 1234 'Pagos de \$(no se ejecuta)' --worktree 'feature/pagos' --base 'develop' --agent claude <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG"; do
     pre_tool Bash "$cmd"
     expect "…$(head -n 1 <<< "${cmd#*twb-agent.sh}")" "$(decision)" '^allow$'
 done
@@ -868,6 +873,35 @@ for cmd in \
     "\"$AGENT_CMD\" launch mac 'shop' 'Pagos' <<'TWB_MSG'"$'\n'"Cobra"$'\n'"TWB_MSG"$'\n'"touch $T/nada"$'\n'"TWB_MSG" \
     "\"$AGENT_CMD\" launch mac 'shop' 'Pagos' <<'TWB_MSG' > $T/nada"$'\n'"Cobra"$'\n'"TWB_MSG" \
     "\"$AGENT_CMD\" launch mac 'shop' 'Pagos'; touch $T/nada <<'TWB_MSG'"$'\n'"Cobra"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send 4.3.1 <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send 12345 <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send 4.12345 <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send 4. <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send .3 <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send 4 3 <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send 4.3; touch $T/nada <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send \$(touch $T/nada) <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send 4.3\$(touch $T/nada) <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch --space 12345 'Pagos' <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch --space 3.1 'Pagos' <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch --space \$(touch $T/nada) 'Pagos' <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch --space 3 \"Pagos\" <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch --space 3 Pagos <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch --space 3 \"\$(touch $T/nada)\" <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch --space 3 'Pagos'\$(touch $T/nada) <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch --space 3 <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch --space 3 'shop' 'Pagos' <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch 'Pagos' --space 3 <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch mac 'shop' 'Pagos' --space 3 <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch --space 'shop' 'Pagos' <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch --space=3 'Pagos' <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch --space 3 'Pagos' --agent claude --worktree 'x' <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch --space 3 'Pagos' --base 'develop' <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch --space 3 'Pagos'; touch $T/nada <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send 4.3 <<TWB_MSG"$'\n'"\$(touch $T/nada)"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" launch --space 3 'Pagos' <<'TWB_MSG'"$'\n'"Cobra"$'\n'"TWB_MSG"$'\n'"touch $T/nada" \
+    "\"$AGENT_CMD\" send 4.3" \
+    "\"$AGENT_CMD\" launch --space 3 'Pagos'" \
     "\"$AGENT_CMD\" launch mac 'shop' 'Pagos'"; do
     pre_tool Bash "$cmd"
     expect "…$(tr '\n' ' ' <<< "${cmd#*twb-agent.sh}" | cut -c1-60)" "$PRE_OUT|" '^[|]$'
@@ -1715,6 +1749,12 @@ pre_agy run_command "$(agy_cmd_args "\"$AGENT_CMD\" launch mac 'shop' 'Pagos' --
 expect "…y un launch con sus opciones" "$(approved)" '^\{"decision":"auto_approve"\}$'
 pre_agy run_command "$(agy_cmd_args "\"$AGENT_CMD\" launch mac \"shop\" 'Pagos' <<'TWB_MSG'"$'\n'"Cobra"$'\n'"TWB_MSG")"
 expect "…con un nombre entre comillas dobles, no" "$(approved)" '^\{\}$'
+pre_agy run_command "$(agy_cmd_args "\"$AGENT_CMD\" send 4.3 <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG")"
+expect "…un send por el número de la lista" "$(approved)" '^\{"decision":"auto_approve"\}$'
+pre_agy run_command "$(agy_cmd_args "\"$AGENT_CMD\" launch --space 3 'Pagos' <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG")"
+expect "…y un launch en un espacio por su número" "$(approved)" '^\{"decision":"auto_approve"\}$'
+pre_agy run_command "$(agy_cmd_args "\"$AGENT_CMD\" launch --space 3 \"Pagos\" <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG")"
+expect "…con el título entre comillas dobles, no" "$(approved)" '^\{\}$'
 printf 'TOKEN-AGENTE\n' > "$XDG_CONFIG_HOME/tmux-web-bridge/agent-token"
 pre_agy run_command "$(agy_cmd_args "tmux new-window claude")"
 expect "…abrir un agente por fuera de twb se le niega, con su formato" "$(approved)" '^\{"decision":"deny","reason":".*twb-agent.sh\\" launch.*\}$'
@@ -2501,6 +2541,12 @@ copilot_bash "\"$AGENT_CMD\" launch auto 'shop' 'Pagos' --agent copilot <<'TWB_M
 expect "…un launch con sus opciones, sí" "$(printf '%s' "$HOOK_OUT" | jq -r .permissionDecision 2>/dev/null)" '^allow$'
 copilot_bash "\"$AGENT_CMD\" launch mac shop 'Pagos' <<'TWB_MSG'"$'\n'"Cobra"$'\n'"TWB_MSG"
 expect "…con la carpeta sin comillas, no" "$HOOK_OUT" '^\{\}$'
+copilot_bash "\"$AGENT_CMD\" send 4 <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG"
+expect "…un send por el número de la lista, sí" "$(printf '%s' "$HOOK_OUT" | jq -r .permissionDecision 2>/dev/null)" '^allow$'
+copilot_bash "\"$AGENT_CMD\" launch --space 3 'Pagos' --agent copilot <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG"
+expect "…y un launch en un espacio por su número" "$(printf '%s' "$HOOK_OUT" | jq -r .permissionDecision 2>/dev/null)" '^allow$'
+copilot_bash "\"$AGENT_CMD\" send 4.3.1 <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG"
+expect "…con un número mal escrito, no" "$HOOK_OUT" '^\{\}$'
 printf 'TOKEN-AGENTE\n' > "$XDG_CONFIG_HOME/tmux-web-bridge/agent-token"
 copilot_bash "ssh mac claude"
 expect "…abrir un agente por fuera de twb se le niega, con su formato" \

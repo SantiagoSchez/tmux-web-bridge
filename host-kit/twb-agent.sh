@@ -12,12 +12,16 @@
 #   twb-agent.sh send <máquina> '<sesión>' '<ventana>'
 #                                         la envía al agente de esa ventana; si no está abierta,
 #                                         twb la abre cuando se acepta el mensaje
+#   twb-agent.sh send <número>            la envía al agente de esa ventana de la lista del panel
+#                                         (4.3, o 4 en un espacio con una sola ventana)
 #   twb-agent.sh reply <id>               responde al mensaje <id>, que le llegó a este panel
 #   twb-agent.sh machines ['<carpeta>']   en qué máquinas puede abrir un agente
 #   twb-agent.sh launch <máquina>|auto '<carpeta>' '<título>' [--worktree '<nombre>'
 #       [--base '<rama>']] [--agent <agente>]
 #                                         abre un agente con la entrada estándar como encargo;
 #                                         con auto, la máquina la elige el servidor central
+#   twb-agent.sh launch --space <número> '<título>' [las mismas opciones]
+#                                         lo abre en el espacio con ese número de la lista
 #   twb-agent.sh status <id>              en qué quedó el mensaje o el lanzamiento <id>
 #   twb-agent.sh help                     la guía, para el agente
 #
@@ -51,7 +55,8 @@ Commands (run them exactly in these forms):
   "$SELF" list
       The agents you can message: address, which agent it is, machine, session, window and
       state, and then the open sessions of each machine. Those you launched say
-      "opened by you".
+      "opened by you". Each line starts with its number in the panel's side list
+      (space.window), and each session has its own; a line first says which number is yours.
 
   "$SELF" send <machine>:%<pane> <<'TWB_MSG'
   your text, as many lines as you need
@@ -70,6 +75,12 @@ Commands (run them exactly in these forms):
       an agent there. With neither, the send is refused, naming the sessions and folders.
       A window that closed is opened again for your message (also for a reply), and its new
       agent does not know the earlier conversation: include the context it needs.
+
+  "$SELF" send <space>.<window> <<'TWB_MSG'
+  your text
+  TWB_MSG
+      The same, to the agent of the window with that number in the side list: 4.3, or 4 alone
+      for a space with one window.
 
   "$SELF" reply <id> <<'TWB_MSG'
   your text
@@ -94,6 +105,12 @@ Commands (run them exactly in these forms):
       they allowed your team to launch. It prints the launch's id and whether it waits for
       the owner, waits in the queue or was launched; the new agent can answer you with
       \`reply <id>\`.
+
+  "$SELF" launch --space <number> '<title>' [--worktree '<name>' [--base '<branch>']] [--agent <agent>] <<'TWB_MSG'
+  the prompt of the new agent
+  TWB_MSG
+      The same, in a new window of the space with that number in the side list, in that
+      space's folder. It prints the machine, the space and the folder.
 
   "$SELF" status <id>
       Where a message you sent, or a launch of yours, stands. A message is pending, accepted,
@@ -247,7 +264,7 @@ describe_machines() {
 describe_launch() {
     jq -r "$JQ_CLEAN"'
         "Launch \(.id): \(.state | clean).",
-        "Machine \"\(.hostName | clean)\" (\(.host | clean)), folder \"\(.folder | clean)\".",
+        "Machine \"\(.hostName | clean)\" (\(.host | clean)), \(if .space then "space \"\(.space | clean)\", " else "" end)folder \"\(.folder | clean)\".",
         (if .why then "Why this machine: \(.why | clean)" else empty end)' <<< "$BODY"
 }
 
@@ -262,8 +279,16 @@ case "$action" in
     *) fail "no existe la orden «${action}»: $(basename "$SELF") help dice cuáles hay" ;;
 esac
 
-LAUNCH_FORM="$(basename "$SELF") launch <máquina>|auto '<carpeta>' '<título>' [--worktree '<nombre>' [--base '<rama>']] [--agent <agente>]"
-LAUNCH_STDIN="el encargo va por la entrada estándar, en un here-document: $LAUNCH_FORM <<'TWB_MSG'"
+LAUNCH_OPTIONS="'<título>' [--worktree '<nombre>' [--base '<rama>']] [--agent <agente>]"
+LAUNCH_FORM="$(basename "$SELF") launch <máquina>|auto '<carpeta>' $LAUNCH_OPTIONS"
+SPACE_FORM="$(basename "$SELF") launch --space <número> $LAUNCH_OPTIONS"
+LAUNCH_USAGE="uso: $LAUNCH_FORM, o $SPACE_FORM"
+# Un número de la lista lateral del panel: el de un espacio, o el de una de sus ventanas.
+NUMBER='^[0-9]{1,4}(\.[0-9]{1,4})?$'
+# launch_stdin FORMA: el encargo que falta, con la forma que se estaba usando.
+launch_stdin() {
+    fail "el encargo va por la entrada estándar, en un here-document: $1 <<'TWB_MSG'"
+}
 
 case "$action" in
     machines)
@@ -271,9 +296,15 @@ case "$action" in
         ;;
     launch)
         # Las opciones van en ese orden: es la forma que la guía da y la que se permite sin preguntar.
-        [ $# -ge 3 ] && [[ "$1" =~ ^[A-Za-z0-9._-]+$ ]] && [[ -n "$2" && "$2" != --* && -n "$3" && "$3" != --* ]] ||
-            fail "uso: $LAUNCH_FORM"
-        MACHINE="$1" FOLDER="$2" TITLE="$3"
+        # Dónde: una máquina y una carpeta, o un espacio por su número.
+        if [ "${1:-}" = --space ]; then
+            [[ "${2:-}" =~ ^[0-9]{1,4}$ ]] && [[ -n "${3:-}" && "$3" != --* ]] || fail "$LAUNCH_USAGE"
+            PLACE=(--arg space "$2") TITLE="$3" FORM="$SPACE_FORM"
+        else
+            [ $# -ge 3 ] && [[ "$1" =~ ^[A-Za-z0-9._-]+$ ]] && [[ -n "$2" && "$2" != --* && -n "$3" && "$3" != --* ]] ||
+                fail "$LAUNCH_USAGE"
+            PLACE=(--arg machine "$1" --arg folder "$2") TITLE="$3" FORM="$LAUNCH_FORM"
+        fi
         shift 3
         OPTIONS=()
         if [ "${1:-}" = --worktree ] && [ -n "${2:-}" ]; then
@@ -288,15 +319,15 @@ case "$action" in
             OPTIONS+=(--arg agent "$2")
             shift 2
         fi
-        [ $# = 0 ] || fail "uso: $LAUNCH_FORM"
-        [ -t 0 ] && fail "$LAUNCH_STDIN"
+        [ $# = 0 ] || fail "$LAUNCH_USAGE"
+        [ -t 0 ] && launch_stdin "$FORM"
         ;;
     send)
         if [ $# = 1 ]; then
-            [[ "$1" =~ ^[A-Za-z0-9._-]+:%[0-9]+$ ]]
+            [[ "$1" =~ ^[A-Za-z0-9._-]+:%[0-9]+$ || "$1" =~ $NUMBER ]]
         else
             [ $# = 3 ] && [[ "$1" =~ ^[A-Za-z0-9._-]+$ ]] && [ -n "$2" ] && [ -n "$3" ]
-        fi || fail "uso: $(basename "$SELF") send <máquina>:%<panel>, o $(basename "$SELF") send <máquina> '<sesión>' '<ventana>', con el texto por la entrada estándar"
+        fi || fail "uso: $(basename "$SELF") send <máquina>:%<panel>, o $(basename "$SELF") send <número> (el de la lista del panel: 4.3 o 4), o $(basename "$SELF") send <máquina> '<sesión>' '<ventana>', con el texto por la entrada estándar"
         ;;
     reply) [[ "${1:-}" =~ ^[0-9]+$ ]] || fail "uso: $(basename "$SELF") reply <id>, con el texto por la entrada estándar" ;;
     status) [[ "${1:-}" =~ ^[0-9]+$ ]] || fail "uso: $(basename "$SELF") status <id>" ;;
@@ -330,20 +361,22 @@ case "$action" in
         ;;
     launch)
         cat > "$WORK/prompt"
-        grep -q '[^[:space:]]' "$WORK/prompt" || fail "$LAUNCH_STDIN"
+        grep -q '[^[:space:]]' "$WORK/prompt" || launch_stdin "$FORM"
         # ${OPTIONS[@]+…}: el bash de macOS da por sin definir una lista vacía.
-        jq -n --rawfile prompt "$WORK/prompt" --arg from "$PANE" --arg machine "$MACHINE" \
-            --arg folder "$FOLDER" --arg title "$TITLE" ${OPTIONS[@]+"${OPTIONS[@]}"} \
+        jq -n --rawfile prompt "$WORK/prompt" --arg from "$PANE" "${PLACE[@]}" \
+            --arg title "$TITLE" ${OPTIONS[@]+"${OPTIONS[@]}"} \
             '$ARGS.named + {prompt: $prompt}' > "$WORK/body" || fail "no se pudo leer el encargo"
         call POST /api/agents/launches -H 'Content-Type: application/json' --data-binary @"$WORK/body"
         describe_launch
         ;;
     list)
         call GET /api/agents --get --data-urlencode "from=$PANE"
+        # Los números de la lista lateral: un hub anterior a ellos no manda ninguno.
+        jq -r "$JQ_CLEAN"'if .you then "You are \(.you | clean)." else empty end' <<< "$BODY"
         if [ "$(jq '.agents | length' <<< "$BODY")" = 0 ]; then
             echo "No other agent is reachable through twb right now."
         else
-            jq -r "$JQ_CLEAN"'.agents[] | map_values(clean) | "\(.address)  \(if .agent then "\(.agent), " else "" end)machine \"\(.hostName)\", session \"\(.space)\", window \"\(.windowName)\", \(
+            jq -r "$JQ_CLEAN"'.agents[] | map_values(clean) | "\(if .num then "\(.num)  " else "" end)\(.address)  \(if .agent then "\(.agent), " else "" end)machine \"\(.hostName)\", session \"\(.space)\", window \"\(.windowName)\", \(
                 if .unreachable then "unreachable: its machine does not answer"
                 else {idle: "idle", done: "idle (finished its turn)", busy: "working", question: "asking its owner a question", attention: "waiting for its owner"}[.state // ""] // "state unknown" end)\(
                 if .openedByYou then ", opened by you" else "" end)"' <<< "$BODY"
@@ -352,8 +385,9 @@ case "$action" in
         # suya se puede escribir por su nombre. Un hub que no las manda no añade nada.
         jq -r "$JQ_CLEAN"'.machines // [] | if length == 0 then empty else
             "Open sessions of each machine, to send to a window by its name:",
-            (.[] | "\(.host | clean)  machine \"\(.hostName | clean)\", \(.spaces
-                | if length == 0 then "no open session" else "open sessions: " + (map("\"\(clean)\"") | join(", ")) end)")
+            (.[] | (.spaceNums // []) as $nums | "\(.host | clean)  machine \"\(.hostName | clean)\", \(.spaces
+                | if length == 0 then "no open session" else "open sessions: " + (to_entries
+                    | map("\(if $nums[.key] then "\($nums[.key]) " else "" end)\"\(.value | clean)\"") | join(", ")) end)")
             end' <<< "$BODY"
         ;;
     send)

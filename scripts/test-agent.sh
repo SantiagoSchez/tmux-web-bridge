@@ -64,6 +64,21 @@ const machines = [
   { host: "mac", hostName: "Mac", spaces: ["api", "blog", "diseño «web»"] },
   { host: "linux-box", hostName: "Linux box", spaces: [] },
 ];
+// Con los números de la lista lateral: el de cada agente, el de quien pregunta y el de cada
+// sesión. Sin número, el de una máquina que no contesta.
+const numbered = {
+  you: "2.3",
+  agents: [
+    { num: "4.3", address: "mac:%2", host: "mac", hostName: "Mac", space: "api", windowName: "tests", pane: "%2", agent: "Claude Code", state: "idle" },
+    { num: "12.1", address: "dev-box:%7", host: "dev-box", hostName: "Dev box", space: "shop", windowName: "checkout", pane: "%7", agent: "Antigravity", state: "busy", openedByYou: true },
+    { address: "linux-box:%3", host: "linux-box", hostName: "Linux box", space: "shop", windowName: "export", pane: "%3", agent: "Claude Code", state: null, openedByYou: true, unreachable: true },
+  ],
+  machines: [
+    { ...machines[0], spaceNums: [12] },
+    { ...machines[1], spaceNums: [4, 5, 7] },
+    { ...machines[2], spaceNums: [] },
+  ],
+};
 // Las máquinas en las que se puede abrir un agente, como las ordena el hub.
 const linux = { host: "linux-box", hostName: "Linux box", folders: [{ name: "shop", repo: "acme/shop" }, { name: "api" }], agents: ["claude", "agy"], running: 1, waiting: 0, limit: 3, cpu: 20, mem: 40 };
 const dev = { host: "dev-box", hostName: "Dev box", folders: [{ name: "projects/shop", repo: "acme/shop" }], agents: ["claude"], running: 2, waiting: 2, limit: 3 };
@@ -91,6 +106,7 @@ const answers = {
   ] }],
   "GET /api/agents/machines": [200, { machines: [linux, dev, mac] }],
   "GET /api/agents/messages/57": [200, launch(57, "launched", "launched at mac:%7", { address: "mac:%7" })],
+  "GET /api/agents/messages/63": [200, launch(63, "launched", "launched at mac:%8", { address: "mac:%8", space: "pagos" })],
   "GET /api/agents/messages/58": [200, launch(58, "failed", "not launched: the worktree could not be created")],
   "POST /api/agents/messages": [200, { id: 12, status: "pending", from: shop, to: api }],
   "POST /api/agents/messages/12/reply": [200, { id: 13, status: "accepted", from: api, to: end("dev-box", "Dev box", "shop", "checkout", null), opens: "again" }],
@@ -116,11 +132,16 @@ const variant = (req, body) => {
   const url = req.url;
   if (url === "/api/agents?from=%256") return [200, { agents: [] }];
   if (url === "/api/agents?from=%258") return [200, { agents: [], machines }];
+  if (url === "/api/agents?from=%259") return [200, numbered];
+  if (url === "/api/agents?from=%2510") return [200, { you: "5.1", agents: [], machines: numbered.machines }];
   if (url === "/api/agents/machines?folder=shop") return [200, { machines: [linux, dev] }];
   if (url === "/api/agents/machines?folder=nada") return [200, { machines: [] }];
   if (url === "/api/agents/machines?folder=hub-viejo") return noRoute("GET", url);
   if (req.method === "POST" && url === "/api/agents/launches") {
-    const { machine, folder } = JSON.parse(body);
+    const { machine, folder, space } = JSON.parse(body);
+    // En un espacio, por su número: el hub contesta la sesión además de la máquina y la carpeta.
+    if (space === "99") return [404, { error: "Ningún espacio abierto tiene el número 99" }];
+    if (space !== undefined) return [200, launch(63, "pending", "waiting for the owner\u2019s approval", { space: "pagos" })];
     if (folder === "hub-viejo") return noRoute("POST", url);
     if (machine === "auto")
       return [200, launch(62, "accepted", "accepted; being launched", { host: "linux-box", hostName: "Linux box", why: "the fewest tasks for its limit (1/3)" })];
@@ -129,6 +150,8 @@ const variant = (req, body) => {
   if (req.method !== "POST" || url !== "/api/agents/messages") return null;
   const { to } = JSON.parse(body);
   if (to === "old:%1") return [200, { id: 14, status: "pending" }];
+  if (to === "4.3" || to === "8") return [200, { id: 40, status: "pending", from: shop, to: api }];
+  if (to === "4") return [409, { error: "El espacio 4 tiene varias ventanas: 4.1 «server» y 4.3 «tests»" }];
   if (to === "mac:%3") return [200, { id: 19, status: "accepted", by: "team", from: shop, to: api }];
   if (typeof to === "object" && to.window.startsWith("equipo"))
     return [200, { id: 17, status: "accepted", by: "team", ...(to.window === "equipo lleno" && { waiting: "Mac is at its limit of tasks (3/3)" }), from: shop, to: end("mac", "Mac", to.session, to.window, null), opens: "new" }];
@@ -207,6 +230,26 @@ line "…dice cuáles abrió quien pregunta" 'mac:%5  Claude Code, machine "Mac"
 line "…y de uno cuya máquina no contesta, que no se alcanza" \
     'linux-box:%3  Claude Code, machine "Linux box", session "shop", window "export", unreachable: its machine does not answer, opened by you'
 same "…y de los demás no dice ninguna de las dos cosas" "$(grep -cE 'opened by you|unreachable' <<< "$OUT" || true)" 2
+same "…de un hub sin números, todo como antes, sin columnas vacías" "$OUT" 'dev-box:%7  Claude Code, machine "Dev box", session "shop", window "checkout", idle
+mac:%2  Claude Code, machine "Mac", session "api", window "server", working
+mac:%9  Antigravity, machine "Mac", session "api", window "logs", asking its owner a question
+mac:%5  Claude Code, machine "Mac", session "api", window "pagos", idle, opened by you
+linux-box:%3  Claude Code, machine "Linux box", session "shop", window "export", unreachable: its machine does not answer, opened by you
+Open sessions of each machine, to send to a window by its name:
+dev-box  machine "Dev box", open sessions: "shop"
+mac  machine "Mac", open sessions: "api", "blog", "diseño «web»"
+linux-box  machine "Linux box", no open session'
+AS_PANE=%9 run '' list
+same "…con los números de la lista: el de quien pregunta, el de cada agente delante y el de cada sesión" "$CODE|$ERR|$OUT" '0||You are 2.3.
+4.3  mac:%2  Claude Code, machine "Mac", session "api", window "tests", idle
+12.1  dev-box:%7  Antigravity, machine "Dev box", session "shop", window "checkout", working, opened by you
+linux-box:%3  Claude Code, machine "Linux box", session "shop", window "export", unreachable: its machine does not answer, opened by you
+Open sessions of each machine, to send to a window by its name:
+dev-box  machine "Dev box", open sessions: 12 "shop"
+mac  machine "Mac", open sessions: 4 "api", 5 "blog", 7 "diseño «web»"
+linux-box  machine "Linux box", no open session'
+AS_PANE=%10 run '' list
+same "…sin agentes a los que escribir, también dice su número" "$(head -n 2 <<< "$OUT")" $'You are 5.1.\nNo other agent is reachable through twb right now.'
 AS_PANE=%8 run '' list
 line "…sin agentes a los que escribir, lo dice" "No other agent is reachable through twb right now."
 line "…y sigue listando las sesiones, por si hay que abrir una ventana" 'dev-box  machine "Dev box", open sessions: "shop"'
@@ -226,6 +269,25 @@ line "…nombra la máquina, la sesión, la ventana, el agente y la dirección d
     'From: machine "Dev box", session "shop", window "checkout" (Claude Code, dev-box:%5)'
 line "…y los del que recibe" 'To: machine "Mac", session "api", window "tests" (Antigravity, mac:%2)'
 same "…sin hablar de abrir una ventana que ya está abierta" "$(grep -ciE 'window is not open|opens it|opened' <<< "$OUT" || true)" 0
+
+echo "send por el número de la lista"
+run $'Hola\n' send 4.3
+same "…termina bien" "$CODE|$ERR" '0|'
+N="$(last)"
+same "…envía el número tal cual, como texto, con el panel y el texto" "$(jq -cS . "$T/req/$N.body")" '{"from":"%5","text":"Hola\n","to":"4.3"}'
+line "…y dice a qué ventana ha ido" 'To: machine "Mac", session "api", window "tests" (Antigravity, mac:%2)'
+line "…y en qué queda" "Message 40 sent: waiting for the owner's approval."
+run 'Hola' send 8
+same "…solo el del espacio, también" "$CODE|$(jq -c .to "$T/req/$(last).body")" '0|"8"'
+run 'Hola' send 4
+same "…un espacio con varias ventanas sale con 1 y dice cuáles son" "$CODE|$OUT|$ERR" \
+    '1||twb-agent.sh: El espacio 4 tiene varias ventanas: 4.1 «server» y 4.3 «tests»'
+BEFORE="$(last)"
+for to in 4.3.1 12345 4.12345 4. .3 4,3 -4 4a; do
+    run 'hola' send "$to"
+    expect "…send $to dice cómo se usa" "$CODE|$ERR" '^1\|.*send <número>'
+done
+same "…y ninguno llama al hub" "$(last)" "$BEFORE"
 
 echo "send a una ventana por su nombre"
 WINDOW='tests de «pago» con ñ, "dobles", $(echo no) y 🚀'
@@ -425,6 +487,50 @@ run $' \n\n' launch mac shop Pagos
 expect "…ni con un encargo en blanco" "$CODE|$ERR" '^1\|.*entrada estándar'
 same "…y ninguno llama al hub" "$(last)" "$BEFORE"
 
+echo "launch en un espacio, por su número"
+run "$PROMPT" launch --space 3 'Pagos'
+same "…termina bien" "$CODE|$ERR" '0|'
+N="$(last)"
+expect "…a la ruta de lanzamientos" "$(cat "$T/req/$N.line")" '^POST /api/agents/launches Bearer TOKEN-AGENTE$'
+same "…con el panel, el número como texto y el título, sin máquina ni carpeta" \
+    "$(jq -cS 'del(.prompt)' "$T/req/$N.body")" '{"from":"%5","space":"3","title":"Pagos"}'
+same "…y el encargo tal cual" "$(jq -j .prompt "$T/req/$N.body"; printf '|')" "$PROMPT|"
+same "…y dice la máquina, el espacio y la carpeta a los que ha ido" "$OUT" \
+    $'Launch 63: waiting for the owner’s approval.\nMachine "Mac" (mac), space "pagos", folder "shop".'
+same "…y espera al hub 30 s" "$(limit)" 30
+run 'x' launch --space 3 'Pagos' --worktree 'feature/pagos' --base 'develop' --agent claude
+same "…con sus opciones, en el mismo orden" "$CODE|$(jq -cS 'del(.prompt, .from)' "$T/req/$(last).body")" \
+    '0|{"agent":"claude","base":"develop","space":"3","title":"Pagos","worktree":"feature/pagos"}'
+run 'x' launch --space 99 'Pagos'
+same "…un número que no es de ningún espacio sale con 1, con lo que dice el hub" "$CODE|$OUT|$ERR" \
+    '1||twb-agent.sh: Ningún espacio abierto tiene el número 99'
+BEFORE="$(last)"
+SPACE_USAGE="^1\|.*launch --space <número> '<título>' \[--worktree '<nombre>' \[--base '<rama>'\]\] \[--agent <agente>\]"
+space_refused() {  # argumentos…
+    run 'x' launch "$@"
+    expect "…launch $* se niega y dice el orden bueno" "$CODE|$ERR" "$SPACE_USAGE"
+}
+space_refused --space
+space_refused --space 3
+space_refused --space 3 ''
+space_refused --space '' Pagos
+space_refused --space mac Pagos
+space_refused --space 3.1 Pagos
+space_refused --space 12345 Pagos
+space_refused --space=3 Pagos
+space_refused --space 3 shop Pagos
+space_refused mac --space 3 Pagos
+space_refused mac shop Pagos --space 3
+space_refused --space 3 --agent claude Pagos
+space_refused --space 3 Pagos --base develop
+space_refused --space 3 Pagos --skip-permissions
+run '' launch --space 3 Pagos
+expect "…sin encargo, dice por dónde va, con su forma" "$CODE|$ERR" "^1\|.*entrada estándar.*launch --space <número>.*<<'TWB_MSG'"
+same "…y ninguno llama al hub" "$(last)" "$BEFORE"
+run '' status 63
+same "status de un lanzamiento en un espacio, también con su sesión" "$OUT" \
+    $'Launch 63: launched at mac:%8.\nMachine "Mac" (mac), space "pagos", folder "shop".'
+
 echo "status de un lanzamiento"
 run '' status 57
 same "…termina bien" "$CODE|$ERR" '0|'
@@ -483,6 +589,11 @@ expect "…cuándo abre twb una ventana" "$HELP_LINE" 'not open.*twb opens it on
 expect "…y que la reabierta no sabe la conversación anterior" "$HELP_LINE" 'opened again.*does not know the earlier conversation'
 expect "…y reply, list y status" "$(grep -cE 'reply <id>|list|status <id>' <<< "$OUT")" '^([3-9]|[1-9][0-9])$'
 line "…y launch, con sus opciones en orden" "  \"$AGENT\" launch <machine>|auto '<folder>' '<title>' [--worktree '<name>' [--base '<branch>']] [--agent <agent>] <<'TWB_MSG'"
+line "…send por el número del espacio y la ventana" "  \"$AGENT\" send <space>.<window> <<'TWB_MSG'"
+line "…y launch en un espacio por su número, con sus opciones en orden" "  \"$AGENT\" launch --space <number> '<title>' [--worktree '<name>' [--base '<branch>']] [--agent <agent>] <<'TWB_MSG'"
+expect "…que los números del dueño son los de la lista del panel" "$HELP_LINE" '«el agente 4\.3».*send 4\.3.*«el espacio 3».*launch --space 3'
+expect "…que se mueven, así que se usan al momento y nunca se guardan" "$HELP_LINE" 'use a number the owner just said at once.*never keep one'
+expect "…que con un nombre además se comprueba en list" "$HELP_LINE" 'name.*check in `list` that the number is that'
 line "…machines" "  \"$AGENT\" machines"
 line "…también de una carpeta" "  \"$AGENT\" machines '<folder>'"
 expect "…que status dice también en qué queda un lanzamiento" "$HELP_LINE" 'status <id> Where a message you sent, or a launch of yours, stands'

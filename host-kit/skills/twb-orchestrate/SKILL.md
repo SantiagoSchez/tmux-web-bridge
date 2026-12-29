@@ -39,6 +39,14 @@ One launch per piece of work:
 
 Then tell the owner which piece went to which machine and why.
 
+## Numbers
+
+The panel's side list numbers every space and window, and the owner may name them by number: «el agente 4.3» is `send 4.3`, «el 4» is `send 4`, and «el espacio 3» is `launch --space 3 '<title>'`, with no machine to choose.
+
+- Numbers follow the list and may move: use a number the owner just said at once, and never keep one for later (keep the agent's address).
+- When the owner also gave a name, check in `list` that the number is that agent before you send.
+- The answer says which machine, space and window or folder it went to: check it is the one meant and tell the owner.
+
 ## Wait
 
 End your turn. Do not ask `list` or `status` in a loop: twb writes to you when there is news.

@@ -185,11 +185,12 @@
 
 ## 23. Change of scope: numbers in the kit
 
-- [ ] 23.1 Delegate this group to `ka-developer`: layer host-kit, tasks 23.2 to 23.4, `design.md` (D16, D22) and the spec deltas of `agent-messaging` and `agent-launch`
-- [ ] 23.2 Test-first in `scripts/test-agent.sh`: `send <number>`, `launch --space <number>`, `list` with the numbers, and with a hub that gives none
-- [ ] 23.3 Test-first in `scripts/test-window-title.sh`: the two new forms run without a prompt with the three agents, and their unsafe variants do not
-- [ ] 23.4 `help` and the skill `twb-orchestrate` say how to use the numbers
-- [ ] 23.5 Commit the group with `/ka:commit` once the tests it touched pass
+- [x] 23.1 Delegate this group to `ka-developer`: layer host-kit, tasks 23.2 to 23.4, `design.md` (D16, D22) and the spec deltas of `agent-messaging` and `agent-launch`
+- [x] 23.2 Test-first in `scripts/test-agent.sh`: `send <number>`, `launch --space <number>`, `list` with the numbers, and with a hub that gives none
+- [x] 23.3 Test-first in `scripts/test-window-title.sh`: the two new forms run without a prompt with the three agents, and their unsafe variants do not
+  - a machine name may no longer start with `-`, so that `--space` is never read as one
+- [x] 23.4 `help` and the skill `twb-orchestrate` say how to use the numbers
+- [x] 23.5 Commit the group with `/ka:commit` once the tests it touched pass
 
 ## 10. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
