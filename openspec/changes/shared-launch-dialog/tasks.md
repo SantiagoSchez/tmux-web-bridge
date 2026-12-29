@@ -94,7 +94,7 @@
 - [x] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 7 again when a file changed, and commit with `/ka:commit` once they pass.
 - [x] 9.2 Run `/ka:adversarial-review shared-launch-dialog`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says.
   - Round 1, at 99ef2b19: two REQUIRED (R1-01, R1-02), three suggestions (R1-03 and R1-05 routed to `fix`, R1-04 to `follow-up`) and two nitpicks. All but R1-04 are fixed in «Fix of the review before the pull request», and `/opsx:verify` found nothing to correct after it.
-- [ ] 9.3 Open the pull request with `/ka:commit --pr`.
+- [x] 9.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 9.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`.
 
 ## 10. Update the feature catalogue
