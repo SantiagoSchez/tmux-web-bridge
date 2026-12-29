@@ -163,7 +163,8 @@
   - 45 requirements and 136 scenarios read against the code by three agents: none missing. The seven differences found are fixed in 9.10 or in the deltas; 3412 server tests, the other layers' tests, every typecheck and the six kit scripts pass afterwards
 - [x] 12.2 Run `/ka:adversarial-review orchestrated-agents`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions and fix its blockers in the group «Fix of the review before the pull request»
   - round 1: no defect of security or logic; four requirements the deltas had left out and two suggestions, all fixed in group 17. No questions
-- [ ] 12.3 Open the pull request with `/ka:commit --pr`
+- [x] 12.3 Open the pull request with `/ka:commit --pr`
+  - PR #270
 - [ ] 12.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, then offer the suggestions routed to `follow-up`
 
 ## 13. Update the feature catalogue

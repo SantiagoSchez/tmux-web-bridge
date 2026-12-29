@@ -2,5 +2,6 @@
   "type": "changed",
   "scope": "server",
   "description": "Cambiado quién recibe el aviso cuando termina un agente que abrió otro: twb se lo dice al que lo abrió, y a ti te llega una sola notificación cuando ese termina y ninguno de los suyos trabaja. Si no se le puede avisar, te llega a ti. Las preguntas y los permisos te siguen llegando siempre",
-  "breaking": false
+  "breaking": false,
+  "pr": "270"
 }

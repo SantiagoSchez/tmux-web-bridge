@@ -2,5 +2,6 @@
   "type": "fixed",
   "scope": "server",
   "description": "Corregido el lanzamiento de una tarea en una carpeta que ya no existe: si su espacio seguía abierto, el agente arrancaba en otra carpeta; ahora la tarea falla y dice por qué",
-  "breaking": false
+  "breaking": false,
+  "pr": "270"
 }
