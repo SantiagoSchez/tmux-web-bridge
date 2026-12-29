@@ -386,9 +386,15 @@ function leaveField(prompt: ChoicePrompt): LeaveField | null {
   if (prompt.note?.selected) return { keys: ['Up'], left: (now) => !now.note?.selected };
   const field = prompt.freeRow;
   if (!field?.selected) return null;
+  // The cursor is only known to have settled once it is on the first option.
+  return { keys: toFirst(prompt, field.height ?? 1), left: (now) => !!now.choices[0]?.selected };
+}
+
+/** The arrows to the first option from the field, holding `lines`, or from any row above it. */
+function toFirst(prompt: ChoicePrompt, lines: number): string[] {
   // What is written in the field takes the Ups first, one per line. They stop at the first option, so
-  // one too many is harmless, and the cursor is only known to have settled once it is there.
-  return { keys: Array<string>((field.height ?? 1) + prompt.choices.length).fill('Up'), left: (now) => !!now.choices[0]?.selected };
+  // one too many is harmless.
+  return Array<string>(lines + prompt.choices.length).fill('Up');
 }
 
 /** A typed command that starts Copilot CLI: its program is `copilot`, by name or by path, maybe after environment assignments. */
@@ -449,6 +455,7 @@ export const copilot: AgentProvider = {
     hidesCursorMark: true,
     // `User responded: 3`, where two answers read `User responded: base=PostgreSQL, copias=3`.
     loneAnswerUnnamed: true,
+    toFirst,
     text: { empty: ['Home', 'C-k'], submit: ['Enter'] },
     read: readPage,
     // Enter leaves out a box with nothing and several answers with none ticked; on one answer it gives the option under the cursor.

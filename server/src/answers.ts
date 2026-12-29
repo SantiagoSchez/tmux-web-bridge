@@ -139,6 +139,13 @@ export async function asksNothing(exec: TmuxExec, pane: Pick<PaneInfo, 'id' | 'a
   return look();
 }
 
+/** A screen waited for that never showed, apart from every other refusal. */
+class NotSeen extends BoardError {
+  constructor() {
+    super(FAILED, 502);
+  }
+}
+
 /** The pane one answer is typed into, and its waits. */
 class Typing {
   constructor(
@@ -171,7 +178,7 @@ class Typing {
     for (;;) {
       const found = await look();
       if (found !== null) return found;
-      if (Date.now() >= end) throw new BoardError(FAILED, 502);
+      if (Date.now() >= end) throw new NotSeen();
       await new Promise((r) => setTimeout(r, this.timing.step));
     }
   }
@@ -550,14 +557,34 @@ class PageRun {
    * Passes over a page the board gives no answer: the window's stays, and with none there it goes without
    * one if it was sent so. `alone`: no second answer is known, so what the page holds is looked at even on
    * the way. `names`: with nothing there, it gets «(sin contestar)» if it can be written in. Says whether
-   * it keeps an answer of the window.
+   * it keeps an answer of the window, or may: the look it takes only for `alone` is given up where the
+   * page can no longer be seen.
    */
   private async pass(i: number, shown: PageScreen, unanswered: TaskPageUnanswered | null, sends: boolean, alone: boolean, names: boolean): Promise<boolean> {
     const clear = unanswered?.unanswered === 'clear';
     let page = clear ? await this.clear(i, shown) : shown;
     // A page passed over on the way needs no look otherwise: whatever it holds stays. Nor does a cleared
     // one, which keeps nothing but a «(sin contestar)» given there.
-    const look = (!clear || givenNoAnswer(page)) && (sends || !unanswered || alone) ? await this.answered(i, page) : null;
+    let look: Awaited<ReturnType<PageRun['answered']>> | null = null;
+    if ((!clear || givenNoAnswer(page)) && (sends || !unanswered || alone)) {
+      try {
+        look = await this.answered(i, page);
+      } catch (e) {
+        if (!(e instanceof NotSeen) || sends || !unanswered) throw e;
+        // An Up changes a number: none is pressed once the window can be told to show something else.
+        const screen = await this.typing(i).screen();
+        const at = locate(this.agent, screen, this.list)?.at;
+        // A menu that is no page of the form is another one, such as a permission: a low pane reads as none.
+        const menu = this.agent.parseChoices(screen);
+        if (at === undefined ? menu : at !== i) throw e;
+        // The box of its question fills a low pane, where it shows only with the cursor on its first
+        // option: it is passed over with what it holds not known. Only a page with options is looked at
+        // with keys, so it has a prompt.
+        await this.toFirst(i, page.prompt!);
+        await this.typing(i).keys([this.pages.forward]);
+        return true;
+      }
+    }
     page = look?.page ?? page;
     const found = look && look.row !== null ? { page, row: look.row } : null;
     if (!found && !unanswered) throw unansweredPage(i);
@@ -592,8 +619,15 @@ class PageRun {
       await typing.write(page.prompt, NO_ANSWER, typed);
       return null;
     }
-    // Read again with the cursor in the field, so that whatever goes on with it takes it off first.
-    return this.sees(i);
+    // Something half written: a low pane does not show the page with its field open, so the cursor is
+    // taken off before it is seen.
+    return this.toFirst(i, page.prompt, field.text.split('\n').length);
+  }
+
+  /** Puts the cursor on the first option of a page, out of a field of `lines` if it is in it, and sees the page there. */
+  private async toFirst(i: number, prompt: ChoicePrompt, lines = 1): Promise<PageScreen> {
+    await this.typing(i).keys(this.pages.toFirst!(prompt, lines));
+    return this.sees(i, (now) => !!now.prompt?.choices[0]?.selected);
   }
 
   /**

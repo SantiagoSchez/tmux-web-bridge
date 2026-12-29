@@ -53,6 +53,8 @@ The placeholder is written with `give`, as an answer of the owner's would be. A 
 
 The same goes for a page whose field holds something half written. In a page with options that text is out of sight until the cursor is on the row for another answer, so the hub opens the field first and, when it is not empty, takes the cursor off it and goes on as if the page could not be written in. Refusing instead would stop a send that worked before this change, and only to add a placeholder. A page with one answer in the last place still refuses, as before: Copilot CLI has no key that sends it with no answer.
 
+Nor does a window too low stop a send that worked before. When the box of a question fills the pane, the hub can only read it with the cursor on its first option, and with the field open the options may not fit. Copilot CLI 1.0.129, with a question of two options, loses the first at 17 rows and the second at 18 and 19. So a look that only serves to name a lone answer is given up when the page is no longer seen: the hub puts the cursor back on the first option, sees the page again and passes it over. It presses nothing when the screen shows something else by then, such as a number, which the arrows would change. It then writes no placeholder in this send, since it does not know what that page holds, and the note of D3 covers it. A look the send already needed (a page answered in the window, the last page) stops it as before.
+
 Alternatives rejected: write the placeholder in every unanswered question, which gives the model answers nobody gave; and write it in the first unanswered one, which is seen before knowing whether the window holds another answer.
 
 ### D3. The hook knows a lone answer by the names that are missing

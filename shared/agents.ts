@@ -221,6 +221,12 @@ export interface AgentPages {
   hidesCursorMark?: boolean;
   /** Its model gets the only answer to a form without the question it answers. */
   loneAnswerUnnamed?: boolean;
+  /**
+   * The keys that put the cursor on the first option of a page with options from any of its rows, the
+   * field too, whose draft takes `lines` more, without reading where it is. Needed with
+   * `loneAnswerUnnamed`: a low pane may show nothing of a page with its cursor moved.
+   */
+  toFirst?(prompt: ChoicePrompt, lines: number): string[];
   /** A page with no options: the keys that empty its box, and those that give what it holds. */
   text?: { empty: string[]; submit: string[] };
   /**

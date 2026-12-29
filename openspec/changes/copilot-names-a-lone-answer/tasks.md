@@ -54,51 +54,65 @@
   - Over «(sin contestar)»: a text `nota=Ventas`, one answer `base=Oracle` and `base=SQLite`, several `extras=Avisos`, `extras=Fax` and `extras=Correo, Fax`. With no answer on the card, `extras=(sin contestar)` stays. A send stopped at the last page and then sent with the first one answered: `nota=Ventas, copias=3`
 - [x] 6.7 Run the full test commands of `server` and `host-kit`, `/opsx:verify` again, and commit the group with `/ka:commit`
 
-## 7. Run tests, typecheck and lint
+## 7. Fix of round 2
+
+- [x] 7.1 Delegate this group to `ka-developer`: layers `server`, tasks 7.2 and 7.3, the finding R2-01, `design.md` (D2) and the spec delta of `task-agent-reply`
+- [x] 7.2 Test first, with screens of a real low window: a page passed over whose box fills the pane does not stop a lone answer, nor does the field opened to name it when the options no longer fit
+- [x] 7.3 A look the send already needed still stops it; run `server/src/answers.test.ts` and `pnpm --filter server typecheck`
+- [x] 7.4 In the real Copilot CLI, repeat it with 17, 18 and 19 rows and write under this task what the model gets
+  - 17 rows: `extras` passed over goes as `User responded: 3` with the kit's note, with and without a half-written «Fax»; `base` cleared goes as `base=(sin contestar), copias=3`
+  - 18 and 19 rows: `extras=(sin contestar), copias=3`; with «Fax» half written, `User responded: 3` with the note, and in the last page `User responded: PostgreSQL` with the note
+  - 45 rows: as before
+  - At 17 and 18 rows with the cursor left inside the field, the send is refused before any key, as `master` does: the question cannot be read from the start
+- [x] 7.5 Run the full test commands of `server` and `host-kit`, `/opsx:verify` again, and commit the group with `/ka:commit`
+  - `server`: 3088 pass, typecheck passes. `host-kit`: the six scripts pass; `test-window-title.sh` failed once at «es el único vigilante de ese panel», a count of agy's watchers this change does not touch, and passed in the two complete runs after it
+  - `/opsx:verify`: no issues but the tasks still open
+
+## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 7.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
-- [x] 7.2 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` and verify they pass
-- [x] 7.3 Run `ka pr-check --before-review` and fix every failure
+- [x] 8.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
+- [x] 8.2 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` and verify they pass
+- [x] 8.3 Run `ka pr-check --before-review` and fix every failure
 
-## 8. Update the documentation and the changelog
+## 9. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 8.1 With `/ka:update-docs`, bring the standards up to date with the change
-- [x] 8.2 Add the changelog entry with `/ka:changelog`
-- [x] 8.3 Commit the group with `/ka:commit`
+- [x] 9.1 With `/ka:update-docs`, bring the standards up to date with the change
+- [x] 9.2 Add the changelog entry with `/ka:changelog`
+- [x] 9.3 Commit the group with `/ka:commit`
 
-## 9. Review loop
+## 10. Review loop
 <!-- ka-step: 6 -->
 
-- [x] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts
   - No issue: the four requirements and their scenarios have code and tests, D1 to D4 are followed, and the real Copilot CLI gave the results of 5.1 and 5.2
-- [x] 9.2 Run `/ka:adversarial-review copilot-names-a-lone-answer`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+- [x] 10.2 Run `/ka:adversarial-review copilot-names-a-lone-answer`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
   - Round recorded: R1-01, R1-02 and a nitpick on the wording of the spec, fixed in group 6. The first review of the pull request verifies the fix
-- [x] 9.3 Open the pull request with `/ka:commit --pr`
-- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [x] 10.3 Open the pull request with `/ka:commit --pr`
+- [ ] 10.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
-## 10. Update the feature catalogue
+## 11. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 10.1 Run `/ka:update-features copilot-names-a-lone-answer` and verify `ka features-check --strict` exits 0
-- [ ] 10.2 Run the test commands of `server` and `host-kit` and commit with `/ka:commit` once they pass
+- [ ] 11.1 Run `/ka:update-features copilot-names-a-lone-answer` and verify `ka features-check --strict` exits 0
+- [ ] 11.2 Run the test commands of `server` and `host-kit` and commit with `/ka:commit` once they pass
 
-## 11. Green E2E pipeline run
+## 12. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 11.1 The project has no E2E suite; this step does not apply
+- [ ] 12.1 The project has no E2E suite; this step does not apply
 
-## 12. Human review
+## 13. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 12.2 Ask the owner who reviews the pull request and record the answer
+- [ ] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 13.2 Ask the owner who reviews the pull request and record the answer
 
-## 13. features-check before the archive
+## 14. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 13.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+- [ ] 14.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
 
 ## Workflow follow-up
 

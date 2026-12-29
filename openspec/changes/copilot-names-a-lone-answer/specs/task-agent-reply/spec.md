@@ -28,6 +28,12 @@ Where the agent's model gets a lone answer without the question it answers, as C
 - **WHEN** the owner presses «Enviar»
 - **THEN** Copilot CLI goes on with that answer alone, without «Fax», and its model gets the note about a lone answer
 
+#### Scenario: A question that does not fit in the window
+
+- **GIVEN** a task whose Copilot CLI asks two questions in a window as low as the first one, with options, whose size the hub cannot change, and only the second one answered on the card
+- **WHEN** the owner presses «Enviar»
+- **THEN** Copilot CLI goes on with that answer alone, and its model gets the note about a lone answer
+
 ## MODIFIED Requirements
 
 ### Requirement: A text of the window is only changed there
