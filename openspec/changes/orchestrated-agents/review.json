@@ -92,6 +92,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 6,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "4494bf0d6d170b89a6b23214d40ca884c728beab",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-29T18:42:35.482Z",
+      "counts": {
+        "critical": 0,
+        "required": 2,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -336,6 +352,46 @@
       "fixedIn": 4,
       "reopened": 0,
       "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R6-01",
+      "severity": "REQUIRED",
+      "path": "openspec/specs/agent-mascots/spec.md",
+      "symbol": null,
+      "line": 88,
+      "title": "The main spec still asks for a small translucent square with the window's own number («2») in the side tree, while the rows now show the whole number («1.2») in a wider, nearly opaque label, and no delta modifies it",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "artifacts",
+      "round": 6,
+      "sha": "4494bf0d6d170b89a6b23214d40ca884c728beab",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R6-02",
+      "severity": "REQUIRED",
+      "path": "openspec/changes/orchestrated-agents/specs/space-list/spec.md",
+      "symbol": null,
+      "line": 210,
+      "title": "The delta says a space card ends with one line per card of another space, while spaceCards() gives one line per orchestrator, so two orchestrators of one space give two lines",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "artifacts",
+      "round": 6,
+      "sha": "4494bf0d6d170b89a6b23214d40ca884c728beab",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
       "route": null,
       "followUp": null
     }

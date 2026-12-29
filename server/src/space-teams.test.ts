@@ -155,6 +155,12 @@ test('a space keeps the windows that hang from none, and says how many went with
   assert.deepEqual(drawn(spaceCards(list, tasks)).slice(-4), ['4 mac/shop', '  logs', '  + 1 with 1.1 api', '  + 2 with 2.2 plan']);
 });
 
+test('a space whose windows went with two orchestrators of one space ends with a line for each', () => {
+  const list = listed(['linux-box/api: api', 'linux-box/plan: plan audit', 'linux-box/shop: logs tests docs']);
+  const tasks = [card('plan'), card('audit'), card('tests', 'plan'), card('docs', 'audit')];
+  assert.deepEqual(drawn(spaceCards(list, tasks)).slice(-4), ['3 linux-box/shop', '  logs', '  + 1 with 2.1 plan', '  + 1 with 2.2 audit']);
+});
+
 test('a foot line counts the windows of another space at any level, under the orchestrator at the top', () => {
   const list = listed(['linux-box/plan: plan', 'linux-box/shop: logs api e2e']);
   // «e2e» was opened by «api», of its own space, which hangs from «plan», of another.

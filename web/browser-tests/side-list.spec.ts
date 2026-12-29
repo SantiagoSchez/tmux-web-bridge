@@ -94,6 +94,30 @@ test('keeps «12.10» in the corner of its row, without moving the name', async 
   expect(await badge.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 });
 
+for (const listView of ['detailed', 'compact'] as const)
+  test(`keeps «12.10» off the bubble of every mascot and off the bar of the open window, in the ${listView} list`, async ({ panel, page }) => {
+    // Still, so that the bubble is measured at rest.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const agents = ['claude', 'agy', 'copilot'] as const;
+    const fillers = Array.from({ length: 11 }, (_, i) => space(`$${i + 2}`, `filler-${i + 1}`, i + 1, [win(`@${i + 20}`, 1, `filler-${i + 1}`)]));
+    const windows = agents.map((agent, i) => win(`@${i + 1}`, 10 + i, agent, { agent, state: 'attention' }));
+    const linux = machine('linux-box', 100, [...fillers, space('$1', 'shop', 12, windows)]);
+    await panel.open({ hosts: [linux], order: linux.sessions.map((s) => ['linux-box', s.name]) }, { prefs: { listView } });
+
+    for (const [i, agent] of agents.entries()) {
+      const row = panel.row(agent);
+      const label = row.locator('.win-num');
+      await expect(label).toHaveText(`12.${10 + i}`);
+      const [number, bubble, button] = await Promise.all([label, row.locator('.mascot-bubble'), row.locator('.win')].map(async (el) => (await el.boundingBox())!));
+      const [over, beside] = [bubble!.y - number!.y - number!.height, bubble!.x - number!.x - number!.width];
+      // Half a pixel is less than the bubble's own outline.
+      expect(Math.max(over, beside), agent).toBeGreaterThan(-0.5);
+      // The bar of the open window takes the first 3px of its row.
+      expect(number!.x - button!.x, agent).toBeGreaterThanOrEqual(3);
+      expect(number!.y, agent).toBeGreaterThan(button!.y);
+    }
+  });
+
 test('keeps the list without teams as it was, but for the whole number of each window', async ({ panel }) => {
   await panel.open({ ...teamFleet(), tasks: [] });
 

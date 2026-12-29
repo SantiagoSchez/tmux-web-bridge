@@ -2138,6 +2138,11 @@ body.list-dragging * {
 .tree.compact .win-num {
   --num-inset: 5px;
 }
+/* The bubble of a compact row starts beside the label, not under it: «12.10» fits before it only this tight. */
+.tree.compact .win-num.full {
+  padding: 0;
+  letter-spacing: -0.6px;
+}
 .tree.compact .card-body {
   flex-direction: row;
   align-items: baseline;

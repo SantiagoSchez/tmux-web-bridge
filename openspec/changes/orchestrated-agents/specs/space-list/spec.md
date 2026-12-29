@@ -207,13 +207,19 @@ A row that hangs from an orchestrator SHALL show its whole number, its machine's
 
 ### Requirement: A space keeps only the windows that do not hang
 
-The card of a space SHALL show its windows that hang from no other, and end with one line per card of another space where its other windows show, saying how many and the number and window of the orchestrator at the top of that team. A space with no window left for its card SHALL have none. Its place in the list's order SHALL NOT change, and its card SHALL come back there when one of its windows stops hanging.
+The card of a space SHALL show its windows that hang from no other, and end with one line per orchestrator of another space whose team holds some of its other windows, saying how many and the number and window of that orchestrator, the one at the top of the team. A space with no window left for its card SHALL have none. Its place in the list's order SHALL NOT change, and its card SHALL come back there when one of its windows stops hanging.
 
 #### Scenario: A space with some windows in a team
 
 - **GIVEN** the space «shop», number 4, with the windows «logs», «tests» and «docs», the last two opened by «plan», in space 2 with number «2.3»
 - **WHEN** the owner looks at the side list
 - **THEN** the card of «shop» shows «logs» and the line «2 más con 2.3 plan»
+
+#### Scenario: Two orchestrators in one space
+
+- **GIVEN** «shop» with «logs», «tests» and «docs», and space 2 with the orchestrators «plan» («2.1»), which opened «tests», and «audit» («2.2»), which opened «docs»
+- **WHEN** the owner looks at the card of «shop»
+- **THEN** it ends with two lines, «1 más con 2.1 plan» and «1 más con 2.2 audit»
 
 #### Scenario: Agents in the orchestrator's own space
 

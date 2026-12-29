@@ -208,6 +208,15 @@
 - [x] 24.5 Browser tests for the scenarios of the side list that had none: folding «Espacios» (its five), the badge (a long name, a phone, a folded space in a narrow list), a launch that arrives while «Pendientes» is folded, a window dropped outside its space, a space with several windows that moves, and «Separar»
 - [x] 24.6 Commit the group with `/ka:commit` once the tests it touched pass
 
+## 25. Fix of round 6
+
+The findings are of the deltas and lie in no layer: the session writes the fix.
+
+- [x] 25.1 R6-01: the delta of `agent-mascots` says how a window's whole number looks over the mascot, the web standards say it too, and the browser test of «12.10» measures it against the bubble of the three mascots and the current window's bar, in both lists
+- [x] 25.2 In the compact list, «12.10» no longer covers a corner of the mascot's bubble, found by the test of 25.1
+- [x] 25.3 R6-02: the delta of `space-list` gives the foot of a space one line per orchestrator, with a scenario of two in one space and its test
+- [x] 25.4 Commit the group with `/ka:commit` once the full test commands pass
+
 ## 10. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

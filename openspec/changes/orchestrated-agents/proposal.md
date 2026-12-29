@@ -41,6 +41,7 @@ When one agent splits a job among agents it opens in other spaces and machines, 
 - `list-order`: where a space that twb opened for an agent goes, and moving spaces and windows in a list where some hang from an orchestrator.
 - `settings-screen`: the row «Mensajes entre agentes» shows how many permissions it lists, which its text left out.
 - `space-list`: the agents an orchestrator opened hang from its row, each window shows its whole number, and «Pendientes» counts and shows the launches that wait for the owner.
+- `agent-mascots`: the number over the mascot of a window's row is the whole one («2.1»), in a wider, nearly opaque label.
 - `window-title` and `agent-providers`: the kit's hooks also refuse an agent opened around twb, and Copilot CLI's folder holds the kit's skill.
 
 ## Impact
