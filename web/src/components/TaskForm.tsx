@@ -14,7 +14,7 @@ import { LaunchOptionFields, LaunchTargetFields, useLaunchFields } from './Launc
 import { Sheet } from './Sheet';
 import { ActionButton, ActionLabel } from './taskActions';
 
-// The form that turns a card or an issue into a task of the «Tareas» board, or changes a
+// The form that turns a card or an issue into a task of the «Agentes» board, or changes a
 // task still in the Inbox, one written by hand included: folder, machine, prompt, worktree and permissions.
 
 /** The origins the form takes: a session is never edited, and is added by no one. */
@@ -34,20 +34,28 @@ export function originKey(o: FormOrigin): string {
   }
 }
 
-/** Where a task comes from: «Trello · board», «GitHub · owner/name», «Correo · account», «Escrita por ti» or «Sesión». */
-export function originPlace(o: TaskOrigin): string {
+/** Which one of its service an origin is: its board, its repository, its account or, for a session, its `space`; «Escrita por ti» for a task written by hand. Undefined for a session whose space is unknown. */
+function originName(o: TaskOrigin, space?: string): string | undefined {
   switch (o.kind) {
     case 'trello':
-      return `Trello · ${o.board.name}`;
+      return o.board.name;
     case 'github':
-      return `GitHub · ${o.repo}`;
+      return o.repo;
     case 'mail':
-      return `Correo · ${o.account}`;
+      return o.account;
     case 'own':
       return 'Escrita por ti';
     case 'session':
-      return 'Sesión';
+      return space;
   }
+}
+
+/** The service an origin is written with; a task written by hand has none. */
+const SERVICES: Record<TaskOrigin['kind'], string | null> = { trello: 'Trello', github: 'GitHub', mail: 'Correo', own: null, session: 'Sesión' };
+
+/** Where a task comes from, whole: «Trello · board», «GitHub · owner/name», «Correo · account», «Sesión · space» or «Escrita por ti». */
+export function originPlace(o: TaskOrigin, space?: string): string {
+  return [SERVICES[o.kind], originName(o, space)].filter(Boolean).join(' · ');
 }
 
 /** Its number as the board shows it: #12. An email, a task written by hand and a session have none. */
@@ -65,7 +73,7 @@ export function originNumber(o: TaskOrigin): number | null {
 }
 
 /** The button that opens the origin on its own site. Null for a task written by hand and a session, which have nowhere else to open. */
-export function originLink(o: TaskOrigin): { href: string; label: string } | null {
+function originLink(o: TaskOrigin): { href: string; label: string } | null {
   switch (o.kind) {
     case 'trello':
       return { href: o.url, label: 'Abrir en Trello' };
@@ -204,7 +212,7 @@ export function TaskForm({
     try {
       await api<BoardTask>(`/api/tasks/${task.id}`, fields(), 'PATCH');
       close();
-      toast('Tarea cambiada: vuelve a esperar en su puesto del Inbox');
+      toast('Tarea cambiada: vuelve a esperar en su puesto de la cola');
     } catch (err) {
       toast((err as Error).message, 'error');
       setBusy(false);
@@ -244,7 +252,7 @@ export function TaskForm({
             <ActionButton action="save" type="submit" class="btn-primary" disabled={!ready || busy} label={busy ? 'Guardando…' : undefined} />
           ) : (
             <>
-              <ActionButton action="queue" type="submit" disabled={!ready || busy} title="La última del Inbox: la cola la lanza cuando haya hueco" />
+              <ActionButton action="queue" type="submit" disabled={!ready || busy} title="La última de la cola: se lanza cuando haya hueco" />
               <ActionButton action="run" class="btn-primary" disabled={!ready || busy} title="La lanza ahora, sin mirar los límites" label={busy ? 'Un momento…' : undefined} onClick={() => void add('now')} />
             </>
           )}

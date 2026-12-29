@@ -1,7 +1,7 @@
 # board-sessions Specification
 
 ## Purpose
-How the «Tareas» board shows the windows with an agent that no task launched: when each one gets its card, which of its agents the card and the detail speak for, when it ends, and when a finished task goes back to Doing because its agent works again.
+How the «Agentes» board shows the windows with an agent that no task launched: when each one gets its card, which of its agents the card and the detail speak for, when it ends, and when a finished task goes back to Doing because its agent works again.
 
 ## Requirements
 
@@ -35,7 +35,7 @@ A window where an agent runs (Claude Code, Antigravity or Copilot CLI) and that 
 
 ### Requirement: A session's card follows its window
 
-The card of a session SHALL show the name of its window as its title, «Sesión» and its space as its origin, its agent, its machine, and the folder and branch where the agent works, each as it is now while its agent is in the window and as it was last after that. It SHALL offer what a launched task offers in Doing: its state, its question and its answers, its terminal, the box to write to its agent, «Ver ventana» and «Hecha». It SHALL NOT offer to edit it or show anything asked for.
+The card of a session SHALL show the name of its window as its title, its agent, its machine, its space, and the branch where the agent works, with «Sesión» and the folder in its detail, each as it is now while its agent is in the window and as it was last after that. It SHALL offer what a launched task offers in Doing: its state, its question and its answers, its terminal, the box to write to its agent, and its «⋯» menu. It SHALL NOT offer to edit it or show anything asked for.
 
 #### Scenario: The window is renamed
 
@@ -51,7 +51,7 @@ The card of a session SHALL show the name of its window as its title, «Sesión�
 
 ### Requirement: A window with several agents has one card
 
-When a window has several panes with an agent, the card of its session SHALL show the one whose state is the most urgent, and its detail that one's state, question and terminal. An answer or a text SHALL reach only the agent shown when the owner sent it, and SHALL be refused when that agent is no longer there. While the owner has something not sent for one of them, what shows it SHALL stay on that one, and SHALL say when another one waits for an answer or has finished its turn.
+In a window with several agents, the card of its session SHALL show the one whose state is the most urgent, and its detail that one's state, question and terminal. An answer or a text SHALL reach only the agent shown when the owner sent it, and SHALL be refused when it is no longer there. While the owner has something not sent for one, what shows it SHALL stay on that one, and SHALL say when another one waits for an answer or has finished its turn.
 
 #### Scenario: One of two agents asks
 
@@ -91,7 +91,7 @@ When the detail of a session shows the finished turn of one of the agents of its
 
 ### Requirement: A session reaches Done when it ends
 
-The card of a session SHALL move to Done when the owner presses «Hecha», when its machine answers and its window is closed or its tmux server is another one, when its agent has been gone from the window for 30 seconds, or when its machine leaves the panel. A machine that does not answer SHALL leave it in Doing. Its window SHALL never be closed by it. A closed session SHALL NOT be offered back to Doing.
+The card of a session SHALL move to Done when the owner chooses «Marcar como hecha», when its machine answers and its window is closed or its tmux server is another one, when its agent has been gone from the window for 30 seconds, or when its machine leaves the panel. A machine that does not answer SHALL leave it in Doing. Its window SHALL never be closed by it. A closed session SHALL NOT be offered back to Doing.
 
 #### Scenario: Closing the window
 
@@ -123,19 +123,19 @@ A task in Done whose window is still open SHALL go back to Doing on its own when
 
 #### Scenario: One more request in the terminal
 
-- **GIVEN** a session in Done by «Hecha», whose agent waits with its window open
+- **GIVEN** a session in Done by «Marcar como hecha», whose agent waits with its window open
 - **WHEN** the owner writes to that agent in the terminal
 - **THEN** its card goes back to Doing
 
 #### Scenario: The agent marks its own task
 
-- **GIVEN** a task on the issue 42 whose agent marks it done and then writes its last summary
+- **GIVEN** a task on the issue 42 the owner marked as done while its agent, on a machine with an older kit, runs the command that marked it done and then writes its last summary
 - **WHEN** its turn ends
 - **THEN** the task has stayed in Done all the time
 
 #### Scenario: Another agent never stops
 
-- **GIVEN** a session in Done by «Hecha», with one agent of its window that has worked all the time since and another one that waits
+- **GIVEN** a session in Done by «Marcar como hecha», with one agent of its window that has worked all the time since and another one that waits
 - **WHEN** the one that waits asks a question
 - **THEN** the card goes back to Doing with that question
 
@@ -147,7 +147,7 @@ A task in Done whose window is still open SHALL go back to Doing on its own when
 
 ### Requirement: Only the hub makes the cards of sessions
 
-No route SHALL take a session as a task to add, from the panel's session or from an access token, and none SHALL be launched by the queue. A new card SHALL make no notice and leave nothing in «Actividad». The command that marks a task done SHALL change nothing in the card of a session.
+No route SHALL take a session as a task to add, from the panel's session or from an access token, and none SHALL be launched by the queue. A new card SHALL make no notice and leave nothing in «Actividad».
 
 #### Scenario: From an access token
 
@@ -160,3 +160,55 @@ No route SHALL take a session as a task to add, from the panel's session or from
 - **GIVEN** a machine that connects with ten agents open
 - **WHEN** their cards appear in Doing
 - **THEN** no device gets a notification for it
+
+### Requirement: A card lists the other agents of its window
+
+The card of a window, a launched task's included, SHALL end with a section «También en la ventana» that gives every other agent of the window a line: its mascot in the pose of its state, its name and its state, in the board's words. The lines SHALL NOT be buttons, and those agents SHALL NOT decide the card's column nor make a mascot jump. With no other agent, and in «Hechas», there SHALL be no section.
+
+#### Scenario: Another agent at work in the window
+
+- **GIVEN** a window with Claude Code asking a question and Antigravity at work beside it
+- **WHEN** the owner looks at the board
+- **THEN** the window has one card, in «Te esperan», with Claude Code's mascot and question
+- **AND** it ends with «También en la ventana» and the line «Antigravity, trabajando», with Antigravity's mascot at work
+
+#### Scenario: The most urgent one changes
+
+- **GIVEN** the card of a session in «Trabajando» that shows Claude Code, with «Antigravity, trabajando» in its section
+- **WHEN** Antigravity asks for a permission
+- **THEN** the card shows Antigravity and its permission, and the section says «Claude Code, trabajando»
+- **AND** only Antigravity's mascot jumps to «Te esperan»
+
+#### Scenario: Another agent beside a launched task
+
+- **GIVEN** a launched task whose agent works, and another agent the owner opened beside it in the same window
+- **WHEN** the other agent asks a question
+- **THEN** the card stays in «Trabajando» with its own agent, and the section says that the other one asks
+
+#### Scenario: The only agent of its window
+
+- **GIVEN** a window with an agent and a shell beside it
+- **WHEN** the owner looks at its card
+- **THEN** the card has no «También en la ventana»
+
+#### Scenario: A window with several agents in Hechas
+
+- **GIVEN** the card of a window with two agents
+- **WHEN** the owner chooses «Marcar como hecha»
+- **THEN** the card in «Hechas» has no «También en la ventana»
+
+### Requirement: The list of the other agents follows its card
+
+With the mascots turned off in the device's settings, each line of «También en la ventana» SHALL keep the name and the state alone. While the machine does not answer, the section SHALL stay as the panel last knew it, dimmed with its card.
+
+#### Scenario: The other agents without mascots
+
+- **GIVEN** a device with the mascots turned off, and a window with a second agent at work, Antigravity
+- **WHEN** the owner looks at its card
+- **THEN** the section says «Antigravity, trabajando», with neither a mascot nor an emoji
+
+#### Scenario: The machine of a window with several agents disconnects
+
+- **GIVEN** a card with «Antigravity, trabajando» in its section
+- **WHEN** its machine stops answering
+- **THEN** the card is dimmed with its section, which still says «Antigravity, trabajando»

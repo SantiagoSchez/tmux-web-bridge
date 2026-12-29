@@ -41,7 +41,7 @@ function typingInField(): boolean {
 
 /**
  * Whether the owner has something a reload would lose: a file tab with unsaved changes, an
- * open dialog, panel, task detail or «Tareas» layer, a dictation, files on their way or being picked, or
+ * open dialog, panel, task detail or «Agentes» layer, a dictation, files on their way or being picked, or
  * the focus in a text field. Every signal is read each time, so an effect calling it follows
  * all of them.
  */

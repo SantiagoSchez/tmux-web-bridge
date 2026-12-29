@@ -526,15 +526,16 @@ function WhereLine({ host, pane, space }: { host: HostInfo; pane: PaneInfo | und
 
 /**
  * One line per active OpenSpec change of the pane's repository («☑ 7/23 · PR #74 · …»), under
- * the worktree line. The compact list leaves them out, except where `always` (a pending card).
+ * the worktree line. The compact list leaves them out, except where `always` (a pending card, a task).
+ * `said`: what the lines leave out because it is shown beside them (`changeLine`).
  */
-export function ChangeLines({ pane, always = false }: { pane: PaneInfo | undefined; always?: boolean }) {
+export function ChangeLines({ pane, always = false, said }: { pane: PaneInfo | undefined; always?: boolean; said?: readonly string[] }) {
   if (!pane?.changes?.length || (!always && prefs.value.listView === 'compact')) return null;
   return (
     <span class="change-lines">
       {pane.changes.map((c) => (
         <span key={c.name} class="win-meta change-line">
-          {changeLine(c)}
+          {changeLine(c, said)}
         </span>
       ))}
     </span>

@@ -1,0 +1,7 @@
+{
+  "type": "added",
+  "scope": "web",
+  "description": "Añadidos a cada tarjeta de «Agentes» los enlaces a su issue, su tarjeta de Trello o su correo y a las pull requests de su rama, que dicen si están abiertas, fusionadas o cerradas. Para verlas en repositorios privados, el token de GitHub de grano fino necesita también el permiso «Pull requests» de lectura; si le falta, «Ajustes › GitHub» lo avisa",
+  "breaking": false,
+  "pr": "263"
+}

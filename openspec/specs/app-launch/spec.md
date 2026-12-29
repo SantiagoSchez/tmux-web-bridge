@@ -20,7 +20,7 @@ When a browser that captures links for the installed panel app opens a link to t
 
 - **GIVEN** the panel app is installed, link capturing is on for it, and no window of it is open
 - **WHEN** another program opens `https://hub.example/#/tasks`
-- **THEN** the app opens on the «Tareas» board
+- **THEN** the app opens on the «Agentes» board
 
 #### Scenario: The same place again
 
@@ -52,7 +52,7 @@ The panel's web app manifest SHALL register the `web+twb` protocol, so that a br
 
 - **GIVEN** the panel app is installed, and no window of it is open
 - **WHEN** another program opens `web+twb://panel/#/tasks`
-- **THEN** the app opens on the «Tareas» board, and its address is the panel's own with that hash
+- **THEN** the app opens on the «Agentes» board, and its address is the panel's own with that hash
 
 #### Scenario: A web+twb link that names no place
 

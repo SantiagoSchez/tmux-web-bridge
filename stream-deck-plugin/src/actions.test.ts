@@ -201,11 +201,11 @@ test("a shown title takes the key's label away, and the key never draws the titl
   status = withPanes([]);
   const { action, ev, k } = await setUp((h) => new TasksAction(h));
   try {
-    assert.ok(drawnText(k).includes('>Tareas<'));
+    assert.ok(drawnText(k).includes('>Agentes<'));
     action.onTitleParametersDidChange(titleEvent(k, 'Cola', true));
-    assert.ok(!drawnText(k).includes('>Tareas<'));
+    assert.ok(!drawnText(k).includes('>Agentes<'));
     assert.ok(!drawnText(k).includes('Cola'));
-    assert.ok(drawnText(k).includes('>Inbox 0<'));
+    assert.ok(drawnText(k).includes('>En cola 0<'));
   } finally {
     action.onWillDisappear(ev);
   }
@@ -217,10 +217,10 @@ test('the label comes back with «Mostrar título» off or a blank title', async
   try {
     action.onTitleParametersDidChange(titleEvent(k, 'Cola', true));
     action.onTitleParametersDidChange(titleEvent(k, 'Cola', false));
-    assert.ok(drawnText(k).includes('>Tareas<'));
+    assert.ok(drawnText(k).includes('>Agentes<'));
     action.onTitleParametersDidChange(titleEvent(k, 'Cola', true));
     action.onTitleParametersDidChange(titleEvent(k, '  ', true));
-    assert.ok(drawnText(k).includes('>Tareas<'));
+    assert.ok(drawnText(k).includes('>Agentes<'));
   } finally {
     action.onWillDisappear(ev);
   }
@@ -502,8 +502,8 @@ test('a key keeps leaving out its label after leaving the screen and coming back
     action.onWillDisappear(ev);
     action.onWillAppear(ev);
     await hub.poller.idle();
-    assert.ok(drawnText(k).includes('>Inbox 0<'));
-    assert.ok(!drawnText(k).includes('>Tareas<'));
+    assert.ok(drawnText(k).includes('>En cola 0<'));
+    assert.ok(!drawnText(k).includes('>Agentes<'));
   } finally {
     action.onWillDisappear(ev);
   }

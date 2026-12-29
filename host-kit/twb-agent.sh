@@ -17,7 +17,7 @@
 #   twb-agent.sh help                     la guía, para el agente
 #
 # Lo que lee el agente (la guía, los resultados) va en inglés; los errores, en español por
-# stderr y con código 1, como task-done de tmux-window-title.sh.
+# stderr y con código 1.
 
 set -u
 

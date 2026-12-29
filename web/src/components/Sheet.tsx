@@ -77,7 +77,7 @@ function dragToClose(down: PointerEvent, sheet: HTMLElement, backdrop: HTMLEleme
 export function Sheet(props: {
   title: string;
   subtitle?: string;
-  /** A way back above the title (a step of the explorer of «Tareas»). */
+  /** A way back above the title (a step of the explorer of «Agentes»). */
   back?: { label: string; onClick: () => void };
   /** An icon button at the right of the title (the folder settings of «Nuevo espacio»). */
   action?: { label: string; icon: ComponentChildren; onClick: () => void };

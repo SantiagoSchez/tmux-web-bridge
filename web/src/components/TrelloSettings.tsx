@@ -55,7 +55,7 @@ export function TrelloAccountSettings() {
       <section class="setting">
         <h3>Cuenta de Trello</h3>
         <p class="dim small">
-          Con ella, el explorador del tablero <strong>Tareas</strong> enseña tus tableros y, al lanzar una tarea sobre una tarjeta (desde el panel o desde la
+          Con ella, el explorador del tablero <strong>Agentes</strong> enseña tus tableros y, al lanzar una tarea sobre una tarjeta (desde el panel o desde la
           extensión), el panel la mueve a Doing y la comenta, y a Done cuando la tarea termina. La API key y el token son los de un Power-Up tuyo, en{' '}
           <a href="https://trello.com/power-ups/admin" target="_blank" rel="noreferrer">
             trello.com/power-ups/admin

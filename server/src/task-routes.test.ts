@@ -3,7 +3,7 @@ import { after, before, test } from 'node:test';
 import type { BoardTask, ExtTargets, TaskAddResult } from '../../shared/types.js';
 import { startHub, type TestHub } from './fixtures/hub.js';
 
-// The two routes that add a task of «Tareas», against a listening hub. Its queue is paused, so
+// The two routes that add a task of «Agentes», against a listening hub. Its queue is paused, so
 // nothing is ever launched.
 
 let hub: TestHub;

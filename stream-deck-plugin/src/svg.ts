@@ -12,6 +12,9 @@ const GLYPH = 0.52;
 /** The badge's radius. */
 const BADGE = 16;
 
+/** The type a line is drawn at: its size's, or, for one that is never cut, the largest one up to it at which all of it fits. */
+const fontSize = (l: KeyLine): number => (l.whole ? Math.min(FONT[l.size], Math.floor((SIZE - 2 * PAD) / ([...l.text].length * GLYPH))) : FONT[l.size]);
+
 /** The text as it fits on the key's width at that size, cut with «…» when it does not. */
 export function fit(text: string, size: KeyLine['size']): string {
   const max = Math.floor((SIZE - 2 * PAD) / (FONT[size] * GLYPH));
@@ -91,7 +94,7 @@ export function keySvg(v: KeyView): string {
   let y = top + Math.max(0, (SIZE - PAD - top - height) / 2);
   const texts = v.lines.map((l) => {
     y += FONT[l.size];
-    const t = `<text x="${SIZE / 2}" y="${Math.round(y - FONT[l.size] * 0.18)}" font-size="${FONT[l.size]}" font-weight="${l.size === 'small' ? 500 : 700}" fill="${l.color}" text-anchor="middle" font-family="${FONT_FAMILY}">${escape(fit(l.text, l.size))}</text>`;
+    const t = `<text x="${SIZE / 2}" y="${Math.round(y - FONT[l.size] * 0.18)}" font-size="${fontSize(l)}" font-weight="${l.size === 'small' ? 500 : 700}" fill="${l.color}" text-anchor="middle" font-family="${FONT_FAMILY}">${escape(l.whole ? l.text : fit(l.text, l.size))}</text>`;
     y += gap;
     return t;
   });

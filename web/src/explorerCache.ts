@@ -1,4 +1,4 @@
-// What the explorer of «Tareas» keeps on this device of what it read from Trello and GitHub,
+// What the explorer of «Agentes» keeps on this device of what it read from Trello and GitHub,
 // in localStorage under its own key (apart from the preferences: it is data read from
 // elsewhere, larger, and rewritten on every reading). What a kept value is worth and what to
 // drop is decided in shared/explorer-cache.ts; this module only reads and writes the key.

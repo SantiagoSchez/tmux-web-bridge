@@ -4,6 +4,7 @@ import { auth, logout } from '../auth';
 import { isDesktop, prefs, reducedMotion, setPref, type Prefs } from '../prefs';
 import { disablePresence, enablePresence, presenceState, type PresenceState } from '../presence';
 import { currentSubscription } from '../push';
+import { MASCOT_JUMPS_MAX, parseMascotJumps } from '../../../shared/board-jump';
 import { DICTATION_TIMEOUTS, type DictationButton } from '../../../shared/dictation';
 import { anyStatsShown, MACHINE_STATS_INTERVALS } from '../../../shared/machine-stats';
 import { describeQuietHours, editQuietHours } from '../../../shared/quiet-hours';
@@ -433,6 +434,45 @@ const LIST_VIEWS: [Prefs['listView'], string][] = [
   ['compact', 'Condensada'],
 ];
 
+/** «Mascotas que saltan a la vez», kept on leaving the field or with Enter; a value it does not take is said and left as it was. */
+function MascotJumps() {
+  const { mascots, mascotJumps } = prefs.value;
+  const [typed, setTyped] = useState<string | null>(null);
+  const [problem, setProblem] = useState(false);
+  const commit = () => {
+    if (typed === null) return;
+    const jumps = parseMascotJumps(typed);
+    if (jumps !== null) setPref('mascotJumps', jumps);
+    setProblem(jumps === null);
+    setTyped(null);
+  };
+  return (
+    <section class="setting">
+      <h3>Mascotas que saltan a la vez</h3>
+      <p class="dim small">Cuando varias tareas cambian de columna a la vez en «Agentes», cuántas mascotas saltan en este dispositivo: las demás tarjetas cambian de columna con un fundido. Con 0 no salta ninguna.</p>
+      <input
+        class="text-input jumps-input"
+        type="number"
+        min={0}
+        max={MASCOT_JUMPS_MAX}
+        step={1}
+        inputMode="numeric"
+        aria-label="Mascotas que saltan a la vez"
+        disabled={!mascots}
+        value={typed ?? String(mascotJumps)}
+        onInput={(e) => setTyped(e.currentTarget.value)}
+        onBlur={commit}
+        onKeyDown={(e) => e.key === 'Enter' && commit()}
+      />
+      {problem && (
+        <p class="jumps-problem small" role="alert">
+          Tiene que ser un número entero del 0 al {MASCOT_JUMPS_MAX}.
+        </p>
+      )}
+    </section>
+  );
+}
+
 /** How the panel looks: on this device, its theme and list; on every device, how spaces and the machines' load show. */
 function AppearanceSettings() {
   const s = hubSettings.value;
@@ -473,6 +513,7 @@ function AppearanceSettings() {
         on={prefs.value.mascots}
         onChange={(on) => setPref('mascots', on)}
       />
+      <MascotJumps />
       {s && <ScopeLabel scope="all" />}
       {s && (
         <Toggle

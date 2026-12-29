@@ -1,0 +1,719 @@
+# task-board Specification Delta
+
+## ADDED Requirements
+
+### Requirement: «Ver ventana» is in the corner of the detail's screen
+
+The button that opens the window, «Ver ventana», SHALL be in the top right corner of the screen of the task's detail, with only the icon of a terminal and its name for a screen reader and on hover, and SHALL stay there while the screen scrolls.
+
+#### Scenario: Opening the window from its screen
+
+- **GIVEN** the detail of a task in Doing with its screen scrolled to the end
+- **WHEN** the owner presses the terminal icon in the top right corner of the screen
+- **THEN** the panel opens the window in the terminal mode
+
+### Requirement: A card does not repeat what its links say
+
+A card SHALL NOT repeat what its links already say: the board and the number of a Trello card, the number of an issue, and in the progress the number of a pull request that has its link.
+
+#### Scenario: A pull request that has no link
+
+- **GIVEN** a task in Doing whose change has the pull request 380, which the hub could not find on GitHub
+- **WHEN** the owner looks at the board
+- **THEN** the progress on its card says «PR #380»
+
+### Requirement: Each fact of a card takes one line, and the detail shows them whole
+
+The machine and the space, the branch, and each change's progress SHALL take one line each, across the whole width of the card, below the mascot too, and a line that does not fit SHALL be cut with «…». The detail SHALL show whole the origin, with its service («GitHub · acme/shop #42») or «Sesión», the machine, the space, the folder when it is not named as the space, the branch and the progress.
+
+#### Scenario: A branch that does not fit
+
+- **GIVEN** a task in Doing whose branch is longer than the card is wide
+- **WHEN** the owner looks at the card and opens its detail
+- **THEN** the card cuts the branch with «…» in its one line, from the left edge of the card, and the detail shows it whole
+
+#### Scenario: A space that is not named as its folder
+
+- **GIVEN** a task in Doing in the space «plataforma-de-pedidos», launched in the folder «shop» of «linux-box»
+- **WHEN** the owner opens its detail
+- **THEN** it shows «linux-box · plataforma-de-pedidos» whole, and «shop»
+
+### Requirement: A task's stage and its agent's state decide its column
+
+A task in the Inbox SHALL be in «En cola», one in Done in «Hechas», and one in Doing in the column of its agent's state: «Trabajando» while it works or asks nothing any more, «Te esperan» while it waits for the owner, and «En reposo» otherwise. A task that could not launch SHALL be in «Te esperan». A task whose machine stops answering SHALL stay in the column it was in, or be in «En reposo» when the panel does not know which.
+
+#### Scenario: An agent at work
+
+- **GIVEN** a task in Doing whose agent works
+- **WHEN** the owner looks at the board
+- **THEN** its card is in «Trabajando»
+
+#### Scenario: A finished turn
+
+- **GIVEN** a task in «Trabajando»
+- **WHEN** its agent finishes its turn and nobody is looking at its window
+- **THEN** its card goes to «Te esperan», and to «En reposo» once the owner opens its window or its detail
+
+#### Scenario: An agent that has done nothing yet
+
+- **GIVEN** a session whose agent has just started, with no turn yet
+- **WHEN** the owner looks at the board
+- **THEN** its card is in «En reposo»
+
+#### Scenario: A launch under way
+
+- **GIVEN** a task of the queue
+- **WHEN** the hub is launching it
+- **THEN** its card stays in «En cola» and says that it is launching, until its window opens
+
+#### Scenario: A machine that stops answering
+
+- **GIVEN** a task in «Trabajando» on «linux-box»
+- **WHEN** «linux-box» stops answering
+- **THEN** its card stays in «Trabajando» and says that «linux-box» is not connected
+
+#### Scenario: Opening the panel with a machine down
+
+- **GIVEN** a task in Doing on «linux-box», which does not answer, and no column remembered for its card
+- **WHEN** the owner opens the panel
+- **THEN** its card is in «En reposo» and says that «linux-box» is not connected
+
+### Requirement: A task just launched is in «Trabajando»
+
+In the 20 seconds after its launch, a task whose agent shows no state, or has no turn left to see, SHALL be in «Trabajando» and say that it is launching. While its agent works, asks, has a finished turn to see or has lost its window, and once that time is over, its agent's state SHALL decide its column. A session SHALL NOT have that time.
+
+#### Scenario: A launched task whose agent is starting
+
+- **GIVEN** a task in «En cola»
+- **WHEN** the hub launches it and its agent takes five seconds to begin its first turn
+- **THEN** its card goes to «Trabajando» with «Lanzando», says «Trabajando» when the turn begins, and never goes through «En reposo»
+
+#### Scenario: An agent that does not start
+
+- **GIVEN** a task launched on a machine where nothing says what its agent does
+- **WHEN** 20 seconds go by
+- **THEN** its card goes to «En reposo» and says «Abierta», without the hub sending anything
+
+#### Scenario: An agent that asks as it starts
+
+- **GIVEN** a task launched three seconds ago
+- **WHEN** its agent asks whether to trust the folder
+- **THEN** its card goes to «Te esperan»
+
+### Requirement: The cards of a disconnected machine are dimmed
+
+While the machine of a task in the Inbox or in Doing does not answer, its card SHALL be dimmed, with its mascot still, in the column where it is. The words that say the machine is not connected SHALL keep their contrast, and the card SHALL still open its detail, its menu and its links. It SHALL go back to normal when the machine answers. The cards in «Hechas» SHALL NOT be dimmed.
+
+#### Scenario: A machine that disconnects
+
+- **GIVEN** two tasks of «linux-box», one in «Trabajando» and one in «En cola», and another of «dev-box» in «Trabajando»
+- **WHEN** «linux-box» stops answering
+- **THEN** the two cards of «linux-box» are dimmed where they were and say that it is not connected, and the one of «dev-box» is not
+
+#### Scenario: A question of a machine that disconnects
+
+- **GIVEN** a task of «linux-box» in «Te esperan» with a question
+- **WHEN** «linux-box» stops answering
+- **THEN** its card stays in «Te esperan», dimmed and with no options to press, and the header no longer counts it
+
+#### Scenario: The machine comes back
+
+- **GIVEN** a dimmed card of «linux-box»
+- **WHEN** «linux-box» answers again
+- **THEN** the card is no longer dimmed, and goes to the column of what its agent does now
+
+### Requirement: Nobody files a card by hand
+
+The board SHALL NOT let a card be moved to a column that its agent's state does not call for. The only action that ends a task, «Marcar como hecha», SHALL be in the «⋯» menus and nowhere else.
+
+#### Scenario: Dragging a card
+
+- **GIVEN** the board open on a computer, with a card in «Trabajando»
+- **WHEN** the owner drags it over «En reposo» and lets go
+- **THEN** it is still in «Trabajando»
+
+### Requirement: Every card has a menu with its other actions
+
+Every card and every detail SHALL have a «⋯» button that opens a menu with the actions they do not show: «Ver ventana» and «Marcar como hecha» for a task in Doing, «Editar» and «Quitar» for one in the queue, and «Ver ventana», «Reabrir» and «Quitar» for one in «Hechas», each only when it can be done. The button SHALL be at least 44 px on a touch screen, say which task it is for to a screen reader, and open no detail.
+
+#### Scenario: A task under way
+
+- **GIVEN** the card of a task whose agent works
+- **WHEN** the owner presses its «⋯» button
+- **THEN** a menu offers «Ver ventana» and «Marcar como hecha», and no detail opens
+
+#### Scenario: A queued task
+
+- **GIVEN** the card of a task in «En cola»
+- **WHEN** the owner presses its «⋯» button
+- **THEN** the menu offers «Editar» and «Quitar», and does not offer «Marcar como hecha»
+
+#### Scenario: A task while it launches
+
+- **GIVEN** a task the hub is launching
+- **WHEN** the owner looks at its card
+- **THEN** it has no «⋯» button, since nothing can be done to it yet
+
+### Requirement: The last card that moved goes on top
+
+Every column SHALL show on top the last card that got to it, new on the board or from another column, and at the bottom the one that has been there longest. A change of state that does not change its column, a state that passes, and a machine that stops answering SHALL move no card inside its column. The queue SHALL launch in its own order, and a card in «En cola» SHALL say its place in it.
+
+#### Scenario: A card that changes column
+
+- **GIVEN** two tasks in «Trabajando», and a third one in «Te esperan»
+- **WHEN** the owner answers the third one and its agent goes on
+- **THEN** its card goes to the top of «Trabajando», and the other two stay below it in the order they had
+
+#### Scenario: Several changes while the device was asleep
+
+- **GIVEN** a phone asleep with one task in «Trabajando» and another one in «En reposo», and the second one went to «Trabajando» at 10:00
+- **AND** the first one asked at 10:05 and went back to «Trabajando» at 10:10
+- **WHEN** the phone wakes up
+- **THEN** the first one is above the second one, as on a device that opens the board then
+
+#### Scenario: A card in use while another one gets to its column
+
+- **GIVEN** a task that changed to «Trabajando» with its menu open, so its card has not moved, and another one that got to «Trabajando» after that change
+- **WHEN** the owner closes the menu
+- **THEN** its card goes to «Trabajando», below the other one
+
+#### Scenario: A turn that was seen
+
+- **GIVEN** a task in «En reposo», and another one in «Te esperan» with its turn finished
+- **WHEN** the owner opens the detail of the second one
+- **THEN** its card goes to «En reposo», above the first one
+
+#### Scenario: Another state in the same column
+
+- **GIVEN** two tasks in «Te esperan», the lower one with a finished turn
+- **WHEN** the window of the lower one is lost, which waits for the owner too
+- **THEN** its card says so and stays below the other one
+
+#### Scenario: A task added to the queue
+
+- **GIVEN** two tasks of «linux-box» in «En cola»
+- **WHEN** the owner adds a third one for that machine
+- **THEN** its card is on top with the third place of the queue, and the queue still launches first the one at the bottom, which has the first place
+
+#### Scenario: A machine that stops answering
+
+- **GIVEN** three tasks in «Trabajando», the one in the middle on «linux-box»
+- **WHEN** «linux-box» stops answering
+- **THEN** its card is dimmed and stays in the middle
+
+### Requirement: Every device shows the cards in the same order
+
+A device that opens the board SHALL show each column with the cards and the order the hub remembers, also after the hub starts again and for a machine that does not answer.
+
+#### Scenario: A mark that goes later than its question
+
+- **GIVEN** a task whose agent was refused a permission at 9:00, with its window still marked as asking, and another one that got to «Trabajando» at 9:30
+- **WHEN** the agent of the first one works again at 9:40
+- **THEN** its card stays below the other one, also on a device that opens the board then
+
+#### Scenario: A device with a wrong clock
+
+- **GIVEN** a phone whose clock is an hour slow
+- **WHEN** a task of «En reposo» goes to «Trabajando», and another one a while later
+- **THEN** the last one is on top on the phone, as on the computer
+
+#### Scenario: The board opened with a machine down
+
+- **GIVEN** a task of «linux-box» in «Te esperan», between two of «dev-box», and «linux-box» does not answer any more
+- **WHEN** the owner opens the board on another device
+- **THEN** its card is dimmed in «Te esperan», between the other two
+
+#### Scenario: The hub starts again
+
+- **GIVEN** three tasks in «En reposo»
+- **WHEN** the hub starts again and the owner opens the board on another device
+- **THEN** the three cards are in the order they had
+
+### Requirement: A finished turn is marked as read from its card
+
+Only the card of a task that waits because of a finished turn the owner has not seen SHALL have the button «Marcar como leída», a green double tick with no text, which opens nothing. A press SHALL count as seen, on every device, every finished turn the card waits for: that of the task's agent and, for a session, those of all the agents of its window. When that cannot be done, the panel SHALL say so and the card SHALL stay as it was.
+
+#### Scenario: A press on the button
+
+- **GIVEN** a task in «Te esperan» with «Turno terminado», which the header and «Pendientes» count
+- **WHEN** the owner presses «Marcar como leída» on its card
+- **THEN** no detail opens, neither the header nor «Pendientes» counts it any more, and its card goes to «En reposo» without the button, on any device
+
+#### Scenario: The name of the button
+
+- **GIVEN** a card with «Marcar como leída»
+- **WHEN** the owner rests the mouse on its double tick, or reaches it with a screen reader
+- **THEN** the panel says «Marcar como leída»
+
+#### Scenario: A session with two finished agents
+
+- **GIVEN** the card of a session whose two agents finished their turn
+- **WHEN** the owner presses «Marcar como leída»
+- **THEN** both turns count as seen and the card goes to «En reposo»
+
+#### Scenario: A launched task with another agent in its window
+
+- **GIVEN** a launched task whose agent finished its turn, with another finished agent in its window
+- **WHEN** the owner presses «Marcar como leída»
+- **THEN** only the turn of the task's agent counts as seen
+
+#### Scenario: An agent that asks
+
+- **GIVEN** the card of a session with an agent that asks a question and another that finished its turn
+- **WHEN** the owner looks at the card
+- **THEN** it has the question and no «Marcar como leída»
+
+#### Scenario: The machine stops answering
+
+- **GIVEN** a card with «Marcar como leída» whose machine has just lost its connection
+- **WHEN** the owner presses the button before the card is dimmed
+- **THEN** a notice says that the turn could not be marked, and the turn still waits once the machine answers again
+
+#### Scenario: The agent works again meanwhile
+
+- **GIVEN** a card with «Marcar como leída» whose agent has just started another turn
+- **WHEN** the owner presses the button before the card changes
+- **THEN** nothing changes in the agent's window and the card goes to «Trabajando»
+
+## MODIFIED Requirements
+
+### Requirement: The «Agentes» mode is a board of five columns
+
+The panel SHALL offer an «Agentes» mode, opened from the «Agentes» button of the list's top bar or with its shortcut, that takes the whole screen with a board of five columns: «En cola», «En reposo», «Trabajando», «Te esperan» and «Hechas». The board SHALL show every device the same tasks, updated as the hub changes them. The mode SHALL have a button that always takes the panel to the list of spaces, wherever it was opened from. Each column SHALL scroll on its own, with its name in view.
+
+#### Scenario: Opening the board
+
+- **GIVEN** the panel shows the list on a computer
+- **WHEN** the owner taps the «Agentes» button of the top bar
+- **THEN** the board takes the whole screen with the five columns side by side, in that order
+
+#### Scenario: Back from the board opened over a window
+
+- **GIVEN** the board opened with a window on the screen, on a phone or on a computer
+- **WHEN** the owner taps the button that closes the board
+- **THEN** the panel shows the list of spaces, and not that window
+- **AND** going back in the browser does not open the board again
+
+#### Scenario: The phone's own back button
+
+- **GIVEN** the board on a phone, opened with a window on the screen, with nothing open over the board
+- **WHEN** the owner presses the phone's back button
+- **THEN** the panel shows that window again
+
+#### Scenario: Scrolling one column
+
+- **GIVEN** the board on a screen 1440 px wide, with more tasks in «Trabajando» and in «Hechas» than fit in it
+- **WHEN** the owner scrolls «Trabajando» down
+- **THEN** only the cards of «Trabajando» move, the names of the five columns stay in view, and «Hechas» stays where it was
+
+#### Scenario: Another device
+
+- **GIVEN** the board open on a phone and on a computer
+- **WHEN** a task in «En cola» launches
+- **THEN** both devices show it in «Trabajando» without reloading
+
+#### Scenario: A task on an email
+
+- **GIVEN** a task in «En cola» on the email «Factura de diciembre» of `yo@example.com` for the folder «cuentas» of «linux-box»
+- **WHEN** the owner opens the board
+- **THEN** the task shows «Factura de diciembre» with no number and «linux-box · cuentas», its detail shows `yo@example.com`, and its «Correo» link, on both, opens the email's address in a new tab
+
+#### Scenario: An empty column
+
+- **GIVEN** a board with no agent at work
+- **WHEN** the owner opens it
+- **THEN** «Trabajando» says that nobody is working right now
+
+### Requirement: On a phone the columns are tabs
+
+On a phone the board SHALL show one column at a time, with a tab for each column that shows its name and its number of tasks. The five tabs SHALL fit in the width of the screen without scrolling. A tap on a tab SHALL show its column, and a sideways swipe on the columns SHALL show the next or the previous one, which follows the finger. Each column SHALL keep the place it was scrolled to.
+
+#### Scenario: Swiping to the next column
+
+- **GIVEN** the board open on a phone on the «En cola» tab
+- **WHEN** the owner swipes a finger to the left over the cards
+- **THEN** «En reposo» comes in from the right with the finger, and its tab is the selected one
+
+#### Scenario: Swiping past the last one
+
+- **GIVEN** the board open on a phone on the «Hechas» tab
+- **WHEN** the owner swipes a finger to the left over the cards
+- **THEN** the board stays on «Hechas»
+
+#### Scenario: Scrolling down is no swipe
+
+- **GIVEN** the board open on a phone on the «Te esperan» tab, with more tasks than fit in it
+- **WHEN** the owner scrolls its cards down and then swipes to «Trabajando» and back
+- **THEN** scrolling changes no tab, and «Te esperan» shows the same cards as before the swipe
+
+#### Scenario: On a phone
+
+- **GIVEN** the board open on a phone, with two tasks in the queue and one whose agent works
+- **WHEN** the owner looks at it
+- **THEN** it shows one column at a time, with tabs for the five columns, «En cola» with 2, «Trabajando» with 1 and the others with 0
+
+#### Scenario: A task waiting in another tab
+
+- **GIVEN** the board open on a phone on the «En cola» tab, with one task whose agent asks a question
+- **WHEN** the owner looks at the tabs
+- **THEN** the «Te esperan» tab shows 1 and stands out from the others, and its name says what it means without the colour
+
+### Requirement: A task holds its origin, target and launch options
+
+A task SHALL hold its origin (a card, an issue, an email, its owner or an open session), its machine, its target (a folder of «Nuevo espacio», whose space is opened or reused at launch, or a temporary folder), its prompt, its new worktree with its name and base branch when it has one, whether it skips permissions, and its agent. The prompt, the worktree name and the base SHALL follow the rules of a launch on that origin. It SHALL keep when it was added and, once launched, its window.
+
+#### Scenario: A task from an issue
+
+- **GIVEN** the issue 42 «Arreglar el login en móvil» of «acme/shop», with the label «bug»
+- **WHEN** the owner adds it for «linux-box», folder «shop», in a new worktree with base «develop»
+- **THEN** the task's detail shows the issue's title, «GitHub · acme/shop #42», «linux-box», the prompt «Haz el issue https://github.com/acme/shop/issues/42» and the worktree «bugfix/42-arreglar-el-login-en-movil» from «develop»
+
+#### Scenario: A task with Antigravity
+
+- **GIVEN** the card 12 of a Trello board
+- **WHEN** the owner adds it for «linux-box», folder «shop», with Antigravity
+- **THEN** the task shows Antigravity as its agent, and when the queue launches it the window starts `agy` with the prompt, which still asks first to rename the window after the card
+
+#### Scenario: Editing a task on an email
+
+- **GIVEN** an Inbox task on an email, with the prompt the mail client sent
+- **WHEN** the owner opens it with «Editar»
+- **THEN** the form shows the email's subject without a number, «Correo · <cuenta>», the prompt the client sent, and «Abrir el correo», which opens the email's address
+
+#### Scenario: A task in a temporary folder
+
+- **GIVEN** an email «Factura de diciembre» sent by the mail client with the temporary folder as its target, to the queue
+- **WHEN** the owner opens the board
+- **THEN** the task's detail shows «Factura de diciembre», «Correo · <cuenta>», «linux-box» and «Carpeta temporal» where a folder's name goes
+
+### Requirement: A task is added to run now or to the queue
+
+Adding a task, from «Nueva tarea», from the board's explorer or from the extension, SHALL offer two actions: «A la cola», which puts it last in the Inbox, and «Ejecutar ya», which launches it at once, whatever its machine's limit, and puts it in Doing. The hub SHALL refuse a task on a card or an issue that already has a task in Inbox or Doing, saying whether it is queued or under way.
+
+#### Scenario: To the queue
+
+- **GIVEN** an Inbox with two tasks
+- **WHEN** the owner adds a task with «A la cola»
+- **THEN** it is the third task of the Inbox
+
+#### Scenario: Run now
+
+- **GIVEN** «linux-box» with 10 tasks in Doing, its limit
+- **WHEN** the owner adds a task for «linux-box» with «Ejecutar ya»
+- **THEN** it launches at once with no further question and shows in Doing, and «linux-box» has 11 tasks in course of 10
+
+#### Scenario: A card already queued
+
+- **GIVEN** a task on the card «Arreglar el login» in the Inbox
+- **WHEN** the owner adds another task on the same card
+- **THEN** the hub refuses it and says «La tarjeta ya tiene una tarea en cola»
+
+#### Scenario: Two tasks written by hand with the same text
+
+- **GIVEN** a task written by hand, «Pasa los tests», in the Inbox
+- **WHEN** the owner writes another one with the same text
+- **THEN** the hub takes it, and the Inbox holds both
+
+### Requirement: The owner launches, ends and reopens tasks
+
+The owner SHALL be able to launch an Inbox task at once («Ejecutar ya»), edit it or remove it, end a Doing task before its window closes («Marcar como hecha»), reopen a Done one («Reabrir»), and remove a Done one. The board SHALL NOT move a task back to the Inbox. Removing a task SHALL change nothing in its card or issue. A Done task whose window is open with an agent SHALL NOT be removed, and its detail SHALL say why.
+
+#### Scenario: Ending a task with its window open
+
+- **GIVEN** a task in Doing on the issue 42, whose window is open
+- **WHEN** the owner chooses «Marcar como hecha» in the «⋯» menu of its card
+- **THEN** the task goes to «Hechas», its window stays open, and the issue 42 is closed as when its window closes
+
+#### Scenario: Back to Doing
+
+- **GIVEN** a task in Done whose window is still open
+- **WHEN** the owner presses «Reabrir»
+- **THEN** it shows in the column of its agent's state, and counts against its machine's limit again
+
+#### Scenario: Removing a queued task
+
+- **GIVEN** a task in the Inbox on the issue 42
+- **WHEN** the owner removes it
+- **THEN** it leaves the board, and the issue 42 is neither assigned nor commented
+
+#### Scenario: Removing a done task with its window open
+
+- **GIVEN** a task in Done whose agent is still open in its window
+- **WHEN** the owner opens its detail
+- **THEN** it offers no «Quitar», says that its window is still open and offers «Ver ventana»
+
+### Requirement: A task in Doing shows the state of its window
+
+Every task in Doing SHALL say in words the state of its window, and for how long when the hub knows it: working, asking a question, asking for permission, asking nothing any more, turn finished, or «Abierta» with no agent state. One just launched SHALL say «Lanzando» while its agent starts. A task whose window the hub cannot find, or whose machine does not answer, SHALL say so instead. Tapping the task SHALL open its detail, whose «Ver ventana» button SHALL open its window in the terminal mode.
+
+#### Scenario: Waiting for an answer
+
+- **GIVEN** a task in Doing whose Claude has been asking a question for 3 minutes
+- **WHEN** the owner looks at the board
+- **THEN** the task shows «Te pregunta» and that it has been so for 3 minutes
+
+#### Scenario: Asking for a permission
+
+- **GIVEN** a task in Doing whose Claude waits for the permission to run a command
+- **WHEN** the owner looks at the board
+- **THEN** the task shows «Pide permiso»
+
+#### Scenario: A finished turn already seen
+
+- **GIVEN** a task in Doing whose agent finished its turn, and whose window the owner has already looked at
+- **WHEN** the owner looks at the board
+- **THEN** the task still shows «Turno terminado», and does not count as waiting for the owner
+
+#### Scenario: Just launched
+
+- **GIVEN** a task launched five seconds ago, whose agent has begun no turn
+- **WHEN** the owner looks at the board
+- **THEN** the task shows «Lanzando», with neither «Abierta» nor «Turno terminado»
+
+#### Scenario: Opening the window
+
+- **GIVEN** a task in Doing on «linux-box»
+- **WHEN** the owner taps it and presses «Ver ventana»
+- **THEN** the panel opens its window in the terminal mode
+
+#### Scenario: A machine that does not answer
+
+- **GIVEN** a task in Doing on «linux-box», which is not connected
+- **WHEN** the owner looks at the board
+- **THEN** the task says that «linux-box» is not connected, shows no state, and does not count as waiting for the owner
+
+### Requirement: A task in a temporary folder opens a new temporary space when it launches
+
+A task whose target is the temporary folder SHALL make no folder while it waits in the Inbox. When it launches, the hub SHALL make a new temporary folder on its machine, open a `tmp-xxxx` space there whose window is marked as temporary, and start the task's agent with its prompt, its instructions and its permissions choice, as for any task. The task SHALL then follow the board's rules as any other: it reaches Done when its window closes.
+
+#### Scenario: Launched from the queue
+
+- **GIVEN** a task on an email in the Inbox, for «linux-box», with the temporary folder as its target
+- **WHEN** the queue launches it
+- **THEN** a space `tmp-xxxx` opens on «linux-box» in a new temporary folder, the agent starts with the prompt and the instruction to rename the window after the subject, and the task shows in Doing
+
+#### Scenario: Closing its window
+
+- **GIVEN** a task in a temporary folder, in Doing on «linux-box», which answers
+- **WHEN** its window is closed
+- **THEN** the task moves to Done and its temporary folder is removed
+
+#### Scenario: Any connected machine
+
+- **GIVEN** «dev-box», connected, with no folders of «Nuevo espacio» and no «Comando al abrir»
+- **WHEN** a task with Claude Code in a temporary folder launches on «dev-box»
+- **THEN** Claude Code starts in a new temporary folder of «dev-box»
+
+#### Scenario: Its machine left the panel
+
+- **GIVEN** a task in a temporary folder in the Inbox, whose machine was removed from the panel
+- **WHEN** the queue checks the Inbox
+- **THEN** the task shows that its machine is no longer in the panel, and the queue launches the next task
+
+### Requirement: Every card shows its agent's mascot
+
+Every task card, in every column, SHALL show the mascot of the task's agent: in Doing, in the state its window has now and with the palette of its space; in the Inbox, at rest and still; in Done, still, in its finished pose. With the mascots turned off in the device's settings, the card SHALL show the emoji of the state instead. The mascot SHALL never be the only sign of the state.
+
+#### Scenario: Three agents at work
+
+- **GIVEN** the board with a task of Claude Code that works, one of Antigravity that asks a question and one of Copilot CLI that finished its turn
+- **WHEN** the owner opens the board
+- **THEN** each card shows the mascot of its own agent, animated in the state of its window, beside that state in words
+
+#### Scenario: The state changes
+
+- **GIVEN** the board open, with a task whose agent works
+- **WHEN** its agent asks for a permission
+- **THEN** the card's mascot changes to the one that asks for attention, without reloading
+
+#### Scenario: A task in Done
+
+- **GIVEN** a task of Antigravity in Done
+- **WHEN** the owner looks at «Hechas»
+- **THEN** its card shows Antigravity's mascot still, in its finished pose
+
+#### Scenario: Without mascots
+
+- **GIVEN** a device with the mascots turned off
+- **WHEN** the owner opens the board
+- **THEN** the cards show the emoji of each state, and no mascot
+
+### Requirement: The tasks that wait for the owner have their own column
+
+A task SHALL wait for the owner when its agent asks a question or a permission or finished a turn the owner has not seen, when it could not launch, or when the hub cannot find its window. «Te esperan» SHALL hold those and the dimmed cards that were there when their machine stopped answering. The header and the arrows SHALL go through who waits by urgency (questions, permissions, finished turns, failed launches, lost windows) and then by who has waited longest.
+
+#### Scenario: A question goes up
+
+- **GIVEN** «Te esperan» with two finished turns, and a third task whose agent works
+- **WHEN** the agent of the third one asks a question
+- **THEN** its card goes to the top of «Te esperan»
+
+#### Scenario: The most urgent one is not on top
+
+- **GIVEN** «Te esperan» with a question on the bottom card and a turn that finished after it on the top one
+- **WHEN** the owner presses «Te esperan 2» in the header
+- **THEN** the detail of the question opens, and the arrow to the next one opens the finished turn
+
+#### Scenario: A task that could not launch
+
+- **GIVEN** an Inbox with three tasks, the last of which could not launch
+- **WHEN** the owner looks at the board
+- **THEN** that task is in «Te esperan» with its reason and «Reintentar», and the other two are in «En cola» with the order and the place of the queue
+
+#### Scenario: Done
+
+- **GIVEN** a task that reached Done yesterday and another that reached it a minute ago
+- **WHEN** the owner looks at «Hechas»
+- **THEN** the second one is above the first
+
+### Requirement: Going through who waits leaves out the ones answered
+
+When the owner answers or attends to a task that waits, its detail SHALL stay open, the count SHALL go down at once, and the arrows SHALL go on from the place that task had, without stopping at it again. It SHALL wait again when its agent asks something else or finishes another turn, or when what it asked is still unanswered after a few seconds. Moving on without answering SHALL leave a task that asks waiting.
+
+#### Scenario: Answering one of three
+
+- **GIVEN** three tasks that wait, with the detail of the second one open
+- **WHEN** the owner answers its question
+- **THEN** its detail stays open and says that the agent works, its bar and the header say «Te esperan 2», the arrow to the next one opens the third with «2/2», and the arrows no longer stop at the second
+
+#### Scenario: Moving on without answering
+
+- **GIVEN** the detail of the first of two tasks whose agents ask something
+- **WHEN** the owner presses the arrow to the next one twice
+- **THEN** the detail of the first one is open again, and the header still says «Te esperan 2»
+
+#### Scenario: A finished turn
+
+- **GIVEN** the detail of a task whose agent finished its turn
+- **WHEN** the owner marks it as done, sends it a text or opens its window
+- **THEN** the header no longer counts it
+
+#### Scenario: The agent asks again
+
+- **GIVEN** a task the owner answered a minute ago
+- **WHEN** its agent asks another question
+- **THEN** the header counts it again and the arrows stop at it
+
+#### Scenario: A window that keeps its mark after its question is gone
+
+- **GIVEN** a task whose agent was refused a permission a minute ago, with its window still marked as asking and nothing asked in it
+- **WHEN** the owner looks at the board
+- **THEN** the task says «Ya no pregunta nada» in place of «Pide permiso», the header and the arrows leave it out, and it goes to the top of «Trabajando»
+
+#### Scenario: The last one
+
+- **GIVEN** the detail of the only task that waits
+- **WHEN** the owner answers it
+- **THEN** its detail stays open without arrows, and «Te esperan» leaves the header
+
+### Requirement: Looking at the detail of a finished turn counts as seeing it
+
+When the detail of a task shows an agent that finished its turn, on a screen the owner has in view, for more than a moment, the turn SHALL count as seen on every device, as it does when its window is opened: the task SHALL stop waiting for the owner, go to «En reposo» and leave «Pendientes». Only the turn of the agent the detail shows SHALL count as seen.
+
+#### Scenario: Opening the detail
+
+- **GIVEN** a task whose agent finished a turn the owner has not seen, which the header and «Pendientes» count
+- **WHEN** the owner opens its detail and looks at it for a few seconds
+- **THEN** the detail stays open with «Turno terminado», and neither the header nor «Pendientes» counts it any more, and its card is in «En reposo», on any device
+
+#### Scenario: Passing by a finished turn
+
+- **GIVEN** three tasks whose agents finished their turn, with the detail of the first one open
+- **WHEN** the owner presses the arrow to the next one twice in less than a second
+- **THEN** the second one still waits
+
+#### Scenario: A turn that finishes with its detail open
+
+- **GIVEN** the detail of a task whose agent works, on screen
+- **WHEN** the agent finishes its turn
+- **THEN** the detail says «Turno terminado» and, a few seconds later, the task does not wait for the owner
+
+#### Scenario: Another agent of the window
+
+- **GIVEN** a window with two agents that finished their turn, and the detail of its task on one of them
+- **WHEN** the owner looks at it for a few seconds
+- **THEN** only the turn of that agent counts as seen
+
+### Requirement: A task has a detail
+
+Tapping a card SHALL open the detail of its task, in any column: its agent's mascot, its state, its machine, folder and branch, its warnings, what was asked for, whole (folded in Doing, where a press opens it), its links, and the actions of its column. A card SHALL also offer on itself the action its state calls for: «Ejecutar ya» in the Inbox, «Reintentar» when it could not launch, «Marcar como leída» when its agent finished a turn not seen yet.
+
+#### Scenario: An Inbox task
+
+- **GIVEN** a task in the Inbox on the issue 42 of «acme/shop»
+- **WHEN** the owner taps its card
+- **THEN** its detail shows its whole prompt, the link «Issue #42», and the actions «Ejecutar ya», «Editar» and «Quitar»
+
+#### Scenario: A task in Done
+
+- **GIVEN** a task in Done
+- **WHEN** the owner taps its card
+- **THEN** its detail shows what was asked for and offers «Reabrir»
+
+#### Scenario: Done from the card
+
+- **GIVEN** a task in Doing whose agent finished its turn, whose card shows no button to end it
+- **WHEN** the owner chooses «Marcar como hecha» in the «⋯» menu of its card
+- **THEN** the task moves to «Hechas» and no detail opens
+
+#### Scenario: The task leaves the board
+
+- **GIVEN** the detail of an Inbox task open on a phone
+- **WHEN** the owner removes that task from a computer
+- **THEN** the detail closes on the phone
+
+### Requirement: A task written by hand is named after its text
+
+The title of a task written by hand SHALL be the first line of its prompt that is not blank, cut to 90 characters with «…», and SHALL follow the prompt when the owner edits the task in the Inbox. At launch, its agent SHALL be asked to rename the window after that title, as for any other task, and the hub SHALL read and change nothing in Trello or GitHub.
+
+#### Scenario: A prompt of several lines
+
+- **GIVEN** the text «Quita los avisos del build», an empty line and three more lines
+- **WHEN** the owner adds the task
+- **THEN** its title is «Quita los avisos del build», and its agent receives the whole text
+
+#### Scenario: Editing the text
+
+- **GIVEN** an Inbox task written by hand, «Quita los avisos del build»
+- **WHEN** the owner edits it and its first line becomes «Quita los avisos de los tests»
+- **THEN** its title is «Quita los avisos de los tests»
+
+#### Scenario: Its agent finishes
+
+- **GIVEN** a task written by hand in Doing
+- **WHEN** its agent finishes its turn and, later, its window closes
+- **THEN** the task waits for the owner after the turn, moves to Done when the window closes, and no card or issue is touched
+
+### Requirement: A card says what its task is and where it runs
+
+Each column SHALL list its tasks with their title, their state, their machine and beside it their space, or the folder it will open in while they have none, and the branch or the worktree they work in when the hub knows it. In Doing, the card SHALL also show the progress of each OpenSpec change of the task's repository that the hub knows.
+
+#### Scenario: A task written by hand
+
+- **GIVEN** a task written by hand, «Quita los avisos del build», for the folder «shop» of «linux-box»
+- **WHEN** the owner opens the board
+- **THEN** the task shows «Quita los avisos del build» and «linux-box · shop», with no number and no link to an issue, a card or an email
+- **AND** its detail shows «Escrita por ti» too
+
+#### Scenario: A task in a worktree
+
+- **GIVEN** a task in Doing on the issue 42 of «acme/shop», in the space «shop», in a worktree with the branch «bugfix/42-arreglar-el-login-en-movil»
+- **WHEN** the owner looks at the board
+- **THEN** its card shows the issue's title, «linux-box · shop», that branch in one line and the link «Issue #42»
+- **AND** its detail shows «GitHub · acme/shop #42», «shop» and the whole branch
+
+#### Scenario: A Trello card with its pull request
+
+- **GIVEN** a task in Doing on the card 613 of the board «Web», in the space «shop», whose change has 75 of 78 tasks done, the pull request 380 and its second review round of three
+- **WHEN** the owner looks at the board and the task has the links «Web #613» and «PR #380»
+- **THEN** its card shows its machine and «shop» beside it, its branch, and «☑ 75/78 (96 %) · ronda 2/3»
+- **AND** its detail shows «Trello · Web #613» and «☑ 75/78 (96 %) · PR #380 · ronda 2/3»
+
+## RENAMED Requirements
+
+- FROM: `### Requirement: The «Tareas» mode is a board with Inbox, Doing and Done`
+- TO: `### Requirement: The «Agentes» mode is a board of five columns`
+- FROM: `### Requirement: The owner moves tasks between columns`
+- TO: `### Requirement: The owner launches, ends and reopens tasks`
+- FROM: `### Requirement: The tasks that wait for the owner come first`
+- TO: `### Requirement: The tasks that wait for the owner have their own column`

@@ -27,7 +27,7 @@ import { MachineLoad } from './MachineLoad';
 import { Select, type SelectOption } from './Select';
 
 // The fields of a task the hub launches on its own later (an automation, a scheduled
-// message, a task of the «Tareas» board): its name, folder, machine and prompt, and its
+// message, a task of the «Agentes» board): its name, folder, machine and prompt, and its
 // options (the agent, new worktree, its base branch, skipping permissions). Each form puts its own
 // «when» between the two groups. The folder is chosen first, in one list over every machine, then
 // one of the machines that have it (shared/launch-choices.ts).

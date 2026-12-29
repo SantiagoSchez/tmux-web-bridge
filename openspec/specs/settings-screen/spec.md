@@ -12,7 +12,7 @@ On a phone, «Ajustes» SHALL take the whole screen, with no grip and no drag do
 #### Scenario: Opening the settings on a phone
 
 - **GIVEN** the panel on a phone
-- **WHEN** the owner taps ⚙️
+- **WHEN** the owner chooses «Ajustes» in the «Más» menu of the top bar
 - **THEN** «Ajustes» covers the whole screen, with a close button and the large title «Ajustes»
 
 #### Scenario: Scrolling the list

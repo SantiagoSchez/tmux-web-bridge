@@ -311,7 +311,7 @@ The hub SHALL paste an accepted message into the receiver's input box and submit
 
 #### Scenario: The owner is answering from the board
 
-- **GIVEN** a message to `mac:%2` was accepted, and the hub is typing into `%2` the answer the owner gave on the «Tareas» board
+- **GIVEN** a message to `mac:%2` was accepted, and the hub is typing into `%2` the answer the owner gave on the «Agentes» board
 - **WHEN** the hub checks the receiver
 - **THEN** it types nothing of the message, and delivers it once, after the answer ends
 

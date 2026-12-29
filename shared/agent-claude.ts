@@ -2,7 +2,7 @@
 // and resume it, and how its screen is read (its input box, an attachment in it, its choice menus).
 // Plain functions: imported by web and server through the registry of shared/agents.ts.
 
-import type { AgentProvider, BoxContent, FieldContent, FreeAnswer, ImageRef, InputBox, LaunchOptions, MultipleAnswer, PageScreen } from './agents.js';
+import type { AgentProvider, BoxContent, Countdown, FieldContent, FreeAnswer, ImageRef, InputBox, LaunchOptions, MultipleAnswer, PageScreen } from './agents.js';
 import { arrowKeys, bareLabel, joinRows, marksOver, parseChoices, rowsAbove, unblanked, type ChoicePrompt, type FreeOptionAt, type LabelRows } from './choices.js';
 import { shellPath, shellWord } from './shell.js';
 
@@ -445,6 +445,32 @@ function confirmStep(screen: string, questions: { header?: string; text: string 
   return answered;
 }
 
+/** Where the sentence of a countdown may wrap, at any blank of it, and the indent of the row it goes on in. */
+const WRAP = String.raw`(?: |\n *)`;
+const wrappable = (words: string) => words.split(' ').join(WRAP);
+/** A time left, and nothing else: `0:46`, `1:02:03`, `46s`, `1m 5s`. */
+const TIME_LEFT = String.raw`(?:\d+(?::\d\d){1,2}|(?:\d+[hm]${WRAP})*\d+[hms])`;
+const BEFORE_TIME = 'Claude Code will automatically block this request in';
+const AFTER_TIME = 'to avoid holding up an unattended session';
+/**
+ * The last sentence of a text where Claude Code counts down the time left to answer a permission, under
+ * what the permission asks: only the last one is matched, so a command that says the same above it
+ * keeps its own time. What comes before the sentence is the first group.
+ */
+const COUNTDOWN = new RegExp(String.raw`^([\s\S]*)(${wrappable(BEFORE_TIME)}${WRAP}${TIME_LEFT},${WRAP}${wrappable(AFTER_TIME)})`);
+
+/** The row under a question's box while Claude Code counts to going on by itself: no part of what is asked, a key stops it. */
+const AUTO_CONTINUE = new RegExp(String.raw`\n *auto-continue in ${TIME_LEFT} · any key to stay$`, 'm');
+
+const countdown: Countdown = {
+  // A character no screen holds stands for the time: no text a box writes there compares as one.
+  without: (text) => text.replace(COUNTDOWN, `$1${BEFORE_TIME} \0, ${AFTER_TIME}`),
+  update: (identity, screen) => {
+    const now = COUNTDOWN.exec(screen)?.[2];
+    return now === undefined ? identity : identity.replace(COUNTDOWN, (_all, before: string) => before + now);
+  },
+};
+
 /** Claude Code as the panel's agents describe it. */
 export const claude: AgentProvider = {
   id: 'claude',
@@ -464,9 +490,11 @@ export const claude: AgentProvider = {
   boxHoldsAttachment,
   clearKeys,
   parseChoices: choices,
-  // While a permission waits, the bullet of the tool it is for blinks, and the row over the tool's
-  // output counts its seconds. Nothing of a question or its options is at the edge or over a `⎿`.
-  steady: (screen) => screen.replace(/^[●⏺]/gm, ' ').replace(/ · (?:\d+[hm] )*\d+s(?=\n {2}⎿)/g, ''),
+  // While a permission waits, the bullet of the tool it is for blinks, the row over the tool's output
+  // counts its seconds and, in some, a sentence of its box the time left; under a question's box a row
+  // may count too. Nothing of a question or its options is at the edge or over a `⎿`.
+  steady: (screen) => countdown.without(screen.replace(/^[●⏺]/gm, ' ').replace(/ · (?:\d+[hm] )*\d+s(?=\n {2}⎿)/g, '').replace(AUTO_CONTINUE, '')),
+  countdown,
   // A digit pressed on the field's row is typed in it. On «Next» (or «Submit»), under the field, it does
   // nothing, nor do the arrows that change page.
   leaveField: (prompt) => {

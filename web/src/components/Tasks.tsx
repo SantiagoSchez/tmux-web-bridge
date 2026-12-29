@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { columnName, DEFAULT_TASK_SETTINGS } from '../../../shared/board';
-import type { TaskColumn } from '../../../shared/types';
+import { BOARD_COLUMNS, columnName, DEFAULT_TASK_SETTINGS } from '../../../shared/board';
+import type { BoardColumn } from '../../../shared/types';
+import { heldCount, useBoardJumps } from '../boardJump';
 import { isDesktop, reducedMotion } from '../prefs';
-import { closeTasks } from '../router';
+import { leaveTasks } from '../router';
 import { hubSettings, taskDetail, taskLayer, tasks } from '../state';
 import { boardView, openDetail, taskStates } from '../taskBoard';
 import { useTaskQuestions } from '../taskReplies';
@@ -16,23 +17,25 @@ import { TaskExplorer } from './TaskExplorer';
 import { TaskForm } from './TaskForm';
 import { TaskLimits } from './TaskLimits';
 
-// The «Tareas» mode: the board of tasks, with Inbox, Doing and Done. The hub keeps the tasks and
+// The «Agentes» mode: the board of tasks, in columns by what each agent does. The hub keeps the tasks and
 // runs the queue (server/src/board.ts); every panel shows them as the hub sends them, in the
 // order shared/board.ts gives them.
 
-const COLUMNS: TaskColumn[] = ['inbox', 'doing', 'done'];
-
-const EMPTY: Record<TaskColumn, string> = {
-  inbox: 'Nada en la cola. «Añadir» trae trabajo o te deja escribirlo.',
-  doing: 'Nadie trabajando ahora mismo.',
+const EMPTY: Record<BoardColumn, string> = {
+  queued: 'Nada en la cola. «Añadir» trae trabajo o te deja escribirlo.',
+  working: 'Nadie trabajando ahora mismo.',
+  needsOwner: 'Nadie te espera.',
+  resting: 'Ningún agente parado.',
   done: 'Nada terminado en los últimos 7 días.',
 };
 
-/** The board, over the whole screen: three columns on a computer, one at a time with tabs on a phone. */
+/** The board, over the whole screen: its columns side by side on a computer, one at a time with tabs on a phone. */
 export function Tasks() {
   const desktop = isDesktop.value;
   const { strip, tab, show, onScroll } = useColumnStrip(desktop);
   const layer = taskLayer.value;
+  const root = useRef<HTMLDivElement>(null);
+  useBoardJumps(root);
   useTaskQuestions();
   // What is open over the board goes with it.
   useEffect(
@@ -49,34 +52,40 @@ export function Tasks() {
   const covered = !desktop && !!open;
 
   return (
-    <div class="tb">
+    <div ref={root} class="tb">
       <Starfield />
       <Header paused={settings.paused} inert={covered} />
       {!desktop && (
         <div class="tb-tabs" role="tablist" aria-label="Columnas" inert={covered}>
-          {COLUMNS.map((c) => {
-            const waits = view.waiting.filter((t) => t.column === c).length;
-            return (
-              <button key={c} id={`tb-tab-${c}`} type="button" role="tab" aria-selected={tab === c} aria-controls={`tb-panel-${c}`} class="tb-tab" onClick={() => show(c)}>
-                <span>
-                  {columnName(c)} <span class="tb-count">{view[c].length}</span>
-                </span>
-                {waits > 0 && <span class="tb-tab-waits">{waits === 1 ? '1 te espera' : `${waits} te esperan`}</span>}
-              </button>
-            );
-          })}
+          {BOARD_COLUMNS.map((c) => (
+            <button
+              key={c}
+              id={`tb-tab-${c}`}
+              type="button"
+              role="tab"
+              aria-selected={tab === c}
+              aria-controls={`tb-panel-${c}`}
+              class={`tb-tab ${c === 'needsOwner' && view.waiting.length ? 'hot' : ''}`}
+              onClick={() => show(c)}
+            >
+              <span class="tb-tab-name">{columnName(c)}</span>
+              <span class="tb-count">{view[c].length + heldCount(c)}</span>
+            </button>
+          ))}
         </div>
       )}
       <div class="tb-body">
         <div ref={strip} class="tb-columns" inert={covered} onScroll={onScroll}>
-          {COLUMNS.map((c) => {
+          {BOARD_COLUMNS.map((c) => {
             /** On a phone, out of the strip's view. */
             const away = !desktop && c !== tab;
+            // A card held in another column may be the one that waits: «Te esperan» is then empty, and does not say that nobody does.
+            const empty = !view[c].length && !(c === 'needsOwner' && view.waiting.length);
             return (
               <section key={c} id={`tb-panel-${c}`} class="tb-column" role={desktop ? undefined : 'tabpanel'} aria-labelledby={desktop ? undefined : `tb-tab-${c}`} inert={away}>
                 {desktop && (
                   <h2 class="tb-column-head">
-                    {columnName(c)} <span class="tb-count">{view[c].length}</span>
+                    {columnName(c)} <span class="tb-count">{view[c].length + heldCount(c)}</span>
                   </h2>
                 )}
                 <div class="tb-column-scroll scroll">
@@ -85,7 +94,7 @@ export function Tasks() {
                       <TaskCard key={t.id} t={t} open={t.id === open?.id} covered={covered || away} />
                     ))}
                   </ul>
-                  {!view[c].length && <p class="tb-empty">{EMPTY[c]}</p>}
+                  {empty && <p class="tb-empty">{EMPTY[c]}</p>}
                 </div>
               </section>
             );
@@ -104,17 +113,17 @@ export function Tasks() {
 /**
  * The columns as a phone has them: side by side in a strip the browser scrolls sideways, one at a
  * time (design D25). The tab follows the strip, and a tap on a tab takes it to its column. A
- * computer shows the three, and the strip scrolls only when they do not fit.
+ * computer shows them all, and the strip scrolls only when they do not fit.
  */
 function useColumnStrip(desktop: boolean) {
-  const [tab, setTab] = useState<TaskColumn>('inbox');
+  const [tab, setTab] = useState<BoardColumn>('queued');
   const strip = useRef<HTMLDivElement>(null);
   /** Its width when it was last placed: the scroll of a strip that has just changed size says nothing of the owner. */
   const width = useRef(0);
   /** The column a tap on a tab is taking it to: those it passes on the way take no tab. */
   const heading = useRef<number | null>(null);
   const shown = useRef(0);
-  shown.current = COLUMNS.indexOf(tab);
+  shown.current = BOARD_COLUMNS.indexOf(tab);
 
   // Placed at the tab's column when the layout changes, and again when a rotation or a resize
   // changes the width of a phone's.
@@ -149,13 +158,13 @@ function useColumnStrip(desktop: boolean) {
     const el = strip.current!;
     if (desktop || el.clientWidth !== width.current) return;
     const along = el.scrollLeft / el.clientWidth;
-    if (heading.current === null) setTab(COLUMNS[Math.max(0, Math.min(COLUMNS.length - 1, Math.round(along)))]);
+    if (heading.current === null) setTab(BOARD_COLUMNS[Math.max(0, Math.min(BOARD_COLUMNS.length - 1, Math.round(along)))]);
     else if (Math.abs(along - heading.current) * el.clientWidth < 2) heading.current = null;
   };
 
-  const show = (c: TaskColumn) => {
+  const show = (c: BoardColumn) => {
     const el = strip.current!;
-    const to = COLUMNS.indexOf(c);
+    const to = BOARD_COLUMNS.indexOf(c);
     const left = to * el.clientWidth;
     heading.current = Math.abs(el.scrollLeft - left) < 2 ? null : to;
     setTab(c);
@@ -168,19 +177,19 @@ function useColumnStrip(desktop: boolean) {
 /** The board's header: how many work, the paused queue, who waits, the queue's limits and «Añadir». */
 function Header({ paused, inert }: { paused: boolean; inert: boolean }) {
   const desktop = isDesktop.value;
-  const { doing, waiting } = boardView.value;
-  const working = doing.filter((t) => taskStates.value.get(t.id)?.state === 'working').length;
+  const { waiting } = boardView.value;
+  const working = tasks.value.filter((t) => taskStates.value.get(t.id)?.state === 'working').length;
   const text = `${working} trabajando${paused ? ', cola en pausa' : ''}`;
   const waits = waiting.length === 1 ? 'Te espera' : TASK_ACTIONS.waiting.label;
   return (
     <header class="wv-head" inert={inert}>
       {!desktop && (
-        <button class="icon-btn" aria-label="Volver a la lista" onClick={closeTasks}>
+        <button class="icon-btn" aria-label="Volver a la lista" onClick={leaveTasks}>
           <IconBack />
         </button>
       )}
       <div class="wv-title">
-        <div class="wv-name">Tareas</div>
+        <div class="wv-name">Agentes</div>
         <div class="wv-sub">
           {desktop ? (
             <span>{text}</span>
@@ -211,7 +220,7 @@ function Header({ paused, inert }: { paused: boolean; inert: boolean }) {
       {/* Its name stays where the stylesheet hides its text, on a phone. */}
       <ActionButton action="add" class="btn-primary tb-add" aria-label="Añadir" onClick={() => (taskLayer.value = { kind: 'new' })} />
       {desktop && (
-        <button type="button" class="icon-btn" aria-label="Cerrar el tablero" title="Volver a la lista" onClick={closeTasks}>
+        <button type="button" class="icon-btn" aria-label="Cerrar el tablero" title="Volver a la lista" onClick={leaveTasks}>
           <IconClose />
         </button>
       )}

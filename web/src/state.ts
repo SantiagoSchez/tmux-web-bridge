@@ -122,8 +122,11 @@ export type Dialog =
    * gets the ticked ones, if any.
    */
   | { kind: 'confirm'; title: string; message: string; points?: string[]; confirm: string; cancel?: string; danger?: boolean; resume?: ClaudeResume[]; permissions?: boolean; worktreesOf?: { host: string; window: string }; onSubmit: (worktrees?: WorktreeRemoval[]) => void }
-  /** top: shown above the items, and the menu stays open while it is used (the font size). */
-  | { kind: 'menu'; title: string; subtitle?: string; top?: ComponentChildren; items: MenuItem[] }
+  /**
+   * top: shown above the items, and the menu stays open while it is used (the font size).
+   * task: the task whose «⋯» menu it is, whose card stays in its column meanwhile (boardSettle.ts).
+   */
+  | { kind: 'menu'; title: string; subtitle?: string; top?: ComponentChildren; items: MenuItem[]; task?: string }
   /** «Nuevo espacio» from a folder of one of `hosts`, or, with `session` (and its machine alone), «Nueva ventana» of that space. */
   | { kind: 'project'; hosts: HostInfo[]; session?: SessionInfo }
   /**
@@ -154,6 +157,8 @@ export interface MenuItem {
   label: string;
   /** A glyph, or an icon of icons.tsx. */
   icon?: ComponentChildren;
+  /** At the right of the label, as a count. */
+  end?: ComponentChildren;
   danger?: boolean;
   disabled?: boolean;
   run: () => void;
@@ -169,13 +174,15 @@ export const dialog = signal<Dialog | null>(null);
 export const dialogStep = signal<{ back: () => void; depth: number } | null>(null);
 export const sheet = signal<'connections' | 'settings' | 'activity' | null>(null);
 
-/** The tasks of the «Tareas» board (from the hub), in every column. */
+/** The tasks of the «Agentes» board (from the hub), in every column. */
 export const tasks = signal<BoardTask[]>([]);
+/** What the hub's clock is ahead of this device's, as heard with the tasks (design D18). */
+export const hubAhead = signal(0);
 
-/** A board or a repository opened in the explorer of the «Tareas» board. */
+/** A board or a repository opened in the explorer of the «Agentes» board. */
 export type ExplorerPlace = { kind: 'trello'; board: TrelloBoard } | { kind: 'github'; repo: GitHubRepo };
 
-/** A card or an issue as the explorer of the «Tareas» board lists it. */
+/** A card or an issue as the explorer of the «Agentes» board lists it. */
 export interface ExplorerItem {
   /** A card or an issue: what the explorer reads. */
   origin: Extract<TaskOrigin, { kind: 'trello' | 'github' }>;
@@ -188,7 +195,7 @@ export interface ExplorerItem {
 }
 
 /**
- * What is open over the «Tareas» board, each step a layer of the phone's back button: the
+ * What is open over the «Agentes» board, each step a layer of the phone's back button: the
  * explorer, with the board or repository it shows, the item it shows whole (`viewing`) and
  * the item whose form it shows (`picked`, over the detail when it came from there), the
  * form of an Inbox task, «Nueva tarea» or «Límites de la cola».
@@ -196,7 +203,7 @@ export interface ExplorerItem {
 export const taskLayer = signal<{ kind: 'explorer'; place?: ExplorerPlace; viewing?: ExplorerItem; picked?: ExplorerItem } | { kind: 'edit'; task: BoardTask } | { kind: 'new' } | { kind: 'limits' } | null>(null);
 
 /**
- * The task (its id) whose detail is open beside the «Tareas» board, or over it on a phone. A signal
+ * The task (its id) whose detail is open beside the «Agentes» board, or over it on a phone. A signal
  * of its own, since a window of taskLayer can be open over it; opened with openDetail (taskBoard.ts).
  */
 export const taskDetail = signal<string | null>(null);

@@ -44,7 +44,7 @@ A launch that carries neither a card nor a GitHub issue (a new worktree from «N
 
 ### Requirement: A card's board task renames its window after the card
 
-When a task of the «Tareas» board on a Trello card is launched, the text typed into its new window SHALL start with an instruction, in Spanish, for the agent to rename its own tmux window first, with a summary of the card's title without its number, of at most 30 characters. It SHALL quote the title and give the command that renames the agent's window. The task's prompt SHALL follow it, unchanged, after the instruction to mark the task done when the machine's kit has that command.
+When a task of the «Agentes» board on a Trello card is launched, the text typed into its new window SHALL start with an instruction, in Spanish, for the agent to rename its own tmux window first, with a summary of the card's title without its number, of at most 30 characters. It SHALL quote the title and give the command that renames the agent's window. The task's prompt SHALL follow it, unchanged, with no other instruction between them.
 
 #### Scenario: A card's task launched by the queue
 
@@ -60,7 +60,7 @@ When a task of the «Tareas» board on a Trello card is launched, the text typed
 
 #### Scenario: A card's task with the prompt left empty
 
-- **GIVEN** a task on the card #458 «Búsqueda y descarga de certificados» in a new worktree, with the prompt emptied, on a machine whose kit has no command to mark a task done
+- **GIVEN** a task on the card #458 «Búsqueda y descarga de certificados» in a new worktree, with the prompt emptied
 - **WHEN** it launches
 - **THEN** the text typed into the new window is the instruction to rename the window after «Búsqueda y descarga de certificados», alone
 

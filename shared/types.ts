@@ -46,8 +46,12 @@ export interface PaneInfo {
   since?: number;
 }
 
-/** A linked worktree (its folder's name) or, in the repo's own folder, the branch checked out. */
-export type PaneGit = { worktree: string; branch?: undefined } | { branch: string; worktree?: undefined };
+/**
+ * A linked worktree (its folder's name, and its branch unless it has none checked out) or, in
+ * the repo's own folder, the branch checked out. `worktree` tells the two apart, never
+ * `branch`, which both have: what shows one name shows the worktree's.
+ */
+export type PaneGit = { worktree: string; branch?: string } | { branch: string; worktree?: undefined };
 
 /** A linked git worktree the panes of a window work in, which its closing dialog offers to delete. */
 export interface WindowWorktree {
@@ -627,10 +631,10 @@ export interface HubSettings {
   accountRotation: AccountRotationSettings;
   /** When the hub warns that a machine's Gemini account is near its limits (Ajustes › Antigravity). It never switches on its own. */
   geminiWarning: GeminiWarningSettings;
-  /** The «Tareas» board's limits and its pause. */
+  /** The «Agentes» board's limits and its pause. */
   tasks: TaskSettings;
   /**
-   * The Trello boards and GitHub repositories the explorer of «Tareas» shows under «Ocultos»,
+   * The Trello boards and GitHub repositories the explorer of «Agentes» shows under «Ocultos»,
    * as «trello:<board id>» or «github:<owner>/<name>» (see shared/task-explorer.ts). A patch
    * replaces the whole list.
    */
@@ -824,7 +828,7 @@ export interface HubStatus {
   machines: StatusMachine[];
   /** How many reported panes have each state, across every machine. */
   counts: Record<StatusPaneState, number>;
-  /** How many tasks the «Tareas» board holds in Inbox and in Doing. */
+  /** How many tasks the «Agentes» board holds in the Inbox, waiting to launch, and in Doing, whatever column shows them. */
   tasks: { inbox: number; doing: number };
   /** The accounts the hub keeps, Claude Code's then Antigravity's, by alias, with their 5-hour and weekly limits. */
   accounts: StatusAccount[];
@@ -984,6 +988,24 @@ export interface GitHubIssueContext {
   promptTemplate: string;
 }
 
+/** How a pull request is: open, merged, or closed without being merged. */
+export type PullRequestState = 'open' | 'merged' | 'closed';
+
+/**
+ * A link the hub found for a task (server/src/task-links.ts): a pull request of its branch, or
+ * the issue or Trello card of the number its branch starts with. The link of the task's origin
+ * is not one of them: shared/task-links.ts joins both.
+ */
+export interface TaskLink {
+  kind: 'issue' | 'card' | 'pr';
+  number: number;
+  /** Where it lives: «owner/name» for an issue or a pull request, the board's name for a card. */
+  place: string;
+  url: string;
+  /** A pull request's, as GitHub said it last; missing for one known only from a change's review. */
+  state?: PullRequestState;
+}
+
 /** GitHub in Settings › GitHub: whether the hub has a token, and whose. */
 export interface GitHubInfo {
   configured: boolean;
@@ -991,6 +1013,11 @@ export interface GitHubInfo {
   user?: string;
   /** Why it did not answer. */
   error?: string;
+  /**
+   * The repositories («owner/name») whose pull requests the token may not read, for want of its
+   * «Pull requests» permission of reading; missing when there is none.
+   */
+  pullsDenied?: string[];
 }
 
 /** After a task on an issue: whether it was assigned and commented, and what went wrong (the task was launched anyway). */
@@ -1000,7 +1027,7 @@ export interface GitHubAfterLaunch {
   warnings: string[];
 }
 
-/** Where a task of the «Tareas» board comes from: a Trello card, a GitHub issue, an email a mail client sent, or the owner, who wrote it by hand. */
+/** Where a task of the «Agentes» board comes from: a Trello card, a GitHub issue, an email a mail client sent, or the owner, who wrote it by hand. */
 export type TaskOrigin =
   | {
       kind: 'trello';
@@ -1046,8 +1073,11 @@ export type TaskOrigin =
       title: string;
     };
 
-/** The columns of the «Tareas» board. */
+/** A task's stage, which rules the queue, the limits and what is told to Trello and GitHub. The board shows other columns (BoardColumn). */
 export type TaskColumn = 'inbox' | 'doing' | 'done';
+
+/** The columns the board shows, by what each task's agent does (boardColumn of shared/board.ts, design D1). */
+export type BoardColumn = 'queued' | 'resting' | 'working' | 'needsOwner' | 'done';
 
 /** The window a task was launched in, as the hub found it then. */
 export interface TaskWindow {
@@ -1061,7 +1091,7 @@ export interface TaskWindow {
   serverPid: number | null;
 }
 
-/** A task of the «Tareas» board (dataDir/tasks.json, and task-sessions.json for those of kind `session`). Times are epoch milliseconds. */
+/** A task of the «Agentes» board (dataDir/tasks.json, and task-sessions.json for those of kind `session`). Times are epoch milliseconds. */
 export interface BoardTask {
   id: string;
   origin: TaskOrigin;
@@ -1081,6 +1111,18 @@ export interface BoardTask {
   addedAt: number;
   doingAt?: number;
   doneAt?: number;
+  /**
+   * The column its card is in and since when it has been there (design D18). The hub works it out to
+   * remember the order of the cards, the last one that moved on top, and nothing else is decided by
+   * it. Missing in a task saved without it until the hub sees where it is.
+   */
+  moved?: { column: BoardColumn; at: number };
+  /**
+   * The panes of its agents whose mark asks but that ask nothing any more, as the hub's reading of the
+   * questions found: the hub and the panel both show them as answered (`withAnswered`). The hub keeps
+   * them, through its restarts, while the mark is there.
+   */
+  unasked?: string[];
   /** The hub is launching it; it counts as Doing for the limits. */
   launching?: boolean;
   /** Why it could not launch (an Inbox task): the queue skips it until the owner retries or edits it. */
@@ -1097,6 +1139,8 @@ export interface BoardTask {
   warnings: string[];
   /** A session's: the branch or worktree its agent was last seen in, as the panel showed it. */
   git?: PaneGit;
+  /** What the hub found of its branch, kept once its window is gone; missing when there is nothing. Only the hub writes them. */
+  links?: TaskLink[];
   /**
    * In Done: the panes of its window whose agent has been at work, or asking, in every look since it
    * got there, those that did not count for the task then included (taskAgents); missing until the
@@ -1202,14 +1246,10 @@ export interface TaskQuestionPages {
  * GET /api/tasks/questions: each agent of a task in Doing that waits for an answer or a permission (a
  * launched task's own, every one of a session's window), by task and pane (paneKey of board.ts): null
  * when its screen cannot be read as one, and absent until it is read: its menu may be about to be drawn.
+ * Which of them ask nothing any more, though still marked, goes with their tasks (`unasked`).
  */
 export interface TaskQuestionsResponse {
   questions: Record<string, TaskQuestion | null>;
-  /**
-   * The keys of those, with null in `questions`, whose agent asks nothing any more though still marked,
-   * as after a refused permission: they take a message.
-   */
-  answered: string[];
 }
 
 /** POST /api/tasks/:id/answer: an option or a text for one answer; every ticked option, a text or both for several. */
@@ -1767,8 +1807,9 @@ export type ServerMessage =
   | { t: 'scratchpads'; pads: Scratchpads }
   /** The scheduled messages, pending and the results of the last 7 days (on connect, and after every change). */
   | { t: 'scheduled'; list: ScheduledMessage[] }
-  /** The tasks of the «Tareas» board, in the order they were added (on connect, and after every change). */
-  | { t: 'tasks'; tasks: BoardTask[] }
+  /** The tasks of the «Agentes» board, in the order they were added (on connect, and after every change). */
+  /** `now`: the hub's time, by which a device reads the times of the tasks by its own clock. */
+  | { t: 'tasks'; tasks: BoardTask[]; now: number }
   /** code: what kind of failure, when the panel can do something about it ('needsLogin'). */
   | { t: 'result'; id: number; ok: boolean; error?: string; code?: string; data?: unknown };
 
@@ -1826,8 +1867,8 @@ export interface NotifyRequest {
   host: string;
   pane: string;
   /**
-   * What the pane's agent is at. `task-done` is no alert: the agent of a board task ran the
-   * kit's `task-done` command, and its task in Doing goes to Done (no notification).
+   * What the pane's agent is at. `task-done` is no alert and changes nothing: the command of an
+   * older kit, which the hub answers with `{ done: false }`.
    */
   state: 'question' | 'attention' | 'done' | 'task-done';
   title?: string;

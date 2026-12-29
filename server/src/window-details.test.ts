@@ -20,7 +20,7 @@ test('a Claude window in a worktree gives every detail in full, with no active m
     icon: '🙋',
     state: 'question',
     agent: 'claude',
-    panes: [pane({ command: 'claude', state: 'question', since: 1_000, path: `${HOME}/Proyectos/shop/.claude/worktrees/${worktree}`, git: { worktree }, account: 'ana@example.com' })],
+    panes: [pane({ command: 'claude', state: 'question', since: 1_000, path: `${HOME}/Proyectos/shop/.claude/worktrees/${worktree}`, git: { worktree, branch: 'feat/484-revisar' }, account: 'ana@example.com' })],
   });
   assert.deepEqual(windowDetails(w, { home: HOME }), {
     name: 'feat/484-revisar',

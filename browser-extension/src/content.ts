@@ -6,7 +6,7 @@ import { DIALOG_CSS, GITHUB_PAGE_CSS, TRELLO_PAGE_CSS } from './styles';
 
 // On trello.com, a button on every card of the board (shown on hover); on github.com, one
 // beside an issue's title and one on each row of a repository's issue list (shown on hover).
-// Each opens the task dialog, which adds the card or the issue to twb's «Tareas» board, to
+// Each opens the task dialog, which adds the card or the issue to twb's «Agentes» board, to
 // the queue or run now. Everything else (twb, and through it Trello and GitHub) happens in
 // the service worker. One dialog for both sites, one adapter per site.
 

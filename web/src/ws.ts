@@ -2,7 +2,7 @@ import type { SpaceRef } from '../../shared/space-order';
 import type { AccountOp, ActionOp, ClientMessage, GeminiOp, ServerMessage, ViewInfo } from '../../shared/types';
 import { recheck, signedOut } from './auth';
 import { closeResolvedNotices } from './notices';
-import { accountsInfo, activity, agentMessages, agentRules, applyHostOrder, clientId, connections, copilotInfo, dictationInfo, geminiInfo, hosts, hubSettings, machinesInfo, machineStats, scheduled, scratchpads, sheet, spaceOrder, tasks, toast, usageSamples, vapidKey, wsStatus } from './state';
+import { accountsInfo, activity, agentMessages, agentRules, applyHostOrder, clientId, connections, copilotInfo, dictationInfo, geminiInfo, hosts, hubAhead, hubSettings, machinesInfo, machineStats, scheduled, scratchpads, sheet, spaceOrder, tasks, toast, usageSamples, vapidKey, wsStatus } from './state';
 import { updateInfo } from './updates';
 import { closeChangeTabs } from './windowTabs';
 
@@ -31,6 +31,8 @@ class HubSocket {
   private seq = 0;
   private readonly pending = new Map<number, Pending>();
   private retry = 0;
+  /** The largest hubAhead heard on this connection: a message that arrives late only makes it smaller. */
+  private ahead = -Infinity;
   private view: ViewInfo | null = null;
   private present = false;
   private pushEndpoint: string | null = null;
@@ -62,6 +64,7 @@ class HubSocket {
     ws.onopen = () => {
       clearTimeout(connectTimer);
       this.retry = 0;
+      this.ahead = -Infinity;
       wsStatus.value = 'open';
       // Restore what this tab was doing before the reconnection.
       this.sendView();
@@ -218,6 +221,9 @@ class HubSocket {
         agentRules.value = msg.rules;
         break;
       case 'tasks':
+        // Before the tasks: the board reads their times with it.
+        this.ahead = Math.max(this.ahead, msg.now - Date.now());
+        hubAhead.value = this.ahead;
         tasks.value = msg.tasks;
         break;
       case 'result': {

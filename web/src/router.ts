@@ -83,17 +83,28 @@ export function toggleGrid(): void {
   else navigate('#/');
 }
 
-/** The «Tareas» board, over everything: going back returns to where it was opened. */
+/** The «Agentes» board, over everything: going back returns to where it was opened. */
 export function openTasks(): void {
   if (route.value.name === 'tasks') return;
-  push({ fromApp: true }, TASKS_HASH);
+  // `fromList`: the page under the board is the list, which its button goes back to.
+  push({ fromApp: true, fromList: route.value.name === 'home' }, TASKS_HASH);
   route.value = parse(location.hash);
 }
 
-/** Leaves the «Tareas» board: back to where it was opened, or to the list. */
+/** The board's shortcut, pressed on it: back to where it was opened, or to the list. */
 export function closeTasks(): void {
   if (history.state?.fromApp) goBack();
   else navigate('#/');
+}
+
+/**
+ * The button that closes the board: always to the list. Back in the history when the list is what
+ * is under it, so as not to pile up entries; otherwise the list takes the board's entry, so going
+ * back does not open the board again.
+ */
+export function leaveTasks(): void {
+  if (history.state?.fromList) goBack();
+  else navigate('#/', true);
 }
 
 window.addEventListener('popstate', () => (route.value = parse(location.hash)));

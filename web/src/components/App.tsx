@@ -47,7 +47,7 @@ export function App() {
     if (r.name === 'window') closeWindowNotice(`${r.host}:${r.window}`);
   }, [r.name === 'window' ? `${r.host}:${r.window}` : '']);
 
-  // The «Tareas» board takes the whole screen, on a computer as on a phone.
+  // The «Agentes» board takes the whole screen, on a computer as on a phone.
   if (r.name === 'tasks') {
     return (
       <div class="layout tasks-layout">

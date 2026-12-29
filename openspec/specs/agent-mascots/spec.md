@@ -125,7 +125,7 @@ In the side tree, a window's row and a one-window space's row SHALL show their n
 
 ### Requirement: The mascot moves on screen and stays still when motion is reduced
 
-The mascot SHALL loop through its pose while it is on screen, with no request to the hub and no work while the page is hidden, faster and wider the more urgent its state: question and attention quick and large, busy at a steady beat, done and idle slow and nearly still. When the browser asks for reduced motion, it SHALL show one frame of the pose, still. So SHALL the «Tareas» board for a task in the Inbox or in Done and for a window with no agent state.
+The mascot SHALL loop through its pose while it is on screen, with no request to the hub and no work while the page is hidden, faster and wider the more urgent its state: question and attention quick and large, busy at a steady beat, done and idle slow and nearly still. When the browser asks for reduced motion, it SHALL show one frame of the pose, still. So SHALL the «Agentes» board for a task in the Inbox or in Done and for a window with no agent state.
 
 #### Scenario: A busy pane on screen
 

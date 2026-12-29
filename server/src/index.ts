@@ -18,7 +18,7 @@ import { AccessTokenStore } from './access-tokens.js';
 import { AccountStore, NeedsLoginError } from './account-store.js';
 import { PaneLocks } from './answers.js';
 import { AccountManager } from './accounts.js';
-import { READ_ONLY_OPS, runAction, runTitleScript, type MachineFolders } from './actions.js';
+import { markTurnsSeen, READ_ONLY_OPS, runAction, type MachineFolders } from './actions.js';
 import { shq, TmuxError } from './exec.js';
 import { accessVerdict, AGENTS_ROUTE, bearerScope, clearSessionCookie, fromAnotherSite, hashPasswordCli, LoginLimiter, readCookie, SessionStore, setSessionCookie, STATUS_ROUTE, verifyPassword } from './auth.js';
 import { loadConfig, removeConfigHosts } from './config.js';
@@ -35,6 +35,7 @@ import { SpaceRenames, spacePaletteChoice } from './mascot-palette-renames.js';
 import { SPACE_LIST_CHANGED, SpaceOrder, spaceMove } from './space-order.js';
 import { hubStatus } from './status.js';
 import { GitHubService, GitHubSetupError } from './github.js';
+import { TaskLinks } from './task-links.js';
 import { extTargets, launchTask, listBranches, type TaskItem, withMachineAgent } from './tasks.js';
 import { BoardError, EXT_KINDS, TaskBoard } from './board.js';
 import { taskReplyRoutes } from './task-replies.js';
@@ -452,6 +453,8 @@ function attachHost(saved: SavedHost): HostMonitor {
     if (added || connected) void rotation.evaluate();
     // The board's tasks in Doing follow their windows; a machine that connects or drops, or a new usage reading, may move the queue.
     void board.machineChanged(info.id, info).then(() => {
+      // Once the board has followed the windows: the links are those of each task's branch.
+      void taskLinks.machineChanged(info);
       if (added || statusChanged) void board.check();
     });
   });
@@ -459,6 +462,7 @@ function attachHost(saved: SavedHost): HostMonitor {
     notifier.onTransition(t);
     activity.onTransition(t);
     messenger.wake();
+    void taskLinks.turnEnded(t);
   });
   hosts.set(host.id, host);
   accounts.watch(host);
@@ -560,9 +564,7 @@ function markSeen(connId: string, hostId: string, paneId: string): void {
     const c = conns.get(connId);
     if (!c?.visible || c.view?.host !== hostId || c.view.pane !== paneId) return;
     if (host.findPane(paneId)?.pane.state !== 'done') return;
-    runTitleScript(host, 'focus', paneId)
-      .then(() => setTimeout(() => void host.refresh(), 300))
-      .catch(() => {});
+    markTurnsSeen(host, [paneId]).catch(() => {});
   }, 1500);
 }
 
@@ -643,7 +645,7 @@ const scheduled = new ScheduledMessages(config.dataDir, {
 });
 scheduled.start();
 
-// ---------------------------------------------------------------- the «Tareas» board
+// ---------------------------------------------------------------- the «Agentes» board
 
 const board = new TaskBoard(config.dataDir, {
   settings: () => settings.value.tasks,
@@ -698,7 +700,7 @@ const board = new TaskBoard(config.dataDir, {
   },
 });
 board.on('change', (tasks: BoardTask[]) => {
-  broadcast({ t: 'tasks', tasks });
+  broadcast({ t: 'tasks', tasks, now: Date.now() });
   // A task added, edited, moved or removed may free a place in the queue.
   void board.check();
 });
@@ -706,6 +708,21 @@ board.on('launch', (t: BoardTask, r: ExtLaunchResult) => {
   activity.add({ kind: 'launch', source: 'board', host: r.host, hostName: r.hostName, space: r.space, window: r.window, windowName: r.windowName, pane: r.pane, text: t.worktree || undefined });
 });
 board.start();
+/** The pull requests, issue and card of each task's branch (task-links.ts). */
+const taskLinks = new TaskLinks({
+  tasks: () => board.list,
+  save: (id, links) => board.setLinks(id, links),
+  snapshot: (id) => hosts.get(id)?.snapshot,
+  context: async (id, folder) => {
+    const host = hosts.get(id);
+    if (!host) throw new Error('Esa máquina ya no está en el panel');
+    return parseContext(await host.exec.shell(contextScript(folder)));
+  },
+  github,
+  trello,
+  panels: () => clients.size > 0,
+});
+taskLinks.start();
 scheduled.on('change', (list: ScheduledMessage[]) => broadcast({ t: 'scheduled', list }));
 // A message that did not launch says so on the phone, as an automation does: nobody is watching at its time.
 scheduled.on('run', (m: ScheduledMessage) => reportScheduledRun({ activity, push }, hosts.get(m.host), m));
@@ -732,7 +749,7 @@ app.get('/ws', { websocket: true }, (ws, req) => {
   send(ws, { t: 'activity', events: activity.list.slice(0, 400) });
   send(ws, { t: 'scratchpads', pads: scratchpads.pads });
   send(ws, { t: 'scheduled', list: scheduled.list });
-  send(ws, { t: 'tasks', tasks: board.list });
+  send(ws, { t: 'tasks', tasks: board.list, now: Date.now() });
   send(ws, { t: 'agentMessages', list: awaitingOwner() });
   send(ws, { t: 'agentRules', rules: agentRules.list });
   send(ws, { t: 'openNotices', ...push.openNotices() });
@@ -1075,7 +1092,7 @@ app.post('/api/github', async (req, reply) => {
 
 app.post('/api/github/forget', async () => github.forget());
 
-/** The repositories of the hub's GitHub account, the latest updated first, for the explorer of «Tareas». */
+/** The repositories of the hub's GitHub account, the latest updated first, for the explorer of «Agentes». */
 app.get('/api/github/repos', async (_req, reply) => {
   try {
     return await github.repos();
@@ -1084,7 +1101,7 @@ app.get('/api/github/repos', async (_req, reply) => {
   }
 });
 
-/** A repository's open issues, the latest updated first, for the explorer of «Tareas». */
+/** A repository's open issues, the latest updated first, for the explorer of «Agentes». */
 app.get('/api/github/repos/:owner/:repo/issues', async (req, reply) => {
   const p = req.params as { owner: string; repo: string };
   try {
@@ -1094,7 +1111,7 @@ app.get('/api/github/repos/:owner/:repo/issues', async (req, reply) => {
   }
 });
 
-/** An issue whole (its body and comments), for the detail of the explorer of «Tareas». */
+/** An issue whole (its body and comments), for the detail of the explorer of «Agentes». */
 app.get('/api/github/repos/:owner/:repo/issues/:number/detail', async (req, reply) => {
   const p = req.params as { owner: string; repo: string; number: string };
   try {
@@ -1135,7 +1152,7 @@ app.get('/api/trello/boards/:id', async (req, reply) => {
   }
 });
 
-/** A card whole (description, comments, attachments, checklists), for the detail of the explorer of «Tareas». */
+/** A card whole (description, comments, attachments, checklists), for the detail of the explorer of «Agentes». */
 app.get('/api/trello/cards/:id/detail', async (req, reply) => {
   try {
     return await trello.detail((req.params as { id: string }).id);
@@ -1159,7 +1176,7 @@ app.get('/api/trello/card-url', async (req, reply) => {
   }
 });
 
-// ---------------------------------------------------------------- the «Tareas» board in the panel
+// ---------------------------------------------------------------- the «Agentes» board in the panel
 
 app.get('/api/tasks', async () => board.list);
 
@@ -1999,10 +2016,10 @@ app.post('/api/push/test', async (req) => {
 
 async function handleNotify(req: FastifyRequest, reply: FastifyReply) {
   const body = (req.body ?? {}) as Partial<NotifyRequest>;
-  // The agent of a board task says it is done: its task goes to Done, and nobody is notified.
+  // The `task-done` command of an older kit: an agent marks no task, so nothing changes and nobody is notified.
   if (body.state === 'task-done') {
     if (typeof body.host !== 'string' || typeof body.pane !== 'string' || !/^%\d+$/.test(body.pane)) return reply.code(400).send({ error: 'faltan host o pane' });
-    return { done: await board.doneByPane(body.host, body.pane) };
+    return { done: false };
   }
   if (!body.host || !body.pane || !['question', 'attention', 'done'].includes(body.state ?? '')) {
     return reply.code(400).send({ error: 'faltan host, pane o state' });
@@ -2040,7 +2057,7 @@ app.post('/api/respond', async (req, reply) => {
   return { ok: true };
 });
 
-// ---------------------------------------------------------------- answering and writing from «Tareas»
+// ---------------------------------------------------------------- answering and writing from «Agentes»
 
 taskReplyRoutes(app, { board, hosts, locks: paneLocks, windows: tallWindows });
 
@@ -2184,6 +2201,7 @@ const shutdown = () => {
   geminiAccounts.stop();
   geminiUsage.stop();
   copilotUsage.stop();
+  taskLinks.stop();
   // Before the children of a deletion die with the hub.
   removals.stop();
   activity.save();

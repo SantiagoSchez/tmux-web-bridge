@@ -207,6 +207,13 @@ export class TrelloService {
     return url;
   }
 
+  /** The card with short number `n` on a board and the board's name, for the link of a branch with that number. */
+  async cardByNumber(board: string, n: string): Promise<{ url: string; board: string }> {
+    const url = await this.cardUrl(board, n);
+    const { name } = await this.call<{ name?: unknown }>('GET', `/boards/${board}`, { fields: 'name' });
+    return { url, board: typeof name === 'string' ? name : '' };
+  }
+
   async card(cardId: string): Promise<TrelloCard> {
     if (!CARD_ID.test(cardId)) throw new Error('No se reconoce la tarjeta');
     const c = await this.call<{

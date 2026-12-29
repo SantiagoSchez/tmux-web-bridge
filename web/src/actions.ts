@@ -5,7 +5,7 @@ import type { AutomationInfo, AutomationRun, HostInfo, SessionInfo, WindowInfo }
 import { api } from './api';
 import { auth } from './auth';
 import { openChanges, openExplorer } from './components/Files';
-import { IconActivity, IconBoard, IconFileDiff, IconFolder, IconGear, IconGrid, IconNotes, IconPlus, IconScheduled, IconSidebar, IconSidebarRight } from './components/icons';
+import { IconActivity, IconAgents, IconFileDiff, IconFolder, IconGear, IconGrid, IconNotes, IconPlus, IconScheduled, IconSidebar, IconSidebarRight } from './components/icons';
 import { newSpace, newWindow } from './menus';
 import { isDesktop, toggleScratchpads, toggleSidebar } from './prefs';
 import { openTasks, route, toggleGrid } from './router';
@@ -75,7 +75,7 @@ export function panelActions({ open, automations }: ActionContext): PanelAction[
     // Opens it: chosen while it is already open, it stays.
     { id: 'grid', label: 'Vista de ventanas', icon: h(IconGrid, null), run: () => route.value.name !== 'grid' && toggleGrid() },
     { id: 'activity', label: 'Actividad', icon: h(IconActivity, null), run: () => (sheet.value = 'activity') },
-    { id: 'tasks', label: 'Tareas', icon: h(IconBoard, null), shortcut: 'tasks', run: openTasks },
+    { id: 'tasks', label: 'Agentes', icon: h(IconAgents, null), shortcut: 'tasks', run: openTasks },
   );
   if (isDesktop.value)
     actions.push(

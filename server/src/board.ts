@@ -3,28 +3,30 @@ import { EventEmitter } from 'node:events';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { type AgentId, agentById, agentOf, agentProblem } from '../../shared/agents.js';
-import { duplicateError, expiredDone, moveProblem, newSessions, openTaskOf, openWithAgent, ownTitle, planQueue, queuePlaces, taskAgents, taskError, taskWindow, windowChanges, type MachineWindows, type QueueMachine } from '../../shared/board.js';
+import { askingPanes, boardColumn, cardTime, duplicateError, expiredDone, moveProblem, newSessions, openTaskOf, openWithAgent, ownTitle, LAUNCHING_MS, paneKey, planQueue, queuePlaces, settleColumns, taskAgents, taskError, taskState, taskWindow, windowChanges, withAnswered, withLaunching, type MachineWindows, type QueueMachine, type SettledColumn } from '../../shared/board.js';
 import { parseIssueRef } from '../../shared/github.js';
-import type { BoardTask, ExtLaunchRequest, ExtLaunchResult, GitHubAfterLaunch, HostInfo, PaneInfo, PaneState, TaskAddResult, TaskEdit, TaskOrigin, TaskRequest, TaskSettings, TrelloAfterLaunch, WindowInfo, WorkItemKind } from '../../shared/types.js';
+import type { BoardColumn, BoardTask, ExtLaunchRequest, ExtLaunchResult, GitHubAfterLaunch, HostInfo, PaneInfo, PaneState, TaskAddResult, TaskEdit, TaskLink, TaskOrigin, TaskRequest, TaskSettings, TrelloAfterLaunch, WindowInfo, WorkItemKind } from '../../shared/types.js';
 import { branchNameProblem, worktreeNameProblem, worktreeWindowName } from '../../shared/worktree.js';
 import { GitHubPullRequestError, type IssueRead } from './github.js';
 import type { TaskItem } from './tasks.js';
 import type { CardRead } from './trello.js';
 
-// The «Tareas» board: tasks on Trello cards, GitHub issues and emails, and tasks written by hand,
+// The «Agentes» board: tasks on Trello cards, GitHub issues and emails, and tasks written by hand,
 // in Inbox, Doing and Done, kept in dataDir/tasks.json. The hub launches the Inbox on its own, in arrival order and within
 // the limits of HubSettings.tasks (see planQueue in shared/board.ts), one task at a time, on
 // every change and every 20 s; «Ejecutar ya» launches at once. A task is saved as launching
 // before its launch, so a hub that stops in the middle never launches it twice. A launched
-// task moves its card to Doing or assigns its issue; it reaches Done when the owner moves it,
-// its window closes on the same tmux server, or its agent runs the kit's task-done command,
-// and then its card goes to Done or its issue is closed. A task written by hand has nothing outside
-// to move or close. Done keeps a task 7 days.
+// task moves its card to Doing or assigns its issue; it reaches Done when the owner moves it or
+// its window closes on the same tmux server, and then its card goes to Done or its issue is
+// closed. A task written by hand has nothing outside to move or close. Done keeps a task 7 days.
 //
 // Every window with an agent that no task holds has one of its own, a session: it starts in Doing,
 // follows its window, reaches Done when the window or its agent is gone, tells nothing outside and
 // is kept in dataDir/task-sessions.json. A task in Done whose agent is at work again goes back to
 // Doing (see comesBack).
+//
+// Each task also keeps the column its card is in and since when (see placeCards), so that every
+// device shows the cards in one order.
 
 const FILE = 'tasks.json';
 /** The sessions, apart: a hub of an earlier version has no case for their kind, and never reads them. */
@@ -212,13 +214,13 @@ export class TaskBoard extends EventEmitter {
   private tasks: BoardTask[] = [];
   private timer: NodeJS.Timeout | null = null;
   private looks: NodeJS.Timeout | null = null;
+  /** The look for when a change a card waits for has lasted its second, or a launch is over (placeCards). */
+  private settling: NodeJS.Timeout | null = null;
+  private stopped = false;
   /** Since when each task's window has had no agent (agentGone), by its id: kept in memory, so a hub that restarts counts again. */
   private readonly gone = new Map<string, number>();
-  /**
-   * Tasks their agent marked done in a turn no look has seen yet: the last poll is from before it,
-   * so their pane counts as under way until a look sees it at work.
-   */
-  private readonly marking = new Set<string>();
+  /** Where each task's card is, and the change it waits for, by its id (placeCards). */
+  private cards = new Map<string, SettledColumn>();
   private checking: Promise<void> | null = null;
   private again = false;
 
@@ -265,6 +267,7 @@ export class TaskBoard extends EventEmitter {
 
   /** Checks every 20 s, and looks at the machines every 5 s; the first of each is one interval after the start, once the machines have had their first poll. */
   start(): void {
+    this.stopped = false;
     this.timer ??= setInterval(() => void this.check(), TICK_MS);
     this.looks ??= setInterval(() => void this.look(), LOOK_MS);
   }
@@ -274,6 +277,8 @@ export class TaskBoard extends EventEmitter {
     if (this.looks) clearInterval(this.looks);
     this.timer = null;
     this.looks = null;
+    this.stopped = true;
+    this.lookAgain(undefined);
   }
 
   get list(): BoardTask[] {
@@ -295,8 +300,101 @@ export class TaskBoard extends EventEmitter {
   }
 
   private save(): void {
+    this.placeCards();
     this.write();
     this.emit('change', this.list);
+  }
+
+  /**
+   * What a read of the questions (`GET /api/tasks/questions`) found of the agents whose mark asks, as
+   * `paneKey`s: which ask nothing any more and which do. A pane in neither is one it could not tell
+   * of, and keeps what was known. What changes is saved and told at once: it is all a device knows.
+   */
+  heardQuestions(nothing: readonly string[], asks: readonly string[]): void {
+    const answered = new Set(nothing);
+    const asking = new Set(asks);
+    let news = false;
+    for (const t of this.tasks) {
+      for (const { id } of askingPanes(t, this.deps.snapshot(t.host))) {
+        const key = paneKey(t.id, id);
+        const known = !!t.unasked?.includes(id);
+        if (known ? !asking.has(key) : !answered.has(key)) continue;
+        t.unasked = known ? t.unasked!.filter((pane) => pane !== id) : [...(t.unasked ?? []), id];
+        news = true;
+      }
+    }
+    if (news) this.save();
+  }
+
+  /** Forgets the panes of `unasked` whose mark no longer asks, once their machine answers: the next one is another question. */
+  private forgetUnasked(): void {
+    for (const t of this.tasks) {
+      if (!t.unasked) continue;
+      const machine = this.deps.snapshot(t.host);
+      if (t.column === 'doing' && machine?.status !== 'ok') continue;
+      const marked = new Set(askingPanes(t, machine).map((p) => p.id));
+      t.unasked = t.unasked.filter((pane) => marked.has(pane));
+      if (!t.unasked.length) delete t.unasked;
+    }
+  }
+
+  /** Saves and tells if anything of the tasks is no longer as in `before`, where their cards are included. */
+  private saveChanges(before: string): void {
+    this.placeCards();
+    if (JSON.stringify(this.tasks) !== before) this.save();
+  }
+
+  /**
+   * Keeps in each task the column its card is in and since when (`moved`, design D18), as a browser
+   * that had heard all the hub knows would show it: a change counts once it has lasted a second, from
+   * when it was first seen, and the hub looks again then, and when a launch is no longer recent
+   * (withLaunching), so that its time reaches the browsers about when their cards move.
+   */
+  private placeCards(): void {
+    this.forgetUnasked();
+    const at = this.now;
+    const was = new Map<string, SettledColumn>();
+    const asked = new Map<string, BoardColumn>();
+    /** When the first launch there is will no longer be recent: nothing else says so. */
+    let launchOver = Infinity;
+    for (const t of this.tasks) {
+      // After a start of the hub, what it knew of a card is what its task has saved.
+      const last = this.cards.get(t.id) ?? (t.moved && { column: t.moved.column, place: t.moved.at });
+      const machine = this.deps.snapshot(t.host);
+      const launched = withLaunching(t, taskState(t, machine), at);
+      if (t.column === 'doing' && launched?.state === 'launching') launchOver = Math.min(launchOver, t.doingAt! + LAUNCHING_MS);
+      const status = withAnswered(t, taskWindow(t, machine)?.pane?.id, launched);
+      // Its machine does not answer and nothing is known of its card: it has no time yet.
+      if (status?.state === 'offline' && !last) continue;
+      if (last) was.set(t.id, last);
+      asked.set(t.id, boardColumn(t, status, last?.column));
+    }
+    const inUse = new Set<string>(); // only a browser holds a card
+    // First, a change that lasted its second, though the state may ask for another column by now.
+    const lasted = settleColumns(was, new Map([...was].map(([id, c]) => [id, c.next?.column ?? c.column])), inUse, at).settled;
+    this.record(was, lasted, at);
+    const next = settleColumns(lasted, asked, inUse, at);
+    this.cards = next.settled;
+    this.record(lasted, this.cards, at);
+    const lookAt = Math.min(next.lookAt ?? Infinity, launchOver);
+    this.lookAgain(lookAt === Infinity ? undefined : lookAt - at);
+  }
+
+  /** Sets the one look that waits for a change, in place of the one there was; none once stopped. */
+  private lookAgain(ms: number | undefined): void {
+    if (this.settling) clearTimeout(this.settling);
+    this.settling = ms === undefined || this.stopped ? null : setTimeout(() => this.saveChanges(JSON.stringify(this.tasks)), ms).unref();
+  }
+
+  /** Writes in each task whose card got to another column that column and when: `before` and `after` are two looks of settleColumns. */
+  private record(before: ReadonlyMap<string, SettledColumn>, after: ReadonlyMap<string, SettledColumn>, at: number): void {
+    for (const t of this.tasks) {
+      const column = after.get(t.id)?.column;
+      if (!column || t.moved?.column === column) continue;
+      const next = before.get(t.id)?.next;
+      // One saved with no time is taken to be there since it got to its stage.
+      t.moved = { column, at: !t.moved ? cardTime(t).at : next?.column === column ? next.since : at };
+    }
   }
 
   private find(id: string): BoardTask {
@@ -373,7 +471,7 @@ export class TaskBoard extends EventEmitter {
     const t = this.find(id);
     this.notSession(t);
     this.notLaunching(t);
-    if (t.column !== 'inbox') throw new BoardError('Solo se edita una tarea del Inbox', 409);
+    if (t.column !== 'inbox') throw new BoardError('Solo se edita una tarea en cola', 409);
     const fields = parseTaskEdit(raw);
     if (typeof fields === 'string') throw new BoardError(fields, 400);
     // A task written by hand is named after its new text.
@@ -397,11 +495,20 @@ export class TaskBoard extends EventEmitter {
     return (await this.launch(t)).task;
   }
 
+  /** Keeps the links the hub found for a task (task-links.ts): no request writes them. */
+  setLinks(id: string, links: TaskLink[]): void {
+    const t = this.tasks.find((x) => x.id === id);
+    if (!t || JSON.stringify(t.links ?? []) === JSON.stringify(links)) return;
+    if (links.length) t.links = links;
+    else delete t.links;
+    this.save();
+  }
+
   /** Removes an Inbox or Done task; its card or issue is left as it is. */
   remove(id: string): void {
     const t = this.find(id);
     this.notLaunching(t);
-    if (t.column === 'doing') throw new BoardError('Una tarea en Doing no se quita: pásala a Done', 409);
+    if (t.column === 'doing') throw new BoardError('Una tarea en marcha no se quita: márcala como hecha', 409);
     // Gone from the board, its window would get a session at the next poll.
     if (t.column === 'done' && openWithAgent(t, this.deps.snapshot(t.host))) throw new BoardError('Su ventana sigue abierta con un agente: ciérrala antes de quitarla', 409);
     this.tasks = this.tasks.filter((x) => x !== t);
@@ -410,7 +517,7 @@ export class TaskBoard extends EventEmitter {
 
   /** Doing to Done, or Done back to Doing (which changes nothing in its card or issue). */
   async move(id: string, to: unknown): Promise<BoardTask> {
-    if (to !== 'doing' && to !== 'done') throw new BoardError('Solo se pasa a Doing o a Done', 400);
+    if (to !== 'doing' && to !== 'done') throw new BoardError('Una tarea solo se puede marcar como hecha o reabrir', 400);
     const t = this.find(id);
     const problem = moveProblem(t, to);
     if (problem) throw new BoardError(problem, 400);
@@ -445,7 +552,6 @@ export class TaskBoard extends EventEmitter {
     delete t.emptied;
     delete t.returned;
     this.gone.delete(t.id);
-    this.marking.delete(t.id);
   }
 
   /** A task in Done whose agent is at work again goes back to Doing by itself, and is marked so that its next Done tells nothing outside. */
@@ -456,19 +562,7 @@ export class TaskBoard extends EventEmitter {
       delete t.windowLost;
       t.windowSeen = true;
     }
-    console.log(`[tareas] ${t.origin.title}: vuelve a Doing (su agente está otra vez en marcha)`);
-  }
-
-  /** The kit's task-done notice from a pane: its Doing task reaches Done. Whether there was one. */
-  async doneByPane(host: string, pane: string): Promise<boolean> {
-    // tmux reuses pane ids on a new server: only a task launched on the current one, and not lost.
-    const pid = this.deps.snapshot(host)?.serverPid;
-    const t = this.tasks.find((x) => x.origin.kind !== 'session' && x.column === 'doing' && x.host === host && !x.windowLost && x.window?.pane === pane && pid !== undefined && x.window.serverPid === pid);
-    if (!t) return false;
-    const own = taskWindow(t, this.deps.snapshot(host)!)?.pane;
-    if (!own || !atWork(own)) this.marking.add(t.id);
-    await this.done(t, 'su agente la ha marcado');
-    return true;
+    console.log(`[tareas] ${t.origin.title}: se reabre (su agente está otra vez en marcha)`);
   }
 
   /**
@@ -480,11 +574,12 @@ export class TaskBoard extends EventEmitter {
    */
   async machineChanged(host: string, info: HostInfo | undefined): Promise<void> {
     const own = this.tasks.filter((t) => t.host === host);
+    const before = JSON.stringify(this.tasks);
     if (info && info.status !== 'ok') {
       for (const t of own) this.gone.delete(t.id);
+      this.saveChanges(before);
       return;
     }
-    const before = JSON.stringify(this.tasks);
     const changes = info ? windowChanges(own, host, machineWindows(info)) : { done: [], lost: [], found: [] };
     const ended: { id: string; why: string; emptied?: boolean }[] = changes.done.map((id) => ({ id, why: 'se ha cerrado su ventana' }));
     for (const t of own) {
@@ -501,7 +596,7 @@ export class TaskBoard extends EventEmitter {
       if (end) ended.push({ id: t.id, ...end });
     }
     if (info) this.adopt(host, info);
-    if (JSON.stringify(this.tasks) !== before) this.save();
+    this.saveChanges(before);
     for (const { id, why, emptied } of ended) {
       const t = this.tasks.find((x) => x.id === id);
       if (t?.column !== 'doing') continue;
@@ -535,7 +630,7 @@ export class TaskBoard extends EventEmitter {
    * What a task in Done learns from its window (`underway`, `emptied`), and whether what it shows
    * brings it back (design D20): an agent of the task (taskAgents) at work, or asking, that is not
    * under way; with none seen for 30 s, any agent. Each pane is followed on its own, so the turn
-   * that marked it done, permissions and all, never brings it back.
+   * under way when it got to Done, permissions and all, never brings it back.
    */
   private comesBack(t: BoardTask, info: HostInfo): boolean {
     const found = taskWindow(t, info);
@@ -553,12 +648,6 @@ export class TaskBoard extends EventEmitter {
     // The first look takes all the work it sees. Later, an agent that does not count brought nothing
     // back by starting, so its work is under way too by the time it counts.
     const underway = working.filter((id) => !seen || seen.includes(id) || !counting.has(id));
-    if (this.marking.has(t.id)) {
-      // Only a launched task is marked, by its own pane.
-      const marked = t.window!.pane;
-      if (working.includes(marked)) this.marking.delete(t.id);
-      else underway.push(marked);
-    }
     t.underway = underway;
     return false;
   }

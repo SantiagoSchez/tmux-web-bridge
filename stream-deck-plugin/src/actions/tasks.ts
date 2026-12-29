@@ -2,7 +2,7 @@ import type { KeyDownEvent } from '@elgato/streamdeck';
 import { tasksView, type KeyView } from '../keys.js';
 import { StatusAction, type Settings } from './status-action.js';
 
-// «Tareas»: the board's Inbox and Doing; a press opens the board.
+// «Agentes»: the board's tasks queued and under way; a press opens the board.
 export class TasksAction extends StatusAction {
   override readonly manifestId = 'dev.twb.status.tasks';
 

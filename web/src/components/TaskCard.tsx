@@ -1,21 +1,29 @@
-import type { RefObject } from 'preact';
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { isTempTarget, taskWindow, waitsForOwner, type TaskState } from '../../../shared/board';
+import { useLayoutEffect, useRef } from 'preact/hooks';
+import { agentOf, type AgentId } from '../../../shared/agents';
+import { trailInk } from '../../../shared/board-jump';
+import { isTempTarget, otherAgents, PANE_STATES, taskWindow, waitsForOwner, withAnswered, type TaskState } from '../../../shared/board';
 import { stateAgent } from '../../../shared/mascots';
+import { linkRow } from '../../../shared/task-links';
 import type { BoardTask } from '../../../shared/types';
+import { pressCard } from '../boardSettle';
+import { prefs } from '../prefs';
 import { openWindow } from '../router';
+import { useScrolledOut } from '../scrolledOut';
 import { hosts, spacePaletteOf } from '../state';
 import { openDetail, otherState, queuePlaces, taskStates } from '../taskBoard';
 import { ago, clock, duration } from '../time';
 import { IconBranch, IconMachine } from './icons';
 import { Mascot, type MascotPoseName } from './Mascot';
-import { ActionButton, taskCalls } from './taskActions';
+import { ActionButton, TASK_ACTIONS, taskCalls } from './taskActions';
 import { originNumber, originPlace } from './TaskForm';
+import { TaskLinks } from './TaskLinks';
+import { TaskMenuButton } from './TaskMenu';
 import { OTHER_WAITS, talkOf, TaskAsk } from './TaskReply';
 import { ChangeLines } from './Tree';
 
-// A task on the board: what it is about, where it runs, how it is going and the one action its
-// state calls for. What taskView and these pieces say of a task, its detail says too.
+// A task on the board: what it is about, where it runs, how it is going, its links, the one action
+// its state calls for and, behind «⋯», the rest. What taskView and these pieces say of a task, its
+// detail says too.
 
 /** How each state is named, its colour (a variable of the theme) and its mascot's pose. */
 const STATES: Record<TaskState, { label: (machine: string) => string; color: string; pose: MascotPoseName }> = {
@@ -64,6 +72,9 @@ export function taskView(t: BoardTask, paneId?: string) {
   const git = found?.pane ? found.pane.git : t.git;
   const space = found?.session.name ?? t.window?.space;
   const folderName = (path: string) => path.replace(/\/+$/, '').split('/').pop();
+  const whole = originPlace(t.origin, space);
+  const number = originNumber(t.origin);
+  const folder = isTempTarget(t.target) ? 'Carpeta temporal' : (t.target.sub ?? folderName((session && found?.pane?.path) || t.target.folder));
   return {
     host,
     machine,
@@ -81,11 +92,13 @@ export function taskView(t: BoardTask, paneId?: string) {
     pose: look.pose,
     /** Only what is going on moves: a task in Doing whose window shows an agent. */
     still: t.column !== 'doing' || look.pose === 'rest',
-    folder: isTempTarget(t.target) ? 'Carpeta temporal' : (t.target.sub ?? folderName((session && found?.pane?.path) || t.target.folder)),
-    branch: t.worktree ?? git?.branch ?? git?.worktree,
-    origin: session
-      ? [originPlace(t.origin), space].filter(Boolean).join(' · ')
-      : [originPlace(t.origin), originNumber(t.origin) === null ? null : `#${originNumber(t.origin)}`].filter(Boolean).join(' '),
+    folder,
+    /** What the card and the detail say beside the machine: its space, its window's or the last one it
+     *  was in; a task that has not launched has none, and says the folder it will open in. */
+    where: space ?? folder,
+    branch: t.worktree ?? git?.worktree ?? git?.branch,
+    /** Where it comes from, whole, as its detail says it: «GitHub · acme/shop #42». */
+    origin: number === null ? whole : `${whole} #${number}`,
     /** The window «Ver ventana» opens, while it is there. */
     openWindow: t.column === 'doing' && found && t.window ? () => openWindow(t.host, t.window!.window, found.pane?.id ?? null) : undefined,
   };
@@ -98,66 +111,58 @@ export function TaskMascot({ view, unseen = false }: { view: TaskView; unseen?: 
   return <Mascot agent={view.agent} state={view.pose} palette={view.palette} still={view.still || unseen} />;
 }
 
-/**
- * Whether the element is scrolled wholly out of its column, or of the strip of the columns, read while
- * `watch`: a moving mascot costs the main thread every frame, on screen or off it. Not an
- * IntersectionObserver: while one observes, Chrome runs the main thread for every frame of any
- * animation, the starfield's too.
- */
-function useScrolledOut(ref: RefObject<HTMLElement | null>, watch: boolean) {
-  const [out, setOut] = useState(false);
-  // After every render, since a card that changes place or grows moves those around it.
-  useLayoutEffect(() => {
-    if (!watch) return;
-    const el = ref.current!;
-    // The column scrolls up and down, and the strip sideways.
-    const boxes = [el.closest('.tb-column-scroll')!, el.closest('.tb-columns')!];
-    const look = () => {
-      const a = el.getBoundingClientRect();
-      setOut(
-        boxes.some((box) => {
-          const b = box.getBoundingClientRect();
-          return a.bottom <= b.top || a.top >= b.bottom || a.right <= b.left || a.left >= b.right;
-        }),
-      );
-    };
-    look();
-    // The columns change size with the window, and a list when another of its cards grows by itself.
-    const sizes = new ResizeObserver(look);
-    for (const box of boxes) {
-      box.addEventListener('scroll', look, { passive: true });
-      sizes.observe(box);
-    }
-    sizes.observe(el.closest('.tb-list')!);
-    return () => {
-      for (const box of boxes) box.removeEventListener('scroll', look);
-      sizes.disconnect();
-    };
-  });
-  return out;
-}
-
 /** Gives a focus back: a keyboard's is brought into view in its column, and after a tap the board stays as it was. */
 export function focusAgain(el: HTMLElement) {
   el.focus({ preventScroll: true });
   if (el.matches(':focus-visible')) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 
-/** The machine, the folder and, when the hub knows it, the branch. */
-export function TaskPlaces({ view }: { view: TaskView }) {
+/** Another agent of a card's window, as «También en la ventana» writes it. */
+interface OtherLine {
+  pane: string;
+  agent: AgentId;
+  text: string;
+  pose: MascotPoseName;
+}
+
+/** The lines last drawn for each task, by its id: what its card keeps showing while its machine does not answer (design D15). */
+const lastOthers = new Map<string, OtherLine[]>();
+
+/** The other agents of the card's window (otherAgents), in the words of the board. `shown`: the pane the card talks to. */
+function otherLines(t: BoardTask, view: TaskView, shown: string | undefined): OtherLine[] {
+  if (t.column !== 'doing') return [];
+  if (view.host?.status !== 'ok') return lastOthers.get(t.id) ?? [];
+  const lines = otherAgents(t, view.host, shown).map((p): OtherLine => {
+    const state = p.state ? PANE_STATES[p.state] : undefined;
+    const status = withAnswered(t, p.id, state ? { state } : null);
+    const look = status ? STATES[status.state] : OPEN;
+    const agent = agentOf(p)!;
+    return { pane: p.id, agent: agent.id, text: `${agent.name}, ${look.label(view.machine).toLowerCase()}`, pose: look.pose };
+  });
+  lastOthers.set(t.id, lines);
+  return lines;
+}
+
+/** The section at the end of a card whose window has other agents: they tell, and do nothing. */
+function AlsoInWindow({ lines, palette, still }: { lines: OtherLine[]; palette: number; still: boolean }) {
+  if (!lines.length) return null;
   return (
-    <p class="tb-places">
-      <span>
-        <IconMachine />
-        {view.machine}, {view.folder}
-      </span>
-      {view.branch && (
-        <span>
-          <IconBranch />
-          {view.branch}
-        </span>
-      )}
-    </p>
+    <div class="tb-also">
+      <h4>También en la ventana</h4>
+      <ul>
+        {lines.map((l) => (
+          <li key={l.pane}>
+            {/* An ornament, which the text already says; with the mascots off, not even an emoji. */}
+            {prefs.value.mascots && (
+              <span aria-hidden="true">
+                <Mascot agent={l.agent} state={l.pose} palette={palette} still={still} />
+              </span>
+            )}
+            <span>{l.text}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -167,9 +172,15 @@ export function TaskCard({ t, open, covered }: { t: BoardTask; open: boolean; co
   const talk = talkOf(t, own, 'card');
   // An answer half written holds the whole card on its agent, not only its box.
   const view = talk.view;
+  const others = otherLines(t, own, talk.pane?.id);
+  /** Its machine does not answer: dimmed, whatever its stage (design D13). */
+  const away = t.column !== 'done' && own.host?.status !== 'ok';
   const root = useRef<HTMLLIElement>(null);
   const top = useRef<HTMLDivElement>(null);
-  const scrolledOut = useScrolledOut(top, !view.still && !covered);
+  /** «Marcar como leída» with no link to share a row with: it takes the corner of the card's last lines. */
+  const corner = own.state === 'finished' && !linkRow(t).length;
+  const scrolledOut = useScrolledOut(top, (!view.still || others.length > 0) && !covered && !away);
+  const unseen = scrolledOut || covered || away;
 
   // What is answered, or an action, takes its own control away, and a card that changes place is
   // moved: the focus it had stays on it.
@@ -181,44 +192,77 @@ export function TaskCard({ t, open, covered }: { t: BoardTask; open: boolean; co
   });
 
   return (
-    <li ref={root} class={`tb-card ${t.column} ${own.needs ? 'needs' : ''}`} style={`--c:var(${view.color})`} data-task={t.id}>
+    <li ref={root} class={`tb-card ${t.column} ${own.needs ? 'needs' : ''} ${away ? 'away' : ''} ${corner ? 'seen-corner' : ''}`} style={`--c:var(${view.color})`} data-task={t.id} data-ink={trailInk(view.agent, view.palette).join(' ')} onPointerDown={(e) => pressCard(t.id, e.pointerType)}>
       <button type="button" class="tb-card-hit" aria-label={`${t.origin.title}. ${view.label}`} aria-current={open || undefined} onClick={() => openDetail(t.id)} />
+      <TaskMenuButton t={t} view={own} />
       <div class="tb-card-top" ref={top}>
-        <TaskMascot view={view} unseen={scrolledOut || covered} />
+        <TaskMascot view={view} unseen={unseen} />
         <div class="tb-card-body">
           <h3 class="tb-card-title">{t.origin.title}</h3>
           <p class="tb-card-line">
             <span class="tb-card-state">{view.label}</span>
             {view.elapsed && <span>{view.elapsed}</span>}
           </p>
-          {view.state === 'failed' && <p class="tb-card-meta">{t.error}</p>}
-          {view.queue && <p class="tb-card-meta">{view.queue}</p>}
-          <p class="tb-card-meta">{view.origin}</p>
-          <TaskPlaces view={view} />
-          {t.column === 'doing' && <ChangeLines pane={view.found?.pane} always />}
-          {t.warnings.length > 0 && (
-            <ul class="tb-warnings">
-              {t.warnings.map((w, i) => (
-                <li key={i}>{w}</li>
-              ))}
-            </ul>
-          )}
         </div>
+      </div>
+      {/* Below the mascot too, as wide as the card: where it runs takes one line each, cut when it does not fit. */}
+      <div class="tb-card-under">
+        {view.state === 'failed' && <p class="tb-card-meta">{t.error}</p>}
+        {view.queue && <p class="tb-card-meta">{view.queue}</p>}
+        {/* A task in Doing says it as its state, and a queued one as why it waits; the rest, here. */}
+        {away && view.state !== 'offline' && !(view.state === 'queued' && t.waiting === `${view.machine} no está conectada`) && (
+          <p class="tb-card-meta">{view.machine} no está conectada</p>
+        )}
+        <p class="tb-card-place">
+          <IconMachine />
+          <span class="tb-card-machine">{view.machine}</span>
+          <span class="tb-card-space">{view.where}</span>
+        </p>
+        {view.branch && (
+          <p class="tb-card-place">
+            <IconBranch />
+            <span>{view.branch}</span>
+          </p>
+        )}
+        {t.column === 'doing' && <ChangeLines pane={view.found?.pane} always said={linkRow(t).map((l) => l.text)} />}
+        {t.warnings.length > 0 && (
+          <ul class="tb-warnings">
+            {t.warnings.map((w, i) => (
+              <li key={i}>{w}</li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {/* On a row of their own, as wide as the card: the links and the action its state calls for, both while they fit. */}
+      <div class="tb-card-foot">
+        <TaskLinks t={t} />
+        <OwnAction t={t} view={own} />
       </div>
       {talk.other && <p class={`tb-other ${talk.other}`}>{OTHER_WAITS[talk.other]}</p>}
       <TaskAsk t={t} talk={talk} />
-      <OwnAction t={t} view={own} />
+      <AlsoInWindow lines={others} palette={own.palette} still={unseen} />
     </li>
   );
 }
 
-/** The action a task's state calls for, on the card itself; the rest are in its detail. */
+/** The action a task's state calls for, on the card itself; the rest are behind «⋯» and in its detail. */
 function OwnAction({ t, view }: { t: BoardTask; view: TaskView }) {
-  const action = view.state === 'queued' ? 'run' : view.state === 'failed' ? 'retry' : view.state === 'finished' || view.state === 'seen' ? 'done' : null;
+  const action = view.state === 'queued' ? 'run' : view.state === 'failed' ? 'retry' : view.state === 'finished' ? 'seen' : null;
   if (!action) return null;
+  if (action === 'seen') {
+    // No text: its name is the tip and what a screen reader says.
+    const { label, Icon } = TASK_ACTIONS.seen;
+    return (
+      <div class="tb-card-acts seen">
+        <button type="button" class="icon-btn tb-card-seen" aria-label={label} title={label} onClick={() => taskCalls.seen(t)}>
+          <Icon />
+        </button>
+      </div>
+    );
+  }
   return (
     <div class="tb-card-acts">
-      <ActionButton action={action} class={action === 'run' ? '' : 'btn-primary'} onClick={() => (action === 'done' ? taskCalls.done(t) : taskCalls.run(t))} />
+      <ActionButton action={action} class={action === 'retry' ? 'btn-primary' : ''} onClick={() => taskCalls.run(t)} />
     </div>
   );
 }

@@ -3,9 +3,8 @@ import { otherWaits, paneKey, talkPane, TASK_TEXT_MAX } from '../../../shared/bo
 import { answeredInWindow, anyAnswered, firstPage, missingPages, nextMissingPage, pageAnswer, pageDraft, type PageDraft } from '../../../shared/page-answers';
 import type { BoardTask, TaskQuestion, TaskQuestionPages } from '../../../shared/types';
 import { finePointer } from '../prefs';
-import { asksNothing } from '../taskBoard';
 import { draftOf, draftsOf, dropText, editDraft, editPages, pageTexts, setText, textOf, type DraftText } from '../taskDrafts';
-import { answerPages, answerTask, clearReplyError, replyErrors, sending, taskQuestions, writeToTask, type ReplyError } from '../taskReplies';
+import { answerPages, answerTask, clearReplyError, halfAnswered, replyErrors, sending, taskQuestions, writeToTask, type ReplyError } from '../taskReplies';
 import { IconCheck, IconNext, IconPencil, IconPrevious } from './icons';
 import { isSave } from './Scratchpads';
 import { ActionButton } from './taskActions';
@@ -25,17 +24,7 @@ const asksOwner = (view: TaskView) => view.state === 'question' || view.state ==
  * it gives in `finished` and gets back to remember in the same field.
  */
 export function talkOf(t: BoardTask, view: TaskView, where: 'card' | 'detail', finished?: string) {
-  const drafted = draftsOf(t.id).filter(({ pane, draft }) => {
-    const q = taskQuestions.value[paneKey(t.id, pane)];
-    return (
-      draft.answer.trim() ||
-      pageTexts(draft).length ||
-      (where === 'detail' && draft.message.trim()) ||
-      // Ticks and the answers of pages count while the questions they are for are there.
-      (draft.ticks && q?.fingerprint === draft.ticks.fingerprint) ||
-      (q?.pages && Object.keys(draft.pages?.[q.pages.fingerprint]?.answers ?? {}).length)
-    );
-  });
+  const drafted = draftsOf(t.id).filter((d) => halfAnswered(t.id, d) || (where === 'detail' && d.draft.message.trim()));
   const talk = talkPane(t, view.host, drafted.map((d) => d.pane), finished);
   const { pane, to, gone } = talk;
   const shown = pane && pane.id !== view.found?.pane?.id ? taskView(t, pane.id) : view;
@@ -49,7 +38,7 @@ export function talkOf(t: BoardTask, view: TaskView, where: 'card' | 'detail', f
     /** While it asks, there is no «Escríbele algo». */
     asking: asksOwner(shown),
     /** What another agent of the window waits for. */
-    other: pane && otherWaits(t, view.host, pane.id, asksNothing.value),
+    other: pane && otherWaits(t, view.host, pane.id),
   };
 }
 

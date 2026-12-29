@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "left": [
+    {
+      "capability": "board-sessions",
+      "requirement": "a-window-with-several-agents-has-one-card",
+      "sha1": "7d125f145726ed3d9a395887b8ac48123b04bf68"
+    }
+  ]
+}

@@ -5,8 +5,8 @@ import { askingPanes, paneKey, taskWindow } from '../../shared/board';
 import { keepSentPages, pageDraft, requestAnswers, type PageDraft } from '../../shared/page-answers';
 import { api } from './api';
 import { hosts, tasks, toast } from './state';
-import { asksNothing, holdAnswered, paneStates, sawQuestion, setAsksNothing } from './taskBoard';
-import { draftOf, dropText, editDraft, editPages, textOf, type DraftText } from './taskDrafts';
+import { holdAnswered, paneStates, sawQuestion } from './taskBoard';
+import { draftOf, dropText, editDraft, editPages, pageTexts, textOf, type DraftText, type TaskDraft } from './taskDrafts';
 
 // The questions of the agents of the board's tasks, and what the owner answers and writes to them
 // (server/src/task-replies.ts). The card and the detail of a task read the same of it. All of it is
@@ -62,7 +62,6 @@ export function useTaskQuestions(): void {
     // Who no longer asks keeps no question: its next one is another.
     const keys = new Set(asking.split('\n'));
     taskQuestions.value = Object.fromEntries(Object.entries(taskQuestions.peek()).filter(([key]) => keys.has(key)));
-    setAsksNothing([...asksNothing.peek()].filter((key) => keys.has(key)));
     if (!asking) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
@@ -73,11 +72,10 @@ export function useTaskQuestions(): void {
       const mine = ++latest;
       if (document.visibilityState === 'visible') {
         try {
-          const { questions, answered } = await api<TaskQuestionsResponse>('/api/tasks/questions');
+          const { questions } = await api<TaskQuestionsResponse>('/api/tasks/questions');
           if (stopped || mine !== latest) return;
           const read = keepSentPages(questions, taskQuestions.peek(), sending.peek());
           taskQuestions.value = read;
-          setAsksNothing(answered);
           for (const [key, q] of Object.entries(read)) if (q) sawQuestion(key.slice(0, key.indexOf(' ')), q);
         } catch {
           /* hub unreachable: try again on the next poll */
@@ -146,6 +144,21 @@ async function send(id: string, { kept, from, path, body, taken, fingerprint, li
     rest.delete(key);
     sending.value = rest;
   }
+}
+
+/**
+ * Whether an answer to the agent of a task's pane is half given: its text or that of a page, or the
+ * ticks and the pages answered of what it still asks. It is what the card shows, so a text of
+ * «Escríbele algo» does not count.
+ */
+export function halfAnswered(id: string, { pane, draft }: { pane: string; draft: TaskDraft }): boolean {
+  const q = taskQuestions.value[paneKey(id, pane)];
+  return (
+    !!draft.answer.trim() ||
+    pageTexts(draft).length > 0 ||
+    (!!draft.ticks && q?.fingerprint === draft.ticks.fingerprint) ||
+    (!!q?.pages && Object.keys(draft.pages?.[q.pages.fingerprint]?.answers ?? {}).length > 0)
+  );
 }
 
 /** Empties a box whose text the hub took, unless something else was written in it meanwhile. */

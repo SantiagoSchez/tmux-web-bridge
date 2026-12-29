@@ -299,14 +299,14 @@ test('a task launched at once says its machine, space and window, what its issue
   ]);
 });
 
-test('a task that could not launch says why: it is back in the Inbox', () => {
-  assert.deepEqual(addedNotices({ task: { ...task, error: 'linux-box no está conectada' } }, 'linux-box'), [{ text: 'No se ha podido lanzar: linux-box no está conectada. Sigue en el Inbox.', kind: 'error' }]);
+test('a task that could not launch says why, and that it waits for the owner on the board', () => {
+  assert.deepEqual(addedNotices({ task: { ...task, error: 'linux-box no está conectada' } }, 'linux-box'), [{ text: 'No se ha podido lanzar: linux-box no está conectada. Te espera en el tablero.', kind: 'error' }]);
 });
 
 const OLD = 'El panel de twb es anterior al tablero de tareas: actualízalo.';
 
 test("the hub's refusal of a second task on the same issue is shown with its own words", () => {
-  assert.deepEqual(hubFailure(409, JSON.stringify({ error: 'El issue ya tiene una tarea en Inbox' }), OLD), { message: 'El issue ya tiene una tarea en Inbox', setup: false });
+  assert.deepEqual(hubFailure(409, JSON.stringify({ error: 'El issue ya tiene una tarea en cola' }), OLD), { message: 'El issue ya tiene una tarea en cola', setup: false });
 });
 
 test('a 404 is a hub older than the board; a 401 is fixed in the options', () => {
