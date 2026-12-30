@@ -111,6 +111,7 @@
 - [x] 7.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`.
   - First budget, three rounds: the first and the second left one required finding each (R2-01, R3-01), fixed; the third approved `a68549f5` with none. No suggestion to offer.
   - Second budget: its first round (R5) left one required finding, R5-01, fixed; the second another, R6-01, fixed; the third approved `764e9b5c` with none. No suggestion to offer.
+  - After merging `master` (PR #271 and PR #272): server 3624 of 3624, web 798 passed and 12 skipped; the round on the conflict approved `c096d7db` with no finding.
 
 ## 8. Update the feature catalogue
 <!-- ka-step: 7 -->
