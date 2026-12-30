@@ -3,7 +3,8 @@ import { type ComponentChildren, Fragment } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { ALL_STATS_SHOWN, diskHigh, diskText, formatGB, formatPct, memUsedText, statsItems, visibleStats, type StatsItem } from '../../../shared/machine-stats';
 import { tipPosition, type TipPlace } from '../../../shared/tip-position';
-import { spaceDetails, windowDetails } from '../../../shared/window-details';
+import { windowCountText } from '../../../shared/vocabulary';
+import { windowDetails } from '../../../shared/window-details';
 import { hosts, hubSettings, machineStats, multiHost, spacePaletteOf } from '../state';
 import { ago } from '../time';
 import { IconBranch, IconWorktree } from './icons';
@@ -280,18 +281,17 @@ function ProcList({ title, rows }: { title: string; rows: [string, string, boole
   );
 }
 
-/** A space's details: its full name, how many windows it has and, with several machines, its own. */
+/** A space's details: its full name, how many agents and terminals it has and, with several machines, its own. */
 export function spaceTip(hostId: string, sessionId: string): () => ComponentChildren | null {
   return () => {
     const host = hosts.value.find((h) => h.id === hostId);
     const session = host?.sessions.find((s) => s.id === sessionId);
     if (!host || !session) return null;
-    const d = spaceDetails(session);
     return (
       <>
-        <div class="tip-name">{d.name}</div>
+        <div class="tip-name">{session.name}</div>
         <div class="tip-meta">
-          <span>{d.windows === 1 ? '1 ventana' : `${d.windows} ventanas`}</span>
+          <span>{windowCountText(session.windows)}</span>
           {multiHost.value && <span>{host.name}</span>}
         </div>
       </>

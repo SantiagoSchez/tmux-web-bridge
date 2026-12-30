@@ -128,7 +128,7 @@ export type Dialog =
    * task: the task whose «⋯» menu it is, whose card stays in its column meanwhile (boardSettle.ts).
    */
   | { kind: 'menu'; title: string; subtitle?: string; top?: ComponentChildren; items: MenuItem[]; task?: string }
-  /** «Nuevo espacio» from a folder of one of `hosts`, or, with `session` (and its machine alone), «Nueva ventana» of that space. */
+  /** «Nuevo espacio» from a folder of one of `hosts`, or, with `session` (and its machine alone), «Nuevo agente» of that space. */
   | { kind: 'project'; hosts: HostInfo[]; session?: SessionInfo }
   /**
    * A Claude login from the panel. host: the machine to switch to it right after;

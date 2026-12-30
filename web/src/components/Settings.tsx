@@ -497,8 +497,8 @@ function AppearanceSettings() {
       <section class="setting">
         <h3>Vista de la lista</h3>
         <p class="dim small">
-          Cómo se ven los espacios y sus ventanas en este dispositivo. «Detallada» añade a cada ventana su worktree de git o, si no está en uno, la rama (fuera de
-          un repo, su carpeta); «Condensada» deja cada una en una sola línea, más baja, para que quepan más.
+          Cómo se ven los espacios y sus agentes y terminales en este dispositivo. «Detallada» añade a cada uno su worktree de git o, si no está en uno, la rama (fuera de
+          un repo, su carpeta); «Condensada» deja cada uno en una sola línea, más baja, para que quepan más.
         </p>
         <div class="seg" role="radiogroup" aria-label="Vista de la lista">
           {LIST_VIEWS.map(([id, label]) => (
@@ -518,8 +518,8 @@ function AppearanceSettings() {
       {s && <ScopeLabel scope="all" />}
       {s && (
         <Toggle
-          title="Espacios de una ventana en una fila"
-          desc="Un espacio con una sola ventana se muestra como una única fila, sin cabecera aparte. Desactívalo para ver siempre el espacio y sus ventanas por separado."
+          title="Espacios de un agente en una fila"
+          desc="Un espacio con un solo agente o terminal se muestra como una única fila, sin cabecera aparte. Desactívalo para ver siempre el espacio y sus agentes y terminales por separado."
           on={s.soloSpaces}
           onChange={(on) => hub.send({ t: 'settings', settings: { soloSpaces: on } })}
         />
@@ -676,8 +676,8 @@ function ClaudeCodeSettings() {
       )}
       {s && (
         <Toggle
-          title="Título de las ventanas a partir del primer prompt"
-          desc="Con el primer mensaje de cada sesión nueva de Claude Code, de Antigravity o de GitHub Copilot CLI (al empezar o tras /clear), el agente pone a su ventana un título corto con lo que le pides. También las que abre el panel con nombre propio (una automatización, un mensaje programado, un worktree o una carpeta temporal). Nunca cambia un nombre que hayas puesto tú a la ventana ni el de una tarea de Trello o GitHub. Una máquina con un kit anterior no lo hace hasta que lo actualices."
+          title="Título de los agentes a partir del primer prompt"
+          desc="Con el primer mensaje de cada sesión nueva de Claude Code, de Antigravity o de GitHub Copilot CLI (al empezar o tras /clear), el agente se pone un título corto con lo que le pides. También los que abre el panel con nombre propio (una automatización, un mensaje programado, un worktree o una carpeta temporal). Nunca cambia un nombre que le hayas puesto tú ni el de una tarea de Trello o GitHub. Una máquina con un kit anterior no lo hace hasta que lo actualices."
           on={s.windowTitles}
           onChange={(on) => hub.send({ t: 'settings', settings: { windowTitles: on } })}
         />
@@ -752,7 +752,7 @@ function OpenSpecSettings() {
         title="Mostrar OpenSpec"
         desc={
           <>
-            Muestra una línea por cambio, con su barra de progreso y su revisión, en la lista, en «Pendientes» y en «Agentes»; los botones «☑» de la cabecera de una ventana abierta; «Propuesta de
+            Muestra una línea por cambio, con su barra de progreso y su revisión, en la lista, en «Pendientes» y en «Agentes»; los botones «☑» de la cabecera de un agente o terminal abierto; «Propuesta de
             &lt;cambio&gt;» y «Cambios de OpenSpec» en su menú ⋯, y la pestaña «Cambios» con el grafo de cada cambio. Las líneas y los botones solo salen en los repositorios con{' '}
             <code>.claude/ka.json</code>. Apagado, el servidor central deja de leer los cambios en las máquinas.
           </>
@@ -817,7 +817,7 @@ function DictationSettings() {
           </section>
           <Toggle
             title="Enviar al terminar"
-            desc="Al terminar de dictar, pulsa Enter después del último texto, así se envía sin tocar nada más. Solo con un agente (Claude Code, Antigravity o GitHub Copilot CLI) esperando, según el icono del panel (🤖 o ✅): mientras trabaja, si te pide un permiso o te hace una pregunta, o en una terminal, el texto se escribe sin Enter. Si no se entiende nada, no se envía nada."
+            desc="Al terminar de dictar, pulsa Enter después del último texto, así se envía sin tocar nada más. Solo con un agente (Claude Code, Antigravity o GitHub Copilot CLI) esperando, según el icono del panel (🤖 o ✅): mientras trabaja, si te pide un permiso o te hace una pregunta, o en un terminal, el texto se escribe sin Enter. Si no se entiende nada, no se envía nada."
             on={s.dictationSend}
             onChange={(on) => set({ dictationSend: on })}
           />

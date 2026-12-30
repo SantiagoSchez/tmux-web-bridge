@@ -126,7 +126,7 @@ function moreMenu(): void {
     kind: 'menu',
     title: 'Más',
     items: [
-      { label: gridOpen ? 'Cerrar la vista de ventanas' : 'Vista de ventanas', icon: <IconGrid />, run: toggleGrid },
+      { label: gridOpen ? 'Cerrar la cuadrícula' : 'Cuadrícula', icon: <IconGrid />, run: toggleGrid },
       { label: 'Actividad', icon: <IconActivity />, run: () => (sheet.value = 'activity') },
       { label: 'Conexiones', icon: <IconUsers />, end: <ConnectionsCount />, run: () => (sheet.value = 'connections') },
       { label: 'Ajustes', icon: <IconGear />, run: openSettings },

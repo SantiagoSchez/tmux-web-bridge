@@ -125,7 +125,7 @@ export function pickHost(acc: ClaudeAccount, here?: string): void {
     kind: 'menu',
     title: `Usar ${acc.alias} en…`,
     items: [...free.filter((h) => h.id === here), ...free.filter((h) => h.id !== here)].map((h) => ({
-      label: h.id === here ? `${h.name} (esta ventana)` : h.name,
+      label: h.id === here ? `${h.name} (la que estás viendo)` : h.name,
       icon: h.id === here ? '●' : '○',
       disabled: !canSwitch(h.id),
       run: () => void useAccount(h.id, acc),

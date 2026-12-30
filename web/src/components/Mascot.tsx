@@ -1,6 +1,6 @@
-import { noAgentRuns } from '../../../shared/agents';
 import { MASCOT_FRAMES, MASCOT_GRID, mascotLabel, mascotPose, mascotRestLabel, mascotRestPose, particleAt, type MascotState, type Particle, type Shape } from '../../../shared/mascots';
 import type { PaneInfo, PaneState } from '../../../shared/types';
+import { holdsAgent } from '../../../shared/vocabulary';
 import { prefs } from '../prefs';
 import { IconTerminal } from './icons';
 
@@ -119,7 +119,7 @@ export function StateIcon({ agent, state, icon, palette }: { agent?: string | nu
  */
 export function WindowIcon({ panes, ...drawn }: Parameters<typeof StateIcon>[0] & { panes: readonly PaneInfo[] }) {
   if (drawn.state) return <StateIcon {...drawn} />;
-  if (!noAgentRuns(panes)) return null;
+  if (holdsAgent(panes)) return null;
   return (
     <span class="mascot mascot-terminal" role="img" aria-label="Terminal">
       <IconTerminal />

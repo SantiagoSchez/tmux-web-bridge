@@ -76,7 +76,7 @@ test.describe('on a touch screen', () => {
 
   test('does with each button what it does, also tapped where the badge lies over it', async ({ panel, page }) => {
     const opens = [
-      ['Nueva ventana en shop', 'En shop'],
+      ['Nuevo terminal en shop', 'En shop'],
       ['Acciones de shop', 'Cerrar espacio'],
       ['Cerrar el espacio shop', '¿Cerrar el espacio «shop»?'],
     ];

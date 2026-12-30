@@ -44,13 +44,13 @@
 
 ## 6. The panel
 
-- [ ] 6.1 Delegate this group to `ka-developer`: layer `web`, tasks 6.2 to 6.6, `design.md` (D1, D4, D5) and the spec deltas of `vocabulary`, `new-space-dialog`, `launch-agent`, `palette`, `top-bar-views`, `window-title`, `pane-folder`, `settings-screen`, `space-list`, `board-sessions`, `task-board` and `task-agent-reply`
-- [ ] 6.2 Test first (`web/browser-tests`): the menu and the closing of a window with an agent and with a shell, and the counts of a space
-- [ ] 6.3 Menus, confirmations, tooltips, accessible names and the dialogs «Nuevo espacio» and «Nuevo agente», with their «Terminal» button; the window's icon uses the shared rule
-- [ ] 6.4 «Cuadrícula», «Abiertos», the shortcuts and the settings
-- [ ] 6.5 The board: «Ver agente» or «Ver terminal», «En otros paneles», the origin «Agente» and its messages
-- [ ] 6.6 «Actividad», scratchpads, messages between agents, automations, scheduled messages, accounts and the empty screens; verify the browser tests with an old label and `pnpm --filter web typecheck` pass
-- [ ] 6.7 Commit the group with `/ka:commit` once its test files pass
+- [x] 6.1 Delegate this group to `ka-developer`: layer `web`, tasks 6.2 to 6.6, `design.md` (D1, D4, D5) and the spec deltas of `vocabulary`, `new-space-dialog`, `launch-agent`, `palette`, `top-bar-views`, `window-title`, `pane-folder`, `settings-screen`, `space-list`, `board-sessions`, `task-board` and `task-agent-reply`
+- [x] 6.2 Test first (`web/browser-tests`): the menu and the closing of a window with an agent and with a shell, and the counts of a space
+- [x] 6.3 Menus, confirmations, tooltips, accessible names and the dialogs «Nuevo espacio» and «Nuevo agente», with their «Terminal» button; the window's icon uses the shared rule
+- [x] 6.4 «Cuadrícula», «Abiertos», the shortcuts and the settings
+- [x] 6.5 The board: «Ver agente» or «Ver terminal», «En otros paneles», the origin «Agente» and its messages
+- [x] 6.6 «Actividad», scratchpads, messages between agents, automations, scheduled messages, accounts and the empty screens; verify the browser tests with an old label and `pnpm --filter web typecheck` pass
+- [x] 6.7 Commit the group with `/ka:commit` once its test files pass
 
 ## 7. No text is left behind
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { type ActivityGroup, groupActivity } from '../../../shared/activity-groups';
 import type { ActivityAccount, ActivityAgentLaunch, ActivityEvent, ActivityMessage, UsageLimit } from '../../../shared/types';
+import { windowNoun } from '../../../shared/vocabulary';
 import { worktreeActivityText } from '../../../shared/worktree-removal';
 import { restartGeminiAgy, useGeminiAccount } from '../geminiAccounts';
 import { openWindow } from '../router';
@@ -55,7 +56,7 @@ function what(e: ActivityEvent): string {
 }
 
 const OUTCOME: Record<ActivityMessage['outcome'], string> = { delivered: 'entregado', rejected: 'rechazado', expired: 'caducado sin entregar', failed: 'sin entregar' };
-const OPENED: Record<NonNullable<ActivityMessage['opened']>, string> = { new: ' en una ventana nueva', again: ' en su ventana, que twb volvió a abrir' };
+const OPENED: Record<NonNullable<ActivityMessage['opened']>, string> = { new: ' en un agente nuevo', again: ' en su agente, que twb volvió a abrir' };
 
 const LAUNCHED: Record<ActivityAgentLaunch['outcome'], string> = { launched: 'abierto', rejected: 'rechazado', expired: 'caducado sin decidir', failed: 'fallido' };
 const ACCEPTED: Record<NonNullable<ActivityAgentLaunch['by']>, string> = { owner: ', aceptado por ti', team: ', por su permiso de equipo' };
@@ -190,7 +191,7 @@ function WindowButton({ event: e, class: extra, close, children }: { event: Acti
       type="button"
       class={`menu-item activity-row ${extra}`}
       disabled={!target}
-      title={target ? 'Abrir la ventana' : e.kind === 'account' ? 'Cambio automático de cuenta' : e.window ? 'Esa ventana ya no está abierta' : 'Esa ventana no está abierta'}
+      title={target ? `Abrir el ${windowNoun(target.window.panes)}` : e.kind === 'account' ? 'Cambio automático de cuenta' : e.window ? 'Ese agente o terminal ya no está abierto' : 'Ese agente o terminal no está abierto'}
       onClick={() => {
         if (!target || !e.window) return;
         close();
