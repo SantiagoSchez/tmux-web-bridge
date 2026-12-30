@@ -134,7 +134,8 @@
 - [x] 9.4 Verify the new scope, the icon of group 6d: `/opsx:verify`, the test commands of group 7 and `ka pr-check --before-review`, and commit what they change
   - Nothing to fix: each scenario of the icon has its test in `window-icon.spec.ts`, and the code follows D13. Server: 3525 passed. Web: 544 passed, 11 skipped, in the three browsers. The four typechecks and `ka pr-check --before-review` pass
 - [x] 9.5 Rewrite the description of the pull request to the new scope
-- [ ] 9.6 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
+- [x] 9.6 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
+  - Merge of `master` (PR #272) at `f3fd3f8c`, reviewed in a round of `--source conflict`: approved with no finding. On the merge: server 3608 passed (the run before failed only `task-seen.test.ts`, which this change does not touch), web 553 passed and 11 skipped, the four typechecks pass
   - Round on `65f4bdb1`: approved with no finding, the three of the round before fixed. The gate passes and there is no follow-up to offer
 
 ## 10. Update the feature catalogue
