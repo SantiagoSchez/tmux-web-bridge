@@ -142,7 +142,7 @@ function ScheduledRow({ m }: { m: ScheduledMessage }) {
       : m.status === 'launching'
         ? 'Lanzándose…'
         : m.status === 'launched'
-          ? `Lanzado el ${when(m.ranAt ?? m.at)}${m.late ? ` (tarde: tocaba el ${when(m.at)})` : ''}`
+          ? `Lanzado el ${when(m.ranAt ?? m.at)}${m.late ? ` (tarde: tocaba el ${when(m.at)})` : ''}${m.notice ? `: ${m.notice}` : ''}`
           : `No se pudo lanzar${m.message ? `: ${m.message}` : ''}`;
   return (
     <li class={`sched-row sched-${m.status}`}>

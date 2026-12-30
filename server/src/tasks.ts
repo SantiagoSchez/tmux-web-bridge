@@ -3,6 +3,7 @@ import { isTempTarget, type MachineLoad } from '../../shared/board.js';
 import type { BranchList, ExtHostTargets, ExtTargets, ExtLaunchRequest, ExtLaunchResult, WorkItemKind } from '../../shared/types.js';
 import { branchNameProblem, worktreeNameProblem } from '../../shared/worktree.js';
 import { folderLine, folderPath, folderWindow, listProjects, openSpace, type MachineFolders } from './actions.js';
+import { startAgent, type StartOptions } from './agent-start.js';
 import { trustTempFolder } from './agent-trust.js';
 import { tmuxArg } from './exec.js';
 import type { HostMonitor } from './host.js';
@@ -44,7 +45,7 @@ export function taskWindowName(name: unknown): string {
 /**
  * What a task of the board (on a Trello card, a GitHub issue or an email, or written by hand) asks the
  * agent before anything else: to rename the tmux window it runs in with a summary of the task's title. `$TMUX_PANE`
- * stays literal in the typed text and is expanded by the agent's own shell, so it names the pane
+ * stays literal in the prompt and is expanded by the agent's own shell, so it names the pane
  * the agent runs in, whichever window the owner is looking at. The window was pinned at launch,
  * so the kit keeps the new name.
  */
@@ -59,13 +60,13 @@ export function renameInstruction(item: TaskItem): string {
   );
 }
 
-/** The text typed for a task: with a work item, the rename instruction and then the prompt, left out when empty; without one, the prompt alone. */
+/** The prompt of a task's agent: with a work item, the rename instruction and then the prompt, left out when empty; without one, the prompt alone. */
 export function withInstructions(prompt: string, item: TaskItem | undefined): string {
   if (!item) return prompt;
   return [renameInstruction(item), prompt].filter(Boolean).join('\n\n');
 }
 
-/** What `taskCommand` needs to type a task's launch. */
+/** What `taskCommand` needs to build a task's launch. */
 export interface TaskCommandOptions {
   /** The machine's command (its «Comando al abrir»). */
   command: string;
@@ -77,21 +78,18 @@ export interface TaskCommandOptions {
   worktree?: string;
   /** A folder the hub prepared, where the agent starts. */
   cd?: string;
-  /** What runs a worktree hook and enters the folder it printed (`hookLine`), typed before the agent. */
-  hookLine?: string;
   /** A folder the agent trusts for its session without asking (a temporary folder). */
   trust?: string;
 }
 
 /**
- * What is typed to launch a task: the agent asked for, else the machine's, else Claude Code, launched
+ * The command that starts a task's agent: the one asked for, else the machine's, else Claude Code,
  * with the permission mode chosen, the worktree it makes, the prompt and the folder the hub prepared.
- * The machine's command is typed when it starts that agent, else the agent's own command. With
- * `hookLine`, the line that runs the worktree hook comes first.
+ * The machine's command is used when it starts that agent, else the agent's own command.
  */
 export function taskCommand(o: TaskCommandOptions): string {
   const { provider, command } = launchAgent(o.command, o.agent);
-  return (o.hookLine ?? '') + provider.launch({ command, skipPermissions: o.skipPermissions, prompt: o.prompt, worktree: o.worktree, cd: o.cd, trust: o.trust });
+  return provider.launch({ command, skipPermissions: o.skipPermissions, prompt: o.prompt, worktree: o.worktree, cd: o.cd, trust: o.trust });
 }
 
 /** The agent a machine starts when a launch names none: the one its «Comando al abrir» starts, else Claude Code. */
@@ -188,6 +186,9 @@ export async function targetFolder(host: HostMonitor, machine: MachineFolders, t
   return dir;
 }
 
+/** The window a launch typed its line into, and the pid of the tmux server those ids are of (null when tmux did not say). */
+export type LaunchedAt = Pick<ExtLaunchResult, 'session' | 'window' | 'pane'> & { serverPid: number | null };
+
 /**
  * Launches a task: a new window running the agent (Claude Code, Antigravity or Copilot CLI) with
  * the prompt, in an open space or in the space of an added folder. A folder without a space gets one,
@@ -197,18 +198,22 @@ export async function targetFolder(host: HostMonitor, machine: MachineFolders, t
  * agent-trust.ts and the `trust` of its launch line); never in a worktree. With `worktree`, the agent
  * starts in a new git worktree of that name, and the prompt may be left out. Claude Code makes its own
  * with `--worktree`; the hub prepares Antigravity's and Copilot CLI's, directly or through the repository's
- * WorktreeCreate hook typed in the window. When the hub prepares it, it does so on the
+ * WorktreeCreate hook run in the window. When the hub prepares it, it does so on the
  * machine first, from origin/<base> when `base` is given (see worktree-base.ts), and
  * nothing opens if that fails. With `opts.item`, a task on a work item
  * (a Trello card, a GitHub issue, an email), the agent is first asked to rename its window after it (see
  * renameInstruction); without one, a named window is marked as a generated title (@name_auto),
  * which the kit replaces with a summary of the first prompt.
+ *
+ * It answers once the agent runs, and throws with the reason when it did not start, leaving the
+ * window open (see startAgent, which takes `attended`, `limits` and `clock`). `opts.onTyped` is told
+ * where it is once the line that starts the agent is typed into it.
  */
 export async function launchTask(
   host: HostMonitor,
   machine: MachineFolders,
   req: Omit<ExtLaunchRequest, 'host'>,
-  opts: { item?: Promise<TaskItem | null> } = {},
+  opts: { item?: Promise<TaskItem | null>; onTyped?: (at: LaunchedAt) => void } & Pick<StartOptions, 'attended' | 'limits' | 'clock'> = {},
 ): Promise<ExtLaunchResult> {
   const unknownAgent = agentProblem(req.agent);
   if (unknownAgent) throw new Error(unknownAgent);
@@ -298,13 +303,15 @@ export async function launchTask(
   // an issue's: marked as a generated title before the agent starts, so its first prompt titles it.
   if (name && !opts.item) await run(['set-option', '-w', '-t', pane, '@name_auto', '1']);
   // The item was read while the worktree was prepared: waiting for it only now keeps the launch as long as the slower of the two.
-  const item = opts.item ? await opts.item : null;
-  // Typed into the window's shell, as «Nuevo espacio» does: quitting the agent leaves you there.
-  await run(['send-keys', '-t', pane, '-l', taskCommand({ command: machine.command, agent: req.agent, skipPermissions: req.skipPermissions === true, prompt: withInstructions(prompt, item ?? undefined), worktree: worktree || undefined, cd, hookLine: hook, trust })]);
-  await run(['send-keys', '-t', pane, 'Enter']);
-  const [window, windowName] = (await host.exec.runFormat(['display-message', '-p', '-t', pane, '#{window_id}\t#{window_name}'])).trim().split('\t');
+  const { item: itemRead, onTyped, ...start } = opts;
+  const item = itemRead ? await itemRead : null;
+  const command = taskCommand({ command: machine.command, agent: req.agent, skipPermissions: req.skipPermissions === true, prompt: withInstructions(prompt, item ?? undefined), worktree: worktree || undefined, cd, trust });
+  // Read before the agent is started: nothing that can fail comes after it.
+  const [window, pid, windowName] = (await host.exec.runFormat(['display-message', '-p', '-t', pane, '#{window_id}\t#{pid}\t#{window_name}'])).trim().split('\t');
+  // Run by the window's shell, as «Nuevo espacio» does: quitting the agent leaves you there.
+  const started = await startAgent(host, pane, { ...start, command, hookLine: hook, onTyped: () => onTyped?.({ session, window: window ?? '', pane, serverPid: Number(pid) || null }) });
   const result: ExtLaunchResult = { host: host.id, hostName: host.name, session, space, window: window ?? '', windowName: windowName ?? name, pane, createdSpace };
-  const notice = prepared && prepareNotice(prepared, worktree, base);
+  const notice = [prepared && prepareNotice(prepared, worktree, base), started.notice].filter(Boolean).join('. ');
   if (notice) result.notice = notice;
   return result;
 }

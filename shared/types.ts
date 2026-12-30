@@ -1981,11 +1981,18 @@ export interface Automation {
 export interface AutomationRun {
   /** Epoch milliseconds. */
   at: number;
-  /** launched; skipped: the previous run was still at it; error: it could not launch. */
-  status: 'launched' | 'skipped' | 'error';
+  /** launching: its agent is starting; launched; skipped: the previous run was still at it; error: it could not launch. */
+  status: 'launching' | 'launched' | 'skipped' | 'error';
   /** Ran from «Ejecutar ahora». */
   manual?: boolean;
+  /** skipped or error: why. */
   message?: string;
+  /** launched: what to tell of its launch, such as that twb has not recognised the agent (ExtLaunchResult.notice). */
+  notice?: string;
+  /** The machine its window was opened on, kept once the line that starts the agent is typed there. */
+  host?: string;
+  /** The pid of that machine's tmux server then, since each server counts its own windows and panes; null when tmux did not say. */
+  serverPid?: number | null;
   session?: string;
   window?: string;
   pane?: string;
@@ -2017,6 +2024,8 @@ export interface ScheduledMessage {
   late?: boolean;
   /** error: why. */
   message?: string;
+  /** launched: what to tell of its launch (ExtLaunchResult.notice). */
+  notice?: string;
   session?: string;
   window?: string;
   pane?: string;
@@ -2250,6 +2259,11 @@ export interface AgentMessage {
   opens?: AgentWindowOpening;
   /** When twb started to open the receiver's window (epoch ms), saved right before it does; missing while it has not. */
   openedAt?: number;
+  /**
+   * The message is the prompt of the agent started in the window opened for it, saved right before
+   * its line is typed: it is never pasted. Accepted until that agent is seen to take it.
+   */
+  prompted?: boolean;
   /** rejected, expired, failed: the notice from twb to its sender. */
   notice?: AgentNoticeStatus;
 }

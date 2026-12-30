@@ -222,6 +222,13 @@ An accepted launch SHALL enter the board as a task with the origin of an agent, 
 - **WHEN** the hub tries to launch it
 - **THEN** its card shows the error as any failed launch, and the launching agent gets a notice with the reason
 
+#### Scenario: A launch whose agent does not start
+
+- **GIVEN** an accepted launch whose window opened and whose agent did not start
+- **WHEN** the hub gives it up
+- **THEN** `twb-agent.sh status <id>` says that it was not launched and why, and never that it was launched
+- **AND** the launching agent gets a notice with the reason
+
 #### Scenario: The owner retries a failed launch
 
 - **GIVEN** the launching agent got the notice that its launch failed

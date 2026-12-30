@@ -83,6 +83,8 @@ export function AutomationSettings() {
       ) : (
         list.map((a) => {
           const last = a.runs[0];
+          // Why it did not launch, or the warning of its launch.
+          const said = last?.message ?? last?.notice;
           const win = last?.window ? findWindow(a.host, last.window) : null;
           const hostName = hosts.value.find((h) => h.id === a.host)?.name ?? a.host;
           return (
@@ -99,7 +101,7 @@ export function AutomationSettings() {
                     <p class={`small auto-run auto-${last.status}`}>
                       {RUN_LABEL[last.status]} {when(last.at)}
                       {last.manual ? ' (a mano)' : ''}
-                      {last.message ? `: ${last.message}` : ''}
+                      {said ? `: ${said}` : ''}
                     </p>
                   )}
                 </div>

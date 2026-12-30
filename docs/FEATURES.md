@@ -85,6 +85,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Mascotas de los agentes](#mascotas-de-los-agentes): cómo dibuja el panel el estado de cada panel, ventana y espacio con la mascota de su agente, sus posturas y su animación, el número de la ventana en una esquina de la lista lateral, dónde siguen los emojis, cómo apagarlas en un dispositivo y la paleta de colores de las mascotas de cada espacio.
 - [Agente de cada lanzamiento](#agente-de-cada-lanzamiento): dónde se elige si un lanzamiento arranca Claude Code, Antigravity o Copilot CLI, qué agente propone el panel según la carpeta y la máquina, y qué agente conservan las tareas, las automatizaciones y los mensajes programados.
 - [Sitio de cada lanzamiento](#sitio-de-cada-lanzamiento): cómo se elige la carpeta y después la máquina al encargar una tarea, una automatización o un mensaje programado, también desde la extensión, qué máquina se propone según su carga, qué se recuerda y qué carpetas faltan en la lista.
+- [Arranque de los agentes](#arranque-de-los-agentes): cómo llega entero a su agente el texto de un lanzamiento, qué queda de él en la máquina, cuándo se da por hecho o por fallido, qué pasa si el servidor central se para a medias y cuándo se salta una automatización porque su agente anterior sigue trabajando.
 
 ## Terminal
 
@@ -182,21 +183,21 @@ Si el repositorio ya tiene una rama con el nombre del worktree, o la tiene el re
 ### Antigravity en un worktree nuevo
 <!-- capability: worktree-base; requirement: antigravity-s-worktree-is-prepared-by-the-hub -->
 
-Al lanzar Antigravity en un worktree nuevo, `agy` arranca dentro de ese worktree, que parte de la rama base elegida y tiene el mismo nombre de rama, el mismo sitio y la misma preparación que tendría con Claude Code en esa máquina. Si la máquina no tiene un hook que cree los worktrees, el servidor central crea el worktree como lo hace para Claude Code, bajo `.claude/worktrees/` del repositorio y con su rama (`fix-login`) partiendo de `origin/master`, y teclea `cd` a su carpeta antes de `agy`. Si ya hay una rama con el nombre del worktree, `agy` arranca en el worktree de esa rama, como lo haría Claude Code.
+Al lanzar Antigravity en un worktree nuevo, `agy` arranca dentro de ese worktree, que parte de la rama base elegida y tiene el mismo nombre de rama, el mismo sitio y la misma preparación que tendría con Claude Code en esa máquina. Si la máquina no tiene un hook que cree los worktrees, el servidor central crea el worktree como lo hace para Claude Code, bajo `.claude/worktrees/` del repositorio y con su rama (`fix-login`) partiendo de `origin/master`, y la ventana entra con `cd` en su carpeta antes de ejecutar `agy`. Si ya hay una rama con el nombre del worktree, `agy` arranca en el worktree de esa rama, como lo haría Claude Code.
 
 ### El hook de worktrees, en la ventana de Antigravity
 <!-- capability: worktree-base; requirement: the-worktree-hook-runs-in-antigravity-s-window -->
 
-Si la máquina tiene un hook de Claude Code que crea los worktrees, también si viene de un plugin activado en sus ajustes, lanzar Antigravity en un worktree nuevo abre su ventana y teclea en ella una línea que ejecuta ese hook como lo ejecuta Claude Code (con el nombre del worktree y la carpeta del repositorio, y la carpeta del plugin cuando el hook es de uno), entra en la carpeta que imprime el hook y arranca `agy`. Con una rama base elegida, el servidor central crea antes la rama, por ejemplo `feature/14-login` desde `origin/release/2.0`, para que el hook la reutilice. Si el hook falla, la ventana enseña su error y se queda en el shell, sin arrancar `agy`.
+Si la máquina tiene un hook de Claude Code que crea los worktrees, también si viene de un plugin activado en sus ajustes, lanzar Antigravity en un worktree nuevo abre su ventana y ejecuta en ella ese hook como lo ejecuta Claude Code (con el nombre del worktree y la carpeta del repositorio, y la carpeta del plugin cuando el hook es de uno), entra en la carpeta que imprime el hook y arranca `agy`. Con una rama base elegida, el servidor central crea antes la rama, por ejemplo `feature/14-login` desde `origin/release/2.0`, para que el hook la reutilice. Si el hook falla, la ventana enseña su error y se queda en el shell, sin arrancar `agy`, y el lanzamiento falla con un error que dice que el hook ha fallado y que mires su ventana.
 
-Con Claude Code no cambia nada: el servidor central teclea `claude` con `--worktree <nombre>`, como antes, y es Claude Code quien ejecuta el hook.
+Con Claude Code, la ventana ejecuta `claude` con `--worktree <nombre>` y es Claude Code quien ejecuta el hook, no el servidor central.
 
 ### Copilot CLI en un worktree nuevo
 <!-- capability: worktree-base; requirement: copilot-cli-s-worktree-is-prepared-by-the-hub -->
 
-Al lanzar Copilot CLI en un worktree nuevo, `copilot` arranca dentro de ese worktree, igual que Antigravity: parte de la rama base elegida y tiene el mismo nombre de rama, el mismo sitio y la misma preparación que tendría con Claude Code en esa máquina. Sin un hook que cree los worktrees, el servidor central lo crea bajo `.claude/worktrees/` del repositorio, por ejemplo `fix-login` partiendo de `origin/master`, y teclea `cd` a su carpeta antes de la orden de Copilot CLI con el prompt.
+Al lanzar Copilot CLI en un worktree nuevo, `copilot` arranca dentro de ese worktree, igual que Antigravity: parte de la rama base elegida y tiene el mismo nombre de rama, el mismo sitio y la misma preparación que tendría con Claude Code en esa máquina. Sin un hook que cree los worktrees, el servidor central lo crea bajo `.claude/worktrees/` del repositorio, por ejemplo `fix-login` partiendo de `origin/master`, y la ventana entra con `cd` en su carpeta antes de ejecutar la orden de Copilot CLI con el prompt.
 
-Si el repositorio tiene un hook de worktrees, la ventana de la tarea lo ejecuta y `copilot` arranca en la carpeta que imprime. Si el hook falla, la ventana enseña su error y `copilot` no arranca.
+Si el repositorio tiene un hook de worktrees, la ventana de la tarea lo ejecuta y `copilot` arranca en la carpeta que imprime. Si el hook falla, la ventana enseña su error, `copilot` no arranca y el lanzamiento falla.
 
 ### Con qué rama se comparan los cambios
 <!-- capability: worktree-base; requirement: a-branch-s-changes-are-compared-with-the-branch-it-started-from -->
@@ -1551,7 +1552,7 @@ Una tarea pasa por tres etapas, que este catálogo llama Inbox (espera a que la 
 
 | Columna | Qué tareas lleva |
 |---|---|
-| «En cola» | Las del Inbox. Mientras una se lanza sigue aquí, y lo dice, hasta que se abre su ventana. |
+| «En cola» | Las del Inbox. Mientras una se lanza sigue aquí, y lo dice, hasta que su agente arranca. |
 | «Trabajando» | Las de Doing cuyo agente trabaja o ya no pregunta nada. |
 | «Te esperan» | Las de Doing que esperan algo de ti y las que no se han podido lanzar. |
 | «En reposo» | Las demás de Doing: su agente ha terminado un turno que ya has visto o todavía no ha hecho nada. |
@@ -2191,7 +2192,7 @@ Sin cuenta de GitHub o de Trello, el tablero enseña los enlaces que no la neces
 ### La cola lanza el Inbox por orden y dentro de los límites
 <!-- capability: task-queue; requirement: the-hub-launches-inbox-tasks-in-arrival-order-within-the-limits -->
 
-Mientras la cola no está en pausa, el servidor central lanza las tareas del Inbox por su cuenta, en el orden en que llegaron y de una en una. Lo mira cada vez que cambia una tarea, un límite, una máquina o una ventana, y como mucho cada 20 segundos. Solo lanza una tarea si en Doing hay menos tareas de su máquina que el límite de esa máquina, contando también las sesiones que has abierto tú: con un límite de 3 en «linux-box» y tres agentes abiertos a mano, la tarea espera a que una de esas sesiones llegue a Done.
+Mientras la cola no está en pausa, el servidor central lanza las tareas del Inbox por su cuenta, en el orden en que llegaron y abriendo las ventanas de una en una. Lo mira cada vez que cambia una tarea, un límite, una máquina o una ventana, y como mucho cada 20 segundos. Solo lanza una tarea si en Doing hay menos tareas de su máquina que el límite de esa máquina, contando también las sesiones que has abierto tú: con un límite de 3 en «linux-box» y tres agentes abiertos a mano, la tarea espera a que una de esas sesiones llegue a Done.
 
 No hay un límite para todas las máquinas juntas: con 9 tareas en curso en «linux-box» y 9 en «mac», las dos con un límite de 10, la cola lanza una más en cada una. Una tarea lanzada pasa a Doing y ocupa su hueco hasta que llega a Done, también mientras su agente espera una respuesta.
 
@@ -2215,7 +2216,12 @@ Si la siguiente tarea no se puede lanzar por algo de su máquina que se arreglar
 ### Una tarea con error no para la cola
 <!-- capability: task-queue; requirement: a-task-that-cannot-launch-gets-an-error-and-does-not-block-the-queue -->
 
-Si una tarea no se puede lanzar por algo suyo (su máquina o su carpeta ya no están en el panel) o su lanzamiento falla, se queda en el Inbox con el error y la cola sigue con las demás. No se reintenta sola: se puede reintentar, editar o quitar desde el tablero.
+Si una tarea no se puede lanzar por algo suyo (su máquina o su carpeta ya no están en el panel) o su lanzamiento falla, también porque su agente no arranca, se queda en el Inbox con el error y la cola sigue con las demás. Si la ventana llegó a abrirse, el error dice por qué no arrancó el agente y que la ventana sigue abierta. No se reintenta sola: se puede reintentar, editar o quitar desde el tablero.
+
+### Un agente que tarda en arrancar no para la cola
+<!-- capability: task-queue; requirement: an-agent-slow-to-start-does-not-hold-the-queue -->
+
+En cuanto la orden de una tarea está escrita en su ventana, la cola sigue con la siguiente, sin esperar a que ese agente arranque. Así, mientras la ventana de una tarea en «mac» sigue con su hook de worktrees, la cola lanza la siguiente en «linux-box». Entretanto, la tarea que se está lanzando ocupa su hueco en el límite de su máquina, y su ventana no sale en el tablero con otra tarjeta.
 
 ### Un reinicio no lanza una tarea dos veces
 <!-- capability: task-queue; requirement: a-task-launching-when-the-hub-stops-is-never-launched-twice -->
@@ -2320,7 +2326,7 @@ Al cerrar sesión en el panel, el dispositivo borra todo lo que el explorador ha
 ### El agente pone a su ventana un nombre sacado de la tarjeta
 <!-- capability: trello-card-launch; requirement: a-card-s-board-task-renames-its-window-after-the-card -->
 
-Al lanzar la tarea de una tarjeta de Trello del tablero «Agentes», por la cola o con «Ejecutar ya», lo que se escribe en la ventana nueva empieza con una instrucción para el agente: antes de nada, cambiar el nombre de su propia ventana de tmux por un resumen del título de la tarjeta, sin el número y de 30 caracteres como máximo. La instrucción cita el título y da el comando exacto que renombra la ventana en la que está el agente. Detrás va el prompt de la tarea, sin cambios y sin ninguna otra instrucción en medio; si lo dejaste vacío, no se escribe nada más. Sin «Saltar permisos», el kit de la máquina deja pasar esa orden de renombrar sin pedir permiso; con un kit anterior, Claude lo pide.
+Al lanzar la tarea de una tarjeta de Trello del tablero «Agentes», por la cola o con «Ejecutar ya», el prompt de su agente empieza con una instrucción para el agente: antes de nada, cambiar el nombre de su propia ventana de tmux por un resumen del título de la tarjeta, sin el número y de 30 caracteres como máximo. La instrucción cita el título y da el comando exacto que renombra la ventana en la que está el agente. Detrás va el prompt de la tarea, sin cambios y sin ninguna otra instrucción en medio; si lo dejaste vacío, el agente recibe solo la instrucción. Sin «Saltar permisos», el kit de la máquina deja pasar esa orden de renombrar sin pedir permiso; con un kit anterior, Claude lo pide.
 
 ### El nombre del lanzamiento hasta que el agente lo cambia
 <!-- capability: trello-card-launch; requirement: the-window-keeps-its-launch-name-until-the-agent-renames-it -->
@@ -2335,7 +2341,7 @@ El servidor central lee la tarjeta una vez cada vez que lanza su tarea. Si Trell
 ### Los lanzamientos sin tarjeta no cambian
 <!-- capability: trello-card-launch; requirement: launches-without-a-card-do-not-change -->
 
-Un lanzamiento sin tarjeta de Trello ni issue de GitHub, como un worktree nuevo desde «Nuevo espacio» o «Nueva ventana» o una automatización, escribe solo su prompt en la ventana, como hasta ahora.
+Un lanzamiento sin tarjeta de Trello ni issue de GitHub, como un worktree nuevo desde «Nuevo espacio» o «Nueva ventana» o una automatización, da a su agente solo su prompt, sin ninguna instrucción delante.
 
 ### La tarjeta sigue a su tarea hasta Done
 <!-- capability: trello-card-launch; requirement: the-card-follows-its-task-to-doing-and-to-done -->
@@ -2364,7 +2370,7 @@ El worktree que propone el diálogo para un issue sigue la misma regla que con u
 ### El agente renombra su ventana con el título del issue
 <!-- capability: github-issue-launch; requirement: an-issue-s-task-renames-its-window-after-the-issue -->
 
-Igual que con una tarjeta, al lanzar la tarea de un issue del tablero «Agentes», lo que se escribe en la ventana nueva empieza con una instrucción para el agente: antes de nada, cambiar el nombre de su ventana de tmux por un resumen del título del issue, sin el número y de 30 caracteres como máximo, con el comando exacto para hacerlo. Detrás va el prompt, sin cambios y sin ninguna otra instrucción en medio; si lo dejaste vacío, no se escribe nada más.
+Igual que con una tarjeta, al lanzar la tarea de un issue del tablero «Agentes», el prompt de su agente empieza con una instrucción para el agente: antes de nada, cambiar el nombre de su ventana de tmux por un resumen del título del issue, sin el número y de 30 caracteres como máximo, con el comando exacto para hacerlo. Detrás va el prompt de la tarea, sin cambios y sin ninguna otra instrucción en medio; si lo dejaste vacío, el agente recibe solo la instrucción.
 
 ### El panel se asigna el issue y lo comenta
 <!-- capability: github-issue-launch; requirement: the-hub-takes-the-issue-once-its-task-runs -->
@@ -2413,7 +2419,7 @@ La tarea de un correo se acepta y se lanza aunque el panel no tenga cuenta de Tr
 ### El agente renombra su ventana con el asunto
 <!-- capability: mail-task-launch; requirement: an-email-s-task-renames-its-window-after-the-subject -->
 
-Igual que con una tarjeta o un issue, al lanzar la tarea de un correo lo que se escribe en la ventana nueva empieza con una instrucción para el agente: cambiar el nombre de su ventana por un resumen del título de «este correo», que cita su asunto, de 30 caracteres como máximo y sin mencionar ningún número. Detrás va el prompt de la tarea, sin cambios y sin ninguna otra instrucción en medio.
+Igual que con una tarjeta o un issue, al lanzar la tarea de un correo el prompt de su agente empieza con una instrucción para el agente: cambiar el nombre de su ventana por un resumen del título de «este correo», que cita su asunto, de 30 caracteres como máximo y sin mencionar ningún número. Detrás va el prompt de la tarea, sin cambios y sin ninguna otra instrucción en medio.
 
 ### Una tarea hecha no sale del panel
 <!-- capability: mail-task-launch; requirement: a-done-email-task-changes-nothing-outside-the-hub -->
@@ -2480,7 +2486,7 @@ Mientras el diálogo está abierto, ningún script de Trello o de GitHub puede l
 ### El diálogo añade la tarea al tablero
 <!-- capability: browser-extension; requirement: the-dialog-adds-a-task-to-the-board -->
 
-El diálogo de la extensión, sobre una tarjeta de Trello o un issue de GitHub, no lanza el agente directamente: añade una tarea al tablero «Agentes». Su formulario tiene la carpeta y, después, la máquina, el agente, el prompt, el worktree nuevo con su nombre y su rama base, y «Saltar permisos», y dos botones: «A la cola», que pone la tarea la última del Inbox, y «Ejecutar ya», que la lanza en ese momento. Al terminar dice dónde ha ido la tarea (su puesto en la cola de su máquina, o la máquina y la ventana en la que se lanzó) y los avisos de su tarjeta o su issue.
+El diálogo de la extensión, sobre una tarjeta de Trello o un issue de GitHub, no lanza el agente directamente: añade una tarea al tablero «Agentes». Su formulario tiene la carpeta y, después, la máquina, el agente, el prompt, el worktree nuevo con su nombre y su rama base, y «Saltar permisos», y dos botones: «A la cola», que pone la tarea la última del Inbox, y «Ejecutar ya», que la lanza en ese momento. Al terminar dice dónde ha ido la tarea (su puesto en la cola de su máquina, o la máquina y la ventana en la que se lanzó) y los avisos de su tarjeta o su issue. Con «Ejecutar ya» en una máquina lenta no te deja esperando: si a los 25 segundos el agente aún no ha arrancado, dice que la tarea se está lanzando en esa máquina y que el tablero dirá si arranca.
 
 Con Antigravity elegido, la ventana de la tarea arranca `agy`, y su prompt sigue pidiendo que renombre la ventana con el nombre del issue o la tarjeta.
 
@@ -4690,7 +4696,7 @@ En ⚙️ Ajustes › Mensajes entre agentes salen todas las reglas, cada una co
 ### Un mensaje aceptado se entrega al momento
 <!-- capability: agent-messaging; requirement: an-accepted-message-reaches-the-receiver-at-once -->
 
-En cuanto se acepta un mensaje, el servidor central lo pega en la caja de entrada del agente de destino, Claude Code, Antigravity o Copilot CLI, y lo envía, aunque ese agente esté trabajando: no lo interrumpe, y el agente sigue con su turno. El mensaje llega entero y una sola vez, también si tiene varias líneas o no cabe en un panel muy bajo.
+En cuanto se acepta un mensaje para un agente que ya está abierto, Claude Code, Antigravity o Copilot CLI, el servidor central lo pega en su caja de entrada y lo envía, aunque ese agente esté trabajando: no lo interrumpe, y el agente sigue con su turno. El mensaje llega entero y una sola vez, también si tiene varias líneas o no cabe en un panel muy bajo.
 
 #### Lo que hubiera en la caja se pierde
 
@@ -4698,12 +4704,12 @@ Antes de pegar, el servidor central vacía la caja: un texto que tuvieras a medi
 
 #### Cuándo espera
 
-Solo espera, y lo vuelve a intentar, mientras el panel está en el modo de copia de tmux, no enseña su caja de entrada o está recibiendo lo que has enviado desde el tablero «Agentes» o desde una notificación. Si el agente pide un permiso o hace una pregunta, no escribe nada hasta que respondas. Si le estás contestando desde el tablero, el mensaje se entrega una vez, al acabar tu respuesta, y el aviso a un remitente de que su mensaje no se ha entregado espera igual. Si el permiso aparece justo al pegar el mensaje, tampoco pulsa Enter, así que el permiso queda sin contestar y el mensaje se entrega una vez, después de tu respuesta. Si antes de la entrega el agente sale y su panel sigue abierto, por ejemplo con un shell, el mensaje queda como no entregable y no se escribe nada en él, aunque su última caja de entrada siga en pantalla. Si lo que se cierra es la ventana, el mensaje sigue aceptado y twb la vuelve a abrir para entregarlo.
+Solo espera, y lo vuelve a intentar, mientras el panel está en el modo de copia de tmux, no enseña su caja de entrada, está recibiendo lo que has enviado desde el tablero «Agentes» o desde una notificación, o todavía no ha tomado el mensaje con el que twb abrió su ventana. Si el agente pide un permiso o hace una pregunta, no escribe nada hasta que respondas. Si le estás contestando desde el tablero, el mensaje se entrega una vez, al acabar tu respuesta, y el aviso a un remitente de que su mensaje no se ha entregado espera igual. Si el permiso aparece justo al pegar el mensaje, tampoco pulsa Enter, así que el permiso queda sin contestar y el mensaje se entrega una vez, después de tu respuesta. Si antes de la entrega el agente sale y su panel sigue abierto, por ejemplo con un shell, el mensaje queda como no entregable y no se escribe nada en él, aunque su última caja de entrada siga en pantalla. Si lo que se cierra es la ventana, el mensaje sigue aceptado y twb la vuelve a abrir para entregarlo.
 
 ### twb abre la ventana de destino
 <!-- capability: agent-messaging; requirement: twb-opens-the-window-of-an-accepted-message -->
 
-Al aceptar un mensaje para una ventana que no está abierta, twb la abre con ese nombre, arranca en ella el agente por defecto de la máquina, que pide permisos como siempre, y le entrega el mensaje como primer prompt en cuanto enseña su caja de entrada. La ventana conserva su nombre, y quien esté conectado a ese espacio sigue viendo la suya. Si rechazas el mensaje, o caduca, no se abre nada. Si lo aceptó un permiso de equipo, la ventana espera a que la máquina tenga hueco para otra tarea.
+Al aceptar un mensaje para una ventana que no está abierta, twb la abre con ese nombre y arranca en ella el agente por defecto de la máquina, que pide permisos como siempre y empieza con el mensaje como primer prompt. La ventana conserva su nombre, y quien esté conectado a ese espacio sigue viendo la suya. Si rechazas el mensaje, o caduca, no se abre nada. Si lo aceptó un permiso de equipo, la ventana espera a que la máquina tenga hueco para otra tarea.
 
 #### Dónde se abre
 
@@ -4711,16 +4717,23 @@ En el espacio de ese nombre si está abierto. Si no, twb abre un espacio nuevo, 
 
 #### Una sola ventana por nombre
 
-Dos mensajes aceptados para la misma ventana abren una sola, y su agente recibe los dos, primero el más antiguo. Si entretanto abriste tú una ventana con ese nombre y un agente, el mensaje va a ella y no se abre otra. Tampoco se abre otra si el servidor central se reinicia justo después de abrirla.
+Dos mensajes aceptados para la misma ventana abren una sola: su agente arranca con el más antiguo y recibe después el otro en su caja de entrada. Si entretanto abriste tú una ventana con ese nombre y un agente, el mensaje va a ella y no se abre otra. Si el servidor central se reinicia justo después de arrancar el agente y este ya trabaja en el mensaje, consta como entregado: no se le pega otra vez ni se abre otra ventana.
 
 #### Si algo falla
 
-El mensaje queda como no entregable, y el aviso a quien lo envió dice el motivo: que la ventana no se pudo abrir, por ejemplo porque la carpeta ya no está en la máquina, o que se abrió pero un minuto después su agente no había arrancado. Si la máquina rechaza la orden que arranca el agente, twb cierra la ventana que acababa de abrir, para que otro mensaje pueda abrirla de nuevo.
+El mensaje queda como no entregable, y el aviso a quien lo envió dice el motivo: que la ventana no se pudo abrir, por ejemplo porque la carpeta ya no está en la máquina, o que se abrió pero twb no ha visto a su agente arrancar con el mensaje. Cuándo se da por fallido ese arranque está en [Arranque de los agentes](#arranque-de-los-agentes). Si la máquina rechaza la orden que arranca el agente, twb cierra la ventana que acababa de abrir, para que otro mensaje pueda abrirla de nuevo.
 
 ### Una ventana como mucho por mensaje
 <!-- capability: agent-messaging; requirement: twb-opens-at-most-one-window-for-a-message -->
 
-twb abre una ventana para un mensaje una sola vez. Si esa ventana se cierra antes de la entrega, por ejemplo porque la cierras tú mientras su agente pregunta si te fías de la carpeta, el mensaje queda como no entregable, el aviso a quien lo envió dice que la ventana se cerró y twb no abre otra. Cerrarla es, por tanto, una forma de cancelar el mensaje.
+twb abre una ventana para un mensaje una sola vez. Si esa ventana se cierra antes de la entrega, por ejemplo porque la cierras tú mientras su agente pregunta si te fías de la carpeta, el mensaje queda como no entregable, el aviso a quien lo envió dice que la ventana se cerró y twb no abre otra. Cerrarla es, por tanto, una forma de cancelar el mensaje. Lo mismo pasa si se cierra antes de que su agente arranque: en cuanto ese arranque se da por fallido, el mensaje queda como no entregable.
+
+### El mensaje que abre una ventana es el primer prompt de su agente
+<!-- capability: agent-messaging; requirement: the-message-that-opens-a-window-is-its-agent-s-first-prompt -->
+
+El agente de una ventana que twb abre para un mensaje arranca ya con él, cabecera incluida, como primer prompt: nunca se le pega. Así lo recibe entero aunque sea largo y el shell de la máquina tarde en estar listo.
+
+El mensaje consta como entregado cuando ese agente enseña su caja de entrada, trabaja en él o lo contesta. Si antes pregunta si te fías de la carpeta, toma el mensaje en cuanto respondes que sí, y solo entonces consta como entregado. Los demás mensajes para esa ventana esperan hasta ese momento.
 
 ### Una ventana cerrada se vuelve a abrir
 <!-- capability: agent-messaging; requirement: a-closed-window-is-opened-again-for-its-message -->
@@ -4987,7 +5000,9 @@ Si su carpeta ya no está en la máquina cuando le toca, no se abre nada, aunque
 
 La orden `launch` dice el número del lanzamiento y si espera tu decisión, si espera en la cola y por qué, o si ya se ha lanzado. `twb-agent.sh status <número>` lo repite cuando haga falta y añade la dirección del agente nuevo, como `mac:%7`, en cuanto la tiene.
 
-Si el lanzamiento se rechaza, caduca, falla o lo quitas de la cola, el agente que lo pidió recibe un aviso de twb con el motivo. Si falló y después se abre, por ejemplo porque pulsas «Reintentar» en su tarjeta, recibe otro con la dirección del agente nuevo.
+Un lanzamiento cuya ventana se abrió pero cuyo agente no llegó a arrancar nunca sale como lanzado: `status` dice que no se ha lanzado y por qué.
+
+Si el lanzamiento se rechaza, caduca, falla, también porque su agente no arranca, o lo quitas de la cola, el agente que lo pidió recibe un aviso de twb con el motivo. Si falló y después se abre, por ejemplo porque pulsas «Reintentar» en su tarjeta, recibe otro con la dirección del agente nuevo.
 
 ### Nunca sin permisos
 <!-- capability: agent-launch; requirement: an-agent-never-launches-without-permissions -->
@@ -5079,7 +5094,7 @@ Un agente que ha terminado su turno, sin nada que responder, está en espera, co
 ### Las órdenes de siempre
 <!-- capability: agent-providers; requirement: the-commands-typed-for-an-agent-do-not-change -->
 
-Las órdenes que se teclean para lanzar Claude Code («Nuevo espacio» sobre una carpeta, una tarea, «Nuevo worktree», una automatización, un mensaje programado) y la que se copia o se teclea para reanudarlo son exactamente las de antes:
+Cada agente tiene sus órdenes para arrancar («Nuevo espacio» sobre una carpeta, una tarea, «Nuevo worktree», una automatización, un mensaje programado) y para reanudarse, tanto si se teclean en la ventana como si se copian o si la ventana las lee de un fichero, como hace con [las que llevan un texto](#arranque-de-los-agentes). Las de Claude Code son estas:
 
 | Situación | Orden |
 |---|---|
@@ -5187,7 +5202,7 @@ Al recargar, el diálogo ofrece «Saltarse los permisos» como con Claude Code, 
 ### Lanzar Antigravity con su prompt
 <!-- capability: agent-providers; requirement: agy-is-launched-with-its-prompt-and-permission-mode -->
 
-Para lanzar Antigravity, el servidor central teclea `agy` con su modo de permisos, `--mode auto` o, si el lanzamiento se salta los permisos, `--dangerously-skip-permissions`, y, si lleva prompt, `-i` y el prompt como una sola palabra entre comillas. El shell no lee nada del prompt: «borra $HOME y `ls`» llega a `agy` tal como se escribió. Cuando el servidor central ha preparado la carpeta, como un worktree nuevo, la línea empieza por `cd <carpeta> &&`. Nunca lleva `--worktree`.
+Para lanzar Antigravity, su ventana ejecuta `agy` con su modo de permisos, `--mode auto` o, si el lanzamiento se salta los permisos, `--dangerously-skip-permissions`, y, si lleva prompt, `-i` y el prompt como una sola palabra entre comillas. El shell no lee nada del prompt: «borra $HOME y `ls`» llega a `agy` tal como se escribió. Cuando el servidor central ha preparado la carpeta, como un worktree nuevo, la línea empieza por `cd <carpeta> &&`. Nunca lleva `--worktree`.
 
 | Situación | Orden |
 |---|---|
@@ -5253,9 +5268,9 @@ Si marcas «Saltarse los permisos», Copilot CLI se abre otra vez con todos los 
 ### Lanzar Copilot CLI con su prompt
 <!-- capability: agent-providers; requirement: copilot-is-launched-with-its-prompt-and-permission-mode -->
 
-Para lanzar Copilot CLI, el servidor central teclea su orden y, si lleva prompt, `-i` y el prompt como una sola palabra entre comillas. Sin saltarse los permisos, `copilot` arranca en su modo normal, que pregunta. Si el lanzamiento se los salta, la línea lleva `COPILOT_ALLOW_ALL=true` y `--yolo`, y `copilot` empieza con el prompt sin preguntar siquiera si te fías de la carpeta. Cuando el servidor central ha preparado la carpeta, como un worktree nuevo, la línea empieza por `cd <carpeta> &&`. Nunca lleva `--worktree`.
+Para lanzar Copilot CLI, su ventana ejecuta su orden y, si lleva prompt, `-i` y el prompt como una sola palabra entre comillas. Sin saltarse los permisos, `copilot` arranca en su modo normal, que pregunta. Si el lanzamiento se los salta, la línea lleva `COPILOT_ALLOW_ALL=true` y `--yolo`, y `copilot` empieza con el prompt sin preguntar siquiera si te fías de la carpeta. Cuando el servidor central ha preparado la carpeta, como un worktree nuevo, la línea empieza por `cd <carpeta> &&`. Nunca lleva `--worktree`.
 
-Por ejemplo, una tarea con el prompt «arregla el login» en una máquina cuyo «Comando al abrir» es `copilot` teclea `NODE_OPTIONS=--title=copilot copilot -i 'arregla el login'`.
+Por ejemplo, una tarea con el prompt «arregla el login» en una máquina cuyo «Comando al abrir» es `copilot` ejecuta `NODE_OPTIONS=--title=copilot copilot -i 'arregla el login'`.
 
 ### Copilot CLI arranca con su propio nombre
 <!-- capability: agent-providers; requirement: the-hub-starts-copilot-under-its-own-name -->
@@ -5471,7 +5486,7 @@ La memoria es de cada dispositivo, y la extensión tiene la suya: si lanzaste An
 
 El agente por defecto de una máquina es el que arranca su «Comando al abrir», `claude`, `agy` o `copilot`, por su nombre o por su ruta y con opciones o sin ellas, y Claude Code si no arranca ninguno, como `nvim`. Un lanzamiento que no elige agente, por ejemplo desde una extensión aún sin actualizar, arranca el de la máquina: en una máquina con `agy`, una tarea arranca `agy` con su modo de permisos y su prompt, y en una con `copilot`, Copilot CLI con el suyo.
 
-Si el agente elegido es el que arranca el comando de la máquina, se teclea ese comando con sus opciones; si es otro, la orden por defecto de ese agente. Así, en una máquina con `claude --model opus`, todo lo que se lanza con Claude Code teclea lo mismo que antes, y una tarea con Antigravity teclea `agy --mode auto -i` y el prompt, sin `--model opus`.
+Si el agente elegido es el que arranca el comando de la máquina, se ejecuta ese comando con sus opciones; si es otro, la orden por defecto de ese agente. Así, en una máquina con `claude --model opus`, una tarea con Claude Code ejecuta `claude --model opus` con el modo de permisos y el prompt detrás, y una con Antigravity ejecuta `agy --mode auto -i` y el prompt, sin `--model opus`.
 
 ### Sin selector en una máquina sin agente
 <!-- capability: launch-agent; requirement: a-session-dialog-on-a-machine-without-an-agent-command-shows-no-selector -->
@@ -5539,3 +5554,67 @@ Para llevarla a otra máquina que tenga la misma carpeta, basta con elegirla: un
 <!-- capability: launch-place; requirement: the-form-says-which-folders-are-missing -->
 
 Debajo de la lista de carpetas, el formulario nombra las máquinas cuyas carpetas no ofrece y dice por qué: «No se listan las carpetas de mac porque no está conectada.», o que no se han podido leer, con el motivo. Las de las demás máquinas se pueden elegir igual. Si ninguna máquina conectada tiene carpetas, lo dice e indica que se añaden en Ajustes › Carpetas; si no hay ninguna máquina conectada, dice eso.
+
+## Arranque de los agentes
+
+### El texto de un lanzamiento llega entero
+<!-- capability: agent-start; requirement: the-text-of-a-launch-reaches-its-agent-whole -->
+
+Cuando el servidor central abre un agente con un texto (una tarea del tablero, una automatización, un mensaje programado, un worktree nuevo o un mensaje de otro agente que abre su ventana), el agente lo recibe entero, carácter por carácter, por largo que sea dentro de los límites del panel y por mucho que tarde en estar listo el shell de la ventana. Las comillas, las barras invertidas, `$HOME`, una orden entre acentos graves, las tildes y los saltos de línea llegan como los escribiste: el shell no interpreta nada.
+
+Para conseguirlo, el servidor central deja la orden completa en un fichero de la máquina y en la ventana solo teclea una línea corta, de menos de 1024 bytes, que lo lee. Vale también para un hook de worktrees muy largo. Al salir del agente, la ventana sigue abierta, en el shell.
+
+### El texto no se queda en la máquina
+<!-- capability: agent-start; requirement: the-text-of-a-launch-is-not-left-on-the-machine -->
+
+El fichero que lleva el lanzamiento solo lo puede leer tu usuario de esa máquina, y desaparece en cuanto el shell lo ha leído. Como el texto no se teclea, tampoco queda en el historial del shell ni en la pantalla de la ventana.
+
+Si ningún shell llega a leer el fichero, se borra al dar el lanzamiento por fallido. El que deje un servidor central que se paró a medias lo borra un lanzamiento posterior, cuando tiene más de un día. Si el fichero no se puede escribir, por ejemplo porque la carpeta temporal de la máquina no lo permite, el lanzamiento falla, el error dice que no se ha podido dejar el prompt en esa máquina y no se teclea nada.
+
+### Un lanzamiento está hecho cuando su agente arranca
+<!-- capability: agent-start; requirement: a-launch-is-done-only-once-its-agent-runs -->
+
+Abrir la ventana no basta: un lanzamiento se da por hecho cuando el servidor central ha visto al agente en marcha en ella durante un segundo. Si no llega a verlo, el lanzamiento falla y el error dice el motivo:
+
+| Qué ha pasado | Cuándo falla |
+|---|---|
+| La orden termina sin arrancar el agente, por ejemplo porque `claude` no está instalado | En unos segundos |
+| La ventana se cierra antes de que arranque el agente | Al cerrarse |
+| El shell de la ventana no lee la orden, por ejemplo porque se queda colgado al arrancar | A los 60 segundos |
+| El agente no arranca | A los 60 segundos |
+| El hook de worktrees que se ejecuta en la ventana no termina | A los 5 minutos, que son solo para el hook |
+
+Si la orden ya estaba en la ventana, esta sigue abierta para que veas qué ha pasado.
+
+### Un lanzamiento fallido no arranca después
+<!-- capability: agent-start; requirement: a-launch-that-failed-starts-no-agent-later -->
+
+Si un lanzamiento falla porque el shell no ha leído la orden, o porque su hook de worktrees sigue en marcha, el servidor central retira la orden. Aunque después el shell esté listo o el hook termine, en esa ventana no arranca ningún agente, así que puedes reintentar el lanzamiento sin acabar con dos. La excepción es una máquina que no responde en ese momento: lo que ya tiene no se le puede retirar.
+
+### Un programa que twb no reconoce
+<!-- capability: agent-start; requirement: a-program-twb-does-not-recognise-counts-as-started -->
+
+Si 60 segundos después de empezar la orden la ventana ejecuta un programa en el que twb no reconoce ningún agente, el lanzamiento se da por hecho con un aviso: «twb no ha reconocido el agente en la ventana: comprueba en ella que ha arrancado». Pasa, por ejemplo, cuando el «Comando al abrir» de la máquina arranca Claude Code a través de otro programa, o cuando `claude` es un script tuyo en una máquina sin el kit.
+
+En cambio, si quien espera es el propio shell de la ventana, como con una función que pregunta algo y nadie contesta, el lanzamiento falla porque el agente no ha arrancado.
+
+### Qué fue de un lanzamiento automático
+<!-- capability: agent-start; requirement: an-unattended-launch-leaves-on-record-what-became-of-it -->
+
+El servidor central apunta que está lanzando una automatización antes de abrir su ventana. Si se para a medias, al volver a arrancar no la lanza otra vez: esa ejecución queda en su historial como error, con el motivo «El hub se reinició mientras lo lanzaba», y te llega una notificación push, como con cualquier otra que no se ha podido lanzar.
+
+Si un lanzamiento se da por hecho con un aviso, el aviso se guarda con su resultado: lo ves en el historial de la automatización, o en la fila del mensaje en «Programados», junto a cuándo se lanzó.
+
+### Una automatización no se junta con su agente anterior
+<!-- capability: agent-start; requirement: an-automation-does-not-run-beside-an-agent-of-its-own-at-work -->
+
+Una automatización se salta una ejecución mientras un agente trabaja, o espera algo de ti, en la ventana de la última que se lanzó. También si lo hace en la de una ejecución posterior que acabó en error con la ventana ya abierta, por ejemplo porque el servidor central se reinició o la máquina dejó de responder a mitad del lanzamiento. Así no acaban dos agentes suyos a la vez en la misma carpeta, por muchas ejecuciones que se hayan saltado o hayan fallado entretanto.
+
+Solo cuentan las ventanas de la máquina en la que se ejecuta ahora la automatización, y solo mientras siga en marcha el tmux en el que se abrieron. Si la cambias de máquina, o tmux se reinicia, la siguiente ejecución se lanza. El historial descarta primero las ejecuciones cuya ventana ya no hace falta mirar.
+
+### Quien pide un lanzamiento no se queda esperando
+<!-- capability: agent-start; requirement: who-asks-for-a-launch-is-not-left-waiting -->
+
+- **«Ejecutar ya»**: al añadir o reintentar una tarea, la respuesta llega en 25 segundos como mucho. Si para entonces el agente no ha arrancado, dice que la tarea se está lanzando, y el tablero enseña cómo acaba: la tarjeta pasa a «Trabajando» cuando el agente arranca, o muestra el error.
+- **Un worktree nuevo desde el panel**: si su hook se ejecuta en la ventana, el panel va a ella mientras el hook trabaja y dice que el agente arranca cuando termine.
+- **Automatizaciones y mensajes programados**: uno cuyo agente tarda en arrancar no retrasa a los demás a los que les ha llegado la hora. Con dos automatizaciones a las 09:00, la segunda abre su ventana en cuanto la orden de la primera está escrita en la suya.
