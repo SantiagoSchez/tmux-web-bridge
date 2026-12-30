@@ -50,6 +50,10 @@ interface Rig {
   pane: { next: string | null };
   /** What happens while a launch is under way: its window is open and the hub does not know its id yet. */
   during: { run: (() => Promise<void>) | null };
+  /** What the next read of an issue waits for. */
+  reads: { hold: Promise<void> | null };
+  /** What a launch on each machine waits for once its line is typed, as its agent starts; rejected, it did not. */
+  starting: Record<string, Promise<void> | undefined>;
   /** The repository each machine's folders are clones of, «machine:folder», as its scan of one finds it. */
   repos: Record<string, string | Promise<string>>;
 }
@@ -72,6 +76,8 @@ function rig(dir: string, over: { trelloReady?: boolean; githubReady?: boolean; 
   const pane: Rig['pane'] = { next: null };
   const during: Rig['during'] = { run: null };
   const repos: Rig['repos'] = {};
+  const starting: Rig['starting'] = {};
+  const reads: Rig['reads'] = { hold: null };
   let n = 0;
   const deps: BoardDeps = {
     now: () => clock.now,
@@ -80,13 +86,16 @@ function rig(dir: string, over: { trelloReady?: boolean; githubReady?: boolean; 
     snapshot: (id) => snapshots[id],
     repoOf: async (host, target) => ('folder' in target ? repos[`${host}:${target.folder}`] : undefined),
     agentPrompt: over.agentPrompt,
-    launch: async (host, req, item) => {
+    launch: async (host, req, item, onTyped) => {
       const it = await item;
       launched.push({ host, req, item: it });
       await during.run?.();
       if (fail.message) throw new Error(fail.message);
       n++;
-      return { host, hostName: host, session: '$1', space: 'shop', window: `@${n}`, windowName: req.name ?? '', pane: pane.next ?? `%${n}`, createdSpace: false } satisfies ExtLaunchResult;
+      const opened = { window: `@${n}`, pane: pane.next ?? `%${n}` };
+      onTyped?.(opened.window);
+      await starting[host];
+      return { host, hostName: host, session: '$1', space: 'shop', windowName: req.name ?? '', ...opened, createdSpace: false } satisfies ExtLaunchResult;
     },
     // As the hub's own rule: only a Trello card and a GitHub issue need the panel's account.
     ready: (kind) => {
@@ -110,6 +119,9 @@ function rig(dir: string, over: { trelloReady?: boolean; githubReady?: boolean; 
     github: {
       readForLaunch: async (repo, number) => {
         calls.push(`github read ${repo}#${number}`);
+        const held = reads.hold;
+        reads.hold = null;
+        await held;
         if (number === over.pullRequest) throw new GitHubPullRequestError(`El ${number} de ${repo} es una pull request, no un issue`);
         return { issue: { repo: String(repo), number: Number(number), title: ISSUE.title, url: ISSUE.url, labels: [], state: 'open' } };
       },
@@ -126,7 +138,7 @@ function rig(dir: string, over: { trelloReady?: boolean; githubReady?: boolean; 
   };
   const board = new TaskBoard(dir, deps);
   rigged.push(board);
-  return { board, dir, launched, calls, settings, machines, clock, fail, snapshots, pane, during, repos };
+  return { board, dir, launched, calls, settings, machines, clock, fail, snapshots, pane, during, repos, starting, reads };
 }
 
 /** The boards of the test under way, stopped with it: one that waits for a change would look again once its folder is gone. */
@@ -2385,5 +2397,212 @@ test(
     assert.equal(r.board.edit(add(), { ...edit, target: { folder: '~/api' } }).space, undefined);
     assert.equal(r.board.edit(add(), { ...edit, host: 'linux-box' }).space, undefined);
     assert.equal(r.board.edit(add(), { ...edit, target: { temp: true } }).space, undefined);
+  }),
+);
+
+// ---------------------------------------------------------------- agents that take long to start
+
+/** A wait the test ends: opened, or broken with a reason. */
+function gate(): { wait: Promise<void>; open(): void; fail(reason: string): void } {
+  let open!: () => void;
+  let fail!: (reason: string) => void;
+  const wait = new Promise<void>((resolve, reject) => {
+    open = resolve;
+    fail = (reason) => reject(new Error(reason));
+  });
+  return { wait, open, fail };
+}
+/** Lets what a launch goes on with by itself happen. */
+const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
+const NOT_STARTED = 'El agente no ha arrancado en 60 s: su ventana sigue abierta, mira allí qué ha pasado';
+/** Two tasks in the Inbox, for these machines, that no check has seen yet. */
+async function twoQueued(r: Rig, first = 'linux-box', second = 'linux-box'): Promise<[BoardTask, BoardTask]> {
+  r.settings.paused = true;
+  const a = await r.board.add(request(issue(1), 'queue', first));
+  const b = await r.board.add(request(issue(2), 'queue', second));
+  r.settings.paused = false;
+  return [a.task, b.task];
+}
+
+test(
+  'the queue opens one window at a time, and goes on once a launch has typed its line, while that agent starts',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await twoQueued(r, 'linux-box', 'mac');
+    const opening = gate();
+    const starting = gate();
+    r.during.run = () => opening.wait;
+    r.starting['linux-box'] = starting.wait;
+
+    let checked = false;
+    void r.board.check().then(() => (checked = true));
+    void r.board.check();
+    await flush();
+    assert.deepEqual(r.launched.map((l) => l.host), ['linux-box']);
+
+    r.during.run = null;
+    opening.open();
+    await flush();
+    assert.deepEqual(r.launched.map((l) => l.host), ['linux-box', 'mac']);
+    assert.deepEqual(r.board.list.map((t) => [t.column, t.launching === true]), [['inbox', true], ['doing', false]]);
+    assert.equal(checked, true);
+
+    starting.open();
+    await flush();
+    assert.deepEqual(r.board.list.map((t) => [t.column, t.launching === true]), [['doing', false], ['doing', false]]);
+  }),
+);
+
+test(
+  'a task counts against its limit while its agent starts, and one whose agent did not start keeps its error and lets the next one launch',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    r.settings.limits['linux-box'] = 1;
+    const [first, second] = await twoQueued(r);
+    const starting = gate();
+    r.starting['linux-box'] = starting.wait;
+    void r.board.check();
+    await flush();
+    assert.equal(find(r, first.id).launching, true);
+    assert.match(find(r, second.id).waiting ?? '', /límite/);
+
+    delete r.starting['linux-box'];
+    starting.fail(NOT_STARTED);
+    await flush();
+
+    assert.deepEqual([find(r, first.id).column, find(r, first.id).launching, find(r, first.id).error], ['inbox', undefined, NOT_STARTED]);
+    assert.equal(find(r, second.id).column, 'doing');
+    assert.equal(r.launched.length, 2);
+  }),
+);
+
+test(
+  'a board stopped while an agent starts launches nothing more when that launch ends',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    r.settings.limits['linux-box'] = 1;
+    const [first, second] = await twoQueued(r);
+    const starting = gate();
+    r.starting['linux-box'] = starting.wait;
+    void r.board.check();
+    await flush();
+    r.board.stop();
+
+    delete r.starting['linux-box'];
+    starting.fail(NOT_STARTED);
+    await flush();
+
+    assert.equal(find(r, first.id).error, NOT_STARTED);
+    assert.equal(find(r, second.id).column, 'inbox');
+    assert.equal(r.launched.length, 1);
+  }),
+);
+
+test(
+  'while a launched agent starts, one opened by hand on its machine gets its card, and the launched window gets none of its own',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    const starting = gate();
+    r.starting['linux-box'] = starting.wait;
+    await r.board.add(request(CARD));
+    void r.board.check();
+    await flush();
+
+    await poll(r, machine([win('@1', [agentPane('%1')]), win('@7', [agentPane('%7')], 'a mano')]));
+    assert.deepEqual(r.board.list.map((t) => [t.origin.kind, t.window?.window]), [['trello', undefined], ['session', '@7']]);
+
+    starting.open();
+    await flush();
+    assert.deepEqual(r.board.list.map((t) => [t.origin.kind, t.window?.window]), [['trello', '@1'], ['session', '@7']]);
+  }),
+);
+
+/** Runs `fn` with the board's timers in the test's hands. */
+const withTimers = (fn: (dir: string) => Promise<void>) =>
+  withDir(async (dir) => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    try {
+      await fn(dir);
+    } finally {
+      mock.timers.reset();
+    }
+  });
+/** The answer of a call, undefined until it comes. */
+function answering<T>(call: Promise<T>): () => T | undefined {
+  let got: T | undefined;
+  void call.then((answer) => (got = answer));
+  return () => got;
+}
+/** Lets `ms` pass and what waits for them happen. */
+async function pass(ms: number): Promise<void> {
+  mock.timers.tick(ms);
+  await flush();
+}
+
+test(
+  'a task added with «Ejecutar ya» whose agent takes long is answered 25 seconds after the call, the read of its issue included, still launching',
+  withTimers(async (dir) => {
+    const r = rig(dir);
+    const reading = gate();
+    const starting = gate();
+    r.reads.hold = reading.wait;
+    r.starting['linux-box'] = starting.wait;
+    const answer = answering(r.board.add(request(ISSUE, 'now')));
+    await pass(20_000);
+    reading.open();
+    await flush();
+    await pass(4_999);
+    assert.equal(answer(), undefined);
+
+    await pass(1);
+
+    assert.deepEqual([answer()?.task.column, answer()?.task.launching, answer()?.place], ['inbox', true, undefined]);
+    starting.open();
+    await flush();
+    assert.deepEqual([only(r).column, only(r).launching], ['doing', undefined]);
+  }),
+);
+
+test(
+  '«Reintentar» is answered 25 seconds later with the task still launching, which keeps the error of an agent that did not start',
+  withTimers(async (dir) => {
+    const r = rig(dir);
+    r.fail.message = 'Sin sitio';
+    const { task } = await r.board.add(request(CARD, 'now'));
+    r.fail.message = null;
+    const starting = gate();
+    r.starting['linux-box'] = starting.wait;
+    const answer = answering(r.board.run(task.id));
+    await flush();
+    await pass(24_999);
+    assert.equal(answer(), undefined);
+
+    await pass(1);
+
+    assert.deepEqual([answer()?.column, answer()?.launching, answer()?.error], ['inbox', true, undefined]);
+    starting.fail(NOT_STARTED);
+    await flush();
+    assert.deepEqual([only(r).column, only(r).launching, only(r).error], ['inbox', undefined, NOT_STARTED]);
+  }),
+);
+
+test(
+  'a task that is being launched is neither edited, removed, moved nor launched again, and no second one of its card is added',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    const starting = gate();
+    r.starting['linux-box'] = starting.wait;
+    const { task } = await r.board.add(request(CARD));
+    await r.board.check();
+    const launching = (err: unknown) => err instanceof BoardError && err.status === 409;
+    assert.throws(() => r.board.edit(task.id, { host: 'mac', target: { folder: '~/shop' }, prompt: 'x' }), launching);
+    assert.throws(() => r.board.remove(task.id), launching);
+    await assert.rejects(r.board.move(task.id, 'done'), /solo se pone en marcha al lanzarse/);
+    await assert.rejects(r.board.run(task.id), launching);
+    await assert.rejects(r.board.add(request(CARD, 'now')), launching);
+    assert.equal(r.launched.length, 1);
+    starting.open();
+    await flush();
+    assert.equal(only(r).column, 'doing');
   }),
 );

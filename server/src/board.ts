@@ -12,12 +12,14 @@ import { AgentTeamStore, type WindowRef } from './agent-store.js';
 import { GitHubPullRequestError, type IssueRead } from './github.js';
 import type { TaskItem } from './tasks.js';
 import type { CardRead } from './trello.js';
+import { untilTyped } from './until-typed.js';
 
 // The «Agentes» board: tasks on Trello cards, GitHub issues and emails, and tasks written by hand,
 // in Inbox, Doing and Done, kept in dataDir/tasks.json. The hub launches the Inbox on its own, in arrival order and within
-// the limits of HubSettings.tasks (see planQueue in shared/board.ts), one task at a time, on
-// every change and every 20 s; «Ejecutar ya» launches at once. A task is saved as launching
-// before its launch, so a hub that stops in the middle never launches it twice. A launched
+// the limits of HubSettings.tasks (see planQueue in shared/board.ts), opening one window at a
+// time without waiting for its agent to start, on every change and every 20 s; «Ejecutar ya»
+// launches at once. A task is saved as launching before its launch, so a hub that stops in the
+// middle never launches it twice, and it stays launching until its agent runs. A launched
 // task moves its card to Doing or assigns its issue; it reaches Done when the owner moves it or
 // its window closes on the same tmux server, and then its card goes to Done or its issue is
 // closed. A task written by hand has nothing outside to move or close. Done keeps a task 7 days.
@@ -86,8 +88,12 @@ export interface BoardDeps {
   repoOf?(host: string, target: TaskTarget): Promise<string | undefined>;
   /** The prompt the agent of a launch's task gets: the task's own, with what twb says before it. */
   agentPrompt?(task: BoardTask): Promise<string>;
-  /** Opens the task's window on its machine; `item` resolves to the read card or issue (its title). Throws why it could not. */
-  launch(host: string, req: Omit<ExtLaunchRequest, 'host'>, item: Promise<TaskItem | null>): Promise<ExtLaunchResult>;
+  /**
+   * Opens the task's window on its machine and answers once its agent runs; `item` resolves to the
+   * read card or issue (its title). `onTyped` is told the window once the line that starts the
+   * agent is typed into it. Throws why it could not.
+   */
+  launch(host: string, req: Omit<ExtLaunchRequest, 'host'>, item: Promise<TaskItem | null>, onTyped?: (window: string) => void): Promise<ExtLaunchResult>;
   /** Throws (a setup error) when the panel has no account for this kind of origin; an email and a task written by hand need none. */
   ready(kind: WorkItemKind): void;
   trello: {
@@ -101,6 +107,16 @@ export interface BoardDeps {
     afterDone(repo: string, number: number): Promise<string[]>;
   };
   now?: () => number;
+}
+
+/** How long «Ejecutar ya» and «Reintentar» wait for their launch to answer: Chrome drops an extension's call at 30 s. */
+export const ANSWER_MS = 25_000;
+
+/** `up` resolves ANSWER_MS from now; `clear` it once nothing waits for that. */
+function answerDue(): { up: Promise<void>; clear(): void } {
+  let timer: NodeJS.Timeout | undefined;
+  const up = new Promise<void>((resolve) => (timer = setTimeout(resolve, ANSWER_MS)));
+  return { up, clear: () => clearTimeout(timer) };
 }
 
 const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
@@ -258,6 +274,8 @@ export class TaskBoard extends EventEmitter {
   private readonly teams: AgentTeamStore;
   private checking: Promise<void> | null = null;
   private again = false;
+  /** The window of each task whose launch has typed its line there, while its agent starts. */
+  private readonly typedInto = new Map<string, string>();
 
   constructor(
     dataDir: string,
@@ -558,11 +576,24 @@ export class TaskBoard extends EventEmitter {
     }
   }
 
-  /** A new task, of one of the `kinds` its caller may add: last in the Inbox, or launched at once with «Ejecutar ya». */
+  /**
+   * A new task, of one of the `kinds` its caller may add: last in the Inbox, or launched at once
+   * with «Ejecutar ya», which answers within ANSWER_MS (see launchBy).
+   */
   async add(raw: unknown, kinds: readonly WorkItemKind[] = ALL_KINDS): Promise<TaskAddResult> {
     const req = parseTaskRequest(raw);
     if (typeof req === 'string') throw new BoardError(req, 400);
     if (!kinds.includes(req.origin.kind)) throw new BoardError('Las tareas escritas a mano solo se añaden desde el panel', 400);
+    // Counted from the call: what is read before the launch is part of what its caller waits.
+    const due = req.run === 'now' ? answerDue() : undefined;
+    try {
+      return await this.addAdmitted(req, due?.up);
+    } finally {
+      due?.clear();
+    }
+  }
+
+  private async addAdmitted(req: TaskRequest & { origin: NewOrigin }, due: Promise<void> | undefined): Promise<TaskAddResult> {
     this.admit(req);
     if (await this.readOrigin(req.origin)) this.admit(req); // the board may have changed during the read
     const { run, ...fields } = req;
@@ -571,7 +602,7 @@ export class TaskBoard extends EventEmitter {
     this.save();
     this.readRepo(task);
     console.log(`[tareas] ${task.origin.title}: añadida ${run === 'now' ? 'para ejecutar ya' : 'a la cola'} en ${task.host}`);
-    if (run === 'now') return this.launch(task);
+    if (due) return this.launchBy(task, due);
     return { task: structuredClone(task), place: queuePlaces(this.tasks).get(task.id) };
   }
 
@@ -628,7 +659,20 @@ export class TaskBoard extends EventEmitter {
     this.notLaunching(t);
     if (t.column !== 'inbox') throw new BoardError('La tarea ya se ha lanzado', 409);
     this.checkTarget(t);
-    return (await this.launch(t)).task;
+    const due = answerDue();
+    try {
+      return (await this.launchBy(t, due.up)).task;
+    } finally {
+      due.clear();
+    }
+  }
+
+  /**
+   * The launch a call asked for: how it ended or, once its answer is due, the task as it stands,
+   * still launching. The launch goes on by itself, and the board shows how it ends.
+   */
+  private launchBy(t: BoardTask, due: Promise<void>): Promise<{ task: BoardTask; followed?: string }> {
+    return Promise.race([this.launch(t), due.then(() => ({ task: structuredClone(t) }))]);
   }
 
   /**
@@ -851,13 +895,15 @@ export class TaskBoard extends EventEmitter {
   }
 
   /**
-   * Gives each window with an agent that no task holds its session, and answers their cards. None
-   * while the machine launches a task: a launch opens its window before the hub knows its id, and
-   * it would get two.
+   * Gives each window with an agent that no task holds its session, and answers their cards. A
+   * window a launch is starting its agent in gets none, and none does while a launch of the machine
+   * has yet to type its line: its window is open before the hub knows its id, and it would get two.
    */
   private adopt(host: string, info: HostInfo): BoardTask[] {
-    if (this.tasks.some((t) => t.host === host && t.launching)) return [];
-    return newSessions(this.tasks, host, info).map(({ session, window, pane }) => {
+    const launching = this.tasks.filter((t) => t.host === host && t.launching);
+    if (launching.some((t) => !this.typedInto.has(t.id))) return [];
+    const starting = new Set(launching.map((t) => this.typedInto.get(t.id)));
+    return newSessions(this.tasks, host, info).filter(({ window }) => !starting.has(window.id)).map(({ session, window, pane }) => {
       const card: BoardTask = {
         id: randomBytes(6).toString('hex'),
         origin: { kind: 'session', title: window.name },
@@ -997,7 +1043,10 @@ export class TaskBoard extends EventEmitter {
     if (JSON.stringify(this.tasks) !== before) this.save();
     const next = plan.launch ? this.tasks.find((t) => t.id === plan.launch) : undefined;
     if (!next) return false;
-    await this.launch(next);
+    // How it ends wakes the queue, unless the hub is stopping.
+    await untilTyped((typed) => this.launch(next, typed), `[tareas] ${next.origin.title}`, () => {
+      if (!this.stopped) void this.check();
+    });
     return true;
   }
 
@@ -1014,7 +1063,7 @@ export class TaskBoard extends EventEmitter {
    * or issue follows, or it is back in the Inbox with the error. Answers the task, and what
    * its card or issue went through.
    */
-  private async launch(t: BoardTask): Promise<{ task: BoardTask; followed?: string }> {
+  private async launch(t: BoardTask, typed?: () => void): Promise<{ task: BoardTask; followed?: string }> {
     let followed: string | undefined;
     t.launching = true;
     delete t.error;
@@ -1055,7 +1104,11 @@ export class TaskBoard extends EventEmitter {
       if (t.base) req.base = t.base;
       req.skipPermissions = t.skipPermissions;
       req.agent = t.agent;
-      const r = await this.deps.launch(t.host, req, item);
+      const r = await this.deps.launch(t.host, req, item, (window) => {
+        this.typedInto.set(t.id, window);
+        typed?.();
+      });
+      this.typedInto.delete(t.id);
       delete t.launching;
       delete t.windowSeen;
       delete t.windowLost;
@@ -1081,6 +1134,7 @@ export class TaskBoard extends EventEmitter {
         }
       }
     } catch (err) {
+      this.typedInto.delete(t.id);
       delete t.launching;
       t.error = (err as Error).message;
       this.save();

@@ -25,6 +25,7 @@ import {
   taskWindow,
   talkPane,
   detailView,
+  addedNotices,
   askingPanes,
   otherAgents,
   otherWaits,
@@ -1645,4 +1646,11 @@ test('what already waits on a machine fills its limit, whatever it runs', () => 
 test('with every machine full, the one with the fewest tasks for its limit goes first', () => {
   const settings = { limits: { a: 1, b: 2 }, paused: false };
   assert.deepEqual(ranked([...busy('a', 1), task('a'), ...busy('b', 2), task('b')], [loaded('a', 1), loaded('b', 99)], settings), ['b waits', 'a waits']);
+});
+
+test('a task still launching when its call is answered is told as being launched, with its warnings', () => {
+  assert.deepEqual(addedNotices({ task: task('linux-box', { launching: true, warnings: ['No se ha podido leer el issue'] }) }, 'linux-box'), [
+    { text: 'Se está lanzando en linux-box: el tablero dirá si arranca', kind: 'ok' },
+    { text: 'No se ha podido leer el issue', kind: 'warn' },
+  ]);
 });

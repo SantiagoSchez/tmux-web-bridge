@@ -667,18 +667,27 @@ async function issueAgentToken(host: HostMonitor): Promise<void> {
 /**
  * A task the hub launches on its own (an automation run, a scheduled message, a task of the
  * board, which passes the card or issue it is about): its machine has to be in the panel and connected.
+ * It answers once the agent runs, so the machine is read again as soon as the line is typed too, and
+ * the new window is seen while its agent starts.
  */
-async function launchOnHost(hostId: string, req: Omit<ExtLaunchRequest, 'host'>, item?: Promise<TaskItem | null>): Promise<ExtLaunchResult> {
+async function launchOnHost(hostId: string, req: Omit<ExtLaunchRequest, 'host'>, item?: Promise<TaskItem | null>, onTyped?: (window: string) => void): Promise<ExtLaunchResult> {
   const host = hosts.get(hostId);
   if (!host) throw new Error(`No existe la máquina «${hostId}»`);
   if (host.snapshot.status !== 'ok') throw new Error(`${host.name} no está conectada`);
-  const result = await launchTask(host, machineFolders(host), req, { item });
+  const result = await launchTask(host, machineFolders(host), req, {
+    item,
+    onTyped: (window) => {
+      // Told first: the board gives that window no card of its own when the reading shows it.
+      onTyped?.(window);
+      void host.refresh();
+    },
+  });
   await host.refresh();
   return result;
 }
 
 const automations = new Automations(config.dataDir, {
-  launch: (a, req) => launchOnHost(a.host, req),
+  launch: (a, req, onTyped) => launchOnHost(a.host, req, undefined, onTyped),
   paneState: (hostId, pane) => {
     const ctx = hosts.get(hostId)?.findPane(pane);
     return ctx ? ctx.pane.state : undefined;
@@ -691,7 +700,7 @@ automations.on('run', (a: Automation, run: AutomationRun) => reportAutomationRun
 // ---------------------------------------------------------------- scheduled messages
 
 const scheduled = new ScheduledMessages(config.dataDir, {
-  launch: (m, req) => launchOnHost(m.host, req),
+  launch: (m, req, onTyped) => launchOnHost(m.host, req, undefined, onTyped),
   check: (hostId, target) => {
     const host = hosts.get(hostId);
     if (!host) return `No existe la máquina «${hostId}»`;
@@ -734,7 +743,7 @@ const board = new TaskBoard(config.dataDir, {
   machines: queueMachines,
   agentPrompt: (task) => launcher.agentPrompt(task),
   snapshot: (id) => hosts.get(id)?.snapshot,
-  launch: (hostId, req, item) => launchOnHost(hostId, req, item),
+  launch: (hostId, req, item, onTyped) => launchOnHost(hostId, req, item, onTyped),
   ready: (kind) => {
     switch (kind) {
       case 'trello':

@@ -9,6 +9,7 @@ import { branchNameProblem, runWorktreeName, worktreeNameProblem } from '../../s
 import type { ActivityLog } from './activity.js';
 import type { HostMonitor } from './host.js';
 import type { PushService } from './push.js';
+import { untilTyped } from './until-typed.js';
 
 // Automations: prompts the hub launches on its own on a schedule (Settings ›
 // Automatizaciones), as a task in a new window of a folder's space, optionally in a new
@@ -22,8 +23,11 @@ const TICK_MS = 20_000;
 
 /** What the scheduler needs from the rest of the hub. */
 export interface AutomationDeps {
-  /** Launches one run of `a` on its machine (throws why it could not). */
-  launch(a: Automation, req: Omit<ExtLaunchRequest, 'host'>): Promise<ExtLaunchResult>;
+  /**
+   * Launches one run of `a` on its machine and answers once its agent runs; `onTyped` is told once
+   * the line that starts it is typed. Throws why it could not.
+   */
+  launch(a: Automation, req: Omit<ExtLaunchRequest, 'host'>, onTyped?: () => void): Promise<ExtLaunchResult>;
   /** The state of a pane: undefined when it is gone, null when nothing runs in it. */
   paneState(host: string, pane: string): PaneState | null | undefined;
   now?: () => Date;
@@ -47,6 +51,7 @@ export class Automations extends EventEmitter {
   /** When each enabled one runs next (epoch ms), from when the hub started or it changed: missed runs are not caught up. */
   private next = new Map<string, number>();
   private running = new Set<string>();
+  private ticking = false;
   private timer: NodeJS.Timeout | null = null;
 
   constructor(
@@ -125,8 +130,21 @@ export class Automations extends EventEmitter {
     return this.run(a, true);
   }
 
-  /** Runs those whose time came (exported for the tests; the timer calls it). */
+  /**
+   * Starts those whose time came, one window at a time, and answers once the last one has typed its
+   * line: each run is recorded when its launch ends (exported for the tests; the timer calls it).
+   */
   async tick(): Promise<void> {
+    if (this.ticking) return;
+    this.ticking = true;
+    try {
+      await this.startDue();
+    } finally {
+      this.ticking = false;
+    }
+  }
+
+  private async startDue(): Promise<void> {
     const now = this.now.getTime();
     const due = this.list.filter((a) => a.enabled && (this.next.get(a.id) ?? Infinity) <= now);
     for (const a of due) {
@@ -134,11 +152,11 @@ export class Automations extends EventEmitter {
       const after = nextRun(a.schedule, new Date(now));
       if (after) this.next.set(a.id, after.getTime());
       else this.next.delete(a.id);
-      await this.run(a, false);
+      await untilTyped((typed) => this.run(a, false, typed), `[automations] ${a.name}`);
     }
   }
 
-  private async run(a: Automation, manual: boolean): Promise<AutomationRun> {
+  private async run(a: Automation, manual: boolean, onTyped?: () => void): Promise<AutomationRun> {
     if (this.running.has(a.id)) return this.record(a, { at: Date.now(), status: 'skipped', manual, message: 'Ya se estaba lanzando' });
     const last = (this.runs[a.id] ?? []).find((r) => r.status === 'launched');
     if (last?.pane) {
@@ -155,7 +173,7 @@ export class Automations extends EventEmitter {
       if (a.base) req.base = a.base;
       req.skipPermissions = a.skipPermissions;
       req.agent = a.agent;
-      const r = await this.deps.launch(a, req);
+      const r = await this.deps.launch(a, req, onTyped);
       return this.record(a, { at: Date.now(), status: 'launched', manual, session: r.session, window: r.window, pane: r.pane, worktree });
     } catch (err) {
       return this.record(a, { at: Date.now(), status: 'error', manual, message: (err as Error).message, worktree });

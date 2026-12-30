@@ -203,13 +203,14 @@ export async function targetFolder(host: HostMonitor, machine: MachineFolders, t
  * which the kit replaces with a summary of the first prompt.
  *
  * It answers once the agent runs, and throws with the reason when it did not start, leaving the
- * window open (see startAgent, which takes `onTyped`, `attended`, `limits` and `clock`).
+ * window open (see startAgent, which takes `attended`, `limits` and `clock`). `opts.onTyped` is told
+ * the window once the line that starts the agent is typed into it.
  */
 export async function launchTask(
   host: HostMonitor,
   machine: MachineFolders,
   req: Omit<ExtLaunchRequest, 'host'>,
-  opts: { item?: Promise<TaskItem | null> } & Pick<StartOptions, 'onTyped' | 'attended' | 'limits' | 'clock'> = {},
+  opts: { item?: Promise<TaskItem | null>; onTyped?: (window: string) => void } & Pick<StartOptions, 'attended' | 'limits' | 'clock'> = {},
 ): Promise<ExtLaunchResult> {
   const unknownAgent = agentProblem(req.agent);
   if (unknownAgent) throw new Error(unknownAgent);
@@ -299,13 +300,13 @@ export async function launchTask(
   // an issue's: marked as a generated title before the agent starts, so its first prompt titles it.
   if (name && !opts.item) await run(['set-option', '-w', '-t', pane, '@name_auto', '1']);
   // The item was read while the worktree was prepared: waiting for it only now keeps the launch as long as the slower of the two.
-  const { item: itemRead, ...start } = opts;
+  const { item: itemRead, onTyped, ...start } = opts;
   const item = itemRead ? await itemRead : null;
   const command = taskCommand({ command: machine.command, agent: req.agent, skipPermissions: req.skipPermissions === true, prompt: withInstructions(prompt, item ?? undefined), worktree: worktree || undefined, cd, trust });
   // Read before the agent is started: nothing that can fail comes after it.
   const [window, windowName] = (await host.exec.runFormat(['display-message', '-p', '-t', pane, '#{window_id}\t#{window_name}'])).trim().split('\t');
   // Run by the window's shell, as «Nuevo espacio» does: quitting the agent leaves you there.
-  const started = await startAgent(host, pane, { ...start, command, hookLine: hook });
+  const started = await startAgent(host, pane, { ...start, command, hookLine: hook, onTyped: () => onTyped?.(window ?? '') });
   const result: ExtLaunchResult = { host: host.id, hostName: host.name, session, space, window: window ?? '', windowName: windowName ?? name, pane, createdSpace };
   const notice = [prepared && prepareNotice(prepared, worktree, base), started.notice].filter(Boolean).join('. ');
   if (notice) result.notice = notice;

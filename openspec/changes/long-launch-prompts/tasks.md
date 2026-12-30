@@ -33,12 +33,14 @@
 
 ## 4. The board and the launching agent wait for the agent
 
-- [ ] 4.1 Delegate this group to `ka-developer`: layer `server`, tasks 4.2 to 4.5, `design.md` (D4, D5) and the spec deltas of `task-queue`, `agent-launch` and `agent-start`
-- [ ] 4.2 Test first: the queue launches the next task while the agent of the first one starts, never opens two windows at once, and leaves in the Inbox, with its error, a task whose agent did not start
-- [ ] 4.3 Test first: «Ejecutar ya» answers within its limit with the task still launching, and `addedNotices` says so
-- [ ] 4.4 Test first: `launch` of `twb-agent.sh` gets the address when the agent starts within 10 seconds, and the launching agent gets the notice when it does not start
-- [ ] 4.5 Verify that automations, scheduled messages and the panel's «Nuevo worktree» report an agent that did not start
-- [ ] 4.6 Commit the group with `/ka:commit` once its test files pass
+- [x] 4.1 Delegate this group to `ka-developer`: layer `server`, tasks 4.2 to 4.5, `design.md` (D4, D5) and the spec deltas of `task-queue`, `agent-launch` and `agent-start`
+- [x] 4.2 Test first: the queue launches the next task while the agent of the first one starts, never opens two windows at once, and leaves in the Inbox, with its error, a task whose agent did not start
+- [x] 4.3 Test first: «Ejecutar ya» answers within its limit with the task still launching, and `addedNotices` says so
+- [x] 4.4 Test first: `launch` of `twb-agent.sh` gets the address when the agent starts within 10 seconds, and the launching agent gets the notice when it does not start
+- [x] 4.5 Verify that automations, scheduled messages and the panel's «Nuevo worktree» report an agent that did not start
+  - Automations and scheduled messages also go on once the line of the one before is typed, through the helper the queue uses (`until-typed.ts`)
+  - `agent-launcher`, `automations`, `scheduled`, `board`, `board-rules` and `ext`: 433 pass
+- [x] 4.6 Commit the group with `/ka:commit` once its test files pass
 
 ## 5. A message that opens its window is its agent's first prompt
 

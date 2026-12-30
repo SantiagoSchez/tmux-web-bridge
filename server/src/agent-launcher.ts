@@ -45,10 +45,10 @@ import { hostTargets, machineAgentId } from './tasks.js';
 const LAUNCH_WAITING_MAX = 20;
 /** The longest title of a task, as one written by hand. */
 const TITLE_MAX = 500;
-/** How long a machine has to say what it has: `twb-agent.sh` waits 30 s for the whole answer, which may read them twice and open a window. */
+/** How long a machine has to say what it has: `twb-agent.sh` waits 30 s for the whole answer, which may read them twice and then waits START_WAIT_MS. */
 const PROBE_MS = 6000;
-/** How long an accepted launch is waited for before its state is answered. */
-const START_WAIT_MS = 3000;
+/** How long an accepted launch is waited for, to start or to fail, before its state is answered. */
+const START_WAIT_MS = 10_000;
 /** How often the pending launches are looked at for their expiry. */
 const CHECK_MS = 60_000;
 /** How much of a launch's prompt a push shows. */
@@ -139,10 +139,15 @@ const quoted = (folders: readonly NamedFolder[]) => folders.map((f) => `«${f.na
 export class AgentLauncher {
   private timer: NodeJS.Timeout | null = null;
   private busy = new Set<Promise<void>>();
+  /** What waits for a task to leave launching, told of every change of the board. */
+  private waiting = new Set<() => void>();
 
   constructor(private readonly deps: LauncherDeps) {
     deps.teams.onGrant(() => this.acceptCovered());
-    deps.board.on('change', () => this.sync());
+    deps.board.on('change', () => {
+      this.sync();
+      for (const settle of this.waiting) settle();
+    });
     deps.board.on('launch', (task: BoardTask, r: ExtLaunchResult) => this.launched(task, r));
   }
 
@@ -497,7 +502,7 @@ export class AgentLauncher {
     }
   }
 
-  /** Makes the accepted launch a task of the queue, and waits a little for the queue to start it. */
+  /** Makes the accepted launch a task of the queue, and waits a while for the queue to start it. */
   private async accept(launch: AgentLaunch, by: 'owner' | 'team'): Promise<void> {
     const { host, target, title, prompt, worktree, base, agent, space, from } = launch;
     const decided = { by, decidedAt: this.now };
@@ -509,10 +514,36 @@ export class AgentLauncher {
       return this.end(launch, 'failed', { ...decided, reason: err.message });
     }
     this.deps.launches.update({ ...launch, ...decided, status: 'accepted', task: task.id });
-    let timer: NodeJS.Timeout | undefined;
-    await Promise.race([this.deps.board.check(), new Promise<void>((resolve) => (timer = setTimeout(resolve, START_WAIT_MS)))]);
-    clearTimeout(timer);
+    await this.started(task.id);
     this.sync();
+  }
+
+  /**
+   * Resolves once the queue has checked and the task is no longer being launched (its agent runs,
+   * it failed, or it waits), or after START_WAIT_MS.
+   */
+  private async started(task: string): Promise<void> {
+    let checked = false;
+    let settle!: () => void;
+    let timer: NodeJS.Timeout | undefined;
+    const done = new Promise<void>((resolve, reject) => {
+      settle = () => {
+        if (checked && !this.deps.board.list.some((t) => t.id === task && t.launching)) resolve();
+      };
+      timer = setTimeout(resolve, START_WAIT_MS);
+      this.waiting.add(settle);
+      // The check answers once the line is typed; the board's changes say the rest.
+      this.deps.board.check().then(() => {
+        checked = true;
+        settle();
+      }, reject);
+    });
+    try {
+      await done;
+    } finally {
+      clearTimeout(timer);
+      this.waiting.delete(settle);
+    }
   }
 
   // ------------------------------------------------------------ following

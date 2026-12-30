@@ -3,9 +3,9 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import test from 'node:test';
+import test, { mock } from 'node:test';
 import { listSpaces, type SpaceRef } from '../../shared/space-order.js';
-import type { ActivityEvent, AgentLaunch, BoardTask, ExtLaunchRequest, ExtLaunchResult, MachineStats, PushPayload, TaskSettings } from '../../shared/types.js';
+import type { ActivityEvent, AgentLaunch, AgentLaunchResult, BoardTask, ExtLaunchRequest, ExtLaunchResult, MachineStats, PushPayload, TaskSettings } from '../../shared/types.js';
 import { AgentLauncher } from './agent-launcher.js';
 import { AgentMessenger } from './agent-messenger.js';
 import { AgentLaunchStore, AgentMessageStore, AgentRuleStore, AgentTeamStore } from './agent-store.js';
@@ -30,6 +30,8 @@ interface World {
   /** The panel's manual order of the spaces; one not named there follows, by machine. */
   order: SpaceRef[];
   fail: { message: string | null };
+  /** What the queue's launches wait for once their line is typed, as their agents start; rejected, one did not. */
+  starting: { wait: Promise<void> | null };
   pushes: { payload: PushPayload; about?: NoticeAbout; evenWhenQuiet?: boolean }[];
   events: Omit<ActivityEvent, 'id' | 'at'>[];
   placed: unknown[][];
@@ -65,6 +67,7 @@ function world(fn: (w: World) => Promise<void>): () => Promise<void> {
       const stats = new Map<string, MachineStats>();
       const launched: World['launched'] = [];
       const fail: World['fail'] = { message: null };
+      const starting: World['starting'] = { wait: null };
       const pushes: World['pushes'] = [];
       const events: World['events'] = [];
       const placed: unknown[][] = [];
@@ -74,12 +77,14 @@ function world(fn: (w: World) => Promise<void>): () => Promise<void> {
         machines,
         snapshot: (id) => hosts.get(id)?.snapshot,
         agentPrompt: (task) => launcher.agentPrompt(task),
-        launch: async (host, req, item) => {
+        launch: async (host, req, item, onTyped) => {
           await item;
           launched.push({ host, req });
           if (fail.message) throw new Error(fail.message);
           const m = all.find((x) => x.id === host)!;
           const [window, pane] = (await m.asHost().exec.run(['new-window', '-t', '$0:', '-n', req.name!, '-F', '#{window_id} #{pane_id}'])).split(' ');
+          onTyped?.(window!);
+          await starting.wait;
           starts(m, pane!);
           return { host, hostName: m.name, session: '$0', space: 'shop', window: window!, windowName: req.name!, pane: pane!, createdSpace: true } satisfies ExtLaunchResult;
         },
@@ -116,7 +121,7 @@ function world(fn: (w: World) => Promise<void>): () => Promise<void> {
       // The orchestrator's window has its card.
       await board.look();
       try {
-        await fn(Object.assign(world, { linuxBox, devBox, mac, now, calls, settings, stats, launched, fail, pushes, events, placed, launches, teams, board, messenger, launcher }));
+        await fn(Object.assign(world, { linuxBox, devBox, mac, now, calls, settings, stats, launched, fail, starting, pushes, events, placed, launches, teams, board, messenger, launcher }));
       } finally {
         await launcher.idle();
         await messenger.idle();
@@ -737,4 +742,80 @@ test('a space is a number, and it takes the place of the machine and the folder'
   await refuses(() => inSpace(w, '3', { folder: 'shop' }), 400, /a un espacio o a una máquina y una carpeta/);
   await refuses(() => inSpace(w, undefined), 400, /Falta la carpeta/);
   nothingWaits(w);
+}));
+
+// ---------------------------------------------------------------- agents that take long to start
+
+const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
+/** Waits, at most five seconds of the real clock, for something the hub does by itself. */
+async function until(done: () => boolean): Promise<void> {
+  for (const end = Date.now() + 5_000; !done() && Date.now() < end; ) await flush();
+  assert.ok(done(), 'it never happened');
+}
+/**
+ * A launch the team permission covers, asked for and under way: its line is typed and its agent has
+ * yet to run. With `timers`, the hub's are in the test's hands, which only what never pastes a
+ * notice can take: the messenger waits on timers of its own.
+ */
+async function slowLaunch(w: World, fn: (under: { answer: () => AgentLaunchResult | undefined; runs: () => void; fails: (reason: string) => void }) => Promise<void>, { timers = true } = {}): Promise<void> {
+  const first = await launch(w, { title: 'Primero' });
+  await decide(w, first.id, 'team');
+  let runs!: () => void;
+  let fails!: (reason: string) => void;
+  w.starting.wait = new Promise<void>((resolve, reject) => {
+    runs = resolve;
+    fails = (reason) => reject(new Error(reason));
+  });
+  if (timers) mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    let got: AgentLaunchResult | undefined;
+    const asked = launch(w).then((answer) => (got = answer));
+    await until(() => w.launched.length === 2);
+    await flush();
+    await fn({ answer: () => got, runs, fails });
+    runs();
+    await asked;
+  } finally {
+    mock.timers.reset();
+  }
+}
+
+test('a launch whose agent starts 9 seconds later is answered with its address', world(async (w) => {
+  await slowLaunch(w, async ({ answer, runs }) => {
+    mock.timers.tick(9_000);
+    await flush();
+    assert.equal(answer(), undefined);
+
+    runs();
+
+    await until(() => answer() !== undefined);
+    assert.equal(answer()!.status, 'launched');
+    assert.match(answer()!.address!, /^mac:%\d+$/);
+    assert.equal(answer()!.state, `launched at ${answer()!.address}`);
+  });
+}));
+
+test('a launch whose agent has not started in 10 seconds is answered as being launched, never as launched', world(async (w) => {
+  await slowLaunch(w, async ({ answer }) => {
+    mock.timers.tick(9_999);
+    await flush();
+    assert.equal(answer(), undefined);
+
+    mock.timers.tick(1);
+
+    await until(() => answer() !== undefined);
+    assert.deepEqual([answer()!.status, answer()!.state, answer()!.address], ['accepted', 'accepted; being launched', null]);
+    assert.equal(w.launcher.status('linux-box', answer()!.id).state, 'accepted; being launched');
+  });
+}));
+
+test('a launch whose agent does not start is answered with why, and the launching agent gets the notice', world(async (w) => {
+  const reason = 'El agente no ha arrancado en 60 s: su ventana sigue abierta, mira allí qué ha pasado';
+  await slowLaunch(w, async ({ answer, fails }) => {
+    fails(reason);
+
+    await until(() => answer() !== undefined);
+    assert.deepEqual([answer()!.status, answer()!.state], ['failed', `not launched: ${reason}`]);
+  }, { timers: false });
+  assert.ok((await notices(w)).some((n) => n.includes(`«Pagos» on machine «mac»: not launched: ${reason}`)));
 }));

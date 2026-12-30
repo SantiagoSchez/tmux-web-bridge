@@ -92,7 +92,7 @@ The hub SHALL count a launch as done once it has seen the agent running in its w
 
 ### Requirement: Who asks for a launch is not left waiting
 
-A task added or retried with «Ejecutar ya» SHALL get its answer within 25 seconds: when its agent has not started by then, the answer SHALL say that it is still being launched, and the board SHALL show how it ended. A new worktree opened from the panel whose hook runs in the window SHALL be answered once the hook runs, saying so, since the owner has the window in view.
+A task added or retried with «Ejecutar ya» SHALL get its answer within 25 seconds: when its agent has not started by then, the answer SHALL say that it is still being launched, and the board SHALL show how it ended. A new worktree opened from the panel whose hook runs in the window SHALL be answered once the hook runs, saying so, since the owner has the window in view. An automation or a scheduled message whose agent is still starting SHALL NOT hold the others whose time has come.
 
 #### Scenario: A slow machine
 
@@ -106,3 +106,9 @@ A task added or retried with «Ejecutar ya» SHALL get its answer within 25 seco
 - **GIVEN** a repository with a worktree hook that takes 2 minutes
 - **WHEN** the owner opens a new worktree there with Antigravity from the panel
 - **THEN** the panel goes to the window while the hook runs, and says that the agent starts when it ends
+
+#### Scenario: Two automations at the same time
+
+- **GIVEN** two automations due at 09:00, and the first one's agent takes 3 minutes to start
+- **WHEN** 09:00 comes
+- **THEN** the second one opens its window once the first one's command is typed, without waiting for its agent

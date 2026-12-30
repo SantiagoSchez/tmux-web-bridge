@@ -6,6 +6,8 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import type { HostInfo, SavedFolder, TrelloCard } from '../../shared/types.js';
 import { itemWorktreeName, runWorktreeName, WORKTREE_MAX, worktreeNameProblem, worktreeWindowName } from '../../shared/worktree.js';
+import { Automations } from './automations.js';
+import { ScheduledMessages } from './scheduled.js';
 import { extTargets, hostTargets, launchTask as startTask, renameInstruction, targetFolder, taskCommand, taskWindowName, withInstructions, withMachineAgent } from './tasks.js';
 import { kitAtLeast } from './kit.js';
 import { shellWord } from '../../shared/shell.js';
@@ -954,5 +956,52 @@ test(
     await launchTask(fakeHost(home, tmux), machine, { target: { folder: '~/repo' }, prompt: 'hola', worktree: 'feature/15-otra', agent: 'copilot', skipPermissions: true });
     const line = "NODE_OPTIONS=--title=copilot COPILOT_ALLOW_ALL=true copilot --yolo -i 'hola'";
     assert.equal(ran(tmux)[0], hookRun('make-it', repo, 'feature/15-otra', line));
+  }),
+);
+
+test(
+  'a launch tells the window it typed its line into, for whoever follows the agent start',
+  withHome(async (home) => {
+    const told: string[] = [];
+    const tmux: string[][] = [];
+    const res = await launchTask(fakeHost(home, tmux, [{ id: '$3', name: 'otro' }]), { folders: [], command: 'claude' }, { target: { session: '$3' }, prompt: 'hola' }, {
+      onTyped: (window) => told.push(`${window} after ${ran(tmux).length}`),
+    });
+    assert.deepEqual(told, [`${res.window} after 1`]);
+  }),
+);
+
+/** A host of the folder «twb» whose shell runs the typed line and no agent ever takes the window. */
+function noAgentHost(home: string): HostMonitor {
+  mkdirSync(join(home, 'twb'), { recursive: true });
+  const host = fakeHost(home, [], [{ id: '$3', name: 'twb' }]);
+  const { run } = host.exec;
+  const atItsShell: typeof run = async (args, ...rest) => (args.at(-1)!.includes('#{pane_current_command}') ? `${args[3]}\t0\tzsh\t\t\n` : run(args, ...rest));
+  Object.assign(host.exec, { run: atItsShell, runFormat: atItsShell });
+  return host;
+}
+
+test(
+  'an agent that does not start is reported to whoever asked: the panel, an automation and a scheduled message',
+  withHome(async (home) => {
+    const host = noAgentHost(home);
+    const machine = { folders: [{ name: 'twb', path: '~/twb' }], command: 'claude' };
+    const reason = 'El agente no ha arrancado en 60 s: mira su ventana, que sigue abierta';
+    const launch = (_from: unknown, req: Parameters<typeof launchTask>[2]) => launchTask(host, machine, req);
+
+    // «Nuevo worktree» and the panel's action wait for no hook, and for an agent as anyone.
+    await assert.rejects(launchTask(host, machine, { target: { folder: '~/twb' }, prompt: 'hola' }, { attended: true }), { message: reason });
+
+    const automations = new Automations(home, { paneState: () => undefined, launch });
+    const { id } = automations.upsert({ name: 'Nocturna', host: 'mac', target: { folder: '~/twb' }, prompt: 'hola', worktree: false, skipPermissions: false, schedule: { kind: 'every', hours: 6, minute: 0 } });
+    const run = await automations.runNow(id);
+    assert.deepEqual([run.status, run.message], ['error', reason]);
+
+    let now = Date.parse('2026-11-20T09:00:00Z');
+    const scheduled = new ScheduledMessages(home, { now: () => new Date(now), check: () => null, launch });
+    scheduled.upsert({ name: 'Repaso', host: 'mac', target: { folder: '~/twb' }, prompt: 'hola', worktree: false, skipPermissions: false, at: now + 60_000 });
+    now += 60_000;
+    await scheduled.tick();
+    assert.deepEqual([scheduled.list[0]!.status, scheduled.list[0]!.message], ['error', reason]);
   }),
 );

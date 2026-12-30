@@ -358,3 +358,52 @@ test('a scheduled message that launched pushes nothing', (t) => {
   assert.deepEqual(activity.list.map((e) => e.kind), ['launch']);
   assert.deepEqual(sent, []);
 });
+
+/** A launch the test moves on by hand: `typed` tells its line is typed, `end` lets it answer. */
+function manualLaunches() {
+  const launches: { name: string; typed(): void; end(): void }[] = [];
+  const launch = (from: { name: string }, _req: unknown, onTyped?: () => void) =>
+    new Promise<ExtLaunchResult>((resolve) => {
+      const n = launches.length + 1;
+      const result = { host: 'mac', hostName: 'Mac', session: '$1', space: 'twb', window: `@${n}`, windowName: from.name, pane: `%${n}`, createdSpace: false };
+      launches.push({ name: from.name, typed: () => onTyped?.(), end: () => resolve(result) });
+    });
+  return { launches, launch, names: () => launches.map((l) => l.name) };
+}
+
+const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
+
+test(
+  'a message still starting holds neither the next one due nor the next check, and is not launched again',
+  withDir(async (dir) => {
+    const clock = { now: at('2026-11-20T09:00:00') };
+    const { launches, launch, names } = manualLaunches();
+    const store = new ScheduledMessages(dir, { now: () => clock.now, check: () => null, launch });
+    const add = (name: string) => store.upsert({ ...base, name, at: clock.now.getTime() + 60_000 });
+    const statuses = () => store.list.map((m) => [m.status, m.late]);
+    add('Primero');
+    add('Segundo');
+    clock.now = at('2026-11-20T09:01:00');
+    let looked = false;
+    void store.tick().then(() => (looked = true));
+    await flush();
+    assert.deepEqual(names(), ['Primero']);
+    launches[0].typed();
+    await flush();
+    assert.deepEqual(names(), ['Primero', 'Segundo']);
+    launches[1].typed();
+    await flush();
+    assert.equal(looked, true);
+
+    add('Tercero');
+    clock.now = at('2026-11-20T09:02:00');
+    void store.tick();
+    await flush();
+    assert.deepEqual(names(), ['Primero', 'Segundo', 'Tercero']);
+    assert.deepEqual(statuses(), [['launching', undefined], ['launching', undefined], ['launching', undefined]]);
+
+    for (const l of launches) l.end();
+    await flush();
+    assert.deepEqual(statuses(), [['launched', undefined], ['launched', undefined], ['launched', undefined]]);
+  }),
+);

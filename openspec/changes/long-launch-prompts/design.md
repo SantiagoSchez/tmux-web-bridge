@@ -66,7 +66,7 @@ The window stays open after a failure, since it shows why, and the reason says s
 
 ### D4. The queue waits for the window, not for the agent
 
-`launchTask` calls `onTyped` once the line is typed. `Board.round()` goes on then, so it still opens one window and prepares one worktree at a time, but a hook of minutes on one machine does not hold the others. The task stays `launching`, which already counts against its machine's limit and is already skipped by the queue.
+`launchTask` calls `onTyped` once the line is typed. `Board.round()` goes on then, so it still opens one window and prepares one worktree at a time, but a hook of minutes on one machine does not hold the others. The task stays `launching`, which already counts against its machine's limit and is already skipped by the queue. Automations and scheduled messages whose time came go on in the same way, each result recorded when its launch ends. While an agent starts, the other windows of its machine still get their cards: only the window of the launch waits for its own.
 
 ### D5. A call gets its answer in time
 
@@ -96,7 +96,7 @@ Other messages to that window wait until the first is delivered, and are then pa
 - [A temporary folder that fills up or cannot be written stops launches] → the launch fails before typing and says so.
 - [The hub cannot take back a command whose shell already went past the last mark: an alias or a function that waits for something, or a machine that stops answering] → the launch fails, and its reason sends the owner to the window, which is still open.
 - [With «Nuevo worktree» and a hook, empty marks stay while the agent runs] → they hold no text, and the shell or a later launch removes them.
-- [A machine that is slow answers launches later than before] → nobody waits more than 25 seconds, and the card shows the launch meanwhile.
+- [A machine that is slow answers launches later than before] → «Ejecutar ya» waits 25 seconds at most, and the card shows the launch meanwhile. «Ejecutar ahora» of an automation is the exception: it answers when its launch ends, as before, which with a hook of minutes keeps its button busy. The run's result goes to its history all the same.
 - [A program that hides the agent's name delays its launch by 60 seconds] → it counts with a warning, and the kit's mark, when installed, recognises it at once.
 
 ## Migration Plan

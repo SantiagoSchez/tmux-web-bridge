@@ -236,3 +236,68 @@ test('an automation that launched or was skipped pushes nothing', (t) => {
   assert.deepEqual(activity.list.map((e) => e.kind), ['skipped', 'launch']);
   assert.deepEqual(sent, []);
 });
+
+/** A launch the test moves on by hand: `typed` tells its line is typed, `end` lets it answer. */
+function manualLaunches() {
+  const launches: { name: string; typed(): void; end(): void }[] = [];
+  const launch = (from: { name: string }, _req: unknown, onTyped?: () => void) =>
+    new Promise<ExtLaunchResult>((resolve) => {
+      const n = launches.length + 1;
+      const result = { host: 'mac', hostName: 'Mac', session: '$1', space: 'twb', window: `@${n}`, windowName: from.name, pane: `%${n}`, createdSpace: false };
+      launches.push({ name: from.name, typed: () => onTyped?.(), end: () => resolve(result) });
+    });
+  return { launches, launch, names: () => launches.map((l) => l.name) };
+}
+
+const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
+
+test(
+  'the next one due starts once the line of the previous one is typed, and each run is recorded when its launch ends',
+  withDir(async (dir) => {
+    const clock = { now: at('2026-11-12T17:59:00') };
+    const { launches, launch, names } = manualLaunches();
+    const auto = new Automations(dir, { now: () => clock.now, paneState: () => undefined, launch });
+    const first = auto.upsert({ ...base, name: 'Primera' });
+    auto.upsert({ ...base, name: 'Segunda' });
+    const statuses = () => auto.info.map((a) => a.runs.map((r) => r.status));
+    clock.now = at('2026-11-12T18:00:05');
+    let looked = false;
+    void auto.tick().then(() => (looked = true));
+    await flush();
+    assert.deepEqual(names(), ['Primera']);
+    launches[0].typed();
+    await flush();
+    assert.deepEqual(names(), ['Primera', 'Segunda']);
+    launches[1].typed();
+    await flush();
+    assert.equal(looked, true);
+    assert.deepEqual(statuses(), [[], []]);
+    assert.equal((await auto.runNow(first.id)).message, 'Ya se estaba lanzando');
+    launches[1].end();
+    launches[0].end();
+    await flush();
+    assert.deepEqual(statuses(), [['launched', 'skipped'], ['launched']]);
+  }),
+);
+
+test(
+  'while one has yet to type its line, the next look opens no other window and runs none twice',
+  withDir(async (dir) => {
+    const clock = { now: at('2026-11-12T17:59:00') };
+    const { launches, launch, names } = manualLaunches();
+    const auto = new Automations(dir, { now: () => clock.now, paneState: () => undefined, launch });
+    auto.upsert({ ...base, name: 'Primera' });
+    auto.upsert({ ...base, name: 'Segunda', schedule: { ...base.schedule, time: '18:01' } });
+    clock.now = at('2026-11-12T18:00:05');
+    const first = auto.tick();
+    clock.now = at('2026-11-12T18:01:05');
+    void auto.tick();
+    await flush();
+    assert.deepEqual(names(), ['Primera']);
+    launches[0].typed();
+    await first;
+    void auto.tick();
+    await flush();
+    assert.deepEqual(names(), ['Primera', 'Segunda']);
+  }),
+);
