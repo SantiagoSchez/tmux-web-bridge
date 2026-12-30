@@ -100,7 +100,8 @@
   - Every added or modified requirement has its code and each scenario its test; the design holds. Only the tasks of the steps to come are open
 - [x] 9.2 Run `/ka:adversarial-review long-launch-prompts`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
   - Round 1, at 4653cca6: two REQUIRED in the artifacts and one in the code, three suggestions routed to `fix` and a nitpick, all in «Fix of the review before the pull request». No questions
-- [ ] 9.3 Open the pull request with `/ka:commit --pr`
+- [x] 9.3 Open the pull request with `/ka:commit --pr`
+  - PR #272
 - [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
 ## 10. Update the feature catalogue
