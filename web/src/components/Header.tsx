@@ -15,7 +15,7 @@ const STATUS_LABEL = { open: 'Conectado', connecting: 'Conectando…', closed: '
 /**
  * Top bar of the list: app name, hub link status, and four buttons of one width: the «Agentes»
  * board, which stands out, the search, the mute bell and the «Más» menu (highlighted while the
- * windows view is open, dotted while another device has the panel open).
+ * grid is open, dotted while another device has the panel open).
  */
 export function Header() {
   const status = wsStatus.value;
@@ -117,7 +117,7 @@ function MoreButton() {
 }
 
 /**
- * The «Más» menu: the windows view (its entry closes it while it is open), «Actividad», the
+ * The «Más» menu: the grid (its entry closes it while it is open), «Actividad», the
  * connections and the settings.
  */
 function moreMenu(): void {

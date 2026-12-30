@@ -819,7 +819,7 @@ button.limit-warn {
   height: 20px;
 }
 /* «Agentes» stands out: the accent colour over a soft background of it. It is the only one: what is
-   on (a mute, the windows view) takes the text's colour in a ring, never the accent. */
+   on (a mute, the grid) takes the text's colour in a ring, never the accent. */
 .topbar .icon-btn.agents-btn {
   color: var(--mauve);
   background: color-mix(in srgb, var(--mauve) 16%, transparent);

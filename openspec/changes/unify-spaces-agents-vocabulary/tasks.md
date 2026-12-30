@@ -71,15 +71,16 @@
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 8.1 Run `test` and `typecheck` of `server`, `web`, `browser-extension` and `stream-deck-plugin`, and the tests of `host-kit`, and verify they pass
-- [ ] 8.2 Run `ka pr-check --before-review` and fix every failure
+- [x] 8.1 Run `test` and `typecheck` of `server`, `web`, `browser-extension` and `stream-deck-plugin`, and the tests of `host-kit`, and verify they pass
+  - server 3615/3615, extension 42/42, Stream Deck 130/130, the four typechecks clean, web 583 passed and 1 failed, kit scripts 5 of 6. The two failures came with server and web suites running at once on a loaded machine, and both pass alone: `test-window-title.sh` 2 of 2, `destination.spec.ts` 75 of 75 (five repeats).
+- [x] 8.2 Run `ka pr-check --before-review` and fix every failure
 
 ## 9. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 9.1 With `/ka:update-docs`, write the vocabulary table into the development standards, and bring `README.md`, `docs/launch-dialog.md` and the standards that quote a renamed text up to date
-- [ ] 9.2 Add the changelog entry with `/ka:changelog`
-- [ ] 9.3 Commit the group with `/ka:commit`
+- [x] 9.1 With `/ka:update-docs`, write the vocabulary table into the development standards, and bring `README.md`, `docs/launch-dialog.md` and the standards that quote a renamed text up to date
+- [x] 9.2 Add the changelog entry with `/ka:changelog`
+- [x] 9.3 Commit the group with `/ka:commit`
 
 ## 10. Review loop
 <!-- ka-step: 6 -->
