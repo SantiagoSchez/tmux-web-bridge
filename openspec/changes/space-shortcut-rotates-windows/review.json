@@ -4,7 +4,13 @@
   "budget": {
     "maxRounds": 3,
     "extensions": [],
-    "resets": []
+    "resets": [
+      {
+        "reason": "The owner asked in the chat, after the review before the pull request, that the phone back button leaves the board for the list (D6)",
+        "at": "2026-12-30T18:29:43.294Z",
+        "afterRound": 1
+      }
+    ]
   },
   "rounds": [
     {
@@ -26,42 +32,42 @@
   ],
   "findings": [
     {
+      "line": 239,
+      "category": "correctness",
+      "reasoning": "The offset is measured against the position in mid-glide. When the new row already shows, top is 0 and scrollBy({top: 0, behavior: 'smooth'}) does not stop Firefox's scroll in flight, which carries on past the row; followed is already set, so nothing corrects it.",
+      "triage": null,
       "id": "R1-01",
       "severity": "REQUIRED",
       "path": "web/src/components/Tree.tsx",
       "symbol": "useFollowOpenWindow",
-      "line": 239,
       "title": "In Firefox, opening a second window while the list is still gliding to the first can leave the open row cut or out of sight",
-      "reasoning": "The offset is measured against the position in mid-glide. When the new row already shows, top is 0 and scrollBy({top: 0, behavior: 'smooth'}) does not stop Firefox's scroll in flight, which carries on past the row; followed is already set, so nothing corrects it.",
       "origin": "introduced",
-      "category": "correctness",
       "round": 1,
       "sha": "0f2506273871cf34c590436d9199f1916d27c245",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "triage": null,
       "route": null,
       "followUp": null
     },
     {
+      "line": 225,
+      "category": "correctness",
+      "reasoning": "followed is forgotten only on a page with no window. With window A followed, a page of a window with no row returns early and keeps A, so opening A again returns early too and its row stays out of sight.",
+      "triage": null,
       "id": "R1-02",
       "severity": "REQUIRED",
       "path": "web/src/components/Tree.tsx",
       "symbol": "useFollowOpenWindow",
-      "line": 225,
       "title": "A window opened again after a page whose window is not in the list (closed, or on a machine out of reach) is not followed",
-      "reasoning": "followed is forgotten only on a page with no window. With window A followed, a page of a window with no row returns early and keeps A, so opening A again returns early too and its row stays out of sight.",
       "origin": "introduced",
-      "category": "correctness",
       "round": 1,
       "sha": "0f2506273871cf34c590436d9199f1916d27c245",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "triage": null,
       "route": null,
       "followUp": null
     }
