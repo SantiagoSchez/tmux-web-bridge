@@ -13,7 +13,7 @@ import { hosts, spacePaletteOf } from '../state';
 import { openDetail, otherState, queuePlaces, taskStates } from '../taskBoard';
 import { OPEN, otherLines, STATES, type OtherLine } from '../taskLooks';
 import { ago, clock, duration } from '../time';
-import { AskedMessages } from './CardMessages';
+import { AskedMessages, LastMessage } from './CardMessages';
 import { CardOrigin, CardTeam } from './Family';
 import { IconBranch, IconMachine } from './icons';
 import { Mascot, type MascotPoseName } from './Mascot';
@@ -167,10 +167,10 @@ export function TaskCard({ t, open, covered }: { t: BoardTask; open: boolean; co
       data-task={t.id}
       data-ink={trailInk(view.agent, view.palette).join(' ')}
       onPointerDown={(e) => {
-        // A press on a line of its team holds that line's agent too: a row would leave from under it,
-        // and a gap would become a row.
-        const line = (e.target as Element).closest<HTMLElement>('.tb-team-row, .tb-team-gap');
-        const agent = line?.dataset.task ?? line?.dataset.gap;
+        // A press on a line of its team, or on the message under a row, holds that line's agent too: a
+        // row would leave from under it, and a gap would become a row.
+        const line = (e.target as Element).closest<HTMLElement>('.tb-team-row, .tb-team-gap, [data-of]');
+        const agent = line?.dataset.task ?? line?.dataset.gap ?? line?.dataset.of;
         pressCard(agent === undefined ? [t.id] : [t.id, agent], e.pointerType);
       }}
     >
@@ -224,6 +224,7 @@ export function TaskCard({ t, open, covered }: { t: BoardTask; open: boolean; co
       {talk.other && <p class={`tb-other ${talk.other}`}>{OTHER_WAITS[talk.other]}</p>}
       <TaskAsk t={t} talk={talk} />
       <AskedMessages t={t} />
+      <LastMessage t={t} />
       <CardTeam t={t} covered={covered} />
       <AlsoInWindow lines={others} palette={own.palette} still={unseen} />
     </li>

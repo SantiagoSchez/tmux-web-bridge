@@ -2,7 +2,7 @@ import type { SpaceRef } from '../../shared/space-order';
 import type { AccountOp, ActionOp, ClientMessage, GeminiOp, ServerMessage, ViewInfo } from '../../shared/types';
 import { recheck, signedOut } from './auth';
 import { closeResolvedNotices } from './notices';
-import { accountsInfo, activity, agentLaunches, agentMessages, agentRules, agentTeams, applyHostOrder, clientId, connections, copilotInfo, dictationInfo, geminiInfo, hosts, hubAhead, hubSettings, machinesInfo, machineStats, scheduled, scratchpads, sheet, spaceOrder, tasks, toast, usageSamples, vapidKey, wsStatus } from './state';
+import { accountsInfo, activity, agentLaunches, agentMail, agentMessages, agentRules, agentTeams, applyHostOrder, clientId, connections, copilotInfo, dictationInfo, geminiInfo, hosts, hubAhead, hubSettings, machinesInfo, machineStats, scheduled, scratchpads, sheet, spaceOrder, tasks, toast, usageSamples, vapidKey, wsStatus } from './state';
 import { updateInfo } from './updates';
 import { closeChangeTabs } from './windowTabs';
 
@@ -219,6 +219,9 @@ class HubSocket {
         break;
       case 'agentMessages':
         agentMessages.value = msg.list;
+        break;
+      case 'agentMail':
+        agentMail.value = msg.list;
         break;
       case 'agentLaunches':
         agentLaunches.value = msg.list;

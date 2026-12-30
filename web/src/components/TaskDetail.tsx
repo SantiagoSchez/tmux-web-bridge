@@ -8,7 +8,7 @@ import { openWindow } from '../router';
 import { dialog, paletteOpen, sheet, taskDetail, taskLayer } from '../state';
 import { boardDrawn, boardView, detailStep } from '../taskBoard';
 import { hub } from '../ws';
-import { AskedMessages } from './CardMessages';
+import { AskedMessages, LastMessage } from './CardMessages';
 import { DetailFamily, OpenedBy } from './Family';
 import { IconBranch, IconClose, IconFolder, IconMachine } from './icons';
 import { PaneShot, usePreviews } from './PaneShot';
@@ -162,6 +162,7 @@ export function TaskDetail({ t }: { t: BoardTask }) {
           </p>
           <TaskAsk t={t} talk={talk} />
           <AskedMessages t={t} />
+          <LastMessage t={t} />
           <Actions t={t} view={card} />
           {card.state === 'failed' && <p class="tb-card-meta">{t.error}</p>}
           {card.queue && <p class="tb-card-meta">{card.queue}</p>}

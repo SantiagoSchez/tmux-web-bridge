@@ -1,9 +1,10 @@
 // The messages between agents on the «Agentes» board (specs board-agent-messages and task-board): the
-// card of the one that writes waits for the owner, and decides the message.
+// card of the one that writes waits for the owner, and decides the message, and the last one each agent
+// received stays where the agent is.
 
 import type { Locator, Page } from '@playwright/test';
-import type { AgentMessage, AgentRef, BoardTask, HostInfo, PaneState } from '../../shared/types';
-import { openBoard, teamBoard } from './board-fleet';
+import type { AgentMail, AgentMessage, AgentRef, BoardTask, HostInfo, PaneState } from '../../shared/types';
+import { LONG, openBoard, teamBoard } from './board-fleet';
 import { card, expect, machine, space, test, win, type Fleet, type Panel } from './panel';
 
 const cardOf = (page: Page, id: string) => page.locator(`.tb-card[data-task="${id}"]`);
@@ -42,6 +43,36 @@ const unopened = (fleet: Fleet, from: string, windowName: string): AgentRef => (
 
 /** The fleet with these messages waiting. */
 const writing = <T extends Fleet>(fleet: T, ...agentMessages: AgentMessage[]): T => ({ ...fleet, agentMessages });
+
+/** A message delivered a little over three minutes ago, as the hub sends it to be shown: its text already without marks. */
+function mail(fleet: Fleet, id: number, from: string, to: string, more: Partial<AgentMail> = {}): AgentMail {
+  return { id, at: Date.now() - 10 * 60_000, endedAt: Date.now() - 200_000, from: end(fleet, from), to: end(fleet, to), text: `Un recado para ${to}`, status: 'delivered', ...more };
+}
+
+/** One accepted and not delivered yet. */
+const accepted = (fleet: Fleet, id: number, from: string, to: string, more: Partial<AgentMail> = {}): AgentMail =>
+  mail(fleet, id, from, to, { status: 'accepted', endedAt: undefined, decidedAt: Date.now() - 60_000, ...more });
+
+/** The fleet with these messages on its agents. */
+const carrying = <T extends Fleet>(fleet: T, ...agentMail: AgentMail[]): T => ({ ...fleet, agentMail });
+
+/** The message a card shows as the last one received: its own, not one of the agents of its team. */
+const received = (of: Locator) => of.locator(':scope > button.tb-msg');
+/** The message under the row of an agent in a team. */
+const inRow = (of: Page | Locator, agent: string) => of.locator(`li:has(> .tb-team-row[data-task="${agent}"]) > button.tb-msg`);
+/** The style of the four sides of its border. */
+const border = (of: Locator) => of.evaluate((el) => getComputedStyle(el).borderTopStyle);
+/** The lines the excerpt of a message shows and whether it cuts its text, against a copy without the clamp: WebKit gives a clamped box no more to scroll than it shows. */
+const excerpt = (of: Locator) =>
+  of.locator('.tb-msg-text').evaluate((el) => {
+    const whole = el.cloneNode(true) as HTMLElement;
+    whole.style.display = 'block';
+    whole.style.setProperty('-webkit-line-clamp', 'none');
+    el.after(whole);
+    const cut = whole.clientHeight > el.clientHeight;
+    whole.remove();
+    return { lines: Math.round(el.clientHeight / parseFloat(getComputedStyle(el).lineHeight)), cut };
+  });
 
 /** The colours of the theme that tint the card, as a card that waits is tinted with one of them. */
 const tintOf = (of: Locator) =>
@@ -86,22 +117,12 @@ test.describe('the card of an agent that writes', () => {
     await expect(cardOf(page, 'tests')).not.toContainText('Quiere escribir');
 
     const block = asked(own, 'tests');
-    const text = block.locator('.tb-asked-text');
+    const text = block.locator('.tb-msg-text');
     await expect(text).toContainText('Resumen del cambio');
     await expect(text).toContainText('Listo para revisar:');
     await expect(text).not.toContainText('##');
     await expect(text).not.toContainText('**');
-    // Against a copy without the clamp: WebKit gives a clamped box no more to scroll than it shows.
-    const shown = await text.evaluate((el) => {
-      const whole = el.cloneNode(true) as HTMLElement;
-      whole.style.display = 'block';
-      whole.style.setProperty('-webkit-line-clamp', 'none');
-      el.after(whole);
-      const cut = whole.clientHeight > el.clientHeight;
-      whole.remove();
-      return { lines: Math.round(el.clientHeight / parseFloat(getComputedStyle(el).lineHeight)), cut };
-    });
-    expect(shown).toEqual({ lines: 3, cut: true });
+    expect(await excerpt(block)).toEqual({ lines: 3, cut: true });
     await expect(decisions(block)).toHaveText(['Aceptar', 'Rechazar', 'Permitir siempre']);
 
     await block.getByRole('button', { name: 'Aceptar' }).click();
@@ -203,7 +224,7 @@ test.describe('the card of an agent that writes', () => {
     const fleet = shop({}, ['checkout']);
     await openBoard(panel, page, writing(fleet, message(fleet, 7, 'checkout', 'tests')));
     await expect(cardOf(page, 'tests')).toBeVisible();
-    await expect(page.locator('.tb-asked')).toHaveCount(0);
+    await expect(page.locator('.tb-msg-ask')).toHaveCount(0);
     await expect(page.getByRole('button', { name: /ver la más urgente/ })).toHaveCount(0);
   });
 
@@ -326,4 +347,227 @@ test.describe('the decisions on a card as narrow as a small phone', () => {
       expect(rows[1]!.lines[2]).toBeLessThanOrEqual(2);
     });
   }
+});
+
+test.describe('the last message an agent received', () => {
+  test('stays on its card with its sender and when it got there, until the next one replaces it', async ({ panel, page }) => {
+    const fleet = shop();
+    await openBoard(panel, page, carrying(fleet, mail(fleet, 7, 'checkout', 'tests')));
+
+    const own = received(cardOf(page, 'tests'));
+    await expect(own).toHaveAccessibleName(/^De checkout hace 3 min Un recado para tests$/);
+    expect(await border(own)).toBe('solid');
+    await expect(received(cardOf(page, 'checkout'))).toHaveCount(0);
+    // It neither takes the card to «Te esperan» nor opens its detail.
+    await expect(column(page, 'resting').locator('.tb-card[data-task="tests"]')).toBeVisible();
+    await own.click();
+    await expect(page.locator('.tb-detail')).toHaveCount(0);
+
+    panel.show(carrying(fleet, mail(fleet, 9, 'docs', 'tests', { text: 'Otro recado' })));
+    await expect(own).toHaveCount(1);
+    await expect(own).toHaveAccessibleName(/^De docs hace 3 min Otro recado$/);
+  });
+
+  test('shows its text as text, in two lines at most', async ({ panel, page }) => {
+    const fleet = shop();
+    const text = ['<img src=x> y <b>negrita</b>', 'segunda', 'tercera', 'cuarta'].join('\n');
+    await openBoard(panel, page, carrying(fleet, mail(fleet, 7, 'checkout', 'tests', { text })));
+
+    const own = received(cardOf(page, 'tests'));
+    await expect(own).toContainText('<img src=x> y <b>negrita</b>');
+    await expect(own.locator('img, .tb-msg-text b')).toHaveCount(0);
+    expect(await excerpt(own)).toEqual({ lines: 2, cut: true });
+  });
+
+  test('stays on a card in «Hechas»', async ({ panel, page }) => {
+    const fleet = shop();
+    const delivered = mail(fleet, 7, 'checkout', 'tests');
+    fleet.tasks[1] = { ...fleet.tasks[1]!, column: 'done', doneAt: Date.now() - 60_000 };
+    await openBoard(panel, page, carrying(fleet, delivered));
+
+    await expect(received(column(page, 'done').locator('.tb-card[data-task="tests"]'))).toContainText('Un recado para tests');
+  });
+
+  test('shows in the detail', async ({ panel, page }) => {
+    const fleet = shop();
+    await openBoard(panel, page, carrying(fleet, mail(fleet, 7, 'checkout', 'tests')));
+    await cardOf(page, 'tests').locator(':scope > .tb-card-hit').click();
+
+    const own = page.locator('.tb-detail').getByRole('button', { name: /^De checkout/ });
+    await expect(own).toContainText('Un recado para tests');
+    await own.click();
+    await expect(page.locator('.tb-detail')).toHaveAccessibleName('tests');
+  });
+
+  test('is the one delivered last of two that fall on one card, and before it the last accepted', async ({ panel, page }) => {
+    const fleet = shop();
+    // tmux started again: the older one names a window of the server before, and finds the card by names.
+    const before = mail(fleet, 7, 'checkout', 'tests', { to: { ...end(fleet, 'tests'), window: '@9', pane: '%9', serverPid: 999 }, endedAt: Date.now() - 3_600_000, text: 'El de antes' });
+    const after = mail(fleet, 8, 'docs', 'tests', { text: 'El de ahora' });
+    await openBoard(panel, page, carrying(fleet, after, before));
+
+    const own = received(cardOf(page, 'tests'));
+    await expect(own).toHaveCount(1);
+    await expect(own).toContainText('El de ahora');
+
+    panel.show(carrying(fleet, after, before, accepted(fleet, 9, 'checkout', 'tests', { decidedAt: Date.now() - 120_000, text: 'Aceptado primero' }), accepted(fleet, 10, 'docs', 'tests', { decidedAt: Date.now() - 1_000, text: 'Aceptado después' })));
+    await expect(own).toHaveCount(1);
+    await expect(own).toContainText('Aceptado después');
+  });
+
+  test('shows under the row of an agent in its team, and not in a folded team', async ({ panel, page }) => {
+    const fleet = teamBoard();
+    await openBoard(panel, page, carrying(fleet, mail(fleet, 7, LONG, 'tests'), mail(fleet, 8, 'tests', 'review', { text: 'Para el que abrió otro' })));
+
+    const own = cardOf(page, 'plan');
+    await expect(inRow(own, 'tests')).toHaveAccessibleName(new RegExp(`^De ${LONG} hace 3 min Un recado para tests$`));
+    await expect(inRow(own, 'review')).toContainText('Para el que abrió otro');
+    await expect(received(own)).toHaveCount(0);
+    // Under the words of the row, clear of the lines of the tree.
+    const row = (await own.locator('.tb-team-row[data-task="tests"] .tb-team-body').boundingBox())!;
+    const box = (await inRow(own, 'tests').boundingBox())!;
+    expect(Math.abs(box.x - row.x)).toBeLessThanOrEqual(1);
+    await inRow(own, 'tests').click();
+    await expect(page.locator('.tb-detail')).toHaveCount(0);
+
+    await own.locator('.tb-team-fold').click();
+    await expect(own.getByRole('button', { name: /^De / })).toHaveCount(0);
+  });
+
+  test('holds the row it is under while it is pressed, so that it does not leave from under the finger', async ({ panel, page }) => {
+    const fleet = teamBoard();
+    const sent = mail(fleet, 7, LONG, 'tests');
+    await openBoard(panel, page, carrying(fleet, sent));
+    const own = inRow(cardOf(page, 'plan'), 'tests');
+    await own.hover();
+    await page.mouse.down();
+
+    panel.show(carrying(teamBoard({ tests: 'question' }), sent));
+    // Past the second a card waits before it changes place.
+    await page.waitForTimeout(1_500);
+    await expect(own).toBeVisible();
+    await page.mouse.up();
+    await expect(cardOf(page, 'plan').locator('.tb-team-gap[data-gap="tests"]')).toBeVisible();
+    await expect(received(cardOf(page, 'tests'))).toContainText('Un recado para tests');
+  });
+});
+
+test.describe('a message accepted and not delivered', () => {
+  const dashed = async (of: Locator, why: string) => {
+    await expect(of).toHaveAccessibleName(new RegExp(`^De checkout ${why} Un recado para tests$`));
+    await expect(of).not.toContainText('hace');
+    expect(await border(of)).toBe('dashed');
+  };
+
+  test('says that it gets there once its receiver is answered, and shows the time once delivered', async ({ panel, page }) => {
+    const fleet = shop({ tests: 'question' });
+    await openBoard(panel, page, carrying(fleet, mail(fleet, 6, 'docs', 'tests'), accepted(fleet, 7, 'checkout', 'tests')));
+
+    const own = received(cardOf(page, 'tests'));
+    await dashed(own, 'Le llegará cuando le contestes');
+
+    panel.show(carrying(shop(), mail(fleet, 7, 'checkout', 'tests')));
+    await expect(own).toHaveAccessibleName(/^De checkout hace 3 min Un recado para tests$/);
+    expect(await border(own)).toBe('solid');
+  });
+
+  test('says that the terminal of its receiver is in copy mode', async ({ panel, page }) => {
+    const fleet = shop();
+    const windows = fleet.hosts[0]!.sessions[0]!.windows;
+    windows[1]!.panes[0]!.inMode = true;
+    await openBoard(panel, page, carrying(fleet, accepted(fleet, 7, 'checkout', 'tests')));
+    await dashed(received(cardOf(page, 'tests')), 'Le llegará cuando salgas del modo copia de su terminal');
+  });
+
+  test('says on the dimmed card which machine it waits for', async ({ panel, page }) => {
+    const fleet = shop();
+    const sent = accepted(fleet, 7, 'checkout', 'tests');
+    await openBoard(panel, page, carrying({ ...fleet, hosts: [{ ...fleet.hosts[0]!, status: 'error' }] }, sent));
+    await expect(cardOf(page, 'tests')).toHaveClass(/\baway\b/);
+    await dashed(received(cardOf(page, 'tests')), 'Le llegará cuando linux-box se conecte');
+  });
+
+  test('says that it waits for the agent of the window opened for it, and why that does not open', async ({ panel, page }) => {
+    const fleet = shop();
+    await openBoard(panel, page, carrying(fleet, accepted(fleet, 7, 'checkout', 'tests', { opens: 'again' })));
+    const own = received(cardOf(page, 'tests'));
+    await dashed(own, 'Le llegará cuando arranque su agente');
+
+    panel.show(carrying(fleet, accepted(fleet, 7, 'checkout', 'tests', { opens: 'new', waiting: 'hay 4 agentes en curso' })));
+    await dashed(own, 'Le llegará cuando arranque su agente: hay 4 agentes en curso');
+  });
+
+  test('says that it gets there at once when nothing holds it', async ({ panel, page }) => {
+    const fleet = shop();
+    await openBoard(panel, page, carrying(fleet, accepted(fleet, 7, 'checkout', 'tests', { status: 'delivering' })));
+    await dashed(received(cardOf(page, 'tests')), 'Le llegará enseguida');
+  });
+});
+
+test.describe('«Leer entero»', () => {
+  const more = (of: Locator) => of.getByText('Leer entero ›');
+  /** One line on a wide card, more than two on a narrow one. */
+  const MIDDLING = 'El filtro por país ya está en la rama y las pruebas pasan, así que empiezo con el de la edad en cuanto lo mires.';
+
+  test('shows on a message received only when there is more than what shows', async ({ panel, page }) => {
+    await page.setViewportSize({ width: 1400, height: 900 });
+    const fleet = shop();
+    await openBoard(panel, page, carrying(fleet, mail(fleet, 7, 'checkout', 'tests'), mail(fleet, 8, 'checkout', 'docs', { text: ['uno', 'dos', 'tres'].join('\n') })));
+    await expect(more(received(cardOf(page, 'docs')))).toBeVisible();
+    await expect(more(received(cardOf(page, 'tests')))).toHaveCount(0);
+
+    // What the hub cut has more, though what it sent fits.
+    panel.show(carrying(fleet, mail(fleet, 7, 'checkout', 'tests', { cut: true })));
+    await expect(more(received(cardOf(page, 'tests')))).toBeVisible();
+  });
+
+  test('follows the width of the card', async ({ panel, page }) => {
+    await page.setViewportSize({ width: 1400, height: 900 });
+    const fleet = shop();
+    await openBoard(panel, page, carrying(fleet, mail(fleet, 7, 'checkout', 'tests', { text: MIDDLING })), { prefs: { mascots: true } });
+    const own = received(cardOf(page, 'tests'));
+    await expect(own).toBeVisible();
+    // Against the excerpt itself, whatever the fonts of the machine make of the text.
+    const agrees = async () => expect(await more(own).count()).toBe((await excerpt(own)).cut ? 1 : 0);
+    await agrees();
+    const wide = (await excerpt(own)).cut;
+
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.getByRole('tab', { name: /^En reposo/ }).click();
+    await expect(more(own)).toBeVisible();
+    await agrees();
+
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await expect(more(own)).toHaveCount(wide ? 1 : 0);
+    await agrees();
+  });
+
+  test('shows on a message that waits of ten lines, whose press does not open the detail', async ({ panel, page }) => {
+    const fleet = shop();
+    await openBoard(panel, page, writing(fleet, message(fleet, 7, 'checkout', 'tests', { text: LONG_TEXT }), message(fleet, 8, 'checkout', 'docs')));
+    const own = cardOf(page, 'checkout');
+    await expect(more(asked(own, 'tests'))).toBeVisible();
+    await expect(asked(own, 'docs')).toBeVisible();
+    await expect(more(asked(own, 'docs'))).toHaveCount(0);
+
+    await asked(own, 'tests').getByText('Resumen del cambio').click();
+    await asked(own, 'docs').getByText('Un recado para docs').click();
+    await expect(page.locator('.tb-detail')).toHaveCount(0);
+    await expect(asked(own, 'docs').getByRole('button', { name: /^Quiere escribir a docs Un recado para docs$/ })).toBeVisible();
+  });
+});
+
+test('the questions an agent asks at once are not drawn as a message: a press on their words opens the detail', async ({ panel, page }) => {
+  const fleet = shop({ tests: 'question' });
+  await openBoard(panel, page, fleet);
+  const pane = fleet.hosts[0]!.sessions[0]!.windows[1]!.panes[0]!.id;
+  const asks = (text: string) => ({ text, options: [{ key: '1', label: 'Sí' }], multiple: false, freeText: false });
+  const question = { ...asks('¿Seguimos?'), fingerprint: 'q', pane, kind: 'question', pages: { fingerprint: 'p', at: 0, message: 'Dos cosas antes de seguir', pages: [asks('¿Seguimos?'), asks('¿Con los datos de ayer?')] } };
+  await page.route('**/api/tasks/questions', (route) => route.fulfill({ json: { questions: { [`tests ${pane}`]: question } } }));
+
+  const words = cardOf(page, 'tests').getByText('Dos cosas antes de seguir');
+  await expect(words).toBeVisible({ timeout: 10_000 });
+  const box = (await words.boundingBox())!;
+  await page.mouse.click(box.x + 5, box.y + box.height / 2);
+  await expect(page.locator('.tb-detail')).toHaveAccessibleName('tests');
 });

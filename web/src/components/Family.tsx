@@ -11,6 +11,7 @@ import { taskDetail, tasks } from '../state';
 import { boardDrawn, openDetail, showFamily, showOnBoard, taskStates } from '../taskBoard';
 import { otherLines } from '../taskLooks';
 import { IconBranch, IconFamily, IconMachine } from './icons';
+import { LastMessage } from './CardMessages';
 import { isAway, TaskMascot, taskView } from './TaskCard';
 import { ProgressBar } from './Tree';
 
@@ -108,6 +109,7 @@ function Lines({ nodes, unseen, showOld = false, flat = false }: { nodes: readon
       {shown.map((node) => (
         <li key={node.task.id}>
           {node.kind === 'row' ? <AgentRow t={node.task} unseen={unseen} /> : <AgentGap t={node.task} column={node.column} />}
+          {node.kind === 'row' && <LastMessage t={node.task} inRow />}
           <Lines nodes={node.agents} unseen={unseen} showOld={showOld} />
         </li>
       ))}

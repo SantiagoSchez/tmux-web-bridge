@@ -1,9 +1,9 @@
 import { computed, effect, signal } from '@preact/signals';
-import { endTask, writingSince } from '../../shared/board-messages';
+import { endKey, endTask, writingSince } from '../../shared/board-messages';
 import { boardPlaces } from '../../shared/board-teams';
 import { boardOrder, DEFAULT_TASK_SETTINGS, familyHeir, familyRoot, filterTasks, LAUNCHING_MS, machineLoad, queuePlaces as placesInQueue, stepWaiting, taskState, taskWindow, waitsForOwner, withAnswered, withLaunching, withWriting, type BoardFilter, type SettledColumn, type TaskStatus } from '../../shared/board';
-import type { AgentMessage, BoardTask, TaskQuestion } from '../../shared/types';
-import { agentMessages, hosts, hubAhead, hubSettings, taskDetail, tasks } from './state';
+import type { AgentMail, AgentMessage, AgentRef, BoardTask, TaskQuestion } from '../../shared/types';
+import { agentMail, agentMessages, hosts, hubAhead, hubSettings, taskDetail, taskTalk, tasks } from './state';
 
 // The board as it stands now: each task's state and the order of its cards, by the rules of
 // shared/board.ts, and the detail that is open over it. The header, the columns, the tabs and the
@@ -78,6 +78,29 @@ export const askedMessages = computed(() => {
   }
   return asked;
 });
+
+/** When a message got to where its card shows it: delivered, or accepted while it waits. */
+const receivedAt = (m: AgentMail) => (m.status === 'delivered' ? m.endedAt : m.decidedAt) ?? m.at;
+
+/**
+ * By card id, the message its agent received that the board shows. Two can fall on one card once tmux
+ * starts again: the last one accepted while one is not delivered, and else the one delivered last.
+ */
+export const receivedMessages = computed(() => {
+  const received = new Map<string, AgentMail>();
+  const waits = (m: AgentMail) => Number(m.status !== 'delivered');
+  // Each card keeps the last of its own.
+  for (const m of [...agentMail.value].sort((a, b) => waits(a) - waits(b) || receivedAt(a) - receivedAt(b) || a.id - b.id)) {
+    const id = endTask(tasks.value, m.to)?.id;
+    if (id !== undefined) received.set(id, m);
+  }
+  return received;
+});
+
+/** Opens the conversation of a task's agent, on the one with the other end of a message. */
+export function openTalk(task: string, other?: AgentRef): void {
+  taskTalk.value = { task, ...(other && { other: endKey(tasks.peek(), other) }) };
+}
 
 /** The state of another agent of a task's window than the one its card speaks for, which its detail is on (design D21). */
 export const otherState = (t: BoardTask, pane: string): TaskStatus | null => withAnswered(t, pane, taskState(t, machineOf(t), pane));

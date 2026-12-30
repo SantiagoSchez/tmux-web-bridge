@@ -216,6 +216,12 @@ export const taskLayer = signal<{ kind: 'explorer'; place?: ExplorerPlace; viewi
  */
 export const taskDetail = signal<string | null>(null);
 
+/**
+ * The conversation between agents open over the board: the card (its id) whose agent's it is, and the
+ * other end it was opened on (an endKey of shared/board-messages.ts). Opened with openTalk (taskBoard.ts).
+ */
+export const taskTalk = signal<{ task: string; other?: string } | null>(null);
+
 /** The activity of the last days, newest first (see ActivityEvent). */
 export const activity = signal<ActivityEvent[]>([]);
 

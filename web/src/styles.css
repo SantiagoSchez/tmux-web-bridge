@@ -6415,57 +6415,132 @@ textarea.text-input {
   font-size: 13px;
   color: color-mix(in srgb, var(--yellow) 60%, var(--text));
 }
-/* A message of an agent that waits for the owner, on its card and in its detail (CardMessages.tsx):
-   over the card's button, since it holds buttons. */
-.tb-asked {
+/* The messages between agents (CardMessages.tsx): the ones its agent writes that wait for the owner,
+   and the last one it received, on its card, under its row in a team and in its detail. Over the
+   card's button, since a press on one opens the conversation. */
+.tb-msg,
+.tb-msg-ask {
   position: relative;
   z-index: 1;
+  margin-top: 10px;
+  border-radius: 9px;
+  overflow-wrap: anywhere;
+}
+.tb-msg {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid color-mix(in srgb, var(--blue) 22%, var(--base));
+  background: color-mix(in srgb, var(--blue) 9%, var(--base));
+  text-align: left;
+}
+button.tb-msg:hover {
+  background: color-mix(in srgb, var(--blue) 16%, var(--base));
+}
+/* Accepted and not delivered yet. */
+.tb-msg.held {
+  border: 1px dashed color-mix(in srgb, var(--blue) 65%, var(--surface2));
+  background: transparent;
+}
+.tb-msg-ask {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 6px;
-  margin-top: 10px;
   padding: 9px 10px;
   border: 1px solid color-mix(in srgb, var(--blue) 55%, var(--surface1));
-  border-radius: 9px;
   background: color-mix(in srgb, var(--blue) 9%, var(--base));
-  overflow-wrap: anywhere;
 }
-.tb-asked p {
-  margin: 0;
-  font-size: 13px;
-}
-.tb-asked .tb-asked-head {
-  display: flex;
-  align-items: flex-start;
+.tb-msg-open {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
+  min-height: var(--tap);
+  align-content: start;
+  border-radius: 6px;
+  text-align: left;
+}
+.tb-msg-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 2px 6px;
+  font-size: 12.5px;
   color: var(--tb-dim);
 }
-.tb-asked-head svg {
+.tb-msg-ask .tb-msg-head {
+  flex-wrap: nowrap;
+  font-size: 13px;
+}
+.tb-msg-head svg {
   flex: none;
   width: 16px;
   height: 16px;
   margin-top: 1px;
   color: color-mix(in srgb, var(--blue) 75%, var(--text));
 }
-.tb-asked-head b {
+.tb-msg-head b {
+  font-weight: 600;
   color: var(--text);
 }
-.tb-asked-opens {
+/* A sender of a long name is cut; with no room for both, the time goes under it. */
+.tb-msg-who {
+  flex: 1 1 5em;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* What holds a message takes a line of its own, where its time was. */
+.tb-msg.held .tb-msg-when {
+  flex-basis: 100%;
+}
+.tb-msg-opens {
+  font-size: 13px;
   font-weight: 600;
   color: var(--tb-dim);
 }
-/* Three lines of it, each of its own lines on one of them. */
-.tb-asked .tb-asked-text {
+/* Two lines of a message received and three of one that waits, each of its own lines on one of them. */
+.tb-msg-text {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
   white-space: pre-line;
+  font-size: 13px;
   line-height: 1.4;
 }
-.tb-asked .agent-allows {
+.tb-msg-ask .tb-msg-text {
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+/* For the moment its whole height is read (CardMessages.tsx): WebKit also clamps a block by `line-clamp`. */
+.tb-msg-text[data-whole] {
+  display: block;
+  -webkit-line-clamp: none;
+  line-clamp: none;
+}
+.tb-msg-more {
+  font-size: 12px;
+  color: color-mix(in srgb, var(--blue) 65%, var(--text));
+}
+:is(button.tb-msg, .tb-msg-open):hover .tb-msg-more {
+  text-decoration: underline;
+}
+.tb-msg-ask .agent-allows {
   color: var(--tb-dim);
+}
+/* Under the words of its row, clear of the lines of the tree. */
+.tb-team-tree > li > .tb-msg {
+  --indent: 52px;
+  width: calc(100% - var(--indent) - 8px);
+  margin: 0 8px 6px var(--indent);
+}
+/* An agent deep in a narrow column gives up indent before its message gets too narrow to read. */
+.tb-team-tree .tb-team-tree > li > .tb-msg {
+  --indent: clamp(8px, 100% - 140px, 52px);
 }
 
 /* What a task's agent asks and what it is answered with, on the card and in the detail. Only its

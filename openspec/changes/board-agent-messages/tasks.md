@@ -54,12 +54,12 @@
 
 ## 5. The last message received
 
-- [ ] 5.1 Delegate this group to `ka-developer`: layer web, tasks 5.2 to 5.5, `design.md` and the spec deltas
-- [ ] 5.2 Test-first in `board-messages.spec.ts`: the last message on a card, a row, a card in «Hechas» and the detail, replaced by the next one, none in a folded team, with no marks of format
-- [ ] 5.3 Read `agentMail` in `ws.ts` and `state.ts`, and draw the message on the card, the row (D9) and the detail; see 5.2 pass
-- [ ] 5.4 Test-first: each reason of `mailHold` with its dashed border, and «Leer entero ›» only when the text does not fit, also after the width changes
-- [ ] 5.5 Draw them; see 5.4 pass
-- [ ] 5.6 Commit the group with `/ka:commit` once `board-messages` and `board-teams` pass
+- [x] 5.1 Delegate this group to `ka-developer`: layer web, tasks 5.2 to 5.5, `design.md` and the spec deltas
+- [x] 5.2 Test-first in `board-messages.spec.ts`: the last message on a card, a row, a card in «Hechas» and the detail, replaced by the next one, none in a folded team, with no marks of format
+- [x] 5.3 Read `agentMail` in `ws.ts` and `state.ts`, and draw the message on the card, the row (D9) and the detail; see 5.2 pass
+- [x] 5.4 Test-first: each reason of `mailHold` with its dashed border, and «Leer entero ›» only when the text does not fit, also after the width changes
+- [x] 5.5 Draw them; see 5.4 pass
+- [x] 5.6 Commit the group with `/ka:commit` once `board-messages` and `board-teams` pass
 
 ## 6. The conversation
 
