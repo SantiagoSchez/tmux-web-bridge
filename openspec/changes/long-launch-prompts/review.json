@@ -54,6 +54,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 4,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "846fe990a003ab452890b866ec13f6e76e5e48ef",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-30T17:12:22.310Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -282,42 +298,42 @@
       "followUp": null
     },
     {
+      "line": 60,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
       "id": "R3-01",
       "severity": "REQUIRED",
       "path": "server/src/automations.ts",
       "symbol": "trimmed",
-      "line": 60,
       "title": "Veinte ejecuciones fallidas sin ventana sacan del historial la que tiene al agente trabajando, y la siguiente abre un segundo agente en la misma carpeta",
-      "reasoning": null,
       "origin": "introduced",
-      "category": "correctness",
       "round": 3,
       "sha": "472e033f6d823f9c802844b7a4d9ae63dcac437b",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 4,
       "reopened": 0,
       "reason": null,
-      "triage": null,
       "route": null,
       "followUp": null
     },
     {
+      "line": 204,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
       "id": "R3-02",
       "severity": "REQUIRED",
       "path": "server/src/automations.ts",
       "symbol": "Automations.run",
-      "line": 204,
       "title": "El panel de una ejecución se busca solo por su número: si la automatización cambia de máquina o tmux se reinicia, se salta por un agente ajeno",
-      "reasoning": null,
       "origin": "introduced",
-      "category": "correctness",
       "round": 3,
       "sha": "472e033f6d823f9c802844b7a4d9ae63dcac437b",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 4,
       "reopened": 0,
       "reason": null,
-      "triage": null,
       "route": null,
       "followUp": null
     }

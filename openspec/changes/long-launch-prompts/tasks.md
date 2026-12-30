@@ -119,18 +119,22 @@
   - Round 1, at 4653cca6: two REQUIRED in the artifacts and one in the code, three suggestions routed to `fix` and a nitpick, all in «Fix of the review before the pull request». No questions
 - [x] 9.3 Open the pull request with `/ka:commit --pr`
   - PR #272
-- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [x] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+  - Three rounds on PR #272: the first left one suggestion routed to `fix` (R2-01) and two nitpicks, the second two REQUIRED (R3-01, R3-02), the third nothing. The gate passes on 846fe99, with no follow-up to offer
 
 ## 10. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 10.1 Run `/ka:update-features long-launch-prompts` and verify `ka features-check --strict` exits 0
-- [ ] 10.2 Run the test commands of the touched layers and commit with `/ka:commit` once they pass
+- [x] 10.1 Run `/ka:update-features long-launch-prompts` and verify `ka features-check --strict` exits 0
+  - A new area, «Arranque de los agentes», with eight sections; two new sections and nineteen updated in the others; one left as it was, on record in `catalogue.json`
+- [x] 10.2 Run the test commands of the touched layers and commit with `/ka:commit` once they pass
+  - server 3580 pass, 0 fail; web exit 0; browser-extension 42 pass; stream-deck-plugin 130 pass. The changelog entry also tells of the automations fixed by the review
 
 ## 11. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 11.1 The project has no E2E suite; this step does not apply
+- [x] 11.1 The project has no E2E suite; this step does not apply
+  - Does not apply: no E2E suite
 
 ## 12. Human review
 <!-- ka-step: 9 -->
