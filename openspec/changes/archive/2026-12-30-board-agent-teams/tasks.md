@@ -155,11 +155,14 @@
 ## 12. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 12.2 Ask the owner who reviews the pull request, and record the answer here
-- [ ] 12.3 Handle the reviewer's findings until the approval
+- [x] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+  - at 776ce232: deployed on the hub, which answers with that commit; the owner is trying it. It replaced the trial of PR #273, with the owner's yes
+- [x] 12.2 Ask the owner who reviews the pull request, and record the answer here
+  - The owner tried the change on the hub and took it as good, without a manual review of the code
+- [x] 12.3 Handle the reviewer's findings until the approval
+  - No finding to handle: taken as good
 
 ## 13. Features check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 13.1 `ka features-check --strict` exits 0
+- [x] 13.1 `ka features-check --strict` exits 0
