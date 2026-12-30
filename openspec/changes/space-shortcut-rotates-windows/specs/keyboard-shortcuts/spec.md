@@ -217,6 +217,22 @@ The new modifiers of a number shortcut SHALL be refused, with the reason shown a
 - **WHEN** the owner presses Alt+2, closes the quick note and presses Alt+2 again
 - **THEN** the first chooses the green scratchpad and the second opens the window 2 of the space
 
+### Requirement: The dictation gives way to another shortcut with its combination
+
+The dictation's combination is the hub's and can be another shortcut's on one device, since each device has its own. There only the other shortcut, a number one included, SHALL act: the dictation SHALL NOT start.
+
+#### Scenario: A number shortcut with the dictation's combination
+
+- **GIVEN** the shortcut of a window changed to Alt+Shift+1…9 on this device, the dictation set to Alt+Shift+3 from another one, and the dictation turned on
+- **WHEN** the owner presses Alt+Shift+3 in a space with three windows
+- **THEN** its window 3 opens, and no dictation starts
+
+#### Scenario: A shortcut of the panel with the dictation's combination
+
+- **GIVEN** the search changed to Ctrl+Alt+Y on this device, the dictation set to Ctrl+Alt+Y from another one, and the dictation turned on
+- **WHEN** the owner presses Ctrl+Alt+Y with a window open
+- **THEN** the search opens, and no dictation starts
+
 ### Requirement: AltGr with a number types
 
 AltGr with a number SHALL type its character into the terminal, whatever the modifiers of the number shortcuts, and SHALL be refused, with the reason, as the new modifiers of one.

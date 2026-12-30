@@ -71,6 +71,13 @@
 - [x] U.7 Commit the group with `/ka:commit` once the full test commands and `ka pr-check --before-review` pass.
   - `pnpm --filter server test`: 3513 passed; `pnpm --filter web test`: 612 passed, 12 skipped; both typechecks and `ka pr-check --before-review` pass.
 
+## Fix of round 5
+
+- [x] R5.1 Delegate this group to `ka-developer`: layer web, finding R5-01, task R5.2, `design.md` (D8) and the delta of `keyboard-shortcuts`.
+- [x] R5.2 Browser tests first, in `number-shortcuts.spec.ts`: the scenarios of «The dictation gives way to another shortcut with its combination». Then `dictationKeyDown` of `dictation.ts`. Verify: seen failing first, and the file passes in the three browsers.
+- [x] R5.3 Record the changelog entry with `/ka:changelog`: the fix also reaches the shortcuts already released.
+- [x] R5.4 Commit the group with `/ka:commit` once the full test commands pass.
+
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
@@ -98,6 +105,7 @@
 - [x] 7.3c Rewrite the pull request's description to the new scope.
 - [ ] 7.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`.
   - First budget, three rounds: the first and the second left one required finding each (R2-01, R3-01), fixed; the third approved `a68549f5` with none. No suggestion to offer.
+  - Second budget: its first round (R5) left one required finding, R5-01.
 
 ## 8. Update the feature catalogue
 <!-- ka-step: 7 -->

@@ -3,7 +3,7 @@
 
 import { test as base, type Locator, type Page, type WebSocketRoute } from '@playwright/test';
 import type { AgentId } from '../../shared/agents';
-import type { AgentLaunch, BoardTask, ChangeProgress, ClientMessage, HostInfo, HubSettings, MachineStats, PaneInfo, PaneState, SessionInfo, WindowInfo } from '../../shared/types';
+import type { AgentLaunch, BoardTask, ChangeProgress, ClientMessage, DictationInfo, HostInfo, HubSettings, MachineStats, PaneInfo, PaneState, SessionInfo, WindowInfo } from '../../shared/types';
 import { hubServer, type TestServer } from './servers';
 
 export { expect } from '@playwright/test';
@@ -149,6 +149,11 @@ export class Panel {
   /** The hub's settings, only those the test is about. */
   showSettings(settings: Partial<HubSettings>): void {
     this.socket!.send(JSON.stringify({ t: 'settings', settings }));
+  }
+
+  /** What the hub's dictation can do. */
+  showDictation(info: DictationInfo): void {
+    this.socket!.send(JSON.stringify({ t: 'dictation', info }));
   }
 
   /** The row of the list whose window is named `name`. */

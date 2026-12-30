@@ -66,6 +66,8 @@ Ctrl with a number stays refused for the other shortcuts whatever the modifiers 
 
 Ctrl+Alt becomes possible, which is what AltGr looks like on Windows: an event with `AltGraph` is never a number shortcut there nor on Linux. On a Mac it is not looked at, since there is no AltGr and Firefox may report Option as one. Alt alone is accepted outside the Mac; the quick note's colours use Alt+1…5, so inside that dialog they win. On a Mac Option with a number types a character, so it is refused without another modifier.
 
+The dictation's shortcut is the hub's, so a device can end up with a family, or another shortcut, on its combination. «Atajos» says that the other one acts, but both did: the dictation listens on `window` too, where `stopPropagation` in the first listener does not stop the second. The dictation therefore leaves its combination alone when the key is already taken (`defaultPrevented`); Escape still discards a recording whoever else takes it. `stopImmediatePropagation` in `bindShortcuts` was discarded: it would also hide the key from the listeners that only close something with it, as the preview of a file.
+
 ## Risks / Trade-offs
 
 - [The owner is used to Ctrl+Shift+N landing on the active window] → it is what was asked for, and Ctrl+N still goes straight to a window.

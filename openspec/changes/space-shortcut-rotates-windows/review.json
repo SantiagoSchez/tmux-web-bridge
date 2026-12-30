@@ -81,6 +81,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 5,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "43c441845a4dc3802c148d2b2e14d0451809daa5",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-30T21:47:45.053Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -161,6 +177,26 @@
       "fixedIn": 4,
       "reopened": 0,
       "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R5-01",
+      "severity": "REQUIRED",
+      "path": "web/src/shortcuts.ts",
+      "symbol": "bindShortcuts",
+      "line": 184,
+      "title": "Un atajo de número igual al del dictado abre la ventana y además empieza a dictar, aunque «Atajos» dice que solo actúa el de número",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "correctness",
+      "round": 5,
+      "sha": "43c441845a4dc3802c148d2b2e14d0451809daa5",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
       "route": null,
       "followUp": null
     }

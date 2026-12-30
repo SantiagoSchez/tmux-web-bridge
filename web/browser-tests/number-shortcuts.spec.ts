@@ -1,5 +1,6 @@
 // The number shortcuts (window, space and machine N): their modifiers, changed in Ajustes › Atajos,
-// what is refused them and the other shortcuts, and AltGr, which types.
+// what is refused them and the other shortcuts, AltGr, which types, and the dictation, which gives
+// way to another shortcut with its combination.
 
 import type { Page } from '@playwright/test';
 import { expect, machine, Panel, space, terminals, test, win, type Fleet } from './panel';
@@ -267,4 +268,81 @@ test('takes Option as no AltGr on a Mac, where a browser may report it as one', 
   await altGr(page, 'body', { code: 'Digit2', key: '2', shift: true });
 
   await expect(page).toHaveURL(at(4, 'mac'));
+});
+
+/**
+ * Counts the times the panel asks for the microphone, the first thing a dictation does, at once on
+ * the key that starts it. The microphone is refused, so that dictation ends there. Call before the
+ * panel loads.
+ */
+async function microphone(page: Page): Promise<() => Promise<number>> {
+  await page.addInitScript(() => {
+    const counted = window as unknown as { microphoneAsked: number };
+    counted.microphoneAsked = 0;
+    const getUserMedia = () => {
+      counted.microphoneAsked++;
+      return Promise.reject(new DOMException('refused', 'NotAllowedError'));
+    };
+    Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia } });
+    if (typeof AudioWorkletNode === 'undefined') Object.assign(window, { AudioWorkletNode: class {} });
+  });
+  await page.routeWebSocket(/\/ws\/dictate/, () => {});
+  return () => page.evaluate(() => (window as unknown as { microphoneAsked: number }).microphoneAsked);
+}
+
+/** The hub's dictation on and ready, with `shortcut`: resolves once the 🎤 names it, as `shown`. */
+async function dictationOn(panel: Panel, shortcut: string, shown: string): Promise<void> {
+  panel.showDictation({ state: 'ready', llm: 'unset' });
+  panel.showSettings({ dictation: true, dictationShortcut: shortcut });
+  await expect(panel.page.getByRole('button', { name: 'Mantén pulsado para dictar' })).toHaveAttribute('title', `Mantén pulsado para dictar, suelta para enviar (o ${shown})`);
+}
+
+/**
+ * The dictation on with a combination no other shortcut has, pressed until it asks for the
+ * microphone: from then on the window's terminal listens for it. Resolves how many times it asked.
+ */
+async function dictationListening(panel: Panel, asked: () => Promise<number>): Promise<number> {
+  await dictationOn(panel, 'ctrl+alt+KeyJ', 'Ctrl+Alt+J');
+  await expect(async () => {
+    await panel.page.keyboard.press('Control+Alt+KeyJ');
+    expect(await asked()).toBeGreaterThan(0);
+  }).toPass();
+  return asked();
+}
+
+/** On «linux-box», the space «shop» with three windows. */
+function threeWindows(): Fleet {
+  const linux = machine('linux-box', 100, [space('$1', 'shop', 1, [win('@1', 1, 'shop'), win('@2', 2, 'logs'), win('@3', 3, 'tests')])]);
+  return { hosts: [linux], order: [['linux-box', 'shop']] };
+}
+
+test('opens the window, and dictates nothing, when a number shortcut has the combination of the dictation', async ({ panel, page }) => {
+  const asked = await microphone(page);
+  await panel.open(threeWindows(), { path: '#/h/linux-box/w/1', prefs: { numberShortcuts: { window: 'alt+shift' } } });
+  const before = await dictationListening(panel, asked);
+  await dictationOn(panel, 'alt+shift+Digit3', 'Alt+Shift+3');
+
+  // Held down, so its repeats come too.
+  await page.keyboard.down('Alt');
+  await page.keyboard.down('Shift');
+  await page.keyboard.down('Digit3');
+  await expect(page).toHaveURL(at(3));
+  await page.keyboard.down('Digit3');
+  await page.keyboard.up('Digit3');
+  await page.keyboard.up('Shift');
+  await page.keyboard.up('Alt');
+
+  expect(await asked()).toBe(before);
+});
+
+test('opens the search, and dictates nothing, when it has the combination of the dictation', async ({ panel, page }) => {
+  const asked = await microphone(page);
+  await panel.open(threeWindows(), { path: '#/h/linux-box/w/1', prefs: { shortcuts: { search: 'ctrl+alt+KeyY' } } });
+  const before = await dictationListening(panel, asked);
+  await dictationOn(panel, 'ctrl+alt+KeyY', 'Ctrl+Alt+Y');
+
+  await page.keyboard.press('Control+Alt+KeyY');
+
+  await expect(page.locator('.palette')).toBeVisible();
+  expect(await asked()).toBe(before);
 });
