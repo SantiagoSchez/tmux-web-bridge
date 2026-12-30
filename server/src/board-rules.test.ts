@@ -23,6 +23,7 @@ import {
   taskKey,
   taskState,
   taskWindow,
+  withWriting,
   talkPane,
   detailView,
   addedNotices,
@@ -749,7 +750,30 @@ test('a task in Done whose window is open with an agent is neither removed nor e
 
 test('the owner is waited for on a question, a permission, a finished turn, a failed launch and a lost window', () => {
   const all: TaskState[] = ['launching', 'queued', 'failed', 'question', 'permission', 'answered', 'finished', 'seen', 'working', 'lost', 'offline'];
-  assert.deepEqual(all.filter(waitsForOwner), ['failed', 'question', 'permission', 'finished', 'lost']);
+  assert.deepEqual(all.filter((state) => waitsForOwner({ state })), ['failed', 'question', 'permission', 'finished', 'lost']);
+});
+
+// An agent whose message to another waits for the owner (design D1 of board-agent-messages).
+
+test('a card in Doing says since when its agent writes, over the state it has, at rest when its window shows none', () => {
+  const doing = inWindow();
+  assert.deepEqual(withWriting(doing, { state: 'working', since: 5 }, 8), { state: 'working', since: 5, writes: 8 });
+  assert.deepEqual(withWriting(doing, { state: 'offline' }, 8), { state: 'offline', writes: 8 });
+  assert.deepEqual(withWriting(doing, null, 8), { state: 'seen', writes: 8 });
+  // With no message waiting, what there is stands.
+  assert.deepEqual(withWriting(doing, { state: 'working', since: 5 }, undefined), { state: 'working', since: 5 });
+  assert.equal(withWriting(doing, null, undefined), null);
+  // Out of Doing no card writes.
+  assert.equal(withWriting(task('linux-box', { column: 'done' }), null, 8), null);
+  assert.deepEqual(withWriting(task('linux-box'), { state: 'queued' }, 8), { state: 'queued' });
+});
+
+test('a card whose agent writes is waited for, whatever its state, its machine answering or not', () => {
+  const states: TaskState[] = ['launching', 'working', 'answered', 'seen', 'finished', 'offline'];
+  assert.deepEqual(states.map((state) => boardColumn(inWindow(), { state, writes: 8 }, 'working')), states.map(() => 'needsOwner'));
+  assert.deepEqual(states.map((state) => waitsForOwner({ state, writes: 8 })), states.map(() => true));
+  // A card in «Hechas» stays there.
+  assert.equal(boardColumn(task('linux-box', { column: 'done' }), { state: 'seen', writes: 8 }), 'done');
 });
 
 test('a question or permission mark whose agent asks nothing any more is answered, with no time of its own', () => {
@@ -837,6 +861,25 @@ test('a task whose machine does not answer, with no column known here, is in the
   // What is known here comes before what the hub remembers.
   assert.deepEqual([offline('working', 'needsOwner'), offline('needsOwner', 'resting')], ['needsOwner', 'resting']);
   assert.deepEqual((['queued', 'done'] as const).map((c) => offline(c)), ['resting', 'resting']);
+});
+
+test('a message holds up an agent less than a question or a permission, and more than a finished turn', () => {
+  const card = (id: string, over: Partial<BoardTask> = {}) => inWindow({ id, ...over });
+  const cards: [BoardTask, TaskStatus][] = [
+    [card('lost'), { state: 'lost', since: 1 }],
+    [card('finished'), { state: 'finished', since: 2 }],
+    [card('failed', { column: 'inbox', error: 'No existe la carpeta' }), { state: 'failed' }],
+    // It takes the more urgent of the two, with the time of that one.
+    [card('finishedWrites'), { state: 'finished', since: 10, writes: 600 }],
+    [card('writesAtWork'), { state: 'working', since: 1, writes: 500 }],
+    [card('writesOffline'), { state: 'offline', writes: 450 }],
+    [card('writesAtRest'), { state: 'seen', writes: 400 }],
+    [card('permission'), { state: 'permission', since: 800 }],
+    [card('questionWrites'), { state: 'question', since: 950, writes: 1 }],
+    [card('question'), { state: 'question', since: 900 }],
+  ];
+  const order = boardOrder(cards.map(([t]) => t), new Map(cards.map(([t, status]) => [t.id, status])));
+  assert.deepEqual(ids(order.waiting), ['question', 'questionWrites', 'permission', 'writesAtRest', 'writesOffline', 'writesAtWork', 'finishedWrites', 'finished', 'failed', 'lost']);
 });
 
 test('the last column says nothing of a task whose state is known', () => {
@@ -1463,6 +1506,13 @@ test('an agent counts as waiting, finished or out of reach by its state, and els
   assert.equal(familyState(doing, { state: 'finished' }), 'finished');
   assert.equal(familyState(task('mac', { column: 'done' }), undefined), 'done');
   assert.equal(familyState(task('mac', { moved: { column: 'needsOwner', at: 1 } }), { state: 'offline' }), 'offline');
+});
+
+test('an agent that writes counts as waiting, a finished turn too, unless its machine does not answer', () => {
+  const doing = task('mac', { column: 'doing' });
+  assert.deepEqual((['working', 'seen', 'finished'] as const).map((state) => familyState(doing, { state, writes: 8 })), ['waiting', 'waiting', 'waiting']);
+  assert.equal(familyState(doing, { state: 'offline', writes: 8 }), 'offline');
+  assert.equal(familyState(task('mac', { column: 'done' }), { state: 'seen', writes: 8 }), 'done');
 });
 
 test('the states of a team are counted with what asks for the owner first', () => {

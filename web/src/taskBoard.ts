@@ -83,7 +83,7 @@ function release(id: string, entry: Held): void {
  * when it was an answer.
  */
 export function holdAnswered(id: string, was: TaskStatus | null | undefined, question?: Held['question']): void {
-  if (!was || !waitsForOwner(was.state) || !samePane(paneStates.peek().get(id), was)) return;
+  if (!was || !waitsForOwner(was) || !samePane(paneStates.peek().get(id), was)) return;
   const entry: Held = { at: Date.now(), was, question };
   held.value = new Map(held.peek()).set(id, entry);
   setTimeout(() => release(id, entry), HELD_MS);

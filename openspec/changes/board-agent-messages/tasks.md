@@ -1,0 +1,129 @@
+# Tasks
+
+## 1. Create the branch
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create the branch `feature/board-agent-messages` in its own worktree with `/ka:git-worktree create`; `git branch --show-current` prints it. There is no issue number: the owner asked for it in the chat
+
+## 2. Review the existing tests
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read `board-rules.test.ts`, `board-teams.test.ts`, `board-jump.test.ts`, `agent-messages.test.ts`, `agent-messenger.test.ts` and the tests of `TaskBoard` that cover `moved`, and note, one line per module, whether they describe the current behaviour
+  - `board-rules.test.ts`: up to date; the case of `waitsForOwner` passes bare states and is updated in this change, with cases of `writes`
+  - `board-teams.test.ts`: up to date; the reason of a gap gets a case in this change
+  - `board-jump.test.ts`: up to date; the envelope is added in this change
+  - `agent-messages.test.ts` and `agent-messenger.test.ts`: up to date
+  - `board.test.ts` (`moved`): up to date; `rig()` takes the messages that wait in this change
+- [x] 2.2 Read the specs of `web/browser-tests/` that cover the board, «Pendientes» and the layers of the back button, with `panel.ts` and `board-fleet.ts`, with the same note, and say what `Panel` lacks to play `agentMessages`, `agentMail` and the conversation
+  - `board-teams.spec.ts`, `change-bars.spec.ts` and `launch-space.spec.ts`: up to date
+  - `side-list-sections.spec.ts`: up to date; it covers «Pendientes» with launches only, so the decisions of a message get their first test in group 4
+  - The layers of the back button have no browser test: `board-conversation.spec.ts` brings the first ones
+  - `Panel` lacks `agentMessages` and `agentMail` in `Fleet` and `show()`, an answer per card for the conversation that can change or fail, a record of what is read, and a reconnection of its socket; and it must not answer `agentDecide` as an action
+- [x] 2.3 List the cases the deltas contradict and update them in the group that makes them pass; see each one fail first
+  - Only the case of `waitsForOwner` in `board-rules.test.ts` contradicts the deltas: it goes with group 3
+
+## 3. The rules and the hub
+
+- [x] 3.1 Delegate this group to `ka-developer`: layer server (`shared/` included), tasks 3.2 to 3.9, `design.md` and the spec deltas
+- [x] 3.2 Test-first in `board-rules.test.ts` and `board-teams.test.ts`: `withWriting` and what reads `writes` (the column at work, at rest, offline, in Done and with another reason; the urgency and its time; the count of a team; the reason of a gap), and `waitsForOwner` with a status (D1)
+- [x] 3.3 Test-first in a new `server/src/board-messages.test.ts`: `endTask` by window, by names after another tmux server, with two of the same name, with one done and with none (D2)
+- [x] 3.4 Test-first there: `boardMail` (every accepted one, the last delivered of each receiver, nothing pending nor ended otherwise), `plainMessage` (headings, lists, code, emphasis, links) and the cut (D3)
+- [x] 3.5 Test-first there: `mailHold` with each reason and their order (D4), and `conversations` with several others, one with no card and two agents of one window (D2, D5)
+- [x] 3.6 Test-first in the tests of `TaskBoard`: a message that waits writes `moved` in its sender's card a second later, deciding it takes it back, and it is as it was after the hub starts again
+- [x] 3.7 Test-first in a new `server/src/agent-mail.test.ts`: `GET /api/tasks/:id/messages` answers the messages of a card in order, 404 with no card, and refuses an agent's token and an access token (D5)
+- [x] 3.8 Wire it in `index.ts`: the board looks again when the messages change, `agentMail` in the snapshot and before `agentMessages` on each change, only when it differs from the last one sent, and the route
+- [x] 3.9 Boot smoke test: start the hub built from the branch with its own data folder, port and `TMUX_TMPDIR`, wait for its ready line, read `agentMail` in the snapshot of `/ws`, and stop it
+  - The hub built from the branch gave its ready line, `agentMail` came before `agentMessages` in the snapshot, and it stopped with no errors
+- [x] 3.10 Audit every producer and consumer of `agentMessages`, `agentMail`, `TaskStatus` and `waitsForOwner` in `server`, `web`, `browser-extension` and `stream-deck-plugin`, and note here that each is up to date
+  - `agentMessages`: sent by `index.ts`, read by `web/src/ws.ts` and `state.ts`; its shape does not change
+  - `agentMail`: sent by `agent-mail.ts` and `index.ts`; the panel has its signal and reads it in group 5
+  - `TaskStatus`: `shared/board.ts`, `shared/board-teams.ts` and `server/src/board.ts` are up to date; `family-notices.ts` and `space-teams.ts` read only its state; the panel (`taskBoard.ts`, `boardSettle.ts`, `Family.tsx`, `TaskCard.tsx`, `taskLooks.ts`) gets `writes` in group 4
+  - `waitsForOwner`: `shared/board.ts`, `web/src/taskBoard.ts` and `TaskCard.tsx` pass a status
+  - `browser-extension` and `stream-deck-plugin` use none of the four
+- [x] 3.11 Commit the group with `/ka:commit` once `board-rules`, `board-teams`, `board-messages`, `agent-mail` and the tests of `TaskBoard` and of the messenger pass
+
+## 4. The message that waits, on the board
+
+- [ ] 4.1 Delegate this group to `ka-developer`: layer web, tasks 4.2 to 4.6, `design.md` and the spec deltas
+- [ ] 4.2 Test-first in a new `web/browser-tests/board-messages.spec.ts`: an agent at work with a message goes to «Te esperan», says «Trabajando», shows the text in three lines and its decisions, counts in the header and sends `agentDecide`; once decided it goes back
+- [ ] 4.3 Take `writes` into the states of `web/src/taskBoard.ts` and `boardSettle.ts`, extract `AskDecisions` from `AgentAsks.tsx` (D8) and draw the message on the card; see 4.2 pass
+- [ ] 4.4 Test-first: the gap of an agent of a team and its count, an orchestrator with its team, two messages, one with a question, a new window and its third decision, a card in «Hechas», a machine that does not answer, and a message that expires
+- [ ] 4.5 Show it in the detail, with the arrows and the header through it; see 4.4 pass
+- [ ] 4.6 Check the card at 320 px wide and in both themes: the three decisions in one row, nothing cut off
+- [ ] 4.7 Commit the group with `/ka:commit` once `board-messages`, `board-teams` and `side-list-sections` pass
+
+## 5. The last message received
+
+- [ ] 5.1 Delegate this group to `ka-developer`: layer web, tasks 5.2 to 5.5, `design.md` and the spec deltas
+- [ ] 5.2 Test-first in `board-messages.spec.ts`: the last message on a card, a row, a card in «Hechas» and the detail, replaced by the next one, none in a folded team, with no marks of format
+- [ ] 5.3 Read `agentMail` in `ws.ts` and `state.ts`, and draw the message on the card, the row (D9) and the detail; see 5.2 pass
+- [ ] 5.4 Test-first: each reason of `mailHold` with its dashed border, and «Leer entero ›» only when the text does not fit, also after the width changes
+- [ ] 5.5 Draw them; see 5.4 pass
+- [ ] 5.6 Commit the group with `/ka:commit` once `board-messages` and `board-teams` pass
+
+## 6. The conversation
+
+- [ ] 6.1 Delegate this group to `ka-developer`: layer web, tasks 6.2 to 6.6, `design.md` and the spec deltas
+- [ ] 6.2 Test-first in a new `web/browser-tests/board-conversation.spec.ts`: pressing a message opens it and not the detail; the sides, the mascots, the names and the times; the last one in view; the buttons of several others; «Responde a»; «Ver entero»; the one that waits, whole, with its decisions; the one rejected
+- [ ] 6.3 The panel `web/src/components/AgentTalk.tsx` with `taskTalk` (D6); see 6.2 pass
+- [ ] 6.4 Test-first: a new message while it is open, one that expires, the other end with no card, the hub that does not answer and «Reintentar»; Escape and the back button before the detail; the focus back on the message
+- [ ] 6.5 Its layer in `backButton.ts`, Escape, `covered()` and `unsavedWork`; see 6.4 pass
+- [ ] 6.6 Check it on a phone (390 px and 320 px) and on a computer, in both themes
+- [ ] 6.7 Commit the group with `/ka:commit` once `board-conversation`, `board-messages` and `board-teams` pass
+
+## 7. The envelope
+
+- [ ] 7.1 Delegate this group to `ka-developer`: layers server (`shared/board-jump.ts` and its test) and web, tasks 7.2 to 7.5, `design.md` and the spec deltas
+- [ ] 7.2 Test-first in `board-jump.test.ts`: the curve of the envelope, over the top and to one side, and which ones fly of those that come, by their ends, their number and what was seen (D7)
+- [ ] 7.3 Test-first in `board-messages.spec.ts`: it flies after the card is back, and at once for a rule; once per message; to a folded team; to the tab on a phone; none with reduced motion, with the board just opened, with 0 jumps nor with both ends out of view; to a new card when it is delivered
+- [ ] 7.4 `web/src/boardMail.ts` over the elements and the layer of `boardJump.ts`, with the mark on the receiver's mascot; see 7.2 and 7.3 pass
+- [ ] 7.5 Check the flight in the three browsers and that nothing is left on the layer when the board closes in the middle
+- [ ] 7.6 Commit the group with `/ka:commit` once `board-jump`, `board-messages` and `board-teams` pass
+
+## 8. Run tests, typecheck and lint
+<!-- ka-step: 4 -->
+
+- [ ] 8.1 `pnpm --filter server test` and `pnpm --filter server typecheck`
+- [ ] 8.2 `pnpm --filter web test` and `pnpm --filter web typecheck`
+- [ ] 8.3 `pnpm --filter browser-extension typecheck` and `pnpm --filter stream-deck-plugin typecheck`: both compile files of `shared/`
+- [ ] 8.4 `ka pr-check --before-review`, and commit the fixes with `/ka:commit` once the commands pass
+
+## 9. Update the documentation and the changelog
+<!-- ka-step: 5 -->
+
+- [ ] 9.1 Run `/ka:update-docs`: the server standards (`agentMail`, the route), the web standards (the message on the board, the conversation as a layer, the envelope) and the list of `shared/` modules with a test
+- [ ] 9.2 Update the `README.md` where it describes the board or the messages between agents
+- [ ] 9.3 Record the changelog entry with `/ka:changelog`
+- [ ] 9.4 Commit the group with `/ka:commit`
+
+## 10. Review loop
+<!-- ka-step: 6 -->
+
+- [ ] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 8 again when a file changed, and commit with `/ka:commit` once they pass
+- [ ] 10.2 Run `/ka:adversarial-review board-agent-messages`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says
+- [ ] 10.3 Open the pull request with `/ka:commit --pr`
+- [ ] 10.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
+
+## 11. Update the feature catalogue
+<!-- ka-step: 7 -->
+
+- [ ] 11.1 Run `/ka:update-features board-agent-messages`
+- [ ] 11.2 `ka features-check --strict` exits 0
+- [ ] 11.3 Run `ka pr-check --before-review` if a spec delta changed, then the test commands of group 8, and commit with `/ka:commit` once they pass
+
+## 12. Green E2E pipeline run
+<!-- ka-step: 8 -->
+
+- [ ] 12.1 The project has no E2E suite: this step does not apply. Record it here
+
+## 13. Human review
+<!-- ka-step: 9 -->
+
+- [ ] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 13.2 Ask the owner who reviews the pull request, and record the answer here
+- [ ] 13.3 Handle the reviewer's findings until the approval
+
+## 14. Features check before the archive
+<!-- ka-step: 10 -->
+
+- [ ] 14.1 `ka features-check --strict` exits 0

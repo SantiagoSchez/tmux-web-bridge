@@ -134,9 +134,11 @@ const GAP_REASONS: Partial<Record<TaskState, string>> = {
 };
 
 /**
- * What a gap says of why its agent left, from its state (taskState); undefined for a state that
- * waits for nothing, which the card can show for a moment, and while in use, in «Te esperan».
+ * What a gap says of why its agent left, from its status: the reason of its state and, for one that
+ * waits for nothing else, the message it writes. Undefined for a status that waits for nothing,
+ * which the card can show for a moment, and while in use, in «Te esperan».
  */
 export function gapReason(status: TaskStatus | null | undefined): string | undefined {
-  return status ? GAP_REASONS[status.state] : undefined;
+  if (!status) return undefined;
+  return GAP_REASONS[status.state] ?? (status.writes === undefined ? undefined : 'quiere enviar un mensaje');
 }

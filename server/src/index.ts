@@ -44,6 +44,7 @@ import { TaskLinks } from './task-links.js';
 import { extTargets, type LaunchedAt, launchTask, listBranches, type TaskItem, withMachineAgent } from './tasks.js';
 import { BoardError, EXT_KINDS, TaskBoard } from './board.js';
 import { panelOnly, taskReplyRoutes } from './task-replies.js';
+import { agentMailRoutes, mailRelay } from './agent-mail.js';
 import { TallWindows } from './tall-window.js';
 import { machineAccountPast } from '../../shared/rotation.js';
 import { isCardRef, TrelloNotFoundError, TrelloService, TrelloSetupError } from './trello.js';
@@ -544,7 +545,10 @@ const settleMessageNotices = () => push.settle((a) => a.kind === 'message' && ag
 // Those the last run left open, decided or expired since.
 settleMessageNotices();
 activity.on('add', (event: ActivityEvent) => broadcast({ t: 'activityAdd', event }));
+const agentMail = mailRelay(agentMessages, broadcast);
 agentMessages.on('change', () => {
+  // Before those that wait, so that an accepted message is never in neither list.
+  agentMail.changed();
   broadcast({ t: 'agentMessages', list: awaitingOwner() });
   settleMessageNotices();
 });
@@ -744,6 +748,7 @@ const board = new TaskBoard(config.dataDir, {
   },
   machines: queueMachines,
   agentPrompt: (task) => launcher.agentPrompt(task),
+  pendingMessages: awaitingOwner,
   snapshot: (id) => hosts.get(id)?.snapshot,
   launch: (hostId, req, item, onTyped) => launchOnHost(hostId, req, item, onTyped),
   ready: (kind) => {
@@ -774,6 +779,8 @@ const board = new TaskBoard(config.dataDir, {
     afterDone: (repo, number) => github.afterDone(repo, number),
   },
 });
+// A message that starts or stops waiting moves its sender's card.
+agentMessages.on('change', () => board.messagesChanged());
 board.on('change', (tasks: BoardTask[]) => {
   broadcast({ t: 'tasks', tasks, now: Date.now() });
   // A task added, edited, moved or removed may free a place in the queue.
@@ -847,6 +854,7 @@ app.get('/ws', { websocket: true, ...panelOnly }, (ws, req) => {
   send(ws, { t: 'scratchpads', pads: scratchpads.pads });
   send(ws, { t: 'scheduled', list: scheduled.list });
   send(ws, { t: 'tasks', tasks: board.list, now: Date.now() });
+  send(ws, agentMail.current());
   send(ws, { t: 'agentMessages', list: awaitingOwner() });
   send(ws, { t: 'agentRules', rules: agentRules.list });
   send(ws, { t: 'agentLaunches', list: awaitingLaunches() });
@@ -2173,6 +2181,7 @@ app.post('/api/respond', async (req, reply) => {
 // ---------------------------------------------------------------- answering and writing from «Agentes»
 
 taskReplyRoutes(app, { board, hosts, locks: paneLocks, windows: tallWindows });
+agentMailRoutes(app, { board, messages: agentMessages });
 
 // ---------------------------------------------------------------- agent messages
 

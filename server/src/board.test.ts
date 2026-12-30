@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { mock, test } from 'node:test';
 import { boardOrder, paneKey, type QueueMachine, type TaskStatus } from '../../shared/board.js';
-import type { BoardTask, ExtLaunchRequest, ExtLaunchResult, HostInfo, PaneInfo, PaneState, TaskLink, TaskOrigin, TaskSettings, WindowInfo } from '../../shared/types.js';
+import type { AgentMessage, AgentRef, BoardTask, ExtLaunchRequest, ExtLaunchResult, HostInfo, PaneInfo, PaneState, TaskLink, TaskOrigin, TaskSettings, WindowInfo } from '../../shared/types.js';
 import { BoardError, parseTaskEdit, parseTaskRequest, TaskBoard, type AgentTask, type BoardDeps } from './board.js';
 import { GitHubPullRequestError } from './github.js';
 import type { TaskItem } from './tasks.js';
@@ -62,7 +62,7 @@ interface Rig {
  * A board over `dir` with a fake launcher (a window per launch, on the tmux server of pid 100)
  * and fake Trello and GitHub services, the third-party boundaries: each notes its calls.
  */
-function rig(dir: string, over: { trelloReady?: boolean; githubReady?: boolean; pullRequest?: number; assigned?: boolean; agentPrompt?: BoardDeps['agentPrompt'] } = {}): Rig {
+function rig(dir: string, over: { trelloReady?: boolean; githubReady?: boolean; pullRequest?: number; assigned?: boolean; agentPrompt?: BoardDeps['agentPrompt']; pendingMessages?: BoardDeps['pendingMessages'] } = {}): Rig {
   const launched: Rig['launched'] = [];
   const calls: string[] = [];
   const settings: TaskSettings = { limits: { 'linux-box': 2, mac: 2 }, paused: false };
@@ -86,6 +86,7 @@ function rig(dir: string, over: { trelloReady?: boolean; githubReady?: boolean; 
     snapshot: (id) => snapshots[id],
     repoOf: async (host, target) => ('folder' in target ? repos[`${host}:${target.folder}`] : undefined),
     agentPrompt: over.agentPrompt,
+    pendingMessages: over.pendingMessages,
     launch: async (host, req, item, onTyped) => {
       const it = await item;
       launched.push({ host, req, item: it });
@@ -1883,6 +1884,45 @@ test(
     } finally {
       mock.timers.reset();
     }
+  }),
+);
+
+test(
+  'a message that waits puts its sender in «Te esperan» a second later, deciding it takes it back, and a hub that starts again finds it there',
+  withDir(async (dir) => {
+    let pending: AgentMessage[] = [];
+    const r = rig(dir, { pendingMessages: () => pending });
+    await poll(r, showing('busy'));
+    const started = r.clock.now;
+    const from: AgentRef = { host: 'linux-box', hostName: 'linux-box', space: 'shop', window: '@1', windowName: 'claude', pane: '%1', serverPid: 100 };
+    const to: AgentRef = { ...from, window: '@2', windowName: 'tests', pane: '%2' };
+    const write = () => {
+      pending = [{ id: 1, at: r.clock.now, from, to, text: '¿Los pasas?', status: 'pending' }];
+      r.board.messagesChanged();
+    };
+    r.clock.now += 60_000;
+    write();
+    const sent = r.clock.now;
+    assert.deepEqual(movedOf(r), { column: 'working', at: started });
+    await wait(r, 1_000);
+    assert.deepEqual(movedOf(r), { column: 'needsOwner', at: sent });
+    r.clock.now += 5_000;
+    pending = [];
+    r.board.messagesChanged();
+    const decided = r.clock.now;
+    assert.deepEqual(movedOf(r), { column: 'needsOwner', at: sent });
+    await wait(r, 1_000);
+    assert.deepEqual(movedOf(r), { column: 'working', at: decided });
+
+    write();
+    const again = r.clock.now;
+    await wait(r, 1_000);
+    r.board.stop();
+    const started2 = rig(dir, { pendingMessages: () => pending });
+    started2.clock.now = r.clock.now + 60_000;
+    await poll(started2, showing('busy'));
+    await wait(started2, 1_000);
+    assert.deepEqual(movedOf(started2), { column: 'needsOwner', at: again });
   }),
 );
 
