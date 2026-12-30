@@ -15,7 +15,7 @@ const AGENTS = {
   endpoints: { host: 'mac', window: '@1', name: LONG, agent: 'claude', state: 'busy', by: 'plan' },
   review: { host: 'mac', window: '@2', name: 'review', agent: 'copilot', state: 'busy', by: 'endpoints' },
   docs: { host: 'linux-box', window: '@3', name: 'docs', agent: 'agy', state: 'busy', by: 'plan' },
-  lint: { host: 'linux-box', window: '@4', name: 'lint', agent: 'codex', state: 'busy', by: 'plan' },
+  lint: { host: 'linux-box', window: '@4', name: 'lint', agent: 'claude', state: 'busy', by: 'plan' },
 } as const;
 
 export type Name = keyof typeof AGENTS;
@@ -41,7 +41,7 @@ export function teamBoard(does: Partial<Record<Name, Does>> = {}): Fleet & { tas
         const { window, name: title, agent } = AGENTS[name];
         const closed = all[name] === 'done';
         const made = win(window, Number(window.slice(1)), title, {
-          agent: closed ? undefined : (agent as AgentId),
+          agent: closed ? undefined : agent,
           state: closed ? undefined : (all[name] as PaneState),
           path: `/srv/demo/${title}`,
           worktree: name === 'tests' ? 'shop-tests' : name === 'endpoints' ? 'api-endpoints' : undefined,
@@ -59,7 +59,7 @@ export function teamBoard(does: Partial<Record<Name, Does>> = {}): Fleet & { tas
     const by = 'by' in AGENTS[name] ? (AGENTS[name] as { by: Name }).by : undefined;
     const tie = by && { parent: { task: by, host: AGENTS[by].host, space: AGENTS[by].host === 'mac' ? 'api' : 'shop', windowName: AGENTS[by].name } };
     if (all[name] === 'queued') {
-      return { id: name, origin: { kind: 'agent', title }, host, target: { folder: `/srv/demo/${title}` }, prompt: '', skipPermissions: false, agent: agent as AgentId, column: 'inbox', addedAt: i + 1, warnings: [], ...tie };
+      return { id: name, origin: { kind: 'agent', title }, host, target: { folder: `/srv/demo/${title}` }, prompt: '', skipPermissions: false, agent, column: 'inbox', addedAt: i + 1, warnings: [], ...tie };
     }
     const made = card(name, hosts.find((h) => h.id === host)!, window);
     const closed = all[name] === 'done';

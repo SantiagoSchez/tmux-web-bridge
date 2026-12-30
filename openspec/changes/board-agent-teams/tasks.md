@@ -78,6 +78,17 @@
 - [x] 6b.8 Run `/opsx:verify` again and the test commands of group 7, and commit the group with `/ka:commit` once they pass
   - Web: 511 passed, 11 skipped, in the three browsers. Server: 3524 passed; the first run had one failure in `task-seen.test.ts`, which this branch does not touch, and which passed 15 times alone and in the second full run. The four typechecks pass. Nothing to fix in the verification
 
+## 6c. Fix of round 2
+
+- [x] 6c.1 The deltas the review asked for: `agent-launch` (R2-01) and «Every window with an agent has a card» of `board-sessions`, renamed (R2-02), with both in `proposal.md`
+- [x] 6c.2 Read every main spec for what else the change contradicts, and add its delta
+  - Three more: «The changes are read apart…» (`change-progress`), «Every card has a menu…» (`task-board`) and «An older kit launches nothing…» (`agent-launch`)
+- [x] 6c.3 Give the agent `lint` of the test board an agent that exists, with no cast to hide a wrong one (nitpick)
+- [x] 6c.4 Run `/opsx:verify` again and the test commands of group 7, and commit the group with `/ka:commit` once they pass
+  - Nothing to fix in the verification: the new scenarios are held by `board-teams.test.ts` and `board-teams.spec.ts`
+  - Web: 511 passed, 11 skipped, in the three browsers. The first run failed in WebKit in the jump to «Te esperan»: the test paused every animation of the page, which froze WebKit for seconds. It now pauses only those of the jump: 195 of 195 in the three browsers
+  - Server: 3524 passed with the machine at rest. With it loaded, two tests this branch does not touch failed by turns: `task-seen.test.ts` (one reading 300 ms after the kit is told) and the one of `gemini-accounts` in Issue #237
+
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

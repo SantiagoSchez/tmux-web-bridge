@@ -358,8 +358,9 @@ test.describe('an agent that leaves its team or goes back to it', () => {
   /**
    * Notes from now on, on the board: where each jump lands, as the kind of the element and its agent
    * («card tests», «row tests», «mini tests», «head plan»), where each mascot leaves from, and what
-   * fades from where it was. `stopping`: every movement stops as its mascot leaves, until `resume`, so
-   * that what is read mid-jump does not race the clock.
+   * fades from where it was. `stopping`: every movement of the jump stops as its mascot leaves, until
+   * `resume`, so that what is read mid-jump does not race the clock. The page's CSS animations go on:
+   * WebKit takes seconds to pause the hundreds of the mascots and the background.
    */
   async function watch(page: Page, { stopping = false } = {}): Promise<void> {
     await page.evaluate((stopping) => {
@@ -379,7 +380,7 @@ test.describe('an agent that leaves its team or goes back to it', () => {
             const { x, y, width, height } = added.getBoundingClientRect();
             seen.leaving.push({ x: x + width / 2, y: y + height / 2 });
             if (!stopping) continue;
-            const running = document.getAnimations().filter((a) => a.playState === 'running');
+            const running = document.getAnimations().filter((a) => a.playState === 'running' && !(a instanceof CSSAnimation));
             running.forEach((a) => a.pause());
             (window.stopped ??= []).push(...running);
           }

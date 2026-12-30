@@ -119,3 +119,31 @@ Each column SHALL list its tasks with their title, their state, their machine an
 - **WHEN** the owner looks at the board and the task has the links «Web #613» and «PR #380»
 - **THEN** its card shows its machine and «shop» beside it, its branch, and the bar «75/78» with «ronda 2/3»
 - **AND** its detail shows «Trello · Web #613» and the bar «75/78» with «PR #380 · ronda 2/3»
+
+### Requirement: Every card has a menu with its other actions
+
+Every card and every detail SHALL have a «⋯» button that opens a menu with the actions they do not show: «Ver ventana» and «Marcar como hecha» for a task in Doing, «Editar» and «Quitar» for one in the queue, and «Ver ventana», «Reabrir» and «Quitar» for one in «Hechas», and «Separar» for one that another agent opened, each only when it can be done. The button SHALL be at least 44 px on a touch screen, say which task it is for to a screen reader, and open no detail.
+
+#### Scenario: A task under way
+
+- **GIVEN** the card of a task whose agent works
+- **WHEN** the owner presses its «⋯» button
+- **THEN** a menu offers «Ver ventana» and «Marcar como hecha», and no detail opens
+
+#### Scenario: A queued task
+
+- **GIVEN** the card of a task in «En cola»
+- **WHEN** the owner presses its «⋯» button
+- **THEN** the menu offers «Editar» and «Quitar», and does not offer «Marcar como hecha»
+
+#### Scenario: A task while it launches
+
+- **GIVEN** a task the hub is launching
+- **WHEN** the owner looks at its card
+- **THEN** it has no «⋯» button, since nothing can be done to it yet
+
+#### Scenario: A task that another agent opened
+
+- **GIVEN** an agent at work in the team of the one that opened it
+- **WHEN** the owner presses its row and then the «⋯» button of its detail
+- **THEN** the menu offers «Separar» too

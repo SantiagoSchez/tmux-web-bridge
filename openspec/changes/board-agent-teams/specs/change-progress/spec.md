@@ -142,3 +142,13 @@ The card of a task in Doing on the «Agentes» board, and its detail, SHALL show
 - **GIVEN** a task in the Inbox for a folder with an active change
 - **WHEN** the owner looks at the board
 - **THEN** its card shows no line of that change
+
+### Requirement: The changes are read apart from the poll and after each state change
+
+While the hub's OpenSpec setting is on, the panel SHALL read the changes of the panes' folders together with their worktree and branch, apart from the poll of the windows, again at most every 15 seconds, and again as soon as a pane of the machine changes state. Reading them SHALL NOT run git commands beyond the ones that find each folder's repository.
+
+#### Scenario: Claude finishes after ticking tasks
+
+- **GIVEN** a window whose row has a bar with «6/23» for the change «show-progress», whose Claude ticks the seventh task and finishes
+- **WHEN** the panel sees that pane change from 🔨 to ✅
+- **THEN** it reads that folder again and the bar says «7/23» without waiting for the next 15-second reading

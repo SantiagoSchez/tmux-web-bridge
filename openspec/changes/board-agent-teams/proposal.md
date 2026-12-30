@@ -40,7 +40,8 @@ None.
 - `board-jumps`: an agent that leaves its team, or goes back to it, jumps like a card that changes column.
 - `task-board`: the counts of the columns count cards, the text of an empty column and the progress on a card.
 - `change-progress`: the progress is a bar in the side list, in «Pendientes» and on the cards.
-- `board-sessions`: the row of an agent says which other agents its window has.
+- `board-sessions`: a window that another agent opened may be a row of a team and not a card, and that row says which other agents its window has.
+- `agent-launch`: an accepted launch is in the team of the agent that launched it, in the queue and at work, and not on a card of its own.
 - `change-graph`: the tab keeps the progress as text, which the list no longer shows.
 
 ## Impact
