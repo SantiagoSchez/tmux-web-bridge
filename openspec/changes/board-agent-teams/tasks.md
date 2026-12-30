@@ -33,12 +33,13 @@
 
 ## 4. Bars of progress
 
-- [ ] 4.1 Delegate this group to `ka-developer`: layer web, tasks 4.2 to 4.5, `design.md` and the spec deltas
-- [ ] 4.2 Test-first in a new `web/browser-tests/change-bars.spec.ts`: in the detailed list, a bar with «7/23» filled to 30 % and its label «7/23 (30 %)», the text beside it, an empty one, one at 119 of 120 that is not full, two bars of the same width, and none in the compact list
-- [ ] 4.3 Draw the bar in `ChangeLines` from `changeParts`, with its styles in `web/src/styles.css`, and see 4.2 pass. Remove `changeLine`, which nothing uses then, and move the cases of its tests that `changeParts` does not have to it (D10)
-- [ ] 4.4 Test-first in the same file: the bar in a card of «Pendientes», in the card of a task and in its detail, with the pull request left out on the card that links it
-- [ ] 4.5 Change the sentence of «Ajustes › OpenSpec» that names the «☑» lines of the list; check the bar by hand in the light and the dark theme, with a contrast of 4.5:1 or more on both parts, and in a list of the least width
-- [ ] 4.6 Commit the group with `/ka:commit` once `change-bars.spec.ts` and `side-list-badge.spec.ts` pass
+- [x] 4.1 Delegate this group to `ka-developer`: layer web, tasks 4.2 to 4.5, `design.md` and the spec deltas
+- [x] 4.2 Test-first in a new `web/browser-tests/change-bars.spec.ts`: in the detailed list, a bar with «7/23» filled to 30 % and its label «7/23 (30 %)», the text beside it, an empty one, one at 119 of 120 that is not full, two bars of the same width, and none in the compact list
+- [x] 4.3 Draw the bar in `ChangeLines` from `changeParts`, with its styles in `web/src/styles.css`, and see 4.2 pass. Remove `changeLine`, which nothing uses then, and move the cases of its tests that `changeParts` does not have to it (D10)
+- [x] 4.4 Test-first in the same file: the bar in a card of «Pendientes», in the card of a task and in its detail, with the pull request left out on the card that links it
+- [x] 4.5 Change the sentence of «Ajustes › OpenSpec» that names the «☑» lines of the list; check the bar by hand in the light and the dark theme, with a contrast of 4.5:1 or more on both parts, and in a list of the least width
+  - Contrast measured in Chromium: 5.17:1 and 4.64:1 (light), 6.19:1 and 4.67:1 (dark), on the empty and the filled part
+- [x] 4.6 Commit the group with `/ka:commit` once `change-bars.spec.ts` and `side-list-badge.spec.ts` pass
 
 ## 5. The team in the card
 

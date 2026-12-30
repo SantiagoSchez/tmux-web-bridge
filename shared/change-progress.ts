@@ -1,6 +1,6 @@
 // How the panel writes an OpenSpec change of a pane's repository: its tasks, its pull request,
 // its review round and its open blockers, in that order and only those it has. The list's row,
-// the «Pendientes» card and the hover tooltip all take their text from here.
+// the cards and the hover tooltip all take their parts from here.
 
 import type { ChangeProgress } from './types.js';
 
@@ -40,20 +40,11 @@ export interface ChangeParts {
   text: string;
 }
 
-/** `said`: as for changeLine. */
+/** `said`: what stands beside the line already (the links of a task's card), which it leaves out. */
 export function changeParts(change: ChangeProgress, said: readonly string[] = []): ChangeParts {
   const rest = reviewFacts(change)
     .filter((f) => !said.includes(f))
     .join(' · ');
   const { tasks } = change;
   return tasks ? { progress: { ...tasks, percent: percentDone(tasks) }, text: rest } : { text: `☑ ${rest || change.name}` };
-}
-
-/**
- * The change's line in the list and the cards: «☑ 7/23 (30 %) · PR #74 · ronda 2/3 · 1 bloqueante», or «☑ <name>» when nothing is known of it.
- * `said`: what stands beside the line already (the links of a task's card), which it leaves out.
- */
-export function changeLine(change: ChangeProgress, said: readonly string[] = []): string {
-  const facts = changeFacts(change).filter((f) => !said.includes(f));
-  return `☑ ${facts.length ? facts.join(' · ') : change.name}`;
 }

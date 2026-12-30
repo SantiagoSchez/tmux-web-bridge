@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { workedFor } from '../../../shared/activity-groups';
-import { changeLine } from '../../../shared/change-progress';
+import { changeParts, taskProgress, type ChangeParts } from '../../../shared/change-progress';
 import { homePath } from '../../../shared/folders';
 import { ALL_STATS_SHOWN, statsItems, visibleStats } from '../../../shared/machine-stats';
 import { stateAgent } from '../../../shared/mascots';
@@ -652,19 +652,35 @@ function WhereLine({ host, pane, space }: { host: HostInfo; pane: PaneInfo | und
 }
 
 /**
- * One line per active OpenSpec change of the pane's repository («☑ 7/23 · PR #74 · …»), under
- * the worktree line. The compact list leaves them out, except where `always` (a pending card, a task).
- * `said`: what the lines leave out because it is shown beside them (`changeLine`).
+ * One line per active OpenSpec change of the pane's repository, the bar of its progress and «PR #74 · …»
+ * beside it, under the worktree line. The compact list leaves them out, except where `always` (a pending
+ * card, a task). `said`: what the lines leave out because it is shown beside them (`changeParts`).
  */
 export function ChangeLines({ pane, always = false, said }: { pane: PaneInfo | undefined; always?: boolean; said?: readonly string[] }) {
   if (!pane?.changes?.length || (!always && prefs.value.listView === 'compact')) return null;
   return (
     <span class="change-lines">
-      {pane.changes.map((c) => (
-        <span key={c.name} class="win-meta change-line">
-          {changeLine(c, said)}
-        </span>
-      ))}
+      {pane.changes.map((c) => {
+        const { progress, text } = changeParts(c, said);
+        return (
+          <span key={c.name} class="win-meta change-line">
+            {progress && <ProgressBar {...progress} />}
+            {text && <span class="change-text">{text}</span>}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+/** A change's progress: a bar filled up to it, its count written once over both parts. A screen reader hears the share too. */
+function ProgressBar({ done, total, percent }: NonNullable<ChangeParts['progress']>) {
+  return (
+    <span class="pbar" role="img" aria-label={taskProgress({ done, total })}>
+      <span class="pbar-fill" style={`width:${percent}%`} />
+      <span class="pbar-num">
+        {done}/{total}
+      </span>
     </span>
   );
 }
