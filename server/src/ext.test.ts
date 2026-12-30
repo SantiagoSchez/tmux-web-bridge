@@ -965,9 +965,9 @@ test(
     const told: string[] = [];
     const tmux: string[][] = [];
     const res = await launchTask(fakeHost(home, tmux, [{ id: '$3', name: 'otro' }]), { folders: [], command: 'claude' }, { target: { session: '$3' }, prompt: 'hola' }, {
-      onTyped: (window) => told.push(`${window} after ${ran(tmux).length}`),
+      onTyped: ({ session, window, pane }) => told.push(`${session} ${window} ${pane} after ${ran(tmux).length}`),
     });
-    assert.deepEqual(told, [`${res.window} after 1`]);
+    assert.deepEqual(told, [`${res.session} ${res.window} ${res.pane} after 1`]);
   }),
 );
 

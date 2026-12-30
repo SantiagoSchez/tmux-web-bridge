@@ -9,6 +9,7 @@ import { runWorktreeName } from '../../shared/worktree.js';
 import type { ActivityLog } from './activity.js';
 import type { HostMonitor } from './host.js';
 import type { PushService } from './push.js';
+import type { LaunchedAt } from './tasks.js';
 import { untilTyped } from './until-typed.js';
 
 // Scheduled messages: prompts the hub launches once, at a fixed date and time (the right
@@ -23,6 +24,8 @@ const TICK_MS = 20_000;
 const KEEP_MS = 7 * 86_400_000;
 /** Launched later than this after its time: the hub was stopped at it (longer than a tick). */
 const LATE_MS = 60_000;
+/** Why a launch the hub was stopped in did not end, here and in an automation's run. */
+export const INTERRUPTED = 'El hub se reinició mientras lo lanzaba';
 
 /** What the scheduler needs from the rest of the hub. */
 export interface ScheduledDeps {
@@ -30,7 +33,7 @@ export interface ScheduledDeps {
    * Launches the message on its machine and answers once its agent runs; `onTyped` is told once the
    * line that starts it is typed. Throws why it could not.
    */
-  launch(m: ScheduledMessage, req: Omit<ExtLaunchRequest, 'host'>, onTyped?: () => void): Promise<ExtLaunchResult>;
+  launch(m: ScheduledMessage, req: Omit<ExtLaunchRequest, 'host'>, onTyped?: (at: LaunchedAt) => void): Promise<ExtLaunchResult>;
   /** Why the machine or the folder is not one of the hub's, or null. */
   check(host: string, target: ScheduledMessage['target']): string | null;
   now?: () => Date;
@@ -74,7 +77,7 @@ export class ScheduledMessages extends EventEmitter {
     }
     // The hub stopped while launching these: the window may be open already, so never again.
     const interrupted = this.messages.filter((m) => m.status === 'launching');
-    for (const m of interrupted) Object.assign(m, { status: 'error', ranAt: this.now.getTime(), message: 'El hub se reinició mientras lo lanzaba' });
+    for (const m of interrupted) Object.assign(m, { status: 'error', ranAt: this.now.getTime(), message: INTERRUPTED });
     if (interrupted.length) this.write();
   }
 
@@ -186,7 +189,7 @@ export class ScheduledMessages extends EventEmitter {
     req.agent = m.agent;
     try {
       const r = await this.deps.launch({ ...m }, req, onTyped);
-      Object.assign(m, { status: 'launched', ranAt: this.now.getTime(), session: r.session, window: r.window, pane: r.pane });
+      Object.assign(m, { status: 'launched', ranAt: this.now.getTime(), session: r.session, window: r.window, pane: r.pane, ...(r.notice ? { notice: r.notice } : {}) });
     } catch (err) {
       Object.assign(m, { status: 'error', ranAt: this.now.getTime(), message: (err as Error).message });
     }

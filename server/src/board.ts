@@ -10,7 +10,7 @@ import type { BoardColumn, BoardTask, ExtLaunchRequest, ExtLaunchResult, ExtLaun
 import { branchNameProblem, worktreeNameProblem, worktreeWindowName } from '../../shared/worktree.js';
 import { AgentTeamStore, type WindowRef } from './agent-store.js';
 import { GitHubPullRequestError, type IssueRead } from './github.js';
-import type { TaskItem } from './tasks.js';
+import type { LaunchedAt, TaskItem } from './tasks.js';
 import type { CardRead } from './trello.js';
 import { untilTyped } from './until-typed.js';
 
@@ -90,10 +90,10 @@ export interface BoardDeps {
   agentPrompt?(task: BoardTask): Promise<string>;
   /**
    * Opens the task's window on its machine and answers once its agent runs; `item` resolves to the
-   * read card or issue (its title). `onTyped` is told the window once the line that starts the
-   * agent is typed into it. Throws why it could not.
+   * read card or issue (its title). `onTyped` is told where the window is once the line that
+   * starts the agent is typed into it. Throws why it could not.
    */
-  launch(host: string, req: Omit<ExtLaunchRequest, 'host'>, item: Promise<TaskItem | null>, onTyped?: (window: string) => void): Promise<ExtLaunchResult>;
+  launch(host: string, req: Omit<ExtLaunchRequest, 'host'>, item: Promise<TaskItem | null>, onTyped?: (at: LaunchedAt) => void): Promise<ExtLaunchResult>;
   /** Throws (a setup error) when the panel has no account for this kind of origin; an email and a task written by hand need none. */
   ready(kind: WorkItemKind): void;
   trello: {
@@ -1104,7 +1104,7 @@ export class TaskBoard extends EventEmitter {
       if (t.base) req.base = t.base;
       req.skipPermissions = t.skipPermissions;
       req.agent = t.agent;
-      const r = await this.deps.launch(t.host, req, item, (window) => {
+      const r = await this.deps.launch(t.host, req, item, ({ window }) => {
         this.typedInto.set(t.id, window);
         typed?.();
       });

@@ -1981,11 +1981,14 @@ export interface Automation {
 export interface AutomationRun {
   /** Epoch milliseconds. */
   at: number;
-  /** launched; skipped: the previous run was still at it; error: it could not launch. */
-  status: 'launched' | 'skipped' | 'error';
+  /** launching: its agent is starting; launched; skipped: the previous run was still at it; error: it could not launch. */
+  status: 'launching' | 'launched' | 'skipped' | 'error';
   /** Ran from «Ejecutar ahora». */
   manual?: boolean;
+  /** skipped or error: why. */
   message?: string;
+  /** launched: what to tell of its launch, such as that twb has not recognised the agent (ExtLaunchResult.notice). */
+  notice?: string;
   session?: string;
   window?: string;
   pane?: string;
@@ -2017,6 +2020,8 @@ export interface ScheduledMessage {
   late?: boolean;
   /** error: why. */
   message?: string;
+  /** launched: what to tell of its launch (ExtLaunchResult.notice). */
+  notice?: string;
   session?: string;
   window?: string;
   pane?: string;

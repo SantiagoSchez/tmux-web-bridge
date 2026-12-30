@@ -41,7 +41,7 @@ import { FamilyNotices } from './family-notices.js';
 import { folderRepo } from './git.js';
 import { GitHubService, GitHubSetupError } from './github.js';
 import { TaskLinks } from './task-links.js';
-import { extTargets, launchTask, listBranches, type TaskItem, withMachineAgent } from './tasks.js';
+import { extTargets, type LaunchedAt, launchTask, listBranches, type TaskItem, withMachineAgent } from './tasks.js';
 import { BoardError, EXT_KINDS, TaskBoard } from './board.js';
 import { panelOnly, taskReplyRoutes } from './task-replies.js';
 import { TallWindows } from './tall-window.js';
@@ -670,15 +670,15 @@ async function issueAgentToken(host: HostMonitor): Promise<void> {
  * It answers once the agent runs, so the machine is read again as soon as the line is typed too, and
  * the new window is seen while its agent starts.
  */
-async function launchOnHost(hostId: string, req: Omit<ExtLaunchRequest, 'host'>, item?: Promise<TaskItem | null>, onTyped?: (window: string) => void): Promise<ExtLaunchResult> {
+async function launchOnHost(hostId: string, req: Omit<ExtLaunchRequest, 'host'>, item?: Promise<TaskItem | null>, onTyped?: (at: LaunchedAt) => void): Promise<ExtLaunchResult> {
   const host = hosts.get(hostId);
   if (!host) throw new Error(`No existe la máquina «${hostId}»`);
   if (host.snapshot.status !== 'ok') throw new Error(`${host.name} no está conectada`);
   const result = await launchTask(host, machineFolders(host), req, {
     item,
-    onTyped: (window) => {
+    onTyped: (at) => {
       // Told first: the board gives that window no card of its own when the reading shows it.
-      onTyped?.(window);
+      onTyped?.(at);
       void host.refresh();
     },
   });
@@ -693,9 +693,10 @@ const automations = new Automations(config.dataDir, {
     return ctx ? ctx.pane.state : undefined;
   },
 });
-automations.start();
 // A run that did not launch says so on the phone: nobody is watching when it should have.
 automations.on('run', (a: Automation, run: AutomationRun) => reportAutomationRun({ activity, push }, hosts.get(a.host), a, run));
+// Started once listened to: it tells first the runs a stopped hub left being launched.
+automations.start();
 
 // ---------------------------------------------------------------- scheduled messages
 

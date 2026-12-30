@@ -38,7 +38,7 @@ Sourcing runs the command in the window's own shell, so aliases, functions, `PAT
 
 ### D2. A private directory whose files say how far the start got
 
-One script, with the text on its standard input, runs `umask 077`, `mktemp -d "${TMPDIR:-/tmp}/twb-start.XXXXXXXX"`, writes the files and prints the directory. It also removes the user's own `twb-start.*` directories older than a day. The files are `go`, the line; `hook`, only when the line runs a worktree hook; and `run`. The content of `go` works in `sh`, `bash`, `zsh` and `fish`:
+One script, with the text on its standard input, runs `umask 077`, `mktemp -d "${TMPDIR:-/tmp}/twb-start.XXXXXXXX"`, writes the files and prints the directory. It also removes the user's own `twb-start.*` directories older than a day. The files are `go`, the line; `hook`, only when the line runs a worktree hook; and `run`. The marks around the command work in `sh`, `bash`, `zsh` and `fish`. The command itself is the one the hub has always built, quoted for `zsh` and `bash`: a text of several lines goes as `$'…'`, which `dash` and `fish` do not read.
 
 ```sh
 command rm '<dir>/go' 2>/dev/null || return
@@ -58,7 +58,9 @@ The hub asks tmux for the pane's `pane_current_command`, `pane_title` and `@agen
 |---|---|---|
 | The shell reads `go` | 60 s | the hub removes `go`; the launch fails |
 | The hook runs | 5 min | the hub removes `hook`; the launch fails, naming the hook |
-| The agent shows | 60 s | the line ended: it fails. A program that is not a shell still runs: it counts, with a warning |
+| The agent shows | 60 s | the line ended: it fails. A program other than the window's shell still runs: it counts, with a warning |
+
+The window's shell is told from a program it runs by the terminal's foreground group (`ps -o tpgid=` of the pane's process), which is the shell's own while it waits in a function and another while it runs a script, whose name tmux may give as `bash` too. Where `ps` does not say, the name decides.
 
 The last case is a wrapper that tmux names otherwise, or a command that starts no agent twb knows. Failing it would leave the task ready to retry with an agent already at work, so it counts with a notice. An agent that asks whether it trusts the folder is running, and its state is on the board.
 
@@ -66,7 +68,7 @@ The window stays open after a failure, since it shows why, and the reason says s
 
 ### D4. The queue waits for the window, not for the agent
 
-`launchTask` calls `onTyped` once the line is typed. `Board.round()` goes on then, so it still opens one window and prepares one worktree at a time, but a hook of minutes on one machine does not hold the others. The task stays `launching`, which already counts against its machine's limit and is already skipped by the queue. Automations and scheduled messages whose time came go on in the same way, each result recorded when its launch ends. While an agent starts, the other windows of its machine still get their cards: only the window of the launch waits for its own.
+`launchTask` calls `onTyped` once the line is typed. `Board.round()` goes on then, so it still opens one window and prepares one worktree at a time, but a hook of minutes on one machine does not hold the others. The task stays `launching`, which already counts against its machine's limit and is already skipped by the queue. Automations and scheduled messages whose time came go on in the same way, each result recorded when its launch ends. The run of an automation is saved as `launching` first, as scheduled messages already did, and with its window and pane once the line is typed: a hub that stops in those minutes finds it when it starts and turns it into an error. While an agent starts, the other windows of its machine still get their cards: only the window of the launch waits for its own.
 
 ### D5. A call gets its answer in time
 
@@ -92,9 +94,10 @@ Other messages to that window wait until the first is delivered, and are then pa
 
 - [A message that opens its window is now an argument of the agent's command, which other users of that machine can read with `ps`] → it is so for every launch already, the owner knows it, and nothing else of the message changes.
 - [macOS and Copilot CLI are not tried on real ones] → the typed line is far under the documented limit, the scripts use only POSIX commands, and the test of the messenger covers Copilot CLI's command with a fake.
-- [A shell without POSIX or fish syntax cannot source the file] → the launch fails with its reason instead of being lost.
+- [`dash` and `fish` do not read a text of several lines, and `tcsh` cannot source the file, as before this change] → the launch fails with its reason instead of being lost.
 - [A temporary folder that fills up or cannot be written stops launches] → the launch fails before typing and says so.
 - [The hub cannot take back a command whose shell already went past the last mark: an alias or a function that waits for something, or a machine that stops answering] → the launch fails, and its reason sends the owner to the window, which is still open.
+- [Where the pane's process is not its shell but a parent of it, a `default-command` that does not `exec`, a function that waits for something counts as started] → with the warning that twb has not recognised the agent.
 - [With «Nuevo worktree» and a hook, empty marks stay while the agent runs] → they hold no text, and the shell or a later launch removes them.
 - [A machine that is slow answers launches later than before] → «Ejecutar ya» waits 25 seconds at most, and the card shows the launch meanwhile. «Ejecutar ahora» of an automation is the exception: it answers when its launch ends, as before, which with a hook of minutes keeps its button busy. The run's result goes to its history all the same.
 - [A program that hides the agent's name delays its launch by 60 seconds] → it counts with a warning, and the kit's mark, when installed, recognises it at once.

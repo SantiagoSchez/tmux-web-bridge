@@ -4,9 +4,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { describeSchedule, nextRun, parseCron, scheduleProblem, type Schedule } from '../../shared/schedule.js';
-import type { Automation, ExtLaunchRequest, ExtLaunchResult, PaneState } from '../../shared/types.js';
+import type { Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, PaneState } from '../../shared/types.js';
 import { reporting } from './fixtures/activity-report.js';
 import { Automations, reportAutomationRun } from './automations.js';
+import type { LaunchedAt } from './tasks.js';
 
 const at = (s: string) => new Date(s);
 const next = (s: Schedule, from: string) => nextRun(s, at(from))?.toString().slice(0, 21);
@@ -237,14 +238,15 @@ test('an automation that launched or was skipped pushes nothing', (t) => {
   assert.deepEqual(sent, []);
 });
 
-/** A launch the test moves on by hand: `typed` tells its line is typed, `end` lets it answer. */
+/** A launch the test moves on by hand: `typed` tells its line is typed, `end` lets it answer and `fail` makes it throw. */
 function manualLaunches() {
-  const launches: { name: string; typed(): void; end(): void }[] = [];
-  const launch = (from: { name: string }, _req: unknown, onTyped?: () => void) =>
-    new Promise<ExtLaunchResult>((resolve) => {
+  const launches: { name: string; typed(): void; end(notice?: string): void; fail(why: string): void }[] = [];
+  const launch = (from: { name: string }, _req: unknown, onTyped?: (at: LaunchedAt) => void) =>
+    new Promise<ExtLaunchResult>((resolve, reject) => {
       const n = launches.length + 1;
-      const result = { host: 'mac', hostName: 'Mac', session: '$1', space: 'twb', window: `@${n}`, windowName: from.name, pane: `%${n}`, createdSpace: false };
-      launches.push({ name: from.name, typed: () => onTyped?.(), end: () => resolve(result) });
+      const where = { session: '$1', window: `@${n}`, pane: `%${n}` };
+      const result = { host: 'mac', hostName: 'Mac', space: 'twb', windowName: from.name, createdSpace: false, ...where };
+      launches.push({ name: from.name, typed: () => onTyped?.(where), end: (notice) => resolve({ ...result, ...(notice ? { notice } : {}) }), fail: (why) => reject(new Error(why)) });
     });
   return { launches, launch, names: () => launches.map((l) => l.name) };
 }
@@ -271,12 +273,12 @@ test(
     launches[1].typed();
     await flush();
     assert.equal(looked, true);
-    assert.deepEqual(statuses(), [[], []]);
+    assert.deepEqual(statuses(), [['launching'], ['launching']]);
     assert.equal((await auto.runNow(first.id)).message, 'Ya se estaba lanzando');
     launches[1].end();
     launches[0].end();
     await flush();
-    assert.deepEqual(statuses(), [['launched', 'skipped'], ['launched']]);
+    assert.deepEqual(statuses(), [['skipped', 'launched'], ['launched']]);
   }),
 );
 
@@ -299,5 +301,180 @@ test(
     void auto.tick();
     await flush();
     assert.deepEqual(names(), ['Primera', 'Segunda']);
+  }),
+);
+
+// ---------------------------------------------------------------- what is left on record of a launch
+
+const UNKNOWN = 'twb no ha reconocido el agente en la ventana: comprueba en ella que ha arrancado';
+
+/** A scheduler over `dir` whose launches the test moves on by hand, and the runs it tells. */
+function byHand(dir: string, panes = new Map<string, PaneState | null>()) {
+  const { launches, launch } = manualLaunches();
+  const auto = new Automations(dir, { now: () => at('2026-11-12T10:00:00'), paneState: (_h, pane) => panes.get(pane), launch });
+  const told: AutomationRun[] = [];
+  auto.on('run', (_a, r: AutomationRun) => told.push({ ...r }));
+  return { auto, launches, told, panes };
+}
+
+/** The runs of the first automation as a hub that read the file now would find them, before it does anything with them. */
+const saved = (dir: string) => (JSON.parse(readFileSync(join(dir, 'automations.json'), 'utf8')) as { runs: Record<string, AutomationRun[]> }).runs;
+
+const where = { session: '$1', window: '@1', pane: '%1' };
+
+test(
+  'a run is on record as being launched before its window opens, with its window once the line is typed, and stays one entry',
+  withDir(async (dir) => {
+    const { auto, launches, told } = byHand(dir);
+    const { id } = auto.upsert(base);
+    const onFile: AutomationRun[][] = [];
+    auto.once('change', () => onFile.push(saved(dir)[id]));
+    const run = auto.runNow(id);
+    assert.equal(launches.length, 1);
+    assert.deepEqual(onFile[0]?.map((r) => [r.status, r.manual, r.window]), [['launching', true, undefined]]);
+    launches[0].typed();
+    assert.deepEqual(saved(dir)[id].map(({ status, session, window, pane }) => ({ status, session, window, pane })), [{ status: 'launching', ...where }]);
+    assert.equal(told.length, 0);
+    launches[0].end();
+    assert.equal((await run).status, 'launched');
+    assert.deepEqual(saved(dir)[id].map((r) => [r.status, r.window, r.worktree]), [['launched', '@1', 'deps-nocturnas-20261112-1000']]);
+    assert.deepEqual(told.map((r) => r.status), ['launched']);
+  }),
+);
+
+test(
+  'the history keeps its last 20 runs, the one being launched among them',
+  withDir(async (dir) => {
+    const { auto, launches } = byHand(dir);
+    const { id } = auto.upsert(base);
+    for (let i = 0; i < 20; i++) {
+      const run = auto.runNow(id);
+      launches[i].fail('Mac no está conectada');
+      await run;
+    }
+    void auto.runNow(id);
+    assert.equal(auto.info[0].runs.length, 20);
+    assert.equal(auto.info[0].runs[0].status, 'launching');
+  }),
+);
+
+test(
+  'a launch that fails once its line is typed is one run, with its error and its window; one that fails before has no window',
+  withDir(async (dir) => {
+    const { auto, launches, told, panes } = byHand(dir);
+    const { id } = auto.upsert(base);
+    const typed = auto.runNow(id);
+    launches[0].typed();
+    launches[0].fail('El agente no ha arrancado');
+    await typed;
+    assert.deepEqual(auto.info[0].runs.map((r) => [r.status, r.message, r.window]), [['error', 'El agente no ha arrancado', '@1']]);
+    // Its agent did not start: what that window does later does not hold the next run.
+    panes.set('%1', 'busy');
+    const next = auto.runNow(id);
+    launches[1].fail('Mac no está conectada');
+    await next;
+    assert.deepEqual(auto.info[0].runs.map((r) => [r.status, r.window]), [['error', undefined], ['error', '@1']]);
+    assert.deepEqual(told.map((r) => r.status), ['error', 'error']);
+  }),
+);
+
+test(
+  'a hub that starts and finds a run being launched keeps it as an error, tells it once, to «Actividad» and a push, and does not launch it again',
+  async (t) => {
+    const dir = mkdtempSync(join(tmpdir(), 'twb-auto-'));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    const first = byHand(dir);
+    const { id } = first.auto.upsert(base);
+    void first.auto.runNow(id);
+    first.launches[0].typed();
+
+    const second = byHand(dir);
+    const { deps, activity, sent } = reporting(t);
+    second.auto.on('run', (a: Automation, r: AutomationRun) => reportAutomationRun(deps, undefined, a, r));
+    // Nothing is told while it is built: whoever tells of the runs is not listening yet.
+    assert.equal(second.told.length, 0);
+    second.auto.start();
+    second.auto.stop();
+    assert.deepEqual(second.told.map((r) => [r.status, r.message, r.window, r.manual]), [['error', 'El hub se reinició mientras lo lanzaba', '@1', true]]);
+    assert.deepEqual(activity.list.map((e) => [e.kind, e.window, e.pane, e.text]), [['error', '@1', '%1', 'El hub se reinició mientras lo lanzaba']]);
+    assert.deepEqual(sent.map((s) => s.title), ['⚠️ Deps nocturnas']);
+    await second.auto.tick();
+    assert.equal(second.launches.length, 0);
+    assert.deepEqual(second.auto.info[0].runs.map((r) => r.status), ['error']);
+
+    const third = byHand(dir);
+    third.auto.start();
+    third.auto.stop();
+    assert.deepEqual(third.told, []);
+  },
+);
+
+test(
+  'after a run the hub was stopped in, the next one is skipped while the agent of its window works',
+  withDir(async (dir) => {
+    const first = byHand(dir);
+    const { id } = first.auto.upsert(base);
+    void first.auto.runNow(id);
+    first.launches[0].typed();
+
+    const second = byHand(dir, new Map([['%1', 'busy']]));
+    const skipped = await second.auto.runNow(id);
+    assert.deepEqual([skipped.status, skipped.message, skipped.window], ['skipped', 'La anterior seguía trabajando', '@1']);
+    assert.equal(second.launches.length, 0);
+    second.panes.set('%1', 'done');
+    void second.auto.runNow(id);
+    assert.equal(second.launches.length, 1);
+  }),
+);
+
+test(
+  'an automation deleted while it launches does not come back, nor do its runs, and the launch is still told',
+  withDir(async (dir) => {
+    const { auto, launches, told } = byHand(dir);
+    const { id } = auto.upsert(base);
+    const run = auto.runNow(id);
+    auto.remove(id);
+    launches[0].typed();
+    launches[0].end();
+    await run;
+    assert.deepEqual(auto.info, []);
+    assert.deepEqual(saved(dir), {});
+    assert.deepEqual(told.map((r) => r.status), ['launched']);
+  }),
+);
+
+test(
+  'an automation deleted while the one before it opens its window leaves no runs behind',
+  withDir(async (dir) => {
+    const clock = { now: at('2026-11-12T17:59:00') };
+    const { launches, launch } = manualLaunches();
+    const auto = new Automations(dir, { now: () => clock.now, paneState: () => undefined, launch });
+    const first = auto.upsert({ ...base, name: 'Primera' });
+    const second = auto.upsert({ ...base, name: 'Segunda' });
+    clock.now = at('2026-11-12T18:00:05');
+    const looked = auto.tick();
+    auto.remove(second.id);
+    launches[0].typed();
+    await flush();
+    for (const l of launches) l.typed();
+    // The deleted one ends first, so the save of the other would carry whatever it left behind.
+    for (const l of [...launches].reverse()) l.end();
+    await looked;
+    await flush();
+    assert.deepEqual(Object.keys(saved(dir)), [first.id]);
+  }),
+);
+
+test(
+  'a run keeps the warning its launch came with, across a restart',
+  withDir(async (dir) => {
+    const { auto, launches, told } = byHand(dir);
+    const { id } = auto.upsert(base);
+    const run = auto.runNow(id);
+    launches[0].typed();
+    launches[0].end(UNKNOWN);
+    assert.deepEqual([(await run).status, (await run).notice, (await run).message], ['launched', UNKNOWN, undefined]);
+    assert.equal(byHand(dir).auto.info[0].runs[0].notice, UNKNOWN);
+    assert.equal(told[0].notice, UNKNOWN);
   }),
 );

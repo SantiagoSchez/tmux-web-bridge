@@ -64,6 +64,19 @@
   - Antigravity 1.6.6: started in 3.5 s; its screen shows the prompt to its last line and it answered both
   - Copilot CLI and macOS were not tried: neither is at hand
 
+## Fix of the review before the pull request
+
+- [x] F.1 Delegate tasks F.3 to F.6 to `ka-developer`: layers `server` and `web`, findings R1-01, R1-04, R1-05, R1-06 and R1-07, `design.md` (D2, D3, D4) and the spec delta of `agent-start`
+- [x] F.2 R1-02, R1-03 and R1-07, in the artifacts: the deltas of `browser-extension` and `task-board`, «An accepted message reaches the receiver at once» of `agent-messaging`, and in `agent-start` the exception of a machine that stops answering
+- [x] F.3 R1-01, test first with a real tmux: a `claude` that is a shell script without `exec` counts as done with the warning, and a function that waits in the window's own shell still fails
+- [x] F.4 R1-04, test first: the run of an automation and a scheduled message keep the warning of their launch, and the panel shows it
+- [x] F.5 R1-06, test first: the run of an automation is saved as `launching` before its window opens and with its window once the line is typed; a hub that starts and finds it turns it into an error, reports it once and does not launch it again; the panel names the new status
+  - The board, automations and scheduled messages now get where the window is from `onTyped`
+- [x] F.6 R1-05 and R1-07: the comments of `agent-start.ts` say which shells read what, and the exception of a machine that stops answering
+- [x] F.7 Bring the README, the standards and the changelog up to date with the fix
+- [x] F.8 Run `/opsx:verify` and the full test commands of group 7, and commit with `/ka:commit` once they pass
+  - server 3566 tests, web, browser-extension 42 and stream-deck-plugin 130 pass, and the four typechecks. `/opsx:verify` found nothing to correct
+
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
@@ -85,7 +98,8 @@
 
 - [x] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts
   - Every added or modified requirement has its code and each scenario its test; the design holds. Only the tasks of the steps to come are open
-- [ ] 9.2 Run `/ka:adversarial-review long-launch-prompts`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+- [x] 9.2 Run `/ka:adversarial-review long-launch-prompts`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+  - Round 1, at 4653cca6: two REQUIRED in the artifacts and one in the code, three suggestions routed to `fix` and a nitpick, all in «Fix of the review before the pull request». No questions
 - [ ] 9.3 Open the pull request with `/ka:commit --pr`
 - [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 

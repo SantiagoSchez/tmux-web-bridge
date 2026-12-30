@@ -74,7 +74,9 @@ const MAX_TYPED = 1024;
  * Writes what the shell reads into a new directory of the user alone, and prints it. Its input is
  * the line that starts the agent and, after it, what goes before that line: neither is ever part of
  * this script. It also removes what a hub that stopped left more than a day ago. What the shell
- * reads works in sh, bash, zsh and fish.
+ * reads marks how far the start got with commands that work in sh, bash, zsh and fish. The command
+ * between them is the one the hub builds for zsh and bash (`shellWord`): a text of several lines goes
+ * as `$'…'`, which dash and fish do not read, so such a launch fails there.
  */
 function writeScript(hook: boolean): string {
   return [
@@ -128,8 +130,8 @@ type Step = keyof StartLimits | 'ended' | 'hookFailed';
 
 interface Reading {
   step: Step;
-  /** The window's program, and the agent it is recognised as or marked with; null when the window is gone. */
-  pane: { command: string; agent: boolean } | null;
+  /** The window's program, the process tmux started in it and whether an agent is recognised or marked; null when the window is gone. */
+  pane: { command: string; pid: string; agent: boolean } | null;
 }
 
 async function readStart(host: HostMonitor, pane: string, dir: string): Promise<Reading> {
@@ -138,15 +140,28 @@ async function readStart(host: HostMonitor, pane: string, dir: string): Promise<
   const step: Step = has('go') ? 'shell' : has('hook') ? (has('run') ? 'hook' : 'hookFailed') : has('run') ? 'agent' : 'ended';
   let out: string;
   try {
-    out = await host.exec.runFormat(['display-message', '-p', '-t', pane, '#{pane_id}\t#{pane_dead}\t#{pane_current_command}\t#{@agent}\t#{pane_title}']);
+    out = await host.exec.runFormat(['display-message', '-p', '-t', pane, '#{pane_id}\t#{pane_dead}\t#{pane_current_command}\t#{pane_pid}\t#{@agent}\t#{pane_title}']);
   } catch (err) {
     if (err instanceof TmuxError && err.noServer) return { step, pane: null };
     throw err;
   }
-  const [id, dead, command = '', mark = '', ...title] = out.replace(/\n$/, '').split('\t');
+  const [id, dead, command = '', pid = '', mark = '', ...title] = out.replace(/\n$/, '').split('\t');
   // tmux answers empty fields for a pane that is not there.
   if (id !== pane || dead === '1') return { step, pane: null };
-  return { step, pane: { command, agent: !!(agentByProcess(command, title.join('\t')) ?? agentById(mark)) } };
+  return { step, pane: { command, pid, agent: !!(agentByProcess(command, title.join('\t')) ?? agentById(mark)) } };
+}
+
+/**
+ * Whether the window's shell runs a program: the terminal's foreground group is then not the one of
+ * the process tmux started in the pane, which holds it while it waits or runs a builtin or a
+ * function. The program's name does not tell, since a script is run by a shell too: it decides only
+ * where `ps` does not say.
+ */
+async function runsProgram(host: HostMonitor, pane: { command: string; pid: string }): Promise<boolean> {
+  const byName = !SHELL_COMMAND.test(pane.command);
+  if (!/^\d+$/.test(pane.pid)) return byName;
+  const group = (await host.exec.shell(`ps -o tpgid= -p ${pane.pid} 2>/dev/null || :`).catch(() => '')).trim();
+  return /^[1-9]\d*$/.test(group) ? group !== pane.pid : byName;
 }
 
 /** A limit as the owner reads it: in minutes from two on, else in seconds. */
@@ -219,7 +234,7 @@ async function follow(host: HostMonitor, pane: string, dir: string, o: StartOpti
     }
     if (!reading) throw lost(unreachable!);
     // Another program still runs: it may be the agent under a name of its own, and failing would leave the task to be launched twice.
-    if (!SHELL_COMMAND.test(reading.pane!.command)) return { notice: UNRECOGNISED };
+    if (await runsProgram(host, reading.pane!)) return { notice: UNRECOGNISED };
     throw fail(TIMED_OUT.agent(duration(limits.agent)));
   }
 }
@@ -227,7 +242,8 @@ async function follow(host: HostMonitor, pane: string, dir: string, o: StartOpti
 /**
  * Starts an agent in the shell of `pane` with `command`, whatever its length and however long the
  * shell takes to be ready, and answers once the agent runs. Throws an AgentStartError with the
- * reason when it did not start: nothing the hub left can start it later, and the window stays.
+ * reason when it did not start: the window stays, and nothing the hub left can start it later,
+ * unless the machine has stopped answering, when the hub cannot take back what it holds.
  */
 export async function startAgent(host: HostMonitor, pane: string, o: StartOptions): Promise<{ notice?: string }> {
   const dir = await leave(host, o.command, o.hookLine);

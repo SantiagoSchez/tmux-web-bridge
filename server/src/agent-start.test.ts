@@ -390,6 +390,52 @@ test('a command that leaves the shell waiting has not started an agent', { skip,
   await givesUp(startAgent(at.host, at.pane, { command: 'read answer', limits: { agent: 1500 } }), /^El agente no ha arrancado/);
 });
 
+/** A script of the owner's named `claude` that starts the fake agent and waits for it, so tmux names the script's shell. */
+function ownersScript(): string {
+  const script = join(mkdtempSync(join(dir, 'own-')), 'claude');
+  writeFileSync(script, `#!/bin/sh\n${join(dir, 'bin/claude')} "$@"\n:\n`, { mode: 0o755 });
+  return script;
+}
+
+for (const [name, path, flags] of [['bash', bash, '--norc --noprofile -i'], ['zsh', zsh, '-f -i']] as const) {
+  const without = skip || (!path && `no ${name} here`);
+
+  test(`${name}: a claude that is a shell script without exec counts as started, with a warning, although tmux names a shell`, { skip: without, timeout: 30_000 }, async () => {
+    const at = await openedPane(`${path} ${flags}`);
+
+    const result = await startAgent(at.host, at.pane, { command: `${ownersScript()} hola`, limits: { agent: 1500 } });
+
+    assert.match(result.notice ?? '', /^twb no ha reconocido el agente en la ventana/);
+    assert.equal((await read(join(at.path, 'prompt')))?.toString(), 'hola');
+    assert.match(await paneCommand(at.pane), /^(sh|bash|dash)$/);
+    assert.deepEqual(left(), []);
+    await exec.run(['kill-window', '-t', at.pane]);
+  });
+
+  test(`${name}: a function that waits in the window's own shell has not started an agent`, { skip: without, timeout: 30_000 }, async () => {
+    const at = await openedPane(`${path} ${flags}`);
+
+    await givesUp(startAgent(at.host, at.pane, { command: 'ask_first() { read answer; }; ask_first', limits: { agent: 1500 } }), /^El agente no ha arrancado/);
+  });
+}
+
+/** The host of `at`, on a machine whose `ps` says nothing. */
+function withoutPs(on: HostMonitor): HostMonitor {
+  const mute = Object.create(on.exec) as TmuxExec;
+  mute.shell = (script, ...rest) => (/^ps /.test(script) ? Promise.resolve('') : exec.shell(script, ...rest));
+  return { name: 'Dev box', exec: mute } as unknown as HostMonitor;
+}
+
+test('where ps does not say who has the terminal, the name of the program tells a shell from another', { skip, timeout: 30_000 }, async () => {
+  const at = await openedPane();
+  await givesUp(startAgent(withoutPs(at.host), at.pane, { command: 'read answer', limits: { agent: 1500 } }), /^El agente no ha arrancado/);
+
+  const other = await openedPane();
+  const result = await startAgent(withoutPs(other.host), other.pane, { command: 'sleep 600', limits: { agent: 1500 } });
+  assert.match(result.notice ?? '', /^twb no ha reconocido el agente/);
+  await exec.run(['kill-window', '-t', other.pane]);
+});
+
 test("the kit's mark names an agent whose program tmux reports by another name", { skip, timeout: 30_000 }, async () => {
   const at = await openedPane();
   const command = `${realTmux} -S ${join(dir, 's')} set-option -p -t "$TMUX_PANE" @agent claude && sleep 600`;

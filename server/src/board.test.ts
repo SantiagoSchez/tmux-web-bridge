@@ -93,7 +93,7 @@ function rig(dir: string, over: { trelloReady?: boolean; githubReady?: boolean; 
       if (fail.message) throw new Error(fail.message);
       n++;
       const opened = { window: `@${n}`, pane: pane.next ?? `%${n}` };
-      onTyped?.(opened.window);
+      onTyped?.({ session: '$1', window: opened.window, pane: opened.pane });
       await starting[host];
       return { host, hostName: host, session: '$1', space: 'shop', windowName: req.name ?? '', ...opened, createdSpace: false } satisfies ExtLaunchResult;
     },

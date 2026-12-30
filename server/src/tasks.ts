@@ -186,6 +186,9 @@ export async function targetFolder(host: HostMonitor, machine: MachineFolders, t
   return dir;
 }
 
+/** The window a launch typed its line into. */
+export type LaunchedAt = Pick<ExtLaunchResult, 'session' | 'window' | 'pane'>;
+
 /**
  * Launches a task: a new window running the agent (Claude Code, Antigravity or Copilot CLI) with
  * the prompt, in an open space or in the space of an added folder. A folder without a space gets one,
@@ -204,13 +207,13 @@ export async function targetFolder(host: HostMonitor, machine: MachineFolders, t
  *
  * It answers once the agent runs, and throws with the reason when it did not start, leaving the
  * window open (see startAgent, which takes `attended`, `limits` and `clock`). `opts.onTyped` is told
- * the window once the line that starts the agent is typed into it.
+ * where it is once the line that starts the agent is typed into it.
  */
 export async function launchTask(
   host: HostMonitor,
   machine: MachineFolders,
   req: Omit<ExtLaunchRequest, 'host'>,
-  opts: { item?: Promise<TaskItem | null>; onTyped?: (window: string) => void } & Pick<StartOptions, 'attended' | 'limits' | 'clock'> = {},
+  opts: { item?: Promise<TaskItem | null>; onTyped?: (at: LaunchedAt) => void } & Pick<StartOptions, 'attended' | 'limits' | 'clock'> = {},
 ): Promise<ExtLaunchResult> {
   const unknownAgent = agentProblem(req.agent);
   if (unknownAgent) throw new Error(unknownAgent);
@@ -306,7 +309,7 @@ export async function launchTask(
   // Read before the agent is started: nothing that can fail comes after it.
   const [window, windowName] = (await host.exec.runFormat(['display-message', '-p', '-t', pane, '#{window_id}\t#{window_name}'])).trim().split('\t');
   // Run by the window's shell, as «Nuevo espacio» does: quitting the agent leaves you there.
-  const started = await startAgent(host, pane, { ...start, command, hookLine: hook, onTyped: () => onTyped?.(window ?? '') });
+  const started = await startAgent(host, pane, { ...start, command, hookLine: hook, onTyped: () => onTyped?.({ session, window: window ?? '', pane }) });
   const result: ExtLaunchResult = { host: host.id, hostName: host.name, session, space, window: window ?? '', windowName: windowName ?? name, pane, createdSpace };
   const notice = [prepared && prepareNotice(prepared, worktree, base), started.notice].filter(Boolean).join('. ');
   if (notice) result.notice = notice;

@@ -9,12 +9,16 @@ import { branchNameProblem, runWorktreeName, worktreeNameProblem } from '../../s
 import type { ActivityLog } from './activity.js';
 import type { HostMonitor } from './host.js';
 import type { PushService } from './push.js';
+import { INTERRUPTED } from './scheduled.js';
+import type { LaunchedAt } from './tasks.js';
 import { untilTyped } from './until-typed.js';
 
 // Automations: prompts the hub launches on its own on a schedule (Settings ›
 // Automatizaciones), as a task in a new window of a folder's space, optionally in a new
-// worktree per run. Kept in dataDir/automations.json with their last runs. A run whose
-// previous one is still at it (its Claude working or waiting for you) is skipped.
+// worktree per run. Kept in dataDir/automations.json with their last runs. A run is saved as
+// launching before it is launched, so a hub that stops in the middle leaves it on record, as
+// an error. A run whose previous one is still at it (its Claude working or waiting for you)
+// is skipped.
 
 const MAX_AUTOMATIONS = 50;
 const MAX_RUNS = 20;
@@ -27,7 +31,7 @@ export interface AutomationDeps {
    * Launches one run of `a` on its machine and answers once its agent runs; `onTyped` is told once
    * the line that starts it is typed. Throws why it could not.
    */
-  launch(a: Automation, req: Omit<ExtLaunchRequest, 'host'>, onTyped?: () => void): Promise<ExtLaunchResult>;
+  launch(a: Automation, req: Omit<ExtLaunchRequest, 'host'>, onTyped?: (at: LaunchedAt) => void): Promise<ExtLaunchResult>;
   /** The state of a pane: undefined when it is gone, null when nothing runs in it. */
   paneState(host: string, pane: string): PaneState | null | undefined;
   now?: () => Date;
@@ -51,6 +55,8 @@ export class Automations extends EventEmitter {
   /** When each enabled one runs next (epoch ms), from when the hub started or it changed: missed runs are not caught up. */
   private next = new Map<string, number>();
   private running = new Set<string>();
+  /** The runs a stopped hub left being launched, errors by now, until `start` tells them. */
+  private interrupted: [Automation, AutomationRun][] = [];
   private ticking = false;
   private timer: NodeJS.Timeout | null = null;
 
@@ -69,14 +75,25 @@ export class Automations extends EventEmitter {
         console.warn('[automations] automations.json ilegible: sin automatizaciones');
       }
     }
-    for (const a of this.list) this.plan(a);
+    for (const a of this.list) {
+      this.plan(a);
+      // The window may be open already, so it is never launched again.
+      for (const run of this.runs[a.id] ?? []) {
+        if (run.status !== 'launching') continue;
+        Object.assign(run, { status: 'error', message: INTERRUPTED });
+        this.interrupted.push([a, run]);
+      }
+    }
+    if (this.interrupted.length) this.write();
   }
 
   private get now(): Date {
     return this.deps.now?.() ?? new Date();
   }
 
+  /** Starts the schedule. Call it once 'run' is listened to: the interrupted runs are told here. */
   start(): void {
+    for (const [a, run] of this.interrupted.splice(0)) this.tell(a, run);
     this.timer ??= setInterval(() => void this.tick(), TICK_MS);
   }
 
@@ -91,10 +108,14 @@ export class Automations extends EventEmitter {
     else this.next.delete(a.id);
   }
 
-  private save(): void {
+  private write(): void {
     const tmp = `${this.file}.tmp`;
     writeFileSync(tmp, JSON.stringify({ list: this.list, runs: this.runs } satisfies Saved, null, 2), { mode: 0o600 });
     renameSync(tmp, this.file);
+  }
+
+  private save(): void {
+    this.write();
     this.emit('change', this.info);
   }
 
@@ -157,34 +178,55 @@ export class Automations extends EventEmitter {
   }
 
   private async run(a: Automation, manual: boolean, onTyped?: () => void): Promise<AutomationRun> {
-    if (this.running.has(a.id)) return this.record(a, { at: Date.now(), status: 'skipped', manual, message: 'Ya se estaba lanzando' });
-    const last = (this.runs[a.id] ?? []).find((r) => r.status === 'launched');
+    if (this.running.has(a.id)) return this.skip(a, { at: Date.now(), status: 'skipped', manual, message: 'Ya se estaba lanzando' });
+    // The last run whose agent may be at work: one launched, or one the hub was stopped in with its window known.
+    const last = (this.runs[a.id] ?? []).find((r) => r.status === 'launched' || (r.message === INTERRUPTED && r.pane));
     if (last?.pane) {
       const state = this.deps.paneState(a.host, last.pane);
       if (state && BUSY.has(state)) {
-        return this.record(a, { at: Date.now(), status: 'skipped', manual, message: 'La anterior seguía trabajando', session: last.session, window: last.window, pane: last.pane });
+        return this.skip(a, { at: Date.now(), status: 'skipped', manual, message: 'La anterior seguía trabajando', session: last.session, window: last.window, pane: last.pane });
       }
     }
     this.running.add(a.id);
     const worktree = a.worktree ? runWorktreeName(a.name, this.now) : undefined;
+    // One entry of the history from here to the end of the launch.
+    const run: AutomationRun = { at: Date.now(), status: 'launching', manual, worktree };
     try {
+      this.keep(a, run);
       const req: Omit<ExtLaunchRequest, 'host'> = { target: a.target, prompt: a.prompt, name: worktree ?? a.name };
       if (worktree) req.worktree = worktree;
       if (a.base) req.base = a.base;
       req.skipPermissions = a.skipPermissions;
       req.agent = a.agent;
-      const r = await this.deps.launch(a, req, onTyped);
-      return this.record(a, { at: Date.now(), status: 'launched', manual, session: r.session, window: r.window, pane: r.pane, worktree });
+      const r = await this.deps.launch(a, req, (at) => {
+        Object.assign(run, at);
+        this.save();
+        onTyped?.();
+      });
+      Object.assign(run, { status: 'launched', session: r.session, window: r.window, pane: r.pane, ...(r.notice ? { notice: r.notice } : {}) });
     } catch (err) {
-      return this.record(a, { at: Date.now(), status: 'error', manual, message: (err as Error).message, worktree });
+      Object.assign(run, { status: 'error', message: (err as Error).message });
     } finally {
       this.running.delete(a.id);
     }
+    this.save();
+    return this.tell(a, run);
   }
 
-  private record(a: Automation, run: AutomationRun): AutomationRun {
+  /** Puts a run at the head of the history of `a`, unless it has been deleted. */
+  private keep(a: Automation, run: AutomationRun): void {
+    if (!this.list.some((x) => x.id === a.id)) return;
     this.runs[a.id] = [run, ...(this.runs[a.id] ?? [])].slice(0, MAX_RUNS);
-    if (this.list.some((x) => x.id === a.id)) this.save();
+    this.save();
+  }
+
+  private skip(a: Automation, run: AutomationRun): AutomationRun {
+    this.keep(a, run);
+    return this.tell(a, run);
+  }
+
+  /** Tells of a run that has ended. */
+  private tell(a: Automation, run: AutomationRun): AutomationRun {
     console.log(`[automations] ${a.name}: ${run.status}${run.message ? ` (${run.message})` : ''}`);
     this.emit('run', a, run);
     return run;
@@ -198,6 +240,8 @@ export function reportAutomationRun(
   a: Automation,
   run: AutomationRun,
 ): void {
+  // Only a run that has ended is told.
+  if (run.status === 'launching') return;
   const hostName = host?.name ?? a.host;
   if (run.status === 'launched') {
     const win = run.pane ? host?.findPane(run.pane) : null;

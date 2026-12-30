@@ -25,13 +25,15 @@ The hub also has two ways to give a text to an agent it opens. A launch types it
 - `task-queue`: the queue goes on while an agent starts, and an agent that does not start leaves its task in the Inbox with the error.
 - `agent-launch`: the launching agent learns that the agent did not start.
 - `agent-messaging`: a message that opens its window is the first prompt of its agent.
+- `task-board`: the card of a task being launched stays in «En cola» until its agent runs.
+- `browser-extension`: the dialog may answer that the task is still being launched.
 - `trello-card-launch`, `github-issue-launch`, `mail-task-launch`: they say what the agent's prompt holds, not what is typed.
 
 ## Impact
 
-- **Layers**: `server` (`server/src/tasks.ts`, `agent-window.ts`, `agent-messenger.ts`, `agent-launcher.ts`, `board.ts`, a new `agent-start.ts`; `shared/` for the notices, the message's new field and its transitions). `web`, `browser-extension` and `stream-deck-plugin` read `shared/`, so their tests and typecheck run too.
+- **Layers**: `server` (`server/src/tasks.ts`, `agent-window.ts`, `agent-messenger.ts`, `agent-launcher.ts`, `board.ts`, a new `agent-start.ts`; `shared/` for the notices, the message's new field and its transitions). In `web`, the lists of automations and scheduled messages show the new status and the warnings. `browser-extension` and `stream-deck-plugin` read `shared/`, so their tests and typecheck run too.
 - **External services**: none.
-- **Contracts**: no endpoint changes. `POST /api/tasks` and `POST /api/tasks/:id/run` may answer with the task still `launching`, a state that clients already show. A stored message between agents gets an optional field, `prompted`.
+- **Contracts**: no endpoint changes. `POST /api/tasks` and `POST /api/tasks/:id/run` may answer with the task still `launching`, a state that clients already show. A stored message between agents gets an optional field, `prompted`. The run of an automation gets one more status, `launching`, and it and a scheduled message may hold a warning.
 - **Rollout**: everything comes with the hub. The kit does not change, so no machine needs an update.
 
 ## Non-goals
