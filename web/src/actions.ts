@@ -31,13 +31,13 @@ export interface ActionContext {
   automations: readonly AutomationInfo[];
 }
 
-export const RUN_LABEL: Record<AutomationRun['status'], string> = { launched: '▶ Lanzada', skipped: '⏭ Saltada', error: '⚠ Falló' };
+export const RUN_LABEL: Record<AutomationRun['status'], string> = { launching: '⏳ Lanzándose', launched: '▶ Lanzada', skipped: '⏭ Saltada', error: '⚠ Falló' };
 
 /** Runs an automation now and says how it went: «Ejecutar ahora» of the settings and «Acciones» of the search. False when the hub could not be asked. */
 export async function runAutomation(a: Pick<AutomationInfo, 'id' | 'name'>): Promise<boolean> {
   try {
     const r = await api<AutomationRun>(`/api/automations/${a.id}/run`, {});
-    toast(r.status === 'launched' ? `«${a.name}» lanzada` : `«${a.name}»: ${r.message ?? RUN_LABEL[r.status]}`, r.status === 'error' ? 'error' : 'info');
+    toast(r.status === 'launched' ? `«${a.name}» lanzada${r.notice ? `: ${r.notice}` : ''}` : `«${a.name}»: ${r.message ?? RUN_LABEL[r.status]}`, r.status === 'error' ? 'error' : 'info');
     return true;
   } catch (err) {
     toast((err as Error).message, 'error');

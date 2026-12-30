@@ -69,7 +69,7 @@ export interface AddedNotice {
 /**
  * What adding a task tells the owner, in the panel and in the extension: its place in its
  * machine's queue, or where it launched and what its card or issue went through, or why it did not
- * launch; then the warnings of its card or issue.
+ * launch, or that it is still being launched; then the warnings of its card or issue.
  */
 export function addedNotices(r: TaskAddResult, hostName: string): AddedNotice[] {
   const t = r.task;
@@ -78,6 +78,7 @@ export function addedNotices(r: TaskAddResult, hostName: string): AddedNotice[] 
   else if (t.column === 'doing' && t.window) {
     out.push({ text: `Lanzada en ${hostName} › ${t.window.space} · ventana «${t.window.windowName}»${r.followed ? ` · ${r.followed}` : ''}`, kind: 'ok' });
   } else if (t.error) out.push({ text: `No se ha podido lanzar: ${t.error.replace(/\.$/, '')}. Te espera en el tablero.`, kind: 'error' });
+  else if (t.launching) out.push({ text: `Se está lanzando en ${hostName}: el tablero dirá si arranca`, kind: 'ok' });
   for (const w of t.warnings) out.push({ text: w, kind: 'warn' });
   return out;
 }
@@ -683,8 +684,11 @@ export function settleColumns(
   return lookAt === undefined ? { settled: out } : { settled: out, lookAt };
 }
 
-/** The tasks of each column as it shows them, and those that wait for the owner, the most urgent first. */
-export type BoardOrder = Record<BoardColumn, BoardTask[]> & { waiting: BoardTask[] };
+/**
+ * The tasks of each column as it shows them, those that wait for the owner, the most urgent first,
+ * and how many agents of each column are in the teams of other cards.
+ */
+export type BoardOrder = Record<BoardColumn, BoardTask[]> & { waiting: BoardTask[]; inTeams: Record<BoardColumn, number> };
 
 /**
  * The order of the board, from each task's state by its id (taskState). `shown` holds the column
@@ -692,14 +696,23 @@ export type BoardOrder = Record<BoardColumn, BoardTask[]> & { waiting: BoardTask
  * state asks for (boardColumn), at the place the hub's time gives it (cardTime). Every column shows
  * first the last card that got to it (design D18). Who waits goes apart, by urgency and, inside each
  * state, by who has waited longest: a state the hub did not see begin before any it did, and tasks
- * with no time of their own by when they got to their stage.
+ * with no time of their own by when they got to their stage. A task that `places` (boardPlaces) puts
+ * in a team is in no column, only counted, and still among who waits.
  */
-export function boardOrder(tasks: BoardTask[], states: ReadonlyMap<string, TaskStatus | null>, shown: ReadonlyMap<string, Pick<SettledColumn, 'column' | 'place'>> = new Map()): BoardOrder {
+export function boardOrder(
+  tasks: BoardTask[],
+  states: ReadonlyMap<string, TaskStatus | null>,
+  shown: ReadonlyMap<string, Pick<SettledColumn, 'column' | 'place'>> = new Map(),
+  places: ReadonlyMap<string, { in: 'column' | 'team' }> = new Map(),
+): BoardOrder {
   const status = (t: BoardTask) => states.get(t.id) ?? undefined;
   const cards = tasks.map((t) => ({ t, ...(shown.get(t.id) ?? { column: boardColumn(t, status(t)), place: cardTime(t).at }) }));
   // By the id on a tie, so that every device orders two cards of the same time alike.
   cards.sort((a, b) => b.place - a.place || b.t.id.localeCompare(a.t.id));
-  const column = (c: BoardColumn) => cards.filter((card) => card.column === c).map((card) => card.t);
+  const inTeam = (t: BoardTask) => places.get(t.id)?.in === 'team';
+  const column = (c: BoardColumn) => cards.filter((card) => card.column === c && !inTeam(card.t)).map((card) => card.t);
+  const inTeams: Record<BoardColumn, number> = { queued: 0, resting: 0, working: 0, needsOwner: 0, done: 0 };
+  for (const card of cards) if (inTeam(card.t)) inTeams[card.column]++;
   const entered = (t: BoardTask) => t.doingAt ?? t.addedAt;
   const rank = (state: TaskState) => WAITING.indexOf(state);
   const urgency = (a: BoardTask, b: BoardTask) => rank(status(a)!.state) - rank(status(b)!.state) || (status(a)!.since ?? 0) - (status(b)!.since ?? 0) || entered(a) - entered(b);
@@ -714,6 +727,7 @@ export function boardOrder(tasks: BoardTask[], states: ReadonlyMap<string, TaskS
     needsOwner: column('needsOwner'),
     done: column('done'),
     waiting: tasks.filter(waits).sort(urgency),
+    inTeams,
   };
 }
 
@@ -786,26 +800,14 @@ export function familyHeir(before: readonly BoardTask[], after: readonly BoardTa
   return heirs.length === 1 ? heirs[0]!.id : root;
 }
 
-/** What an agent of a family does, as «Sus agentes» counts it. */
+/** What an agent of a family does, as its team counts it. */
 export type FamilyState = 'working' | 'waiting' | 'finished' | 'resting' | 'queued' | 'offline' | 'done';
 
-/** A line of «Sus agentes». */
-export interface FamilyAgent {
-  task: BoardTask;
-  state: FamilyState;
-}
-
-/** «Sus agentes»: how many there are and in what states, as text, and one line per agent. */
-export interface FamilySummary {
-  agents: FamilyAgent[];
-  text: string;
-}
-
-/** The states in the order the summary counts them, each as it reads after its count. */
+/** The states in the order a team counts them, what asks for the owner first, each as it reads after its count. */
 const FAMILY_WORDS: Record<FamilyState, (n: number) => string> = {
-  working: () => 'trabajando',
   waiting: (n) => (n === 1 ? 'te espera' : 'te esperan'),
   finished: (n) => (n === 1 ? 'ha terminado' : 'han terminado'),
+  working: () => 'trabajando',
   resting: () => 'en reposo',
   queued: () => 'en cola',
   offline: () => 'sin conexión',
@@ -819,9 +821,9 @@ export function familyState(task: Pick<BoardTask, 'column' | 'moved'>, status: T
   return column === 'needsOwner' ? 'waiting' : column;
 }
 
-/** How many of `states` are in each one, as text, the states in `order`: «1 te espera, 2 trabajando». */
-export function familyCounts(states: readonly FamilyState[], order = Object.keys(FAMILY_WORDS) as FamilyState[]): string {
-  return order
+/** How many of `states` are in each one, as text: «1 te espera, 2 trabajando». The board and the side list alike. */
+export function familyCounts(states: readonly FamilyState[]): string {
+  return (Object.keys(FAMILY_WORDS) as FamilyState[])
     .flatMap((state) => {
       const n = states.filter((s) => s === state).length;
       return n ? [`${n} ${FAMILY_WORDS[state](n)}`] : [];
@@ -830,15 +832,6 @@ export function familyCounts(states: readonly FamilyState[], order = Object.keys
 }
 
 export const agentCount = (n: number): string => (n === 1 ? '1 agente' : `${n} agentes`);
-
-/** The agents below the card `id`, at any depth, or null when it has none. `states`: each card's (taskState). */
-export function familySummary(tasks: readonly BoardTask[], id: string, states: ReadonlyMap<string, TaskStatus | null>): FamilySummary | null {
-  const agents = familyOf(tasks, id)
-    .filter((t) => t.id !== id)
-    .map((task): FamilyAgent => ({ task, state: familyState(task, states.get(task.id)) }));
-  if (!agents.length) return null;
-  return { agents, text: `${agentCount(agents.length)}: ${familyCounts(agents.map((a) => a.state))}` };
-}
 
 /** Whether a card's menu offers «Separar»: another agent opened it, and it is not being launched. */
 export function canSeparate(t: BoardTask): boolean {

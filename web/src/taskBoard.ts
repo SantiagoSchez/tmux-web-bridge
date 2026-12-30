@@ -1,4 +1,5 @@
 import { computed, effect, signal } from '@preact/signals';
+import { boardPlaces } from '../../shared/board-teams';
 import { boardOrder, DEFAULT_TASK_SETTINGS, familyHeir, familyRoot, filterTasks, LAUNCHING_MS, machineLoad, queuePlaces as placesInQueue, stepWaiting, taskState, taskWindow, waitsForOwner, withAnswered, withLaunching, type BoardFilter, type SettledColumn, type TaskStatus } from '../../shared/board';
 import type { BoardTask, TaskQuestion } from '../../shared/types';
 import { hosts, hubAhead, hubSettings, taskDetail, tasks } from './state';
@@ -134,8 +135,19 @@ effect(() => {
   if (!filterTasks(now, filter).length) boardFilter.value = null;
 });
 
-/** The tasks of each column in the order it shows them, and those that wait for the owner, the most urgent first. */
-export const boardView = computed(() => boardOrder(shownTasks.value, taskStates.value, shownCards.value));
+/** Where the board draws each agent: with a card of its own in a column, or in the team of another card. */
+export const boardDrawn = computed(() => boardPlaces(shownTasks.value, shownCards.value, taskStates.value));
+
+/** The tasks with a card in each column, in the order it shows them, and those that wait for the owner, the most urgent first. */
+export const boardView = computed(() => boardOrder(shownTasks.value, taskStates.value, shownCards.value, boardDrawn.value.places));
+
+/** What a gap or «Del equipo de» asks the board to show, until Tasks.tsx has taken the owner there. */
+export const sought = signal<{ id: string; what: 'card' | 'gap' } | null>(null);
+
+/** Takes the owner to the card of an agent, or to the gap its team keeps for it. */
+export function showOnBoard(id: string, what: 'card' | 'gap'): void {
+  sought.value = { id, what };
+}
 
 /** Each Inbox task's place in the queue of its machine, from 1, by its id. */
 export const queuePlaces = computed(() => placesInQueue(tasks.value));

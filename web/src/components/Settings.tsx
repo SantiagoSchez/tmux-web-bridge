@@ -752,9 +752,9 @@ function OpenSpecSettings() {
         title="Mostrar OpenSpec"
         desc={
           <>
-            Muestra las líneas «☑» de cada cambio en la lista y en «Pendientes», los botones «☑» de la cabecera de una ventana abierta, «Propuesta de &lt;cambio&gt;» y «Cambios de
-            OpenSpec» en su menú ⋯ y la pestaña «Cambios» con el grafo de cada cambio. Las líneas y los botones solo salen en los repositorios con <code>.claude/ka.json</code>. Apagado, el servidor
-            central deja de leer los cambios en las máquinas.
+            Muestra una línea por cambio, con su barra de progreso y su revisión, en la lista, en «Pendientes» y en «Agentes»; los botones «☑» de la cabecera de una ventana abierta; «Propuesta de
+            &lt;cambio&gt;» y «Cambios de OpenSpec» en su menú ⋯, y la pestaña «Cambios» con el grafo de cada cambio. Las líneas y los botones solo salen en los repositorios con{' '}
+            <code>.claude/ka.json</code>. Apagado, el servidor central deja de leer los cambios en las máquinas.
           </>
         }
         on={s.openspec}

@@ -1,0 +1,7 @@
+{
+  "type": "changed",
+  "scope": "web",
+  "description": "El avance de las tareas de cada cambio de OpenSpec se ve como una barra de progreso en la lista, en «Pendientes» y en las tarjetas de «Agentes», en lugar del texto «☑ 7/23 (30 %)»",
+  "breaking": false,
+  "pr": "271"
+}

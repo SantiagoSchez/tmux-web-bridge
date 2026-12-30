@@ -4,7 +4,7 @@ import { isDesktop } from '../prefs';
 import { openWindow, route, toggleGrid } from '../router';
 import { listedSpaces, multiHost, spacePaletteOf, stateLabel } from '../state';
 import { IconBack, IconClose } from './icons';
-import { StateIcon } from './Mascot';
+import { WindowIcon } from './Mascot';
 import { PaneShot, usePreviews } from './PaneShot';
 
 /** Every open window as a live miniature, titled with its space and name. A tap opens it. */
@@ -70,11 +70,9 @@ function Tile({ host, session, window, previews }: { host: HostInfo; session: Se
         onClick={() => openWindow(host.id, window.id)}
       >
         <span class="tile-head">
-          {window.state && (
-            <span>
-              <StateIcon agent={window.agent} state={window.state} icon={window.icon} palette={spacePaletteOf(host.id, session.name)} />
-            </span>
-          )}
+          <span class="tile-icon">
+            <WindowIcon agent={window.agent} state={window.state} icon={window.icon} palette={spacePaletteOf(host.id, session.name)} panes={window.panes} />
+          </span>
           <span class="tile-name">
             <span class="tile-space">{session.name}</span>
             <span class="tile-sep"> › </span>

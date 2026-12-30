@@ -55,7 +55,7 @@ The panel SHALL offer an «Agentes» mode, opened from the «Agentes» button of
 
 ### Requirement: On a phone the columns are tabs
 
-On a phone the board SHALL show one column at a time, with a tab for each column that shows its name and its number of tasks. The five tabs SHALL fit in the width of the screen without scrolling. A tap on a tab SHALL show its column, and a sideways swipe on the columns SHALL show the next or the previous one, which follows the finger. Each column SHALL keep the place it was scrolled to.
+On a phone the board SHALL show one column at a time, with a tab for each column that shows its name and its number of cards. The five tabs SHALL fit in the width of the screen without scrolling. A tap on a tab SHALL show its column, and a sideways swipe on the columns SHALL show the next or the previous one, which follows the finger. Each column SHALL keep the place it was scrolled to.
 
 #### Scenario: Swiping to the next column
 
@@ -792,8 +792,8 @@ Each column SHALL list its tasks with their title, their state, their machine an
 
 - **GIVEN** a task in Doing on the card 613 of the board «Web», in the space «shop», whose change has 75 of 78 tasks done, the pull request 380 and its second review round of three
 - **WHEN** the owner looks at the board and the task has the links «Web #613» and «PR #380»
-- **THEN** its card shows its machine and «shop» beside it, its branch, and «☑ 75/78 (96 %) · ronda 2/3»
-- **AND** its detail shows «Trello · Web #613» and «☑ 75/78 (96 %) · PR #380 · ronda 2/3»
+- **THEN** its card shows its machine and «shop» beside it, its branch, and the bar «75/78» with «ronda 2/3»
+- **AND** its detail shows «Trello · Web #613» and the bar «75/78» with «PR #380 · ronda 2/3»
 
 ### Requirement: The detail of a task leaves the board in use
 
@@ -855,7 +855,7 @@ The machine and the space, the branch, and each change's progress SHALL take one
 
 ### Requirement: A task's stage and its agent's state decide its column
 
-A task in the Inbox SHALL be in «En cola», one in Done in «Hechas», and one in Doing in the column of its agent's state: «Trabajando» while it works or asks nothing any more, «Te esperan» while it waits for the owner, and «En reposo» otherwise. A task that could not launch SHALL be in «Te esperan». A task whose machine stops answering SHALL stay in the column it was in, or be in «En reposo» when the panel does not know which.
+A task in the Inbox SHALL be in «En cola», one in Done in «Hechas», and one in Doing in the column of its agent's state: «Trabajando» while it works or asks nothing any more, «Te esperan» while it waits for the owner, and «En reposo» otherwise. A task that could not launch SHALL be in «Te esperan». A task whose machine stops answering SHALL stay in the column it was in, or be in «En reposo» when the panel does not know which. One drawn in its team (`agent-families`) SHALL have no card there.
 
 #### Scenario: An agent at work
 
@@ -879,7 +879,7 @@ A task in the Inbox SHALL be in «En cola», one in Done in «Hechas», and one 
 
 - **GIVEN** a task of the queue
 - **WHEN** the hub is launching it
-- **THEN** its card stays in «En cola» and says that it is launching, until its window opens
+- **THEN** its card stays in «En cola» and says that it is launching, until its agent runs
 
 #### Scenario: A machine that stops answering
 
@@ -971,8 +971,8 @@ Every card and every detail SHALL have a «⋯» button that opens a menu with t
 
 #### Scenario: A task that another agent opened
 
-- **GIVEN** the card of an agent that works and that another agent opened
-- **WHEN** the owner presses its «⋯» button
+- **GIVEN** an agent at work in the team of the one that opened it
+- **WHEN** the owner presses its row and then the «⋯» button of its detail
 - **THEN** the menu offers «Separar» too
 
 ### Requirement: The last card that moved goes on top
@@ -1130,3 +1130,20 @@ When the cards of the board belong to two or more repositories, its header SHALL
 - **GIVEN** every card of the board belongs to «acme/shop» or to no repository
 - **WHEN** the owner looks at the header
 - **THEN** it offers no choice of project
+
+### Requirement: An empty column says when its agents are in a team
+
+A column with no card SHALL say so, and SHALL say instead how many agents in its state are in the teams of the board when there are any.
+
+#### Scenario: A team at work
+
+- **GIVEN** «plan» in «En reposo», whose three agents work, and no other agent at work
+- **WHEN** the owner looks at «Trabajando»
+- **THEN** it has no card, its count is 0 and it says that three agents work in their teams
+- **AND** the header says that three work
+
+#### Scenario: Nobody at work
+
+- **GIVEN** a board where no agent works
+- **WHEN** the owner looks at «Trabajando»
+- **THEN** it says that nobody is working now

@@ -7,8 +7,11 @@
 // to a working agent and over whatever its input box holds, which is lost; only a pane that asks its
 // owner something, in copy mode or with no input box holds it. For an accepted message whose window
 // is not there, never opened or closed since, it opens one first (agent-window.ts), one at most per
-// message. A message that ends without delivery sends its sender a notice from twb, which never
-// empties a box nor opens a window. The rules of the states live in shared/agent-messages.ts.
+// message, and starts the machine's agent in it with the message as its prompt (agent-start.ts):
+// that one is never pasted, and is delivered once its agent is seen to take it. No look at what
+// waits lasts as long as a start. A message that ends without delivery sends its sender a notice
+// from twb, which never empties a box nor opens a window. The rules of the states live in
+// shared/agent-messages.ts.
 
 import {
   agentAddress,
@@ -50,18 +53,21 @@ import type {
   AgentWindowOpening,
   BoardTask,
   HostInfo,
+  PaneInfo,
+  PaneState,
   PushPayload,
 } from '../../shared/types.js';
-import type { MachineFolders } from './actions.js';
+import { closeWindow, type MachineFolders } from './actions.js';
 import { atNumber, numberOfWindow, parseSpaceNumber, spaceOfAgent, type ListedSpace, type SpaceNumber, type SpaceRef } from '../../shared/space-order.js';
 import type { AgentLaunchStore, AgentMessageStore, AgentRuleStore, WindowRef } from './agent-store.js';
+import { AgentStartError, startAgent, START_LIMITS, WINDOW_CLOSED, type StartOptions } from './agent-start.js';
 import type { AgentTeams } from './agent-teams.js';
 import type { PaneLocks } from './answers.js';
 import { foldersNamed, openAgentWindow } from './agent-window.js';
 import type { HostMonitor } from './host.js';
 import { fittedPush, type PushService } from './push.js';
 import { pasteIntoBox } from './paste.js';
-import { hostTargets } from './tasks.js';
+import { hostTargets, taskCommand } from './tasks.js';
 
 /** How often the messenger looks at what waits: expiries, deliveries and notices. */
 const CHECK_MS = 2000;
@@ -72,8 +78,10 @@ const CHECK_MS = 2000;
 const COOLDOWN_MS = 2000;
 /** How long a send waits for a machine's folders: under the 10 s the kit gives the whole request. */
 const TARGETS_MS = 6000;
-/** How long an agent has to start in a window twb opened for a message. */
-const START_MS = 60_000;
+/** How long an agent may take to start in a window twb opened for a message: its shell, then itself. */
+const START_MS = START_LIMITS.shell + START_LIMITS.agent;
+/** The states only an agent given its prompt shows: one still asking whether it trusts the folder may show `idle`. */
+const WORKING: (PaneState | null)[] = ['busy', 'question', 'attention', 'done'];
 /** How long the windows of a restarted tmux server have to come back (tmux-continuum) before one is opened. */
 const RESTORE_MS = 30_000;
 /** How many open sessions and folders a refusal names. */
@@ -82,6 +90,7 @@ const NAMES_IN_REFUSAL = 40;
 const NOTICE_TEXT_MAX = 1000;
 const NOT_STARTED = 'La ventana se abrió, pero su agente no arrancó';
 const CLOSED = 'La ventana que twb abrió para el mensaje se cerró';
+const LEFT = 'El agente de la ventana se cerró sin que se viera que tomaba el mensaje';
 
 /** A refusal of a kit's request, with the HTTP status the route answers. */
 export class AgentError extends Error {
@@ -117,6 +126,8 @@ export interface MessengerDeps {
   /** Every machine's spaces as the panel lists and numbers them now (listSpaces). */
   listed: () => ListedSpace[];
   now?: () => number;
+  /** The clock and the limits of the start of an agent (tests run them ahead). */
+  start?: Pick<StartOptions, 'clock' | 'limits'>;
   /** How long a pane rests between two pastes (tests pass 0). */
   cooldownMs?: number;
 }
@@ -167,6 +178,8 @@ export class AgentMessenger {
   private readonly servers = new Map<string, { pid: number | null; readAt: number; changedAt: number | null }>();
   /** Panes where an agent was seen, by machine, server pid and pane. */
   private readonly started = new Set<string>();
+  /** The agents being started, each by its pane (paneKey). */
+  private readonly starts = new Map<string, Promise<void>>();
   private running: Promise<void> | null = null;
   private again = false;
   private timer: NodeJS.Timeout | null = null;
@@ -275,8 +288,11 @@ export class AgentMessenger {
   private repliedTo(host: string, id: number, from: unknown): AgentRef {
     const m = this.deps.messages.get(id);
     if (m) {
-      if (m.status !== 'delivered' || m.to.host !== host || m.to.pane !== from)
+      // The agent started with a message may answer it before the hub has seen it take it.
+      const prompted = m.status === 'accepted' && m.prompted === true && m.to.serverPid === (this.deps.hosts.get(host)?.snapshot.serverPid ?? null);
+      if ((m.status !== 'delivered' && !prompted) || m.to.host !== host || m.to.pane !== from)
         throw new AgentError('Solo el panel al que se entregó el mensaje puede responderlo, y una vez entregado', 409);
+      if (prompted) this.delivered(m);
       return m.from;
     }
     const launch = this.deps.launches?.get(id);
@@ -382,6 +398,15 @@ export class AgentMessenger {
       this.running = null;
     });
     return this.running;
+  }
+
+  /** Resolves once no agent is being started and no look at what waits is under way. */
+  async settled(): Promise<void> {
+    await this.idle();
+    while (this.starts.size) {
+      await Promise.all(this.starts.values());
+      await this.idle();
+    }
   }
 
   // ------------------------------------------------------------ taking
@@ -512,10 +537,15 @@ export class AgentMessenger {
           m.to.host === h.id &&
           plainName(spaceName(m.to.space)) === plainName(spaceName(space)) &&
           plainName(m.to.windowName) === plainName(windowName) &&
-          // One that failed with no pane left no window: it never opened, or was closed again.
-          (m.to.pane !== null ? m.to.pane !== except && m.to.serverPid === (h.snapshot.serverPid ?? null) : m.status !== 'failed'),
+          m.status !== 'failed' &&
+          (m.to.pane === null || (m.to.pane !== except && m.to.serverPid === (h.snapshot.serverPid ?? null) && !this.failedAt(m.to))),
       )
       .sort((a, b) => b.openedAt! - a.openedAt!)[0];
+  }
+
+  /** Whether a message to that pane has failed: of a window twb has just opened, no agent is coming to it. */
+  private failedAt(to: AgentRef): boolean {
+    return this.deps.messages.list.some((m) => m.status === 'failed' && m.to.pane !== null && paneKey(m.to) === paneKey(to));
   }
 
   private text(raw: unknown): string {
@@ -630,18 +660,67 @@ export class AgentMessenger {
   }
 
   /**
+   * One step of a message its window's agent was started with: delivered once that agent is seen
+   * to take it, and nothing is ever typed. With no start of this hub under way (it stopped during
+   * one), the message ends only once a start has had its time.
+   */
+  private async awaitPrompted(m: AgentMessage, host: HostMonitor, snap: HostInfo): Promise<void> {
+    const restarted = changedServer(m.to, snap.serverPid);
+    const ctx = !restarted && m.to.pane !== null ? host.findPane(m.to.pane) : undefined;
+    const agent = ctx ? agentOf(ctx.pane) : null;
+    if (ctx && agent) {
+      this.started.add(paneKey(m.to));
+      if (await this.tookPrompt(host, ctx.pane, agent)) {
+        // Read again: its agent may have replied to it meanwhile.
+        const now = this.deps.messages.get(m.id);
+        if (now?.status === 'accepted') this.delivered(now);
+      }
+      return;
+    }
+    if (this.starts.has(paneKey(m.to))) return;
+    if (restarted) {
+      if (this.restoring(snap, true)) return;
+    } else if (!this.hasStarted(m) && this.now() - m.openedAt! < START_MS) {
+      return;
+    }
+    const windowThere = !restarted && snap.sessions.some((s) => s.windows.some((w) => w.id === m.to.window));
+    if (!windowThere) return this.fail(m, 'closed', CLOSED);
+    this.fail(m, 'not-started', this.hasStarted(m) ? LEFT : NOT_STARTED);
+  }
+
+  /** Whether the agent of a pane has taken its prompt: it works on it, or shows its input box. */
+  private async tookPrompt(host: HostMonitor, pane: PaneInfo, agent: AgentProvider): Promise<boolean> {
+    if (WORKING.includes(pane.state)) return true;
+    const screen = await host.exec.run(['capture-pane', '-p', '-e', '-J', '-t', pane.id]).catch(() => '');
+    return agent.readBox(screen) !== null;
+  }
+
+  private delivered(m: AgentMessage): void {
+    const { waiting: _, ...rest } = m;
+    const done: AgentMessage = { ...rest, status: 'delivered', endedAt: this.now() };
+    this.deps.messages.update(done);
+    // The pane rests: what waits for it goes in once its agent has had a check to take this.
+    this.lastPaste.set(`${done.to.host}:${done.to.pane}`, this.now());
+    this.ended(done);
+    console.log(`[agentes] mensaje ${m.id} entregado en ${logged(m.to)}`);
+  }
+
+  /**
    * One step of an accepted message: typed into the agent of its receiver's window when that
    * one can take it; else it waits, its window is opened, or it ends. `claim` gives the pane
    * to the oldest message of this pass.
    */
-  private async deliver(waiting: AgentMessage, claim: (pane: string) => boolean): Promise<void> {
-    const host = this.deps.hosts.get(waiting.to.host);
-    if (!host) return this.fail(waiting, waiting.to.pane === null ? 'not-opened' : 'no-agent', 'La máquina del destino ya no está en el panel');
-    if (host.snapshot.status !== 'ok') return;
+  private async deliver({ id, to }: AgentMessage, claim: (pane: string) => boolean): Promise<void> {
+    const host = this.deps.hosts.get(to.host);
     // Read right before looking for the window by name, so none is opened that is there already.
-    await host.refresh().catch(() => {});
+    if (host?.snapshot.status === 'ok') await host.refresh().catch(() => {});
+    // Read again: a start under way, or a reply, may have changed it since the pass chose it.
+    const waiting = this.deps.messages.get(id);
+    if (waiting?.status !== 'accepted') return;
+    if (!host) return this.fail(waiting, waiting.to.pane === null ? 'not-opened' : 'no-agent', 'La máquina del destino ya no está en el panel');
     const snap = host.snapshot;
     if (snap.status !== 'ok') return;
+    if (waiting.prompted) return this.awaitPrompted(waiting, host, snap);
     const { found, except, restarted, restoring } = this.lookFor(waiting, snap);
     if (found.kind !== 'agent') {
       // The restored windows have their time to come back.
@@ -653,10 +732,12 @@ export class AgentMessenger {
     const { pane, window } = host.findPane(found.pane)!;
     const agent = agentOf(pane)!;
     const serverPid = snap.serverPid ?? null;
-    this.started.add(`${host.id}:${serverPid}:${pane.id}`);
+    this.started.add(paneKey({ host: host.id, serverPid, pane: pane.id }));
     const m = this.moved(waiting, { window: window.id, pane: pane.id, agent: agent.id, serverPid }, this.openedAt(waiting, pane.id, serverPid));
+    // Nothing goes in before the agent has taken the message it was started with.
+    if (this.deps.messages.list.some((o) => o.status === 'accepted' && o.prompted && paneKey(o.to) === paneKey(m.to))) return;
     if (!claim(`${host.id}:${pane.id}`)) return;
-    // An agent just started has no state until its first hook: in a window twb opened, its empty box is enough.
+    // Without the kit an agent has no state: in a window twb opened, its empty box is enough.
     if (!inputBoxFree(pane) && !(pane.state === null && !pane.inMode && m.openedAt !== undefined)) return;
     const command = this.deps.tokens.has(host.id) ? await kitCommand(host) : null;
     const release = this.deps.locks.take(host.id, pane.id);
@@ -686,11 +767,7 @@ export class AgentMessenger {
       if (current !== m) this.deps.messages.update(m);
       return;
     }
-    this.lastPaste.set(`${host.id}:${pane.id}`, this.now());
-    const done: AgentMessage = { ...delivering, status: 'delivered', endedAt: this.now() };
-    this.deps.messages.update(done);
-    this.ended(done);
-    console.log(`[agentes] mensaje ${m.id} entregado en ${logged(m.to)}`);
+    this.delivered(delivering);
   }
 
   /**
@@ -719,7 +796,7 @@ export class AgentMessenger {
     if (found.kind === 'agent') {
       const { pane, window } = host.findPane(found.pane)!;
       const serverPid = snap.serverPid ?? null;
-      this.started.add(`${host.id}:${serverPid}:${pane.id}`);
+      this.started.add(paneKey({ host: host.id, serverPid, pane: pane.id }));
       return this.place(m, { window: window.id, pane: pane.id, agent: agentOf(pane)!.id, serverPid }, undefined);
     }
     if (restoring || found.kind !== 'missing') return;
@@ -762,7 +839,7 @@ export class AgentMessenger {
   private hasStarted({ to }: AgentMessage): boolean {
     if (to.pane === null) return false;
     return (
-      this.started.has(`${to.host}:${to.serverPid}:${to.pane}`) ||
+      this.started.has(paneKey(to)) ||
       this.deps.messages.list.some((m) => m.status === 'delivered' && m.to.host === to.host && m.to.pane === to.pane && m.to.serverPid === to.serverPid)
     );
   }
@@ -776,17 +853,19 @@ export class AgentMessenger {
       if (pane !== null) this.moved(m, { window, pane, agent, serverPid }, opening.openedAt);
       return;
     }
+    // The start of its window's agent is still under way.
+    if (this.starts.has(paneKey(m.to))) return;
     if (m.openedAt !== undefined && !restarted && !this.hasStarted(m)) return this.fail(m, 'not-started', NOT_STARTED);
     this.fail(m, 'no-agent', 'La ventana del destino ya no ejecuta ningún agente');
   }
 
-  /** Opens the window of a message that has none, with its agent; the next checks deliver it. */
+  /** Opens the window of a message that has none, and starts its agent there with the message. */
   private async openWindow(m: AgentMessage, host: HostMonitor): Promise<void> {
     // twb opened a window for it already, and opens one per message at most: the owner closes it to
-    // cancel the message. One not seen with its agent waits its minute, since this reading may be
-    // older than the window. With no pane, a hub stopped before it could open it.
+    // cancel the message. One not seen with its agent waits the time of a start, since this reading
+    // may be older than the window. With no pane, a hub stopped before it could open it.
     if (m.openedAt !== undefined && m.to.pane !== null) {
-      if (!this.hasStarted(m) && this.now() - m.openedAt < START_MS) return;
+      if (!this.hasStarted(m) && !this.failedAt(m.to) && this.now() - m.openedAt < START_MS) return;
       return this.fail(m, 'closed', CLOSED);
     }
     const opening = this.recentOpening(host, m.to);
@@ -809,17 +888,71 @@ export class AgentMessenger {
     // Saved before the call: a hub that stops right after finds the window by its name and opens no other.
     this.deps.messages.update(next);
     try {
-      const { newSpace, ...at } = await openAgentWindow(host, this.deps.machineFolders(host), next.to, { addedOnly: underTeam });
-      this.deps.messages.update({ ...next, to: { ...next.to, ...at } });
+      const machine = this.deps.machineFolders(host);
+      const { newSpace, ...at } = await openAgentWindow(host, machine, next.to, { addedOnly: underTeam });
+      const opened: AgentMessage = { ...next, to: { ...next.to, ...at } };
+      this.deps.messages.update(opened);
       console.log(`[agentes] mensaje ${m.id}: ventana abierta en ${logged({ ...next.to, ...at })}`);
       const { host: from, serverPid, window } = m.from;
       // The sender's space may have been renamed, or its window moved, since it asked.
       const sender = spaceOfAgent(this.deps.hosts.get(from)?.snapshot, m.from, m.at);
       if (newSpace !== undefined && sender) this.deps.placeSpace?.({ host: host.id, name: newSpace }, sender);
       if (at.serverPid !== null && serverPid !== null && window !== null) this.deps.tie?.({ host: host.id, serverPid: at.serverPid, window: at.window }, { host: from, serverPid, window });
+      this.startWith(opened, host, machine.command);
     } catch (err) {
       this.fail(next, 'not-opened', `No se pudo abrir la ventana: ${(err as Error).message}`);
     }
+  }
+
+  /**
+   * Starts the agent of the window just opened for a message, with the message as its prompt. No
+   * pass waits for it, and the pane is locked until it ends.
+   */
+  private startWith(m: AgentMessage, host: HostMonitor, machineCommand: string): void {
+    const pane = m.to.pane!;
+    const key = paneKey(m.to);
+    // A window just opened: nothing else types into it yet.
+    const release = this.deps.locks.take(host.id, pane);
+    const start = (async () => {
+      try {
+        const reply = this.deps.tokens.has(host.id) ? await kitCommand(host) : null;
+        const command = taskCommand({ command: machineCommand, skipPermissions: false, prompt: pasteSafe(deliveredText(m, reply)) });
+        const { notice } = await startAgent(host, pane, { ...this.deps.start, command, onTyping: () => this.prompted(m.id) });
+        if (!notice) {
+          this.started.add(key);
+          return;
+        }
+        // twb does not know what runs there, so it could never see it take the message.
+        const now = this.deps.messages.get(m.id);
+        if (now?.status === 'accepted') this.fail(now, 'not-started', notice);
+      } catch (err) {
+        await this.startFailed(m.id, host, pane, err as Error);
+      } finally {
+        release?.();
+        this.starts.delete(key);
+        this.wake();
+      }
+    })();
+    this.starts.set(key, start);
+  }
+
+  /** Saved right before the line that starts the agent is typed: from here on the message is never pasted. */
+  private prompted(id: number): void {
+    const m = this.deps.messages.get(id);
+    if (m?.status !== 'accepted') throw new Error('el mensaje ya no espera');
+    this.deps.messages.update({ ...m, prompted: true });
+  }
+
+  /** Ends the message of a start that failed. With nothing typed its window is closed again, for a next message to open. */
+  private async startFailed(id: number, host: HostMonitor, pane: string, err: Error): Promise<void> {
+    const typed = err instanceof AgentStartError && err.typed;
+    if (!typed) await closeWindow(host, pane);
+    const m = this.deps.messages.get(id);
+    // Already ended: its agent took it, or it expired.
+    if (m?.status !== 'accepted') return;
+    if (!typed) return this.fail({ ...m, to: { ...m.to, window: null, pane: null, serverPid: null } }, 'not-opened', `No se pudo abrir la ventana: ${err.message}`);
+    if (err.message === WINDOW_CLOSED) return this.fail(m, 'closed', CLOSED);
+    this.fail(m, 'not-started', err.message);
   }
 
   /**
@@ -968,6 +1101,9 @@ function unreachable(h: HostMonitor, t: BoardTask): AgentInfo[] {
   const { space, windowName, pane } = t.window;
   return [{ address: agentAddress(h.id, pane), host: h.id, hostName: h.name, space, windowName, pane, agent: agentById(t.agent)?.name ?? t.agent, state: null, openedByYou: true, unreachable: true }];
 }
+
+/** A pane of a run of tmux, as the starts under way and the agents seen are kept by. */
+const paneKey = ({ host, serverPid, pane }: Pick<AgentRef, 'host' | 'serverPid' | 'pane'>) => `${host}:${serverPid}:${pane}`;
 
 /** Whether the machine's tmux server is no longer the one a pane id was taken on. */
 function changedServer(ref: Pick<AgentRef, 'serverPid'>, serverPid: number | undefined): boolean {

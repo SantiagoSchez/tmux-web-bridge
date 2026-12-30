@@ -1,0 +1,7 @@
+{
+  "type": "added",
+  "scope": "web",
+  "description": "Añadido un icono de terminal a las ventanas en las que no corre ningún agente, donde las demás enseñan su mascota: en la lista, en el buscador de ventanas, en la cabecera de la ventana abierta y en la vista de ventanas",
+  "pr": "271",
+  "breaking": false
+}

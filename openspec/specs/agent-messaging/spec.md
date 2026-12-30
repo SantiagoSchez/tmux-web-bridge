@@ -244,7 +244,7 @@ The card of a waiting message to an open window SHALL offer «Permitir siempre»
 
 ### Requirement: An accepted message reaches the receiver at once
 
-The hub SHALL paste an accepted message into the receiver's input box and submit it, without waiting for its agent to stop working and without interrupting it. It SHALL first empty the box of whatever it holds. It SHALL wait and try again only while the pane is in tmux's copy mode, shows no input box, as with a question, or is taking what the owner sent from the board or a notice. If the pane is open and runs no agent, the message SHALL end as undeliverable, with nothing typed.
+The hub SHALL paste an accepted message to an open agent into its input box and submit it, without waiting for its agent to stop working and without interrupting it. It SHALL first empty the box. It SHALL wait and try again only while the pane is in tmux's copy mode, shows no input box, is taking what the owner sent from the board or a notice, or has yet to take the message twb opened it with. If the pane is open and runs no agent, the message SHALL end as undeliverable, with nothing typed.
 
 #### Scenario: A receiver that is working
 
@@ -683,7 +683,7 @@ The hub SHALL take a message to a window that does not exist when its session is
 
 ### Requirement: twb opens the window of an accepted message
 
-Once a message to a window that is not open is accepted, and with a team permission once its machine has room, the hub SHALL open one window of that name, without changing the window the owner has in view, start in it the agent the machine starts by default, without skipping permissions, and deliver the message once that agent shows its input box. It SHALL open it in the open session or, with none, in a new one in the folder of that name. The window SHALL keep that name.
+Once a message to a window that is not open is accepted, and with a team permission once its machine has room, the hub SHALL open one window of that name, without changing the window the owner has in view, and start in it the agent the machine starts by default, without skipping permissions. It SHALL open it in the open session or, with none, in a new one in the folder of that name. The window SHALL keep that name.
 
 #### Scenario: In an open session
 
@@ -708,7 +708,7 @@ Once a message to a window that is not open is accepted, and with a team permiss
 
 - **GIVEN** two messages to session `api`, window `tests`, of `mac` were accepted and that window is not open
 - **WHEN** the hub delivers them
-- **THEN** one window opens and its agent gets both messages, the older first
+- **THEN** one window opens with the older message as its first prompt, and its agent gets the other one in its input box after it
 
 #### Scenario: The window appeared meanwhile
 
@@ -718,9 +718,9 @@ Once a message to a window that is not open is accepted, and with a team permiss
 
 #### Scenario: The agent does not start
 
-- **GIVEN** the hub opened the window of a message and a minute later no agent runs in it
-- **WHEN** the hub checks the message
-- **THEN** it ends as undeliverable, and its sender's notice says that the window opened and its agent did not start
+- **GIVEN** the hub opened the window of a message and its agent does not start (see `agent-start`)
+- **WHEN** the start fails
+- **THEN** it ends as undeliverable, and its sender's notice says that the window opened and that twb did not see its agent start with the message
 
 #### Scenario: The window cannot be opened
 
@@ -754,9 +754,9 @@ Once a message to a window that is not open is accepted, and with a team permiss
 
 #### Scenario: A hub that stops while it opens the window
 
-- **GIVEN** the hub stopped right after opening the window of a message
-- **WHEN** it starts again
-- **THEN** it delivers the message to the agent of that window and opens no other
+- **GIVEN** the hub stopped right after starting the agent of a message's window
+- **WHEN** it starts again and that agent works on the message
+- **THEN** the message counts as delivered, nothing is pasted into that agent and no other window opens
 
 #### Scenario: Accepted by the team permission on a full machine
 
@@ -783,7 +783,7 @@ The hub SHALL open a window for a message at most once. When that window closes 
 #### Scenario: A window opened for a message that closes before its agent starts
 
 - **GIVEN** the hub opened the window of a message, and it closed before any agent ran in it
-- **WHEN** a minute has passed since the hub opened it
+- **WHEN** the start of its agent fails (see `agent-start`)
 - **THEN** the message ends as undeliverable and the hub opens no other window for it
 
 ### Requirement: A closed window is opened again for its message
@@ -995,3 +995,25 @@ On a device with «Pendientes» folded, a message that waits for the owner's dec
 - **GIVEN** the space number 5 is on `mac`, which is not connected
 - **WHEN** an agent sends a message to `5.1`
 - **THEN** the hub answers 404 saying that no open space has the number 5
+
+### Requirement: The message that opens a window is its agent's first prompt
+
+The hub SHALL start the agent of a window it opens for a message with that message, header included, as its first prompt, and SHALL never paste it. The message SHALL count as delivered once that agent shows its input box, works on it or replies to it. The other messages to that window SHALL wait until then.
+
+#### Scenario: A long message to a machine whose shell is slow to start
+
+- **GIVEN** a message of 8000 characters to a window that is not open, on a machine whose shell takes 2 seconds to be ready
+- **WHEN** the owner accepts it
+- **THEN** the agent of the window gets it whole, as its first prompt
+
+#### Scenario: An agent that asks before it starts
+
+- **GIVEN** the hub opened the window of a message, and its agent asks whether it trusts the folder
+- **WHEN** the owner answers that it does
+- **THEN** the agent takes the message as its first prompt, and only then the message counts as delivered
+
+#### Scenario: The agent answers at once
+
+- **GIVEN** the agent of a window opened for a message works on it, and the hub has not looked at it yet
+- **WHEN** that agent replies to the message
+- **THEN** the message counts as delivered and its sender gets the reply

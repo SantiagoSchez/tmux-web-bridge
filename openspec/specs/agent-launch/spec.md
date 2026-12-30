@@ -174,24 +174,24 @@ A launch that no team permission covers SHALL wait for the owner: in «Pendiente
 
 ### Requirement: An accepted launch is a task of the board
 
-An accepted launch SHALL enter the board as a task with the origin of an agent, and the queue SHALL launch it by the rules of any other: at once when there is room, or from «En cola» when its machine is at its limit or the queue is paused. Its card SHALL name the agent that launched it from the queue on. The owner SHALL be able to edit, launch or remove it there.
+An accepted launch SHALL enter the board as a task with the origin of an agent, and the queue SHALL launch it by the rules of any other: at once when there is room, or later when its machine is at its limit or the queue is paused. From the queue on, the board SHALL show it in the team of the agent that launched it, as `agent-families` says, and its detail SHALL name that agent. The owner SHALL be able to edit, launch or remove it while it waits in the queue.
 
 #### Scenario: Room on the machine
 
 - **GIVEN** the queue runs and `mac` is below its limit
 - **WHEN** a launch on `mac` is accepted
-- **THEN** its window opens and its card is in «Trabajando», naming its orchestrator
+- **THEN** its window opens and its row is in the team of the agent that launched it, at work, with no card of its own in «Trabajando»
 
 #### Scenario: The machine is at its limit
 
 - **GIVEN** `mac` runs 3 of 3 tasks
 - **WHEN** a launch on `mac` is accepted
-- **THEN** its card is in «En cola» with the reason, and it launches by itself when a task of `mac` ends
+- **THEN** its row in that team says that it is in the queue, its place and the reason, and it launches by itself when a task of `mac` ends
 
 #### Scenario: The owner removes it from the queue
 
-- **GIVEN** a launch waits in «En cola»
-- **WHEN** the owner removes it
+- **GIVEN** a launch waits in the queue
+- **WHEN** the owner presses its row and chooses «Quitar» in its detail
 - **THEN** nothing opens, and the agent that launched it gets a notice that the owner removed it
 
 #### Scenario: Its folder is gone and its space is open
@@ -221,6 +221,13 @@ An accepted launch SHALL enter the board as a task with the origin of an agent, 
 - **GIVEN** an accepted launch whose worktree cannot be created
 - **WHEN** the hub tries to launch it
 - **THEN** its card shows the error as any failed launch, and the launching agent gets a notice with the reason
+
+#### Scenario: A launch whose agent does not start
+
+- **GIVEN** an accepted launch whose window opened and whose agent did not start
+- **WHEN** the hub gives it up
+- **THEN** `twb-agent.sh status <id>` says that it was not launched and why, and never that it was launched
+- **AND** the launching agent gets a notice with the reason
 
 #### Scenario: The owner retries a failed launch
 
@@ -414,4 +421,4 @@ A machine whose kit has no `launch` SHALL keep listing, sending and replying as 
 
 - **GIVEN** the hub is up to date and the kit of `mac` is not
 - **WHEN** an agent of `mac` sends a message to a window that is not open and it is accepted
-- **THEN** the window opens and its card names the agent of `mac` as its orchestrator
+- **THEN** the window opens and its agent is in the team of the agent of `mac`

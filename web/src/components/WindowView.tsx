@@ -12,7 +12,7 @@ import { uploadFiles } from '../upload';
 import { hub } from '../ws';
 import { PendingStrip } from './Assist';
 import { IconBack, IconMore } from './icons';
-import { StateIcon } from './Mascot';
+import { StateIcon, WindowIcon } from './Mascot';
 import { EDGE } from './Drawer';
 import { ChangesButton, openChange } from './Files';
 import { TerminalView } from './TerminalView';
@@ -138,11 +138,9 @@ export function WindowView({ host, session, window, paneId }: Props) {
         )}
         <div class="wv-title">
           <div class="wv-name">
-            {window.state && (
-              <span class="wv-icon">
-                <StateIcon agent={window.agent} state={window.state} icon={window.icon} palette={spacePaletteOf(host.id, session.name)} />
-              </span>
-            )}
+            <span class="wv-icon">
+              <WindowIcon agent={window.agent} state={window.state} icon={window.icon} palette={spacePaletteOf(host.id, session.name)} panes={window.panes} />
+            </span>
             <span class={names.pinned ? 'pinned' : ''}>{names.lead}</span>
           </div>
           <div class="wv-sub">

@@ -43,14 +43,30 @@ before(async () => {
   host = new HostMonitor(machine, { pollIntervalMs: 60_000 } as Config);
   host.stop(); // runAction reads tmux itself; nothing polls
   await exec.run(['new-session', '-d', '-s', 'base', '-x', '80', '-y', '24']);
-  // Panes run no shell: what a launch types into one goes nowhere.
-  await exec.run(['set-option', '-g', 'default-command', 'exec sleep 600']);
+  // Panes run no shell, but for those of a launch (see withAgent).
+  await exec.run(['set-option', '-g', 'default-command', IDLE]);
+  // The agent of a launch: it stays running under the name of Claude Code.
+  mkdirSync(join(dir, 'bin'));
+  writeFileSync(join(dir, 'bin/claude'), `#!${process.execPath}\nprocess.title = 'claude';\nsetInterval(() => {}, 1000);\n`, { mode: 0o755 });
 });
+
+const IDLE = 'exec sleep 600';
+
+/** Runs `launch` with new panes running a shell that finds that agent: a launch ends once its agent runs. */
+async function withAgent<T>(launch: () => Promise<T>): Promise<T> {
+  await exec.run(['set-option', '-g', 'default-command', `PATH=${join(dir, 'bin')}:/usr/bin:/bin exec /bin/sh`]);
+  try {
+    return await launch();
+  } finally {
+    await exec.run(['set-option', '-g', 'default-command', IDLE]);
+  }
+}
 
 after(async () => {
   if (!realTmux) return;
   await exec.run(['kill-server']).catch(() => {});
-  rmSync(dir, { recursive: true, force: true });
+  // What ran in the panes may still be writing here as they are closed.
+  rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 
 const tmux = async (...args: string[]) => (await exec.run(args)).replace(/\n$/, '');
@@ -259,14 +275,14 @@ test('a task for the open space of a folder ending in «;» starts there, in a w
   const machine = machineWith(path, 'claude');
   await openSpace(host, machine, { folder: path });
 
-  const res = await launchTask(host, machine, { prompt: 'hola', name: 'done;', target: { folder: path } });
+  const res = await withAgent(() => launchTask(host, machine, { prompt: 'hola', name: 'done;', target: { folder: path } }));
 
   assert.equal(await show(res.pane, '#{window_name}'), 'done;');
   assert.equal(await paneFolder(res.pane, path), path);
 });
 
 test('a task in a temporary folder names its window as given, ending in «;»', { skip }, async () => {
-  const res = await withMachineEnv(dir, () => launchTask(host, { folders: [], command: 'claude' }, { prompt: 'hola', name: 'done;', target: { temp: true } }));
+  const res = await withMachineEnv(dir, () => withAgent(() => launchTask(host, { folders: [], command: 'claude' }, { prompt: 'hola', name: 'done;', target: { temp: true } })));
 
   assert.equal(await show(res.pane, '#{window_name}'), 'done;');
 });
@@ -388,7 +404,7 @@ test('a task for the open space of a folder ending in spaces starts in that fold
   const { root, spaced, machine } = spacedSiblings('spaced-task', 'claude');
   const space = await openSpace(host, machine, { folder: root, sub: 'spaced-task  ' });
 
-  const res = await launchTask(host, machine, { prompt: 'hola', target: { folder: root, sub: 'spaced-task  ' } });
+  const res = await withAgent(() => launchTask(host, machine, { prompt: 'hola', target: { folder: root, sub: 'spaced-task  ' } }));
 
   assert.equal(res.session, space.session);
   assert.equal(await paneFolder(res.pane, spaced), spaced);

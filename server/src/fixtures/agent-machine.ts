@@ -2,12 +2,14 @@
 // argument array it is given (a deliberate pin of the command lines) and answers capture-pane with
 // each pane's screen, which the keys, the paste and the Enter change as an agent's input box would.
 // It opens windows and sessions as tmux would, and reads its folders with real scripts against a
-// HOME of its own. The keys themselves are tried on a real tmux in paste.test.ts, and the windows
+// HOME of its own. The start of an agent runs those scripts too, and on the Enter of the line that
+// starts it the shell of the pane reads what was left for it, unless the machine holds its shells:
+// then `boots` says what runs there. The keys themselves are tried on a real tmux in paste.test.ts, and the windows
 // twb opens in agent-window.test.ts.
 
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import type { HostInfo, PaneState, SavedFolder } from '../../../shared/types.js';
 import type { HostMonitor } from '../host.js';
@@ -23,6 +25,10 @@ export const PERMISSION = ['● Bash(rm -rf build)', RULE, 'Do you want to proce
 export const AGY_EMPTY_BOX = capture('empty', 'agy');
 export const AGY_ATTACHED_BOX = capture('attached', 'agy');
 export const agyBox = (row: string) => [RULE, row, RULE, '  ? for shortcuts'].join('\n');
+/** An agent still loading: no input box yet. */
+export const LOADING = '✻ Cargando…';
+/** The line the hub types to start an agent, and the file the shell reads with it. */
+const START_LINE = /^ \. '(.*\/twb-start\.[^/']*\/go)'$/;
 
 export interface FakePane {
   id: string;
@@ -68,8 +74,19 @@ export class FakeMachine {
   path?: string;
   /** Its scripts never end. */
   hang = false;
-  /** The next call of this tmux command fails. */
+  /** The next call of this tmux command fails; `folders`: every script but those of an agent's start. */
   failing = '';
+  /** The agents started in its panes, each with the command that starts it. */
+  launches: { pane: string; command: string }[] = [];
+  /** Its shells have not read what was typed into them: `release` lets them. */
+  holding = false;
+  /** What runs in a pane once its shell has read the command that starts an agent: that agent, loading. */
+  boots: (pane: FakePane, command: string) => void = (pane, command) => {
+    const word = command.split(' ')[0];
+    Object.assign(pane, { command: word === 'agy' || word === 'copilot' ? word : 'claude', state: null, screen: LOADING });
+  };
+  /** The file each pane's shell has been told to read and has not yet. */
+  private lines = new Map<string, string>();
   /** Window ids, kept for as long as the window is there; pane ids of the windows it opens. */
   private windowIds = new WeakMap<FakePane[], string>();
   private windows = 0;
@@ -103,6 +120,23 @@ export class FakeMachine {
     assert.equal(this.spaces[session][windowName], undefined, `window ${session}:${windowName} opened twice`);
     this.spaces[session][windowName] = panes;
     return { window: this.windowId(panes), pane: pane.id };
+  }
+
+  /** The shells held read their line. */
+  release(): void {
+    this.holding = false;
+    for (const pane of [...this.lines.keys()]) this.read(pane);
+  }
+
+  /** The shell of a pane reads what starts the agent, unless the hub took it back. */
+  private read(paneId: string): void {
+    const go = this.lines.get(paneId);
+    this.lines.delete(paneId);
+    if (go === undefined || !existsSync(go)) return;
+    const command = readFileSync(go, 'utf8').split('\n')[1];
+    unlinkSync(go);
+    this.launches.push({ pane: paneId, command });
+    this.boots(this.pane(paneId), command);
   }
 
   get snapshot(): HostInfo {
@@ -142,7 +176,10 @@ export class FakeMachine {
     }
     if (args[0] === 'list-sessions') return Object.keys(this.spaces).map((name, i) => `$${i}\t${name}\n`).join('');
     if (args[0] === 'display-message') {
-      const window = this.snapshot.sessions.flatMap((x) => x.windows).find((x) => x.panes.some((p) => p.id === after('-t')))!;
+      const window = this.snapshot.sessions.flatMap((x) => x.windows).find((x) => x.panes.some((p) => p.id === after('-t')));
+      // The reading of a start: tmux answers empty fields for a pane that is not there.
+      if (args.at(-1)!.startsWith('#{pane_id}')) return window ? `${after('-t')}\t0\t${this.pane(after('-t')).command ?? 'claude'}\t\t\n` : '\t\t\t\t\n';
+      if (!window) throw new Error(`no pane ${after('-t')}`);
       return `${window.id}\t${this.serverPid}\n`;
     }
     // The kit's `focus`, which turns a finished turn into a seen one (actions.ts markTurnsSeen).
@@ -153,6 +190,18 @@ export class FakeMachine {
     const p = this.pane(args[args.indexOf('-t') + 1]);
     const isAgy = p.command === 'agy';
     const empty = isAgy ? AGY_EMPTY_BOX : EMPTY_BOX;
+    if (args[0] === 'send-keys') {
+      // The line that starts an agent goes to the shell, not to a box.
+      const go = args.includes('-l') && START_LINE.exec(args.at(-1)!);
+      if (go) {
+        this.lines.set(p.id, go[1]);
+        return '';
+      }
+      if (args.includes('Enter') && this.lines.has(p.id)) {
+        if (!this.holding) this.read(p.id);
+        return '';
+      }
+    }
     if (args[0] === 'capture-pane') return p.asking ? PERMISSION : (p.screen ?? empty);
     if (p.asking) return '';
     if (args[0] === 'paste-buffer') {
@@ -191,16 +240,16 @@ export class FakeMachine {
         },
         runFormat: async (args: string[]) => m.act(args),
         tmuxCommand: 'false',
-        shell: (script: string, timeoutMs = 10_000) =>
+        shell: (script: string, timeoutMs = 10_000, input?: Buffer) =>
           // The check of tmux's environment finds a server that lacks nothing: tmux-env.test.ts runs that script.
           script === environmentScript('false')
             ? Promise.resolve('tmux-server\trunning\n')
-            : m.failing === 'shell'
+            : m.failing === 'shell' || (m.failing === 'folders' && !script.includes('twb-start'))
             ? Promise.reject(new Error('timed out'))
             : m.hang
             ? new Promise<string>(() => {})
             : new Promise<string>((resolve, reject) =>
-                execFile('/bin/sh', ['-c', script], { env: { PATH: m.path ?? process.env.PATH, HOME: m.home }, timeout: timeoutMs }, (err, out) => (err ? reject(err) : resolve(out))),
+                execFile('/bin/sh', ['-c', script], { env: { PATH: m.path ?? process.env.PATH, HOME: m.home, TMPDIR: m.home }, timeout: timeoutMs }, (err, out) => (err ? reject(err) : resolve(out))).stdin!.end(input),
               ),
       },
     } as unknown as HostMonitor;
@@ -215,5 +264,5 @@ export function folder(machine: FakeMachine, path: string, extra: { subfolders?:
 }
 /** The agent of a pane twb opened starts, waiting with its input box empty. */
 export function starts(machine: FakeMachine, pane: string, state: PaneState | null = 'idle'): void {
-  Object.assign(machine.pane(pane), { command: 'claude', state });
+  Object.assign(machine.pane(pane), { command: 'claude', state, screen: undefined });
 }

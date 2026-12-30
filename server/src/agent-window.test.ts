@@ -1,17 +1,23 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
-import { findAgentWindow } from '../../shared/agent-messages.js';
+import { deliveredText, findAgentWindow } from '../../shared/agent-messages.js';
+import type { ActivityEvent } from '../../shared/types.js';
+import { AgentMessenger } from './agent-messenger.js';
+import { AgentMessageStore, AgentRuleStore } from './agent-store.js';
 import { openAgentWindow } from './agent-window.js';
+import { PaneLocks } from './answers.js';
 import type { MachineFolders } from './actions.js';
 import type { Config, HostConfig } from './config.js';
 import { TmuxExec } from './exec.js';
 import { HostMonitor } from './host.js';
 
 // The window the hub opens for a message of an agent, against a real tmux: where it starts,
-// what it is called, what is typed into it and which window an attached client goes on seeing.
+// what it is called, that nothing is typed into it and which window an attached client goes on
+// seeing. At the end, the whole path of such a message: the messenger, a shell slow to start and
+// a fake agent that is given the message as its prompt.
 
 /** The tmux of this machine, if it has one: without it, these tests are skipped. */
 function findTmux(): string | null {
@@ -47,7 +53,17 @@ before(async () => {
 after(async () => {
   if (!realTmux) return;
   await exec.run(['kill-server']).catch(() => {});
-  rmSync(dir, { recursive: true, force: true });
+  // The panes' shells may still be saving their history as they are closed: a file they write
+  // while the folder is being removed makes it fail, so it is removed again.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      rmSync(dir, { recursive: true, force: true });
+      break;
+    } catch (err) {
+      if (attempt === 50) throw err;
+      await wait(100);
+    }
+  }
 });
 
 const tmux = async (...args: string[]) => (await exec.run(args)).replace(/\n$/, '');
@@ -68,8 +84,11 @@ async function until(read: () => Promise<string>, expected: (value: string) => b
 /** The folder the pane's process is in (until it has started, tmux reports another). */
 const paneFolder = (pane: string, expected: string) => until(() => show(pane, '#{pane_current_path}'), (v) => v === expected);
 
-/** What the pane shows: the command typed into it, echoed. */
-const screen = (pane: string) => until(() => tmux('capture-pane', '-p', '-J', '-t', pane), (v) => v.trim() !== '');
+/** What the pane shows a moment on: whatever was typed into it is echoed there. */
+async function echoed(pane: string): Promise<string> {
+  await wait(300);
+  return (await tmux('capture-pane', '-p', '-J', '-t', pane)).trim();
+}
 
 /** A new folder of that name, in a parent of its own. */
 function folder(name: string): string {
@@ -105,7 +124,7 @@ test('in an open session the window starts in the folder of its name, and the cu
   assert.equal(await show('=shop:', '#{window_name}'), 'server', 'a client attached to the session keeps its window');
   // Pinned as a name the hub chose, not as a generated title that the first prompt would replace.
   assert.equal(await show(opened.pane, '#{@name_pinned} #{@name_auto}'), '1 ');
-  assert.match(await screen(opened.pane), /^claude --permission-mode auto$/m);
+  assert.equal(await echoed(opened.pane), '', 'the messenger starts its agent');
   assert.equal(opened.agent, 'claude');
   assert.equal(opened.serverPid, Number(await show(opened.pane, '#{pid}')));
 });
@@ -183,7 +202,6 @@ test('a session that is not open opens from the added folder of its name, under 
   assert.equal(await show(opened.pane, '#{session_name} #{window_name} #{session_windows}'), 'my-app tests 1');
   assert.equal(await paneFolder(opened.pane, path), path);
   assert.equal(await show(opened.pane, '#{@name_pinned} #{@name_auto}'), '1 ');
-  assert.match(await screen(opened.pane), /^agy --mode auto$/m);
   assert.equal(opened.agent, 'agy');
 });
 
@@ -197,12 +215,11 @@ test('a session that is not open opens from a folder inside one with subfolders'
   assert.equal(await paneFolder(opened.pane, join(projects, 'blog')), join(projects, 'blog'));
 });
 
-test('a command of the machine that starts no agent is not typed: Claude Code is', { skip }, async () => {
+test('with a command of the machine that starts no agent, the window is for Claude Code', { skip }, async () => {
   const path = folder('docs');
 
   const opened = await open('docs', 'review', machine([added(path)], 'nvim .'));
 
-  assert.match(await screen(opened.pane), /^claude --permission-mode auto$/m);
   assert.equal(opened.agent, 'claude');
 });
 
@@ -218,4 +235,159 @@ test('a folder that is gone from the machine opens nothing, and says so', { skip
   const before = await sessionNames();
   await assert.rejects(open('disk', 'tests', machine([added(gone)])), /La carpeta .*disk no está en Dev box/);
   assert.deepEqual(await sessionNames(), before);
+});
+
+
+// ---------------------------------------------------------------- the whole path of a message
+
+/** What the tests of the whole path run as `claude`: it keeps its last argument, the prompt, asks
+ * whether it trusts a folder that holds a file `trust`, and then draws Claude Code's input box,
+ * which keeps what is submitted to it (fixtures/fake-box.mjs). */
+const AGENT = `#!${process.execPath}
+const fs = require('node:fs');
+fs.writeFileSync('prompt.part', process.argv[process.argv.length - 1]);
+fs.renameSync('prompt.part', 'prompt');
+process.title = 'claude';
+const box = () => {
+  process.argv[2] = JSON.stringify({ agent: 'claude', out: process.cwd() + '/submitted' });
+  import(${JSON.stringify(join(import.meta.dirname, 'fixtures', 'fake-box.mjs'))});
+};
+if (!fs.existsSync('trust')) box();
+else {
+  process.stdout.write(fs.readFileSync(${JSON.stringify(join(import.meta.dirname, 'fixtures', 'claude-code', '2.1.358-trust.ansi'))}, 'utf8').replaceAll('\\n', '\\r\\n'));
+  process.stdin.once('data', box);
+}
+`;
+
+const bash = ((): string | null => {
+  try {
+    return execFileSync('/bin/sh', ['-c', 'command -v bash'], { encoding: 'utf8' }).trim() || null;
+  } catch {
+    return null;
+  }
+})();
+const noShell = skip || (!bash && 'no bash here');
+
+/** Makes the panes opened from now on run bash, ready after 2 seconds; with `agent`, the fake one in its PATH. */
+async function slowShells(agent = true): Promise<void> {
+  const bin = join(dir, agent ? 'bin' : 'no-bin');
+  mkdirSync(bin, { recursive: true });
+  if (agent) writeFileSync(join(bin, 'claude'), AGENT, { mode: 0o755 });
+  const script = join(dir, agent ? 'slow-shell' : 'bare-shell');
+  writeFileSync(script, `#!/bin/sh\nsleep 2\nexport PATH=${bin}:/usr/bin:/bin HISTFILE=${join(dir, 'history')}\nexec ${bash} --norc --noprofile -i\n`, { mode: 0o755 });
+  await exec.run(['set-option', '-g', 'default-command', `exec ${script}`]);
+}
+
+/** A hub's messenger on the test's tmux, with an open session `name` in a folder of that name, and an agent that sends. */
+async function messaging(name: string) {
+  const path = folder(name);
+  await exec.run(['set-option', '-g', 'default-command', 'exec cat']);
+  await openedSpace(name, path);
+  // A program that goes by the agent's name, as tmux reads it.
+  const sender = await tmux('new-window', '-d', '-P', '-F', '#{pane_id}', '-t', `${name}:`, '-n', 'sender', '-c', path, `exec ${bash} -c 'exec -a claude cat'`);
+  await exec.run(['set-option', '-p', '-t', sender, '@agent', 'claude']);
+  await exec.run(['set-option', '-p', '-t', sender, '@pane_icon', '🤖']);
+  const data = mkdtempSync(join(dir, 'data-'));
+  const messages = new AgentMessageStore(data);
+  const locks = new PaneLocks();
+  const messenger = new AgentMessenger({
+    hosts: new Map([[host.id, host]]),
+    messages,
+    rules: new AgentRuleStore(data),
+    tokens: { has: () => true },
+    machineFolders: () => machine([added(path)]),
+    push: { send: async () => 1 },
+    activity: { add: (e) => ({ id: 1, at: Date.now(), ...e }) as ActivityEvent },
+    locks,
+    listed: () => [],
+    cooldownMs: 0,
+  });
+  await host.refresh();
+  /** Sends `text` to the window `tests` of the session and accepts it. */
+  const send = async (text: string) => {
+    const { id } = await messenger.send(host.id, { from: sender, to: { machine: host.id, session: name, window: 'tests' }, text });
+    messenger.decide(id, 'accept');
+    await messenger.idle();
+    return id;
+  };
+  /** Looks at what waits, as the hub does, until `done` or the time is up. */
+  const checkUntil = async (done: () => boolean, ms = 15_000) => {
+    for (const end = Date.now() + ms; !done() && Date.now() < end; await wait(100)) await messenger.check();
+    return done();
+  };
+  const get = (id: number) => messages.get(id)!;
+  const prompt = () => (existsSync(join(path, 'prompt')) ? readFileSync(join(path, 'prompt'), 'utf8') : null);
+  /** What was submitted to the agent's box, each of a text's lines. */
+  const submitted = (): string[] => (existsSync(join(path, 'submitted')) ? readFileSync(join(path, 'submitted'), 'utf8').trim().split('\n').map((line) => (JSON.parse(line) as { text: string }).text) : []);
+  return { path, messenger, send, checkUntil, get, prompt, submitted, locks };
+}
+
+const KIT = '~/tmux-web-bridge/host-kit/twb-agent.sh';
+/** A message of exactly 8000 characters, of many lines and with what a shell reads. */
+const LONG = `${'Revisa «it\'s» $HOME `id`; luego\n'.repeat(400).slice(0, 7997)}fin`;
+
+test('the agent of a window opened for a message starts with it whole as its prompt, and a second message is pasted after it', { skip: noShell, timeout: 60_000 }, async () => {
+  const at = await messaging('relay');
+  await slowShells();
+  assert.equal(LONG.length, 8000);
+
+  const first = await at.send(LONG);
+  const second = await at.send('segundo');
+  assert.ok(await at.checkUntil(() => at.get(second).status === 'delivered'), JSON.stringify([at.get(first), at.get(second)].map((m) => [m.status, m.reason])));
+
+  assert.equal(at.get(first).status, 'delivered');
+  assert.equal(at.prompt(), deliveredText(at.get(first), KIT));
+  assert.match(at.prompt()!, /^\[twb\] twb opened this window for this message\.$/m);
+  assert.deepEqual(at.submitted(), [deliveredText(at.get(second), KIT)]);
+  await at.messenger.settled();
+});
+
+test('a message is not delivered, nor anything pasted, while its agent asks whether it trusts the folder', { skip: noShell, timeout: 60_000 }, async () => {
+  const at = await messaging('untrusted');
+  writeFileSync(join(at.path, 'trust'), '');
+  await slowShells();
+
+  const first = await at.send('primero');
+  const second = await at.send('segundo');
+  await at.checkUntil(() => at.prompt() !== null);
+  await at.messenger.settled();
+  await at.checkUntil(() => false, 1000);
+  assert.deepEqual([at.get(first).status, at.get(first).prompted, at.get(second).status], ['accepted', true, 'accepted']);
+  const { pane } = at.get(first).to;
+  assert.match(await tmux('capture-pane', '-p', '-t', pane!), /Trust this folder\?/);
+  assert.deepEqual(at.submitted(), []);
+
+  // The owner answers.
+  await exec.run(['send-keys', '-t', pane!, 'Enter']);
+
+  assert.ok(await at.checkUntil(() => at.get(second).status === 'delivered'));
+  assert.equal(at.get(first).status, 'delivered');
+  assert.deepEqual(at.submitted(), [deliveredText(at.get(second), KIT)]);
+});
+
+test('closing the window while its agent starts ends the message, and the pane is given back', { skip: noShell, timeout: 60_000 }, async () => {
+  const at = await messaging('closing');
+  await slowShells();
+
+  const id = await at.send('hola');
+  // Once the line is typed, while the shell is still loading.
+  await until(() => tmux('capture-pane', '-p', '-J', '-t', at.get(id).to.pane!), (v) => v.includes('twb-start'));
+  await tmux('kill-window', '-t', at.get(id).to.window!);
+  await at.messenger.settled();
+
+  assert.deepEqual([at.get(id).status, at.get(id).failure, at.get(id).reason], ['failed', 'closed', 'La ventana que twb abrió para el mensaje se cerró']);
+  assert.ok(at.locks.take(host.id, at.get(id).to.pane!));
+});
+
+test('an agent that does not start ends the message with the reason, and its window stays', { skip: noShell, timeout: 60_000 }, async () => {
+  const at = await messaging('broken');
+  await slowShells(false);
+
+  const id = await at.send('hola');
+  await at.messenger.settled();
+
+  const m = at.get(id);
+  assert.deepEqual([m.status, m.failure], ['failed', 'not-started']);
+  assert.match(m.reason!, /^La orden ha terminado sin arrancar el agente/);
+  assert.equal(await show(m.to.pane!, '#{window_name}'), 'tests');
 });

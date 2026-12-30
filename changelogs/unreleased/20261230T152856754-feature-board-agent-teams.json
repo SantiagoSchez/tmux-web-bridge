@@ -1,0 +1,7 @@
+{
+  "type": "changed",
+  "scope": "web",
+  "description": "Los agentes que abre otro agente salen en «Agentes» dentro de la tarjeta del que los orquesta, con su mascota, su estado, su máquina, su rama y el avance de su cambio de OpenSpec; una línea pliega el equipo y los ya hechos quedan ocultos hasta que los pides. El que te pregunta, te pide permiso o termina su turno salta a «Te esperan» con una tarjeta propia y deja en su equipo un hueco que dice dónde está y lleva a ella; al seguir, vuelve a su sitio",
+  "breaking": false,
+  "pr": "271"
+}
