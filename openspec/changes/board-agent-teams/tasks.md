@@ -89,6 +89,20 @@
   - Web: 511 passed, 11 skipped, in the three browsers. The first run failed in WebKit in the jump to «Te esperan»: the test paused every animation of the page, which froze WebKit for seconds. It now pauses only those of the jump: 195 of 195 in the three browsers
   - Server: 3524 passed with the machine at rest. With it loaded, two tests this branch does not touch failed by turns: `task-seen.test.ts` (one reading 300 ms after the kit is told) and the one of `gemini-accounts` in Issue #237
 
+## 6d. The icon of a window with no agent (D13)
+
+- [x] 6d.1 Delegate this group to `ka-developer`: layers `server` (`shared/` and its test) and `web`, tasks 6d.2 to 6d.5, `design.md` and the spec deltas
+- [x] 6d.2 Review the tests of the modules it touches (`Mascot.tsx`, `Tree.tsx`, `Palette.tsx`, `WindowView.tsx`, `Grid.tsx`), one line per module
+  - `Mascot.tsx`: `mascots.test.ts` up to date. `Tree.tsx`: the `side-list*`, `change-bars` and `board-teams` specs up to date; `win()` of the shared fixture now gives the icon the hub gives (none with no state, 📡 for ssh)
+  - `Palette.tsx`, `WindowView.tsx` and `Grid.tsx` had no test: tests added in `window-icon.spec.ts`
+- [x] 6d.3 The rule that tells a window where no agent runs, in `shared/`, with its test in `server/src/`
+- [x] 6d.4 `WindowIcon` in the side list, the window search, the header of the open window and the windows view, in place of what each decides, with a browser test for each scenario of «A window with no agent shows the icon of a terminal»
+- [x] 6d.5 Its style: the size inside the box of the mascots, in the normal and the compact list, with the number over its corner and no row taller
+- [x] 6d.6 Look at the four places in a screenshot, in the light and the dark theme and on a phone
+  - Looked at: the four places, both themes, both lists and a phone of 390 px
+- [x] 6d.7 The web standards say what draws the icon of a window (`/ka:update-docs`), and a changelog entry of its own (`/ka:changelog`)
+- [x] 6d.8 Commit the group with `/ka:commit`
+
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
@@ -117,7 +131,9 @@
   - Round recorded: 5 REQUIRED and 2 SUGGESTION, the two routed to `fix`; all in group 6b
 - [x] 9.3 Open the pull request with `/ka:commit --pr`
   - PR #271
-- [ ] 9.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
+- [ ] 9.4 Verify the new scope, the icon of group 6d: `/opsx:verify`, the test commands of group 7 and `ka pr-check --before-review`, and commit what they change
+- [ ] 9.5 Rewrite the description of the pull request to the new scope
+- [ ] 9.6 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
 
 ## 10. Update the feature catalogue
 <!-- ka-step: 7 -->

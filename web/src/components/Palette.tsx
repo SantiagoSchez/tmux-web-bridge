@@ -14,7 +14,7 @@ import { shortcutLabel } from '../shortcuts';
 import type { FileOrigin } from '../windowTabs';
 import { openChanges, openFile, qs } from './Files';
 import { FileTypeIcon, IconBranch } from './icons';
-import { StateIcon } from './Mascot';
+import { WindowIcon } from './Mascot';
 import { Sheet } from './Sheet';
 
 interface Entry {
@@ -155,7 +155,7 @@ function PaletteSheet() {
   const windowRows = (): Row[] =>
     search(all, query).map((e) => ({
       key: `${e.host.id}:${e.window.id}`,
-      icon: e.window.state ? <StateIcon agent={e.window.agent} state={e.window.state} icon={e.window.icon} palette={spacePaletteOf(e.host.id, e.session.name)} /> : '▸',
+      icon: <WindowIcon agent={e.window.agent} state={e.window.state} icon={e.window.icon} palette={spacePaletteOf(e.host.id, e.session.name)} panes={e.window.panes} />,
       name: (
         <>
           {e.title}

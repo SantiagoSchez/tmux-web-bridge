@@ -9463,6 +9463,22 @@ button.pads-origin:hover {
   /* .menu-icon svg sets a margin of its own, which would leave the box's height in the line. */
   margin-block: calc((var(--line) - var(--side)) / 2);
 }
+/* A window with no agent (`WindowIcon`): a terminal in a mascot's box, which every rule above sizes and places,
+   muted and smaller than it, so it says what the window is without calling the eye. */
+.mascot-terminal {
+  color: var(--overlay1);
+}
+.mascot-terminal > svg {
+  display: block;
+  width: 65%;
+  height: 65%;
+  margin: 17.5% auto 0;
+}
+/* A header or a tile with no icon to draw keeps no gap for it. */
+.wv-icon:empty,
+.tile-icon:empty {
+  display: none;
+}
 /* «Colores de las mascotas»: the 20 palettes of a space's mascots, in as many columns as the sheet's own
    width holds. 130px takes three mascots, and leaves two columns at 320px, classic scrollbar included. */
 .layout.desktop .sheet.palette-sheet {

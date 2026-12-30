@@ -102,6 +102,16 @@ The bar has one width everywhere (7em, or what is left in a narrower row), so th
 
 A moving mascot costs the main thread every frame. The team watches itself as a whole with `useScrolledOut`, apart from the head of its card, because a long team can be in view while the head is not. The rows of a folded team are not rendered, only its line of mascots.
 
+### D13. One component draws the icon of a window
+
+The four places that draw a window (`Tree.tsx`, `Palette.tsx`, `WindowView.tsx` and `Grid.tsx`) repeat the same `StateIcon` with the same properties, and three of them decide by themselves what to do with no state. They use one component, `WindowIcon`, beside `StateIcon` in `Mascot.tsx`: the `StateIcon` of the window when it has a state; the icon of a terminal when it has none and no pane runs an agent; nothing otherwise. The rule «no pane runs an agent» is a pure function of `shared/`, built on `agentOf`, tested from `server/src/`.
+
+The icon is `IconTerminal` of `icons.tsx`, which the tab «tmux» of a window already uses, in the muted colour of the text. It is drawn inside the square box of the mascots, so the rules of the number over the corner and of the height of the rows hold with no change. It is an image named «Terminal», because it says what the window is.
+
+An agent that has just started has no state for a moment. It shows nothing, as today, and not a terminal that would then change into its mascot.
+
+Alternatives: a mascot with the shape of a terminal, in `shared/mascots.ts`. Rejected: the owner asked for an icon with no movement, and a mascot brings poses, palettes and the switch that turns them off. `StateIcon` drawing the terminal for every null state. Rejected: it also draws panes and spaces, where the owner asked for nothing.
+
 ## Risks / Trade-offs
 
 - [The column «Trabajando» can show fewer cards than agents at work] → The header counts them all, and the empty column says where they are (D3).

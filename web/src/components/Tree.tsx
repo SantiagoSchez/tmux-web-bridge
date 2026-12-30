@@ -21,7 +21,7 @@ import { hub } from '../ws';
 import { AgentAskCard } from './AgentAsks';
 import { LoadItems, showHoverTip, spaceTip, statsTip, useHoverTip, windowTip } from './HoverTip';
 import { IconBranch, IconClose, IconMore, IconPlus, IconScheduled, IconWorktree } from './icons';
-import { StateIcon } from './Mascot';
+import { StateIcon, WindowIcon } from './Mascot';
 import { openScheduled } from './Scheduled';
 
 /**
@@ -491,6 +491,8 @@ function WindowEntry({ host, session, num, window, hang, under, onPointerDown }:
     window.zoomed ? 'zoom' : '',
   ].filter(Boolean);
   const tip = useHoverTip(`win:${host.id}:${window.id}`, windowTip(host.id, window.id, { space: solo || !!hang }));
+  // A one-window space whose window has no icon draws its space's state.
+  const drawn = solo && !window.icon ? { agent: session.agent, state: spaceState(session), icon: session.icon } : window;
   const line = (
     <span class="win-line">
       <span class={names ? `session-name ${names.pinned ? 'pinned' : ''}` : `win-name ${window.pinned ? 'pinned' : ''}`}>{names ? names.lead : window.name}</span>
@@ -509,11 +511,7 @@ function WindowEntry({ host, session, num, window, hang, under, onPointerDown }:
       <button class={`win ${current ? 'current' : ''} ${window.temp ? 'temp' : ''} ${window.state ? `state-${window.state}` : ''}`} onClick={() => openWindow(host.id, window.id)}>
         <span class={`win-num ${number.includes('.') ? 'full' : ''}`}>{number}</span>
         <span class="win-icon">
-          {solo && !window.icon ? (
-            <StateIcon agent={session.agent} state={spaceState(session)} icon={session.icon} palette={spacePaletteOf(host.id, session.name)} />
-          ) : (
-            <StateIcon agent={window.agent} state={window.state} icon={window.icon} palette={spacePaletteOf(host.id, session.name)} />
-          )}
+          <WindowIcon agent={drawn.agent} state={drawn.state} icon={drawn.icon} palette={spacePaletteOf(host.id, session.name)} panes={window.panes} />
         </span>
         <span class="win-body">
           {solo || hang ? (

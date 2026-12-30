@@ -8,6 +8,8 @@ The progress of an OpenSpec change is text too («☑ 7/23 (30 %)»), in the lis
 
 There is no GitHub issue: the owner asked for it in the chat, and approved the design on a local HTML sample.
 
+In the same places, a window where no agent runs shows nothing, so its row looks unfinished beside the others.
+
 ## What Changes
 
 - **A team is drawn inside its orchestrator's card**: one row per agent, nested as they were opened, with its mascot, its name, its state and for how long, the progress of its change, its machine and its branch. Pressing a row opens the detail of that agent.
@@ -18,6 +20,7 @@ There is no GitHub issue: the owner asked for it in the chat, and approved the d
 - **An orchestrator in «Hechas» does not hide who goes on.** Its agents that are not done have their own cards, in the column of their state.
 - **The progress of a change is a bar** in the side list, in «Pendientes», on the cards, in the rows of a team and in the detail, with «7/23» over it. The pull request, the review round and the blockers stay as text beside it.
 - **An empty column says when its agents are in a team**, so that «Trabajando» does not say that nobody works while a team does.
+- **A window with no agent shows the icon of a terminal** where a window with one shows its mascot: in the side list, in the window search, in the header of the open window and in the windows view. The icon does not move. Today the place is empty, or a «▸» in the search. The owner asked for it while the change was under review.
 
 ## Non-goals
 
@@ -26,6 +29,7 @@ There is no GitHub issue: the owner asked for it in the chat, and approved the d
 - Changing which agent opened which, the team permission, the notices between agents or the push notifications.
 - Answering a question from a row of the team: the agent's card and its detail do it.
 - Dragging an agent into or out of a team. «Separar» goes on doing it.
+- An icon for a window with no agent in the header of a space, in the summary of a folded one, in the tabs of the panes, in the window's tip or on the board, which name the command or draw only agents.
 - Bars in the header of an open window, in the window's tip and in the graph of a change, which keep the text.
 
 ## Capabilities
@@ -42,6 +46,7 @@ None.
 - `change-progress`: the progress is a bar in the side list, in «Pendientes» and on the cards.
 - `board-sessions`: a window that another agent opened may be a row of a team and not a card, and that row says which other agents its window has.
 - `agent-launch`: an accepted launch is in the team of the agent that launched it, in the queue and at work, and not on a card of its own.
+- `agent-mascots`: a window with no agent shows the icon of a terminal.
 - `change-graph`: the tab keeps the progress as text, which the list no longer shows.
 
 ## Impact
