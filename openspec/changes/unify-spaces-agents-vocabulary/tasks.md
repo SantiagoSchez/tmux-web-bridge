@@ -85,7 +85,7 @@
 ## 10. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts
 - [ ] 10.2 Run `/ka:adversarial-review unify-spaces-agents-vocabulary`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
 - [ ] 10.3 Merge `origin/master` if it moved, and check the texts that came in
 - [ ] 10.4 Open the pull request with `/ka:commit --pr`
