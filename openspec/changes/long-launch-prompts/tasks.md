@@ -86,6 +86,14 @@
 - [x] G.4 Run `/opsx:verify` and the full test commands of group 7, and commit with `/ka:commit` once they pass
   - `/opsx:verify`: the four scenarios of the requirement have their test, nothing to correct. server 3572 pass, 0 fail (a first run under a load of 33 failed one test of `task-seen.test.ts`, which this branch does not touch; it passes alone three times and in the second full run); web exit 0; browser-extension 42 pass; stream-deck-plugin 130 pass; the four typechecks pass
 
+## Fix of round 3
+
+- [x] H.1 Delegate H.2 and H.3 to `ka-developer`: layer `server`, findings R3-01 and R3-02, `design.md` (D4) and the spec delta of `agent-start`
+- [x] H.2 R3-01, test first: failed runs without a window do not push out of the history the runs whose window is looked at. Verify «A machine that was away for many runs»
+- [x] H.3 R3-02, test first: a run keeps its machine and its tmux server, and only the windows of the automation's machine and running server hold the next run. Verify «The automation moves to another machine» and «tmux restarted since the last run»
+- [x] H.4 Run `/opsx:verify` and the full test commands of group 7, and commit with `/ka:commit` once they pass
+  - `/opsx:verify`: the seven scenarios of the requirement have their test, nothing to correct. server 3580 pass, 0 fail; web exit 0; browser-extension 42 pass; stream-deck-plugin 130 pass; the four typechecks pass
+
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

@@ -38,6 +38,22 @@
         "question": 0,
         "nitpick": 2
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "472e033f6d823f9c802844b7a4d9ae63dcac437b",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-30T16:52:03.973Z",
+      "counts": {
+        "critical": 0,
+        "required": 2,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -218,8 +234,8 @@
       "origin": "introduced",
       "round": 2,
       "sha": "c5d2e5bf416bd9b1f98b76164fbf794081b28cf6",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
       "route": "fix",
@@ -262,6 +278,46 @@
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R3-01",
+      "severity": "REQUIRED",
+      "path": "server/src/automations.ts",
+      "symbol": "trimmed",
+      "line": 60,
+      "title": "Veinte ejecuciones fallidas sin ventana sacan del historial la que tiene al agente trabajando, y la siguiente abre un segundo agente en la misma carpeta",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "correctness",
+      "round": 3,
+      "sha": "472e033f6d823f9c802844b7a4d9ae63dcac437b",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R3-02",
+      "severity": "REQUIRED",
+      "path": "server/src/automations.ts",
+      "symbol": "Automations.run",
+      "line": 204,
+      "title": "El panel de una ejecución se busca solo por su número: si la automatización cambia de máquina o tmux se reinicia, se salta por un agente ajeno",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "correctness",
+      "round": 3,
+      "sha": "472e033f6d823f9c802844b7a4d9ae63dcac437b",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
       "route": null,
       "followUp": null
     }

@@ -382,7 +382,7 @@ function manualLaunches() {
     new Promise<ExtLaunchResult>((resolve) => {
       const n = launches.length + 1;
       const result = { host: 'mac', hostName: 'Mac', session: '$1', space: 'twb', window: `@${n}`, windowName: from.name, pane: `%${n}`, createdSpace: false };
-      launches.push({ name: from.name, typed: () => onTyped?.(result), end: () => resolve(result) });
+      launches.push({ name: from.name, typed: () => onTyped?.({ ...result, serverPid: 100 }), end: () => resolve(result) });
     });
   return { launches, launch, names: () => launches.map((l) => l.name) };
 }

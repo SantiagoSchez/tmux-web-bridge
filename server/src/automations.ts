@@ -18,7 +18,8 @@ import { untilTyped } from './until-typed.js';
 // worktree per run. Kept in dataDir/automations.json with their last runs. A run is saved as
 // launching before it is launched, so a hub that stops in the middle leaves it on record, as
 // an error. A run is skipped while an agent works, or waits for you, in the window of the last
-// launched run or of a later one that failed.
+// launched run or of a later one that failed, on the machine the automation runs on and while
+// the tmux server of that window is running.
 
 const MAX_AUTOMATIONS = 50;
 const MAX_RUNS = 20;
@@ -34,31 +35,38 @@ export interface AutomationDeps {
   launch(a: Automation, req: Omit<ExtLaunchRequest, 'host'>, onTyped?: (at: LaunchedAt) => void): Promise<ExtLaunchResult>;
   /** The state of a pane: undefined when it is gone, null when nothing runs in it. */
   paneState(host: string, pane: string): PaneState | null | undefined;
+  /** The pid of the machine's tmux server, undefined when it is not known. */
+  serverPid(host: string): number | undefined;
   now?: () => Date;
 }
 
 /** Still at it: its Claude is working or waiting for an answer. */
 const BUSY: ReadonlySet<PaneState> = new Set(['busy', 'question', 'attention']);
 
-/** The runs whose agent may be at work: down to the last launched one, skipped ones aside, since an error does not say that no agent started. */
+/**
+ * The runs whose window is looked at before the next one: those with a window, skipped ones aside,
+ * and with no newer launched run on their machine, since an error does not say that no agent started.
+ */
 function checkedRuns(runs: AutomationRun[]): AutomationRun[] {
-  const launched = runs.findIndex((r) => r.status === 'launched');
-  return runs.slice(0, launched < 0 ? runs.length : launched + 1).filter((r) => r.status !== 'skipped');
+  const launchedOn = new Set<string | undefined>();
+  return runs.filter((r) => {
+    if (r.status === 'skipped' || !r.pane || launchedOn.has(r.host)) return false;
+    if (r.status === 'launched') launchedOn.add(r.host);
+    return true;
+  });
 }
 
 /**
- * A history cut to MAX_RUNS once a run is put at its head, so that skipped runs never push out a
- * checked one: the oldest skipped run goes first, then the oldest of all. The run just added goes
- * only when it is a skipped one and the oldest is still checked.
+ * A history cut to MAX_RUNS once a run is put at its head: the oldest run that is not looked at goes,
+ * or the oldest of all when every one is. The run just added goes only when it is a skipped one and
+ * every other is looked at. One still being launched stays: its window is yet to come.
  */
 function trimmed(runs: AutomationRun[]): AutomationRun[] {
   if (runs.length <= MAX_RUNS) return runs;
-  const [head, ...older] = runs;
-  const skipped = older.findLastIndex((r) => r.status === 'skipped');
-  if (skipped >= 0) older.splice(skipped, 1);
-  else if (head.status === 'skipped' && checkedRuns(runs).includes(older.at(-1)!)) return older;
-  else older.pop();
-  return [head, ...older];
+  const checked = new Set(checkedRuns(runs));
+  const spare = runs.findLastIndex((r, i) => i > 0 && r.status !== 'launching' && !checked.has(r));
+  const drop = spare > 0 ? spare : runs[0].status === 'skipped' ? 0 : runs.length - 1;
+  return runs.filter((_, i) => i !== drop);
 }
 
 interface Saved {
@@ -98,8 +106,10 @@ export class Automations extends EventEmitter {
     }
     for (const a of this.list) {
       this.plan(a);
-      // The window may be open already, so it is never launched again.
       for (const run of this.runs[a.id] ?? []) {
+        // Saved without its machine: it is of the one the automation has as the file is read, which a later change does not move.
+        run.host ??= a.host;
+        // The window may be open already, so it is never launched again.
         if (run.status !== 'launching') continue;
         Object.assign(run, { status: 'error', message: INTERRUPTED });
         this.interrupted.push([a, run]);
@@ -200,8 +210,11 @@ export class Automations extends EventEmitter {
 
   private async run(a: Automation, manual: boolean, onTyped?: () => void): Promise<AutomationRun> {
     if (this.running.has(a.id)) return this.skip(a, { at: Date.now(), status: 'skipped', manual, message: 'Ya se estaba lanzando' });
+    // A pane id says nothing by itself: each tmux server counts its own.
+    const server = this.deps.serverPid(a.host);
     const atWork = checkedRuns(this.runs[a.id] ?? []).find((r) => {
-      const state = r.pane ? this.deps.paneState(a.host, r.pane) : undefined;
+      if (r.host !== a.host || (r.serverPid != null && server !== undefined && r.serverPid !== server)) return false;
+      const state = this.deps.paneState(a.host, r.pane!);
       return !!state && BUSY.has(state);
     });
     if (atWork) {
@@ -219,7 +232,7 @@ export class Automations extends EventEmitter {
       req.skipPermissions = a.skipPermissions;
       req.agent = a.agent;
       const r = await this.deps.launch(a, req, (at) => {
-        Object.assign(run, at);
+        Object.assign(run, at, { host: a.host });
         this.save();
         onTyped?.();
       });

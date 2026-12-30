@@ -83,7 +83,7 @@ function world(fn: (w: World) => Promise<void>): () => Promise<void> {
           if (fail.message) throw new Error(fail.message);
           const m = all.find((x) => x.id === host)!;
           const [window, pane] = (await m.asHost().exec.run(['new-window', '-t', '$0:', '-n', req.name!, '-F', '#{window_id} #{pane_id}'])).split(' ');
-          onTyped?.({ session: '$0', window: window!, pane: pane! });
+          onTyped?.({ session: '$0', window: window!, pane: pane!, serverPid: m.serverPid });
           await starting.wait;
           starts(m, pane!);
           return { host, hostName: m.name, session: '$0', space: 'shop', window: window!, windowName: req.name!, pane: pane!, createdSpace: true } satisfies ExtLaunchResult;

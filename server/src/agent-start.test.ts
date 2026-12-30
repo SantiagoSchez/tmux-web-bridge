@@ -120,6 +120,19 @@ test('a prompt of 5600 bytes reaches an agent whole when its shell takes 2 secon
   assert.equal(got.toString(), prompt);
 });
 
+test('a launch tells the window it typed into with the pid of its tmux server', { skip, timeout: 30_000 }, async () => {
+  await panesRun(`${bash} --norc --noprofile -i`);
+  const { path, machine } = folderMachine();
+  await host.refresh();
+  const told: (number | null)[] = [];
+
+  await launchTask(host, machine, { prompt: 'hola', target: { folder: path } }, { onTyped: (at) => told.push(at.serverPid) });
+
+  const server = Number((await exec.run(['display-message', '-p', '#{pid}'])).trim());
+  assert.ok(server > 0);
+  assert.deepEqual(told, [server]);
+});
+
 // ---------------------------------------------------------------- the file the shell reads
 
 /** The directories the hub has left in the machine's temporary folder. */

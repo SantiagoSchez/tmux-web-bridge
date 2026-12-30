@@ -66,11 +66,13 @@ function setup(dir: string, clock: { now: Date }, panes: Map<string, PaneState |
   const auto = new Automations(dir, {
     now: () => clock.now,
     paneState: (_h, pane) => (panes.has(pane) ? panes.get(pane) : undefined),
-    launch: async (_a, req) => {
+    serverPid: () => 100,
+    launch: async (_a, req, onTyped) => {
       if (fail) throw new Error(fail);
       launched.push(req);
       const pane = `%${++n}`;
       panes.set(pane, 'busy');
+      onTyped?.({ session: '$1', window: `@${n}`, pane, serverPid: 100 });
       return { host: 'mac', hostName: 'Mac', session: '$1', space: 'twb', window: `@${n}`, windowName: 'x', pane, createdSpace: false } satisfies ExtLaunchResult;
     },
   });
@@ -246,7 +248,7 @@ function manualLaunches() {
       const n = launches.length + 1;
       const where = { session: '$1', window: `@${n}`, pane: `%${n}` };
       const result = { host: 'mac', hostName: 'Mac', space: 'twb', windowName: from.name, createdSpace: false, ...where };
-      launches.push({ name: from.name, typed: () => onTyped?.(where), end: (notice) => resolve({ ...result, ...(notice ? { notice } : {}) }), fail: (why) => reject(new Error(why)) });
+      launches.push({ name: from.name, typed: () => onTyped?.({ ...where, serverPid: 100 }), end: (notice) => resolve({ ...result, ...(notice ? { notice } : {}) }), fail: (why) => reject(new Error(why)) });
     });
   return { launches, launch, names: () => launches.map((l) => l.name) };
 }
@@ -258,7 +260,7 @@ test(
   withDir(async (dir) => {
     const clock = { now: at('2026-11-12T17:59:00') };
     const { launches, launch, names } = manualLaunches();
-    const auto = new Automations(dir, { now: () => clock.now, paneState: () => undefined, launch });
+    const auto = new Automations(dir, { now: () => clock.now, paneState: () => undefined, serverPid: () => 100, launch });
     const first = auto.upsert({ ...base, name: 'Primera' });
     auto.upsert({ ...base, name: 'Segunda' });
     const statuses = () => auto.info.map((a) => a.runs.map((r) => r.status));
@@ -287,7 +289,7 @@ test(
   withDir(async (dir) => {
     const clock = { now: at('2026-11-12T17:59:00') };
     const { launches, launch, names } = manualLaunches();
-    const auto = new Automations(dir, { now: () => clock.now, paneState: () => undefined, launch });
+    const auto = new Automations(dir, { now: () => clock.now, paneState: () => undefined, serverPid: () => 100, launch });
     auto.upsert({ ...base, name: 'Primera' });
     auto.upsert({ ...base, name: 'Segunda', schedule: { ...base.schedule, time: '18:01' } });
     clock.now = at('2026-11-12T18:00:05');
@@ -311,7 +313,7 @@ const UNKNOWN = 'twb no ha reconocido el agente en la ventana: comprueba en ella
 /** A scheduler over `dir` whose launches the test moves on by hand, and the runs it tells. */
 function byHand(dir: string, panes = new Map<string, PaneState | null>()) {
   const { launches, launch } = manualLaunches();
-  const auto = new Automations(dir, { now: () => at('2026-11-12T10:00:00'), paneState: (_h, pane) => panes.get(pane), launch });
+  const auto = new Automations(dir, { now: () => at('2026-11-12T10:00:00'), paneState: (_h, pane) => panes.get(pane), serverPid: () => 100, launch });
   const told: AutomationRun[] = [];
   auto.on('run', (_a, r: AutomationRun) => told.push({ ...r }));
   return { auto, launches, told, panes };
@@ -333,7 +335,7 @@ test(
     assert.equal(launches.length, 1);
     assert.deepEqual(onFile[0]?.map((r) => [r.status, r.manual, r.window]), [['launching', true, undefined]]);
     launches[0].typed();
-    assert.deepEqual(saved(dir)[id].map(({ status, session, window, pane }) => ({ status, session, window, pane })), [{ status: 'launching', ...where }]);
+    assert.deepEqual(saved(dir)[id].map(({ status, host, serverPid, session, window, pane }) => ({ status, host, serverPid, session, window, pane })), [{ status: 'launching', host: 'mac', serverPid: 100, ...where }]);
     assert.equal(told.length, 0);
     launches[0].end();
     assert.equal((await run).status, 'launched');
@@ -568,7 +570,7 @@ test(
   withDir(async (dir) => {
     const clock = { now: at('2026-11-12T17:59:00') };
     const { launches, launch } = manualLaunches();
-    const auto = new Automations(dir, { now: () => clock.now, paneState: () => undefined, launch });
+    const auto = new Automations(dir, { now: () => clock.now, paneState: () => undefined, serverPid: () => 100, launch });
     const first = auto.upsert({ ...base, name: 'Primera' });
     const second = auto.upsert({ ...base, name: 'Segunda' });
     clock.now = at('2026-11-12T18:00:05');
@@ -596,5 +598,151 @@ test(
     assert.deepEqual([(await run).status, (await run).notice, (await run).message], ['launched', UNKNOWN, undefined]);
     assert.equal(byHand(dir).auto.info[0].runs[0].notice, UNKNOWN);
     assert.equal(told[0].notice, UNKNOWN);
+  }),
+);
+
+// ---------------------------------------------------------------- whose windows hold the next run
+
+test(
+  'the runs that failed while the machine was away do not push the one whose agent works out of the history',
+  withDir(async (dir) => {
+    const hand = byHand(dir);
+    const { auto, launches, panes } = hand;
+    const { id } = auto.upsert(base);
+    await ranByHand(hand, id);
+    for (let i = 0; i < 25; i++) {
+      const run = auto.runNow(id);
+      launches.at(-1)!.fail('Mac no está conectada');
+      await run;
+    }
+    panes.set('%1', 'busy');
+    const next = auto.runNow(id);
+    assert.equal(launches.length, 26, 'no window is opened');
+    const skipped = await next;
+    assert.deepEqual([skipped.status, skipped.window, auto.info[0].runs.length], ['skipped', '@1', 20]);
+  }),
+);
+
+test(
+  'a run being launched keeps its place in a history where every other window is looked at',
+  withDir(async (dir) => {
+    const hand = byHand(dir);
+    const { auto, launches } = hand;
+    const { id } = auto.upsert(base);
+    for (let i = 0; i < 19; i++) await ranByHand(hand, id, 'Mac ha dejado de contestar');
+    void auto.runNow(id);
+    await auto.runNow(id);
+    launches[19].typed();
+    assert.deepEqual(saved(dir)[id].filter((r) => r.status === 'launching').map((r) => r.pane), ['%20']);
+  }),
+);
+
+/** Two machines the test sets by hand: the tmux server each one runs, and what its panes show. A launch opens the next pane of its machine, with an agent at work. */
+function machines(dir: string) {
+  const pids = new Map<string, number | undefined>([['mac', 100], ['dev-box', 200]]);
+  const panes = new Map<string, PaneState | null>();
+  const opened: string[] = [];
+  const auto = new Automations(dir, {
+    now: () => at('2026-11-12T10:00:00'),
+    paneState: (host, pane) => panes.get(`${host} ${pane}`),
+    serverPid: (host) => pids.get(host),
+    launch: async (a, _req, onTyped) => {
+      opened.push(a.host);
+      const n = opened.filter((host) => host === a.host).length;
+      const where = { session: '$1', window: `@${n}`, pane: `%${n}` };
+      panes.set(`${a.host} %${n}`, 'busy');
+      onTyped?.({ ...where, serverPid: pids.get(a.host) ?? null });
+      return { host: a.host, hostName: a.host, space: 'shop', windowName: 'x', createdSpace: false, ...where };
+    },
+  });
+  return { auto, pids, panes, opened };
+}
+
+test(
+  'an automation moved to another machine is not held by an agent in the pane of the same id there',
+  withDir(async (dir) => {
+    const { auto, pids, panes, opened } = machines(dir);
+    // The two tmux servers may well have the same pid.
+    pids.set('dev-box', 100);
+    const { id } = auto.upsert(base);
+    await auto.runNow(id);
+    auto.upsert({ ...base, id, host: 'dev-box' });
+    panes.set('dev-box %1', 'busy');
+    assert.equal((await auto.runNow(id)).status, 'launched');
+    assert.deepEqual(opened, ['mac', 'dev-box']);
+  }),
+);
+
+test(
+  'an automation moved to another machine and back is skipped while the first agent still works',
+  withDir(async (dir) => {
+    const { auto, panes, opened } = machines(dir);
+    const { id } = auto.upsert(base);
+    await auto.runNow(id);
+    auto.upsert({ ...base, id, host: 'dev-box' });
+    // Two runs there, so its last pane is not one the first machine has.
+    await auto.runNow(id);
+    panes.set('dev-box %1', 'done');
+    await auto.runNow(id);
+    panes.set('dev-box %2', 'done');
+    auto.upsert({ ...base, id });
+    const skipped = await auto.runNow(id);
+    assert.deepEqual([skipped.status, skipped.message, skipped.window], ['skipped', 'La anterior seguía trabajando', '@1']);
+    assert.deepEqual(opened, ['mac', 'dev-box', 'dev-box']);
+  }),
+);
+
+test(
+  'a pane of the same id does not hold the next run once tmux has restarted',
+  withDir(async (dir) => {
+    const { auto, pids, opened } = machines(dir);
+    const { id } = auto.upsert(base);
+    await auto.runNow(id);
+    // The agent of something else, in the new server.
+    pids.set('mac', 101);
+    assert.equal((await auto.runNow(id)).status, 'launched');
+    assert.deepEqual(opened, ['mac', 'mac']);
+  }),
+);
+
+test(
+  'a window holds the next run when the pid of its tmux server, the kept one or the running one, is not known',
+  withDir(async (dir) => {
+    const { auto, pids, opened } = machines(dir);
+    pids.set('mac', undefined);
+    const { id } = auto.upsert(base);
+    await auto.runNow(id);
+    pids.set('mac', 100);
+    assert.equal((await auto.runNow(id)).status, 'skipped', 'no pid kept');
+    pids.set('dev-box', 200);
+    auto.upsert({ ...base, id, host: 'dev-box' });
+    await auto.runNow(id);
+    pids.set('dev-box', undefined);
+    assert.equal((await auto.runNow(id)).status, 'skipped', 'no pid running');
+    assert.deepEqual(opened, ['mac', 'dev-box']);
+  }),
+);
+
+test(
+  'a run saved without its machine counts as of the one the automation had then, also once it is moved',
+  withDir(async (dir) => {
+    const first = machines(dir);
+    const { id } = first.auto.upsert(base);
+    await first.auto.runNow(id);
+    const file = join(dir, 'automations.json');
+    const old = JSON.parse(readFileSync(file, 'utf8')) as { runs: Record<string, AutomationRun[]> };
+    for (const run of old.runs[id]) {
+      delete run.host;
+      delete run.serverPid;
+    }
+    writeFileSync(file, JSON.stringify(old));
+
+    const second = machines(dir);
+    second.panes.set('mac %1', 'busy');
+    assert.equal((await second.auto.runNow(id)).status, 'skipped');
+    second.auto.upsert({ ...base, id, host: 'dev-box' });
+    second.panes.set('dev-box %1', 'busy');
+    assert.equal((await second.auto.runNow(id)).status, 'launched');
+    assert.deepEqual(second.opened, ['dev-box']);
   }),
 );

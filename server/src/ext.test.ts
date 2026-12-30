@@ -167,7 +167,8 @@ function fakeHost(home: string, tmux: string[][], sessions: { id: string; name: 
       case 'display-message':
         if (args.at(-1)!.includes('#{pane_current_command}')) return `${args[3]}\t0\tclaude\t\t\n`;
         if (args.includes('#{pane_current_path}')) return `${home}/espacio\n`;
-        return args.includes('%20') ? '@7\tla ##tarjeta\n' : '@8\tla tarjeta\n';
+        const pid = args.at(-1)!.includes('#{pid}') ? '4242\t' : '';
+        return args.includes('%20') ? `@7\t${pid}la ##tarjeta\n` : `@8\t${pid}la tarjeta\n`;
       default:
         return '';
     }
@@ -992,7 +993,7 @@ test(
     // «Nuevo worktree» and the panel's action wait for no hook, and for an agent as anyone.
     await assert.rejects(launchTask(host, machine, { target: { folder: '~/twb' }, prompt: 'hola' }, { attended: true }), { message: reason });
 
-    const automations = new Automations(home, { paneState: () => undefined, launch });
+    const automations = new Automations(home, { paneState: () => undefined, serverPid: () => undefined, launch });
     const { id } = automations.upsert({ name: 'Nocturna', host: 'mac', target: { folder: '~/twb' }, prompt: 'hola', worktree: false, skipPermissions: false, schedule: { kind: 'every', hours: 6, minute: 0 } });
     const run = await automations.runNow(id);
     assert.deepEqual([run.status, run.message], ['error', reason]);

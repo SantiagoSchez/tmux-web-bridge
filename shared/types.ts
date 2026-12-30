@@ -1989,6 +1989,10 @@ export interface AutomationRun {
   message?: string;
   /** launched: what to tell of its launch, such as that twb has not recognised the agent (ExtLaunchResult.notice). */
   notice?: string;
+  /** The machine its window was opened on, kept once the line that starts the agent is typed there. */
+  host?: string;
+  /** The pid of that machine's tmux server then, since each server counts its own windows and panes; null when tmux did not say. */
+  serverPid?: number | null;
   session?: string;
   window?: string;
   pane?: string;

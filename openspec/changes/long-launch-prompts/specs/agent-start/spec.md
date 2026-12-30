@@ -145,7 +145,7 @@ The hub SHALL record the run of an automation as being launched before it opens 
 
 ### Requirement: An automation does not run beside an agent of its own at work
 
-A run of an automation SHALL be skipped while an agent works, or waits for the owner, in the window of its last launched run, or in that of a later run that ended in an error once its window was open.
+A run of an automation SHALL be skipped while an agent works, or waits for the owner, in the window of its last launched run, or in that of a later run that ended in an error once its window was open. Only the windows of the machine the automation runs on now SHALL count, and only while the tmux server they were opened in is running. The history SHALL drop first the runs whose window is not looked at.
 
 #### Scenario: The run the hub was stopped in
 
@@ -164,6 +164,24 @@ A run of an automation SHALL be skipped while an agent works, or waits for the o
 - **GIVEN** a launched run whose agent waits for the owner, and 25 later runs skipped because of it
 - **WHEN** the automation's next run comes
 - **THEN** it is skipped
+
+#### Scenario: A machine that was away for many runs
+
+- **GIVEN** a launched run whose agent works, and 25 later runs that failed because the machine was not connected
+- **WHEN** the machine is back and the automation's next run comes
+- **THEN** it is skipped
+
+#### Scenario: The automation moves to another machine
+
+- **GIVEN** a run on one machine, and the automation moved to another where a pane with the same id has an agent at work
+- **WHEN** the automation's next run comes
+- **THEN** it is launched
+
+#### Scenario: tmux restarted since the last run
+
+- **GIVEN** a launched run, and its machine's tmux restarted, with an agent of something else at work in a pane with the same id
+- **WHEN** the automation's next run comes
+- **THEN** it is launched
 
 #### Scenario: A run that failed before the last one finished
 

@@ -186,8 +186,8 @@ export async function targetFolder(host: HostMonitor, machine: MachineFolders, t
   return dir;
 }
 
-/** The window a launch typed its line into. */
-export type LaunchedAt = Pick<ExtLaunchResult, 'session' | 'window' | 'pane'>;
+/** The window a launch typed its line into, and the pid of the tmux server those ids are of (null when tmux did not say). */
+export type LaunchedAt = Pick<ExtLaunchResult, 'session' | 'window' | 'pane'> & { serverPid: number | null };
 
 /**
  * Launches a task: a new window running the agent (Claude Code, Antigravity or Copilot CLI) with
@@ -307,9 +307,9 @@ export async function launchTask(
   const item = itemRead ? await itemRead : null;
   const command = taskCommand({ command: machine.command, agent: req.agent, skipPermissions: req.skipPermissions === true, prompt: withInstructions(prompt, item ?? undefined), worktree: worktree || undefined, cd, trust });
   // Read before the agent is started: nothing that can fail comes after it.
-  const [window, windowName] = (await host.exec.runFormat(['display-message', '-p', '-t', pane, '#{window_id}\t#{window_name}'])).trim().split('\t');
+  const [window, pid, windowName] = (await host.exec.runFormat(['display-message', '-p', '-t', pane, '#{window_id}\t#{pid}\t#{window_name}'])).trim().split('\t');
   // Run by the window's shell, as «Nuevo espacio» does: quitting the agent leaves you there.
-  const started = await startAgent(host, pane, { ...start, command, hookLine: hook, onTyped: () => onTyped?.({ session, window: window ?? '', pane }) });
+  const started = await startAgent(host, pane, { ...start, command, hookLine: hook, onTyped: () => onTyped?.({ session, window: window ?? '', pane, serverPid: Number(pid) || null }) });
   const result: ExtLaunchResult = { host: host.id, hostName: host.name, session, space, window: window ?? '', windowName: windowName ?? name, pane, createdSpace };
   const notice = [prepared && prepareNotice(prepared, worktree, base), started.notice].filter(Boolean).join('. ');
   if (notice) result.notice = notice;

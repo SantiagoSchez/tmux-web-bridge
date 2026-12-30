@@ -692,6 +692,7 @@ const automations = new Automations(config.dataDir, {
     const ctx = hosts.get(hostId)?.findPane(pane);
     return ctx ? ctx.pane.state : undefined;
   },
+  serverPid: (hostId) => hosts.get(hostId)?.snapshot.serverPid,
 });
 // A run that did not launch says so on the phone: nobody is watching when it should have.
 automations.on('run', (a: Automation, run: AutomationRun) => reportAutomationRun({ activity, push }, hosts.get(a.host), a, run));
