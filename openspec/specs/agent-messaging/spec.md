@@ -650,20 +650,20 @@ The kit's hook SHALL approve `twb-agent.sh` for Copilot CLI without a permission
 
 The hub SHALL take a message to a window that does not exist when its session is open on the machine, or one added folder of the machine has that session's name. Otherwise it SHALL answer 404 with the machine's open sessions and folders, or 409 when several folders have that name or the folders cannot be read. A window name that is empty, longer than 100 characters or with control characters SHALL be refused with 400.
 
-#### Scenario: A new window in an open session
+#### Scenario: A new agent in an open space
 
 - **GIVEN** session `api` is open on `mac`, with no window `tests`
 - **WHEN** an agent sends a message to session `api`, window `tests`, of `mac`, and no rule allows it
 - **THEN** the message waits for the owner's decision, and no window is opened meanwhile
 - **AND** the command, the card and the push notification say that the window is new
 
-#### Scenario: A session that is not open, with a folder
+#### Scenario: A space that is not open, with a folder
 
 - **GIVEN** `mac` has an added folder `blog` and no session `blog` open
 - **WHEN** an agent sends a message to session `blog`, window `posts`, of `mac`
 - **THEN** the hub takes the message
 
-#### Scenario: Neither a session nor a folder
+#### Scenario: Neither a space nor a folder
 
 - **GIVEN** `mac` has session `api` open and a folder `blog`
 - **WHEN** an agent sends a message to session `nope`, window `tests`, of `mac`
@@ -918,7 +918,7 @@ On the phone, with a window open, the strip under the terminal that lists the ot
 
 `twb-agent.sh list` SHALL also print, for each connected machine, the id `send` takes, its name and the names of its open sessions, each with its number in the side list, those without an agent included.
 
-#### Scenario: A session with no agent
+#### Scenario: A space with no agent
 
 - **GIVEN** `mac` is connected and its session `blog`, the space number 5, runs only a shell
 - **WHEN** an agent runs `twb-agent.sh list`

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-How «Nuevo espacio» and «Nueva ventana» are laid out, so that the folder list, of every connected machine in the first, stays the main thing to pick from, how the machine of a new space is chosen, and how an added folder is taken out of a machine's list from that dialog.
+How «Nuevo espacio» and «Nuevo agente» are laid out, so that the folder list, of every connected machine in the first, stays the main thing to pick from, how the machine of a new space is chosen, and how an added folder is taken out of a machine's list from that dialog.
 
 ## Requirements
 
@@ -17,7 +17,7 @@ The first screen of «Nuevo espacio» and «Nueva ventana» SHALL show, under th
 - **THEN** after the launch choices comes the search field, then the row «Otra carpeta», «Temporal», «Vacío», then the groups «proyectos» and «Sueltas»
 - **AND** no row of the folder list is «Nueva carpeta…» or «Carpeta temporal»
 
-#### Scenario: The row in «Nueva ventana»
+#### Scenario: The row in «Nuevo agente»
 
 - **GIVEN** the space «shop» open on «linux-box», which has added folders
 - **WHEN** the owner opens «Nueva ventana» on «shop»
@@ -136,7 +136,7 @@ The «Otra carpeta» step SHALL have an «Abrir esta» button that takes the fol
 - **WHEN** the owner browses to `~/Proyectos/.config` in «Otra carpeta» and presses «Abrir esta»
 - **THEN** the space «config» opens in `~/Proyectos/.config`, and «config» of `~/Proyectos/.config` is among the machine's loose folders
 
-#### Scenario: From «Nueva ventana»
+#### Scenario: From «Nuevo agente»
 
 - **GIVEN** «Nueva ventana» on the space «api» of «linux-box», and `~/work/shop` not among its added folders
 - **WHEN** the owner presses «Otra carpeta», browses to `~/work/shop` and presses «Abrir esta»
@@ -343,7 +343,7 @@ The first screen of «Nuevo espacio» and «Nueva ventana» and the repo step SH
 - **THEN** the agent selector and «Saltarse los permisos» come right under the title, before the search field
 - **AND** nothing comes after the folder list
 
-#### Scenario: The top of «Nueva ventana»
+#### Scenario: The top of «Nuevo agente»
 
 - **GIVEN** the space «shop» open on a machine whose «Comando al abrir» is `claude`
 - **WHEN** the owner opens «Nueva ventana» on «shop»
@@ -408,7 +408,7 @@ Opened from the list's head, the empty list or «Acciones», «Nuevo espacio» S
 - **WHEN** the owner opens «Nuevo espacio»
 - **THEN** it lists only the folders of «linux-box»
 
-#### Scenario: «Nueva ventana»
+#### Scenario: «Nuevo agente»
 
 - **GIVEN** the space «shop» on «linux-box», with «mac» connected too
 - **WHEN** the owner opens «Nueva ventana» on «shop»

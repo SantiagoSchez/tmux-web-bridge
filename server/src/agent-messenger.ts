@@ -23,6 +23,7 @@ import {
   launchNoticeText,
   expireMessage,
   findAgentWindow,
+  receiverWindows,
   noticeText,
   pasteSafe,
   parseAgentAddress,
@@ -58,6 +59,7 @@ import type {
   PushPayload,
 } from '../../shared/types.js';
 import { closeWindow, type MachineFolders } from './actions.js';
+import { holdsAgent, windowCountText } from '../../shared/vocabulary.js';
 import { atNumber, numberOfWindow, parseSpaceNumber, spaceOfAgent, type ListedSpace, type SpaceNumber, type SpaceRef } from '../../shared/space-order.js';
 import type { AgentLaunchStore, AgentMessageStore, AgentRuleStore, WindowRef } from './agent-store.js';
 import { AgentStartError, startAgent, START_LIMITS, WINDOW_CLOSED, type StartOptions } from './agent-start.js';
@@ -88,9 +90,9 @@ const RESTORE_MS = 30_000;
 const NAMES_IN_REFUSAL = 40;
 /** The most characters of a message its notification shows. */
 const NOTICE_TEXT_MAX = 1000;
-const NOT_STARTED = 'La ventana se abrió, pero su agente no arrancó';
-const CLOSED = 'La ventana que twb abrió para el mensaje se cerró';
-const LEFT = 'El agente de la ventana se cerró sin que se viera que tomaba el mensaje';
+const NOT_STARTED = 'El terminal se abrió, pero su agente no arrancó';
+const CLOSED = 'El agente que twb abrió para el mensaje se cerró';
+const LEFT = 'El agente se cerró sin que se viera que tomaba el mensaje';
 
 /** A refusal of a kit's request, with the HTTP status the route answers. */
 export class AgentError extends Error {
@@ -138,6 +140,11 @@ export interface MessengerDeps {
  */
 type Reach = { host: HostMonitor; pane: string; agent: AgentProvider; waits: boolean } | 'wait' | 'gone';
 
+/**
+ * Why nothing can be written to `who`, a window with no agent to take it: it is a terminal, or,
+ * when the panel still calls it an agent (`held`, holdsAgent), no agent there can be written to.
+ */
+const noAgent = (who: string, held: boolean) => (held ? `No queda ningún agente al que escribir en ${who}` : `${who} es un terminal: no ejecuta ningún agente`);
 /** A name of a machine as a refusal writes it, in one line. */
 const oneLine = (name: string) => name.replace(/[\p{Cc}\u2028\u2029]/gu, ' ');
 const names = (r: AgentRef) => ({ hostName: r.hostName, space: r.space, windowName: r.windowName });
@@ -453,22 +460,22 @@ export class AgentMessenger {
     const h = this.machine(at.host.id);
     const space = `«${oneLine(at.session.name)}», en ${h.name}`;
     if (at.kind !== 'found') {
-      if (at.kind === 'no-window') throw new AgentError(`El espacio ${n.space} (${space}) no tiene ninguna ventana ${n.window}`, 404);
+      if (at.kind === 'no-window') throw new AgentError(`El espacio ${n.space} (${space}) no tiene ningún agente o terminal con el número ${n.window}`, 404);
       const windows = at.session.windows.map((w) => `${n.space}.${w.index} «${oneLine(w.name)}»`).join(', ');
-      throw new AgentError(`El espacio ${n.space} (${space}) tiene varias ventanas: ${windows}. Envía a una de ellas`, 409);
+      throw new AgentError(`El espacio ${n.space} (${space}) tiene ${windowCountText(at.session.windows)}: ${windows}. Envía a uno de ellos`, 409);
     }
     const { window } = at;
     const where = `${n.space}.${window.index} («${oneLine(window.name)}» de ${space})`;
     const agents = window.panes.filter((p) => agentOf(p)?.messages);
     if (agents.length > 1) {
       const addresses = agents.map((p) => agentAddress(h.id, p.id)).join(', ');
-      throw new AgentError(`Hay más de un agente en la ventana ${where}: ${addresses}. Envía a una de esas direcciones`, 409);
+      throw new AgentError(`Hay más de un agente en ${where}: ${addresses}. Envía a una de esas direcciones`, 409);
     }
     if (agents.length) return { ref: this.ref(h, agents[0].id) };
     // A window twb has just opened, whose agent is starting: as in a message to its address.
     const opening = this.recentOpening(h, { space: at.session.name, windowName: window.name });
     const starting = opening && window.panes.find((p) => p.id === opening.to.pane);
-    if (!starting) throw new AgentError(`La ventana ${where} no ejecuta ningún agente`, 409);
+    if (!starting) throw new AgentError(noAgent(where, holdsAgent(window.panes)), 409);
     return { ref: this.ref(h, starting.id, opening.to.agent) };
   }
 
@@ -493,11 +500,12 @@ export class AgentMessenger {
     if (found.kind === 'agent') return { ref: this.ref(h, found.pane) };
     if (found.kind === 'several') {
       const addresses = found.panes.map((p) => agentAddress(h.id, p)).join(', ');
-      throw new AgentError(`Hay más de un agente en las ventanas «${windowName}» de «${space}» en ${h.name}: ${addresses}. Envía a una de esas direcciones`, 409);
+      throw new AgentError(`Hay más de un agente «${windowName}» en el espacio «${space}» de ${h.name}: ${addresses}. Envía a una de esas direcciones`, 409);
     }
     if (found.kind === 'no-agent') {
       const opening = this.recentOpening(h, query);
-      if (!opening) throw new AgentError(`La ventana «${windowName}» de «${space}» en ${h.name} no ejecuta ningún agente`, 409);
+      const held = receiverWindows(h.snapshot.sessions, query).windows.some((w) => holdsAgent(w.panes));
+      if (!opening) throw new AgentError(noAgent(`«${windowName}» de «${space}» en ${h.name}`, held), 409);
       return { ref: { ...opening.to } };
     }
     const session = found.session?.name ?? (await this.folderSession(h, space));
@@ -508,22 +516,22 @@ export class AgentMessenger {
   /** The session the one folder of that name would open; refuses none, several, or folders that cannot be read. */
   private async folderSession(h: HostMonitor, space: string): Promise<string> {
     const targets = await hostTargets(h, this.deps.machineFolders(h), TARGETS_MS);
-    if (!targets.folders) throw new AgentError(`No hay ninguna sesión «${space}» abierta en ${h.name} y no se han podido leer sus carpetas: ${targets.foldersError ?? targets.error ?? 'la máquina no está conectada'}`, 409);
+    if (!targets.folders) throw new AgentError(`No hay ningún espacio «${space}» abierto en ${h.name} y no se han podido leer sus carpetas: ${targets.foldersError ?? targets.error ?? 'la máquina no está conectada'}`, 409);
     const list = { home: targets.home ?? '', folders: targets.folders };
     const named = foldersNamed(list, space).filter((f) => !f.missing);
-    if (named.length > 1) throw new AgentError(`Hay varias carpetas «${space}» en ${h.name}: abre la sesión en el panel o usa otro nombre`, 409);
+    if (named.length > 1) throw new AgentError(`Hay varias carpetas «${space}» en ${h.name}: abre el espacio en el panel o usa otro nombre`, 409);
     if (named.length) return spaceName(named[0].sub ?? list.folders.find((f) => f.path === named[0].folder)!.name);
     const sessions = h.snapshot.sessions.map((s) => s.name);
     const folders = [...new Set(list.folders.filter((f) => !f.missing).flatMap((f) => (f.subfolders ? f.children : [f.name])))];
     // One line of at most so many names, whatever they hold.
     let left = NAMES_IN_REFUSAL;
-    const names = (all: string[]) => {
+    const names = (all: string[], none: 'ninguno' | 'ninguna') => {
       const shown = all.slice(0, left);
       left -= shown.length;
-      const line = shown.map(oneLine).join(', ') || (all.length ? '' : 'ninguna');
+      const line = shown.map(oneLine).join(', ') || (all.length ? '' : none);
       return shown.length < all.length ? `${line}…` : line;
     };
-    throw new AgentError(`No hay ninguna sesión abierta ni carpeta «${space}» en ${h.name}. Sesiones abiertas: ${names(sessions)}. Carpetas: ${names(folders)}`, 404);
+    throw new AgentError(`No hay ningún espacio abierto ni carpeta «${space}» en ${h.name}. Espacios abiertos: ${names(sessions, 'ninguno')}. Carpetas: ${names(folders, 'ninguna')}`, 404);
   }
 
   /** The latest message twb opened that window for, or is opening it for, while its agent may still be starting. */
@@ -592,7 +600,7 @@ export class AgentMessenger {
       return `${hostName} › ${space} › ${windowName}`;
     };
     // What accepting it opens, when the receiver's window is not there.
-    const opening = m.to.pane !== null || !m.opens ? '' : m.opens === 'new' ? ' (ventana nueva)' : ' (se volverá a abrir)';
+    const opening = m.to.pane !== null || !m.opens ? '' : m.opens === 'new' ? ' (agente nuevo)' : ' (se volverá a abrir)';
     const title = `📨 Mensaje de ${where(m.from)}`;
     const to = `Para ${where(m.to)}${opening}: `;
     // The names are cut to a length of their own (agentEnd), so some of the text always fits.
@@ -725,7 +733,7 @@ export class AgentMessenger {
     if (found.kind !== 'agent') {
       // The restored windows have their time to come back.
       if (restoring) return;
-      if (found.kind === 'several') return this.fail(waiting, 'several', 'Hay más de un agente en las ventanas de ese nombre');
+      if (found.kind === 'several') return this.fail(waiting, 'several', 'Hay más de un agente con ese nombre');
       if (found.kind === 'no-agent') return this.awaitAgent(waiting, host, restarted, except);
       return this.openWindow(waiting, host);
     }
@@ -856,7 +864,9 @@ export class AgentMessenger {
     // The start of its window's agent is still under way.
     if (this.starts.has(paneKey(m.to))) return;
     if (m.openedAt !== undefined && !restarted && !this.hasStarted(m)) return this.fail(m, 'not-started', NOT_STARTED);
-    this.fail(m, 'no-agent', 'La ventana del destino ya no ejecuta ningún agente');
+    const { windows } = receiverWindows(host.snapshot.sessions, restarted ? { space: m.to.space, windowName: m.to.windowName } : m.to);
+    const held = windows.some((w) => holdsAgent(w.panes));
+    this.fail(m, 'no-agent', held ? 'No queda ningún agente al que escribir en el destino' : 'El destino es ahora un terminal: ya no ejecuta ningún agente');
   }
 
   /** Opens the window of a message that has none, and starts its agent there with the message. */
@@ -875,7 +885,7 @@ export class AgentMessenger {
     const underTeam = m.by === 'team';
     if (underTeam) {
       // Let through as a message between two open windows: opening one was not covered.
-      if (m.opens === undefined) return this.fail(m, 'no-agent', 'La ventana del destino ya no ejecuta ningún agente');
+      if (m.opens === undefined) return this.fail(m, 'no-agent', 'El destino ya no ejecuta ningún agente');
       const noRoom = this.deps.teams?.room(host.id, this.openings(host.id));
       if (noRoom) {
         if (m.waiting !== noRoom.text) this.deps.messages.update({ ...m, waiting: noRoom.text });
@@ -892,7 +902,7 @@ export class AgentMessenger {
       const { newSpace, ...at } = await openAgentWindow(host, machine, next.to, { addedOnly: underTeam });
       const opened: AgentMessage = { ...next, to: { ...next.to, ...at } };
       this.deps.messages.update(opened);
-      console.log(`[agentes] mensaje ${m.id}: ventana abierta en ${logged({ ...next.to, ...at })}`);
+      console.log(`[agentes] mensaje ${m.id}: agente abierto en ${logged({ ...next.to, ...at })}`);
       const { host: from, serverPid, window } = m.from;
       // The sender's space may have been renamed, or its window moved, since it asked.
       const sender = spaceOfAgent(this.deps.hosts.get(from)?.snapshot, m.from, m.at);
@@ -900,7 +910,7 @@ export class AgentMessenger {
       if (at.serverPid !== null && serverPid !== null && window !== null) this.deps.tie?.({ host: host.id, serverPid: at.serverPid, window: at.window }, { host: from, serverPid, window });
       this.startWith(opened, host, machine.command);
     } catch (err) {
-      this.fail(next, 'not-opened', `No se pudo abrir la ventana: ${(err as Error).message}`);
+      this.fail(next, 'not-opened', `No se pudo abrir el agente: ${(err as Error).message}`);
     }
   }
 
@@ -950,7 +960,7 @@ export class AgentMessenger {
     const m = this.deps.messages.get(id);
     // Already ended: its agent took it, or it expired.
     if (m?.status !== 'accepted') return;
-    if (!typed) return this.fail({ ...m, to: { ...m.to, window: null, pane: null, serverPid: null } }, 'not-opened', `No se pudo abrir la ventana: ${err.message}`);
+    if (!typed) return this.fail({ ...m, to: { ...m.to, window: null, pane: null, serverPid: null } }, 'not-opened', `No se pudo abrir el agente: ${err.message}`);
     if (err.message === WINDOW_CLOSED) return this.fail(m, 'closed', CLOSED);
     this.fail(m, 'not-started', err.message);
   }

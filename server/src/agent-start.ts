@@ -167,17 +167,17 @@ async function runsProgram(host: HostMonitor, pane: { command: string; pid: stri
 /** A limit as the owner reads it: in minutes from two on, else in seconds. */
 const duration = (ms: number) => (ms >= 120_000 ? `${Math.round(ms / 60_000)} min` : `${Math.round(ms / 1000)} s`);
 
-const ENDED = 'La orden ha terminado sin arrancar el agente: mira en su ventana, que sigue abierta, por qué';
-const HOOK_FAILED = 'El hook del worktree ha fallado y el agente no ha arrancado: míralo en su ventana, que sigue abierta';
+const ENDED = 'La orden ha terminado sin arrancar el agente: mira en su terminal, que sigue abierto, por qué';
+const HOOK_FAILED = 'El hook del worktree ha fallado y el agente no ha arrancado: míralo en su terminal, que sigue abierto';
 /** The reason of a start whose window closed. */
-export const WINDOW_CLOSED = 'La ventana se ha cerrado antes de que arrancara el agente';
-const UNRECOGNISED = 'twb no ha reconocido el agente en la ventana: comprueba en ella que ha arrancado';
+export const WINDOW_CLOSED = 'El terminal se ha cerrado antes de que arrancara el agente';
+const UNRECOGNISED = 'twb no ha reconocido el agente en el terminal: comprueba en él que ha arrancado';
 const HOOK_RUNNING = 'El hook del worktree está preparando la carpeta: el agente arranca cuando termine';
 
 const TIMED_OUT: Record<keyof StartLimits, (limit: string) => string> = {
-  shell: (limit) => `El shell de esa ventana no ha leído la orden en ${limit} y el agente no se ha arrancado: míralo en ella, que sigue abierta`,
-  hook: (limit) => `El hook del worktree no ha terminado en ${limit} y el agente no se arrancará: míralo en su ventana, que sigue abierta`,
-  agent: (limit) => `El agente no ha arrancado en ${limit}: mira su ventana, que sigue abierta`,
+  shell: (limit) => `El shell de ese terminal no ha leído la orden en ${limit} y el agente no se ha arrancado: míralo en él, que sigue abierto`,
+  hook: (limit) => `El hook del worktree no ha terminado en ${limit} y el agente no se arrancará: míralo en su terminal, que sigue abierto`,
+  agent: (limit) => `El agente no ha arrancado en ${limit}: mira su terminal, que sigue abierto`,
 };
 
 /**
@@ -220,7 +220,7 @@ async function follow(host: HostMonitor, pane: string, dir: string, o: StartOpti
     }
     if (clock.now() - since < limits[step]) continue;
 
-    const lost = (err: Error) => fail(`${host.name} ha dejado de contestar antes de que se viera arrancar el agente, mira su ventana: ${err.message}`);
+    const lost = (err: Error) => fail(`${host.name} ha dejado de contestar antes de que se viera arrancar el agente, mira su terminal: ${err.message}`);
     if (step !== 'agent') {
       let taken: boolean;
       try {
@@ -256,7 +256,7 @@ export async function startAgent(host: HostMonitor, pane: string, o: StartOption
       await host.exec.run(['send-keys', '-t', pane, '-l', line]);
       await host.exec.run(['send-keys', '-t', pane, 'Enter']);
     } catch (err) {
-      throw new AgentStartError(`No se ha podido escribir en la ventana de ${host.name}: ${(err as Error).message}`, false);
+      throw new AgentStartError(`No se ha podido escribir en el terminal de ${host.name}: ${(err as Error).message}`, false);
     }
     o.onTyped?.();
     const started = await follow(host, pane, dir, o);

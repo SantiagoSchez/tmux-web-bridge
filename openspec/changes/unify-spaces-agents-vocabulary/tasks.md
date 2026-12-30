@@ -1,0 +1,109 @@
+# Tasks
+
+## 1. Create the branch
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create `chore/unify-spaces-agents-vocabulary` from `master` in its own worktree
+
+## 2. Review the existing tests
+<!-- ka-step: 2 -->
+
+- [x] 2.1 List the tests of each layer that compare an old text, read them with those of the modules the change touches, and write one line per module: up to date, or updated in this change
+  - `shared/agent-messages.ts`, `agent-messenger.ts`, `agent-launcher.ts`, `family-notices.ts` (their `*.test.ts`): updated in this change. They pin the header, the notices and the errors
+  - `actions.ts`, `agent-start.ts`, `agent-window.ts`, `answers.ts`, `automations.ts`, `board.ts`, `shared/board.ts`, `shared/board-teams.ts`, `github.ts`, `trello.ts`, `machines.ts`, `notifications.ts`, `push.ts`, `scheduled.ts`, `scratchpads.ts`, `task-replies.ts`, `terminal.ts`, `worktree-remove.ts`, `ext.ts` (their `*.test.ts`): updated in this change where they compare a text; the behaviour they describe stays
+  - `gemini-*`, `rotation` and `files` tests: up to date. Their «ventana» and «sesión» are a usage limit's window and a sign-in
+  - `twb-agent.sh` (`test-agent.sh`), `tmux-window-title.sh` (`test-window-title.sh`): updated in this change
+  - `test-spaces.sh`, `test-statusline.sh`, `test-kit-update.sh`, `test-native-host.sh`: up to date. They name tmux's own sessions and windows
+  - `browser-extension/src/logic.test.ts`: updated in this change (the comment on the card and on the issue)
+  - `web/browser-tests` (`side-list-menu`, `side-list-move`, `side-list-badge`, `board-teams`, `launch-runs`, `conversations/v1.json`): updated in this change. `launch-dialog` and `talk`: up to date, their «ventana» is another browser window
+
+## 3. The shared words and what agents read
+
+- [x] 3.1 Delegate this group to `ka-developer`: layer `server`, tasks 3.2 to 3.5, `design.md` (D1, D2, D3) and the spec deltas of `vocabulary`, `agent-messaging` and `agent-launch`
+- [x] 3.2 Test first: `shared/vocabulary.ts` gives the noun of a window (agent, shell, `ssh`, split, a kit that only publishes the state) and the counts (both kinds, one kind, singular and plural)
+- [x] 3.3 Test first: the `[twb]` header, the first lines of a launch, the notice of a finished turn and every failure of `shared/agent-messages.ts` say space, agent and terminal
+- [x] 3.4 Test first: the errors of `agent-messenger.ts` and `agent-launcher.ts` do too, a message to a window with no agent says it is a terminal, and `{ machine, session, window }` is still taken
+- [x] 3.5 Verify the touched test files and `pnpm --filter server typecheck` pass
+- [x] 3.6 Commit the group with `/ka:commit` once its test files pass
+
+## 4. What the hub, the extension and the Stream Deck tell the owner
+
+- [x] 4.1 Delegate this group to `ka-developer`: layers `server`, `browser-extension` and `stream-deck-plugin`, tasks 4.2 to 4.4, `design.md` (D1, D2, D5) and the spec deltas of `vocabulary`, `github-issue-launch`, `board-sessions` and `task-board`
+- [x] 4.2 Test first: the errors and notices of the hub (`index.ts`, `actions.ts`, `board.ts`, `answers.ts`, `agent-start.ts`, `task-replies.ts`, `terminal.ts`, `worktree-remove.ts` and the others with an old text) use the new words
+- [x] 4.3 Test first: the comments on a card and an issue, `addedNotices` and the origin of a card say «agente»; the extension's tests follow
+- [x] 4.4 Change the literals of the extension and of the Stream Deck plugin, and verify the touched test files and the three typechecks pass
+- [ ] 4.5 Commit the group with `/ka:commit` once its test files pass
+
+## 5. The kit
+
+- [x] 5.1 Delegate this group to `ka-developer`: layer `host-kit`, tasks 5.2 to 5.4, `design.md` (D2, D3) and the spec deltas of `vocabulary`, `agent-messaging` and `agent-providers`
+- [x] 5.2 Test first: the help, `list`, `send`, `reply`, `launch` and `status` of `twb-agent.sh` print space, agent and terminal, and read the same JSON fields
+- [x] 5.3 Test first: the prompts of `tmux.conf` and `tmux-window-title.sh` for renaming and closing, and the sentence at the start of a session
+- [x] 5.4 Rewrite the texts of `skills/twb-orchestrate/SKILL.md`, and verify the six scripts of the layer pass
+- [ ] 5.5 Commit the group with `/ka:commit` once its test files pass
+
+## 6. The panel
+
+- [ ] 6.1 Delegate this group to `ka-developer`: layer `web`, tasks 6.2 to 6.6, `design.md` (D1, D4, D5) and the spec deltas of `vocabulary`, `new-space-dialog`, `launch-agent`, `palette`, `top-bar-views`, `window-title`, `pane-folder`, `settings-screen`, `space-list`, `board-sessions`, `task-board` and `task-agent-reply`
+- [ ] 6.2 Test first (`web/browser-tests`): the menu and the closing of a window with an agent and with a shell, and the counts of a space
+- [ ] 6.3 Menus, confirmations, tooltips, accessible names and the dialogs «Nuevo espacio» and «Nuevo agente», with their «Terminal» button; the window's icon uses the shared rule
+- [ ] 6.4 «Cuadrícula», «Abiertos», the shortcuts and the settings
+- [ ] 6.5 The board: «Ver agente» or «Ver terminal», «En otros paneles», the origin «Agente» and its messages
+- [ ] 6.6 «Actividad», scratchpads, messages between agents, automations, scheduled messages, accounts and the empty screens; verify the browser tests with an old label and `pnpm --filter web typecheck` pass
+- [ ] 6.7 Commit the group with `/ka:commit` once its test files pass
+
+## 7. No text is left behind
+
+- [ ] 7.1 List every remaining «ventana», «sesión», `window` and `session` in the texts of the five layers and judge each one; write under this task those kept and why
+- [ ] 7.2 Boot smoke test: start a hub with its own data folder, port and tmux, wait for its ready line, open the panel at phone and computer width, look at the menus, the dialog, the grid and the board, and stop it. Write under this task what was seen
+- [ ] 7.3 With that hub, send a message with the kit of `master` and with this branch's, and verify both arrive
+- [ ] 7.4 Commit what this group fixed with `/ka:commit` once the touched test files pass
+
+## 8. Run tests, typecheck and lint
+<!-- ka-step: 4 -->
+
+- [ ] 8.1 Run `test` and `typecheck` of `server`, `web`, `browser-extension` and `stream-deck-plugin`, and the tests of `host-kit`, and verify they pass
+- [ ] 8.2 Run `ka pr-check --before-review` and fix every failure
+
+## 9. Update the documentation and the changelog
+<!-- ka-step: 5 -->
+
+- [ ] 9.1 With `/ka:update-docs`, write the vocabulary table into the development standards, and bring `README.md`, `docs/launch-dialog.md` and the standards that quote a renamed text up to date
+- [ ] 9.2 Add the changelog entry with `/ka:changelog`
+- [ ] 9.3 Commit the group with `/ka:commit`
+
+## 10. Review loop
+<!-- ka-step: 6 -->
+
+- [ ] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [ ] 10.2 Run `/ka:adversarial-review unify-spaces-agents-vocabulary`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+- [ ] 10.3 Merge `origin/master` if it moved, and check the texts that came in
+- [ ] 10.4 Open the pull request with `/ka:commit --pr`
+- [ ] 10.5 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+
+## 11. Update the feature catalogue
+<!-- ka-step: 7 -->
+
+- [ ] 11.1 Run `/ka:update-features unify-spaces-agents-vocabulary` and verify `ka features-check --strict` exits 0
+- [ ] 11.2 Review one by one the other lines of `docs/FEATURES.md` with an old word, and verify `ka features-check --strict` still exits 0
+- [ ] 11.3 Run the test commands of the touched layers and commit with `/ka:commit` once they pass
+
+## 12. Green E2E pipeline run
+<!-- ka-step: 8 -->
+
+- [ ] 12.1 The project has no E2E suite; this step does not apply
+
+## 13. Human review
+<!-- ka-step: 9 -->
+
+- [ ] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 13.2 Ask the owner who reviews the pull request and record the answer
+
+## 14. features-check before the archive
+<!-- ka-step: 10 -->
+
+- [ ] 14.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+
+## Workflow follow-up
+
+- After the approval: `openspec archive unify-spaces-agents-vocabulary -y`, `ka pr-check --archived`, commit the archive moves, merge with squash on the owner's yes, the harness feedback and the post-merge actions.

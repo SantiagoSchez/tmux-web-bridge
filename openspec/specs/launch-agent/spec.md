@@ -216,14 +216,14 @@ The texts of the launch dialogs and settings that speak of the launched agent SH
 
 The agent selector SHALL show the chosen agent whole when closed, and every agent whole in its list, with its mascot and its full name, inside the width of the screen on one 360 px wide or more, without scrolling sideways. The permissions choice and the dialog's buttons beside it SHALL be whole too.
 
-#### Scenario: «Nueva ventana» on a phone
+#### Scenario: «Nuevo agente» on a phone
 
 - **GIVEN** the panel on a phone 360 px wide, with «Mascotas de los agentes» on
 - **WHEN** the owner opens «Nueva ventana» and chooses «GitHub Copilot CLI» in the selector
 - **THEN** «Claude Code», «Antigravity» and «GitHub Copilot CLI» are whole in the list, and then «GitHub Copilot CLI» and «Saltarse los permisos» in the dialog
 - **AND** nothing in the dialog scrolls sideways
 
-#### Scenario: «Nueva ventana» on a computer
+#### Scenario: «Nuevo agente» on a computer
 
 - **GIVEN** the panel on a screen 1280 px wide
 - **WHEN** the owner opens «Nueva ventana»
