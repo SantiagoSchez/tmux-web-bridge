@@ -23,10 +23,11 @@
 
 ## 4. The list follows the open window
 
-- [ ] 4.1 Delegate this group to `ka-developer`: layer web, tasks 4.2 and 4.3, `design.md` (D4, D5) and the delta of `space-list`.
-- [ ] 4.2 Browser tests first, in `web/browser-tests/side-list-follow.spec.ts`: the scenarios of the two added requirements of `space-list`, and reduced motion. Then the effect in `Tree` and the mark on the line of a folded team. Verify: the file passes in the three browsers, seen failing first.
-- [ ] 4.3 Browser test first, on a touch screen: opening a window with the drawer closed scrolls neither the page nor `.tree`, and the drawer, once opened, shows the row. Verify: it fails with `scrollIntoView` in place of D4, or this task says why it does not.
-- [ ] 4.4 Commit the group with `/ka:commit` once `side-list-follow.spec.ts` and the `side-list*.spec.ts` files pass.
+- [x] 4.1 Delegate this group to `ka-developer`: layer web, tasks 4.2 and 4.3, `design.md` (D4, D5) and the delta of `space-list`.
+- [x] 4.2 Browser tests first, in `web/browser-tests/side-list-follow.spec.ts`: the scenarios of the two added requirements of `space-list`, and reduced motion. Then the effect in `Tree` and the mark on the line of a folded team. Verify: the file passes in the three browsers, seen failing first.
+- [x] 4.3 Browser test first, on a touch screen: opening a window with the drawer closed scrolls neither the page nor `.tree`, and the drawer, once opened, shows the row. Verify: it fails with `scrollIntoView` in place of D4, or this task says why it does not.
+  - It fails with the default `scrollIntoView()` in the three browsers, which scrolls `.tree`. With `{ block: 'nearest' }` it passes: at those sizes `.tree` never clips the list, so there is nothing else to scroll.
+- [x] 4.4 Commit the group with `/ka:commit` once `side-list-follow.spec.ts` and the `side-list*.spec.ts` files pass.
 
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

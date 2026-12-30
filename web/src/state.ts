@@ -177,6 +177,8 @@ export const sheet = signal<'connections' | 'settings' | 'activity' | null>(null
 
 /** The tasks of the «Agentes» board (from the hub), in every column. */
 export const tasks = signal<BoardTask[]>([]);
+/** Whether they have arrived since the panel loaded: until then, `tasks` being empty says nothing. */
+export const tasksArrived = signal(false);
 
 /** A space's row among all of them: session ids repeat across machines. */
 export const spaceRowId = (host: HostInfo, session: SessionInfo): string => `${host.id} ${session.id}`;

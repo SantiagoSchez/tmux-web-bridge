@@ -11,7 +11,8 @@ export { expect } from '@playwright/test';
 /** The hosts of the list, the board's cards, the order of the spaces, by host id and space name, the launches waiting and the load of the machines. */
 export interface Fleet {
   hosts: HostInfo[];
-  tasks?: BoardTask[];
+  /** `null`: the hub has not sent them yet. */
+  tasks?: BoardTask[] | null;
   order: [host: string, space: string][];
   launches?: AgentLaunch[];
   stats?: Record<string, MachineStats>;
@@ -126,7 +127,7 @@ export class Panel {
     const send = (msg: unknown) => this.socket!.send(JSON.stringify(msg));
     send({ t: 'tree', hosts });
     send({ t: 'spaceOrder', spaces: order.map(([host, name]) => ({ host, name })) });
-    send({ t: 'tasks', tasks, now: Date.now() });
+    if (tasks) send({ t: 'tasks', tasks, now: Date.now() });
     send({ t: 'agentLaunches', list: launches });
     for (const [host, reading] of Object.entries(stats)) send({ t: 'machineStats', host, stats: reading });
   }

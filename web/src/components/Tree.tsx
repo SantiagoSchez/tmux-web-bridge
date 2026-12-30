@@ -1,3 +1,4 @@
+import type { RefObject } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { workedFor } from '../../../shared/activity-groups';
 import { changeLine } from '../../../shared/change-progress';
@@ -12,9 +13,9 @@ import type { HostInfo, PaneInfo, SessionInfo, WindowInfo } from '../../../share
 import { spaceState } from '../../../shared/window-details';
 import { dragAttrs, dropClass, guardTouch, startListDrag } from '../listDrag';
 import { dropSpace, dropWindow, hostMenu, killSession, killWindow, moveHost, newSpace, newWindow, sessionMenu, windowMenu } from '../menus';
-import { isTouch, prefs, setPref } from '../prefs';
+import { isTouch, prefs, reducedMotion, setPref } from '../prefs';
 import { openWindow, route } from '../router';
-import { activity, agentAsks, hosts, hubSettings, isSolo, listedSpaces, machineStats, multiHost, pending, spaceCardList, spaceOrder, spacePaletteOf, spaceRowId, stateLabel, tasks, toast, wsStatus, type PaneRef } from '../state';
+import { activity, agentAsks, hosts, hubSettings, isSolo, listedSpaces, machineStats, multiHost, pending, spaceCardList, spaceOrder, spacePaletteOf, spaceRowId, stateLabel, tasks, tasksArrived, toast, wsStatus, type PaneRef } from '../state';
 import { ago, clock, duration } from '../time';
 import { updateInfo } from '../updates';
 import { hub } from '../ws';
@@ -208,8 +209,40 @@ function OfflineNotices() {
   );
 }
 
+/**
+ * Scrolls the list of spaces, and nothing around it, to the window that opens: to its row, or to what
+ * stands for it while folded, its space's header or its team's line. Once per window and per list
+ * mounted, as soon as that is drawn and the board has arrived: later changes leave the list where the
+ * owner has it.
+ */
+function useFollowOpenWindow(spaces: RefObject<HTMLElement | null>): void {
+  const followed = useRef('');
+  const r = route.value;
+  const open = r.name === 'window' ? `${r.host} ${r.window}` : '';
+  // The board comes in a message of its own, after the list, and nesting its teams moves the rows.
+  const ready = tasksArrived.value;
+  useEffect(() => {
+    if (!ready || !open || followed.current === open) return;
+    const list = spaces.current?.closest('.tree-list');
+    const target = list?.querySelector('.win-row.current, .holds-current > .session-head, .team-line[data-holds-current]');
+    if (!list || !target) return;
+    followed.current = open;
+    const view = list.getBoundingClientRect();
+    const box = target.getBoundingClientRect();
+    // What it lacks to show whole, at the nearest edge. Not scrollIntoView, which also scrolls what
+    // holds the list: `.tree` in a short window, and on a phone with the drawer closed.
+    // A row taller than the box, in a very short window, shows from its start.
+    const top = box.top < view.top ? box.top - view.top : Math.max(0, Math.min(box.bottom - view.bottom, box.top - view.top));
+    // Firefox drops a smooth scroll of what is hidden, as the list in the closed drawer: nobody would see it glide.
+    const jump = reducedMotion() || getComputedStyle(list).visibility === 'hidden';
+    list.scrollBy({ top, behavior: jump ? 'auto' : 'smooth' });
+  });
+}
+
 /** The spaces of every machine, in one list, under its head. */
 function Spaces() {
+  const ref = useRef<HTMLElement>(null);
+  useFollowOpenWindow(ref);
   const list = hosts.value;
   const spaces = listedSpaces.value;
   const cards = spaceCardList.value;
@@ -217,7 +250,7 @@ function Spaces() {
   // A single connected machine has no «Máquinas» block: its menu and its load are the head's.
   const single = list.length === 1 && connected ? list[0] : null;
   return (
-    <section class="spaces">
+    <section ref={ref} class="spaces">
       <div class="space-head">
         <SectionTitle title="Espacios" pref="spacesFolded" aside={spaces.length} />
         <div class="head-btns">
@@ -373,8 +406,7 @@ function SessionBlock({ card, index, last }: { card: SpaceCard; index: number; l
     const list = prefs.value.collapsedSessions.filter((k) => k !== key);
     setPref('collapsedSessions', collapsed ? list : [...list, key]);
   };
-  const r = route.value;
-  const holdsCurrent = r.name === 'window' && cardWindows(card).some((w) => w.host.id === r.host && w.window.id === r.window);
+  const holdsCurrent = holdsOpen(cardWindows(card));
   // Folded: one of each agent's mascot in each state, its teams' too, so a question inside is not hidden.
   const icons = collapsed ? spaceMascots(card) : [];
   return (
@@ -436,8 +468,18 @@ function SessionBlock({ card, index, last }: { card: SpaceCard; index: number; l
 
 /** A card's windows and those that hang under them, at every level. */
 function cardWindows({ host, windows }: SpaceCard): { host: HostInfo; window: WindowInfo }[] {
-  const below = (rows: readonly TeamRow[]): { host: HostInfo; window: WindowInfo }[] => rows.flatMap((row) => [row, ...below(row.rows)]);
-  return windows.flatMap((own) => [{ host, window: own.window }, ...below(own.rows)]);
+  return windows.flatMap((own) => [{ host, window: own.window }, ...rowsBelow(own.rows)]);
+}
+
+/** Those rows and the ones that hang under them, at every level. */
+function rowsBelow(rows: readonly TeamRow[]): TeamRow[] {
+  return rows.flatMap((row) => [row, ...rowsBelow(row.rows)]);
+}
+
+/** Whether the open window is one of these. */
+function holdsOpen(windows: readonly { host: HostInfo; window: WindowInfo }[]): boolean {
+  const r = route.value;
+  return r.name === 'window' && windows.some((w) => w.host.id === r.host && w.window.id === r.window);
 }
 
 /** A space with a single window: one row that is both, instead of a header and a window with the same name. */
@@ -575,7 +617,7 @@ function Team({ card, rows, of }: { card: string | undefined; rows: readonly Tea
   };
   return (
     <div class="team">
-      <button type="button" class="team-line" aria-expanded={!folded} onClick={toggle}>
+      <button type="button" class="team-line" aria-expanded={!folded} data-holds-current={(folded && holdsOpen(rowsBelow(rows))) || undefined} onClick={toggle}>
         <span class={`chevron ${folded ? '' : 'open'}`} aria-hidden="true">
           ›
         </span>

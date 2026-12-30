@@ -30,13 +30,13 @@ The shortcut of a space ignores the events with `repeat`, after claiming them so
 
 ### D4. The list computes its own scroll
 
-`Tree` moves only `scrollTop` of `.tree-list`, by what the target lacks to show whole at the nearest edge. `scrollIntoView` was discarded: it also scrolls the ancestors, that is `.tree` in a short window, and the page sideways when the row is in the closed drawer.
+`Tree` moves only `scrollTop` of `.tree-list`, by what the target lacks to show whole at the nearest edge. `scrollIntoView` was discarded: it also scrolls the ancestors, that is `.tree` in a short window. A row taller than the box shows from its start. In the closed drawer the list jumps with no animation, since Firefox drops a smooth scroll inside a hidden element.
 
 The target is the first there is of: the row `.win-row.current`, the header of the `.holds-current` space, and the line of the folded team that holds the window, which gets a `data-holds-current` attribute for this.
 
 ### D5. The list follows once per opened window
 
-An effect remembers the window it last followed (machine and window id) and acts when the open one is another and its target is drawn. On loading, the route is known before the list arrives, so it waits for the target. The hub's updates and a change of pane do not move the list. A list that mounts starts with nothing remembered, so unfolding the column follows the open window.
+An effect remembers the window it last followed (machine and window id) and acts when the open one is another and its target is drawn. On loading, the route is known before the list arrives, so it waits for the target. It also waits for the first tasks of the hub: they come in a message of their own, after the list, and nesting the teams with them moves the rows. The limits and the load of the machines, which change the height of the list, come before them. Ending the wait at the last message of the connection was discarded: it would tie the list to the order of messages it does not use. The hub's updates and a change of pane do not move the list. A list that mounts starts with nothing remembered, so unfolding the column follows the open window.
 
 ## Risks / Trade-offs
 
