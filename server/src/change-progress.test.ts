@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { changeLine, taskPercent } from '../../shared/change-progress.js';
+import { changeLine, changeParts, taskPercent } from '../../shared/change-progress.js';
 import type { ChangeProgress } from '../../shared/types.js';
 import { reviewState } from './change-progress.js';
 
@@ -41,6 +41,29 @@ test('the percentage alone, for a narrow window header, is rounded down like the
 test('a change with neither progress nor review state goes by its name', () => {
   assert.equal(changeLine(change({ name: 'add-export' })), '☑ add-export');
   assert.equal(changeLine(change({ name: 'add-export', review: { blockers: 0 } })), '☑ add-export');
+});
+
+test('a change with progress and a review gives them apart: the bar’s numbers and the text beside it', () => {
+  const review = { pr: 74, round: { n: 2, of: 3 }, blockers: 1 };
+  assert.deepEqual(changeParts(change({ tasks: { done: 7, total: 23 }, review })), { progress: { done: 7, total: 23, percent: 30 }, text: 'PR #74 · ronda 2/3 · 1 bloqueante' });
+});
+
+test('a bar is full only when every task is ticked, with no text beside it when nothing else is known', () => {
+  assert.deepEqual(changeParts(change({ tasks: { done: 119, total: 120 } })), { progress: { done: 119, total: 120, percent: 99 }, text: '' });
+  assert.deepEqual(changeParts(change({ tasks: { done: 0, total: 5 } })), { progress: { done: 0, total: 5, percent: 0 }, text: '' });
+  assert.deepEqual(changeParts(change({ tasks: { done: 5, total: 5 } })), { progress: { done: 5, total: 5, percent: 100 }, text: '' });
+});
+
+test('a change with no progress reads as a line of its own: what its review says, or else its name', () => {
+  assert.deepEqual(changeParts(change({ review: { pr: 74, round: { n: 1, of: 3 }, blockers: 0 } })), { text: '☑ PR #74 · ronda 1/3' });
+  assert.deepEqual(changeParts(change({ name: 'add-export' })), { text: '☑ add-export' });
+});
+
+test('the parts leave out a pull request that has its link', () => {
+  const review = { pr: 380, round: { n: 2, of: 3 }, blockers: 0 };
+  assert.equal(changeParts(change({ tasks: { done: 75, total: 78 }, review }), ['Web #613', 'PR #380']).text, 'ronda 2/3');
+  assert.equal(changeParts(change({ tasks: { done: 75, total: 78 }, review }), ['PR #38']).text, 'PR #380 · ronda 2/3');
+  assert.deepEqual(changeParts(change({ name: 'add-export', review: { pr: 74, blockers: 0 } }), ['PR #74']), { text: '☑ add-export' });
 });
 
 /** A version 1 registry with the given parts, the rest empty. */

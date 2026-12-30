@@ -1,7 +1,8 @@
 import { effect, signal, untracked } from '@preact/signals';
 import type { RefObject } from 'preact';
 import { useLayoutEffect } from 'preact/hooks';
-import { clampInto, columnChanges, jumpArc, planMoves, TRAIL_FADE_MS, TRAIL_PX, trailPoints, trailRows, trailShows, type Box, type ColumnChange, type Movement, type Point, type TrailPoint } from '../../shared/board-jump';
+import { clampInto, jumpArc, placeChanges, planMoves, TRAIL_FADE_MS, TRAIL_PX, trailPoints, trailRows, trailShows, type Box, type Movement, type PlaceChange, type Point, type TrailPoint } from '../../shared/board-jump';
+import type { BoardPlace } from '../../shared/board-teams';
 import type { BoardColumn } from '../../shared/types';
 import { isDesktop, prefs, reducedMotion } from './prefs';
 import { lookNow, lookOnceThere } from './scrolledOut';
@@ -117,6 +118,9 @@ function ghostOf(card: HTMLElement): HTMLElement {
   return ghost;
 }
 
+/** The places of a board where every task has a card of its own. */
+const asCards = (columns: ReadonlyMap<string, BoardColumn>) => new Map([...columns].map(([id, column]): [string, BoardPlace] => [id, { in: 'column', column }]));
+
 /**
  * Called with the columns the board shows and those it is about to, while the page still shows the
  * former: what moves is measured from it. `since` says when a task's change was first seen.
@@ -124,7 +128,7 @@ function ghostOf(card: HTMLElement): HTMLElement {
 export function beforeCardsMove(shown: ReadonlyMap<string, BoardColumn>, next: ReadonlyMap<string, BoardColumn>, since: (id: string) => number): void {
   if (!board) return;
   for (const [id, flight] of flights) if (!next.has(id)) flight.end(true);
-  const changes = columnChanges(shown, next);
+  const changes = placeChanges(asCards(shown), asCards(next));
   if (!changes.length) return;
   pending ??= { moves: new Map(), cards: new Map() };
   keepFocus(pending, changes);
@@ -143,7 +147,11 @@ export function beforeCardsMove(shown: ReadonlyMap<string, BoardColumn>, next: R
   const up = new Map(inTheAir.peek());
   // Ended once every card is measured: ending one changes the page.
   const overtaken: Flight[] = [];
-  for (const { id, from, to } of changes) {
+  for (const {
+    id,
+    from: { column: from },
+    to: { column: to },
+  } of changes) {
     const card = cardOf(id);
     const flight = flights.get(id);
     const movement = plan.get(id);
@@ -170,11 +178,11 @@ function focusedIn(el: Element): Focused | null {
 }
 
 /** A card that changes column is another element there: the focus it had is noted, to give it back. */
-function keepFocus(into: Pending, changes: readonly ColumnChange[]): void {
+function keepFocus(into: Pending, changes: readonly PlaceChange[]): void {
   const active = document.activeElement;
   const held = active && active !== document.body ? focusedIn(active) : dropped;
   const change = changes.find((c) => c.id === held?.id);
-  if (held && change) into.focus = { ...held, to: change.to };
+  if (held && change) into.focus = { ...held, to: change.to.column };
 }
 
 const focusLost = (e: FocusEvent) => {

@@ -1,0 +1,111 @@
+# Tasks
+
+## 1. Create the branch
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create the branch `feature/board-agent-teams` in its own worktree with `/ka:git-worktree create`; `git branch --show-current` prints it. There is no issue number: the owner asked for it in the chat
+
+## 2. Review the existing tests
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read `board-rules.test.ts`, `board-jump.test.ts`, `space-teams.test.ts` and `change-progress.test.ts`, and note, one line per module, whether they describe the current behaviour
+  - `board-rules.test.ts`: updated in this change (the order of the counts of `familySummary`)
+  - `board-jump.test.ts`: tests added in this change (places instead of columns)
+  - `space-teams.test.ts`: up to date
+  - `change-progress.test.ts`: up to date; tests of `changeParts` added in this change
+- [x] 2.2 Read `side-list-badge.spec.ts` and the helpers of `web/browser-tests/` (`panel.ts`, `fixtures.ts`, `side-list-fleet.ts`), with the same note, and say whether `Panel` can open the board with teams or what it lacks
+  - `side-list-badge.spec.ts`: up to date; it finds the lines of a change by `.change-lines`, which stays
+  - `panel.ts`: opens the board by its route and takes cards with `parent`; `card()` gives every card the same `addedAt` and no other column, so the new tests pass their own
+  - `side-list-fleet.ts`: up to date; it has no agent below an agent that asks on the same machine nor one queued or done, which the new tests add
+- [x] 2.3 List the cases the deltas contradict (the order of the counts, the text of a change in a row) and update them in the group that makes them pass; see each one fail first
+  - Only the order of the counts of `familySummary` contradicts the deltas: it goes with group 3
+
+## 3. Shared rules
+
+- [x] 3.1 Delegate this group to `ka-developer`: layer server, tasks 3.2 to 3.7, `design.md` and the spec deltas
+- [x] 3.2 Test-first in a new `server/src/board-teams.test.ts`: `boardPlaces` of `shared/board-teams.ts` with an orchestrator at rest and at work, three levels, an agent in «Te esperan» with agents below it, a queued one, a failed launch and the order of the rows (D1)
+- [x] 3.3 Test-first: `boardPlaces` with an orchestrator in «Hechas», alone and inside another team, with an orchestrator that is not among the tasks and with a loop (D1, D2)
+- [x] 3.4 Test-first in `board-rules.test.ts`: `boardOrder` gives the columns only the cards of their own and `waiting` everybody, and the count of agents in teams by column (D3)
+- [x] 3.5 Test-first in `board-jump.test.ts`: the changes between places and `planMoves` over them: row to card, card to row, row to row, a card with its team, a tie that appears or goes, and neither end in view (D4)
+- [x] 3.6 Test-first in `board-rules.test.ts` and `space-teams.test.ts`: one order of the states in `familyCounts` (D11), and the agents of a team that are hidden as done, with the exception of those with agents below that are not
+- [x] 3.7 Test-first in `change-progress.test.ts`: `changeParts` with progress, review, both, neither, and a pull request already linked (D10)
+- [x] 3.8 Commit the group with `/ka:commit` once `board-teams`, `board-rules`, `board-jump`, `space-teams` and `change-progress` pass, with the change's OpenSpec artifacts
+
+## 4. Bars of progress
+
+- [ ] 4.1 Delegate this group to `ka-developer`: layer web, tasks 4.2 to 4.5, `design.md` and the spec deltas
+- [ ] 4.2 Test-first in a new `web/browser-tests/change-bars.spec.ts`: in the detailed list, a bar with «7/23» filled to 30 % and its label «7/23 (30 %)», the text beside it, an empty one, one at 119 of 120 that is not full, two bars of the same width, and none in the compact list
+- [ ] 4.3 Draw the bar in `ChangeLines` from `changeParts`, with its styles in `web/src/styles.css`, and see 4.2 pass. Remove `changeLine`, which nothing uses then, and move the cases of its tests that `changeParts` does not have to it (D10)
+- [ ] 4.4 Test-first in the same file: the bar in a card of «Pendientes», in the card of a task and in its detail, with the pull request left out on the card that links it
+- [ ] 4.5 Change the sentence of «Ajustes › OpenSpec» that names the «☑» lines of the list; check the bar by hand in the light and the dark theme, with a contrast of 4.5:1 or more on both parts, and in a list of the least width
+- [ ] 4.6 Commit the group with `/ka:commit` once `change-bars.spec.ts` and `side-list-badge.spec.ts` pass
+
+## 5. The team in the card
+
+- [ ] 5.1 Delegate this group to `ka-developer`: layer web, tasks 5.2 to 5.8, `design.md` and the spec deltas
+- [ ] 5.2 Test-first in a new `web/browser-tests/board-teams.spec.ts`: an orchestrator at rest with three agents, one of them nested: its rows and what each says, no card for them, the counts of the columns, the header and the text of the empty column (D1, D3)
+- [ ] 5.3 Take the columns of the board from `boardPlaces` in `web/src/taskBoard.ts` and draw the team in `web/src/components/Family.tsx`: rows, gaps, head and tree, as on the approved sample (D8); see 5.2 pass
+- [ ] 5.4 Test-first: an agent that asks has its card with «Del equipo de plan» and its gap, with its own agents under the gap; an orchestrator in «Hechas» with an agent at work; an agent whose machine does not answer
+- [ ] 5.5 Test-first: pressing a row opens its detail; the gap and «Del equipo de plan» lead to each other, on a computer and on a phone with its tabs, with the focus on what they show (D7)
+- [ ] 5.6 Test-first: folding a team, after a reload and apart from the side list (D9); «Ver 2 hechos»; «Ver solo este equipo» and the name after «Abierto por»; the filter by project with an orchestrator of another one
+- [ ] 5.7 Draw «Sus agentes» of the detail with the same rows, with no gaps, each one opening its detail, and see its case pass
+- [ ] 5.8 Watch the team with `useScrolledOut`, apart from the head of its card, and check by hand that its mascots stop when it is out of view (D12)
+- [ ] 5.9 Commit the group with `/ka:commit` once `board-teams.spec.ts` passes
+
+## 6. Leaving the team and going back
+
+- [ ] 6.1 Delegate this group to `ka-developer`: layer web, tasks 6.2 to 6.6, `design.md` and the spec deltas
+- [ ] 6.2 Test-first in `board-teams.spec.ts`: an agent that asks goes from its row to a card and back, with the count of «Te esperan» changed and the focus kept; with reduced motion, no mascot on the layer of the jumps
+- [ ] 6.3 Compare places in the effect of `web/src/boardSettle.ts` and move from and to a row in `web/src/boardJump.ts`, with one lookup of the element of an agent (D4, D6)
+- [ ] 6.4 Test-first: with a team folded, the mascot leaves from its line (D5); «Separar» gives the agent its card; a change of the filter moves nothing; when the orchestrator changes column, only its mascot jumps
+- [ ] 6.5 Test-first: a press held on a row keeps the row and its card in place, and opens the detail when it ends (D6)
+- [ ] 6.6 Check by hand, against a hub isolated as the testing standards say, on a computer and on a phone-sized screen: the arc and the trail from a row and back, from a row scrolled out, to a tab, and six agents that ask at once
+- [ ] 6.7 Commit the group with `/ka:commit` once `board-teams.spec.ts` passes
+
+## 7. Run tests, typecheck and lint
+<!-- ka-step: 4 -->
+
+- [ ] 7.1 `pnpm --filter server test` and `pnpm --filter server typecheck`
+- [ ] 7.2 `pnpm --filter web test` and `pnpm --filter web typecheck`
+- [ ] 7.3 `pnpm --filter browser-extension typecheck` and `pnpm --filter stream-deck-plugin typecheck`: both compile files of `shared/`
+- [ ] 7.4 `ka pr-check --before-review`, and commit the fixes with `/ka:commit` once the commands pass
+
+## 8. Update the documentation and the changelog
+<!-- ka-step: 5 -->
+
+- [ ] 8.1 Run `/ka:update-docs`: the web standards (the board has browser tests, the places of the agents, the jump from a row, the bar) and the list of `shared/` modules with a test
+- [ ] 8.2 Update the `README.md` where it describes the board or the «☑» lines; `rg -n "☑|Sus agentes" README.md docs` leaves none out of date but the feature catalogue
+- [ ] 8.3 Record the changelog entry with `/ka:changelog`
+- [ ] 8.4 Commit the group with `/ka:commit`
+
+## 9. Review loop
+<!-- ka-step: 6 -->
+
+- [ ] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 7 again when a file changed, and commit with `/ka:commit` once they pass
+- [ ] 9.2 Run `/ka:adversarial-review board-agent-teams`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says
+- [ ] 9.3 Open the pull request with `/ka:commit --pr`
+- [ ] 9.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
+
+## 10. Update the feature catalogue
+<!-- ka-step: 7 -->
+
+- [ ] 10.1 Run `/ka:update-features board-agent-teams`
+- [ ] 10.2 `ka features-check --strict` exits 0
+- [ ] 10.3 Run `ka pr-check --before-review` if a spec delta changed, then the test commands of group 7, and commit with `/ka:commit` once they pass
+
+## 11. Green E2E pipeline run
+<!-- ka-step: 8 -->
+
+- [ ] 11.1 The project has no E2E suite: this step does not apply. Record it here
+
+## 12. Human review
+<!-- ka-step: 9 -->
+
+- [ ] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 12.2 Ask the owner who reviews the pull request, and record the answer here
+- [ ] 12.3 Handle the reviewer's findings until the approval
+
+## 13. Features check before the archive
+<!-- ka-step: 10 -->
+
+- [ ] 13.1 `ka features-check --strict` exits 0

@@ -683,8 +683,11 @@ export function settleColumns(
   return lookAt === undefined ? { settled: out } : { settled: out, lookAt };
 }
 
-/** The tasks of each column as it shows them, and those that wait for the owner, the most urgent first. */
-export type BoardOrder = Record<BoardColumn, BoardTask[]> & { waiting: BoardTask[] };
+/**
+ * The tasks of each column as it shows them, those that wait for the owner, the most urgent first,
+ * and how many agents of each column are in the teams of other cards.
+ */
+export type BoardOrder = Record<BoardColumn, BoardTask[]> & { waiting: BoardTask[]; inTeams: Record<BoardColumn, number> };
 
 /**
  * The order of the board, from each task's state by its id (taskState). `shown` holds the column
@@ -692,14 +695,23 @@ export type BoardOrder = Record<BoardColumn, BoardTask[]> & { waiting: BoardTask
  * state asks for (boardColumn), at the place the hub's time gives it (cardTime). Every column shows
  * first the last card that got to it (design D18). Who waits goes apart, by urgency and, inside each
  * state, by who has waited longest: a state the hub did not see begin before any it did, and tasks
- * with no time of their own by when they got to their stage.
+ * with no time of their own by when they got to their stage. A task that `places` (boardPlaces) puts
+ * in a team is in no column, only counted, and still among who waits.
  */
-export function boardOrder(tasks: BoardTask[], states: ReadonlyMap<string, TaskStatus | null>, shown: ReadonlyMap<string, Pick<SettledColumn, 'column' | 'place'>> = new Map()): BoardOrder {
+export function boardOrder(
+  tasks: BoardTask[],
+  states: ReadonlyMap<string, TaskStatus | null>,
+  shown: ReadonlyMap<string, Pick<SettledColumn, 'column' | 'place'>> = new Map(),
+  places: ReadonlyMap<string, { in: 'column' | 'team' }> = new Map(),
+): BoardOrder {
   const status = (t: BoardTask) => states.get(t.id) ?? undefined;
   const cards = tasks.map((t) => ({ t, ...(shown.get(t.id) ?? { column: boardColumn(t, status(t)), place: cardTime(t).at }) }));
   // By the id on a tie, so that every device orders two cards of the same time alike.
   cards.sort((a, b) => b.place - a.place || b.t.id.localeCompare(a.t.id));
-  const column = (c: BoardColumn) => cards.filter((card) => card.column === c).map((card) => card.t);
+  const inTeam = (t: BoardTask) => places.get(t.id)?.in === 'team';
+  const column = (c: BoardColumn) => cards.filter((card) => card.column === c && !inTeam(card.t)).map((card) => card.t);
+  const inTeams: Record<BoardColumn, number> = { queued: 0, resting: 0, working: 0, needsOwner: 0, done: 0 };
+  for (const card of cards) if (inTeam(card.t)) inTeams[card.column]++;
   const entered = (t: BoardTask) => t.doingAt ?? t.addedAt;
   const rank = (state: TaskState) => WAITING.indexOf(state);
   const urgency = (a: BoardTask, b: BoardTask) => rank(status(a)!.state) - rank(status(b)!.state) || (status(a)!.since ?? 0) - (status(b)!.since ?? 0) || entered(a) - entered(b);
@@ -714,6 +726,7 @@ export function boardOrder(tasks: BoardTask[], states: ReadonlyMap<string, TaskS
     needsOwner: column('needsOwner'),
     done: column('done'),
     waiting: tasks.filter(waits).sort(urgency),
+    inTeams,
   };
 }
 
@@ -801,11 +814,11 @@ export interface FamilySummary {
   text: string;
 }
 
-/** The states in the order the summary counts them, each as it reads after its count. */
+/** The states in the order a team counts them, what asks for the owner first, each as it reads after its count. */
 const FAMILY_WORDS: Record<FamilyState, (n: number) => string> = {
-  working: () => 'trabajando',
   waiting: (n) => (n === 1 ? 'te espera' : 'te esperan'),
   finished: (n) => (n === 1 ? 'ha terminado' : 'han terminado'),
+  working: () => 'trabajando',
   resting: () => 'en reposo',
   queued: () => 'en cola',
   offline: () => 'sin conexión',
@@ -819,9 +832,9 @@ export function familyState(task: Pick<BoardTask, 'column' | 'moved'>, status: T
   return column === 'needsOwner' ? 'waiting' : column;
 }
 
-/** How many of `states` are in each one, as text, the states in `order`: «1 te espera, 2 trabajando». */
-export function familyCounts(states: readonly FamilyState[], order = Object.keys(FAMILY_WORDS) as FamilyState[]): string {
-  return order
+/** How many of `states` are in each one, as text: «1 te espera, 2 trabajando». The board and the side list alike. */
+export function familyCounts(states: readonly FamilyState[]): string {
+  return (Object.keys(FAMILY_WORDS) as FamilyState[])
     .flatMap((state) => {
       const n = states.filter((s) => s === state).length;
       return n ? [`${n} ${FAMILY_WORDS[state](n)}`] : [];

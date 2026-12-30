@@ -44,6 +44,7 @@ import {
   canSeparate,
   familyRoot,
   familySummary,
+  familyCounts,
   filterTasks,
   roomOn,
   rankMachines,
@@ -51,11 +52,13 @@ import {
   projectName,
   projectsOf,
   type CardTime,
+  type FamilyState,
   type QueueMachine,
   type SettledColumn,
   type TaskState,
   type TaskStatus,
 } from '../../shared/board.js';
+import { boardPlaces } from '../../shared/board-teams.js';
 import { mostUrgent } from '../../shared/window-details.js';
 import type { BoardColumn, BoardTask, HostInfo, PaneInfo, PaneState, TaskOrigin, TaskSettings, WindowInfo } from '../../shared/types.js';
 
@@ -1462,7 +1465,7 @@ test('an orchestrator counts the agents below it, grandchildren too, by what eac
   const all = [plan, api, apiTests, web, asks, ready];
   const states = statesOf([plan, 'seen'], [api, 'working'], [apiTests, 'answered'], [web, 'working'], [asks, 'permission'], [ready, 'finished']);
   const summary = familySummary(all, plan.id, states)!;
-  assert.equal(summary.text, '5 agentes: 3 trabajando, 1 te espera, 1 ha terminado');
+  assert.equal(summary.text, '5 agentes: 1 te espera, 1 ha terminado, 3 trabajando');
   assert.deepEqual(
     summary.agents.map((a) => [a.task.id, a.state]),
     [[api.id, 'working'], [apiTests.id, 'working'], [web.id, 'working'], [asks.id, 'waiting'], [ready.id, 'finished']],
@@ -1480,6 +1483,11 @@ test('a closed orchestrator still counts its agents, one out of reach whatever i
   assert.equal(summary.text, '5 agentes: 1 trabajando, 1 en reposo, 1 en cola, 1 sin conexión, 1 hecho');
   assert.equal(summary.agents[1].state, 'offline');
   assert.equal(familySummary([plan, api], plan.id, statesOf([api, 'working']))!.text, '1 agente: 1 trabajando');
+});
+
+test('the states of a team are counted with what asks for the owner first', () => {
+  const each: FamilyState[] = ['done', 'offline', 'queued', 'resting', 'working', 'finished', 'waiting'];
+  assert.equal(familyCounts(each), '1 te espera, 1 ha terminado, 1 trabajando, 1 en reposo, 1 en cola, 1 sin conexión, 1 hecho');
 });
 
 test('a card that opened no agent has no summary, and two that opened each other count each other once', () => {
@@ -1503,6 +1511,32 @@ test('filtered to a family, the columns, their counts and the jump over who wait
   assert.deepEqual(order.waiting.map((t) => t.id), [tests.id]);
   assert.equal(stepWaiting([tests.id, outside.id], order.waiting.map((t) => t.id), tests.id, 1), null);
   assert.equal(filterTasks(all, null), all);
+});
+
+test('the columns take only the cards of their own, who waits comes from every task, and the agents in teams are counted apart', () => {
+  const plan = task('linux-box', { column: 'doing' });
+  const api = childOf(plan);
+  // Its question is not a second old, or the owner is on its row: it is still in its team.
+  const tests = childOf(plan);
+  const lint = childOf(plan);
+  const asks = childOf(plan);
+  const docs = childOf(plan, { column: 'inbox' });
+  const old = childOf(plan, { column: 'done' });
+  const all = [plan, api, tests, lint, asks, docs, old];
+  const states = statesOf([plan, 'seen'], [api, 'working'], [tests, 'question'], [lint, 'seen'], [asks, 'permission'], [docs, 'queued']);
+  const columns: [BoardTask, BoardColumn][] = [[plan, 'resting'], [api, 'working'], [tests, 'working'], [lint, 'resting'], [asks, 'needsOwner'], [docs, 'queued'], [old, 'done']];
+  const shown = new Map(columns.map(([t, column]) => [t.id, { column, place: 1 }]));
+  const order = boardOrder(all, states, shown, boardPlaces(all, shown, states).places);
+  assert.deepEqual(
+    [order.queued, order.resting, order.working, order.needsOwner, order.done].map(ids),
+    [[], [plan.id], [], [asks.id], []],
+  );
+  assert.deepEqual(order.waiting.map((t) => t.id), [tests.id, asks.id]);
+  assert.deepEqual(order.inTeams, { queued: 1, resting: 1, working: 2, needsOwner: 0, done: 1 });
+  // With no places, every task is a card.
+  const cards = boardOrder(all, states, shown);
+  assert.equal(cards.working.length, 2);
+  assert.deepEqual(cards.inTeams, { queued: 0, resting: 0, working: 0, needsOwner: 0, done: 0 });
 });
 
 test('filtered to a project, the board holds its cards on every machine, queued ones too', () => {

@@ -161,9 +161,6 @@ function windowState({ state }: WindowInfo): FamilyState {
   return familyState({ column: 'doing' }, task && { state: task });
 }
 
-/** The states a team's line counts, in its order: what asks for the owner first. */
-const TEAM_STATES: FamilyState[] = ['waiting', 'finished', 'working', 'resting'];
-
 /** What the line of a team says of its rows, at every level. */
 export interface TeamSummary {
   /** Unfolded: «1 te espera, 1 ha terminado, 1 trabajando». */
@@ -176,10 +173,7 @@ export interface TeamSummary {
 export function teamSummary(rows: readonly TeamRow[]): TeamSummary {
   const all = everyRow(rows);
   return {
-    states: familyCounts(
-      all.map((row) => windowState(row.window)),
-      TEAM_STATES,
-    ),
+    states: familyCounts(all.map((row) => windowState(row.window))),
     agents: agentCount(all.length),
     mascots: stateMascots(all),
   };

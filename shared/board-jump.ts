@@ -1,3 +1,4 @@
+import type { BoardPlace } from './board-teams.js';
 import type { BoardColumn } from './types.js';
 import { MASCOT_PALETTES, isPalette } from './mascot-palettes.js';
 import { COPILOT_PURPLE } from './mascots.js';
@@ -26,10 +27,16 @@ export interface Box {
   bottom: number;
 }
 
-export interface ColumnChange {
+/** One end of a move: a card in `column`, or a row of the team of `card`, which is in that column. */
+export interface PlaceEnd {
+  column: BoardColumn;
+  card?: string;
+}
+
+export interface PlaceChange {
   id: string;
-  from: BoardColumn;
-  to: BoardColumn;
+  from: PlaceEnd;
+  to: PlaceEnd;
 }
 
 /** How a card goes to its new column: its mascot leaps there, or it fades out of one and into the other. */
@@ -106,22 +113,34 @@ export function trailInk(agent: string | undefined, palette: number): readonly s
   return [agent === 'copilot' && n === 1 ? COPILOT_PURPLE : colours.claude.body];
 }
 
-/** The tasks on the board before and after that are in another column now: neither new ones nor gone ones. */
-export function columnChanges(before: ReadonlyMap<string, BoardColumn>, after: ReadonlyMap<string, BoardColumn>): ColumnChange[] {
-  return [...after].flatMap(([id, to]) => {
-    const from = before.get(id);
-    return from && from !== to ? [{ id, from, to }] : [];
+/**
+ * The tasks on the board before and after (boardPlaces) that are in another place now: another
+ * column, or between a card and a row of a team. Neither new ones nor gone ones, nor one that is a
+ * row on both sides, which goes with the card that holds it.
+ */
+export function placeChanges(before: ReadonlyMap<string, BoardPlace>, after: ReadonlyMap<string, BoardPlace>): PlaceChange[] {
+  const end = (places: ReadonlyMap<string, BoardPlace>, place: BoardPlace): PlaceEnd | undefined => {
+    if (place.in === 'column') return { column: place.column };
+    const holder = places.get(place.card);
+    return holder?.in === 'column' ? { column: holder.column, card: place.card } : undefined;
+  };
+  return [...after].flatMap(([id, now]) => {
+    const was = before.get(id);
+    if (!was || (was.in === 'team' && now.in === 'team')) return [];
+    const from = end(before, was);
+    const to = end(after, now);
+    return from && to && (from.column !== to.column || from.card !== to.card) ? [{ id, from, to }] : [];
   });
 }
 
 /**
- * How each card that changed column moves. One with neither column in view moves nothing: only the
- * counts change. The rest jump up to `limit` mascots in the air at once, `flying` of them already
- * there; beyond it, or with `still`, they fade.
+ * How each agent that changed place moves. One with neither column in view, a row's being that of
+ * the card that holds it, moves nothing: only the counts change. The rest jump up to `limit` mascots
+ * in the air at once, `flying` of them already there; beyond it, or with `still`, they fade.
  */
-export function planMoves(changes: readonly ColumnChange[], { still, limit, flying, inView }: { still: boolean; limit: number; flying: number; inView: (column: BoardColumn) => boolean }): Map<string, Movement> {
+export function planMoves(changes: readonly PlaceChange[], { still, limit, flying, inView }: { still: boolean; limit: number; flying: number; inView: (column: BoardColumn) => boolean }): Map<string, Movement> {
   let free = still ? 0 : limit - flying;
-  return new Map(changes.filter((c) => inView(c.from) || inView(c.to)).map((c) => [c.id, free-- > 0 ? 'jump' : 'fade']));
+  return new Map(changes.filter((c) => inView(c.from.column) || inView(c.to.column)).map((c) => [c.id, free-- > 0 ? 'jump' : 'fade']));
 }
 
 const isMascotJumps = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= MASCOT_JUMPS_MAX;

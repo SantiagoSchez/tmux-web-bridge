@@ -1,0 +1,203 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { TaskState, TaskStatus } from '../../shared/board.js';
+import { boardPlaces, gapReason, teamNodes, teamText, type BoardPlaces, type TeamNode } from '../../shared/board-teams.js';
+import type { BoardColumn, BoardTask } from '../../shared/types.js';
+
+/** A card in Doing, its id its window's name, opened by the card `by` when given. `at`: when it was added. */
+function card(id: string, by?: string, at = 1): BoardTask {
+  return {
+    id,
+    origin: { kind: 'agent' } as BoardTask['origin'],
+    host: 'linux-box',
+    target: { folder: '~/shop' },
+    prompt: '',
+    skipPermissions: false,
+    agent: 'claude',
+    column: 'doing',
+    addedAt: at,
+    warnings: [],
+    ...(by && { parent: { task: by, host: 'linux-box', space: 'shop', windowName: by } }),
+  };
+}
+
+/** Where each card is shown, by its id, as settleColumns leaves it. */
+const inColumns = (of: Record<string, BoardColumn>) => new Map(Object.entries(of).map(([id, column]) => [id, { column }]));
+
+/** The places of the cards of `of`, each `id: [column, orchestrator]`, added in the order they are written. */
+function board(of: Record<string, [BoardColumn, string?]>): BoardPlaces {
+  const stage = (column: BoardColumn) => (column === 'done' ? 'done' : column === 'queued' ? 'inbox' : 'doing');
+  const tasks = Object.entries(of).map(([id, [column, by]], i): BoardTask => ({ ...card(id, by, i), column: stage(column) }));
+  return boardPlaces(tasks, inColumns(Object.fromEntries(Object.entries(of).map(([id, [column]]) => [id, column]))));
+}
+
+const line = (n: TeamNode) => (n.kind === 'gap' ? `(${n.task.id}: ${n.column})` : `${n.task.id}${n.hidden ? ' (hidden)' : ''}`);
+const tree = (agents: readonly TeamNode[], indent: string): string[] => agents.flatMap((n) => [indent + line(n), ...tree(n.agents, `${indent}  `)]);
+
+/**
+ * The board as text: each card with its column, «^plan» when its gap is in the team of «plan», and
+ * under it its team, a gap as «(id: column)», indented by level.
+ */
+function drawn({ places, teams }: BoardPlaces): string[] {
+  return [...places].flatMap(([id, place]) =>
+    place.in === 'column' ? [`${id} [${place.column}]${place.gapIn ? ` ^${place.gapIn}` : ''}`, ...tree(teams.get(id) ?? [], '  ')] : [],
+  );
+}
+
+/** The agents that are rows, each with the card that holds it. */
+const rows = ({ places }: BoardPlaces) => [...places].flatMap(([id, place]) => (place.in === 'team' ? [`${id} in ${place.card}`] : []));
+
+test('an agent of a team that does not wait for the owner is a row of it, whatever its orchestrator does', () => {
+  for (const plan of ['resting', 'working'] as const) {
+    const view = board({ plan: [plan], api: ['working', 'plan'], tests: ['resting', 'plan'] });
+    assert.deepEqual(drawn(view), [`plan [${plan}]`, '  api', '  tests']);
+    assert.deepEqual(rows(view), ['api in plan', 'tests in plan']);
+  }
+});
+
+test('the agents of an agent of a team are its rows, under it, on the card at the top', () => {
+  const view = board({ plan: ['resting'], api: ['working', 'plan'], apiTests: ['working', 'api'] });
+  assert.deepEqual(drawn(view), ['plan [resting]', '  api', '    apiTests']);
+  assert.deepEqual(rows(view), ['api in plan', 'apiTests in plan']);
+});
+
+test('an agent that waits for the owner has a card and leaves a gap, with its own agents still under it', () => {
+  const view = board({ plan: ['resting'], api: ['needsOwner', 'plan'], apiTests: ['working', 'api'], docs: ['working', 'plan'] });
+  assert.deepEqual(drawn(view), ['plan [resting]', '  (api: needsOwner)', '    apiTests', '  docs', 'api [needsOwner] ^plan']);
+  assert.deepEqual(rows(view), ['apiTests in plan', 'docs in plan']);
+});
+
+test('one that waits below another that waits has its card and its gap under the gap of that one', () => {
+  const view = board({ plan: ['resting'], api: ['needsOwner', 'plan'], apiTests: ['needsOwner', 'api'] });
+  assert.deepEqual(drawn(view), ['plan [resting]', '  (api: needsOwner)', '    (apiTests: needsOwner)', 'api [needsOwner] ^plan', 'apiTests [needsOwner] ^plan']);
+});
+
+test('an orchestrator that waits keeps its team, and one of it that waits too leaves it', () => {
+  const view = board({ plan: ['needsOwner'], tests: ['needsOwner', 'plan'], docs: ['working', 'plan'] });
+  assert.deepEqual(drawn(view), ['plan [needsOwner]', '  (tests: needsOwner)', '  docs', 'tests [needsOwner] ^plan']);
+});
+
+test('a queued agent is a row of its team', () => {
+  const view = board({ plan: ['resting'], docs: ['queued', 'plan'] });
+  assert.deepEqual(drawn(view), ['plan [resting]', '  docs']);
+});
+
+test('a card not settled yet goes where its state asks: a launch that failed leaves its team', () => {
+  const plan = card('plan');
+  const docs: BoardTask = { ...card('docs', 'plan', 2), column: 'inbox', error: 'no hay carpeta' };
+  const later: BoardTask = { ...card('later', 'plan', 3), column: 'inbox' };
+  const states = new Map<string, TaskStatus>([['plan', { state: 'seen' }], ['docs', { state: 'failed' }], ['later', { state: 'queued' }]]);
+  assert.deepEqual(drawn(boardPlaces([plan, docs, later], new Map(), states)), ['plan [resting]', '  (docs: needsOwner)', '  later', 'docs [needsOwner] ^plan']);
+});
+
+test('the column a card is shown in decides, not the one its state asks for', () => {
+  // «tests» asks, but it has not asked for a second yet, or the owner is on its row.
+  const states = new Map<string, TaskStatus>([['tests', { state: 'question' }]]);
+  const view = boardPlaces([card('plan'), card('tests', 'plan', 2)], inColumns({ plan: 'resting', tests: 'working' }), states);
+  assert.deepEqual(drawn(view), ['plan [resting]', '  tests']);
+});
+
+test('the agents of one orchestrator go in the order they were added, and by id on a tie', () => {
+  const tasks = [card('docs', 'plan', 5), card('c', 'plan', 3), card('plan', undefined, 9), card('b', 'plan', 3), card('api', 'plan', 1)];
+  const view = boardPlaces(tasks, inColumns({ plan: 'resting', docs: 'working', c: 'working', b: 'needsOwner', api: 'working' }));
+  assert.deepEqual(view.teams.get('plan')!.map((n) => n.task.id), ['api', 'b', 'c', 'docs']);
+});
+
+test('an orchestrator in «Hechas» keeps a gap for each agent that is not done, which takes its own agents with it', () => {
+  const view = board({ plan: ['done'], api: ['working', 'plan'], apiTests: ['resting', 'api'], docs: ['queued', 'plan'], old: ['done', 'plan'] });
+  assert.deepEqual(drawn(view), [
+    'plan [done]',
+    '  (api: working)',
+    '  (docs: queued)',
+    '  old',
+    'api [working] ^plan',
+    '  apiTests',
+    'docs [queued] ^plan',
+  ]);
+  assert.deepEqual(rows(view), ['apiTests in api', 'old in plan']);
+});
+
+test('below a done agent of an orchestrator in «Hechas», one that goes on leaves a gap under it', () => {
+  const view = board({ plan: ['done'], api: ['done', 'plan'], apiTests: ['working', 'api'] });
+  assert.deepEqual(drawn(view), ['plan [done]', '  api', '    (apiTests: working)', 'apiTests [working] ^plan']);
+});
+
+test('a done agent inside the team of an orchestrator that goes on keeps its agents as rows of that team', () => {
+  const view = board({ plan: ['resting'], api: ['done', 'plan'], apiTests: ['working', 'api'] });
+  assert.deepEqual(drawn(view), ['plan [resting]', '  api', '    apiTests']);
+  assert.deepEqual(rows(view), ['api in plan', 'apiTests in plan']);
+});
+
+test('below a gap the walk goes on with the same card, through the done agents too', () => {
+  // «api» waits, so it has a card of its own, with no team. «apiTests» is done, but no orchestrator
+  // whose card is in «Hechas»: its agent is a row of «plan» as well.
+  const view = board({ plan: ['resting'], api: ['needsOwner', 'plan'], apiTests: ['done', 'api'], e2e: ['working', 'apiTests'] });
+  assert.deepEqual(drawn(view), ['plan [resting]', '  (api: needsOwner)', '    apiTests', '      e2e', 'api [needsOwner] ^plan']);
+});
+
+test('an agent with its own card because its holder is done holds its team as any orchestrator', () => {
+  const view = board({ plan: ['done'], api: ['needsOwner', 'plan'], apiTests: ['working', 'api'], e2e: ['needsOwner', 'api'] });
+  assert.deepEqual(drawn(view), ['plan [done]', '  (api: needsOwner)', 'api [needsOwner] ^plan', '  apiTests', '  (e2e: needsOwner)', 'e2e [needsOwner] ^api']);
+});
+
+test('an agent whose orchestrator is not among the cards has a card of its own, with its team', () => {
+  // A filter left «plan» out, or its card left the board.
+  const view = board({ api: ['working', 'plan'], apiTests: ['working', 'api'] });
+  assert.deepEqual(drawn(view), ['api [working]', '  apiTests']);
+});
+
+test('agents that name each other as orchestrator each have a card, and hold the others below them', () => {
+  const view = board({ a: ['working', 'b'], b: ['resting', 'a'], c: ['working', 'a'], self: ['working', 'self'] });
+  assert.deepEqual(drawn(view), ['a [working]', '  c', 'b [resting]', 'self [working]']);
+});
+
+test('the done agents of a team are hidden, unless one below them is not done', () => {
+  const view = board({
+    plan: ['resting'],
+    api: ['done', 'plan'],
+    apiTests: ['done', 'api'],
+    web: ['done', 'plan'],
+    webTests: ['working', 'web'],
+    docs: ['done', 'plan'],
+    e2e: ['needsOwner', 'docs'],
+    lint: ['working', 'plan'],
+    lintDocs: ['done', 'lint'],
+  });
+  assert.deepEqual(drawn(view), [
+    'plan [resting]',
+    '  api (hidden)',
+    '    apiTests (hidden)',
+    '  web',
+    '    webTests',
+    '  docs',
+    '    (e2e: needsOwner)',
+    '  lint',
+    '    lintDocs (hidden)',
+    'e2e [needsOwner] ^plan',
+  ]);
+});
+
+test('the team of an orchestrator in «Hechas» hides none of its done agents', () => {
+  const view = board({ plan: ['done'], api: ['done', 'plan'], apiTests: ['done', 'api'] });
+  assert.deepEqual(drawn(view), ['plan [done]', '  api', '    apiTests']);
+});
+
+test('the head of a team counts its agents at every level, those with a gap included', () => {
+  const view = board({ plan: ['resting'], api: ['working', 'plan'], apiTests: ['working', 'api'], tests: ['needsOwner', 'plan'], docs: ['needsOwner', 'plan'], old: ['done', 'plan'] });
+  const states = new Map<string, TaskStatus>([['api', { state: 'working' }], ['apiTests', { state: 'working' }], ['tests', { state: 'question' }], ['docs', { state: 'finished' }]]);
+  const team = view.teams.get('plan')!;
+  assert.equal(teamText(team, states), '5 agentes: 1 te espera, 1 ha terminado, 2 trabajando, 1 hecho');
+  // In the order they are drawn.
+  assert.deepEqual(teamNodes(team).map((n) => n.task.id), ['api', 'apiTests', 'tests', 'docs', 'old']);
+});
+
+test('a gap says why its agent waits, and nothing for one that waits no longer', () => {
+  const said = (state: TaskState) => gapReason({ state });
+  assert.deepEqual(
+    (['question', 'permission', 'finished', 'failed', 'lost', 'offline'] as const).map(said),
+    ['te pregunta', 'pide permiso', 'ha terminado', 'no se ha podido lanzar', 'no se encuentra la ventana', 'sin conexión'],
+  );
+  // A card stays in its column a moment, or while in use, after its state changed.
+  assert.deepEqual((['working', 'answered', 'seen', 'launching', 'queued'] as const).map(said), [undefined, undefined, undefined, undefined, undefined]);
+  assert.equal(gapReason(null), undefined);
+});
