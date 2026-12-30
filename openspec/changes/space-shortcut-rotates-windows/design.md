@@ -48,8 +48,27 @@ Each page keeps in its history state its place (`page`, one more than the page u
 
 A board that is the first page of the app has nothing under it, and back leaves the app, as before. A board opened again from a window that was itself opened from the board leaves the first one further down in the history, so going back from the list shows it: the list takes one entry, as with the button that closes the board.
 
+### D7. A number shortcut unfolds, the rest does not
+
+The owner asked for it on 2026-12-30, on trying the branch. The unfolding happens where the shortcut acts, in `bindShortcuts`, before the window opens, and not in the effect of `Tree` that follows the open window: that effect cannot tell a shortcut from a click in the search or a notice, which still unfold nothing. It writes the same preferences the owner's clicks write (`collapsedSessions` and `foldedTeams`), so what unfolds stays so. It unfolds the space of the window, since it is the one the owner went to, and what holds the row, which with teams can be another space and several teams, one inside another. Which ones they are is worked out by a pure function in `shared/` from the cards the list already draws. The «Espacios» block as a whole stays folded: folding it is how the owner puts the list away.
+
+The list has to follow also when the window was already open, since then the row was hidden: a number shortcut makes the list look for the row again, whether or not something was folded. A window linked into several spaces unfolds all of them.
+
+### D8. The number shortcuts are kept as modifiers
+
+`shared/shortcuts.ts` gets the three families beside the configurable shortcuts: their ids, labels and defaults, the modifiers a device keeps, why some are refused, and how they are shown («Ctrl+Shift+1…9», «⌃⇧1…9»). The device keeps the changed ones in its preferences, in a field of their own (`numberShortcuts`), serialized as the modifiers in the usual order; a missing or invalid one is the default. Keeping them inside `shortcuts` with a made-up key code was discarded: every reader of that field takes a key.
+
+The three families change, not only the two the owner named: a machine family that stayed fixed would keep Ctrl+Alt+Shift from the other two.
+
+The new modifiers are recorded by pressing them with any number, in the row the other shortcuts use. Boxes to tick each modifier were discarded: pressing the keys also proves that the browser hands them to the page, which some do not (a browser tab keeps ⌘1…9 on a Mac).
+
+Ctrl with a number stays refused for the other shortcuts whatever the modifiers of the families, as the hub checks the dictation's without knowing each device's. The rest of the clashes are looked for in both directions: a family against the other shortcuts that use a number, and these against the families.
+
+Ctrl+Alt becomes possible, which is what AltGr looks like on Windows: an event with `AltGraph` is never a number shortcut there nor on Linux. On a Mac it is not looked at, since there is no AltGr and Firefox may report Option as one. Alt alone is accepted outside the Mac; the quick note's colours use Alt+1…5, so inside that dialog they win. On a Mac Option with a number types a character, so it is refused without another modifier.
+
 ## Risks / Trade-offs
 
 - [The owner is used to Ctrl+Shift+N landing on the active window] → it is what was asked for, and Ctrl+N still goes straight to a window.
 - [With teams, consecutive presses can jump to distant rows] → the owner chose the numbers over the visual order, and the list follows each jump.
+- [Swapping the modifiers of two families takes three steps, through others that are free] → the reason names the family that uses them, as between the other shortcuts.
 - [Each press adds a page to the browser's history] → as every window opened today; it does not change.

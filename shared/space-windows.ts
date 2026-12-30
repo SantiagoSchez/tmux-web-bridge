@@ -1,4 +1,4 @@
-// Which window the shortcut of a space (Ctrl+Shift+N) opens. Plain functions: imported by web, and tested from server.
+// Which window the shortcut of a space (by default Ctrl+Shift+N) opens. Plain functions: imported by web, and tested from server.
 
 import { markedAgentOf } from './agents.js';
 import type { WindowInfo } from './types.js';

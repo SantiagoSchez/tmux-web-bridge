@@ -3,7 +3,7 @@
 
 import { test as base, type Locator, type Page, type WebSocketRoute } from '@playwright/test';
 import type { AgentId } from '../../shared/agents';
-import type { AgentLaunch, BoardTask, ChangeProgress, ClientMessage, HostInfo, MachineStats, PaneInfo, PaneState, SessionInfo, WindowInfo } from '../../shared/types';
+import type { AgentLaunch, BoardTask, ChangeProgress, ClientMessage, HostInfo, HubSettings, MachineStats, PaneInfo, PaneState, SessionInfo, WindowInfo } from '../../shared/types';
 import { hubServer, type TestServer } from './servers';
 
 export { expect } from '@playwright/test';
@@ -81,6 +81,20 @@ export function card(id: string, host: HostInfo, window: string, parent?: string
   };
 }
 
+/** What the panel types into its terminals, which the test plays. Call before the panel loads. */
+export async function terminals(page: Page): Promise<{ typed: () => string; opened: () => number }> {
+  let typed = '';
+  let opened = 0;
+  await page.routeWebSocket(/\/ws\/term/, (socket) => {
+    opened++;
+    socket.onMessage((data) => {
+      const msg = JSON.parse(String(data)) as { t: string; d?: string };
+      if (msg.t === 'i') typed += msg.d;
+    });
+  });
+  return { typed: () => typed, opened: () => opened };
+}
+
 /** The panel, and the hub the test plays for it. */
 export class Panel {
   /** What the panel sent the hub over its socket, in order. */
@@ -130,6 +144,11 @@ export class Panel {
     if (tasks) send({ t: 'tasks', tasks, now: Date.now() });
     send({ t: 'agentLaunches', list: launches });
     for (const [host, reading] of Object.entries(stats)) send({ t: 'machineStats', host, stats: reading });
+  }
+
+  /** The hub's settings, only those the test is about. */
+  showSettings(settings: Partial<HubSettings>): void {
+    this.socket!.send(JSON.stringify({ t: 'settings', settings }));
   }
 
   /** The row of the list whose window is named `name`. */

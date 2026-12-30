@@ -1,7 +1,8 @@
 /**
  * The panel's keyboard shortcuts: how a combination is written down, which ones are
- * refused, the configurable shortcuts and their defaults, and how a combination is
- * shown. Shared by the hub (which checks the dictation shortcut it keeps) and the panel.
+ * refused, the configurable shortcuts and their defaults, the families of number
+ * shortcuts and their modifiers, and how all of them are shown. Shared by the hub (which
+ * checks the dictation shortcut it keeps) and the panel.
  */
 
 /**
@@ -42,14 +43,16 @@ export function serializeShortcut(sc: Shortcut): string {
 /**
  * Why a combination cannot be a shortcut, or null when it can. Without Ctrl, Alt or Cmd
  * (F1–F12 aside) it would type into the pane; Ctrl+letter is the terminal's (Ctrl+C,
- * Ctrl+R…); Ctrl(+Shift)(+Alt)+1…9 are the panel's number shortcuts; Alt+1…5 choose the
- * colour in the quick note. A clash with another configurable shortcut is `shortcutClash`'s.
+ * Ctrl+R…); Ctrl with a number is kept for the number shortcuts, whatever their modifiers,
+ * as the hub checks the dictation's without knowing each device's; Alt+1…5 choose the
+ * colour in the quick note. A clash with another shortcut, the number ones of this device
+ * included (`numberCombinations`), is `shortcutClash`'s.
  */
 export function shortcutProblem(sc: Shortcut): string | null {
   const fn = /^F\d+$/.test(sc.code);
   if (!sc.ctrl && !sc.alt && !sc.meta && !fn) return 'Necesita Ctrl, Alt o Cmd (o una tecla F1–F12): si no, se escribiría en el terminal.';
   if (sc.ctrl && !sc.alt && !sc.shift && !sc.meta && /^Key/.test(sc.code)) return 'Ctrl con una letra es del terminal (Ctrl+C, Ctrl+R…): añade Shift o Alt.';
-  if (sc.ctrl && !sc.meta && /^Digit[1-9]$/.test(sc.code)) return 'Ctrl con un número ya es de la app (ir a una ventana, un espacio o una máquina).';
+  if (sc.ctrl && !sc.meta && /^Digit[1-9]$/.test(sc.code)) return 'Ctrl con un número está reservado a los atajos numéricos de la app (ventana, espacio y máquina).';
   if (sc.alt && !sc.ctrl && !sc.shift && !sc.meta && /^Digit[1-5]$/.test(sc.code)) return 'Alt con un número del 1 al 5 elige el color en la nota rápida.';
   return null;
 }
@@ -113,4 +116,73 @@ export function formatShortcut(sc: Shortcut, mac: boolean): string {
   const key = KEY_NAMES[sc.code] ?? sc.code.replace(/^(Key|Digit)/, '');
   if (mac) return [sc.ctrl && '⌃', sc.alt && '⌥', sc.shift && '⇧', sc.meta && '⌘'].filter(Boolean).join('') + key;
   return [sc.ctrl && 'Ctrl', sc.alt && 'Alt', sc.shift && 'Shift', sc.meta && 'Win', key].filter(Boolean).join('+');
+}
+
+/** The modifiers of a number shortcut: a combination without its key, which is a number from 1 to 9. */
+export type Modifiers = Omit<Shortcut, 'code'>;
+
+/** The families of number shortcuts: window N of the space, space N and machine N, in the order the settings list them. */
+export const NUMBER_SHORTCUT_IDS = ['window', 'space', 'machine'] as const;
+export type NumberShortcutId = (typeof NUMBER_SHORTCUT_IDS)[number];
+
+/** Each family: its name in the settings, what else they say of it, and its default modifiers, those of tmux, on every kind of device. */
+export const NUMBER_SHORTCUTS: Readonly<Record<NumberShortcutId, { label: string; desc?: string; byDefault: string }>> = {
+  window: { label: 'Ir a la ventana N del espacio', byDefault: 'ctrl' },
+  space: { label: 'Ir al espacio N', desc: 'Al repetirlo, recorre sus ventanas.', byDefault: 'ctrl+shift' },
+  machine: { label: 'Ir a la máquina N', byDefault: 'ctrl+alt+shift' },
+};
+
+export function serializeModifiers(m: Modifiers): string {
+  return MODS.filter((k) => m[k]).join('+');
+}
+
+/** Why these modifiers cannot be those of a number shortcut because the number would type, or null. */
+function modifiersProblem(m: Modifiers, mac: boolean): string | null {
+  if (!m.ctrl && !m.alt && !m.meta) return 'Necesita Ctrl, Alt o Cmd: si no, se escribiría en el terminal.';
+  if (mac && m.alt && !m.ctrl && !m.meta) return 'En un Mac, Option con un número escribe un carácter (como «@»): añade Ctrl o Cmd.';
+  return null;
+}
+
+/** Modifiers as `serializeModifiers` writes them, or null when they are not, or would type on this kind of device. */
+function parseModifiers(raw: string, mac: boolean): Modifiers | null {
+  const parts = raw.split('+');
+  const m: Modifiers = { ctrl: parts.includes('ctrl'), alt: parts.includes('alt'), shift: parts.includes('shift'), meta: parts.includes('meta') };
+  return serializeModifiers(m) === raw && !modifiersProblem(m, mac) ? m : null;
+}
+
+/** The modifiers of a family: the saved ones when they are valid, else its default. */
+export function numberModifiers(id: NumberShortcutId, saved: string | undefined, mac: boolean): Modifiers {
+  return (saved !== undefined && parseModifiers(saved, mac)) || parseModifiers(NUMBER_SHORTCUTS[id].byDefault, mac)!;
+}
+
+const NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+
+/** The nine combinations of a family, so that the other shortcuts are checked against them (`shortcutClash`). */
+export function numberCombinations(label: string, m: Modifiers): { label: string; shortcut: Shortcut }[] {
+  return NUMBERS.map((n) => ({ label, shortcut: { ...m, code: `Digit${n}` } }));
+}
+
+/**
+ * Why these modifiers cannot be set for a number shortcut, as new ones or by «Restablecer»:
+ * the number would type, another family (`families`) has them, or a shortcut of `taken` uses
+ * them with a number. Null when they can.
+ */
+export function modifiersRefusal(
+  m: Modifiers,
+  mac: boolean,
+  families: readonly { label: string; modifiers: Modifiers }[],
+  taken: readonly { label: string; shortcut: Shortcut }[],
+): string | null {
+  const problem = modifiersProblem(m, mac);
+  if (problem) return problem;
+  const family = families.find((f) => serializeModifiers(f.modifiers) === serializeModifiers(m));
+  if (family) return `ya es «${family.label}».`;
+  const combinations = new Set(NUMBERS.map((n) => serializeShortcut({ ...m, code: `Digit${n}` })));
+  const other = taken.find((t) => combinations.has(serializeShortcut(t.shortcut)));
+  return other ? `«${other.label}» ya usa ${formatShortcut(other.shortcut, mac)}.` : null;
+}
+
+/** A family as the keyboard names it: «⌃⇧1…9» on a Mac, «Ctrl+Shift+1…9» elsewhere. */
+export function formatModifiers(m: Modifiers, mac: boolean): string {
+  return formatShortcut({ ...m, code: '1…9' }, mac);
 }

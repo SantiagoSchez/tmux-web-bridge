@@ -13,9 +13,9 @@ import type { HostInfo, PaneInfo, SessionInfo, WindowInfo } from '../../../share
 import { spaceState } from '../../../shared/window-details';
 import { dragAttrs, dropClass, guardTouch, startListDrag } from '../listDrag';
 import { dropSpace, dropWindow, hostMenu, killSession, killWindow, moveHost, newSpace, newWindow, sessionMenu, windowMenu } from '../menus';
-import { isTouch, prefs, reducedMotion, setPref } from '../prefs';
+import { isTouch, prefs, reducedMotion, setPref, spaceFoldKey } from '../prefs';
 import { openWindow, route } from '../router';
-import { activity, agentAsks, hosts, hubSettings, isSolo, listedSpaces, machineStats, multiHost, pending, spaceCardList, spaceOrder, spacePaletteOf, spaceRowId, stateLabel, tasks, tasksArrived, toast, wsStatus, type PaneRef } from '../state';
+import { activity, agentAsks, hosts, hubSettings, isSolo, listedSpaces, machineStats, multiHost, pending, shortcutLandings, spaceCardList, spaceOrder, spacePaletteOf, spaceRowId, stateLabel, tasks, tasksArrived, toast, wsStatus, type PaneRef } from '../state';
 import { ago, clock, duration } from '../time';
 import { updateInfo } from '../updates';
 import { hub } from '../ws';
@@ -225,12 +225,13 @@ function stopScroll(el: Element): void {
  * stands for it while folded, its space's header or its team's line. Once per window opened and per
  * list mounted, as soon as that is drawn and the board has arrived: later changes leave the list where
  * the owner has it. It is forgotten as soon as another window, or none, is open, whether or not that one
- * has a row, so opening it again follows it again.
+ * has a row, so opening it again follows it again. A number shortcut, which unfolds what holds the row,
+ * follows it again even when its window was already open (`shortcutLandings`).
  */
 function useFollowOpenWindow(spaces: RefObject<HTMLElement | null>): void {
   const followed = useRef('');
   const r = route.value;
-  const open = r.name === 'window' ? `${r.host} ${r.window}` : '';
+  const open = r.name === 'window' ? `${r.host} ${r.window} ${shortcutLandings.value}` : '';
   // The board comes in a message of its own, after the list, and nesting its teams moves the rows.
   const ready = tasksArrived.value;
   useEffect(() => {
@@ -415,7 +416,7 @@ function SessionBlock({ card, index, last }: { card: SpaceCard; index: number; l
   const id = spaceRowId(host, session);
   const drag = { ...dragAttrs('space', '', id), class: dropClass('space', '', id, index, last) };
   if (isSolo(session)) return <SoloSession host={host} session={session} num={num} own={windows[0]} drag={drag} />;
-  const key = `${host.id}:${session.name}`;
+  const key = spaceFoldKey(host.id, session.name);
   const collapsed = prefs.value.collapsedSessions.includes(key);
   const toggle = () => {
     const list = prefs.value.collapsedSessions.filter((k) => k !== key);

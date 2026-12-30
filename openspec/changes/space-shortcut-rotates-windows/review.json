@@ -9,6 +9,11 @@
         "reason": "The owner asked in the chat, after the review before the pull request, that the phone back button leaves the board for the list (D6)",
         "at": "2026-12-30T18:29:43.294Z",
         "afterRound": 1
+      },
+      {
+        "reason": "The owner, on trying the branch, asked for two more behaviours: a number shortcut unfolds the space it goes to, and the modifiers of the number shortcuts can be changed",
+        "at": "2026-12-30T20:56:24.674Z",
+        "afterRound": 4
       }
     ]
   },

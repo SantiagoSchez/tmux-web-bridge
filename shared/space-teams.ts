@@ -144,6 +144,38 @@ export function spaceCards(spaces: readonly ListedSpace[], tasks: readonly Board
 /** The rows of a team at every level, as they are drawn. */
 const everyRow = (rows: readonly TeamRow[]): TeamRow[] => rows.flatMap((row) => [row, ...everyRow(row.rows)]);
 
+/**
+ * What holds the rows of a window in the list, so that all of it can be unfolded: its spaces and
+ * those of the cards that draw it, and the teams it hangs from, by the id of each orchestrator's
+ * card. A window linked into several spaces is held by each.
+ */
+export function rowHolders(cards: readonly SpaceCard[], host: string, window: string): { spaces: ListedSpace[]; teams: string[] } {
+  const spaces = new Map<string, ListedSpace>();
+  const teams = new Set<string>();
+  const hold = (space: ListedSpace) => spaces.set(keyOf(space.host.id, space.session.id), space);
+  const is = (space: ListedSpace, w: WindowInfo) => space.host.id === host && w.id === window;
+  /** Whether one of these rows, or of those under them, is the window's, holding what leads to it. */
+  const under = (card: SpaceCard, team: string, rows: readonly TeamRow[]): boolean => {
+    let found = false;
+    for (const row of rows) {
+      const own = is(row, row.window);
+      if (own) hold(row);
+      // A row with rows under it has a card, and so has the window those hang from.
+      if (!under(card, row.card, row.rows) && !own) continue;
+      teams.add(team);
+      found = true;
+    }
+    return found;
+  };
+  for (const card of cards)
+    for (const own of card.windows) {
+      const mine = is(card, own.window);
+      // Without a card, a window has no rows.
+      if (under(card, own.card ?? '', own.rows) || mine) hold(card);
+    }
+  return { spaces: [...spaces.values()], teams: [...teams] };
+}
+
 /** The first of `items` for each agent and state: the mascots a folded line or space shows. */
 function stateMascots<T extends { window: WindowInfo }>(items: readonly T[]): T[] {
   const first = new Map<string, T>();

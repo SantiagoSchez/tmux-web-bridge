@@ -56,7 +56,7 @@ When a window opens, from any place that opens one, or the list appears with one
 
 ### Requirement: Following the open window unfolds nothing
 
-For an open window inside a folded space, the list of spaces SHALL scroll to the header of that space, and for one inside a folded team, to the line of that team. With «Espacios» folded it SHALL NOT move. None of them SHALL unfold.
+For an open window inside a folded space, the list of spaces SHALL scroll to the header of that space, and for one inside a folded team, to the line of that team. With «Espacios» folded it SHALL NOT move. None of them SHALL unfold for this: only a number shortcut unfolds.
 
 #### Scenario: A folded space
 
@@ -67,7 +67,7 @@ For an open window inside a folded space, the list of spaces SHALL scroll to the
 #### Scenario: A folded team
 
 - **GIVEN** «plan» with its team folded and out of sight, and «tests» in that team
-- **WHEN** the window of «tests» opens
+- **WHEN** the window of «tests» opens from the search
 - **THEN** the list scrolls to the line of that team, which stays folded
 
 #### Scenario: The spaces folded
@@ -75,3 +75,25 @@ For an open window inside a folded space, the list of spaces SHALL scroll to the
 - **GIVEN** «Espacios» folded
 - **WHEN** the owner opens a window with its shortcut
 - **THEN** «Espacios» stays folded and the list does not move
+
+### Requirement: A number shortcut unfolds what holds the window
+
+When a number shortcut (of a window, a space or a machine) opens a window or stays on the open one, the list SHALL unfold the space of that window and the spaces and teams that hold its row, so that the row shows whole. They SHALL stay unfolded, and the other spaces and teams SHALL stay as they were. «Espacios» folded as a whole SHALL stay folded.
+
+#### Scenario: A folded space
+
+- **GIVEN** the spaces «api» and «docs», both with several windows, folded and out of sight
+- **WHEN** the owner goes to «api» with its shortcut
+- **THEN** «api» unfolds, the row of the window that opens shows whole, and «docs» stays folded
+
+#### Scenario: A window in a folded team of another space
+
+- **GIVEN** «review», a window of the space 3 «docs» that hangs from an orchestrator of space 1, with that team, the space 1 and «docs» folded
+- **WHEN** the owner presses the shortcut of space 3 and «review» opens
+- **THEN** the space 1, the team and «docs» unfold, and the row of «review» shows whole
+
+#### Scenario: The open window's space folded by hand
+
+- **GIVEN** a window of «api» open, and «api» folded afterwards
+- **WHEN** the owner presses the shortcut of that same window
+- **THEN** «api» unfolds and the row shows whole

@@ -1,0 +1,7 @@
+{
+  "type": "added",
+  "scope": "web",
+  "description": "Añadido en Ajustes › Atajos el cambio de los modificadores de los atajos con número: ir a la ventana N del espacio, al espacio N y a la máquina N. Los números del 1 al 9 son fijos, y cada dispositivo guarda los suyos",
+  "pr": "273",
+  "breaking": false
+}

@@ -10,7 +10,7 @@ import { oneWindowNames } from '../../shared/space-names';
 import type { TeamRow } from '../../shared/space-teams';
 import type { ActionOp, HostInfo, PaneInfo, SessionInfo, WindowInfo } from '../../shared/types';
 import { agentProposal, choosesAgent, rememberAction } from './launchAgent';
-import { prefs, setPref } from './prefs';
+import { prefs, unfold } from './prefs';
 import { goHome, openWindow, route } from './router';
 import { applyHostOrder, dialog, hosts, hubSettings, isSolo, listedSpaces, multiHost, paletteOpen, spaceCardList, spaceOrder, spaceRowId, tasks, toast, wsStatus, type ClaudeResume, type MenuItem } from './state';
 import { kitBehind, kitUpdating, latestRelease } from './updates';
@@ -34,33 +34,26 @@ function whenSessionReady(hostId: string, sessionId: string, then: (s: SessionIn
   tick();
 }
 
-/**
- * A space just created shows unfolded. Folds are kept by name: a space created again with
- * the name of one folded before would stay folded.
- */
-function unfold(hostId: string, s: SessionInfo): void {
-  const { collapsedSessions } = prefs.value;
-  const key = `${hostId}:${s.name}`;
-  if (collapsedSessions.includes(key)) setPref('collapsedSessions', collapsedSessions.filter((k) => k !== key));
-}
-
 /** Opens a window just launched in a space as soon as it shows up in the tree (a task, from Trello or a worktree). */
 export function openWindowWhenReady(hostId: string, sessionId: string, windowId: string): void {
   const started = Date.now();
   const tick = () => {
     const s = hosts.value.find((h) => h.id === hostId)?.sessions.find((x) => x.id === sessionId);
     if (s?.windows.some((w) => w.id === windowId)) {
-      unfold(hostId, s);
+      unfold([{ host: hostId, name: s.name }]);
       openWindow(hostId, windowId);
     } else if (Date.now() - started < 5000) setTimeout(tick, 200);
   };
   tick();
 }
 
-/** Opens the first window of a space as soon as it shows up in the tree (it was just created). */
+/**
+ * Opens the first window of a space as soon as it shows up in the tree (it was just created),
+ * unfolded: folds are kept by name, and one created again with the name of a folded one would be.
+ */
 export function openSessionWhenReady(hostId: string, sessionId: string): void {
   whenSessionReady(hostId, sessionId, (s) => {
-    unfold(hostId, s);
+    unfold([{ host: hostId, name: s.name }]);
     openWindow(hostId, (s.windows.find((x) => x.active) ?? s.windows[0]).id);
   });
 }
@@ -95,7 +88,7 @@ export function newSession(host: HostInfo, plain = false): void {
     noFocus: true, // the name is optional: no keyboard popping up on a phone
     onSubmit: async (name) => {
       const res = await hub.action<{ session: string }>(host.id, { op: 'newSession', name: name || undefined });
-      if (res?.session) whenSessionReady(host.id, res.session, (s) => unfold(host.id, s));
+      if (res?.session) whenSessionReady(host.id, res.session, (s) => unfold([{ host: host.id, name: s.name }]));
     },
     extra: {
       label: 'Temporal',

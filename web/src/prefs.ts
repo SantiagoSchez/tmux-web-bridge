@@ -7,7 +7,7 @@ import { MASCOT_JUMPS_DEFAULT } from '../../shared/board-jump';
 import { COLUMN_DEFAULT } from '../../shared/column-width';
 import type { LaunchAgents } from '../../shared/launch-agents';
 import type { TaskLaunchMemory } from '../../shared/launch-choices';
-import type { PanelShortcutId } from '../../shared/shortcuts';
+import type { NumberShortcutId, PanelShortcutId } from '../../shared/shortcuts';
 import type { ExplorerPlace } from './state';
 
 export interface Prefs {
@@ -55,6 +55,8 @@ export interface Prefs {
   scratchpad: number;
   /** The panel shortcuts changed on this device (Ajustes › Atajos), serialized; a missing one is its default. */
   shortcuts: Partial<Record<PanelShortcutId, string>>;
+  /** The modifiers of the number shortcuts changed on this device, serialized; a missing one is its default. */
+  numberShortcuts: Partial<Record<NumberShortcutId, string>>;
   /** The right column's tab: «Notas» («Programados» and the scratchpads) or «Archivos» (the open window's project tree). */
   padsTab: 'notes' | 'files';
   /** The project tree of «Archivos» also shows, dimmed, the entries git ignores and those whose name starts with «.». */
@@ -66,13 +68,24 @@ export interface Prefs {
 }
 
 const DEFAULTS: Prefs = { termFontSize: 13, pendingFolded: false, spacesFolded: false, machinesFolded: false, collapsedSessions: [], foldedTeams: [], silenceWhilePresent: false, theme: 'dark', skipPermissions: false, listView: 'detailed', mascots: true, mascotJumps: MASCOT_JUMPS_DEFAULT,
-  taskPlace: null, taskLaunch: {}, taskWorktree: false, worktreeBases: {}, launchAgents: {}, sidebarCollapsed: false, scratchpadsCollapsed: false, listWidth: COLUMN_DEFAULT.list, padsWidth: COLUMN_DEFAULT.pads, scheduledFolded: false, scratchpad: 0, shortcuts: {},
+  taskPlace: null, taskLaunch: {}, taskWorktree: false, worktreeBases: {}, launchAgents: {}, sidebarCollapsed: false, scratchpadsCollapsed: false, listWidth: COLUMN_DEFAULT.list, padsWidth: COLUMN_DEFAULT.pads, scheduledFolded: false, scratchpad: 0, shortcuts: {}, numberShortcuts: {},
   padsTab: 'notes', treeHidden: false, changesTree: false, wrapLines: false };
 
 export const prefs = signal<Prefs>(DEFAULTS);
 
 export function setPref<K extends keyof Prefs>(key: K, value: Prefs[K]): void {
   prefs.value = { ...prefs.value, [key]: value };
+}
+
+/** What `collapsedSessions` holds of a space: its machine and its name. */
+export const spaceFoldKey = (host: string, name: string): string => `${host}:${name}`;
+
+/** Unfolds these spaces of the list, and these teams of agents, by their orchestrator's card. */
+export function unfold(spaces: readonly { host: string; name: string }[], teams: readonly string[] = []): void {
+  const { collapsedSessions, foldedTeams } = prefs.value;
+  const keys = spaces.map((s) => spaceFoldKey(s.host, s.name));
+  if (collapsedSessions.some((k) => keys.includes(k))) setPref('collapsedSessions', collapsedSessions.filter((k) => !keys.includes(k)));
+  if (foldedTeams.some((id) => teams.includes(id))) setPref('foldedTeams', foldedTeams.filter((id) => !teams.includes(id)));
 }
 
 /** Wide screen with a fine pointer: sidebar layout. */

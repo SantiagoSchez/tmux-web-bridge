@@ -1,11 +1,12 @@
 import { effect, signal } from '@preact/signals';
-import { formatShortcut, matchesShortcut, panelShortcut, type PanelShortcutId, type Shortcut } from '../../shared/shortcuts';
+import { formatShortcut, matchesShortcut, NUMBER_SHORTCUT_IDS, numberModifiers, panelShortcut, type Modifiers, type NumberShortcutId, type PanelShortcutId, type Shortcut } from '../../shared/shortcuts';
+import { rowHolders } from '../../shared/space-teams';
 import { spaceStop } from '../../shared/space-windows';
 import type { HostInfo, SessionInfo } from '../../shared/types';
 import { stepTab } from '../../shared/window-tabs';
-import { isDesktop, prefs, toggleScratchpads, toggleSidebar } from './prefs';
+import { isDesktop, prefs, toggleScratchpads, toggleSidebar, unfold } from './prefs';
 import { closeTasks, openTasks, openWindow, route } from './router';
-import { dialog, findWindow, hosts, listedSpaces, paletteOpen, sheet, taskLayer, terminalFocus, toast } from './state';
+import { dialog, findWindow, hosts, listedSpaces, paletteOpen, sheet, shortcutLandings, spaceCardList, taskLayer, terminalFocus, toast } from './state';
 import { openWindowKey, showTab, windowTabs } from './windowTabs';
 
 /** A Mac (or an iPad with a keyboard): its default shortcuts use ⌘, and they are written with its symbols. */
@@ -28,6 +29,17 @@ export function shortcutText(sc: Shortcut): string {
 export function shortcutLabel(id: PanelShortcutId): string {
   return shortcutText(shortcutOf(id));
 }
+
+/** The modifiers of a family of number shortcuts on this device: the changed ones, else its default. */
+export function numberModifiersOf(id: NumberShortcutId): Modifiers {
+  return numberModifiers(id, prefs.value.numberShortcuts[id], isMac);
+}
+
+/**
+ * Whether a key event is AltGr's: it types its character, whatever modifiers the browser reports
+ * with it, as Ctrl+Alt. Not on a Mac, which has no AltGr and where Firefox reports Option as one.
+ */
+export const isAltGr = (e: KeyboardEvent): boolean => !isMac && e.getModifierState('AltGraph');
 
 /** The combination a key event makes. */
 export function shortcutFromEvent(e: KeyboardEvent): Shortcut {
@@ -100,12 +112,15 @@ function stepWindowTab(step: 1 | -1): void {
  * lose what a form holds, and opening it would put it under the sheet; the next and previous tab
  * (Ctrl+Tab / Ctrl+Shift+Tab) show the open window's next or previous tab. The board is checked
  * after search, fold and quick note, and the tab shortcuts after the board, so a combination two
- * of them use acts as the one checked first. The fixed
- * ones keep tmux's own keys (with Ghostty): Ctrl+1..9 goes to window N of the current space,
- * Ctrl+Shift+1..9 to the space with that number in the list, on any machine, and
- * Ctrl+Shift+Alt+1..9 to machine N, in the order of «Máquinas».
+ * of them use acts as the one checked first. The number
+ * shortcuts come last, three families with modifiers of their own, by default tmux's keys (with
+ * Ghostty): Ctrl+1..9 goes to window N of the current space, Ctrl+Shift+1..9 to the space with
+ * that number in the list, on any machine, and Ctrl+Alt+Shift+1..9 to machine N, in the order of
+ * «Máquinas». AltGr with a number types (`isAltGr`), and inside the quick note Alt with 1 to 5
+ * chooses its colour. They unfold the space of the window they land on and what holds its row
+ * in the list, which then shows it.
  *
- * Ctrl+Shift+N opens the first agent of the space and, with one of its windows open, the next
+ * The shortcut of a space opens its first agent and, with one of its windows open, the next
  * one, round them all (`spaceStop`). Keys held down count once: their repeats are claimed and
  * ignored, so they neither run through the windows nor get typed.
  *
@@ -158,26 +173,28 @@ export function bindShortcuts(): () => void {
       stepWindowTab(step);
       return;
     }
-    if (!e.ctrlKey || e.metaKey || (e.altKey && !e.shiftKey)) return;
-    const m = /^Digit([1-9])$/.exec(e.code);
-    if (!m) return;
-    const n = Number(m[1]);
+    const digit = /^Digit([1-9])$/.exec(e.code);
+    if (!digit || isAltGr(e)) return;
+    const family = NUMBER_SHORTCUT_IDS.find((id) => matchesShortcut(e, { ...numberModifiersOf(id), code: e.code }));
+    if (!family) return;
+    const n = Number(digit[1]);
+    // The quick note's colours, which the dialog reads after this listener.
+    if (dialog.value?.kind === 'quickNote' && n <= 5 && e.altKey && !e.ctrlKey && !e.shiftKey && !e.metaKey) return;
     // Claimed even when there is no such window, space or machine, as tmux does: the key is not typed.
-    e.preventDefault();
-    e.stopPropagation();
+    claim(e);
 
     const r = route.value;
     const current = r.name === 'window' ? findWindow(r.host, r.window) : null;
     let host = current?.host ?? hosts.value.find((h) => h.id === lastHost) ?? hosts.value[0];
     let target: string | null = null;
 
-    if (e.altKey) {
+    if (family === 'machine') {
       host = hosts.value[n - 1];
       if (!host) return;
       if (host.status !== 'ok') return toast(`${host.name}: sin conexión`, 'error');
       target = hostWindow(host);
       if (!target) return toast(`${host.name} no tiene espacios abiertos`);
-    } else if (e.shiftKey) {
+    } else if (family === 'space') {
       if (e.repeat) return;
       const space = listedSpaces.value.find((s) => s.num === n);
       if (!space) return;
@@ -190,7 +207,11 @@ export function bindShortcuts(): () => void {
     if (!target || !host) return;
     // The window already open keeps its pane: openWindow only gives its terminal the keyboard back.
     const here = current?.host.id === host.id && current.window.id === target && r.name === 'window';
+    // Before it opens: the list then finds its row, not what stood for it.
+    const held = rowHolders(spaceCardList.value, host.id, target);
+    unfold(held.spaces.map((s) => ({ host: s.host.id, name: s.session.name })), held.teams);
     openWindow(host.id, target, here ? r.pane : null);
+    shortcutLandings.value++;
   };
   window.addEventListener('keydown', onKey, { capture: true });
   return () => window.removeEventListener('keydown', onKey, { capture: true });

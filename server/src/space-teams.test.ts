@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { listSpaces, type SpaceRef } from '../../shared/space-order.js';
-import { spaceCards, spaceMascots, teamSummary, windowNumber, type SpaceCard, type TeamRow } from '../../shared/space-teams.js';
+import { rowHolders, spaceCards, spaceMascots, teamSummary, windowNumber, type SpaceCard, type TeamRow } from '../../shared/space-teams.js';
 import type { BoardTask, HostInfo, SessionInfo, WindowInfo } from '../../shared/types.js';
 
 /** A window whose id is made of its name, on a machine where each name is used once. */
@@ -269,4 +269,29 @@ test("a window's whole number is its space's and tmux's, and only the space's wh
   assert.equal(windowNumber(2, { index: 1 }, false), '2.1');
   assert.equal(windowNumber(8, { index: 1 }, true), '8');
   assert.equal(windowNumber(3, { index: 0 }, false), '3.0');
+});
+
+/** What holds the row of a window: the spaces, as «machine/name», and the teams, by the orchestrator's card. */
+function held(cards: SpaceCard[], window: string, host: MachineId = 'linux-box') {
+  const { spaces, teams } = rowHolders(cards, host, `@${window}`);
+  // Their order does not matter: all of them unfold.
+  return { spaces: spaces.map((s) => `${s.host.id}/${s.session.name}`).sort(), teams: teams.sort() };
+}
+
+test("a window's row is held by its space and, under an orchestrator, by the space and the teams it hangs from", () => {
+  // «review» and «guide» of «docs»; «review» opened by «tests», on the other machine, which «plan» opened.
+  const cards = spaceCards(listed(['linux-box/plan: plan shell', 'mac/tests: tests', 'linux-box/docs: guide review']), [card('plan'), card('tests', 'plan', { on: 'mac' }), card('review', 'tests')]);
+  assert.deepEqual(held(cards, 'plan'), { spaces: ['linux-box/plan'], teams: [] });
+  assert.deepEqual(held(cards, 'guide'), { spaces: ['linux-box/docs'], teams: [] });
+  // A space whose windows all hang has no card, and it is still the space of its window.
+  assert.deepEqual(held(cards, 'tests', 'mac'), { spaces: ['linux-box/plan', 'mac/tests'], teams: ['t-plan'] });
+  assert.deepEqual(held(cards, 'review'), { spaces: ['linux-box/docs', 'linux-box/plan'], teams: ['t-plan', 't-tests'] });
+  // A window of no list, or of another machine with the same id, holds nothing.
+  assert.deepEqual(held(cards, 'gone'), { spaces: [], teams: [] });
+  assert.deepEqual(held(cards, 'plan', 'mac'), { spaces: [], teams: [] });
+});
+
+test('a window linked into two spaces is held by both', () => {
+  const cards = spaceCards(listed(['linux-box/plan: plan', 'linux-box/docs: plan guide']), []);
+  assert.deepEqual(held(cards, 'plan'), { spaces: ['linux-box/docs', 'linux-box/plan'], teams: [] });
 });

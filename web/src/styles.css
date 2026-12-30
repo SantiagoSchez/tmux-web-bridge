@@ -4398,15 +4398,6 @@ body.list-dragging * {
     transform: rotate(360deg);
   }
 }
-/* Ajustes › Atajos: the fixed number shortcuts, one per line. */
-.shortcut-fixed {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
 /* A shortcut, as keys. */
 kbd.shortcut {
   display: inline-flex;

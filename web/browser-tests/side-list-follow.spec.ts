@@ -1,4 +1,5 @@
-// The list of spaces scrolls to the window that opens, only itself and only once per window.
+// The list of spaces scrolls to the window that opens, only itself and only once per window, and a
+// number shortcut unfolds what holds that window.
 
 import type { Locator, Page } from '@playwright/test';
 import { card, expect, machine, Panel, space, test, win, type Fleet } from './panel';
@@ -29,6 +30,22 @@ function teamBelow(): Fleet {
   fleet.order.unshift(...above.map((s): [string, string] => ['linux-box', s.name]));
   return fleet;
 }
+
+/**
+ * The team of teamFleet() above more spaces than fit: «review», a window of the space 3 «docs»,
+ * hangs from «endpoints», on «mac», which hangs from «plan», of the space 1 «shop».
+ */
+function teamAbove(): Fleet {
+  const fleet = teamFleet();
+  const below = spaces(8).map((s, i) => ({ ...s, id: `$${i + 20}`, windows: s.windows.map((w, j) => win(`@${2 * i + j + 20}`, w.index, w.name)) }));
+  fleet.hosts[0]!.sessions.push(...below);
+  fleet.order.push(...below.map((s): [string, string] => ['linux-box', s.name]));
+  return fleet;
+}
+
+/** The header of a space of the list, by its name, and the button that folds it. */
+const head = (page: Page, name: string) => page.locator('.spaces .session-head').filter({ has: page.getByText(name, { exact: true }) });
+const toggle = (page: Page, name: string) => head(page, name).locator('.session-toggle');
 
 const lastRow = '#/h/linux-box/w/17';
 const at = (window: number) => new RegExp(`#/h/linux-box/w/${window}(/|$)`);
@@ -356,6 +373,75 @@ test.describe('on a computer', () => {
     expect(await settled(page)).toBe(0);
     await expect(title).toHaveAttribute('aria-expanded', 'false');
     await expect(page.locator('.spaces > .session')).toHaveCount(0);
+  });
+});
+
+test.describe('a number shortcut, on a computer', () => {
+  test.use({ viewport: { width: 1280, height: 720 } });
+
+  test('unfolds the space it goes to, which stays unfolded, and no other', async ({ panel, page }) => {
+    await panel.open(tall(), { prefs: { collapsedSessions: ['linux-box:s8', 'linux-box:s9'] } });
+    await expect(toggle(page, 's9')).not.toBeInViewport();
+
+    await page.keyboard.press('Control+Shift+Digit9');
+
+    await expect(page).toHaveURL(at(17));
+    await expect(toggle(page, 's9')).toHaveAttribute('aria-expanded', 'true');
+    await showsWhole(panel.row('s9-a'));
+    await settled(page);
+    await expect(toggle(page, 's8')).toHaveAttribute('aria-expanded', 'false');
+
+    await page.keyboard.press('Control+Shift+Digit1');
+
+    await expect(page).toHaveURL(at(1));
+    await expect(toggle(page, 's9')).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  test('unfolds the spaces and the teams that hold the row, which can be of another space', async ({ panel, page }) => {
+    await panel.open(teamAbove(), { prefs: { collapsedSessions: ['linux-box:shop', 'linux-box:docs'], foldedTeams: ['plan', 'endpoints'] } });
+    await expect(toggle(page, 'docs')).toHaveAttribute('aria-expanded', 'false');
+    await expect(panel.row('review')).toHaveCount(0);
+    await list(page).evaluate((el) => (el.scrollTop = el.scrollHeight));
+    await expect(toggle(page, 'docs')).not.toBeInViewport();
+
+    await page.keyboard.press('Control+Shift+Digit3');
+
+    await expect(page).toHaveURL(at(4));
+    await expect(toggle(page, 'shop')).toHaveAttribute('aria-expanded', 'true');
+    await expect(toggle(page, 'docs')).toHaveAttribute('aria-expanded', 'true');
+    await expect(panel.teamLine()).toHaveAttribute('aria-expanded', 'true');
+    await showsWhole(panel.row('review'));
+  });
+
+  // By the number of the window and by that of its machine, both of which stay on the open one.
+  for (const [family, keys] of [
+    ['window', 'Control+Digit1'],
+    ['machine', 'Control+Alt+Shift+Digit1'],
+  ] as const) {
+    test(`of a ${family} unfolds the space of the open window, folded by hand`, async ({ panel, page }) => {
+      await panel.open(tall(), { path: lastRow });
+      await showsWhole(panel.row('s9-a'));
+      await settled(page);
+      await toggle(page, 's9').click();
+      await expect(panel.row('s9-a')).toHaveCount(0);
+
+      await page.keyboard.press(keys);
+
+      await expect(page).toHaveURL(at(17));
+      await expect(toggle(page, 's9')).toHaveAttribute('aria-expanded', 'true');
+      await showsWhole(panel.row('s9-a'));
+    });
+  }
+
+  test('shows the row of the open window again when the list is elsewhere', async ({ panel, page }) => {
+    await panel.open(tall(), { path: lastRow });
+    await showsWhole(panel.row('s9-a'));
+    await settled(page);
+    await scrollAway(page);
+
+    await page.keyboard.press('Control+Digit1');
+
+    await showsWhole(panel.row('s9-a'));
   });
 });
 

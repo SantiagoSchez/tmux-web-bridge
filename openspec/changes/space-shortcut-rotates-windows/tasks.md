@@ -56,6 +56,21 @@
 - [x] R3.2 Browser test first, in `board-back.spec.ts`: the scenario «The open window's own address opened again». Then `backButton.ts` and `router.ts`. Verify: seen failing first in Firefox, and the file passes in the three browsers.
 - [x] R3.3 Commit the group with `/ka:commit` once the full test commands pass.
 
+## Unfolding and modifiers of the number shortcuts
+
+- [x] U.1 Delegate this group to `ka-developer`: layers server (`shared/`) and web, tasks U.2 to U.5, `design.md` (D7, D8) and the deltas of `keyboard-shortcuts` and `space-list`.
+- [x] U.2 Review the tests the group touches: `server/src/shortcut.test.ts`, `web/browser-tests/space-shortcut.spec.ts` (it reads the fixed row of «Atajos») and `side-list-follow.spec.ts`. Output: one line per file.
+  - `server/src/shortcut.test.ts`: tests added in this change (families, refusals, clashes both ways).
+  - `server/src/space-teams.test.ts`: tests added in this change (what holds a window's row).
+  - `web/browser-tests/space-shortcut.spec.ts`: updated in this change, its row of «Atajos» is no longer fixed.
+  - `web/browser-tests/side-list-follow.spec.ts`: tests up to date, the ones of the number shortcuts added.
+- [x] U.3 Tests first, in `server/src/`: the modifiers of a family (kept, invalid, refused, shown on a Mac and elsewhere, clashes in both directions) and what holds a window's row (its space, the space and the teams it hangs from). Then the functions of `shared/`. Verify: seen failing first, and the files pass.
+- [x] U.4 Browser tests first, in `side-list-follow.spec.ts`: the scenarios of «A number shortcut unfolds what holds the window», and that the search still unfolds nothing. Then `bindShortcuts` and `Tree`. Verify: seen failing first, and the file passes in the three browsers.
+- [x] U.5 Browser tests first: the scenarios of «The modifiers of a number shortcut change, not its numbers», «The number shortcuts» and those added to the modified requirements. Then `prefs.ts`, `shortcuts.ts` and `ShortcutSettings.tsx`. Verify: seen failing first, and the files pass in the three browsers.
+- [x] U.6 Update the shortcuts line of `README.md`, `web-standards.md` with `/ka:update-docs`, and the changelog with `/ka:changelog`.
+- [x] U.7 Commit the group with `/ka:commit` once the full test commands and `ka pr-check --before-review` pass.
+  - `pnpm --filter server test`: 3513 passed; `pnpm --filter web test`: 612 passed, 12 skipped; both typechecks and `ka pr-check --before-review` pass.
+
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
@@ -79,15 +94,17 @@
 - [x] 7.2 Run `/ka:adversarial-review space-shortcut-rotates-windows`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says.
 - [x] 7.2b Verify the scope added after the review (D6) with `/opsx:verify`, and run the full test commands on it.
 - [x] 7.3 Open the pull request with `/ka:commit --pr`.
-- [x] 7.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`.
-  - Three rounds: the first and the second left one required finding each (R2-01, R3-01), fixed; the third approved `a68549f5` with none. No suggestion to offer.
+- [ ] 7.3b Verify the scope the owner added on trying the branch (D7, D8) with `/opsx:verify`, and run the full test commands on it.
+- [ ] 7.3c Rewrite the pull request's description to the new scope.
+- [ ] 7.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`.
+  - First budget, three rounds: the first and the second left one required finding each (R2-01, R3-01), fixed; the third approved `a68549f5` with none. No suggestion to offer.
 
 ## 8. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [x] 8.1 Run `/ka:update-features space-shortcut-rotates-windows`.
-- [x] 8.2 `ka features-check --strict` exits 0.
-- [x] 8.3 Run `ka pr-check --before-review` if a spec delta changed, then the test commands of group 5, and commit with `/ka:commit` once they pass.
+- [ ] 8.1 Run `/ka:update-features space-shortcut-rotates-windows`.
+- [ ] 8.2 `ka features-check --strict` exits 0.
+- [ ] 8.3 Run `ka pr-check --before-review` if a spec delta changed, then the test commands of group 5, and commit with `/ka:commit` once they pass.
 
 ## 9. Green E2E pipeline run
 <!-- ka-step: 8 -->
@@ -97,9 +114,11 @@
 ## 10. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+- [x] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+  - at fc89bbca: deployed on the owner's yes; the hub answered with that commit. It ran 722d2a11 (1.58.0) before.
 - [ ] 10.2 Ask who reviews the pull request, and record the answer here.
 - [ ] 10.3 Handle the reviewer's findings until the approval.
+  - On trying fc89bbca, the owner asked for two more behaviours instead of naming a reviewer: a change of scope (D7, D8), with a new budget of rounds.
 
 ## 11. Features check before the archive
 <!-- ka-step: 10 -->

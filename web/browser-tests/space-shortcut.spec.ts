@@ -1,7 +1,7 @@
-// The shortcut of a space (Ctrl+Shift+N): its first agent from outside, then round its windows.
+// The shortcut of a space (by default Ctrl+Shift+N): its first agent from outside, then round its windows.
 
 import type { Page } from '@playwright/test';
-import { expect, machine, Panel, space, test, win, type Fleet } from './panel';
+import { expect, machine, Panel, space, terminals, test, win, type Fleet } from './panel';
 import { teamFleet } from './side-list-fleet';
 
 /**
@@ -51,20 +51,6 @@ function acrossMachines(): Fleet {
 /** Makes `name` the active window of its space, as tmux does when it is opened. */
 function activate(windows: Fleet['hosts'][number]['sessions'][number]['windows'], name: string): void {
   for (const w of windows) w.active = w.name === name;
-}
-
-/** What the panel types into its terminals, which the test plays. Call before the panel loads. */
-async function terminals(page: Page): Promise<{ typed: () => string; opened: () => number }> {
-  let typed = '';
-  let opened = 0;
-  await page.routeWebSocket(/\/ws\/term/, (socket) => {
-    opened++;
-    socket.onMessage((data) => {
-      const msg = JSON.parse(String(data)) as { t: string; d?: string };
-      if (msg.t === 'i') typed += msg.d;
-    });
-  });
-  return { typed: () => typed, opened: () => opened };
 }
 
 const at = (window: number, host = 'linux-box') => new RegExp(`#/h/${host}/w/${window}(/|$)`);
@@ -186,15 +172,14 @@ test('counts keys held down as one press, and types nothing', async ({ panel, pa
   await expect(page).toHaveURL(at(3));
 });
 
-test('says in the settings that repeating the shortcut of a space goes round its windows, with no way to change it', async ({ panel, page }) => {
+test('says in the settings that repeating the shortcut of a space goes round its windows', async ({ panel, page }) => {
   await panel.open(fleet());
   await page.getByRole('button', { name: /^Más/ }).click();
   await page.locator('.menu .menu-item', { hasText: 'Ajustes' }).click();
   await page.getByRole('tab', { name: 'Atajos' }).click();
 
-  const row = page.locator('.shortcut-fixed li', { hasText: 'Ir al espacio N' });
+  const row = page.locator('.shortcut-row').filter({ has: page.getByRole('heading', { name: 'Ir al espacio N', exact: true }) });
 
-  await expect(row).toContainText('Ir al espacio N; al repetirlo, recorre sus ventanas');
+  await expect(row).toContainText('Al repetirlo, recorre sus ventanas.');
   await expect(row.locator('kbd')).toHaveText(/^(Ctrl\+Shift\+|⌃⇧)1…9$/);
-  await expect(row.getByRole('button')).toHaveCount(0);
 });
