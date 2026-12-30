@@ -139,13 +139,15 @@
 ## 12. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 12.2 Ask the owner who reviews the pull request and record the answer
+- [x] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+  - at 6af05079: the owner said yes; `deploy` moved from 722d2a11 (1.58.0) and the hub answers with that commit
+- [x] 12.2 Ask the owner who reviews the pull request and record the answer
+  - The owner asked the agent to try it on the hub and then took it as good. Two launches with a prompt of 7103 bytes, on two Linux machines, the one of the bug among them, reached their agents whole
 
 ## 13. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 13.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+- [x] 13.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
 
 ## Workflow follow-up
 

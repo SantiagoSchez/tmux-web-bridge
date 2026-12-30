@@ -355,5 +355,10 @@
     }
   ],
   "outcome": null,
-  "humanReview": null
+  "humanReview": {
+    "kind": "taken-as-good",
+    "reviewer": null,
+    "sha": "6af050791b98896f9762c9f56e18ef7736a2f4a2",
+    "at": "2026-12-30T17:42:12.657Z"
+  }
 }
