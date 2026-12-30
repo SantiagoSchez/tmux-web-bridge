@@ -29,6 +29,21 @@
   - It fails with the default `scrollIntoView()` in the three browsers, which scrolls `.tree`. With `{ block: 'nearest' }` it passes: at those sizes `.tree` never clips the list, so there is nothing else to scroll.
 - [x] 4.4 Commit the group with `/ka:commit` once `side-list-follow.spec.ts` and the `side-list*.spec.ts` files pass.
 
+## Fix of the review before the pull request
+
+- [x] F.1 Delegate this group to `ka-developer`: layer web, findings R1-01 and R1-02, task F.2, `design.md` (D4, D5) and the delta of `space-list`.
+- [x] F.2 Browser tests first, in `side-list-follow.spec.ts`: the scenarios «Another window opened while the list moves», at several intervals between the presses, and «Back from a window that is gone». Then the effect of `Tree.tsx`. Verify: the first is seen failing in Firefox and the second in the three browsers, and the file passes in the three.
+  - The first is skipped in WebKit, whose glide can be over by the first frame that sees it.
+- [x] F.3 Commit the group with `/ka:commit` once the full test commands pass.
+  - Run together with the next group, since the browser tests share `web/dist`.
+
+## Back from the board on a phone
+
+- [x] B.1 Delegate this group to `ka-developer`: layer web, task B.2, `design.md` (D6) and the delta of `task-board`.
+- [x] B.2 Browser tests first, in `web/browser-tests/board-back.spec.ts`: the scenario «The phone's own back button» and those of the added requirement of `task-board`, with the board opened from the list's drawer, and the board's shortcut on a phone. Then `router.ts` and `backButton.ts`. Verify: the file passes in the three browsers, and what changes is seen failing first.
+- [x] B.3 Record the changelog entry with `/ka:changelog`, and update the standards when they say otherwise.
+- [x] B.4 Commit the group with `/ka:commit` once `board-back.spec.ts` and `keys.spec.ts` pass.
+
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
@@ -50,6 +65,7 @@
 - [x] 7.0 Fix of the verification, delegated to `ka-developer` (layer web): the same window opened again is followed again (D5), and browser tests for the scenarios «A space of another machine» and «The number of a space out of reach», whose branch of `bindShortcuts` this change rewrote. Verify: each test is seen failing first.
 - [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 5 again when a file changed since, and commit with `/ka:commit` once they pass.
 - [ ] 7.2 Run `/ka:adversarial-review space-shortcut-rotates-windows`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says.
+- [ ] 7.2b Verify the scope added after the review (D6) with `/opsx:verify`, and run the full test commands on it.
 - [ ] 7.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 7.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`.
 
