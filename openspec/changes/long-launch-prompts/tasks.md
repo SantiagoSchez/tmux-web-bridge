@@ -54,21 +54,31 @@
 
 ## 6. Check with real programs
 
-- [ ] 6.1 Boot smoke test: start the hub with its own data folder, port and tmux, wait for its ready line, launch a task of more than 4096 bytes on a slow shell through the API, and stop it. Write under this task what the agent got
-- [ ] 6.2 With the real Claude Code and Antigravity, in a tmux of their own, start each one from the file with a long prompt, and write under this task what each one got
+- [x] 6.1 Boot smoke test: start the hub with its own data folder, port and tmux, wait for its ready line, launch a task of more than 4096 bytes on a slow shell through the API, and stop it. Write under this task what the agent got
+  - A hub of its own (loopback port, data folder, tmux server) took a task written by hand of 5763 bytes with «Ejecutar ya». With a shell of 2 s: answered in 3.5 s, in Doing, the agent got the whole prompt after the line twb adds, and neither the temporary folder nor the shell's history kept it
+  - Without `claude`: back in the Inbox in 2.2 s, with the error that the command ended without starting the agent
+  - With a shell of 28 s: answered in 25.0 s still launching, in Doing seconds later, prompt whole
+- [x] 6.2 With the real Claude Code and Antigravity, in a tmux of their own, start each one from the file with a long prompt, and write under this task what each one got
+  - Shell of 2 s, new temporary folders, a prompt of 7203 bytes with quotes, backslashes, `$HOME` and backticks
+  - Claude Code 2.1.358: started in 3.5 s; the first message of its transcript is the prompt, character for character; it answered the last line's number and the key word
+  - Antigravity 1.6.6: started in 3.5 s; its screen shows the prompt to its last line and it answered both
+  - Copilot CLI and macOS were not tried: neither is at hand
 
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 7.1 Run `test` and `typecheck` of `server`, `web`, `browser-extension` and `stream-deck-plugin` (the last three read `shared/`) and verify they pass
-- [ ] 7.2 Run `ka pr-check --before-review` and fix every failure
+- [x] 7.1 Run `test` and `typecheck` of `server`, `web`, `browser-extension` and `stream-deck-plugin` (the last three read `shared/`) and verify they pass
+  - server 3552 tests, web (its browser tests 379, with 11 skipped as before), browser-extension 42, stream-deck-plugin 130: all pass, and the four typechecks
+- [x] 7.2 Run `ka pr-check --before-review` and fix every failure
+  - Two requirements were over 500 characters: each gave one behaviour to a requirement of its own. It passes, with the catalogue pending for step 10
 
 ## 8. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 8.1 With `/ka:update-docs`, bring `README.md`, the help and the standards up to date with the change
-- [ ] 8.2 Add the changelog entry with `/ka:changelog`
-- [ ] 8.3 Commit the group with `/ka:commit`
+- [x] 8.1 With `/ka:update-docs`, bring `README.md`, the help and the standards up to date with the change
+  - README: the launch API, messages, automations and scheduled messages. Server standards: `launchTask`, the worktree hook and the messages. The help of `twb-agent.sh` stays true
+- [x] 8.2 Add the changelog entry with `/ka:changelog`
+- [x] 8.3 Commit the group with `/ka:commit`
 
 ## 9. Review loop
 <!-- ka-step: 6 -->

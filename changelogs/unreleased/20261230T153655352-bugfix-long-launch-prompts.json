@@ -1,0 +1,6 @@
+{
+  "type": "changed",
+  "scope": "server",
+  "description": "Cambiada la entrega de un mensaje entre agentes que abre una ventana: el agente arranca con el mensaje como primer prompt, en lugar de recibirlo pegado cuando su caja está lista. El mensaje consta como entregado cuando se ve al agente empezar con él, y si no arranca, el que lo envió recibe un aviso",
+  "breaking": false
+}

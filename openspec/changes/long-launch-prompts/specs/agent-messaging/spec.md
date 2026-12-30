@@ -2,7 +2,7 @@
 
 ### Requirement: twb opens the window of an accepted message
 
-Once a message to a window that is not open is accepted, and with a team permission once its machine has room, the hub SHALL open one window of that name, without changing the window the owner has in view, and start in it the agent the machine starts by default, without skipping permissions, with the message as its first prompt. The message SHALL count as delivered once that agent shows its input box or works on it. It SHALL open it in the open session or, with none, in a new one in the folder of that name. The window SHALL keep that name.
+Once a message to a window that is not open is accepted, and with a team permission once its machine has room, the hub SHALL open one window of that name, without changing the window the owner has in view, and start in it the agent the machine starts by default, without skipping permissions. It SHALL open it in the open session or, with none, in a new one in the folder of that name. The window SHALL keep that name.
 
 #### Scenario: In an open session
 
@@ -77,24 +77,6 @@ Once a message to a window that is not open is accepted, and with a team permiss
 - **WHEN** it starts again and that agent works on the message
 - **THEN** the message counts as delivered, nothing is pasted into that agent and no other window opens
 
-#### Scenario: A long message to a machine whose shell is slow to start
-
-- **GIVEN** a message of 8000 characters to a window that is not open, on a machine whose shell takes 2 seconds to be ready
-- **WHEN** the owner accepts it
-- **THEN** the agent of the window gets it whole, as its first prompt
-
-#### Scenario: An agent that asks before it starts
-
-- **GIVEN** the hub opened the window of a message, and its agent asks whether it trusts the folder
-- **WHEN** the owner answers that it does
-- **THEN** the agent takes the message as its first prompt, and only then the message counts as delivered
-
-#### Scenario: The agent answers at once
-
-- **GIVEN** the agent of a window opened for a message works on it, and the hub has not looked at it yet
-- **WHEN** that agent replies to the message
-- **THEN** the message counts as delivered and its sender gets the reply
-
 #### Scenario: Accepted by the team permission on a full machine
 
 - **GIVEN** a message to a window of `mac` that is not open, accepted by the team permission, and `mac` at its limit of tasks
@@ -122,3 +104,27 @@ The hub SHALL open a window for a message at most once. When that window closes 
 - **GIVEN** the hub opened the window of a message, and it closed before any agent ran in it
 - **WHEN** the start of its agent fails (see `agent-start`)
 - **THEN** the message ends as undeliverable and the hub opens no other window for it
+
+## ADDED Requirements
+
+### Requirement: The message that opens a window is its agent's first prompt
+
+The hub SHALL start the agent of a window it opens for a message with that message, header included, as its first prompt, and SHALL never paste it. The message SHALL count as delivered once that agent shows its input box, works on it or replies to it. The other messages to that window SHALL wait until then.
+
+#### Scenario: A long message to a machine whose shell is slow to start
+
+- **GIVEN** a message of 8000 characters to a window that is not open, on a machine whose shell takes 2 seconds to be ready
+- **WHEN** the owner accepts it
+- **THEN** the agent of the window gets it whole, as its first prompt
+
+#### Scenario: An agent that asks before it starts
+
+- **GIVEN** the hub opened the window of a message, and its agent asks whether it trusts the folder
+- **WHEN** the owner answers that it does
+- **THEN** the agent takes the message as its first prompt, and only then the message counts as delivered
+
+#### Scenario: The agent answers at once
+
+- **GIVEN** the agent of a window opened for a message works on it, and the hub has not looked at it yet
+- **WHEN** that agent replies to the message
+- **THEN** the message counts as delivered and its sender gets the reply

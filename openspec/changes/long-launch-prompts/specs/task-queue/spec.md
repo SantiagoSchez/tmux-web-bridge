@@ -2,7 +2,7 @@
 
 ### Requirement: The hub launches Inbox tasks in arrival order within the limits
 
-While the queue is not paused, the hub SHALL launch Inbox tasks on its own, in the order they arrived, opening one window at a time, when a task, a limit, a machine or a window changes and at least every 20 seconds. It SHALL launch a task only when the tasks in Doing on its machine, the open sessions included, are fewer than that machine's limit. It SHALL go on with the next task without waiting for an agent to start. There SHALL be no limit for all the machines together. A launched task SHALL go to Doing and count until it reaches Done, whatever its window is doing.
+While the queue is not paused, the hub SHALL launch Inbox tasks on its own, in the order they arrived, opening one window at a time, when a task, a limit, a machine or a window changes and at least every 20 seconds. It SHALL launch a task only when the tasks in Doing on its machine, the open sessions included, are fewer than that machine's limit. There SHALL be no limit for all the machines together. A launched task SHALL go to Doing and count until it reaches Done, whatever its window is doing.
 
 #### Scenario: A free slot
 
@@ -28,12 +28,6 @@ While the queue is not paused, the hub SHALL launch Inbox tasks on its own, in t
 - **WHEN** the hub checks the queue
 - **THEN** it launches both, one after the other
 
-#### Scenario: An agent slow to start
-
-- **GIVEN** a task for «mac», whose window is open and still runs its worktree hook, and then a task for «linux-box» in the Inbox
-- **WHEN** the hub checks the queue
-- **THEN** it launches the task for «linux-box» while the one for «mac» is still being launched, which counts against the limit of «mac»
-
 ### Requirement: A task that cannot launch gets an error and does not block the queue
 
 When a task cannot launch for a reason of the task itself (its machine or its folder is no longer in the panel) or its launch fails, its agent not starting included, the hub SHALL leave it in the Inbox with the error, skip it from then on, and go on with the queue. It SHALL NOT retry it on its own. The owner SHALL be able to retry it, edit it or remove it.
@@ -55,3 +49,15 @@ When a task cannot launch for a reason of the task itself (its machine or its fo
 - **GIVEN** an Inbox task whose window opened and whose agent did not start
 - **WHEN** the hub gives the launch up
 - **THEN** the task stays in the Inbox with an error that says why and that its window is open, and the next task launches
+
+## ADDED Requirements
+
+### Requirement: An agent slow to start does not hold the queue
+
+Once the command of a task is typed into its window, the hub SHALL go on with the next task without waiting for that agent to start. The task SHALL count against its machine's limit meanwhile, and its window SHALL get no card of its own.
+
+#### Scenario: An agent slow to start
+
+- **GIVEN** a task for «mac», whose window is open and still runs its worktree hook, and then a task for «linux-box» in the Inbox
+- **WHEN** the hub checks the queue
+- **THEN** it launches the task for «linux-box» while the one for «mac» is still being launched, which counts against the limit of «mac»
