@@ -32,16 +32,17 @@
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 5.1 `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
-- [ ] 5.2 `pnpm --filter web test` and `pnpm --filter web typecheck` pass.
-- [ ] 5.3 `ka pr-check --before-review` passes; commit the fixes with `/ka:commit` once the commands pass.
+- [x] 5.1 `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+  - The first full run failed one test of `gemini-accounts.test.ts`, the intermittent one of issue 237, which this change does not touch; the second passed whole.
+- [x] 5.2 `pnpm --filter web test` and `pnpm --filter web typecheck` pass.
+- [x] 5.3 `ka pr-check --before-review` passes; commit the fixes with `/ka:commit` once the commands pass.
 
 ## 6. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 6.1 Update the shortcuts line of `README.md`, and run `/ka:update-docs`. Verify: `ka docs-check` passes.
-- [ ] 6.2 Record the changelog entry with `/ka:changelog`. Verify: its file is under `changelogs/unreleased/`.
-- [ ] 6.3 Commit the group with `/ka:commit`.
+- [x] 6.1 Update the shortcuts line of `README.md`, and run `/ka:update-docs`. Verify: `ka docs-check` passes.
+- [x] 6.2 Record the changelog entry with `/ka:changelog`. Verify: its file is under `changelogs/unreleased/`.
+- [x] 6.3 Commit the group with `/ka:commit`.
 
 ## 7. Review loop
 <!-- ka-step: 6 -->

@@ -153,7 +153,7 @@ export function ShortcutSettings() {
       )}
       <section class="setting">
         <h3>Fijos</h3>
-        <p class="dim small">Los mismos que en tmux; no se cambian.</p>
+        <p class="dim small">Las mismas teclas que en tmux; no se cambian.</p>
         <ul class="shortcut-fixed">
           {FIXED.map((f) => (
             <li key={f.label}>

@@ -1,0 +1,6 @@
+{
+  "type": "changed",
+  "scope": "web",
+  "description": "Cambiado el atajo de ir al espacio N (Ctrl+Mayús+1…9): abre el primer agente del espacio en lugar de su ventana activa y, si lo repites, pasa a la ventana siguiente, con agente o sin él, hasta volver a la primera. En un espacio sin agentes sigue abriendo la ventana activa",
+  "breaking": false
+}
