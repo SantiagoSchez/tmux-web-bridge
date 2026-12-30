@@ -42,6 +42,7 @@ twb calls the same thing by several names. The panel lists «espacios» (tmux se
 - `task-board`: the literals of the texts it fixes.
 - `top-bar-views`: the literals of the texts it fixes.
 - `trello-card-launch`: the literals of the texts it fixes.
+- `window-details`: a space's tooltip counts its agents and its terminals.
 - `window-title`: the literals of the texts it fixes.
 - `worktree-base`: the literals of the texts it fixes.
 

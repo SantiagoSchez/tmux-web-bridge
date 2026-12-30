@@ -5,7 +5,6 @@ import {
   formatShortcut,
   matchesShortcut,
   PANEL_SHORTCUT_IDS,
-  PANEL_SHORTCUTS,
   panelShortcut,
   parseShortcut,
   serializeShortcut,
@@ -109,11 +108,10 @@ test('a Mac writes shortcuts with its symbols in its order, other computers with
   assert.equal(formatShortcut(sc('F9'), false), 'F9');
 });
 
-test("the number shortcuts and a window's tabs are named by what they move between", () => {
+test('a free combination has no problem, and Ctrl with a number is refused naming what the numbers move between', () => {
   assert.equal(shortcutProblem(sc('meta+KeyJ')), null);
   assert.equal(
     shortcutProblem({ ctrl: true, alt: false, shift: false, meta: false, code: 'Digit3' }),
     'Ctrl con un número ya es de la app (ir a un agente o terminal, un espacio o una máquina).',
   );
-  assert.deepEqual([PANEL_SHORTCUTS.nextTab.label, PANEL_SHORTCUTS.prevTab.label], ['Pestaña siguiente', 'Pestaña anterior']);
 });

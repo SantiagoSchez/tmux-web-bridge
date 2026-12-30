@@ -66,6 +66,31 @@ test('counts the agents and the terminals of a space being closed', async ({ pan
   await expect(page.getByRole('dialog')).toContainText('Se cerrarán sus 2 agentes y 1 terminal y todo lo que se esté ejecutando en ellos.');
 });
 
+const headerTip = async (panel: Panel, name: string) => {
+  await panel.page.locator('.spaces .session-head').filter({ hasText: name }).hover();
+  return panel.page.getByRole('tooltip');
+};
+
+test('counts the agents and the terminals of a space in the tooltip of its header', async ({ panel }) => {
+  await panel.open(fleet());
+
+  const tip = await headerTip(panel, 'shop');
+
+  await expect(tip.locator('.tip-name')).toHaveText('shop');
+  await expect(tip.locator('.tip-meta span')).toHaveText(['2 agentes y 1 terminal']);
+});
+
+test('names the machine of a space in the tooltip of its header when there are several', async ({ panel }) => {
+  const { hosts, order } = fleet();
+  const mac = machine('mac', 200, [space('$3', 'web', 1, [win('@5', 1, 'build', { command: 'make' })])]);
+  await panel.open({ hosts: [...hosts, mac], order: [...order, ['mac', 'web']] });
+
+  const tip = await headerTip(panel, 'shop');
+
+  await expect(tip.locator('.tip-name')).toHaveText('shop');
+  await expect(tip.locator('.tip-meta span')).toHaveText(['2 agentes y 1 terminal', 'linux-box']);
+});
+
 test('names no terminal when closing a space that has none', async ({ panel, page }) => {
   await panel.open(fleet());
 

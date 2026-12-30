@@ -13,9 +13,9 @@
   - `actions.ts`, `agent-start.ts`, `agent-window.ts`, `answers.ts`, `automations.ts`, `board.ts`, `shared/board.ts`, `shared/board-teams.ts`, `github.ts`, `trello.ts`, `machines.ts`, `notifications.ts`, `push.ts`, `scheduled.ts`, `scratchpads.ts`, `task-replies.ts`, `terminal.ts`, `worktree-remove.ts`, `ext.ts` (their `*.test.ts`): updated in this change where they compare a text; the behaviour they describe stays
   - `gemini-*`, `rotation` and `files` tests: up to date. Their «ventana» and «sesión» are a usage limit's window and a sign-in
   - `twb-agent.sh` (`test-agent.sh`), `tmux-window-title.sh` (`test-window-title.sh`): updated in this change
-  - `test-spaces.sh`, `test-statusline.sh`, `test-kit-update.sh`, `test-native-host.sh`: up to date. They name tmux's own sessions and windows
+  - `test-spaces.sh`: updated in this change (three checks more, one corrected). `test-statusline.sh`, `test-kit-update.sh`, `test-native-host.sh`: up to date. They name tmux's own sessions and windows
   - `browser-extension/src/logic.test.ts`: updated in this change (the comment on the card and on the issue)
-  - `web/browser-tests` (`side-list-menu`, `side-list-move`, `side-list-badge`, `board-teams`, `launch-runs`, `conversations/v1.json`): updated in this change. `launch-dialog` and `talk`: up to date, their «ventana» is another browser window
+  - `web/browser-tests` (`side-list-menu`, `side-list-move`, `side-list-badge`, `board-teams`, `launch-runs`, `compat`): updated in this change. `conversations/v1.json` stays as it was. `launch-dialog` and `talk`: up to date, their «ventana» is another browser window
 
 ## 3. The shared words and what agents read
 
@@ -68,51 +68,60 @@
   - Both kits: `list` shows «space/agent» with this branch's and «session/window» with `master`'s; two messages sent with each, all four accepted and pasted into the receiver with the header «machine · space · agent».
 - [x] 7.4 Commit what this group fixed with `/ka:commit` once the touched test files pass
 
-## 8. Run tests, typecheck and lint
+## 8. Fix of the review before the pull request
+
+- [x] 8.1 Delegate this group to `ka-developer`: layers `server` and `web`, findings R1-01 and R1-02, tasks 8.2 and 8.3, `design.md` and the `window-details` delta
+- [x] 8.2 In `server/src/shortcut.test.ts`, remove the assertion on the labels of `PANEL_SHORTCUTS` (R1-02) and name the test by what it still checks. Verify the file passes
+- [x] 8.3 In `web/browser-tests/vocabulary.spec.ts`, cover the tooltip of a space's header (R1-01): with agents and a shell it shows the space's name and how many agents and terminals it has, and with several machines its machine too. Verify the test fails with the old count and passes with the code as it is
+- [x] 8.4 Add the `window-details` delta, name the capability in the proposal, and correct task 2.1 and the README's «Si alguna está trabajando»
+- [x] 8.5 Commit the group with `/ka:commit` once the full test commands pass
+  - server 3615/3615 (a first run, on a loaded machine, failed a `gemini` test of Issue #237 and one of `task-seen`), web 590, extension 42, Stream Deck 130, the four typechecks and the six kit scripts pass
+
+## 9. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 8.1 Run `test` and `typecheck` of `server`, `web`, `browser-extension` and `stream-deck-plugin`, and the tests of `host-kit`, and verify they pass
+- [x] 9.1 Run `test` and `typecheck` of `server`, `web`, `browser-extension` and `stream-deck-plugin`, and the tests of `host-kit`, and verify they pass
   - server 3615/3615, extension 42/42, Stream Deck 130/130, the four typechecks clean, web 583 passed and 1 failed, kit scripts 5 of 6. The two failures came with server and web suites running at once on a loaded machine, and both pass alone: `test-window-title.sh` 2 of 2, `destination.spec.ts` 75 of 75 (five repeats).
-- [x] 8.2 Run `ka pr-check --before-review` and fix every failure
+- [x] 9.2 Run `ka pr-check --before-review` and fix every failure
 
-## 9. Update the documentation and the changelog
+## 10. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 9.1 With `/ka:update-docs`, write the vocabulary table into the development standards, and bring `README.md`, `docs/launch-dialog.md` and the standards that quote a renamed text up to date
-- [x] 9.2 Add the changelog entry with `/ka:changelog`
-- [x] 9.3 Commit the group with `/ka:commit`
+- [x] 10.1 With `/ka:update-docs`, write the vocabulary table into the development standards, and bring `README.md`, `docs/launch-dialog.md` and the standards that quote a renamed text up to date
+- [x] 10.2 Add the changelog entry with `/ka:changelog`
+- [x] 10.3 Commit the group with `/ka:commit`
 
-## 10. Review loop
+## 11. Review loop
 <!-- ka-step: 6 -->
 
-- [x] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [ ] 10.2 Run `/ka:adversarial-review unify-spaces-agents-vocabulary`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
-- [ ] 10.3 Merge `origin/master` if it moved, and check the texts that came in
-- [ ] 10.4 Open the pull request with `/ka:commit --pr`
-- [ ] 10.5 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [x] 11.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 11.2 Run `/ka:adversarial-review unify-spaces-agents-vocabulary`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+- [ ] 11.3 Merge `origin/master` if it moved, and check the texts that came in
+- [ ] 11.4 Open the pull request with `/ka:commit --pr`
+- [ ] 11.5 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
-## 11. Update the feature catalogue
+## 12. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 11.1 Run `/ka:update-features unify-spaces-agents-vocabulary` and verify `ka features-check --strict` exits 0
-- [ ] 11.2 Review one by one the other lines of `docs/FEATURES.md` with an old word, and verify `ka features-check --strict` still exits 0
-- [ ] 11.3 Run the test commands of the touched layers and commit with `/ka:commit` once they pass
+- [ ] 12.1 Run `/ka:update-features unify-spaces-agents-vocabulary` and verify `ka features-check --strict` exits 0
+- [ ] 12.2 Review one by one the other lines of `docs/FEATURES.md` with an old word, and verify `ka features-check --strict` still exits 0
+- [ ] 12.3 Run the test commands of the touched layers and commit with `/ka:commit` once they pass
 
-## 12. Green E2E pipeline run
+## 13. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 12.1 The project has no E2E suite; this step does not apply
+- [ ] 13.1 The project has no E2E suite; this step does not apply
 
-## 13. Human review
+## 14. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 13.2 Ask the owner who reviews the pull request and record the answer
+- [ ] 14.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 14.2 Ask the owner who reviews the pull request and record the answer
 
-## 14. features-check before the archive
+## 15. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 14.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+- [ ] 15.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
 
 ## Workflow follow-up
 
