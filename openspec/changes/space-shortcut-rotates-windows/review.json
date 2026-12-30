@@ -97,6 +97,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 6,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "44d98cc5aef2f61090718792227ecb3846ef36b6",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-30T22:19:33.143Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -181,17 +197,37 @@
       "followUp": null
     },
     {
+      "line": 184,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
       "id": "R5-01",
       "severity": "REQUIRED",
       "path": "web/src/shortcuts.ts",
       "symbol": "bindShortcuts",
-      "line": 184,
       "title": "Un atajo de número igual al del dictado abre la ventana y además empieza a dictar, aunque «Atajos» dice que solo actúa el de número",
-      "reasoning": null,
       "origin": "introduced",
-      "category": "correctness",
       "round": 5,
       "sha": "43c441845a4dc3802c148d2b2e14d0451809daa5",
+      "state": "fixed",
+      "fixedIn": 6,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R6-01",
+      "severity": "REQUIRED",
+      "path": "openspec/changes/space-shortcut-rotates-windows/specs/keyboard-shortcuts/spec.md",
+      "symbol": "The dictation gives way to another shortcut with its combination",
+      "line": 222,
+      "title": "En una ventana de menos de 900 px, el dictado sí empieza si su combinación es la de plegar la lista o las notas, aunque el requisito y «Atajos» dicen que solo actúa el otro atajo",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "artifacts",
+      "round": 6,
+      "sha": "44d98cc5aef2f61090718792227ecb3846ef36b6",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,

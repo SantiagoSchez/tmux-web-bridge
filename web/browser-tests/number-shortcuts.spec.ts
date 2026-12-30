@@ -25,6 +25,7 @@ function fleet(): Fleet {
 const WINDOW = 'Ir a la ventana N del espacio';
 const SPACE = 'Ir al espacio N';
 const MACHINE = 'Ir a la máquina N';
+const BOARD = 'Abrir el tablero «Agentes»';
 
 const at = (window: number, host = 'linux-box') => new RegExp(`#/h/${host}/w/${window}(/|$)`);
 const hash = (page: Page) => page.evaluate(() => location.hash);
@@ -345,4 +346,30 @@ test('opens the search, and dictates nothing, when it has the combination of the
 
   await expect(page.locator('.palette')).toBeVisible();
   expect(await asked()).toBe(before);
+});
+
+test('dictates with the combination of folding the list in a window too narrow to fold it', async ({ panel, page }) => {
+  const asked = await microphone(page);
+  await panel.open(threeWindows(), { path: '#/h/linux-box/w/1', prefs: { shortcuts: { foldList: 'ctrl+alt+KeyY' } } });
+  await page.setViewportSize({ width: 700, height: 720 });
+  const before = await dictationListening(panel, asked);
+  await dictationOn(panel, 'ctrl+alt+KeyY', 'Ctrl+Alt+Y');
+
+  await page.keyboard.press('Control+Alt+KeyY');
+
+  await expect.poll(asked).toBe(before + 1);
+});
+
+test('says that folding the list acts in place of the dictation and the board only where it folds', async ({ panel, page }) => {
+  await atShortcuts(panel, { shortcuts: { foldList: 'ctrl+alt+KeyY', tasks: 'ctrl+alt+KeyY' } });
+  panel.showSettings({ dictation: true, dictationShortcut: 'ctrl+alt+KeyY' });
+  const folds = 'En este dispositivo coincide con «Plegar la lista», que es el que actúa.';
+  await expect(problem(page, 'Dictado')).toHaveText(folds);
+  await expect(problem(page, BOARD)).toHaveText(folds);
+
+  await page.setViewportSize({ width: 700, height: 720 });
+
+  // The board, which does act there, takes the dictation's.
+  await expect(problem(page, 'Dictado')).toHaveText(`En este dispositivo coincide con «${BOARD}», que es el que actúa.`);
+  await expect(problem(page, BOARD)).toHaveCount(0);
 });

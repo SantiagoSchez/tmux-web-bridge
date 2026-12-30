@@ -78,6 +78,11 @@
 - [x] R5.3 Record the changelog entry with `/ka:changelog`: the fix also reaches the shortcuts already released.
 - [x] R5.4 Commit the group with `/ka:commit` once the full test commands pass.
 
+## Fix of round 6
+
+- [x] R6.1 Browser tests first, in `number-shortcuts.spec.ts`: the scenario «Folding with the dictation's combination in a narrow window», and the same notice for the board. Then `ShortcutSettings.tsx`. Finding R6-01, which the session fixes itself: its path lies in no layer. Verify: the notices seen failing first, and the file passes in the three browsers.
+- [x] R6.2 Commit the group with `/ka:commit` once the full test commands pass.
+
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
@@ -105,7 +110,7 @@
 - [x] 7.3c Rewrite the pull request's description to the new scope.
 - [ ] 7.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`.
   - First budget, three rounds: the first and the second left one required finding each (R2-01, R3-01), fixed; the third approved `a68549f5` with none. No suggestion to offer.
-  - Second budget: its first round (R5) left one required finding, R5-01.
+  - Second budget: its first round (R5) left one required finding, R5-01, fixed; the second another, R6-01.
 
 ## 8. Update the feature catalogue
 <!-- ka-step: 7 -->

@@ -219,7 +219,7 @@ The new modifiers of a number shortcut SHALL be refused, with the reason shown a
 
 ### Requirement: The dictation gives way to another shortcut with its combination
 
-The dictation's combination is the hub's and can be another shortcut's on one device, since each device has its own. There only the other shortcut, a number one included, SHALL act: the dictation SHALL NOT start.
+The dictation's combination is the hub's and can be another shortcut's on one device, since each device has its own. There only the other shortcut, a number one included, SHALL act: the dictation SHALL NOT start, and «Atajos» SHALL say so. In a window too narrow for the columns, where folding the list or the scratchpads does nothing, the dictation SHALL act on their combinations.
 
 #### Scenario: A number shortcut with the dictation's combination
 
@@ -232,6 +232,12 @@ The dictation's combination is the hub's and can be another shortcut's on one de
 - **GIVEN** the search changed to Ctrl+Alt+Y on this device, the dictation set to Ctrl+Alt+Y from another one, and the dictation turned on
 - **WHEN** the owner presses Ctrl+Alt+Y with a window open
 - **THEN** the search opens, and no dictation starts
+
+#### Scenario: Folding with the dictation's combination in a narrow window
+
+- **GIVEN** fold the list changed to Ctrl+Alt+Y on this device, the dictation set to Ctrl+Alt+Y from another one and turned on, and the browser window 700 px wide
+- **WHEN** the owner presses Ctrl+Alt+Y with a window open, and then opens «Atajos»
+- **THEN** the dictation starts, and «Atajos» does not say that fold the list is the one that acts
 
 ### Requirement: AltGr with a number types
 

@@ -19,7 +19,7 @@ import {
   type PanelShortcutId,
   type Shortcut,
 } from '../../../shared/shortcuts';
-import { prefs, setPref } from '../prefs';
+import { isDesktop, prefs, setPref } from '../prefs';
 import { isAltGr, isMac, numberModifiersOf, recordingShortcut, shortcutFromEvent, shortcutOf, shortcutText } from '../shortcuts';
 import { hubSettings } from '../state';
 import { hub } from '../ws';
@@ -189,9 +189,11 @@ export function ShortcutSettings() {
     else next[id] = v;
     setPref('numberShortcuts', next);
   };
-  const dictationClash = shortcutClash(dictation, [...panel, ...numbers]);
+  // The folds act only on a wide window (bindShortcuts): on a narrow one they take no key from another shortcut.
+  const acting = panel.filter((t) => isDesktop.value || (t.id !== 'foldList' && t.id !== 'foldPads'));
+  const dictationClash = shortcutClash(dictation, [...acting, ...numbers]);
   // The board is checked last: a combination it shares with another panel shortcut (saved before the board had one) acts as that one.
-  const tasksClash = shortcutClash(shortcutOf('tasks'), panel.filter((t) => t.id !== 'tasks'));
+  const tasksClash = shortcutClash(shortcutOf('tasks'), acting.filter((t) => t.id !== 'tasks'));
   return (
     <>
       <ScopeLabel scope="device" />
