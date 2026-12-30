@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import type { ExtLaunchRequest, ExtLaunchResult, ScheduledMessage, ScheduledMessageInput } from '../../shared/types.js';
 import { reporting } from './fixtures/activity-report.js';
 import { reportScheduledRun, ScheduledError, ScheduledMessages, type ScheduledDeps } from './scheduled.js';
+import type { LaunchedAt } from './tasks.js';
 
 const at = (s: string) => new Date(s);
 const ms = (s: string) => at(s).getTime();
@@ -27,8 +28,8 @@ interface Rig {
   runs: ScheduledMessage[];
 }
 
-/** A store over `dir` with a fake clock, a fake launch (failing with `fail`, or held until `hold` resolves) and a check that knows one machine and folder. */
-function setup(dir: string, clock: { now: Date }, opts: { fail?: string; hold?: Promise<void> } = {}): Rig {
+/** A store over `dir` with a fake clock, a fake launch (failing with `fail`, held until `hold` resolves, or warning with `notice`) and a check that knows one machine and folder. */
+function setup(dir: string, clock: { now: Date }, opts: { fail?: string; hold?: Promise<void>; notice?: string } = {}): Rig {
   const launched: Omit<ExtLaunchRequest, 'host'>[] = [];
   const runs: ScheduledMessage[] = [];
   let n = 0;
@@ -40,7 +41,7 @@ function setup(dir: string, clock: { now: Date }, opts: { fail?: string; hold?: 
       if (opts.hold) await opts.hold;
       if (opts.fail) throw new Error(opts.fail);
       n++;
-      return { host: 'linux-box', hostName: 'Linux-box', session: '$1', space: 'twb', window: `@${n}`, windowName: req.name ?? '', pane: `%${n}`, createdSpace: false } satisfies ExtLaunchResult;
+      return { host: 'linux-box', hostName: 'Linux-box', session: '$1', space: 'twb', window: `@${n}`, windowName: req.name ?? '', pane: `%${n}`, createdSpace: false, ...(opts.notice ? { notice: opts.notice } : {}) } satisfies ExtLaunchResult;
     },
   };
   const store = new ScheduledMessages(dir, deps);
@@ -60,6 +61,21 @@ function withDir(fn: (dir: string) => Promise<void>): () => Promise<void> {
 }
 
 // ---------------------------------------------------------------- launching
+
+test(
+  'a message keeps the warning its launch came with, across a restart',
+  withDir(async (dir) => {
+    const notice = 'twb no ha reconocido el agente en la ventana: comprueba en ella que ha arrancado';
+    const clock = { now: at('2026-11-20T09:00:00') };
+    const { store, runs } = setup(dir, clock, { notice });
+    store.upsert(base);
+    clock.now = at('2026-11-20T10:00:15');
+    await store.tick();
+    assert.deepEqual([store.list[0].status, store.list[0].notice, store.list[0].message], ['launched', notice, undefined]);
+    assert.equal(runs[0].notice, notice);
+    assert.equal(setup(dir, clock).store.list[0].notice, notice);
+  }),
+);
 
 test(
   'a message launches once when its time comes, with its options, and records its window',
@@ -358,3 +374,52 @@ test('a scheduled message that launched pushes nothing', (t) => {
   assert.deepEqual(activity.list.map((e) => e.kind), ['launch']);
   assert.deepEqual(sent, []);
 });
+
+/** A launch the test moves on by hand: `typed` tells its line is typed, `end` lets it answer. */
+function manualLaunches() {
+  const launches: { name: string; typed(): void; end(): void }[] = [];
+  const launch = (from: { name: string }, _req: unknown, onTyped?: (at: LaunchedAt) => void) =>
+    new Promise<ExtLaunchResult>((resolve) => {
+      const n = launches.length + 1;
+      const result = { host: 'mac', hostName: 'Mac', session: '$1', space: 'twb', window: `@${n}`, windowName: from.name, pane: `%${n}`, createdSpace: false };
+      launches.push({ name: from.name, typed: () => onTyped?.({ ...result, serverPid: 100 }), end: () => resolve(result) });
+    });
+  return { launches, launch, names: () => launches.map((l) => l.name) };
+}
+
+const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
+
+test(
+  'a message still starting holds neither the next one due nor the next check, and is not launched again',
+  withDir(async (dir) => {
+    const clock = { now: at('2026-11-20T09:00:00') };
+    const { launches, launch, names } = manualLaunches();
+    const store = new ScheduledMessages(dir, { now: () => clock.now, check: () => null, launch });
+    const add = (name: string) => store.upsert({ ...base, name, at: clock.now.getTime() + 60_000 });
+    const statuses = () => store.list.map((m) => [m.status, m.late]);
+    add('Primero');
+    add('Segundo');
+    clock.now = at('2026-11-20T09:01:00');
+    let looked = false;
+    void store.tick().then(() => (looked = true));
+    await flush();
+    assert.deepEqual(names(), ['Primero']);
+    launches[0].typed();
+    await flush();
+    assert.deepEqual(names(), ['Primero', 'Segundo']);
+    launches[1].typed();
+    await flush();
+    assert.equal(looked, true);
+
+    add('Tercero');
+    clock.now = at('2026-11-20T09:02:00');
+    void store.tick();
+    await flush();
+    assert.deepEqual(names(), ['Primero', 'Segundo', 'Tercero']);
+    assert.deepEqual(statuses(), [['launching', undefined], ['launching', undefined], ['launching', undefined]]);
+
+    for (const l of launches) l.end();
+    await flush();
+    assert.deepEqual(statuses(), [['launched', undefined], ['launched', undefined], ['launched', undefined]]);
+  }),
+);

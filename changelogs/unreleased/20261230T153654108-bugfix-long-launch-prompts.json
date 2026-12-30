@@ -1,0 +1,7 @@
+{
+  "type": "fixed",
+  "scope": "server",
+  "description": "Corregidos los lanzamientos con un prompt largo que dejaban la ventana sin agente y la tarea dada por lanzada: el prompt llega ahora entero, sea cual sea su longitud y aunque el shell de la máquina tarde en estar listo. Una tarea, una automatización o un mensaje programado solo consta como lanzado cuando su agente ha arrancado; si no arranca, la tarea vuelve a la cola con el motivo, el agente que la pidió lo recibe y la ventana sigue abierta para ver qué ha pasado. Una automatización que se estaba lanzando cuando el servidor central se reinició queda en su historial como fallida y lo avisa con una notificación, y los avisos de un lanzamiento automático se ven junto a su resultado. Una automatización tampoco abre un segundo agente en la misma carpeta mientras el de una ejecución anterior sigue trabajando, aunque esa ejecución constara como fallida o la máquina haya estado muchas horas sin conexión, y ya no se salta por el agente de otra ventana al cambiarla de máquina o reiniciarse tmux",
+  "breaking": false,
+  "pr": "272"
+}

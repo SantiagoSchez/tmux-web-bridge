@@ -69,7 +69,7 @@ export interface AddedNotice {
 /**
  * What adding a task tells the owner, in the panel and in the extension: its place in its
  * machine's queue, or where it launched and what its card or issue went through, or why it did not
- * launch; then the warnings of its card or issue.
+ * launch, or that it is still being launched; then the warnings of its card or issue.
  */
 export function addedNotices(r: TaskAddResult, hostName: string): AddedNotice[] {
   const t = r.task;
@@ -78,6 +78,7 @@ export function addedNotices(r: TaskAddResult, hostName: string): AddedNotice[] 
   else if (t.column === 'doing' && t.window) {
     out.push({ text: `Lanzada en ${hostName} › ${t.window.space} · ventana «${t.window.windowName}»${r.followed ? ` · ${r.followed}` : ''}`, kind: 'ok' });
   } else if (t.error) out.push({ text: `No se ha podido lanzar: ${t.error.replace(/\.$/, '')}. Te espera en el tablero.`, kind: 'error' });
+  else if (t.launching) out.push({ text: `Se está lanzando en ${hostName}: el tablero dirá si arranca`, kind: 'ok' });
   for (const w of t.warnings) out.push({ text: w, kind: 'warn' });
   return out;
 }

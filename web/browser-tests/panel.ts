@@ -3,18 +3,19 @@
 
 import { test as base, type Locator, type Page, type WebSocketRoute } from '@playwright/test';
 import type { AgentId } from '../../shared/agents';
-import type { AgentLaunch, BoardTask, ChangeProgress, ClientMessage, HostInfo, MachineStats, PaneInfo, PaneState, SessionInfo, WindowInfo } from '../../shared/types';
+import type { AgentLaunch, BoardTask, ChangeProgress, ClientMessage, HostInfo, MachineStats, PaneInfo, PaneState, ScheduledMessage, SessionInfo, WindowInfo } from '../../shared/types';
 import { hubServer, type TestServer } from './servers';
 
 export { expect } from '@playwright/test';
 
-/** The hosts of the list, the board's cards, the order of the spaces, by host id and space name, the launches waiting and the load of the machines. */
+/** The hosts of the list, the board's cards, the order of the spaces, by host id and space name, the launches waiting, the load of the machines and the scheduled messages. */
 export interface Fleet {
   hosts: HostInfo[];
   tasks?: BoardTask[];
   order: [host: string, space: string][];
   launches?: AgentLaunch[];
   stats?: Record<string, MachineStats>;
+  scheduled?: ScheduledMessage[];
 }
 
 interface PaneSpec {
@@ -124,12 +125,13 @@ export class Panel {
   }
 
   /** The hub's messages with the whole list, the board and the launches waiting. */
-  show({ hosts, tasks = [], order, launches = [], stats = {} }: Fleet): void {
+  show({ hosts, tasks = [], order, launches = [], stats = {}, scheduled = [] }: Fleet): void {
     const send = (msg: unknown) => this.socket!.send(JSON.stringify(msg));
     send({ t: 'tree', hosts });
     send({ t: 'spaceOrder', spaces: order.map(([host, name]) => ({ host, name })) });
     send({ t: 'tasks', tasks, now: Date.now() });
     send({ t: 'agentLaunches', list: launches });
+    send({ t: 'scheduled', list: scheduled });
     for (const [host, reading] of Object.entries(stats)) send({ t: 'machineStats', host, stats: reading });
   }
 

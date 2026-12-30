@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "left": [
+    {
+      "capability": "launch-agent",
+      "requirement": "each-launch-dialog-offers-the-agent-to-start",
+      "sha1": "39b63b2f5089d14b4dc85c9e9a73ef1e0a70d78c"
+    }
+  ]
+}

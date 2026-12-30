@@ -879,7 +879,7 @@ A task in the Inbox SHALL be in «En cola», one in Done in «Hechas», and one 
 
 - **GIVEN** a task of the queue
 - **WHEN** the hub is launching it
-- **THEN** its card stays in «En cola» and says that it is launching, until its window opens
+- **THEN** its card stays in «En cola» and says that it is launching, until its agent runs
 
 #### Scenario: A machine that stops answering
 

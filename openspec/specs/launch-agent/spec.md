@@ -25,7 +25,7 @@ The launch dialogs SHALL offer the agent to start, Claude Code, Antigravity or C
 
 - **GIVEN** the task form for folder «api» of `dev-box`
 - **WHEN** the owner chooses Antigravity and launches the prompt «arregla el login» without a worktree
-- **THEN** the hub types `agy --mode auto -i` followed by the prompt as one quoted word in a new window of the space of «api»
+- **THEN** the hub runs `agy --mode auto -i` followed by the prompt as one quoted word in a new window of the space of «api»
 
 #### Scenario: A space with Copilot CLI
 
@@ -116,7 +116,7 @@ The selector SHALL propose the agent last launched from this device in the dialo
 
 ### Requirement: A machine's default agent comes from its «Comando al abrir»
 
-A machine's default agent SHALL be the agent its «Comando al abrir» starts (`claude`, `agy` or `copilot`, by name or by path, with or without options), and Claude Code when the command starts none. A launch without an agent SHALL start the machine's default agent. A launch whose agent is the one the machine's command starts SHALL type that command with its options; a launch of another agent SHALL type that agent's default command.
+A machine's default agent SHALL be the agent its «Comando al abrir» starts (`claude`, `agy` or `copilot`, by name or by path, with or without options), and Claude Code when the command starts none. A launch without an agent SHALL start the machine's default agent. A launch whose agent is the one the machine's command starts SHALL run that command with its options; a launch of another agent SHALL run that agent's default command.
 
 #### Scenario: A machine whose command is agy
 
@@ -128,13 +128,13 @@ A machine's default agent SHALL be the agent its «Comando al abrir» starts (`c
 
 - **GIVEN** `dev-box`, whose «Comando al abrir» is `claude --model opus`
 - **WHEN** anything is launched there with Claude Code
-- **THEN** the hub types exactly what it typed before this change
+- **THEN** the window runs `claude --model opus` with the permission mode and the prompt after it
 
 #### Scenario: Another agent than the machine's
 
 - **GIVEN** `dev-box`, whose «Comando al abrir» is `claude --model opus`
 - **WHEN** a task is launched there with Antigravity
-- **THEN** the hub types `agy --mode auto -i` and the prompt, without `--model opus`
+- **THEN** the window runs `agy --mode auto -i` and the prompt, without `--model opus`
 
 #### Scenario: A command that starts no agent
 
