@@ -115,9 +115,9 @@
 ## 8. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 8.1 Run `/ka:update-features space-shortcut-rotates-windows`.
-- [ ] 8.2 `ka features-check --strict` exits 0.
-- [ ] 8.3 Run `ka pr-check --before-review` if a spec delta changed, then the test commands of group 5, and commit with `/ka:commit` once they pass.
+- [x] 8.1 Run `/ka:update-features space-shortcut-rotates-windows`.
+- [x] 8.2 `ka features-check --strict` exits 0.
+- [x] 8.3 Run `ka pr-check --before-review` if a spec delta changed, then the test commands of group 5, and commit with `/ka:commit` once they pass.
 
 ## 9. Green E2E pipeline run
 <!-- ka-step: 8 -->
