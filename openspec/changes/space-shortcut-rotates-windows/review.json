@@ -60,6 +60,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 4,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "a68549f5eb17b411504cf57e336c236cdbaf52cd",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-30T20:08:47.999Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -124,22 +140,22 @@
       "followUp": null
     },
     {
+      "line": 152,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
       "id": "R3-01",
       "severity": "REQUIRED",
       "path": "web/src/router.ts",
       "symbol": "popstate listener",
-      "line": 152,
       "title": "On a phone in Firefox, following the open window's own link after a layer was closed by hand makes back from the board show that window instead of the list: the entry replaced was the layer's, and it gets the page's place without its twbOverlay",
-      "reasoning": null,
       "origin": "introduced",
-      "category": "correctness",
       "round": 3,
       "sha": "513ced5d4ca48a872387f78de04d0f7d1291dbbc",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 4,
       "reopened": 0,
       "reason": null,
-      "triage": null,
       "route": null,
       "followUp": null
     }

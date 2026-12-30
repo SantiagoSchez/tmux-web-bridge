@@ -798,9 +798,23 @@ Los atajos de pestaña recorren las pestañas de la ventana abierta. Una pestañ
 ### Los atajos de número no cambian
 <!-- capability: keyboard-shortcuts; requirement: the-number-shortcuts-stay-fixed -->
 
-Ctrl+1…9 (la ventana N del espacio), Ctrl+Shift+1…9 (el espacio N) y Ctrl+Alt+Shift+1…9 (la máquina N) no se cambian: Ajustes › Atajos los lista sin botón para cambiarlos.
+Ctrl+1…9 (la ventana N del espacio), Ctrl+Shift+1…9 (el espacio N) y Ctrl+Alt+Shift+1…9 (la máquina N) no se cambian: Ajustes › Atajos los lista sin botón para cambiarlos y dice que, al repetir el de un espacio, se recorren sus ventanas.
 
 El espacio N es el que lleva ese número en la lista lateral, en la máquina que sea, y la máquina N, la que ocupa ese puesto en «Máquinas». Con «1 shop» en una máquina y «2 my-app» en otra, Ctrl+Shift+2 abre «my-app». Si el espacio de ese número no se ve, porque su máquina está sin conexión, el atajo no abre nada.
+
+### El atajo de un espacio abre su primer agente
+<!-- capability: keyboard-shortcuts; requirement: the-shortcut-of-a-space-opens-its-first-agent -->
+
+Si la ventana abierta no es del espacio N, Ctrl+Shift+N abre la primera ventana de ese espacio, por su número, que tenga un agente en alguno de sus paneles. Si ninguna lo tiene, abre la ventana activa del espacio.
+
+Cuentan todas las ventanas que llevan el número N en la lista lateral, también las que cuelgan de un orquestador de otro espacio. Si en «3 docs» la ventana «guide» no tiene agente y «review» sí, Ctrl+Shift+3 abre «review», aunque en la lista cuelgue de un agente del espacio 1.
+
+### Repetir el atajo de un espacio recorre sus ventanas
+<!-- capability: keyboard-shortcuts; requirement: repeating-the-shortcut-of-a-space-goes-round-its-windows -->
+
+Con una ventana del espacio N ya abierta, da igual cómo hayas llegado a ella, Ctrl+Shift+N pasa a la siguiente por su número, tenga agente o no, y de la última vuelve a la primera. En un espacio con «shell», sin agente, «plan» y «tests», ambas con uno, pulsarlo cuatro veces desde otro espacio abre «plan», «tests», «shell» y otra vez «plan».
+
+Cada ventana cuenta una sola vez, tenga los paneles que tenga, y se abre en el que tenía seleccionado. Si el espacio tiene una sola ventana, se queda abierta en el mismo panel y lo siguiente que escribas va a ella. Mantener las teclas pulsadas cuenta como una sola pulsación.
 
 ### La sección «Atajos» de Ajustes
 <!-- capability: keyboard-shortcuts; requirement: the-atajos-settings-section -->
@@ -1538,7 +1552,7 @@ El recuadro sale solo con ratón o trackpad: en el móvil, tocar y mantener una 
 
 El botón «Agentes» de la barra de la lista, o su atajo, abre a pantalla completa un tablero con cinco columnas, en este orden: «En cola», «En reposo», «Trabajando», «Te esperan» y «Hechas». Todos los dispositivos ven las mismas tareas y se ponen al día solos cuando cambian, sin recargar: si se lanza una tarea de «En cola», el móvil y el ordenador la enseñan en «Trabajando». Una columna sin tareas lo dice: con «Trabajando» vacía, que nadie está trabajando ahora mismo.
 
-El botón que cierra el tablero lleva siempre a la lista de espacios, en el móvil y en el ordenador, también si abriste el tablero desde una ventana; volver atrás en el navegador después no lo abre otra vez. El atajo y el botón atrás del móvil vuelven, en cambio, a donde estabas.
+El botón que cierra el tablero lleva siempre a la lista de espacios, en el móvil y en el ordenador, también si abriste el tablero desde una ventana; volver atrás en el navegador después no lo abre otra vez. El botón atrás del móvil lleva también a la lista (ver [El botón atrás del móvil va del tablero a la lista](#el-botón-atrás-del-móvil-va-del-tablero-a-la-lista)).
 
 Cada columna se desplaza por su cuenta, con su nombre siempre a la vista: al bajar por las tarjetas de «Trabajando», «Hechas» se queda donde estaba.
 
@@ -1739,6 +1753,15 @@ Elegir un proyecto quita el filtro de una familia, y al revés. El filtro es de 
 <!-- capability: task-board; requirement: the-phone-s-back-button-closes-what-is-open-over-the-board -->
 
 En el móvil, el botón atrás cierra paso a paso lo que está abierto encima del tablero antes de salir de él: desde el formulario de una tarjeta o un issue vuelve a su lista, desde la lista vuelve a los tableros y repositorios, y luego cierra el explorador. También cierra el formulario de una tarea del Inbox, «Nueva tarea», «Límites de la cola» y el detalle de una tarea y, por último, quita el filtro de una familia o de un proyecto. Si abriste el formulario con «Editar» desde el detalle, el primer atrás vuelve al detalle y el segundo, al tablero. Lo que hayas escrito en un formulario solo se pierde cuando ese formulario se cierra.
+
+### El botón atrás del móvil va del tablero a la lista
+<!-- capability: task-board; requirement: the-phone-s-back-button-leaves-the-board-for-the-list -->
+
+En el móvil, sin nada abierto encima del tablero, el botón atrás lleva a la lista de espacios, abrieras el tablero desde donde lo abrieras. Si lo abriste desde una ventana, esa ventana no aparece por el camino, y otro atrás no vuelve a abrir el tablero.
+
+Si desde el tablero abres la ventana de una tarea, o la dirección de una ventana en la misma pestaña del navegador, el primer atrás vuelve al tablero y el segundo, a la lista.
+
+En el ordenador, volver atrás en el navegador lleva a donde abriste el tablero, por ejemplo a la ventana que tenías delante. El atajo del tablero hace lo mismo en cualquier pantalla.
 
 ### Ventanas centradas en el ordenador
 <!-- capability: task-board; requirement: what-opens-over-the-board-is-a-window-centred-on-a-computer -->
@@ -3285,6 +3308,18 @@ Donde el panel enseña ventanas o paneles de varios espacios, van por el número
 La lista lateral tiene tres partes, y cada una se desplaza por su cuenta: «Pendientes» arriba, los espacios en medio y el bloque «Máquinas» abajo. Los espacios, con los avisos de máquinas sin conexión encima, tienen su propia barra de scroll: puedes bajar hasta el último sin perder de vista lo pendiente ni las máquinas.
 
 Los espacios ocupan la altura que dejan las otras dos partes, así que al plegar «Máquinas» se ven más. Siempre conservan al menos la mitad de la altura de la lista lateral, o una cuarta parte mientras hay algo pendiente. Con «Espacios» plegado, esa parte solo necesita el sitio de lo que sigue enseñando, y se desplaza si la ventana es demasiado baja para verlo entero.
+
+### La lista sigue a la ventana abierta
+<!-- capability: space-list; requirement: the-list-of-spaces-follows-the-open-window -->
+
+Al abrir una ventana desde cualquier sitio, los espacios se desplazan lo justo para que su fila se vea entera, sin mover «Pendientes» ni «Máquinas». Si ya se veía entera, la lista no se mueve. Pasa lo mismo al cargar el panel con una ventana abierta y al desplegar la columna lateral.
+
+Después, la lista se queda donde tú la dejes: no se mueve porque un agente cambie de estado ni porque pases a otro panel de la misma ventana. Vuelve a buscar la fila cuando se abre otra vez una ventana, aunque sea la misma, por ejemplo desde la vista de ventanas. Si el sistema pide menos movimiento, se desplaza sin animación.
+
+### La lista no despliega nada al seguir la ventana
+<!-- capability: space-list; requirement: following-the-open-window-unfolds-nothing -->
+
+Si la ventana que se abre está en un espacio plegado, la lista se desplaza hasta la cabecera de ese espacio, y si está en un equipo plegado, hasta la línea de ese equipo. Los dos siguen plegados. Con «Espacios» plegado, la lista no se mueve.
 
 ### «Pendientes», siempre a la vista
 <!-- capability: space-list; requirement: the-pending-cards-scroll-on-their-own -->
