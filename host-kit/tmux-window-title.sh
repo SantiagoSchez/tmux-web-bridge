@@ -1235,7 +1235,7 @@ copilot_quit() {
     done
 }
 
-# Relanza un panel (botón «Recargar ventana» del panel web): mata lo que corre en él y
+# Relanza un panel («Recargar agente» o «Recargar terminal» del panel web): mata lo que corre en él y
 # arranca la shell por defecto en el mismo directorio, que vuelve a leer .zshrc. Si el
 # panel tenía un agente (Claude Code, agy o Copilot CLI), la shell nueva lo reanuda con su
 # conversación (claude --resume, agy --conversation, copilot --resume/--continue, como la

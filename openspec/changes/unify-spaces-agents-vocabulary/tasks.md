@@ -54,10 +54,19 @@
 
 ## 7. No text is left behind
 
-- [ ] 7.1 List every remaining «ventana», «sesión», `window` and `session` in the texts of the five layers and judge each one; write under this task those kept and why
-- [ ] 7.2 Boot smoke test: start a hub with its own data folder, port and tmux, wait for its ready line, open the panel at phone and computer width, look at the menus, the dialog, the grid and the board, and stop it. Write under this task what was seen
-- [ ] 7.3 With that hub, send a message with the kit of `master` and with this branch's, and verify both arrive
-- [ ] 7.4 Commit what this group fixed with `/ka:commit` once the touched test files pass
+- [x] 7.1 List every remaining «ventana», «sesión», `window` and `session` in the texts of the five layers and judge each one; write under this task those kept and why
+  - Kept, the login «sesión»: accounts and Gemini accounts, the hub's login and two-factor screens, Settings › sesiones abiertas, host credentials.
+  - Kept, a conversation of the agent («sesión de Claude Code», session id): worktree removal, reload, status-line and title scripts, and the recorded `conversations/v1.json`.
+  - Kept, «sesión gráfica» of the operating system (opening a folder).
+  - Kept, a browser or app window: dialogs that open one, «ventana privada» in Gemini accounts, the README of the extension and of the Stream Deck plugin.
+  - Kept, the window of a usage limit (Gemini accounts, usage).
+  - Kept, tmux itself: the `tmux rename-window` order in `server/src/tasks.ts`, the messages about tmux's own options and failures, comments and identifiers of the kit, jq argument names.
+  - Kept, JSON fields `session` and `window`, routes, storage keys and recorded screens (`*.ansi`): the kit and the hub are updated separately.
+- [x] 7.2 Boot smoke test: start a hub with its own data folder, port and tmux, wait for its ready line, open the panel at phone and computer width, look at the menus, the dialog, the grid and the board, and stop it. Write under this task what was seen
+  - Hub of its own (own folder, port, HOME and tmux socket, 2026-12-30): ready line at the first try, no script error at 1280×800 and 390×844. Seen at both widths: the list, the menus of an agent («Recargar agente», «Cerrar agente»), of a terminal («Recargar terminal», «Cerrar terminal») and of a space («Nuevo agente», «Cerrar espacio»), «Nuevo agente» with its «Terminal» button, «Cuadrícula» («5 abiertos»), the search with «Abiertos», and the board. The card's detail («Claude Code · Agente · api») was opened at computer width only: the check's script did not reach a card on the phone. Hub and tmux stopped.
+- [x] 7.3 With that hub, send a message with the kit of `master` and with this branch's, and verify both arrive
+  - Both kits: `list` shows «space/agent» with this branch's and «session/window» with `master`'s; two messages sent with each, all four accepted and pasted into the receiver with the header «machine · space · agent».
+- [x] 7.4 Commit what this group fixed with `/ka:commit` once the touched test files pass
 
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
