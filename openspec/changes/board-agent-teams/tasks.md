@@ -104,7 +104,8 @@
   - Nothing to fix: every requirement has its code and its tests, and the code follows D1 to D12. No file changed after group 7 but the documents and the changelog.
 - [x] 9.2 Run `/ka:adversarial-review board-agent-teams`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says
   - Round recorded: 5 REQUIRED and 2 SUGGESTION, the two routed to `fix`; all in group 6b
-- [ ] 9.3 Open the pull request with `/ka:commit --pr`
+- [x] 9.3 Open the pull request with `/ka:commit --pr`
+  - PR #271
 - [ ] 9.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
 
 ## 10. Update the feature catalogue
