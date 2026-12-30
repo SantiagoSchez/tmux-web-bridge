@@ -1,6 +1,6 @@
 import { effect, signal } from '@preact/signals';
 import { windowHref } from '../../shared/panel-links';
-import { goBack, replaceCurrent, takeOverlayEntry } from './backButton';
+import { goBack, isAppEntry, replaceCurrent, takeOverlayEntry } from './backButton';
 import { isDesktop } from './prefs';
 import { drawerOpen, scratchpadsOpen, terminalFocus } from './state';
 import { forgetOpeners, openWindowKey, tabKey } from './windowTabs';
@@ -42,19 +42,27 @@ interface Place {
   fromList: boolean;
 }
 
-/** The place of the current page; 0 and false for one the app did not add. */
+/** The place of the current page; 0 and false for one that has none yet. */
 function placeHere(): Place {
   const state = history.state as Partial<Place> | null;
   return { page: state?.page ?? 0, fromList: !!state?.fromList };
 }
 
-/** The page on screen, as `Place.page` counts it. */
-let page = placeHere().page;
+/** Writes its place into the current entry, keeping the rest of its state. */
+function givePlace(place: Place): void {
+  history.replaceState({ ...history.state, ...place }, '');
+}
+
+// The page the app loads at, if the browser added it: the lowest there is.
+if (!isAppEntry(history.state)) givePlace(placeHere());
+
+/** The place of the page on screen. */
+let shown = placeHere();
 
 /** A new page in the history, in place of the back button's entry if that is the current one. */
 function push(state: object | null, hash: string): void {
-  page = placeHere().page + 1;
-  const entry = { ...state, page, fromList: route.value.name === 'home' };
+  shown = { page: placeHere().page + 1, fromList: route.value.name === 'home' };
+  const entry = { ...state, ...shown };
   if (takeOverlayEntry()) history.replaceState(entry, '', hash);
   else history.pushState(entry, '', hash);
 }
@@ -62,7 +70,7 @@ function push(state: object | null, hash: string): void {
 export function navigate(hash: string, replace = false): void {
   if (location.hash === hash) return;
   const go = () => {
-    if (replace) history.replaceState(null, '', hash);
+    if (replace) history.replaceState(placeHere(), '', hash);
     else push(null, hash);
     route.value = parse(location.hash);
   };
@@ -136,13 +144,19 @@ export function leaveTasks(): void {
 // listener (backButton.ts), which has then already closed or counted its own entries.
 window.addEventListener('popstate', () => {
   const to = parse(location.hash);
-  const from = page;
-  page = placeHere().page;
+  const from = shown;
+  if (!isAppEntry(history.state)) {
+    // An address or a link: a new page over the one on screen, unless it is its own link
+    // followed again, which takes its place.
+    const again = JSON.stringify(to) === JSON.stringify(route.value);
+    givePlace(again ? from : { page: from.page + 1, fromList: route.value.name === 'home' });
+  }
+  shown = placeHere();
   const asked = toOpener;
   toOpener = false;
   // On a phone the back button leaves the board for the list, wherever it was opened from: the page
   // it lands on is not drawn, and gives the list its place as the board's button does with the board's.
-  const leftBoard = route.value.name === 'tasks' && page < from && to.name !== 'tasks' && to.name !== 'home';
+  const leftBoard = route.value.name === 'tasks' && shown.page < from.page && to.name !== 'tasks' && to.name !== 'home';
   if (leftBoard && !asked && !isDesktop.value) leaveTasks();
   else route.value = to;
 });

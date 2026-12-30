@@ -112,6 +112,31 @@ async function openBlogFromTask(page: Page): Promise<void> {
   await expect(page.locator('.wv')).toBeVisible();
 }
 
+/** An address opened in the tab, as one pasted or from a bookmark: a page the app did not add. */
+const openAddress = (page: Page, hash: string) => page.evaluate((h) => void (location.hash = h), hash);
+
+/** A link to an address followed in the tab; to the one on screen, it takes the page's place. */
+const followLink = (page: Page, hash: string) =>
+  page.evaluate((h) => {
+    const link = Object.assign(document.createElement('a'), { href: h });
+    document.body.append(link);
+    link.click();
+    link.remove();
+  }, hash);
+
+/** Opens «blog» by its address over the board, and goes back twice: the board, then the list. */
+async function addressOverBoard(page: Page): Promise<void> {
+  await openAddress(page, '#/h/linux-box/w/2');
+  await expect(page.locator('.wv')).toBeVisible();
+  await expect(page).toHaveURL(/#\/h\/linux-box\/w\/2$/);
+
+  await page.goBack();
+  await onBoard(page);
+  await page.goBack();
+
+  await onList(page);
+}
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
@@ -241,6 +266,108 @@ test.describe('on a phone', () => {
 
     await expect(page).toHaveURL(BLOG);
     await expect(page.locator('.wv')).toBeVisible();
+  });
+
+  test('opens the address of a window over a board opened over another, then goes back to it and to the list', async ({ panel, page }) => {
+    await openShopFromList(panel, page);
+    await openBoardFromDrawer(page);
+
+    await addressOverBoard(page);
+  });
+
+  test('opens the address of a window over a board opened from the list, then goes back to it and to the list', async ({ panel, page }) => {
+    await openPanel(panel, page);
+    await page.getByRole('button', { name: 'Agentes' }).click();
+    await onBoard(page);
+
+    await addressOverBoard(page);
+  });
+
+  test('keeps the window of an address opened after a layer over the board was closed by hand', async ({ panel, page }) => {
+    await openShopFromList(panel, page);
+    await openBoardFromDrawer(page);
+    await openDetail(page);
+    await detail(page).getByRole('button', { name: 'Cerrar el detalle' }).click();
+    await expect(detail(page)).toHaveCount(0);
+
+    await addressOverBoard(page);
+  });
+
+  test('closes the detail of a task the address of a window is opened over, and goes back to the board and the list', async ({ panel, page }) => {
+    await openShopFromList(panel, page);
+    await openBoardFromDrawer(page);
+    await openDetail(page);
+
+    await addressOverBoard(page);
+  });
+
+  test('closes a detail and the filter under it for the address of a window, with no press that does nothing', async ({ panel, page }) => {
+    const { hosts, order, tasks } = fleet();
+    const [blog] = tasks!;
+    await page.goto(LEFT);
+    // Two projects, for the board to offer its filter.
+    await panel.open({ hosts, order, tasks: [{ ...blog!, repo: 'github.com/acme/blog' }, { ...card('shop', hosts[0]!, '@1'), repo: 'github.com/acme/shop' }] });
+    await panel.row('shop').click();
+    await openBoardFromDrawer(page);
+    await page.getByRole('combobox', { name: 'Proyecto' }).click();
+    await page.getByRole('option', { name: 'acme/blog' }).click();
+    await openDetail(page);
+
+    await addressOverBoard(page);
+  });
+
+  test('leaves no press that does nothing after a layer over the first page was closed by hand', async ({ panel, page }) => {
+    await openPanel(panel, page);
+    await page.getByRole('button', { name: /^Más/ }).click();
+    await page.locator('.sheet-backdrop').click({ position: { x: 10, y: 10 } });
+    await expect(page.locator('.menu')).toHaveCount(0);
+
+    await page.goBack();
+
+    await expect(page).toHaveURL(LEFT);
+  });
+
+  test('goes back to the list from the address of the board opened over a window', async ({ panel, page }) => {
+    await openShopFromList(panel, page);
+    await openAddress(page, '#/tasks');
+    await onBoard(page);
+    const windowDrawn = await watchWindows(page);
+
+    await page.goBack();
+
+    await onList(page);
+    expect(await windowDrawn()).toBe(false);
+    await page.goBack();
+    await expect(page).toHaveURL(LEFT);
+  });
+
+  test('still knows the list is under a window whose own link was followed again', async ({ panel, page }) => {
+    await openShopFromList(panel, page);
+    await followLink(page, '#/h/linux-box/w/1');
+    await openBoardFromDrawer(page);
+
+    await page.goBack();
+
+    await onList(page);
+    await page.goBack();
+    await expect(page).toHaveURL(LEFT);
+  });
+
+  test('leaves no press that does nothing after a layer over the list the board gave its place to', async ({ panel, page }) => {
+    await openPanel(panel, page);
+    await page.evaluate(() => history.replaceState(null, '', '#/h/linux-box/w/1'));
+    await page.reload();
+    await expect(page.locator('.wv')).toBeVisible();
+    await openBoardFromDrawer(page);
+    await page.goBack();
+    await onList(page);
+    await page.getByRole('button', { name: /^Más/ }).click();
+    await page.locator('.sheet-backdrop').click({ position: { x: 10, y: 10 } });
+    await expect(page.locator('.menu')).toHaveCount(0);
+
+    await page.goBack();
+
+    await expect(page).toHaveURL(LEFT);
   });
 
   test('returns to the window with the shortcut of the board', async ({ panel, page }) => {

@@ -68,6 +68,12 @@ On a phone, with nothing open over the board, the back button SHALL take the pan
 - **WHEN** the owner presses the phone's back button twice
 - **THEN** the first press shows the board, and the second the list of spaces
 
+#### Scenario: A window's address opened over the board
+
+- **GIVEN** the board on a phone
+- **WHEN** the owner opens the address of the window «blog» in the same tab, pasted or from a bookmark, and then presses the phone's back button twice
+- **THEN** «blog» opens, the first press shows the board, and the second the list of spaces
+
 #### Scenario: Going back on a computer
 
 - **GIVEN** the board on a computer, opened with a window on the screen

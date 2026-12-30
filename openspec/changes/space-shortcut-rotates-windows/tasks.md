@@ -44,6 +44,12 @@
 - [x] B.3 Record the changelog entry with `/ka:changelog`, and update the standards when they say otherwise.
 - [x] B.4 Commit the group with `/ka:commit` once `board-back.spec.ts` and `keys.spec.ts` pass.
 
+## Fix of round 2
+
+- [x] R2.1 Delegate this group to `ka-developer`: layer web, finding R2-01, task R2.2, `design.md` (D6) and the delta of `task-board`.
+- [x] R2.2 Browser test first, in `board-back.spec.ts`: the scenario «A window's address opened over the board». Then `router.ts`. Verify: seen failing first, and the file passes in the three browsers.
+- [x] R2.3 Commit the group with `/ka:commit` once the full test commands pass.
+
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
