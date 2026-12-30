@@ -47,7 +47,8 @@
 ## 7. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 5 again when a file changed since, and commit with `/ka:commit` once they pass.
+- [x] 7.0 Fix of the verification, delegated to `ka-developer` (layer web): the same window opened again is followed again (D5), and browser tests for the scenarios «A space of another machine» and «The number of a space out of reach», whose branch of `bindShortcuts` this change rewrote. Verify: each test is seen failing first.
+- [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 5 again when a file changed since, and commit with `/ka:commit` once they pass.
 - [ ] 7.2 Run `/ka:adversarial-review space-shortcut-rotates-windows`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says.
 - [ ] 7.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 7.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`.

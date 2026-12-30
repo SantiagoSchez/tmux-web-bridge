@@ -200,6 +200,23 @@ test.describe('on a computer', () => {
     expect(await settled(page)).toBe(0);
   });
 
+  test('shows the window again when the same one is opened from the view of every window', async ({ panel, page }) => {
+    await panel.open(tall(), { path: lastRow });
+    const row = panel.row('s9-a');
+    await showsWhole(row);
+    await settled(page);
+    await scrollAway(page);
+    await page.getByRole('button', { name: /^Más/ }).click();
+    await page.locator('.menu .menu-item', { hasText: 'Vista de ventanas' }).click();
+    await expect(page).toHaveURL(/#\/grid$/);
+    await expect(row).not.toBeInViewport();
+
+    await page.locator('.gv .tile', { hasText: 's9-a' }).click();
+
+    await expect(page).toHaveURL(at(17));
+    await showsWhole(row);
+  });
+
   test('jumps there, with no animation, when the system asks for less motion', async ({ panel, page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await panel.open(tall());

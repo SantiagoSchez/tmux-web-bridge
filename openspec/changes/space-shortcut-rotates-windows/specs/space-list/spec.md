@@ -4,7 +4,7 @@
 
 ### Requirement: The list of spaces follows the open window
 
-When a window opens, from any place that opens one, or the list appears with one open, the list of spaces SHALL scroll just enough to show its row whole, without moving «Pendientes» nor «Máquinas». It SHALL then stay where the owner scrolls it until another window opens. With the system's reduced motion it SHALL move with no animation.
+When a window opens, from any place that opens one, or the list appears with one open, the list of spaces SHALL scroll just enough to show its row whole, without moving «Pendientes» nor «Máquinas». It SHALL then stay where the owner scrolls it, also when another pane of that window shows, until a window opens again. With the system's reduced motion it SHALL move with no animation.
 
 #### Scenario: A window out of sight
 
@@ -35,6 +35,12 @@ When a window opens, from any place that opens one, or the list appears with one
 - **GIVEN** a window open and the list scrolled by hand until its row is out of sight
 - **WHEN** an agent of another space changes state
 - **THEN** the list stays where the owner left it
+
+#### Scenario: The same window opened again
+
+- **GIVEN** a window open, the list scrolled by hand until its row is out of sight, and then the view of every window
+- **WHEN** the owner opens that same window from the view
+- **THEN** its row shows whole
 
 ### Requirement: Following the open window unfolds nothing
 

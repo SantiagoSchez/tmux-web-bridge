@@ -34,6 +34,20 @@ function fleet(): Fleet {
   };
 }
 
+/** 1 «shop» and 3 «api» on «linux-box», and 2 «my-app» on «mac». */
+function acrossMachines(): Fleet {
+  const linux = machine('linux-box', 100, [space('$1', 'shop', 1, [win('@1', 1, 'shop')]), space('$2', 'api', 2, [win('@2', 1, 'api')])]);
+  const mac = machine('mac', 200, [space('$1', 'my-app', 1, [win('@3', 1, 'my-app')])]);
+  return {
+    hosts: [linux, mac],
+    order: [
+      ['linux-box', 'shop'],
+      ['mac', 'my-app'],
+      ['linux-box', 'api'],
+    ],
+  };
+}
+
 /** Makes `name` the active window of its space, as tmux does when it is opened. */
 function activate(windows: Fleet['hosts'][number]['sessions'][number]['windows'], name: string): void {
   for (const w of windows) w.active = w.name === name;
@@ -94,6 +108,29 @@ test('starts at the first agent from a window of another machine with the same i
   await page.keyboard.press('Control+Shift+Digit2');
 
   await expect(page).toHaveURL(at(3));
+});
+
+test('opens a space of another machine by its number in the list', async ({ panel, page }) => {
+  await panel.open(acrossMachines(), { path: '#/h/linux-box/w/1' });
+  await expect(panel.row('my-app')).toBeVisible();
+
+  await page.keyboard.press('Control+Shift+Digit2');
+
+  await expect(page).toHaveURL(at(3, 'mac'));
+});
+
+test('opens nothing for the number of a space out of reach, and the next number opens its own space', async ({ panel, page }) => {
+  const shown = acrossMachines();
+  const [linux, mac] = shown.hosts;
+  await panel.open({ ...shown, hosts: [linux!, { ...mac!, status: 'error', sessions: [] }] }, { path: '#/h/linux-box/w/1' });
+  await expect(panel.row('api')).toBeVisible();
+
+  await page.keyboard.press('Control+Shift+Digit2');
+  // Read at once: the panel has moved by the time the key press returns, if it is to move.
+  expect(await page.evaluate(() => location.hash)).toBe('#/h/linux-box/w/1');
+  await page.keyboard.press('Control+Shift+Digit3');
+
+  await expect(page).toHaveURL(at(2));
 });
 
 test('goes on from a window of the space opened with a click', async ({ panel, page }) => {

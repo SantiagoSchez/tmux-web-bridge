@@ -211,9 +211,9 @@ function OfflineNotices() {
 
 /**
  * Scrolls the list of spaces, and nothing around it, to the window that opens: to its row, or to what
- * stands for it while folded, its space's header or its team's line. Once per window and per list
- * mounted, as soon as that is drawn and the board has arrived: later changes leave the list where the
- * owner has it.
+ * stands for it while folded, its space's header or its team's line. Once per window opened and per
+ * list mounted, as soon as that is drawn and the board has arrived: later changes leave the list where
+ * the owner has it. A page with no window open forgets it, so opening that window again follows it again.
  */
 function useFollowOpenWindow(spaces: RefObject<HTMLElement | null>): void {
   const followed = useRef('');
@@ -222,7 +222,8 @@ function useFollowOpenWindow(spaces: RefObject<HTMLElement | null>): void {
   // The board comes in a message of its own, after the list, and nesting its teams moves the rows.
   const ready = tasksArrived.value;
   useEffect(() => {
-    if (!ready || !open || followed.current === open) return;
+    if (!open) followed.current = '';
+    if (!ready || followed.current === open) return;
     const list = spaces.current?.closest('.tree-list');
     const target = list?.querySelector('.win-row.current, .holds-current > .session-head, .team-line[data-holds-current]');
     if (!list || !target) return;
