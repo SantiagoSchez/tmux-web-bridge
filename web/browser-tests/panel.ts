@@ -48,7 +48,9 @@ export function win(id: string, index: number, name: string, { agent, state, pat
     git: worktree ? { worktree } : undefined,
     changes,
   };
-  return { id, index, name, active: index === 1, icon: '⬢', state: state ?? null, agent, pinned: true, autoName: false, bell: false, activity: false, zoomed: false, panes: [pane] };
+  // As the hub rolls it up: a window in no state has no icon.
+  const icon = state === 'ssh' ? '📡' : state ? '⬢' : '';
+  return { id, index, name, active: index === 1, icon, state: state ?? null, agent, pinned: true, autoName: false, bell: false, activity: false, zoomed: false, panes: [pane] };
 }
 
 export function space(id: string, name: string, num: number, windows: WindowInfo[]): SessionInfo {

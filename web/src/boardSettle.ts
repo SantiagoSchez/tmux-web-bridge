@@ -1,8 +1,10 @@
 import { computed, effect, signal, untracked } from '@preact/signals';
-import { boardColumn, cardTime, settleColumns, type SettledColumn } from '../../shared/board';
+import { boardColumn, cardTime, filterTasks, settleColumns, type SettledColumn } from '../../shared/board';
+import { boardPlaces } from '../../shared/board-teams';
+import type { BoardTask } from '../../shared/types';
 import { beforeCardsMove } from './boardJump';
 import { dialog, hubAhead, tasks } from './state';
-import { shownCards, taskStates } from './taskBoard';
+import { boardFilter, shownCards, taskStates } from './taskBoard';
 import { draftsOf } from './taskDrafts';
 import { halfAnswered } from './taskReplies';
 
@@ -12,8 +14,8 @@ import { halfAnswered } from './taskReplies';
 // Kept for every task while the panel is open, so a card whose machine stops answering stays where
 // it was.
 
-/** The task whose card a press is on. */
-const pressed = signal<string | null>(null);
+/** The tasks a press is on: that of the card and, on a row of its team, that of the row too. */
+const pressed = signal<readonly string[]>([]);
 
 /** Gives the click of a press the time to run on the card before it may move from under it. */
 const CLICK_MS = 100;
@@ -21,10 +23,10 @@ const CLICK_MS = 100;
 /** Takes away what the last press left to end it, so that it cannot end the next one. */
 let dropPress: (() => void) | undefined;
 
-/** Holds a task's card where it is while a press on it is under way. */
-export function pressCard(id: string, pointerType: string): void {
+/** Holds tasks where they are while a press on them is under way. */
+export function pressCard(ids: readonly string[], pointerType: string): void {
   dropPress?.();
-  pressed.value = id;
+  pressed.value = ids;
   let release: ReturnType<typeof setTimeout> | undefined;
   const unlisten = () => {
     removeEventListener('pointerup', end, true);
@@ -33,7 +35,7 @@ export function pressCard(id: string, pointerType: string): void {
   };
   const end = () => {
     unlisten();
-    release = setTimeout(() => (pressed.value = null), CLICK_MS);
+    release = setTimeout(() => (pressed.value = []), CLICK_MS);
   };
   dropPress = () => {
     unlisten();
@@ -46,16 +48,18 @@ export function pressCard(id: string, pointerType: string): void {
   if (pointerType === 'mouse') addEventListener('contextmenu', end, true);
 }
 
-/** The tasks whose card is in use: an answer half given, its menu open or a press on it. */
+/** The tasks in use: an answer half given, their menu open or a press on their card or row. */
 const inUse = computed(() => {
   const held = new Set(tasks.value.filter((t) => draftsOf(t.id).some((d) => halfAnswered(t.id, d))).map((t) => t.id));
   const menu = dialog.value;
   if (menu?.kind === 'menu' && menu.task) held.add(menu.task);
-  if (pressed.value) held.add(pressed.value);
+  for (const id of pressed.value) held.add(id);
   return held;
 });
 
 let settled: ReadonlyMap<string, SettledColumn> = new Map();
+/** The tasks of the last run: what the board drew until now. */
+let drawn: readonly BoardTask[] = [];
 /** Changes when a card that waits for its time is due to move. */
 const due = signal(0);
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -65,6 +69,8 @@ effect(() => {
   const states = taskStates.value;
   const now = new Map(tasks.value.map((t) => [t.id, boardColumn(t, states.get(t.id), settled.get(t.id)?.column)]));
   const previous = settled;
+  const were = drawn;
+  drawn = tasks.value;
   const times = new Map(tasks.value.map((t) => [t.id, cardTime(t)]));
   const at = Date.now();
   const next = settleColumns(previous, now, inUse.value, at, times, hubAhead.peek());
@@ -72,9 +78,11 @@ effect(() => {
   clearTimeout(timer);
   if (next.lookAt !== undefined) timer = setTimeout(() => due.value++, next.lookAt - Date.now());
   const shown = shownCards.peek();
+  // The places before and after, both under the filter of now: a change of the filter alone moves
+  // nothing, and a tie that changes moves an agent while no column does (design D4).
+  const places = (list: readonly BoardTask[], columns: typeof shown) => boardPlaces(filterTasks([...list], boardFilter.peek()), columns).places;
+  // The page still shows the places of before: what moves is measured in it.
+  untracked(() => beforeCardsMove(places(were, shown), places(drawn, settled), (id) => previous.get(id)?.next?.since ?? at));
   if (shown.size === settled.size && [...settled].every(([id, { column, place }]) => shown.get(id)?.column === column && shown.get(id)?.place === place)) return;
-  const columns = (cards: ReadonlyMap<string, Pick<SettledColumn, 'column'>>) => new Map([...cards].map(([id, { column }]) => [id, column]));
-  // The page still shows the columns of before: the cards that move are measured in it.
-  untracked(() => beforeCardsMove(columns(shown), columns(settled), (id) => previous.get(id)?.next?.since ?? at));
   shownCards.value = settled;
 });

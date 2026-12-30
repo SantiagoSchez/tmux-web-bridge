@@ -2048,8 +2048,44 @@ body.list-dragging * {
   min-width: 0;
 }
 .change-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   color: var(--subtext0);
   font-size: 12px;
+}
+.change-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* A change's progress. One width wherever it shows, whatever the line's text size, so two bars compare:
+   7em of its own text, or what is left of a narrower line. The border sets it off a row of the track's
+   colour (the current window's). */
+.pbar {
+  position: relative;
+  flex: none;
+  width: 7em;
+  max-width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--surface1);
+  border-radius: 5px;
+  background: var(--surface0);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 14px;
+  text-align: center;
+}
+/* The accent thinned into the background: the number keeps 4.5:1 on it in both themes. */
+.pbar-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: color-mix(in srgb, var(--blue) 30%, var(--base));
+}
+.pbar-num {
+  position: relative;
 }
 /* Only a compact card with change lines wraps: they take a row of their own, and a card
    without them keeps cutting a long title on one row. */
@@ -5751,7 +5787,7 @@ textarea.text-input {
 .tb-card .change-lines {
   margin-top: 4px;
 }
-/* A card that changes column (boardJump.ts). The layer its mascot leaps over takes no press and is
+/* An agent that changes place on the board (boardJump.ts). The layer its mascot leaps over takes no press and is
    there only meanwhile; what moves has a layer of its own, or a phone's Chrome flickers as a
    movement ends. */
 .tb-jumps {
@@ -5768,16 +5804,21 @@ textarea.text-input {
   left: 0;
   image-rendering: pixelated;
 }
-/* The old card, fading inside what its column showed of it. */
+/* The old card or row, fading inside what its column showed of it. */
 .tb-jumps-clip {
   position: absolute;
   overflow: hidden;
 }
-.tb-jumps-clip > .tb-card {
+.tb-jumps-clip > .tb-card,
+.tb-jumps-clip > .tb-team-row {
   position: absolute;
   margin: 0;
   list-style: none;
   will-change: transform, opacity;
+}
+/* A row has no background of its own: it covers the gap it leaves while it fades. */
+.tb-jumps-clip > .tb-team-row {
+  background: var(--mantle);
 }
 .tb-flyer {
   position: absolute;
@@ -5794,9 +5835,12 @@ textarea.text-input {
   display: block;
   margin: 0;
 }
-/* Its mascot is in the air, over the layer. */
-.tb-card[data-arriving] > .tb-card-top > .mascot {
-  visibility: hidden;
+/* Its mascot is in the air, over the layer. Clipped away: the frames of the drawing set their own
+   visibility, which would show through a hidden one. */
+.tb-card[data-arriving] > .tb-card-top > .mascot,
+.tb-team-row[data-arriving] > .tb-team-mascot > .mascot,
+.tb-team-mini > [data-arriving] {
+  clip-path: inset(50%);
 }
 .tb-card[data-layer] {
   will-change: transform;
@@ -5949,42 +5993,288 @@ textarea.text-input {
 .tb-card.away .tb-also h4 {
   color: var(--tb-dim);
 }
-/* «Sus agentes»: how many in each state and a line per agent; its title leaves the family alone on the board. */
-.tb-family h4 button,
-.tb-parent button {
-  /* Over the card's button. */
+/* The team of an orchestrator's card: its head, which folds it, and a line per agent it opened, a row
+   for one that is in it and a gap for one that left for a card of its own. */
+.tb-team {
+  margin: 10px -4px -4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--surface1);
+}
+.tb-team-head {
+  display: flex;
+  align-items: center;
+}
+/* Over the card's button, as every control of a team. */
+.tb-team-fold,
+.tb-team-row,
+.tb-team-gap {
   position: relative;
   z-index: 1;
-  min-height: 30px;
-  color: color-mix(in srgb, var(--blue) 75%, var(--text));
+  border-radius: 9px;
+  text-align: left;
 }
-.tb-family h4 button {
-  display: inline-flex;
+.tb-team-fold:focus-visible,
+.tb-team-row:focus-visible,
+.tb-team-gap:focus-visible {
+  outline: 2px solid var(--mauve);
+  outline-offset: -2px;
+}
+.tb-team-fold {
+  flex: 1;
+  min-width: 0;
+  display: flex;
   align-items: center;
-  gap: 6px;
-  font-weight: 700;
-}
-.tb-family h4 button:hover,
-.tb-parent button:hover span {
-  text-decoration: underline;
-}
-.tb-family p {
-  margin: 0 0 2px;
+  flex-wrap: wrap;
+  gap: 4px 7px;
+  min-height: 36px;
+  padding: 2px 4px;
   font-size: 13px;
+}
+.tb-team-sum {
+  /* The mini mascots go to a line of their own before they squeeze it; the chevron stays at its side. */
+  flex: 1 1 11em;
+  max-width: calc(100% - 2em);
+  min-width: 0;
   color: var(--tb-dim);
 }
-.tb-also.tb-family ul {
+.tb-team-sum b {
   color: var(--text);
 }
-.tb-also.tb-family li {
-  display: block;
-  min-height: 0;
-  padding: 2px 0;
+/* Folded, the mascots of the agents inside, on a line of their own when they do not fit. */
+.tb-team-mini {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 3px;
+  margin-left: auto;
 }
-/* A line whose machine does not answer, dimmed like its card. */
-.tb-also.tb-family li.off {
+.tb-team-mini > span {
+  display: flex;
+}
+.tb-card .tb-team-mini .mascot {
+  --side: 26px;
+  --line: 26px;
+  margin: 0;
+}
+.tb-team-only {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 34px;
+  height: 34px;
   color: var(--tb-dim);
-  font-style: italic;
+}
+.tb-team-tree {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 14px;
+}
+.tb-team-tree .tb-team-tree {
+  padding-left: 24px;
+}
+.tb-team-tree.flat {
+  padding-left: 0;
+}
+/* The lines that join an agent to who opened it: down the side of its list, with an elbow to each. */
+.tb-team-tree > li {
+  position: relative;
+}
+.tb-team-tree:not(.flat) > li::before,
+.tb-team-tree:not(.flat) > li::after {
+  content: '';
+  position: absolute;
+  left: -4px;
+  background: var(--surface2);
+}
+.tb-team-tree:not(.flat) > li::before {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+.tb-team-tree:not(.flat) > li:last-child::before {
+  bottom: auto;
+  height: 26px;
+}
+.tb-team-tree:not(.flat) > li::after {
+  top: 26px;
+  width: 9px;
+  height: 1px;
+}
+.tb-team-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-height: var(--tap);
+  padding: 7px 8px;
+}
+.tb-team-row:hover {
+  background: var(--surface0);
+}
+/* The row whose detail is open. */
+.tb-team-row[aria-current] {
+  box-shadow: inset 0 0 0 1px var(--mauve);
+}
+.tb-team-row .tb-team-mascot .mascot {
+  --side: 34px;
+  --line: 34px;
+  margin: 0;
+}
+/* A press on a row or a gap is the line's: much of what it holds goes, or is another element, once
+   the state changes, and a press on an element that goes gives no click. */
+.tb-team-row > *,
+.tb-team-gap > * {
+  pointer-events: none;
+}
+.tb-team-mascot {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  width: 34px;
+}
+.tb-team-body {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.tb-team-name {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.tb-team-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 7px;
+  font-size: 12.5px;
+  color: var(--tb-dim);
+}
+.tb-team-state b {
+  font-weight: 600;
+  color: color-mix(in srgb, var(--c) 60%, var(--text));
+}
+.tb-team-queue,
+.tb-team-also {
+  font-size: 12px;
+  color: var(--tb-dim);
+  overflow-wrap: anywhere;
+}
+/* Machine and branch: side by side while both fit whole, else one under the other. */
+.tb-team-where {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--tb-dim);
+  white-space: nowrap;
+}
+.tb-team-where > span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.tb-team-where > span > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tb-team-where svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+/* A row whose machine does not answer is dimmed as an away card: its mascot, and never its words' contrast. */
+.tb-team-row.away .tb-team-name {
+  color: var(--tb-dim);
+}
+.tb-team-row.away .mascot {
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+/* And so is its mascot in a folded team. */
+.tb-team-mini > .away .mascot {
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+/* The mascots of the others are not dimmed with the orchestrator's card. */
+.tb-card.away .tb-team-row:not(.away) .mascot,
+.tb-card.away .tb-team-mini > :not(.away) .mascot {
+  opacity: 1;
+  filter: none;
+}
+.tb-team-gap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: calc(100% - 8px);
+  min-height: var(--tap);
+  margin: 3px 0 3px 8px;
+  padding: 6px 8px 6px 0;
+  border: 1px dashed var(--surface2);
+}
+.tb-team-gap:hover {
+  border-color: color-mix(in srgb, var(--c) 60%, var(--surface2));
+}
+.tb-team-tree.flat .tb-team-gap {
+  width: 100%;
+  margin-left: 0;
+}
+/* Where its mascot was. */
+.tb-team-hole {
+  flex: none;
+  width: 34px;
+  height: 30px;
+}
+.tb-team-gap .tb-team-name {
+  font-weight: 500;
+  color: var(--tb-dim);
+}
+.tb-team-go {
+  flex: none;
+  font-size: 15px;
+  color: var(--tb-dim);
+}
+.tb-team-old {
+  position: relative;
+  z-index: 1;
+  min-height: 32px;
+  padding: 0 10px 0 22px;
+  font-size: 12.5px;
+  color: var(--tb-dim);
+}
+.tb-team-old:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+@media (pointer: coarse), (max-width: 899px) {
+  .tb-team-fold,
+  .tb-team-old {
+    min-height: var(--tap);
+  }
+  .tb-team-only {
+    width: var(--tap);
+    height: var(--tap);
+  }
+}
+/* What a gap or «Del equipo de» took the owner to, for a moment. */
+.tb-columns [data-found] {
+  outline: 3px solid var(--mauve);
+  outline-offset: 2px;
+  animation: tb-found 0.8s ease-out 2;
+}
+@keyframes tb-found {
+  50% {
+    outline-color: color-mix(in srgb, var(--mauve) 30%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tb-columns [data-found] {
+    animation: none;
+  }
 }
 /* «Abierto por»: the window of the orchestrator, which leaves the family alone on the board while its card is there. */
 .tb-parent {
@@ -6000,35 +6290,51 @@ textarea.text-input {
   text-align: left;
   overflow-wrap: anywhere;
 }
-.tb-parent svg,
-.tb-family h4 svg {
+.tb-parent button {
+  /* Over the card's button. */
+  position: relative;
+  z-index: 1;
+  min-height: 30px;
+  color: color-mix(in srgb, var(--blue) 75%, var(--text));
+}
+.tb-parent button:hover span {
+  text-decoration: underline;
+}
+.tb-parent svg {
   flex: none;
 }
+/* «Del equipo de», the way back to the gap in the team it left: the orchestrator's mascot and one line. */
+.tb-from button {
+  max-width: 100%;
+  color: var(--tb-dim);
+}
+.tb-from button > span[aria-hidden] {
+  flex: none;
+  display: flex;
+}
+.tb-from button > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tb-from b {
+  font-weight: 600;
+  color: var(--text);
+}
+.tb-card .tb-from .mascot {
+  --side: 22px;
+  --line: 22px;
+  margin: 0;
+}
 @media (pointer: coarse), (max-width: 899px) {
-  .tb-family h4 button,
   .tb-parent button {
     min-height: var(--tap);
   }
 }
-.tb-family-detail ul {
-  display: grid;
-  gap: 6px;
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.tb-family-detail .btn {
-  display: block;
-  width: 100%;
-  padding: 10px 12px;
-  font-size: 14px;
-  font-weight: 400;
-  text-align: left;
-  overflow-wrap: anywhere;
-}
-.tb-family-detail .btn.off {
-  color: var(--tb-dim);
-  font-style: italic;
+/* «Sus agentes»: the rows of the team in the detail. */
+.tb-family-detail > .tb-team-tree {
+  margin-top: 8px;
 }
 /* The board's filter: the choice of project and the button that shows every card again. In the header on a computer,
    in a row under it on a phone. */
@@ -9156,6 +9462,22 @@ button.pads-origin:hover {
   --line: 1.3em;
   /* .menu-icon svg sets a margin of its own, which would leave the box's height in the line. */
   margin-block: calc((var(--line) - var(--side)) / 2);
+}
+/* A window with no agent (`WindowIcon`): a terminal in a mascot's box, which every rule above sizes and places,
+   muted and smaller than it, so it says what the window is without calling the eye. */
+.mascot-terminal {
+  color: var(--overlay1);
+}
+.mascot-terminal > svg {
+  display: block;
+  width: 65%;
+  height: 65%;
+  margin: 17.5% auto 0;
+}
+/* A header or a tile with no icon to draw keeps no gap for it. */
+.wv-icon:empty,
+.tile-icon:empty {
+  display: none;
 }
 /* «Colores de las mascotas»: the 20 palettes of a space's mascots, in as many columns as the sheet's own
    width holds. 130px takes three mascots, and leaves two columns at 320px, classic scrollbar included. */

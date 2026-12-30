@@ -3,9 +3,9 @@ import { test } from 'node:test';
 import type { BoardColumn } from '../../shared/types.js';
 import {
   clampInto,
-  columnChanges,
   jumpArc,
   parseMascotJumps,
+  placeChanges,
   planMoves,
   storedMascotJumps,
   trailInk,
@@ -14,9 +14,10 @@ import {
   trailShows,
   TRAIL_PX,
   type Box,
-  type ColumnChange,
+  type PlaceChange,
   type Point,
 } from '../../shared/board-jump.js';
+import type { BoardPlace } from '../../shared/board-teams.js';
 import { MASCOT_PALETTES, PALETTE_COUNT } from '../../shared/mascot-palettes.js';
 import { mascotPose } from '../../shared/mascots.js';
 
@@ -110,15 +111,55 @@ test('an agent the panel does not know, or a palette that is none, trails as its
   assert.deepEqual(trailInk('other', 99), ['#d97757']);
 });
 
-const columns = (of: Record<string, BoardColumn>) => new Map(Object.entries(of));
+/** Where each agent is drawn, by its id: a card in a column, or a row in the team of `card`. */
+const places = (of: Record<string, BoardColumn | { card: string }>) =>
+  new Map(Object.entries(of).map(([id, at]): [string, BoardPlace] => [id, typeof at === 'string' ? { in: 'column', column: at } : { in: 'team', card: at.card }]));
+const rowOf = (card: string) => ({ card });
+
+/** Every change as «id: from > to», an end that is a row as «column of its card's team». */
+const moves = (changes: readonly PlaceChange[]) => {
+  const end = ({ column, card }: PlaceChange['from']) => (card === undefined ? column : `${column} row of ${card}`);
+  return changes.map((c) => `${c.id}: ${end(c.from)} > ${end(c.to)}`);
+};
 
 test('only a task that was on the board and changes column moves: not a new one nor one that goes', () => {
-  const before = columns({ a: 'working', b: 'working', gone: 'done' });
-  const after = columns({ a: 'needsOwner', b: 'working', fresh: 'queued' });
-  assert.deepEqual(columnChanges(before, after), [{ id: 'a', from: 'working', to: 'needsOwner' }]);
+  const before = places({ a: 'working', b: 'working', gone: 'done' });
+  const after = places({ a: 'needsOwner', b: 'working', fresh: 'queued' });
+  assert.deepEqual(moves(placeChanges(before, after)), ['a: working > needsOwner']);
 });
 
-const toResting = (n: number): ColumnChange[] => Array.from({ length: n }, (_, i) => ({ id: `t${i}`, from: 'needsOwner', to: 'resting' }));
+test('an agent jumps out of its row to a card of its own, and back to it', () => {
+  const inside = places({ plan: 'resting', tests: rowOf('plan') });
+  const out = places({ plan: 'resting', tests: 'needsOwner' });
+  assert.deepEqual(moves(placeChanges(inside, out)), ['tests: resting row of plan > needsOwner']);
+  assert.deepEqual(moves(placeChanges(out, inside)), ['tests: needsOwner > resting row of plan']);
+});
+
+test('an agent that goes from one row to another does not jump, nor does one that goes with its card', () => {
+  const before = places({ plan: 'resting', api: rowOf('plan'), tests: rowOf('plan'), other: 'working' });
+  const after = places({ plan: 'working', api: rowOf('plan'), tests: rowOf('other'), other: 'working' });
+  assert.deepEqual(moves(placeChanges(before, after)), ['plan: resting > working']);
+});
+
+test('a tie that appears or goes moves the agent between its card and a row, in the same column too', () => {
+  const apart = places({ plan: 'resting', tests: 'working' });
+  const tied = places({ plan: 'resting', tests: rowOf('plan') });
+  assert.deepEqual(moves(placeChanges(apart, tied)), ['tests: working > resting row of plan']);
+  assert.deepEqual(moves(placeChanges(tied, apart)), ['tests: resting row of plan > working']);
+  const together = places({ plan: 'working', tests: 'working' });
+  assert.deepEqual(moves(placeChanges(together, places({ plan: 'working', tests: rowOf('plan') }))), ['tests: working > working row of plan']);
+});
+
+test('on a phone an agent jumps out of a row when its card’s column is in view, and not when neither end is', () => {
+  const inside = places({ plan: 'resting', tests: rowOf('plan') });
+  const changes = placeChanges(inside, places({ plan: 'resting', tests: 'needsOwner' }));
+  const showing = (column: BoardColumn) => ({ ...everywhere, inView: (c: BoardColumn) => c === column });
+  assert.deepEqual([...planMoves(changes, showing('resting'))], [['tests', 'jump']]);
+  assert.deepEqual([...planMoves(changes, showing('needsOwner'))], [['tests', 'jump']]);
+  assert.deepEqual([...planMoves(changes, showing('working'))], []);
+});
+
+const toResting = (n: number): PlaceChange[] => Array.from({ length: n }, (_, i) => ({ id: `t${i}`, from: { column: 'needsOwner' }, to: { column: 'resting' } }));
 const everywhere = { still: false, limit: 6, flying: 0, inView: () => true };
 const count = (plan: ReadonlyMap<string, string>, movement: string) => [...plan.values()].filter((m) => m === movement).length;
 
@@ -140,17 +181,17 @@ test('with a limit of 0, or without movement, every card fades', () => {
 });
 
 test('on a phone a mascot jumps from or to the column in view, and a change between two others moves nothing', () => {
-  const changes: ColumnChange[] = [
-    { id: 'elsewhere', from: 'working', to: 'needsOwner' },
-    { id: 'leaves', from: 'queued', to: 'working' },
-    { id: 'arrives', from: 'resting', to: 'queued' },
+  const changes: PlaceChange[] = [
+    { id: 'elsewhere', from: { column: 'working' }, to: { column: 'needsOwner' } },
+    { id: 'leaves', from: { column: 'queued' }, to: { column: 'working' } },
+    { id: 'arrives', from: { column: 'resting' }, to: { column: 'queued' } },
   ];
   const plan = planMoves(changes, { ...everywhere, limit: 2, inView: (c) => c === 'queued' });
   assert.deepEqual([...plan], [['leaves', 'jump'], ['arrives', 'jump']]);
 });
 
 test('a change between two columns out of view takes no jump from the ones seen', () => {
-  const changes: ColumnChange[] = [...toResting(1), { id: 'seen', from: 'queued', to: 'working' }];
+  const changes: PlaceChange[] = [...toResting(1), { id: 'seen', from: { column: 'queued' }, to: { column: 'working' } }];
   const plan = planMoves(changes, { ...everywhere, limit: 1, inView: (c) => c === 'queued' || c === 'working' });
   assert.deepEqual([...plan], [['seen', 'jump']]);
 });

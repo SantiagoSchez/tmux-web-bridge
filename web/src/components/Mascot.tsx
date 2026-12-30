@@ -1,6 +1,8 @@
+import { noAgentRuns } from '../../../shared/agents';
 import { MASCOT_FRAMES, MASCOT_GRID, mascotLabel, mascotPose, mascotRestLabel, mascotRestPose, particleAt, type MascotState, type Particle, type Shape } from '../../../shared/mascots';
-import type { PaneState } from '../../../shared/types';
+import type { PaneInfo, PaneState } from '../../../shared/types';
 import { prefs } from '../prefs';
+import { IconTerminal } from './icons';
 
 // An agent's state drawn as its mascot (shared/mascots.ts): one inline SVG whose four frames the stylesheet
 // shows in turn at the state's tempo (.mascot-frame, stepped), with the motion of the whole figure, the ring,
@@ -108,4 +110,19 @@ export function Mascot({ agent, state, palette = 1, still = false }: { agent?: s
 export function StateIcon({ agent, state, icon, palette }: { agent?: string | null; state: PaneState | null | undefined; icon: string; palette?: number }) {
   if (!state) return null;
   return state === 'ssh' ? <>{icon}</> : <Mascot agent={agent} state={state} palette={palette} />;
+}
+
+/**
+ * A window's icon: its state's (`StateIcon`), or, in no state and with no agent in any of its `panes`, a
+ * still terminal in a mascot's box. An agent with no state yet draws nothing, rather than a terminal
+ * that would turn into its mascot a moment later.
+ */
+export function WindowIcon({ panes, ...drawn }: Parameters<typeof StateIcon>[0] & { panes: readonly PaneInfo[] }) {
+  if (drawn.state) return <StateIcon {...drawn} />;
+  if (!noAgentRuns(panes)) return null;
+  return (
+    <span class="mascot mascot-terminal" role="img" aria-label="Terminal">
+      <IconTerminal />
+    </span>
+  );
 }
