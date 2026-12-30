@@ -2,5 +2,6 @@
   "type": "changed",
   "scope": "web",
   "description": "Cambiado el botón atrás del móvil en el tablero «Agentes»: lleva siempre a la lista de espacios, también si abriste el tablero desde una ventana. Lo que haya abierto encima del tablero se cierra antes, paso a paso, como hasta ahora. El atajo del tablero, y volver atrás en el navegador del ordenador, siguen llevando a donde estabas",
-  "breaking": false
+  "breaking": false,
+  "pr": "273"
 }

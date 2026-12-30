@@ -2,5 +2,6 @@
   "type": "added",
   "scope": "web",
   "description": "Añadido que la lista de espacios se desplace sola hasta la ventana que se abre, con un atajo, desde la búsqueda, desde el tablero o al cargar el panel. No despliega nada: si su espacio o su equipo está plegado, enseña la cabecera del espacio o la línea del equipo",
-  "breaking": false
+  "breaking": false,
+  "pr": "273"
 }
