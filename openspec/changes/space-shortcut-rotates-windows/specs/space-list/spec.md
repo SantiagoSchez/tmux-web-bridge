@@ -1,0 +1,59 @@
+# space-list delta
+
+## ADDED Requirements
+
+### Requirement: The list of spaces follows the open window
+
+When a window opens, from any place that opens one, or the list appears with one open, the list of spaces SHALL scroll just enough to show its row whole, without moving «Pendientes» nor «Máquinas». It SHALL then stay where the owner scrolls it until another window opens. With the system's reduced motion it SHALL move with no animation.
+
+#### Scenario: A window out of sight
+
+- **GIVEN** more spaces than fit, scrolled to the first one
+- **WHEN** the owner opens the last space with its shortcut
+- **THEN** the list scrolls until its row shows whole, and «Pendientes» and «Máquinas» stay where they were
+
+#### Scenario: A row already in sight
+
+- **GIVEN** more spaces than fit, scrolled halfway
+- **WHEN** the owner clicks a row that shows whole
+- **THEN** its window opens and the list does not move
+
+#### Scenario: Loading the panel at a window
+
+- **GIVEN** more spaces than fit, and the address of a window of the last one
+- **WHEN** the owner loads the panel
+- **THEN** the row of that window shows whole
+
+#### Scenario: Unfolding the side column
+
+- **GIVEN** the side column folded, and a window open whose row is far down the list
+- **WHEN** the owner unfolds the column
+- **THEN** the row of that window shows whole
+
+#### Scenario: The owner scrolls away
+
+- **GIVEN** a window open and the list scrolled by hand until its row is out of sight
+- **WHEN** an agent of another space changes state
+- **THEN** the list stays where the owner left it
+
+### Requirement: Following the open window unfolds nothing
+
+For an open window inside a folded space, the list of spaces SHALL scroll to the header of that space, and for one inside a folded team, to the line of that team. With «Espacios» folded it SHALL NOT move. None of them SHALL unfold.
+
+#### Scenario: A folded space
+
+- **GIVEN** the space «api», folded and out of sight
+- **WHEN** one of its windows opens from the search
+- **THEN** the list scrolls to the header of «api», which stays folded
+
+#### Scenario: A folded team
+
+- **GIVEN** «plan» with its team folded and out of sight, and «tests» in that team
+- **WHEN** the window of «tests» opens
+- **THEN** the list scrolls to the line of that team, which stays folded
+
+#### Scenario: The spaces folded
+
+- **GIVEN** «Espacios» folded
+- **WHEN** the owner opens a window with its shortcut
+- **THEN** «Espacios» stays folded and the list does not move

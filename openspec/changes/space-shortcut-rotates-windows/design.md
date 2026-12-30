@@ -1,0 +1,45 @@
+# Design
+
+## Context
+
+`bindShortcuts` (`web/src/shortcuts.ts`) finds space N in `listedSpaces` by its number and opens `spaceWindow`: the active window, else the first. `hostWindow`, for Ctrl+Shift+Alt+N, uses that function too.
+
+The side list is `Tree` (`web/src/components/Tree.tsx`). Its spaces scroll in `.tree-list`. The open window's row carries `.win-row.current`, and a folded space that holds it carries `.holds-current`; the line of a folded team carries nothing. On a phone `Tree` is also inside the drawer, which stays mounted off the screen while it is closed.
+
+The owner decided two things on 2026-12-30: a window is one stop, and once in the space the rotation goes through the windows with no agent too.
+
+## Goals / Non-Goals
+
+**Goals:** reach any window of a space by repeating one shortcut, starting at an agent, and see in the list which window is open.
+
+**Non-Goals:** the ones of the proposal.
+
+## Decisions
+
+### D1. The open window is the only state of the rotation
+
+The next window is worked out from the window that is open: in the space, the one after it; out of it, the first with an agent. Nothing is remembered between presses and there is no time limit to «go on pressing». Remembering the last position per space was discarded: coming back to a space would not take the owner to its first agent, which is what was asked for.
+
+### D2. The choice is a pure function in `shared/`
+
+`shared/space-windows.ts` exports `spaceStop(windows, open)`: the id of the window to open, given the space's windows and the id of the open one when it is on the same machine, else null. It sorts by `index`. A window has an agent when `markedAgentOf` (`shared/agents.ts`) gives one for any of its panes, which also counts an agent that tmux reports as the shell that started it. Its test runs in `server/src/`, as those of the other modules of `shared/`. `hostWindow` keeps `spaceWindow`.
+
+### D3. A held key counts once
+
+The shortcut of a space ignores the events with `repeat`, after claiming them so that nothing is typed. Until now a repeat opened the same window again, which showed nothing; with the rotation it would run through the windows. The other two families do not change.
+
+### D4. The list computes its own scroll
+
+`Tree` moves only `scrollTop` of `.tree-list`, by what the target lacks to show whole at the nearest edge. `scrollIntoView` was discarded: it also scrolls the ancestors, that is `.tree` in a short window, and the page sideways when the row is in the closed drawer.
+
+The target is the first there is of: the row `.win-row.current`, the header of the `.holds-current` space, and the line of the folded team that holds the window, which gets a `data-holds-current` attribute for this.
+
+### D5. The list follows once per opened window
+
+An effect remembers the window it last followed (machine and window id) and acts when the open one is another and its target is drawn. On loading, the route is known before the list arrives, so it waits for the target. The hub's updates and a change of pane do not move the list. A list that mounts starts with nothing remembered, so unfolding the column follows the open window.
+
+## Risks / Trade-offs
+
+- [The owner is used to Ctrl+Shift+N landing on the active window] → it is what was asked for, and Ctrl+N still goes straight to a window.
+- [With teams, consecutive presses can jump to distant rows] → the owner chose the numbers over the visual order, and the list follows each jump.
+- [Each press adds a page to the browser's history] → as every window opened today; it does not change.

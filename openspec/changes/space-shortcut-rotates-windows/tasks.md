@@ -1,0 +1,79 @@
+# Tasks
+
+## 1. Create the branch
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create `feature/space-shortcut-rotates-windows` from `master` in its own worktree with `/ka:git-worktree create`. Verify: `git branch --show-current` prints it.
+
+## 2. Review the existing tests
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read `server/src/shortcut.test.ts`, `server/src/space-order.test.ts`, `server/src/space-teams.test.ts` and the `side-list*.spec.ts` files of `web/browser-tests/`, and confirm that they describe the intended behaviour. Output: one line per file.
+  - `server/src/shortcut.test.ts`: tests up to date; it covers combinations, not what a number opens.
+  - `server/src/space-order.test.ts`, `server/src/space-teams.test.ts`: tests up to date.
+  - `web/browser-tests/side-list.spec.ts`, `side-list-fold.spec.ts`, `side-list-sections.spec.ts`, `side-list-menu.spec.ts`, `side-list-move.spec.ts`, `side-list-badge.spec.ts`: tests up to date; none covers the number shortcuts nor the scroll to the open window, whose tests this change adds (3.2 to 3.4, 4.2 and 4.3).
+
+## 3. The shortcut goes round the windows
+
+- [x] 3.1 Delegate this group to `ka-developer`: layers server (`shared/`) and web, tasks 3.2 to 3.4, `design.md` (D1, D2, D3) and the delta of `keyboard-shortcuts`.
+- [x] 3.2 Test first, in `server/src/space-windows.test.ts`: the first agent from outside, the next one with and without an agent, round after the last, a space with no agent, one window, windows given out of order, and an agent known only by the kit's mark. Then `spaceStop` in `shared/space-windows.ts`. Verify: the file passes, seen failing first.
+- [x] 3.3 Browser tests first, in `web/browser-tests/space-shortcut.spec.ts`: the scenarios of the two added requirements of `keyboard-shortcuts`. Then `bindShortcuts` and its comment. Verify: the file passes in the three browsers, seen failing first.
+- [x] 3.4 The row of «Ajustes › Atajos» says that repeating the shortcut goes round the windows. Verify: a browser test reads it, and the row has no «Cambiar» button.
+- [x] 3.5 Commit the group with `/ka:commit`, with the change's OpenSpec artifacts, once the test files it touched pass.
+
+## 4. The list follows the open window
+
+- [ ] 4.1 Delegate this group to `ka-developer`: layer web, tasks 4.2 and 4.3, `design.md` (D4, D5) and the delta of `space-list`.
+- [ ] 4.2 Browser tests first, in `web/browser-tests/side-list-follow.spec.ts`: the scenarios of the two added requirements of `space-list`, and reduced motion. Then the effect in `Tree` and the mark on the line of a folded team. Verify: the file passes in the three browsers, seen failing first.
+- [ ] 4.3 Browser test first, on a touch screen: opening a window with the drawer closed scrolls neither the page nor `.tree`, and the drawer, once opened, shows the row. Verify: it fails with `scrollIntoView` in place of D4, or this task says why it does not.
+- [ ] 4.4 Commit the group with `/ka:commit` once `side-list-follow.spec.ts` and the `side-list*.spec.ts` files pass.
+
+## 5. Run tests, typecheck and lint
+<!-- ka-step: 4 -->
+
+- [ ] 5.1 `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+- [ ] 5.2 `pnpm --filter web test` and `pnpm --filter web typecheck` pass.
+- [ ] 5.3 `ka pr-check --before-review` passes; commit the fixes with `/ka:commit` once the commands pass.
+
+## 6. Update the documentation and the changelog
+<!-- ka-step: 5 -->
+
+- [ ] 6.1 Update the shortcuts line of `README.md`, and run `/ka:update-docs`. Verify: `ka docs-check` passes.
+- [ ] 6.2 Record the changelog entry with `/ka:changelog`. Verify: its file is under `changelogs/unreleased/`.
+- [ ] 6.3 Commit the group with `/ka:commit`.
+
+## 7. Review loop
+<!-- ka-step: 6 -->
+
+- [ ] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 5 again when a file changed since, and commit with `/ka:commit` once they pass.
+- [ ] 7.2 Run `/ka:adversarial-review space-shortcut-rotates-windows`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says.
+- [ ] 7.3 Open the pull request with `/ka:commit --pr`.
+- [ ] 7.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`.
+
+## 8. Update the feature catalogue
+<!-- ka-step: 7 -->
+
+- [ ] 8.1 Run `/ka:update-features space-shortcut-rotates-windows`.
+- [ ] 8.2 `ka features-check --strict` exits 0.
+- [ ] 8.3 Run `ka pr-check --before-review` if a spec delta changed, then the test commands of group 5, and commit with `/ka:commit` once they pass.
+
+## 9. Green E2E pipeline run
+<!-- ka-step: 8 -->
+
+- [ ] 9.1 The project has no E2E suite: this step does not apply. Record it here.
+
+## 10. Human review
+<!-- ka-step: 9 -->
+
+- [ ] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+- [ ] 10.2 Ask who reviews the pull request, and record the answer here.
+- [ ] 10.3 Handle the reviewer's findings until the approval.
+
+## 11. Features check before the archive
+<!-- ka-step: 10 -->
+
+- [ ] 11.1 `ka features-check --strict` exits 0.
+
+## Workflow follow-up
+
+- Archive, merge on the owner's yes, and the cleanup.

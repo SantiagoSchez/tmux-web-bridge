@@ -1,5 +1,6 @@
 import { effect, signal } from '@preact/signals';
 import { formatShortcut, matchesShortcut, panelShortcut, type PanelShortcutId, type Shortcut } from '../../shared/shortcuts';
+import { spaceStop } from '../../shared/space-windows';
 import type { HostInfo, SessionInfo } from '../../shared/types';
 import { stepTab } from '../../shared/window-tabs';
 import { isDesktop, prefs, toggleScratchpads, toggleSidebar } from './prefs';
@@ -104,6 +105,10 @@ function stepWindowTab(step: 1 | -1): void {
  * Ctrl+Shift+1..9 to the space with that number in the list, on any machine, and
  * Ctrl+Shift+Alt+1..9 to machine N, in the order of «Máquinas».
  *
+ * Ctrl+Shift+N opens the first agent of the space and, with one of its windows open, the next
+ * one, round them all (`spaceStop`). Keys held down count once: their repeats are claimed and
+ * ignored, so they neither run through the windows nor get typed.
+ *
  * They move the app like a click in the list, so the web terminal never switches
  * by itself behind the app's back. Capture phase on window: they fire before the
  * terminal (xterm.js) sees the key. None acts while the settings wait for a new
@@ -173,9 +178,12 @@ export function bindShortcuts(): () => void {
       target = hostWindow(host);
       if (!target) return toast(`${host.name} no tiene espacios abiertos`);
     } else if (e.shiftKey) {
+      if (e.repeat) return;
       const space = listedSpaces.value.find((s) => s.num === n);
-      if (space) host = space.host;
-      target = spaceWindow(space?.session);
+      if (!space) return;
+      host = space.host;
+      // Window ids are each machine's own: the open one counts only on the space's machine.
+      target = spaceStop(space.session.windows, current?.host.id === host.id ? current.window.id : null);
     } else if (current) {
       target = current.session.windows.find((x) => x.index === n)?.id ?? null;
     }
