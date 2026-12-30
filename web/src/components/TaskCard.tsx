@@ -12,7 +12,7 @@ import { useScrolledOut } from '../scrolledOut';
 import { hosts, spacePaletteOf } from '../state';
 import { openDetail, otherState, queuePlaces, taskStates } from '../taskBoard';
 import { ago, clock, duration } from '../time';
-import { CardFamily, OpenedBy } from './Family';
+import { CardOrigin, CardTeam } from './Family';
 import { IconBranch, IconMachine } from './icons';
 import { Mascot, type MascotPoseName } from './Mascot';
 import { ActionButton, TASK_ACTIONS } from './taskActions';
@@ -211,7 +211,7 @@ export function TaskCard({ t, open, covered }: { t: BoardTask; open: boolean; co
       </div>
       {/* Below the mascot too, as wide as the card: where it runs takes one line each, cut when it does not fit. */}
       <div class="tb-card-under">
-        <OpenedBy t={t} />
+        <CardOrigin t={t} />
         {view.state === 'failed' && <p class="tb-card-meta">{t.error}</p>}
         {view.queue && <p class="tb-card-meta">{view.queue}</p>}
         {/* A task in Doing says it as its state, and a queued one as why it waits; the rest, here. */}
@@ -246,7 +246,7 @@ export function TaskCard({ t, open, covered }: { t: BoardTask; open: boolean; co
       </div>
       {talk.other && <p class={`tb-other ${talk.other}`}>{OTHER_WAITS[talk.other]}</p>}
       <TaskAsk t={t} talk={talk} />
-      <CardFamily t={t} />
+      <CardTeam t={t} covered={covered} />
       <AlsoInWindow lines={others} palette={own.palette} still={unseen} />
     </li>
   );

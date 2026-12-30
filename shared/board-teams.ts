@@ -26,6 +26,9 @@ export interface BoardPlaces {
   teams: Map<string, TeamNode[]>;
 }
 
+/** As the lines of a team go: by when each was added, and by the id on a tie, so that every device orders them alike. */
+const byAge = (tasks: readonly BoardTask[]) => [...tasks].sort((a, b) => a.addedAt - b.addedAt || a.id.localeCompare(b.id));
+
 /**
  * The places of `tasks`, those the filter leaves. `shown` holds the column each card is in
  * (settleColumns); a task it does not name is in the one its state in `states` asks for
@@ -55,8 +58,7 @@ export function boardPlaces(
 
   const tops: BoardTask[] = [];
   const below = new Map<string, BoardTask[]>();
-  // By the id on a tie, so that every device orders the rows alike.
-  for (const t of [...tasks].sort((a, b) => a.addedAt - b.addedAt || a.id.localeCompare(b.id))) {
+  for (const t of byAge(tasks)) {
     const up = orchestrator(t.id);
     if (up === undefined || looped(t.id)) tops.push(t);
     else below.set(up, [...(below.get(up) ?? []), t]);
@@ -91,6 +93,23 @@ export function boardPlaces(
   };
   for (const t of tops) ownCard(t.id);
   return { places, teams };
+}
+
+/**
+ * The agents the card `id` opened, at every level, each as a row: what its detail lists, where none
+ * is hidden and none has left.
+ */
+export function agentRows(tasks: readonly BoardTask[], id: string): TeamNode[] {
+  const all = byAge(tasks);
+  const seen = new Set([id]);
+  const under = (of: string): TeamNode[] =>
+    all
+      .filter((t) => t.parent?.task === of && !seen.has(t.id))
+      .map((task): TeamNode => {
+        seen.add(task.id);
+        return { kind: 'row', task, hidden: false, agents: under(task.id) };
+      });
+  return under(id);
 }
 
 /** Every line of a team, at every level, as they are drawn. */

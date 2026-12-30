@@ -43,15 +43,16 @@
 
 ## 5. The team in the card
 
-- [ ] 5.1 Delegate this group to `ka-developer`: layer web, tasks 5.2 to 5.8, `design.md` and the spec deltas
-- [ ] 5.2 Test-first in a new `web/browser-tests/board-teams.spec.ts`: an orchestrator at rest with three agents, one of them nested: its rows and what each says, no card for them, the counts of the columns, the header and the text of the empty column (D1, D3)
-- [ ] 5.3 Take the columns of the board from `boardPlaces` in `web/src/taskBoard.ts` and draw the team in `web/src/components/Family.tsx`: rows, gaps, head and tree, as on the approved sample (D8); see 5.2 pass
-- [ ] 5.4 Test-first: an agent that asks has its card with «Del equipo de plan» and its gap, with its own agents under the gap; an orchestrator in «Hechas» with an agent at work; an agent whose machine does not answer
-- [ ] 5.5 Test-first: pressing a row opens its detail; the gap and «Del equipo de plan» lead to each other, on a computer and on a phone with its tabs, with the focus on what they show (D7)
-- [ ] 5.6 Test-first: folding a team, after a reload and apart from the side list (D9); «Ver 2 hechos»; «Ver solo este equipo» and the name after «Abierto por»; the filter by project with an orchestrator of another one
-- [ ] 5.7 Draw «Sus agentes» of the detail with the same rows, with no gaps, each one opening its detail, and see its case pass
-- [ ] 5.8 Watch the team with `useScrolledOut`, apart from the head of its card, and check by hand that its mascots stop when it is out of view (D12)
-- [ ] 5.9 Commit the group with `/ka:commit` once `board-teams.spec.ts` passes
+- [x] 5.1 Delegate this group to `ka-developer`: layer web, tasks 5.2 to 5.8, `design.md` and the spec deltas
+- [x] 5.2 Test-first in a new `web/browser-tests/board-teams.spec.ts`: an orchestrator at rest with three agents, one of them nested: its rows and what each says, no card for them, the counts of the columns, the header and the text of the empty column (D1, D3)
+- [x] 5.3 Take the columns of the board from `boardPlaces` in `web/src/taskBoard.ts` and draw the team in `web/src/components/Family.tsx`: rows, gaps, head and tree, as on the approved sample (D8); see 5.2 pass
+- [x] 5.4 Test-first: an agent that asks has its card with «Del equipo de plan» and its gap, with its own agents under the gap; an orchestrator in «Hechas» with an agent at work; an agent whose machine does not answer
+- [x] 5.5 Test-first: pressing a row opens its detail; the gap and «Del equipo de plan» lead to each other, on a computer and on a phone with its tabs, with the focus on what they show (D7)
+- [x] 5.6 Test-first: folding a team, after a reload and apart from the side list (D9); «Ver 2 hechos»; «Ver solo este equipo» and the name after «Abierto por»; the filter by project with an orchestrator of another one
+- [x] 5.7 Draw «Sus agentes» of the detail with the same rows, with no gaps, each one opening its detail, and see its case pass
+- [x] 5.8 Watch the team with `useScrolledOut`, apart from the head of its card, and check by hand that its mascots stop when it is out of view (D12)
+  - Checked with a browser test instead of by hand: the mascots move while any part of the team is in view and stop when none is
+- [x] 5.9 Commit the group with `/ka:commit` once `board-teams.spec.ts` passes
 
 ## 6. Leaving the team and going back
 

@@ -41,7 +41,7 @@ An agent of a team whose column is «Te esperan» SHALL have a card of its own t
 
 ### Requirement: The gap of an agent and its card lead to each other
 
-Pressing the gap of an agent SHALL bring its card into view and mark it for a moment, on a phone in the tab of its column. The card SHALL say «Del equipo de» and the window of the agent that opened it, and pressing that SHALL bring its gap into view in the same way, unfolding what hides it. Neither SHALL open a detail nor filter the board. With reduced motion the board SHALL go there with no animation.
+Pressing the gap of an agent SHALL bring its card into view and mark it for a moment, on a phone in the tab of its column. The card SHALL say «Del equipo de» and the window of the agent that opened it, and pressing that SHALL bring its gap into view in the same way. Neither SHALL open a detail nor filter the board. With reduced motion the board SHALL go there with no animation.
 
 #### Scenario: From the gap
 

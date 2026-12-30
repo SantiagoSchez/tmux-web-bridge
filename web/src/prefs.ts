@@ -20,6 +20,8 @@ export interface Prefs {
   collapsedSessions: string[];
   /** The teams of agents folded in the side list, by the id of the orchestrator's card. */
   foldedTeams: string[];
+  /** The teams of agents folded on the board, by the id of the orchestrator's card: apart from those of the list. */
+  foldedBoardTeams: string[];
   /** While you are using this device (Idle Detection), pushes go only here, and none while the app is on screen. */
   silenceWhilePresent: boolean;
   /** Light or dark, or whatever the device uses. */
@@ -65,7 +67,7 @@ export interface Prefs {
   wrapLines: boolean;
 }
 
-const DEFAULTS: Prefs = { termFontSize: 13, pendingFolded: false, spacesFolded: false, machinesFolded: false, collapsedSessions: [], foldedTeams: [], silenceWhilePresent: false, theme: 'dark', skipPermissions: false, listView: 'detailed', mascots: true, mascotJumps: MASCOT_JUMPS_DEFAULT,
+const DEFAULTS: Prefs = { termFontSize: 13, pendingFolded: false, spacesFolded: false, machinesFolded: false, collapsedSessions: [], foldedTeams: [], foldedBoardTeams: [], silenceWhilePresent: false, theme: 'dark', skipPermissions: false, listView: 'detailed', mascots: true, mascotJumps: MASCOT_JUMPS_DEFAULT,
   taskPlace: null, taskLaunch: {}, taskWorktree: false, worktreeBases: {}, launchAgents: {}, sidebarCollapsed: false, scratchpadsCollapsed: false, listWidth: COLUMN_DEFAULT.list, padsWidth: COLUMN_DEFAULT.pads, scheduledFolded: false, scratchpad: 0, shortcuts: {},
   padsTab: 'notes', treeHidden: false, changesTree: false, wrapLines: false };
 

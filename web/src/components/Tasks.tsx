@@ -1,3 +1,4 @@
+import type { RefObject } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { BOARD_COLUMNS, columnName, DEFAULT_TASK_SETTINGS } from '../../../shared/board';
 import type { BoardColumn } from '../../../shared/types';
@@ -5,7 +6,7 @@ import { heldCount, useBoardJumps } from '../boardJump';
 import { isDesktop, reducedMotion } from '../prefs';
 import { leaveTasks } from '../router';
 import { hubSettings, taskDetail, taskLayer, tasks } from '../state';
-import { boardFilter, boardView, openDetail, shownTasks, taskStates } from '../taskBoard';
+import { boardFilter, boardView, openDetail, shownTasks, sought, taskStates } from '../taskBoard';
 import { useTaskQuestions } from '../taskReplies';
 import { BoardFilterBar, filterName } from './BoardFilter';
 import { IconActivity, IconBack, IconClose, IconPause } from './icons';
@@ -30,6 +31,14 @@ const EMPTY: Record<BoardColumn, string> = {
   done: 'Nada terminado en los últimos 7 días.',
 };
 
+/** What a column with no card says instead when agents in its state are in the teams of other cards. */
+const IN_TEAMS: Partial<Record<BoardColumn, (n: number) => string>> = {
+  queued: (n) => (n === 1 ? '1 agente en cola, en su equipo.' : `${n} agentes en cola, en sus equipos.`),
+  working: (n) => (n === 1 ? '1 agente trabaja en su equipo.' : `${n} agentes trabajan en sus equipos.`),
+  resting: (n) => (n === 1 ? '1 agente en reposo, en su equipo.' : `${n} agentes en reposo, en sus equipos.`),
+  done: (n) => (n === 1 ? '1 agente hecho, en su equipo.' : `${n} agentes hechos, en sus equipos.`),
+};
+
 /** The board, over the whole screen: its columns side by side on a computer, one at a time with tabs on a phone. */
 export function Tasks() {
   const desktop = isDesktop.value;
@@ -37,6 +46,7 @@ export function Tasks() {
   const layer = taskLayer.value;
   const root = useRef<HTMLDivElement>(null);
   useBoardJumps(root);
+  useShowSought(root, desktop, tab, show);
   useTaskQuestions();
   // What is open over the board goes with it, and its filter: a board that opens half empty would hide work.
   useEffect(
@@ -106,7 +116,7 @@ export function Tasks() {
                       <TaskCard key={t.id} t={t} open={t.id === open?.id} covered={covered || away} />
                     ))}
                   </ul>
-                  {empty && <p class="tb-empty">{EMPTY[c]}</p>}
+                  {empty && <p class="tb-empty">{(view.inTeams[c] && IN_TEAMS[c]?.(view.inTeams[c])) || EMPTY[c]}</p>}
                 </div>
               </section>
             );
@@ -120,6 +130,56 @@ export function Tasks() {
       {layer?.kind === 'limits' && <TaskLimits settings={settings} close={() => (taskLayer.value = null)} />}
     </div>
   );
+}
+
+/** How long what the board took the owner to stays marked. */
+const MARKED_MS = 1600;
+
+/**
+ * Takes the owner to what a gap or «Del equipo de» asked for (showOnBoard): on a phone to the tab
+ * of its column first, then down the column to it, with the focus and a mark for a moment.
+ */
+function useShowSought(root: RefObject<HTMLDivElement | null>, desktop: boolean, tab: BoardColumn, show: (c: BoardColumn) => void) {
+  const asked = sought.value;
+  useLayoutEffect(() => {
+    if (!asked) return;
+    const id = CSS.escape(asked.id);
+    const found = root.current!.querySelector<HTMLElement>(asked.what === 'card' ? `.tb-columns .tb-card[data-task="${id}"]` : `.tb-columns [data-gap="${id}"]`);
+    const column = found?.closest<HTMLElement>('.tb-column');
+    const name = column?.id.slice('tb-panel-'.length) as BoardColumn | undefined;
+    // A column out of a phone's view takes no focus: its tab comes first, and this runs again.
+    if (name && !desktop && name !== tab) return show(name);
+    sought.value = null;
+    if (found && column) reveal(found, column);
+  }, [asked, tab]);
+}
+
+function reveal(found: HTMLElement, column: HTMLElement) {
+  const behavior = reducedMotion() ? 'auto' : 'smooth';
+  (found.querySelector<HTMLElement>(':scope > .tb-card-hit') ?? found).focus({ preventScroll: true });
+  const scroller = found.closest<HTMLElement>('.tb-column-scroll')!;
+  const box = found.getBoundingClientRect();
+  const view = scroller.getBoundingClientRect();
+  // In the middle of its column; one taller than it, from its top.
+  scroller.scrollBy({ top: box.top - view.top - Math.max(8, (view.height - box.height) / 2), behavior });
+  // A computer's columns may not all fit: the strip goes sideways too, as little as it takes.
+  const strip = column.parentElement!;
+  const at = column.getBoundingClientRect();
+  const seen = strip.getBoundingClientRect();
+  const left = Math.min(0, at.left - seen.left) || Math.max(0, at.right - seen.right);
+  if (left && isDesktop.peek()) strip.scrollBy({ left, behavior });
+  mark(found);
+}
+
+const marks = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
+
+/** Marked by an attribute, which no render writes over; taken off first, so that its pulse starts again. */
+function mark(el: HTMLElement) {
+  clearTimeout(marks.get(el));
+  delete el.dataset.found;
+  void el.offsetWidth;
+  el.dataset.found = '';
+  marks.set(el, setTimeout(() => delete el.dataset.found, MARKED_MS));
 }
 
 /**

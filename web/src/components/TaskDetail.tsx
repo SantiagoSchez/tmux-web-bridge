@@ -6,7 +6,7 @@ import { dictating } from '../dictation';
 import { isDesktop } from '../prefs';
 import { openWindow } from '../router';
 import { dialog, paletteOpen, sheet, taskDetail, taskLayer } from '../state';
-import { boardView, detailStep } from '../taskBoard';
+import { boardDrawn, boardView, detailStep } from '../taskBoard';
 import { hub } from '../ws';
 import { DetailFamily, OpenedBy } from './Family';
 import { IconBranch, IconClose, IconFolder, IconMachine } from './icons';
@@ -48,6 +48,17 @@ function TaskPlaces({ view }: { view: TaskView }) {
       )}
     </p>
   );
+}
+
+/**
+ * What on the board stands for a task: its card's button or its row in a team; while its row is
+ * folded away or behind «Ver hechos», the card that holds it.
+ */
+function cardOrRow(id: string): HTMLElement | null {
+  const hit = (of: string) => `.tb-columns .tb-card[data-task="${CSS.escape(of)}"] > .tb-card-hit`;
+  const own = document.querySelector<HTMLElement>(`${hit(id)}, .tb-columns .tb-team-row[data-task="${CSS.escape(id)}"]`);
+  const place = boardDrawn.value.places.get(id);
+  return own ?? (place?.in === 'team' ? document.querySelector<HTMLElement>(hit(place.card)) : null);
 }
 
 /** The open task's detail. It stays mounted while another task is shown in it. */
@@ -94,8 +105,8 @@ export function TaskDetail({ t }: { t: BoardTask }) {
     () => () => {
       if (document.activeElement !== document.body && !root.current?.contains(document.activeElement)) return;
       requestAnimationFrame(() => {
-        const card = document.querySelector<HTMLElement>(`[data-task="${CSS.escape(shown.current)}"] .tb-card-hit`);
-        if (card) focusAgain(card);
+        const element = cardOrRow(shown.current);
+        if (element) focusAgain(element);
       });
     },
     [],

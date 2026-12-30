@@ -674,7 +674,7 @@ export function ChangeLines({ pane, always = false, said }: { pane: PaneInfo | u
 }
 
 /** A change's progress: a bar filled up to it, its count written once over both parts. A screen reader hears the share too. */
-function ProgressBar({ done, total, percent }: NonNullable<ChangeParts['progress']>) {
+export function ProgressBar({ done, total, percent }: NonNullable<ChangeParts['progress']>) {
   return (
     <span class="pbar" role="img" aria-label={taskProgress({ done, total })}>
       <span class="pbar-fill" style={`width:${percent}%`} />

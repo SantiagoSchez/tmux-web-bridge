@@ -799,20 +799,8 @@ export function familyHeir(before: readonly BoardTask[], after: readonly BoardTa
   return heirs.length === 1 ? heirs[0]!.id : root;
 }
 
-/** What an agent of a family does, as «Sus agentes» counts it. */
+/** What an agent of a family does, as its team counts it. */
 export type FamilyState = 'working' | 'waiting' | 'finished' | 'resting' | 'queued' | 'offline' | 'done';
-
-/** A line of «Sus agentes». */
-export interface FamilyAgent {
-  task: BoardTask;
-  state: FamilyState;
-}
-
-/** «Sus agentes»: how many there are and in what states, as text, and one line per agent. */
-export interface FamilySummary {
-  agents: FamilyAgent[];
-  text: string;
-}
 
 /** The states in the order a team counts them, what asks for the owner first, each as it reads after its count. */
 const FAMILY_WORDS: Record<FamilyState, (n: number) => string> = {
@@ -843,15 +831,6 @@ export function familyCounts(states: readonly FamilyState[]): string {
 }
 
 export const agentCount = (n: number): string => (n === 1 ? '1 agente' : `${n} agentes`);
-
-/** The agents below the card `id`, at any depth, or null when it has none. `states`: each card's (taskState). */
-export function familySummary(tasks: readonly BoardTask[], id: string, states: ReadonlyMap<string, TaskStatus | null>): FamilySummary | null {
-  const agents = familyOf(tasks, id)
-    .filter((t) => t.id !== id)
-    .map((task): FamilyAgent => ({ task, state: familyState(task, states.get(task.id)) }));
-  if (!agents.length) return null;
-  return { agents, text: `${agentCount(agents.length)}: ${familyCounts(agents.map((a) => a.state))}` };
-}
 
 /** Whether a card's menu offers «Separar»: another agent opened it, and it is not being launched. */
 export function canSeparate(t: BoardTask): boolean {

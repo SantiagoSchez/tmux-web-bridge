@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TaskState, TaskStatus } from '../../shared/board.js';
-import { boardPlaces, gapReason, teamNodes, teamText, type BoardPlaces, type TeamNode } from '../../shared/board-teams.js';
+import { agentRows, boardPlaces, gapReason, teamNodes, teamText, type BoardPlaces, type TeamNode } from '../../shared/board-teams.js';
 import type { BoardColumn, BoardTask } from '../../shared/types.js';
 
 /** A card in Doing, its id its window's name, opened by the card `by` when given. `at`: when it was added. */
@@ -189,6 +189,31 @@ test('the head of a team counts its agents at every level, those with a gap incl
   assert.equal(teamText(team, states), '5 agentes: 1 te espera, 1 ha terminado, 2 trabajando, 1 hecho');
   // In the order they are drawn.
   assert.deepEqual(teamNodes(team).map((n) => n.task.id), ['api', 'apiTests', 'tests', 'docs', 'old']);
+});
+
+test('the detail lists every agent below a card as a row, in the order they were opened, and counts them so', () => {
+  const tasks: BoardTask[] = [
+    card('plan'),
+    card('docs', 'plan', 3),
+    card('api', 'plan', 1),
+    card('apiTests', 'api', 2),
+    { ...card('old', 'plan', 4), column: 'done' },
+    { ...card('next', 'plan', 5), column: 'inbox' },
+    card('away', 'plan', 6),
+    card('other', undefined, 7),
+  ];
+  const listed = agentRows(tasks, 'plan');
+  // Nobody left it and nothing is hidden: the one that asks and the one done are rows like the rest.
+  assert.deepEqual(tree(listed, ''), ['api', '  apiTests', 'docs', 'old', 'next', 'away']);
+  const states = new Map<string, TaskStatus>([['api', { state: 'working' }], ['apiTests', { state: 'permission' }], ['docs', { state: 'seen' }], ['next', { state: 'queued' }], ['away', { state: 'offline' }]]);
+  assert.equal(teamText(listed, states), '6 agentes: 1 te espera, 1 trabajando, 1 en reposo, 1 en cola, 1 sin conexión, 1 hecho');
+  assert.deepEqual(agentRows(tasks, 'other'), []);
+});
+
+test('two agents that opened each other list each other once', () => {
+  const listed = agentRows([card('a', 'b'), card('b', 'a')], 'a');
+  assert.deepEqual(tree(listed, ''), ['b']);
+  assert.equal(teamText(listed, new Map([['b', { state: 'working' }]])), '1 agente: 1 trabajando');
 });
 
 test('a gap says why its agent waits, and nothing for one that waits no longer', () => {

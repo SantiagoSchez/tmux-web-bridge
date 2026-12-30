@@ -43,7 +43,7 @@ import {
   projectChoices,
   canSeparate,
   familyRoot,
-  familySummary,
+  familyState,
   familyCounts,
   filterTasks,
   roomOn,
@@ -1455,48 +1455,18 @@ test('the cards of an orchestrator that left the board are still its family', ()
 /** The panel's states of those cards, `[card, state]` each. */
 const statesOf = (...all: [BoardTask, TaskState][]) => new Map<string, TaskStatus>(all.map(([t, state]) => [t.id, { state }]));
 
-test('an orchestrator counts the agents below it, grandchildren too, by what each one does', () => {
-  const plan = task('linux-box', { column: 'doing' });
-  const api = childOf(plan);
-  const apiTests = childOf(api);
-  const web = childOf(plan, { host: 'mac' });
-  const asks = childOf(plan);
-  const ready = childOf(plan);
-  const all = [plan, api, apiTests, web, asks, ready];
-  const states = statesOf([plan, 'seen'], [api, 'working'], [apiTests, 'answered'], [web, 'working'], [asks, 'permission'], [ready, 'finished']);
-  const summary = familySummary(all, plan.id, states)!;
-  assert.equal(summary.text, '5 agentes: 1 te espera, 1 ha terminado, 3 trabajando');
-  assert.deepEqual(
-    summary.agents.map((a) => [a.task.id, a.state]),
-    [[api.id, 'working'], [apiTests.id, 'working'], [web.id, 'working'], [asks.id, 'waiting'], [ready.id, 'finished']],
-  );
-});
-
-test('a closed orchestrator still counts its agents, one out of reach whatever it was doing', () => {
-  const plan = task('linux-box', { column: 'done' });
-  const api = childOf(plan);
-  const away = childOf(plan, { host: 'mac', moved: { column: 'needsOwner', at: 1 } });
-  const queued = childOf(plan, { column: 'inbox' });
-  const resting = childOf(plan);
-  const closed = childOf(plan, { column: 'done' });
-  const summary = familySummary([plan, api, away, queued, resting, closed], plan.id, statesOf([api, 'working'], [away, 'offline'], [queued, 'queued'], [resting, 'seen']))!;
-  assert.equal(summary.text, '5 agentes: 1 trabajando, 1 en reposo, 1 en cola, 1 sin conexión, 1 hecho');
-  assert.equal(summary.agents[1].state, 'offline');
-  assert.equal(familySummary([plan, api], plan.id, statesOf([api, 'working']))!.text, '1 agente: 1 trabajando');
+test('an agent counts as waiting, finished or out of reach by its state, and else as the column of its card', () => {
+  const doing = task('mac', { column: 'doing' });
+  assert.equal(familyState(doing, { state: 'answered' }), 'working');
+  assert.equal(familyState(doing, { state: 'permission' }), 'waiting');
+  assert.equal(familyState(doing, { state: 'finished' }), 'finished');
+  assert.equal(familyState(task('mac', { column: 'done' }), undefined), 'done');
+  assert.equal(familyState(task('mac', { moved: { column: 'needsOwner', at: 1 } }), { state: 'offline' }), 'offline');
 });
 
 test('the states of a team are counted with what asks for the owner first', () => {
   const each: FamilyState[] = ['done', 'offline', 'queued', 'resting', 'working', 'finished', 'waiting'];
   assert.equal(familyCounts(each), '1 te espera, 1 ha terminado, 1 trabajando, 1 en reposo, 1 en cola, 1 sin conexión, 1 hecho');
-});
-
-test('a card that opened no agent has no summary, and two that opened each other count each other once', () => {
-  const alone = task('mac', { column: 'doing' });
-  assert.equal(familySummary([alone], alone.id, statesOf()), null);
-  const a = task('mac', { column: 'doing' });
-  const b = childOf(a);
-  a.parent = { task: b.id, host: 'mac', space: 'shop', windowName: 'b' };
-  assert.equal(familySummary([a, b], a.id, statesOf([a, 'working'], [b, 'working']))!.text, '1 agente: 1 trabajando');
 });
 
 test('filtered to a family, the columns, their counts and the jump over who waits cover only it', () => {

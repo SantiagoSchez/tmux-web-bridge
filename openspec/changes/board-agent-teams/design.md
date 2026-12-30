@@ -74,7 +74,7 @@ The mascot leaves from the row when it is drawn, from its mascot in the folded l
 
 ### D7. The gap and the card find each other by the task's id
 
-A function `showOnBoard(id, 'card' | 'gap')` unfolds the team when needed, goes to the tab on a phone, scrolls to the element, gives it the focus and marks it with an outline for 1.6 s. The rule that no column scrolls by itself holds: here the owner asks for it. With reduced motion the scroll is immediate and the outline does not pulse.
+A function `showOnBoard(id, 'card' | 'gap')` goes to the tab on a phone, scrolls to the element, gives it the focus and marks it with an outline for 1.6 s. The rule that no column scrolls by itself holds: here the owner asks for it. Nothing has to be unfolded: a folded team keeps its gaps in view, and a gap is never behind «Ver 2 hechos». With reduced motion the scroll is immediate and the outline does not pulse.
 
 ### D8. The rows are buttons with no menu
 
@@ -103,7 +103,7 @@ A moving mascot costs the main thread every frame. The team watches itself as a 
 - [The column «Trabajando» can show fewer cards than agents at work] → The header counts them all, and the empty column says where they are (D3).
 - [A team of 20 agents makes a card longer than the screen] → It can be folded on each device, and the done ones are hidden.
 - [An agent that asks often jumps out and back many times] → The second that `settleColumns` waits already filters what passes, and the limit of jumps at once applies.
-- [The card of the orchestrator grows or shrinks when a row becomes a gap, and moves the cards below] → A gap is as high as one line of a row, and the cards below slide, as when a card arrives.
+- [The card of the orchestrator grows or shrinks when a row becomes a gap, and moves the cards below] → A gap is about as high as a row, and the cards below slide, as when a card arrives.
 - [`boardJump.ts` finds cards by their class in several places] → D6 replaces them all by one lookup, and the browser tests cover a jump from a row and back.
 - [Bars of the same change repeat in several rows, when the agents share a worktree] → It is what the text does today. It is the progress of the change, not of the agent.
 
