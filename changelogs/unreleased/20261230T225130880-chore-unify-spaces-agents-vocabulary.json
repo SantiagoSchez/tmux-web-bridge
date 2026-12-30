@@ -2,5 +2,6 @@
   "type": "changed",
   "scope": "host-kit",
   "description": "Cambiado lo que twb dice a los agentes, en la cabecera de los mensajes, los avisos y la orden «twb-agent.sh», para que hable de espacios y agentes («space», «agent») en lugar de sesiones y ventanas, con las mismas palabras que usas tú al pedirles algo. Las máquinas con el kit anterior siguen enviando y recibiendo mensajes; las palabras nuevas de «twb-agent.sh» y de los menús de tmux llegan al actualizar el kit",
-  "breaking": false
+  "breaking": false,
+  "pr": "274"
 }
