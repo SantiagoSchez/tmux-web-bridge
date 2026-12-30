@@ -44,6 +44,22 @@
         "question": 0,
         "nitpick": 1
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "65f4bdb1f2199df3b34f854055e3c9e5e9d591de",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-30T17:44:46.496Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -212,8 +228,8 @@
       "origin": "introduced",
       "round": 2,
       "sha": "7ad6fadeff1f2387ab8a90cdea03b8d136908cb7",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -232,8 +248,8 @@
       "origin": "introduced",
       "round": 2,
       "sha": "7ad6fadeff1f2387ab8a90cdea03b8d136908cb7",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -252,8 +268,8 @@
       "origin": "introduced",
       "round": 2,
       "sha": "7ad6fadeff1f2387ab8a90cdea03b8d136908cb7",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
       "route": null,

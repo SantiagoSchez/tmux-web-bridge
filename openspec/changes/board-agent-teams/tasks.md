@@ -134,19 +134,22 @@
 - [x] 9.4 Verify the new scope, the icon of group 6d: `/opsx:verify`, the test commands of group 7 and `ka pr-check --before-review`, and commit what they change
   - Nothing to fix: each scenario of the icon has its test in `window-icon.spec.ts`, and the code follows D13. Server: 3525 passed. Web: 544 passed, 11 skipped, in the three browsers. The four typechecks and `ka pr-check --before-review` pass
 - [x] 9.5 Rewrite the description of the pull request to the new scope
-- [ ] 9.6 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
+- [x] 9.6 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
+  - Round on `65f4bdb1`: approved with no finding, the three of the round before fixed. The gate passes and there is no follow-up to offer
 
 ## 10. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 10.1 Run `/ka:update-features board-agent-teams`
-- [ ] 10.2 `ka features-check --strict` exits 0
-- [ ] 10.3 Run `ka pr-check --before-review` if a spec delta changed, then the test commands of group 7, and commit with `/ka:commit` once they pass
+- [x] 10.1 Run `/ka:update-features board-agent-teams`
+- [x] 10.2 `ka features-check --strict` exits 0
+- [x] 10.3 Run `ka pr-check --before-review` if a spec delta changed, then the test commands of group 7, and commit with `/ka:commit` once they pass
+  - No spec delta changed. Server: 3525 passed, after a run under load that failed three tests outside this change (Issue #237, Issue #261 and `task-seen.test.ts`). Web: 544 passed, 11 skipped
 
 ## 11. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 11.1 The project has no E2E suite: this step does not apply. Record it here
+- [x] 11.1 The project has no E2E suite: this step does not apply. Record it here
+  - Does not apply: the project has no E2E suite
 
 ## 12. Human review
 <!-- ka-step: 9 -->
