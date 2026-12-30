@@ -153,7 +153,8 @@ export function tooManyWaiting(list: readonly AgentMessage[]): boolean {
 
 const NEXT: Record<AgentMessageStatus, readonly AgentMessageStatus[]> = {
   pending: ['accepted', 'rejected', 'expired'],
-  accepted: ['delivering', 'expired', 'failed'],
+  // Straight to delivered when it is the prompt its agent was started with (`prompted`): nothing is pasted.
+  accepted: ['delivering', 'delivered', 'expired', 'failed'],
   delivering: ['delivered', 'accepted', 'failed'],
   delivered: [],
   rejected: [],
@@ -195,7 +196,10 @@ export function thirdDecision(ask: AgentMessage | AgentLaunch): 'always' | 'team
  */
 export function expireMessage(m: AgentMessage, now: number): AgentMessage | null {
   if (m.status === 'pending' && now - m.at >= AGENT_WAIT_MS) return { ...m, status: 'expired', endedAt: now, notice: 'pending', reason: 'Nadie lo aceptó en 24 horas' };
-  if (m.status === 'accepted' && now - (m.decidedAt ?? m.at) >= AGENT_WAIT_MS) return { ...m, status: 'expired', endedAt: now, notice: 'pending', reason: 'No se pudo entregar en 24 horas' };
+  if (m.status === 'accepted' && now - (m.decidedAt ?? m.at) >= AGENT_WAIT_MS) {
+    const reason = m.prompted ? 'Se arrancó un agente con el mensaje, pero en 24 horas no se le ha visto tomarlo' : 'No se pudo entregar en 24 horas';
+    return { ...m, status: 'expired', endedAt: now, notice: 'pending', reason };
+  }
   return null;
 }
 
@@ -298,7 +302,7 @@ const FAILURES: Record<AgentFailure, string> = {
   'no-agent': 'the receiving window no longer runs an agent',
   several: 'more than one agent runs in windows of that name',
   'not-opened': 'twb could not open the window',
-  'not-started': 'twb opened the window and its agent did not start',
+  'not-started': 'twb opened the window and did not see its agent start with the message',
   'not-typed': 'twb could not type into the receiving window',
   closed: 'the window twb opened for it closed',
 };
@@ -309,9 +313,11 @@ export function noticeText(m: AgentMessage): string {
     m.status === 'rejected'
       ? 'was rejected by the owner'
       : m.status === 'expired'
-        ? m.decidedAt !== undefined
-          ? 'expired: it could not be delivered within 24 hours of its acceptance'
-          : 'expired: the owner did not decide on it within 24 hours'
+        ? m.prompted
+          ? 'expired: twb started an agent with it and did not see it take the message within 24 hours'
+          : m.decidedAt !== undefined
+            ? 'expired: it could not be delivered within 24 hours of its acceptance'
+            : 'expired: the owner did not decide on it within 24 hours'
         : `could not be delivered${m.failure ? `: ${FAILURES[m.failure]}` : ''}`;
   return `[twb] Your message ${m.id} to ${describe(m.to)} ${why}.`;
 }

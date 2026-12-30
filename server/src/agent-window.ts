@@ -1,7 +1,6 @@
 // The window the hub opens for a message of an agent whose receiver has none: in the open
-// session of that name, or in a new one of a folder the owner added, with the machine's
-// agent started in it. It types that command and nothing else: the message is pasted by
-// the messenger once the agent's box is there.
+// session of that name, or in a new one of a folder the owner added. Nothing is typed into
+// it: the messenger starts the machine's agent there with the message as its prompt.
 
 import { findSession, plainName } from '../../shared/agent-messages.js';
 import type { AgentId } from '../../shared/agents.js';
@@ -11,7 +10,7 @@ import type { ProjectList } from '../../shared/types.js';
 import { closeWindow, folderWindow, listProjects, openSpace, pinName, type MachineFolders } from './actions.js';
 import { tmuxArg } from './exec.js';
 import type { HostMonitor } from './host.js';
-import { machineAgentId, taskCommand } from './tasks.js';
+import { machineAgentId } from './tasks.js';
 
 /** A folder that opens a session: an added one, or `sub`, one inside an added folder with subfolders. */
 export interface SessionFolder {
@@ -43,7 +42,7 @@ export function foldersNamed(list: ProjectList, space: string): SessionFolder[] 
   return [...found.values()];
 }
 
-/** The window opened for a message, with the agent started in it. */
+/** The window opened for a message. */
 export interface AgentWindowOpened {
   window: string;
   pane: string;
@@ -90,7 +89,7 @@ async function windowInNewSession(host: HostMonitor, machine: MachineFolders, sp
 
 /**
  * Opens the window `windowName` of the session `space` on a machine, without moving any
- * client to it, and starts the machine's agent there with its usual permissions. The
+ * client to it. `agent` is the one the machine starts, whose start is the caller's. The
  * name is pinned: the kit keeps it, and the next message finds the window by it.
  * It leaves no window behind when it throws: one with a bare shell would refuse every
  * later message to its name. `addedOnly`: only in the folder of that name the owner added.
@@ -107,11 +106,7 @@ export async function openAgentWindow(
     ? { pane: await windowIn(host, machine, session.id, space, name, addedOnly), newSpace: undefined }
     : await windowInNewSession(host, machine, space, name, addedOnly);
   try {
-    // Read before the agent is started: nothing that can fail comes after it.
     const [window, pid] = (await host.exec.runFormat(['display-message', '-p', '-t', pane, '#{window_id}\t#{pid}'])).trim().split('\t');
-    const command = taskCommand({ command: machine.command, skipPermissions: false, prompt: '' });
-    await host.exec.run(['send-keys', '-t', pane, '-l', command]);
-    await host.exec.run(['send-keys', '-t', pane, 'Enter']);
     return { window, pane, agent: machineAgentId(machine.command), serverPid: Number(pid) || null, ...(newSpace !== undefined && { newSpace }) };
   } catch (err) {
     await closeWindow(host, pane);

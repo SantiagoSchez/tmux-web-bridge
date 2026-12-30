@@ -32,6 +32,8 @@ export interface StartOptions {
   command: string;
   /** What goes before it to run a worktree hook and enter the folder it printed (`hookLine`). */
   hookLine?: string;
+  /** Called right before the line is typed, for what must be saved before anything can run. Throwing types nothing. */
+  onTyping?: () => void;
   /** Called once the line is typed: the window then has all it needs from the hub. */
   onTyped?: () => void;
   /** The owner goes to the window: once the hook runs, the start is answered without waiting for the agent. */
@@ -51,7 +53,7 @@ export class AgentStartError extends Error {
   }
 }
 
-const LIMITS: StartLimits = { shell: 60_000, hook: 300_000, agent: 60_000 };
+export const START_LIMITS: StartLimits = { shell: 60_000, hook: 300_000, agent: 60_000 };
 
 const REAL_CLOCK: StartClock = { now: () => Date.now(), sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)) };
 
@@ -152,7 +154,8 @@ const duration = (ms: number) => (ms >= 120_000 ? `${Math.round(ms / 60_000)} mi
 
 const ENDED = 'La orden ha terminado sin arrancar el agente: mira en su ventana, que sigue abierta, por qué';
 const HOOK_FAILED = 'El hook del worktree ha fallado y el agente no ha arrancado: míralo en su ventana, que sigue abierta';
-const CLOSED = 'La ventana se ha cerrado antes de que arrancara el agente';
+/** The reason of a start whose window closed. */
+export const WINDOW_CLOSED = 'La ventana se ha cerrado antes de que arrancara el agente';
 const UNRECOGNISED = 'twb no ha reconocido el agente en la ventana: comprueba en ella que ha arrancado';
 const HOOK_RUNNING = 'El hook del worktree está preparando la carpeta: el agente arranca cuando termine';
 
@@ -168,7 +171,7 @@ const TIMED_OUT: Record<keyof StartLimits, (limit: string) => string> = {
  */
 async function follow(host: HostMonitor, pane: string, dir: string, o: StartOptions): Promise<{ notice?: string }> {
   const clock = o.clock ?? REAL_CLOCK;
-  const limits = { ...LIMITS, ...o.limits };
+  const limits = { ...START_LIMITS, ...o.limits };
   const began = clock.now();
   const fail = (message: string) => new AgentStartError(message, true);
   let step: keyof StartLimits = 'shell';
@@ -184,7 +187,7 @@ async function follow(host: HostMonitor, pane: string, dir: string, o: StartOpti
       unreachable = err as Error;
     }
     if (reading) {
-      if (!reading.pane) throw fail(CLOSED);
+      if (!reading.pane) throw fail(WINDOW_CLOSED);
       if (reading.step === 'ended') throw fail(ENDED);
       if (reading.step === 'hookFailed') throw fail(HOOK_FAILED);
       if (reading.step !== step) {
@@ -233,6 +236,7 @@ export async function startAgent(host: HostMonitor, pane: string, o: StartOption
     const line = ` . ${shQuote(`${dir}/go`)}`;
     try {
       if (Buffer.byteLength(line) >= MAX_TYPED) throw new Error('la ruta de su carpeta temporal es demasiado larga');
+      o.onTyping?.();
       await host.exec.run(['send-keys', '-t', pane, '-l', line]);
       await host.exec.run(['send-keys', '-t', pane, 'Enter']);
     } catch (err) {

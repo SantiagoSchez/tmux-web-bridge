@@ -2250,6 +2250,11 @@ export interface AgentMessage {
   opens?: AgentWindowOpening;
   /** When twb started to open the receiver's window (epoch ms), saved right before it does; missing while it has not. */
   openedAt?: number;
+  /**
+   * The message is the prompt of the agent started in the window opened for it, saved right before
+   * its line is typed: it is never pasted. Accepted until that agent is seen to take it.
+   */
+  prompted?: boolean;
   /** rejected, expired, failed: the notice from twb to its sender. */
   notice?: AgentNoticeStatus;
 }

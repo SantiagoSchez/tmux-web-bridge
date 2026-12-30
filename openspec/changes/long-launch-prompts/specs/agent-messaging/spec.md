@@ -37,9 +37,9 @@ Once a message to a window that is not open is accepted, and with a team permiss
 
 #### Scenario: The agent does not start
 
-- **GIVEN** the hub opened the window of a message and a minute later no agent runs in it
-- **WHEN** the hub checks the message
-- **THEN** it ends as undeliverable, and its sender's notice says that the window opened and its agent did not start
+- **GIVEN** the hub opened the window of a message and its agent does not start (see `agent-start`)
+- **WHEN** the start fails
+- **THEN** it ends as undeliverable, and its sender's notice says that the window opened and that twb did not see its agent start with the message
 
 #### Scenario: The window cannot be opened
 
@@ -89,6 +89,12 @@ Once a message to a window that is not open is accepted, and with a team permiss
 - **WHEN** the owner answers that it does
 - **THEN** the agent takes the message as its first prompt, and only then the message counts as delivered
 
+#### Scenario: The agent answers at once
+
+- **GIVEN** the agent of a window opened for a message works on it, and the hub has not looked at it yet
+- **WHEN** that agent replies to the message
+- **THEN** the message counts as delivered and its sender gets the reply
+
 #### Scenario: Accepted by the team permission on a full machine
 
 - **GIVEN** a message to a window of `mac` that is not open, accepted by the team permission, and `mac` at its limit of tasks
@@ -100,3 +106,19 @@ Once a message to a window that is not open is accepted, and with a team permiss
 - **GIVEN** a message to the new window `tests` of session `api`, accepted by the team permission, and `api` is no longer an added folder
 - **WHEN** the hub tries to open the window
 - **THEN** it opens none, and the message ends as undeliverable
+
+### Requirement: twb opens at most one window for a message
+
+The hub SHALL open a window for a message at most once. When that window closes before the message is delivered, the message SHALL end as undeliverable, and the notice to its sender SHALL say that the window closed.
+
+#### Scenario: The owner closes the window twb opened
+
+- **GIVEN** the hub opened the window of an accepted message, and its agent asks whether it trusts the folder
+- **WHEN** the owner closes that window
+- **THEN** the message ends as undeliverable, its sender's notice says that the window closed, and the hub opens no other window for it
+
+#### Scenario: A window opened for a message that closes before its agent starts
+
+- **GIVEN** the hub opened the window of a message, and it closed before any agent ran in it
+- **WHEN** the start of its agent fails (see `agent-start`)
+- **THEN** the message ends as undeliverable and the hub opens no other window for it

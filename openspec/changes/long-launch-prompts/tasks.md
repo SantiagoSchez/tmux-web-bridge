@@ -44,11 +44,13 @@
 
 ## 5. A message that opens its window is its agent's first prompt
 
-- [ ] 5.1 Delegate this group to `ka-developer`: layer `server`, tasks 5.2 to 5.4, `design.md` (D6) and the spec delta of `agent-messaging`
-- [ ] 5.2 Test first: the agent of a window opened for a message starts with it, whole, with its header; a second message is pasted after it; the message is not delivered while the agent asks whether it trusts the folder; closing the window or an agent that does not start ends it with its reason
-- [ ] 5.3 Test first: a hub that stops before and after typing the line neither delivers the message twice nor opens a second window
-- [ ] 5.4 Implement D6 in `agent-window.ts` and `agent-messenger.ts`, and remove what only the paste into a new window needed
-- [ ] 5.5 Commit the group with `/ka:commit` once its test files pass
+- [x] 5.1 Delegate this group to `ka-developer`: layer `server`, tasks 5.2 to 5.4, `design.md` (D6) and the spec delta of `agent-messaging`
+- [x] 5.2 Test first: the agent of a window opened for a message starts with it, whole, with its header; a second message is pasted after it; the message is not delivered while the agent asks whether it trusts the folder; closing the window or an agent that does not start ends it with its reason
+- [x] 5.3 Test first: a hub that stops before and after typing the line neither delivers the message twice nor opens a second window
+- [x] 5.4 Implement D6 in `agent-window.ts` and `agent-messenger.ts`, and remove what only the paste into a new window needed
+  - The touched test files and those that read them pass (463, twice)
+  - The sender's notice of `not-started` and of an expired prompt now say what twb saw, not that the agent did not run
+- [x] 5.5 Commit the group with `/ka:commit` once its test files pass
 
 ## 6. Check with real programs
 

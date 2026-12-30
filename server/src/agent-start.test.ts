@@ -65,8 +65,17 @@ after(async () => {
   await exec.run(['kill-server']).catch(() => {});
   if (tmpBefore === undefined) delete process.env.TMPDIR;
   else process.env.TMPDIR = tmpBefore;
-  // The panes' shells may still be saving their history as they are closed.
-  rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  // The panes' shells may still be saving their history as they are closed: a file they write
+  // while the folder is being removed makes it fail, so it is removed again.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      rmSync(dir, { recursive: true, force: true });
+      break;
+    } catch (err) {
+      if (attempt === 50) throw err;
+      await wait(100);
+    }
+  }
 });
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -198,6 +207,26 @@ test('until the shell reads it, what starts the agent is in a directory of the u
 
   assert.equal(modes[0], 0o700);
   assert.ok(modes.length > 1 && modes.slice(1).every((mode) => mode === 0o600), String(modes));
+});
+
+test('the caller is told right before the line is typed, and when that fails nothing is typed', { skip, timeout: 30_000 }, async () => {
+  const at = await openedPane();
+  let typedBefore: number | undefined;
+
+  await assert.rejects(
+    startAgent(at.host, at.pane, {
+      command: claude('hola'),
+      onTyping: () => {
+        typedBefore = at.typed.length;
+        throw new Error('disk full');
+      },
+    }),
+    (err: unknown) => err instanceof AgentStartError && !err.typed && /disk full/.test(err.message),
+  );
+
+  assert.equal(typedBefore, 0);
+  assert.deepEqual(at.typed, []);
+  assert.deepEqual(left(), []);
 });
 
 test('when the temporary folder cannot be written the start fails saying so, and nothing is typed', { skip, timeout: 30_000 }, async () => {

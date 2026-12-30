@@ -114,7 +114,8 @@ test('a new message is refused once 50 are undecided or undelivered', () => {
 test('each state moves only to the states that follow it', () => {
   const allowed: Record<AgentMessageStatus, AgentMessageStatus[]> = {
     pending: ['accepted', 'rejected', 'expired'],
-    accepted: ['delivering', 'expired', 'failed'],
+    // Straight to delivered when it is the prompt its agent was started with: nothing is pasted.
+    accepted: ['delivering', 'delivered', 'expired', 'failed'],
     // Back to accepted when the Enter was not sent.
     delivering: ['delivered', 'accepted', 'failed'],
     delivered: [],
@@ -147,6 +148,11 @@ test('an accepted message not delivered within 24 hours of its acceptance expire
   const accepted = msg({ at: 0, status: 'accepted', by: 'owner', decidedAt: 10 * HOUR });
   assert.equal(expireMessage(accepted, 10 * HOUR + DAY - 1), null);
   assert.deepEqual(expireMessage(accepted, 10 * HOUR + DAY), { ...accepted, status: 'expired', endedAt: 10 * HOUR + DAY, notice: 'pending', reason: 'No se pudo entregar en 24 horas' });
+});
+
+test('one that expires after its agent was started with it says that the agent was not seen to take it', () => {
+  const prompted = msg({ at: 0, status: 'accepted', by: 'owner', decidedAt: 0, prompted: true });
+  assert.equal(expireMessage(prompted, DAY)?.reason, 'Se arrancó un agente con el mensaje, pero en 24 horas no se le ha visto tomarlo');
 });
 
 test('a message being pasted, or ended, never expires', () => {
@@ -231,11 +237,12 @@ test('the notice names the message, the machine, session and window of its recei
   assert.equal(noticeText(msg({ status: 'rejected' })), `[twb] Your message 42 to ${to} was rejected by the owner.`);
   assert.equal(noticeText(msg({ status: 'expired' })), `[twb] Your message 42 to ${to} expired: the owner did not decide on it within 24 hours.`);
   assert.equal(noticeText(msg({ status: 'expired', decidedAt: 5 })), `[twb] Your message 42 to ${to} expired: it could not be delivered within 24 hours of its acceptance.`);
+  assert.equal(noticeText(msg({ status: 'expired', decidedAt: 5, prompted: true })), `[twb] Your message 42 to ${to} expired: twb started an agent with it and did not see it take the message within 24 hours.`);
   const whys = {
     'no-agent': 'the receiving window no longer runs an agent',
     several: 'more than one agent runs in windows of that name',
     'not-opened': 'twb could not open the window',
-    'not-started': 'twb opened the window and its agent did not start',
+    'not-started': 'twb opened the window and did not see its agent start with the message',
     'not-typed': 'twb could not type into the receiving window',
   } as const;
   for (const [failure, why] of Object.entries(whys))
