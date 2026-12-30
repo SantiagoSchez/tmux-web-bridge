@@ -134,7 +134,7 @@ test('the kit leaves a running tmux: its keys back to tmux\'s, the kills it wrap
     // The prompts that hand the typed name over in an option, as tmux 3.8 lists them.
     String.raw`bind-key    -T prefix       N                    command-prompt -p "Nombre del nuevo espacio (vacío = automático):" "set-option -g -- @twb_text \"%%%\" ; run-shell \"#{q:@twb_kit_dir}/host-kit/tmux-spaces.sh new-typed '#{client_name}' '#{pane_id}'\""`,
     String.raw`bind-key    -T prefix       R                    command-prompt -I "#S" -p "Nombre del espacio:" "set-option -g -- @twb_text \"%%%\" ; run-shell \"#{q:@twb_kit_dir}/host-kit/tmux-spaces.sh rename-typed '#{client_name}' '#{session_id}'\""`,
-    String.raw`bind-key    -T prefix       ,                    command-prompt -I "#W" -p "Nombre de la ventana (vacío = automático):" "set-option -g -- @twb_text \"%%%\" ; run-shell \"#{q:@twb_kit_dir}/host-kit/tmux-window-title.sh rename-typed '#{window_id}'\""`,
+    String.raw`bind-key    -T prefix       ,                    command-prompt -I "#W" -p "Nombre del agente o terminal (vacío = automático):" "set-option -g -- @twb_text \"%%%\" ; run-shell \"#{q:@twb_kit_dir}/host-kit/tmux-window-title.sh rename-typed '#{window_id}'\""`,
   ].join('\n');
   assert.deepEqual(unbindKitKeys(keys), [
     'bind-key -T prefix x confirm-before -p "kill-pane #P? (y/n)" kill-pane',

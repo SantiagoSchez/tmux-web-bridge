@@ -40,7 +40,7 @@
 - [x] 5.2 Test first: the help, `list`, `send`, `reply`, `launch` and `status` of `twb-agent.sh` print space, agent and terminal, and read the same JSON fields
 - [x] 5.3 Test first: the prompts of `tmux.conf` and `tmux-window-title.sh` for renaming and closing, and the sentence at the start of a session
 - [x] 5.4 Rewrite the texts of `skills/twb-orchestrate/SKILL.md`, and verify the six scripts of the layer pass
-- [ ] 5.5 Commit the group with `/ka:commit` once its test files pass
+- [x] 5.5 Commit the group with `/ka:commit` once its test files pass
 
 ## 6. The panel
 

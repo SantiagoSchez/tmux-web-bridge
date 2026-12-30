@@ -151,7 +151,7 @@ const variant = (req, body) => {
   const { to } = JSON.parse(body);
   if (to === "old:%1") return [200, { id: 14, status: "pending" }];
   if (to === "4.3" || to === "8") return [200, { id: 40, status: "pending", from: shop, to: api }];
-  if (to === "4") return [409, { error: "El espacio 4 tiene varias ventanas: 4.1 «server» y 4.3 «tests»" }];
+  if (to === "4") return [409, { error: "El espacio 4 tiene 1 agente y 1 terminal: 4.1 «server» y 4.3 «tests». Envía a uno de ellos" }];
   if (to === "mac:%3") return [200, { id: 19, status: "accepted", by: "team", from: shop, to: api }];
   if (typeof to === "object" && to.window.startsWith("equipo"))
     return [200, { id: 17, status: "accepted", by: "team", ...(to.window === "equipo lleno" && { waiting: "Mac is at its limit of tasks (3/3)" }), from: shop, to: end("mac", "Mac", to.session, to.window, null), opens: "new" }];
@@ -218,41 +218,41 @@ run '' list
 same "…termina bien" "$CODE" 0
 expect "…lista los agentes con su dirección" "$OUT" 'dev-box:%7'
 expect "…uno que te espera (idle), como libre" "$(grep 'dev-box:%7' <<< "$OUT")" 'idle$'
-expect "…y el otro, con su máquina, espacio, ventana y estado" "$(grep 'mac:%2' <<< "$OUT")" 'Mac.*api.*server.*(busy|working)'
+expect "…y el otro, con su máquina, espacio, agente y estado" "$(grep 'mac:%2' <<< "$OUT")" 'Mac.*api.*server.*(busy|working)'
 expect "…dice qué agente es cada uno" "$(grep 'dev-box:%7' <<< "$OUT")" 'Claude Code'
 expect "…también uno que no es Claude Code, con su estado" "$(grep 'mac:%9' <<< "$OUT")" 'Antigravity.*Mac.*api.*logs.*(question|asking)'
 expect "…pregunta por los que ve este panel, con el token de la máquina" "$(cat "$T/req/$(last).line")" '^GET /api/agents\?from=%255 Bearer TOKEN-AGENTE$'
-line "…las sesiones abiertas de cada máquina, con el id que toma send" \
-    'mac  machine "Mac", open sessions: "api", "blog", "diseño «web»"'
-line "…también de la propia" 'dev-box  machine "Dev box", open sessions: "shop"'
-line "…y de la que no tiene ninguna" 'linux-box  machine "Linux box", no open session'
-line "…dice cuáles abrió quien pregunta" 'mac:%5  Claude Code, machine "Mac", session "api", window "pagos", idle, opened by you'
+line "…los espacios abiertos de cada máquina, con el id que toma send" \
+    'mac  machine "Mac", open spaces: "api", "blog", "diseño «web»"'
+line "…también de la propia" 'dev-box  machine "Dev box", open spaces: "shop"'
+line "…y de la que no tiene ninguno" 'linux-box  machine "Linux box", no open space'
+line "…dice cuáles abrió quien pregunta" 'mac:%5  Claude Code, machine "Mac", space "api", agent "pagos", idle, opened by you'
 line "…y de uno cuya máquina no contesta, que no se alcanza" \
-    'linux-box:%3  Claude Code, machine "Linux box", session "shop", window "export", unreachable: its machine does not answer, opened by you'
+    'linux-box:%3  Claude Code, machine "Linux box", space "shop", agent "export", unreachable: its machine does not answer, opened by you'
 same "…y de los demás no dice ninguna de las dos cosas" "$(grep -cE 'opened by you|unreachable' <<< "$OUT" || true)" 2
-same "…de un hub sin números, todo como antes, sin columnas vacías" "$OUT" 'dev-box:%7  Claude Code, machine "Dev box", session "shop", window "checkout", idle
-mac:%2  Claude Code, machine "Mac", session "api", window "server", working
-mac:%9  Antigravity, machine "Mac", session "api", window "logs", asking its owner a question
-mac:%5  Claude Code, machine "Mac", session "api", window "pagos", idle, opened by you
-linux-box:%3  Claude Code, machine "Linux box", session "shop", window "export", unreachable: its machine does not answer, opened by you
-Open sessions of each machine, to send to a window by its name:
-dev-box  machine "Dev box", open sessions: "shop"
-mac  machine "Mac", open sessions: "api", "blog", "diseño «web»"
-linux-box  machine "Linux box", no open session'
+same "…de un hub sin números, todo como antes, sin columnas vacías" "$OUT" 'dev-box:%7  Claude Code, machine "Dev box", space "shop", agent "checkout", idle
+mac:%2  Claude Code, machine "Mac", space "api", agent "server", working
+mac:%9  Antigravity, machine "Mac", space "api", agent "logs", asking its owner a question
+mac:%5  Claude Code, machine "Mac", space "api", agent "pagos", idle, opened by you
+linux-box:%3  Claude Code, machine "Linux box", space "shop", agent "export", unreachable: its machine does not answer, opened by you
+Open spaces of each machine, to send to an agent by its name:
+dev-box  machine "Dev box", open spaces: "shop"
+mac  machine "Mac", open spaces: "api", "blog", "diseño «web»"
+linux-box  machine "Linux box", no open space'
 AS_PANE=%9 run '' list
-same "…con los números de la lista: el de quien pregunta, el de cada agente delante y el de cada sesión" "$CODE|$ERR|$OUT" '0||You are 2.3.
-4.3  mac:%2  Claude Code, machine "Mac", session "api", window "tests", idle
-12.1  dev-box:%7  Antigravity, machine "Dev box", session "shop", window "checkout", working, opened by you
-linux-box:%3  Claude Code, machine "Linux box", session "shop", window "export", unreachable: its machine does not answer, opened by you
-Open sessions of each machine, to send to a window by its name:
-dev-box  machine "Dev box", open sessions: 12 "shop"
-mac  machine "Mac", open sessions: 4 "api", 5 "blog", 7 "diseño «web»"
-linux-box  machine "Linux box", no open session'
+same "…con los números de la lista: el de quien pregunta, el de cada agente delante y el de cada espacio" "$CODE|$ERR|$OUT" '0||You are 2.3.
+4.3  mac:%2  Claude Code, machine "Mac", space "api", agent "tests", idle
+12.1  dev-box:%7  Antigravity, machine "Dev box", space "shop", agent "checkout", working, opened by you
+linux-box:%3  Claude Code, machine "Linux box", space "shop", agent "export", unreachable: its machine does not answer, opened by you
+Open spaces of each machine, to send to an agent by its name:
+dev-box  machine "Dev box", open spaces: 12 "shop"
+mac  machine "Mac", open spaces: 4 "api", 5 "blog", 7 "diseño «web»"
+linux-box  machine "Linux box", no open space'
 AS_PANE=%10 run '' list
 same "…sin agentes a los que escribir, también dice su número" "$(head -n 2 <<< "$OUT")" $'You are 5.1.\nNo other agent is reachable through twb right now.'
 AS_PANE=%8 run '' list
 line "…sin agentes a los que escribir, lo dice" "No other agent is reachable through twb right now."
-line "…y sigue listando las sesiones, por si hay que abrir una ventana" 'dev-box  machine "Dev box", open sessions: "shop"'
+line "…y sigue listando los espacios, por si hay que abrir un agente" 'dev-box  machine "Dev box", open spaces: "shop"'
 AS_PANE=%6 run '' list
 same "…un hub sin máquinas no añade nada" "$CODE|$OUT|$ERR" '0|No other agent is reachable through twb right now.|'
 
@@ -265,23 +265,23 @@ N="$(last)"
 expect "…a la ruta de mensajes" "$(cat "$T/req/$N.line")" '^POST /api/agents/messages Bearer TOKEN-AGENTE$'
 same "…con el texto tal cual, salto final incluido" "$(jq -j .text "$T/req/$N.body"; printf '|')" "$TEXT|"
 same "…desde este panel, al destino dado" "$(jq -r '"\(.from) \(.to)"' "$T/req/$N.body")" "%5 dev-box:%7"
-line "…nombra la máquina, la sesión, la ventana, el agente y la dirección del que envía" \
-    'From: machine "Dev box", session "shop", window "checkout" (Claude Code, dev-box:%5)'
-line "…y los del que recibe" 'To: machine "Mac", session "api", window "tests" (Antigravity, mac:%2)'
-same "…sin hablar de abrir una ventana que ya está abierta" "$(grep -ciE 'window is not open|opens it|opened' <<< "$OUT" || true)" 0
+line "…nombra la máquina, el espacio, el agente, el programa y la dirección del que envía" \
+    'From: machine "Dev box", space "shop", agent "checkout" (Claude Code, dev-box:%5)'
+line "…y los del que recibe" 'To: machine "Mac", space "api", agent "tests" (Antigravity, mac:%2)'
+same "…sin hablar de abrir un agente que ya está abierto" "$(grep -ciE 'agent is not open|opens it|opened' <<< "$OUT" || true)" 0
 
 echo "send por el número de la lista"
 run $'Hola\n' send 4.3
 same "…termina bien" "$CODE|$ERR" '0|'
 N="$(last)"
 same "…envía el número tal cual, como texto, con el panel y el texto" "$(jq -cS . "$T/req/$N.body")" '{"from":"%5","text":"Hola\n","to":"4.3"}'
-line "…y dice a qué ventana ha ido" 'To: machine "Mac", session "api", window "tests" (Antigravity, mac:%2)'
+line "…y dice a qué agente ha ido" 'To: machine "Mac", space "api", agent "tests" (Antigravity, mac:%2)'
 line "…y en qué queda" "Message 40 sent: waiting for the owner's approval."
 run 'Hola' send 8
 same "…solo el del espacio, también" "$CODE|$(jq -c .to "$T/req/$(last).body")" '0|"8"'
 run 'Hola' send 4
-same "…un espacio con varias ventanas sale con 1 y dice cuáles son" "$CODE|$OUT|$ERR" \
-    '1||twb-agent.sh: El espacio 4 tiene varias ventanas: 4.1 «server» y 4.3 «tests»'
+same "…un espacio con varios agentes o terminales sale con 1 y dice cuáles son" "$CODE|$OUT|$ERR" \
+    '1||twb-agent.sh: El espacio 4 tiene 1 agente y 1 terminal: 4.1 «server» y 4.3 «tests». Envía a uno de ellos'
 BEFORE="$(last)"
 for to in 4.3.1 12345 4.12345 4. .3 4,3 -4 4a; do
     run 'hola' send "$to"
@@ -289,26 +289,26 @@ for to in 4.3.1 12345 4.12345 4. .3 4,3 -4 4a; do
 done
 same "…y ninguno llama al hub" "$(last)" "$BEFORE"
 
-echo "send a una ventana por su nombre"
+echo "send a un agente por su nombre"
 WINDOW='tests de «pago» con ñ, "dobles", $(echo no) y 🚀'
 run $'Hola\n' send mac 'api de cobro' "$WINDOW"
 same "…termina bien" "$CODE" 0
 N="$(last)"
-same "…envía la máquina, la sesión y la ventana por separado, tal cual" "$(jq -c .to "$T/req/$N.body")" \
+same "…envía la máquina, el espacio y el agente por separado, tal cual" "$(jq -c .to "$T/req/$N.body")" \
     "$(jq -nc --arg w "$WINDOW" '{machine: "mac", session: "api de cobro", window: $w}')"
 same "…con el panel y el texto" "$(jq -j '"\(.from)|\(.text)"' "$T/req/$N.body"; printf '|')" $'%5|Hola\n|'
 line "…dice que espera al dueño" "Message 16 sent: waiting for the owner's approval."
-line "…un extremo sin ventana abierta no lleva dirección" "To: machine \"Mac\", session \"api de cobro\", window \"$WINDOW\""
-line "…y que twb la abrirá al aceptarlo, con un agente nuevo" \
-    "The window is not open: twb opens it when the message is accepted, with an agent that starts fresh."
+line "…un extremo sin abrir no lleva dirección" "To: machine \"Mac\", space \"api de cobro\", agent \"$WINDOW\""
+line "…y que twb lo abrirá al aceptarlo, de nuevas" \
+    "The agent is not open: twb opens it when the message is accepted, and it starts fresh."
 run 'Hola' send mac 'blog' 'posts'
 line "…aceptado por una regla, lo dice" "Message 16 sent: allowed by a rule of the owner."
-line "…y que la abre ya" \
-    "The window is not open: twb opens it now, with an agent that starts fresh."
+line "…y que lo abre ya" \
+    "The agent is not open: twb opens it now, and it starts fresh."
 run 'Hola' send mac 'api' 'raro'
 same "…los nombres de otra máquina no meten caracteres de control en la salida" \
     "$(printf '%s' "$OUT" | tr -d '\n' | LC_ALL=C tr -cd '\000-\037\177' | wc -c | tr -d ' ')" 0
-line "…y un nombre con un salto se queda en su línea" 'To: machine "Mac [31m", session "api ", window "uno To: otro "'
+line "…y un nombre con un salto se queda en su línea" 'To: machine "Mac [31m", space "api ", agent "uno To: otro "'
 
 echo "send a un hub sin extremos"
 run 'hola' send old:%1
@@ -319,10 +319,10 @@ echo "reply"
 run $'Hecho.\n' reply 12
 same "…termina bien" "$CODE" 0
 expect "…dice el id de la respuesta y que la deja pasar una regla" "$OUT" '13.*rule'
-line "…nombra los dos extremos" 'From: machine "Mac", session "api", window "tests" (Antigravity, mac:%2)'
-line "…el que ya no está abierto, sin dirección" 'To: machine "Dev box", session "shop", window "checkout"'
-line "…y avisa de que el agente de la ventana reabierta no sabe lo anterior" \
-    "The window closed: twb opens it again now, with an agent that does not know the earlier conversation, so include the context it needs."
+line "…nombra los dos extremos" 'From: machine "Mac", space "api", agent "tests" (Antigravity, mac:%2)'
+line "…el que ya no está abierto, sin dirección" 'To: machine "Dev box", space "shop", agent "checkout"'
+line "…y avisa de que el agente reabierto no sabe lo anterior" \
+    "The agent closed: twb opens it again now, without the earlier conversation, so include the context it needs."
 N="$(last)"
 expect "…a la ruta de respuesta del mensaje" "$(cat "$T/req/$N.line")" '^POST /api/agents/messages/12/reply Bearer TOKEN-AGENTE$'
 same "…con el texto y el panel" "$(jq -j '"\(.from)|\(.text)"' "$T/req/$N.body"; printf '|')" $'%5|Hecho.\n|'
@@ -331,21 +331,21 @@ echo "status"
 run '' status 12
 same "…termina bien" "$CODE" 0
 expect "…dice el estado" "$OUT" '12.*rejected'
-line "…con los dos extremos" 'From: machine "Dev box", session "shop", window "checkout" (Claude Code, dev-box:%5)'
-line "…también del que recibe" 'To: machine "Mac", session "api", window "tests"'
+line "…con los dos extremos" 'From: machine "Dev box", space "shop", agent "checkout" (Claude Code, dev-box:%5)'
+line "…también del que recibe" 'To: machine "Mac", space "api", agent "tests"'
 same "…y de una rechazada no promete abrir nada" "$(grep -ciE 'opens|opened' <<< "$OUT" || true)" 0
 run '' status 20
-line "…de una pendiente a una ventana cerrada, que la abrirá de nuevo" \
-    "The window closed: twb opens it again when the message is accepted, with an agent that does not know the earlier conversation, so include the context it needs."
+line "…de una pendiente a un agente cerrado, que lo abrirá de nuevo" \
+    "The agent closed: twb opens it again when the message is accepted, without the earlier conversation, so include the context it needs."
 run '' status 21
-line "…de una ventana ya abierta por twb, en pasado" "twb opened the window for this message, with an agent that started fresh."
+line "…de un agente ya abierto por twb, en pasado" "twb opened this agent for the message, and it started fresh."
 run '' status 22
-line "…de una reabierta, también" \
-    "The window had closed: twb opened it again, with an agent that does not know the earlier conversation."
+line "…de uno reabierto, también" \
+    "The agent had closed: twb opened it again, without the earlier conversation."
 run '' status 23
-line "…de una que falló después de abrirla, sin decir que el agente arrancó" "twb opened the window for this message."
+line "…de uno que falló después de abrirlo, sin decir que arrancó" "twb opened this agent for the message."
 run '' status 24
-same "…y si al final no hizo falta abrirla, nada de abrir" "$(grep -ciE 'opens|opened' <<< "$OUT" || true)" 0
+same "…y si al final no hizo falta abrirlo, nada de abrir" "$(grep -ciE 'opens|opened' <<< "$OUT" || true)" 0
 run '' status 13
 expect "…de una aceptada y sin entregar, qué la retiene" "$OUT" "13.*accepted.*$AT_ONCE"
 run '' status 7
@@ -355,26 +355,26 @@ same "…de un hub sin extremos, solo esa línea" "$(wc -l <<< "$OUT" | tr -d ' 
 echo "con el permiso del equipo"
 TEAM="accepted under the owner's permission for your team"
 run 'Hola' send mac 'api' 'equipo lleno'
-line "send con la ventana a la espera: dice que lo aceptó el permiso del equipo" "Message 17 sent: $TEAM."
-line "…y que la ventana espera, por qué, y que se abre sola" \
-    "The window is not open and waits: Mac is at its limit of tasks (3/3). twb opens it by itself, with an agent that starts fresh."
-same "…sin decir que llega ya ni que la abre ahora" "$(grep -ciE 'at once|opens it now' <<< "$OUT" || true)" 0
+line "send con el agente a la espera de abrirse: dice que lo aceptó el permiso del equipo" "Message 17 sent: $TEAM."
+line "…y que el agente espera, por qué, y que se abre solo" \
+    "The agent is not open and waits: Mac is at its limit of tasks (3/3). twb opens it by itself, and it starts fresh."
+same "…sin decir que llega ya ni que lo abre ahora" "$(grep -ciE 'at once|opens it now' <<< "$OUT" || true)" 0
 run 'Hola' send mac 'api' 'equipo'
 line "send con sitio: el permiso del equipo" "Message 17 sent: $TEAM."
-line "…y la abre ya" "The window is not open: twb opens it now, with an agent that starts fresh."
+line "…y lo abre ya" "The agent is not open: twb opens it now, and it starts fresh."
 run 'Hola' send mac:%3
-line "send a una ventana abierta: el permiso del equipo, y cuándo llega" \
+line "send a un agente abierto: el permiso del equipo, y cuándo llega" \
     "Message 19 sent: $TEAM, it is delivered at once, even while the receiver works, and waits only while the receiver asks its owner something."
 run 'Hecho.' reply 30
 line "reply a la espera: lo mismo" "Reply 31 sent: $TEAM."
 line "…con el motivo" \
-    "The window closed and waits: the queue is paused. twb opens it by itself, with an agent that does not know the earlier conversation, so include the context it needs."
+    "The agent closed and waits: the queue is paused. twb opens it by itself, without the earlier conversation, so include the context it needs."
 run '' status 31
 line "status a la espera: aceptado por el permiso y sin entregar" "Message 31: $TEAM; not delivered yet."
 line "…con el motivo" \
-    "The window closed and waits: the queue is paused. twb opens it by itself, with an agent that does not know the earlier conversation, so include the context it needs."
+    "The agent closed and waits: the queue is paused. twb opens it by itself, without the earlier conversation, so include the context it needs."
 run '' status 32
-line "status de uno aceptado sin ventana que abrir" \
+line "status de uno aceptado sin agente que abrir" \
     "Message 32: $TEAM; not delivered yet: it is delivered at once, even while the receiver works, and waits only while the receiver asks its owner something."
 run '' status 33
 line "…de uno ya entregado" "Message 33: delivered. It was $TEAM."
@@ -563,12 +563,12 @@ BEFORE="$(last)"
 for args in "mac api" "mac api tests sobra" "mac:%2 api tests" "mac:%2 sobra" "mac"; do
     # shellcheck disable=SC2086
     run 'hola' send $args
-    expect "…send $args dice cómo se usa" "$CODE|$ERR" "^1\|.*send <máquina>:%<panel>.*send <máquina> '<sesión>' '<ventana>'"
+    expect "…send $args dice cómo se usa" "$CODE|$ERR" "^1\|.*send <máquina>:%<panel>.*send <máquina> '<espacio>' '<agente>'"
 done
 run 'hola' send mac '' tests
-expect "…un nombre de sesión vacío, también" "$CODE|$ERR" '^1\|.*uso'
+expect "…un nombre de espacio vacío, también" "$CODE|$ERR" '^1\|.*uso'
 run 'hola' send mac api ''
-expect "…y uno de ventana vacío" "$CODE|$ERR" '^1\|.*uso'
+expect "…y uno de agente vacío" "$CODE|$ERR" '^1\|.*uso'
 same "…y ninguno llama al hub" "$(last)" "$BEFORE"
 run '' status doce
 expect "…status sin número también" "$CODE|$ERR" '^1\|.*status'
@@ -583,13 +583,13 @@ echo "help"
 run '' help
 same "…termina bien" "$CODE" 0
 expect "…explica send con un here-document entre comillas" "$OUT" "send <machine>:%<pane> <<'TWB_MSG'"
-expect "…y send por el nombre de la sesión y la ventana" "$OUT" "send <machine> '<session>' '<window>' <<'TWB_MSG'"
+expect "…y send por el nombre del espacio y el agente" "$OUT" "send <machine> '<space>' '<agent>' <<'TWB_MSG'"
 HELP_LINE="$(tr -s ' \n' ' ' <<< "$OUT")"
-expect "…cuándo abre twb una ventana" "$HELP_LINE" 'not open.*twb opens it once the message is accepted'
-expect "…y que la reabierta no sabe la conversación anterior" "$HELP_LINE" 'opened again.*does not know the earlier conversation'
+expect "…cuándo abre twb un agente" "$HELP_LINE" 'not open.*twb opens it once the message is accepted'
+expect "…y que el reabierto no sabe la conversación anterior" "$HELP_LINE" 'opened again.*does not know the earlier conversation'
 expect "…y reply, list y status" "$(grep -cE 'reply <id>|list|status <id>' <<< "$OUT")" '^([3-9]|[1-9][0-9])$'
 line "…y launch, con sus opciones en orden" "  \"$AGENT\" launch <machine>|auto '<folder>' '<title>' [--worktree '<name>' [--base '<branch>']] [--agent <agent>] <<'TWB_MSG'"
-line "…send por el número del espacio y la ventana" "  \"$AGENT\" send <space>.<window> <<'TWB_MSG'"
+line "…send por el número del espacio y el agente" "  \"$AGENT\" send <space>.<agent> <<'TWB_MSG'"
 line "…y launch en un espacio por su número, con sus opciones en orden" "  \"$AGENT\" launch --space <number> '<title>' [--worktree '<name>' [--base '<branch>']] [--agent <agent>] <<'TWB_MSG'"
 expect "…que los números del dueño son los de la lista del panel" "$HELP_LINE" '«el agente 4\.3».*send 4\.3.*«el espacio 3».*launch --space 3'
 expect "…que se mueven, así que se usan al momento y nunca se guardan" "$HELP_LINE" 'use a number the owner just said at once.*never keep one'
@@ -600,6 +600,9 @@ expect "…que status dice también en qué queda un lanzamiento" "$HELP_LINE" '
 expect "…con la ruta entera de la orden" "$OUT" "\"$AGENT\" list"
 expect "…y qué texto rechaza el servidor central" "$OUT" 'no line may start with \[twb\]'
 expect "…y cuándo llega un mensaje aceptado" "$(tr '\n' ' ' <<< "$OUT")" "$AT_ONCE"
+# La «session» que queda en la skill es la conversación de Claude Code; las órdenes no dicen ninguna.
+same "…ninguna línea habla de ventanas" "$(grep -ciwE 'windows?' <<< "$OUT" || true)" 0
+same "…ni las órdenes llaman sesión a un espacio" "$(sed '/^# Orchestrate agents through twb$/,$d' <<< "$OUT" | grep -ciwE 'sessions?' || true)" 0
 SKILL="$REPO/host-kit/skills/twb-orchestrate/SKILL.md"
 same "…y tras las órdenes, el texto de la skill de orquestar, sin su cabecera ni la línea del kit" \
     "$(sed -n '/^# Orchestrate agents through twb$/,$p' <<< "$OUT")" "$(sed -n '/^# Orchestrate agents through twb$/,$p' "$SKILL")"

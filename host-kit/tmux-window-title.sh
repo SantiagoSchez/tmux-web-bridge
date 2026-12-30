@@ -1211,7 +1211,7 @@ cmd_rename() {
     if [ -z "$name" ]; then
         tmux set-option -w -t "$win" -u @name_pinned 2>/dev/null
         tmux set-window-option -t "$win" automatic-rename on 2>/dev/null
-        tmux display-message "Nombre de ventana: automático"
+        tmux display-message "Nombre: automático"
         cmd_refresh "$win"
     else
         tmux_arg "$name"
@@ -1392,7 +1392,7 @@ popup_titles() { [[ "$(tmux list-commands display-popup 2>/dev/null)" == *-T* ]]
 close_title() {  # tipo id
     case "$1" in
         pane)    printf 'Cerrar el panel' ;;
-        window)  tmux_text window_name -t "$2"; printf 'Cerrar la ventana «%s»' "${TMUX_TEXT//[[:cntrl:]]/}" ;;
+        window)  tmux_text window_name -t "$2"; printf 'Cerrar el agente «%s»' "${TMUX_TEXT//[[:cntrl:]]/}" ;;
         session) tmux_text session_name -t "$2"; printf 'Cerrar el espacio «%s»' "${TMUX_TEXT//[[:cntrl:]]/}" ;;
     esac
 }
@@ -1495,7 +1495,7 @@ cmd_close_text() {
     while IFS=$'\t' read -r pane state name sid agent win_idx pane_idx; do
         echo
         case "$kind" in
-            session) printf '  %s %s · ventana %s, panel %s · %s\n' "$(icon_for "$state")" "$name" "$win_idx" "$pane_idx" "$(state_label "$state")" ;;
+            session) printf '  %s %s · agente %s, panel %s · %s\n' "$(icon_for "$state")" "$name" "$win_idx" "$pane_idx" "$(state_label "$state")" ;;
             window)  printf '  %s %s%s · %s\n' "$(icon_for "$state")" "$name" "$([ "$multi" = 1 ] && printf ' · panel %s' "$pane_idx")" "$(state_label "$state")" ;;
             *)       printf '  %s %s · %s\n' "$(icon_for "$state")" "$name" "$(state_label "$state")" ;;
         esac

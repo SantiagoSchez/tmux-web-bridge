@@ -442,6 +442,9 @@ window_name() { printed '#{window_name}' "$1"; printf '%s' "$PRINTED"; }
 window_option() { tm show-options -w -t "$win" -qv "$1"; }
 text_options() { tm show-options -g | grep -c '^@twb_text' || true; }
 
+echo "Lo que pregunta prefix + ,"
+expect "…nombra el agente o el terminal" "$(tm -u list-keys -T prefix ,)" 'Nombre del agente o terminal [(]vacío = automático[)]:'
+
 echo "Un espacio y una ventana que ya tienen un nombre con una orden de tmux"
 ODD_NAME='x#(cd; touch marca)y'
 sp="$(tm new-session -d -P -F '#{session_id}' -s 'x##(cd; touch marca)y' -c "$HOME")"
@@ -503,6 +506,7 @@ tm set-option -w -t "$win" @name_pinned 1
 tm set-option -g @twb_text viejo
 key '\002,' '\025\r'
 same "…prefix + , devuelve la ventana al nombre automático" "$(window_option @name_pinned)|$(window_option automatic-rename)" '|on'
+expect "…y lo dice en tu cliente" "$(tm -u show-messages | grep -cF "$CLIENT message: Nombre: automático" || true)" '^[1-9]'
 
 echo "Renombrar una ventana con un título generado"
 tm set-option -w -t "$win" @name_pinned 1
@@ -823,6 +827,7 @@ owner
 press C-b X
 asked
 named "Cerrar el espacio «shop»"
+expect "…dice en qué agente y panel está el Claude" "$(screen)" 'api · agente 0, panel 0'
 press y
 wait_until no_shop || true
 wait_until has_clipboard || true
@@ -860,7 +865,7 @@ tmx bind-key K run-shell "$(printf '%q' "$WT") close window '#{window_id}' '#{cl
 owner
 press C-b K
 asked
-named "Cerrar la ventana «api»"
+named "Cerrar el agente «api»"
 press y
 wait_until sees 'Copiados 2 comandos' || true
 expect "…tmux enseña el aviso de los dos comandos copiados" "$(screen)" 'Copiados +2 comandos para reanudar'
