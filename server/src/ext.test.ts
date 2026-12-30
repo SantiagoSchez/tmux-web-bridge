@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import type { HostInfo, SavedFolder, TrelloCard } from '../../shared/types.js';
 import { itemWorktreeName, runWorktreeName, WORKTREE_MAX, worktreeNameProblem, worktreeWindowName } from '../../shared/worktree.js';
-import { extTargets, hostTargets, launchTask, renameInstruction, targetFolder, taskCommand, taskWindowName, withInstructions, withMachineAgent } from './tasks.js';
+import { extTargets, hostTargets, launchTask as startTask, renameInstruction, targetFolder, taskCommand, taskWindowName, withInstructions, withMachineAgent } from './tasks.js';
 import { kitAtLeast } from './kit.js';
 import { shellWord } from '../../shared/shell.js';
 import type { HostMonitor } from './host.js';
@@ -64,14 +64,9 @@ test('a task starts the agent asked for, with its own command unless the machine
   assert.equal(taskCommand({ command: 'nvim', agent: 'agy', skipPermissions: false, prompt: '' }), 'agy --mode auto');
 });
 
-test('a task of agy in a worktree never types --worktree: the hub prepares it', () => {
+test('a task of agy in a worktree never gets --worktree: the hub prepares it', () => {
   assert.equal(taskCommand({ command: 'agy', skipPermissions: false, prompt: 'hola', worktree: '142-login' }), "agy --mode auto -i 'hola'");
   assert.equal(taskCommand({ command: 'agy', skipPermissions: false, prompt: 'hola', worktree: '142-login', cd: '/r/w' }), "cd '/r/w' && agy --mode auto -i 'hola'");
-});
-
-test("a task of agy types the line that runs the worktree's hook before agy", () => {
-  assert.equal(taskCommand({ command: 'agy', skipPermissions: false, prompt: 'hola', worktree: 'w', hookLine: 'HOOK && ' }), "HOOK && agy --mode auto -i 'hola'");
-  assert.equal(taskCommand({ command: 'agy', skipPermissions: false, prompt: 'hola', worktree: 'w' }), "agy --mode auto -i 'hola'");
 });
 
 test('a task in a worktree starts claude with --worktree, with or without a prompt', () => {
@@ -125,8 +120,22 @@ test('worktree names: a run and its date, and what is not valid', () => {
 });
 
 /**
+ * What the shell of a window runs for the line typed into it: what the file it reads holds, without
+ * what the hub put around it. As that shell would, it removes what says it has not got that far.
+ */
+function shellRuns(line: string): string {
+  const [, dir] = /^ \. '(.*)\/go'$/.exec(line)!;
+  const script = readFileSync(`${dir}/go`, 'utf8').split('\n');
+  rmSync(`${dir}/go`);
+  rmSync(`${dir}/hook`, { force: true });
+  return script.slice(1, -2).join('\n').replace(`command rm '${dir}/hook' 2>/dev/null && `, '');
+}
+
+/**
  * A host without tmux: shell scripts run here with `home` as $HOME, tmux commands are noted
- * in `tmux` and answered as a server with the spaces of `sessions` would.
+ * in `tmux` and answered as a server with the spaces of `sessions` would. A line typed into a
+ * window is read as its shell would, and what it runs is noted too (see `ran`); its agent then
+ * shows as running.
  */
 function fakeHost(home: string, tmux: string[][], sessions: { id: string; name: string }[] = [], status: HostInfo['status'] = 'ok'): HostMonitor {
   // As TmuxExec.shell does: the script's stdin is its input, closed when there is none. The temp dir is `home`: nothing of a test lands in the real one.
@@ -138,9 +147,14 @@ function fakeHost(home: string, tmux: string[][], sessions: { id: string; name: 
       child.stdin?.on('error', () => {});
       child.stdin?.end(input ?? '');
     });
+  let typed = '';
   const run = async (args: string[]) => {
     tmux.push(args);
     switch (args[0]) {
+      case 'send-keys':
+        if (args[3] === '-l') typed = args[4];
+        else tmux.push(['shell-runs', shellRuns(typed)]);
+        return '';
       case 'list-sessions':
         return sessions.map((s) => `${s.id}\t${s.name}`).join('\n');
       case 'new-session':
@@ -149,6 +163,7 @@ function fakeHost(home: string, tmux: string[][], sessions: { id: string; name: 
       case 'new-window':
         return args.includes('#{window_id} #{pane_id}') ? '@8 %21\n' : '%21\n';
       case 'display-message':
+        if (args.at(-1)!.includes('#{pane_current_command}')) return `${args[3]}\t0\tclaude\t\t\n`;
         if (args.includes('#{pane_current_path}')) return `${home}/espacio\n`;
         return args.includes('%20') ? '@7\tla ##tarjeta\n' : '@8\tla tarjeta\n';
       default:
@@ -176,6 +191,14 @@ function withHome(fn: (home: string) => Promise<void>): () => Promise<void> {
 }
 
 const keys = (tmux: string[][]) => tmux.filter((a) => a[0] === 'send-keys').map((a) => a.slice(3));
+/** What the shells of the windows ran, in order. */
+const ran = (tmux: string[][]) => tmux.filter((a) => a[0] === 'shell-runs').map((a) => a[1]);
+
+/** As the real one, on a clock that runs ahead: the second an agent is watched passes at once. */
+function launchTask(...[host, machine, req, opts]: Parameters<typeof startTask>) {
+  let now = 0;
+  return startTask(host, machine, req, { clock: { now: () => now, sleep: async (ms) => void (now += ms) }, ...opts });
+}
 
 test(
   'a folder without a space gets one, and the task goes in its first window, named and pinned',
@@ -195,7 +218,11 @@ test(
     const marked = tmux.findIndex((a) => a.join(' ') === 'set-option -w -t %20 @name_auto 1');
     assert.ok(marked >= 0 && marked < tmux.findIndex((a) => a[0] === 'send-keys'));
     assert.ok(!tmux.some((a) => a[0] === 'new-window'));
-    assert.deepEqual(keys(tmux), [["-l", "claude --permission-mode auto 'Haz la tarjeta https://trello.com/c/abc'"], ['Enter']]);
+    // Only a short line that reads it is typed.
+    const [[, typed], ...then] = keys(tmux);
+    assert.match(typed, /^ \. '.*\/twb-start\.\w+\/go'$/);
+    assert.deepEqual(then, [['Enter']]);
+    assert.deepEqual(ran(tmux), ["claude --permission-mode auto 'Haz la tarjeta https://trello.com/c/abc'"]);
     assert.deepEqual(res, { host: 'mac', hostName: 'Mac', session: '$9', space: 'twb', window: '@7', windowName: 'la ##tarjeta', pane: '%20', createdSpace: true });
   }),
 );
@@ -214,7 +241,7 @@ test(
     });
     assert.ok(!tmux.some((a) => a[0] === 'new-session'));
     assert.deepEqual(tmux.find((a) => a[0] === 'new-window'), ['new-window', '-P', '-F', '#{pane_id}', '-t', '$3:', '-c', join(home, 'Proyectos/twb'), '-n', 'Tarjeta']);
-    assert.deepEqual(keys(tmux)[0], ['-l', "claude --dangerously-skip-permissions 'hola'"]);
+    assert.equal(ran(tmux)[0], "claude --dangerously-skip-permissions 'hola'");
     assert.equal(res.createdSpace, false);
     assert.equal(res.session, '$3');
     assert.equal(res.pane, '%21');
@@ -246,7 +273,7 @@ test(
     const res = await launchTask(host, { folders, command: 'claude' }, { target: { session: '$3', folder: '~/Proyectos', sub: 'blog' }, prompt: 'hola', name: 'Tarjeta' });
     assert.ok(!tmux.some((a) => a[0] === 'new-session'));
     assert.deepEqual(tmux.find((a) => a[0] === 'new-window'), ['new-window', '-P', '-F', '#{window_id} #{pane_id}', '-t', '$3:', '-c', join(home, 'Proyectos/blog'), '-n', 'Tarjeta']);
-    assert.deepEqual(keys(tmux)[0], ['-l', "claude --permission-mode auto 'hola'"]);
+    assert.equal(ran(tmux)[0], "claude --permission-mode auto 'hola'");
     assert.deepEqual([res.session, res.space, res.createdSpace], ['$3', 'twb', false]);
     await assert.rejects(launchTask(host, { folders, command: 'claude' }, { target: { session: '$3', folder: '~/Proyectos', sub: 'nuevo' }, prompt: 'x' }), /No existe la carpeta/);
     await assert.rejects(launchTask(host, { folders, command: 'claude' }, { target: { session: '$3', folder: '/etc' }, prompt: 'x' }), /no está entre las de Mac/);
@@ -260,7 +287,7 @@ test(
     const res = await launchTask(fakeHost(home, tmux, [{ id: '$3', name: 'otro' }]), { folders: [], command: '' }, { target: { session: '$3' }, prompt: 'hola' });
     assert.deepEqual(tmux.find((a) => a[0] === 'new-window'), ['new-window', '-P', '-F', '#{pane_id}', '-t', '$3:', '-c', '#{pane_current_path}']);
     assert.ok(!tmux.some((a) => a[0] === 'set-option'));
-    assert.deepEqual(keys(tmux)[0], ['-l', "claude --permission-mode auto 'hola'"]);
+    assert.equal(ran(tmux)[0], "claude --permission-mode auto 'hola'");
     assert.equal(res.space, 'otro');
   }),
 );
@@ -271,7 +298,7 @@ test(
 const accountFile = (home: string) => (existsSync(join(home, '.claude.json')) ? JSON.parse(readFileSync(join(home, '.claude.json'), 'utf8')) : null);
 
 test(
-  'a task in the temporary folder opens a new space tmp-xxxx in a new folder, marked, trusts it for Claude Code and types the task with its instruction',
+  'a task in the temporary folder opens a new space tmp-xxxx in a new folder, marked, trusts it for Claude Code and starts the task with its instruction',
   withHome(async (home) => {
     const tmux: string[][] = [];
     const host = fakeHost(home, tmux);
@@ -299,18 +326,17 @@ test(
     // Claude Code was trusted, in twb's folder, before the line was typed.
     const parent = join(home, 'twb-tmp');
     assert.deepEqual(trustedWhenTyped, { projects: { [parent]: { hasTrustDialogAccepted: true } } });
-    const typed = keys(tmux);
-    assert.equal(typed.length, 2);
+    const commands = ran(tmux);
+    assert.equal(commands.length, 1);
     const prefix = 'claude --dangerously-skip-permissions ';
-    assert.ok(typed[0][1].startsWith(prefix) && !typed[0][1].includes('--settings'), typed[0][1]);
-    assert.equal(await shellArg('/bin/bash', typed[0][1].slice(prefix.length)), `${renameInstruction(item)}\n\n${prompt}`);
-    assert.deepEqual(typed[1], ['Enter']);
+    assert.ok(commands[0].startsWith(prefix) && !commands[0].includes('--settings'), commands[0]);
+    assert.equal(await shellArg('/bin/bash', commands[0].slice(prefix.length)), `${renameInstruction(item)}\n\n${prompt}`);
     assert.deepEqual(res, { host: 'mac', hostName: 'Mac', session: '$9', space: `tmp-${suffix}`, window: '@7', windowName: 'la ##tarjeta', pane: '%20', createdSpace: true });
   }),
 );
 
 test(
-  'a task in the temporary folder with Antigravity types --settings with its folder, with its prompt and instruction, and touches no account file',
+  'a task in the temporary folder with Antigravity gets --settings with its folder, with its prompt and instruction, and touches no account file',
   withHome(async (home) => {
     const tmux: string[][] = [];
     const host = fakeHost(home, tmux);
@@ -319,10 +345,10 @@ test(
     await launchTask(host, { folders: [], command: 'claude' }, { target: { temp: true }, prompt: 'Haz el issue', name: 'Arreglar el login', agent: 'agy' }, { item: Promise.resolve(item) });
     const [suffix] = readdirSync(join(home, 'twb-tmp'));
     const dir = join(home, 'twb-tmp', suffix);
-    const typed = keys(tmux)[0][1];
+    const command = ran(tmux)[0];
     const prefix = `agy --mode auto --settings '{"trustedWorkspaces":["${dir}"]}' -i `;
-    assert.ok(typed.startsWith(prefix), typed);
-    assert.equal(await shellArg('/bin/bash', typed.slice(prefix.length)), `${renameInstruction(item)}\n\nHaz el issue`);
+    assert.ok(command.startsWith(prefix), command);
+    assert.equal(await shellArg('/bin/bash', command.slice(prefix.length)), `${renameInstruction(item)}\n\nHaz el issue`);
     assert.equal(accountFile(home), null);
   }),
 );
@@ -333,7 +359,7 @@ test(
     const tmux: string[][] = [];
     await launchTask(fakeHost(home, tmux), { folders: [], command: '' }, { target: { temp: true }, prompt: 'hola' });
     assert.ok(!tmux.some((a) => a[0] === 'rename-window' || a.includes('@name_pinned') || a.includes('@name_auto')));
-    assert.match(keys(tmux)[0][1], /^claude --permission-mode auto 'hola'$/);
+    assert.match(ran(tmux)[0], /^claude --permission-mode auto 'hola'$/);
     const named: string[][] = [];
     await launchTask(fakeHost(home, named), { folders: [], command: 'claude' }, { target: { temp: true }, prompt: 'hola', name: 'Una #tarea' });
     assert.ok(named.some((a) => a.join(' ') === 'rename-window -t %20 Una ##tarea'));
@@ -466,7 +492,7 @@ test('a kit version is at least another by its numbers, not by its text', () => 
 });
 
 test(
-  'a launch with a card types the instruction and then the prompt, in a window named and pinned as before',
+  'a launch with a card gives the agent the instruction and then the prompt, in a window named and pinned as before',
   withHome(async (home) => {
     const tmux: string[][] = [];
     const host = fakeHost(home, tmux, [{ id: '$3', name: 'shop' }]);
@@ -476,30 +502,30 @@ test(
     assert.deepEqual(tmux.find((a) => a[0] === 'new-window')?.slice(-2), ['-n', 'feat/481-permitir']);
     assert.ok(tmux.some((a) => a.join(' ') === 'set-option -w -t %21 @name_pinned 1'));
     assert.ok(!tmux.some((a) => a.includes('@name_auto')));
-    const typed = keys(tmux)[0][1];
+    const command = ran(tmux)[0];
     const prefix = 'claude --permission-mode auto ';
-    assert.ok(typed.startsWith(prefix));
-    assert.equal(await shellArg('/bin/bash', typed.slice(prefix.length)), `${renameInstruction({ kind: 'trello', title: CARD.name })}\n\n${prompt}`);
+    assert.ok(command.startsWith(prefix));
+    assert.equal(await shellArg('/bin/bash', command.slice(prefix.length)), `${renameInstruction({ kind: 'trello', title: CARD.name })}\n\n${prompt}`);
   }),
 );
 
 test(
-  'a launch with an issue types the GitHub instruction and then the prompt',
+  'a launch with an issue gives the agent the GitHub instruction and then the prompt',
   withHome(async (home) => {
     const tmux: string[][] = [];
     const prompt = 'Haz el issue https://github.com/acme/shop/issues/42';
     const item = { kind: 'github' as const, title: 'Arreglar el login en móvil' };
     await launchTask(fakeHost(home, tmux, [{ id: '$3', name: 'shop' }]), { folders: [], command: 'claude' }, { target: { session: '$3' }, prompt }, { item: Promise.resolve(item) });
-    const typed = keys(tmux)[0][1];
+    const command = ran(tmux)[0];
     const prefix = 'claude --permission-mode auto ';
-    const text = await shellArg('/bin/bash', typed.slice(prefix.length));
+    const text = await shellArg('/bin/bash', command.slice(prefix.length));
     assert.equal(text, `${renameInstruction(item)}\n\n${prompt}`);
     assert.ok(text.includes('este issue de GitHub: «Arreglar el login en móvil»'));
   }),
 );
 
 test(
-  'a launch with an email types the instruction for the subject and then the prompt',
+  'a launch with an email gives the agent the instruction for the subject and then the prompt',
   withHome(async (home) => {
     const tmux: string[][] = [];
     const host = fakeHost(home, tmux, [{ id: '$3', name: 'shop' }]);
@@ -507,8 +533,8 @@ test(
     const prompt = 'Revisa el correo https://mail.example.com/m/abc';
     const item = { kind: 'mail' as const, title: 'Factura de diciembre' };
     await launchTask(host, { folders: [], command: 'claude' }, { target: { session: '$3' }, prompt }, { item: Promise.resolve(item) });
-    const typed = keys(tmux)[0][1];
-    const text = await shellArg('/bin/bash', typed.slice('claude --permission-mode auto '.length));
+    const command = ran(tmux)[0];
+    const text = await shellArg('/bin/bash', command.slice('claude --permission-mode auto '.length));
     assert.equal(text, `${renameInstruction(item)}\n\n${prompt}`);
     assert.ok(text.includes('este correo: «Factura de diciembre»'));
     assert.ok(!text.includes('Sin '));
@@ -516,27 +542,27 @@ test(
 );
 
 test(
-  'an agy launch of a card or issue types the same instruction in its -i prompt',
+  'an agy launch of a card or issue gets the same instruction in its -i prompt',
   withHome(async (home) => {
     const tmux: string[][] = [];
     const host = fakeHost(home, tmux, [{ id: '$3', name: 'shop' }]);
     host.snapshot.kit = '1.57.0';
     const item = { kind: 'github' as const, title: 'Arreglar el login en móvil' };
     await launchTask(host, { folders: [], command: 'claude' }, { target: { session: '$3' }, prompt: 'Haz el issue', agent: 'agy' }, { item: Promise.resolve(item) });
-    const typed = keys(tmux)[0][1];
+    const command = ran(tmux)[0];
     const prefix = 'agy --mode auto -i ';
-    assert.ok(typed.startsWith(prefix), typed);
-    assert.equal(await shellArg('/bin/bash', typed.slice(prefix.length)), `${renameInstruction(item)}\n\nHaz el issue`);
+    assert.ok(command.startsWith(prefix), command);
+    assert.equal(await shellArg('/bin/bash', command.slice(prefix.length)), `${renameInstruction(item)}\n\nHaz el issue`);
   }),
 );
 
 test(
-  'a launch whose card or issue could not be read, or without one, types the prompt alone',
+  'a launch whose card or issue could not be read, or without one, gives the prompt alone',
   withHome(async (home) => {
     for (const opts of [{ item: Promise.resolve(null) }, {}, undefined]) {
       const tmux: string[][] = [];
       await launchTask(fakeHost(home, tmux, [{ id: '$3', name: 'otro' }]), { folders: [], command: 'claude' }, { target: { session: '$3' }, prompt: 'hola' }, opts);
-      assert.deepEqual(keys(tmux)[0], ['-l', "claude --permission-mode auto 'hola'"]);
+      assert.equal(ran(tmux)[0], "claude --permission-mode auto 'hola'");
     }
   }),
 );
@@ -588,16 +614,16 @@ test(
 test(
   'a launch starts the agent asked for, else the machine\'s; an unknown one opens nothing',
   withHome(async (home) => {
-    const typedFor = async (command: string, agent?: 'claude' | 'agy') => {
+    const ranFor = async (command: string, agent?: 'claude' | 'agy') => {
       const tmux: string[][] = [];
       await launchTask(fakeHost(home, tmux, [{ id: '$3', name: 'otro' }]), { folders: [], command }, { target: { session: '$3' }, prompt: 'hola', agent });
-      return keys(tmux)[0][1];
+      return ran(tmux)[0];
     };
-    assert.equal(await typedFor('claude', 'agy'), "agy --mode auto -i 'hola'");
-    assert.equal(await typedFor('claude --model opus'), "claude --model opus --permission-mode auto 'hola'");
-    assert.equal(await typedFor('agy'), "agy --mode auto -i 'hola'");
-    assert.equal(await typedFor('agy', 'claude'), "claude --permission-mode auto 'hola'");
-    assert.equal(await typedFor('nvim'), "claude --permission-mode auto 'hola'");
+    assert.equal(await ranFor('claude', 'agy'), "agy --mode auto -i 'hola'");
+    assert.equal(await ranFor('claude --model opus'), "claude --model opus --permission-mode auto 'hola'");
+    assert.equal(await ranFor('agy'), "agy --mode auto -i 'hola'");
+    assert.equal(await ranFor('agy', 'claude'), "claude --permission-mode auto 'hola'");
+    assert.equal(await ranFor('nvim'), "claude --permission-mode auto 'hola'");
 
     const tmux: string[][] = [];
     const host = fakeHost(home, tmux, [{ id: '$3', name: 'otro' }]);
@@ -669,7 +695,7 @@ test(
     const res = await launchTask(fakeHost(home, tmux), machine, { target: { folder: '~/repo' }, prompt: 'hola', worktree: 'feature/14-login', base: 'release/2.0' });
     const path = join(repo, '.claude/worktrees/feature-14-login');
     assert.equal(git(path, 'rev-parse', 'HEAD'), git(repo, 'rev-parse', 'origin/release/2.0'));
-    assert.deepEqual(keys(tmux)[0], ['-l', `cd '${path}' && claude --permission-mode auto 'hola'`]);
+    assert.equal(ran(tmux)[0], `cd '${path}' && claude --permission-mode auto 'hola'`);
     assert.equal(res.notice, undefined);
   }),
 );
@@ -682,7 +708,7 @@ test(
     writeFileSync(join(home, '.claude/settings.json'), '{ "hooks": { "WorktreeCreate": [] } }');
     const tmux: string[][] = [];
     const res = await launchTask(fakeHost(home, tmux), machine, { target: { folder: '~/repo' }, prompt: '', worktree: 'feature/login', base: 'release/2.0' });
-    assert.deepEqual(keys(tmux)[0], ['-l', "claude --permission-mode auto --worktree 'feature/login'"]);
+    assert.equal(ran(tmux)[0], "claude --permission-mode auto --worktree 'feature/login'");
     assert.match(res.notice ?? '', /La rama feature\/login ya existía: se usa tal cual, sin partir de release\/2\.0/);
   }),
 );
@@ -698,7 +724,7 @@ test(
     assert.equal(tmux.length, 0);
     await launchTask(host, machine, { target: { session: '$3' }, prompt: 'hola', base: 'master' });
     assert.ok(!tmux.some((a) => a[0] === 'display-message' && a.includes('#{pane_current_path}')));
-    assert.deepEqual(keys(tmux)[0], ['-l', "claude --permission-mode auto 'hola'"]);
+    assert.equal(ran(tmux)[0], "claude --permission-mode auto 'hola'");
   }),
 );
 
@@ -717,7 +743,7 @@ test(
     const host = fakeHost(home, tmux);
     await launchTask(host, machine, { target: { folder: '~/repo' }, prompt: '', worktree: '142-login' });
     assert.deepEqual(tmux.find((a) => a[0] === 'new-session')?.slice(-2), ['-n', '142-login']);
-    assert.deepEqual(keys(tmux)[0], ['-l', "claude --permission-mode auto --worktree '142-login'"]);
+    assert.equal(ran(tmux)[0], "claude --permission-mode auto --worktree '142-login'");
     await assert.rejects(launchTask(host, machine, { target: { folder: '~/repo' }, prompt: 'x', worktree: 'no vale' }), /solo admite/);
   }),
 );
@@ -731,7 +757,7 @@ test(
     const path = join(repo, '.claude/worktrees/w1');
     assert.equal(git(path, 'rev-parse', 'HEAD'), git(repo, 'rev-parse', 'origin/master'));
     assert.equal(git(path, 'branch', '--show-current'), 'w1');
-    assert.deepEqual(keys(tmux)[0], ['-l', `cd '${path}' && claude --permission-mode auto 'hola'`]);
+    assert.equal(ran(tmux)[0], `cd '${path}' && claude --permission-mode auto 'hola'`);
     assert.equal(res.notice, undefined);
   }),
 );
@@ -782,8 +808,8 @@ function withHookCommand(home: string, command: string) {
   writeFileSync(join(home, '.claude/settings.json'), JSON.stringify({ hooks: { WorktreeCreate: [{ hooks: [{ type: 'command', command }] }] } }));
 }
 
-/** What is typed to start Antigravity after the hook of `command` ran in `folder` for `worktree`. */
-const hookTyped = (command: string, folder: string, worktree: string, tail: string, root?: string) => {
+/** What the shell runs to start Antigravity after the hook of `command` ran in `folder` for `worktree`. */
+const hookRun = (command: string, folder: string, worktree: string, tail: string, root?: string) => {
   const input = JSON.stringify({ hook_event_name: 'WorktreeCreate', name: worktree, cwd: folder });
   const env = `CLAUDE_PROJECT_DIR='${folder}'${root ? ` CLAUDE_PLUGIN_ROOT='${root}'` : ''}`;
   return `cd '${folder}' && d=$(printf '%s\\n' '${input}' | ${env} sh -c '${command}') && [ -n "$d" ] && cd "$d" && ${tail}`;
@@ -798,7 +824,7 @@ test(
     const path = join(repo, '.claude/worktrees/fix-login');
     assert.equal(git(path, 'branch', '--show-current'), 'fix-login');
     assert.equal(git(path, 'rev-parse', 'HEAD'), git(repo, 'rev-parse', 'origin/release/2.0'));
-    assert.deepEqual(keys(tmux)[0], ['-l', `cd '${path}' && agy --mode auto -i 'arregla el login'`]);
+    assert.equal(ran(tmux)[0], `cd '${path}' && agy --mode auto -i 'arregla el login'`);
   }),
 );
 
@@ -808,7 +834,7 @@ test(
     const { repo, machine } = cloneAt(home);
     const tmux: string[][] = [];
     const res = await launchTask(fakeHost(home, tmux), machine, { target: { folder: '~/repo' }, prompt: 'hola', worktree: 'feature/login', base: 'release/2.0', agent: 'agy' });
-    assert.deepEqual(keys(tmux)[0], ['-l', `cd '${join(repo, '.claude/worktrees/feature-login')}' && agy --mode auto -i 'hola'`]);
+    assert.equal(ran(tmux)[0], `cd '${join(repo, '.claude/worktrees/feature-login')}' && agy --mode auto -i 'hola'`);
     assert.match(res.notice ?? '', /La rama feature\/login ya existía/);
   }),
 );
@@ -821,8 +847,8 @@ test(
     const tmux: string[][] = [];
     await launchTask(fakeHost(home, tmux), machine, { target: { folder: '~/repo' }, prompt: 'hola', worktree: 'feature/14-login', base: 'release/2.0', agent: 'agy' });
     assert.equal(git(repo, 'rev-parse', 'feature/14-login'), git(repo, 'rev-parse', 'origin/release/2.0'));
-    assert.deepEqual(keys(tmux)[0], ['-l', hookTyped("echo $CLAUDE_PROJECT_DIR/wt; echo it'\\''s", repo, 'feature/14-login', "agy --mode auto -i 'hola'")]);
-    assert.ok(!keys(tmux)[0][1].includes('--worktree'));
+    assert.equal(ran(tmux)[0], hookRun("echo $CLAUDE_PROJECT_DIR/wt; echo it'\\''s", repo, 'feature/14-login', "agy --mode auto -i 'hola'"));
+    assert.ok(!ran(tmux)[0].includes('--worktree'));
   }),
 );
 
@@ -835,8 +861,8 @@ test(
     const host = fakeHost(home, tmux);
     await launchTask(host, machine, { target: { folder: '~/repo' }, prompt: '', worktree: 'feature/15-otra', agent: 'agy' });
     await launchTask(host, machine, { target: { folder: '~/repo' }, prompt: '', worktree: 'feature/login', base: 'release/2.0', agent: 'agy', skipPermissions: true });
-    assert.deepEqual(keys(tmux)[0], ['-l', hookTyped('make-it', repo, 'feature/15-otra', 'agy --mode auto')]);
-    assert.deepEqual(keys(tmux)[2], ['-l', hookTyped('make-it', repo, 'feature/login', 'agy --dangerously-skip-permissions')]);
+    assert.equal(ran(tmux)[0], hookRun('make-it', repo, 'feature/15-otra', 'agy --mode auto'));
+    assert.equal(ran(tmux)[1], hookRun('make-it', repo, 'feature/login', 'agy --dangerously-skip-permissions'));
   }),
 );
 
@@ -851,12 +877,12 @@ test(
     writeFileSync(join(root, 'hooks/hooks.json'), JSON.stringify({ hooks: { WorktreeCreate: [{ hooks: [{ type: 'command', command: 'node "${CLAUDE_PLUGIN_ROOT}/cli.mjs"' }] }] } }));
     const tmux: string[][] = [];
     await launchTask(fakeHost(home, tmux), machine, { target: { folder: '~/repo' }, prompt: 'hola', worktree: 'w', base: 'master', agent: 'agy' });
-    assert.deepEqual(keys(tmux)[0], ['-l', hookTyped('node "${CLAUDE_PLUGIN_ROOT}/cli.mjs"', repo, 'w', "agy --mode auto -i 'hola'", root)]);
+    assert.equal(ran(tmux)[0], hookRun('node "${CLAUDE_PLUGIN_ROOT}/cli.mjs"', repo, 'w', "agy --mode auto -i 'hola'", root));
   }),
 );
 
 test(
-  'claude with the same hook keeps typing --worktree and runs no hook itself',
+  'claude with the same hook keeps starting with --worktree and runs no hook itself',
   withHome(async (home) => {
     const { machine } = cloneAt(home);
     withHookCommand(home, 'make-it');
@@ -864,9 +890,9 @@ test(
     const out: string[] = [];
     const host = fakeHost(home, tmux);
     const shell = host.exec.shell.bind(host.exec);
-    host.exec.shell = async (script: string, timeout?: number) => (out.push(script), shell(script, timeout));
+    host.exec.shell = async (script: string, timeout?: number, input?: Buffer) => (out.push(script), shell(script, timeout, input));
     await launchTask(host, machine, { target: { folder: '~/repo' }, prompt: 'hola', worktree: 'feature/14-login', base: 'release/2.0', agent: 'claude' });
-    assert.deepEqual(keys(tmux)[0], ['-l', "claude --permission-mode auto --worktree 'feature/14-login' 'hola'"]);
+    assert.equal(ran(tmux)[0], "claude --permission-mode auto --worktree 'feature/14-login' 'hola'");
     // Claude's script is the one asked before: no hook definitions to print.
     assert.ok(out.every((s) => !s.includes("printf 'K")));
   }),
@@ -890,7 +916,7 @@ test(
 // ---------------------------------------------------------------- a task of Copilot CLI
 
 test(
-  'a Copilot CLI task in a folder types its line in the folder, its process named and the prompt in -i; skipping permissions adds --yolo and trusts the folder',
+  'a Copilot CLI task in a folder runs its line in the folder, its process named and the prompt in -i; skipping permissions adds --yolo and trusts the folder',
   withHome(async (home) => {
     mkdirSync(join(home, 'Proyectos/twb'), { recursive: true });
     const machine = { folders: [{ name: 'twb', path: '~/Proyectos/twb' }], command: 'claude' };
@@ -901,7 +927,7 @@ test(
       const tmux: string[][] = [];
       await launchTask(fakeHost(home, tmux), machine, { target: { folder: '~/Proyectos/twb' }, prompt: 'arregla el login', agent: 'copilot', skipPermissions });
       assert.deepEqual(tmux.find((a) => a[0] === 'new-session')!.slice(-2), ['-c', join(home, 'Proyectos/twb')]);
-      assert.deepEqual(keys(tmux), [['-l', line], ['Enter']]);
+      assert.deepEqual(ran(tmux), [line]);
     }
   }),
 );
@@ -915,7 +941,7 @@ test(
     const path = join(repo, '.claude/worktrees/fix-login');
     assert.equal(git(path, 'branch', '--show-current'), 'fix-login');
     assert.equal(git(path, 'rev-parse', 'HEAD'), git(repo, 'rev-parse', 'origin/release/2.0'));
-    assert.deepEqual(keys(tmux)[0], ['-l', `cd '${path}' && NODE_OPTIONS=--title=copilot copilot -i 'hola'`]);
+    assert.equal(ran(tmux)[0], `cd '${path}' && NODE_OPTIONS=--title=copilot copilot -i 'hola'`);
   }),
 );
 
@@ -927,6 +953,6 @@ test(
     const tmux: string[][] = [];
     await launchTask(fakeHost(home, tmux), machine, { target: { folder: '~/repo' }, prompt: 'hola', worktree: 'feature/15-otra', agent: 'copilot', skipPermissions: true });
     const line = "NODE_OPTIONS=--title=copilot COPILOT_ALLOW_ALL=true copilot --yolo -i 'hola'";
-    assert.deepEqual(keys(tmux)[0], ['-l', hookTyped('make-it', repo, 'feature/15-otra', line)]);
+    assert.equal(ran(tmux)[0], hookRun('make-it', repo, 'feature/15-otra', line));
   }),
 );

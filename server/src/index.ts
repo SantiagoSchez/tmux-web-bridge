@@ -929,7 +929,8 @@ app.get('/ws', { websocket: true, ...panelOnly }, (ws, req) => {
           try {
             data =
               op.op === 'launchTask'
-                ? logLaunch(await launchTask(host, machineFolders(host), { ...op, prompt: op.prompt ?? '' }), 'panel', op.worktree)
+                ? // The owner goes to the window: a worktree hook is not waited for.
+                  logLaunch(await launchTask(host, machineFolders(host), { ...op, prompt: op.prompt ?? '' }, { attended: true }), 'panel', op.worktree)
                 : op.op === 'listBranches'
                   ? await listBranches(host, machineFolders(host), op.target)
                   : (op.op === 'killWindow' || op.op === 'killSession') && op.worktrees !== undefined

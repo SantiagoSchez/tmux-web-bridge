@@ -1,0 +1,101 @@
+# Tasks
+
+## 1. Create the branch
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create `bugfix/long-launch-prompts` from `master` in its own worktree with `/ka:git-worktree create`
+
+## 2. Review the existing tests
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read the tests of `tasks.ts`, `agent-window.ts`, `agent-messenger.ts`, `agent-launcher.ts`, `board.ts` and `shared/board.ts`, and write one line per module: up to date, or updated in this change
+  - `tasks.ts` (`ext.test.ts`, `tmux-text.test.ts`): updated in this change. They pin the line typed into the window and return with no agent running
+  - `agent-window.ts` (`agent-window.test.ts`): updated in this change. It expects the agent's command typed with no text
+  - `agent-messenger.ts` (`agent-messenger.test.ts`, `agent-store.test.ts`, `agent-messages.test.ts`): updated in this change. The message of a new window is pasted once the box is there
+  - `agent-launcher.ts` (`agent-launcher.test.ts`): updated in this change. The answer waits for the board's check
+  - `board.ts` and `shared/board.ts` (`board.test.ts`, `board-rules.test.ts`): updated in this change. The queue waits for each launch whole
+- [x] 2.2 Before the fix, run `ka review-rounds escape --path server/src/tasks.ts --line 303 --reason "A long prompt typed while the shell loads is cut and the launch counts as done"` and verify it is recorded
+- [x] 2.3 With `/ka:update-docs`, write in `server-standards.md` the question that would have caught it: what happens to a text typed into a window whose shell is not ready, and how does the hub know that what it typed ran? Name the section instead if it already asks it
+  - `server-standards.md`, a rule of its own after the one on the text typed into a pane
+
+## 3. Start an agent from a file and see it run
+
+- [x] 3.1 Delegate this group to `ka-developer`: layer `server`, tasks 3.2 to 3.6, `design.md` (D1 to D3) and the spec delta of `agent-start`
+- [x] 3.2 Test first, with a real tmux of its own, a shell that takes 2 seconds to start and a fake agent: a launch with a prompt of 5600 bytes reaches the agent whole. Verify it fails with the code of `master`, and write its output under this task
+  - With the code of `master`, and a control of 3000 bytes that passed: `not ok 1 - a prompt of 5600 bytes reaches an agent whole when its shell takes 2 seconds to start`, `error: 'the agent never started'`
+- [x] 3.3 In a new `server/src/agent-start.ts`, write the file and type the short line (D1, D2). Verify: `zsh` and `bash`, characters the shell would read, a hook line of 3000 bytes, a typed line under 1024 bytes, no file left, mode 700, and nothing typed when the file cannot be written
+  - `fish` is not installed here, so its syntax is not tried
+- [x] 3.4 Follow the start until the agent runs (D3), with a clock and limits the tests can set. Verify each scenario of «A launch is done only once its agent runs», with the agent not starting once the hub took `go` or `hook` back
+- [x] 3.5 Make `launchTask` start its agent through the module, with `onTyped` and `attended` (D4, D5), and bring the tests that pin the typed line up to date
+- [x] 3.6 Verify the test of 3.2 passes, and run the touched test files and `pnpm --filter server typecheck`
+  - `agent-start`, `ext`, `tmux-text`, `agent-window` and `worktree-base`: 178 pass; typecheck passes
+- [x] 3.7 Commit the group with `/ka:commit` once its test files pass
+
+## 4. The board and the launching agent wait for the agent
+
+- [ ] 4.1 Delegate this group to `ka-developer`: layer `server`, tasks 4.2 to 4.5, `design.md` (D4, D5) and the spec deltas of `task-queue`, `agent-launch` and `agent-start`
+- [ ] 4.2 Test first: the queue launches the next task while the agent of the first one starts, never opens two windows at once, and leaves in the Inbox, with its error, a task whose agent did not start
+- [ ] 4.3 Test first: «Ejecutar ya» answers within its limit with the task still launching, and `addedNotices` says so
+- [ ] 4.4 Test first: `launch` of `twb-agent.sh` gets the address when the agent starts within 10 seconds, and the launching agent gets the notice when it does not start
+- [ ] 4.5 Verify that automations, scheduled messages and the panel's «Nuevo worktree» report an agent that did not start
+- [ ] 4.6 Commit the group with `/ka:commit` once its test files pass
+
+## 5. A message that opens its window is its agent's first prompt
+
+- [ ] 5.1 Delegate this group to `ka-developer`: layer `server`, tasks 5.2 to 5.4, `design.md` (D6) and the spec delta of `agent-messaging`
+- [ ] 5.2 Test first: the agent of a window opened for a message starts with it, whole, with its header; a second message is pasted after it; the message is not delivered while the agent asks whether it trusts the folder; closing the window or an agent that does not start ends it with its reason
+- [ ] 5.3 Test first: a hub that stops before and after typing the line neither delivers the message twice nor opens a second window
+- [ ] 5.4 Implement D6 in `agent-window.ts` and `agent-messenger.ts`, and remove what only the paste into a new window needed
+- [ ] 5.5 Commit the group with `/ka:commit` once its test files pass
+
+## 6. Check with real programs
+
+- [ ] 6.1 Boot smoke test: start the hub with its own data folder, port and tmux, wait for its ready line, launch a task of more than 4096 bytes on a slow shell through the API, and stop it. Write under this task what the agent got
+- [ ] 6.2 With the real Claude Code and Antigravity, in a tmux of their own, start each one from the file with a long prompt, and write under this task what each one got
+
+## 7. Run tests, typecheck and lint
+<!-- ka-step: 4 -->
+
+- [ ] 7.1 Run `test` and `typecheck` of `server`, `web`, `browser-extension` and `stream-deck-plugin` (the last three read `shared/`) and verify they pass
+- [ ] 7.2 Run `ka pr-check --before-review` and fix every failure
+
+## 8. Update the documentation and the changelog
+<!-- ka-step: 5 -->
+
+- [ ] 8.1 With `/ka:update-docs`, bring `README.md`, the help and the standards up to date with the change
+- [ ] 8.2 Add the changelog entry with `/ka:changelog`
+- [ ] 8.3 Commit the group with `/ka:commit`
+
+## 9. Review loop
+<!-- ka-step: 6 -->
+
+- [ ] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [ ] 9.2 Run `/ka:adversarial-review long-launch-prompts`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+- [ ] 9.3 Open the pull request with `/ka:commit --pr`
+- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+
+## 10. Update the feature catalogue
+<!-- ka-step: 7 -->
+
+- [ ] 10.1 Run `/ka:update-features long-launch-prompts` and verify `ka features-check --strict` exits 0
+- [ ] 10.2 Run the test commands of the touched layers and commit with `/ka:commit` once they pass
+
+## 11. Green E2E pipeline run
+<!-- ka-step: 8 -->
+
+- [ ] 11.1 The project has no E2E suite; this step does not apply
+
+## 12. Human review
+<!-- ka-step: 9 -->
+
+- [ ] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 12.2 Ask the owner who reviews the pull request and record the answer
+
+## 13. features-check before the archive
+<!-- ka-step: 10 -->
+
+- [ ] 13.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+
+## Workflow follow-up
+
+- After the approval: `openspec archive long-launch-prompts -y`, `ka pr-check --archived`, commit the archive moves, merge with squash, the harness feedback and the post-merge actions.

@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [],
+  "findings": [],
+  "escapes": [
+    {
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": "server/src/tasks.ts",
+      "line": 303,
+      "commitLine": 303,
+      "commit": "69499d9f53754a7763b74a2fa209d79720a7672d",
+      "pr": 263,
+      "reason": "A long prompt typed while the shell loads is cut and the launch counts as done",
+      "round": null,
+      "category": null,
+      "at": "2026-12-30T14:34:26.015Z"
+    }
+  ],
+  "outcome": null,
+  "humanReview": null
+}

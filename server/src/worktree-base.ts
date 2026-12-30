@@ -380,7 +380,7 @@ export function worktreeHook(out: string): WorktreeHook {
 }
 
 /**
- * What is typed before an agent that makes no worktree itself starts, to run the hook as Claude Code
+ * What the window's shell runs before an agent that makes no worktree itself starts, to run the hook as Claude Code
  * does: in the repository's `folder`, the hook gets on its input the worktree's name and the folder
  * (`CLAUDE_PROJECT_DIR` too, and `CLAUDE_PLUGIN_ROOT` for a plugin's), and prints the folder of the
  * worktree it made; the line goes into it, so the agent starts there. A hook that fails, or prints
