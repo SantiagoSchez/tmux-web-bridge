@@ -68,18 +68,21 @@
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 7.1 `pnpm --filter server test` and `pnpm --filter server typecheck`
-- [ ] 7.2 `pnpm --filter web test` and `pnpm --filter web typecheck`
-- [ ] 7.3 `pnpm --filter browser-extension typecheck` and `pnpm --filter stream-deck-plugin typecheck`: both compile files of `shared/`
-- [ ] 7.4 `ka pr-check --before-review`, and commit the fixes with `/ka:commit` once the commands pass
+- [x] 7.1 `pnpm --filter server test` and `pnpm --filter server typecheck`
+  - 3524 passed.
+- [x] 7.2 `pnpm --filter web test` and `pnpm --filter web typecheck`
+  - 496 passed, 11 skipped (each says why beside its `skip`), in the three browsers.
+- [x] 7.3 `pnpm --filter browser-extension typecheck` and `pnpm --filter stream-deck-plugin typecheck`: both compile files of `shared/`
+- [x] 7.4 `ka pr-check --before-review`, and commit the fixes with `/ka:commit` once the commands pass
+  - Passed, with the catalogue still to write (group 10) as its only warning.
 
 ## 8. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 8.1 Run `/ka:update-docs`: the web standards (the board has browser tests, the places of the agents, the jump from a row, the bar) and the list of `shared/` modules with a test
-- [ ] 8.2 Update the `README.md` where it describes the board or the «☑» lines; `rg -n "☑|Sus agentes" README.md docs` leaves none out of date but the feature catalogue
-- [ ] 8.3 Record the changelog entry with `/ka:changelog`
-- [ ] 8.4 Commit the group with `/ka:commit`
+- [x] 8.1 Run `/ka:update-docs`: the web standards (the board has browser tests, the places of the agents, the jump from a row, the bar) and the list of `shared/` modules with a test
+- [x] 8.2 Update the `README.md` where it describes the board or the «☑» lines; `rg -n "☑|Sus agentes" README.md docs` leaves none out of date but the feature catalogue
+- [x] 8.3 Record the changelog entry with `/ka:changelog`
+- [x] 8.4 Commit the group with `/ka:commit`
 
 ## 9. Review loop
 <!-- ka-step: 6 -->
