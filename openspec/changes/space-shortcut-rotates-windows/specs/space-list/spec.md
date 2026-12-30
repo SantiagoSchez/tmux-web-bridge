@@ -36,6 +36,18 @@ When a window opens, from any place that opens one, or the list appears with one
 - **WHEN** an agent of another space changes state
 - **THEN** the list stays where the owner left it
 
+#### Scenario: Another window opened while the list moves
+
+- **GIVEN** the list still moving to a window far down
+- **WHEN** the owner opens another whose row shows at that moment
+- **THEN** the list ends with the row of the second one whole
+
+#### Scenario: Back from a window that is gone
+
+- **GIVEN** a window open, then the address of one that no longer exists, and the list scrolled by hand
+- **WHEN** the owner opens the first window again
+- **THEN** its row shows whole
+
 #### Scenario: The same window opened again
 
 - **GIVEN** a window open, the list scrolled by hand until its row is out of sight, and then the view of every window

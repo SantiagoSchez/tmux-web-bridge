@@ -11,9 +11,12 @@ function spaces(count: number) {
   );
 }
 
-/** Nine spaces on «linux-box», the last one's first window being @17, and one on «mac» that asks, so «Pendientes» shows. */
-function tall(): Fleet {
-  const linux = machine('linux-box', 100, spaces(9));
+/**
+ * Nine spaces on «linux-box», or `count`, and one on «mac» that asks, so «Pendientes» shows. With nine,
+ * the last one's first window is @17.
+ */
+function tall(count = 9): Fleet {
+  const linux = machine('linux-box', 100, spaces(count));
   const mac = machine('mac', 200, [space('$1', 'ios', 10, [win('@1', 1, 'ios', { agent: 'claude', state: 'question' })])]);
   return { hosts: [linux, mac], order: [linux, mac].flatMap((m) => m.sessions.map((s): [string, string] => [m.id, s.name])) };
 }
@@ -67,6 +70,32 @@ async function scrollAway(page: Page): Promise<void> {
   await page.mouse.wheel(0, -10_000);
   await expect.poll(() => scrollTop(page)).toBe(0);
 }
+
+/**
+ * Opens the window at `hash` and, once the list has glided `far` px to it, another whose row then
+ * shows whole, with the list still moving: the lowest of the first 300 px, which the rest of the
+ * glide leaves above. All in the page, in one go: the glide can end between two calls of Playwright,
+ * whose click would also wait for the row to stand still. Returns that row's name and what the list
+ * still had to glide to its last row.
+ */
+const openMidGlide = (page: Page, hash: string, far: number) =>
+  list(page).evaluate(
+    (el, { hash, far }) =>
+      new Promise<{ name: string; left: number }>((done) => {
+        const frame = () => {
+          if (el.scrollTop < far) return requestAnimationFrame(frame);
+          const view = el.getBoundingClientRect();
+          const rows = [...el.querySelectorAll('.win-row')];
+          const row = rows.filter((r) => r.getBoundingClientRect().bottom <= view.bottom && r.getBoundingClientRect().top - view.top <= 300).at(-1)!;
+          const left = rows.at(-1)!.getBoundingClientRect().bottom - view.bottom;
+          row.querySelector<HTMLElement>('.win')!.click();
+          done({ name: row.querySelector('.win-name, .session-name')!.textContent!.trim(), left });
+        };
+        location.hash = hash;
+        requestAnimationFrame(frame);
+      }),
+    { hash, far },
+  );
 
 /** Opens a window from the search. */
 async function search(page: Page, name: string): Promise<void> {
@@ -215,6 +244,59 @@ test.describe('on a computer', () => {
 
     await expect(page).toHaveURL(at(17));
     await showsWhole(row);
+  });
+
+  test('ends at the window opened while the list still moves to another', async ({ panel, page, browserName }) => {
+    test.skip(browserName === 'webkit', 'Its glide can be over by the first frame that sees it, with nothing left to stop.');
+    await panel.open(tall(20));
+    // Several moments of the glide to the last of twenty spaces, some twice: whether the panel
+    // measures the list before or after its next frame is a matter of timing.
+    for (const far of [1, 100, 300, 1, 100]) {
+      await page.evaluate(() => (location.hash = '#/'));
+      await expect(page.locator('.spaces .win-row.current')).toHaveCount(0);
+      await list(page).evaluate((el) => (el.scrollTop = 0));
+
+      const { name, left } = await openMidGlide(page, '#/h/linux-box/w/39', far);
+
+      // Or the glide was all but over, and there was nothing to stop.
+      expect(left).toBeGreaterThan((await list(page).boundingBox())!.height);
+      const row = panel.row(name);
+      await expect(row).toHaveClass(/current/);
+      await settled(page);
+      await showsWhole(row);
+    }
+  });
+
+  test('shows the window again when it is opened back from one that is gone', async ({ panel, page }) => {
+    await panel.open(tall(), { path: lastRow });
+    const row = panel.row('s9-a');
+    await showsWhole(row);
+    await settled(page);
+    await page.evaluate(() => (location.hash = '#/h/linux-box/w/99'));
+    await expect(row).not.toHaveClass(/current/);
+    await scrollAway(page);
+
+    await page.keyboard.press('Control+Shift+Digit9');
+
+    await expect(page).toHaveURL(at(17));
+    await showsWhole(row);
+  });
+
+  test('shows the window opened back with «Espacios» folded, once unfolded', async ({ panel, page }) => {
+    await panel.open(tall(), { path: lastRow });
+    await showsWhole(panel.row('s9-a'));
+    await settled(page);
+    const title = page.getByRole('button', { name: /^Espacios/ });
+    await title.click();
+    await expect(page.locator('.spaces > .session')).toHaveCount(0);
+    await page.keyboard.press('Control+Shift+Digit1');
+    await expect(page).toHaveURL(at(1));
+    await page.keyboard.press('Control+Shift+Digit9');
+    await expect(page).toHaveURL(at(17));
+
+    await title.click();
+
+    await showsWhole(panel.row('s9-a'));
   });
 
   test('jumps there, with no animation, when the system asks for less motion', async ({ panel, page }) => {

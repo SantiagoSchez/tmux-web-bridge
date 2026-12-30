@@ -210,10 +210,22 @@ function OfflineNotices() {
 }
 
 /**
+ * Stops a smooth scroll of `el` still in flight. Firefox stops it only for an instant scroll that moves:
+ * not for one to where it already is, nor for a smooth one by nothing. So a pixel off and back, towards
+ * where there is room, in one go: nothing is painted in between.
+ */
+function stopScroll(el: Element): void {
+  const at = el.scrollTop;
+  el.scrollTop = at ? at - 1 : 1;
+  el.scrollTop = at;
+}
+
+/**
  * Scrolls the list of spaces, and nothing around it, to the window that opens: to its row, or to what
  * stands for it while folded, its space's header or its team's line. Once per window opened and per
  * list mounted, as soon as that is drawn and the board has arrived: later changes leave the list where
- * the owner has it. A page with no window open forgets it, so opening that window again follows it again.
+ * the owner has it. It is forgotten as soon as another window, or none, is open, whether or not that one
+ * has a row, so opening it again follows it again.
  */
 function useFollowOpenWindow(spaces: RefObject<HTMLElement | null>): void {
   const followed = useRef('');
@@ -222,12 +234,14 @@ function useFollowOpenWindow(spaces: RefObject<HTMLElement | null>): void {
   // The board comes in a message of its own, after the list, and nesting its teams moves the rows.
   const ready = tasksArrived.value;
   useEffect(() => {
-    if (!open) followed.current = '';
+    if (followed.current !== open) followed.current = '';
     if (!ready || followed.current === open) return;
     const list = spaces.current?.closest('.tree-list');
     const target = list?.querySelector('.win-row.current, .holds-current > .session-head, .team-line[data-holds-current]');
     if (!list || !target) return;
     followed.current = open;
+    // The list may still be gliding to the window before this one.
+    stopScroll(list);
     const view = list.getBoundingClientRect();
     const box = target.getBoundingClientRect();
     // What it lacks to show whole, at the nearest edge. Not scrollIntoView, which also scrolls what
