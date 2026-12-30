@@ -94,8 +94,8 @@
 - [x] 7.2 Run `/ka:adversarial-review space-shortcut-rotates-windows`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says.
 - [x] 7.2b Verify the scope added after the review (D6) with `/opsx:verify`, and run the full test commands on it.
 - [x] 7.3 Open the pull request with `/ka:commit --pr`.
-- [ ] 7.3b Verify the scope the owner added on trying the branch (D7, D8) with `/opsx:verify`, and run the full test commands on it.
-- [ ] 7.3c Rewrite the pull request's description to the new scope.
+- [x] 7.3b Verify the scope the owner added on trying the branch (D7, D8) with `/opsx:verify`, and run the full test commands on it.
+- [x] 7.3c Rewrite the pull request's description to the new scope.
 - [ ] 7.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`.
   - First budget, three rounds: the first and the second left one required finding each (R2-01, R3-01), fixed; the third approved `a68549f5` with none. No suggestion to offer.
 
