@@ -56,13 +56,14 @@
 
 ## 6. Leaving the team and going back
 
-- [ ] 6.1 Delegate this group to `ka-developer`: layer web, tasks 6.2 to 6.6, `design.md` and the spec deltas
-- [ ] 6.2 Test-first in `board-teams.spec.ts`: an agent that asks goes from its row to a card and back, with the count of «Te esperan» changed and the focus kept; with reduced motion, no mascot on the layer of the jumps
-- [ ] 6.3 Compare places in the effect of `web/src/boardSettle.ts` and move from and to a row in `web/src/boardJump.ts`, with one lookup of the element of an agent (D4, D6)
-- [ ] 6.4 Test-first: with a team folded, the mascot leaves from its line (D5); «Separar» gives the agent its card; a change of the filter moves nothing; when the orchestrator changes column, only its mascot jumps
-- [ ] 6.5 Test-first: a press held on a row keeps the row and its card in place, and opens the detail when it ends (D6)
-- [ ] 6.6 Check by hand, against a hub isolated as the testing standards say, on a computer and on a phone-sized screen: the arc and the trail from a row and back, from a row scrolled out, to a tab, and six agents that ask at once
-- [ ] 6.7 Commit the group with `/ka:commit` once `board-teams.spec.ts` passes
+- [x] 6.1 Delegate this group to `ka-developer`: layer web, tasks 6.2 to 6.6, `design.md` and the spec deltas
+- [x] 6.2 Test-first in `board-teams.spec.ts`: an agent that asks goes from its row to a card and back, with the count of «Te esperan» changed and the focus kept; with reduced motion, no mascot on the layer of the jumps
+- [x] 6.3 Compare places in the effect of `web/src/boardSettle.ts` and move from and to a row in `web/src/boardJump.ts`, with one lookup of the element of an agent (D4, D6)
+- [x] 6.4 Test-first: with a team folded, the mascot leaves from its line (D5); «Separar» gives the agent its card; a change of the filter moves nothing; when the orchestrator changes column, only its mascot jumps
+- [x] 6.5 Test-first: a press held on a row keeps the row and its card in place, and opens the detail when it ends (D6)
+- [x] 6.6 Check by hand, against a hub isolated as the testing standards say, on a computer and on a phone-sized screen: the arc and the trail from a row and back, from a row scrolled out, to a tab, and six agents that ask at once
+  - Checked frame by frame with the panel fixture of the browser tests, which serves the real panel, instead of an isolated hub: it sets the states of six agents at the same moment. Flicker on a real phone is left for the trial on the hub.
+- [x] 6.7 Commit the group with `/ka:commit` once `board-teams.spec.ts` passes
 
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

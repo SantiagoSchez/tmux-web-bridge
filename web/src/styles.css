@@ -5787,7 +5787,7 @@ textarea.text-input {
 .tb-card .change-lines {
   margin-top: 4px;
 }
-/* A card that changes column (boardJump.ts). The layer its mascot leaps over takes no press and is
+/* An agent that changes place on the board (boardJump.ts). The layer its mascot leaps over takes no press and is
    there only meanwhile; what moves has a layer of its own, or a phone's Chrome flickers as a
    movement ends. */
 .tb-jumps {
@@ -5804,16 +5804,21 @@ textarea.text-input {
   left: 0;
   image-rendering: pixelated;
 }
-/* The old card, fading inside what its column showed of it. */
+/* The old card or row, fading inside what its column showed of it. */
 .tb-jumps-clip {
   position: absolute;
   overflow: hidden;
 }
-.tb-jumps-clip > .tb-card {
+.tb-jumps-clip > .tb-card,
+.tb-jumps-clip > .tb-team-row {
   position: absolute;
   margin: 0;
   list-style: none;
   will-change: transform, opacity;
+}
+/* A row has no background of its own: it covers the gap it leaves while it fades. */
+.tb-jumps-clip > .tb-team-row {
+  background: var(--mantle);
 }
 .tb-flyer {
   position: absolute;
@@ -5830,9 +5835,12 @@ textarea.text-input {
   display: block;
   margin: 0;
 }
-/* Its mascot is in the air, over the layer. */
-.tb-card[data-arriving] > .tb-card-top > .mascot {
-  visibility: hidden;
+/* Its mascot is in the air, over the layer. Clipped away: the frames of the drawing set their own
+   visibility, which would show through a hidden one. */
+.tb-card[data-arriving] > .tb-card-top > .mascot,
+.tb-team-row[data-arriving] > .tb-team-mascot > .mascot,
+.tb-team-mini > [data-arriving] {
+  clip-path: inset(50%);
 }
 .tb-card[data-layer] {
   will-change: transform;
@@ -6040,6 +6048,9 @@ textarea.text-input {
   gap: 3px;
   margin-left: auto;
 }
+.tb-team-mini > span {
+  display: flex;
+}
 .tb-card .tb-team-mini .mascot {
   --side: 26px;
   --line: 26px;
@@ -6104,10 +6115,13 @@ textarea.text-input {
 .tb-team-row[aria-current] {
   box-shadow: inset 0 0 0 1px var(--mauve);
 }
+/* A press on it is the row's: the drawing is another element once the state changes, and a press on
+   one that goes gives no click. */
 .tb-team-row .tb-team-mascot .mascot {
   --side: 34px;
   --line: 34px;
   margin: 0;
+  pointer-events: none;
 }
 .tb-team-mascot {
   flex: none;

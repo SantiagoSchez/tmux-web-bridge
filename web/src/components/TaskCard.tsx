@@ -5,6 +5,7 @@ import { isTempTarget, otherAgents, PANE_STATES, taskWindow, waitsForOwner, with
 import { stateAgent } from '../../../shared/mascots';
 import { linkRow } from '../../../shared/task-links';
 import type { BoardTask } from '../../../shared/types';
+import { focusFollows } from '../boardJump';
 import { pressCard } from '../boardSettle';
 import { prefs } from '../prefs';
 import { openWindow } from '../router';
@@ -190,13 +191,25 @@ export function TaskCard({ t, open, covered }: { t: BoardTask; open: boolean; co
   // moved: the focus it had stays on it.
   const focused = root.current?.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null;
   useLayoutEffect(() => {
-    if (!focused || document.activeElement !== document.body) return;
+    // Where what had it changes place, the focus goes with it (boardJump.ts).
+    if (!focused || document.activeElement !== document.body || focusFollows()) return;
     const back = focused.isConnected ? focused : root.current?.querySelector<HTMLElement>('.tb-card-hit');
     if (back) focusAgain(back);
   });
 
   return (
-    <li ref={root} class={`tb-card ${t.column} ${own.needs ? 'needs' : ''} ${away ? 'away' : ''} ${corner ? 'seen-corner' : ''}`} style={`--c:var(${view.color})`} data-task={t.id} data-ink={trailInk(view.agent, view.palette).join(' ')} onPointerDown={(e) => pressCard(t.id, e.pointerType)}>
+    <li
+      ref={root}
+      class={`tb-card ${t.column} ${own.needs ? 'needs' : ''} ${away ? 'away' : ''} ${corner ? 'seen-corner' : ''}`}
+      style={`--c:var(${view.color})`}
+      data-task={t.id}
+      data-ink={trailInk(view.agent, view.palette).join(' ')}
+      onPointerDown={(e) => {
+        // A press on a row of its team holds the row's agent too.
+        const row = (e.target as Element).closest<HTMLElement>('.tb-team-row')?.dataset.task;
+        pressCard(row === undefined ? [t.id] : [t.id, row], e.pointerType);
+      }}
+    >
       <button type="button" class="tb-card-hit" aria-label={`${t.origin.title}. ${view.label}`} aria-current={open || undefined} onClick={() => openDetail(t.id)} />
       <TaskMenuButton t={t} view={own} />
       <div class="tb-card-top" ref={top}>

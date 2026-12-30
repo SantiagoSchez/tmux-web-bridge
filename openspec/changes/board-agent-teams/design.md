@@ -66,11 +66,11 @@ The effect of `boardSettle.ts` compares the places of before and after, both wit
 
 ### D5. A row out of sight lends its mascot's place to the line of its team
 
-The mascot leaves from the row when it is drawn, from its mascot in the folded line when the team is folded, and from the head of the team when it is behind «Ver 2 hechos». It lands in the same places. When that place is scrolled out of the column, it is clamped to the edge, as today.
+The mascot leaves from the row when it is drawn, from its mascot in the folded line when the team is folded, and from the head of the team when it is behind «Ver 2 hechos». It lands in the same places. A row takes the place of its gap at once and only its mascot is missing until it lands, because opening it as a card is opened left a hole in the team. When that place is scrolled out of the column, it is clamped to the edge, as today.
 
 ### D6. A press on a row holds the row and the card of its team
 
-`pressed` becomes a set with both ids. If only the row were held, the card could change column under the finger. The element of an agent is found by `data-task` on a card or on a row, so the focus goes with the agent when it changes place.
+`pressed` becomes a list with both ids. If only the row were held, the card could change column under the finger. The element of an agent is found by `data-task` on a card or on a row, so the focus goes with the agent when it changes place.
 
 ### D7. The gap and the card find each other by the task's id
 

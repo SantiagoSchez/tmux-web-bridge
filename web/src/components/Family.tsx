@@ -1,6 +1,7 @@
 import { signal } from '@preact/signals';
 import { useRef } from 'preact/hooks';
 import { columnName } from '../../../shared/board';
+import { trailInk } from '../../../shared/board-jump';
 import { agentRows, gapReason, teamNodes, teamText, type TeamNode } from '../../../shared/board-teams';
 import { changeParts } from '../../../shared/change-progress';
 import type { BoardColumn, BoardTask } from '../../../shared/types';
@@ -63,7 +64,7 @@ export function CardTeam({ t, covered }: { t: BoardTask; covered: boolean }) {
           {folded && prefs.value.mascots && (
             <span class="tb-team-mini" aria-hidden="true">
               {rows.map(({ task }) => (
-                <TaskMascot key={task.id} view={taskView(task)} unseen={unseen} />
+                <MiniMascot key={task.id} t={task} unseen={unseen} />
               ))}
             </span>
           )}
@@ -79,6 +80,16 @@ export function CardTeam({ t, covered }: { t: BoardTask; covered: boolean }) {
         </button>
       )}
     </div>
+  );
+}
+
+/** An agent's mascot among those of a folded team: what its jumps leave from and land on. */
+function MiniMascot({ t, unseen }: { t: BoardTask; unseen: boolean }) {
+  const view = taskView(t);
+  return (
+    <span style={`--c:var(${view.color})`} data-mini={t.id} data-ink={trailInk(view.agent, view.palette).join(' ')}>
+      <TaskMascot view={view} unseen={unseen} />
+    </span>
   );
 }
 
@@ -111,7 +122,7 @@ function AgentRow({ t, unseen }: { t: BoardTask; unseen: boolean }) {
   const away = t.column !== 'done' && view.host?.status !== 'ok';
   const changes = t.column === 'doing' ? (view.found?.pane?.changes ?? []) : [];
   return (
-    <button type="button" class={`tb-team-row ${away ? 'away' : ''}`} style={`--c:var(${view.color})`} data-task={t.id} aria-current={taskDetail.value === t.id || undefined} onClick={() => openDetail(t.id)}>
+    <button type="button" class={`tb-team-row ${away ? 'away' : ''}`} style={`--c:var(${view.color})`} data-task={t.id} data-ink={trailInk(view.agent, view.palette).join(' ')} aria-current={taskDetail.value === t.id || undefined} onClick={() => openDetail(t.id)}>
       <span class="tb-team-mascot">
         <TaskMascot view={view} unseen={unseen || away} />
       </span>
