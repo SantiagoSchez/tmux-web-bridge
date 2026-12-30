@@ -108,9 +108,9 @@
 - [x] 7.3 Open the pull request with `/ka:commit --pr`.
 - [x] 7.3b Verify the scope the owner added on trying the branch (D7, D8) with `/opsx:verify`, and run the full test commands on it.
 - [x] 7.3c Rewrite the pull request's description to the new scope.
-- [ ] 7.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`.
+- [x] 7.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`.
   - First budget, three rounds: the first and the second left one required finding each (R2-01, R3-01), fixed; the third approved `a68549f5` with none. No suggestion to offer.
-  - Second budget: its first round (R5) left one required finding, R5-01, fixed; the second another, R6-01.
+  - Second budget: its first round (R5) left one required finding, R5-01, fixed; the second another, R6-01, fixed; the third approved `764e9b5c` with none. No suggestion to offer.
 
 ## 8. Update the feature catalogue
 <!-- ka-step: 7 -->
