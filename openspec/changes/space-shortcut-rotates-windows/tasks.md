@@ -50,6 +50,12 @@
 - [x] R2.2 Browser test first, in `board-back.spec.ts`: the scenario «A window's address opened over the board». Then `router.ts`. Verify: seen failing first, and the file passes in the three browsers.
 - [x] R2.3 Commit the group with `/ka:commit` once the full test commands pass.
 
+## Fix of round 3
+
+- [x] R3.1 Delegate this group to `ka-developer`: layer web, finding R3-01, task R3.2, `design.md` (D6) and the delta of `task-board`.
+- [x] R3.2 Browser test first, in `board-back.spec.ts`: the scenario «The open window's own address opened again». Then `backButton.ts` and `router.ts`. Verify: seen failing first in Firefox, and the file passes in the three browsers.
+- [x] R3.3 Commit the group with `/ka:commit` once the full test commands pass.
+
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

@@ -1,4 +1,6 @@
 import { batch, effect } from '@preact/signals';
+// First: its popstate listener gives back a replaced entry's state before this module reads it.
+import { pushEntry } from './historyEntry';
 import { finePointer, isDesktop } from './prefs';
 import { closePreviewLayer, previewLayers, leaveTab, shownTab, shownTabSteps } from './windowTabs';
 import { dialog, dialogStep, drawerOpen, openDropdown, paletteOpen, scratchpadsOpen, settingsTab, sheet, taskDetail, taskLayer } from './state';
@@ -141,7 +143,7 @@ function closeTaskStep(): void {
 effect(() => {
   const open = layers();
   // The state of the page under them is kept (fromHome, fromApp), for the router's going back.
-  while (depth < open) history.pushState({ ...history.state, twbOverlay: ++depth }, '');
+  while (depth < open) pushEntry({ ...history.state, twbOverlay: ++depth });
 });
 
 window.addEventListener('popstate', () => {

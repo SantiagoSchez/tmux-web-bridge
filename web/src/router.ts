@@ -1,6 +1,7 @@
 import { effect, signal } from '@preact/signals';
 import { windowHref } from '../../shared/panel-links';
 import { goBack, isAppEntry, replaceCurrent, takeOverlayEntry } from './backButton';
+import { pushEntry, replaceEntry } from './historyEntry';
 import { isDesktop } from './prefs';
 import { drawerOpen, scratchpadsOpen, terminalFocus } from './state';
 import { forgetOpeners, openWindowKey, tabKey } from './windowTabs';
@@ -50,7 +51,7 @@ function placeHere(): Place {
 
 /** Writes its place into the current entry, keeping the rest of its state. */
 function givePlace(place: Place): void {
-  history.replaceState({ ...history.state, ...place }, '');
+  replaceEntry({ ...history.state, ...place });
 }
 
 // The page the app loads at, if the browser added it: the lowest there is.
@@ -63,14 +64,14 @@ let shown = placeHere();
 function push(state: object | null, hash: string): void {
   shown = { page: placeHere().page + 1, fromList: route.value.name === 'home' };
   const entry = { ...state, ...shown };
-  if (takeOverlayEntry()) history.replaceState(entry, '', hash);
-  else history.pushState(entry, '', hash);
+  if (takeOverlayEntry()) replaceEntry(entry, hash);
+  else pushEntry(entry, hash);
 }
 
 export function navigate(hash: string, replace = false): void {
   if (location.hash === hash) return;
   const go = () => {
-    if (replace) history.replaceState(placeHere(), '', hash);
+    if (replace) replaceEntry(placeHere(), hash);
     else push(null, hash);
     route.value = parse(location.hash);
   };
@@ -92,7 +93,7 @@ export function openWindow(host: string, window: string, pane?: string | null, r
   const go = () => {
     // From the grid too: going back returns to it.
     const fromHome = route.value.name !== 'window' || (replace && history.state?.fromHome);
-    if (replace) history.replaceState({ ...placeHere(), fromHome }, '', hash);
+    if (replace) replaceEntry({ ...placeHere(), fromHome }, hash);
     else push({ fromHome }, hash);
     route.value = parse(location.hash);
   };
@@ -145,12 +146,8 @@ export function leaveTasks(): void {
 window.addEventListener('popstate', () => {
   const to = parse(location.hash);
   const from = shown;
-  if (!isAppEntry(history.state)) {
-    // An address or a link: a new page over the one on screen, unless it is its own link
-    // followed again, which takes its place.
-    const again = JSON.stringify(to) === JSON.stringify(route.value);
-    givePlace(again ? from : { page: from.page + 1, fromList: route.value.name === 'home' });
-  }
+  // An address or a link the browser added: a new page over the one on screen.
+  if (!isAppEntry(history.state)) givePlace({ page: from.page + 1, fromList: route.value.name === 'home' });
   shown = placeHere();
   const asked = toOpener;
   toOpener = false;

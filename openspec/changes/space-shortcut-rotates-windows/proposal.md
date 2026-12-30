@@ -39,6 +39,6 @@ None.
 
 ## Impact
 
-- Layers: `web` (`shortcuts.ts`, `router.ts`, `backButton.ts`, `components/Tree.tsx`, `components/ShortcutSettings.tsx`) and `server` (a pure function in `shared/`, with its test in `server/src/`).
+- Layers: `web` (`shortcuts.ts`, `router.ts`, `backButton.ts`, `historyEntry.ts`, `launch.ts`, `components/Tree.tsx`, `components/ShortcutSettings.tsx`) and `server` (a pure function in `shared/`, with its test in `server/src/`).
 - External services: none.
 - Documents: `README.md` and `docs/FEATURES.md` describe the shortcut.

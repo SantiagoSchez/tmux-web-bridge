@@ -44,6 +44,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "513ced5d4ca48a872387f78de04d0f7d1291dbbc",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-30T19:10:51.829Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -88,17 +104,37 @@
       "followUp": null
     },
     {
+      "line": 145,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
       "id": "R2-01",
       "severity": "REQUIRED",
       "path": "web/src/router.ts",
       "symbol": "popstate listener",
-      "line": 145,
       "title": "On a phone, changing the address to a window while the board is open (a pasted link, a bookmark) shows the list instead of that window: an entry with no page in its state is taken for going back",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "b7de04fcefaf240717d83911abaf5c16b2f2ab08",
+      "state": "fixed",
+      "fixedIn": 3,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R3-01",
+      "severity": "REQUIRED",
+      "path": "web/src/router.ts",
+      "symbol": "popstate listener",
+      "line": 152,
+      "title": "On a phone in Firefox, following the open window's own link after a layer was closed by hand makes back from the board show that window instead of the list: the entry replaced was the layer's, and it gets the page's place without its twbOverlay",
       "reasoning": null,
       "origin": "introduced",
       "category": "correctness",
-      "round": 2,
-      "sha": "b7de04fcefaf240717d83911abaf5c16b2f2ab08",
+      "round": 3,
+      "sha": "513ced5d4ca48a872387f78de04d0f7d1291dbbc",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,

@@ -112,6 +112,24 @@ async function openBlogFromTask(page: Page): Promise<void> {
   await expect(page.locator('.wv')).toBeVisible();
 }
 
+/** The board over «shop», filtered to the project of «blog»: two layers once a detail is open. */
+async function openFilteredBoard(panel: Panel, page: Page): Promise<void> {
+  const { hosts, order, tasks } = fleet();
+  const [blog] = tasks!;
+  await page.goto(LEFT);
+  // Two projects, for the board to offer its filter.
+  await panel.open({ hosts, order, tasks: [{ ...blog!, repo: 'github.com/acme/blog' }, { ...card('shop', hosts[0]!, '@1'), repo: 'github.com/acme/shop' }] });
+  await panel.row('shop').click();
+  await openBoardFromDrawer(page);
+  await page.getByRole('combobox', { name: 'Proyecto' }).click();
+  await page.getByRole('option', { name: 'acme/blog' }).click();
+}
+
+async function pressBoardShortcut(page: Page): Promise<void> {
+  const mac = await page.evaluate(() => /Mac/.test(navigator.platform));
+  await page.keyboard.press(mac ? 'Control+Alt+t' : 'Control+Shift+L');
+}
+
 /** An address opened in the tab, as one pasted or from a bookmark: a page the app did not add. */
 const openAddress = (page: Page, hash: string) => page.evaluate((h) => void (location.hash = h), hash);
 
@@ -302,15 +320,7 @@ test.describe('on a phone', () => {
   });
 
   test('closes a detail and the filter under it for the address of a window, with no press that does nothing', async ({ panel, page }) => {
-    const { hosts, order, tasks } = fleet();
-    const [blog] = tasks!;
-    await page.goto(LEFT);
-    // Two projects, for the board to offer its filter.
-    await panel.open({ hosts, order, tasks: [{ ...blog!, repo: 'github.com/acme/blog' }, { ...card('shop', hosts[0]!, '@1'), repo: 'github.com/acme/shop' }] });
-    await panel.row('shop').click();
-    await openBoardFromDrawer(page);
-    await page.getByRole('combobox', { name: 'Proyecto' }).click();
-    await page.getByRole('option', { name: 'acme/blog' }).click();
+    await openFilteredBoard(panel, page);
     await openDetail(page);
 
     await addressOverBoard(page);
@@ -353,6 +363,104 @@ test.describe('on a phone', () => {
     await expect(page).toHaveURL(LEFT);
   });
 
+  test('still knows the list is under a window whose own link was followed after a menu over it was closed by hand', async ({ panel, page }) => {
+    await openShopFromList(panel, page);
+    await openDrawer(page);
+    await page.locator('.drawer-list').getByRole('button', { name: /^Más/ }).click();
+    await page.locator('.sheet-backdrop').click({ position: { x: 10, y: 10 } });
+    await expect(page.locator('.menu')).toHaveCount(0);
+    await followLink(page, '#/h/linux-box/w/1');
+    await expect(page.locator('.drawer-list')).toHaveClass(/open/);
+    await page.locator('.drawer-list').getByRole('button', { name: 'Agentes' }).click();
+    await onBoard(page);
+    const windowDrawn = await watchWindows(page);
+
+    await page.goBack();
+
+    await onList(page);
+    expect(await windowDrawn()).toBe(false);
+    await page.goBack();
+    await expect(page).toHaveURL(LEFT);
+  });
+
+  test('goes to the list from the arrow of a window whose own link was followed again', async ({ panel, page }) => {
+    await openShopFromList(panel, page);
+    await followLink(page, '#/h/linux-box/w/1');
+
+    await page.getByRole('button', { name: 'Volver a la lista' }).click();
+
+    await onList(page);
+    await page.goBack();
+    await expect(page).toHaveURL(LEFT);
+  });
+
+  // The board's own link, followed where a layer had been closed by hand: the entry it takes is the layer's.
+  for (const [how, leave, under] of [
+    ['back', (page: Page) => page.goBack(), LEFT],
+    // The list takes the board's entry: the window is still under it.
+    ['the button that closes it', (page: Page) => page.getByRole('button', { name: 'Volver a la lista' }).click(), SHOP],
+  ] as const) {
+    test(`leaves the board for the list with ${how} after its own link took the place of two closed layers`, async ({ panel, page }) => {
+      await openFilteredBoard(panel, page);
+      await openDetail(page);
+      await detail(page).getByRole('button', { name: 'Cerrar el detalle' }).click();
+      await expect(detail(page)).toHaveCount(0);
+      await page.getByRole('button', { name: 'Ver todo' }).click();
+      await followLink(page, '#/tasks');
+
+      await leave(page);
+
+      await onList(page);
+      await page.goBack();
+      await expect(page).toHaveURL(under);
+    });
+  }
+
+  test('returns to the window with the shortcut of the board after its own link was followed again', async ({ panel, page }) => {
+    await openShopFromList(panel, page);
+    await openBoardFromDrawer(page);
+    await openDetail(page);
+    await detail(page).getByRole('button', { name: 'Cerrar el detalle' }).click();
+    await followLink(page, '#/tasks');
+
+    await pressBoardShortcut(page);
+
+    await expect(page).toHaveURL(SHOP);
+    await expect(page.locator('.wv')).toBeVisible();
+    await page.goBack();
+    await onList(page);
+  });
+
+  // Chromium adds an entry for the address bar's own address, which is not the one there was: it has no page under it to go back to.
+  test('leaves the board with its shortcut after its own address was opened from the address bar', async ({ panel, page }) => {
+    await openShopFromList(panel, page);
+    await openBoardFromDrawer(page);
+    await page.goto(page.url());
+    await onBoard(page);
+
+    await pressBoardShortcut(page);
+
+    await expect(page).not.toHaveURL(BOARD);
+    await expect(board(page)).toHaveCount(0);
+  });
+
+  test('keeps the layers over the board open for its own link, and closes them one by one going back', async ({ panel, page }) => {
+    await openFilteredBoard(panel, page);
+    await openDetail(page);
+    await followLink(page, '#/tasks');
+    await expect(detail(page)).toBeVisible();
+
+    await page.goBack();
+
+    await expect(detail(page)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Ver todo' })).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole('button', { name: 'Ver todo' })).toHaveCount(0);
+    await onBoard(page);
+    await page.goBack();
+    await onList(page);
+  });
+
   test('leaves no press that does nothing after a layer over the list the board gave its place to', async ({ panel, page }) => {
     await openPanel(panel, page);
     await page.evaluate(() => history.replaceState(null, '', '#/h/linux-box/w/1'));
@@ -374,8 +482,7 @@ test.describe('on a phone', () => {
     await openShopFromList(panel, page);
     await openBoardFromDrawer(page);
 
-    const mac = await page.evaluate(() => /Mac/.test(navigator.platform));
-    await page.keyboard.press(mac ? 'Control+Alt+t' : 'Control+Shift+L');
+    await pressBoardShortcut(page);
 
     await expect(page).toHaveURL(SHOP);
     await expect(page.locator('.wv')).toBeVisible();
