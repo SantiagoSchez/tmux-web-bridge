@@ -131,8 +131,9 @@
   - Round recorded: 5 REQUIRED and 2 SUGGESTION, the two routed to `fix`; all in group 6b
 - [x] 9.3 Open the pull request with `/ka:commit --pr`
   - PR #271
-- [ ] 9.4 Verify the new scope, the icon of group 6d: `/opsx:verify`, the test commands of group 7 and `ka pr-check --before-review`, and commit what they change
-- [ ] 9.5 Rewrite the description of the pull request to the new scope
+- [x] 9.4 Verify the new scope, the icon of group 6d: `/opsx:verify`, the test commands of group 7 and `ka pr-check --before-review`, and commit what they change
+  - Nothing to fix: each scenario of the icon has its test in `window-icon.spec.ts`, and the code follows D13. Server: 3525 passed. Web: 544 passed, 11 skipped, in the three browsers. The four typechecks and `ka pr-check --before-review` pass
+- [x] 9.5 Rewrite the description of the pull request to the new scope
 - [ ] 9.6 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
 
 ## 10. Update the feature catalogue
