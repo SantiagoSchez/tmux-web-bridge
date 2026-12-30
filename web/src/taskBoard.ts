@@ -1,8 +1,9 @@
 import { computed, effect, signal } from '@preact/signals';
+import { endTask, writingSince } from '../../shared/board-messages';
 import { boardPlaces } from '../../shared/board-teams';
-import { boardOrder, DEFAULT_TASK_SETTINGS, familyHeir, familyRoot, filterTasks, LAUNCHING_MS, machineLoad, queuePlaces as placesInQueue, stepWaiting, taskState, taskWindow, waitsForOwner, withAnswered, withLaunching, type BoardFilter, type SettledColumn, type TaskStatus } from '../../shared/board';
-import type { BoardTask, TaskQuestion } from '../../shared/types';
-import { hosts, hubAhead, hubSettings, taskDetail, tasks } from './state';
+import { boardOrder, DEFAULT_TASK_SETTINGS, familyHeir, familyRoot, filterTasks, LAUNCHING_MS, machineLoad, queuePlaces as placesInQueue, stepWaiting, taskState, taskWindow, waitsForOwner, withAnswered, withLaunching, withWriting, type BoardFilter, type SettledColumn, type TaskStatus } from '../../shared/board';
+import type { AgentMessage, BoardTask, TaskQuestion } from '../../shared/types';
+import { agentMessages, hosts, hubAhead, hubSettings, taskDetail, tasks } from './state';
 
 // The board as it stands now: each task's state and the order of its cards, by the rules of
 // shared/board.ts, and the detail that is open over it. The header, the columns, the tabs and the
@@ -53,17 +54,30 @@ const held = signal<ReadonlyMap<string, Held>>(new Map());
 
 /**
  * Each task's state as the board shows it: one just answered from here works and, after that, one
- * whose mark outlived its question is answered (withAnswered).
+ * whose mark outlived its question is answered (withAnswered). One whose agent has a message that
+ * waits says so beside its state (withWriting).
  */
-export const taskStates = computed(
-  () =>
-    new Map<string, TaskStatus | null>(
-      tasks.value.map((t) => {
-        const hold = held.value.get(t.id);
-        return [t.id, hold ? { state: 'working', since: hold.at } : withAnswered(t, taskWindow(t, machineOf(t))?.pane?.id, paneStates.value.get(t.id) ?? null)];
-      }),
-    ),
-);
+export const taskStates = computed(() => {
+  const writing = writingSince(tasks.value, agentMessages.value);
+  return new Map<string, TaskStatus | null>(
+    tasks.value.map((t) => {
+      const hold = held.value.get(t.id);
+      const status: TaskStatus | null = hold ? { state: 'working', since: hold.at } : withAnswered(t, taskWindow(t, machineOf(t))?.pane?.id, paneStates.value.get(t.id) ?? null);
+      return [t.id, withWriting(t, status, writing.get(t.id))];
+    }),
+  );
+});
+
+/** By card id, the messages of its agent that wait for the owner's decision, the oldest first. */
+export const askedMessages = computed(() => {
+  const asked = new Map<string, AgentMessage[]>();
+  const waiting = agentMessages.value.filter((m) => m.status === 'pending').sort((a, b) => a.at - b.at || a.id - b.id);
+  for (const m of waiting) {
+    const id = endTask(tasks.value, m.from)?.id;
+    if (id !== undefined) asked.set(id, [...(asked.get(id) ?? []), m]);
+  }
+  return asked;
+});
 
 /** The state of another agent of a task's window than the one its card speaks for, which its detail is on (design D21). */
 export const otherState = (t: BoardTask, pane: string): TaskStatus | null => withAnswered(t, pane, taskState(t, machineOf(t), pane));

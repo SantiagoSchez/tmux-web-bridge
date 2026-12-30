@@ -3,12 +3,12 @@
 
 import { test as base, type Locator, type Page, type WebSocketRoute } from '@playwright/test';
 import type { AgentId } from '../../shared/agents';
-import type { AgentLaunch, BoardTask, ChangeProgress, ClientMessage, HostInfo, MachineStats, PaneInfo, PaneState, ScheduledMessage, SessionInfo, WindowInfo } from '../../shared/types';
+import type { AgentLaunch, AgentMail, AgentMessage, BoardTask, ChangeProgress, ClientMessage, HostInfo, MachineStats, PaneInfo, PaneState, ScheduledMessage, SessionInfo, WindowInfo } from '../../shared/types';
 import { hubServer, type TestServer } from './servers';
 
 export { expect } from '@playwright/test';
 
-/** The hosts of the list, the board's cards, the order of the spaces, by host id and space name, the launches waiting, the load of the machines and the scheduled messages. */
+/** The hosts of the list, the board's cards, the order of the spaces, by host id and space name, the launches waiting, the load of the machines, the scheduled messages and the agents' messages: those that wait for the owner and those the board shows besides. */
 export interface Fleet {
   hosts: HostInfo[];
   tasks?: BoardTask[];
@@ -16,6 +16,8 @@ export interface Fleet {
   launches?: AgentLaunch[];
   stats?: Record<string, MachineStats>;
   scheduled?: ScheduledMessage[];
+  agentMessages?: AgentMessage[];
+  agentMail?: AgentMail[];
 }
 
 interface PaneSpec {
@@ -25,10 +27,12 @@ interface PaneSpec {
   worktree?: string;
   command?: string;
   changes?: ChangeProgress[];
+  /** Its terminal is in copy mode. */
+  inMode?: boolean;
 }
 
 /** A window with one pane: `name` set by hand, so it is what a one-window space leads with. */
-export function win(id: string, index: number, name: string, { agent, state, path, worktree, changes, command = agent ?? 'zsh' }: PaneSpec = {}): WindowInfo {
+export function win(id: string, index: number, name: string, { agent, state, path, worktree, changes, inMode = false, command = agent ?? 'zsh' }: PaneSpec = {}): WindowInfo {
   const pane: PaneInfo = {
     id: id.replace('@', '%'),
     index: 0,
@@ -44,7 +48,7 @@ export function win(id: string, index: number, name: string, { agent, state, pat
     left: 0,
     top: 0,
     dead: false,
-    inMode: false,
+    inMode,
     git: worktree ? { worktree } : undefined,
     changes,
   };
@@ -109,7 +113,8 @@ export class Panel {
       socket.onMessage((data) => {
         const msg = JSON.parse(String(data)) as ClientMessage;
         this.sent.push(msg);
-        if ('id' in msg) socket.send(JSON.stringify({ t: 'result', id: msg.id, ok: true }));
+        // The id of a decision is that of what it decides: the hub answers it with the list that follows.
+        if ('id' in msg && msg.t !== 'agentDecide') socket.send(JSON.stringify({ t: 'result', id: msg.id, ok: true }));
       });
       socket.send(JSON.stringify({ t: 'welcome', clientId: 'test', vapidPublicKey: '' }));
       this.show(fleet);
@@ -125,12 +130,15 @@ export class Panel {
   }
 
   /** The hub's messages with the whole list, the board and the launches waiting. */
-  show({ hosts, tasks = [], order, launches = [], stats = {}, scheduled = [] }: Fleet): void {
+  show({ hosts, tasks = [], order, launches = [], stats = {}, scheduled = [], agentMessages = [], agentMail = [] }: Fleet): void {
     const send = (msg: unknown) => this.socket!.send(JSON.stringify(msg));
     send({ t: 'tree', hosts });
     send({ t: 'spaceOrder', spaces: order.map(([host, name]) => ({ host, name })) });
     send({ t: 'tasks', tasks, now: Date.now() });
     send({ t: 'agentLaunches', list: launches });
+    // Before the ones that wait, as the hub sends them.
+    send({ t: 'agentMail', list: agentMail });
+    send({ t: 'agentMessages', list: agentMessages });
     send({ t: 'scheduled', list: scheduled });
     for (const [host, reading] of Object.entries(stats)) send({ t: 'machineStats', host, stats: reading });
   }

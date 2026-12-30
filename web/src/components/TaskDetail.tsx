@@ -8,6 +8,7 @@ import { openWindow } from '../router';
 import { dialog, paletteOpen, sheet, taskDetail, taskLayer } from '../state';
 import { boardDrawn, boardView, detailStep } from '../taskBoard';
 import { hub } from '../ws';
+import { AskedMessages } from './CardMessages';
 import { DetailFamily, OpenedBy } from './Family';
 import { IconBranch, IconClose, IconFolder, IconMachine } from './icons';
 import { PaneShot, usePreviews } from './PaneShot';
@@ -125,7 +126,7 @@ export function TaskDetail({ t }: { t: BoardTask }) {
   }, []);
 
   return (
-    <div ref={root} class="tb-detail" role="dialog" tabIndex={-1} aria-label={t.origin.title} style={`--c:var(${view.color})`}>
+    <div ref={root} class={`tb-detail ${card.mail ? 'mail' : ''}`} role="dialog" tabIndex={-1} aria-label={t.origin.title} style={`--c:var(${view.color})`}>
       <div class="tb-detail-bar">
         <Walk id={t.id} onStep={setStepped} />
         <TaskMenuButton key={t.id} t={t} view={card} />
@@ -160,6 +161,7 @@ export function TaskDetail({ t }: { t: BoardTask }) {
             {other && OTHER_WAITS[other]}
           </p>
           <TaskAsk t={t} talk={talk} />
+          <AskedMessages t={t} />
           <Actions t={t} view={card} />
           {card.state === 'failed' && <p class="tb-card-meta">{t.error}</p>}
           {card.queue && <p class="tb-card-meta">{card.queue}</p>}

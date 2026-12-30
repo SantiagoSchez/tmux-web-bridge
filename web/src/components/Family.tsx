@@ -169,8 +169,9 @@ function AgentGap({ t, column }: { t: BoardTask; column: BoardColumn }) {
   const said = useRef(waits);
   if (waits || column !== 'needsOwner') said.current = waits;
   const why = said.current;
+  const view = taskView(t);
   return (
-    <button type="button" class="tb-team-gap" style={`--c:var(${taskView(t).color})`} data-gap={t.id} onClick={() => showOnBoard(t.id, 'card')}>
+    <button type="button" class="tb-team-gap" style={`--c:var(${view.mail ? '--blue' : view.color})`} data-gap={t.id} onClick={() => showOnBoard(t.id, 'card')}>
       <span class="tb-team-hole" aria-hidden="true" />
       <span class="tb-team-body">
         <span class="tb-team-name">{agentName(t)}</span>

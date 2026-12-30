@@ -1534,9 +1534,16 @@ body.list-dragging * {
 .agent-title + .agent-text {
   margin-top: 2px;
 }
+/* The decisions, as wide as what holds them: the note and, under it, the buttons. */
+.agent-decisions {
+  display: flex;
+  flex: 0 0 100%;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
 /* What «Permitir a su equipo» allows, over the buttons. */
 .agent-allows {
-  margin-top: 8px;
   font-size: 13px;
   color: var(--subtext1);
   overflow-wrap: anywhere;
@@ -1544,8 +1551,9 @@ body.list-dragging * {
 /* The three decisions, in one row: each as wide as its label and a share of what is left. */
 .agent-btns {
   display: flex;
-  flex: 0 0 100%;
   gap: 4px;
+  /* A label breaks between its words, never inside one, whatever holds the buttons. */
+  overflow-wrap: normal;
 }
 .agent-btns .btn {
   flex: 1 1 auto;
@@ -5662,6 +5670,11 @@ textarea.text-input {
   border-color: color-mix(in srgb, var(--c) 55%, var(--surface0));
   background: color-mix(in srgb, var(--c) 9%, var(--mantle));
 }
+/* One that waits for a message alone is blue, whatever its state, which keeps its colour. */
+.tb-card.needs.mail {
+  border-color: color-mix(in srgb, var(--blue) 55%, var(--surface0));
+  background: color-mix(in srgb, var(--blue) 9%, var(--mantle));
+}
 .tb-card:has(> .tb-card-hit:hover) {
   border-color: var(--surface2);
 }
@@ -6402,6 +6415,59 @@ textarea.text-input {
   font-size: 13px;
   color: color-mix(in srgb, var(--yellow) 60%, var(--text));
 }
+/* A message of an agent that waits for the owner, on its card and in its detail (CardMessages.tsx):
+   over the card's button, since it holds buttons. */
+.tb-asked {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin-top: 10px;
+  padding: 9px 10px;
+  border: 1px solid color-mix(in srgb, var(--blue) 55%, var(--surface1));
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--blue) 9%, var(--base));
+  overflow-wrap: anywhere;
+}
+.tb-asked p {
+  margin: 0;
+  font-size: 13px;
+}
+.tb-asked .tb-asked-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--tb-dim);
+}
+.tb-asked-head svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  color: color-mix(in srgb, var(--blue) 75%, var(--text));
+}
+.tb-asked-head b {
+  color: var(--text);
+}
+.tb-asked-opens {
+  font-weight: 600;
+  color: var(--tb-dim);
+}
+/* Three lines of it, each of its own lines on one of them. */
+.tb-asked .tb-asked-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  white-space: pre-line;
+  line-height: 1.4;
+}
+.tb-asked .agent-allows {
+  color: var(--tb-dim);
+}
+
 /* What a task's agent asks and what it is answered with, on the card and in the detail. Only its
    controls are above the card's button: its text opens the detail. */
 .tb-ask {
@@ -6763,6 +6829,9 @@ textarea.text-input {
 }
 .tb-detail:focus-visible {
   outline-offset: -2px;
+}
+.tb-detail.mail .tb-detail-head {
+  background: color-mix(in srgb, var(--blue) 8%, var(--mantle));
 }
 .tb-detail-head .mascot {
   --side: 72px;

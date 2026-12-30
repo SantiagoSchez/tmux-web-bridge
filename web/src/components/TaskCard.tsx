@@ -13,6 +13,7 @@ import { hosts, spacePaletteOf } from '../state';
 import { openDetail, otherState, queuePlaces, taskStates } from '../taskBoard';
 import { OPEN, otherLines, STATES, type OtherLine } from '../taskLooks';
 import { ago, clock, duration } from '../time';
+import { AskedMessages } from './CardMessages';
 import { CardOrigin, CardTeam } from './Family';
 import { IconBranch, IconMachine } from './icons';
 import { Mascot, type MascotPoseName } from './Mascot';
@@ -69,6 +70,8 @@ export function taskView(t: BoardTask, paneId?: string) {
     /** How long it has been in that state («12 min»), or how long ago it was done («hace 3 h»); empty when unknown. */
     elapsed: since === undefined ? '' : done ? ago(since) : lasted(since),
     needs: !!status && waitsForOwner(status),
+    /** It waits for a message of its agent alone, which tints what stands for it in blue and not as its state. */
+    mail: status?.writes !== undefined && !waitsForOwner({ state: status.state }),
     /** Its place in its machine's queue, and why it waits when the queue says so; null for a task that is not queued. */
     queue: status?.state === 'queued' ? [`Puesto ${queuePlaces.value.get(t.id)} de la cola de ${machine}`, t.waiting && `Espera: ${t.waiting}`].filter(Boolean).join(' · ') : null,
     agent: running ?? t.agent,
@@ -159,7 +162,7 @@ export function TaskCard({ t, open, covered }: { t: BoardTask; open: boolean; co
   return (
     <li
       ref={root}
-      class={`tb-card ${t.column} ${own.needs ? 'needs' : ''} ${away ? 'away' : ''} ${corner ? 'seen-corner' : ''}`}
+      class={`tb-card ${t.column} ${own.needs ? 'needs' : ''} ${own.mail ? 'mail' : ''} ${away ? 'away' : ''} ${corner ? 'seen-corner' : ''}`}
       style={`--c:var(${view.color})`}
       data-task={t.id}
       data-ink={trailInk(view.agent, view.palette).join(' ')}
@@ -220,6 +223,7 @@ export function TaskCard({ t, open, covered }: { t: BoardTask; open: boolean; co
       </div>
       {talk.other && <p class={`tb-other ${talk.other}`}>{OTHER_WAITS[talk.other]}</p>}
       <TaskAsk t={t} talk={talk} />
+      <AskedMessages t={t} />
       <CardTeam t={t} covered={covered} />
       <AlsoInWindow lines={others} palette={own.palette} still={unseen} />
     </li>

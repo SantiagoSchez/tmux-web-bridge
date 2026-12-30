@@ -44,13 +44,13 @@
 
 ## 4. The message that waits, on the board
 
-- [ ] 4.1 Delegate this group to `ka-developer`: layer web, tasks 4.2 to 4.6, `design.md` and the spec deltas
-- [ ] 4.2 Test-first in a new `web/browser-tests/board-messages.spec.ts`: an agent at work with a message goes to «Te esperan», says «Trabajando», shows the text in three lines and its decisions, counts in the header and sends `agentDecide`; once decided it goes back
-- [ ] 4.3 Take `writes` into the states of `web/src/taskBoard.ts` and `boardSettle.ts`, extract `AskDecisions` from `AgentAsks.tsx` (D8) and draw the message on the card; see 4.2 pass
-- [ ] 4.4 Test-first: the gap of an agent of a team and its count, an orchestrator with its team, two messages, one with a question, a new window and its third decision, a card in «Hechas», a machine that does not answer, and a message that expires
-- [ ] 4.5 Show it in the detail, with the arrows and the header through it; see 4.4 pass
-- [ ] 4.6 Check the card at 320 px wide and in both themes: the three decisions in one row, nothing cut off
-- [ ] 4.7 Commit the group with `/ka:commit` once `board-messages`, `board-teams` and `side-list-sections` pass
+- [x] 4.1 Delegate this group to `ka-developer`: layer web, tasks 4.2 to 4.6, `design.md` and the spec deltas
+- [x] 4.2 Test-first in a new `web/browser-tests/board-messages.spec.ts`: an agent at work with a message goes to «Te esperan», says «Trabajando», shows the text in three lines and its decisions, counts in the header and sends `agentDecide`; once decided it goes back
+- [x] 4.3 Take `writes` into the states of `web/src/taskBoard.ts` and `boardSettle.ts`, extract `AskDecisions` from `AgentAsks.tsx` (D8) and draw the message on the card; see 4.2 pass
+- [x] 4.4 Test-first: the gap of an agent of a team and its count, an orchestrator with its team, two messages, one with a question, a new window and its third decision, a card in «Hechas», a machine that does not answer, and a message that expires
+- [x] 4.5 Show it in the detail, with the arrows and the header through it; see 4.4 pass
+- [x] 4.6 Check the card at 320 px wide and in both themes: the three decisions in one row, nothing cut off
+- [x] 4.7 Commit the group with `/ka:commit` once `board-messages`, `board-teams` and `side-list-sections` pass
 
 ## 5. The last message received
 

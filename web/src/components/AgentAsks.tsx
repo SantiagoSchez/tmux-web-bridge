@@ -20,7 +20,7 @@ export const isMessage = (a: AgentAsk): a is AgentMessage => 'to' in a;
 const TEXT_CUT = { chars: 280, lines: 5 };
 
 /** What accepting a message makes twb open. */
-const OPENS: Record<AgentWindowOpening, string> = { new: 'Ventana nueva: se abrirá al aceptar', again: 'Se cerró: se volverá a abrir al aceptar' };
+export const OPENS: Record<AgentWindowOpening, string> = { new: 'Ventana nueva: se abrirá al aceptar', again: 'Se cerró: se volverá a abrir al aceptar' };
 
 /** One end of a message or a launch in words, always with its machine. */
 export function endName(r: AgentRef, separator = ' · '): string {
@@ -57,12 +57,47 @@ function AskText({ text, whole }: { text: string; whole?: boolean }) {
 }
 
 /**
- * The frame of a card: who asks what, and the owner's decisions. `third`: «Permitir siempre», between two
- * spaces, or «Permitir a su equipo», for what opens a window, whose card says what it allows.
+ * The owner's decisions on a message or a launch, wherever one waits. The third one (thirdDecision) is
+ * «Permitir siempre», between two spaces, or «Permitir a su equipo», for what opens a window, with what
+ * it allows over the buttons.
  */
-function AskCard({ ask, icon, title, third, children }: { ask: AgentAsk; icon: string; title: string; third: 'always' | 'team'; children: ComponentChildren }) {
+export function AskDecisions({ ask }: { ask: AgentAsk }) {
   const note = useId();
+  const third = thirdDecision(ask);
   const decide = (decision: AgentDecision) => hub.send({ t: 'agentDecide', id: ask.id, decision });
+  return (
+    <span class="agent-decisions">
+      {third === 'team' && (
+        <span class="agent-allows" id={note}>
+          «Permitir a su equipo»: «{ask.from.windowName}» podrá abrir agentes y escribirse con ellos sin preguntarte, hasta que su tarjeta pase a Hechas.
+        </span>
+      )}
+      <span class="agent-btns">
+        <button type="button" class="btn agent-accept" onClick={() => decide('accept')}>
+          <IconCheck />
+          Aceptar
+        </button>
+        <button type="button" class="btn agent-reject" onClick={() => decide('reject')}>
+          <IconClose size={18} />
+          Rechazar
+        </button>
+        <button
+          type="button"
+          class="btn agent-always"
+          onClick={() => decide(third)}
+          aria-describedby={third === 'team' ? note : undefined}
+          title={isMessage(ask) && third === 'always' ? `Acepta este mensaje y los de «${ask.from.space}» y «${ask.to.space}», en los dos sentidos, sin preguntar` : undefined}
+        >
+          <IconShieldCheck />
+          {third === 'team' ? 'Permitir a su equipo' : 'Permitir siempre'}
+        </button>
+      </span>
+    </span>
+  );
+}
+
+/** The frame of a card: who asks what, and the owner's decisions. */
+function AskCard({ ask, icon, title, children }: { ask: AgentAsk; icon: string; title: string; children: ComponentChildren }) {
   return (
     <div class="card agent-card">
       <span class="card-icon" aria-hidden="true">
@@ -75,32 +110,9 @@ function AskCard({ ask, icon, title, third, children }: { ask: AgentAsk; icon: s
           <span class="agent-age">· {ago(ask.at)}</span>
         </span>
         {children}
-        {third === 'team' && (
-          <span class="agent-allows" id={note}>
-            «Permitir a su equipo»: «{ask.from.windowName}» podrá abrir agentes y escribirse con ellos sin preguntarte, hasta que su tarjeta pase a Hechas.
-          </span>
-        )}
       </div>
       {/* Beside the icon and the text they would not fit in one row on a phone: they take the card's whole width. */}
-      <span class="agent-btns">
-        <button class="btn agent-accept" onClick={() => decide('accept')}>
-          <IconCheck />
-          Aceptar
-        </button>
-        <button class="btn agent-reject" onClick={() => decide('reject')}>
-          <IconClose size={18} />
-          Rechazar
-        </button>
-        <button
-          class="btn agent-always"
-          onClick={() => decide(third)}
-          aria-describedby={third === 'team' ? note : undefined}
-          title={isMessage(ask) && third === 'always' ? `Acepta este mensaje y los de «${ask.from.space}» y «${ask.to.space}», en los dos sentidos, sin preguntar` : undefined}
-        >
-          <IconShieldCheck />
-          {third === 'team' ? 'Permitir a su equipo' : 'Permitir siempre'}
-        </button>
-      </span>
+      <AskDecisions ask={ask} />
     </div>
   );
 }
@@ -117,7 +129,7 @@ function chosenWhy({ running, waiting, limit, cpu, mem }: NonNullable<AgentLaunc
 export function AgentAskCard({ ask, whole }: { ask: AgentAsk; whole?: boolean }) {
   if (isMessage(ask))
     return (
-      <AskCard ask={ask} icon="📨" title={ask.replyTo !== undefined ? `Respuesta al mensaje ${ask.replyTo}` : 'Mensaje'} third={thirdDecision(ask)}>
+      <AskCard ask={ask} icon="📨" title={ask.replyTo !== undefined ? `Respuesta al mensaje ${ask.replyTo}` : 'Mensaje'}>
         <dl class="agent-ends">
           <dt>De</dt>
           <dd>{endName(ask.from)}</dd>
@@ -129,7 +141,7 @@ export function AgentAskCard({ ask, whole }: { ask: AgentAsk; whole?: boolean })
       </AskCard>
     );
   return (
-    <AskCard ask={ask} icon="🤖" title="Lanzar un agente" third={thirdDecision(ask)}>
+    <AskCard ask={ask} icon="🤖" title="Lanzar un agente">
       <dl class="agent-ends">
         <dt>De</dt>
         <dd>{endName(ask.from)}</dd>
