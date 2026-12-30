@@ -77,6 +77,15 @@
 - [x] F.8 Run `/opsx:verify` and the full test commands of group 7, and commit with `/ka:commit` once they pass
   - server 3566 tests, web, browser-extension 42 and stream-deck-plugin 130 pass, and the four typechecks. `/opsx:verify` found nothing to correct
 
+## Fix of round 2
+
+- [x] G.1 Delegate G.2 to `ka-developer`: layer `server`, finding R2-01, `design.md` (D4) and the spec delta of `agent-start`
+- [x] G.2 R2-01, test first: a run is skipped while an agent works in the window of the last launched run or of a later one that failed. Verify each scenario of «An automation does not run beside an agent of its own at work»
+  - The history of 20 runs also keeps the runs that check looks at, however many were skipped since
+- [x] G.3 The two nitpicks on the delta of `agent-start`: which failed launches leave their window open, and a blank line
+- [x] G.4 Run `/opsx:verify` and the full test commands of group 7, and commit with `/ka:commit` once they pass
+  - `/opsx:verify`: the four scenarios of the requirement have their test, nothing to correct. server 3572 pass, 0 fail (a first run under a load of 33 failed one test of `task-seen.test.ts`, which this branch does not touch; it passes alone three times and in the second full run); web exit 0; browser-extension 42 pass; stream-deck-plugin 130 pass; the four typechecks pass
+
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

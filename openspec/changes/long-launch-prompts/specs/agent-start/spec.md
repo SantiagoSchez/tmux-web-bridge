@@ -52,7 +52,8 @@ The file that carries a launch SHALL be readable by the machine's user alone and
 
 ### Requirement: A launch is done only once its agent runs
 
-The hub SHALL count a launch as done once it has seen the agent running in its window for a second. It SHALL fail it, with the reason, when the command ends or its window closes first, or when the shell has not read it, or the agent has not started, within 60 seconds. A worktree hook run in the window SHALL have 5 minutes of its own. A failed launch SHALL leave its window open.
+The hub SHALL count a launch as done once it has seen the agent running in its window for a second. It SHALL fail it, with the reason, when the command ends or its window closes first, or when the shell has not read it, or the agent has not started, within 60 seconds. A worktree hook run in the window SHALL have 5 minutes of its own. A launch that fails once its command is typed SHALL leave its window open.
+
 #### Scenario: The agent's command fails
 
 - **GIVEN** a machine where `claude` is not installed
@@ -122,14 +123,13 @@ When, 60 seconds after the command began, the window runs a program other than i
 
 ### Requirement: An unattended launch leaves on record what became of it
 
-The hub SHALL record the run of an automation as being launched before it opens its window. A run found so when the hub starts, because the hub stopped in the middle, SHALL become an error that says so, told as any other that could not launch, and SHALL NOT be launched again. When its window is known, the next run SHALL be skipped while that agent works, as after any run. The result of an automation or a scheduled message SHALL keep the warning its launch came with.
+The hub SHALL record the run of an automation as being launched before it opens its window. A run found so when the hub starts, because the hub stopped in the middle, SHALL become an error that says so, told as any other that could not launch, and SHALL NOT be launched again. The result of an automation or a scheduled message SHALL keep the warning its launch came with.
 
 #### Scenario: The hub stops while an automation starts
 
 - **GIVEN** an automation whose command was typed, and the hub stops before its agent is seen
 - **WHEN** the hub starts again
 - **THEN** the run is in its history as an error that says the hub restarted while launching it, and a push says so
-- **AND** its next run is skipped while the agent of that window works
 
 #### Scenario: An automation that starts a program twb does not recognise
 
@@ -142,6 +142,34 @@ The hub SHALL record the run of an automation as being launched before it opens 
 - **GIVEN** a scheduled message whose launch counted as done with a warning
 - **WHEN** the owner looks at «Programados»
 - **THEN** its row says when it was launched, and the warning
+
+### Requirement: An automation does not run beside an agent of its own at work
+
+A run of an automation SHALL be skipped while an agent works, or waits for the owner, in the window of its last launched run, or in that of a later run that ended in an error once its window was open.
+
+#### Scenario: The run the hub was stopped in
+
+- **GIVEN** a run that the hub was stopped in, whose agent works in its window
+- **WHEN** the automation's next run comes
+- **THEN** it is skipped
+
+#### Scenario: A machine that stopped answering during the launch
+
+- **GIVEN** a run that ended in an error because its machine stopped answering once the command was typed, and whose agent works in that window
+- **WHEN** the machine answers again and the automation's next run comes
+- **THEN** it is skipped, and no second agent starts in that folder
+
+#### Scenario: An agent that works for many runs
+
+- **GIVEN** a launched run whose agent waits for the owner, and 25 later runs skipped because of it
+- **WHEN** the automation's next run comes
+- **THEN** it is skipped
+
+#### Scenario: A run that failed before the last one finished
+
+- **GIVEN** a launched run whose agent works, and a later run that failed with no agent in its window
+- **WHEN** the automation's next run comes
+- **THEN** it is skipped
 
 ### Requirement: Who asks for a launch is not left waiting
 

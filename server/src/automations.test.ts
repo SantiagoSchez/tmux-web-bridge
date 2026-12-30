@@ -368,13 +368,133 @@ test(
     launches[0].fail('El agente no ha arrancado');
     await typed;
     assert.deepEqual(auto.info[0].runs.map((r) => [r.status, r.message, r.window]), [['error', 'El agente no ha arrancado', '@1']]);
-    // Its agent did not start: what that window does later does not hold the next run.
-    panes.set('%1', 'busy');
+    // No agent at work in that window: the next run goes ahead.
+    panes.set('%1', null);
     const next = auto.runNow(id);
     launches[1].fail('Mac no está conectada');
     await next;
     assert.deepEqual(auto.info[0].runs.map((r) => [r.status, r.window]), [['error', undefined], ['error', '@1']]);
     assert.deepEqual(told.map((r) => r.status), ['error', 'error']);
+  }),
+);
+
+/** A run of `id` whose launch ends well, or fails with `why` once its line is typed. */
+async function ranByHand({ auto, launches }: ReturnType<typeof byHand>, id: string, why?: string): Promise<void> {
+  const run = auto.runNow(id);
+  const launch = launches.at(-1)!;
+  launch.typed();
+  if (why) launch.fail(why);
+  else launch.end();
+  await run;
+}
+
+test(
+  'a run is skipped while an agent works in the window of a launch that failed once its line was typed, with later failures on top',
+  withDir(async (dir) => {
+    const hand = byHand(dir);
+    const { auto, launches, panes } = hand;
+    const { id } = auto.upsert(base);
+    await ranByHand(hand, id);
+    panes.set('%1', 'done');
+    // The machine stops answering once the line is typed, and then cannot be reached at all.
+    await ranByHand(hand, id, 'Mac ha dejado de contestar');
+    const unreachable = auto.runNow(id);
+    launches[2].fail('Mac no está conectada');
+    await unreachable;
+    panes.set('%2', 'busy');
+    const next = auto.runNow(id);
+    assert.equal(launches.length, 3, 'no window is opened');
+    const skipped = await next;
+    assert.deepEqual([skipped.status, skipped.message, skipped.session, skipped.window, skipped.pane], ['skipped', 'La anterior seguía trabajando', '$1', '@2', '%2']);
+  }),
+);
+
+test(
+  'a run that failed after the last launched one does not hide the agent that one still has at work',
+  withDir(async (dir) => {
+    const hand = byHand(dir);
+    const { auto, launches, panes } = hand;
+    const { id } = auto.upsert(base);
+    await ranByHand(hand, id);
+    panes.set('%1', 'done');
+    await ranByHand(hand, id, 'El agente no ha arrancado');
+    panes.set('%2', null);
+    panes.set('%1', 'attention');
+    const next = auto.runNow(id);
+    assert.equal(launches.length, 2, 'no window is opened');
+    const skipped = await next;
+    assert.deepEqual([skipped.status, skipped.window], ['skipped', '@1']);
+  }),
+);
+
+test(
+  'the windows of the runs before the last launched one do not hold the next run',
+  withDir(async (dir) => {
+    const hand = byHand(dir);
+    const { auto, launches, panes } = hand;
+    const { id } = auto.upsert(base);
+    await ranByHand(hand, id, 'El agente no ha arrancado');
+    await ranByHand(hand, id);
+    panes.set('%2', 'done');
+    await ranByHand(hand, id);
+    panes.set('%3', 'done');
+    panes.set('%1', 'busy');
+    panes.set('%2', 'busy');
+    void auto.runNow(id);
+    assert.equal(launches.length, 4);
+  }),
+);
+
+test(
+  'an agent that works for many runs is still seen: the skipped ones do not push its run out of the history',
+  withDir(async (dir) => {
+    const panes = new Map<string, PaneState | null>();
+    const { auto, launched } = setup(dir, { now: at('2026-11-12T10:00:00') }, panes);
+    const { id } = auto.upsert(base);
+    await auto.runNow(id);
+    panes.set('%1', 'question');
+    for (let i = 0; i < 25; i++) await auto.runNow(id);
+    const next = await auto.runNow(id);
+    assert.equal(next.status, 'skipped');
+    assert.equal(launched.length, 1);
+    assert.deepEqual(auto.info[0].runs.map((r) => r.status), [...Array<string>(19).fill('skipped'), 'launched']);
+    assert.deepEqual(auto.info[0].runs[0], next);
+  }),
+);
+
+test(
+  'a skipped run is on record in a history full of launched ones, at the cost of the oldest',
+  withDir(async (dir) => {
+    const panes = new Map<string, PaneState | null>();
+    const { auto } = setup(dir, { now: at('2026-11-12T10:00:00') }, panes);
+    const { id } = auto.upsert(base);
+    for (let i = 1; i <= 20; i++) {
+      await auto.runNow(id);
+      if (i < 20) panes.set(`%${i}`, 'done');
+    }
+    await auto.runNow(id);
+    const { runs } = auto.info[0];
+    assert.deepEqual(runs.map((r) => r.status), ['skipped', ...Array<string>(19).fill('launched')]);
+    assert.equal(runs.at(-1)!.pane, '%2');
+  }),
+);
+
+test(
+  'a skipped run is not kept when it could only take the place of a failed run whose window is still looked at',
+  withDir(async (dir) => {
+    const hand = byHand(dir);
+    const { auto, launches, told, panes } = hand;
+    const { id } = auto.upsert(base);
+    for (let i = 0; i < 20; i++) await ranByHand(hand, id, 'Mac ha dejado de contestar');
+    panes.set('%1', 'busy');
+    for (let i = 0; i < 2; i++) {
+      const next = auto.runNow(id);
+      assert.equal(launches.length, 20, 'no window is opened');
+      await next;
+    }
+    assert.deepEqual(auto.info[0].runs.map((r) => r.status), Array<string>(20).fill('error'));
+    assert.equal(auto.info[0].runs.at(-1)!.pane, '%1');
+    assert.deepEqual(told.slice(20).map((r) => r.status), ['skipped', 'skipped']);
   }),
 );
 

@@ -17,8 +17,8 @@ import { untilTyped } from './until-typed.js';
 // Automatizaciones), as a task in a new window of a folder's space, optionally in a new
 // worktree per run. Kept in dataDir/automations.json with their last runs. A run is saved as
 // launching before it is launched, so a hub that stops in the middle leaves it on record, as
-// an error. A run whose previous one is still at it (its Claude working or waiting for you)
-// is skipped.
+// an error. A run is skipped while an agent works, or waits for you, in the window of the last
+// launched run or of a later one that failed.
 
 const MAX_AUTOMATIONS = 50;
 const MAX_RUNS = 20;
@@ -39,6 +39,27 @@ export interface AutomationDeps {
 
 /** Still at it: its Claude is working or waiting for an answer. */
 const BUSY: ReadonlySet<PaneState> = new Set(['busy', 'question', 'attention']);
+
+/** The runs whose agent may be at work: down to the last launched one, skipped ones aside, since an error does not say that no agent started. */
+function checkedRuns(runs: AutomationRun[]): AutomationRun[] {
+  const launched = runs.findIndex((r) => r.status === 'launched');
+  return runs.slice(0, launched < 0 ? runs.length : launched + 1).filter((r) => r.status !== 'skipped');
+}
+
+/**
+ * A history cut to MAX_RUNS once a run is put at its head, so that skipped runs never push out a
+ * checked one: the oldest skipped run goes first, then the oldest of all. The run just added goes
+ * only when it is a skipped one and the oldest is still checked.
+ */
+function trimmed(runs: AutomationRun[]): AutomationRun[] {
+  if (runs.length <= MAX_RUNS) return runs;
+  const [head, ...older] = runs;
+  const skipped = older.findLastIndex((r) => r.status === 'skipped');
+  if (skipped >= 0) older.splice(skipped, 1);
+  else if (head.status === 'skipped' && checkedRuns(runs).includes(older.at(-1)!)) return older;
+  else older.pop();
+  return [head, ...older];
+}
 
 interface Saved {
   list: Automation[];
@@ -179,13 +200,12 @@ export class Automations extends EventEmitter {
 
   private async run(a: Automation, manual: boolean, onTyped?: () => void): Promise<AutomationRun> {
     if (this.running.has(a.id)) return this.skip(a, { at: Date.now(), status: 'skipped', manual, message: 'Ya se estaba lanzando' });
-    // The last run whose agent may be at work: one launched, or one the hub was stopped in with its window known.
-    const last = (this.runs[a.id] ?? []).find((r) => r.status === 'launched' || (r.message === INTERRUPTED && r.pane));
-    if (last?.pane) {
-      const state = this.deps.paneState(a.host, last.pane);
-      if (state && BUSY.has(state)) {
-        return this.skip(a, { at: Date.now(), status: 'skipped', manual, message: 'La anterior seguía trabajando', session: last.session, window: last.window, pane: last.pane });
-      }
+    const atWork = checkedRuns(this.runs[a.id] ?? []).find((r) => {
+      const state = r.pane ? this.deps.paneState(a.host, r.pane) : undefined;
+      return !!state && BUSY.has(state);
+    });
+    if (atWork) {
+      return this.skip(a, { at: Date.now(), status: 'skipped', manual, message: 'La anterior seguía trabajando', session: atWork.session, window: atWork.window, pane: atWork.pane });
     }
     this.running.add(a.id);
     const worktree = a.worktree ? runWorktreeName(a.name, this.now) : undefined;
@@ -216,7 +236,7 @@ export class Automations extends EventEmitter {
   /** Puts a run at the head of the history of `a`, unless it has been deleted. */
   private keep(a: Automation, run: AutomationRun): void {
     if (!this.list.some((x) => x.id === a.id)) return;
-    this.runs[a.id] = [run, ...(this.runs[a.id] ?? [])].slice(0, MAX_RUNS);
+    this.runs[a.id] = trimmed([run, ...(this.runs[a.id] ?? [])]);
     this.save();
   }
 
