@@ -6115,12 +6115,15 @@ textarea.text-input {
 .tb-team-row[aria-current] {
   box-shadow: inset 0 0 0 1px var(--mauve);
 }
-/* A press on it is the row's: the drawing is another element once the state changes, and a press on
-   one that goes gives no click. */
 .tb-team-row .tb-team-mascot .mascot {
   --side: 34px;
   --line: 34px;
   margin: 0;
+}
+/* A press on a row or a gap is the line's: much of what it holds goes, or is another element, once
+   the state changes, and a press on an element that goes gives no click. */
+.tb-team-row > *,
+.tb-team-gap > * {
   pointer-events: none;
 }
 .tb-team-mascot {
@@ -6153,7 +6156,8 @@ textarea.text-input {
   font-weight: 600;
   color: color-mix(in srgb, var(--c) 60%, var(--text));
 }
-.tb-team-queue {
+.tb-team-queue,
+.tb-team-also {
   font-size: 12px;
   color: var(--tb-dim);
   overflow-wrap: anywhere;
@@ -6191,8 +6195,14 @@ textarea.text-input {
   opacity: 0.4;
   filter: grayscale(1);
 }
+/* And so is its mascot in a folded team. */
+.tb-team-mini > .away .mascot {
+  opacity: 0.4;
+  filter: grayscale(1);
+}
 /* The mascots of the others are not dimmed with the orchestrator's card. */
-.tb-card.away .tb-team-row:not(.away) .mascot {
+.tb-card.away .tb-team-row:not(.away) .mascot,
+.tb-card.away .tb-team-mini > :not(.away) .mascot {
   opacity: 1;
   filter: none;
 }

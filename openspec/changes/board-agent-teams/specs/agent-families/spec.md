@@ -232,7 +232,7 @@ When the window of an orchestrator closes, its card in «Hechas» SHALL still ho
 
 ### Requirement: Agents on a disconnected machine stay in the family
 
-While the machine of an agent does not answer, its row SHALL be dimmed and say «sin conexión» instead of its state, and the summary SHALL count it so. `twb-agent.sh list` SHALL print, for each agent the caller opened that is still on the board, that the caller opened it, and SHALL include as `unreachable` the ones whose machine does not answer and whose card is not in «Hechas».
+While the machine of an agent does not answer, its row SHALL be dimmed and say «sin conexión» instead of its state, and the summary SHALL count it so. With the team folded, its mascot SHALL be dimmed, and no other one by that machine. `twb-agent.sh list` SHALL print, for each agent the caller opened that is still on the board, that the caller opened it, and SHALL include as `unreachable` the ones whose machine does not answer and whose card is not in «Hechas».
 
 #### Scenario: A machine that sleeps
 
@@ -240,8 +240,43 @@ While the machine of an agent does not answer, its row SHALL be dimmed and say �
 - **WHEN** `mac` stops answering
 - **THEN** the card of «plan» shows «2 agentes: 1 trabajando, 1 sin conexión», with the row of «tests» dimmed and saying «sin conexión»
 
+#### Scenario: A folded team
+
+- **GIVEN** the team of «plan», on `linux-box`, folded, with «review» at work on `mac`
+- **WHEN** `linux-box` stops answering
+- **THEN** the card of «plan» is dimmed, and the mascot of «review» is not
+
 #### Scenario: The orchestrator asks
 
 - **GIVEN** the same family with `mac` not answering
 - **WHEN** the agent in «plan» runs `twb-agent.sh list`
 - **THEN** «api» is marked as opened by it, and «tests» shows as opened by it and `unreachable`
+
+### Requirement: The orchestrator hears when one of its agents finishes
+
+When an agent that another one opened finishes a turn, the hub SHALL write a notice to its orchestrator, once its input box is empty and without changing what is typed there. The notice SHALL be written by twb alone, name the agent, its machine and its address, and hold nothing the agent wrote. Agents that finish while it waits SHALL share one. Once written, the turn SHALL count as seen and the owner SHALL get no push notification for it.
+
+#### Scenario: An agent finishes
+
+- **GIVEN** «plan» opened «tests» on `mac`, and the input box of «plan» is empty
+- **WHEN** «tests» finishes its turn
+- **THEN** the agent in «plan» gets one line marked `[twb]` saying that «tests» finished, with its address
+- **AND** the owner gets no push notification, and the row of «tests» in the team of «plan» says that it rests
+
+#### Scenario: Several finish while the owner writes
+
+- **GIVEN** the owner has a half-written text in the box of «plan»
+- **WHEN** «api» and «tests» finish, and then the owner sends that text
+- **THEN** «plan» gets one notice that names both, and the owner's text was never changed
+
+#### Scenario: A question
+
+- **GIVEN** «plan» opened «tests»
+- **WHEN** «tests» asks for permission or asks its owner something
+- **THEN** the owner gets the push notification as for any other agent, and «plan» gets none
+
+#### Scenario: An agent with agents of its own
+
+- **GIVEN** «plan» opened «api», and «api» opened «tests», which works
+- **WHEN** «api» finishes its turn, then «tests» finishes and «api» starts no turn in one minute
+- **THEN** «plan» gets the notice of «api» then, and not before

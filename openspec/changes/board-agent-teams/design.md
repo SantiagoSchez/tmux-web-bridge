@@ -72,6 +72,8 @@ The mascot leaves from the row when it is drawn, from its mascot in the folded l
 
 `pressed` becomes a list with both ids. If only the row were held, the card could change column under the finger. The element of an agent is found by `data-task` on a card or on a row, so the focus goes with the agent when it changes place.
 
+A press on a gap holds its agent and the card of its team in the same way: the gap would become a row under the finger, and the press would do nothing. While it is there the gap keeps saying why its agent left, although it no longer waits, because a gap that got shorter would leave the finger on nothing.
+
 ### D7. The gap and the card find each other by the task's id
 
 A function `showOnBoard(id, 'card' | 'gap')` goes to the tab on a phone, scrolls to the element, gives it the focus and marks it with an outline for 1.6 s. The rule that no column scrolls by itself holds: here the owner asks for it. Nothing has to be unfolded: a folded team keeps its gaps in view, and a gap is never behind «Ver 2 hechos». With reduced motion the scroll is immediate and the outline does not pulse.
@@ -79,6 +81,8 @@ A function `showOnBoard(id, 'card' | 'gap')` goes to the tab on a phone, scrolls
 ### D8. The rows are buttons with no menu
 
 A row is one button that opens the detail, where «⋯», «Separar» and «Ver ventana» are. A menu in each row would add a 44 px target to rows that nest inside a card, and a phone's card is 340 px wide. The row, the gap and the head are above the button that covers the card, as the links are.
+
+The row also says the other agents of the window, as the card does («También en la ventana»), in one line of text with no mascots, because a row is one button. Without it, nothing on the board would say that one of them waits for the owner, since only the task's own agent takes it out of its team. The warnings of a launch stay in the detail.
 
 ### D9. The teams folded on the board are a preference of their own
 

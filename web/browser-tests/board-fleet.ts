@@ -20,8 +20,8 @@ const AGENTS = {
 
 export type Name = keyof typeof AGENTS;
 
-/** What an agent does: its pane's state, or `done` for a card in «Hechas» whose window is a shell now. */
-export type Does = PaneState | 'done';
+/** What an agent does: its pane's state; `done` for a card in «Hechas» whose window is a shell now; `queued` for one not launched yet. */
+export type Does = PaneState | 'done' | 'queued';
 
 /** The agents of the usual board: an orchestrator at rest, two it opened at work and one that one of those opened. */
 const USUAL: Partial<Record<Name, Does>> = { plan: 'idle', tests: 'busy', endpoints: 'busy', review: 'busy' };
@@ -36,7 +36,7 @@ export function teamBoard(does: Partial<Record<Name, Does>> = {}): Fleet & { tas
   const since = Date.now() - FOR_MS;
   const windows = (host: string, spaceId: string) =>
     names
-      .filter((name) => AGENTS[name].host === host && spaceOf(name) === spaceId)
+      .filter((name) => all[name] !== 'queued' && AGENTS[name].host === host && spaceOf(name) === spaceId)
       .map((name) => {
         const { window, name: title, agent } = AGENTS[name];
         const closed = all[name] === 'done';
@@ -55,8 +55,12 @@ export function teamBoard(does: Partial<Record<Name, Does>> = {}): Fleet & { tas
     machine('mac', 2222, [space('$3', 'api', 1, windows('mac', '$3'))]),
   ];
   const tasks = names.map((name, i): BoardTask => {
-    const { host, window } = AGENTS[name];
+    const { host, window, name: title, agent } = AGENTS[name];
     const by = 'by' in AGENTS[name] ? (AGENTS[name] as { by: Name }).by : undefined;
+    const tie = by && { parent: { task: by, host: AGENTS[by].host, space: AGENTS[by].host === 'mac' ? 'api' : 'shop', windowName: AGENTS[by].name } };
+    if (all[name] === 'queued') {
+      return { id: name, origin: { kind: 'agent', title }, host, target: { folder: `/srv/demo/${title}` }, prompt: '', skipPermissions: false, agent: agent as AgentId, column: 'inbox', addedAt: i + 1, warnings: [], ...tie };
+    }
     const made = card(name, hosts.find((h) => h.id === host)!, window);
     const closed = all[name] === 'done';
     return {
@@ -64,10 +68,24 @@ export function teamBoard(does: Partial<Record<Name, Does>> = {}): Fleet & { tas
       addedAt: i + 1,
       doingAt: i + 1,
       ...(closed && { column: 'done' as const, doneAt: since }),
-      ...(by && { parent: { task: by, host: AGENTS[by].host, space: AGENTS[by].host === 'mac' ? 'api' : 'shop', windowName: AGENTS[by].name } }),
+      ...tie,
     };
   });
   return { hosts, order: [['linux-box', 'shop'], ['linux-box', 'web'], ['mac', 'api']], tasks };
+}
+
+/**
+ * `fleet` with the card of `name` as that of a launched task, and another agent the owner opened beside
+ * its own in the window, in `state`.
+ */
+export function beside(fleet: Fleet & { tasks: BoardTask[] }, name: Name, agent: AgentId, state: PaneState): typeof fleet {
+  const t = fleet.tasks.find((x) => x.id === name)!;
+  t.origin = { kind: 'agent', title: AGENTS[name].name };
+  const host = fleet.hosts.find((h) => h.id === t.host)!;
+  const window = host.sessions.flatMap((s) => s.windows).find((w) => w.id === t.window!.window)!;
+  const index = window.panes.length;
+  window.panes.push({ ...window.panes[0]!, id: `%9${index}`, index, active: false, command: agent, agent, state, changes: undefined });
+  return fleet;
 }
 
 /**

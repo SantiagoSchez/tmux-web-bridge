@@ -9,8 +9,9 @@ import { prefs, setPref } from '../prefs';
 import { useScrolledOut } from '../scrolledOut';
 import { taskDetail, tasks } from '../state';
 import { boardDrawn, openDetail, showFamily, showOnBoard, taskStates } from '../taskBoard';
+import { otherLines } from '../taskLooks';
 import { IconBranch, IconFamily, IconMachine } from './icons';
-import { TaskMascot, taskView } from './TaskCard';
+import { isAway, TaskMascot, taskView } from './TaskCard';
 import { ProgressBar } from './Tree';
 
 // The agents that one agent opened through twb (`parent` of each card): the team its card holds, its
@@ -86,9 +87,10 @@ export function CardTeam({ t, covered }: { t: BoardTask; covered: boolean }) {
 /** An agent's mascot among those of a folded team: what its jumps leave from and land on. */
 function MiniMascot({ t, unseen }: { t: BoardTask; unseen: boolean }) {
   const view = taskView(t);
+  const away = isAway(t, view);
   return (
-    <span style={`--c:var(${view.color})`} data-mini={t.id} data-ink={trailInk(view.agent, view.palette).join(' ')}>
-      <TaskMascot view={view} unseen={unseen} />
+    <span class={away ? 'away' : undefined} style={`--c:var(${view.color})`} data-mini={t.id} data-ink={trailInk(view.agent, view.palette).join(' ')}>
+      <TaskMascot view={view} unseen={unseen || away} />
     </span>
   );
 }
@@ -116,11 +118,15 @@ function Lines({ nodes, unseen, showOld = false, flat = false }: { nodes: readon
 /** How a line of a team names its agent: its window. */
 const agentName = (t: BoardTask) => t.window?.windowName ?? t.origin.title;
 
-/** An agent in its team: what it does and since when, the progress of its change and where it runs. */
+/**
+ * An agent in its team: what it does and since when, the progress of its change and where it runs,
+ * and what the other agents of its window do, which have no card to say it (design D8).
+ */
 function AgentRow({ t, unseen }: { t: BoardTask; unseen: boolean }) {
   const view = taskView(t);
-  const away = t.column !== 'done' && view.host?.status !== 'ok';
+  const away = isAway(t, view);
   const changes = t.column === 'doing' ? (view.found?.pane?.changes ?? []) : [];
+  const others = otherLines(t, view, view.found?.pane?.id);
   return (
     <button type="button" class={`tb-team-row ${away ? 'away' : ''}`} style={`--c:var(${view.color})`} data-task={t.id} data-ink={trailInk(view.agent, view.palette).join(' ')} aria-current={taskDetail.value === t.id || undefined} onClick={() => openDetail(t.id)}>
       <span class="tb-team-mascot">
@@ -149,6 +155,7 @@ function AgentRow({ t, unseen }: { t: BoardTask; unseen: boolean }) {
             </span>
           )}
         </span>
+        {others.length > 0 && <span class="tb-team-also">También en la ventana: {others.map((l) => l.text).join('; ')}</span>}
       </span>
     </button>
   );
@@ -156,7 +163,12 @@ function AgentRow({ t, unseen }: { t: BoardTask; unseen: boolean }) {
 
 /** The place in its team of an agent that left it for a card of its own, in `column`. */
 function AgentGap({ t, column }: { t: BoardTask; column: BoardColumn }) {
-  const why = column === 'needsOwner' ? gapReason(taskStates.value.get(t.id) ?? null) : undefined;
+  const waits = column === 'needsOwner' ? gapReason(taskStates.value.get(t.id) ?? null) : undefined;
+  // The gap outlives the wait, for a moment or while it is pressed, and goes on saying why it was
+  // there: a gap that got shorter would leave the finger on nothing.
+  const said = useRef(waits);
+  if (waits || column !== 'needsOwner') said.current = waits;
+  const why = said.current;
   return (
     <button type="button" class="tb-team-gap" style={`--c:var(${taskView(t).color})`} data-gap={t.id} onClick={() => showOnBoard(t.id, 'card')}>
       <span class="tb-team-hole" aria-hidden="true" />

@@ -2,7 +2,7 @@
 // the agents it opened as rows, and one that waits for the owner leaves for a card of its own.
 
 import type { Locator, Page } from '@playwright/test';
-import { crowd, LONG, openBoard, teamBoard } from './board-fleet';
+import { beside, crowd, LONG, openBoard, teamBoard } from './board-fleet';
 import { expect, test, type Panel } from './panel';
 
 const card = (page: Page, id: string) => page.locator(`.tb-card[data-task="${id}"]`);
@@ -142,6 +142,26 @@ test.describe('what a team shows, and what the board keeps of it', () => {
     await expect(row(page, 'tests')).toBeVisible();
   });
 
+  test('dims the mascots of a folded team by the machine of each agent, not by that of the orchestrator', async ({ panel, page }) => {
+    await openBoard(panel, page, teamBoard(), { prefs: { foldedBoardTeams: ['plan'] } });
+    const mini = (id: string) => team(page, 'plan').locator(`.tb-team-mini > [data-mini="${id}"] .mascot`);
+
+    const fleet = teamBoard();
+    fleet.hosts[1]!.status = 'error';
+    panel.show(fleet);
+    await expect(mini('review')).toHaveCSS('opacity', '0.4');
+    await expect(mini('endpoints')).toHaveCSS('filter', 'grayscale(1)');
+    await expect(mini('tests')).toHaveCSS('opacity', '1');
+
+    fleet.hosts[1]!.status = 'ok';
+    fleet.hosts[0]!.status = 'error';
+    panel.show(fleet);
+    await expect(card(page, 'plan')).toHaveClass(/\baway\b/);
+    await expect(mini('tests')).toHaveCSS('opacity', '0.4');
+    await expect(mini('review')).toHaveCSS('opacity', '1');
+    await expect(mini('endpoints')).toHaveCSS('filter', 'none');
+  });
+
   test('keeps those done behind «Ver 2 hechos», and counts them all the while', async ({ panel, page }) => {
     await openBoard(panel, page, teamBoard({ docs: 'done', lint: 'done' }));
     await expect(team(page, 'plan').locator('.tb-team-sum')).toHaveText('5 agentes: 3 trabajando, 2 hechos');
@@ -278,6 +298,39 @@ test.describe('an orchestrator at rest with its agents at work', () => {
     await expect(row(page, 'review').locator('.tb-team-where')).toHaveText('mac');
   });
 
+  test('says on the row of a queued agent that it is in the queue, and its place', async ({ panel, page }) => {
+    await openBoard(panel, page, teamBoard({ docs: 'queued', lint: 'queued' }));
+
+    await expect(row(page, 'lint').locator('.tb-team-state b')).toHaveText('En cola');
+    await expect(row(page, 'docs').locator('.tb-team-queue')).toHaveText('Puesto 1 de la cola de linux-box');
+    await expect(row(page, 'lint').locator('.tb-team-queue')).toHaveText('Puesto 2 de la cola de linux-box');
+  });
+
+  test('says on the row of a launched agent what the others of its window do, on the card and in the detail, and keeps it while its machine does not answer', async ({ panel, page }) => {
+    const fleet = beside(beside(teamBoard(), 'tests', 'agy', 'question'), 'tests', 'copilot', 'busy');
+    await openBoard(panel, page, fleet);
+    const also = 'También en la ventana: Antigravity, te pregunta; GitHub Copilot CLI, trabajando';
+    const onCard = row(team(page, 'plan'), 'tests');
+
+    // It stays a row, at work: the other agents of its window take it out of no team.
+    await expect(onCard.locator('.tb-team-also')).toHaveText(also);
+    await expect(onCard.locator('.tb-team-state b')).toHaveText('Trabajando');
+    await expect(onCard).toHaveAccessibleName(new RegExp(also));
+    await expect(onCard.locator('.mascot')).toHaveCount(1);
+    await expect(page.locator('.tb-card')).toHaveCount(1);
+    await expect(row(page, 'endpoints').locator('.tb-team-also')).toHaveCount(0);
+
+    await card(page, 'plan').locator('.tb-card-hit').click({ position: { x: 6, y: 6 } });
+    const inDetail = row(page.locator('.tb-detail .tb-family-detail'), 'tests');
+    await expect(inDetail.locator('.tb-team-also')).toHaveText(also);
+
+    fleet.hosts[0]!.status = 'error';
+    panel.show(fleet);
+    await expect(onCard).toHaveClass(/\baway\b/);
+    await expect(onCard.locator('.tb-team-also')).toHaveText(also);
+    await expect(inDetail.locator('.tb-team-also')).toHaveText(also);
+  });
+
   test('counts cards in its columns and agents in its header, and says where those of an empty column are', async ({ panel, page }) => {
     await openBoard(panel, page, teamBoard());
 
@@ -305,10 +358,11 @@ test.describe('an agent that leaves its team or goes back to it', () => {
   /**
    * Notes from now on, on the board: where each jump lands, as the kind of the element and its agent
    * («card tests», «row tests», «mini tests», «head plan»), where each mascot leaves from, and what
-   * fades from where it was.
+   * fades from where it was. `stopping`: every movement stops as its mascot leaves, until `resume`, so
+   * that what is read mid-jump does not race the clock.
    */
-  async function watch(page: Page): Promise<void> {
-    await page.evaluate(() => {
+  async function watch(page: Page, { stopping = false } = {}): Promise<void> {
+    await page.evaluate((stopping) => {
       const seen: Moves = (window.moves = { landing: [], leaving: [], fading: [] });
       const name = (el: Element) => {
         const [kind, agent] = el.matches('.tb-card') ? ['card', el] : el.matches('.tb-team-row') ? ['row', el] : el.matches('[data-mini]') ? ['mini', el] : ['head', el.closest('.tb-card')!];
@@ -324,11 +378,16 @@ test.describe('an agent that leaves its team or goes back to it', () => {
             if (!added.matches('.tb-flyer')) continue;
             const { x, y, width, height } = added.getBoundingClientRect();
             seen.leaving.push({ x: x + width / 2, y: y + height / 2 });
+            if (!stopping) continue;
+            const running = document.getAnimations().filter((a) => a.playState === 'running');
+            running.forEach((a) => a.pause());
+            (window.stopped ??= []).push(...running);
           }
         }
       }).observe(document.querySelector('.tb')!, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-arriving'] });
-    });
+    }, stopping);
   }
+  const resume = (page: Page) => page.evaluate(() => window.stopped!.splice(0).forEach((a) => a.play()));
   const moves = (page: Page) => page.evaluate(() => window.moves!);
   const centre = async (of: Locator) => {
     const { x, y, width, height } = (await of.boundingBox())!;
@@ -343,15 +402,16 @@ test.describe('an agent that leaves its team or goes back to it', () => {
   test('leaps from its row to a card in «Te esperan» and back, the count and the focus going with it', async ({ panel, page }) => {
     await openBoard(panel, page, teamBoard());
     await pastGrace(page);
-    await watch(page);
+    await watch(page, { stopping: true });
     await row(page, 'tests').focus();
 
     panel.show(teamBoard({ tests: 'attention' }));
     await expect(card(page, 'tests').locator('.tb-card-hit')).toBeFocused();
     // In the air: a column counts its cards, and the card it leaves from a row of is still there.
     await expect(page.locator('.tb-flyer')).toHaveCount(1);
-    await expect(head(page, 'needsOwner')).toHaveText('Te esperan 0', { timeout: 1 });
-    await expect(head(page, 'resting')).toHaveText('En reposo 1', { timeout: 1 });
+    await expect(head(page, 'needsOwner')).toHaveText('Te esperan 0');
+    await expect(head(page, 'resting')).toHaveText('En reposo 1');
+    await resume(page);
     await expect(head(page, 'needsOwner')).toHaveText('Te esperan 1');
     expect((await moves(page)).landing).toEqual(['card tests']);
 
@@ -359,23 +419,17 @@ test.describe('an agent that leaves its team or goes back to it', () => {
     await expect(row(page, 'tests')).toBeFocused();
     // The row takes the place of the gap at once, only its mascot to come: no hole until it lands.
     await expect(page.locator('.tb-flyer')).toHaveCount(1);
-    await expect(row(page, 'tests')).toHaveCSS('clip-path', 'none', { timeout: 1 });
+    await expect(row(page, 'tests')).toHaveCSS('clip-path', 'none');
     // Where its mascot goes is bare meanwhile: what is painted there is what is painted with nothing in it.
     const landing = row(page, 'tests').locator('.tb-team-mascot');
-    const held = await page.evaluateHandle(() => {
-      const running = document.getAnimations().filter((a) => a.playState === 'running');
-      running.forEach((a) => a.pause());
-      document.querySelector<HTMLElement>('.tb-jumps')!.style.opacity = '0';
-      return running;
-    });
+    const jumps = page.locator('.tb-jumps');
+    await jumps.evaluate((el: HTMLElement) => (el.style.opacity = '0'));
     const painted = await landing.screenshot();
     await landing.evaluate((el: HTMLElement) => (el.style.opacity = '0'));
     expect(painted.equals(await landing.screenshot())).toBe(true);
     await landing.evaluate((el: HTMLElement) => (el.style.opacity = ''));
-    await held.evaluate((running) => {
-      document.querySelector<HTMLElement>('.tb-jumps')!.style.opacity = '';
-      running.forEach((a) => a.play());
-    });
+    await jumps.evaluate((el: HTMLElement) => (el.style.opacity = ''));
+    await resume(page);
     await expect(head(page, 'needsOwner')).toHaveText('Te esperan 0');
     expect((await moves(page)).landing).toEqual(['card tests', 'row tests']);
   });
@@ -424,6 +478,8 @@ test.describe('an agent that leaves its team or goes back to it', () => {
   test('drops the jump into a team whose card moves on meanwhile', async ({ panel, page }) => {
     await openBoard(panel, page, teamBoard({ docs: 'attention' }));
     await pastGrace(page);
+    // Stopped, so that only the next change can take it off the board.
+    await watch(page, { stopping: true });
 
     panel.show(teamBoard({ docs: 'done' }));
     const flying = await page.locator('.tb-flyer').elementHandle();
@@ -514,6 +570,56 @@ test.describe('an agent that leaves its team or goes back to it', () => {
     await expect(column(page, 'needsOwner').locator('.tb-card[data-task="tests"]')).toBeVisible();
   });
 
+  test('opens the detail of a pressed row when what was under the finger goes meanwhile', async ({ panel, page }) => {
+    await openBoard(panel, page, teamBoard());
+    const bar = row(page, 'tests').getByRole('img', { name: '7/23 (30 %)' });
+    const was = await centre(bar);
+    await page.mouse.move(was.x, was.y);
+    await page.mouse.down();
+
+    // The change of its repository is gone, and its bar with it: the row stays as tall as it was.
+    const fleet = teamBoard();
+    for (const window of fleet.hosts[0]!.sessions[0]!.windows) window.panes[0]!.changes = undefined;
+    panel.show(fleet);
+    await expect(bar).toHaveCount(0);
+    await page.mouse.up();
+
+    await expect(page.locator('.tb-detail')).toHaveAccessibleName('tests');
+  });
+
+  test('keeps a pressed gap and its card where they are until the press ends, which shows the card', async ({ panel, page }) => {
+    await openBoard(panel, page, teamBoard({ tests: 'attention' }));
+    await pastGrace(page);
+    // What the board shows its owner, noted as it is marked: the card goes back right after the press.
+    await page.evaluate(() => {
+      const found: string[] = (window.found = []);
+      new MutationObserver((changes) => {
+        for (const { target } of changes) {
+          const el = target as Element;
+          if (el.hasAttribute('data-found')) found.push(`${el.classList[0]} ${el.getAttribute('data-task')}`);
+        }
+      }).observe(document.querySelector('.tb')!, { subtree: true, attributes: true, attributeFilter: ['data-found'] });
+    });
+    const gap = team(page, 'plan').locator('.tb-team-gap[data-gap="tests"]');
+    // On the words of why it waits, on a second line in a column this wide: the gap keeps them while it is there.
+    const was = await centre(gap.locator('b'));
+    await page.mouse.move(was.x, was.y);
+    await page.mouse.down();
+
+    panel.show(teamBoard());
+    // Longer than a change waits before it moves what it changed.
+    await page.waitForTimeout(1_500);
+    await expect(card(page, 'tests')).toBeVisible();
+    await expect(gap).toBeVisible();
+    await expect(row(page, 'tests')).toHaveCount(0);
+
+    await page.mouse.up();
+    await expect.poll(() => page.evaluate(() => window.found)).toEqual(['tb-card tests']);
+    await expect(row(page, 'tests')).toBeVisible();
+    await expect(card(page, 'tests')).toHaveCount(0);
+    await expect(page.locator('.tb-detail')).toHaveCount(0);
+  });
+
   test('jumps from its row to the tab «Te esperan» of a phone, the board staying where it was', async ({ panel, page }) => {
     await page.setViewportSize({ width: 390, height: 700 });
     await openBoard(panel, page, teamBoard());
@@ -542,5 +648,7 @@ interface Moves {
 declare global {
   interface Window {
     moves?: Moves;
+    found?: string[];
+    stopped?: Animation[];
   }
 }

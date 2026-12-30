@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { agentOf, type AgentId } from '../../../shared/agents';
 import { trailInk } from '../../../shared/board-jump';
-import { isTempTarget, otherAgents, PANE_STATES, taskWindow, waitsForOwner, withAnswered, type TaskState } from '../../../shared/board';
+import { isTempTarget, taskWindow, waitsForOwner } from '../../../shared/board';
 import { stateAgent } from '../../../shared/mascots';
 import { linkRow } from '../../../shared/task-links';
 import type { BoardTask } from '../../../shared/types';
@@ -12,6 +11,7 @@ import { openWindow } from '../router';
 import { useScrolledOut } from '../scrolledOut';
 import { hosts, spacePaletteOf } from '../state';
 import { openDetail, otherState, queuePlaces, taskStates } from '../taskBoard';
+import { OPEN, otherLines, STATES, type OtherLine } from '../taskLooks';
 import { ago, clock, duration } from '../time';
 import { CardOrigin, CardTeam } from './Family';
 import { IconBranch, IconMachine } from './icons';
@@ -27,25 +27,6 @@ import { ChangeLines } from './Tree';
 // A task on the board: what it is about, where it runs, how it is going, its links, the one action
 // its state calls for and, behind «⋯», the rest. What taskView and these pieces say of a task, its
 // detail says too.
-
-/** How each state is named, its colour (a variable of the theme) and its mascot's pose. */
-const STATES: Record<TaskState, { label: (machine: string) => string; color: string; pose: MascotPoseName }> = {
-  launching: { label: () => 'Lanzando', color: '--teal', pose: 'rest' },
-  queued: { label: () => 'En cola', color: '--overlay1', pose: 'rest' },
-  failed: { label: () => 'No se ha podido lanzar', color: '--red', pose: 'rest' },
-  question: { label: () => 'Te pregunta', color: '--mauve', pose: 'question' },
-  permission: { label: () => 'Pide permiso', color: '--peach', pose: 'attention' },
-  // It tells neither that the agent works nor that it stopped, and its mascot only stands.
-  answered: { label: () => 'Ya no pregunta nada', color: '--overlay1', pose: 'rest' },
-  finished: { label: () => 'Turno terminado', color: '--green', pose: 'done' },
-  seen: { label: () => 'Turno terminado', color: '--green', pose: 'idle' },
-  working: { label: () => 'Trabajando', color: '--yellow', pose: 'busy' },
-  lost: { label: () => 'No se encuentra la ventana', color: '--peach', pose: 'rest' },
-  offline: { label: (machine) => `${machine} no está conectada`, color: '--overlay1', pose: 'rest' },
-};
-
-/** A task in Doing whose window shows no agent state (no kit, or a shell in it). */
-const OPEN = { label: () => 'Abierta', color: '--overlay1', pose: 'rest' } as const;
 
 function lasted(since: number) {
   const ms = clock.value - since;
@@ -111,6 +92,11 @@ export function taskView(t: BoardTask, paneId?: string) {
 
 export type TaskView = ReturnType<typeof taskView>;
 
+/** Whether a task's machine does not answer, which dims what stands for it, whatever its stage (design D13). */
+export function isAway(t: BoardTask, view: TaskView): boolean {
+  return t.column !== 'done' && view.host?.status !== 'ok';
+}
+
 /** The task's mascot: moving in Doing, still in the Inbox and in Done, and wherever it is `unseen`. */
 export function TaskMascot({ view, unseen = false }: { view: TaskView; unseen?: boolean }) {
   return <Mascot agent={view.agent} state={view.pose} palette={view.palette} still={view.still || unseen} />;
@@ -120,32 +106,6 @@ export function TaskMascot({ view, unseen = false }: { view: TaskView; unseen?: 
 export function focusAgain(el: HTMLElement) {
   el.focus({ preventScroll: true });
   if (el.matches(':focus-visible')) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-}
-
-/** Another agent of a card's window, as «También en la ventana» writes it. */
-interface OtherLine {
-  pane: string;
-  agent: AgentId;
-  text: string;
-  pose: MascotPoseName;
-}
-
-/** The lines last drawn for each task, by its id: what its card keeps showing while its machine does not answer (design D15). */
-const lastOthers = new Map<string, OtherLine[]>();
-
-/** The other agents of the card's window (otherAgents), in the words of the board. `shown`: the pane the card talks to. */
-function otherLines(t: BoardTask, view: TaskView, shown: string | undefined): OtherLine[] {
-  if (t.column !== 'doing') return [];
-  if (view.host?.status !== 'ok') return lastOthers.get(t.id) ?? [];
-  const lines = otherAgents(t, view.host, shown).map((p): OtherLine => {
-    const state = p.state ? PANE_STATES[p.state] : undefined;
-    const status = withAnswered(t, p.id, state ? { state } : null);
-    const look = status ? STATES[status.state] : OPEN;
-    const agent = agentOf(p)!;
-    return { pane: p.id, agent: agent.id, text: `${agent.name}, ${look.label(view.machine).toLowerCase()}`, pose: look.pose };
-  });
-  lastOthers.set(t.id, lines);
-  return lines;
 }
 
 /** The section at the end of a card whose window has other agents: they tell, and do nothing. */
@@ -178,8 +138,7 @@ export function TaskCard({ t, open, covered }: { t: BoardTask; open: boolean; co
   // An answer half written holds the whole card on its agent, not only its box.
   const view = talk.view;
   const others = otherLines(t, own, talk.pane?.id);
-  /** Its machine does not answer: dimmed, whatever its stage (design D13). */
-  const away = t.column !== 'done' && own.host?.status !== 'ok';
+  const away = isAway(t, own);
   const root = useRef<HTMLLIElement>(null);
   const top = useRef<HTMLDivElement>(null);
   /** «Marcar como leída» with no link to share a row with: it takes the corner of the card's last lines. */
@@ -205,9 +164,11 @@ export function TaskCard({ t, open, covered }: { t: BoardTask; open: boolean; co
       data-task={t.id}
       data-ink={trailInk(view.agent, view.palette).join(' ')}
       onPointerDown={(e) => {
-        // A press on a row of its team holds the row's agent too.
-        const row = (e.target as Element).closest<HTMLElement>('.tb-team-row')?.dataset.task;
-        pressCard(row === undefined ? [t.id] : [t.id, row], e.pointerType);
+        // A press on a line of its team holds that line's agent too: a row would leave from under it,
+        // and a gap would become a row.
+        const line = (e.target as Element).closest<HTMLElement>('.tb-team-row, .tb-team-gap');
+        const agent = line?.dataset.task ?? line?.dataset.gap;
+        pressCard(agent === undefined ? [t.id] : [t.id, agent], e.pointerType);
       }}
     >
       <button type="button" class="tb-card-hit" aria-label={`${t.origin.title}. ${view.label}`} aria-current={open || undefined} onClick={() => openDetail(t.id)} />

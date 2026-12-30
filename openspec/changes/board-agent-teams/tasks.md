@@ -65,6 +65,19 @@
   - Checked frame by frame with the panel fixture of the browser tests, which serves the real panel, instead of an isolated hub: it sets the states of six agents at the same moment. Flicker on a real phone is left for the trial on the hub.
 - [x] 6.7 Commit the group with `/ka:commit` once `board-teams.spec.ts` passes
 
+## 6b. Fix of the review before the pull request
+
+- [x] 6b.1 Delegate this group to `ka-developer`: layer web, findings R1-01, R1-04, R1-05, R1-06 and R1-07, tasks 6b.2 to 6b.6, `design.md` and the spec deltas
+- [x] 6b.2 Test-first in `board-teams.spec.ts`: the row of a launched agent says «También en la ventana» with the other agent that asks, on the card and in the detail, and keeps it while its machine does not answer (R1-01, D8)
+- [x] 6b.3 The test of the jump reads the counts of the columns with the movement stopped or as the flyer appears, never against the clock; it passes 20 times in a row with 8 workers (R1-04)
+- [x] 6b.4 A test of the row of a queued agent: «En cola» and its place in the queue; seen failing with the line taken out (R1-05)
+- [x] 6b.5 Test-first: a folded team dims the mascots by the machine of each agent, both ways (R1-06)
+- [x] 6b.6 Test-first: a press on a gap holds its agent, and lifting it shows the card (R1-07, D6)
+  - The session added that the gap keeps saying why its agent left: in a narrow column it got shorter under the finger, and the click was lost. Seen failing first
+- [x] 6b.7 The deltas the review asked for: `agent-families` («The orchestrator hears when one of its agents finishes», R1-02), `change-graph` (R1-03) and `board-sessions` (R1-01)
+- [x] 6b.8 Run `/opsx:verify` again and the test commands of group 7, and commit the group with `/ka:commit` once they pass
+  - Web: 511 passed, 11 skipped, in the three browsers. Server: 3524 passed; the first run had one failure in `task-seen.test.ts`, which this branch does not touch, and which passed 15 times alone and in the second full run. The four typechecks pass. Nothing to fix in the verification
+
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
@@ -89,7 +102,8 @@
 
 - [x] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 7 again when a file changed, and commit with `/ka:commit` once they pass
   - Nothing to fix: every requirement has its code and its tests, and the code follows D1 to D12. No file changed after group 7 but the documents and the changelog.
-- [ ] 9.2 Run `/ka:adversarial-review board-agent-teams`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says
+- [x] 9.2 Run `/ka:adversarial-review board-agent-teams`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says
+  - Round recorded: 5 REQUIRED and 2 SUGGESTION, the two routed to `fix`; all in group 6b
 - [ ] 9.3 Open the pull request with `/ka:commit --pr`
 - [ ] 9.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
 

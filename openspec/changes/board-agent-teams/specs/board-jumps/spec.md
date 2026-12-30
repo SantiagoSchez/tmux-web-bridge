@@ -4,7 +4,7 @@
 
 ### Requirement: An agent that leaves its team or goes back to it jumps
 
-When an agent leaves the card of its team for one of its own, or goes back, with the board in view, its mascot SHALL jump between its row and its card as between two columns, with the same limits and exceptions. A press on its row SHALL hold it, and the card of its team, where they are. A change of state inside the team, or the move of the card that holds it, SHALL make no agent of the team jump by itself.
+When an agent leaves the card of its team for one of its own, or goes back, with the board in view, its mascot SHALL jump between its row and its card as between two columns, with the same limits and exceptions. A press on its row or its gap SHALL hold it, and the card of its team, where they are. A change of state inside the team, or the move of the card that holds it, SHALL make no agent of the team jump by itself.
 
 #### Scenario: It asks
 
@@ -41,6 +41,12 @@ When an agent leaves the card of its team for one of its own, or goes back, with
 - **GIVEN** the finger of the owner down on the row of «tests»
 - **WHEN** «tests» asks a question
 - **THEN** its row stays under the finger until it lifts, and the press opens the detail of «tests»
+
+#### Scenario: A press on a gap
+
+- **GIVEN** the finger of the owner down on the gap of «tests», which is in «Te esperan»
+- **WHEN** «tests» stops waiting
+- **THEN** its gap and its card stay until the finger lifts, and the press shows the card of «tests»
 
 #### Scenario: Without movement
 
