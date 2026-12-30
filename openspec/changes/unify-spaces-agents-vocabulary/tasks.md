@@ -32,7 +32,7 @@
 - [x] 4.2 Test first: the errors and notices of the hub (`index.ts`, `actions.ts`, `board.ts`, `answers.ts`, `agent-start.ts`, `task-replies.ts`, `terminal.ts`, `worktree-remove.ts` and the others with an old text) use the new words
 - [x] 4.3 Test first: the comments on a card and an issue, `addedNotices` and the origin of a card say «agente»; the extension's tests follow
 - [x] 4.4 Change the literals of the extension and of the Stream Deck plugin, and verify the touched test files and the three typechecks pass
-- [ ] 4.5 Commit the group with `/ka:commit` once its test files pass
+- [x] 4.5 Commit the group with `/ka:commit` once its test files pass
 
 ## 5. The kit
 

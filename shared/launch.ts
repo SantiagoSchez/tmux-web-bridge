@@ -20,5 +20,5 @@ export function folderKey(t: { folder: string; sub?: string }): string {
 
 /** The comment left on the Trello card a task runs on (an issue gets `issueCommentText`). */
 export function commentText(r: Pick<ExtLaunchResult, 'hostName' | 'space' | 'windowName'>): string {
-  return `🤖 Lanzada en ${r.hostName} › ${r.space} · ventana «${r.windowName}»`;
+  return `🤖 Lanzada en ${r.hostName} › ${r.space} · agente «${r.windowName}»`;
 }

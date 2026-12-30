@@ -129,7 +129,7 @@ test(
     const out = await t.afterLaunch(await t.readCard(CARD), { hostName: 'Mac', space: 'twb', windowName: '3-login' });
     assert.deepEqual(out, { movedTo: '⚙ Doing', commented: true, warnings: [] });
     assert.ok(calls.includes(`PUT /1/cards/${CARD}?idList=doing&pos=bottom`));
-    assert.ok(calls.some((c) => c.startsWith(`POST /1/cards/${CARD}/actions/comments?text=`) && decodeURIComponent(c.replace(/\+/g, ' ')).includes('Mac › twb · ventana «3-login»')));
+    assert.ok(calls.some((c) => c.startsWith(`POST /1/cards/${CARD}/actions/comments?text=`) && decodeURIComponent(c.replace(/\+/g, ' ')).includes('Mac › twb · agente «3-login»')));
   }),
 );
 

@@ -42,8 +42,8 @@ function groupCommands(id: string, name: string, suffix: string): string[] {
 
 /** Why a mixed space has no terminal, for the panel: a phone shows it whole, with the command below. */
 function mixedReason(other: string | null, created: string): string {
-  const shared = other === null ? 'otra sesión' : `«${other}»`;
-  return `Este espacio comparte ventanas con ${shared} por un fallo de una versión anterior: si abres o cierras una ventana en cualquiera de los dos, se cierran las del otro. Para separarlos, ejecuta en la máquina la orden de abajo. Sus ventanas pasan al espacio «${created}» con lo que se ejecuta en ellas, y la terminal donde tengas abierto este se desconecta.`;
+  const shared = other === null ? 'otro espacio' : `«${other}»`;
+  return `Este espacio comparte sus agentes y terminales con ${shared} por un fallo de una versión anterior: si abres o cierras un agente o un terminal en cualquiera de los dos, se cierran los del otro. Para separarlos, ejecuta en la máquina la orden de abajo. Sus agentes y terminales pasan al espacio «${created}» con lo que se ejecuta en ellos, y la aplicación de terminal donde tengas abierto este espacio se desconecta.`;
 }
 
 /** The space a mixed one's windows move to: a name no session of the machine has. */
@@ -58,7 +58,7 @@ function separatedName(mix: MixedSpace): string {
 }
 
 /** What the separation command prints instead of running, once the space's windows are others. */
-const WINDOWS_CHANGED = 'Las ventanas de este espacio han cambiado y no se ha tocado nada. Vuelve al panel y pulsa «Reconectar».';
+const WINDOWS_CHANGED = 'Los agentes y terminales de este espacio han cambiado y no se ha tocado nada. Vuelve al panel y pulsa «Reconectar».';
 
 /**
  * What the owner runs on the machine to take a mixed space out of its group, which tmux cannot do:
@@ -90,7 +90,7 @@ function separationCommand(tmux: string, id: string, windows: string[], created:
  */
 export function openTerminal(ws: WebSocket, host: HostMonitor, params: TerminalParams, conns: ConnectionRegistry): void {
   if (!/^\$\d+$/.test(params.session)) {
-    ws.close(1008, 'sesión inválida');
+    ws.close(1008, 'espacio inválido');
     return;
   }
   const end = (exit: Omit<TerminalExit, 't'>) => {

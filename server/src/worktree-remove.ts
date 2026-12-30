@@ -8,6 +8,7 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { ACTIVITY_HREF } from '../../shared/panel-links.js';
 import type { ActionOp, ActivityWorktree, SessionInfo, WindowInfo, WindowWorktree, WorktreeRemoval } from '../../shared/types.js';
+import { windowNoun } from '../../shared/vocabulary.js';
 import type { ActivityLog } from './activity.js';
 import { shPath, shQuote, tmuxFunction, type TmuxExec } from './exec.js';
 import type { HostMonitor } from './host.js';
@@ -545,9 +546,9 @@ export class WorktreeRemovals extends EventEmitter {
       const read = found.find((w) => w.worktree.path === path);
       const branch = read?.worktree.branch;
       const note: Note = { host: host.id, hostName: host.name, space, windowName: closing.window?.name ?? space, path, name: posix.basename(path), ...(branch ? { branch } : {}) };
-      if (closing.several) refused.push({ note, reason: 'El espacio tiene varias ventanas' });
+      if (closing.several) refused.push({ note, reason: 'El espacio tiene varios agentes o terminales' });
       else if (unreadable) refused.push({ note, reason: unreadable });
-      else if (!read) refused.push({ note, reason: 'Esa ventana no trabaja en ese worktree' });
+      else if (!read) refused.push({ note, reason: `Ese ${closing.window ? windowNoun(panes) : 'agente o terminal'} no trabaja en ese worktree` });
       // Never to removeWorktree: blocked by its hook it comes with none, and git would delete it.
       else if (read.worktree.blocked) refused.push({ note, reason: whyBlocked(read.worktree.blocked) });
       else {

@@ -47,7 +47,7 @@
     {
       "UUID": "dev.twb.status.machine",
       "Name": "Máquina",
-      "Tooltip": "Una máquina: si está conectada y su carga. Pulsa para abrir su primera ventana.",
+      "Tooltip": "Una máquina: si está conectada y su carga. Pulsa para abrir su primer agente o terminal.",
       "Icon": "imgs/action-machine",
       "PropertyInspectorPath": "ui/machine.html",
       "Controllers": ["Keypad"],
