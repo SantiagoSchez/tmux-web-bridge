@@ -2,7 +2,7 @@
 
 ### Requirement: The tasks that wait for the owner have their own column
 
-A task SHALL wait for the owner when its agent asks a question or a permission or finished a turn the owner has not seen, when a message of its agent waits for the decision, when it could not launch, or when the hub cannot find its window. «Te esperan» SHALL hold those and the dimmed cards that were there when their machine stopped answering. The header and the arrows SHALL go through who waits by urgency (questions, permissions, messages, finished turns, failed launches, lost windows) and then by who has waited longest.
+A task SHALL wait for the owner when its agent asks a question or a permission, finished a turn not seen yet or has a message to decide, when it could not launch, or when the hub cannot find its window. «Te esperan» SHALL hold those and the dimmed cards that were there when their machine stopped answering. The header and the arrows SHALL go through them by urgency (questions, permissions, messages, finished turns, failed launches, lost windows), then by who has waited longest.
 
 #### Scenario: A question goes up
 
@@ -36,7 +36,7 @@ A task SHALL wait for the owner when its agent asks a question or a permission o
 
 ### Requirement: A task's stage and its agent's state decide its column
 
-A task in the Inbox SHALL be in «En cola», one in Done in «Hechas», and one in Doing in the column of its agent's state: «Trabajando» while it works or asks nothing any more, «Te esperan» while it waits for the owner, also when it works and a message of it waits (`board-agent-messages`), and «En reposo» otherwise. A task that could not launch SHALL be in «Te esperan». A task whose machine stops answering SHALL stay in the column it was in, or be in «En reposo» when the panel does not know which. One drawn in its team (`agent-families`) SHALL have no card there.
+A task in the Inbox SHALL be in «En cola», one in Done in «Hechas», and one in Doing in the column of its agent's state: «Te esperan» while it waits for the owner, even if it works, «Trabajando» while it works or asks nothing any more, and «En reposo» otherwise. One that could not launch SHALL be in «Te esperan». One whose machine stops answering SHALL stay in its column, or be in «En reposo» when the panel does not know which. One drawn in its team (`agent-families`) SHALL have no card there.
 
 #### Scenario: An agent at work
 
