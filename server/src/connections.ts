@@ -67,12 +67,13 @@ async function whois(ip: string): Promise<Whois> {
 /**
  * Where a push goes, from the devices where you are working right now: nobody when the app
  * is on screen at one and shows the notice itself; else only those devices, if they can
- * receive it; every device when you are at none, or none of them can.
+ * receive it (`at` then holds one connection for each of their browsers); every device when
+ * you are at none, or none of them can.
  */
 export type PushRoute =
   | { to: 'all' }
   | { to: 'none'; at: ConnectionInfo }
-  | { to: 'devices'; endpoints: string[]; at: ConnectionInfo };
+  | { to: 'devices'; endpoints: string[]; at: ConnectionInfo[] };
 
 /**
  * Live browser connections to the panel (one per open app tab), shown to every
@@ -164,12 +165,14 @@ export class ConnectionRegistry extends EventEmitter {
     if (!present.length) return { to: 'all' };
     const onScreen = inApp ? present.find((c) => c.visible) : undefined;
     if (onScreen) return { to: 'none', at: onScreen };
-    const reachable = present.flatMap((c) => {
+    // By endpoint: the tabs of one browser are one recipient.
+    const reachable = new Map<string, ConnectionInfo>();
+    for (const c of present) {
       const endpoint = this.endpoints.get(c.id);
-      return endpoint && isSubscribed(endpoint) ? [{ c, endpoint }] : [];
-    });
-    if (!reachable.length) return { to: 'all' };
-    return { to: 'devices', endpoints: [...new Set(reachable.map((r) => r.endpoint))], at: reachable[0].c };
+      if (endpoint && isSubscribed(endpoint) && !reachable.has(endpoint)) reachable.set(endpoint, c);
+    }
+    if (!reachable.size) return { to: 'all' };
+    return { to: 'devices', endpoints: [...reachable.keys()], at: [...reachable.values()] };
   }
 
   private changed(): void {

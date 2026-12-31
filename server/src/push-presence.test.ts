@@ -55,8 +55,8 @@ const CASES = [
 
 // ---------------------------------------------------------------- the origins
 
-/** What a hook of the kit reports from a pane of `mac`, in the tree (%1) or not. */
-async function paneNotice({ push, conns }: World, state: 'question' | 'attention' | 'done', pane = '%1'): Promise<void> {
+/** What a hook of the kit reports from a pane of `mac`, in the tree (%1) or not; `shows`: the mark the pane has then. */
+async function paneNotice({ push, conns }: World, state: 'question' | 'attention' | 'done', { pane = '%1', shows = state as PaneState } = {}): Promise<void> {
   const host = {
     id: 'mac',
     name: 'Mac',
@@ -64,7 +64,7 @@ async function paneNotice({ push, conns }: World, state: 'question' | 'attention
     refresh: async () => {},
     permissionAsked: () => {},
     exec: { run: async () => (state === 'done' ? '● Listo' : PERMISSION), runFormat: async () => '' },
-    findPane: (id: string) => (id === '%1' ? { host, session: { id: '$1', name: 'shop' }, window: { id: '@1', name: 'checkout' }, pane: { id, state: state as PaneState, agent: 'claude' } } : null),
+    findPane: (id: string) => (id === '%1' ? { host, session: { id: '$1', name: 'shop' }, window: { id: '@1', name: 'checkout' }, pane: { id, state: shows, agent: 'claude' } } : null),
   };
   const notifier = new Notifier({ fallbackDelayMs: 0 } as Config, new Map([['mac', host as unknown as HostMonitor]]), push, conns, new TallWindows());
   await notifier.onScriptNotify({ host: 'mac', pane, state, title: 'checkout [shop]', message: 'Listo' });
@@ -139,7 +139,8 @@ const ORIGINS: { name: string; inApp: boolean; notify: (w: World) => unknown }[]
   { name: "a pane's question", inApp: true, notify: (w) => paneNotice(w, 'question') },
   { name: "a pane's permission", inApp: true, notify: (w) => paneNotice(w, 'attention') },
   { name: "a pane's finished turn", inApp: true, notify: (w) => paneNotice(w, 'done') },
-  { name: 'a pane the hub does not find', inApp: false, notify: (w) => paneNotice(w, 'question', '%9') },
+  { name: 'a finished turn whose pane shows no mark', inApp: false, notify: (w) => paneNotice(w, 'done', { shows: 'idle' }) },
+  { name: 'a pane the hub does not find', inApp: false, notify: (w) => paneNotice(w, 'question', { pane: '%9' }) },
   { name: "an agent's message", inApp: true, notify: (w) => agents(w).messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: 'hola' }) },
   { name: "an agent's launch", inApp: true, notify: (w) => agents(w).launcher.launch('dev-box', { from: '%3', machine: 'mac', folder: 'shop', title: 'Pagos', prompt: 'Haz los pagos' }) },
   {

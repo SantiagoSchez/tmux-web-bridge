@@ -125,20 +125,27 @@ export class Notifier {
     await push(ctx);
   }
 
+  /** What a pane's notice depends on, by the reading that names its window. */
+  private about(ctx: PaneContext, state: AlertState): NoticeAbout {
+    const { status, serverPid = null } = ctx.host.snapshot;
+    return { kind: 'pane', host: ctx.host.id, serverPid, pane: ctx.pane.id, state: noticeState(state, ctx.pane.state, status) };
+  }
+
   /** Pushes an alert with what the pane shows, unless something holds it back. */
   private async pushRead(ctx: PaneContext, state: AlertState): Promise<void> {
     const { host } = ctx;
     const paneId = ctx.pane.id;
     if (this.conns.isWatched(host.id, paneId, ctx.window.id)) return;
+    const about = this.about(ctx, state);
     // Asked before reading the pane, so no capture or wait for the choices menu is spent on it.
-    if (this.push.held(this.title(ctx, state), true)) return;
+    if (this.push.held(this.title(ctx, state), about)) return;
     let body = ALERT[state].label;
     try {
       body = summarize(await host.exec.run(['capture-pane', '-p', '-J', '-t', paneId])) || body;
     } catch {
       /* keep the generic label */
     }
-    await this.send(ctx, state, body);
+    await this.send(ctx, state, body, about);
   }
 
   /** POST /api/notify from a host. */
@@ -187,14 +194,15 @@ export class Notifier {
       console.log(`[push] ${this.title(ctx, req.state)}: no se envía, lo tienes abierto en la web`);
       return { pushed: false, reason: 'watched in web' };
     }
+    const state = req.state;
     // A pane that is not in the tree has no notice in the app: it goes out whatever is on screen.
-    const held = this.push.held(this.what(host, ctx, req.state), !!ctx);
+    const about = ctx ? this.about(ctx, state) : undefined;
+    const held = this.push.held(this.what(host, ctx, state), about);
     if (held) return { pushed: false, reason: held };
 
-    const state = req.state;
     const body = req.message?.trim() || ALERT[state].label;
-    if (ctx) {
-      const since = await this.send(ctx, state, body);
+    if (ctx && about) {
+      const since = await this.send(ctx, state, body, about);
       if (since) return { pushed: false, reason: since };
     } else {
       await this.push.send({ title: req.title || `${ALERT[state].icon} ${host.name}`, body, tag: `${host.id}:${req.pane}`, url: '/' });
@@ -224,7 +232,7 @@ export class Notifier {
   }
 
   /** Pushes the notice of a pane, once the menu of what it asks is read; why not, when held meanwhile. */
-  private async send(ctx: PaneContext, state: AlertState, body: string): Promise<HeldReason | null> {
+  private async send(ctx: PaneContext, state: AlertState, body: string, about: NoticeAbout): Promise<HeldReason | null> {
     const payload: PushPayload = {
       title: this.title(ctx, state),
       body,
@@ -232,9 +240,6 @@ export class Notifier {
       tag: `${ctx.host.id}:${ctx.window.id}`,
       url: paneUrl(ctx.host.id, ctx.window.id, ctx.pane.id),
     };
-    // Taken now, with the reading that names the window: the wait for the menu comes after.
-    const { status, serverPid = null } = ctx.host.snapshot;
-    const about: NoticeAbout = { kind: 'pane', host: ctx.host.id, serverPid, pane: ctx.pane.id, state: noticeState(state, ctx.pane.state, status) };
     if (state !== 'done') {
       const asked = await this.waitForChoices(ctx);
       const prompt = asked?.prompt;
@@ -248,7 +253,7 @@ export class Notifier {
       }
     }
     // Asked again: the wait for the menu leaves time to come back to the app, or to mute.
-    const held = this.push.held(payload.title, true);
+    const held = this.push.held(payload.title, about);
     if (held) return held;
     const n = await this.push.send(payload, { about });
     console.log(`[push] ${payload.title}: ${payload.body.slice(0, 60)} (${n} destinatarios)`);

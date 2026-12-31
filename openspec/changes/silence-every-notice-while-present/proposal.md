@@ -33,6 +33,7 @@ None.
 
 - `push-notifications`: who gets a notice while the owner works at a device, for every notice except the test, and what the log says about it.
 - `copilot-usage`: a warning reached while the app is in view goes to the device where the owner is and counts as sent.
+- `scheduled-messages`, `account-auto-switch`, `gemini-accounts`, `worktree-removal`, `agent-messaging`, `agent-launch`, `agent-start`: the push each of them promises follows the rules of every push notification.
 
 ## Impact
 

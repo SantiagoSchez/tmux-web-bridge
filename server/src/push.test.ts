@@ -824,14 +824,25 @@ test('working at the computer with the app hidden, a notice goes only to it, and
   assert.deepEqual(lines(), ['[push] 🙋 dev-box: solo a mac, donde estás']);
 });
 
-test('a notice for two computers where you are working goes to both, and not to the phone', async (t) => {
-  const { push, window, to } = hub(t, [DESK, IPHONE, ANDROID]);
+test('a notice for two computers where you are working goes to both, and not to the phone, and the log names both', async (t) => {
+  const { push, window, to, lines } = hub(t, [DESK, IPHONE, ANDROID]);
   window('mac', { endpoint: DESK });
   window('linux-box', { endpoint: IPHONE });
 
   await push.send(failed, { about: entry });
 
   assert.deepEqual(to(), [DESK, IPHONE]);
+  assert.deepEqual(lines(), ['[push] ⚠️ copia nocturna: solo a mac y linux-box, donde estás']);
+});
+
+test('the log names once a device where you are working in two browsers', async (t) => {
+  const { push, window, lines } = hub(t, [DESK, IPHONE]);
+  window('mac', { endpoint: DESK });
+  window('mac', { endpoint: IPHONE });
+
+  await push.send(failed, { about: entry });
+
+  assert.deepEqual(lines(), ['[push] ⚠️ copia nocturna: solo a mac, donde estás']);
 });
 
 test('with the app on screen where you are working, a notice it shows is pushed nowhere, leaves no record, and the log says where', async (t) => {
@@ -859,14 +870,14 @@ test('held() answers why a notice does not leave, the mute and the quiet schedul
   const { push, window, workingAt, lines } = hub(t, [DESK], { quiet: () => quiet });
   window('mac', { endpoint: DESK, visible: true });
 
-  assert.equal(push.held('copia', true), 'quiet hours');
+  assert.equal(push.held('copia', entry), 'quiet hours');
   quiet = 'muted';
-  assert.equal(push.held('copia', false), 'muted');
+  assert.equal(push.held('copia'), 'muted');
   quiet = null;
-  assert.equal(push.held('copia', true), 'present');
-  assert.equal(push.held('copia', false), null);
+  assert.equal(push.held('copia', entry), 'present');
+  assert.equal(push.held('copia'), null);
   workingAt();
-  assert.equal(push.held('copia', true), null);
+  assert.equal(push.held('copia', entry), null);
 
   assert.deepEqual(lines(), [
     '[push] copia: no se envía, es horario de descanso',
@@ -926,6 +937,48 @@ test('a notice resolved while it was on its way to the device you are at goes to
   assert.deepEqual(to(), [DESK]);
   assert.deepEqual(open(), []);
   assert.deepEqual(lines(), ['[push] 🙋 dev-box: solo a mac, donde estás']);
+});
+
+/** What holds back a notice still waiting for the service of the device you are at, and what the log then says. */
+const MEANWHILE: { what: string; reason: string; happens: (h: ReturnType<typeof hub>, quiet: (now: QuietReason) => void) => void }[] = [
+  { what: 'the mute', reason: 'las notificaciones están silenciadas', happens: (_h, quiet) => quiet('muted') },
+  { what: 'the quiet schedule', reason: 'es horario de descanso', happens: (_h, quiet) => quiet('quiet hours') },
+  { what: 'the app coming into view', reason: 'tienes twb a la vista en mac', happens: (h) => h.window('mac', { endpoint: DESK, visible: true }) },
+];
+
+for (const { what, reason, happens } of MEANWHILE) {
+  test(`with ${what} meanwhile, a notice the device you are at does not take goes to no other`, async (t) => {
+    let quiet: QuietReason | null = null;
+    const h = hub(t, [DESK, ANDROID], { quiet: () => quiet });
+    t.mock.method(console, 'warn', () => {});
+    h.workingAt(DESK);
+    const slow = held();
+    h.service.answer = (request) => (request.endpoint === DESK ? slow.answered : Promise.resolve());
+
+    const sending = h.push.send(asks, { about: question });
+    happens(h, (now) => (quiet = now));
+    slow.fail(500);
+
+    assert.equal(await sending, 0);
+    assert.deepEqual(h.to(), [DESK]);
+    assert.deepEqual(h.open(), []);
+    assert.deepEqual(h.lines(), ['[push] 🙋 dev-box: solo a mac, donde estás', `[push] 🙋 dev-box: no se envía, ${reason}`]);
+  });
+}
+
+test('one the app does not show, not taken by the device you are at, goes to every device with the app in view meanwhile', async (t) => {
+  const { push, service, to, window, workingAt } = hub(t, [DESK, ANDROID]);
+  t.mock.method(console, 'warn', () => {});
+  workingAt(DESK);
+  const slow = held();
+  service.answer = (request) => (request.endpoint === DESK ? slow.answered : Promise.resolve());
+
+  const sending = push.send(asks);
+  window('mac', { endpoint: DESK, visible: true });
+  slow.fail(500);
+
+  assert.equal(await sending, 1);
+  assert.deepEqual(to(), [DESK, DESK, ANDROID]);
 });
 
 test('the test notification goes to the browser that asks, or to every one, whatever the mute and where you are', async (t) => {

@@ -30,7 +30,7 @@ test('with the app hidden at the device you are using, the push goes only to tha
   const conns = new ConnectionRegistry();
   const mac = connect(conns, { visible: false, present: true, endpoint: MAC });
   connect(conns, { visible: false, present: false, endpoint: PHONE });
-  assert.deepEqual(conns.pushRoute(subscribed([MAC, PHONE]), true), { to: 'devices', endpoints: [MAC], at: conns.get(mac.id) });
+  assert.deepEqual(conns.pushRoute(subscribed([MAC, PHONE]), true), { to: 'devices', endpoints: [MAC], at: [conns.get(mac.id)] });
 });
 
 test('another window of the app on screen at that device still silences a notice it shows', () => {
@@ -44,7 +44,7 @@ test('with the app on screen at the device you are using, a notice the app does 
   const conns = new ConnectionRegistry();
   const mac = connect(conns, { visible: true, present: true, endpoint: MAC });
   connect(conns, { visible: false, present: false, endpoint: PHONE });
-  assert.deepEqual(conns.pushRoute(subscribed([MAC, PHONE]), false), { to: 'devices', endpoints: [MAC], at: conns.get(mac.id) });
+  assert.deepEqual(conns.pushRoute(subscribed([MAC, PHONE]), false), { to: 'devices', endpoints: [MAC], at: [conns.get(mac.id)] });
 });
 
 test('with the app on screen and no subscription there, a notice it shows is pushed nowhere and one it does not goes to every device', () => {
@@ -60,7 +60,7 @@ test('working at two devices with the app on screen at one, only a notice it doe
   const mac = connect(conns, { visible: false, present: true, endpoint: MAC });
   const phone = connect(conns, { visible: true, present: true, endpoint: PHONE });
   assert.deepEqual(conns.pushRoute(subscribed([MAC, PHONE]), true), { to: 'none', at: conns.get(phone.id) });
-  assert.deepEqual(conns.pushRoute(subscribed([MAC, PHONE]), false), { to: 'devices', endpoints: [MAC, PHONE], at: conns.get(mac.id) });
+  assert.deepEqual(conns.pushRoute(subscribed([MAC, PHONE]), false), { to: 'devices', endpoints: [MAC, PHONE], at: [conns.get(mac.id), conns.get(phone.id)] });
 });
 
 test('when the device you are using cannot get pushes, they go to every device', () => {
@@ -77,12 +77,19 @@ test('once a device turns its notifications off, pushes go to every device again
   assert.deepEqual(conns.pushRoute(subscribed([MAC]), true), { to: 'all' });
 });
 
-test('the device named is the one that gets the push', () => {
+test('the devices named are those that get the push', () => {
   const conns = new ConnectionRegistry();
   connect(conns, { visible: false, present: true });
   const mac = connect(conns, { visible: false, present: true, endpoint: MAC });
   const route = conns.pushRoute(subscribed([MAC]), true);
-  assert.equal(route.to === 'devices' && route.at.id, mac.id);
+  assert.deepEqual(route.to === 'devices' && route.at.map((c) => c.id), [mac.id]);
+});
+
+test('two windows of one browser are one recipient, named once', () => {
+  const conns = new ConnectionRegistry();
+  const mac = connect(conns, { visible: false, present: true, endpoint: MAC });
+  connect(conns, { visible: false, present: true, endpoint: MAC });
+  assert.deepEqual(conns.pushRoute(subscribed([MAC]), true), { to: 'devices', endpoints: [MAC], at: [conns.get(mac.id)] });
 });
 
 test('the push endpoint is not shown to the other devices', () => {

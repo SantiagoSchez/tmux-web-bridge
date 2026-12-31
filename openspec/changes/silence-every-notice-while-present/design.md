@@ -39,7 +39,7 @@ Every push leaves through `PushService.send()` (`server/src/push.ts`), which app
 
 ### D2. `about` says whether the app shows a notice
 
-**Decision**: a notice with `about` is shown by the app: a pane, a message and a launch in «Pendientes», an activity in «Actividad». One without it is not. `pushRoute(isSubscribed, inApp)` answers `none` only when `inApp` and a present connection is visible. Otherwise a present connection counts as a recipient, visible or not.
+**Decision**: a notice with `about` is shown by the app: a pane, a message and a launch in «Pendientes», an activity in «Actividad». The exception is a pane whose notice waits on 🤖 (a finished turn a terminal had in front), which «Pendientes» does not list: `about` already carries that state, so `PushService` works it out. One without `about` is not shown. `pushRoute(isSubscribed, inApp)` answers `none` only when `inApp` and a present connection is visible. Otherwise a present connection counts as a recipient, visible or not.
 
 **Consequences**: no second field to keep in step with `about`. A new notice whose author forgets `about` reaches the owner's device, even with the app in view, instead of being lost. Copilot's thresholds and the notice of a pane the hub does not find are the two without `about` today.
 
@@ -53,7 +53,7 @@ Every push leaves through `PushService.send()` (`server/src/push.ts`), which app
 
 ### D4. Both sendings are one open notice
 
-**Decision**: the fallback to every device happens inside `send()`, before the record's `sent()`, with the same `at`. It is skipped when the record is no longer open.
+**Decision**: the fallback to every device happens inside `send()`, before the record's `sent()`, with the same `at`. It is skipped when the record is no longer open, and `held()` is asked again before it: the first sending can wait 15 seconds, time enough to mute or to come back to the app.
 
 **Consequences**: before, the second sending opened a second record. With one, a notice resolved while the first sending waits does not appear on the phone afterwards, where its closing push would already have passed.
 
@@ -61,7 +61,7 @@ Every push leaves through `PushService.send()` (`server/src/push.ts`), which app
 
 **Context**: `Notifier` captures the pane and may wait 2.5 s for its menu, making its window tall. It avoids that for a notice that will not go out, and `/api/notify` answers with the reason.
 
-**Decision**: `PushService.held(title, inApp)` returns the `QuietReason`, `'present'` or null, and logs the reason. `send()` starts with it. `Notifier` calls it before the reading, and again after the wait for the menu, so a notice held back meanwhile has one log line and the right answer. Recipients are chosen in `send()` only, with the presence of that moment.
+**Decision**: `PushService.held(title, about)` returns the `QuietReason`, `'present'` or null, and logs the reason. `send()` starts with it. `Notifier` calls it before the reading, and again after the wait for the menu, so a notice held back meanwhile has one log line and the right answer. Recipients are chosen in `send()` only, with the presence of that moment.
 
 **Consequences**: the order stays: open in the web, quiet, in view.
 
