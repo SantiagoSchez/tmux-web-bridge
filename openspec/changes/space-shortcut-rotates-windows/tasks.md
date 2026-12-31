@@ -130,6 +130,7 @@
 
 - [x] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
   - at fc89bbca: deployed on the owner's yes; the hub answered with that commit. It ran 722d2a11 (1.58.0) before.
+  - at e8e749a7: deployed on the owner's yes; the hub answered with that commit. It ran 722d2a11 (1.58.0) before.
 - [ ] 10.2 Ask who reviews the pull request, and record the answer here.
 - [ ] 10.3 Handle the reviewer's findings until the approval.
   - On trying fc89bbca, the owner asked for two more behaviours instead of naming a reviewer: a change of scope (D7, D8), with a new budget of rounds.
