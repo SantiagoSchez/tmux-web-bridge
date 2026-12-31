@@ -102,8 +102,10 @@
 ## 11. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 11.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [x] 11.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+  - at 5078382e: the owner declined it: they will try PR #276, PR #279 and PR #280 together in a single deploy, which another agent coordinates.
 - [ ] 11.2 Ask the owner who reviews the pull request, and record the answer here
+  - The human review is that joint trial: no archive and no merge until the owner says yes after it.
 - [ ] 11.3 Handle the reviewer's findings until the approval
 
 ## 12. Features check before the archive
