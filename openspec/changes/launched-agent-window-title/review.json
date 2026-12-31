@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "pr": null,
+  "pr": 276,
   "budget": {
     "maxRounds": 3,
     "extensions": [],
@@ -22,9 +22,66 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "67672dcd2dbca858f112e254e31ec6b82d4dfcb3",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-31T14:49:41.764Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 1
+      }
     }
   ],
-  "findings": [],
+  "findings": [
+    {
+      "id": "R2-01",
+      "severity": "REQUIRED",
+      "path": "openspec/changes/launched-agent-window-title/tasks.md",
+      "symbol": null,
+      "line": 50,
+      "title": "La tarea 6.1 está marcada sin que conste ninguna ejecución completa de las pruebas de server que haya pasado",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "process",
+      "round": 2,
+      "sha": "67672dcd2dbca858f112e254e31ec6b82d4dfcb3",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R2-02",
+      "severity": "NITPICK",
+      "path": "web/src/components/TaskForm.tsx",
+      "symbol": "TaskForm",
+      "line": 134,
+      "title": "El comentario del formulario dice que la ventana de una tarea con worktree se llama como el worktree, y ya no vale para las lanzadas por un agente",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "artifacts",
+      "round": 2,
+      "sha": "67672dcd2dbca858f112e254e31ec6b82d4dfcb3",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
+      "route": null,
+      "followUp": null
+    }
+  ],
   "escapes": [
     {
       "category": null,

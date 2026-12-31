@@ -44,12 +44,18 @@
   - `launch linux-box … 'Correo de avisos' --worktree feature/44-mail --agent agy`: «Correo de avisos», and `send` by its name finds it
   - The task of a GitHub issue with the worktree `feature/45-arreglar-el-login`: «feat/45-arreglar-el-login», as before
 
+## Fix of round 2
+
+- [x] F.1 R2-01: with the machine less loaded, run `pnpm --filter server test` until a full run passes, and correct the note of 6.1, which left out the failures of `task-seen.test.ts` on this branch. Untick 6.1 until then
+- [x] F.2 The comment of `TaskForm` (`web/src/components/TaskForm.tsx`) says how the window of an agent's launch is named
+- [x] F.3 Run the test commands of the touched layers, `web` included, and commit the group with `/ka:commit` once they pass
+
 ## 6. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
 - [x] 6.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
-  - Typecheck passes. Tests: 3679 of 3680 pass in the full run, on a machine with a load of 18 to 31 from other work
-  - The one that fails there, «every finished turn of a session's window counts as seen…» (`task-seen.test.ts`), is not of this change: on the base commit d52cb73e it fails 2 times of 6 on its own, and with this change it passed 6 of 6 on its own. `markTurnsSeen()` (`server/src/actions.ts`) waits a fixed 300 ms for the kit, which is too short under that load. Proposed to the owner as an issue
+  - Both pass: 3680 of 3680 tests, once the load of the machine from other work went down
+  - Under a load of 18 to 31, a first full run failed with its output cut before the name of the test, and the next five failed «every finished turn of a session's window counts as seen…» (`task-seen.test.ts`), and one of them also the Gemini accounts test of Issue #237. The first is not of this change: on its own under that load it fails now and then both on this branch (2 of the first 3 times) and on the base commit d52cb73e (2 of 6). `markTurnsSeen()` (`server/src/actions.ts`) waits a fixed 300 ms for the kit, which is then too short. Proposed to the owner as an issue
 - [x] 6.2 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` and verify they pass
 - [x] 6.3 Run `ka pr-check --before-review` and fix every failure
 
