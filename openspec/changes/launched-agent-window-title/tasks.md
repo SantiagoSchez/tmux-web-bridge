@@ -47,7 +47,9 @@
 ## 6. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 6.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
+- [x] 6.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
+  - Typecheck passes. Tests: 3679 of 3680 pass in the full run, on a machine with a load of 18 to 31 from other work
+  - The one that fails there, «every finished turn of a session's window counts as seen…» (`task-seen.test.ts`), is not of this change: on the base commit d52cb73e it fails 2 times of 6 on its own, and with this change it passed 6 of 6 on its own. `markTurnsSeen()` (`server/src/actions.ts`) waits a fixed 300 ms for the kit, which is too short under that load. Proposed to the owner as an issue
 - [x] 6.2 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` and verify they pass
 - [x] 6.3 Run `ka pr-check --before-review` and fix every failure
 
@@ -61,7 +63,7 @@
 ## 8. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts
 - [ ] 8.2 Run `/ka:adversarial-review launched-agent-window-title`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
 - [ ] 8.3 Open the pull request with `/ka:commit --pr`
 - [ ] 8.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
