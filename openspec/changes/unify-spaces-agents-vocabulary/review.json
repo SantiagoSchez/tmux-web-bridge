@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "pr": null,
+  "pr": 274,
   "budget": {
     "maxRounds": 3,
     "extensions": [],
@@ -22,6 +22,22 @@
         "question": 0,
         "nitpick": 2
       }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "5cd371556eed1b33b78c43ced86ed582400c5eb7",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-31T00:00:41.449Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 2,
+        "question": 0,
+        "nitpick": 1
+      }
     }
   ],
   "findings": [
@@ -38,8 +54,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "4c6c0bbefc64418bdaab3c56d1e7f9723cf74779",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -58,15 +74,15 @@
       "origin": "introduced",
       "round": 1,
       "sha": "4c6c0bbefc64418bdaab3c56d1e7f9723cf74779",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": null,
       "followUp": null
     },
     {
-      "line": 9,
+      "line": 11,
       "category": "artifacts",
       "reasoning": "La spec archivada prohibiría textos correctos como «Elige un agente a la izquierda» o la cifra suelta de un espacio plegado, que base-standards.md o space-list admiten. Quien lea solo la spec los cambiaría o los marcaría como fallo en cada revisión.",
       "triage": {
@@ -87,8 +103,8 @@
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
-      "reason": null,
-      "route": "follow-up",
+      "reason": "The owner asked to fix it in this pull request: add to the spec the exceptions the standards already have",
+      "route": "fix",
       "followUp": null
     },
     {
@@ -124,6 +140,52 @@
       "origin": "introduced",
       "round": 1,
       "sha": "4c6c0bbefc64418bdaab3c56d1e7f9723cf74779",
+      "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 849,
+      "category": "ux",
+      "reasoning": "El requisito «The other ways to open sit in one row under the search» promete una fila sin fijar un ancho mínimo. Medido en Chromium: a 330 y 320 px «Terminal» pasa a una segunda fila y quita alto a la lista de carpetas; con el texto anterior, «Vacía», a 320 px cabían los tres.",
+      "triage": {
+        "holds": true,
+        "harm": "none",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "The longer «Terminal» label can wrap at 320-330 px (not re-measured here, but the widths in the CSS make it plausible), yet `.project-ways` sets `flex-wrap: wrap` with the comment «one row, wrapping on a narrow phone», so the three buttons stay whole and usable, and `.project-list` keeps its own `max-height: min(50vh, 420px)`: only the dialog's layout changes and nothing fails."
+      },
+      "id": "R2-01",
+      "severity": "SUGGESTION",
+      "path": "web/src/components/Dialogs.tsx",
+      "symbol": "project-ways",
+      "title": "A 320 px de ancho, «Terminal» baja a una segunda fila en «Nuevo agente»",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "5cd371556eed1b33b78c43ced86ed582400c5eb7",
+      "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": "drop",
+      "followUp": null
+    },
+    {
+      "line": 63,
+      "category": "ux",
+      "reasoning": null,
+      "triage": null,
+      "id": "R2-02",
+      "severity": "NITPICK",
+      "path": "README.md",
+      "symbol": "Cuadrícula",
+      "title": "«Un toque abre la que quieras» conserva el femenino de «ventana»",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "5cd371556eed1b33b78c43ced86ed582400c5eb7",
       "state": "dropped",
       "fixedIn": null,
       "reopened": 0,

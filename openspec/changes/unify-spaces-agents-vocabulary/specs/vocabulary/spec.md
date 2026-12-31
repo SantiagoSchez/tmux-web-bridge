@@ -8,7 +8,7 @@ The words twb uses, in its panel, its notices, its kit and what it tells agents,
 
 ### Requirement: The panel calls a tmux window by what runs in it
 
-Every text of twb for the owner SHALL call a tmux session «espacio», a tmux window with an agent in any of its panes «agente», and a tmux window with none «terminal». The names of its actions, its confirmations and its accessible names SHALL follow, each time they are shown, what runs in the window then. Texts about a browser window, a dialog, a usage limit's window or a sign-in session SHALL keep their own words.
+Every text of twb for the owner SHALL call a tmux session «espacio», a tmux window with an agent in any of its panes «agente», and one with none «terminal». A text about windows in general, which names none, MAY say «agente» alone. The names of actions, confirmations and accessible names SHALL follow what runs in the window when they are shown. Texts about a browser window, a dialog, a usage limit's window or a sign-in session SHALL keep their own words.
 
 #### Scenario: The menu of a window with an agent
 
@@ -34,9 +34,15 @@ Every text of twb for the owner SHALL call a tmux session «espacio», a tmux wi
 - **WHEN** the owner opens its menu
 - **THEN** it offers «Cerrar agente», and closing only a pane is still «Cerrar panel»
 
+#### Scenario: Windows in general
+
+- **GIVEN** no window is open in the panel
+- **WHEN** the owner looks at the empty screen
+- **THEN** it says «Elige un agente a la izquierda», though the list holds agents and terminals
+
 ### Requirement: Counts tell agents from terminals
 
-Where the panel says how many windows a space or a machine has, it SHALL count the windows with an agent as «agentes» and the others as «terminales», and SHALL leave out the kind of which there is none.
+Where the panel says in words how many windows a space or a machine has, it SHALL count the windows with an agent as «agentes» and the others as «terminales», and SHALL leave out the kind of which there is none. A number with no word beside it, as a folded space's, SHALL count all its windows.
 
 #### Scenario: Closing a space with both
 
@@ -49,6 +55,12 @@ Where the panel says how many windows a space or a machine has, it SHALL count t
 - **GIVEN** the space «api» has one window, with an agent
 - **WHEN** the owner chooses «Cerrar espacio»
 - **THEN** the confirmation says «1 agente» and names no terminal
+
+#### Scenario: A folded space
+
+- **GIVEN** the space «shop» has two windows with an agent and one with a shell
+- **WHEN** the owner folds it in the list
+- **THEN** its header shows «3», with no word beside it
 
 ### Requirement: Agents read the same words in English
 
