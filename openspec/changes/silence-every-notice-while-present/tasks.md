@@ -81,11 +81,13 @@ The owner widened the scope after the review of the rest: the bug of 4.1 is fixe
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 8.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
+- [x] 8.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
   - Typecheck clean. 3737 of 3738 tests pass, in two runs. The other one, «every finished turn of a session's window counts as seen…» of `task-seen.test.ts`, is intermittent and not of this change: on a loaded machine it fails 12 of 20 times on the code of `master` too. `markTurnsSeen()` (`actions.ts`) waits a fixed 300 ms for the kit to turn the marks (Issue #278)
-- [ ] 8.2 Run `pnpm --filter web test` and `pnpm --filter web typecheck` and verify they pass
+  - Again on the wider scope with `master` merged (PR #277): 3755 of 3755 pass, typecheck clean, and an isolated hub starts and answers `POST /api/push/test`
+- [x] 8.2 Run `pnpm --filter web test` and `pnpm --filter web typecheck` and verify they pass
   - 1120 browser tests pass, 14 skipped. Typecheck clean
-- [ ] 8.3 Run `ka pr-check --before-review` and fix every failure
+  - Again on the wider scope with `master` merged: 1137 browser tests pass, typecheck clean
+- [x] 8.3 Run `ka pr-check --before-review` and fix every failure
 
 ## 9. Update the documentation and the changelog
 <!-- ka-step: 5 -->
@@ -94,7 +96,7 @@ The owner widened the scope after the review of the rest: the bug of 4.1 is fixe
 - [x] 9.2 Add the changelog entry with `/ka:changelog`
 - [x] 9.3 Commit the group with `/ka:commit` once the tests of the touched layers pass
 - [x] 9.4 With `/ka:update-docs`, bring `docs/dev-standards/web-standards.md` to D7 and D8, and the changelog entry to the wider scope
-- [ ] 9.5 Commit the group with `/ka:commit` once the tests of the touched layers pass
+- [x] 9.5 Commit the group with `/ka:commit` once the tests of the touched layers pass
 
 ## 10. Review loop
 <!-- ka-step: 6 -->
@@ -103,26 +105,28 @@ The owner widened the scope after the review of the rest: the bug of 4.1 is fixe
 - [x] 10.2 Run `/ka:adversarial-review silence-every-notice-while-present`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
   - Round 1, at `b5105df`: 3 REQUIRED and 1 NITPICK, all fixed in group 5
 - [x] 10.3 Open the pull request with `/ka:commit --pr`
-- [ ] 10.4 Run `/opsx:verify` on the wider scope (group 7) and fix what it reports through the artifacts
-- [ ] 10.5 Rewrite the description of the pull request to the wider scope
+- [x] 10.4 Run `/opsx:verify` on the wider scope (group 7) and fix what it reports through the artifacts
+  - No findings: each scenario of the two new requirements has its code and its browser test
+- [x] 10.5 Rewrite the description of the pull request to the wider scope
 - [ ] 10.6 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
   - Round 1 on the pull request, at `39f72cf8`: 1 REQUIRED, fixed in group 6. Round 2, at `2b4eb7f4`: no findings, the gate passes. No suggestions, so there is no follow-up to offer from the rounds
 
 ## 11. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 11.1 Run `/ka:update-features silence-every-notice-while-present` and verify `ka features-check --strict` exits 0
-- [ ] 11.2 Run the test commands of the touched layers and commit with `/ka:commit` once they pass
+- [x] 11.1 Run `/ka:update-features silence-every-notice-while-present` and verify `ka features-check --strict` exits 0
+- [x] 11.2 Run the test commands of the touched layers and commit with `/ka:commit` once they pass
 
 ## 12. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 12.1 The project has no E2E suite; this step does not apply
+- [x] 12.1 The project has no E2E suite; this step does not apply
 
 ## 13. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [x] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+  - at `ca8cdea8`: declined by the owner, who will try this pull request together with PR #276 and PR #280 in a single deploy
 - [ ] 13.2 Ask the owner who reviews the pull request and record the answer
 
 ## 14. features-check before the archive

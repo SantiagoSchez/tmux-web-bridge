@@ -310,12 +310,12 @@ Si el Claude Code de la máquina tiene hooks `WorktreeRemove` de tipo orden para
 ### El resultado, en «Actividad»
 <!-- capability: worktree-removal; requirement: the-owner-learns-the-result -->
 
-Cada borrado deja una entrada en «Actividad», en «Todo» y en «Tareas», con el worktree, su rama y si se borró o por qué no, por ejemplo con el principio del mensaje de git. Si falla, llega además una notificación push, que respeta el silencio y el horario de descanso; si sale bien, no llega ninguna.
+Cada borrado deja una entrada en «Actividad», en «Todo» y en «Tareas», con el worktree, su rama y si se borró o por qué no, por ejemplo con el principio del mensaje de git. Si falla, se envía además una notificación push, con las mismas reglas que las demás (ver [Notificaciones](#notificaciones)); si sale bien, ninguna.
 
 ### Un borrado a medias por un reinicio
 <!-- capability: worktree-removal; requirement: a-deletion-cut-by-a-restart-is-reported -->
 
-Si el servidor central se reinicia mientras borra un worktree, al volver lo cuenta como un fallo, en «Actividad» y con una notificación: «El hub se reinició mientras borraba el worktree». No lo intenta otra vez ni vuelve a ejecutar el hook.
+Si el servidor central se reinicia mientras borra un worktree, al volver lo cuenta como un fallo, en «Actividad» y con una notificación, que sigue las mismas reglas que las demás (ver [Notificaciones](#notificaciones)): «El hub se reinició mientras borraba el worktree». No lo intenta otra vez ni vuelve a ejecutar el hook.
 
 ## Pestañas del agente
 
@@ -1150,6 +1150,50 @@ Mientras dura el silencio, la campana aparece tachada y dice hasta cuándo: «Si
 
 El silencio calla lo mismo que el horario de descanso: las 🙋 preguntas, los 💬 permisos y los ✅ turnos terminados de Claude Code, los avisos de que una automatización o un mensaje programado no se han podido lanzar, y los mensajes y los lanzamientos de agentes que esperan tu decisión, que siguen en «Pendientes». Los iconos de los agentes, los pendientes y la Actividad siguen igual, así que el error de una automatización se ve en la Actividad aunque no llegue al móvil. La notificación de prueba de «Enviar prueba» llega siempre.
 
+### Los avisos llegan solo al dispositivo que usas
+<!-- capability: push-notifications; requirement: every-notice-goes-only-to-the-device-where-the-owner-is -->
+
+Con «Silenciar mientras lo uso», mientras trabajas en un dispositivo las notificaciones llegan solo a él, traten de lo que traten: la pregunta de un agente, un mensaje que espera tu decisión, una automatización que no se ha podido lanzar o el cambio de una cuenta. Si estás en el ordenador con twb oculto, el aviso sale ahí y el móvil no suena. Si trabajas en dos ordenadores a la vez, llega a los dos.
+
+Cuando no estás en ninguno, o donde estás no tienes activadas las notificaciones, llegan a todos los dispositivos que las tengan. El silencio de la campana y el horario de descanso mandan siempre: mientras duran, no llega ninguna, tampoco al dispositivo que usas.
+
+### Con twb a la vista no te avisa de lo que ya enseña
+<!-- capability: push-notifications; requirement: the-app-in-view-replaces-the-notices-it-shows -->
+
+Mientras trabajas en un dispositivo con twb a la vista, no llega a ninguno la notificación de lo que ya ves en «Pendientes» o en «Actividad»: un agente que pregunta, un mensaje o un lanzamiento que espera tu decisión, una automatización que ha fallado. Es así aunque en ese dispositivo no tengas activadas las notificaciones.
+
+Lo que no sale en ninguna de las dos listas sí llega, y solo al dispositivo que usas: por ejemplo, un turno terminado cuyo agente ya está en 🤖, o la pregunta de un agente de una máquina que acaba de perder la conexión. Si twb está a la vista en un ordenador en el que no estás, no cuenta: el aviso llega a todos los dispositivos.
+
+### Si el dispositivo que usas no recibe el aviso, va a todos
+<!-- capability: push-notifications; requirement: a-notice-the-owner-s-device-does-not-take-goes-to-every-device -->
+
+Si un aviso enviado solo al dispositivo que usas no se puede entregar, por ejemplo porque su navegador ya no está suscrito, el servidor central lo manda a todos los que tienen activadas las notificaciones. Sigue siendo el mismo aviso: al resolverlo, se cierra en todos los que lo enseñan.
+
+No hay segundo envío si entretanto lo has resuelto, has silenciado las notificaciones, ha empezado el horario de descanso o has puesto a la vista twb, que ya lo enseña.
+
+### La notificación de prueba llega al dispositivo que la pide
+<!-- capability: push-notifications; requirement: the-test-notification-ignores-where-the-owner-is -->
+
+«Enviar prueba» manda la notificación al dispositivo en el que lo pulsas, aunque tengas twb a la vista o estés trabajando también en otro.
+
+### «Silenciar mientras lo uso» vale para todas las pestañas
+<!-- capability: push-notifications; requirement: silencing-while-at-a-device-holds-in-every-tab -->
+
+Si tienes twb abierto en varias pestañas o ventanas del mismo navegador, activar o desactivar «Silenciar mientras lo uso» en una vale al momento para las demás, sin recargarlas: su interruptor cambia también, y todas empiezan o dejan de decirle al servidor central que estás en ese dispositivo. Solo la pestaña en la que lo activas pide el permiso del navegador.
+
+Si lo desactivas mientras otra pestaña aún está empezando a detectar si estás, esa se queda desactivada, sin mostrar ningún error. Y si el navegador había retirado el permiso, al activarlo de nuevo en una pestaña y concederlo vuelve a funcionar también en las demás.
+
+### El log dice a qué dispositivo fue cada aviso
+<!-- capability: push-notifications; requirement: the-log-says-where-the-owner-s-presence-sent-a-notice -->
+
+Cuando el dispositivo que usas decide adónde va una notificación, el log del servidor central lo cuenta en una línea `[push]` con el título del aviso:
+
+- no se envía porque tienes twb a la vista, con el nombre del dispositivo;
+- va solo a donde estás, con el nombre de cada dispositivo;
+- no ha llegado al dispositivo donde estás y se envía a todos.
+
+La notificación de prueba no deja ninguna de estas líneas.
+
 ### Las notificaciones llegan se llame como se llame la máquina
 <!-- capability: push-notifications; requirement: every-push-carries-a-topic-the-push-services-accept -->
 
@@ -1427,7 +1471,7 @@ Al pasar una máquina a otra cuenta de Gemini, por ejemplo con «Usar aquí» en
 ### «Actividad» avisa de cuándo reiniciar
 <!-- capability: gemini-accounts; requirement: actividad-says-when-a-machine-s-agy-can-be-restarted -->
 
-En cuanto ningún `agy` de una máquina con un cambio pendiente está trabajando ni esperando una respuesta, «Actividad» dice, una sola vez por cambio, que ya se puede reiniciar el `agy` de esa máquina con la cuenta nueva, con el botón «Reiniciar agy». Si al cambiar todos estaban parados, lo dice en el momento y sin notificación push. Si el cambio tuvo que esperar a que un `agy` terminara su turno, además llega una notificación push que abre el panel en «Actividad». Aunque ese `agy` vuelva a trabajar y termine otra vez antes de reiniciarlo, no se añade una segunda entrada. El servidor central no reinicia nada por sí mismo.
+En cuanto ningún `agy` de una máquina con un cambio pendiente está trabajando ni esperando una respuesta, «Actividad» dice, una sola vez por cambio, que ya se puede reiniciar el `agy` de esa máquina con la cuenta nueva, con el botón «Reiniciar agy». Si al cambiar todos estaban parados, lo dice en el momento y sin notificación push. Si el cambio tuvo que esperar a que un `agy` terminara su turno, además se envía una notificación push que abre el panel en «Actividad», con las mismas reglas que las demás (ver [Notificaciones](#notificaciones)). Aunque ese `agy` vuelva a trabajar y termine otra vez antes de reiniciarlo, no se añade una segunda entrada. El servidor central no reinicia nada por sí mismo.
 
 ### «Reiniciar agy» retoma cada conversación
 <!-- capability: gemini-accounts; requirement: reiniciar-agy-resumes-each-agy-on-its-conversation -->
@@ -1459,7 +1503,7 @@ El servidor central solo cambia la cuenta de Gemini de una máquina cuando se le
 ### Aviso al pasar un umbral
 <!-- capability: gemini-accounts; requirement: the-hub-warns-when-a-machine-s-gemini-account-passes-a-threshold -->
 
-«Aviso de límites», en Ajustes › Antigravity, tiene un umbral para el límite de Gemini de 5 horas y otro para el semanal, el 90 % y el 95 % por defecto, cada uno un número entero del 1 al 100. Cuando la cuenta de Gemini de una máquina llega a uno de ellos, el servidor central avisa en «Actividad» y con una notificación push, diciendo la máquina, su cuenta, el límite, su uso y, si la hay, la cuenta de Gemini con más margen: por ejemplo, que «personal» en `dev-box` ha pasado el 91 % de su límite de Gemini de 5 horas y que «trabajo» tiene margen. Si ninguna otra cuenta está por debajo de los dos umbrales, el aviso no propone ninguna.
+«Aviso de límites», en Ajustes › Antigravity, tiene un umbral para el límite de Gemini de 5 horas y otro para el semanal, el 90 % y el 95 % por defecto, cada uno un número entero del 1 al 100. Cuando la cuenta de Gemini de una máquina llega a uno de ellos, el servidor central avisa en «Actividad» y con una notificación push, diciendo la máquina, su cuenta, el límite, su uso y, si la hay, la cuenta de Gemini con más margen: por ejemplo, que «personal» en `dev-box` ha pasado el 91 % de su límite de Gemini de 5 horas y que «trabajo» tiene margen. Si ninguna otra cuenta está por debajo de los dos umbrales, el aviso no propone ninguna. La notificación sigue las mismas reglas que las demás (ver [Notificaciones](#notificaciones)); la entrada de «Actividad» sale siempre.
 
 - Avisa una vez por máquina y ventana del límite: aunque el uso siga subiendo, no vuelve a avisar hasta que ese límite se reinicia.
 - Los límites de Claude y GPT nunca avisan, ni al 99 %.
@@ -1562,7 +1606,7 @@ El servidor central manda una notificación push cuando una cuenta en uso llega 
 ### Avisos de Copilot que no llegaron
 <!-- capability: copilot-usage; requirement: a-copilot-warning-nobody-received-is-sent-later -->
 
-Un aviso solo cuenta como enviado cuando lo ha aceptado algún navegador. Mientras las notificaciones estén silenciadas o en horario de descanso, o si ningún navegador lo acepta, el servidor central lo vuelve a intentar en cada lectura siguiente, con el umbral más avanzado que se haya alcanzado para entonces. Si `octo-dev` llega al 90 % durante el horario de descanso, el aviso sale con la primera lectura después de que termine. Si el mes se reinicia antes, ya no se avisa del mes que terminó. Un servicio de notificaciones que no contesta se da por fallido al cabo de un tiempo, y las cuentas se siguen leyendo cada 10 minutos.
+Un aviso solo cuenta como enviado cuando lo ha aceptado algún navegador. Mientras las notificaciones estén silenciadas o en horario de descanso, o si ningún navegador lo acepta, el servidor central lo vuelve a intentar en cada lectura siguiente, con el umbral más avanzado que se haya alcanzado para entonces. Si `octo-dev` llega al 90 % durante el horario de descanso, el aviso sale con la primera lectura después de que termine. Si el mes se reinicia antes, ya no se avisa del mes que terminó. Como este aviso no sale en «Pendientes» ni en «Actividad», si estás trabajando con twb a la vista llega igualmente, solo al dispositivo que usas, y cuenta como enviado. Un servicio de notificaciones que no contesta se da por fallido al cabo de un tiempo, y las cuentas se siguen leyendo cada 10 minutos.
 
 ## Pegar en el terminal
 
@@ -3010,7 +3054,7 @@ El servidor central apunta que está lanzando un mensaje antes de lanzarlo. Si s
 ### Cuando no se puede lanzar
 <!-- capability: scheduled-messages; requirement: a-message-that-cannot-launch-says-so -->
 
-Si el mensaje no se puede lanzar (la máquina no está conectada o ya no está en el panel, la carpeta ya no existe o el lanzamiento falla), el error queda en el resultado del mensaje y en la Actividad, y llega una notificación push diciendo que el mensaje programado no se ha podido lanzar. Si las notificaciones están silenciadas con la campana, o es horario de descanso, esa notificación no llega, como cualquier otra, pero el error sigue en el resultado y en la Actividad.
+Si el mensaje no se puede lanzar (la máquina no está conectada o ya no está en el panel, la carpeta ya no existe o el lanzamiento falla), el error queda en el resultado del mensaje y en la Actividad, y se envía una notificación push diciendo que el mensaje programado no se ha podido lanzar. La notificación sigue las mismas reglas que las demás (ver [Notificaciones](#notificaciones)): si están silenciadas, es horario de descanso o estás trabajando con twb a la vista, no llega, pero el error sigue en el resultado y en la Actividad.
 
 ### La sección «Programados»
 <!-- capability: scheduled-messages; requirement: the-panel-shows-the-scheduled-messages -->
@@ -3062,7 +3106,7 @@ Si el servidor central acaba de pasar una máquina a una cuenta que también est
 ### Un solo aviso por ventana cuando no hay destino
 <!-- capability: account-auto-switch; requirement: no-target-leaves-one-warning-per-window -->
 
-Si una máquina pasa un umbral y ninguna cuenta sirve de destino, se queda en su cuenta y el servidor central avisa una vez, en «Actividad» y con una notificación push, diciendo la máquina, la cuenta y el límite. No vuelve a avisar de esa máquina, esa cuenta y ese límite hasta que la ventana del límite se reinicia, aunque el uso se lea muchas veces o venga a la vez de su propia lectura y de la línea de estado. Con los dos límites pasados, avisa como mucho una vez de cada uno.
+Si una máquina pasa un umbral y ninguna cuenta sirve de destino, se queda en su cuenta y el servidor central avisa una vez, en «Actividad» y con una notificación push, diciendo la máquina, la cuenta y el límite. No vuelve a avisar de esa máquina, esa cuenta y ese límite hasta que la ventana del límite se reinicia, aunque el uso se lea muchas veces o venga a la vez de su propia lectura y de la línea de estado. Con los dos límites pasados, avisa como mucho una vez de cada uno. La notificación sigue las mismas reglas que las demás (ver [Notificaciones](#notificaciones)).
 
 ### Sin idas y vueltas
 <!-- capability: account-auto-switch; requirement: no-going-back-and-forth -->
@@ -3077,12 +3121,12 @@ Si varias máquinas en la misma cuenta pasan un umbral a la vez, el servidor cen
 ### Cada cambio se avisa
 <!-- capability: account-auto-switch; requirement: each-automatic-switch-is-reported -->
 
-Cada cambio automático deja una entrada en «Actividad», con el icono 🔄 y solo bajo el filtro «Todo», y manda una notificación push. Las dos dicen la máquina, la cuenta que deja, la que estrena y el límite que pasó con su porcentaje, por ejemplo «Cuenta cambiada de Personal a Trabajo: límite de 5 h al 91 %». La notificación respeta el horario de descanso y el silencio de la campana, como cualquier otra; la entrada de «Actividad» sale siempre.
+Cada cambio automático deja una entrada en «Actividad», con el icono 🔄 y solo bajo el filtro «Todo», y manda una notificación push. Las dos dicen la máquina, la cuenta que deja, la que estrena y el límite que pasó con su porcentaje, por ejemplo «Cuenta cambiada de Personal a Trabajo: límite de 5 h al 91 %». La notificación sigue las mismas reglas que las demás (ver [Notificaciones](#notificaciones)): en horario de descanso, por ejemplo, no llega. La entrada de «Actividad» sale siempre.
 
 ### Un cambio que falla se avisa una vez
 <!-- capability: account-auto-switch; requirement: a-failed-automatic-switch-is-reported-once -->
 
-Si un cambio automático no se puede hacer (la máquina no está conectada, la sesión guardada ya no vale o la máquina no deja escribirla), la máquina sigue como estaba y el servidor central lo avisa, con el motivo, en «Actividad» y con una notificación push. Un fallo con el mismo motivo no se vuelve a avisar en la misma ventana del límite; uno con otro motivo, sí. Si la cuenta de la máquina cambia por cualquier vía, por ejemplo a mano desde el panel, se olvida lo avisado. Una máquina que aún está conectando, como todas justo después de arrancar el servidor central, no se decide hasta que conecta, así que no recibe un aviso falso de «sin conexión».
+Si un cambio automático no se puede hacer (la máquina no está conectada, la sesión guardada ya no vale o la máquina no deja escribirla), la máquina sigue como estaba y el servidor central lo avisa, con el motivo, en «Actividad» y con una notificación push, que sigue las mismas reglas que las demás (ver [Notificaciones](#notificaciones)). Un fallo con el mismo motivo no se vuelve a avisar en la misma ventana del límite; uno con otro motivo, sí. Si la cuenta de la máquina cambia por cualquier vía, por ejemplo a mano desde el panel, se olvida lo avisado. Una máquina que aún está conectando, como todas justo después de arrancar el servidor central, no se decide hasta que conecta, así que no recibe un aviso falso de «sin conexión».
 
 ### Reintento a los 5 minutos
 <!-- capability: account-auto-switch; requirement: a-failed-switch-is-tried-again-after-5-minutes -->
@@ -4601,6 +4645,11 @@ Lo propio de cada agente sigue en su cuenta: una de Claude enseña sus sesiones 
 
 Una sección que mezcla ajustes de este dispositivo y de todos los separa con dos rótulos: primero «En este dispositivo» y después «En todos los dispositivos». En «Apariencia», el tema y la vista de la lista van bajo el primero, y los espacios de un agente en una fila y la carga de las máquinas bajo el segundo. Las secciones de interruptores y elecciones que valen para todos («Teclas», «Claude Code», «OpenSpec», «Dictado», «Acerca de twb») lo dicen una vez arriba, con «En todos los dispositivos». Las que listan lo que guarda el servidor central (las máquinas, las carpetas, las automatizaciones, los conectores, la cuenta) no llevan rótulo.
 
+### Un cambio en una pestaña conserva los de las demás
+<!-- capability: settings-screen; requirement: a-change-in-one-tab-keeps-those-made-in-the-others -->
+
+Con twb abierto en varias pestañas del mismo navegador, cambiar un ajuste de este dispositivo en una no deshace los que hayas cambiado en las otras. Si eliges el tema claro en una y luego pliegas «Máquinas» en otra que ya estaba abierta, la siguiente pestaña que abras sale con el tema claro y con «Máquinas» plegada. Si cambias el mismo ajuste en dos pestañas, se guarda el último cambio.
+
 ### Cada ajuste, una tarjeta
 <!-- capability: settings-screen; requirement: each-setting-is-a-card -->
 
@@ -4898,7 +4947,7 @@ Un mensaje lleva como mucho 8000 caracteres, con saltos de línea y tabuladores 
 ### El mensaje espera a que decidas
 <!-- capability: agent-messaging; requirement: a-message-waits-for-the-owner-s-decision -->
 
-Un mensaje que no deja pasar ninguna regla entre espacios ni ningún permiso de equipo espera tu decisión: sale arriba de «Pendientes», en todos los dispositivos, en una tarjeta con el nombre, el espacio y la máquina del agente que lo envía y del que lo recibe, y con su texto: entero si es corto, o cortado a unas líneas, con «Ver todo» para leerlo completo. La pestaña lo cuenta con 📨. A la vez llega una notificación push con los dos extremos, el texto y los botones «Aceptar» y «Rechazar». El agente que lo envió recibe el número del mensaje y que espera tu decisión.
+Un mensaje que no deja pasar ninguna regla entre espacios ni ningún permiso de equipo espera tu decisión: sale arriba de «Pendientes», en todos los dispositivos, en una tarjeta con el nombre, el espacio y la máquina del agente que lo envía y del que lo recibe, y con su texto: entero si es corto, o cortado a unas líneas, con «Ver todo» para leerlo completo. La pestaña lo cuenta con 📨. A la vez se envía una notificación push con los dos extremos, el texto y los botones «Aceptar» y «Rechazar», con las mismas reglas que las demás (ver [Notificaciones](#notificaciones)): si no estás trabajando en ningún dispositivo, llega a todos los que tienen activadas las notificaciones. El agente que lo envió recibe el número del mensaje y que espera tu decisión.
 
 Si el texto es largo, la notificación enseña hasta sus primeros 1000 caracteres, o menos si lleva muchos emojis u otros caracteres que ocupan más, y dice cuántos faltan. Los dos botones siguen ahí: un toque en la notificación abre el panel, donde la tarjeta del mensaje en «Pendientes» lo enseña entero con «Ver todo», y si pulsas «Aceptar» sin abrirlo, el agente de destino lo recibe completo.
 
@@ -5279,7 +5328,7 @@ Si las carpetas con ese nombre son de repositorios distintos, lo rechaza (409) y
 ### El lanzamiento espera a que decidas
 <!-- capability: agent-launch; requirement: a-launch-waits-for-the-owner-s-decision -->
 
-Un lanzamiento que no cubre ningún permiso de equipo espera tu decisión, como un mensaje: sale en «Pendientes» en todos los dispositivos y llega una notificación push con «Aceptar» y «Rechazar». Su tarjeta enseña qué agente lo pide, la máquina, el espacio si lo pidió por su número, la carpeta, el worktree y su rama base, el agente que arrancará, el título y el prompt, entero o con «Ver todo». Si el prompt no cabe en la notificación, sale cortado y dice cuánto falta.
+Un lanzamiento que no cubre ningún permiso de equipo espera tu decisión, como un mensaje: sale en «Pendientes» en todos los dispositivos y llega una notificación push con «Aceptar» y «Rechazar». Su tarjeta enseña qué agente lo pide, la máquina, el espacio si lo pidió por su número, la carpeta, el worktree y su rama base, el agente que arrancará, el título y el prompt, entero o con «Ver todo». Si el prompt no cabe en la notificación, sale cortado y dice cuánto falta. La notificación sigue las mismas reglas que las demás (ver [Notificaciones](#notificaciones)): si estás trabajando con twb a la vista, el lanzamiento solo sale en «Pendientes».
 
 «Aceptar» vale solo para ese lanzamiento; «Permitir a su equipo», en la tarjeta, también para los siguientes de ese agente (ver [Familias de agentes](#familias-de-agentes)). Una regla de «Permitir siempre» entre dos espacios no acepta lanzamientos. Si no decides, caduca igual que un mensaje.
 
@@ -5907,7 +5956,7 @@ En cambio, si quien espera es el propio shell del terminal, como con una funció
 ### Qué fue de un lanzamiento automático
 <!-- capability: agent-start; requirement: an-unattended-launch-leaves-on-record-what-became-of-it -->
 
-El servidor central apunta que está lanzando una automatización antes de abrir su agente. Si se para a medias, al volver a arrancar no la lanza otra vez: esa ejecución queda en su historial como error, con el motivo «El hub se reinició mientras lo lanzaba», y te llega una notificación push, como con cualquier otra que no se ha podido lanzar.
+El servidor central apunta que está lanzando una automatización antes de abrir su agente. Si se para a medias, al volver a arrancar no la lanza otra vez: esa ejecución queda en su historial como error, con el motivo «El hub se reinició mientras lo lanzaba», y se envía una notificación push, como con cualquier otra que no se ha podido lanzar y con las mismas reglas que las demás notificaciones (ver [Notificaciones](#notificaciones)).
 
 Si un lanzamiento se da por hecho con un aviso, el aviso se guarda con su resultado: lo ves en el historial de la automatización, o en la fila del mensaje en «Programados», junto a cuándo se lanzó.
 
