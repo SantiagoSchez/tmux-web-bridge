@@ -86,19 +86,21 @@
 ## 6. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 6.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
+- [x] 6.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
+  - With the added scope and `origin/master` merged, both pass: 3720 of 3720 tests
   - Before the added scope, both pass: 3680 of 3680 tests, once the load of the machine from other work went down
   - Under a load of 18 to 31, a first full run failed with its output cut before the name of the test, and the next five failed «every finished turn of a session's window counts as seen…» (`task-seen.test.ts`), and one of them also the Gemini accounts test of Issue #237. The first is not of this change: on its own under that load it fails now and then both on this branch (2 of the first 3 times) and on the base commit d52cb73e (2 of 6). `markTurnsSeen()` (`server/src/actions.ts`) waits a fixed 300 ms for the kit, which is then too short. It is Issue #278
-- [ ] 6.2 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` and verify they pass
-- [ ] 6.3 Run `pnpm --filter web test` and `pnpm --filter web typecheck` and verify they pass: the panel's board reads `shared/board-messages.ts`
-- [ ] 6.4 Run `ka pr-check --before-review` and fix every failure
+- [x] 6.2 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` and verify they pass
+- [x] 6.3 Run `pnpm --filter web test` and `pnpm --filter web typecheck` and verify they pass: the panel's board reads `shared/board-messages.ts`
+  - With the added scope and `origin/master` merged: 1120 pass and 14 are skipped
+- [x] 6.4 Run `ka pr-check --before-review` and fix every failure
 
 ## 7. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 7.1 With `/ka:update-docs`, bring `README.md` and the standards up to date with the change, and verify no document still says that a launched agent is named after its worktree
-- [ ] 7.2 Add the changelog entry with `/ka:changelog`
-- [ ] 7.3 Commit the group with `/ka:commit`
+- [x] 7.1 With `/ka:update-docs`, bring `README.md` and the standards up to date with the change, and verify no document still says that a launched agent is named after its worktree
+- [x] 7.2 Add the changelog entry with `/ka:changelog`
+- [x] 7.3 Commit the group with `/ka:commit`
 
 ## 8. Review loop
 <!-- ka-step: 6 -->
@@ -106,8 +108,9 @@
 - [x] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts
 - [x] 8.2 Run `/ka:adversarial-review launched-agent-window-title`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
 - [x] 8.3 Open the pull request with `/ka:commit --pr`
-- [ ] 8.4 Run `/opsx:verify` on the added scope and fix what it reports through the artifacts
-- [ ] 8.5 Rewrite the pull request's description to the added scope (`gh pr edit 276 --body-file <file>`), and bring the changelog entries up to date
+- [x] 8.4 Run `/opsx:verify` on the added scope and fix what it reports through the artifacts
+  - Each scenario of the two new deltas has its test, and the code follows D4 to D7: nothing to fix
+- [x] 8.5 Rewrite the pull request's description to the added scope (`gh pr edit 276 --body-file <file>`), and bring the changelog entries up to date
 - [ ] 8.6 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
 ## 9. Update the feature catalogue
@@ -131,6 +134,7 @@
 
 - [ ] 11.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
   - at 5bbcdc20: the owner chose to deploy it, before the scope was widened, and the hub answers that it runs that commit; it ran d52cb73e (v1.59.0) before
+  - after the added scope: the owner declined it. The branches of PR #276, PR #279 and PR #280 are tried together in one deploy, which another agent coordinates, and that trial is the human review of this pull request
 - [ ] 11.2 Ask the owner who reviews the pull request and record the answer
 
 ## 12. features-check before the archive
