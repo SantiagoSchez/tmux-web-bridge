@@ -4,7 +4,7 @@
 
 ### Requirement: «Actividad» says when a machine's agy can be restarted
 
-Once no agy pane of a machine with a pending switch is working or waiting for an answer, «Actividad» SHALL say once for that switch that the machine's agy can be restarted on the new account, with «Reiniciar agy». When the switch had to wait for a working agy pane, a push SHALL say it too, and SHALL open the panel on «Actividad». The push SHALL follow the rules of every push notification (`push-notifications`): the mute, the quiet schedule and where the owner is.
+Once no agy pane of a machine with a pending switch is working or waiting for an answer, «Actividad» SHALL say once for that switch that the machine's agy can be restarted on the new account, with «Reiniciar agy». When the switch had to wait for a working agy pane, a push SHALL say it too, and SHALL open the panel on «Actividad». The push SHALL follow the rules of `push-notifications`.
 
 #### Scenario: The last agy finishes its turn
 
@@ -22,7 +22,7 @@ Once no agy pane of a machine with a pending switch is working or waiting for an
 
 ### Requirement: The hub warns when a machine's Gemini account passes a threshold
 
-When a machine's Gemini account reaches the Gemini 5-hour or weekly threshold of Ajustes › Antigravity (90 % and 95 % by default, whole numbers from 1 to 100), the hub SHALL warn once per machine and window, in «Actividad» and by push, naming the machine, its account, the bucket and its use, and the Gemini account with most margin, if any. The Claude and GPT buckets SHALL NOT warn. The push SHALL follow the rules of every push notification (`push-notifications`): the mute, the quiet schedule and where the owner is.
+When a machine's Gemini account reaches the Gemini 5-hour or weekly threshold of Ajustes › Antigravity (90 % and 95 % by default, whole numbers from 1 to 100), the hub SHALL warn once per machine and window, in «Actividad» and by push, naming the machine, its account, the bucket and its use, and the Gemini account with most margin, if any. The Claude and GPT buckets SHALL NOT warn. The push SHALL follow the rules of `push-notifications`.
 
 #### Scenario: The 5-hour bucket passes its threshold
 

@@ -4,7 +4,7 @@
 
 ### Requirement: A message that cannot launch says so
 
-When a scheduled message cannot launch (its machine is not connected or no longer in the panel, its folder is gone, the launch fails), the hub SHALL record the error in the message's result, add it to the activity list, and send a push notification saying the scheduled message could not launch. The push SHALL follow the rules of every push notification (`push-notifications`): the mute, the quiet schedule and where the owner is.
+When a scheduled message cannot launch (its machine is not connected or no longer in the panel, its folder is gone, the launch fails), the hub SHALL record the error in the message's result, add it to the activity list, and send a push notification saying the scheduled message could not launch. The push SHALL follow the rules of `push-notifications`.
 
 #### Scenario: The machine is not connected
 

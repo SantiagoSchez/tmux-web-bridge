@@ -4,7 +4,7 @@
 
 ### Requirement: A message waits for the owner's decision
 
-A message that no space rule or team permission allows SHALL wait for the owner's decision: it SHALL be in «Pendientes» on every device, on a card with both ends' machine, space and window and its text, whole or behind «Ver todo», and the hub SHALL send a push notification with both ends, the text and the buttons «Aceptar» and «Rechazar». A text too long for the notification SHALL be cut and followed by how many characters are missing. The command SHALL answer the message's id and that it waits. The push SHALL follow the rules of every push notification (`push-notifications`): the mute, the quiet schedule and where the owner is.
+A message that no space rule or team permission allows SHALL wait for the owner's decision in «Pendientes» on every device, on a card with both ends' machine, space and window and its text, whole or behind «Ver todo», and the hub SHALL send a push notification with both ends, the text (cut when too long, with how many characters are missing) and the buttons «Aceptar» and «Rechazar». The command SHALL print the message id and that it waits. The push SHALL follow the rules of `push-notifications`.
 
 #### Scenario: A new message
 

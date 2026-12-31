@@ -21,8 +21,8 @@ Every push leaves through `PushService.send()` (`server/src/push.ts`), which app
 
 1. A sender calls `push.send(payload, { about })`.
 2. `send()` asks `held()`: the mute, the quiet schedule and then, for a notice the app shows, whether the app is in view where the owner is. A reason ends it here, with its log line, and it answers 0.
-3. It asks `pushRoute()` for the recipients: every subscription, or the endpoints of the devices where the owner is, with a log line that names the device.
-4. It records the open notice, sends, and, when it chose devices and none accepted, sends to every subscription under the same record.
+3. It asks `pushRoute()` for the recipients: every subscription, or the endpoints of the devices where the owner is, with a log line that names the devices.
+4. It records the open notice, sends, and, when it chose devices and none accepted, asks `held()` again and sends to every subscription under the same record.
 5. It answers how many browsers accepted.
 
 ## Decisions

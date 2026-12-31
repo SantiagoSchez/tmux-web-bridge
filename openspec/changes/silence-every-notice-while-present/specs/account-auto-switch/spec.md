@@ -4,7 +4,7 @@
 
 ### Requirement: No target leaves one warning per window
 
-When a machine is over a threshold and has no target, the hub SHALL leave it on its account and warn once, in «Actividad» and with a push notification, naming the machine, its account and the limit it passed. It SHALL NOT warn again for that machine and limit until the limit's window resets. The push SHALL follow the rules of every push notification (`push-notifications`): the mute, the quiet schedule and where the owner is. Readings of one window whose resets differ by less than the step of Anthropic's reset grid (10 minutes for 5 hours, 1 hour for 7 days) are of the same window.
+When a machine is over a threshold and has no target, the hub SHALL leave it on its account and warn once, in «Actividad» and with a push notification, naming the machine, its account and the limit it passed. It SHALL NOT warn again of that machine and limit until the window resets. The push SHALL follow the rules of `push-notifications`. Readings of one window whose resets differ by less than the step of Anthropic's reset grid (10 minutes for 5 hours, 1 hour for 7 days) are of the same window.
 
 #### Scenario: Several readings in the same window
 
@@ -40,7 +40,7 @@ When a machine is over a threshold and has no target, the hub SHALL leave it on 
 
 ### Requirement: Each automatic switch is reported
 
-Each automatic switch SHALL leave an entry in «Actividad» and send a push notification, both naming the machine, the account it left, the account it went to and the limit that was passed with its percentage. The push SHALL follow the rules of every push notification (`push-notifications`): the mute, the quiet schedule and where the owner is.
+Each automatic switch SHALL leave an entry in «Actividad» and send a push notification, both naming the machine, the account it left, the account it went to and the limit that was passed with its percentage. The push SHALL follow the rules of `push-notifications`.
 
 #### Scenario: A switch
 
@@ -58,7 +58,7 @@ Each automatic switch SHALL leave an entry in «Actividad» and send a push noti
 
 ### Requirement: A failed automatic switch is reported once
 
-When an automatic switch fails (the machine is not connected, the spare login no longer works, the machine refuses the write), the machine SHALL keep what it had and the hub SHALL report it, with its reason, in «Actividad» and with a push notification. The push SHALL follow the rules of every push notification (`push-notifications`): the mute, the quiet schedule and where the owner is. It SHALL NOT report again a failure with the same reason in the same window of the same limit. A change of the machine's account, by any route, forgets what was reported.
+When an automatic switch fails (the machine is not connected, the spare login no longer works, the machine refuses the write), the machine SHALL keep what it had and the hub SHALL report it, with its reason, in «Actividad» and with a push notification. The push SHALL follow the rules of `push-notifications`. It SHALL NOT report again a failure with the same reason in the same window of the same limit. A change of the machine's account, by any route, forgets what was reported.
 
 #### Scenario: A machine not connected
 
