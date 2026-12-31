@@ -1,0 +1,332 @@
+{
+  "version": 1,
+  "pr": 273,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": [
+      {
+        "reason": "The owner asked in the chat, after the review before the pull request, that the phone back button leaves the board for the list (D6)",
+        "at": "2026-12-30T18:29:43.294Z",
+        "afterRound": 1
+      },
+      {
+        "reason": "The owner, on trying the branch, asked for two more behaviours: a number shortcut unfolds the space it goes to, and the modifiers of the number shortcuts can be changed",
+        "at": "2026-12-30T20:56:24.674Z",
+        "afterRound": 4
+      }
+    ]
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "0f2506273871cf34c590436d9199f1916d27c245",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-30T17:33:45.887Z",
+      "counts": {
+        "critical": 0,
+        "required": 2,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "b7de04fcefaf240717d83911abaf5c16b2f2ab08",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-30T18:36:18.878Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "513ced5d4ca48a872387f78de04d0f7d1291dbbc",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-30T19:10:51.829Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 4,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "a68549f5eb17b411504cf57e336c236cdbaf52cd",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-30T20:08:47.999Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 5,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "43c441845a4dc3802c148d2b2e14d0451809daa5",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-30T21:47:45.053Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 6,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "44d98cc5aef2f61090718792227ecb3846ef36b6",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-30T22:19:33.143Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 7,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "764e9b5c47a0a6c690be3dce5b53900f9fc4c69c",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-30T22:46:28.353Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 8,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "c096d7dbfd7ec0a929db3849080509beeb9d42e3",
+      "counted": false,
+      "source": "conflict",
+      "at": "2026-12-30T23:44:11.379Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 9,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "8e1ab2b6fdcad149e167e37cd0783af3b93c7e21",
+      "counted": false,
+      "source": "conflict",
+      "at": "2026-12-31T12:29:34.981Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 10,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "b749c63cb959382a3668a09a6f17f922df9429bf",
+      "counted": false,
+      "source": "conflict",
+      "at": "2026-12-31T13:02:51.697Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 239,
+      "category": "correctness",
+      "reasoning": "The offset is measured against the position in mid-glide. When the new row already shows, top is 0 and scrollBy({top: 0, behavior: 'smooth'}) does not stop Firefox's scroll in flight, which carries on past the row; followed is already set, so nothing corrects it.",
+      "triage": null,
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "web/src/components/Tree.tsx",
+      "symbol": "useFollowOpenWindow",
+      "title": "In Firefox, opening a second window while the list is still gliding to the first can leave the open row cut or out of sight",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "0f2506273871cf34c590436d9199f1916d27c245",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 225,
+      "category": "correctness",
+      "reasoning": "followed is forgotten only on a page with no window. With window A followed, a page of a window with no row returns early and keeps A, so opening A again returns early too and its row stays out of sight.",
+      "triage": null,
+      "id": "R1-02",
+      "severity": "REQUIRED",
+      "path": "web/src/components/Tree.tsx",
+      "symbol": "useFollowOpenWindow",
+      "title": "A window opened again after a page whose window is not in the list (closed, or on a machine out of reach) is not followed",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "0f2506273871cf34c590436d9199f1916d27c245",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 145,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
+      "id": "R2-01",
+      "severity": "REQUIRED",
+      "path": "web/src/router.ts",
+      "symbol": "popstate listener",
+      "title": "On a phone, changing the address to a window while the board is open (a pasted link, a bookmark) shows the list instead of that window: an entry with no page in its state is taken for going back",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "b7de04fcefaf240717d83911abaf5c16b2f2ab08",
+      "state": "fixed",
+      "fixedIn": 3,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 152,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
+      "id": "R3-01",
+      "severity": "REQUIRED",
+      "path": "web/src/router.ts",
+      "symbol": "popstate listener",
+      "title": "On a phone in Firefox, following the open window's own link after a layer was closed by hand makes back from the board show that window instead of the list: the entry replaced was the layer's, and it gets the page's place without its twbOverlay",
+      "origin": "introduced",
+      "round": 3,
+      "sha": "513ced5d4ca48a872387f78de04d0f7d1291dbbc",
+      "state": "fixed",
+      "fixedIn": 4,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 184,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
+      "id": "R5-01",
+      "severity": "REQUIRED",
+      "path": "web/src/shortcuts.ts",
+      "symbol": "bindShortcuts",
+      "title": "Un atajo de número igual al del dictado abre la ventana y además empieza a dictar, aunque «Atajos» dice que solo actúa el de número",
+      "origin": "introduced",
+      "round": 5,
+      "sha": "43c441845a4dc3802c148d2b2e14d0451809daa5",
+      "state": "fixed",
+      "fixedIn": 6,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 222,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
+      "id": "R6-01",
+      "severity": "REQUIRED",
+      "path": "openspec/changes/space-shortcut-rotates-windows/specs/keyboard-shortcuts/spec.md",
+      "symbol": "The dictation gives way to another shortcut with its combination",
+      "title": "En una ventana de menos de 900 px, el dictado sí empieza si su combinación es la de plegar la lista o las notas, aunque el requisito y «Atajos» dicen que solo actúa el otro atajo",
+      "origin": "introduced",
+      "round": 6,
+      "sha": "44d98cc5aef2f61090718792227ecb3846ef36b6",
+      "state": "fixed",
+      "fixedIn": 7,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 19,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
+      "id": "R9-01",
+      "severity": "REQUIRED",
+      "path": "shared/space-windows.ts",
+      "symbol": "spaceStop",
+      "title": "The shortcut of a space skips a window the panel calls «agente» (state with no mark): spaceStop uses markedAgentOf, not holdsAgent",
+      "origin": "introduced",
+      "round": 9,
+      "sha": "8e1ab2b6fdcad149e167e37cd0783af3b93c7e21",
+      "state": "fixed",
+      "fixedIn": 10,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null,
+  "humanReview": {
+    "kind": "taken-as-good",
+    "reviewer": null,
+    "sha": "b749c63cb959382a3668a09a6f17f922df9429bf",
+    "at": "2026-12-31T13:04:54.675Z"
+  }
+}

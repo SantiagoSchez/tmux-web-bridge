@@ -27,7 +27,8 @@ The panel SHALL offer an «Agentes» mode, opened from the «Agentes» button of
 
 - **GIVEN** the board on a phone, opened with a window on the screen, with nothing open over the board
 - **WHEN** the owner presses the phone's back button
-- **THEN** the panel shows that window again
+- **THEN** the panel shows the list of spaces, and not that window
+- **AND** going back again does not open that board
 
 #### Scenario: Scrolling one column
 
@@ -1195,3 +1196,37 @@ A column with no card SHALL say so, and SHALL say instead how many agents in its
 - **GIVEN** a board where no agent works
 - **WHEN** the owner looks at «Trabajando»
 - **THEN** it says that nobody is working now
+
+### Requirement: The phone's back button leaves the board for the list
+
+On a phone, with nothing open over the board, the back button SHALL take the panel to the list of spaces, wherever the board was opened from, without showing on the way the window it was opened over. On a computer, going back in the browser SHALL return to where the board was opened, and so SHALL the board's shortcut on any screen.
+
+#### Scenario: The board opened from the list
+
+- **GIVEN** the board on a phone, opened from the list of spaces
+- **WHEN** the owner presses the phone's back button
+- **THEN** the panel shows the list of spaces
+
+#### Scenario: A window opened from the board
+
+- **GIVEN** the board on a phone, opened over the window «shop», and the window «blog» opened from one of its tasks
+- **WHEN** the owner presses the phone's back button twice
+- **THEN** the first press shows the board, and the second the list of spaces
+
+#### Scenario: A window's address opened over the board
+
+- **GIVEN** the board on a phone
+- **WHEN** the owner opens the address of the window «blog» in the same tab, pasted or from a bookmark, and then presses the phone's back button twice
+- **THEN** «blog» opens, the first press shows the board, and the second the list of spaces
+
+#### Scenario: The open window's own address opened again
+
+- **GIVEN** the window «shop» on a phone, opened from the list, and a menu over it opened and closed by hand
+- **WHEN** the owner opens the address of «shop» again in the same tab, then the board, and presses the phone's back button
+- **THEN** the panel shows the list of spaces
+
+#### Scenario: Going back on a computer
+
+- **GIVEN** the board on a computer, opened with a window on the screen
+- **WHEN** the owner goes back in the browser
+- **THEN** the panel shows that window again

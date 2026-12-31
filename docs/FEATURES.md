@@ -830,17 +830,39 @@ El atajo del tablero abre el tablero «Agentes» y, si ya está abierto, lo cier
 
 Los atajos de pestaña recorren las pestañas del agente abierto. Una pestaña normal del navegador se queda Ctrl+Tab para cambiar entre sus propias pestañas y no se lo pasa al panel; en la app instalada puede llegar. Donde no llegue, se cambia por otra combinación en Ajustes › Atajos.
 
-### Los atajos de número no cambian
-<!-- capability: keyboard-shortcuts; requirement: the-number-shortcuts-stay-fixed -->
+### Los atajos de número
+<!-- capability: keyboard-shortcuts; requirement: the-number-shortcuts -->
 
-Ctrl+1…9 (el agente N del espacio), Ctrl+Shift+1…9 (el espacio N) y Ctrl+Alt+Shift+1…9 (la máquina N) no se cambian: Ajustes › Atajos los lista sin botón para cambiarlos.
+Tres atajos llevan un número del 1 al 9 detrás de sus modificadores:
+
+| Atajo | Por defecto |
+|---|---|
+| Ir al agente N del espacio | Ctrl+1…9 |
+| Ir al espacio N | Ctrl+Shift+1…9 |
+| Ir a la máquina N | Ctrl+Alt+Shift+1…9 |
+
+Los modificadores [se pueden cambiar](#cambiar-los-modificadores-de-un-atajo-de-número). Ajustes › Atajos dice también que, al repetir el atajo de un espacio, se recorren sus agentes y terminales.
 
 El espacio N es el que lleva ese número en la lista lateral, en la máquina que sea, y la máquina N, la que ocupa ese puesto en «Máquinas». Con «1 shop» en una máquina y «2 my-app» en otra, Ctrl+Shift+2 abre «my-app». Si el espacio de ese número no se ve, porque su máquina está sin conexión, el atajo no abre nada.
+
+### El atajo de un espacio abre su primer agente
+<!-- capability: keyboard-shortcuts; requirement: the-shortcut-of-a-space-opens-its-first-agent -->
+
+Si lo que tienes abierto no es del espacio N, su atajo (Ctrl+Shift+N por defecto) abre el primer agente de ese espacio, por su número. Si no tiene ninguno, abre su terminal activo.
+
+Cuentan todos los agentes y terminales que llevan el número N en la lista lateral, también los que cuelgan de un orquestador de otro espacio. Si en «3 docs» están el terminal «guide» y el agente «review», Ctrl+Shift+3 abre «review», aunque en la lista cuelgue de un agente del espacio 1.
+
+### Repetir el atajo de un espacio recorre sus agentes y terminales
+<!-- capability: keyboard-shortcuts; requirement: repeating-the-shortcut-of-a-space-goes-round-its-windows -->
+
+Con un agente o un terminal del espacio N ya abierto, da igual cómo hayas llegado a él, el atajo de ese espacio pasa al siguiente por su número y del último vuelve al primero. En un espacio con el terminal «shell» y los agentes «plan» y «tests», pulsarlo cuatro veces desde otro espacio abre «plan», «tests», «shell» y otra vez «plan».
+
+Cada uno cuenta una sola vez, tenga los paneles que tenga, y se abre en el que tenía seleccionado. Si el espacio tiene uno solo, se queda abierto en el mismo panel y lo siguiente que escribas va a él. Mantener las teclas pulsadas cuenta como una sola pulsación.
 
 ### La sección «Atajos» de Ajustes
 <!-- capability: keyboard-shortcuts; requirement: the-atajos-settings-section -->
 
-Ajustes › Atajos lista todos los atajos del panel con su combinación, escrita como la nombra el teclado del dispositivo. Búsqueda, plegar la lista, plegar los scratchpads, nota rápida, tablero «Agentes», pestaña siguiente y anterior, y dictado se cambian con «Cambiar» y pulsando la combinación nueva; «Restablecer» devuelve la combinación por defecto. Ajustes › Dictado nombra su atajo y lleva a «Atajos» para cambiarlo.
+Ajustes › Atajos lista todos los atajos del panel con su combinación, escrita como la nombra el teclado del dispositivo. Búsqueda, plegar la lista, plegar los scratchpads, nota rápida, tablero «Agentes», pestaña siguiente y anterior, y dictado se cambian con «Cambiar» y pulsando la combinación nueva; de los atajos de número [se cambian los modificadores](#cambiar-los-modificadores-de-un-atajo-de-número). «Restablecer» devuelve cualquiera de ellos a su valor por defecto. Ajustes › Dictado nombra su atajo y lleva a «Atajos» para cambiarlo.
 
 ### Esperando la combinación nueva
 <!-- capability: keyboard-shortcuts; requirement: waiting-for-a-new-combination -->
@@ -850,7 +872,7 @@ Mientras la sección espera una combinación, ningún atajo del panel actúa: pu
 ### Dónde se guarda cada atajo
 <!-- capability: keyboard-shortcuts; requirement: where-each-shortcut-is-kept -->
 
-Los atajos de búsqueda, plegar, nota rápida, tablero «Agentes» y pestaña siguiente y anterior se guardan en cada dispositivo, así que un ordenador puede usar teclas distintas de otro; uno que nunca los cambió usa los de su tipo (Mac o no). El del dictado lo guarda el servidor central y es el mismo en todos los dispositivos.
+Los atajos de búsqueda, plegar, nota rápida, tablero «Agentes» y pestaña siguiente y anterior, y los modificadores de los atajos de número, se guardan en cada dispositivo, así que un ordenador puede usar teclas distintas de otro; uno que nunca los cambió usa los de su tipo (Mac o no). El del dictado lo guarda el servidor central y es el mismo en todos los dispositivos.
 
 ### Combinaciones que se rechazan
 <!-- capability: keyboard-shortcuts; requirement: combinations-that-are-refused -->
@@ -861,9 +883,37 @@ La sección rechaza una combinación, dice por qué y deja la anterior cuando:
 - es Ctrl con una letra y nada más, que es del terminal (Ctrl+C, Ctrl+R…);
 - es Ctrl con un número, reservado a los atajos de número;
 - es Alt con un número del 1 al 5 y nada más, que elige el color en la nota rápida;
-- otro atajo del panel ya la usa en ese dispositivo, incluido el del dictado.
+- otro atajo del panel ya la usa en ese dispositivo, incluidos el del dictado y los de número.
 
 «Restablecer» se rechaza igual cuando otro atajo ya usa la combinación por defecto: el aviso dice cuál y desaparece cuando ese atajo cambia.
+
+### Cambiar los modificadores de un atajo de número
+<!-- capability: keyboard-shortcuts; requirement: the-modifiers-of-a-number-shortcut-change-not-its-numbers -->
+
+En los atajos de número se cambian los modificadores, no los números. Se pulsa «Cambiar» y luego los modificadores nuevos con un número cualquiera del 1 al 9, y valen para los nueve: si en el atajo de un espacio pulsas Ctrl+Alt+4, la fila enseña Ctrl+Alt+1…9, Ctrl+Alt+2 va al espacio 2 y Ctrl+Shift+2 deja de hacer nada. Si pulsas otra tecla, la sección dice que falta un número y sigue esperando.
+
+### Modificadores que se rechazan
+<!-- capability: keyboard-shortcuts; requirement: modifiers-that-are-refused -->
+
+La sección rechaza los modificadores nuevos de un atajo de número, dice por qué y deja los anteriores cuando:
+
+- el número se escribiría: sin modificadores, solo con Shift y, en el Mac, con ⌥ o ⌥⇧, que escriben caracteres como «@»;
+- los tiene ya otro atajo de número;
+- otro atajo del panel, incluido el del dictado, los usa con un número: con la búsqueda en Alt+Shift+7, no valen Alt+Shift.
+
+Fuera del Mac, Alt solo sí vale. Dentro de la nota rápida, Alt con un número del 1 al 5 sigue eligiendo el color.
+
+### El dictado cede su combinación a otro atajo
+<!-- capability: keyboard-shortcuts; requirement: the-dictation-gives-way-to-another-shortcut-with-its-combination -->
+
+El atajo del dictado es el mismo en todos los dispositivos y los demás se guardan en cada uno, así que en alguno pueden coincidir. En ese dispositivo actúa solo el otro atajo, también si es uno de número: el dictado no empieza, y Ajustes › Atajos lo avisa. Por ejemplo, con la búsqueda y el dictado en Ctrl+Alt+Y, se abre la búsqueda.
+
+En una ventana demasiado estrecha para las columnas, plegar la lista o los scratchpads no hace nada, así que con sus combinaciones sí se dicta.
+
+### AltGr con un número escribe
+<!-- capability: keyboard-shortcuts; requirement: altgr-with-a-number-types -->
+
+AltGr con un número escribe su carácter en el terminal, tengan los modificadores que tengan los atajos de número. Con un teclado español en Windows y el atajo de un espacio en Ctrl+Alt+1…9, AltGr+2 escribe «@» y no abre ningún espacio. Por eso AltGr tampoco vale como modificador nuevo de esos atajos: la sección lo rechaza, dice por qué y sigue esperando.
 
 ## Búsqueda
 
@@ -1186,7 +1236,7 @@ Tocar la fila abre el agente del evento más reciente. Un botón aparte la despl
 ### Al abrir un agente, escribes directamente en él
 <!-- capability: terminal-focus; requirement: opening-a-window-on-a-computer-gives-its-terminal-the-focus -->
 
-En el ordenador, al abrir un agente, su terminal recibe el teclado: lo siguiente que escribes llega a tmux sin hacer antes clic en el terminal. Da igual desde dónde lo abras (la lista de espacios y agentes, sus tarjetas, el rail, la cuadrícula, la búsqueda, la actividad, la franja de límites de uso, las pestañas de los paneles o los atajos Ctrl+1…9) y si es del espacio que ya ves o de otro. Un agente que acabas de crear, también desde Trello, recibe el teclado en cuanto aparece. Donde Claude Code espera un mensaje, nada tapa su caja de entrada y la primera letra que escribes aparece en ella.
+En el ordenador, al abrir un agente, su terminal recibe el teclado: lo siguiente que escribes llega a tmux sin hacer antes clic en el terminal. Da igual desde dónde lo abras (la lista de espacios y agentes, sus tarjetas, el rail, la cuadrícula, la búsqueda, la actividad, la franja de límites de uso, las pestañas de los paneles o los atajos de número, Ctrl+1…9 por defecto) y si es del espacio que ya ves o de otro. Un agente que acabas de crear, también desde Trello, recibe el teclado en cuanto aparece. Donde Claude Code espera un mensaje, nada tapa su caja de entrada y la primera letra que escribes aparece en ella.
 
 ### Una hoja abierta conserva el teclado
 <!-- capability: terminal-focus; requirement: an-open-sheet-or-dialog-keeps-the-focus-when-a-window-opens -->
@@ -1196,7 +1246,7 @@ Si un agente se abre mientras tienes abierta una hoja o un diálogo del panel, c
 ### Volver al terminal con un clic en su agente
 <!-- capability: terminal-focus; requirement: clicking-the-window-already-open-gives-the-focus-back-to-its-terminal -->
 
-En el ordenador, un clic en el agente que ya tienes abierto, o su atajo Ctrl+1…9, devuelve el teclado a su terminal, por ejemplo después de usar un botón de la lista. El terminal no se recarga: conserva lo que mostraba y el panel que tenías seleccionado, si hay varios. Lo que tenías escrito en la caja de Claude Code sigue ahí, y la siguiente letra se añade a ello.
+En el ordenador, un clic en el agente que ya tienes abierto, o su atajo de número (Ctrl+1…9 por defecto), devuelve el teclado a su terminal, por ejemplo después de usar un botón de la lista. El terminal no se recarga: conserva lo que mostraba y el panel que tenías seleccionado, si hay varios. Lo que tenías escrito en la caja de Claude Code sigue ahí, y la siguiente letra se añade a ello.
 
 ### En el móvil no se abre el teclado
 <!-- capability: terminal-focus; requirement: opening-a-window-leaves-the-on-screen-keyboard-as-it-was-on-a-touch-device -->
@@ -1572,7 +1622,7 @@ El recuadro sale solo con ratón o trackpad: en el móvil, tocar y mantener un a
 
 El botón «Agentes» de la barra de la lista, o su atajo, abre a pantalla completa un tablero con cinco columnas, en este orden: «En cola», «En reposo», «Trabajando», «Te esperan» y «Hechas». Todos los dispositivos ven las mismas tareas y se ponen al día solos cuando cambian, sin recargar: si se lanza una tarea de «En cola», el móvil y el ordenador la enseñan en «Trabajando». Una columna sin tareas lo dice: con «Trabajando» vacía, que nadie está trabajando ahora mismo.
 
-El botón que cierra el tablero lleva siempre a la lista de espacios, en el móvil y en el ordenador, también si abriste el tablero desde un agente; volver atrás en el navegador después no lo abre otra vez. El atajo y el botón atrás del móvil vuelven, en cambio, a donde estabas.
+El botón que cierra el tablero lleva siempre a la lista de espacios, en el móvil y en el ordenador, también si abriste el tablero desde un agente; volver atrás en el navegador después no lo abre otra vez. El botón atrás del móvil lleva también a la lista (ver [El botón atrás del móvil va del tablero a la lista](#el-botón-atrás-del-móvil-va-del-tablero-a-la-lista)).
 
 Cada columna se desplaza por su cuenta, con su nombre siempre a la vista: al bajar por las tarjetas de «Trabajando», «Hechas» se queda donde estaba.
 
@@ -1782,6 +1832,15 @@ Elegir un proyecto quita el filtro de una familia, y al revés. El filtro es de 
 <!-- capability: task-board; requirement: the-phone-s-back-button-closes-what-is-open-over-the-board -->
 
 En el móvil, el botón atrás cierra paso a paso lo que está abierto encima del tablero antes de salir de él: desde el formulario de una tarjeta o un issue vuelve a su lista, desde la lista vuelve a los tableros y repositorios, y luego cierra el explorador. También cierra el formulario de una tarea del Inbox, «Nueva tarea», «Límites de la cola», la conversación de dos agentes y el detalle de una tarea y, por último, quita el filtro de una familia o de un proyecto. Si abriste el formulario con «Editar» desde el detalle, el primer atrás vuelve al detalle y el segundo, al tablero. Con una conversación abierta desde el detalle, el primero cierra la conversación y el segundo, el detalle. Lo que hayas escrito en un formulario solo se pierde cuando ese formulario se cierra.
+
+### El botón atrás del móvil va del tablero a la lista
+<!-- capability: task-board; requirement: the-phone-s-back-button-leaves-the-board-for-the-list -->
+
+En el móvil, sin nada abierto encima del tablero, el botón atrás lleva a la lista de espacios, abrieras el tablero desde donde lo abrieras. Si lo abriste desde un agente, ese agente no aparece por el camino, y otro atrás no vuelve a abrir el tablero.
+
+Si desde el tablero abres el agente de una tarea, o la dirección de un agente en la misma pestaña del navegador, el primer atrás vuelve al tablero y el segundo, a la lista.
+
+En el ordenador, volver atrás en el navegador lleva a donde abriste el tablero, por ejemplo al agente que tenías delante. El atajo del tablero hace lo mismo en cualquier pantalla.
 
 ### Ventanas centradas en el ordenador
 <!-- capability: task-board; requirement: what-opens-over-the-board-is-a-window-centred-on-a-computer -->
@@ -3464,6 +3523,25 @@ Donde el panel enseña agentes, terminales o paneles de varios espacios, van por
 La lista lateral tiene tres partes, y cada una se desplaza por su cuenta: «Pendientes» arriba, los espacios en medio y el bloque «Máquinas» abajo. Los espacios, con los avisos de máquinas sin conexión encima, tienen su propia barra de scroll: puedes bajar hasta el último sin perder de vista lo pendiente ni las máquinas.
 
 Los espacios ocupan la altura que dejan las otras dos partes, así que al plegar «Máquinas» se ven más. Siempre conservan al menos la mitad de la altura de la lista lateral, o una cuarta parte mientras hay algo pendiente. Con «Espacios» plegado, esa parte solo necesita el sitio de lo que sigue enseñando, y se desplaza si la ventana es demasiado baja para verlo entero.
+
+### La lista sigue al agente abierto
+<!-- capability: space-list; requirement: the-list-of-spaces-follows-the-open-window -->
+
+Al abrir un agente o un terminal desde cualquier sitio, los espacios se desplazan lo justo para que su fila se vea entera, sin mover «Pendientes» ni «Máquinas». Si ya se veía entera, la lista no se mueve. Pasa lo mismo al cargar el panel con un agente abierto y al desplegar la columna lateral.
+
+Después, la lista se queda donde tú la dejes: no se mueve porque un agente cambie de estado ni porque pases a otro de sus paneles. Vuelve a buscar la fila cuando abres otra vez un agente, aunque sea el mismo, por ejemplo desde la cuadrícula. Si el sistema pide menos movimiento, se desplaza sin animación.
+
+### La lista no despliega nada al seguir al agente
+<!-- capability: space-list; requirement: following-the-open-window-unfolds-nothing -->
+
+Si el agente que se abre está en un espacio plegado, la lista se desplaza hasta la cabecera de ese espacio, y si está en un equipo plegado, hasta la línea de ese equipo. Los dos siguen plegados: solo los despliega [un atajo de número](#un-atajo-de-número-despliega-lo-que-contiene-al-agente). Con «Espacios» plegado, la lista no se mueve.
+
+### Un atajo de número despliega lo que contiene al agente
+<!-- capability: space-list; requirement: a-number-shortcut-unfolds-what-holds-the-window -->
+
+Al ir a un agente o un terminal con un [atajo de número](#los-atajos-de-número), sea el suyo, el de un espacio o el de una máquina, la lista despliega su espacio y los espacios y equipos en los que está su fila, para que se vea entera. Pasa también si ya estaba abierto y habías plegado su espacio a mano.
+
+Lo que se despliega se queda desplegado, y los demás espacios y equipos siguen como estaban. Si «Espacios» entero está plegado, sigue plegado.
 
 ### «Pendientes», siempre a la vista
 <!-- capability: space-list; requirement: the-pending-cards-scroll-on-their-own -->

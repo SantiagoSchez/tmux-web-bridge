@@ -258,7 +258,9 @@ export function dictationKeyDown(e: KeyboardEvent, host: string, pane: string): 
   }
   // The held shortcut's key repeats, and once a modifier is let go the repeat no longer matches it.
   if (keyHold && e.repeat && e.code === keyHold.code) return true;
-  if (!matchesShortcut(e, dictationShortcut())) return false;
+  // A combination already taken is left alone: the hub's can be another shortcut's on this device,
+  // and `bindShortcuts`, listening first, does not stop a second listener on window.
+  if (e.defaultPrevented || !matchesShortcut(e, dictationShortcut())) return false;
   if (e.repeat) return true;
   const state = dictating.value?.phase === 'recording' || starting ? 'recording' : dictating.value ? 'sending' : 'idle';
   const action = dictationKeyStep(recordingMode(), { type: 'down', state });

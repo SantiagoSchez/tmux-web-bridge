@@ -1,4 +1,6 @@
-import { effect } from '@preact/signals';
+import { batch, effect } from '@preact/signals';
+// First: its popstate listener gives back a replaced entry's state before this module reads it.
+import { pushEntry } from './historyEntry';
 import { finePointer, isDesktop } from './prefs';
 import { closePreviewLayer, previewLayers, leaveTab, shownTab, shownTabSteps } from './windowTabs';
 import { dialog, dialogStep, drawerOpen, openDropdown, paletteOpen, scratchpadsOpen, settingsTab, sheet, taskDetail, taskLayer, taskTalk } from './state';
@@ -17,7 +19,9 @@ import { boardFilter } from './taskBoard';
 // Entries left behind when layers are closed by hand (a tap outside, a button) are
 // "stale": history can't drop them, so the next layers to open reuse them, a
 // navigation of the app replaces the current one, and going back from one goes back
-// once more, so that press still does what it would have done.
+// once more, so that press still does what it would have done. An entry the browser
+// added (an address pasted, a bookmark, a link) is not going back: it closes the layers
+// it arrives over, and nothing else.
 
 /**
  * Open layers, each with its own entry: the settings on the phone count a section apart,
@@ -62,6 +66,15 @@ function livePreviews(): number {
 function depthOf(state: unknown): number {
   const d = (state as { twbOverlay?: unknown } | null)?.twbOverlay;
   return typeof d === 'number' ? d : d ? 1 : 0;
+}
+
+/**
+ * Whether an entry is one the app added, or has seen since: the router gives each
+ * page its place (`page`), and ours copy their page's. One the browser added has none
+ * yet in the popstate listener below, which runs before the router's.
+ */
+export function isAppEntry(state: unknown): boolean {
+  return typeof (state as { page?: unknown } | null)?.page === 'number';
 }
 
 /** Depth of the current entry: how many of ours there are down to the page. */
@@ -131,7 +144,7 @@ function closeTaskStep(): void {
 effect(() => {
   const open = layers();
   // The state of the page under them is kept (fromHome, fromApp), for the router's going back.
-  while (depth < open) history.pushState({ ...history.state, twbOverlay: ++depth }, '');
+  while (depth < open) pushEntry({ ...history.state, twbOverlay: ++depth });
 });
 
 window.addEventListener('popstate', () => {
@@ -147,13 +160,16 @@ window.addEventListener('popstate', () => {
   if (depth < layers()) {
     // Off live entries: close their layers (more than one with history.go), and stop on one that
     // closeTop() cannot close, rather than hang the page.
-    for (let open = layers(); depth < open; ) {
-      closeTop();
-      const left = layers();
-      if (left >= open) break;
-      open = left;
-    }
-  } else {
+    // In a batch: the effect above, run between two, would add the entry of the one left.
+    batch(() => {
+      for (let open = layers(); depth < open; ) {
+        closeTop();
+        const left = layers();
+        if (left >= open) break;
+        open = left;
+      }
+    });
+  } else if (isAppEntry(history.state)) {
     // Off a stale one: once more, onto the next live entry or off the page.
     history.back();
   }

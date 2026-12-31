@@ -1,4 +1,5 @@
 import { launchHash, PROTOCOL_PARAM } from '../../shared/panel-links';
+import { replaceEntry } from './historyEntry';
 import { navigate } from './router';
 
 // A link to the panel opened from outside it (a Stream Deck key, another program) while the panel
@@ -28,7 +29,7 @@ function dropProtocolParam(): void {
   const u = new URL(location.href);
   if (!u.searchParams.has(PROTOCOL_PARAM)) return;
   u.searchParams.delete(PROTOCOL_PARAM);
-  history.replaceState(history.state, '', `${u.pathname}${u.search}${u.hash}`);
+  replaceEntry(history.state, `${u.pathname}${u.search}${u.hash}`);
 }
 
 function land(url: string, replace: boolean): void {
