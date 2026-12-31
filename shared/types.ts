@@ -2205,6 +2205,14 @@ export interface AgentRef {
   agent?: AgentId;
   /** The pid of the machine's tmux server then: a pane id names a pane only on the server that gave it. */
   serverPid: number | null;
+  /**
+   * Its window is gone: the tmux server that had it and the highest window id open in the first
+   * reading without it, never below its own. Only a window of its name opened later, with a higher
+   * id, takes its place.
+   */
+  closed?: { serverPid: number | null; window: string };
+  /** Another window of its space had its name and ran an agent: after a restart of tmux its name decides nothing. */
+  namesake?: true;
 }
 
 /**
@@ -2230,9 +2238,10 @@ export type AgentWindowOpening = 'new' | 'again';
 /**
  * Why an accepted message could not be delivered: its receiver's window runs no agent, or more
  * than one does; twb could not open the window, or its agent did not start; typing into it
- * failed; or the window twb opened for it closed (it opens one per message at most).
+ * failed; the window twb opened for it closed (it opens one per message at most); or tmux
+ * restarted and another agent had its receiver's name, so that none is chosen.
  */
-export type AgentFailure = 'no-agent' | 'several' | 'not-opened' | 'not-started' | 'not-typed' | 'closed';
+export type AgentFailure = 'no-agent' | 'several' | 'not-opened' | 'not-started' | 'not-typed' | 'closed' | 'unsure';
 
 /** A message from one agent (a pane running it) to another, carried by the hub. */
 export interface AgentMessage {

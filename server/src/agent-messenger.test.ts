@@ -598,11 +598,14 @@ test('a receiver whose agent exited in its open window ends the message as undel
   assert.deepEqual(w.events.map((e) => [e.message?.outcome, e.pane]), [['failed', '%2']]);
 }));
 
-test('a receiver left with two agents in windows of its name ends the message as undeliverable', world(async (w) => {
-  w.mac.pane('%2').state = 'question';
-  await accept(w, 'mac:%2');
+test('a receiver left with two agents in windows of its name, opened after it closed, ends the message as undeliverable', world(async (w) => {
+  await w.messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: 'hola' });
+  delete w.mac.spaces.api.server;
+  await check(w);
   w.mac.spaces.api.server = [{ id: '%7' }, { id: '%9' }];
   await check(w);
+  w.messenger.decide(1, 'accept');
+  await w.messenger.settled();
   assert.deepEqual([w.messages.get(1)!.status, w.messages.get(1)!.failure], ['failed', 'several']);
   assert.deepEqual(typed(w, 'mac'), []);
 }));
@@ -1555,7 +1558,7 @@ test("a waiting message follows the agent left in its receiver's window, and sta
   w.mac.spaces.api.server[0] = { id: '%6', command: 'zsh', state: null };
   await check(w);
   assert.deepEqual([w.messages.get(1)!.to, w.messages.get(1)!.opens], [there, undefined]);
-  w.mac.spaces.api.server = [{ id: '%7' }, { id: '%9' }];
+  w.mac.spaces.api.server.splice(0, 1, { id: '%7' }, { id: '%9' });
   await check(w);
   assert.deepEqual([w.messages.get(1)!.to, w.messages.get(1)!.opens], [there, undefined]);
 }));
@@ -1653,16 +1656,390 @@ test("a receiver's closed pane leaves the message undeliverable when only its se
   assert.deepEqual(opened(w, 'mac'), []);
 }));
 
-test("a sender's window that takes the name of the missing window gets its message back neither", world(async (w) => {
+test("a sender's window that takes the name of the missing window as it closes is another agent: the window opens again", world(async (w) => {
+  w.mac.sameNames = true;
   w.mac.spaces.api.tests = [{ id: '%9', state: 'question' }];
   await w.messenger.send('mac', { from: '%2', to: 'mac:%9', text: 'hola' });
   w.messenger.decide(1, 'accept');
   await w.messenger.settled();
   w.mac.spaces.api = { tests: [w.mac.pane('%2')] };
   await check(w);
+  assert.deepEqual([w.messages.get(1)!.status, w.messages.get(1)!.opens, w.messages.get(1)!.to.pane], ['accepted', 'again', '%20']);
+  assert.deepEqual(opened(w, 'mac').map((a) => [a[0], a.at(-1)]), [['new-window', 'tests']]);
+  assert.deepEqual(typedInto(w, '%2'), []);
+}));
+
+test("a sender's window that takes the name of the missing window later gets its message back neither", world(async (w) => {
+  w.mac.spaces.api.tests = [{ id: '%9', state: 'question' }];
+  await w.messenger.send('mac', { from: '%2', to: 'mac:%9', text: 'hola' });
+  delete w.mac.spaces.api.tests;
+  await check(w);
+  w.mac.spaces.api = { tests: [w.mac.pane('%2')] };
+  await check(w);
+  w.messenger.decide(1, 'accept');
+  await w.messenger.settled();
   assert.deepEqual([w.messages.get(1)!.status, w.messages.get(1)!.failure], ['failed', 'no-agent']);
   assert.deepEqual(typed(w, 'mac').filter((c) => c.input !== undefined).map((c) => c.input), [noticeText(w.messages.get(1)!)]);
   assert.deepEqual(opened(w, 'mac'), []);
+}));
+
+// ---------------------------------------------------------------- two agents of one name
+
+/** Two windows `tests` of api with an agent each, the first in %9 and the second in %10. */
+function namesakes(w: World): void {
+  w.mac.sameNames = true;
+  w.mac.spaces.api.tests = [{ id: '%9', state: 'question' }];
+  w.mac.twin('api', 'tests', [{ id: '%10', state: 'question' }]);
+}
+const closeFirst = (w: World) => delete w.mac.spaces.api.tests;
+const closeSecond = (w: World) => delete w.mac.spaces.api['tests (twin)'];
+/** The tmux calls that typed into a pane of mac. */
+const typedInto = (w: World, pane: string) => typed(w, 'mac').filter((c) => c.args.includes(pane));
+
+const WAYS: [string, (w: World) => Promise<{ id: number }>, boolean][] = [
+  ['by its address', (w) => w.messenger.send('dev-box', { from: '%3', to: 'mac:%9', text: 'hola' }), true],
+  ['by its number', (w) => toNumber(w, '2.3'), true],
+  // A name is one agent's only while no other has it: the second window opens after the send.
+  ['by a name that was then of one agent', (w) => toWindow(w, 'api', 'tests'), false],
+];
+
+for (const [how, send, beside] of WAYS) {
+  test(`an accepted message to a receiver written to ${how} opens its window again when it closes beside another agent of its name`, world(async (w) => {
+    namesakes(w);
+    const second = w.mac.spaces.api['tests (twin)'];
+    if (!beside) closeSecond(w);
+    const { id } = await send(w);
+    w.messenger.decide(id, 'accept');
+    await w.messenger.settled();
+    w.mac.spaces.api['tests (twin)'] = second;
+    await check(w);
+    closeFirst(w);
+    await check(w);
+    assert.deepEqual([w.messages.get(id)!.opens, w.messages.get(id)!.to.pane], ['again', '%20']);
+    assert.deepEqual(opened(w, 'mac').map((a) => [a[0], a.at(-1)]), [['new-window', 'tests']]);
+    starts(w.mac, '%20');
+    w.mac.pane('%10').state = 'idle';
+    await check(w);
+    assert.equal(w.messages.get(id)!.status, 'delivered');
+    assert.deepEqual(typedInto(w, '%10'), []);
+  }));
+}
+
+test('a waiting message whose receiver closes beside another agent of its name says accepting it opens the window again', world(async (w) => {
+  namesakes(w);
+  await w.messenger.send('dev-box', { from: '%3', to: 'mac:%9', text: 'hola' });
+  closeFirst(w);
+  await check(w);
+  assert.deepEqual([w.messages.get(1)!.status, w.messages.get(1)!.opens, w.messages.get(1)!.to.pane], ['pending', 'again', null]);
+  w.mac.pane('%10').state = 'idle';
+  w.messenger.decide(1, 'accept');
+  await w.messenger.settled();
+  assert.deepEqual(opened(w, 'mac').map((a) => [a[0], a.at(-1)]), [['new-window', 'tests']]);
+  starts(w.mac, '%20');
+  await check(w);
+  assert.equal(w.messages.get(1)!.status, 'delivered');
+  assert.deepEqual(typedInto(w, '%10'), []);
+}));
+
+/** A message of the first `tests` of mac, delivered to `checkout` of dev-box. */
+async function fromFirst(w: World): Promise<void> {
+  namesakes(w);
+  await w.messenger.send('mac', { from: '%9', to: 'dev-box:%3', text: 'hola' });
+  w.messenger.decide(1, 'accept');
+  await w.messenger.settled();
+  assert.equal(w.messages.get(1)!.status, 'delivered');
+}
+
+for (const seen of [true, false]) {
+  test(`a reply to a sender that closed beside another agent of its name opens its window again, ${seen ? 'after a check saw it close' : 'before any check sees it'}`, world(async (w) => {
+    await fromFirst(w);
+    closeFirst(w);
+    if (seen) await check(w);
+    w.mac.pane('%10').state = 'idle';
+    const res = await w.messenger.reply('dev-box', 1, { from: '%3', text: 'recibido' });
+    assert.deepEqual([res.opens, res.to.address], ['again', null]);
+    w.messenger.decide(res.id, 'accept');
+    await w.messenger.settled();
+    assert.deepEqual(opened(w, 'mac').map((a) => [a[0], a.at(-1)]), [['new-window', 'tests']]);
+    starts(w.mac, '%20');
+    await check(w);
+    assert.equal(w.messages.get(res.id)!.status, 'delivered');
+    assert.deepEqual(typedInto(w, '%10'), []);
+  }));
+}
+
+test('a window that takes the name after the receiver closed is another agent: it gets nothing', world(async (w) => {
+  w.mac.spaces.api.tests = [{ id: '%9', state: 'question' }];
+  w.mac.spaces.api.docs = [{ id: '%10' }];
+  await w.messenger.send('dev-box', { from: '%3', to: 'mac:%9', text: 'hola' });
+  closeFirst(w);
+  await check(w);
+  w.mac.spaces.api.tests = w.mac.spaces.api.docs;
+  delete w.mac.spaces.api.docs;
+  await check(w);
+  assert.deepEqual([w.messages.get(1)!.opens, w.messages.get(1)!.to.pane], ['again', null]);
+}));
+
+test('a window that takes the name as the receiver closes, both read at once, gets nothing', world(async (w) => {
+  w.mac.sameNames = true;
+  w.mac.spaces.api.tests = [{ id: '%9', state: 'question' }];
+  w.mac.spaces.api.docs = [{ id: '%10' }];
+  await accept(w, 'mac:%9');
+  w.mac.spaces.api.tests = w.mac.spaces.api.docs;
+  delete w.mac.spaces.api.docs;
+  await check(w);
+  assert.equal(w.messages.get(1)!.opens, 'again');
+  assert.equal(w.messages.get(1)!.to.pane, '%20');
+  assert.deepEqual(typedInto(w, '%10'), []);
+}));
+
+test('a hub started after the receiver closed beside another agent of its name opens the window again', world(async (w) => {
+  namesakes(w);
+  await w.messenger.send('dev-box', { from: '%3', to: 'mac:%9', text: 'hola' });
+  closeFirst(w);
+  w.mac.pane('%10').state = 'idle';
+  const hub = restart(w);
+  await check(w, hub.messenger);
+  hub.messenger.decide(1, 'accept');
+  await hub.messenger.settled();
+  assert.deepEqual(opened(w, 'mac').map((a) => [a[0], a.at(-1)]), [['new-window', 'tests']]);
+  assert.deepEqual(typedInto(w, '%10'), []);
+}));
+
+test('a window of the name opened after the receiver closed takes its message', world(async (w) => {
+  namesakes(w);
+  await w.messenger.send('dev-box', { from: '%3', to: 'mac:%9', text: 'hola' });
+  closeFirst(w);
+  await check(w);
+  w.mac.spaces.api.tests = [{ id: '%30' }];
+  await check(w);
+  assert.deepEqual([w.messages.get(1)!.opens, w.messages.get(1)!.to.pane], [undefined, '%30']);
+  w.messenger.decide(1, 'accept');
+  await w.messenger.settled();
+  assert.equal(w.messages.get(1)!.status, 'delivered');
+  assert.deepEqual([opened(w, 'mac'), typedInto(w, '%10')], [[], []]);
+}));
+
+test('the window twb opens for one message to a closed receiver takes the others to it', world(async (w) => {
+  namesakes(w);
+  await w.messenger.send('dev-box', { from: '%3', to: 'mac:%9', text: 'primero' });
+  await w.messenger.send('dev-box', { from: '%3', to: 'mac:%9', text: 'segundo' });
+  closeFirst(w);
+  await check(w);
+  w.messenger.decide(1, 'accept');
+  await w.messenger.settled();
+  starts(w.mac, '%20');
+  w.messenger.decide(2, 'accept');
+  await w.messenger.settled();
+  for (let i = 0; i < 2; i++) await check(w);
+  assert.deepEqual(w.messages.list.map((m) => [m.status, m.to.pane]), [['delivered', '%20'], ['delivered', '%20']]);
+  assert.equal(opened(w, 'mac').length, 1);
+  assert.deepEqual(typedInto(w, '%10'), []);
+}));
+
+test('a name takes no message while two agents have it, and the one left takes it once the other closed', world(async (w) => {
+  namesakes(w);
+  await refuses(() => toWindow(w, 'api', 'tests'), 409, /mac:%9, mac:%10/);
+  closeFirst(w);
+  assert.equal((await toWindow(w, 'api', 'tests')).to.address, 'mac:%10');
+}));
+
+test('two windows of one name being opened each keep their own message', world(async (w) => {
+  namesakes(w);
+  await w.messenger.send('dev-box', { from: '%3', to: 'mac:%9', text: 'primero' });
+  await w.messenger.send('dev-box', { from: '%3', to: 'mac:%10', text: 'segundo' });
+  w.messenger.decide(1, 'accept');
+  w.messenger.decide(2, 'accept');
+  await w.messenger.settled();
+  hold(w);
+  closeFirst(w);
+  await w.messenger.check();
+  await until(() => opened(w, 'mac').length === 1);
+  // The second opening is the latest one.
+  w.now.t += 1_000;
+  closeSecond(w);
+  await w.messenger.check();
+  await until(() => opened(w, 'mac').length === 2);
+  assert.deepEqual(w.messages.list.map((m) => m.to.pane), ['%20', '%21']);
+
+  // Written to the first window opened, by its address and by its number, while neither has an agent yet.
+  assert.equal((await w.messenger.send('dev-box', { from: '%3', to: 'mac:%20', text: 'tercero' })).to.address, 'mac:%20');
+  assert.equal((await toNumber(w, '2.3')).to.address, 'mac:%20');
+  w.messenger.decide(3, 'accept');
+  w.messenger.decide(4, 'accept');
+  await w.messenger.check();
+  assert.deepEqual(w.messages.list.map((m) => m.to.pane), ['%20', '%21', '%20', '%20']);
+
+  w.clock.frozen = false;
+  w.mac.release();
+  await w.messenger.settled();
+  starts(w.mac, '%20');
+  starts(w.mac, '%21');
+  for (let i = 0; i < 4; i++) {
+    await check(w);
+    w.now.t += 2_000;
+  }
+  assert.deepEqual(w.messages.list.map((m) => [m.status, m.to.pane]), [['delivered', '%20'], ['delivered', '%21'], ['delivered', '%20'], ['delivered', '%20']]);
+  assert.equal(opened(w, 'mac').length, 2);
+}));
+
+/** tmux of mac starts again with these windows of api, and its 30 seconds pass. */
+async function restarted(w: World, windows: Spaces['api'], messenger = w.messenger): Promise<void> {
+  const { server, logs } = w.mac.spaces.api;
+  w.mac.serverPid = 200;
+  w.mac.spaces.api = { server, logs, ...windows };
+  await check(w, messenger);
+}
+async function restoreTime(w: World): Promise<void> {
+  w.now.t += 30_000;
+  await check(w);
+}
+
+const UNSURE = /could not be delivered: tmux restarted and another agent had that name/;
+
+test('after tmux restarts, an accepted message whose receiver shared its name reaches neither: with one window back, undeliverable', world(async (w) => {
+  namesakes(w);
+  await accept(w, 'mac:%9');
+  await check(w);
+  await restarted(w, { tests: [{ id: '%41' }] });
+  assert.equal(w.messages.get(1)!.status, 'accepted', 'tmux may still restore the other one');
+  await restoreTime(w);
+  assert.deepEqual(failures(w), [['failed', 'unsure']]);
+  assert.equal(w.messages.get(1)!.reason, 'tmux se ha reiniciado y otro agente tenía ese nombre');
+  assert.match(typed(w, 'dev-box')[0].input ?? '', UNSURE);
+  assert.deepEqual([typedInto(w, '%41'), opened(w, 'mac')], [[], []]);
+}));
+
+test('after tmux restarts, a message whose receiver shared its name is undeliverable with both windows back', world(async (w) => {
+  namesakes(w);
+  await accept(w, 'mac:%9');
+  await restarted(w, {});
+  w.mac.spaces.api.tests = [{ id: '%41' }];
+  w.mac.twin('api', 'tests', [{ id: '%42' }]);
+  await restoreTime(w);
+  assert.deepEqual(failures(w), [['failed', 'several']]);
+  assert.deepEqual([typedInto(w, '%41'), typedInto(w, '%42'), opened(w, 'mac')], [[], [], []]);
+}));
+
+test('the other agent of the name counts from the send on, though tmux restarts before any check', world(async (w) => {
+  namesakes(w);
+  await w.messenger.send('dev-box', { from: '%3', to: 'mac:%9', text: 'hola' });
+  await restarted(w, { tests: [{ id: '%41' }] });
+  w.messenger.decide(1, 'accept');
+  await w.messenger.settled();
+  await restoreTime(w);
+  assert.deepEqual(failures(w), [['failed', 'unsure']]);
+  assert.deepEqual(typedInto(w, '%41'), []);
+}));
+
+test('an agent of the name that shows up while the receiver is open counts after tmux restarts', world(async (w) => {
+  w.mac.spaces.api.tests = [{ id: '%9', state: 'question' }];
+  await accept(w, 'mac:%9');
+  w.mac.twin('api', 'tests', [{ id: '%10' }]);
+  await check(w);
+  await restarted(w, { tests: [{ id: '%41' }] });
+  await restoreTime(w);
+  assert.deepEqual(failures(w), [['failed', 'unsure']]);
+}));
+
+test('a receiver that had closed beside another of its name is still in doubt after tmux restarts', world(async (w) => {
+  namesakes(w);
+  await w.messenger.send('dev-box', { from: '%3', to: 'mac:%9', text: 'hola' });
+  closeFirst(w);
+  await check(w);
+  await restarted(w, { tests: [{ id: '%41' }] });
+  w.messenger.decide(1, 'accept');
+  await w.messenger.settled();
+  await restoreTime(w);
+  assert.deepEqual(failures(w), [['failed', 'unsure']]);
+  assert.deepEqual(typedInto(w, '%41'), []);
+}));
+
+test('a reply to a sender that shared its name is refused after tmux restarts, with the address of the one back', world(async (w) => {
+  await fromFirst(w);
+  await restarted(w, { tests: [{ id: '%41' }] });
+  await refuses(() => w.messenger.reply('dev-box', 1, { from: '%3', text: 'recibido' }), 409, /otro agente se llamaba «tests».*mac:%41/);
+  assert.equal(w.messages.list.length, 1);
+}));
+
+test('a receiver that shared its name gets its window opened again when tmux brings back none', world(async (w) => {
+  namesakes(w);
+  await accept(w, 'mac:%9');
+  await restarted(w, {});
+  await restoreTime(w);
+  assert.deepEqual(opened(w, 'mac').map((a) => [a[0], a.at(-1)]), [['new-window', 'tests']]);
+  starts(w.mac, '%20');
+  await check(w);
+  assert.deepEqual(w.messages.list.map((m) => [m.status, m.to.pane]), [['delivered', '%20']]);
+}));
+
+test('what the hub learns of the ends of the messages is written once per change, all of it at once', world(async (w) => {
+  w.mac.spaces.api.tests = [{ id: '%9' }];
+  await toWindow(w, 'api', 'tests', 'primero');
+  await toWindow(w, 'api', 'tests', 'segundo');
+  let saved = 0;
+  w.messages.on('change', () => saved++);
+  const ends = () => w.messages.list.map((m) => [m.to.pane, m.to.namesake, m.to.closed, m.opens]);
+  const twice = async () => {
+    await check(w);
+    await check(w);
+  };
+  await twice();
+  assert.equal(saved, 0);
+  w.mac.twin('api', 'tests', [{ id: '%10' }]);
+  await twice();
+  assert.deepEqual([saved, ends()], [1, Array(2).fill(['%9', true, undefined, undefined])]);
+  closeFirst(w);
+  await twice();
+  const closed = { serverPid: 100, window: windowOf(w.mac, 'tests').window };
+  assert.deepEqual([saved, ends()], [2, Array(2).fill([null, true, closed, 'again'])]);
+  closeSecond(w);
+  await twice();
+  assert.deepEqual([saved, ends()], [2, Array(2).fill([null, true, closed, 'again'])], 'what closed later changes nothing');
+}));
+
+test('a reply to a launch whose agent closed beside another of its name opens its window again', world(async (w) => {
+  w.devBox.twin('shop', 'checkout', [{ id: '%30' }]);
+  const id = launchedIn(w);
+  await check(w);
+  assert.equal(w.launches.get(id)!.from.namesake, true);
+  delete w.devBox.spaces.shop.checkout;
+  await check(w);
+  assert.ok(w.launches.get(id)!.from.closed);
+  const sent = await w.messenger.reply('mac', id, { from: '%2', text: 'hecho' });
+  assert.deepEqual([sent.opens, sent.to.address], ['again', null]);
+}));
+
+test('a message stored before the hub kept what closed loads, and goes to the window of its names', world(async (w) => {
+  const to: AgentRef = { host: 'mac', hostName: 'Mac', space: 'api', window: null, windowName: 'tests', pane: null, serverPid: null };
+  const stored = { id: 1, at: w.now.t, from: shopAgent(w), to, text: 'hola', status: 'accepted', by: 'owner', decidedAt: w.now.t, opens: 'again' };
+  writeFileSync(join(w.dir, 'agent-messages.json'), JSON.stringify({ nextId: 2, messages: [stored] }));
+  w.mac.spaces.api.tests = [{ id: '%9' }];
+  const hub = restart(w);
+  await check(w, hub.messenger);
+  assert.deepEqual([hub.messages.get(1)!.status, hub.messages.get(1)!.to.pane], ['delivered', '%9']);
+}));
+
+test('the notice to a sender that closed beside another agent of its name is dropped, and typed into no other', world(async (w) => {
+  namesakes(w);
+  await w.messenger.send('mac', { from: '%9', to: 'dev-box:%3', text: 'hola' });
+  w.messenger.decide(1, 'reject');
+  await w.messenger.settled();
+  assert.equal(w.messages.get(1)!.notice, 'pending', 'its sender asks its owner something');
+  closeFirst(w);
+  w.mac.pane('%10').state = 'idle';
+  await check(w);
+  assert.equal(w.messages.get(1)!.notice, 'dropped');
+  assert.deepEqual(typed(w, 'mac'), []);
+}));
+
+test('the notice of a launch whose agent closed beside another of its name is dropped, and typed into no other', world(async (w) => {
+  w.devBox.twin('shop', 'checkout', [{ id: '%30' }]);
+  const id = launchedIn(w, { status: 'rejected', notice: 'pending', endedAt: w.now.t });
+  delete w.devBox.spaces.shop.checkout;
+  await check(w);
+  assert.equal(w.launches.get(id)!.notice, 'dropped');
+  assert.deepEqual(typed(w, 'dev-box'), []);
 }));
 
 test('a reply whose pane closed is refused when only the one replying is left in its window', world(async (w) => {
@@ -2081,6 +2458,21 @@ test('a message the permission let through to an open window opens none when tha
   await check(w);
   assert.deepEqual(opened(w, 'mac'), []);
   assert.deepEqual([w.messages.get(id)!.status, w.messages.get(id)!.failure, w.messages.get(id)!.reason], ['failed', 'no-agent', 'El destino ya no ejecuta ningún agente']);
+}));
+
+test('a message the permission let through is not delivered to another agent of its name when its window closed first', world(async (w) => {
+  family(w);
+  w.teams.grant(shopAgent(w));
+  w.mac.twin('api', 'server', [{ id: '%10' }]);
+  w.mac.pane('%2').asking = true;
+  w.mac.pane('%2').state = 'question';
+  const { id } = await w.messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: 'hola' });
+  await w.messenger.settled();
+  delete w.mac.spaces.api.server;
+  await check(w);
+  assert.deepEqual(opened(w, 'mac'), []);
+  assert.deepEqual([w.messages.get(id)!.status, w.messages.get(id)!.failure], ['failed', 'no-agent']);
+  assert.deepEqual(typed(w, 'mac'), []);
 }));
 
 test('the list marks the agents the caller opened, and keeps those of a machine that does not answer as unreachable', world(async (w) => {

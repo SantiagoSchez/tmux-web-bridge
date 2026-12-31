@@ -1,0 +1,7 @@
+{
+  "type": "fixed",
+  "scope": "server",
+  "description": "Corregidos los mensajes entre agentes que llegaban a otro agente con el mismo nombre cuando su destino se había cerrado: ahora se abre de nuevo el agente que se cerró, y si tmux se reinicia y no se sabe cuál de los dos es, el mensaje no se entrega y quien lo envió recibe un aviso",
+  "pr": "276",
+  "breaking": false
+}

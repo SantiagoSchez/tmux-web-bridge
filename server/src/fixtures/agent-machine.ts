@@ -115,6 +115,12 @@ export class FakeMachine {
     return id;
   }
 
+  /** A second window of a name its session has already (with `sameNames`, twb opens them too). */
+  twin(session: string, name: string, panes: FakePane[]): void {
+    this.spaces[session][`${name} (twin)`] = panes;
+    this.twinNames.set(panes, name);
+  }
+
   /** A new window of a session, with a bare shell. */
   private open(session: string, windowName: string): { window: string; pane: string } {
     const pane: FakePane = { id: `%${this.panes++}`, command: 'zsh', state: null };

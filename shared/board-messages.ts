@@ -1,4 +1,4 @@
-import { plainName } from './agent-messages.js';
+import { openedLater, plainName } from './agent-messages.js';
 import { marksAsking, taskWindow } from './board.js';
 import type { AgentMail, AgentMessage, AgentRef, AgentWindowOpening, BoardTask, HostInfo } from './types.js';
 
@@ -9,7 +9,8 @@ const inUse = (t: BoardTask): boolean => t.column !== 'done' && !t.windowLost;
  * The card of one end of a message: the one with its machine, tmux server and window. When there is
  * none, or it is no longer in use, the only card in use on that machine with its space and window
  * names, which outlive a tmux that starts again and a window twb opens again: a card left behind
- * gives its messages only to one of another tmux server, never to a new window of the same one.
+ * gives its messages only to one of another tmux server, never to a new window of the same one,
+ * and no card of another agent of those names takes them (mayBeEnd).
  * With no such card, or with several, the one of the window, or undefined.
  */
 export function endTask(tasks: readonly BoardTask[], ref: AgentRef): BoardTask | undefined {
@@ -17,8 +18,20 @@ export function endTask(tasks: readonly BoardTask[], ref: AgentRef): BoardTask |
   const found = there.find(inUse) ?? there[0];
   if (found && inUse(found)) return found;
   const names = namesKey(ref.host, ref);
-  const named = tasks.filter((t) => inUse(t) && t.host === ref.host && t.window && namesKey(t.host, t.window) === names && (!found || t.window.serverPid !== ref.serverPid));
+  const named = tasks.filter((t) => inUse(t) && t.host === ref.host && t.window && namesKey(t.host, t.window) === names && (!found || t.window.serverPid !== ref.serverPid) && mayBeEnd(ref, t.window));
   return named.length === 1 ? named[0] : found;
+}
+
+/**
+ * Whether the window of a card with the names of an end may be that end. On the tmux server of the
+ * end, only one opened after it closed: any other was open beside it. On another, any, unless
+ * another agent had the name. A message stored before, or one for a new window, says nothing of
+ * this.
+ */
+function mayBeEnd({ window, serverPid, closed, namesake }: AgentRef, at: NonNullable<BoardTask['window']>): boolean {
+  if (window === null && !closed) return true;
+  if (at.serverPid !== (serverPid ?? closed?.serverPid)) return !namesake;
+  return closed !== undefined && openedLater(at.window, closed.window);
 }
 
 const namesKey = (host: string, { space, windowName }: { space: string; windowName: string }): string => `${host}\n${plainName(space)}\n${plainName(windowName)}`;

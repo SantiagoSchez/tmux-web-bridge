@@ -103,11 +103,92 @@ interface WindowSearch {
   window?: string | null;
   pane?: string | null;
   except?: string | null;
+  /** By name, only a window opened after this one: any other was open beside the one that closed. */
+  after?: string;
+  /** By name, a single agent is not taken either: tmux restarted and another agent had the name. */
+  unsure?: boolean;
+}
+
+/** The place of a window id in the order tmux gave them: `@10` is later than `@9`. */
+const windowNumber = (id: string) => Number(id.slice(1));
+
+/** Whether tmux opened the window `id` after the window `other`, both on one run of its server. */
+export const openedLater = (id: string, other: string) => windowNumber(id) > windowNumber(other);
+
+/** The window the ids of a search still name: the one its pane is in, else the one of its id. */
+export function ownWindow<S extends SearchedSession>(sessions: readonly S[], { window, pane }: Pick<WindowSearch, 'window' | 'pane'>): S['windows'][number] | undefined {
+  const windows: S['windows'][number][] = sessions.flatMap((s) => s.windows);
+  return windows.find((w) => w.panes.some((p) => p.id === pane)) ?? windows.find((w) => w.id === window);
+}
+
+/** What one reading of a machine's tmux server says of its windows, taken once for every end on it. */
+export interface WindowReading {
+  serverPid: number | null;
+  /** The window of each pane, and every window. */
+  panes: ReadonlyMap<string, string>;
+  windows: ReadonlySet<string>;
+  /** The number of the highest window id open. */
+  highest: number;
+  /** Each session with the windows that run an agent, by their plain names. */
+  sessions: readonly { name: string; agents: ReadonlyMap<string, readonly string[]> }[];
+}
+
+export function readWindows(sessions: readonly SearchedSession[], serverPid: number | null): WindowReading {
+  const panes = new Map<string, string>();
+  const windows = new Set<string>();
+  let highest = 0;
+  const read = sessions.map((s) => {
+    const agents = new Map<string, string[]>();
+    for (const w of s.windows) {
+      windows.add(w.id);
+      highest = Math.max(highest, windowNumber(w.id));
+      for (const p of w.panes) panes.set(p.id, w.id);
+      if (!w.panes.some((p) => agentOf(p)?.messages)) continue;
+      const name = plainName(w.name);
+      agents.set(name, [...(agents.get(name) ?? []), w.id]);
+    }
+    return { name: s.name, agents };
+  });
+  return { serverPid, panes, windows, highest, sessions: read };
+}
+
+/**
+ * An end of a message as a reading of its machine leaves it, the same object when nothing changes.
+ * Only the tmux server that gave its ids says anything of them. While its pane or its window is
+ * there it is open, and `namesake` says whether another window has its name. Once both are gone
+ * it keeps what was open then (`closed`), and never loses `namesake`.
+ */
+export function seenEnd(ref: AgentRef, read: WindowReading): AgentRef {
+  if (ref.window === null || ref.serverPid !== read.serverPid) return ref;
+  const own = (ref.pane !== null ? read.panes.get(ref.pane) : undefined) ?? (read.windows.has(ref.window) ? ref.window : undefined);
+  const closed = own !== undefined ? undefined : (ref.closed ?? { serverPid: read.serverPid, window: `@${Math.max(read.highest, windowNumber(ref.window))}` });
+  const others = findSession(read.sessions, ref.space)?.agents.get(plainName(ref.windowName)) ?? [];
+  const beside = others.some((id) => id !== own && !(closed && openedLater(id, closed.window)));
+  const namesake = beside || (closed !== undefined && ref.namesake === true);
+  if (closed === ref.closed && namesake === (ref.namesake === true)) return ref;
+  const { closed: _, namesake: __, ...rest } = ref;
+  return { ...rest, ...(closed && { closed }), ...(namesake && { namesake }) };
+}
+
+/** Whether the tmux server read now is not the one that gave an end its ids, or saw it close. */
+export function otherServer({ serverPid, closed }: AgentRef, pid: number | null): boolean {
+  return (serverPid !== null && serverPid !== pid) || (closed !== undefined && closed.serverPid !== pid);
+}
+
+/**
+ * What findAgentWindow() looks for to find an end again, on the tmux server `pid`: after another
+ * one only its names are left, and they decide nothing when another agent had them.
+ */
+export function endSearch(ref: AgentRef, pid: number | null): WindowSearch {
+  const { space, windowName, window, pane, closed, namesake } = ref;
+  if (otherServer(ref, pid)) return { space, windowName, ...(namesake && { unsure: true }) };
+  return { space, windowName, window, pane, ...(closed && { after: closed.window }) };
 }
 
 /** Where the window of a receiver stands on its machine. */
 export type AgentWindow<S> =
   | { kind: 'agent'; pane: string }
+  | { kind: 'unsure'; pane: string }
   | { kind: 'several'; panes: string[] }
   | { kind: 'no-agent' }
   | { kind: 'missing'; session?: S };
@@ -117,13 +198,11 @@ export type AgentWindow<S> =
  * id, else those of its name in its session, which comes with them when it had to be looked up.
  */
 export function receiverWindows<S extends SearchedSession>(sessions: readonly S[], query: WindowSearch): { windows: S['windows'][number][]; session?: S } {
-  const windows: S['windows'][number][] = sessions.flatMap((s) => s.windows);
-  const known = windows.find((w) => w.panes.some((p) => p.id === query.pane));
-  if (known) return { windows: [known] };
-  const byId = windows.filter((w) => w.id === query.window);
-  if (byId.length) return { windows: byId };
+  const own = ownWindow(sessions, query);
+  if (own) return { windows: [own] };
   const session = findSession(sessions, query.space);
-  return { windows: session?.windows.filter((w) => plainName(w.name) === plainName(query.windowName)) ?? [], session };
+  const named = (w: S['windows'][number]) => plainName(w.name) === plainName(query.windowName) && (query.after === undefined || openedLater(w.id, query.after));
+  return { windows: session?.windows.filter(named) ?? [], session };
 }
 
 /**
@@ -131,7 +210,8 @@ export function receiverWindows<S extends SearchedSession>(sessions: readonly S[
  * still there wins over any name, then a window still there, since the kit renames windows all the
  * time; leave both ids out when the machine's tmux server is no longer the one that gave them.
  * Then the session of that name, or of that folder's name (`my.app` opens as `my-app`), and its
- * windows of that name. A missing window comes with its session when that one is open.
+ * windows of that name, but those `after` leaves out. A missing window comes with its session when
+ * that one is open.
  * `except` is the pane of the message's other end: it is never the agent looked for, or a
  * message whose pane closed would come back to its own sender.
  */
@@ -146,7 +226,7 @@ export function findAgentWindow<S extends SearchedSession>(
   if (!windows.length) return session ? { kind: 'missing', session } : { kind: 'missing' };
   const panes = windows.flatMap((w) => w.panes).filter(runsAgent).map((p) => p.id);
   if (!panes.length) return { kind: 'no-agent' };
-  return panes.length === 1 ? { kind: 'agent', pane: panes[0] } : { kind: 'several', panes };
+  return panes.length === 1 ? { kind: query.unsure ? 'unsure' : 'agent', pane: panes[0] } : { kind: 'several', panes };
 }
 
 /** Why a message's text cannot be sent, in Spanish, or null. */
@@ -322,6 +402,7 @@ const FAILURES: Record<AgentFailure, string> = {
   'not-started': 'twb opened the agent and did not see it start with the message',
   'not-typed': 'twb could not type into the receiving agent',
   closed: 'the agent twb opened for it closed',
+  unsure: 'tmux restarted and another agent had that name',
 };
 
 /** The notice pasted into the sender of a message that ended without delivery. */

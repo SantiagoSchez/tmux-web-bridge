@@ -4,7 +4,13 @@
   "budget": {
     "maxRounds": 3,
     "extensions": [],
-    "resets": []
+    "resets": [
+      {
+        "reason": "The owner added to this pull request the fix of a message that reaches another agent of the same name once its receiver closed: naming the windows after the launch's title makes repeated names likelier",
+        "at": "2026-12-31T16:16:12.347Z",
+        "afterRound": 3
+      }
+    ]
   },
   "rounds": [
     {
@@ -112,6 +118,20 @@
       "reason": "A launched agent's window takes its worktree's name for good, as no rename instruction replaces it",
       "round": null,
       "at": "2026-12-31T14:01:20.223Z"
+    },
+    {
+      "id": "E02",
+      "source": "manual",
+      "finding": null,
+      "path": "shared/agent-messages.ts",
+      "line": 126,
+      "commitLine": 126,
+      "commit": "6f84546974d4024499ddaff9f26cd34fa322244d",
+      "pr": 274,
+      "reason": "With the receiver's window closed, the lookup by space and name takes any window of that name, also one that was open beside it, so a message or a reply reaches an unrelated agent",
+      "round": null,
+      "category": null,
+      "at": "2026-12-31T16:16:12.557Z"
     }
   ],
   "outcome": null,
