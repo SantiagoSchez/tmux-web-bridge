@@ -33,7 +33,7 @@
 - [x] 4.1 Delegate this group to `ka-developer`: layer `host-kit`, tasks 4.2 and 4.3, `design.md` (D3) and the spec delta of `agent-launch`
 - [x] 4.2 Test first, in `scripts/test-agent.sh`: the orders of the help, before the skill's text, say that the title is the agent's name and that up to 30 characters fit, and so does the skill. Verify both checks fail before the text is written
 - [x] 4.3 Add the sentence to `cmd_help()` and to the bullet on the title of `twb-orchestrate` (D3), and verify `scripts/test-agent.sh` passes
-- [ ] 4.4 Commit the group with `/ka:commit` once its test files pass
+- [x] 4.4 Commit the group with `/ka:commit` once its test files pass
 
 ## 5. Check with a hub of its own
 
