@@ -1,7 +1,7 @@
 {
   "name": "twb",
   "short_name": "twb",
-  "description": "Tus sesiones de tmux desde el móvil",
+  "description": "Tus espacios y agentes desde el móvil",
   "lang": "es",
   "start_url": "/",
   "scope": "/",

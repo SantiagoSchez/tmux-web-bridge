@@ -73,8 +73,10 @@ async function play(page: Page, hub: string, frame: Frame, steps: Step[], said: 
         )
         .toBe(true);
       if (id !== undefined) ids.set(id, got!.id);
-      // The id is the page's own and the version the hub's: what a client reads is the rest, with what a later page adds.
+      // The id is the page's own, the version the hub's and a notice's words the page's, which a client only shows:
+      // what a client reads is the rest, with what a later page adds.
       const { id: _, version: __, ...fields } = step.page;
+      if (Array.isArray(fields.notices)) fields.notices = fields.notices.map((notice) => ({ ...notice, text: expect.any(String) }));
       expect(got, `step ${at}`).toMatchObject(fields);
       if (version !== undefined) expect(typeof got!.version).toBe('string');
     }

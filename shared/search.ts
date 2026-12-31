@@ -1,6 +1,6 @@
 // The rules of the panel's search («Buscar»): what each tab lists for what the owner typed, and in
 // which order. Every word typed has to be in an entry, in any order, ignoring case and accents.
-// «Ventanas» keeps its own rule (Palette.tsx).
+// «Abiertos» keeps its own rule (Palette.tsx).
 
 import { fold } from './text.js';
 

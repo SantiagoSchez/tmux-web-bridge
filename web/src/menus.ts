@@ -9,6 +9,7 @@ import { agentsPhrase, countAgents, resumableSession, resumeCommand } from '../.
 import { oneWindowNames } from '../../shared/space-names';
 import type { TeamRow } from '../../shared/space-teams';
 import type { ActionOp, HostInfo, PaneInfo, SessionInfo, WindowInfo } from '../../shared/types';
+import { windowCountText, windowNoun } from '../../shared/vocabulary';
 import { agentProposal, choosesAgent, rememberAction } from './launchAgent';
 import { prefs, unfold } from './prefs';
 import { goHome, openWindow, route } from './router';
@@ -109,15 +110,20 @@ export function openNewWindow(hostId: string, res: { window: string; pane: strin
   openWindow(hostId, res.window, res.pane, route.value.name === 'window');
 }
 
+const hasFolders = (host: HostInfo) => !!hubSettings.value?.folders[host.id]?.length;
+
+/** What the ways to another window of a space are called: with no folder to open an agent in, they ask for a name and open a terminal. */
+export const newWindowLabel = (host: HostInfo) => (hasFolders(host) ? 'Nuevo agente' : 'Nuevo terminal');
+
 export function newWindow(host: HostInfo, session: SessionInfo, open = true, plain = false): void {
   // Hosts with folders: pick one, as «Nuevo espacio» does, and the window opens there.
-  if (hubSettings.value?.folders[host.id]?.length && !plain) {
+  if (hasFolders(host) && !plain) {
     dialog.value = { kind: 'project', hosts: [host], session };
     return;
   }
   dialog.value = {
     kind: 'prompt',
-    title: 'Nueva ventana',
+    title: 'Nuevo terminal',
     label: `En ${session.name}`,
     value: '',
     placeholder: 'Nombre (vacío = automático)',
@@ -128,7 +134,7 @@ export function newWindow(host: HostInfo, session: SessionInfo, open = true, pla
     },
     extra: {
       label: 'Temporal',
-      title: 'En una carpeta temporal, con el agente: se borra al cerrar la ventana',
+      title: choosesAgent(host.id) ? 'En una carpeta temporal, con el agente: se borra al cerrar el agente' : 'En una carpeta temporal: se borra al cerrar el terminal',
       run: async () => {
         const op: ActionOp = { op: 'tempSpace', session: session.id, skipPermissions: prefs.value.skipPermissions, agent: choosesAgent(host.id) ? agentProposal(host.id) : undefined };
         const res = await hub.action<{ window: string; pane: string }>(host.id, op);
@@ -159,7 +165,7 @@ export function mascotPalettes(host: HostInfo, session: SessionInfo): void {
 export function renameWindow(host: HostInfo, window: WindowInfo): void {
   dialog.value = {
     kind: 'prompt',
-    title: 'Renombrar ventana',
+    title: `Renombrar ${windowNoun(window.panes)}`,
     label: 'Vacío = nombre automático (proyecto de Claude o comando)',
     value: window.pinned ? window.name : '',
     placeholder: window.name,
@@ -193,11 +199,12 @@ function workingAgents(panes: PaneInfo[]): string {
 }
 
 export function killSession(host: HostInfo, session: SessionInfo, leave = false): void {
+  const counted = windowCountText(session.windows);
   const resume = agentResumes(
     session.windows.flatMap((w) =>
       w.panes.map((pane) => ({
         pane,
-        where: session.windows.length > 1 || w.panes.length > 1 ? `ventana ${w.index}${w.panes.length > 1 ? `, panel ${pane.index}` : ''}` : '',
+        where: session.windows.length > 1 || w.panes.length > 1 ? `${windowNoun(w.panes)} ${w.index}${w.panes.length > 1 ? `, panel ${pane.index}` : ''}` : '',
       })),
     ),
   );
@@ -206,8 +213,9 @@ export function killSession(host: HostInfo, session: SessionInfo, leave = false)
     title: `¿Cerrar el espacio «${session.name}»?`,
     message:
       (session.windows.length === 1
-        ? 'Se terminará lo que se esté ejecutando en él.'
-        : `Se cerrarán sus ${session.windows.length} ventanas y todo lo que se esté ejecutando en ellas.`) + agentWarning(session.windows.flatMap((w) => w.panes)),
+        ? `Se cerrará ${counted} y todo lo que se esté ejecutando en él.`
+        : // «sus» does not go before «1 agente y 2 terminales».
+          `Se cerrarán ${counted.startsWith('1 ') ? '' : 'sus '}${counted} y todo lo que se esté ejecutando en ellos.`) + agentWarning(session.windows.flatMap((w) => w.panes)),
     confirm: 'Cerrar espacio',
     danger: true,
     resume,
@@ -222,13 +230,14 @@ export function killSession(host: HostInfo, session: SessionInfo, leave = false)
 
 export function killWindow(host: HostInfo, window: WindowInfo, leave = false): void {
   const resume = agentResumes(window.panes.map((pane) => ({ pane, where: window.panes.length > 1 ? `panel ${pane.index}` : '' })));
+  const noun = windowNoun(window.panes);
   dialog.value = {
     kind: 'confirm',
-    title: `¿Cerrar la ventana «${window.name}»?`,
+    title: `¿Cerrar el ${noun} «${window.name}»?`,
     message:
-      (window.panes.length > 1 ? `Tiene ${window.panes.length} paneles; se cerrarán todos.` : 'Se terminará lo que se esté ejecutando en ella.') +
+      (window.panes.length > 1 ? `Tiene ${window.panes.length} paneles; se cerrarán todos.` : 'Se terminará lo que se esté ejecutando en él.') +
       agentWarning(window.panes),
-    confirm: 'Cerrar ventana',
+    confirm: `Cerrar ${noun}`,
     danger: true,
     resume,
     worktreesOf: { host: host.id, window: window.id },
@@ -245,7 +254,7 @@ export function killPane(host: HostInfo, window: WindowInfo, pane: PaneInfo): vo
   dialog.value = {
     kind: 'confirm',
     title: `¿Cerrar el panel ${pane.index}?`,
-    message: `${pane.command}${last ? ' · Es el único panel: se cerrará la ventana.' : ''}${agentWarning([pane])}`,
+    message: `${pane.command}${last ? ` · Es el único panel: se cerrará el ${windowNoun(window.panes)}.` : ''}${agentWarning([pane])}`,
     confirm: 'Cerrar panel',
     danger: true,
     resume,
@@ -296,6 +305,7 @@ export function windowMenu(
 ): void {
   const target = pane ?? window.panes.find((p) => p.active) ?? window.panes[0];
   const solo = isSolo(session);
+  const noun = windowNoun(window.panes);
   // The space's own entries: in the menu of the row that is the space, and in that of a row that hangs
   // from its orchestrator when no card holds the space's menu.
   const withSpace = solo || hang?.spaceCarded === false;
@@ -312,15 +322,15 @@ export function windowMenu(
     ...proposals,
     // Also where a finished worktree, whose changes are archived on its branch and have no header button, opens them; only while OpenSpec is on.
     ...(hubSettings.value?.openspec && target?.git ? [{ label: 'Cambios de OpenSpec', icon: '☑', run: () => openChange({ host: host.id, window: window.id, pane: target.id }, target.changes?.[0]?.name ?? '') }] : []),
-    { label: 'Recargar ventana (.zshrc y el agente)', icon: '↻', run: () => reloadWindow(host, window) },
+    { label: noun === 'agente' ? 'Recargar agente (.zshrc y el agente)' : 'Recargar terminal (.zshrc)', icon: '↻', run: () => reloadWindow(host, window) },
     ...(withSpace
       ? [
           { label: 'Renombrar espacio', icon: '✎', run: () => renameSession(host, session) },
           { label: 'Colores de las mascotas', icon: h(IconPalette, null), run: () => mascotPalettes(host, session) },
         ]
       : []),
-    { label: 'Renombrar ventana', icon: '✎', run: () => renameWindow(host, window) },
-    { label: 'Nueva ventana en este espacio', icon: '＋', run: () => newWindow(host, session) },
+    { label: `Renombrar ${noun}`, icon: '✎', run: () => renameWindow(host, window) },
+    { label: `${newWindowLabel(host)} en este espacio`, icon: '＋', run: () => newWindow(host, session) },
     { label: 'Dividir lado a lado  │', icon: '◫', run: () => target && void hub.action(host.id, { op: 'splitPane', pane: target.id, direction: 'h' }) },
     { label: 'Dividir arriba y abajo  ─', icon: '⊟', run: () => target && void hub.action(host.id, { op: 'splitPane', pane: target.id, direction: 'v' }) },
   ];
@@ -337,7 +347,7 @@ export function windowMenu(
     items.push(...orderItems(session.windows.map((w) => w.id), shownWindows(host, session), window.id, (i) => moveWindow(host, session, window, i)));
   }
   items.push(...extra);
-  if (!solo) items.push({ label: 'Cerrar ventana', icon: '✕', danger: true, run: () => killWindow(host, window, leave) });
+  if (!solo) items.push({ label: `Cerrar ${noun}`, icon: '✕', danger: true, run: () => killWindow(host, window, leave) });
   if (withSpace) items.push({ label: 'Cerrar espacio', icon: '✕', danger: true, run: () => killSession(host, session, leave) });
   // A one-window space is named as its row names it (oneWindowNames).
   const names = solo ? oneWindowNames(session, window) : { lead: window.name, other: session.name };
@@ -348,7 +358,7 @@ export function windowMenu(
 
 export function sessionMenu(host: HostInfo, session: SessionInfo): void {
   const items: MenuItem[] = [
-    { label: 'Nueva ventana', icon: '＋', run: () => newWindow(host, session) },
+    { label: newWindowLabel(host), icon: '＋', run: () => newWindow(host, session) },
     { label: 'Renombrar espacio', icon: '✎', run: () => renameSession(host, session) },
     { label: 'Colores de las mascotas', icon: h(IconPalette, null), run: () => mascotPalettes(host, session) },
     ...spaceOrderItems(host, session),
@@ -497,11 +507,11 @@ export function updateKits(list: HostInfo[], latest: string): void {
 }
 
 export function rebootHost(host: HostInfo): void {
-  const windows = host.sessions.reduce((n, s) => n + s.windows.length, 0);
+  const windows = windowCountText(host.sessions.flatMap((s) => s.windows));
   const busy = host.sessions.flatMap((s) => s.windows.flatMap((w) => w.panes)).filter((p) => p.state === 'busy');
   let message =
     host.status === 'ok' && host.sessions.length
-      ? `Se cerrarán sus ${host.sessions.length} espacios (${windows} ventanas) y todo lo que se esté ejecutando en ellos.`
+      ? `Se cerrarán sus ${host.sessions.length} espacios (${windows}) y todo lo que se esté ejecutando en ellos.`
       : 'Se reiniciará el sistema operativo.';
   if (busy.length) message += ` ⚠️ Hay ${workingAgents(busy)} trabajando en ${busy.length === 1 ? 'un panel' : `${busy.length} paneles`}.`;
   message += ' Volverá a aparecer en la lista cuando arranque.';

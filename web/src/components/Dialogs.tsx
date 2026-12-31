@@ -28,6 +28,9 @@ import { ScheduledDialog } from './Scheduled';
 import { QuickNoteDialog } from './Scratchpads';
 import { Sheet } from './Sheet';
 
+/** What a launch in a space opens on a machine: an agent, or a terminal where its command starts none. */
+const opened = (host: string) => (choosesAgent(host) ? 'agente' : 'terminal');
+
 export function Dialogs() {
   const d = dialog.value;
   if (!d) return null;
@@ -448,7 +451,7 @@ const LIST: ProjectStep = { kind: 'list' };
  * to its folders and opened as one of the list, or a new folder is made inside it, as inside a
  * folder with subfolders (its ＋). An added folder can be taken out of the list (its ⋯), the disk
  * untouched. With several machines in `d.hosts`, their folders make one list, each folder once
- * whatever the machines that have it, and what does not give one machine asks which. From «Nueva ventana» (with `d.session`), the same on its
+ * whatever the machines that have it, and what does not give one machine asks which. From «Nuevo agente» (with `d.session`), the same on its
  * machine, but in a new window of that space.
  */
 function ProjectDialog({ d, close: closeDialog }: { d: Extract<Dialog, { kind: 'project' }>; close: () => void }) {
@@ -792,7 +795,7 @@ function ProjectDialog({ d, close: closeDialog }: { d: Extract<Dialog, { kind: '
 
   return (
     <Sheet
-      title={win ? 'Nueva ventana' : 'Nuevo espacio'}
+      title={win ? 'Nuevo agente' : 'Nuevo espacio'}
       subtitle={win ? `En ${win.name} · ${d.hosts[0].name}` : several ? undefined : d.hosts[0].name}
       action={{
         label: 'Gestionar carpetas',
@@ -833,17 +836,17 @@ function ProjectDialog({ d, close: closeDialog }: { d: Extract<Dialog, { kind: '
         >
           <span aria-hidden="true">＋</span> Otra carpeta
         </button>
-        <button class="btn" disabled={busy} aria-label="Carpeta temporal" title={`Para usar y tirar: se borra al cerrar ${win ? 'la ventana' : 'el espacio'}`} onClick={() => choose('temp')}>
+        <button class="btn" disabled={busy} aria-label="Carpeta temporal" title={`Para usar y tirar: se borra al cerrar ${win ? `el ${opened(d.hosts[0].id)}` : 'el espacio'}`} onClick={() => choose('temp')}>
           <span aria-hidden="true">⌛</span> Temporal
         </button>
         <button
           class="btn"
           disabled={busy}
-          aria-label={win ? 'Ventana vacía' : 'Espacio vacío'}
-          title={win ? 'Una ventana sin carpeta ni agente' : 'Un espacio sin carpeta ni agente'}
+          aria-label={win ? 'Terminal' : 'Espacio vacío'}
+          title={win ? 'Un terminal sin carpeta ni agente' : 'Un espacio sin carpeta ni agente'}
           onClick={() => choose('empty')}
         >
-          {win ? 'Vacía' : 'Vacío'}
+          {win ? 'Terminal' : 'Vacío'}
         </button>
       </div>
       {several ? (
@@ -952,7 +955,7 @@ function MachineStep(props: {
 }
 
 /**
- * The ⋯ of an added folder in «Nuevo espacio» or «Nueva ventana»: take it out of the
+ * The ⋯ of an added folder in «Nuevo espacio» or «Nuevo agente»: take it out of the
  * machine's list, as Ajustes › Carpetas does, without touching the disk. Escape, a tap
  * outside, dragging it down or the phone's back button go back to the list, as «Atrás»
  * does, keeping the search.
@@ -998,7 +1001,7 @@ function FolderStep(props: {
 }
 
 /**
- * A folder that is a git repo, picked in «Nuevo espacio» or «Nueva ventana»: the agent starts
+ * A folder that is a git repo, picked in «Nuevo espacio» or «Nuevo agente»: the agent starts
  * in the folder, in a new worktree, or in one of the repo's worktrees (in its folder, in a
  * window named after it).
  */
@@ -1053,7 +1056,7 @@ function RepoStep(props: {
  * «Nuevo worktree» of a repo picked in «Nuevo espacio»: the worktree's name, the branch of
  * origin it starts from (the last one used for the folder on this device, else the project's
  * base) and, if wanted, a prompt. The agent starts there in a new window named after it, in the
- * folder's space (opened first if it is not), or, from «Nueva ventana», in that space. It always
+ * folder's space (opened first if it is not), or, from «Nuevo agente», in that space. It always
  * offers the agent: it launches with a prompt, which a machine's own command never takes.
  */
 function WorktreeStep(props: { d: Extract<Dialog, { kind: 'project' }>; host: HostInfo; item: FolderPlace; agent: AgentId; onAgent: (a: AgentId) => void; close: () => void; back: () => void }) {
@@ -1132,7 +1135,7 @@ function WorktreeStep(props: { d: Extract<Dialog, { kind: 'project' }>; host: Ho
 }
 
 /**
- * «Otra carpeta» of «Nuevo espacio» or «Nueva ventana»: browsing the machine from `at`, the
+ * «Otra carpeta» of «Nuevo espacio» or «Nuevo agente»: browsing the machine from `at`, the
  * folder shown is opened as it is («Abrir esta»: `open`, with whether it goes in with its
  * subfolders) or gets a new folder inside («Nueva aquí…»: `create`). A path typed and not
  * opened yet is opened first, so both use the folder it names.
@@ -1163,7 +1166,7 @@ function OtherFolderStep(props: {
     const l = await b.here();
     if (l) then(l.path);
   };
-  const space = d.session ? 'una ventana' : 'un espacio';
+  const made = d.session ? `un ${opened(host.id)}` : 'un espacio';
   return (
     <Sheet title="Otra carpeta" subtitle={`${d.session ? `En ${d.session.name} · ` : ''}${host.name}`} onClose={props.close}>
       <div class="folder-picker">
@@ -1171,8 +1174,8 @@ function OtherFolderStep(props: {
         {!(shown && inGroup(shown)) && <SubfoldersCheck checked={subfolders} onChange={setSubfolders} />}
         <p class="dim small">
           {group
-            ? `«Abrir esta» la deja entre las carpetas de esta máquina, con sus subcarpetas, sin abrir ${d.session ? 'ninguna ventana' : 'ningún espacio'}.`
-            : `«Abrir esta» abre ${space} en la carpeta que ves y, si no está ya, la añade a las carpetas de esta máquina. «Nueva aquí…» crea una dentro.`}
+            ? `«Abrir esta» la deja entre las carpetas de esta máquina, con sus subcarpetas, sin abrir ningún ${d.session ? opened(host.id) : 'espacio'}.`
+            : `«Abrir esta» abre ${made} en la carpeta que ves y, si no está ya, la añade a las carpetas de esta máquina. «Nueva aquí…» crea una dentro.`}
         </p>
         <div class="sheet-actions">
           {!group && <LaunchChoices agent={props.agent} onAgent={props.onAgent} />}
@@ -1204,7 +1207,7 @@ function OtherFolderStep(props: {
  */
 function NewFolderForm(props: {
   hostId: string;
-  /** From «Nueva ventana»: the space the window goes in. */
+  /** From «Nuevo agente»: the space the window goes in. */
   space?: string;
   parent: string;
   value: string;
@@ -1253,8 +1256,8 @@ function NewFolderForm(props: {
       {problem && <p class="settings-state small">{problem}</p>}
       <p class="dim small">
         {group
-          ? `Queda entre las carpetas de esta máquina, con sus subcarpetas: no se abre ${props.space ? 'ninguna ventana' : 'ningún espacio'}, crea dentro las que quieras con su ＋.`
-          : `${props.space ? `Se abre una ventana de ${props.space} en ella` : 'Se abre un espacio en ella'}${inGroup ? '.' : ' y queda entre las carpetas de esta máquina.'}`}
+          ? `Queda entre las carpetas de esta máquina, con sus subcarpetas: no se abre ningún ${props.space ? opened(props.hostId) : 'espacio'}, crea dentro las que quieras con su ＋.`
+          : `${props.space ? `Se abre un ${opened(props.hostId)} de ${props.space} en ella` : 'Se abre un espacio en ella'}${inGroup ? '.' : ' y queda entre las carpetas de esta máquina.'}`}
       </p>
       <div class="sheet-actions">
         {!group && <LaunchChoices agent={props.agent} onAgent={props.onAgent} />}

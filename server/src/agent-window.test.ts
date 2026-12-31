@@ -337,7 +337,7 @@ test('the agent of a window opened for a message starts with it whole as its pro
 
   assert.equal(at.get(first).status, 'delivered');
   assert.equal(at.prompt(), deliveredText(at.get(first), KIT));
-  assert.match(at.prompt()!, /^\[twb\] twb opened this window for this message\.$/m);
+  assert.match(at.prompt()!, /^\[twb\] twb opened this agent for this message\.$/m);
   assert.deepEqual(at.submitted(), [deliveredText(at.get(second), KIT)]);
   await at.messenger.settled();
 });
@@ -375,7 +375,7 @@ test('closing the window while its agent starts ends the message, and the pane i
   await tmux('kill-window', '-t', at.get(id).to.window!);
   await at.messenger.settled();
 
-  assert.deepEqual([at.get(id).status, at.get(id).failure, at.get(id).reason], ['failed', 'closed', 'La ventana que twb abrió para el mensaje se cerró']);
+  assert.deepEqual([at.get(id).status, at.get(id).failure, at.get(id).reason], ['failed', 'closed', 'El agente que twb abrió para el mensaje se cerró']);
   assert.ok(at.locks.take(host.id, at.get(id).to.pane!));
 });
 

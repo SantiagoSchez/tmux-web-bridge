@@ -587,14 +587,14 @@ test('an order that no longer matches the machine is refused, and nothing change
   const tmux: string[][] = [];
   const host = treeHost({ $3: ['@4\t1', '@9\t2', '@2\t3'] }, tmux);
   for (const windows of [['@9', '@4'], ['@9', '@4', '@2', '@6'], ['@9', '@9', '@2']])
-    await assert.rejects(runAction(host, { op: 'orderWindows', session: '$3', windows }), /La lista de ventanas ha cambiado/);
+    await assert.rejects(runAction(host, { op: 'orderWindows', session: '$3', windows }), /La lista de agentes y terminales ha cambiado/);
   assert.deepEqual(tmux, []);
 });
 
 test('a malformed id is refused before tmux is asked anything', async () => {
   const host = treeHost({}, []);
-  await assert.rejects(runAction(host, { op: 'orderWindows', session: '$3', windows: ['@1', '%2'] }), /inválido/);
-  await assert.rejects(runAction(host, { op: 'orderWindows', session: 'web', windows: ['@1'] }), /inválido/);
+  await assert.rejects(runAction(host, { op: 'orderWindows', session: '$3', windows: ['@1', '%2'] }), /agente o terminal inválido: %2/);
+  await assert.rejects(runAction(host, { op: 'orderWindows', session: 'web', windows: ['@1'] }), /espacio inválido: web/);
   assert.deepEqual(host.asked, []);
 });
 

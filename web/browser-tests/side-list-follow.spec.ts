@@ -117,7 +117,7 @@ const openMidGlide = (page: Page, hash: string, far: number) =>
 /** Opens a window from the search. */
 async function search(page: Page, name: string): Promise<void> {
   await page.keyboard.press('Control+Shift+KeyK');
-  await page.getByPlaceholder('Espacio, ventana, comando o carpeta').fill(name);
+  await page.getByPlaceholder('Espacio, agente, comando o carpeta').fill(name);
   await page.locator('.project-list .menu-item', { hasText: name }).first().click();
 }
 
@@ -253,7 +253,7 @@ test.describe('on a computer', () => {
     await settled(page);
     await scrollAway(page);
     await page.getByRole('button', { name: /^Más/ }).click();
-    await page.locator('.menu .menu-item', { hasText: 'Vista de ventanas' }).click();
+    await page.locator('.menu .menu-item', { hasText: 'Cuadrícula' }).click();
     await expect(page).toHaveURL(/#\/grid$/);
     await expect(row).not.toBeInViewport();
 

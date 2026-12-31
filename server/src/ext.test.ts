@@ -987,7 +987,7 @@ test(
   withHome(async (home) => {
     const host = noAgentHost(home);
     const machine = { folders: [{ name: 'twb', path: '~/twb' }], command: 'claude' };
-    const reason = 'El agente no ha arrancado en 60 s: mira su ventana, que sigue abierta';
+    const reason = 'El agente no ha arrancado en 60 s: mira su terminal, que sigue abierto';
     const launch = (_from: unknown, req: Parameters<typeof launchTask>[2]) => launchTask(host, machine, req);
 
     // «Nuevo worktree» and the panel's action wait for no hook, and for an agent as anyone.

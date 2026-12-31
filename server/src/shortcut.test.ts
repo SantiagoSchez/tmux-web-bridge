@@ -16,6 +16,7 @@ import {
   serializeModifiers,
   serializeShortcut,
   shortcutClash,
+  shortcutProblem,
   shortcutRefusal,
   type Shortcut,
 } from '../../shared/shortcuts.js';
@@ -166,8 +167,16 @@ test('modifiers another family or a shortcut of the panel uses with a number are
 test('a shortcut of the panel is refused the combinations of the number shortcuts, and Ctrl with a number whatever theirs', () => {
   const taken = numberCombinations(NUMBER_SHORTCUTS.window.label, mods('alt+shift'));
   assert.equal(taken.length, 9);
-  for (const d of [1, 9]) assert.equal(shortcutRefusal(sc(`alt+shift+Digit${d}`), taken), 'ya es «Ir a la ventana N del espacio».');
+  for (const d of [1, 9]) assert.equal(shortcutRefusal(sc(`alt+shift+Digit${d}`), taken), 'ya es «Ir al agente N del espacio».');
   assert.equal(shortcutRefusal(sc('alt+shift+Digit0'), taken), null);
   for (const [ctrl, alt, shift] of [[true, false, false], [true, true, false], [true, false, true]])
     assert.match(shortcutRefusal({ ctrl, alt, shift, meta: false, code: 'Digit2' }, []) ?? '', /atajos numéricos/);
+});
+
+test('a free combination has no problem, and Ctrl with a number is refused naming what the numbers move between', () => {
+  assert.equal(shortcutProblem(sc('meta+KeyJ')), null);
+  assert.equal(
+    shortcutProblem({ ctrl: true, alt: false, shift: false, meta: false, code: 'Digit3' }),
+    'Ctrl con un número está reservado a los atajos numéricos de la app (agente o terminal, espacio y máquina).',
+  );
 });

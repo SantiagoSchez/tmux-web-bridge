@@ -8,7 +8,7 @@ Defines the buttons of the panel's top bar of the list and the menu that holds w
 
 ### Requirement: The bar has four buttons and the «Más» menu holds the rest
 
-The list's top bar SHALL show, in this order and on every device, «Agentes», the magnifier «Buscar», the bell and the «Más» chevron. The menu of the chevron SHALL list «Vista de ventanas», «Actividad», «Conexiones» with how many devices have the panel open, and «Ajustes», and choosing one SHALL open it. The four buttons SHALL have the same width, and their icons the same size, at every width of the bar. «Agentes» SHALL stand out from the others with a colour and a background of its own.
+The list's top bar SHALL show, in this order and on every device, «Agentes», the magnifier «Buscar», the bell and the «Más» chevron. The menu of the chevron SHALL list «Cuadrícula», «Actividad», «Conexiones» with how many devices have the panel open, and «Ajustes», and choosing one SHALL open it. The four buttons SHALL have the same width, and their icons the same size, at every width of the bar. «Agentes» SHALL stand out from the others with a colour and a background of its own.
 
 #### Scenario: The bar
 
@@ -19,7 +19,7 @@ The list's top bar SHALL show, in this order and on every device, «Agentes», t
 #### Scenario: Opening the windows view
 
 - **GIVEN** the panel shows the list
-- **WHEN** the owner taps the chevron and chooses «Vista de ventanas»
+- **WHEN** the owner taps the chevron and chooses «Cuadrícula»
 - **THEN** the windows view opens
 
 #### Scenario: Opening the board
@@ -60,18 +60,18 @@ The list's top bar SHALL show, in this order and on every device, «Agentes», t
 
 ### Requirement: The open windows view shows in the bar and in the menu
 
-While the windows view is open beside the list, the «Más» chevron SHALL be highlighted and announced as pressed, and the first entry of its menu SHALL read «Cerrar la vista de ventanas». Choosing it SHALL close the windows view, take the panel back to where it was, and leave the chevron no longer highlighted.
+While the windows view is open beside the list, the «Más» chevron SHALL be highlighted and announced as pressed, and the first entry of its menu SHALL read «Cerrar la cuadrícula». Choosing it SHALL close the windows view, take the panel back to where it was, and leave the chevron no longer highlighted.
 
 #### Scenario: The windows view is open
 
 - **GIVEN** the windows view is open on a computer, beside the list
 - **WHEN** the owner looks at the top bar and taps the chevron
-- **THEN** the chevron is highlighted, and the menu lists «Cerrar la vista de ventanas» first and the other entries as before
+- **THEN** the chevron is highlighted, and the menu lists «Cerrar la cuadrícula» first and the other entries as before
 
 #### Scenario: Closing it from the menu
 
 - **GIVEN** the owner opened the windows view from the list on a computer
-- **WHEN** the owner chooses «Cerrar la vista de ventanas» in the menu
+- **WHEN** the owner chooses «Cerrar la cuadrícula» in the menu
 - **THEN** the panel shows the list again, and the chevron is not highlighted
 
 #### Scenario: On a phone
@@ -82,13 +82,13 @@ While the windows view is open beside the list, the «Más» chevron SHALL be hi
 
 ### Requirement: The magnifier opens the search
 
-The list's top bar SHALL show a magnifier named «Buscar», right after «Agentes», that opens the search on its tab «Ventanas», as the search's shortcut does.
+The list's top bar SHALL show a magnifier named «Buscar», right after «Agentes», that opens the search on its tab «Abiertos», as the search's shortcut does.
 
 #### Scenario: Opening the search on a phone
 
 - **GIVEN** the panel on a phone shows the list
 - **WHEN** the owner taps the magnifier
-- **THEN** the search opens on «Ventanas»
+- **THEN** the search opens on «Abiertos»
 
 ### Requirement: The icon of «Agentes» moves a little
 

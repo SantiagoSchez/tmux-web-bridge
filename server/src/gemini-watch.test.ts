@@ -283,6 +283,7 @@ test('the restart notice says the machine, the account it can restart on and whe
   assert.match(notice.body, /trabajo/);
   assert.match(notice.body, /«Actividad»/);
   assert.match(notice.body, /«Reiniciar agy»/);
+  assert.match(notice.body, /ningún agente de agy está trabajando/);
   // The account it came from, when the machine had none, is not named.
   assert.doesNotMatch(geminiRestartNotice('Dev Box', { ...ENTRY, from: '' }).body, /sigue con/);
   assert.match(notice.body, /sigue con personal/);

@@ -109,4 +109,4 @@ When the hub gives a reason for not opening a terminal, the panel SHALL show it 
 
 - **GIVEN** an open terminal
 - **WHEN** its tmux client ends
-- **THEN** the panel says «Terminal desconectada» with «Reconectar», as before
+- **THEN** the panel says «Terminal desconectado» with «Reconectar», as before

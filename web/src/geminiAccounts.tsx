@@ -54,7 +54,7 @@ export function restartGeminiAgy(hostId: string): void {
   dialog.value = {
     kind: 'confirm',
     title: `¿Reiniciar el agy de ${hostName(hostId)}?`,
-    message: `${windows.length === 1 ? 'Esta ventana está trabajando o esperando una respuesta' : 'Estas ventanas están trabajando o esperando una respuesta'}, y reiniciar su agy corta lo que hace. Cada ventana vuelve a su conversación.`,
+    message: `${windows.length === 1 ? 'Este agente está trabajando o esperando una respuesta' : 'Estos agentes están trabajando o esperando una respuesta'}, y reiniciar su agy corta lo que hace. Cada agente vuelve a su conversación.`,
     points: windows,
     confirm: 'Reiniciar agy',
     danger: true,
@@ -123,7 +123,7 @@ export function pickGeminiHost(acc: GeminiAccount, here?: string): void {
     kind: 'menu',
     title: `Usar ${acc.alias} en…`,
     items: [...free.filter((h) => h.id === here), ...free.filter((h) => h.id !== here)].map((h) => ({
-      label: h.id === here ? `${h.name} (esta ventana)` : h.name,
+      label: h.id === here ? `${h.name} (la que estás viendo)` : h.name,
       icon: h.id === here ? '●' : '○',
       disabled: !canSwitch(h.id),
       run: () => void useGeminiAccount(h.id, acc),

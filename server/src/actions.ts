@@ -348,7 +348,7 @@ async function openWorktree(
   return { session, window, pane };
 }
 
-/** «Nueva ventana» in a folder: like openProject, in a new window of an open space. */
+/** «Nuevo agente» in a folder: like openProject, in a new window of an open space. */
 async function openFolderWindow(
   host: HostMonitor,
   machine: MachineFolders,
@@ -373,7 +373,7 @@ async function createFolder(
   const name = projectName(String(action.name).trim());
   const parent = String(action.parent).trimStart().replace(/(.)\/+$/, '$1');
   if (!folderPathOk(parent)) throw new Error('La ruta tiene que empezar por / o por ~');
-  // Opened as a space of its own, or, from «Nueva ventana», in a new window of that space.
+  // Opened as a space of its own, or, from «Nuevo agente», in a new window of that space.
   const open = (m: MachineFolders, target: { folder: string; sub?: string; create?: boolean }) =>
     action.session === undefined
       ? openProject(host, m, { op: 'openProject', skipPermissions: action.skipPermissions, agent: action.agent, ...target })
@@ -520,8 +520,8 @@ export function windowSwaps(current: { id: string; index: number }[], order: str
  * terminals) selects it again by id in the same call.
  */
 async function orderWindows(host: HostMonitor, session: string, windows: unknown): Promise<void> {
-  const target = check(session, SESSION_ID, 'sesión');
-  const ids = checkIds(windows, WINDOW_ID, 'ventana', 'ventanas');
+  const target = check(session, SESSION_ID, 'espacio');
+  const ids = checkIds(windows, WINDOW_ID, 'agente o terminal', 'agentes y terminales');
   const current = (await host.exec.runFormat(['list-windows', '-t', target, '-F', '#{window_id}\t#{window_index}']))
     .split('\n')
     .filter(Boolean)
@@ -529,7 +529,7 @@ async function orderWindows(host: HostMonitor, session: string, windows: unknown
       const [id, index] = l.split('\t');
       return { id, index: Number(index) };
     });
-  if (!sameIds(ids, current.map((w) => w.id))) throw new Error('La lista de ventanas ha cambiado: vuelve a intentarlo');
+  if (!sameIds(ids, current.map((w) => w.id))) throw new Error('La lista de agentes y terminales ha cambiado: vuelve a intentarlo');
   const swaps = windowSwaps(current, ids);
   if (!swaps.length) return;
   const showing = (await host.exec.runFormat(['list-sessions', '-F', '#{session_id}\t#{window_id}']))
@@ -585,16 +585,16 @@ export async function runAction(
       if (typeof action.path !== 'string') throw new Error('Falta el worktree');
       return openWorktree(host, machine, action);
     case 'renameSession':
-      await run(['rename-session', '-t', check(action.session, SESSION_ID, 'sesión'), '--', tmuxArg(typedSpaceName(action.name))]);
+      await run(['rename-session', '-t', check(action.session, SESSION_ID, 'espacio'), '--', tmuxArg(typedSpaceName(action.name))]);
       return;
     case 'killSession':
-      await closeTarget(host, 'kill-session', check(action.session, SESSION_ID, 'sesión'));
+      await closeTarget(host, 'kill-session', check(action.session, SESSION_ID, 'espacio'));
       return;
     case 'orderWindows':
       return inTurn(host, () => orderWindows(host, action.session, action.windows));
     case 'newWindow': {
       if (action.folder !== undefined) return openFolderWindow(host, machine, { ...action, folder: action.folder });
-      const session = check(action.session, SESSION_ID, 'sesión');
+      const session = check(action.session, SESSION_ID, 'espacio');
       const name = action.name?.trim();
       const args = ['new-window', '-P', '-F', '#{window_id} #{pane_id}', '-t', `${session}:`, '-c', '#{pane_current_path}'];
       if (name) args.push('-n', tmuxArg(name));
@@ -605,7 +605,7 @@ export async function runAction(
     case 'tempSpace':
       return tempSpace(host, machine, action);
     case 'renameWindow': {
-      const win = check(action.window, WINDOW_ID, 'ventana');
+      const win = check(action.window, WINDOW_ID, 'agente o terminal');
       const name = action.name.trim();
       // A name set or cleared by hand is no longer a title the kit asked Claude for (@name_auto).
       const manual = [';', 'set-option', '-w', '-t', win, '-u', '@name_auto'];
@@ -618,9 +618,9 @@ export async function runAction(
       return;
     }
     case 'windowWorktrees':
-      return windowWorktrees(host, check(action.window, WINDOW_ID, 'ventana'));
+      return windowWorktrees(host, check(action.window, WINDOW_ID, 'agente o terminal'));
     case 'killWindow':
-      await closeTarget(host, 'kill-window', check(action.window, WINDOW_ID, 'ventana'));
+      await closeTarget(host, 'kill-window', check(action.window, WINDOW_ID, 'agente o terminal'));
       return;
     case 'splitPane': {
       const out = await run(['split-window', action.direction === 'h' ? '-h' : '-v', '-P', '-F', '#{pane_id}', '-t', check(action.pane, PANE_ID, 'panel'), '-c', '#{pane_current_path}']);
@@ -633,7 +633,7 @@ export async function runAction(
       await run(['select-pane', '-t', check(action.pane, PANE_ID, 'panel')]);
       return;
     case 'reloadWindow': {
-      const win = check(action.window, WINDOW_ID, 'ventana');
+      const win = check(action.window, WINDOW_ID, 'agente o terminal');
       const panes = (await run(['list-panes', '-t', win, '-F', '#{pane_id}'])).split('\n').filter((id) => PANE_ID.test(id));
       for (const pane of panes) {
         // Asked by the pane's id and never listed: a folder's name may hold new lines and TABs.

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "left": [
+    {
+      "capability": "new-space-dialog",
+      "requirement": "the-folder-settings-open-from-the-dialog-s-header",
+      "sha1": "d674f1f41183e855e0128e1817f3fdddb56ef9ab"
+    },
+    {
+      "capability": "palette",
+      "requirement": "the-file-list-is-bounded-and-says-so",
+      "sha1": "05025ea799a05e65c5f37a988a913bf1925e859c"
+    }
+  ]
+}

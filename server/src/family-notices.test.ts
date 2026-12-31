@@ -195,8 +195,8 @@ test('a turn that waited for its orchestrator and is dropped leaves one log line
     ['su agente vuelve a trabajar', (w) => mark(w, w.mac, '%2', 'busy')],
     ['su agente pregunta', (w) => mark(w, w.mac, '%2', 'question')],
     ['ya se ha visto', (w) => mark(w, w.mac, '%2', 'idle')],
-    ['su ventana se ha cerrado', (w) => delete w.mac.spaces.api!.tests],
-    ['su ventana se ha cerrado', (w) => (w.mac.serverPid = 200)],
+    ['su agente se ha cerrado', (w) => delete w.mac.spaces.api!.tests],
+    ['su agente se ha cerrado', (w) => (w.mac.serverPid = 200)],
     ['su máquina ya no está en el panel', (w) => w.hosts.delete('mac')],
   ];
   for (const [why, drop] of drops)

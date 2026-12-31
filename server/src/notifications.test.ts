@@ -781,7 +781,7 @@ async function assertRefusedSaying(error: string, agent: Agent, screen: string, 
 test('a button types nothing into an Antigravity question with its field open: the number would be written there', async () => {
   const menu = agyScreen('question-free-open');
   const { fingerprint } = (await agyPush(menu, 'question')).respond!;
-  await assertRefusedSaying('El campo de respuesta está abierto en la ventana: contesta allí', 'agy', menu, '1', fingerprint);
+  await assertRefusedSaying('El campo de respuesta está abierto en el agente: contesta allí', 'agy', menu, '1', fingerprint);
 });
 
 /** The captured Copilot CLI permission to run a command, without its second option: «1. Yes» and «2. No», with the cursor on «No». */
@@ -809,7 +809,7 @@ test("a Copilot CLI permission is refused from its notice with the number of «N
 test('a button of «No» sends no note the owner left half written there', async () => {
   const written = copilotScreen('permission-command-no-typed');
   const { fingerprint } = (await agentPush('copilot', copilotScreen('permission-command-on-no'), 'attention')).respond!;
-  await assertRefusedSaying('Hay algo escrito en el campo de respuesta de la ventana', 'copilot', written, '3', fingerprint);
+  await assertRefusedSaying('Hay algo escrito en el campo de respuesta del agente', 'copilot', written, '3', fingerprint);
 });
 
 test('a button on a Claude Code question with the cursor on its field takes it off before the number', async () => {
@@ -906,7 +906,7 @@ test('a question too tall for a pane a terminal shows has no answer buttons, and
   assert.deepEqual([sent[0]!.payload.actions, pane.resizes], [undefined, []]);
   await assert.rejects(
     respondToChoice(host, '%1', '1', 'x', new TallWindows()),
-    (err: Error) => err instanceof BoardError && err.message === 'La pregunta no cabe en su ventana, abierta en una terminal: contéstala allí',
+    (err: Error) => err instanceof BoardError && err.message === 'La pregunta no cabe en la pantalla del agente, abierto en una terminal: contéstala allí',
   );
   assert.deepEqual(pane.typed, []);
 });

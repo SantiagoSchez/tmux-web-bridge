@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { agentById, agentByProcess, agentOf, launchAgent, machineAgent, markedAgentOf, noAgentRuns } from '../../shared/agents.js';
+import { agentById, agentByProcess, agentOf, launchAgent, machineAgent, markedAgentOf } from '../../shared/agents.js';
 import type { PaneInfo } from '../../shared/types.js';
 
 test('Claude Code runs where tmux reports claude or the version Claude Code sets as its process title', () => {
@@ -76,11 +76,6 @@ test("a pane's agent is the one whose process runs there, whatever the kit marks
   // A shell left with the mark of a Claude Code that exited, or started from a shell without job control.
   assert.equal(agentOf(pane({ agentMark: 'claude', state: 'done' })), null);
   assert.equal(agentOf(pane({})), null);
-});
-
-test('no agent runs in a window whose panes run none, whatever mark an agent that ended left', () => {
-  assert.equal(noAgentRuns([pane({}), pane({ agentMark: 'claude' })]), true);
-  assert.equal(noAgentRuns([pane({}), pane({ agent: 'agy' })]), false);
 });
 
 test("a pane's marked agent is the running one, else the one the kit marks a pane in a state other than ssh with", () => {

@@ -112,7 +112,7 @@ export function NewTask({ close }: { close: () => void }) {
       <form class="folder-picker tb-new-form" ref={form} onSubmit={(e) => e.preventDefault()}>
         <label class="folder-name">
           <span class="dim small">Qué hay que hacer</span>
-          <textarea class="text-input" rows={4} value={f.prompt} placeholder="Explícaselo como se lo escribirías en la terminal" onInput={(e) => f.setPrompt(e.currentTarget.value)} />
+          <textarea class="text-input" rows={4} value={f.prompt} placeholder="Explícaselo como se lo escribirías en el terminal" onInput={(e) => f.setPrompt(e.currentTarget.value)} />
         </label>
         <div class="folder-name">
           <span class="dim small">Quién la hace</span>

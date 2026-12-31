@@ -64,7 +64,7 @@ test('a space takes the folder\'s name without the characters tmux refuses', () 
 test('the comment on the card', () => {
   assert.equal(
     commentText({ hostName: 'Mac', space: 'twb', windowName: 'Arreglar el login' }),
-    '🤖 Lanzada en Mac › twb · ventana «Arreglar el login»',
+    '🤖 Lanzada en Mac › twb · agente «Arreglar el login»',
   );
 });
 
@@ -150,13 +150,13 @@ test('a queued task says its place in the queue of its machine', () => {
   assert.deepEqual(addedNotices({ task, place: 3 }, 'linux-box'), [{ text: 'En la cola de linux-box: puesto 3', kind: 'ok' }]);
 });
 
-test('a task launched at once says its machine, space and window, what its issue went through, and its warnings', () => {
+test('a task launched at once says its machine, space and agent, what its issue went through, and its warnings', () => {
   const launched: TaskAddResult = {
     task: { ...task, column: 'doing', window: { session: '$1', space: 'shop', window: '@4', windowName: 'Arreglar el login en móvil', pane: '%9', serverPid: 100 }, warnings: ['GitHub no ha dejado el comentario'] },
     followed: 'issue asignado',
   };
   assert.deepEqual(addedNotices(launched, 'linux-box'), [
-    { text: 'Lanzada en linux-box › shop · ventana «Arreglar el login en móvil» · issue asignado', kind: 'ok' },
+    { text: 'Lanzada en linux-box › shop · agente «Arreglar el login en móvil» · issue asignado', kind: 'ok' },
     { text: 'GitHub no ha dejado el comentario', kind: 'warn' },
   ]);
 });

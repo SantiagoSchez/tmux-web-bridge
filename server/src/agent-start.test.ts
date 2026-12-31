@@ -328,7 +328,7 @@ test('an agent that leaves at once has not started', { skip, timeout: 30_000 }, 
 test('a shell that has not read the command in time fails the start, and no agent starts when it gets ready', { skip, timeout: 30_000 }, async () => {
   const at = await openedPane(BASH(), 3);
 
-  await givesUp(startAgent(at.host, at.pane, { command: claude('hola'), limits: { shell: 800 } }), /^El shell de esa ventana no ha leído la orden/);
+  await givesUp(startAgent(at.host, at.pane, { command: claude('hola'), limits: { shell: 800 } }), /^El shell de ese terminal no ha leído la orden/);
 
   await wait(3500);
   assert.equal(existsSync(join(at.path, 'prompt')), false);
@@ -348,7 +348,7 @@ test('a window closed before its agent starts fails the start saying so', { skip
   const at = await openedPane(`${find('sleep')} 600`);
   const start = startAgent(at.host, at.pane, { command: claude('hola'), onTyped: () => void exec.run(['kill-window', '-t', at.pane]) });
 
-  await givesUp(start, /^La ventana se ha cerrado antes de que arrancara el agente$/);
+  await givesUp(start, /^El terminal se ha cerrado antes de que arrancara el agente$/);
 });
 
 test('a worktree hook that takes long has its own time, and the start is done once the agent runs after it', { skip, timeout: 30_000 }, async () => {
@@ -383,7 +383,7 @@ test('a worktree hook has 5 minutes', { skip, timeout: 60_000 }, async () => {
 test('a worktree hook that fails fails the start at once, saying to look at its window', { skip, timeout: 30_000 }, async () => {
   const at = await openedPane();
 
-  await givesUp(startAgent(at.host, at.pane, { hookLine: 'echo hook-roto && false && ', command: claude('hola'), limits: LIMITS }), /^El hook del worktree ha fallado.*ventana/);
+  await givesUp(startAgent(at.host, at.pane, { hookLine: 'echo hook-roto && false && ', command: claude('hola'), limits: LIMITS }), /^El hook del worktree ha fallado.*míralo en su terminal, que sigue abierto/);
 
   assert.match(await screen(at.pane), /^hook-roto$/m);
   assert.equal(existsSync(join(at.path, 'prompt')), false);
@@ -394,7 +394,7 @@ test('a program twb does not recognise that still runs counts, with a warning', 
 
   const result = await startAgent(at.host, at.pane, { command: 'sleep 600', limits: { agent: 1500 } });
 
-  assert.match(result.notice ?? '', /^twb no ha reconocido el agente en la ventana/);
+  assert.match(result.notice ?? '', /^twb no ha reconocido el agente en el terminal/);
   assert.deepEqual(left(), []);
 });
 
@@ -418,7 +418,7 @@ for (const [name, path, flags] of [['bash', bash, '--norc --noprofile -i'], ['zs
 
     const result = await startAgent(at.host, at.pane, { command: `${ownersScript()} hola`, limits: { agent: 1500 } });
 
-    assert.match(result.notice ?? '', /^twb no ha reconocido el agente en la ventana/);
+    assert.match(result.notice ?? '', /^twb no ha reconocido el agente en el terminal/);
     assert.equal((await read(join(at.path, 'prompt')))?.toString(), 'hola');
     assert.match(await paneCommand(at.pane), /^(sh|bash|dash)$/);
     assert.deepEqual(left(), []);

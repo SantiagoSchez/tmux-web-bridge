@@ -47,5 +47,5 @@ export function issueFromPath(pathname: string): { repo: string; number: number 
  * neither the machine nor the space: an issue of a public repository is read by anyone.
  */
 export function issueCommentText(r: Pick<ExtLaunchResult, 'windowName'>): string {
-  return `🤖 Lanzada con twb · ventana «${r.windowName}»`;
+  return `🤖 Lanzada con twb · agente «${r.windowName}»`;
 }

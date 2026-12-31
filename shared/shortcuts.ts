@@ -52,7 +52,7 @@ export function shortcutProblem(sc: Shortcut): string | null {
   const fn = /^F\d+$/.test(sc.code);
   if (!sc.ctrl && !sc.alt && !sc.meta && !fn) return 'Necesita Ctrl, Alt o Cmd (o una tecla F1–F12): si no, se escribiría en el terminal.';
   if (sc.ctrl && !sc.alt && !sc.shift && !sc.meta && /^Key/.test(sc.code)) return 'Ctrl con una letra es del terminal (Ctrl+C, Ctrl+R…): añade Shift o Alt.';
-  if (sc.ctrl && !sc.meta && /^Digit[1-9]$/.test(sc.code)) return 'Ctrl con un número está reservado a los atajos numéricos de la app (ventana, espacio y máquina).';
+  if (sc.ctrl && !sc.meta && /^Digit[1-9]$/.test(sc.code)) return 'Ctrl con un número está reservado a los atajos numéricos de la app (agente o terminal, espacio y máquina).';
   if (sc.alt && !sc.ctrl && !sc.shift && !sc.meta && /^Digit[1-5]$/.test(sc.code)) return 'Alt con un número del 1 al 5 elige el color en la nota rápida.';
   return null;
 }
@@ -69,8 +69,8 @@ export const PANEL_SHORTCUTS: Readonly<Record<PanelShortcutId, { label: string; 
   quickNote: { label: 'Nota rápida', mac: 'ctrl+alt+KeyN', other: 'ctrl+alt+KeyN' },
   tasks: { label: 'Abrir el tablero «Agentes»', mac: 'ctrl+alt+KeyT', other: 'ctrl+shift+KeyL' },
   // A browser tab keeps Ctrl+Tab for itself; an installed app's window may hand it over.
-  nextTab: { label: 'Pestaña siguiente de la ventana', mac: 'ctrl+Tab', other: 'ctrl+Tab' },
-  prevTab: { label: 'Pestaña anterior de la ventana', mac: 'ctrl+shift+Tab', other: 'ctrl+shift+Tab' },
+  nextTab: { label: 'Pestaña siguiente', mac: 'ctrl+Tab', other: 'ctrl+Tab' },
+  prevTab: { label: 'Pestaña anterior', mac: 'ctrl+shift+Tab', other: 'ctrl+shift+Tab' },
 };
 
 /** The default combination of a panel shortcut on a Mac or another computer. */
@@ -127,8 +127,8 @@ export type NumberShortcutId = (typeof NUMBER_SHORTCUT_IDS)[number];
 
 /** Each family: its name in the settings, what else they say of it, and its default modifiers, those of tmux, on every kind of device. */
 export const NUMBER_SHORTCUTS: Readonly<Record<NumberShortcutId, { label: string; desc?: string; byDefault: string }>> = {
-  window: { label: 'Ir a la ventana N del espacio', byDefault: 'ctrl' },
-  space: { label: 'Ir al espacio N', desc: 'Al repetirlo, recorre sus ventanas.', byDefault: 'ctrl+shift' },
+  window: { label: 'Ir al agente N del espacio', byDefault: 'ctrl' },
+  space: { label: 'Ir al espacio N', desc: 'Al repetirlo, recorre sus agentes y terminales.', byDefault: 'ctrl+shift' },
   machine: { label: 'Ir a la máquina N', byDefault: 'ctrl+alt+shift' },
 };
 

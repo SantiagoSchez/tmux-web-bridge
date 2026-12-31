@@ -17,6 +17,8 @@ export interface Fleet {
   launches?: AgentLaunch[];
   stats?: Record<string, MachineStats>;
   scheduled?: ScheduledMessage[];
+  /** The hub's settings, as far as the test needs them; none sent without them. */
+  settings?: Partial<HubSettings>;
 }
 
 interface PaneSpec {
@@ -140,8 +142,9 @@ export class Panel {
   }
 
   /** The hub's messages with the whole list, the board and the launches waiting. */
-  show({ hosts, tasks = [], order, launches = [], stats = {}, scheduled = [] }: Fleet): void {
+  show({ hosts, tasks = [], order, launches = [], stats = {}, scheduled = [], settings }: Fleet): void {
     const send = (msg: unknown) => this.socket!.send(JSON.stringify(msg));
+    if (settings) send({ t: 'settings', settings });
     send({ t: 'tree', hosts });
     send({ t: 'spaceOrder', spaces: order.map(([host, name]) => ({ host, name })) });
     if (tasks) send({ t: 'tasks', tasks, now: Date.now() });
@@ -150,9 +153,9 @@ export class Panel {
     for (const [host, reading] of Object.entries(stats)) send({ t: 'machineStats', host, stats: reading });
   }
 
-  /** The hub's settings, only those the test is about. */
+  /** The hub's settings: those the test is about, and the ones the side list cannot be drawn without. */
   showSettings(settings: Partial<HubSettings>): void {
-    this.socket!.send(JSON.stringify({ t: 'settings', settings }));
+    this.socket!.send(JSON.stringify({ t: 'settings', settings: { commands: {}, folders: {}, ...settings } }));
   }
 
   /** What the hub's dictation can do. */

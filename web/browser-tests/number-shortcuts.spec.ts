@@ -22,7 +22,7 @@ function fleet(): Fleet {
   };
 }
 
-const WINDOW = 'Ir a la ventana N del espacio';
+const WINDOW = 'Ir al agente N del espacio';
 const SPACE = 'Ir al espacio N';
 const MACHINE = 'Ir a la máquina N';
 const BOARD = 'Abrir el tablero «Agentes»';
@@ -147,7 +147,7 @@ test('refuses a shortcut of the panel the combinations of the number shortcuts',
 
   await change(page, 'Buscar', 'Alt+Shift+Digit3');
 
-  await expect(problem(page, 'Buscar')).toHaveText('Alt+Shift+3: ya es «Ir a la ventana N del espacio».');
+  await expect(problem(page, 'Buscar')).toHaveText('Alt+Shift+3: ya es «Ir al agente N del espacio».');
 });
 
 test('keeps the dictation and the number shortcuts off each other', async ({ panel, page }) => {
@@ -156,12 +156,12 @@ test('keeps the dictation and the number shortcuts off each other', async ({ pan
 
   await change(page, 'Dictado', 'Alt+Shift+Digit3');
 
-  await expect(problem(page, 'Dictado')).toHaveText('Alt+Shift+3: ya es «Ir a la ventana N del espacio».');
+  await expect(problem(page, 'Dictado')).toHaveText('Alt+Shift+3: ya es «Ir al agente N del espacio».');
   await shortcutRow(page, 'Dictado').getByRole('button', { name: 'Cancelar' }).click();
   // Set on another device, which keeps other modifiers.
   panel.showSettings({ dictation: false, dictationShortcut: 'meta+shift+Digit3' });
   panel.showSettings({ dictation: false, dictationShortcut: 'alt+shift+Digit3' });
-  await expect(problem(page, 'Dictado')).toHaveText('En este dispositivo coincide con «Ir a la ventana N del espacio», que es el que actúa.');
+  await expect(problem(page, 'Dictado')).toHaveText('En este dispositivo coincide con «Ir al agente N del espacio», que es el que actúa.');
   await change(page, SPACE, 'Alt+Digit1');
   await expect(combination(page, SPACE)).toHaveText('Alt+1…9');
   await shortcutRow(page, WINDOW).getByRole('button', { name: 'Restablecer' }).click();

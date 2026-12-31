@@ -6,12 +6,12 @@ Hasta la 1.39 se llamaba «Trello → twb» y solo servía en Trello. Si la ten�
 
 ## Dónde está el botón
 
-- **Trello**: al pasar el ratón por una tarjeta aparece un botón con el icono de una terminal.
+- **Trello**: al pasar el ratón por una tarjeta aparece un botón con el icono de un terminal.
 - **GitHub**: en la página de un issue, junto a su título (o flotando arriba a la derecha si la página no tiene un título que la extensión reconozca); en la lista de issues de un repositorio, en cada fila al pasar el ratón, sin abrir el issue. Las pull requests no tienen botón.
 
 Lo pulsas y se abre el diálogo de twb, el mismo del panel, con sus desplegables, la mascota de cada agente y sus colores, claros u oscuros según el tema del sitio. Lo sirve tu servidor central, así que se actualiza con él. Eliges:
 
-- **Carpeta**: una de «Nuevo espacio» (⚙️ Ajustes › Carpetas en twb), de todas las máquinas en una sola lista: la que tienen varias sale una vez, y cada una dice en qué máquina está o en cuántas. Una nota dice de qué máquinas no se listan las carpetas, porque no están conectadas o no se han podido leer. Al lanzarse, la tarea abre una ventana nueva en el espacio de esa carpeta, o lo crea si no está abierto. No se elige un espacio abierto: una tarea puede esperar horas en la cola, y ese espacio puede haberse cerrado.
+- **Carpeta**: una de «Nuevo espacio» (⚙️ Ajustes › Carpetas en twb), de todas las máquinas en una sola lista: la que tienen varias sale una vez, y cada una dice en qué máquina está o en cuántas. Una nota dice de qué máquinas no se listan las carpetas, porque no están conectadas o no se han podido leer. Al lanzarse, la tarea abre un agente nuevo en el espacio de esa carpeta, o lo crea si no está abierto. No se elige un espacio abierto: una tarea puede esperar horas en la cola, y ese espacio puede haberse cerrado.
 - **Máquina**: una de las que tienen esa carpeta, con sus tareas en curso y su límite («3/10 en curso», en rojo si ha llegado a él) y la ruta de la carpeta en ella. Propone la menos cargada; si eliges otra a mano, se mantiene al cambiar de carpeta mientras la tenga. El límite solo avisa: «Ejecutar ya» lanza igualmente.
 - **Agente**: Claude Code, Antigravity (`agy`) o GitHub Copilot CLI (`copilot`). Propone el de la última tarea que añadiste para esa máquina y esa carpeta; si no hay ninguna, el que arranca la máquina con su «Comando al abrir» (Claude Code si ese comando no arranca ninguno).
 - **Prompt**: sale de la plantilla del panel, en ⚙️ Ajustes › Trello (`Haz la tarjeta {url}` por defecto) o ⚙️ Ajustes › GitHub (`Haz el issue {url}`), y se puede retocar antes de añadirla.
@@ -25,17 +25,17 @@ Si el diálogo no se puede abrir, una tarjeta dice por qué: falta la dirección
 El diálogo tiene dos botones:
 
 - **A la cola**: la tarea va a «En cola», en el tablero «Agentes» del panel, con el último puesto, y la cola la lanza cuando hay sitio dentro de sus límites (en el panel, el botón «Agentes» de la cabecera). El aviso dice su puesto en la cola de su máquina.
-- **Ejecutar ya** (o Ctrl/Cmd+Enter): la lanza en ese momento, aunque la cola esté llena o en pausa. El aviso dice la máquina, el espacio y la ventana, y si la tarjeta se ha movido o el issue se ha asignado.
+- **Ejecutar ya** (o Ctrl/Cmd+Enter): la lanza en ese momento, aunque la cola esté llena o en pausa. El aviso dice la máquina, el espacio y el agente, y si la tarjeta se ha movido o el issue se ha asignado.
 
 Una tarjeta o un issue que ya tiene una tarea en cola o en marcha no admite otra: el diálogo lo dice y no añade nada.
 
 Al lanzarse la tarea, con un botón o con la cola:
 
-1. twb abre la ventana, llamada como la tarjeta o el issue (o como el worktree, con `feat/` o `bug/` en lugar de `feature/` o `bugfix/`), y escribe el comando del agente elegido con el prompt: `claude … '<prompt>'`, `agy … '<prompt>'` o `copilot … -i '<prompt>'` (o `cd <worktree> && …` cuando crea él el worktree, en una máquina sin hook `WorktreeCreate`, y también con Antigravity y GitHub Copilot CLI, que no crean worktrees). Lo primero que hace ese agente es cambiar el nombre de su ventana por un resumen del título.
+1. twb abre el agente, llamado como la tarjeta o el issue (o como el worktree, con `feat/` o `bug/` en lugar de `feature/` o `bugfix/`), y escribe el comando del agente elegido con el prompt: `claude … '<prompt>'`, `agy … '<prompt>'` o `copilot … -i '<prompt>'` (o `cd <worktree> && …` cuando crea él el worktree, en una máquina sin hook `WorktreeCreate`, y también con Antigravity y GitHub Copilot CLI, que no crean worktrees). Lo primero que hace ese agente es cambiarse el nombre por un resumen del título.
 2. Con una tarjeta, el panel la mueve al final de la lista «Doing» de su tablero (la que se llame así, con emoji o sin él). Con un issue, se lo asigna al usuario del token de GitHub del panel.
-3. Y lo comenta: en la tarjeta, «🤖 Lanzada en Mac › proyecto · ventana «…»»; en el issue, «🤖 Lanzada con twb · ventana «…»», sin la máquina ni el espacio, porque un issue de un repositorio público lo lee cualquiera.
+3. Y lo comenta: en la tarjeta, «🤖 Lanzada en Mac › proyecto · agente «…»»; en el issue, «🤖 Lanzada con twb · agente «…»», sin la máquina ni el espacio, porque un issue de un repositorio público lo lee cualquiera.
 
-El panel lo hace con sus propias cuentas, la de Trello (⚙️ Ajustes › Trello) y la de GitHub (⚙️ Ajustes › GitHub): la extensión no habla con Trello ni con GitHub. Si falla el paso 2 o el 3, la tarea ya está en marcha: sale un aviso, que también queda en la tarea del tablero, y no se deshace nada. Cuando la tarea termina, porque cierras su ventana o la marcas como hecha, el tablero la pasa a «Hechas» y mueve la tarjeta a la lista «Done» o cierra el issue. El diálogo recuerda la última carpeta y la última rama base de cada tablero y de cada repositorio, no la máquina, que propone según la carga del momento, y el último agente de cada carpeta de cada máquina.
+El panel lo hace con sus propias cuentas, la de Trello (⚙️ Ajustes › Trello) y la de GitHub (⚙️ Ajustes › GitHub): la extensión no habla con Trello ni con GitHub. Si falla el paso 2 o el 3, la tarea ya está en marcha: sale un aviso, que también queda en la tarea del tablero, y no se deshace nada. Cuando la tarea termina, porque cierras su agente o la marcas como hecha, el tablero la pasa a «Hechas» y mueve la tarjeta a la lista «Done» o cierra el issue. El diálogo recuerda la última carpeta y la última rama base de cada tablero y de cada repositorio, no la máquina, que propone según la carga del momento, y el último agente de cada carpeta de cada máquina.
 
 ## «Abrir carpeta» en este ordenador
 

@@ -180,6 +180,6 @@ test('says in the settings that repeating the shortcut of a space goes round its
 
   const row = page.locator('.shortcut-row').filter({ has: page.getByRole('heading', { name: 'Ir al espacio N', exact: true }) });
 
-  await expect(row).toContainText('Al repetirlo, recorre sus ventanas.');
+  await expect(row).toContainText('Al repetirlo, recorre sus agentes y terminales.');
   await expect(row.locator('kbd')).toHaveText(/^(Ctrl\+Shift\+|⌃⇧)1…9$/);
 });

@@ -107,7 +107,7 @@ async function openDetail(page: Page): Promise<void> {
 
 async function openBlogFromTask(page: Page): Promise<void> {
   await openDetail(page);
-  await detail(page).getByRole('button', { name: 'Ver ventana' }).click();
+  await detail(page).getByRole('button', { name: 'Ver agente' }).click();
   await expect(page).toHaveURL(BLOG);
   await expect(page.locator('.wv')).toBeVisible();
 }
@@ -498,7 +498,7 @@ test.describe('on a computer', () => {
 
     await page.getByRole('link', { name: 'Volver a la lista' }).click();
 
-    await expect(page.getByText('Elige una ventana a la izquierda.')).toBeVisible();
+    await expect(page.getByText('Elige un agente a la izquierda.')).toBeVisible();
   });
 
   test('goes back from the board to the window it was opened over', async ({ panel, page }) => {

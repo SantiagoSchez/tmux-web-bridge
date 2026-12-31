@@ -67,7 +67,7 @@ export function AgentRules() {
       <section class="setting">
         <p class="dim small">
           Los agentes (Claude Code, Antigravity o GitHub Copilot CLI) de tus máquinas pueden escribirse entre ellos con la orden <code>twb-agent.sh</code> del kit. Cada mensaje, y cada agente que uno quiera lanzar, espera
-          en «Pendientes» a que lo aceptes o lo rechaces; con «Permitir siempre», los mensajes de esos dos espacios pasan sin preguntar, en los dos sentidos, y si la ventana de destino no está abierta, twb la abre también sin
+          en «Pendientes» a que lo aceptes o lo rechaces; con «Permitir siempre», los mensajes de esos dos espacios pasan sin preguntar, en los dos sentidos, y si el agente de destino no está abierto, twb lo abre también sin
           preguntar. Con «Permitir a su equipo», un agente abre otros y se escribe con ellos sin preguntar. Aquí están esos permisos.
         </p>
       </section>

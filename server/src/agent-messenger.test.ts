@@ -526,8 +526,8 @@ test('the receiver reads which agent wrote: an agy sender is named Antigravity i
   w.messenger.decide(2, 'accept');
   await check(w);
   const pasted = (host: string) => typed(w, host).find((c) => c.args[0] === 'load-buffer')?.input ?? '';
-  assert.match(pasted('dev-box'), /^\[twb\] From: .* window «server» \(Antigravity, mac:%9\)$/m);
-  assert.match(pasted('mac'), /^\[twb\] From: .* window «checkout» \(Claude Code, dev-box:%3\)$/m);
+  assert.match(pasted('dev-box'), /^\[twb\] From: .* agent «server» \(Antigravity, mac:%9\)$/m);
+  assert.match(pasted('mac'), /^\[twb\] From: .* agent «checkout» \(Claude Code, dev-box:%3\)$/m);
 }));
 
 test('an agy pane sends to an agy pane through the same checks as a Claude Code one', world(async (w) => {
@@ -544,7 +544,7 @@ test('no control character reaches the receiver, whatever the names hold', world
   w.messenger.decide(1, 'accept');
   await check(w);
   const input = typed(w, 'mac')[0].input ?? '';
-  assert.match(input, /window «a \[201~ !b»/);
+  assert.match(input, /agent «a \[201~ !b»/);
   assert.match(input, /\n\nhola\n\tadiós$/);
   assert.doesNotMatch(input, /[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/);
 }));
@@ -592,6 +592,7 @@ test('a receiver whose agent exited in its open window ends the message as undel
   w.mac.spaces.api.server = [{ id: '%2', command: 'zsh', state: null }];
   await check(w);
   assert.deepEqual([w.messages.get(1)!.status, w.messages.get(1)!.failure, w.messages.get(1)!.notice], ['failed', 'no-agent', 'delivered']);
+  assert.equal(w.messages.get(1)!.reason, 'El destino es ahora un terminal: ya no ejecuta ningún agente');
   assert.deepEqual(typed(w, 'mac'), []);
   assert.deepEqual(opened(w, 'mac'), []);
   assert.deepEqual(w.events.map((e) => [e.message?.outcome, e.pane]), [['failed', '%2']]);
@@ -673,7 +674,7 @@ test('an Antigravity sender whose message was never delivered gets the notice of
   w.devBox.pane('%3').state = null;
   await check(w);
   assert.deepEqual([w.messages.get(1)!.status, w.messages.get(1)!.failure], ['failed', 'no-agent']);
-  assert.match(typed(w, 'mac')[0].input ?? '', /could not be delivered: the receiving window no longer runs an agent/);
+  assert.match(typed(w, 'mac')[0].input ?? '', /could not be delivered: the receiver no longer runs an agent/);
 }));
 
 test('a message nobody decides on expires after 24 hours, with a notice and an activity event', world(async (w) => {
@@ -725,8 +726,8 @@ test('the receiver replies to the sender, as a new message that waits for the ow
   await refuses(() => w.messenger.reply('mac', 1, { from: '%6', text: 'yo' }), 409, /entregado/);
   await refuses(() => w.messenger.reply('dev-box', 1, { from: '%2', text: 'yo' }), 409, /entregado/);
   await refuses(() => w.messenger.reply('mac', 99, { from: '%2', text: 'yo' }), 404, /99/);
-  w.devBox.pane('%3').command = 'zsh';
-  await refuses(() => w.messenger.reply('mac', 1, { from: '%2', text: 'yo' }), 409, /La ventana «checkout» de «shop» en Dev box no ejecuta ningún agente/);
+  Object.assign(w.devBox.pane('%3'), { command: 'zsh', state: null });
+  await refuses(() => w.messenger.reply('mac', 1, { from: '%2', text: 'yo' }), 409, /«checkout» de «shop» en Dev box es un terminal: no ejecuta ningún agente/);
 }));
 
 test('only the sending machine reads a message status', world(async (w) => {
@@ -850,10 +851,18 @@ test('a window named by machine, session and name takes the message as its pane 
 
 test('a window that runs two agents is refused with their addresses, and one that runs none with 409: no message is kept', world(async (w) => {
   await refuses(() => toWindow(w, 'api', 'server'), 409, /mac:%2, mac:%6/);
-  await refuses(() => toWindow(w, 'api', 'logs'), 409, /La ventana «logs» de «api» en Mac no ejecuta ningún agente/);
+  await refuses(() => toWindow(w, 'api', 'logs'), 409, /«logs» de «api» en Mac es un terminal: no ejecuta ningún agente/);
   assert.equal(w.messages.list.length, 0);
   assert.equal(w.pushes.length, 0);
   assert.deepEqual(typed(w, 'mac'), []);
+}));
+
+test('a window the panel still calls an agent is not called a terminal when its agent cannot be written to', world(async (w) => {
+  // Started from a shell without job control: tmux reports the shell, and the pane keeps the agent's state.
+  Object.assign(w.mac.pane('%5'), { command: 'zsh', state: 'busy' });
+  await refuses(() => toWindow(w, 'api', 'logs'), 409, /^No queda ningún agente al que escribir en «logs» de «api» en Mac$/);
+  await refuses(() => toNumber(w, '2.2'), 409, /^No queda ningún agente al que escribir en 2\.2 \(«logs» de «api», en Mac\)$/);
+  assert.equal(w.messages.list.length, 0);
 }));
 
 test('a message to a window that is not open waits for the owner, says the window is new and opens nothing', world(async (w) => {
@@ -861,7 +870,7 @@ test('a message to a window that is not open waits for the owner, says the windo
   assert.deepEqual(w.messages.get(1)!.to, { host: 'mac', hostName: 'Mac', space: 'api', window: null, windowName: 'tests', pane: null, serverPid: null });
   assert.equal(w.messages.get(1)!.opens, 'new');
   assert.equal(w.pushes[0].title, '📨 Mensaje de Dev box › shop › checkout');
-  assert.equal(w.pushes[0].body, 'Para Mac › api › tests (ventana nueva): hola');
+  assert.equal(w.pushes[0].body, 'Para Mac › api › tests (agente nuevo): hola');
   assert.deepEqual(w.pushes[0].actions?.map((a) => a.action), ['agent:accept', 'agent:reject']);
   assert.deepEqual(w.messenger.status('dev-box', 1), { id: 1, status: 'pending', from: SHOP_END, to: NEW_END, opens: 'new' });
   await check(w);
@@ -894,7 +903,7 @@ test('a session that is neither open nor a folder is refused with the sessions a
   await assert.rejects(toWindow(w, 'nope', 'tests'), (err: unknown) => {
     assert.ok(err instanceof AgentError);
     assert.equal(err.status, 404);
-    assert.equal(err.message, 'No hay ninguna sesión abierta ni carpeta «nope» en Mac. Sesiones abiertas: api. Carpetas: blog, site');
+    assert.equal(err.message, 'No hay ningún espacio abierto ni carpeta «nope» en Mac. Espacios abiertos: api. Carpetas: blog, site');
     return true;
   });
   assert.equal(w.messages.list.length, 0);
@@ -906,7 +915,7 @@ test('a refusal names at most 40 sessions and folders, in one line', world(async
   for (let i = 10; i < 60; i++) mkdirSync(join(w.mac.home, `code/p${i}`));
   await assert.rejects(toWindow(w, 'nope', 'tests'), (err: unknown) => {
     const { message } = err as AgentError;
-    assert.match(message, /Sesiones abiertas: api, a b\. Carpetas: p10, p11,/);
+    assert.match(message, /Espacios abiertos: api, a b\. Carpetas: p10, p11,/);
     assert.match(message, /, p47…$/);
     assert.doesNotMatch(message, /p48|[\n\u2028]/);
     return true;
@@ -942,8 +951,8 @@ test('a receiver named by session and window is refused without a machine, or wi
   const to = (target: unknown) => () => w.messenger.send('dev-box', { from: '%3', to: target as string, text: 'x' });
   await refuses(to({ machine: 'nadie', session: 'api', window: 'tests' }), 404, /nadie/);
   await refuses(to({ session: 'api', window: 'tests' }), 400, /máquina/);
-  await refuses(to({ machine: 'mac', session: '', window: 'tests' }), 400, /sesión está vacío/);
-  await refuses(to({ machine: 'mac', session: 'api' }), 400, /ventana está vacío/);
+  await refuses(to({ machine: 'mac', session: '', window: 'tests' }), 400, /nombre del espacio está vacío/);
+  await refuses(to({ machine: 'mac', session: 'api' }), 400, /nombre del agente está vacío/);
   await refuses(to({ machine: 'mac', session: 'api', window: 'x'.repeat(101) }), 400, /100/);
   await refuses(to({ machine: 'mac', session: 'api', window: 'a\nb' }), 400, /control/);
   await refuses(to(null), 400, /dirección|máquina/);
@@ -1006,7 +1015,7 @@ test('an accepted message to a new window opens it and starts the agent with the
   await w.messenger.settled();
   assert.deepEqual(opened(w, 'mac'), [['new-window', '-d', '-P', '-F', '#{pane_id}', '-t', '$0:', '-c', '#{pane_current_path}', '-n', 'tests']]);
   assert.deepEqual(w.mac.launches, [{ pane: '%20', command: promptOf(w, 1) }]);
-  assert.match(w.mac.launches[0].command, /twb opened this window for this message\./);
+  assert.match(w.mac.launches[0].command, /twb opened this agent for this message\./);
   const m = w.messages.get(1)!;
   assert.deepEqual([m.status, m.prompted, m.opens, m.openedAt, m.to.pane, m.to.agent, m.to.serverPid], ['accepted', true, 'new', w.now.t, '%20', 'claude', 100]);
 
@@ -1122,7 +1131,7 @@ test('two messages to the same missing window share the one twb opens: the older
   await check(w);
   const pasted = typed(w, 'mac').filter((c) => c.args[0] === 'load-buffer').map((c) => c.input!);
   assert.deepEqual(pasted.map((t) => t.split('\n').at(-1)), ['segundo']);
-  assert.match(pasted[0], /twb opened this window for this message\./);
+  assert.match(pasted[0], /twb opened this agent for this message\./);
   assert.deepEqual(w.events.map((e) => [e.message?.id, e.message?.opened]), [[1, 'new'], [2, 'new']]);
 }));
 
@@ -1178,9 +1187,9 @@ test('an agent that does not start within its minute ends the message with the r
   w.mac.boots = () => {};
   await acceptWindow(w, 'api', 'tests');
   const m = w.messages.get(1)!;
-  assert.deepEqual([m.status, m.failure, m.reason], ['failed', 'not-started', 'El agente no ha arrancado en 60 s: mira su ventana, que sigue abierta']);
+  assert.deepEqual([m.status, m.failure, m.reason], ['failed', 'not-started', 'El agente no ha arrancado en 60 s: mira su terminal, que sigue abierto']);
   await check(w);
-  assert.match(typed(w, 'dev-box')[0].input ?? '', /could not be delivered: twb opened the window and did not see its agent start with the message/);
+  assert.match(typed(w, 'dev-box')[0].input ?? '', /could not be delivered: twb opened the agent and did not see it start with the message/);
   assert.equal(opened(w, 'mac').length, 1);
   assert.ok(w.mac.spaces.api.tests);
   assert.ok(w.locks.take('mac', '%20'), 'the pane is given back');
@@ -1195,7 +1204,7 @@ test('a shell that never reads the line ends the message saying so, and those wa
   w.messenger.decide(2, 'accept');
   await w.messenger.settled();
   await check(w);
-  assert.match(w.messages.get(1)!.reason ?? '', /^El shell de esa ventana no ha leído la orden en 60 s/);
+  assert.match(w.messages.get(1)!.reason ?? '', /^El shell de ese terminal no ha leído la orden en 60 s/);
   assert.deepEqual(w.messages.list.map((m) => [m.status, m.failure]), [['failed', 'not-started'], ['failed', 'not-started']]);
   w.mac.release();
   assert.deepEqual(w.mac.launches, [], 'the line was taken back');
@@ -1206,7 +1215,7 @@ test('a program twb does not recognise in the window ends the message saying so'
   w.mac.boots = (pane) => Object.assign(pane, { command: 'nvim', state: null });
   await acceptWindow(w, 'api', 'tests');
   const m = w.messages.get(1)!;
-  assert.deepEqual([m.status, m.failure, m.reason], ['failed', 'not-started', 'twb no ha reconocido el agente en la ventana: comprueba en ella que ha arrancado']);
+  assert.deepEqual([m.status, m.failure, m.reason], ['failed', 'not-started', 'twb no ha reconocido el agente en el terminal: comprueba en él que ha arrancado']);
 }));
 
 test('a pass does not wait for the start of an agent, whose pane stays locked until the start ends', world(async (w) => {
@@ -1299,7 +1308,7 @@ test('a window that closes while its agent starts ends the message at once, and 
   await until(() => typedStart(w));
   delete w.mac.spaces.api.tests;
   await w.messenger.settled();
-  assert.deepEqual([w.messages.get(1)!.status, w.messages.get(1)!.failure, w.messages.get(1)!.reason], ['failed', 'closed', 'La ventana que twb abrió para el mensaje se cerró']);
+  assert.deepEqual([w.messages.get(1)!.status, w.messages.get(1)!.failure, w.messages.get(1)!.reason], ['failed', 'closed', 'El agente que twb abrió para el mensaje se cerró']);
   await check(w);
   assert.equal(opened(w, 'mac').length, 1);
 }));
@@ -1319,8 +1328,8 @@ test('a window that cannot be opened ends the message: its folder is gone, or tm
   w.messenger.decide(1, 'accept');
   await w.messenger.settled();
   assert.deepEqual([w.messages.get(1)!.status, w.messages.get(1)!.failure], ['failed', 'not-opened']);
-  assert.match(w.messages.get(1)!.reason ?? '', /^No se pudo abrir la ventana: La carpeta ~\/blog no está en Mac$/);
-  assert.match(typed(w, 'dev-box')[0].input ?? '', /could not be delivered: twb could not open the window/);
+  assert.match(w.messages.get(1)!.reason ?? '', /^No se pudo abrir el agente: La carpeta ~\/blog no está en Mac$/);
+  assert.match(typed(w, 'dev-box')[0].input ?? '', /could not be delivered: twb could not open the agent/);
   assert.equal(w.events[0].message?.opened, undefined);
   // Nothing was opened, and the answer does not say it was.
   const refused = w.messenger.status('dev-box', 1);
@@ -1387,7 +1396,7 @@ test('a hub that stopped right before typing the line has the message saved as g
   assert.equal(hub.messages.get(1)!.status, 'accepted');
   w.now.t += 1;
   await check(w, hub.messenger);
-  assert.deepEqual([hub.messages.get(1)!.status, hub.messages.get(1)!.failure, hub.messages.get(1)!.reason], ['failed', 'not-started', 'La ventana se abrió, pero su agente no arrancó']);
+  assert.deepEqual([hub.messages.get(1)!.status, hub.messages.get(1)!.failure, hub.messages.get(1)!.reason], ['failed', 'not-started', 'El terminal se abrió, pero su agente no arrancó']);
   assert.deepEqual(typed(w, 'mac'), []);
   assert.equal(opened(w, 'mac').length, 0);
 }));
@@ -1460,7 +1469,7 @@ test('a receiver whose window closed gets it opened again, and is told it starts
   await check(w);
   assert.deepEqual(opened(w, 'mac').map((a) => a.at(-1)), ['server']);
   assert.deepEqual([w.messages.get(1)!.status, w.messages.get(1)!.opens, w.messages.get(1)!.to.pane], ['accepted', 'again', '%20']);
-  assert.match(w.mac.launches[0].command, /twb opened this window again for this message: you start without the earlier conversation\./);
+  assert.match(w.mac.launches[0].command, /twb opened this agent again for this message: you start without the earlier conversation\./);
   starts(w.mac, '%20');
   await check(w);
   assert.deepEqual(w.events.map((e) => [e.message?.outcome, e.message?.opened]), [['delivered', 'again']]);
@@ -1516,7 +1525,7 @@ test('a receiver that closes while its message waits says accepting it opens the
   starts(w.mac, '%20');
   await check(w);
   assert.equal(w.messages.get(1)!.status, 'delivered');
-  assert.match(w.mac.launches[0].command, /twb opened this window again for this message/);
+  assert.match(w.mac.launches[0].command, /twb opened this agent again for this message/);
   assert.deepEqual(w.events.map((e) => e.message?.opened), ['again']);
 }));
 
@@ -1618,7 +1627,7 @@ test('a reply to a sender whose window closed is taken, and opens it again once 
   w.messenger.decide(2, 'accept');
   await w.messenger.settled();
   assert.deepEqual(opened(w, 'dev-box').map((a) => [a[0], a.at(-1)]), [['new-window', 'checkout']]);
-  assert.match(w.devBox.launches[0].command, /in reply to your message 1[\s\S]*twb opened this window again/);
+  assert.match(w.devBox.launches[0].command, /in reply to your message 1[\s\S]*twb opened this agent again/);
 }));
 
 test('a reply whose sender has neither its session open nor a folder of its name is refused', world(async (w) => {
@@ -1639,6 +1648,7 @@ test("a receiver's closed pane leaves the message undeliverable when only its se
   w.mac.spaces.api.server.pop();
   await check(w);
   assert.deepEqual([w.messages.get(1)!.status, w.messages.get(1)!.failure], ['failed', 'no-agent']);
+  assert.equal(w.messages.get(1)!.reason, 'No queda ningún agente al que escribir en el destino');
   assert.deepEqual(typed(w, 'mac').filter((c) => c.input !== undefined).map((c) => c.input), [noticeText(w.messages.get(1)!)]);
   assert.deepEqual(opened(w, 'mac'), []);
 }));
@@ -1660,7 +1670,7 @@ test('a reply whose pane closed is refused when only the one replying is left in
   w.messenger.decide(1, 'accept');
   await w.messenger.settled();
   w.mac.spaces.api.server.shift();
-  await refuses(() => w.messenger.reply('mac', 1, { from: '%6', text: 'recibido' }), 409, /La ventana «server» de «api» en Mac no ejecuta ningún agente/);
+  await refuses(() => w.messenger.reply('mac', 1, { from: '%6', text: 'recibido' }), 409, /No queda ningún agente al que escribir en «server» de «api» en Mac/);
   assert.equal(w.messages.list.length, 1);
 }));
 
@@ -1673,7 +1683,7 @@ test('nor does a reply go to its own pane through the window twb has just opened
   w.messenger.decide(2, 'accept');
   await w.messenger.settled();
   w.mac.spaces.api.tests.pop();
-  await refuses(() => w.messenger.reply('mac', 2, { from: '%20', text: 'recibido' }), 409, /no ejecuta ningún agente/);
+  await refuses(() => w.messenger.reply('mac', 2, { from: '%20', text: 'recibido' }), 409, /No queda ningún agente al que escribir en «tests» de «api» en Mac/);
   assert.equal(w.messages.list.length, 2);
 }));
 
@@ -1755,8 +1765,8 @@ test('a window the owner closes after twb opened it ends the message, and no oth
   await check(w);
   await check(w);
   assert.deepEqual(failures(w), [['failed', 'closed']]);
-  assert.equal(w.messages.get(1)!.reason, 'La ventana que twb abrió para el mensaje se cerró');
-  assert.match(typed(w, 'dev-box')[0].input ?? '', /could not be delivered: the window twb opened for it closed/);
+  assert.equal(w.messages.get(1)!.reason, 'El agente que twb abrió para el mensaje se cerró');
+  assert.match(typed(w, 'dev-box')[0].input ?? '', /could not be delivered: the agent twb opened for it closed/);
   assert.equal(opened(w, 'mac').length, 1);
 }));
 
@@ -1814,8 +1824,8 @@ test('a window whose agent cannot be started is closed, so that the next message
     w.mac.failing = failing;
     await acceptWindow(w, session, window);
     const m = w.messages.list.at(-1)!;
-    const why = failing === 'send-keys' ? `No se ha podido escribir en la ventana de Mac: tmux ${failing} failed` : `tmux ${failing} failed`;
-    assert.deepEqual([failing, m.status, m.failure, m.reason, m.to.pane], [failing, 'failed', 'not-opened', `No se pudo abrir la ventana: ${why}`, null]);
+    const why = failing === 'send-keys' ? `No se ha podido escribir en el terminal de Mac: tmux ${failing} failed` : `tmux ${failing} failed`;
+    assert.deepEqual([failing, m.status, m.failure, m.reason, m.to.pane], [failing, 'failed', 'not-opened', `No se pudo abrir el agente: ${why}`, null]);
     assert.equal(w.mac.spaces[session]?.[window], undefined, `${failing}: the window is left behind`);
   }
   w.mac.failing = '';
@@ -2070,7 +2080,7 @@ test('a message the permission let through to an open window opens none when tha
   delete w.mac.spaces.api.server;
   await check(w);
   assert.deepEqual(opened(w, 'mac'), []);
-  assert.deepEqual([w.messages.get(id)!.status, w.messages.get(id)!.failure], ['failed', 'no-agent']);
+  assert.deepEqual([w.messages.get(id)!.status, w.messages.get(id)!.failure, w.messages.get(id)!.reason], ['failed', 'no-agent', 'El destino ya no ejecuta ningún agente']);
 }));
 
 test('the list marks the agents the caller opened, and keeps those of a machine that does not answer as unreachable', world(async (w) => {
@@ -2156,7 +2166,7 @@ test('a space with one window is named by its number alone', world(async (w) => 
 
 test('a number with no open space or window is refused', world(async (w) => {
   await refuses(() => toNumber(w, '9'), 404, /No hay ningún espacio abierto con el número 9/);
-  await refuses(() => toNumber(w, '2.7'), 404, /El espacio 2 \(«api», en Mac\) no tiene ninguna ventana 7/);
+  await refuses(() => toNumber(w, '2.7'), 404, /El espacio 2 \(«api», en Mac\) no tiene ningún agente o terminal con el número 7/);
   w.mac.status = 'error';
   await refuses(() => toNumber(w, '2.1'), 404, /No hay ningún espacio abierto con el número 2/);
   assert.equal(w.messages.list.length, 0);
@@ -2164,9 +2174,9 @@ test('a number with no open space or window is refused', world(async (w) => {
 
 test('a number of a space with several windows, or of a window without one agent, is refused and opens nothing', world(async (w) => {
   testsWindow(w);
-  await refuses(() => toNumber(w, '2'), 409, /tiene varias ventanas: 2\.1 «server», 2\.2 «logs», 2\.3 «tests»/);
-  await refuses(() => toNumber(w, '2.2'), 409, /La ventana 2\.2 \(«logs» de «api», en Mac\) no ejecuta ningún agente/);
-  await refuses(() => toNumber(w, '2.1'), 409, /Hay más de un agente en la ventana 2\.1 \(«server» de «api», en Mac\): mac:%2, mac:%6/);
+  await refuses(() => toNumber(w, '2'), 409, /tiene 2 agentes y 1 terminal: 2\.1 «server», 2\.2 «logs», 2\.3 «tests»\. Envía a uno de ellos/);
+  await refuses(() => toNumber(w, '2.2'), 409, /2\.2 \(«logs» de «api», en Mac\) es un terminal: no ejecuta ningún agente/);
+  await refuses(() => toNumber(w, '2.1'), 409, /Hay más de un agente en 2\.1 \(«server» de «api», en Mac\): mac:%2, mac:%6/);
   await refuses(() => toNumber(w, '1.1'), 400, /a ti mismo/);
   assert.equal(w.messages.list.length, 0);
   assert.equal(w.pushes.length, 0);

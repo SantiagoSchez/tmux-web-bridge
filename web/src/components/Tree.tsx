@@ -10,9 +10,10 @@ import { oneWindowNames } from '../../../shared/space-names';
 import { hiddenSpaces, type ListedSpace } from '../../../shared/space-order';
 import { spaceMascots, teamSummary, windowNumber, type OwnWindow, type SpaceCard, type TeamFoot, type TeamRow } from '../../../shared/space-teams';
 import type { HostInfo, PaneInfo, SessionInfo, WindowInfo } from '../../../shared/types';
+import { windowNoun } from '../../../shared/vocabulary';
 import { spaceState } from '../../../shared/window-details';
 import { dragAttrs, dropClass, guardTouch, startListDrag } from '../listDrag';
-import { dropSpace, dropWindow, hostMenu, killSession, killWindow, moveHost, newSpace, newWindow, sessionMenu, windowMenu } from '../menus';
+import { dropSpace, dropWindow, hostMenu, killSession, killWindow, moveHost, newSpace, newWindow, newWindowLabel, sessionMenu, windowMenu } from '../menus';
 import { isTouch, prefs, reducedMotion, setPref, spaceFoldKey } from '../prefs';
 import { openWindow, route } from '../router';
 import { activity, agentAsks, hosts, hubSettings, isSolo, listedSpaces, machineStats, multiHost, pending, shortcutLandings, spaceCardList, spaceOrder, spacePaletteOf, spaceRowId, stateLabel, tasks, tasksArrived, toast, wsStatus, type PaneRef } from '../state';
@@ -460,7 +461,7 @@ function SessionBlock({ card, index, last }: { card: SpaceCard; index: number; l
           {multiHost.value && <MachineBadge name={host.name} />}
         </button>
         <span class="win-acts">
-          <button class="win-act" aria-label={`Nueva ventana en ${session.name}`} title="Nueva ventana" onClick={() => newWindow(host, session)}>
+          <button class="win-act" aria-label={`${newWindowLabel(host)} en ${session.name}`} title={newWindowLabel(host)} onClick={() => newWindow(host, session)}>
             <IconPlus />
           </button>
           <button class="win-act" aria-label={`Acciones de ${session.name}`} title="Acciones" onClick={() => sessionMenu(host, session)}>
@@ -591,13 +592,13 @@ function WindowEntry({ host, session, num, window, hang, under, onPointerDown }:
       </button>
       <span class="win-acts">
         {solo && (
-          <button class="win-act" aria-label={`Nueva ventana en ${session.name}`} title="Nueva ventana" onClick={() => newWindow(host, session)}>
+          <button class="win-act" aria-label={`${newWindowLabel(host)} en ${session.name}`} title={newWindowLabel(host)} onClick={() => newWindow(host, session)}>
             <IconPlus />
           </button>
         )}
         <button
           class="win-act"
-          aria-label={solo ? `Acciones de ${session.name}` : `Acciones de la ventana ${window.name}`}
+          aria-label={solo ? `Acciones de ${session.name}` : `Acciones del ${windowNoun(window.panes)} ${window.name}`}
           title="Acciones"
           onClick={() => windowMenu(host, session, window, { leave: current, hang })}
         >
@@ -605,8 +606,8 @@ function WindowEntry({ host, session, num, window, hang, under, onPointerDown }:
         </button>
         <button
           class="win-act win-close"
-          aria-label={solo ? `Cerrar el espacio ${session.name}` : `Cerrar la ventana ${window.name}`}
-          title={solo ? 'Cerrar espacio' : 'Cerrar ventana'}
+          aria-label={solo ? `Cerrar el espacio ${session.name}` : `Cerrar el ${windowNoun(window.panes)} ${window.name}`}
+          title={solo ? 'Cerrar espacio' : `Cerrar ${windowNoun(window.panes)}`}
           onClick={() => (solo ? killSession(host, session, current) : killWindow(host, window, current))}
         >
           <IconClose />

@@ -88,7 +88,7 @@ export function Login() {
     <div class="login">
       <form class="login-card" onSubmit={submit}>
         <h1 class="brand-name">twb</h1>
-        <p class="dim">{expired ? 'Tu sesión ha terminado. Vuelve a entrar.' : 'Tus sesiones de tmux.'}</p>
+        <p class="dim">{expired ? 'Tu sesión ha terminado. Vuelve a entrar.' : 'Tus espacios y agentes.'}</p>
         {/* For password managers: they save a password against a user name. */}
         <input type="text" name="username" value="twb" autoComplete="username" hidden readOnly />
         <input

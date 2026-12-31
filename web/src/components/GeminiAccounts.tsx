@@ -191,7 +191,7 @@ export function GeminiAccountsSettings() {
   return (
     <AccountsCard
       title="Cuentas de Gemini"
-      intro="Las cuentas de Google con las que usas Antigravity. El hub guarda el inicio de sesión de cada una y lo escribe en una máquina cuando se lo pides. El agy que ya está corriendo en ella no lo recoge hasta reiniciarse: lo reinicias tú con «Reiniciar agy», cuando te venga bien, y cada ventana vuelve a su conversación. El hub nunca reinicia un agy ni cambia de cuenta por sí solo. Lo que ya está iniciado en una máquina se añade solo."
+      intro="Las cuentas de Google con las que usas Antigravity. El hub guarda el inicio de sesión de cada una y lo escribe en una máquina cuando se lo pides. El agy que ya está corriendo en ella no lo recoge hasta reiniciarse: lo reinicias tú con «Reiniciar agy», cuando te venga bien, y cada agente vuelve a su conversación. El hub nunca reinicia un agy ni cambia de cuenta por sí solo. Lo que ya está iniciado en una máquina se añade solo."
       entries={info?.accounts.map((acc) => entryOf(acc, here))}
       empty="El hub no guarda ninguna cuenta todavía."
       addLabel="Añadir una cuenta de Gemini"

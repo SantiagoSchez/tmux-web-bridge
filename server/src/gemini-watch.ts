@@ -52,7 +52,7 @@ export function geminiRestartNotice(hostName: string, event: ActivityAccount): {
   const still = event.from && event.from !== event.to ? ` Su agy sigue con ${event.from}.` : '';
   return {
     title: `🔄 ${hostName}: su agy puede reiniciarse con ${event.to}`,
-    body: `El cambio de ${hostName} a ${event.to} ya está escrito y ninguna ventana de agy está trabajando.${still} Toca «Reiniciar agy» en «Actividad» para que lo use.`,
+    body: `El cambio de ${hostName} a ${event.to} ya está escrito y ningún agente de agy está trabajando.${still} Toca «Reiniciar agy» en «Actividad» para que lo use.`,
   };
 }
 

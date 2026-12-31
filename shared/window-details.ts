@@ -87,8 +87,3 @@ export function windowDetails(window: WindowInfo, opts: { home: string; hostName
   }
   return out;
 }
-
-/** A space's details: its full name and how many windows it has. */
-export function spaceDetails(session: SessionInfo): { name: string; windows: number } {
-  return { name: session.name, windows: session.windows.length };
-}

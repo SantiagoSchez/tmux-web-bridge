@@ -340,7 +340,7 @@ export class AgentLauncher {
    */
   private async placeInSpace(number: unknown, asked: AgentId | undefined): Promise<Place> {
     const n = typeof number === 'string' ? parseSpaceNumber(number) : null;
-    if (!n || n.window !== undefined) throw bad('El número del espacio no es válido: es el que da «twb-agent.sh list», sin la ventana');
+    if (!n || n.window !== undefined) throw bad('El número del espacio no es válido: es el que da «twb-agent.sh list», sin el del agente o terminal');
     const at = atNumber(this.deps.listed(), n);
     const host = at.kind === 'no-space' ? undefined : this.deps.hosts.get(at.host.id);
     if (at.kind === 'no-space' || !host) throw new AgentError(`No hay ningún espacio abierto con el número ${n.space}`, 404);
@@ -377,8 +377,8 @@ export class AgentLauncher {
     }
     const [folder, another] = holding.values();
     const space = `del espacio ${num} («${session.name.replace(new RegExp(CONTROL, 'g'), ' ')}», en ${host.name})`;
-    if (!folder) throw new AgentError(`Ninguna ventana ${space} trabaja en una carpeta añadida: lanza con la máquina y una carpeta de «twb-agent.sh machines»`, 409);
-    if (another) throw new AgentError(`Las ventanas ${space} trabajan en varias carpetas añadidas (${quoted([...holding.values()])}): lanza con la máquina y una de ellas`, 409);
+    if (!folder) throw new AgentError(`Ningún agente o terminal ${space} trabaja en una carpeta añadida: lanza con la máquina y una carpeta de «twb-agent.sh machines»`, 409);
+    if (another) throw new AgentError(`Los agentes y terminales ${space} trabajan en varias carpetas añadidas (${quoted([...holding.values()])}): lanza con la máquina y una de ellas`, 409);
     return folder;
   }
 

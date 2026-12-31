@@ -93,9 +93,9 @@ async function answer(pane: PaneInfo, screen: string, steps: [string, string][],
 }
 
 const GONE = '409 La pregunta ya no está';
-const FAILED = '502 No se ha podido dar la respuesta: revisa la ventana';
-const DRAFT = '409 Hay algo escrito en el campo de respuesta de la ventana';
-const FIELD_OPEN = '409 El campo de respuesta está abierto en la ventana: contesta allí';
+const FAILED = '502 No se ha podido dar la respuesta: revisa el agente';
+const DRAFT = '409 Hay algo escrito en el campo de respuesta del agente';
+const FIELD_OPEN = '409 El campo de respuesta está abierto en el agente: contesta allí';
 const NO_TEXT = '409 Esa pregunta no admite otra respuesta';
 
 const CLAUDE_ONE = capture('2.1.358-question-single');
@@ -1249,7 +1249,7 @@ test('an answer to a question a terminal cuts is told to be given there, and one
     assert.deepEqual(tmux.log, []);
     return answerQuestion(tmux.exec, CLAUDE, { fingerprint: 'x', options: ['1'] }, FAST, room).catch((err: BoardError) => `${err.status} ${err.message}`);
   };
-  assert.equal(await refused(CUT, 'shown'), '409 La pregunta no cabe en su ventana, abierta en una terminal: contéstala allí');
+  assert.equal(await refused(CUT, 'shown'), '409 La pregunta no cabe en la pantalla del agente, abierto en una terminal: contéstala allí');
   assert.equal(await refused(CUT, 'own'), GONE);
   // Its input box shows: nothing is asked any more.
   assert.equal(await refused(capture('2.1.337-empty'), 'shown'), GONE);

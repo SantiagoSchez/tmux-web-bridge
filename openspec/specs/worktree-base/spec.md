@@ -8,7 +8,7 @@ Defines which branch a git worktree created by the panel, the Trello extension o
 
 ### Requirement: Creating a worktree asks for its base branch
 
-Every place that creates a worktree SHALL let the user pick the branch it starts from: the «Nuevo worktree» step of «Nuevo espacio» and «Nueva ventana»; the board's task form, its «Nueva tarea» and the browser extension's task dialog, when «En un worktree nuevo» is checked; and the form of an automation that runs in a new worktree. The choice SHALL list the branches of the target repository's `origin`, read on its machine after fetching from the remote.
+Every place that creates a worktree SHALL let the user pick the branch it starts from: the «Nuevo worktree» step of «Nuevo espacio» and «Nuevo agente»; the board's task form, its «Nueva tarea» and the browser extension's task dialog, when «En un worktree nuevo» is checked; and the form of an automation that runs in a new worktree. The choice SHALL list the branches of the target repository's `origin`, read on its machine after fetching from the remote.
 
 #### Scenario: Branches of the target repository
 
