@@ -83,6 +83,12 @@
 - [x] R6.1 Browser tests first, in `number-shortcuts.spec.ts`: the scenario «Folding with the dictation's combination in a narrow window», and the same notice for the board. Then `ShortcutSettings.tsx`. Finding R6-01, which the session fixes itself: its path lies in no layer. Verify: the notices seen failing first, and the file passes in the three browsers.
 - [x] R6.2 Commit the group with `/ka:commit` once the full test commands pass.
 
+## Fix of round 9
+
+- [x] F9.1 Delegate this group to `ka-developer`: layers server, tasks F9.2, `design.md` (D2) and the spec delta of `keyboard-shortcuts`. Finding R9-01.
+- [x] F9.2 `spaceStop` of `shared/space-windows.ts` tells a window with an agent by `holdsAgent` of `shared/vocabulary.ts`. Verify: a case in `server/src/space-windows.test.ts` for the scenario «An agent known only by its state», with one for a pane whose state is `ssh`, which is no agent, the first seen failing before the change.
+- [x] F9.3 Commit the group with `/ka:commit`, once the full test commands pass.
+
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
@@ -112,6 +118,7 @@
   - First budget, three rounds: the first and the second left one required finding each (R2-01, R3-01), fixed; the third approved `a68549f5` with none. No suggestion to offer.
   - Second budget: its first round (R5) left one required finding, R5-01, fixed; the second another, R6-01, fixed; the third approved `764e9b5c` with none. No suggestion to offer.
   - After merging `master` (PR #271 and PR #272): server 3624 of 3624, web 798 passed and 12 skipped; the round on the conflict approved `c096d7db` with no finding.
+  - After merging `master` (PR #274, the vocabulary): server 3631 of 3631, web 835 passed and 14 skipped; the round on the conflict left one required finding, R9-01, fixed. PR #275 was merged with the fix: server 3676 of 3676, web 1120 passed and 14 skipped.
 
 ## 8. Update the feature catalogue
 <!-- ka-step: 7 -->
@@ -131,6 +138,7 @@
 - [x] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
   - at fc89bbca: deployed on the owner's yes; the hub answered with that commit. It ran 722d2a11 (1.58.0) before.
   - at e8e749a7: deployed on the owner's yes; the hub answered with that commit. It ran 722d2a11 (1.58.0) before.
+  - The owner tried e8e749a7 on 2026-12-31 and says everything works. The hub runs another pull request since 12:12 UTC that day.
 - [ ] 10.2 Ask who reviews the pull request, and record the answer here.
 - [ ] 10.3 Handle the reviewer's findings until the approval.
   - On trying fc89bbca, the owner asked for two more behaviours instead of naming a reviewer: a change of scope (D7, D8), with a new budget of rounds.

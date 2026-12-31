@@ -131,7 +131,7 @@ The panel SHALL have three families of shortcuts, each made of its modifiers and
 
 ### Requirement: The shortcut of a space opens its first agent
 
-When the open window is not one of space N, its shortcut SHALL open the first window of the space, by its number, that has an agent in any of its panes, or its active window when none has. The windows of space N SHALL be the ones numbered N in the side list, also where they hang from an orchestrator of another space.
+When the open window is not one of space N, its shortcut SHALL open the first window of the space, by its number, that the panel calls «agente», or its active window when it calls none so. The windows of space N SHALL be the ones numbered N in the side list, also where they hang from an orchestrator of another space.
 
 #### Scenario: An agent that hangs from another space
 
@@ -144,6 +144,12 @@ When the open window is not one of space N, its shortcut SHALL open the first wi
 - **GIVEN** the space 3 «docs» with the windows 1 «guide» and 2 «logs», neither with an agent, «logs» being the active one, and a window of another space open
 - **WHEN** the owner presses Ctrl+Shift+3
 - **THEN** «logs» opens
+
+#### Scenario: An agent known only by its state
+
+- **GIVEN** the space 3 «docs» with the windows 1 «guide», with no agent and active, and 2 «review», on a machine whose kit does not mark the panes, where tmux names the shell that started the agent of «review» and the pane shows that the agent is working
+- **WHEN** the owner presses Ctrl+Shift+3 with a window of another space open
+- **THEN** «review» opens
 
 ### Requirement: Repeating the shortcut of a space goes round its windows
 

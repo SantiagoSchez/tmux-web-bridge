@@ -1,7 +1,7 @@
 // Which window the shortcut of a space (by default Ctrl+Shift+N) opens. Plain functions: imported by web, and tested from server.
 
-import { markedAgentOf } from './agents.js';
 import type { WindowInfo } from './types.js';
+import { holdsAgent } from './vocabulary.js';
 
 /**
  * The id of the window the shortcut of a space opens, given the space's `windows` and the id of the
@@ -16,6 +16,6 @@ export function spaceStop(windows: readonly WindowInfo[], open: string | null): 
   const stop =
     at >= 0
       ? byNumber[(at + 1) % byNumber.length]
-      : (byNumber.find((w) => w.panes.some(markedAgentOf)) ?? byNumber.find((w) => w.active) ?? byNumber[0]);
+      : (byNumber.find((w) => holdsAgent(w.panes)) ?? byNumber.find((w) => w.active) ?? byNumber[0]);
   return stop?.id ?? null;
 }

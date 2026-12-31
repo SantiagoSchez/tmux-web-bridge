@@ -84,6 +84,15 @@ test('counts an agent known only by the mark of the kit, as tmux reports the she
   assert.equal(spaceStop(marked, null), '@plan');
 });
 
+test('counts an agent known only by its state, on a machine whose kit does not mark the panes', () => {
+  const unmarked = [windowOf('guide', 1, [pane()], true), windowOf('review', 2, [pane({ state: 'busy' })])];
+  assert.equal(spaceStop(unmarked, null), '@review');
+});
+
+test('a pane in an ssh session is no agent', () => {
+  assert.equal(spaceStop([windowOf('remote', 1, [pane({ state: 'ssh' })]), windowOf('logs', 2, [pane()], true)], null), '@logs');
+});
+
 test('opens nothing in a space with no windows', () => {
   assert.equal(spaceStop([], null), null);
 });

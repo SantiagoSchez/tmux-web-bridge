@@ -22,7 +22,7 @@ The next window is worked out from the window that is open: in the space, the on
 
 ### D2. The choice is a pure function in `shared/`
 
-`shared/space-windows.ts` exports `spaceStop(windows, open)`: the id of the window to open, given the space's windows and the id of the open one when it is on the same machine, else null. It sorts by `index`. A window has an agent when `markedAgentOf` (`shared/agents.ts`) gives one for any of its panes, which also counts an agent that tmux reports as the shell that started it. Its test runs in `server/src/`, as those of the other modules of `shared/`. `hostWindow` keeps `spaceWindow`.
+`shared/space-windows.ts` exports `spaceStop(windows, open)`: the id of the window to open, given the space's windows and the id of the open one when it is on the same machine, else null. It sorts by `index`. A window has an agent when `holdsAgent` (`shared/vocabulary.ts`) says so, the rule by which the panel calls a window «agente»: a pane runs one, is marked with one, which counts an agent that tmux reports as the shell that started it, or shows an agent's state, all that a kit older than the mark tells of such an agent. So the shortcut never skips a window the list calls «agente». Its test runs in `server/src/`, as those of the other modules of `shared/`. `hostWindow` keeps `spaceWindow`.
 
 ### D3. A held key counts once
 
