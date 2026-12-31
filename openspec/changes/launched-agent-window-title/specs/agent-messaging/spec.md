@@ -52,6 +52,12 @@ When the machine's tmux server restarted and another agent of the receiver's nam
 - **WHEN** the agent in `mac:%2` runs `twb-agent.sh reply 42` with a text
 - **THEN** the hub answers 409 with the address of that `checkout`, and keeps no message
 
+#### Scenario: One of the two windows comes back late
+
+- **GIVEN** two windows `tests` of `api` run an agent each, a message to the first waits, or a reply to it does, and tmux restarted on `mac` and brought back neither in 30 seconds
+- **WHEN** one `tests` comes back later and the owner accepts the message
+- **THEN** the message ends as undeliverable, and nothing is typed into that `tests`
+
 #### Scenario: tmux restarts and the receiver had no other of its name
 
 - **GIVEN** a message to window `tests` of `api`, the only one of that name, was accepted, and tmux restarted on `mac` before the delivery
@@ -173,3 +179,49 @@ Wherever the panel or a push notification shows a message, but for the «Agentes
 - **GIVEN** a message from window `checkout` of `shop` to the new window `tests` of `api` waits
 - **WHEN** the owner looks at the card of `checkout` on the «Agentes» board
 - **THEN** it says that it wants to write to `tests`, and that accepting it opens a new agent
+
+### Requirement: A closed window is opened again for its message
+
+When the window of an accepted message's receiver, or of the sender a reply goes to, closed, the hub SHALL treat it as a window that is not open, by its session and the name it had when the message was sent; a window that may be another agent's takes nothing. The header SHALL tell the agent of a window opened again that it starts without the earlier conversation. Each time the machine's tmux server stops or restarts, the hub SHALL give its windows 30 seconds to come back before it opens any.
+
+#### Scenario: A receiver that closed
+
+- **GIVEN** a message to `mac:%2`, in window `tests` of `api`, was accepted, and that window closed before the delivery
+- **WHEN** the hub checks the receiver
+- **THEN** it opens window `tests` in `api` and delivers the message there, with a header that says its agent starts without the earlier conversation
+
+#### Scenario: The receiver's pane closed and its window has another agent
+
+- **GIVEN** a message to `mac:%2`, in window `tests` of `api`, was accepted, and that pane closed while another pane of the window runs an agent
+- **WHEN** the hub checks the receiver
+- **THEN** it delivers the message to that agent and opens no window
+
+#### Scenario: The receiver's pane closed and only the sender is left in its window
+
+- **GIVEN** panes `%2` and `%6` of one window run an agent each, a message from `%2` to `%6` was accepted, and `%6` closed before the delivery
+- **WHEN** the hub checks the receiver
+- **THEN** the message ends as undeliverable because no agent is left to receive it, and nothing is typed into `%2` but its notice
+
+#### Scenario: tmux stops a second time
+
+- **GIVEN** a message to window `tests` of `api` on `mac` was accepted, and tmux had already stopped and come back on `mac` an hour before
+- **WHEN** tmux stops again on `mac` and comes back with its windows within 30 seconds
+- **THEN** the hub opens no window, and delivers the message to the restored `tests`
+
+#### Scenario: A message by name while tmux restores its windows
+
+- **GIVEN** tmux restarted on `mac` 5 seconds ago, session `api` is back without its window `tests`, and a rule allows the message
+- **WHEN** an agent sends a message to session `api`, window `tests`, of `mac`
+- **THEN** the hub opens no window until the 30 seconds have passed, and delivers it to `tests` if that window comes back with its agent
+
+#### Scenario: A tmux server that restarts and restores its windows
+
+- **GIVEN** a message to window `tests` of `api` on `mac` was accepted, and tmux restarted on `mac`
+- **WHEN** within 30 seconds the restored window `tests` runs its agent again
+- **THEN** the hub delivers the message there and opens no window
+
+#### Scenario: A notice to a sender that closed
+
+- **GIVEN** the owner rejected a message whose sender's window closed
+- **WHEN** the hub checks the sender
+- **THEN** it drops the notice and opens no window

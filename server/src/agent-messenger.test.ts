@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { mock, test } from 'node:test';
 import { claude } from '../../shared/agent-claude.js';
 import { deliveredText, launchNoticeText, noticeText, pasteSafe } from '../../shared/agent-messages.js';
+import { endTask } from '../../shared/board-messages.js';
 import { listSpaces, type SpaceRef } from '../../shared/space-order.js';
 import { PaneLocks } from './answers.js';
 import type { ActivityEvent, AgentLaunch, AgentRef, BoardTask, HostInfo, PaneState, PushPayload, SavedFolder, TaskSettings } from '../../shared/types.js';
@@ -1971,6 +1972,129 @@ test('a receiver that shared its name gets its window opened again when tmux bri
   starts(w.mac, '%20');
   await check(w);
   assert.deepEqual(w.messages.list.map((m) => [m.status, m.to.pane]), [['delivered', '%20']]);
+}));
+
+/** tmux of mac starts again, and no window `tests` is back in its 30 seconds. */
+async function restartedWithNone(w: World): Promise<void> {
+  await restarted(w, {});
+  await restoreTime(w);
+}
+
+/** A window `tests` that comes up once tmux had its 30 seconds, seen by a check. */
+async function testsBackLate(w: World): Promise<void> {
+  w.mac.spaces.api.tests = [{ id: '%41' }];
+  await check(w);
+}
+
+/** A message of dev-box to the first of the two `tests`, still waiting when tmux brings back neither. */
+async function waitingWithNone(w: World): Promise<void> {
+  namesakes(w);
+  await w.messenger.send('dev-box', { from: '%3', to: 'mac:%9', text: 'hola' });
+  await restartedWithNone(w);
+  assert.deepEqual([w.messages.get(1)!.opens, w.messages.get(1)!.to.pane], ['again', null]);
+}
+
+test('a waiting message whose receiver shared its name is still in doubt when one window comes back late', world(async (w) => {
+  await waitingWithNone(w);
+  await testsBackLate(w);
+  w.messenger.decide(1, 'accept');
+  await w.messenger.settled();
+  await check(w);
+  assert.deepEqual(failures(w), [['failed', 'unsure']]);
+  assert.deepEqual([typedInto(w, '%41'), opened(w, 'mac')], [[], []]);
+}));
+
+test('a reply written once tmux brought back neither window of the name is still in doubt when one comes back', world(async (w) => {
+  await fromFirst(w);
+  await restartedWithNone(w);
+  const res = await w.messenger.reply('dev-box', 1, { from: '%3', text: 'recibido' });
+  assert.deepEqual([res.opens, res.to.address], ['again', null]);
+  // A check with neither window there, before one comes back.
+  await check(w);
+  await testsBackLate(w);
+  w.messenger.decide(res.id, 'accept');
+  await w.messenger.settled();
+  await check(w);
+  assert.deepEqual([w.messages.get(res.id)!.status, w.messages.get(res.id)!.failure], ['failed', 'unsure']);
+  assert.deepEqual([typedInto(w, '%41'), opened(w, 'mac')], [[], []]);
+}));
+
+test('the board gives no card to an end whose name another agent had and whose window tmux did not bring back', world(async (w) => {
+  await waitingWithNone(w);
+  await testsBackLate(w);
+  assert.equal(endTask([cardOf(w, 'other', w.mac, '%41')], w.messages.get(1)!.to), undefined);
+}));
+
+test('a message whose window twb opened again and could not start is not on the card of the other agent of its name', world(async (w) => {
+  namesakes(w);
+  await w.messenger.send('dev-box', { from: '%3', to: 'mac:%9', text: 'hola' });
+  closeFirst(w);
+  await check(w);
+  w.mac.failing = 'send-keys';
+  w.messenger.decide(1, 'accept');
+  await w.messenger.settled();
+  assert.deepEqual(failures(w), [['failed', 'not-opened']]);
+  assert.equal(endTask([cardOf(w, 'other', w.mac, '%10')], w.messages.get(1)!.to), undefined);
+}));
+
+test('a message whose window twb opened again and could not start is on no card of the other agent after tmux restarts', world(async (w) => {
+  namesakes(w);
+  await w.messenger.send('dev-box', { from: '%3', to: 'mac:%9', text: 'hola' });
+  closeFirst(w);
+  await check(w);
+  w.mac.failing = 'send-keys';
+  w.messenger.decide(1, 'accept');
+  await w.messenger.settled();
+  assert.deepEqual(failures(w), [['failed', 'not-opened']]);
+  await restarted(w, { tests: [{ id: '%41' }] });
+  assert.equal(endTask([cardOf(w, 'other', w.mac, '%41')], w.messages.get(1)!.to), undefined);
+}));
+
+test('a message whose window twb could not open after tmux restarted is on no card of another agent of its name', world(async (w) => {
+  namesakes(w);
+  await accept(w, 'mac:%9');
+  await restarted(w, {});
+  w.mac.failing = 'new-window';
+  await restoreTime(w);
+  assert.deepEqual(failures(w), [['failed', 'not-opened']]);
+  await testsBackLate(w);
+  assert.equal(endTask([cardOf(w, 'other', w.mac, '%41')], w.messages.get(1)!.to), undefined);
+}));
+
+test('a hub that stopped while opening a window tmux did not bring back ends the message as not started', world(async (w) => {
+  w.mac.spaces.api.tests = [{ id: '%9', state: 'question' }];
+  await accept(w, 'mac:%9');
+  const file = join(w.dir, 'agent-messages.json');
+  let onDisk = '';
+  w.mac.onRun = (args) => {
+    if (args[0] === 'new-window') onDisk = readFileSync(file, 'utf8');
+  };
+  await restartedWithNone(w);
+  // The window was made, and the hub stopped before it saved it or typed anything in it.
+  writeFileSync(file, onDisk);
+  Object.assign(w.mac.pane('%20'), { command: 'zsh', state: null, screen: undefined });
+  const hub = restart(w);
+  await check(w, hub.messenger);
+  w.now.t += 120_000;
+  await check(w, hub.messenger);
+  assert.deepEqual([hub.messages.get(1)!.status, hub.messages.get(1)!.failure], ['failed', 'not-started']);
+  assert.equal(opened(w, 'mac').length, 1);
+}));
+
+test('an end that names no window, or whose receiver had no other of its name, goes by its name after tmux restarts', world(async (w) => {
+  await toWindow(w, 'api', 'docs');
+  w.mac.spaces.api.tests = [{ id: '%9', state: 'question' }];
+  await w.messenger.send('dev-box', { from: '%3', to: 'mac:%9', text: 'hola' });
+  await restartedWithNone(w);
+  w.mac.spaces.api.docs = [{ id: '%40' }];
+  await testsBackLate(w);
+  assert.equal(endTask([cardOf(w, 'new', w.mac, '%40')], { ...w.messages.get(1)!.to, pane: null, window: null, serverPid: null })?.id, 'new');
+  assert.equal(endTask([cardOf(w, 'back', w.mac, '%41')], w.messages.get(2)!.to)?.id, 'back');
+  w.messenger.decide(1, 'accept');
+  w.messenger.decide(2, 'accept');
+  await w.messenger.settled();
+  await check(w);
+  assert.deepEqual(w.messages.list.map((m) => [m.status, m.to.pane]), [['delivered', '%40'], ['delivered', '%41']]);
 }));
 
 test('what the hub learns of the ends of the messages is written once per change, all of it at once', world(async (w) => {

@@ -83,11 +83,22 @@
   - Written by the messenger only (`seenEnd()`, `placed()`, `inWindow()`). The answers to the kit (`agentEnd()`) and «Actividad» (`names()`) pick their fields and do not carry them. The hub's own routes for the panel carry them, and `endTask()` is the only reader there. The teams, the launcher and the notices read ids and names only
 - [x] A.10 Commit the group with `/ka:commit` once its test files pass
 
+## Fix of round 4
+
+- [x] R4.1 Delegate this group to `ka-developer`: findings R4-01 and R4-02, layer `server` (`shared/` included), tasks R4.2 to R4.4, `design.md` (D4, D5) and the spec deltas
+- [x] R4.2 Test first (R4-01): with a namesake, tmux restarted and neither window back in 30 seconds, a waiting message and a reply created then end as `unsure` once one window comes back, and nothing is typed into it; `endTask()` gives no card to such an end; and a message whose window twb opened again and could not start is not on the namesake's card. Verify each fails before the change and write its failure under this task
+  - Red before the change: the waiting message and the reply, `delivered` where `failed` with `unsure` is expected; `endTask()`, the card of the other agent where none is expected, for the waiting message, for a window that could not be started, for one that could not be opened after a restart, and for one that could not be started before a restart. The reply only fails when a check runs between it and the return of the window
+- [x] R4.3 An end whose ids are emptied keeps the server and window they were of, by one rule in every place that empties them (D4). Verify R4.2 passes
+- [x] R4.4 An end stored with no window and no `closed` (a message for a new window, or one kept before this change) still goes by its name
+  - Passed before; fails with a mutation of `mayBeEnd()` and one of `endSearch()`
+- [x] R4.5 R4-02: the two main requirements that look an end up by its name, «A message finds the cards of its two agents» and «A closed window is opened again for its message», are in the deltas with the exception. The other requirements that name a window by its name were read: none says otherwise
+- [x] R4.6 Run the test commands of the touched layers and commit the group with `/ka:commit` once they pass
+
 ## 6. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
 - [x] 6.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
-  - With the added scope and `origin/master` merged, both pass: 3720 of 3720 tests
+  - With the added scope and `origin/master` merged, both pass: 3728 of 3728 tests, the fix of round 4 included
   - Before the added scope, both pass: 3680 of 3680 tests, once the load of the machine from other work went down
   - Under a load of 18 to 31, a first full run failed with its output cut before the name of the test, and the next five failed «every finished turn of a session's window counts as seen…» (`task-seen.test.ts`), and one of them also the Gemini accounts test of Issue #237. The first is not of this change: on its own under that load it fails now and then both on this branch (2 of the first 3 times) and on the base commit d52cb73e (2 of 6). `markTurnsSeen()` (`server/src/actions.ts`) waits a fixed 300 ms for the kit, which is then too short. It is Issue #278
 - [x] 6.2 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` and verify they pass
@@ -110,6 +121,7 @@
 - [x] 8.3 Open the pull request with `/ka:commit --pr`
 - [x] 8.4 Run `/opsx:verify` on the added scope and fix what it reports through the artifacts
   - Each scenario of the two new deltas has its test, and the code follows D4 to D7: nothing to fix
+  - Again after the fix of round 4: its two scenarios have their tests, and the two requirements it modifies keep theirs
 - [x] 8.5 Rewrite the pull request's description to the added scope (`gh pr edit 276 --body-file <file>`), and bring the changelog entries up to date
 - [ ] 8.6 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 

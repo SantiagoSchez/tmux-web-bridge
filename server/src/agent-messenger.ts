@@ -292,13 +292,10 @@ export class AgentMessenger {
     const h = this.machine(replied.host);
     // Its window may have closed since the last pass.
     const back = this.sight()(replied);
-    const pid = h.snapshot.serverPid ?? null;
-    // Since a restart of its tmux, the ids name other panes, and its windows may still be coming back.
-    const restarted = otherServer(back, pid);
     // The one replying is not who the reply is for, even alone in the window looked for.
     const except = back.host === host ? from.pane : null;
-    const query = { ...endSearch(back, pid), except };
-    return this.take(from, await this.withFolder(from, await this.inWindow(h, query, 'again', restarted ? back.serverPid : null, back)), text, id);
+    const query = { ...endSearch(back, h.snapshot.serverPid ?? null), except };
+    return this.take(from, await this.withFolder(from, await this.inWindow(h, query, 'again', back)), text, id);
   }
 
   /** Whom a reply to `id` from the pane `from` of `host` is for; refuses whoever may not reply to it. */
@@ -496,7 +493,7 @@ export class AgentMessenger {
     const target = { machine: text(given.machine), session: text(given.session), window: text(given.window) };
     const why = checkAgentTarget(target);
     if (why) throw new AgentError(why, 400);
-    return this.inWindow(this.machine(target.machine), { space: target.session, windowName: target.window }, 'new', null);
+    return this.inWindow(this.machine(target.machine), { space: target.session, windowName: target.window }, 'new');
   }
 
   /**
@@ -504,7 +501,7 @@ export class AgentMessenger {
    * or, when the window is not there, the one twb opens once the message is accepted, in the
    * open session of that name or of the added folder that has it.
    */
-  private async inWindow(h: HostMonitor, query: WindowQuery, opens: AgentWindowOpening, serverPid: number | null, end?: AgentRef): Promise<Receiver> {
+  private async inWindow(h: HostMonitor, query: WindowQuery, opens: AgentWindowOpening, end?: AgentRef): Promise<Receiver> {
     const { space, windowName } = query;
     const found = findAgentWindow(h.snapshot.sessions, query);
     if (found.kind === 'agent') return { ref: this.ref(h, found.pane) };
@@ -524,10 +521,11 @@ export class AgentMessenger {
     }
     const session = found.session?.name ?? (await this.folderSession(h, space));
     // A session to open is opened by the one folder of its name.
-    const ref: AgentRef = { host: h.id, hostName: h.name, space: session, window: null, windowName, pane: null, serverPid };
+    const ref: AgentRef = { host: h.id, hostName: h.name, space: session, window: null, windowName, pane: null, serverPid: null };
     // What is known of the window that closed goes with the message that opens it again.
-    if (end?.closed) ref.closed = end.closed;
-    if (end?.namesake) ref.namesake = true;
+    const kept = end && emptied(end);
+    if (kept?.closed) ref.closed = kept.closed;
+    if (kept?.namesake) ref.namesake = true;
     return { ref, opens, ...(!found.session && { addedFolder: true }) };
   }
 
@@ -941,7 +939,8 @@ export class AgentMessenger {
     }
     // The start of its window's agent is still under way.
     if (this.starts.has(paneKey(m.to))) return;
-    if (m.openedAt !== undefined && !restarted && !this.hasStarted(m)) return this.fail(m, 'not-started', NOT_STARTED);
+    // With no pane the hub stopped while opening it, whichever server the ids it had were of.
+    if (m.openedAt !== undefined && (m.to.pane === null || !restarted) && !this.hasStarted(m)) return this.fail(m, 'not-started', NOT_STARTED);
     const { windows } = receiverWindows(host.snapshot.sessions, query);
     const held = windows.some((w) => holdsAgent(w.panes));
     this.fail(m, 'no-agent', held ? 'No queda ningún agente al que escribir en el destino' : 'El destino es ahora un terminal: ya no ejecuta ningún agente');
@@ -972,7 +971,7 @@ export class AgentMessenger {
     }
     const opens = m.to.pane === null ? (m.opens ?? 'new') : 'again';
     const { waiting: _, ...rest } = m;
-    const next: AgentMessage = { ...rest, to: { ...m.to, window: null, pane: null, serverPid: null }, opens, openedAt: this.now() };
+    const next: AgentMessage = { ...rest, to: emptied(m.to), opens, openedAt: this.now() };
     // Saved before the call: a hub that stops right after finds the window by its name and opens no other.
     this.deps.messages.update(next);
     try {
@@ -1038,7 +1037,7 @@ export class AgentMessenger {
     const m = this.deps.messages.get(id);
     // Already ended: its agent took it, or it expired.
     if (m?.status !== 'accepted') return;
-    if (!typed) return this.fail({ ...m, to: { ...m.to, window: null, pane: null, serverPid: null } }, 'not-opened', `No se pudo abrir el agente: ${err.message}`);
+    if (!typed) return this.fail({ ...m, to: emptied(m.to) }, 'not-opened', `No se pudo abrir el agente: ${err.message}`);
     if (err.message === WINDOW_CLOSED) return this.fail(m, 'closed', CLOSED);
     this.fail(m, 'not-started', err.message);
   }
@@ -1190,10 +1189,23 @@ function unreachable(h: HostMonitor, t: BoardTask): AgentInfo[] {
   return [{ address: agentAddress(h.id, pane), host: h.id, hostName: h.name, space, windowName, pane, agent: agentById(t.agent)?.name ?? t.agent, state: null, openedByYou: true, unreachable: true }];
 }
 
-/** An end that takes where its window is: with the ids of another, what was known of the closed one goes. */
+/**
+ * An end without the ids of its window: it keeps which window they named (`closed`, the one it
+ * has when it has it), so that another one that had its name is never taken for it.
+ */
+function emptied(end: AgentRef): AgentRef {
+  const { window, serverPid, closed } = end;
+  return { ...end, window: null, pane: null, serverPid: null, ...(!closed && window !== null && { closed: { serverPid, window } }) };
+}
+
+/**
+ * An end that takes where its window is: with the ids of another, what was known of the closed one
+ * goes. `namesake` stays until the next reading says it of the new one (seenEnd).
+ */
 function placed(to: AgentRef, at: Pick<AgentRef, 'window' | 'pane' | 'agent' | 'serverPid'>): AgentRef {
-  if (at.window === null || (at.window === to.window && at.serverPid === to.serverPid)) return { ...to, ...at };
-  const { closed: _, namesake: __, ...rest } = to;
+  if (at.window === null) return { ...emptied(to), ...at };
+  if (at.window === to.window && at.serverPid === to.serverPid) return { ...to, ...at };
+  const { closed: _, ...rest } = to;
   return { ...rest, ...at };
 }
 

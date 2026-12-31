@@ -25,8 +25,9 @@ export function endTask(tasks: readonly BoardTask[], ref: AgentRef): BoardTask |
 /**
  * Whether the window of a card with the names of an end may be that end. On the tmux server of the
  * end, only one opened after it closed: any other was open beside it. On another, any, unless
- * another agent had the name. A message stored before, or one for a new window, says nothing of
- * this.
+ * another agent had the name. That server is the one of its ids, or of `closed` once they are
+ * emptied. An end with neither a window nor `closed` (for a new window, or stored before) says
+ * nothing of this.
  */
 function mayBeEnd({ window, serverPid, closed, namesake }: AgentRef, at: NonNullable<BoardTask['window']>): boolean {
   if (window === null && !closed) return true;

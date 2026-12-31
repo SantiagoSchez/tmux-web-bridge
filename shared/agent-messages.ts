@@ -156,7 +156,8 @@ export function readWindows(sessions: readonly SearchedSession[], serverPid: num
  * An end of a message as a reading of its machine leaves it, the same object when nothing changes.
  * Only the tmux server that gave its ids says anything of them. While its pane or its window is
  * there it is open, and `namesake` says whether another window has its name. Once both are gone
- * it keeps what was open then (`closed`), and never loses `namesake`.
+ * it keeps what was open then (`closed`), and never loses `namesake`. An end with no window says
+ * nothing more.
  */
 export function seenEnd(ref: AgentRef, read: WindowReading): AgentRef {
   if (ref.window === null || ref.serverPid !== read.serverPid) return ref;

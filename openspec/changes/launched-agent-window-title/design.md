@@ -56,7 +56,7 @@ tmux numbers its windows upwards and never gives an id twice on one run of its s
 - Each pass of the messenger, every few seconds and at each change of a pane, looks at the ends of the stored messages and launches whose window is gone from a reading of the same tmux server, and saves the datum in them. `reply` and the delivery do the same with the reading they use, so a closing no pass has seen yet counts too.
 - When the hub was stopped, or the machine was out of reach, the first reading afterwards plays that part: what is open by then counts as open beside it. The doubt always falls on opening one window too many, never on writing to somebody else.
 - An end whose pane moved to another window is open, and one that reappears loses the field.
-- `place()`, `moved()` and `openWindow()`, which empty the ids of a closed receiver, keep `closed` until the end gets the ids of another window. A hub that stops while it opens the window keeps it too, and finds the window it opened, whose id is higher.
+- An end whose ids are emptied always keeps which window they named: `closed` when it has it, else `closed` with the server and the window id it had. It is so in every place that empties them: the card of a waiting message (`follow()`), the window about to be opened (`openWindow()`), a receiver twb could not start (`fail()` with `not-opened`) and the receiver of a reply whose sender's window is gone (`inWindow()`). It keeps `closed` until it gets the ids of another window, and `namesake` until the next reading of that one. A hub that stops while it opens the window keeps it too, and on the same server finds the window it opened, whose id is higher.
 
 `findAgentWindow()` and `receiverWindows()` get that limit in their query, so the send, the reply, the delivery and the card of a waiting message still share one rule. `recentOpening()`, which finds a window twb is opening, applies it to the window of the opening, and for a receiver whose window is there takes only an opening of that same window. With two openings of one name under way, each message stays with its own.
 
@@ -75,7 +75,7 @@ The ids of the previous server say nothing of the new windows, so only the name 
 
 - With the mark and a new server, one window of that name is as doubtful as two: it may be either of them. The reply gets a 409 with its address, and the accepted message ends with the failure `unsure`, whose notice says that tmux restarted and that another agent had that name.
 - Without the mark, one window of that name takes the message, as today, and several give 409 or `several`.
-- With none after the 30 seconds, the window opens again: nobody else can get the message.
+- With none after the 30 seconds, the window opens again: nobody else can get the message. While the message waits for the owner, though, the end keeps the mark and the server its ids were of, so a window of that name that comes back later is as doubtful as one that came back in time.
 
 ### D6. Notices from twb were already safe
 

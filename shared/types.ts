@@ -2206,9 +2206,10 @@ export interface AgentRef {
   /** The pid of the machine's tmux server then: a pane id names a pane only on the server that gave it. */
   serverPid: number | null;
   /**
-   * Its window is gone: the tmux server that had it and the highest window id open in the first
-   * reading without it, never below its own. Only a window of its name opened later, with a higher
-   * id, takes its place.
+   * Its window is gone, or its ids were emptied: the tmux server that had it and the highest window
+   * id open in the first reading without it, never below its own, or its own when the ids were
+   * emptied before any reading saw it gone. On that server only a window of its name opened later,
+   * with a higher id, takes its place.
    */
   closed?: { serverPid: number | null; window: string };
   /** Another window of its space had its name and ran an agent: after a restart of tmux its name decides nothing. */

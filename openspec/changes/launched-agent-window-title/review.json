@@ -60,6 +60,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 4,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "74c8d3a9cdc33098cdb7580e7380af6ad99e0d06",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-31T17:22:59.190Z",
+      "counts": {
+        "critical": 0,
+        "required": 2,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -102,6 +118,46 @@
       "reason": null,
       "route": null,
       "followUp": null
+    },
+    {
+      "id": "R4-01",
+      "severity": "REQUIRED",
+      "path": "server/src/agent-messenger.ts",
+      "symbol": "follow",
+      "line": 892,
+      "title": "Un mensaje pendiente puede llegar al otro agente del mismo nombre si la ventana vuelve más de 30 segundos después de reiniciarse tmux",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "correctness",
+      "round": 4,
+      "sha": "74c8d3a9cdc33098cdb7580e7380af6ad99e0d06",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R4-02",
+      "severity": "REQUIRED",
+      "path": "openspec/changes/launched-agent-window-title/specs/board-agent-messages/spec.md",
+      "symbol": null,
+      "line": 5,
+      "title": "El delta deja sin actualizar dos requisitos principales que contradicen la regla nueva",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "artifacts",
+      "round": 4,
+      "sha": "74c8d3a9cdc33098cdb7580e7380af6ad99e0d06",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
+      "route": null,
+      "followUp": null
     }
   ],
   "escapes": [
@@ -120,17 +176,17 @@
       "at": "2026-12-31T14:01:20.223Z"
     },
     {
+      "category": null,
+      "commitLine": 126,
       "id": "E02",
       "source": "manual",
       "finding": null,
       "path": "shared/agent-messages.ts",
       "line": 126,
-      "commitLine": 126,
       "commit": "6f84546974d4024499ddaff9f26cd34fa322244d",
       "pr": 274,
       "reason": "With the receiver's window closed, the lookup by space and name takes any window of that name, also one that was open beside it, so a message or a reply reaches an unrelated agent",
       "round": null,
-      "category": null,
       "at": "2026-12-31T16:16:12.557Z"
     }
   ],
