@@ -91,10 +91,10 @@
 ## 9. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 9.1 Run `/ka:update-docs`: the server standards (`agentMail`, the route), the web standards (the message on the board, the conversation as a layer, the envelope) and the list of `shared/` modules with a test
-- [ ] 9.2 Update the `README.md` where it describes the board or the messages between agents
-- [ ] 9.3 Record the changelog entry with `/ka:changelog`
-- [ ] 9.4 Commit the group with `/ka:commit`
+- [x] 9.1 Run `/ka:update-docs`: the server standards (`agentMail`, the route), the web standards (the message on the board, the conversation as a layer, the envelope) and the list of `shared/` modules with a test
+- [x] 9.2 Update the `README.md` where it describes the board or the messages between agents
+- [x] 9.3 Record the changelog entry with `/ka:changelog`
+- [x] 9.4 Commit the group with `/ka:commit`
 
 ## 10. Review loop
 <!-- ka-step: 6 -->
