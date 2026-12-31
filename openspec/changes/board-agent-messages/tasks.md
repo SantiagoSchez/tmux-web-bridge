@@ -118,7 +118,7 @@
 - [x] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 8 again when a file changed, and commit with `/ka:commit` once they pass
 - [x] 10.2 Run `/ka:adversarial-review board-agent-messages`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says
   - Round 1: 4 REQUIRED and 1 SUGGESTION, routed to `fix`. All handled in group 7b; the first round on the pull request verifies the fix
-- [ ] 10.3 Open the pull request with `/ka:commit --pr`
+- [x] 10.3 Open the pull request with `/ka:commit --pr`
 - [ ] 10.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
 
 ## 11. Update the feature catalogue
