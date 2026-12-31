@@ -2,7 +2,7 @@
 
 ### Requirement: The owner accepts or rejects a message
 
-The owner SHALL accept or reject a waiting message from its card in «Pendientes», from its sender on the «Agentes» board or from the buttons of its push notification. Once decided, the message SHALL leave «Pendientes» and the board's decisions on every device. A decision on one no longer waiting SHALL change nothing. The decisions SHALL show in one row, each with its icon and colour: green to accept, red to reject and blue for «Permitir siempre» or, when it opens a window, «Permitir a su equipo».
+The owner SHALL accept or reject a waiting message from its card in «Pendientes», from its sender on the «Agentes» board or from the buttons of its push notification. Once decided, the message SHALL leave «Pendientes» and the board's decisions on every device. Deciding one no longer waiting SHALL change nothing. The decisions SHALL show in one row, each with its icon and colour: green to accept, red to reject and blue for «Permitir siempre» or, when it opens a window, «Permitir a su equipo».
 
 #### Scenario: Accepting from the notification
 
