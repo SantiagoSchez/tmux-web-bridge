@@ -2,7 +2,7 @@ import { signal } from '@preact/signals';
 import { useRef } from 'preact/hooks';
 import { columnName } from '../../../shared/board';
 import { trailInk } from '../../../shared/board-jump';
-import { agentRows, gapReason, teamNodes, teamText, type TeamNode } from '../../../shared/board-teams';
+import { agentRows, gapReason, sameSpace, teamNodes, teamText, type TeamNode } from '../../../shared/board-teams';
 import { changeParts } from '../../../shared/change-progress';
 import type { BoardColumn, BoardTask } from '../../../shared/types';
 import { prefs, setPref } from '../prefs';
@@ -76,7 +76,7 @@ export function CardTeam({ t, covered }: { t: BoardTask; covered: boolean }) {
           <IconFamily />
         </button>
       </div>
-      {folded ? gaps.length > 0 && <Lines nodes={gaps} unseen={unseen} flat /> : <Lines nodes={nodes} unseen={unseen} showOld={showOld} />}
+      {folded ? gaps.length > 0 && <Lines nodes={gaps} unseen={unseen} flat /> : <Lines nodes={nodes} above={t} unseen={unseen} showOld={showOld} />}
       {!folded && old > 0 && (
         <button type="button" class="tb-team-old" aria-expanded={showOld} onClick={() => toggleOld(t.id)}>
           {showOld ? 'Ocultar los hechos' : old === 1 ? 'Ver 1 hecho' : `Ver ${old} hechos`}
@@ -99,9 +99,11 @@ function MiniMascot({ t, unseen }: { t: BoardTask; unseen: boolean }) {
 
 /**
  * The lines of a team and, under each, those of the agents it opened; styles.css draws the lines that
- * join them, which a `flat` list has none of. Those done are left out unless `showOld`.
+ * join them, which a `flat` list has none of. Those done are left out unless `showOld`. `above`: the
+ * card of the line these hang from, when that line says its machine or leaves it out as a row does; a
+ * gap does neither.
  */
-function Lines({ nodes, unseen, showOld = false, flat = false }: { nodes: readonly TeamNode[]; unseen: boolean; showOld?: boolean; flat?: boolean }) {
+function Lines({ nodes, above, unseen, showOld = false, flat = false }: { nodes: readonly TeamNode[]; above?: BoardTask; unseen: boolean; showOld?: boolean; flat?: boolean }) {
   // A hidden row holds no line that shows (boardPlaces): it goes with those under it.
   const shown = nodes.filter((node) => showOld || node.kind === 'gap' || !node.hidden);
   if (!shown.length) return null;
@@ -109,11 +111,11 @@ function Lines({ nodes, unseen, showOld = false, flat = false }: { nodes: readon
     <ul class={`tb-team-tree ${flat ? 'flat' : ''}`}>
       {shown.map((node) => (
         <li key={node.task.id}>
-          {node.kind === 'row' ? <AgentRow t={node.task} unseen={unseen} /> : <AgentGap t={node.task} column={node.column} />}
+          {node.kind === 'row' ? <AgentRow t={node.task} above={above} unseen={unseen} /> : <AgentGap t={node.task} column={node.column} />}
           {/* Done in its team, an agent has no card: its row shows what it left to be decided. */}
           {node.kind === 'row' && node.task.column === 'done' && <AskedMessages t={node.task} />}
           {node.kind === 'row' && <LastMessage t={node.task} inRow />}
-          <Lines nodes={node.agents} unseen={unseen} showOld={showOld} />
+          <Lines nodes={node.agents} above={node.kind === 'row' ? node.task : undefined} unseen={unseen} showOld={showOld} />
         </li>
       ))}
     </ul>
@@ -125,10 +127,12 @@ const agentName = (t: BoardTask) => t.window?.windowName ?? t.origin.title;
 
 /**
  * An agent in its team: what it does and since when, the progress of its change and where it runs,
- * and what the other agents of its window do, which have no card to say it (design D8).
+ * and what the other agents of its window do, which have no card to say it (design D8). It leaves out
+ * its machine in the space of `above`, the card of the line it hangs from, which already says it.
  */
-function AgentRow({ t, unseen }: { t: BoardTask; unseen: boolean }) {
+function AgentRow({ t, above, unseen }: { t: BoardTask; above?: BoardTask; unseen: boolean }) {
   const view = taskView(t);
+  const elsewhere = !above || !sameSpace(above, t);
   const away = isAway(t, view);
   const changes = t.column === 'doing' ? (view.found?.pane?.changes ?? []) : [];
   const others = otherLines(t, view, view.found?.pane?.id);
@@ -148,18 +152,22 @@ function AgentRow({ t, unseen }: { t: BoardTask; unseen: boolean }) {
           })}
         </span>
         {view.queue && <span class="tb-team-queue">{view.queue}</span>}
-        <span class="tb-team-where">
-          <span>
-            <IconMachine />
-            <span>{view.machine}</span>
+        {(elsewhere || view.branch) && (
+          <span class="tb-team-where">
+            {elsewhere && (
+              <span>
+                <IconMachine />
+                <span>{view.machine}</span>
+              </span>
+            )}
+            {view.branch && (
+              <span>
+                <IconBranch />
+                <span>{view.branch}</span>
+              </span>
+            )}
           </span>
-          {view.branch && (
-            <span>
-              <IconBranch />
-              <span>{view.branch}</span>
-            </span>
-          )}
-        </span>
+        )}
         {others.length > 0 && <span class="tb-team-also">En otros paneles: {others.map((l) => l.text).join('; ')}</span>}
       </span>
     </button>
@@ -204,7 +212,7 @@ export function DetailFamily({ t }: { t: BoardTask }) {
     <section class="tb-family-detail">
       <h3>Sus agentes</h3>
       <p class="tb-card-meta">{teamText(rows, taskStates.value)}</p>
-      <Lines nodes={rows} unseen={false} />
+      <Lines nodes={rows} above={t} unseen={false} />
     </section>
   );
 }

@@ -88,6 +88,13 @@ export function beside(fleet: Fleet & { tasks: BoardTask[] }, name: Name, agent:
   return fleet;
 }
 
+/** `fleet` with the agent of `name` as one that the agent of `by` opened, whatever opened it before. */
+export function under(fleet: Fleet & { tasks: BoardTask[] }, name: Name, by: Name): typeof fleet {
+  const t = fleet.tasks.find((x) => x.id === name)!;
+  t.parent = { task: by, host: AGENTS[by].host, space: AGENTS[by].host === 'mac' ? 'api' : 'shop', windowName: AGENTS[by].name };
+  return fleet;
+}
+
 /**
  * `fleet` with `n` more agents that wait for an answer, whose cards go above the others that wait:
  * what it takes for a card to be out of view in its column.

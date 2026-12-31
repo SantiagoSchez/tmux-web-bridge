@@ -33,12 +33,12 @@
 
 ## 4. The teams of the board
 
-- [ ] 4.1 Delegate this group to `ka-developer`: layers server (`shared/` included) and web, tasks 4.2 to 4.5, `design.md` and the spec deltas
-- [ ] 4.2 Test-first in `board-teams.test.ts`: `sameSpace` of two cards in one space, in two of one machine, on two machines with the same tmux ids, on two tmux servers, and with one in the queue, with its window lost or with no known server (D3)
-- [ ] 4.3 Add `sameSpace` to `shared/board-teams.ts`; see 4.2 pass
-- [ ] 4.4 Test-first in `board-teams.spec.ts`: the machine on the rows of a card and of «Sus agentes», under a row, under a gap and in the queue, and no empty line without machine and branch
-- [ ] 4.5 Pass the line above through `Lines` and draw the machine by it in `AgentRow`; see 4.4 pass
-- [ ] 4.6 Commit the group with `/ka:commit` once `board-teams` (both) passes
+- [x] 4.1 Delegate this group to `ka-developer`: layers server (`shared/` included) and web, tasks 4.2 to 4.5, `design.md` and the spec deltas
+- [x] 4.2 Test-first in `board-teams.test.ts`: `sameSpace` of two cards in one space, in two of one machine, on two machines with the same tmux ids, on two tmux servers, and with one in the queue, with its window lost or with no known server (D3)
+- [x] 4.3 Add `sameSpace` to `shared/board-teams.ts`; see 4.2 pass
+- [x] 4.4 Test-first in `board-teams.spec.ts`: the machine on the rows of a card and of «Sus agentes», under a row, under a gap and in the queue, and no empty line without machine and branch
+- [x] 4.5 Pass the line above through `Lines` and draw the machine by it in `AgentRow`; see 4.4 pass
+- [x] 4.6 Commit the group with `/ka:commit` once `board-teams` (both) passes
 
 ## 5. Check in a browser
 

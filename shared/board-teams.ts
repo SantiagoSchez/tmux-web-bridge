@@ -117,6 +117,16 @@ export function teamNodes(team: readonly TeamNode[]): TeamNode[] {
   return team.flatMap((node) => [node, ...teamNodes(node.agents)]);
 }
 
+/**
+ * Whether the windows of two cards are in one space: that of one machine, tmux server and session id,
+ * whatever it is named. False where the space of either is not known: a card with no window yet, with
+ * its window lost or with no known server.
+ */
+export function sameSpace(a: BoardTask, b: BoardTask): boolean {
+  if (!a.window || !b.window || a.windowLost || b.windowLost || a.window.serverPid === null) return false;
+  return a.host === b.host && a.window.serverPid === b.window.serverPid && a.window.session === b.window.session;
+}
+
 /** The head of a team: «5 agentes: 1 te espera, 4 trabajando», those with a gap included. `states`: each card's (taskState). */
 export function teamText(team: readonly TeamNode[], states: ReadonlyMap<string, TaskStatus | null>): string {
   const all = teamNodes(team);

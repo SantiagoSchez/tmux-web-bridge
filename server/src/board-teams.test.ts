@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TaskState, TaskStatus } from '../../shared/board.js';
-import { agentRows, boardPlaces, gapReason, teamNodes, teamText, type BoardPlaces, type TeamNode } from '../../shared/board-teams.js';
+import { agentRows, boardPlaces, gapReason, sameSpace, teamNodes, teamText, type BoardPlaces, type TeamNode } from '../../shared/board-teams.js';
 import type { BoardColumn, BoardTask } from '../../shared/types.js';
 
 /** A card in Doing, its id its window's name, opened by the card `by` when given. `at`: when it was added. */
@@ -236,4 +236,38 @@ test('a gap says that its agent wants to send a message when it waits for nothin
   const view = boardPlaces(tasks, new Map(), states);
   assert.deepEqual(drawn(view), ['plan [resting]', '  api', '  (tests: needsOwner)', 'tests [needsOwner] ^plan']);
   assert.equal(teamText(view.teams.get('plan')!, states), '2 agentes: 1 te espera, 1 trabajando');
+});
+
+/** A card whose agent was last seen in the window `at`; its host is the machine's. */
+function inSpace(id: string, at: Partial<NonNullable<BoardTask['window']>> = {}, host = 'linux-box'): BoardTask {
+  return { ...card(id), host, window: { session: '$1', space: 'shop', window: '@1', windowName: id, pane: '%1', serverPid: 1111, ...at } };
+}
+
+test('two agents are in one space when their windows are in the same session of the same tmux server of a machine', () => {
+  assert.equal(sameSpace(inSpace('plan'), inSpace('tests', { window: '@2', pane: '%2' })), true);
+  // Renamed since one of them was seen: names never count.
+  assert.equal(sameSpace(inSpace('plan'), inSpace('tests', { space: 'old-name' })), true);
+});
+
+test('two agents are not in one space when the session, the machine or the tmux server differs', () => {
+  // Another space of the machine, though it has the same name.
+  assert.equal(sameSpace(inSpace('plan'), inSpace('tests', { session: '$2' })), false);
+  // tmux gives the same ids on every machine, and again once it starts anew.
+  assert.equal(sameSpace(inSpace('plan'), inSpace('tests', {}, 'mac')), false);
+  assert.equal(sameSpace(inSpace('plan'), inSpace('tests', { serverPid: 2222 })), false);
+});
+
+test('an agent whose space is not known is in no space with another', () => {
+  const known = inSpace('plan');
+  const unknown: [string, BoardTask][] = [
+    ['in the queue', card('tests')],
+    ['with its window lost', { ...inSpace('tests'), windowLost: true }],
+    ['with no known server', inSpace('tests', { serverPid: null })],
+  ];
+  for (const [why, one] of unknown) {
+    assert.equal(sameSpace(known, one), false, why);
+    assert.equal(sameSpace(one, known), false, why);
+    // Nor with one that is as unknown as itself.
+    assert.equal(sameSpace(one, { ...one, id: 'docs' }), false, why);
+  }
 });
