@@ -76,6 +76,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 5,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "9b73ffd86662b654edfe597b2828a1ce84a4451d",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-31T18:05:05.262Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -180,22 +196,22 @@
       "followUp": null
     },
     {
+      "line": 50,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
       "id": "R4-01",
       "severity": "REQUIRED",
       "path": "web/src/prefsStore.ts",
       "symbol": null,
-      "line": 50,
       "title": "Un «apagar» que el almacenamiento rechazó se deshace solo cuando otra pestaña guarda cualquier ajuste",
-      "reasoning": null,
       "origin": "introduced",
-      "category": "correctness",
       "round": 4,
       "sha": "aaed73ca266e566489fad213e5d692a38a7e28d2",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 5,
       "reopened": 0,
       "reason": null,
-      "triage": null,
       "route": null,
       "followUp": null
     }

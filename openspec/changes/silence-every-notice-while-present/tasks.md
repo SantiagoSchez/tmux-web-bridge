@@ -115,9 +115,10 @@ The owner widened the scope after the review of the rest: the bug of 4.1 is fixe
 - [x] 11.4 Run `/opsx:verify` on the wider scope (group 7) and fix what it reports through the artifacts
   - No findings: each scenario of the two new requirements has its code and its browser test
 - [x] 11.5 Rewrite the description of the pull request to the wider scope
-- [ ] 11.6 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [x] 11.6 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
   - Round 1 on the pull request, at `39f72cf8`: 1 REQUIRED, fixed in group 6. Round 2, at `2b4eb7f4`: no findings, the gate passes. No suggestions, so there is no follow-up to offer from the rounds
   - Scope widened with `ka review-rounds reset`. Round 4, full, at `aaed73ca`: 1 REQUIRED, fixed in group 8
+  - Round 5, incremental, at `9b73ffd8`: approved with no findings, R4-01 fixed. The gate passes and there are no follow-ups to offer
 
 ## 12. Update the feature catalogue
 <!-- ka-step: 7 -->
@@ -134,7 +135,7 @@ The owner widened the scope after the review of the rest: the bug of 4.1 is fixe
 <!-- ka-step: 9 -->
 
 - [x] 14.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-  - at `ca8cdea8`: declined by the owner, who will try this pull request together with PR #276 and PR #280 in a single deploy
+  - at `9b73ffd8`: declined by the owner, who will try this pull request together with PR #276 and PR #280 in a single deploy
 - [ ] 14.2 Ask the owner who reviews the pull request and record the answer
 
 ## 15. features-check before the archive
