@@ -1,10 +1,10 @@
 // The side list with teams of agents: the rows that hang from their orchestrator and what is left
 // of their spaces.
 
-import { expect, machine, space, test, win } from './panel';
+import { card, expect, machine, space, test, win } from './panel';
 import { teamFleet } from './side-list-fleet';
 
-test('hangs each agent from its orchestrator, with its number, machine and space, and leaves its space what does not hang', async ({ panel }) => {
+test('hangs each agent from its orchestrator, with its number, and its machine and space unless the row above is in that space, and leaves its space what does not hang', async ({ panel }) => {
   await panel.open(teamFleet());
 
   await expect
@@ -13,7 +13,7 @@ test('hangs each agent from its orchestrator, with its number, machine and space
       '1 shop @linux-box',
       '  1.1 plan',
       '  [1 te espera, 1 ha terminado, 1 trabajando]',
-      '    1.2 tests @linux-box (shop)',
+      '    1.2 tests',
       '    2 endpoints @mac (api)',
       '      3.2 review @linux-box (docs)',
       '3 docs @linux-box',
@@ -56,13 +56,51 @@ test('has no second line for the space of a row that hangs in the compact list',
   await expect(panel.page.locator('.spaces .win-where')).toHaveCount(0);
 });
 
-test('shows no machine badge with a single machine', async ({ panel }) => {
+test('has no badge in the compact list on a row in the space of the one above', async ({ panel }) => {
+  await panel.open(teamFleet(), { prefs: { listView: 'compact' } });
+
+  await expect(panel.row('endpoints').locator('.machine-badge')).toHaveText('mac');
+  await expect(panel.row('tests').locator('.machine-badge')).toHaveCount(0);
+});
+
+test('starts the second line at the branch, with no «·», on a row in the space of the one above', async ({ panel }) => {
+  const fleet = teamFleet();
+  const tests = fleet.hosts[0]!.sessions[0]!.windows[1]!;
+  tests.panes[0]!.git = { branch: 'fix-totals' };
+  await panel.open(fleet);
+
+  await expect(panel.row('tests').locator('.win-where')).toHaveText('fix-totals');
+});
+
+test('says the machine and the space of a row in another space of the same machine', async ({ panel }) => {
+  const fleet = teamFleet();
+  // «plan», of «shop», opened «guide» too, of «docs», both on «linux-box».
+  fleet.tasks!.push(card('guide', fleet.hosts[0]!, '@3', 'plan'));
+  await panel.open(fleet);
+
+  await expect(panel.row('guide').locator('.machine-badge')).toHaveText('linux-box');
+  await expect(panel.row('guide').locator('.win-space')).toHaveText('docs');
+});
+
+test('tells on hover the space and the machine of a row that says neither', async ({ panel, page }) => {
+  await panel.open(teamFleet());
+
+  await panel.row('tests').hover();
+
+  const tip = page.getByRole('tooltip');
+  await expect(tip.locator('.tip-space')).toHaveText('shop');
+  await expect(tip.locator('.tip-meta')).toContainText('linux-box');
+});
+
+test('shows no machine badge with a single machine, and the space only of a row in another than the one above', async ({ panel }) => {
   const { hosts, tasks, order } = teamFleet();
   const [linux] = hosts;
   await panel.open({ hosts: [linux!], tasks, order: order.filter(([host]) => host === 'linux-box') });
 
-  await expect(panel.row('tests')).toBeVisible();
-  await expect(panel.page.locator('.spaces .machine-badge')).toHaveCount(0);
+  // With no «endpoints», on the other machine, «review» hangs from «plan», which opened it.
+  await expect
+    .poll(() => panel.outline())
+    .toEqual(['1 shop', '  1.1 plan', '  [1 ha terminado, 1 trabajando]', '    1.2 tests', '    2.2 review (docs)', '2 docs', '  2.1 guide', '  [1 más con 1.1 plan]']);
 });
 
 test('brings the card of a space back to its place once a window of it stops hanging', async ({ panel }) => {

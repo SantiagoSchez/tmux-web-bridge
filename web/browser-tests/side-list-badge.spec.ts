@@ -92,9 +92,11 @@ test.describe('on a touch screen', () => {
     }
   });
 
-  test('takes no width from the lines under the name of a row that hangs in a space with several windows', async ({ panel }) => {
+  test('takes no width from the lines under the name of a row that hangs from another space, in a space with several windows', async ({ panel }) => {
     const fleet = teamFleet();
-    const [first, hanging] = fleet.hosts[0]!.sessions[0]!.windows;
+    // «review», of «docs», hangs under «endpoints», on the other machine.
+    const hanging = fleet.hosts[0]!.sessions[1]!.windows[1];
+    const first = fleet.hosts[0]!.sessions[0]!.windows[0];
     first!.panes[0]!.path = `/srv/demo/${LONG}`;
     hanging!.panes[0]!.path = `/srv/demo/${LONG}`;
     hanging!.panes[0]!.changes = [change];
@@ -115,6 +117,22 @@ test.describe('on a touch screen', () => {
     const [name, b] = await boxes(row.locator('.win-name'), badge);
     expect(await cut(row.locator('.win-name'))).toBe(true);
     expect(right(name)).toBeLessThanOrEqual(b.x);
+  });
+
+  test('gives its name the width up to the buttons on a row that hangs in the space of the one above', async ({ panel }) => {
+    const fleet = teamFleet();
+    const [first, hanging] = fleet.hosts[0]!.sessions[0]!.windows;
+    first!.panes[0]!.path = `/srv/demo/${LONG}`;
+    hanging!.name = LONG;
+    await panel.open(fleet);
+    const row = panel.row(LONG);
+
+    // «plan», in the same card, has two buttons too and nothing above them.
+    const [plain] = await boxes(panel.row('plan').locator('.win-where'));
+    const [name] = await boxes(row.locator('.win-name'));
+    expect(await cut(row.locator('.win-name'))).toBe(true);
+    expect(Math.abs(right(name) - right(plain))).toBeLessThan(1);
+    await expect(row.locator('.machine-badge')).toHaveCount(0);
   });
 });
 

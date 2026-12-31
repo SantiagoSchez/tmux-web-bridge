@@ -58,7 +58,7 @@ test('drops a window right before the row under it, past those the card does not
   await panel.drag(panel.row('docs'), logs.y + 4);
 
   await expect.poll(() => panel.messages('action')).toMatchObject([{ op: 'orderWindows', windows: ['@1', '@2', '@4', '@3'] }]);
-  await expect.poll(() => panel.outline()).toEqual(['1 shop', '  1.1 plan', '  [1 trabajando]', '    1.2 tests (shop)', '  1.3 docs', '  1.4 logs']);
+  await expect.poll(() => panel.outline()).toEqual(['1 shop', '  1.1 plan', '  [1 trabajando]', '    1.2 tests', '  1.3 docs', '  1.4 logs']);
 });
 
 test("shows no drop place over another space's windows, and moves none when dropped there", async ({ panel }) => {

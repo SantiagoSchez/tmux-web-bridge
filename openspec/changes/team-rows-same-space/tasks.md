@@ -1,0 +1,91 @@
+# Tasks
+
+## 1. Create the branch
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create the branch `feature/team-rows-machine-badge` in its own worktree with `/ka:git-worktree create`; `git branch --show-current` prints it. There is no issue number: the owner asked for it in the chat
+  - The agent that launched this one created both
+
+## 2. Review the existing tests
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read `space-teams.test.ts` and `board-teams.test.ts`, and note, one line per module, whether they describe the current behaviour
+  - `space-teams.test.ts`: up to date; it draws the tree without the machine rule, which gets its cases in this change
+  - `board-teams.test.ts`: up to date; `sameSpace` gets its cases in this change
+- [x] 2.2 Read the specs of `web/browser-tests/` that draw a team in the side list or on the board, with `side-list-fleet.ts`, `board-fleet.ts` and `outline()` of `panel.ts`, with the same note
+  - `side-list.spec.ts`, `side-list-menu.spec.ts`, `side-list-move.spec.ts` and `side-list-badge.spec.ts`: tests updated in this change
+  - `side-list-fold.spec.ts`, `side-list-follow.spec.ts` and `space-shortcut.spec.ts`: up to date; they read no machine nor space of a row that hangs
+  - `board-teams.spec.ts`: tests updated in this change
+  - `board-messages.spec.ts` and `board-conversation.spec.ts`: up to date; they read no machine of a row
+- [x] 2.3 List the cases the deltas contradict and update them in the group that makes them pass; see each one fail first
+  - Group 3: the outline of «tests» in `side-list.spec.ts` and `side-list-menu.spec.ts` («1.2 tests @linux-box (shop)»), the one of `side-list-move.spec.ts` («1.2 tests (shop)»), and the row that hangs of `side-list-badge.spec.ts`, which is in the space of its orchestrator
+  - Group 4: the machine of «tests» and «review» in `board-teams.spec.ts`, both in the space of the agent that opened them
+
+## 3. The side list
+
+- [x] 3.1 Delegate this group to `ka-developer`: layers server (`shared/` included) and web, tasks 3.2 to 3.6, `design.md` and the spec deltas
+- [x] 3.2 Test-first in `space-teams.test.ts`: `sameSpace` of a row in the space of the one above, in another space of its machine, in a space of the same name on another machine, and of rows under a row that hangs, both in its space and back in the orchestrator's (D1, D2)
+- [x] 3.3 Add `sameSpace` to `TeamRow` and set it in `rowsUnder`; see 3.2 pass
+- [x] 3.4 Test-first in the browser tests of the side list: no badge and no name of the space on a row in the space of the one above, detailed and compact; its second line with only the branch and no «·»; both on a row of another space; the space's name with a single machine; the tip with the space and the machine
+- [x] 3.5 Test-first in `side-list-badge.spec.ts`, on a touch screen: the row that hangs in the space above gives its name the width up to the buttons, with nothing above them. Move the case of a hanging row with a badge to one that hangs from another space
+- [x] 3.6 Draw the badge and the space's name by `sameSpace` in `WindowEntry`, and bring its docstring up to date; see 3.4 and 3.5 pass
+- [x] 3.7 Commit the group with `/ka:commit` once `space-teams` and the `side-list*` specs pass
+
+## 4. The teams of the board
+
+- [ ] 4.1 Delegate this group to `ka-developer`: layers server (`shared/` included) and web, tasks 4.2 to 4.5, `design.md` and the spec deltas
+- [ ] 4.2 Test-first in `board-teams.test.ts`: `sameSpace` of two cards in one space, in two of one machine, on two machines with the same tmux ids, on two tmux servers, and with one in the queue, with its window lost or with no known server (D3)
+- [ ] 4.3 Add `sameSpace` to `shared/board-teams.ts`; see 4.2 pass
+- [ ] 4.4 Test-first in `board-teams.spec.ts`: the machine on the rows of a card and of «Sus agentes», under a row, under a gap and in the queue, and no empty line without machine and branch
+- [ ] 4.5 Pass the line above through `Lines` and draw the machine by it in `AgentRow`; see 4.4 pass
+- [ ] 4.6 Commit the group with `/ka:commit` once `board-teams` (both) passes
+
+## 5. Check in a browser
+
+- [ ] 5.1 With an isolated hub (its own data folder, port and tmux socket) and two machines, look at a team in the detailed and the compact list, with a mouse and on a touch screen, in both themes, and at the card and the detail on the board. Look at the list with a single machine too
+
+## 6. Run tests, typecheck and lint
+<!-- ka-step: 4 -->
+
+- [ ] 6.1 `pnpm --filter server test` and `pnpm --filter server typecheck`
+- [ ] 6.2 `pnpm --filter web test` and `pnpm --filter web typecheck`
+- [ ] 6.3 `ka pr-check --before-review`, and commit the fixes with `/ka:commit` once the commands pass
+
+## 7. Update the documentation and the changelog
+<!-- ka-step: 5 -->
+
+- [ ] 7.1 Run `/ka:update-docs`: what the web standards say of a machine's name in a row
+- [ ] 7.2 Record the changelog entry with `/ka:changelog`
+- [ ] 7.3 Commit the group with `/ka:commit`
+
+## 8. Review loop
+<!-- ka-step: 6 -->
+
+- [ ] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 6 again when a file changed, and commit with `/ka:commit` once they pass
+- [ ] 8.2 Run `/ka:adversarial-review team-rows-same-space`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says
+- [ ] 8.3 Open the pull request with `/ka:commit --pr`
+- [ ] 8.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
+
+## 9. Update the feature catalogue
+<!-- ka-step: 7 -->
+
+- [ ] 9.1 Run `/ka:update-features team-rows-same-space`
+- [ ] 9.2 `ka features-check --strict` exits 0
+- [ ] 9.3 Run `ka pr-check --before-review` if a spec delta changed, then the test commands of group 6, and commit with `/ka:commit` once they pass
+
+## 10. Green E2E pipeline run
+<!-- ka-step: 8 -->
+
+- [ ] 10.1 The project has no E2E suite: this step does not apply. Record it here
+
+## 11. Human review
+<!-- ka-step: 9 -->
+
+- [ ] 11.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 11.2 Ask the owner who reviews the pull request, and record the answer here
+- [ ] 11.3 Handle the reviewer's findings until the approval
+
+## 12. Features check before the archive
+<!-- ka-step: 10 -->
+
+- [ ] 12.1 `ka features-check --strict` exits 0
