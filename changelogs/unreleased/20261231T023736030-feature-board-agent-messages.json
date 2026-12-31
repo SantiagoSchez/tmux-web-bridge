@@ -2,5 +2,6 @@
   "type": "added",
   "scope": "web",
   "description": "Añadidos al tablero «Agentes» los mensajes que se envían los agentes: el que quiere escribir a otro sale a «Te esperan» con el texto y los botones para aceptar, rechazar o permitir siempre, sin dejar de decir si trabaja; al aceptarlo, vuelve a su sitio y un sobre vuela hasta el que lo recibe, que enseña el último mensaje que le ha llegado. Al pulsar un mensaje se abre la conversación entera de los dos agentes",
-  "breaking": false
+  "breaking": false,
+  "pr": "275"
 }
