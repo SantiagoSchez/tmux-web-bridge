@@ -112,7 +112,7 @@
 - [x] 13.2 Run `/ka:adversarial-review unify-spaces-agents-vocabulary`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
 - [x] 13.3 Merge `origin/master` if it moved, and check the texts that came in
 - [x] 13.4 Open the pull request with `/ka:commit --pr`
-- [ ] 13.5 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [x] 13.5 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
 ## 14. Update the feature catalogue
 <!-- ka-step: 7 -->

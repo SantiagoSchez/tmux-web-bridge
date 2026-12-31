@@ -54,6 +54,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 4,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "374e107fbf265fcf1b741c7c41fea85ea3dc4f1f",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-31T01:57:17.915Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
