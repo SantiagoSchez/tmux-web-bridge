@@ -153,3 +153,32 @@ For every push notification except the test, the hub SHALL write one `[push]` li
 - **GIVEN** the owner works at the device «laptop», whose push service refuses the notice, with the app hidden
 - **WHEN** a scheduled message cannot be sent
 - **THEN** the log has a `[push]` line with the notice's title that says it did not reach the device where the owner is and goes to every device
+
+### Requirement: Silencing while at a device holds in every tab
+
+Turning «Silenciar mientras lo uso» on or off in one tab or window of the web app SHALL apply at once to the others open in the same browser, with no reload: each SHALL show the switch as it was left and start or stop telling the hub that the owner is at the device, without asking for the permission again. Turned off while a tab is still starting to detect, that tab SHALL stay off.
+
+#### Scenario: Turned off in one tab
+
+- **GIVEN** two tabs of the web app open in one browser, both telling the hub that the owner is at the device
+- **WHEN** the owner turns «Silenciar mientras lo uso» off in one of them
+- **THEN** both tell the hub that the owner is not there, and both show the switch off
+
+#### Scenario: Turned on in one tab
+
+- **GIVEN** two tabs of the web app open in one browser, with «Silenciar mientras lo uso» off
+- **WHEN** the owner turns it on in one of them and grants the permission
+- **THEN** both tell the hub that the owner is at the device and show the switch on
+- **AND** the other tab asks for no permission
+
+#### Scenario: Turned off while a tab is starting
+
+- **GIVEN** a tab with the setting on that is still waiting for the browser to start detecting
+- **WHEN** the owner turns the setting off in another tab
+- **THEN** the first tab shows the switch off, with no error, and does not tell the hub that the owner is there
+
+#### Scenario: The permission comes back
+
+- **GIVEN** a tab with the setting on that shows the switch off, since the browser no longer grants the permission
+- **WHEN** the owner turns the switch on in another tab and grants the permission
+- **THEN** the first tab shows the switch on and tells the hub that the owner is there

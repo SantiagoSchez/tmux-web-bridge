@@ -9,7 +9,7 @@ import { applyLastList } from './notices';
 import './openActivity';
 import './openFolder';
 import './panelBuild';
-import { resumePresence } from './presence';
+import { followPresence } from './presence';
 import { syncPushEndpoint } from './push';
 import { navigate } from './router';
 import { bindShortcuts } from './shortcuts';
@@ -18,7 +18,7 @@ import './theme';
 
 void boot();
 bindShortcuts();
-void resumePresence();
+void followPresence();
 render(<Root />, document.getElementById('app')!);
 
 if ('serviceWorker' in navigator) {

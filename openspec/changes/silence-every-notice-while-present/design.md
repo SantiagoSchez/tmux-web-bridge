@@ -15,7 +15,7 @@ Every push leaves through `PushService.send()` (`server/src/push.ts`), which app
 
 **Non-Goals:**
 
-- The web side of presence and its messages stay as they are.
+- The messages between the web and the hub about presence stay as they are.
 
 ## Flow
 
@@ -68,6 +68,22 @@ Every push leaves through `PushService.send()` (`server/src/push.ts`), which app
 ### D6. A Copilot warning needs nothing of its own
 
 A threshold is recorded as warned once a browser accepted it. Having no `about`, it is never held back by presence: it goes to the owner's device, or to all when that one does not take it. So it is accepted and recorded, and later readings do not repeat it. `copilot-usage.ts` keeps asking `quiet()` first, so the held-back warning writes no log line every ten minutes.
+
+### D7. A tab writes only the settings it changed
+
+**Context**: `prefsStore.ts` writes the whole `prefs` of its tab at each change. A tab that has not seen a change made in another one undoes it with its next write, even one about another setting.
+
+**Decision**: the store keeps the `prefs` it last read or wrote. At each change it takes the fields that differ from them, puts them over what the storage holds at that moment and writes the result; with none, it writes nothing. A change the storage refused goes with the next one. It listens to the browser's `storage` event and takes in `silenceWhilePresent` only, marking it as already kept, so the tab that receives a change never writes it back.
+
+**Consequences**: the last change of each setting stays, whichever tab made it. The fields that hold a map (`taskLaunch`, `launchAgents`…) are still written whole.
+
+**Alternative rejected**: taking in every setting. The tabs would fold their lists and change of tab together, which nobody asked for.
+
+### D8. Presence follows the setting
+
+**Decision**: `presence.ts` follows `prefs.silenceWhilePresent` in every tab: on, it starts the detector when the permission is already granted, without asking; off, it stops it and tells the hub. Only the switch asks for the permission. It also follows the changes of that permission, so a tab that had the setting on without it starts when another tab obtains it, and stops when the browser takes it away. Each start has its own `AbortController`: after every wait it checks that it is still the current one, so a start overtaken by «off» neither shows the switch on, nor stores the setting, nor shows an error.
+
+**Alternative rejected**: a `BroadcastChannel`. The setting already travels with the storage, and a second channel could disagree with it.
 
 ## Risks / Trade-offs
 

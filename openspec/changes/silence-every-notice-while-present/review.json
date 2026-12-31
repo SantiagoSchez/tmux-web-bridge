@@ -4,7 +4,13 @@
   "budget": {
     "maxRounds": 3,
     "extensions": [],
-    "resets": []
+    "resets": [
+      {
+        "reason": "El dueño amplía el alcance: cambiar «Silenciar mientras lo uso» en una pestaña vale en todas las del mismo navegador",
+        "at": "2026-12-31T16:19:51.016Z",
+        "afterRound": 3
+      }
+    ]
   },
   "rounds": [
     {
@@ -34,6 +40,22 @@
       "counts": {
         "critical": 0,
         "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "2b4eb7f415df08a8c40bd7c806527084dce5843a",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-31T16:17:36.608Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
         "suggestion": 0,
         "question": 0,
         "nitpick": 0
@@ -122,22 +144,22 @@
       "followUp": null
     },
     {
+      "line": 88,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
       "id": "R2-01",
       "severity": "REQUIRED",
       "path": "server/src/push.ts",
       "symbol": "shownInApp",
-      "line": 88,
       "title": "With the app in view, the notice of a pane whose machine has just lost its connection is held back although «Pendientes» skips that machine",
-      "reasoning": null,
       "origin": "introduced",
-      "category": "correctness",
       "round": 2,
       "sha": "39f72cf86e84be1daa4052e50c37e995d9022f71",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
-      "triage": null,
       "route": null,
       "followUp": null
     }
@@ -156,6 +178,20 @@
       "reason": "The notice of an agent message is sent with no recipients, so it reaches every device while the owner works at one: the presence rule lives only in Notifier and every other sender of push.send() skips it.",
       "round": null,
       "at": "2026-12-31T14:04:18.534Z"
+    },
+    {
+      "id": "E02",
+      "source": "manual",
+      "finding": null,
+      "path": "web/src/presence.ts",
+      "line": 60,
+      "commitLine": 60,
+      "commit": "0a3de0e150e0a78f1203207cbebf11d84fc5003a",
+      "pr": null,
+      "reason": "Turning «Silenciar mientras lo uso» on or off changes only its own tab: the others of the browser keep reporting presence, or keep not reporting it, until reloaded",
+      "round": null,
+      "category": null,
+      "at": "2026-12-31T16:19:51.111Z"
     }
   ],
   "outcome": null,

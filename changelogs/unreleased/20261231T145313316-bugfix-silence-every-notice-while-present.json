@@ -1,7 +1,7 @@
 {
   "type": "fixed",
   "scope": "server",
-  "description": "«Silenciar mientras lo uso» vale ahora para todos los avisos. Los mensajes y lanzamientos entre agentes, las automatizaciones, los cambios de cuenta, los límites y los borrados de worktree llegaban a todos los dispositivos aunque estuvieras usando el ordenador. Con twb a la vista solo recibes, en ese dispositivo, lo que no aparece en «Pendientes» ni en «Actividad», como el aviso de un límite de Copilot",
-  "breaking": false,
-  "pr": "279"
+  "description": "Corregido «Silenciar mientras lo uso», que solo valía para los avisos de los paneles: los mensajes y lanzamientos entre agentes, las automatizaciones, los cambios de cuenta, los límites y los borrados de worktree llegaban a todos los dispositivos aunque estuvieras usando el ordenador. Ahora vale para todos. Con twb a la vista solo recibes, en ese dispositivo, lo que no aparece en «Pendientes» ni en «Actividad», como el aviso de un límite de Copilot. Además, encenderlo o apagarlo en una pestaña vale al momento en las demás del mismo navegador: antes, una pestaña abierta podía seguir silenciando avisos con el ajuste ya apagado",
+  "pr": "279",
+  "breaking": false
 }
