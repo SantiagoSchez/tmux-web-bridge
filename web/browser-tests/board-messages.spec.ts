@@ -558,3 +558,332 @@ test('the questions an agent asks at once are not drawn as a message: a press on
   await page.mouse.click(box.x + 5, box.y + box.height / 2);
   await expect(page.locator('.tb-detail')).toHaveAccessibleName('tests');
 });
+
+/** An envelope as it took off: where it starts and ends, how the card of «checkout» was, and whether a mascot was in the air. */
+interface Envelope {
+  from: { x: number; y: number };
+  to: { x: number; y: number };
+  at: number;
+  sender?: string;
+  jumping: boolean;
+}
+
+declare global {
+  interface Window {
+    envelopes?: Envelope[];
+  }
+}
+
+/** Notes every envelope from now on, as it takes off; `stopping`: and holds it where it starts. */
+async function watchMail(page: Page, { stopping = false } = {}): Promise<void> {
+  await page.evaluate((stopping) => {
+    const seen: Envelope[] = (window.envelopes = []);
+    new MutationObserver((changes) => {
+      for (const change of changes)
+        for (const el of change.addedNodes) {
+          if (!(el instanceof Element) || !el.matches('.tb-envelope')) continue;
+          const run = el.getAnimations()[0]!;
+          const middle = (time: number) => {
+            run.currentTime = time;
+            const { x, y, width, height } = el.getBoundingClientRect();
+            return { x: x + width / 2, y: y + height / 2 };
+          };
+          run.pause();
+          const to = middle(Number(run.effect!.getTiming().duration) - 0.01);
+          const from = middle(0);
+          if (!stopping) run.play();
+          const sender = document.querySelector('.tb-card[data-task="checkout"]')?.closest('.tb-column')?.id;
+          seen.push({ from, to, at: Date.now(), sender, jumping: !!document.querySelector('.tb-flyer') });
+        }
+    }).observe(document.querySelector('.tb')!, { subtree: true, childList: true });
+  }, stopping);
+}
+const envelopes = (page: Page) => page.evaluate(() => window.envelopes!);
+/** Waits for this many envelopes to have taken off. */
+const flown = (page: Page, count: number) => expect.poll(async () => (await envelopes(page)).length).toBe(count);
+/** Lets the grace the board gives itself as it appears pass: what arrives within it only counts as seen. */
+const pastGrace = (page: Page) => page.waitForTimeout(1_100);
+/** Longer than an envelope waits before it flies, when nothing holds it. */
+const whileOneWouldLeave = (page: Page) => page.waitForTimeout(600);
+const middle = async (of: Locator) => {
+  const { x, y, width, height } = (await of.boundingBox())!;
+  return { x: x + width / 2, y: y + height / 2 };
+};
+const mascot = (page: Page, id: string) => cardOf(page, id).locator(':scope > .tb-card-top > .mascot');
+/** Within a few pixels of each other. */
+function expectAt(point: { x: number; y: number }, there: { x: number; y: number }): void {
+  expect(Math.abs(point.x - there.x)).toBeLessThan(4);
+  expect(Math.abs(point.y - there.y)).toBeLessThan(4);
+}
+/** The mark of a message just arrived, drawn beside the mascot of what carries it. */
+const marked = (of: Locator) =>
+  of.evaluate((el) => {
+    const on = el.querySelector(':scope > .tb-team-mascot') ?? el;
+    return el.hasAttribute('data-mailed') && getComputedStyle(on, '::after').content !== 'none';
+  });
+
+/** The board on the shop's fleet, past its grace, watched. */
+async function watched(panel: Panel, page: Page, fleet = shop(), options?: Parameters<Panel['open']>[1], watch?: Parameters<typeof watchMail>[1]) {
+  await openBoard(panel, page, fleet, options);
+  await pastGrace(page);
+  await watchMail(page, watch);
+  return fleet;
+}
+
+test.describe('the envelope of a message', () => {
+  test('flies once from the mascot of its sender to that of its receiver when a rule lets it through, and leaves a mark there', async ({ panel, page }) => {
+    const fleet = await watched(panel, page);
+    const from = await middle(mascot(page, 'checkout'));
+    const to = await middle(mascot(page, 'tests'));
+
+    panel.show(carrying(fleet, accepted(fleet, 4, 'checkout', 'tests')));
+    await flown(page, 1);
+    const [envelope] = await envelopes(page);
+    expectAt(envelope!.from, from);
+    expectAt(envelope!.to, to);
+    expect(envelope!.sender).toBe('tb-panel-working');
+    await expect.poll(() => marked(cardOf(page, 'tests'))).toBe(true);
+    expect(await marked(cardOf(page, 'checkout'))).toBe(false);
+    await expect(page.locator('.tb-jumps')).toHaveCount(0);
+
+    // The same message in the next lists, as it is pasted and once delivered.
+    panel.show(carrying(fleet, accepted(fleet, 4, 'checkout', 'tests', { status: 'delivering' })));
+    panel.show(carrying(fleet, mail(fleet, 4, 'checkout', 'tests', { endedAt: Date.now() })));
+    await whileOneWouldLeave(page);
+    expect(await envelopes(page)).toHaveLength(1);
+    await expect(cardOf(page, 'tests')).not.toHaveAttribute('data-mailed', { timeout: 6_000 });
+  });
+
+  test('leaves once the card of its sender is back in its column, when the owner accepts it', async ({ panel, page }) => {
+    const before = shop();
+    const fleet = await watched(panel, page, writing(before, message(before, 7, 'checkout', 'tests')));
+    await expect(column(page, 'needsOwner').locator('.tb-card[data-task="checkout"]')).toBeVisible();
+
+    panel.show(carrying(writing(fleet), accepted(fleet, 7, 'checkout', 'tests')));
+    await flown(page, 1);
+
+    const [envelope] = await envelopes(page);
+    expect(envelope).toMatchObject({ sender: 'tb-panel-working', jumping: false });
+    expectAt(envelope!.from, await middle(mascot(page, 'checkout')));
+    expectAt(envelope!.to, await middle(mascot(page, 'tests')));
+  });
+
+  test('flies after 3 s from where the card of its sender stays, while the owner has it in use', async ({ panel, page }) => {
+    const before = shop();
+    const fleet = await watched(panel, page, writing(before, message(before, 7, 'checkout', 'tests')));
+    await cardOf(page, 'checkout').locator('.tb-more').click();
+    await expect(page.locator('.menu')).toBeVisible();
+
+    const accepts = Date.now();
+    panel.show(carrying(writing(fleet), accepted(fleet, 7, 'checkout', 'tests')));
+    await expect.poll(async () => (await envelopes(page)).length, { timeout: 8_000 }).toBe(1);
+
+    const [envelope] = await envelopes(page);
+    expect(envelope!.at - accepts).toBeGreaterThan(2_700);
+    expect(envelope!.at - accepts).toBeLessThan(5_000);
+    expect(envelope!.sender).toBe('tb-panel-needsOwner');
+    expectAt(envelope!.from, await middle(mascot(page, 'checkout')));
+  });
+
+  test('lands on the small mascot of a folded team', async ({ panel, page }) => {
+    const fleet = await watched(panel, page, teamBoard(), { prefs: { foldedBoardTeams: ['plan'] } });
+    const mini = cardOf(page, 'plan').locator('.tb-team-mini > [data-mini="tests"]');
+
+    panel.show(carrying(fleet, accepted(fleet, 4, 'plan', 'tests')));
+    await flown(page, 1);
+
+    expectAt((await envelopes(page))[0]!.to, await middle(mini));
+    await expect(mini).toHaveAttribute('data-mailed');
+    expect(await mini.evaluate((el) => getComputedStyle(el, '::after').content)).not.toBe('none');
+  });
+
+  test('lands on the row of an agent in its team, and on the head of the team for one behind «Ver 1 hecho»', async ({ panel, page }) => {
+    const fleet = await watched(panel, page, teamBoard({ docs: 'done' }));
+    const row = cardOf(page, 'plan').locator('.tb-team-row[data-task="tests"]');
+
+    panel.show(carrying(fleet, accepted(fleet, 4, 'plan', 'tests')));
+    await flown(page, 1);
+    expectAt((await envelopes(page))[0]!.to, await middle(row.locator('.tb-team-mascot > .mascot')));
+    await expect.poll(() => marked(row)).toBe(true);
+
+    // `docs` is done and behind the button: its window is a shell, so the message names it.
+    const docs: AgentRef = { ...end(fleet, 'tests'), window: '@3', pane: '%3', windowName: 'docs' };
+    await expect(cardOf(page, 'plan').locator('.tb-team-old')).toHaveText('Ver 1 hecho');
+    panel.show(carrying(fleet, accepted(fleet, 4, 'plan', 'tests'), accepted(fleet, 5, 'plan', 'tests', { to: docs })));
+    await flown(page, 2);
+    const head = (await cardOf(page, 'plan').locator('.tb-team-head').boundingBox())!;
+    const { to } = (await envelopes(page))[1]!;
+    expect(to.y).toBeGreaterThan(head.y);
+    expect(to.y).toBeLessThan(head.y + head.height);
+    expect(to.x).toBeGreaterThanOrEqual(head.x);
+    expect(to.x).toBeLessThan(head.x + 60);
+  });
+
+  test('lands on the tab of a column a phone does not show, and does not fly between two of those', async ({ panel, page }) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    const fleet = shop();
+    await openBoard(panel, page, fleet);
+    await page.locator('#tb-tab-working').click();
+    await expect(mascot(page, 'checkout')).toBeInViewport();
+    await pastGrace(page);
+    await watchMail(page);
+
+    panel.show(carrying(fleet, accepted(fleet, 4, 'docs', 'tests')));
+    await whileOneWouldLeave(page);
+    expect(await envelopes(page)).toEqual([]);
+
+    panel.show(carrying(fleet, accepted(fleet, 4, 'docs', 'tests'), accepted(fleet, 5, 'checkout', 'tests')));
+    await flown(page, 1);
+    const [envelope] = await envelopes(page);
+    expectAt(envelope!.from, await middle(mascot(page, 'checkout')));
+    const tab = (await page.locator('#tb-tab-resting').boundingBox())!;
+    expectAt(envelope!.to, { x: tab.x + tab.width / 2, y: tab.y + tab.height - 12 });
+  });
+
+  test('flies to a receiver with no card yet when the message is delivered', async ({ panel, page }) => {
+    const fleet = await watched(panel, page, shop({}, ['tests']));
+    const opening = accepted(fleet, 4, 'checkout', 'tests', { to: unopened(fleet, 'tests', 'tests'), opens: 'new' });
+
+    panel.show(carrying(fleet, opening));
+    await whileOneWouldLeave(page);
+    expect(await envelopes(page)).toEqual([]);
+
+    const there = shop();
+    panel.show(carrying(there, mail(there, 4, 'checkout', 'tests', { endedAt: Date.now() })));
+    await flown(page, 1);
+    expectAt((await envelopes(page))[0]!.to, await middle(mascot(page, 'tests')));
+  });
+
+  test('never flies to a receiver that still has no card when the message is delivered', async ({ panel, page }) => {
+    const fleet = await watched(panel, page, shop({}, ['tests']));
+    panel.show(carrying(fleet, accepted(fleet, 4, 'checkout', 'tests')));
+    await whileOneWouldLeave(page);
+    panel.show(carrying(fleet, mail(fleet, 4, 'checkout', 'tests')));
+    await whileOneWouldLeave(page);
+
+    const there = shop();
+    panel.show(carrying(there, mail(there, 4, 'checkout', 'tests')));
+    await expect(received(cardOf(page, 'tests'))).toBeVisible();
+    await whileOneWouldLeave(page);
+    expect(await envelopes(page)).toEqual([]);
+    // The one that comes next does fly.
+    panel.show(carrying(there, mail(there, 4, 'checkout', 'tests'), accepted(there, 5, 'docs', 'tests')));
+    await flown(page, 1);
+  });
+
+  test('does not fly with reduced motion, and the message shows at its receiver', async ({ panel, page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const fleet = await watched(panel, page);
+
+    panel.show(carrying(fleet, accepted(fleet, 4, 'checkout', 'tests')));
+    await expect(received(cardOf(page, 'tests'))).toContainText('Un recado para tests');
+    await whileOneWouldLeave(page);
+    expect(await envelopes(page)).toEqual([]);
+    await expect(cardOf(page, 'tests')).not.toHaveAttribute('data-mailed');
+
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    panel.show(carrying(fleet, accepted(fleet, 4, 'checkout', 'tests'), accepted(fleet, 5, 'docs', 'tests')));
+    await flown(page, 1);
+  });
+
+  for (const [what, prefs] of [
+    ['the mascots off', { mascots: false }],
+    ['«Mascotas que saltan a la vez» at 0', { mascotJumps: 0 }],
+  ] as const) {
+    test(`does not fly with ${what}`, async ({ panel, page }) => {
+      const fleet = await watched(panel, page, shop(), { prefs });
+
+      panel.show(carrying(fleet, accepted(fleet, 4, 'checkout', 'tests')));
+      await expect(received(cardOf(page, 'tests'))).toContainText('Un recado para tests');
+      await whileOneWouldLeave(page);
+
+      expect(await envelopes(page)).toEqual([]);
+    });
+  }
+
+  test('flies with no more at once than «Mascotas que saltan a la vez», and every message shows', async ({ panel, page }) => {
+    const fleet = await watched(panel, page, shop(), { prefs: { mascotJumps: 2 } });
+
+    panel.show(carrying(fleet, accepted(fleet, 4, 'checkout', 'tests'), accepted(fleet, 5, 'tests', 'docs'), accepted(fleet, 6, 'docs', 'checkout')));
+    for (const id of ['tests', 'docs', 'checkout']) await expect(received(cardOf(page, id))).toBeVisible();
+    await whileOneWouldLeave(page);
+
+    expect(await envelopes(page)).toHaveLength(2);
+  });
+
+  test('does not fly between two agents of one card', async ({ panel, page }) => {
+    const fleet = await watched(panel, page);
+    const within = accepted(fleet, 4, 'checkout', 'checkout', { to: { ...end(fleet, 'checkout'), pane: '%9' } });
+
+    panel.show(carrying(fleet, within));
+    await whileOneWouldLeave(page);
+    expect(await envelopes(page)).toEqual([]);
+
+    panel.show(carrying(fleet, within, accepted(fleet, 5, 'docs', 'tests')));
+    await flown(page, 1);
+  });
+
+  test('does not fly for what arrived with the board closed, nor as it appears', async ({ panel, page }) => {
+    const fleet = shop();
+    await panel.open(fleet);
+    panel.show(carrying(fleet, accepted(fleet, 4, 'checkout', 'tests')));
+    await page.evaluate(() => (location.hash = '#/tasks'));
+    await page.locator('.tb-columns').waitFor();
+    await watchMail(page);
+    // Within the grace the board gives itself.
+    panel.show(carrying(fleet, accepted(fleet, 4, 'checkout', 'tests'), accepted(fleet, 5, 'docs', 'tests')));
+    await expect(received(cardOf(page, 'tests'))).toContainText('Un recado para tests');
+    await pastGrace(page);
+    await whileOneWouldLeave(page);
+    expect(await envelopes(page)).toEqual([]);
+
+    panel.show(carrying(fleet, accepted(fleet, 6, 'tests', 'docs')));
+    await flown(page, 1);
+  });
+
+  test('does not fly for what was accepted while the hub was out of reach', async ({ panel, page }) => {
+    const fleet = shop();
+    carrying(fleet);
+    await watched(panel, page, fleet);
+    // The hub has it by the time the panel connects again.
+    fleet.agentMail = [accepted(fleet, 4, 'checkout', 'tests')];
+    panel.drop();
+    await expect(received(cardOf(page, 'tests'))).toBeVisible({ timeout: 10_000 });
+    await pastGrace(page);
+
+    expect(await envelopes(page)).toEqual([]);
+  });
+
+  test('does not fly once the board has closed while it waited for its sender', async ({ panel, page }) => {
+    const before = shop();
+    const fleet = await watched(panel, page, writing(before, message(before, 7, 'checkout', 'tests')));
+    await cardOf(page, 'checkout').locator('.tb-more').click();
+    panel.show(carrying(writing(fleet), accepted(fleet, 7, 'checkout', 'tests')));
+    await whileOneWouldLeave(page);
+    await page.evaluate(() => (location.hash = '#/'));
+    await expect(page.locator('.tb-columns')).toHaveCount(0);
+    await page.evaluate(() => (location.hash = '#/tasks'));
+    await page.locator('.tb-columns').waitFor();
+    await watchMail(page);
+    await page.waitForTimeout(3_500);
+
+    expect(await envelopes(page)).toEqual([]);
+  });
+
+  for (const [what, leave] of [
+    ['the board closes', (page: Page) => page.evaluate(() => (location.hash = '#/'))],
+    ['the board changes width', (page: Page) => page.setViewportSize({ width: 1100, height: 720 })],
+  ] as const) {
+    test(`leaves nothing behind when ${what} in the middle of its flight`, async ({ panel, page }) => {
+      const fleet = await watched(panel, page, shop(), undefined, { stopping: true });
+      panel.show(carrying(fleet, accepted(fleet, 4, 'checkout', 'tests')));
+      await flown(page, 1);
+      await expect(page.locator('.tb-jumps > .tb-envelope')).toHaveCount(1);
+
+      await leave(page);
+
+      await expect(page.locator('.tb-jumps, .tb-envelope')).toHaveCount(0);
+      await expect(page.locator('[data-mailed]')).toHaveCount(0);
+    });
+  }
+});

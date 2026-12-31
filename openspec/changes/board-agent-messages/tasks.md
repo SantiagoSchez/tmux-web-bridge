@@ -73,12 +73,12 @@
 
 ## 7. The envelope
 
-- [ ] 7.1 Delegate this group to `ka-developer`: layers server (`shared/board-jump.ts` and its test) and web, tasks 7.2 to 7.5, `design.md` and the spec deltas
-- [ ] 7.2 Test-first in `board-jump.test.ts`: the curve of the envelope, over the top and to one side, and which ones fly of those that come, by their ends, their number and what was seen (D7)
-- [ ] 7.3 Test-first in `board-messages.spec.ts`: it flies after the card is back, and at once for a rule; once per message; to a folded team; to the tab on a phone; none with reduced motion, with the board just opened, with 0 jumps nor with both ends out of view; to a new card when it is delivered
-- [ ] 7.4 `web/src/boardMail.ts` over the elements and the layer of `boardJump.ts`, with the mark on the receiver's mascot; see 7.2 and 7.3 pass
-- [ ] 7.5 Check the flight in the three browsers and that nothing is left on the layer when the board closes in the middle
-- [ ] 7.6 Commit the group with `/ka:commit` once `board-jump`, `board-messages` and `board-teams` pass
+- [x] 7.1 Delegate this group to `ka-developer`: layers server (`shared/board-jump.ts` and its test) and web, tasks 7.2 to 7.5, `design.md` and the spec deltas
+- [x] 7.2 Test-first in `board-jump.test.ts`: the curve of the envelope, over the top and to one side, and which ones fly of those that come, by their ends, their number and what was seen (D7)
+- [x] 7.3 Test-first in `board-messages.spec.ts`: it flies after the card is back, and at once for a rule; once per message; to a folded team; to the tab on a phone; none with reduced motion, with the board just opened, with 0 jumps nor with both ends out of view; to a new card when it is delivered
+- [x] 7.4 `web/src/boardMail.ts` over the elements and the layer of `boardJump.ts`, with the mark on the receiver's mascot; see 7.2 and 7.3 pass
+- [x] 7.5 Check the flight in the three browsers and that nothing is left on the layer when the board closes in the middle
+- [x] 7.6 Commit the group with `/ka:commit` once `board-jump`, `board-messages` and `board-teams` pass
 
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

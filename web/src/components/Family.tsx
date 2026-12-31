@@ -11,6 +11,7 @@ import { taskDetail, tasks } from '../state';
 import { boardDrawn, openDetail, showFamily, showOnBoard, taskStates } from '../taskBoard';
 import { otherLines } from '../taskLooks';
 import { IconBranch, IconFamily, IconMachine } from './icons';
+import { mailed } from '../boardMail';
 import { AskedMessages, LastMessage } from './CardMessages';
 import { isAway, TaskMascot, taskView } from './TaskCard';
 import { ProgressBar } from './Tree';
@@ -90,7 +91,7 @@ function MiniMascot({ t, unseen }: { t: BoardTask; unseen: boolean }) {
   const view = taskView(t);
   const away = isAway(t, view);
   return (
-    <span class={away ? 'away' : undefined} style={`--c:var(${view.color})`} data-mini={t.id} data-ink={trailInk(view.agent, view.palette).join(' ')}>
+    <span class={away ? 'away' : undefined} style={`--c:var(${view.color})`} data-mini={t.id} data-ink={trailInk(view.agent, view.palette).join(' ')} data-mailed={mailed.value.has(t.id) || undefined}>
       <TaskMascot view={view} unseen={unseen || away} />
     </span>
   );
@@ -132,7 +133,7 @@ function AgentRow({ t, unseen }: { t: BoardTask; unseen: boolean }) {
   const changes = t.column === 'doing' ? (view.found?.pane?.changes ?? []) : [];
   const others = otherLines(t, view, view.found?.pane?.id);
   return (
-    <button type="button" class={`tb-team-row ${away ? 'away' : ''}`} style={`--c:var(${view.color})`} data-task={t.id} data-ink={trailInk(view.agent, view.palette).join(' ')} aria-current={taskDetail.value === t.id || undefined} onClick={() => openDetail(t.id)}>
+    <button type="button" class={`tb-team-row ${away ? 'away' : ''}`} style={`--c:var(${view.color})`} data-task={t.id} data-ink={trailInk(view.agent, view.palette).join(' ')} data-mailed={mailed.value.has(t.id) || undefined} aria-current={taskDetail.value === t.id || undefined} onClick={() => openDetail(t.id)}>
       <span class="tb-team-mascot">
         <TaskMascot view={view} unseen={unseen || away} />
       </span>

@@ -5,6 +5,7 @@ import { stateAgent } from '../../../shared/mascots';
 import { linkRow } from '../../../shared/task-links';
 import type { BoardTask } from '../../../shared/types';
 import { focusFollows } from '../boardJump';
+import { mailed } from '../boardMail';
 import { pressCard } from '../boardSettle';
 import { prefs } from '../prefs';
 import { openWindow } from '../router';
@@ -166,6 +167,7 @@ export function TaskCard({ t, open, covered }: { t: BoardTask; open: boolean; co
       style={`--c:var(${view.color})`}
       data-task={t.id}
       data-ink={trailInk(view.agent, view.palette).join(' ')}
+      data-mailed={mailed.value.has(t.id) || undefined}
       onPointerDown={(e) => {
         // A press on a line of its team, or on the message under a row, holds that line's agent too: a
         // row would leave from under it, and a gap would become a row.

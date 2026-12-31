@@ -5858,6 +5858,77 @@ textarea.text-input {
 .tb-card[data-layer] {
   will-change: transform;
 }
+/* The envelope that goes from the sender of a message to its receiver (boardMail.ts), over that layer. */
+.tb-envelope {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 26px;
+  height: 19.5px;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.25));
+  will-change: transform;
+}
+.tb-envelope svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.tb-envelope .edge {
+  fill: color-mix(in srgb, var(--blue) 78%, var(--text));
+}
+.tb-envelope .paper {
+  fill: var(--base);
+}
+/* For a few seconds after it lands, a small envelope at the bottom right of the receiver's mascot: on
+   its card, its row in a team or among those of a folded one. It keeps its own layer while it is
+   there, or a phone's Chrome flickers as it stops growing. */
+.tb-team-row[data-mailed] > .tb-team-mascot,
+.tb-team-mini > [data-mailed] {
+  position: relative;
+}
+.tb-card[data-mailed]::after,
+.tb-team-row[data-mailed] > .tb-team-mascot::after,
+.tb-team-mini > [data-mailed]::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  width: 18px;
+  height: 13.5px;
+  border: 2px solid var(--blue);
+  border-radius: 2px;
+  background:
+    linear-gradient(35deg, transparent 46%, var(--blue) 46% 56%, transparent 56%) 0 0 / 50% 100% no-repeat,
+    linear-gradient(-35deg, transparent 46%, var(--blue) 46% 56%, transparent 56%) 100% 0 / 50% 100% no-repeat,
+    var(--base);
+  pointer-events: none;
+  will-change: transform;
+  animation: tb-mailed 0.25s ease-out;
+}
+/* Past the card's padding and its mascot, which is smaller in «Hechas». */
+.tb-card[data-mailed]::after {
+  top: 54px;
+  left: 51px;
+}
+.tb-card.done[data-mailed]::after {
+  top: 42px;
+  left: 39px;
+}
+.tb-team-row[data-mailed] > .tb-team-mascot::after {
+  top: 24px;
+  right: -5px;
+}
+.tb-team-mini > [data-mailed]::after {
+  right: -4px;
+  bottom: -3px;
+  width: 13px;
+  height: 10px;
+  border-width: 1.5px;
+}
+@keyframes tb-mailed {
+  from {
+    transform: scale(0.3);
+  }
+}
 /* «⋯», at the top right of a card, over the button that opens its detail; the title goes round it. */
 .tb-more {
   position: absolute;

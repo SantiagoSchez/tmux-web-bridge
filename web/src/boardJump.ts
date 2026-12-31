@@ -7,7 +7,7 @@ import type { BoardColumn } from '../../shared/types';
 import { isDesktop, prefs, reducedMotion } from './prefs';
 import { lookNow, lookOnceThere } from './scrolledOut';
 import { dialog, paletteOpen, settingsTab, sheet, taskDetail, taskLayer, taskTalk, wsStatus } from './state';
-import { boardFilter } from './taskBoard';
+import { boardDrawn, boardFilter } from './taskBoard';
 
 // How an agent of the board is seen to change place (design D6, D7, D8), from one column to another or
 // between a card and a row of a team: its mascot leaps over a layer laid on the board while it does,
@@ -26,6 +26,8 @@ const GRACE_MS = 1000;
 const FOCUSABLE = 'button, a[href], input, textarea, select';
 /** What draws an agent whole, and so fades out where it was: its card or its row. */
 const WHOLE = '.tb-card, .tb-team-row';
+/** How much of the head of a team stands for the mascot of an agent it draws none of. */
+const HEAD_START_PX = 60;
 
 interface Move {
   from: PlaceEnd;
@@ -84,8 +86,8 @@ let pending: Pending | null = null;
 /** What had the focus in a card and lost it to nothing: a control that disables itself while it sends. */
 let dropped: Focused | null = null;
 const flights = new Map<string, Flight>();
-/** The old cards still fading, each as what removes it. */
-const fading = new Set<() => void>();
+/** What is on the layer and goes once it has played (old cards, envelopes), each as what removes it. */
+const passing = new Set<() => void>();
 const slides = new Set<Animation>();
 const trails = new Set<Trail>();
 let canvas: HTMLCanvasElement | null = null;
@@ -115,7 +117,7 @@ const gapOf = (id: string) => onBoard(`.tb-team-gap[data-gap="${CSS.escape(id)}"
  * Where an agent is seen at one end of a move: its card or row; in a team that draws no row for it,
  * its mascot among those of the folded team, or else the team's head (design D5).
  */
-function spotOf(id: string, { card }: PlaceEnd): HTMLElement | null {
+function spotOf(id: string, { card }: Pick<PlaceEnd, 'card'>): HTMLElement | null {
   const own = agentOf(id);
   if (own || card === undefined) return own;
   const holder = agentOf(card);
@@ -132,7 +134,25 @@ const covered = () =>
   !!(sheet.value || settingsTab.value || taskLayer.value || paletteOpen.value || (dialog.value && (!isDesktop.value || dialog.value.kind !== 'menu')) || (!isDesktop.value && (taskDetail.value || taskTalk.value)));
 
 const meets = (a: DOMRect, b: DOMRect) => a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom;
-const inSight = (card: DOMRect, column: BoardColumn) => inView(column) && meets(card, scrollerOf(column).getBoundingClientRect()) && meets(card, board!.getBoundingClientRect());
+export const inSight = (card: DOMRect, column: BoardColumn) => inView(column) && meets(card, scrollerOf(column).getBoundingClientRect()) && meets(card, board!.getBoundingClientRect());
+
+/** The board while what changes on it is seen: on screen, with nothing over it, and past the grace of its start, of its tab coming back and of the hub answering again. */
+export const watchedBoard = (): HTMLElement | null => (board && !document.hidden && !covered() && Date.now() >= quietUntil ? board : null);
+
+/** Whether a card is not still yet: its mascot is in the air, or cards are about to move or sliding. */
+export const stillMoving = (id: string): boolean => pending !== null || flights.has(id) || slides.size > 0;
+
+/** Where the board draws an agent now: the column, and the box of its mascot or, in the head of a team that draws none for it, of its start. */
+export function seatOf(id: string): { column: BoardColumn; box: DOMRect } | null {
+  const place = boardDrawn.peek().places.get(id);
+  if (!board || !place) return null;
+  const spot = spotOf(id, place.in === 'team' ? { card: place.card } : {});
+  const section = spot?.closest('.tb-column');
+  if (!spot || !section) return null;
+  const mascot = mascotOf(spot);
+  const { left, top, width, height } = (mascot ?? spot).getBoundingClientRect();
+  return { column: section.id.slice('tb-panel-'.length) as BoardColumn, box: new DOMRect(left, top, mascot ? width : Math.min(width, HEAD_START_PX), height) };
+}
 
 /** What tells an element of a card from the others, in the card that takes its place. */
 const markOf = (el: Element) => `${el.tagName} ${el.classList[0] ?? ''} ${el.getAttribute('href') ?? el.textContent}`;
@@ -140,7 +160,7 @@ const markOf = (el: Element) => `${el.tagName} ${el.classList[0] ?? ''} ${el.get
 /** A copy of a card or a row that nothing can reach nor find, to fade where it was. */
 function ghostOf(spot: HTMLElement): HTMLElement {
   const ghost = spot.cloneNode(true) as HTMLElement;
-  for (const el of [ghost, ...ghost.querySelectorAll('*')]) for (const name of ['id', 'data-task', 'data-gap', 'data-mini', 'data-arriving', 'data-layer']) el.removeAttribute(name);
+  for (const el of [ghost, ...ghost.querySelectorAll('*')]) for (const name of ['id', 'data-task', 'data-gap', 'data-mini', 'data-arriving', 'data-layer', 'data-mailed']) el.removeAttribute(name);
   ghost.inert = true;
   return ghost;
 }
@@ -246,6 +266,22 @@ function layer(): HTMLElement {
   return el;
 }
 
+/** Puts on the layer what `play` moves, takes it away once it has, and only then tells `done`: not when it is cancelled. */
+export function passOnLayer(el: HTMLElement, play: () => Animation, done?: () => void): void {
+  layer().append(el);
+  const remove = () => {
+    passing.delete(remove);
+    el.remove();
+    tidy();
+  };
+  passing.add(remove);
+  play().finished.then(() => {
+    if (!passing.has(remove)) return;
+    remove();
+    done?.();
+  }, remove);
+}
+
 /** The layer is there only while something is on it. */
 function tidy(): void {
   const el = board?.querySelector(':scope > .tb-jumps');
@@ -274,14 +310,7 @@ function leave({ ghost, card, from }: Move, keyframe: Keyframe, timing: Keyframe
     Object.assign(clip.style, { left: `${box.left - origin.left}px`, top: `${box.top - origin.top}px`, width: `${box.width}px`, height: `${box.height}px` });
     Object.assign(ghost.style, { left: `${card.left - box.left}px`, top: `${card.top - box.top}px`, width: `${card.width}px`, height: `${card.height}px` });
     clip.append(ghost);
-    layer().append(clip);
-    const remove = () => {
-      fading.delete(remove);
-      clip.remove();
-      tidy();
-    };
-    fading.add(remove);
-    ghost.animate([keyframe], { ...timing, fill: 'forwards' }).finished.then(remove, remove);
+    passOnLayer(clip, () => ghost.animate([keyframe], { ...timing, fill: 'forwards' }));
   };
 }
 
@@ -338,7 +367,7 @@ const centre = (r: DOMRect): Point => ({ x: r.left + r.width / 2, y: r.top + r.h
  * Where a jump starts or ends in the window: the mascot's place, brought to the edge of its column
  * when it is out of sight there; a column a phone does not show is its tab (design D8).
  */
-function endOf(column: BoardColumn, mascot: DOMRect, half: number): { at: Point; tab: boolean } {
+export function endOf(column: BoardColumn, mascot: DOMRect, half: number): { at: Point; tab: boolean } {
   const tab = inView(column) ? null : tabOf(column);
   if (tab) {
     const r = tab.getBoundingClientRect();
@@ -519,7 +548,7 @@ function removeCanvas(): void {
 /** Every card is in its column at once: nothing stays in the air. */
 function cancelAll(): void {
   for (const flight of flights.values()) flight.end(true);
-  for (const remove of fading) remove();
+  for (const remove of passing) remove();
   for (const run of slides) run.cancel();
   slides.clear();
   trails.clear();
