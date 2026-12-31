@@ -1,0 +1,6 @@
+{
+  "type": "fixed",
+  "scope": "server",
+  "description": "«Silenciar mientras lo uso» vale ahora para todos los avisos. Los mensajes y lanzamientos entre agentes, las automatizaciones, los cambios de cuenta, los límites y los borrados de worktree llegaban a todos los dispositivos aunque estuvieras usando el ordenador. Con twb a la vista solo recibes, en ese dispositivo, lo que no aparece en «Pendientes» ni en «Actividad», como el aviso de un límite de Copilot",
+  "breaking": false
+}

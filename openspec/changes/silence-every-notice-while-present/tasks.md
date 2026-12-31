@@ -43,16 +43,18 @@
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 5.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
-- [ ] 5.2 Run `pnpm --filter web test` and `pnpm --filter web typecheck` and verify they pass
-- [ ] 5.3 Run `ka pr-check --before-review` and fix every failure
+- [x] 5.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
+  - Typecheck clean. 3737 of 3738 tests pass, in two runs. The other one, «every finished turn of a session's window counts as seen…» of `task-seen.test.ts`, is intermittent and not of this change: on a loaded machine it fails 12 of 20 times on the code of `master` too. `markTurnsSeen()` (`actions.ts`) waits a fixed 300 ms for the kit to turn the marks. It is offered as a follow-up
+- [x] 5.2 Run `pnpm --filter web test` and `pnpm --filter web typecheck` and verify they pass
+  - 1120 browser tests pass, 14 skipped. Typecheck clean
+- [x] 5.3 Run `ka pr-check --before-review` and fix every failure
 
 ## 6. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 6.1 With `/ka:update-docs`, bring the two conventions about pushes in `docs/dev-standards/server-standards.md` to the new `send()`, `held()` and `test()`
-- [ ] 6.2 Add the changelog entry with `/ka:changelog`
-- [ ] 6.3 Commit the group with `/ka:commit` once the tests of the touched layers pass
+- [x] 6.1 With `/ka:update-docs`, bring the two conventions about pushes in `docs/dev-standards/server-standards.md` to the new `send()`, `held()` and `test()`
+- [x] 6.2 Add the changelog entry with `/ka:changelog`
+- [x] 6.3 Commit the group with `/ka:commit` once the tests of the touched layers pass
 
 ## 7. Review loop
 <!-- ka-step: 6 -->
