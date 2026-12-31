@@ -29,7 +29,7 @@ const NO_BOX = 'No se ve su cuadro de texto: no puede recibirlo ahora';
 const NOT_ANSWERED = 'No se ha podido dar la respuesta: revisa el agente';
 const NOT_SENT = 'No se ha podido enviar: revisa el agente';
 const NOT_SEEN = 'No se ha podido marcar como leída';
-const GONE_TASK = 'Esa tarea ya no está en el tablero';
+export const GONE_TASK = 'Esa tarea ya no está en el tablero';
 
 export interface TaskRepliesDeps {
   board: Pick<TaskBoard, 'list' | 'heardQuestions'>;

@@ -1534,9 +1534,16 @@ body.list-dragging * {
 .agent-title + .agent-text {
   margin-top: 2px;
 }
+/* The decisions, as wide as what holds them: the note and, under it, the buttons. */
+.agent-decisions {
+  display: flex;
+  flex: 0 0 100%;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
 /* What «Permitir a su equipo» allows, over the buttons. */
 .agent-allows {
-  margin-top: 8px;
   font-size: 13px;
   color: var(--subtext1);
   overflow-wrap: anywhere;
@@ -1544,8 +1551,9 @@ body.list-dragging * {
 /* The three decisions, in one row: each as wide as its label and a share of what is left. */
 .agent-btns {
   display: flex;
-  flex: 0 0 100%;
   gap: 4px;
+  /* A label breaks between its words, never inside one, whatever holds the buttons. */
+  overflow-wrap: normal;
 }
 .agent-btns .btn {
   flex: 1 1 auto;
@@ -5653,6 +5661,11 @@ textarea.text-input {
   border-color: color-mix(in srgb, var(--c) 55%, var(--surface0));
   background: color-mix(in srgb, var(--c) 9%, var(--mantle));
 }
+/* One that waits for a message alone is blue, whatever its state, which keeps its colour. */
+.tb-card.needs.mail {
+  border-color: color-mix(in srgb, var(--blue) 55%, var(--surface0));
+  background: color-mix(in srgb, var(--blue) 9%, var(--mantle));
+}
 .tb-card:has(> .tb-card-hit:hover) {
   border-color: var(--surface2);
 }
@@ -5835,6 +5848,77 @@ textarea.text-input {
 }
 .tb-card[data-layer] {
   will-change: transform;
+}
+/* The envelope that goes from the sender of a message to its receiver (boardMail.ts), over that layer. */
+.tb-envelope {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 26px;
+  height: 19.5px;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.25));
+  will-change: transform;
+}
+.tb-envelope svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.tb-envelope .edge {
+  fill: color-mix(in srgb, var(--blue) 78%, var(--text));
+}
+.tb-envelope .paper {
+  fill: var(--base);
+}
+/* For a few seconds after it lands, a small envelope at the bottom right of the receiver's mascot: on
+   its card, its row in a team or among those of a folded one. It keeps its own layer while it is
+   there, or a phone's Chrome flickers as it stops growing. */
+.tb-team-row[data-mailed] > .tb-team-mascot,
+.tb-team-mini > [data-mailed] {
+  position: relative;
+}
+.tb-card[data-mailed]::after,
+.tb-team-row[data-mailed] > .tb-team-mascot::after,
+.tb-team-mini > [data-mailed]::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  width: 18px;
+  height: 13.5px;
+  border: 2px solid var(--blue);
+  border-radius: 2px;
+  background:
+    linear-gradient(35deg, transparent 46%, var(--blue) 46% 56%, transparent 56%) 0 0 / 50% 100% no-repeat,
+    linear-gradient(-35deg, transparent 46%, var(--blue) 46% 56%, transparent 56%) 100% 0 / 50% 100% no-repeat,
+    var(--base);
+  pointer-events: none;
+  will-change: transform;
+  animation: tb-mailed 0.25s ease-out;
+}
+/* Past the card's padding and its mascot, which is smaller in «Hechas». */
+.tb-card[data-mailed]::after {
+  top: 54px;
+  left: 51px;
+}
+.tb-card.done[data-mailed]::after {
+  top: 42px;
+  left: 39px;
+}
+.tb-team-row[data-mailed] > .tb-team-mascot::after {
+  top: 24px;
+  right: -5px;
+}
+.tb-team-mini > [data-mailed]::after {
+  right: -4px;
+  bottom: -3px;
+  width: 13px;
+  height: 10px;
+  border-width: 1.5px;
+}
+@keyframes tb-mailed {
+  from {
+    transform: scale(0.3);
+  }
 }
 /* «⋯», at the top right of a card, over the button that opens its detail; the title goes round it. */
 .tb-more {
@@ -6393,6 +6477,390 @@ textarea.text-input {
   font-size: 13px;
   color: color-mix(in srgb, var(--yellow) 60%, var(--text));
 }
+/* The messages between agents (CardMessages.tsx): the ones its agent writes that wait for the owner,
+   and the last one it received, on its card, under its row in a team and in its detail. Over the
+   card's button, since a press on one opens the conversation. */
+.tb-msg,
+.tb-msg-ask {
+  position: relative;
+  z-index: 1;
+  margin-top: 10px;
+  border-radius: 9px;
+  overflow-wrap: anywhere;
+}
+.tb-msg {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid color-mix(in srgb, var(--blue) 22%, var(--base));
+  background: color-mix(in srgb, var(--blue) 9%, var(--base));
+  text-align: left;
+}
+button.tb-msg:hover {
+  background: color-mix(in srgb, var(--blue) 16%, var(--base));
+}
+/* Accepted and not delivered yet. */
+.tb-msg.held {
+  border: 1px dashed color-mix(in srgb, var(--blue) 65%, var(--surface2));
+  background: transparent;
+}
+.tb-msg-ask {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding: 9px 10px;
+  border: 1px solid color-mix(in srgb, var(--blue) 55%, var(--surface1));
+  background: color-mix(in srgb, var(--blue) 9%, var(--base));
+}
+.tb-msg-open {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  min-height: var(--tap);
+  align-content: start;
+  border-radius: 6px;
+  text-align: left;
+}
+.tb-msg-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 2px 6px;
+  font-size: 12.5px;
+  color: var(--tb-dim);
+}
+.tb-msg-ask .tb-msg-head {
+  flex-wrap: nowrap;
+  font-size: 13px;
+}
+.tb-msg-head svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  color: color-mix(in srgb, var(--blue) 75%, var(--text));
+}
+.tb-msg-head b {
+  font-weight: 600;
+  color: var(--text);
+}
+/* A sender of a long name is cut; with no room for both, the time goes under it. */
+.tb-msg-who {
+  flex: 1 1 5em;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* What holds a message takes a line of its own, where its time was. */
+.tb-msg.held .tb-msg-when {
+  flex-basis: 100%;
+}
+.tb-msg-opens {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--tb-dim);
+}
+/* Two lines of a message received and three of one that waits, each of its own lines on one of them. */
+.tb-msg-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  white-space: pre-line;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.tb-msg-ask .tb-msg-text {
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+/* For the moment its whole height is read (CardMessages.tsx): WebKit also clamps a block by `line-clamp`. */
+.tb-msg-text[data-whole] {
+  display: block;
+  -webkit-line-clamp: none;
+  line-clamp: none;
+}
+.tb-msg-more {
+  font-size: 12px;
+  color: color-mix(in srgb, var(--blue) 65%, var(--text));
+}
+:is(button.tb-msg, .tb-msg-open):hover .tb-msg-more {
+  text-decoration: underline;
+}
+.tb-msg-ask .agent-allows {
+  color: var(--tb-dim);
+}
+/* Under the words of its row, clear of the lines of the tree. */
+.tb-team-tree > li > :is(.tb-msg, .tb-msg-ask) {
+  --indent: 52px;
+  width: calc(100% - var(--indent) - 8px);
+  margin: 0 8px 6px var(--indent);
+}
+/* An agent deep in a narrow column gives up indent before its message gets too narrow to read. */
+.tb-team-tree .tb-team-tree > li > :is(.tb-msg, .tb-msg-ask) {
+  --indent: clamp(8px, 100% - 140px, 52px);
+}
+
+/* The conversation of two agents (AgentTalk.tsx), over the right side of the board and the detail;
+   on a phone it takes the whole screen. */
+.tb-talk {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--safe-top);
+  background: var(--base);
+}
+@media (min-width: 900px) {
+  /* Under the header, which stays in use. */
+  .tb-body {
+    position: relative;
+  }
+  .tb-talk {
+    position: absolute;
+    left: auto;
+    width: min(600px, 100%);
+    padding-top: 0;
+    border-left: 1px solid var(--surface1);
+    border-top: 1px solid var(--surface0);
+    box-shadow: -12px 0 28px color-mix(in srgb, var(--crust) 70%, transparent);
+  }
+}
+.tb-talk-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 53px;
+  padding: 6px 8px 6px 16px;
+  border-bottom: 1px solid var(--surface0);
+}
+.tb-talk-title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tb-talk-title > span {
+  font-size: 12px;
+  color: var(--tb-dim);
+}
+.tb-talk-title h2 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.25;
+}
+/* One button for each agent it wrote to, or that wrote to it. */
+.tb-talk-others {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--surface0);
+}
+.tb-talk-others button {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: var(--tap);
+  padding: 4px 12px 4px 8px;
+  border: 1px solid var(--surface1);
+  border-radius: 999px;
+  font-size: 13px;
+}
+.tb-talk-others button[aria-pressed='true'] {
+  border-color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 16%, var(--base));
+  font-weight: 600;
+}
+/* A name longer than the strip is cut. */
+.tb-talk-others button > span:last-child {
+  max-width: 16em;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tb-talk-note {
+  flex: none;
+  margin: 0;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--surface0);
+  font-size: 13px;
+  color: var(--tb-dim);
+  overflow-wrap: anywhere;
+}
+.tb-talk-list {
+  flex: 1;
+  min-height: 0;
+  overscroll-behavior: contain;
+  padding: 14px 16px calc(16px + var(--safe-bottom));
+}
+.tb-talk-list ol {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tb-talk-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.tb-talk-row.mine {
+  flex-direction: row-reverse;
+}
+.tb-talk-mascot {
+  flex: none;
+  display: flex;
+}
+.tb-talk-mascot .mascot {
+  --side: 32px;
+  --line: 32px;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+}
+.tb-talk-others .tb-talk-mascot .mascot {
+  --side: 24px;
+  --line: 24px;
+  width: 24px;
+  height: 24px;
+}
+.tb-talk-bubble {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  min-width: 0;
+  /* Room at the other side, which says whose it is. */
+  max-width: calc(100% - 96px);
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 4px 14px 14px;
+  background: var(--surface0);
+}
+.tb-talk-row.mine .tb-talk-bubble {
+  border-radius: 14px 4px 14px 14px;
+  background: color-mix(in srgb, var(--blue) 19%, var(--base));
+}
+/* Waiting for the owner, or accepted and not delivered yet. */
+.tb-talk-row .tb-talk-bubble.held {
+  border: 1px dashed color-mix(in srgb, var(--blue) 65%, var(--surface2));
+}
+.tb-talk-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--subtext1);
+}
+.tb-talk-head b {
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.tb-talk-head span {
+  margin-left: auto;
+}
+.tb-talk-answers {
+  margin: 0;
+  padding-left: 8px;
+  border-left: 2px solid color-mix(in srgb, var(--blue) 65%, var(--surface2));
+  font-size: 12.5px;
+  color: var(--subtext1);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tb-talk-text {
+  font-size: 14px;
+}
+.tb-talk-text .markdown {
+  line-height: 1.45;
+}
+.tb-talk-text .markdown > :first-child {
+  margin-top: 0;
+}
+.tb-talk-text .markdown > :last-child {
+  margin-bottom: 0;
+}
+.tb-talk-text .markdown :not(pre) > code {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+.tb-talk-text .markdown :is(h1, h2, h3) {
+  font-size: 15px;
+}
+.tb-talk-text.cut {
+  max-height: 230px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(#000 75%, transparent);
+  mask-image: linear-gradient(#000 75%, transparent);
+}
+.tb-talk-more {
+  justify-self: start;
+  min-height: 32px;
+  font-size: 13px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--blue) 65%, var(--text));
+}
+@media (max-width: 899px) {
+  .tb-talk-list {
+    padding-inline: 12px;
+  }
+  .tb-talk-row {
+    gap: 8px;
+  }
+  .tb-talk-row .tb-talk-mascot .mascot {
+    --side: 26px;
+    --line: 26px;
+    width: 26px;
+    height: 26px;
+  }
+  .tb-talk-bubble {
+    max-width: calc(100% - 50px);
+  }
+  .tb-talk-more {
+    min-height: var(--tap);
+  }
+}
+.tb-talk-outcome {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--subtext1);
+  overflow-wrap: anywhere;
+}
+.tb-talk-bubble .agent-decisions {
+  margin-top: 3px;
+}
+.tb-talk-bubble .agent-allows {
+  color: var(--subtext1);
+}
+.tb-talk-failed {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 16px calc(10px + var(--safe-bottom));
+  border-top: 1px solid var(--surface0);
+}
+.tb-talk-failed p {
+  margin: 0;
+}
+
 /* What a task's agent asks and what it is answered with, on the card and in the detail. Only its
    controls are above the card's button: its text opens the detail. */
 .tb-ask {
@@ -6754,6 +7222,9 @@ textarea.text-input {
 }
 .tb-detail:focus-visible {
   outline-offset: -2px;
+}
+.tb-detail.mail .tb-detail-head {
+  background: color-mix(in srgb, var(--blue) 8%, var(--mantle));
 }
 .tb-detail-head .mascot {
   --side: 72px;

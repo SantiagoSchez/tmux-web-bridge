@@ -1,5 +1,5 @@
 import type { BoardPlace } from './board-teams.js';
-import type { BoardColumn } from './types.js';
+import type { AgentMail, BoardColumn } from './types.js';
 import { MASCOT_PALETTES, isPalette } from './mascot-palettes.js';
 import { COPILOT_PURPLE } from './mascots.js';
 
@@ -152,4 +152,73 @@ export const storedMascotJumps = (v: unknown): number => (isMascotJumps(v) ? v :
 export function parseMascotJumps(typed: string): number | null {
   const written = typed.trim();
   return /^\d+$/.test(written) && isMascotJumps(Number(written)) ? Number(written) : null;
+}
+
+/** How long an envelope takes from the sender of a message to its receiver. */
+export const ENVELOPE_MS = 1000;
+
+/** Two ends less than this apart across are one above the other: an envelope goes round by a side. */
+const STACKED_PX = 80;
+
+/**
+ * The curve of an envelope between two places, both brought inside `area`: where it is and how big
+ * at each `u` from 0 to 1. It is pulled over the higher end or, between ends one above the other,
+ * to their right, and to their left with more room there.
+ */
+export function envelopeArc(from: Point, to: Point, area: Box): (u: number) => Point & { scale: number } {
+  const a = clampInto(from, area);
+  const b = clampInto(to, area);
+  let pull: Point;
+  if (Math.abs(b.x - a.x) < STACKED_PX) {
+    const bow = Math.min(170, 80 + Math.abs(b.y - a.y) / 2);
+    const [left, right] = [Math.min(a.x, b.x), Math.max(a.x, b.x)];
+    const fits = right + bow <= area.right || area.right - right >= left - area.left;
+    pull = { x: fits ? right + bow : left - bow, y: (a.y + b.y) / 2 };
+  } else {
+    pull = { x: (a.x + b.x) / 2, y: Math.min(a.y, b.y) - 80 };
+  }
+  // A quadratic curve stays inside the triangle of its three points.
+  const c = clampInto(pull, area);
+  const along = (start: number, control: number, end: number, u: number) => (1 - u) ** 2 * start + 2 * u * (1 - u) * control + u * u * end;
+  return (u) => ({ x: along(a.x, c.x, b.x, u), y: along(a.y, c.y, b.y, u), scale: u < 0.15 ? 0.4 + u * 4 : u > 0.88 ? 1 - (u - 0.88) * 3 : 1 });
+}
+
+/** What the board has seen of the messages it is sent (`agentMail`). */
+export interface MailSeen {
+  /** Every message there has been in a list. */
+  ids: ReadonlySet<number>;
+  /** Those whose envelope waits for their receiver to have a card, until they are delivered. */
+  held: ReadonlySet<number>;
+}
+
+/**
+ * The messages of a new list whose envelope is due: those new in it and those held that are
+ * delivered now, none of them with nobody watching the board. `seen` is null for the first list,
+ * which only counts as seen.
+ */
+export function mailDue(seen: MailSeen | null, list: readonly Pick<AgentMail, 'id' | 'status'>[], watched: boolean): { due: number[]; seen: MailSeen } {
+  const ids = new Set(seen?.ids);
+  const held = new Set<number>();
+  const due: number[] = [];
+  for (const { id, status } of list) {
+    if (seen?.held.has(id) && status !== 'delivered') held.add(id);
+    else if (seen && watched && (!ids.has(id) || seen.held.has(id))) due.push(id);
+    ids.add(id);
+  }
+  return { due, seen: { ids, held } };
+}
+
+/**
+ * What happens to an envelope that is due, between the cards of its two ends: it flies, it is held
+ * until the message is delivered (a receiver with no card yet) or it is dropped. `free` is how many
+ * more can fly at once, `still` whether nothing may cross the board, and one of the two cards has
+ * to be in sight.
+ */
+export function envelopeNext(
+  { from, to, delivered }: { from?: string; to?: string; delivered: boolean },
+  { free, still, inSight }: { free: number; still: boolean; inSight: (card: string) => boolean },
+): 'fly' | 'hold' | 'drop' {
+  if (still || from === undefined || from === to) return 'drop';
+  if (to === undefined) return delivered ? 'drop' : 'hold';
+  return free > 0 && (inSight(from) || inSight(to)) ? 'fly' : 'drop';
 }

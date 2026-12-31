@@ -37,6 +37,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Tablero «Agentes»](#tablero-agentes): el modo «Agentes», un tablero con cinco columnas («En cola», «En reposo», «Trabajando», «Te esperan» y «Hechas») para las tarjetas de Trello, los issues de GitHub, los correos y las tareas escritas a mano que se encargan a los agentes, y para los agentes que abres tú, con la mascota y el estado de cada uno, el orden de cada columna, el menú «⋯» de cada tarjeta, el detalle de cada tarea con su terminal y su fondo de estrellas.
 - [Saltos en el tablero](#saltos-en-el-tablero): cómo salta la mascota de una tarea a su columna nueva o al salir de su equipo, el rastro que deja, qué se ve en el móvil, cuándo espera una tarjeta y cuántas saltan a la vez.
 - [Respuestas desde el tablero](#respuestas-desde-el-tablero): cómo contestas a las preguntas y los permisos del agente de una tarea, y cómo le escribes, sin abrirlo, y cuándo el servidor central no teclea nada.
+- [Mensajes en el tablero](#mensajes-en-el-tablero): cómo se ven en el tablero los mensajes que se envían los agentes: el que quiere escribir a otro y te espera, cómo lo decides desde su tarjeta, el sobre que vuela hasta quien lo recibe, el último mensaje de cada uno y la conversación entera de dos agentes.
 - [Agentes en el tablero](#agentes-en-el-tablero): la tarjeta de cada agente que no ha lanzado el tablero, qué enseña si hay más en sus otros paneles, cuándo pasa a Done y cuándo vuelve sola a Doing.
 - [Enlaces de las tareas](#enlaces-de-las-tareas): los enlaces de cada tarjeta a su issue, su tarjeta de Trello, su correo y sus pull requests, de dónde sale cada uno y qué pasa si no se puede leer.
 - [Cola de tareas](#cola-de-tareas): cómo lanza el servidor central el Inbox por su cuenta, con el límite de cada máquina, el puesto de cada tarea en la cola, las tareas en curso que se ven al elegir una máquina y cuándo pasa una tarea a Done.
@@ -1635,8 +1636,8 @@ Una tarea pasa por tres etapas, que este catálogo llama Inbox (espera a que la 
 | Columna | Qué tareas lleva |
 |---|---|
 | «En cola» | Las del Inbox. Mientras una se lanza sigue aquí, y lo dice, hasta que su agente arranca. |
-| «Trabajando» | Las de Doing cuyo agente trabaja o ya no pregunta nada. |
-| «Te esperan» | Las de Doing que esperan algo de ti y las que no se han podido lanzar. |
+| «Trabajando» | Las de Doing cuyo agente trabaja o ya no pregunta nada, si no te esperan. |
+| «Te esperan» | Las de Doing que esperan algo de ti, aunque su agente siga trabajando, y las que no se han podido lanzar. |
 | «En reposo» | Las demás de Doing: su agente ha terminado un turno que ya has visto o todavía no ha hecho nada. |
 | «Hechas» | Las de Done. |
 
@@ -1652,7 +1653,7 @@ Una columna sin tarjetas lo dice. Si hay agentes en su estado dentro de los [equ
 ### Una tarea recién lanzada va a «Trabajando»
 <!-- capability: task-board; requirement: a-task-just-launched-is-in-trabajando -->
 
-Durante los 20 segundos siguientes a su lanzamiento, una tarea cuyo agente aún no ha dado señales está en «Trabajando» y dice «Lanzando», así que pasa de «En cola» a «Trabajando» sin dar un salto por «En reposo» mientras el agente arranca. En cuanto el agente trabaja, pregunta o termina un turno, manda su estado: si nada más arrancar pregunta si te fías de la carpeta, la tarjeta pasa a «Te esperan».
+Durante los 20 segundos siguientes a su lanzamiento, una tarea cuyo agente aún no ha dado señales está en «Trabajando» y dice «Lanzando», así que pasa de «En cola» a «Trabajando» sin dar un salto por «En reposo» mientras el agente arranca. En cuanto el agente trabaja, pregunta, termina un turno o quiere escribir a otro, manda su estado: si nada más arrancar pregunta si te fías de la carpeta, o envía un mensaje que espera tu decisión, la tarjeta pasa a «Te esperan».
 
 Si pasan los 20 segundos sin saber nada del agente, la tarjeta va a «En reposo» y dice «Abierta». Los agentes que abres tú no tienen ese margen.
 
@@ -1661,7 +1662,7 @@ Si pasan los 20 segundos sin saber nada del agente, la tarjeta va a «En reposo�
 
 Mientras una máquina no responde, las tarjetas de sus tareas en cola y en marcha se ven atenuadas, con la mascota quieta, en la columna en la que están. El aviso de que la máquina no está conectada se lee igual de bien que siempre, y se pueden seguir abriendo el detalle, el menú «⋯» y los enlaces. Las tarjetas de «Hechas» no se atenúan.
 
-Una tarea que te preguntaba algo sigue en «Te esperan», pero sin opciones que pulsar, y la cabecera deja de contarla. Cuando la máquina vuelve a responder, sus tarjetas recuperan su aspecto y van a la columna de lo que hace su agente en ese momento.
+Una tarea que te preguntaba algo sigue en «Te esperan», pero sin opciones que pulsar, y la cabecera deja de contarla. Si lo que espera es un mensaje para otro agente, conserva sus botones, porque se puede decidir sin la máquina, y la cabecera la sigue contando. Cuando la máquina vuelve a responder, sus tarjetas recuperan su aspecto y van a la columna de lo que hace su agente en ese momento.
 
 ### Las tarjetas se colocan solas
 <!-- capability: task-board; requirement: nobody-files-a-card-by-hand -->
@@ -1737,9 +1738,9 @@ Una tarea que se está lanzando no tiene botón, porque todavía no se puede hac
 ### Las tareas que te esperan, en su columna
 <!-- capability: task-board; requirement: the-tasks-that-wait-for-the-owner-have-their-own-column -->
 
-Una tarea te espera cuando su agente te pregunta algo, te pide un permiso o ha terminado un turno que aún no has visto, cuando no se ha podido lanzar o cuando no se encuentra su agente. Todas están en la columna «Te esperan», junto con las tarjetas atenuadas que ya estaban ahí cuando su máquina dejó de responder. Como en las demás columnas, la última que llega se pone arriba: con dos turnos terminados en «Te esperan», la tarjeta de un agente que hace una pregunta entra la primera.
+Una tarea te espera cuando su agente te pregunta algo, te pide un permiso, ha terminado un turno que aún no has visto o quiere enviar a otro agente un [mensaje](#mensajes-en-el-tablero) que tienes que decidir, cuando no se ha podido lanzar o cuando no se encuentra su agente. Todas están en la columna «Te esperan», junto con las tarjetas atenuadas que ya estaban ahí cuando su máquina dejó de responder. Como en las demás columnas, la última que llega se pone arriba: con dos turnos terminados en «Te esperan», la tarjeta de un agente que hace una pregunta entra la primera.
 
-El botón de la cabecera y las flechas del detalle, en cambio, las recorren por urgencia: primero las preguntas, luego los permisos, los turnos terminados, los lanzamientos fallidos y los agentes que no se encuentran. Entre las que son igual de urgentes, va antes la que lleva más tiempo esperando. Así, si la pregunta está abajo y un turno que terminó después está arriba, «Te esperan 2» abre la pregunta, y la flecha siguiente, el turno terminado.
+El botón de la cabecera y las flechas del detalle, en cambio, las recorren por urgencia: primero las preguntas, luego los permisos, los mensajes por decidir, los turnos terminados, los lanzamientos fallidos y los agentes que no se encuentran. Entre las que son igual de urgentes, va antes la que lleva más tiempo esperando. Así, si la pregunta está abajo y un turno que terminó después está arriba, «Te esperan 2» abre la pregunta, y la flecha siguiente, el turno terminado.
 
 Una tarea que no se pudo lanzar sale aquí con su motivo y «Reintentar», y las demás siguen en «En cola» con su orden y su puesto.
 
@@ -1758,21 +1759,21 @@ Las flechas no cambian de sitio en la pantalla al pasar de una tarea a otra, as�
 ### Las tareas atendidas salen del recorrido
 <!-- capability: task-board; requirement: going-through-who-waits-leaves-out-the-ones-answered -->
 
-Al contestar o atender una tarea que te espera, su detalle sigue abierto, el recuento baja al momento y las flechas continúan desde el puesto que tenía, sin volver a pararse en ella. Si contestas la segunda de tres, la cabecera pasa a «Te esperan 2» y la flecha siguiente abre la tercera. Un turno terminado queda atendido al elegir «Marcar como hecha», al escribirle algo al agente, al abrirlo o al mirarlo unos segundos en el detalle. Pasar a otra sin contestar no quita la que te pregunta algo: te sigue esperando.
+Al contestar o atender una tarea que te espera, su detalle sigue abierto, el recuento baja al momento y las flechas continúan desde el puesto que tenía, sin volver a pararse en ella. Si contestas la segunda de tres, la cabecera pasa a «Te esperan 2» y la flecha siguiente abre la tercera. Un turno terminado queda atendido al elegir «Marcar como hecha», al escribirle algo al agente, al abrirlo o al mirarlo unos segundos en el detalle. Pasar a otra sin contestar no quita la que te pregunta algo: te sigue esperando. Tampoco deja de esperarte la que tiene un mensaje por decidir, aunque atiendas su turno terminado.
 
 La tarea vuelve a esperarte si su agente pregunta otra cosa o termina otro turno, o si lo que preguntaba sigue sin respuesta unos segundos después. Cuando el agente conserva su marca de pregunta o de permiso pero ya no hay nada que contestar, como tras rechazar un permiso, la tarea dice «Ya no pregunta nada», no cuenta entre las que te esperan y pasa a «Trabajando», por encima de las que ya estaban.
 
 ### Mirar un turno terminado en el detalle cuenta como verlo
 <!-- capability: task-board; requirement: looking-at-the-detail-of-a-finished-turn-counts-as-seeing-it -->
 
-Si el detalle de una tarea enseña un agente que ha terminado su turno y lo tienes a la vista unos segundos, el turno cuenta como visto en todos los dispositivos, igual que al abrir el agente: la tarea deja de esperarte, pasa a «En reposo» y sale de «Pendientes». El detalle sigue abierto, con «Turno terminado». Lo mismo pasa si el agente termina mientras tienes abierto su detalle.
+Si el detalle de una tarea enseña un agente que ha terminado su turno y lo tienes a la vista unos segundos, el turno cuenta como visto en todos los dispositivos, igual que al abrir el agente: sale de «Pendientes», y la tarea deja de esperarte y pasa a «En reposo». Si su agente tiene además un mensaje por decidir, la tarea sigue en «Te esperan» con él hasta que lo decidas. El detalle sigue abierto, con «Turno terminado». Lo mismo pasa si el agente termina mientras tienes abierto su detalle.
 
 Pasar de largo con las flechas, sin detenerte, no lo marca como visto: la tarea te sigue esperando. Si en otros paneles hay más agentes con el turno terminado, solo cuenta como visto el del que enseña el detalle.
 
 ### Marcar un turno terminado como leído
 <!-- capability: task-board; requirement: a-finished-turn-is-marked-as-read-from-its-card -->
 
-La tarjeta de una tarea que te espera porque su agente ha terminado un turno que aún no has visto tiene el botón «Marcar como leída»: un doble check verde, sin texto, que dice su nombre al pasar el ratón por encima y a los lectores de pantalla. Al pulsarlo no se abre nada: el turno cuenta como visto en todos los dispositivos, la cabecera y «Pendientes» dejan de contarlo y la tarjeta pasa a «En reposo», ya sin el botón. Ninguna otra tarjeta lo tiene: si un agente que has abierto tú ha terminado y el de otro de sus paneles te pregunta algo, su tarjeta enseña la pregunta y no el botón.
+La tarjeta de una tarea que te espera porque su agente ha terminado un turno que aún no has visto tiene el botón «Marcar como leída»: un doble check verde, sin texto, que dice su nombre al pasar el ratón por encima y a los lectores de pantalla. Al pulsarlo no se abre nada: el turno cuenta como visto en todos los dispositivos, la cabecera y «Pendientes» dejan de contarlo y la tarjeta pasa a «En reposo», ya sin el botón. Si tiene también un mensaje por decidir, pierde el botón pero sigue en «Te esperan» con el mensaje. Ninguna otra tarjeta lo tiene: si un agente que has abierto tú ha terminado y el de otro de sus paneles te pregunta algo, su tarjeta enseña la pregunta y no el botón.
 
 En un agente que has abierto tú, cuentan como vistos los turnos terminados de todos sus paneles. En una tarea lanzada desde el tablero, solo el de su agente, aunque en otro panel haya uno que también ha terminado.
 
@@ -1830,7 +1831,7 @@ Elegir un proyecto quita el filtro de una familia, y al revés. El filtro es de 
 ### El botón atrás del móvil cierra lo que hay encima del tablero
 <!-- capability: task-board; requirement: the-phone-s-back-button-closes-what-is-open-over-the-board -->
 
-En el móvil, el botón atrás cierra paso a paso lo que está abierto encima del tablero antes de salir de él: desde el formulario de una tarjeta o un issue vuelve a su lista, desde la lista vuelve a los tableros y repositorios, y luego cierra el explorador. También cierra el formulario de una tarea del Inbox, «Nueva tarea», «Límites de la cola» y el detalle de una tarea y, por último, quita el filtro de una familia o de un proyecto. Si abriste el formulario con «Editar» desde el detalle, el primer atrás vuelve al detalle y el segundo, al tablero. Lo que hayas escrito en un formulario solo se pierde cuando ese formulario se cierra.
+En el móvil, el botón atrás cierra paso a paso lo que está abierto encima del tablero antes de salir de él: desde el formulario de una tarjeta o un issue vuelve a su lista, desde la lista vuelve a los tableros y repositorios, y luego cierra el explorador. También cierra el formulario de una tarea del Inbox, «Nueva tarea», «Límites de la cola», la conversación de dos agentes y el detalle de una tarea y, por último, quita el filtro de una familia o de un proyecto. Si abriste el formulario con «Editar» desde el detalle, el primer atrás vuelve al detalle y el segundo, al tablero. Con una conversación abierta desde el detalle, el primero cierra la conversación y el segundo, el detalle. Lo que hayas escrito en un formulario solo se pierde cuando ese formulario se cierra.
 
 ### El botón atrás del móvil va del tablero a la lista
 <!-- capability: task-board; requirement: the-phone-s-back-button-leaves-the-board-for-the-list -->
@@ -1849,7 +1850,7 @@ En una pantalla de 900 px de ancho o más, todo lo que se abre encima del tabler
 ### Cerrar una ventana cierra solo esa
 <!-- capability: task-board; requirement: closing-a-window-over-the-board-closes-only-that-one -->
 
-Un clic o un toque fuera de la ventana de arriba, Escape o arrastrarla hacia abajo cierran solo esa ventana y dejan a la vista la de debajo tal como estaba, igual que el botón atrás del móvil. Por ejemplo, al cerrar una tarjeta entera vuelven las columnas con la misma búsqueda y la misma columna a la vista, y al cerrar el formulario abierto desde una tarjeta vuelve la tarjeta. Sobre la rejilla o las columnas, que son la primera ventana del explorador, cierran el explorador. Al añadir la tarea con «A la cola» o «Ejecutar ya» se cierra el explorador entero. Si no hay ninguna ventana encima del tablero, Escape cierra el detalle de la tarea: con el formulario abierto sobre el detalle, el primer Escape cierra el formulario y el segundo, el detalle.
+Un clic o un toque fuera de la ventana de arriba, Escape o arrastrarla hacia abajo cierran solo esa ventana y dejan a la vista la de debajo tal como estaba, igual que el botón atrás del móvil. Por ejemplo, al cerrar una tarjeta entera vuelven las columnas con la misma búsqueda y la misma columna a la vista, y al cerrar el formulario abierto desde una tarjeta vuelve la tarjeta. Sobre la rejilla o las columnas, que son la primera ventana del explorador, cierran el explorador. Al añadir la tarea con «A la cola» o «Ejecutar ya» se cierra el explorador entero. Si no hay ninguna ventana encima del tablero, Escape cierra la conversación de dos agentes y, si no hay ninguna abierta, el detalle de la tarea: con el formulario abierto sobre el detalle, el primer Escape cierra el formulario y el segundo, el detalle.
 
 ### Qué guarda una tarea
 <!-- capability: task-board; requirement: a-task-holds-its-origin-target-and-launch-options -->
@@ -2005,7 +2006,7 @@ Si el sistema pide reducir el movimiento, o el dispositivo tiene las mascotas ap
 ### Cuántas mascotas saltan a la vez
 <!-- capability: board-jumps; requirement: the-owner-chooses-how-many-mascots-jump-at-once -->
 
-En ⚙️ Ajustes › Apariencia, entre los ajustes del dispositivo, «Mascotas que saltan a la vez» fija cuántas pueden saltar juntas: un número entero de 0 a 50, que empieza en 6. Con 0 no salta ninguna y todas las tarjetas cambian de columna desvaneciéndose. Si escribes otro valor, como 80, el panel dice cuáles admite y conserva el que había. El ajuste vale solo para ese dispositivo y está desactivado mientras «Mascotas de los agentes» esté apagado.
+En ⚙️ Ajustes › Apariencia, entre los ajustes del dispositivo, «Mascotas que saltan a la vez» fija cuántas pueden saltar juntas: un número entero de 0 a 50, que empieza en 6. Con 0 no salta ninguna y todas las tarjetas cambian de columna desvaneciéndose. El mismo número limita, contados aparte, los [sobres](#un-sobre-vuela-de-un-agente-a-otro) que vuelan a la vez: con 2, si una regla deja pasar tres mensajes juntos, vuelan dos sobres y los tres mensajes salen en quien los recibe. Si escribes otro valor, como 80, el panel dice cuáles admite y conserva el que había. El ajuste vale solo para ese dispositivo y está desactivado mientras «Mascotas de los agentes» esté apagado.
 
 ## Respuestas desde el tablero
 
@@ -2188,6 +2189,111 @@ Leer la pregunta de una tarea, contestarla o escribir a su agente solo se puede 
 <!-- capability: task-agent-reply; requirement: questions-are-read-only-while-somebody-looks -->
 
 El servidor central solo lee las preguntas de las pantallas mientras algún dispositivo tiene el tablero a la vista, y solo en las tareas de Doing cuyo agente espera una respuesta o un permiso. Con el tablero cerrado, o con todos los agentes trabajando, no lee ninguna pantalla para buscarlas.
+
+## Mensajes en el tablero
+
+### Un agente que quiere escribir a otro te espera
+<!-- capability: board-agent-messages; requirement: an-agent-with-a-message-that-waits-goes-to-te-esperan -->
+
+Un agente en marcha que ha enviado un mensaje pendiente de tu decisión está en «Te esperan», aunque siga trabajando, y cuenta entre los que te esperan. Su tarjeta conserva la etiqueta de lo que hace: si «checkout» quiere escribir a «tests» y sigue con lo suyo, sale en «Te esperan» y dice «Trabajando». Vuelve a su sitio cuando no le queda ningún mensaje por decidir, salvo que te espere por otro motivo, como una pregunta.
+
+Si está en un [equipo](#sus-agentes), sale de él con su propia tarjeta y deja un hueco que dice «quiere enviar un mensaje», si no te espera por nada más. Si es el orquestador, su tarjeta va a «Te esperan» con el equipo dentro. Todos los dispositivos lo ven en la misma columna y en el mismo puesto.
+
+### Decidir el mensaje desde la tarjeta de quien lo envía
+<!-- capability: board-agent-messages; requirement: the-card-of-the-sender-decides-the-message -->
+
+La tarjeta y el detalle de un agente enseñan cada mensaje suyo que espera tu decisión, el más antiguo primero: «Quiere escribir a tests», hasta tres líneas del texto, sin marcas de formato, y las mismas tres decisiones que en «Pendientes», donde el mensaje sigue también. Si el agente de destino no está abierto, dice que al aceptar se abrirá uno nuevo, o que se volverá a abrir el que se cerró, y la tercera decisión es «Permitir a su equipo» en lugar de «Permitir siempre».
+
+Al pulsar «Rechazar», el mensaje sale de la tarjeta y de «Pendientes», y el agente vuelve a su columna. Si solo te espera un agente, por un mensaje, «Te esperan 1» en la cabecera abre su detalle con el mensaje y sus botones.
+
+### Un mensaje que deja de esperar sale de la tarjeta
+<!-- capability: board-agent-messages; requirement: a-message-that-stops-waiting-leaves-the-card -->
+
+Cuando un mensaje deja de esperar sin que lo decidas en ese dispositivo, porque caduca o porque lo decides en otro, sus botones desaparecen al momento de la tarjeta, del detalle y de la conversación. La conversación dice entonces qué ha sido de él, por ejemplo que caducó sin decidir, y la tarjeta del agente vuelve a su sitio.
+
+### Un sobre vuela de un agente a otro
+<!-- capability: board-agent-messages; requirement: an-envelope-flies-from-the-sender-to-the-receiver -->
+
+Con el tablero a la vista, cuando un mensaje se acepta, lo aceptes tú, una regla o un permiso de equipo, un sobre vuela una vez desde la mascota de quien lo envía hasta la de quien lo recibe, que queda marcada unos segundos. Si el que lo envía estaba en «Te esperan» solo por ese mensaje, primero salta de vuelta a su columna y luego sale el sobre. Si lo dejó pasar una regla, ninguna tarjeta cambia de columna.
+
+#### Dónde aterriza
+
+- Si el que lo recibe está en un equipo plegado, en su mascota de la línea del equipo.
+- En el móvil, si el que lo recibe está en otra columna, en la pestaña de esa columna. Si ninguno de los dos está en la columna a la vista, no vuela nada.
+- Si el que lo recibe todavía no tiene tarjeta, porque twb lo abre para el mensaje, el sobre sale cuando el mensaje se entrega y su tarjeta está en el tablero.
+
+#### Cuándo no vuela
+
+No hay sobre si el sistema pide reducir el movimiento, si las mascotas están apagadas en ese dispositivo o si el mensaje se aceptó mientras no mirabas el tablero. El mensaje sale igualmente en la tarjeta de quien lo recibe.
+
+### El último mensaje recibido, en la tarjeta
+<!-- capability: board-agent-messages; requirement: the-last-message-received-stays-at-its-receiver -->
+
+La tarjeta de un agente, su fila en un equipo y su detalle enseñan el último mensaje que ha recibido de otro agente: «De checkout», cuándo se entregó y hasta dos líneas del texto, sin marcas de formato. Se queda ahí hasta que llega otro o el servidor central lo olvida, también cuando la tarjeta pasa a «Hechas». Dice que se ha entregado, nunca que el agente lo haya leído.
+
+Los avisos que escribe el propio twb, como el de que un agente del equipo ha terminado, no salen ni sustituyen al mensaje que había. Con un equipo plegado, los mensajes de los agentes que lleva dentro tampoco se ven.
+
+### Un mensaje aceptado que aún no ha llegado
+<!-- capability: board-agent-messages; requirement: a-message-accepted-and-not-delivered-says-why -->
+
+Un mensaje aceptado que todavía no se ha entregado sale en la tarjeta de quien lo recibe, delante del último entregado, con el borde discontinuo y, en lugar de la hora, lo que espera:
+
+- que contestes a lo que te pregunta ese agente («Le llegará cuando le contestes»);
+- que su máquina se conecte;
+- que salgas del modo de copia de su terminal;
+- que el agente arranque.
+
+Si no lo retiene nada de eso, dice que le llegará enseguida. La conversación da el mismo motivo. Una vez entregado, el borde pasa a ser continuo y sale la hora.
+
+### Abrir un mensaje entero
+<!-- capability: board-agent-messages; requirement: a-message-opens-whole -->
+
+Pulsar un mensaje en una tarjeta, en una fila o en un detalle abre la conversación de sus dos agentes, quepa o no su texto, y no el detalle del agente. «Leer entero ›» solo aparece cuando el texto no cabe en las líneas que tiene.
+
+### La conversación de dos agentes
+<!-- capability: board-agent-messages; requirement: the-conversation-shows-what-two-agents-wrote-to-each-other -->
+
+La conversación se abre a la derecha del tablero, o a pantalla completa en el móvil, con los mensajes que el servidor central guarda entre los dos agentes, del más antiguo al más nuevo y con el último a la vista. Los del agente desde el que la abriste van a la derecha y los del otro, a la izquierda, cada uno con su mascota, su nombre, su hora y el texto con su formato. Los mensajes nuevos aparecen al final mientras está abierta. En el ordenador, pulsar una tarjeta la cierra y abre el detalle de esa tarjeta.
+
+| Mensaje | Cómo sale |
+|---|---|
+| Largo | Cortado, con «Ver entero» |
+| Pendiente de tu decisión | Entero, por largo que sea, con sus botones debajo |
+| Rechazado, caducado o no entregado | Con lo que ha pasado debajo del texto |
+
+Si el panel no tiene conexión, dice que no se pudieron leer los mensajes y ofrece «Reintentar».
+
+### Una conversación con cada agente
+<!-- capability: board-agent-messages; requirement: an-agent-that-writes-to-several-has-one-conversation-with-each -->
+
+Si el agente se ha escrito con varios, arriba de la conversación hay un botón para cada uno, con el del último mensaje primero, que enseña la conversación con él. Por ejemplo, si «tests» se ha escrito con «checkout» y después con «docs», al abrirla desde el mensaje de «checkout» salen «docs» y «checkout», con este elegido. Si solo se ha escrito con uno, no hay botones.
+
+### A qué responde un mensaje
+<!-- capability: board-agent-messages; requirement: an-answer-says-what-it-answers-when-it-is-not-the-one-above -->
+
+Un mensaje que responde a otro de la conversación dice «Responde a» y el principio de ese otro, pero solo si no es el que tiene justo encima. Si «checkout» envía dos mensajes seguidos y «tests» contesta al primero, la respuesta dice a cuál; si contesta al último, no hace falta.
+
+### En qué tarjeta sale cada mensaje
+<!-- capability: board-agent-messages; requirement: a-message-finds-the-cards-of-its-two-agents -->
+
+Cada mensaje sale en las tarjetas de los dos agentes que nombra. Si tmux se reinicia en una máquina y sus agentes vuelven en tarjetas nuevas, los mensajes pasan a la nueva, que se reconoce por la máquina, el espacio y el nombre cuando solo hay una así. También los que esperan tu decisión: la tarjeta nueva va a «Te esperan» con el mensaje y sus botones, y la antigua se queda en «Hechas» sin él. En cambio, si cierras un agente y abres otro con el mismo nombre sin que tmux se haya reiniciado, el nuevo empieza sin mensajes y la tarjeta de «Hechas» conserva los suyos.
+
+| Caso | Qué pasa |
+|---|---|
+| El que envía no tiene tarjeta en el tablero | El mensaje que espera tu decisión sale solo en «Pendientes». |
+| El que envía está en «Hechas» | Su tarjeta, o su fila entre los hechos de un equipo, enseña el mensaje con sus botones, pero no cuenta entre los que te esperan. |
+| Uno de los dos ya no está en el tablero | La conversación se abre igual, con los mensajes de ambos, y dice que ya no está. |
+| Los dos están en paneles de la misma tarjeta | Sus mensajes salen en ella, sin sobre. |
+
+### Los mensajes de una máquina sin conexión
+<!-- capability: board-agent-messages; requirement: a-disconnected-machine-keeps-its-messages -->
+
+Mientras la máquina de quien envía un mensaje no responde, su tarjeta sigue atenuada en «Te esperan», con el mensaje y sus botones, y puedes decidirlo igual. Una vez decidido, el mensaje sale de la tarjeta, que se queda ahí hasta que la máquina vuelve a responder y entonces va a su sitio.
+
+### Solo los mensajes que enseña el tablero
+<!-- capability: board-agent-messages; requirement: the-hub-sends-the-board-only-the-messages-it-draws -->
+
+Para que el tablero siga ligero con un historial largo, el servidor central manda a cada panel solo los mensajes aceptados que aún no se han entregado y el último que ha recibido cada agente, con el texto recortado y sin marcas de formato. Con 500 mensajes guardados de diez agentes, un panel que se conecta recibe diez. La conversación entera se pide al abrirla, y solo puede pedirla el panel: el servidor central la niega al token de mensajes de una máquina y a los tokens de acceso.
 
 ## Agentes en el tablero
 
@@ -4804,9 +4910,9 @@ En un dispositivo con «Pendientes» plegado, un mensaje que espera tu decisión
 ### De qué agente a qué agente
 <!-- capability: agent-messaging; requirement: the-owner-sees-the-machine-space-and-window-of-both-ends -->
 
-Allí donde sale un mensaje (su tarjeta, la notificación push y «Actividad») se ven siempre la máquina, el espacio y el nombre del agente que lo envía y del que lo recibe, aunque solo tengas una máquina en el panel.
+Allí donde sale un mensaje (su tarjeta en «Pendientes», la notificación push y «Actividad») se ven siempre la máquina, el espacio y el nombre del agente que lo envía y del que lo recibe, aunque solo tengas una máquina en el panel. La excepción es el tablero «Agentes»: allí cada mensaje está en la tarjeta de su agente y solo nombra al otro, como «Quiere escribir a tests».
 
-Si aceptar el mensaje va a abrir un agente, también lo dice, y si es nuevo o uno que se cerró. La tarjeta se mantiene al día mientras el mensaje espera: si el agente de destino se cierra, avisa de que al aceptar se volverá a abrir, y si abres tú un agente con ese nombre, el aviso desaparece.
+Si aceptar el mensaje va a abrir un agente, también lo dice, en el tablero igual que en los demás sitios, y si es nuevo o uno que se cerró. La tarjeta se mantiene al día mientras el mensaje espera: si el agente de destino se cierra, avisa de que al aceptar se volverá a abrir, y si abres tú un agente con ese nombre, el aviso desaparece.
 
 ### Los mensajes que esperan, bajo el terminal
 <!-- capability: agent-messaging; requirement: a-waiting-message-shows-under-the-terminal -->
@@ -4818,9 +4924,9 @@ Al tocar uno se abre su tarjeta encima del terminal, con el texto entero y los t
 ### Aceptar o rechazar
 <!-- capability: agent-messaging; requirement: the-owner-accepts-or-rejects-a-message -->
 
-Un mensaje se acepta o se rechaza desde su tarjeta en «Pendientes» o desde los botones de su notificación. Una vez decidido, sale de «Pendientes» en todos los dispositivos. Decidir sobre un mensaje que ya no espera, porque lo rechazaste en otro dispositivo o porque caducó, no cambia nada.
+Un mensaje se acepta o se rechaza desde su tarjeta en «Pendientes», desde la tarjeta de quien lo envía en el [tablero «Agentes»](#mensajes-en-el-tablero) o desde los botones de su notificación. Una vez decidido, sale de «Pendientes», y sus botones, del tablero, en todos los dispositivos. Decidir sobre un mensaje que ya no espera, porque lo rechazaste en otro dispositivo o porque caducó, no cambia nada.
 
-En la tarjeta, las decisiones van en una sola fila, también en un móvil estrecho, cada una con su icono sobre el nombre y su propio color: «Aceptar» en verde, «Rechazar» en rojo y la tercera en azul. Esa tercera es «Permitir siempre» o, si el mensaje abre un agente, «Permitir a su equipo».
+Las decisiones van en una sola fila, también en un móvil estrecho, cada una con su icono sobre el nombre y su propio color: «Aceptar» en verde, «Rechazar» en rojo y la tercera en azul. Esa tercera es «Permitir siempre» o, si el mensaje abre un agente, «Permitir a su equipo».
 
 ### La notificación de un mensaje decidido se cierra
 <!-- capability: agent-messaging; requirement: a-message-s-notice-closes-once-the-message-is-decided -->
@@ -4986,7 +5092,7 @@ La tarjeta de un agente que ha abierto otros los lleva dentro, como su equipo: u
 
 Un agente que está en una fila no tiene tarjeta propia: con «plan» en «En reposo» y «tests» trabajando, «tests» es una fila de «plan», y «Trabajando» no lleva ninguna tarjeta suya. Los que te esperan sí la tienen, y en el equipo dejan un hueco.
 
-El detalle enseña las mismas filas en «Sus agentes». Pulsar una fila, en la tarjeta o en el detalle, abre el detalle de ese agente.
+El detalle enseña las mismas filas en «Sus agentes». Pulsar una fila, en la tarjeta o en el detalle, abre el detalle de ese agente. Si la fila lleva un mensaje, pulsar el mensaje abre su [conversación](#la-conversación-de-dos-agentes).
 
 ### Un agente que te espera sale de su equipo
 <!-- capability: agent-families; requirement: an-agent-that-waits-for-the-owner-leaves-its-team -->

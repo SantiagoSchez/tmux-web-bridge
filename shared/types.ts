@@ -1835,6 +1835,8 @@ export type ServerMessage =
   | { t: 'openNotices'; open: number[]; at: number }
   /** The agents' messages waiting for the owner's decision (on connect, and after every change). */
   | { t: 'agentMessages'; list: AgentMessage[] }
+  /** The messages the board shows on its agents, apart from those that wait for the owner; sent before `agentMessages`. */
+  | { t: 'agentMail'; list: AgentMail[] }
   /** The rules that let two spaces message each other without asking (on connect, and after every change). */
   | { t: 'agentRules'; rules: AgentRule[] }
   /** The agents' launches waiting for the owner's decision (on connect, and after every change). */
@@ -2266,6 +2268,38 @@ export interface AgentMessage {
   prompted?: boolean;
   /** rejected, expired, failed: the notice from twb to its sender. */
   notice?: AgentNoticeStatus;
+}
+
+/**
+ * A message as the board shows it on its agents: one accepted and not delivered yet, or the last
+ * one delivered to its receiver's window (shared/board-messages.ts boardMail).
+ */
+export interface AgentMail {
+  id: number;
+  /** When the hub took it (epoch ms). */
+  at: number;
+  /** When it was accepted (epoch ms). */
+  decidedAt?: number;
+  /** When it was delivered (epoch ms). */
+  endedAt?: number;
+  from: AgentRef;
+  to: AgentRef;
+  /** The message it answers. */
+  replyTo?: number;
+  /** The receiver's window is being opened for it, or was. */
+  opens?: AgentWindowOpening;
+  /** Why twb does not open that window yet, in Spanish. */
+  waiting?: string;
+  status: 'accepted' | 'delivering' | 'delivered';
+  /** Its text without format marks, its first 400 characters. */
+  text: string;
+  /** There is more text than `text`: the whole of it is in the conversation. */
+  cut?: true;
+}
+
+/** Answer of `GET /api/tasks/:id/messages`: every message the hub keeps with that card at one end, whole, the oldest first. */
+export interface AgentConversation {
+  messages: AgentMessage[];
 }
 
 /** A space of a machine: one side of a rule. */
