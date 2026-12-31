@@ -203,7 +203,7 @@ The owner SHALL be able to launch an Inbox task at once («Ejecutar ya»), edit 
 
 - **GIVEN** a task in Done whose agent is still open in its window
 - **WHEN** the owner opens its detail
-- **THEN** it offers no «Quitar», says that its window is still open and offers «Ver ventana»
+- **THEN** it offers no «Quitar», says that its window is still open and offers «Ver agente»
 
 ### Requirement: The owner sets the limits and pauses the queue
 
@@ -241,7 +241,7 @@ The board SHALL have a button that opens «Límites de la cola», with a row per
 
 ### Requirement: A task in Doing shows the state of its window
 
-Every task in Doing SHALL say in words the state of its window, and for how long when the hub knows it: working, asking a question, asking for permission, asking nothing any more, turn finished, or «Abierta» with no agent state. One just launched SHALL say «Lanzando» while its agent starts. A task whose window the hub cannot find, or whose machine does not answer, SHALL say so instead. Tapping the task SHALL open its detail, whose «Ver ventana» button SHALL open its window in the terminal mode.
+Every task in Doing SHALL say in words the state of its window, and for how long when the hub knows it: working, asking a question, asking for permission, asking nothing any more, turn finished, or «Abierta» with no agent state. One just launched SHALL say «Lanzando» while its agent starts. A task whose window the hub cannot find, or whose machine does not answer, SHALL say so instead. Tapping the task SHALL open its detail, whose «Ver agente» button SHALL open its window in the terminal mode.
 
 #### Scenario: Waiting for an answer
 
@@ -270,7 +270,7 @@ Every task in Doing SHALL say in words the state of its window, and for how long
 #### Scenario: Opening the window
 
 - **GIVEN** a task in Doing on «linux-box»
-- **WHEN** the owner taps it and presses «Ver ventana»
+- **WHEN** the owner taps it and presses «Ver agente»
 - **THEN** the panel opens its window in the terminal mode
 
 #### Scenario: A machine that does not answer
@@ -817,9 +817,9 @@ On a screen 900 px wide or more, the detail of a task SHALL be a panel at the ri
 - **WHEN** the owner presses the arrow to the next one three times
 - **THEN** the arrow stays in the same place of the screen, and each press opens another detail
 
-### Requirement: «Ver ventana» is in the corner of the detail's screen
+### Requirement: «Ver agente» is in the corner of the detail's screen
 
-The button that opens the window, «Ver ventana», SHALL be in the top right corner of the screen of the task's detail, with only the icon of a terminal and its name for a screen reader and on hover, and SHALL stay there while the screen scrolls.
+The button that opens the window, «Ver agente», or «Ver terminal» once it runs no agent, SHALL be in the top right corner of the screen of the task's detail, with only the icon of a terminal and its name for a screen reader and on hover, and SHALL stay there while the screen scrolls.
 
 #### Scenario: Opening the window from its screen
 
@@ -839,7 +839,7 @@ A card SHALL NOT repeat what its links already say: the board and the number of 
 
 ### Requirement: Each fact of a card takes one line, and the detail shows them whole
 
-The machine and the space, the branch, and each change's progress SHALL take one line each, across the whole width of the card, below the mascot too, and a line that does not fit SHALL be cut with «…». The detail SHALL show whole the origin, with its service («GitHub · acme/shop #42») or «Sesión», the machine, the space, the folder when it is not named as the space, the branch and the progress.
+The machine and the space, the branch, and each change's progress SHALL take one line each, across the whole width of the card, below the mascot too, and a line that does not fit SHALL be cut with «…». The detail SHALL show whole the origin, with its service («GitHub · acme/shop #42») or «Agente», the machine, the space, the folder when it is not named as the space, the branch and the progress.
 
 #### Scenario: A branch that does not fit
 
@@ -949,13 +949,13 @@ The board SHALL NOT let a card be moved to a column that its agent's state does 
 
 ### Requirement: Every card has a menu with its other actions
 
-Every card and every detail SHALL have a «⋯» button that opens a menu with the actions they do not show: «Ver ventana» and «Marcar como hecha» for a task in Doing, «Editar» and «Quitar» for one in the queue, and «Ver ventana», «Reabrir» and «Quitar» for one in «Hechas», and «Separar» for one that another agent opened, each only when it can be done. The button SHALL be at least 44 px on a touch screen, say which task it is for to a screen reader, and open no detail.
+Every card and every detail SHALL have a «⋯» button that opens a menu with the actions they do not show: «Ver agente» and «Marcar como hecha» for a task in Doing, «Editar» and «Quitar» for one in the queue, and «Ver agente», «Reabrir» and «Quitar» for one in «Hechas», and «Separar» for one that another agent opened, each only when it can be done. The button SHALL be at least 44 px on a touch screen, say which task it is for to a screen reader, and open no detail.
 
 #### Scenario: A task under way
 
 - **GIVEN** the card of a task whose agent works
 - **WHEN** the owner presses its «⋯» button
-- **THEN** a menu offers «Ver ventana» and «Marcar como hecha», and no detail opens
+- **THEN** a menu offers «Ver agente» and «Marcar como hecha», and no detail opens
 
 #### Scenario: A queued task
 

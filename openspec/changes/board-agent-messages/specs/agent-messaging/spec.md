@@ -72,4 +72,4 @@ Wherever the panel or a push notification shows a message, but for the «Agentes
 
 - **GIVEN** a message from window `checkout` of `shop` to the new window `tests` of `api` waits
 - **WHEN** the owner looks at the card of `checkout` on the «Agentes» board
-- **THEN** it says that it wants to write to `tests`, and that accepting it opens a new window
+- **THEN** it says that it wants to write to `tests`, and that accepting it opens a new agent

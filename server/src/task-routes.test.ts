@@ -73,7 +73,7 @@ test('no client adds, edits or launches a session: 400, and the board is unchang
   const edit = JSON.stringify({ host: 'linux-box', target: { folder: '~/shop' }, prompt: 'otra cosa' });
   for (const res of [await post('/api/tasks/sesion1', 'PATCH', edit), await post('/api/tasks/sesion1/run', 'POST', '{}')]) {
     assert.equal(res.status, 400);
-    assert.deepEqual(await res.json(), { error: 'Una sesión no se edita ni se lanza' });
+    assert.deepEqual(await res.json(), { error: 'Un agente abierto fuera del tablero no se edita ni se lanza' });
   }
   assert.deepEqual(await everyTask(), before);
 });

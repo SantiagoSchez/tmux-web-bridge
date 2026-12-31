@@ -124,6 +124,9 @@ function answerDue(): { up: Promise<void>; clear(): void } {
 
 const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
 
+/** Why the card of an agent nobody launched from the board is neither edited nor launched. */
+const OUTSIDE_THE_BOARD = 'Un agente abierto fuera del tablero no se edita ni se lanza';
+
 /** What one of the board's files holds for these tasks. */
 const serialize = (tasks: BoardTask[]): string => JSON.stringify({ tasks }, null, 2);
 
@@ -291,14 +294,14 @@ export class TaskBoard extends EventEmitter {
     this.teams = deps.teams ?? new AgentTeamStore(dataDir);
     this.tasks = [
       ...this.read(this.file, 'el tablero empieza vacío'),
-      ...this.read(this.sessionsFile, 'las tarjetas de las sesiones abiertas se crean otra vez'),
+      ...this.read(this.sessionsFile, 'las tarjetas de los agentes abiertos se crean otra vez'),
       ...this.read(this.agentFile, 'las tareas de los lanzamientos de los agentes se pierden'),
     ];
     // The hub stopped while launching these: the window may be open already, so never again on its own.
     const interrupted = this.tasks.filter((t) => t.launching);
     for (const t of interrupted) {
       delete t.launching;
-      t.error = 'El hub se reinició mientras la lanzaba: mira si su ventana se abrió antes de reintentarla';
+      t.error = 'El hub se reinició mientras la lanzaba: mira si su agente se abrió antes de reintentarla';
     }
     if (interrupted.length) this.write();
   }
@@ -539,7 +542,7 @@ export class TaskBoard extends EventEmitter {
 
   /** A session is what a window shows: there is nothing in it to write, and it is running already. */
   private notSession(t: BoardTask): void {
-    if (t.origin.kind === 'session') throw new BoardError('Una sesión no se edita ni se lanza', 400);
+    if (t.origin.kind === 'session') throw new BoardError(OUTSIDE_THE_BOARD, 400);
   }
 
   private notLaunching(t: BoardTask): void {
@@ -716,7 +719,7 @@ export class TaskBoard extends EventEmitter {
     this.notLaunching(t);
     if (t.column === 'doing') throw new BoardError('Una tarea en marcha no se quita: márcala como hecha', 409);
     // Gone from the board, its window would get a session at the next poll.
-    if (t.column === 'done' && openWithAgent(t, this.deps.snapshot(t.host))) throw new BoardError('Su ventana sigue abierta con un agente: ciérrala antes de quitarla', 409);
+    if (t.column === 'done' && openWithAgent(t, this.deps.snapshot(t.host))) throw new BoardError('Su agente sigue abierto: ciérralo antes de quitarla', 409);
     this.tasks = this.tasks.filter((x) => x !== t);
     this.save();
   }
@@ -731,7 +734,7 @@ export class TaskBoard extends EventEmitter {
     else if (t.origin.kind === 'session') {
       const info = this.deps.snapshot(t.host);
       // A session is nothing but its window: closed, there is nothing to take up again.
-      if (!taskWindow(t, info)) throw new BoardError('Su ventana ya no está abierta', 409);
+      if (!taskWindow(t, info)) throw new BoardError('Su agente ya no está abierto', 409);
       this.backToDoing(t);
       this.save();
     } else {
@@ -788,7 +791,7 @@ export class TaskBoard extends EventEmitter {
     }
     if (info) this.noteRestart(host, info);
     const changes = info ? windowChanges(own, host, machineWindows(info)) : { done: [], lost: [], found: [] };
-    const ended: { id: string; why: string; emptied?: boolean }[] = changes.done.map((id) => ({ id, why: 'se ha cerrado su ventana' }));
+    const ended: { id: string; why: string; emptied?: boolean }[] = changes.done.map((id) => ({ id, why: 'se ha cerrado su agente' }));
     for (const t of own) {
       if (changes.lost.includes(t.id)) t.windowLost = true;
       if (changes.found.includes(t.id)) {
@@ -836,7 +839,7 @@ export class TaskBoard extends EventEmitter {
   private ending(t: BoardTask, info: HostInfo | undefined): { why: string; emptied?: boolean } | null {
     if (!info) return { why: 'su máquina ya no está en el panel' };
     const found = taskWindow(t, info);
-    if (!found) return { why: 'se ha cerrado su ventana' };
+    if (!found) return { why: 'se ha cerrado su agente' };
     const since = this.agentGone(t, found.window);
     return since !== null && this.now - since >= GONE_MS ? { why: 'su agente ya no está', emptied: true } : null;
   }
@@ -931,7 +934,7 @@ export class TaskBoard extends EventEmitter {
         ...(pane.repo && { repo: pane.repo }),
       };
       this.tasks.push(card);
-      console.log(`[tareas] ${window.name}: sesión en ${host} › ${session.name} (${window.id})`);
+      console.log(`[tareas] ${window.name}: agente en ${host} › ${session.name} (${window.id})`);
       return card;
     });
   }
@@ -1106,7 +1109,7 @@ export class TaskBoard extends EventEmitter {
           prompt = (await this.deps.agentPrompt?.(structuredClone(t))) ?? t.prompt;
           break;
         case 'session':
-          throw new Error('Una sesión no se lanza');
+          throw new Error(OUTSIDE_THE_BOARD);
       }
       const req: Omit<ExtLaunchRequest, 'host'> = { target: this.targetOf(t), prompt, name: t.worktree ? worktreeWindowName(t.worktree) : o.title };
       if (t.worktree) req.worktree = t.worktree;

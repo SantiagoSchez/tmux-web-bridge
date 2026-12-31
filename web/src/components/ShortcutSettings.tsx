@@ -98,7 +98,7 @@ function ShortcutRow(props: { id: string; label: string; desc?: string; value: S
 
 /** The number shortcuts, the same as tmux's: listed, never changed. */
 const FIXED = [
-  { label: 'Ir a la ventana N del espacio', keys: isMac ? '⌃1…9' : 'Ctrl+1…9' },
+  { label: 'Ir al agente N del espacio', keys: isMac ? '⌃1…9' : 'Ctrl+1…9' },
   { label: 'Ir al espacio N', keys: isMac ? '⌃⇧1…9' : 'Ctrl+Shift+1…9' },
   { label: 'Ir a la máquina N', keys: isMac ? '⌃⌥⇧1…9' : 'Ctrl+Alt+Shift+1…9' },
 ];

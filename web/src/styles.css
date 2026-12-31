@@ -819,7 +819,7 @@ button.limit-warn {
   height: 20px;
 }
 /* «Agentes» stands out: the accent colour over a soft background of it. It is the only one: what is
-   on (a mute, the windows view) takes the text's colour in a ring, never the accent. */
+   on (a mute, the grid) takes the text's colour in a ring, never the accent. */
 .topbar .icon-btn.agents-btn {
   color: var(--mauve);
   background: color-mix(in srgb, var(--mauve) 16%, transparent);
@@ -6028,7 +6028,7 @@ textarea.text-input {
     height: var(--tap);
   }
 }
-/* «También en la ventana»: the other agents of the card's window, a line each. */
+/* «En otros paneles»: the other agents of the card's window, a line each. */
 .tb-also {
   margin-top: 10px;
   padding-top: 8px;
@@ -7316,7 +7316,7 @@ button.tb-msg:hover {
   container-type: inline-size;
   margin-bottom: 8px;
 }
-/* «Ver ventana», over its top right corner and out of what scrolls, with a ground of its own so the
+/* «Ver agente», over its top right corner and out of what scrolls, with a ground of its own so the
    text under it does not mix with the icon. */
 .tb-screen-open {
   position: absolute;

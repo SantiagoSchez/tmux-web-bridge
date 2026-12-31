@@ -84,7 +84,7 @@ Once a task on an issue is running, the hub SHALL assign the issue to its accoun
 
 - **GIVEN** the issue 42 of «acme/shop» and an account that can write its issues
 - **WHEN** a task on it launches on «linux-box» › «shop», window «bug/42-arreglar-el-login-en-movil»
-- **THEN** the issue is assigned to the account's user and gets the comment «🤖 Lanzada con twb · ventana «bug/42-arreglar-el-login-en-movil»», which names neither «linux-box» nor «shop»
+- **THEN** the issue is assigned to the account's user and gets the comment «🤖 Lanzada con twb · agente «bug/42-arreglar-el-login-en-movil»», which names neither «linux-box» nor «shop»
 
 #### Scenario: A token that can only read
 

@@ -60,9 +60,9 @@ function originName(o: TaskOrigin, space?: string, by?: string): string | undefi
 }
 
 /** The service an origin is written with; a task written by hand has none. */
-const SERVICES: Record<TaskOrigin['kind'], string | null> = { trello: 'Trello', github: 'GitHub', mail: 'Correo', own: null, agent: null, session: 'Sesión' };
+const SERVICES: Record<TaskOrigin['kind'], string | null> = { trello: 'Trello', github: 'GitHub', mail: 'Correo', own: null, agent: null, session: 'Agente' };
 
-/** Where a task comes from, whole: «Trello · board», «GitHub · owner/name», «Correo · account», «Sesión · space», «Escrita por ti» or «Lanzada por «plan»». */
+/** Where a task comes from, whole: «Trello · board», «GitHub · owner/name», «Correo · account», «Agente · space», «Escrita por ti» or «Lanzada por «plan»». */
 export function originPlace(o: TaskOrigin, space?: string, by?: string): string {
   return [SERVICES[o.kind], originName(o, space, by)].filter(Boolean).join(' · ');
 }

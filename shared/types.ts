@@ -1688,8 +1688,8 @@ export type ActionOp =
    * Makes the folder `name` inside `parent` and opens a space there: one more inside a
    * folder with subfolders, or, anywhere else, a new one added to the host's folders.
    * With `subfolders` (not inside a folder with subfolders) it is added as one of those,
-   * and no space opens: it offers the folders made inside it. With `session` (from «Nueva
-   * ventana»), it opens in a new window of that space instead.
+   * and no space opens: it offers the folders made inside it. With `session` (from «Nuevo
+   * agente»), it opens in a new window of that space instead.
    */
   | { op: 'createFolder'; parent: string; name: string; subfolders?: boolean; skipPermissions?: boolean; session?: string; agent?: AgentId }
   /**

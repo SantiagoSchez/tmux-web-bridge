@@ -141,7 +141,7 @@ function Empty() {
   return (
     <div class="empty">
       <div class="empty-mark">›_</div>
-      <p>Elige una ventana a la izquierda.</p>
+      <p>Elige un agente a la izquierda.</p>
       <p class="dim">Los pendientes (🙋 💬 ✅) aparecen arriba del todo.</p>
     </div>
   );
@@ -154,7 +154,7 @@ function Missing({ loading }: { loading: boolean }) {
         <p class="dim">Cargando…</p>
       ) : (
         <>
-          <p>Esa ventana ya no existe.</p>
+          <p>Ese agente o terminal ya no existe.</p>
           <a class="btn" href="#/">
             Volver a la lista
           </a>

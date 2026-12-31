@@ -723,8 +723,8 @@ test('the commits of a worktree with no branch whose folder is gone are not prun
 // ---------------------------------------------------------------- the windows of the machine
 
 /** A window of the hub's snapshot with one pane per folder. */
-const win = (id: string, name: string, paths: string[], agentSession?: string): WindowInfo =>
-  ({ id, name, panes: paths.map((path, i) => ({ id: `%${id.slice(1)}${i}`, path, ...(agentSession ? { agentSession } : {}) })) }) as unknown as WindowInfo;
+const win = (id: string, name: string, paths: string[], agentSession?: string, agent: 'claude' | null = null): WindowInfo =>
+  ({ id, name, panes: paths.map((path, i) => ({ id: `%${id.slice(1)}${i}`, path, agent, agentMark: null, state: null, ...(agentSession ? { agentSession } : {}) })) }) as unknown as WindowInfo;
 
 const space = (id: string, name: string, windows: WindowInfo[]): SessionInfo => ({ id, name, windows }) as unknown as SessionInfo;
 
@@ -863,9 +863,12 @@ test('a path no pane of the window works in closes the window and deletes nothin
     const { removals, notes, ended } = removalsOf(home);
     const seen: string[] = [];
     await removals.close(host(home, oneWindow([mine])), killWindow('@1', [ask(other, { dirty: 1, untracked: 1, commits: 1 }), ask(repo), ask('/')]), tmuxClose(seen));
-    const reason = 'Esa ventana no trabaja en ese worktree';
+    const reason = 'Ese terminal no trabaja en ese worktree';
     assert.deepEqual(await ended(3), [other, repo, '/'].map((path) => unread(path, reason)));
     assert.deepEqual([seen, existsSync(mine), existsSync(other), existsSync(repo), notes()], [['closed'], true, true, true, []]);
+    const agentWindow = [space('$1', 'web', [win('@1', 'login', [mine], undefined, 'claude')])];
+    await removals.close(host(home, agentWindow), killWindow('@1', [ask(other)]), tmuxClose(seen));
+    assert.equal((await ended(4))[3]!.reason, 'Ese agente no trabaja en ese worktree');
   }));
 
 test('a worktree another window uses, a locked one and one whose hook cannot run are not deleted, and say why', () =>
@@ -927,7 +930,7 @@ test('closing a space with several windows deletes no worktree', () =>
     const sessions = [space('$1', 'web', [win('@1', 'login', [wt]), win('@2', 'otra', [home])])];
     await removals.close(host(home, sessions), killSession('$1', [ask(wt)]), tmuxClose(seen));
     const [only] = await ended(1);
-    assert.deepEqual([seen, only!.reason, existsSync(wt)], [['closed'], 'El espacio tiene varias ventanas', true]);
+    assert.deepEqual([seen, only!.reason, existsSync(wt)], [['closed'], 'El espacio tiene varios agentes o terminales', true]);
   }));
 
 test('closing a space of one window deletes its worktree, unless another space still shows the window', () =>

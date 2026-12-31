@@ -46,16 +46,15 @@ export type Talk = ReturnType<typeof talkOf>;
 
 /** What a card or a detail says when another agent of the window than the one it shows waits. */
 export const OTHER_WAITS = {
-  question: 'Otro agente de esta ventana te pregunta',
-  permission: 'Otro agente de esta ventana te pide permiso',
-  finished: 'Otro agente de esta ventana ha terminado su turno',
+  question: 'El agente de otro panel te pregunta',
+  permission: 'El agente de otro panel te pide permiso',
+  finished: 'El agente de otro panel ha terminado su turno',
 };
 
 /** What the agent of a task asks and what the owner answers it with. Nothing when there is nothing to tell. */
 export function TaskAsk({ t, talk }: { t: BoardTask; talk: Talk }) {
   if (t.column !== 'doing') return null;
   const { to, asking } = talk;
-  const open = talk.view.openWindow;
   // Its window is still marked as asking: there may be something of it to look at there.
   const answered = talk.view.state === 'answered';
   const key = paneKey(t.id, to);
@@ -79,11 +78,11 @@ export function TaskAsk({ t, talk }: { t: BoardTask; talk: Talk }) {
   if (q === undefined && !answered && !left.length && !lost.length && !told) return null;
   return (
     <div class="tb-ask">
-      {answered && <WindowButton open={open} />}
+      {answered && <WindowButton view={talk.view} />}
       {q === null && (
         <>
-          <p class="tb-ask-note">No se puede leer desde aquí lo que pregunta: contesta en la terminal.</p>
-          <WindowButton open={open} />
+          <p class="tb-ask-note">No se puede leer desde aquí lo que pregunta: contesta en el agente.</p>
+          <WindowButton view={talk.view} />
         </>
       )}
       {q && (q.pages ? <Pages key={`${key} ${q.pages.fingerprint}`} t={t} talk={talk} q={q} asked={q.pages} /> : <Question key={key} t={t} talk={talk} q={q} />)}
@@ -91,7 +90,7 @@ export function TaskAsk({ t, talk }: { t: BoardTask; talk: Talk }) {
         <Orphan key={textKey(from)} t={t} pane={to} from={from} asking={asking} busy={busy} />
       ))}
       {busy && <Sending />}
-      {told && <Refusal error={told} open={open} />}
+      {told && <Refusal error={told} view={talk.view} />}
       {lost.map(({ pane, from }) => (
         <Unsent key={`${pane} ${textKey(from)}`} t={t} talk={talk} kept={pane} from={from} />
       ))}
@@ -134,7 +133,7 @@ function Unsent({ t, talk, kept, from }: { t: BoardTask; talk: Talk; kept: strin
   return (
     <div class="tb-own orphan">
       <p class="tb-ask-note">
-        {what}: su agente ya no está.{!talk.asking && ` «Enviar» ${from === 'message' ? 'lo' : 'la'} manda al otro de esta ventana.`}
+        {what}: su agente ya no está.{!talk.asking && ` «Enviar» ${from === 'message' ? 'lo' : 'la'} manda al agente del otro panel.`}
       </p>
       <ReplyBox
         t={t}
@@ -151,7 +150,7 @@ function Unsent({ t, talk, kept, from }: { t: BoardTask; talk: Talk; kept: strin
         {!talk.asking && <ActionButton action="send" class="btn-primary" disabled={busy} onClick={send} />}
       </div>
       {busy && <Sending />}
-      {error && <Refusal error={error} open={talk.view.openWindow} />}
+      {error && <Refusal error={error} view={talk.view} />}
     </div>
   );
 }
@@ -240,7 +239,7 @@ function Question({ t, talk, q }: { t: BoardTask; talk: Talk; q: TaskQuestion })
         </div>
       )}
       {/* A field the hub does not know is filled in the terminal. */}
-      {!q.freeText && q.kind === 'question' && <WindowButton open={talk.view.openWindow} />}
+      {!q.freeText && q.kind === 'question' && <WindowButton view={talk.view} />}
     </>
   );
 }
@@ -326,7 +325,7 @@ function Pages({ t, talk, q, asked }: { t: BoardTask; talk: Talk; q: TaskQuestio
         {moved === at ? `${name}. ${page.text}` : ''}
       </p>
       <p class="tb-ask-text question">{page.text}</p>
-      {answeredInWindow(asked, draft, at) && <p class="tb-ask-note">Contestada en la ventana</p>}
+      {answeredInWindow(asked, draft, at) && <p class="tb-ask-note">Contestada en el agente</p>}
       {choice && (
         <div key={`options ${at}`} class="tb-opts" role="group" aria-label={page.text}>
           {page.options.map((o) =>
@@ -386,7 +385,7 @@ function Pages({ t, talk, q, asked }: { t: BoardTask; talk: Talk; q: TaskQuestio
         {writing && choice && <ActionButton action="close" label="Cancelar" disabled={busy} onClick={close} />}
         <ActionButton action="send" class="btn-primary" disabled={busy || !anyAnswered(asked, draft)} onClick={send} />
       </div>
-      {!page.freeText && <WindowButton open={talk.view.openWindow} />}
+      {!page.freeText && <WindowButton view={talk.view} />}
     </div>
   );
 }
@@ -497,24 +496,24 @@ function ReplyBox({
   );
 }
 
-/** «Ver ventana», while the window is there. */
-function WindowButton({ open }: { open?: () => void }) {
-  if (!open) return null;
+/** «Ver agente» or «Ver terminal», while the window is there. */
+function WindowButton({ view }: { view: TaskView }) {
+  if (!view.openWindow) return null;
   return (
     <div class="tb-ask-acts">
-      <ActionButton action="window" onClick={open} />
+      <ActionButton action="window" label={view.see} onClick={view.openWindow} />
     </div>
   );
 }
 
 /** Why the hub did not take it. */
-function Refusal({ error, open }: { error: ReplyError; open?: () => void }) {
+function Refusal({ error, view }: { error: ReplyError; view: TaskView }) {
   return (
     <>
       <p class="tb-ask-error" role="alert">
         {error.message}
       </p>
-      {error.window && <WindowButton open={open} />}
+      {error.window && <WindowButton view={view} />}
     </>
   );
 }
@@ -527,7 +526,7 @@ export function TaskWrite({ t, talk, agent }: { t: BoardTask; talk: Talk; agent?
   const send = () => writeToTask(t.id, talk.to, 'message');
   return (
     <div class="tb-write">
-      {error?.from === 'message' && <Refusal error={error} open={talk.view.openWindow} />}
+      {error?.from === 'message' && <Refusal error={error} view={talk.view} />}
       <div class="tb-write-row">
         <ReplyBox
           t={t}

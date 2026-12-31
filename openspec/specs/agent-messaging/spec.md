@@ -341,15 +341,15 @@ The hub SHALL paste an accepted message to an open agent into its input box and 
 
 ### Requirement: A delivered message names its sender
 
-The text the receiver gets SHALL start with a header, each line marked `[twb]`, that names the message's id, on one line the machine, session, window, agent and address of the sender, on another those of the receiver, and the exact reply command, and says that only it comes from twb; the sender's text follows unchanged. The hub SHALL type no control character but line break and tab into a pane, and SHALL refuse with 400 a text with a line that starts with `[twb]`.
+The text the receiver gets SHALL start with a header, each line marked `[twb]`, that names the message's id, on one line the machine, space, agent (its window's name), program and address of the sender, on another those of the receiver, and the exact reply command, and says that only it comes from twb; the sender's text follows unchanged. The hub SHALL type no control character but line break and tab into a pane, and SHALL refuse with 400 a text with a line that starts with `[twb]`.
 
 #### Scenario: The header
 
 - **GIVEN** the agent in window `checkout` of space `shop` on `dev-box`, pane `%3`, sent message 42 to `mac:%2`, in window `tests` of space `api`
 - **WHEN** the hub delivers it
 - **THEN** the text pasted into `%2` starts with a header naming message 42 and the `twb-agent.sh reply 42` command
-- **AND** its «From» line names machine `dev-box`, session `shop`, window `checkout` and address `dev-box:%3`
-- **AND** its «To» line names machine `mac`, session `api`, window `tests` and address `mac:%2`
+- **AND** its «From» line names machine `dev-box`, space `shop`, agent `checkout` and address `dev-box:%3`
+- **AND** its «To» line names machine `mac`, space `api`, agent `tests` and address `mac:%2`
 - **AND** the sender's text follows unchanged
 
 #### Scenario: A window name with control characters
@@ -489,7 +489,7 @@ On a machine that holds an agent token, the kit's SessionStart hook SHALL add on
 
 ### Requirement: The command runs without a permission prompt only in safe forms
 
-The kit's `PreToolUse` hook SHALL let Claude Code run `twb-agent.sh` unprompted only as `list`, `machines`, alone or with a folder in single quotes, `help`, `status <id>`, or `launch` with its options in order and its names in single quotes, `send <address>`, `send <number>`, `send <machine> '<session>' '<window>'` and `reply <id>` with the text in a quoted here-document whose delimiter line appears only at its end. Any other line the kit does not refuse SHALL be left to Claude Code.
+The kit's `PreToolUse` hook SHALL let Claude Code run `twb-agent.sh` unprompted only as `list`, `machines`, alone or with a folder in single quotes, `help`, `status <id>`, or `launch` with its options in order and its names in single quotes, `send <address>`, `send <number>`, `send <machine> '<space>' '<agent>'` and `reply <id>` with the text in a quoted here-document whose delimiter line appears only at its end. Any other line the kit does not refuse SHALL be left to Claude Code.
 
 #### Scenario: A send with a here-document
 
@@ -624,61 +624,61 @@ The kit's hook SHALL approve `twb-agent.sh` for Copilot CLI without a permission
 - **WHEN** Copilot CLI runs `twb-agent.sh list; rm -rf ~/x`
 - **THEN** the hook does not approve it and Copilot CLI asks the owner
 
-### Requirement: A message can name its receiver by session and window
+### Requirement: A message can name its receiver by space and agent
 
-`twb-agent.sh send <machine> '<session>' '<window>'` SHALL send its text to the agent of the window of that name in that tmux session (a space in the panel) of the machine. When that window is open and runs no agent, or more than one agent runs in windows of that name, the hub SHALL answer 409, with the addresses in the second case, and keep no message.
+`twb-agent.sh send <machine> '<space>' '<agent>'` SHALL send its text to the agent whose window has that name in that space (a tmux session) of the machine. When that window is open and runs no agent, or more than one agent runs in windows of that name, the hub SHALL answer 409, saying in the first case that it is a terminal and with the addresses in the second, and keep no message.
 
 #### Scenario: An open window
 
-- **GIVEN** window `tests` of session `api` on `mac` runs one agent, in pane `%2`
+- **GIVEN** window `tests` of space `api` on `mac` runs one agent, in pane `%2`
 - **WHEN** an agent runs `twb-agent.sh send mac 'api' 'tests'` with a text
 - **THEN** the message goes to `mac:%2`, as if sent to that address
 
 #### Scenario: Two agents with that window name
 
-- **GIVEN** window `tests` of session `api` on `mac` runs an agent in `%2` and another in `%6`
-- **WHEN** an agent sends a message to session `api`, window `tests`, of `mac`
+- **GIVEN** window `tests` of space `api` on `mac` runs an agent in `%2` and another in `%6`
+- **WHEN** an agent sends a message to space `api`, agent `tests`, of `mac`
 - **THEN** the hub answers 409 with `mac:%2` and `mac:%6`, and keeps no message
 
 #### Scenario: An open window without an agent
 
-- **GIVEN** window `logs` of session `api` on `mac` runs a shell
-- **WHEN** an agent sends a message to session `api`, window `logs`, of `mac`
-- **THEN** the hub answers 409, keeps no message and types nothing into that window
+- **GIVEN** window `logs` of space `api` on `mac` runs a shell
+- **WHEN** an agent sends a message to space `api`, agent `logs`, of `mac`
+- **THEN** the hub answers 409 with an error that calls `logs` a terminal, keeps no message and types nothing into that window
 
 ### Requirement: A message to a window that is not open is taken when it can be opened
 
-The hub SHALL take a message to a window that does not exist when its session is open on the machine, or one added folder of the machine has that session's name. Otherwise it SHALL answer 404 with the machine's open sessions and folders, or 409 when several folders have that name or the folders cannot be read. A window name that is empty, longer than 100 characters or with control characters SHALL be refused with 400.
+The hub SHALL take a message to a window that does not exist when its space is open on the machine, or one added folder of the machine has that space's name. Otherwise it SHALL answer 404 with the machine's open spaces and folders, or 409 when several folders have that name or the folders cannot be read. A window name that is empty, longer than 100 characters or with control characters SHALL be refused with 400.
 
-#### Scenario: A new window in an open session
+#### Scenario: A new agent in an open space
 
-- **GIVEN** session `api` is open on `mac`, with no window `tests`
-- **WHEN** an agent sends a message to session `api`, window `tests`, of `mac`, and no rule allows it
+- **GIVEN** space `api` is open on `mac`, with no window `tests`
+- **WHEN** an agent sends a message to space `api`, agent `tests`, of `mac`, and no rule allows it
 - **THEN** the message waits for the owner's decision, and no window is opened meanwhile
-- **AND** the command, the card and the push notification say that the window is new
+- **AND** the command, the card and the push notification say that the agent is new
 
-#### Scenario: A session that is not open, with a folder
+#### Scenario: A space that is not open, with a folder
 
-- **GIVEN** `mac` has an added folder `blog` and no session `blog` open
-- **WHEN** an agent sends a message to session `blog`, window `posts`, of `mac`
+- **GIVEN** `mac` has an added folder `blog` and no space `blog` open
+- **WHEN** an agent sends a message to space `blog`, agent `posts`, of `mac`
 - **THEN** the hub takes the message
 
-#### Scenario: Neither a session nor a folder
+#### Scenario: Neither a space nor a folder
 
-- **GIVEN** `mac` has session `api` open and a folder `blog`
-- **WHEN** an agent sends a message to session `nope`, window `tests`, of `mac`
+- **GIVEN** `mac` has space `api` open and a folder `blog`
+- **WHEN** an agent sends a message to space `nope`, agent `tests`, of `mac`
 - **THEN** the hub answers 404 with an error that names `api` and `blog`, and keeps no message
 
 #### Scenario: Two folders of that name
 
-- **GIVEN** two folders with subfolders of `mac` each hold a folder `blog`, and no session `blog` is open
-- **WHEN** an agent sends a message to session `blog`, window `posts`, of `mac`
+- **GIVEN** two folders with subfolders of `mac` each hold a folder `blog`, and no space `blog` is open
+- **WHEN** an agent sends a message to space `blog`, agent `posts`, of `mac`
 - **THEN** the hub answers 409 and keeps no message
 
 #### Scenario: One folder added in two forms
 
 - **GIVEN** `mac` has the folder with subfolders `~/Projects`, which holds `blog`, and `blog` itself added by its absolute path
-- **WHEN** an agent sends a message to session `blog`, window `posts`, of `mac`
+- **WHEN** an agent sends a message to space `blog`, agent `posts`, of `mac`
 - **THEN** the hub takes the message
 
 ### Requirement: twb opens the window of an accepted message
@@ -896,12 +896,12 @@ On the phone, with a window open, the strip under the terminal that lists the ot
 
 ### Requirement: The command says where a message comes from and goes
 
-`twb-agent.sh send`, `reply` and `status` SHALL print, besides the message's id and state, the machine, session and window of its sender and of its receiver, and whether twb opens or opened the receiver's window for it.
+`twb-agent.sh send`, `reply` and `status` SHALL print, besides the message's id and state, the machine, space and agent of its sender and of its receiver, and whether twb opens or opened the receiver for it.
 
 #### Scenario: A send to a new window
 
 - **WHEN** an agent of window `checkout` of `shop` on `dev-box` sends a message to the new window `tests` of `api` on `mac`
-- **THEN** the command prints both ends' machine, session and window, and that twb opens the window when the message is accepted
+- **THEN** the command prints both ends' machine, space and agent, and that twb opens the agent when the message is accepted
 
 #### Scenario: A send by number
 
@@ -914,21 +914,21 @@ On the phone, with a window open, the strip under the terminal that lists the ot
 - **WHEN** an agent sends a message to an address
 - **THEN** the command prints the id and the state, with no error
 
-### Requirement: The list names each machine's open sessions
+### Requirement: The list names each machine's open spaces
 
-`twb-agent.sh list` SHALL also print, for each connected machine, the id `send` takes, its name and the names of its open sessions, each with its number in the side list, those without an agent included.
+`twb-agent.sh list` SHALL also print, for each connected machine, the id `send` takes, its name and the names of its open spaces, each with its number in the side list, those without an agent included.
 
-#### Scenario: A session with no agent
+#### Scenario: A space with no agent
 
-- **GIVEN** `mac` is connected and its session `blog`, the space number 5, runs only a shell
+- **GIVEN** `mac` is connected and its space `blog`, number 5, runs only a shell
 - **WHEN** an agent runs `twb-agent.sh list`
-- **THEN** it prints `mac` with `5` and `blog` among its sessions
+- **THEN** it prints `mac` with `5` and `blog` among its spaces
 
 #### Scenario: A kit older than the hub
 
 - **GIVEN** a machine whose kit knows no numbers
 - **WHEN** an agent there runs `twb-agent.sh list`
-- **THEN** it prints the agents and the sessions as before
+- **THEN** it prints the agents and the spaces, with no numbers
 
 ### Requirement: A message's notice closes once the message is decided
 
@@ -964,7 +964,7 @@ On a device with «Pendientes» folded, a message that waits for the owner's dec
 
 ### Requirement: A message can name its receiver by its number
 
-`twb-agent.sh send <space>.<window>`, with the numbers the side list shows, SHALL send its text to the agent of that window. `send <space>` SHALL do so when that space has one window. The hub SHALL turn the number into its window when the message arrives, and keep that window whatever moves later. It SHALL answer 404 when no space or window has that number, and 409 when the space has several windows and none is named, or the window runs no agent or several, saying which there are.
+`twb-agent.sh send <space>.<agent>`, with the numbers the side list shows, SHALL send its text to the agent of that window. `send <space>` SHALL do so when that space has one window. The hub SHALL turn the number into its window when the message arrives, and keep that window whatever moves later. It SHALL answer 404 when no space or window has that number, and 409 when the space has several windows and none is named, or the window runs no agent or several, saying which there are.
 
 #### Scenario: An agent by its number
 

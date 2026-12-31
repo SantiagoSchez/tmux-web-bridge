@@ -76,7 +76,7 @@ export function addedNotices(r: TaskAddResult, hostName: string): AddedNotice[] 
   const out: AddedNotice[] = [];
   if (r.place !== undefined) out.push({ text: `En la cola de ${hostName}: puesto ${r.place}`, kind: 'ok' });
   else if (t.column === 'doing' && t.window) {
-    out.push({ text: `Lanzada en ${hostName} › ${t.window.space} · ventana «${t.window.windowName}»${r.followed ? ` · ${r.followed}` : ''}`, kind: 'ok' });
+    out.push({ text: `Lanzada en ${hostName} › ${t.window.space} · agente «${t.window.windowName}»${r.followed ? ` · ${r.followed}` : ''}`, kind: 'ok' });
   } else if (t.error) out.push({ text: `No se ha podido lanzar: ${t.error.replace(/\.$/, '')}. Te espera en el tablero.`, kind: 'error' });
   else if (t.launching) out.push({ text: `Se está lanzando en ${hostName}: el tablero dirá si arranca`, kind: 'ok' });
   for (const w of t.warnings) out.push({ text: w, kind: 'warn' });
@@ -142,7 +142,7 @@ function originNoun(o: TaskOrigin): string {
     case 'agent':
       return 'La tarea';
     case 'session':
-      return 'La sesión';
+      return 'El agente';
   }
 }
 
@@ -475,7 +475,7 @@ export function otherWaits(t: BoardTask, machine: TaskMachine | undefined, shown
 
 /**
  * The agents of a task's window other than the one its card shows, in the order of the window: the
- * lines of «También en la ventana» (design D15). `shown`: the pane the card talks to (talkPane);
+ * lines of «En otros paneles» (design D15). `shown`: the pane the card talks to (talkPane);
  * without an agent there, the card stands for its window and shows its most urgent one. None for a
  * task out of Doing, and none while its window cannot be seen.
  */

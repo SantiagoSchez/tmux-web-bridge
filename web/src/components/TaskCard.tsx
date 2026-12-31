@@ -3,6 +3,7 @@ import { trailInk } from '../../../shared/board-jump';
 import { isTempTarget, taskWindow, waitsForOwner } from '../../../shared/board';
 import { stateAgent } from '../../../shared/mascots';
 import { linkRow } from '../../../shared/task-links';
+import { windowNoun } from '../../../shared/vocabulary';
 import type { BoardTask } from '../../../shared/types';
 import { focusFollows } from '../boardJump';
 import { mailed } from '../boardMail';
@@ -89,7 +90,9 @@ export function taskView(t: BoardTask, paneId?: string) {
     branch: t.worktree ?? git?.worktree ?? git?.branch,
     /** Where it comes from, whole, as its detail says it: «GitHub · acme/shop #42». */
     origin: number === null ? whole : `${whole} #${number}`,
-    /** The window «Ver ventana» opens, while it is there. */
+    /** What the button that opens its window says: «Ver agente», or «Ver terminal» once it holds none. */
+    see: `Ver ${windowNoun(found?.window.panes ?? [])}`,
+    /** The window «Ver agente» opens, while it is there. */
     openWindow: t.column === 'doing' && found && t.window ? () => openWindow(t.host, t.window!.window, found.pane?.id ?? null) : undefined,
   };
 }
@@ -117,7 +120,7 @@ function AlsoInWindow({ lines, palette, still }: { lines: OtherLine[]; palette: 
   if (!lines.length) return null;
   return (
     <div class="tb-also">
-      <h4>También en la ventana</h4>
+      <h4>En otros paneles</h4>
       <ul>
         {lines.map((l) => (
           <li key={l.pane}>

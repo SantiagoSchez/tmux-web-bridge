@@ -20,11 +20,11 @@ export const isMessage = (a: AgentAsk): a is AgentMessage => 'to' in a;
 const TEXT_CUT = { chars: 280, lines: 5 };
 
 /** What accepting a message makes twb open. */
-export const OPENS: Record<AgentWindowOpening, string> = { new: 'Ventana nueva: se abrirá al aceptar', again: 'Se cerró: se volverá a abrir al aceptar' };
+export const OPENS: Record<AgentWindowOpening, string> = { new: 'Agente nuevo: se abrirá al aceptar', again: 'Se cerró: se volverá a abrir al aceptar' };
 
 /** One end of a message or a launch in words, always with its machine. */
 export function endName(r: AgentRef, separator = ' · '): string {
-  return [`máquina ${r.hostName}`, `espacio ${r.space}`, `ventana ${r.windowName}`].join(separator);
+  return [`máquina ${r.hostName}`, `espacio ${r.space}`, `agente ${r.windowName}`].join(separator);
 }
 
 /** What a button that opens a waiting card is called. */

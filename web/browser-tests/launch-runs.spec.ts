@@ -4,7 +4,7 @@
 import type { AutomationInfo, AutomationRun, ScheduledMessage } from '../../shared/types';
 import { expect, machine, space, test, win, type Panel } from './panel';
 
-const NOTICE = 'twb no ha reconocido el agente en la ventana: comprueba en ella que ha arrancado';
+const NOTICE = 'twb no ha reconocido el agente en el terminal: comprueba en él que ha arrancado';
 const AT = new Date(2026, 10, 20, 10, 0).getTime();
 
 const hosts = [machine('linux-box', 100, [space('$1', 'shop', 1, [win('@1', 1, 'notes')])])];

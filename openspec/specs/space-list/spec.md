@@ -155,7 +155,7 @@ With at least one machine connected and no space to show, the side list SHALL sa
 
 ### Requirement: What follows the list follows its order
 
-Wherever the panel lists windows or panes of several spaces (the panes of «Pendientes» in the same state, the results of the search in «Ventanas», the windows view and the jump to the next pane of a state from the usage strip), it SHALL order them by the number of their space in the side list, not by machine.
+Wherever the panel lists windows or panes of several spaces (the panes of «Pendientes» in the same state, the results of the search in «Abiertos», the windows view and the jump to the next pane of a state from the usage strip), it SHALL order them by the number of their space in the side list, not by machine.
 
 #### Scenario: The windows view
 

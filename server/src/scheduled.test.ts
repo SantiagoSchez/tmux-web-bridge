@@ -65,7 +65,7 @@ function withDir(fn: (dir: string) => Promise<void>): () => Promise<void> {
 test(
   'a message keeps the warning its launch came with, across a restart',
   withDir(async (dir) => {
-    const notice = 'twb no ha reconocido el agente en la ventana: comprueba en ella que ha arrancado';
+    const notice = 'twb no ha reconocido el agente en el terminal: comprueba en él que ha arrancado';
     const clock = { now: at('2026-11-20T09:00:00') };
     const { store, runs } = setup(dir, clock, { notice });
     store.upsert(base);

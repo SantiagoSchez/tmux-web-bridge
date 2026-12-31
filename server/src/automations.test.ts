@@ -308,7 +308,7 @@ test(
 
 // ---------------------------------------------------------------- what is left on record of a launch
 
-const UNKNOWN = 'twb no ha reconocido el agente en la ventana: comprueba en ella que ha arrancado';
+const UNKNOWN = 'twb no ha reconocido el agente en el terminal: comprueba en él que ha arrancado';
 
 /** A scheduler over `dir` whose launches the test moves on by hand, and the runs it tells. */
 function byHand(dir: string, panes = new Map<string, PaneState | null>()) {

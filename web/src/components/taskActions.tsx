@@ -37,7 +37,7 @@ export const TASK_ACTIONS = {
   edit: { label: 'Editar', Icon: IconPencil },
   remove: { label: 'Quitar', Icon: IconTrash },
   separate: { label: 'Separar', Icon: IconSeparate },
-  window: { label: 'Ver ventana', Icon: IconTerminal },
+  window: { label: 'Ver agente', Icon: IconTerminal },
   open: { label: 'Abrir', Icon: IconOpenOutside },
   send: { label: 'Enviar', Icon: IconSend },
   previous: { label: 'Anterior', Icon: IconPrevious },

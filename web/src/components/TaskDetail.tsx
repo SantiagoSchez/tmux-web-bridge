@@ -179,7 +179,7 @@ export function TaskDetail({ t, under }: { t: BoardTask; under?: boolean }) {
             <section>
               <h3>Su terminal</h3>
               {/* With no pane to show, the window is still there to open. */}
-              {pane ? <TaskScreen key={pane.id} pane={`${t.host}:${pane.id}`} onOpen={view.openWindow} /> : <ActionButton action="window" onClick={view.openWindow} />}
+              {pane ? <TaskScreen key={pane.id} pane={`${t.host}:${pane.id}`} label={view.see} onOpen={view.openWindow} /> : <ActionButton action="window" label={view.see} onClick={view.openWindow} />}
             </section>
           )}
           {t.prompt && (
@@ -270,17 +270,17 @@ function Actions({ t, view }: { t: BoardTask; view: TaskView }) {
       )}
       {open && (
         <>
-          <ActionButton action="window" onClick={() => openWindow(t.host, t.window!.window, view.found?.pane?.id ?? null)} />
-          <p class="tb-card-meta">Su ventana sigue abierta con un agente: ciérrala antes de quitarla.</p>
+          <ActionButton action="window" label={view.see} onClick={() => openWindow(t.host, t.window!.window, view.found?.pane?.id ?? null)} />
+          <p class="tb-card-meta">Su agente sigue abierto: ciérralo antes de quitar la tarea.</p>
         </>
       )}
     </div>
   );
 }
 
-/** The screen of the task's pane, read while the detail shows it and only to look at: nothing is sent to it. `onOpen` opens its window. */
-function TaskScreen({ pane, onOpen }: { pane: string; onOpen: () => void }) {
-  const { label, Icon } = TASK_ACTIONS.window;
+/** The screen of the task's pane, read while the detail shows it and only to look at: nothing is sent to it. `onOpen` opens its window; `label` says so. */
+function TaskScreen({ pane, label, onOpen }: { pane: string; label: string; onOpen: () => void }) {
+  const { Icon } = TASK_ACTIONS.window;
   const preview = usePreviews(pane)[pane];
   const box = useRef<HTMLDivElement>(null);
   const text = preview?.text.replace(/\n+$/, '');

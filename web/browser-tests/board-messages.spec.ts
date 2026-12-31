@@ -134,7 +134,7 @@ test.describe('the card of an agent that writes', () => {
     await openBoard(panel, page, writing(fleet, message(fleet, 7, 'checkout', 'tests', { to: unopened(fleet, 'checkout', 'api'), opens: 'new' })));
 
     const block = asked(cardOf(page, 'checkout'), 'api');
-    await expect(block).toContainText('Ventana nueva: se abrirá al aceptar');
+    await expect(block).toContainText('Agente nuevo: se abrirá al aceptar');
     await expect(decisions(block)).toHaveText(['Aceptar', 'Rechazar', 'Permitir a su equipo']);
     const team = block.getByRole('button', { name: 'Permitir a su equipo' });
     await expect(team).toHaveAccessibleDescription(/«checkout» podrá abrir agentes y escribirse con ellos sin preguntarte/);

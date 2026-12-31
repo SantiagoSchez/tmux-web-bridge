@@ -220,7 +220,7 @@ test('a gap says why its agent waits, and nothing for one that waits no longer',
   const said = (state: TaskState) => gapReason({ state });
   assert.deepEqual(
     (['question', 'permission', 'finished', 'failed', 'lost', 'offline'] as const).map(said),
-    ['te pregunta', 'pide permiso', 'ha terminado', 'no se ha podido lanzar', 'no se encuentra la ventana', 'sin conexión'],
+    ['te pregunta', 'pide permiso', 'ha terminado', 'no se ha podido lanzar', 'no se encuentra el agente', 'sin conexión'],
   );
   // A card stays in its column a moment, or while in use, after its state changed.
   assert.deepEqual((['working', 'answered', 'seen', 'launching', 'queued'] as const).map(said), [undefined, undefined, undefined, undefined, undefined]);
@@ -230,7 +230,7 @@ test('a gap says why its agent waits, and nothing for one that waits no longer',
 test('a gap says that its agent wants to send a message when it waits for nothing else, and its team counts it as waiting', () => {
   const said = (state: TaskState) => gapReason({ state, writes: 8 });
   assert.deepEqual((['working', 'answered', 'seen', 'launching'] as const).map(said), Array(4).fill('quiere enviar un mensaje'));
-  assert.deepEqual((['question', 'permission', 'finished', 'offline', 'lost'] as const).map(said), ['te pregunta', 'pide permiso', 'ha terminado', 'sin conexión', 'no se encuentra la ventana']);
+  assert.deepEqual((['question', 'permission', 'finished', 'offline', 'lost'] as const).map(said), ['te pregunta', 'pide permiso', 'ha terminado', 'sin conexión', 'no se encuentra el agente']);
   const tasks = [card('plan'), card('tests', 'plan'), card('api', 'plan')];
   const states = new Map<string, TaskStatus>([['tests', { state: 'working', writes: 8 }], ['api', { state: 'working' }]]);
   const view = boardPlaces(tasks, new Map(), states);

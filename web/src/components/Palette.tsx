@@ -79,7 +79,7 @@ type TabId = 'windows' | 'actions' | 'files' | 'branches';
 
 /** `needsWindow`: about the open window, so it only shows with one open. */
 const TABS: { id: TabId; label: string; placeholder: string; needsWindow?: boolean }[] = [
-  { id: 'windows', label: 'Ventanas', placeholder: 'Espacio, ventana, comando o carpeta' },
+  { id: 'windows', label: 'Abiertos', placeholder: 'Espacio, agente, comando o carpeta' },
   { id: 'actions', label: 'Acciones', placeholder: 'Acción o automatización' },
   { id: 'files', label: 'Ficheros', placeholder: 'Nombre o carpeta del fichero', needsWindow: true },
   { id: 'branches', label: 'Ramas', placeholder: 'Rama con la que comparar', needsWindow: true },
@@ -206,7 +206,7 @@ function PaletteSheet() {
   const nothing = () => {
     if (tab === 'files') return files.error ?? (!files.data ? 'Leyendo los ficheros…' : query ? 'Nada coincide.' : 'No hay ficheros en esta carpeta.');
     if (tab === 'branches') return changes.error ?? (!changes.data ? 'Leyendo las ramas…' : query ? 'Nada coincide.' : 'No hay ramas con las que comparar.');
-    return query || tab === 'actions' ? 'Nada coincide.' : 'No hay ventanas abiertas.';
+    return query || tab === 'actions' ? 'Nada coincide.' : 'No hay agentes ni terminales abiertos.';
   };
 
   useEffect(() => input.current?.focus(), []);

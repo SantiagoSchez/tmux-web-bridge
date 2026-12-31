@@ -124,7 +124,7 @@ test('moves a window from its menu over the rows of its card', async ({ panel, p
   await panel.open(windows());
 
   await panel.row('plan').hover();
-  await page.getByRole('button', { name: 'Acciones de la ventana plan' }).click();
+  await page.getByRole('button', { name: 'Acciones del agente plan' }).click();
   await page.getByRole('button', { name: /Bajar$/ }).click();
 
   await expect.poll(() => panel.messages('action')).toMatchObject([{ op: 'orderWindows', windows: ['@2', '@3', '@1', '@4'] }]);

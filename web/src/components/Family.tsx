@@ -160,7 +160,7 @@ function AgentRow({ t, unseen }: { t: BoardTask; unseen: boolean }) {
             </span>
           )}
         </span>
-        {others.length > 0 && <span class="tb-team-also">También en la ventana: {others.map((l) => l.text).join('; ')}</span>}
+        {others.length > 0 && <span class="tb-team-also">En otros paneles: {others.map((l) => l.text).join('; ')}</span>}
       </span>
     </button>
   );

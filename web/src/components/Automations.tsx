@@ -47,7 +47,7 @@ export function AutomationSettings() {
     dialog.value = {
       kind: 'confirm',
       title: `¿Borrar «${a.name}»?`,
-      message: 'Deja de ejecutarse y se pierde su historial. Las ventanas y los worktrees que lanzó se quedan.',
+      message: 'Deja de ejecutarse y se pierde su historial. Los agentes y los worktrees que lanzó se quedan.',
       confirm: 'Borrar',
       danger: true,
       onSubmit: () => {
@@ -69,7 +69,7 @@ export function AutomationSettings() {
       <section class="setting">
         <p class="dim small">
           Prompts que el servidor central lanza solo, a su hora (la de Madrid): «sube las dependencias cada noche», «repasa los tests inestables los lunes». Cada
-          ejecución abre una ventana nueva en el espacio de la carpeta, si quieres en un worktree nuevo, y te avisa como cualquier otro agente. Si la anterior sigue
+          ejecución abre un agente nuevo en el espacio de la carpeta, si quieres en un worktree nuevo, y te avisa como cualquier otro agente. Si la anterior sigue
           trabajando o esperándote, esa vez se salta.
         </p>
         <div class="row-btns">

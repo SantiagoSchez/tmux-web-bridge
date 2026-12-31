@@ -1,4 +1,5 @@
 import type { HostInfo, PanePreview, SessionInfo, WindowInfo } from '../../../shared/types';
+import { windowNoun } from '../../../shared/vocabulary';
 import { killSession, killWindow } from '../menus';
 import { isDesktop } from '../prefs';
 import { openWindow, route, toggleGrid } from '../router';
@@ -23,21 +24,21 @@ export function Grid() {
           </button>
         )}
         <div class="wv-title">
-          <div class="wv-name">Ventanas</div>
+          <div class="wv-name">Cuadrícula</div>
           <div class="wv-sub">
             <span>
-              {count} abierta{count === 1 ? '' : 's'}
+              {count} abierto{count === 1 ? '' : 's'}
             </span>
           </div>
         </div>
         {desktop && (
-          <button class="icon-btn" aria-label="Cerrar la vista de ventanas" onClick={toggleGrid}>
+          <button class="icon-btn" aria-label="Cerrar la cuadrícula" onClick={toggleGrid}>
             <IconClose />
           </button>
         )}
       </header>
       <div class="gv-body scroll">
-        {count === 0 && <p class="dim small gv-none">No hay ventanas abiertas.</p>}
+        {count === 0 && <p class="dim small gv-none">No hay agentes ni terminales abiertos.</p>}
         {/* Up to 4 per row (2 on a phone), always as wide as the view: fewer windows, bigger tiles. */}
         <ul class="gv-tiles" style={{ '--per-row': Math.max(1, Math.min(count, desktop ? 4 : 2)) }}>
           {tiles.map(({ host, session, window }) => (
@@ -95,8 +96,8 @@ function Tile({ host, session, window, previews }: { host: HostInfo; session: Se
       {/* Outside the tile: a button cannot hold another. The only window of a space closes the space, as in its menu. */}
       <button
         class="icon-btn tile-close"
-        aria-label={`Cerrar ${solo ? 'el espacio' : 'la ventana'} ${label}`}
-        title={solo ? 'Cerrar espacio' : 'Cerrar ventana'}
+        aria-label={`Cerrar ${solo ? 'el espacio' : `el ${windowNoun(window.panes)}`} ${label}`}
+        title={`Cerrar ${solo ? 'espacio' : windowNoun(window.panes)}`}
         onClick={() => (solo ? killSession(host, session) : killWindow(host, window))}
       >
         <IconClose />

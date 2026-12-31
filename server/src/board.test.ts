@@ -1260,7 +1260,7 @@ test(
     assert.deepEqual(columns(r), ['done']);
     assert.equal((await r.board.move(id, 'doing')).column, 'doing');
     await poll(r, machine([]));
-    await assert.rejects(r.board.move(id, 'doing'), (e: BoardError) => e.status === 409 && e.message === 'Su ventana ya no está abierta');
+    await assert.rejects(r.board.move(id, 'doing'), (e: BoardError) => e.status === 409 && e.message === 'Su agente ya no está abierto');
     assert.deepEqual(columns(r), ['done']);
     assert.deepEqual(r.calls, []);
   }),
@@ -1299,7 +1299,7 @@ test(
     await poll(r, agentIn('@1'));
     const { id } = only(r);
     await r.board.move(id, 'done');
-    assert.throws(() => r.board.remove(id), (e: BoardError) => e.status === 409 && e.message === 'Su ventana sigue abierta con un agente: ciérrala antes de quitarla');
+    assert.throws(() => r.board.remove(id), (e: BoardError) => e.status === 409 && e.message === 'Su agente sigue abierto: ciérralo antes de quitarla');
     r.clock.now += 8 * 86_400_000;
     await r.board.check();
     r.snapshots['linux-box'] = { ...shellIn('@1'), status: 'error' };

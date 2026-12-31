@@ -217,7 +217,7 @@ test.describe('the conversation', () => {
         said(shown, 1, 'checkout', 'tests', 'Uno', { status: 'rejected' }),
         said(shown, 2, 'checkout', 'tests', 'Dos', { status: 'expired', decidedAt: undefined, reason: 'Nadie lo aceptó en 24 horas' }),
         said(shown, 3, 'checkout', 'tests', 'Tres', { status: 'expired', reason: 'No se pudo entregar en 24 horas' }),
-        said(shown, 4, 'checkout', 'tests', 'Cuatro', { status: 'failed', failure: 'several', reason: 'Hay más de un agente en las ventanas de ese nombre' }),
+        said(shown, 4, 'checkout', 'tests', 'Cuatro', { status: 'failed', failure: 'several', reason: 'Hay más de un agente con ese nombre' }),
         said(shown, 5, 'checkout', 'tests', 'Cinco', { status: 'accepted', endedAt: undefined }),
       ],
       fleet,
@@ -228,7 +228,7 @@ test.describe('the conversation', () => {
       'Rechazado',
       'Caducó sin decidir',
       'Caducó · No se pudo entregar en 24 horas',
-      'No se pudo entregar · Hay más de un agente en las ventanas de ese nombre',
+      'No se pudo entregar · Hay más de un agente con ese nombre',
       'Le llegará cuando le contestes',
     ]);
     await expect(decisions(talk)).toHaveCount(0);

@@ -60,7 +60,7 @@ The card and the detail of an agent SHALL show each message of it that waits, th
 
 - **GIVEN** a message of «checkout» to the new window «tests» waits
 - **WHEN** the owner looks at the card of «checkout»
-- **THEN** it says that accepting it opens a new window, and its third decision is «Permitir a su equipo»
+- **THEN** it says that accepting it opens a new agent, and its third decision is «Permitir a su equipo»
 
 #### Scenario: From the header
 

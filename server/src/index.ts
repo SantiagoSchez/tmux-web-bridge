@@ -1620,7 +1620,7 @@ function fileError(reply: FastifyReply, err: unknown) {
 async function locateFile(host: HostMonitor, raw: string, window: string | undefined, pane: string | undefined): Promise<{ path: string; size: number }> {
   const isRel = !raw.startsWith('/') && !raw.startsWith('~');
   const folders = isRel ? paneFolders(host, window, pane) : [''];
-  if (!folders.length) throw new FileError('No se sabe en qué carpeta está esa ventana', 400);
+  if (!folders.length) throw new FileError('No se sabe en qué carpeta está ese agente o terminal', 400);
   return statHostFile(
     host,
     folders.map((f) => resolvePath(raw, f)),
@@ -1860,7 +1860,7 @@ app.get('/api/dir', async (req, reply) => {
   try {
     const isRel = !raw.startsWith('/') && !raw.startsWith('~');
     const folders = isRel ? paneFolders(host, typeof q.window === 'string' ? q.window : undefined, typeof q.pane === 'string' ? q.pane : undefined) : [''];
-    if (!folders.length) return reply.code(400).send({ error: 'No se sabe en qué carpeta está esa ventana' });
+    if (!folders.length) return reply.code(400).send({ error: 'No se sabe en qué carpeta está ese agente o terminal' });
     return (await listHostDir(host, folders.map((f) => resolvePath(raw, f)), raw)) satisfies DirListing;
   } catch (err) {
     return fileError(reply, err);
@@ -1873,7 +1873,7 @@ app.get('/api/files/list', async (req, reply) => {
   const host = typeof q.host === 'string' ? hosts.get(q.host) : undefined;
   if (!host) return reply.code(400).send({ error: 'Máquina desconocida' });
   const cwd = paneFolders(host, typeof q.window === 'string' ? q.window : undefined, typeof q.pane === 'string' ? q.pane : undefined)[0];
-  if (!cwd) return reply.code(400).send({ error: 'No se sabe en qué carpeta está esa ventana' });
+  if (!cwd) return reply.code(400).send({ error: 'No se sabe en qué carpeta está ese agente o terminal' });
   try {
     return (await listProjectFiles(host, cwd)) satisfies FileList;
   } catch (err) {
@@ -1890,7 +1890,7 @@ app.get('/api/git/changes', async (req, reply) => {
   const bad = base && branchNameProblem(base);
   if (bad) return reply.code(400).send({ error: bad });
   const cwd = paneFolders(host, q.window, q.pane)[0];
-  if (!cwd) return reply.code(400).send({ error: 'No se sabe en qué carpeta está esa ventana' });
+  if (!cwd) return reply.code(400).send({ error: 'No se sabe en qué carpeta está ese agente o terminal' });
   try {
     return await gitChanges(host, cwd, q.mode === 'branch' || q.mode === 'head' ? q.mode : 'auto', base);
   } catch (err) {
@@ -1923,7 +1923,7 @@ app.get('/api/openspec/changes', async (req, reply) => {
   const host = typeof q.host === 'string' ? hosts.get(q.host) : undefined;
   if (!host) return reply.code(400).send({ error: 'Máquina desconocida' });
   const cwd = paneFolders(host, typeof q.window === 'string' ? q.window : undefined, typeof q.pane === 'string' ? q.pane : undefined)[0];
-  if (!cwd) return reply.code(400).send({ error: 'No se sabe en qué carpeta está esa ventana' });
+  if (!cwd) return reply.code(400).send({ error: 'No se sabe en qué carpeta está ese agente o terminal' });
   let out: string;
   try {
     out = await host.exec.shell(changesScript(cwd), 15_000);
@@ -1939,7 +1939,7 @@ app.get('/api/refs/context', async (req, reply) => {
   const host = q.host ? hosts.get(q.host) : undefined;
   if (!host) return reply.code(400).send({ error: 'Máquina desconocida' });
   const cwd = paneFolders(host, q.window, q.pane)[0];
-  if (!cwd) return reply.code(400).send({ error: 'No se sabe en qué carpeta está esa ventana' });
+  if (!cwd) return reply.code(400).send({ error: 'No se sabe en qué carpeta está ese agente o terminal' });
   try {
     return parseContext(await host.exec.shell(contextScript(cwd))) satisfies RefContext;
   } catch (err) {
@@ -2161,7 +2161,7 @@ app.post('/api/respond', async (req, reply) => {
     return reply.code(400).send({ ok: false, error: 'petición inválida' });
   }
   const release = paneLocks.take(host.id, body.pane!);
-  if (!release) return reply.code(409).send({ ok: false, error: 'ya se está enviando algo a esa ventana' });
+  if (!release) return reply.code(409).send({ ok: false, error: 'ya se está enviando algo a ese agente' });
   try {
     // As the machine is now: its pane may have gone into copy mode since the last poll.
     await host.refresh();

@@ -309,7 +309,7 @@ test.describe('an orchestrator at rest with its agents at work', () => {
   test('says on the row of a launched agent what the others of its window do, on the card and in the detail, and keeps it while its machine does not answer', async ({ panel, page }) => {
     const fleet = beside(beside(teamBoard(), 'tests', 'agy', 'question'), 'tests', 'copilot', 'busy');
     await openBoard(panel, page, fleet);
-    const also = 'También en la ventana: Antigravity, te pregunta; GitHub Copilot CLI, trabajando';
+    const also = 'En otros paneles: Antigravity, te pregunta; GitHub Copilot CLI, trabajando';
     const onCard = row(team(page, 'plan'), 'tests');
 
     // It stays a row, at work: the other agents of its window take it out of no team.

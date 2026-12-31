@@ -19,15 +19,15 @@ const BAD = 'petición inválida';
 const TOO_LONG = `El texto no puede pasar de ${TASK_TEXT_MAX.toLocaleString('es-ES', { useGrouping: 'always' })} caracteres`;
 const NOT_DOING = 'La tarea no está en marcha';
 const OFFLINE = 'La máquina de la tarea no responde ahora';
-const NO_WINDOW = 'La ventana de la tarea ya no está';
+const NO_WINDOW = 'El agente de la tarea ya no está';
 const NO_PANE = 'El agente de la tarea ya no está en ese panel';
-const BUSY = 'Ya se está enviando algo a esa ventana';
+const BUSY = 'Ya se está enviando algo a ese agente';
 const ASKING = 'Su agente está preguntando: contesta primero';
-const NO_AGENT = 'La ventana no tiene un agente que pueda recibirlo';
+const NO_AGENT = 'No hay un agente que pueda recibirlo';
 const DRAFT = 'Hay algo escrito en su cuadro de texto';
 const NO_BOX = 'No se ve su cuadro de texto: no puede recibirlo ahora';
-const NOT_ANSWERED = 'No se ha podido dar la respuesta: revisa la ventana';
-const NOT_SENT = 'No se ha podido enviar: revisa la ventana';
+const NOT_ANSWERED = 'No se ha podido dar la respuesta: revisa el agente';
+const NOT_SENT = 'No se ha podido enviar: revisa el agente';
 const NOT_SEEN = 'No se ha podido marcar como leída';
 export const GONE_TASK = 'Esa tarea ya no está en el tablero';
 
@@ -156,7 +156,7 @@ export function taskReplyRoutes(app: FastifyInstance, { board, hosts, locks, win
       await markTurnsSeen(host, panes);
     } catch (err) {
       console.warn(`[tareas] ${host.id} ${panes.join(' ')}: ${(err as Error).message}`);
-      throw new BoardError(`${NOT_SEEN}: revisa la ventana`, 502);
+      throw new BoardError(`${NOT_SEEN}: revisa el agente`, 502);
     }
   }
 

@@ -48,6 +48,24 @@ A cause the tool states in its own log, unread, costs every experiment run befor
 | Feature catalogue | `es-ES` |
 | Changelog descriptions | `es-ES` |
 
+## Vocabulary
+
+Every text someone reads (the panel, the notices, the errors, the kit inside tmux, the extension, the Stream Deck plugin, the README, the catalogue, and what twb says to agents) uses the same words:
+
+| In tmux | In Spanish | In English, to agents |
+|---|---|---|
+| A session | «espacio» | `space` |
+| A window with an agent in it | «agente» | `agent` |
+| A window with no agent | «terminal» (masculine) | `terminal` |
+| A pane | «panel» | `pane` |
+
+- A text about one window, or a count of them, takes its noun from `shared/vocabulary.ts`, which decides it by the panes, as the window's icon does. «Agente» also stands for windows in general, where none is named («Nuevo agente», «agente siguiente»).
+- Towards agents, `agent` is the window's name and the program goes in parentheses: `space «api» · agent «tests» (Claude Code, mac:%5)`.
+- A window split between several agents is one «agente»; its agents are told apart by their «panel» («El agente de otro panel te pregunta»).
+- Only texts change. Identifiers, JSON fields, stored values, routes and tmux options keep `session` and `window`: the kit, the extension and the plugin update on their own, apart from the hub.
+- The terminal twb shows is masculine too («Terminal desconectado»). «Una terminal», feminine, is only the owner's own terminal program outside twb.
+- «Ventana» and «sesión» keep their other meanings: a browser window, the window of a usage limit, a login, a conversation of Claude Code. A text about tmux itself (one of its commands or options) keeps tmux's words.
+
 ## Workflow
 
 Two alternative routes lead to a change whose artifacts are ready:

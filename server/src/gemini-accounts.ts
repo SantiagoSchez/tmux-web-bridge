@@ -540,7 +540,7 @@ export class GeminiAccounts extends EventEmitter {
       this.store.setPending(hostId, null);
       this.setWaiting(hostId, []);
       this.changed();
-      console.log(`[gemini] ${hostId}: sin ventanas de agy, el cambio a ${pending.email} está hecho`);
+      console.log(`[gemini] ${hostId}: sin agentes de agy, el cambio a ${pending.email} está hecho`);
       return;
     }
     this.setWaiting(hostId, working);
@@ -585,7 +585,7 @@ export class GeminiAccounts extends EventEmitter {
   /**
    * The owner's «Reiniciar agy» on machine `hostId`: the pending switch's login is written again, the machine's
    * shared agy server is stopped and each agy pane restarts in its folder on its conversation, in auto mode, as
-   * «Recargar ventana» does (panes of other agents are left alone), whatever the panes are doing: the panel asks
+   * «Recargar agente» does (panes of other agents are left alone), whatever the panes are doing: the panel asks
    * the owner first. The switch is then no longer pending, unless the owner switched again meanwhile: that switch
    * stays pending. One restart per machine at a time. Throws, with nothing restarted, for an unknown machine, one
    * with no pending switch (an entry of «Actividad» already restarted), one that is not connected, or one that
@@ -626,7 +626,7 @@ export class GeminiAccounts extends EventEmitter {
 
   /**
    * Restarts a machine's agy: stops its shared server, then has the kit restart each of `panes` in its folder on
-   * its conversation, in auto mode, as «Recargar ventana» does. Throws when the machine could not be reached to
+   * its conversation, in auto mode, as «Recargar agente» does. Throws when the machine could not be reached to
    * stop the server, with nothing restarted; a pane that fails to restart is logged and the others go on.
    */
   private async restart(host: HostMonitor, panes: PaneInfo[]): Promise<void> {
@@ -653,7 +653,7 @@ export class GeminiAccounts extends EventEmitter {
   }
 }
 
-/** The panes of a machine's tree that run agy, in the tree's order (the kit's mark counts, as for «Recargar ventana»). */
+/** The panes of a machine's tree that run agy, in the tree's order (the kit's mark counts, as for «Recargar agente»). */
 function agyPanes(host: HostMonitor): PaneInfo[] {
   const seen = new Set<string>();
   return host.snapshot.sessions

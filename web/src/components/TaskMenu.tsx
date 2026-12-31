@@ -17,10 +17,11 @@ function items(t: BoardTask, view: TaskView): MenuItem[] {
     const { label, Icon } = TASK_ACTIONS[action];
     return { label, icon: <Icon />, run, danger };
   };
+  const open = { ...item('window', () => openWindow(t.host, t.window!.window, view.found!.pane?.id ?? null)), label: view.see };
   const remove = item('remove', () => taskCalls.remove(t), true);
   const separate = canSeparate(t) ? [item('separate', () => taskCalls.separate(t))] : [];
   if (t.column === 'inbox') return t.launching ? [] : [item('edit', () => (taskLayer.value = { kind: 'edit', task: t })), ...separate, remove];
-  const see = view.found && t.window ? [item('window', () => openWindow(t.host, t.window!.window, view.found!.pane?.id ?? null))] : [];
+  const see = view.found && t.window ? [open] : [];
   if (t.column === 'doing') return [...see, item('done', () => taskCalls.done(t)), ...separate];
   // A session goes back only to a window that is there, and a window with an agent keeps its task.
   const back = t.origin.kind !== 'session' || !!view.found;

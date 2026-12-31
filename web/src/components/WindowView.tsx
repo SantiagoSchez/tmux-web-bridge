@@ -3,6 +3,7 @@ import type { HostInfo, SessionInfo, WindowInfo } from '../../../shared/types';
 import { taskPercent, taskProgress } from '../../../shared/change-progress';
 import { stateAgent } from '../../../shared/mascots';
 import { oneWindowNames } from '../../../shared/space-names';
+import { windowNoun } from '../../../shared/vocabulary';
 import { killPane, windowMenu } from '../menus';
 import { dictationBlur, dictationKeyDown, dictationKeyUp } from '../dictation';
 import { isDesktop, prefs, setPref } from '../prefs';
@@ -175,7 +176,7 @@ export function WindowView({ host, session, window, paneId }: Props) {
           </div>
         )}
         <ChangesButton host={host} window={window} paneId={pane?.id} />
-        <button class="icon-btn" aria-label="Acciones de la ventana" onClick={openMenu}>
+        <button class="icon-btn" aria-label={`Acciones del ${windowNoun(window.panes)}`} onClick={openMenu}>
           <IconMore />
         </button>
       </header>

@@ -1,4 +1,4 @@
-// The folder list of «Nuevo espacio» and «Nueva ventana» over the machines of the dialog: its
+// The folder list of «Nuevo espacio» and «Nuevo agente» over the machines of the dialog: its
 // groups and rows, what Enter opens and whose agent the selector proposes.
 
 import { homePath } from './folders.js';
