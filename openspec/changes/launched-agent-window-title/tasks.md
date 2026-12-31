@@ -72,18 +72,22 @@
 - [x] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts
 - [x] 8.2 Run `/ka:adversarial-review launched-agent-window-title`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
 - [x] 8.3 Open the pull request with `/ka:commit --pr`
-- [ ] 8.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [x] 8.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
 ## 9. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 9.1 Run `/ka:update-features launched-agent-window-title` and verify `ka features-check --strict` exits 0
+- [x] 9.1 Run `/ka:update-features launched-agent-window-title` and verify `ka features-check --strict` exits 0
 - [ ] 9.2 Run the test commands of the touched layers and commit with `/ka:commit` once they pass
+  - Host-kit passes. No full run of `server` nor `web` was clean after the catalogue's edit, on a machine with a load of 14 to 30 from other work. Only `docs/FEATURES.md`, which no test reads, had changed since the clean runs of F.3
+  - `server`, five runs of 3680 tests, each with one failure: four times the test of `task-seen.test.ts` of 6.1, once the «Abrir carpeta» one of Issue #261
+  - `web`: 1119 pass, 14 skipped and one ran out of time (`keys.spec.ts`, Escape held down); that file then passed on its own three times over
+  - The catalogue was committed all the same, so that the human review reads it; the owner is asked what to do with the test of `task-seen.test.ts`
 
 ## 10. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 10.1 The project has no E2E suite; this step does not apply
+- [x] 10.1 The project has no E2E suite; this step does not apply
 
 ## 11. Human review
 <!-- ka-step: 9 -->

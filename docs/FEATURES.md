@@ -5316,7 +5316,9 @@ El prompt de un lanzamiento sigue los [límites de un mensaje](#límites-de-un-m
 
 El prompt que recibe el agente nuevo empieza con unas líneas marcadas con `[twb]` que dicen qué agente lo ha lanzado, con su máquina, su espacio y su nombre, y cómo contestarle con `twb-agent.sh reply <número>`. Esa respuesta llega al panel que lo lanzó, con las reglas de cualquier mensaje: con el permiso de equipo, sin preguntarte. Solo puede contestar el panel que abrió ese lanzamiento; desde cualquier otro se rechaza (409).
 
-El agente nuevo se llama como el título del lanzamiento, o como su worktree si lo tiene, y conserva ese nombre.
+El agente nuevo se llama desde el principio como el título del lanzamiento, también si arranca en un worktree, y conserva ese nombre, sea Claude Code, Antigravity o Copilot CLI. Un título de más de 30 caracteres se corta y acaba en «…». Así lees en la lista qué hace cada uno, por ejemplo «Página de pagos», y no el nombre de su rama. La tarea de un issue de GitHub con worktree sí se abre con el nombre de su worktree, como «feat/42-payments-page».
+
+Si dos lanzamientos llevan el mismo título en un mismo espacio, sus dos agentes se llaman igual. Un mensaje enviado a ese nombre se rechaza (409) con la dirección de cada uno, y con ella llega al que toca.
 
 ### Los lanzamientos en «Actividad»
 <!-- capability: agent-launch; requirement: actividad-records-each-launch-of-an-agent -->
@@ -5326,7 +5328,7 @@ El agente nuevo se llama como el título del lanzamiento, o como su worktree si 
 ### Los agentes saben que deben lanzar con twb
 <!-- capability: agent-launch; requirement: agents-learn-to-open-others-through-twb -->
 
-En una máquina con token de mensajes, la frase que reciben Claude Code, Antigravity y Copilot CLI al empezar les dice también que abran otros agentes con `twb-agent.sh launch`, y no con `ssh` o `tmux`, para que puedas seguirlos. `twb-agent.sh help` explica cómo lanzar un agente, ver las máquinas y preguntar en qué quedó un lanzamiento. En una máquina sin token no se les dice nada de esto.
+En una máquina con token de mensajes, la frase que reciben Claude Code, Antigravity y Copilot CLI al empezar les dice también que abran otros agentes con `twb-agent.sh launch`, y no con `ssh` o `tmux`, para que puedas seguirlos. `twb-agent.sh help` explica cómo lanzar un agente, ver las máquinas y preguntar en qué quedó un lanzamiento. También dice para qué sirve el título: es el nombre del agente nuevo en el panel, que enseña hasta 30 caracteres. En una máquina sin token no se les dice nada de esto.
 
 ### Pedirlo con tus palabras
 <!-- capability: agent-launch; requirement: the-owner-asks-for-an-orchestrator-in-plain-words -->
