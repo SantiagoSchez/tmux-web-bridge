@@ -61,6 +61,8 @@ export class FakeMachine {
   serverPid: number | null = 100;
   /** When each space was created, in seconds; one not named here has been there since the start. */
   created: Record<string, number> = {};
+  /** Lets two windows of a session have one name, as tmux does; else opening one twice fails the test. */
+  sameNames = false;
   /** The index tmux gives a window, by `session:window`; one not named here has its place in the session, from 1. */
   indexes: Record<string, number> = {};
   kitDir = '/home/u/tmux-web-bridge';
@@ -89,6 +91,8 @@ export class FakeMachine {
   private lines = new Map<string, string>();
   /** Window ids, kept for as long as the window is there; pane ids of the windows it opens. */
   private windowIds = new WeakMap<FakePane[], string>();
+  /** The name of a window opened under one another window of its session has: `spaces` holds it under another. */
+  private twinNames = new WeakMap<FakePane[], string>();
   private windows = 0;
   private panes = 20;
   /** The tmux buffers loaded and not pasted yet. */
@@ -116,9 +120,11 @@ export class FakeMachine {
     const pane: FakePane = { id: `%${this.panes++}`, command: 'zsh', state: null };
     const panes = [pane];
     this.spaces[session] ??= {};
-    // Two windows of one name cannot be told apart here: no test needs them.
-    assert.equal(this.spaces[session][windowName], undefined, `window ${session}:${windowName} opened twice`);
-    this.spaces[session][windowName] = panes;
+    let key = windowName;
+    while (this.sameNames && this.spaces[session][key]) key += ' (twin)';
+    assert.equal(this.spaces[session][key], undefined, `window ${session}:${windowName} opened twice`);
+    this.spaces[session][key] = panes;
+    if (key !== windowName) this.twinNames.set(panes, windowName);
     return { window: this.windowId(panes), pane: pane.id };
   }
 
@@ -146,7 +152,7 @@ export class FakeMachine {
       created: this.created[name] ?? 0,
       windows: Object.entries(windows).map(([wname, panes], w) => ({
         id: this.windowId(panes),
-        name: wname,
+        name: this.twinNames.get(panes) ?? wname,
         index: this.indexes[`${name}:${wname}`] ?? w + 1,
         panes: panes.map((p) => ({ id: p.id, command: p.command ?? 'claude', agent: ['claude', 'agy', 'copilot'].includes(p.command ?? 'claude') ? (p.command ?? 'claude') : null, state: p.state === undefined ? 'idle' : p.state, since: p.since, agentSession: p.agentSession, inMode: p.inMode ?? false, path: p.path })),
       })),

@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [],
+  "findings": [],
+  "escapes": [
+    {
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": "server/src/board.ts",
+      "line": 1114,
+      "commitLine": 1053,
+      "commit": "2ba6823b7157c10f7391a80b752859d58010eff5",
+      "pr": 270,
+      "reason": "A launched agent's window takes its worktree's name for good, as no rename instruction replaces it",
+      "round": null,
+      "category": null,
+      "at": "2026-12-31T14:01:20.223Z"
+    }
+  ],
+  "outcome": null,
+  "humanReview": null
+}
