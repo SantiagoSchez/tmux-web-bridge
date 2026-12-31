@@ -1,0 +1,122 @@
+# Spec Delta
+
+## ADDED Requirements
+
+### Requirement: Every notice goes only to the device where the owner is
+
+While a device reports that the owner is working at it («Silenciar mientras lo uso»), the hub SHALL send every push notification only to the devices that report so and have notifications on, whatever the notice is about. With no device reporting it, or none of them with notifications on, the hub SHALL send the notice to every device with notifications on. The mute and the quiet schedule SHALL hold the notice back in every case.
+
+#### Scenario: Nobody is at a device
+
+- **GIVEN** a computer and a phone with notifications on, and neither reports that the owner is at it
+- **WHEN** an agent's message waits for the owner's decision
+- **THEN** the notice reaches the computer and the phone
+
+#### Scenario: The owner is at the computer with the app hidden
+
+- **GIVEN** the owner works at a computer with notifications on and the app hidden, and a phone has notifications on
+- **WHEN** an automation cannot launch
+- **THEN** the notice reaches the computer and not the phone
+
+#### Scenario: The device where the owner is has no notifications
+
+- **GIVEN** the owner works at a computer with notifications off and the app hidden, and a phone has notifications on
+- **WHEN** a machine's Claude account is switched near its limit
+- **THEN** the notice reaches the phone
+
+#### Scenario: The owner is at two devices
+
+- **GIVEN** two computers with notifications on report that the owner is at them, both with the app hidden, and a phone has notifications on
+- **WHEN** a worktree could not be deleted
+- **THEN** the notice reaches both computers and not the phone
+
+#### Scenario: The owner is at the computer inside the quiet schedule
+
+- **GIVEN** the quiet schedule is on and it is inside its window, and the owner works at a computer with notifications on
+- **WHEN** a scheduled message cannot be sent
+- **THEN** the hub sends no push notification
+
+### Requirement: The app in view replaces the notices it shows
+
+While the owner works at a device with the app in view, the hub SHALL send no push notification for what the app already shows: a pane, a message or a launch that waits in «Pendientes», or an entry of «Actividad». A notice that the app shows in neither SHALL go to the device where the owner is, as when the app is hidden.
+
+#### Scenario: A launch waits while the app is in view
+
+- **GIVEN** the owner works at a computer with the app in view, and a phone has notifications on
+- **WHEN** an agent asks to launch another and it waits for the owner's decision
+- **THEN** the hub sends no push notification
+- **AND** «Pendientes» shows the launch
+
+#### Scenario: An automation fails while the app is in view
+
+- **GIVEN** the owner works at a computer with the app in view, and a phone has notifications on
+- **WHEN** an automation cannot launch
+- **THEN** the hub sends no push notification
+- **AND** the activity list shows the automation's error
+
+#### Scenario: The app is in view where notifications are off
+
+- **GIVEN** the owner works at a computer with the app in view and notifications off, and a phone has notifications on
+- **WHEN** Claude Code asks a question in a pane that is not open in the app
+- **THEN** the hub sends no push notification
+
+#### Scenario: A notice the app shows nowhere
+
+- **GIVEN** the owner works at a computer with the app in view and notifications on, and a phone has notifications on
+- **WHEN** a machine sends the notice of a pane that the hub does not find in its reading of that machine
+- **THEN** the notice reaches the computer and not the phone
+
+#### Scenario: The app is in view and nobody is there
+
+- **GIVEN** the app is in view at a computer that does not report that the owner is at it, and a phone has notifications on
+- **WHEN** a Gemini account reaches its limit
+- **THEN** the notice reaches every device with notifications on
+
+### Requirement: A notice the owner's device does not take goes to every device
+
+When none of the devices where the owner is takes a notice sent only to them, the hub SHALL send it to every device with notifications on, unless it was resolved meanwhile. Both sendings SHALL be one notice, which closes on every device that shows it once it is resolved.
+
+#### Scenario: The computer's subscription is gone
+
+- **GIVEN** the owner works at a computer whose push service no longer knows its subscription, with the app hidden, and a phone has notifications on
+- **WHEN** an agent's message waits for the owner's decision
+- **THEN** the notice reaches the phone
+- **AND** it closes on the phone once the owner decides
+
+#### Scenario: Resolved before the second sending
+
+- **GIVEN** the notice of an agent's message was sent only to the computer where the owner is, and its push service has not answered
+- **WHEN** the owner decides on the message, and then the push service refuses the notice
+- **THEN** the hub does not send the notice to the phone
+
+### Requirement: The test notification ignores where the owner is
+
+The test notification of «Enviar prueba» SHALL go to the device where the owner presses it, also with the app in view and whatever other device reports that the owner is at it.
+
+#### Scenario: Testing with the app in view
+
+- **GIVEN** the owner works at a computer with the app in view and notifications on
+- **WHEN** the owner presses «Enviar prueba» there
+- **THEN** the hub sends the test notification to that computer
+
+### Requirement: The log says where the owner's presence sent a notice
+
+For every push notification except the test, the hub SHALL write one `[push]` line in Spanish with the notice's title when it holds it back because the app is in view, naming the device; when it sends it only to the device where the owner is, naming it; and when that device does not take it and it goes to every device.
+
+#### Scenario: An agent's message with the app in view
+
+- **GIVEN** the owner works at the device «laptop» with the app in view
+- **WHEN** an agent's message waits for the owner's decision
+- **THEN** the log has one `[push]` line with the notice's title that says it was not sent because twb is in view on «laptop»
+
+#### Scenario: An automation's error with the app hidden
+
+- **GIVEN** the owner works at the device «laptop» with notifications on and the app hidden
+- **WHEN** an automation cannot launch
+- **THEN** the log has a `[push]` line with the notice's title that says it goes only to «laptop», where the owner is
+
+#### Scenario: The device does not take it
+
+- **GIVEN** the owner works at the device «laptop», whose push service refuses the notice, with the app hidden
+- **WHEN** a scheduled message cannot be sent
+- **THEN** the log has a `[push]` line with the notice's title that says it did not reach the device where the owner is and goes to every device

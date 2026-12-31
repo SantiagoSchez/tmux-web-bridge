@@ -212,5 +212,5 @@ export function reportScheduledRun(
     return;
   }
   deps.activity.add({ kind: 'error', source: 'scheduled', host: m.host, hostName, windowName: m.name, text: m.message });
-  void deps.push.send({ title: `⚠️ ${m.name}`, body: `El mensaje programado no se ha podido lanzar: ${m.message ?? 'error'}`, tag: `scheduled:${m.id}`, url: '/' }, undefined, { about: { kind: 'activity' } });
+  void deps.push.send({ title: `⚠️ ${m.name}`, body: `El mensaje programado no se ha podido lanzar: ${m.message ?? 'error'}`, tag: `scheduled:${m.id}`, url: '/' }, { about: { kind: 'activity' } });
 }

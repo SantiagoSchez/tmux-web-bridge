@@ -590,7 +590,7 @@ export class AgentMessenger {
     });
     console.log(`[agentes] mensaje ${m.id} de ${logged(from)} a ${logged(to)}${allowed === 'rule' ? ': permitido por una regla' : allowed ? ': permitido por el permiso de equipo' : ': espera tu decisión'}`);
     if (allowed) this.wake();
-    else void this.deps.push.send(this.pushOf(m), undefined, { about: { kind: 'message', id: m.id } }).catch((err: Error) => console.warn(`[agentes] push del mensaje ${m.id}: ${err.message}`));
+    else void this.deps.push.send(this.pushOf(m), { about: { kind: 'message', id: m.id } }).catch((err: Error) => console.warn(`[agentes] push del mensaje ${m.id}: ${err.message}`));
     return { ...answer(m), ...this.waitingOf(m) };
   }
 

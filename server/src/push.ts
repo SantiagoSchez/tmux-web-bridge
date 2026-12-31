@@ -4,11 +4,15 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import webpush, { type PushSubscription } from 'web-push';
 import type { QuietReason } from '../../shared/mute.js';
-import type { PushClose, PushPayload } from '../../shared/types.js';
+import type { ConnectionInfo, PushClose, PushPayload } from '../../shared/types.js';
 import type { Config } from './config.js';
+import type { ConnectionRegistry, PushRoute } from './connections.js';
 import { OpenNotices, type NoticeAbout } from './open-notices.js';
 
 export type { NoticeAbout, QuietReason };
+
+/** Why a notice does not leave: the mute, the quiet schedule, or the app on screen where you are working. */
+export type HeldReason = QuietReason | 'present';
 
 /** What a pane's notice depends on. */
 export type PaneNotice = Extract<NoticeAbout, { kind: 'pane' }>;
@@ -70,9 +74,15 @@ export const QUIET_LOG: Record<QuietReason, string> = {
   'quiet hours': 'es horario de descanso',
 };
 
+/** The device a `[push]` line names. */
+const deviceName = (at: ConnectionInfo): string => at.device ?? at.ip ?? 'otro dispositivo';
+
 /**
  * Web Push: VAPID keys, browser subscriptions and the notices still open, persisted in dataDir.
- * Every push goes through send(), which drops it while muted or inside the quiet schedule.
+ * Every notice goes through send(), which alone decides whether it leaves and to which browsers:
+ * none while muted, inside the quiet schedule, or while the app is on screen where you are working and
+ * shows the notice itself; only those of the devices where you are working, when they can take it;
+ * else all. Only test() skips that.
  *
  * Events: 'change', when the list of open notices does (see openNotices()).
  */
@@ -87,10 +97,12 @@ export class PushService extends EventEmitter {
   /** Whether what a pane's notice depends on is resolved already, asked as the notice is recorded. */
   resolvedPane: ((about: PaneNotice) => boolean) | null = null;
 
-  /** `quiet`: why pushes are held back right now, or null when they go out. */
+  /** `quiet`: why the mute or the quiet schedule hold pushes back right now, or null when they do not. */
   constructor(
     config: Config,
     readonly quiet: () => QuietReason | null,
+    /** Which devices you are working at, and so where a push goes. */
+    private readonly presence: Pick<ConnectionRegistry, 'pushRoute'>,
     /** How long a push waits for its service: without a limit, one that never answers holds its sender for good. */
     private readonly timeout = 15_000,
     /** How long a resolved notice waits for its panels to close it before the closing push. */
@@ -170,41 +182,83 @@ export class PushService extends EventEmitter {
   }
 
   /**
-   * Sends to every subscribed browser, or `only` to those endpoints. Returns how many accepted it:
-   * none while muted or inside the quiet schedule, unless `evenWhenQuiet` (the test notification).
-   * With `about`, what the notice depends on, it stays open until resolved and then closes; it is
-   * recorded before this returns its promise.
+   * Why no notice of `title` leaves right now, told in the log; null when it goes out. `inApp`: the app
+   * shows the notice too, in «Pendientes» or in «Actividad».
    */
-  async send(payload: PushPayload, only?: readonly string[], { evenWhenQuiet = false, about }: { evenWhenQuiet?: boolean; about?: NoticeAbout } = {}): Promise<number> {
-    const quiet = evenWhenQuiet ? null : this.quiet();
+  held(title: string, inApp: boolean): HeldReason | null {
+    const quiet = this.quiet();
     if (quiet) {
-      console.log(`[push] ${payload.title}: no se envía, ${QUIET_LOG[quiet]}`);
-      return 0;
+      console.log(`[push] ${title}: no se envía, ${QUIET_LOG[quiet]}`);
+      return quiet;
     }
+    const route = this.route(inApp);
+    if (route.to !== 'none') return null;
+    console.log(`[push] ${title}: no se envía, tienes twb a la vista en ${deviceName(route.at)}`);
+    return 'present';
+  }
+
+  private route(inApp: boolean): PushRoute {
+    return this.presence.pushRoute((endpoint) => this.has(endpoint), inApp);
+  }
+
+  /**
+   * Sends a notice where it has to go, unless held() keeps it back, and returns how many browsers
+   * accepted it. One for the devices where you are that none of them accepted goes to all, unless
+   * resolved meanwhile. With `about`, what the notice depends on, the app shows it too, and it stays
+   * open until resolved and then closes; it is recorded before this returns its promise.
+   */
+  async send(payload: PushPayload, { about }: { about?: NoticeAbout } = {}): Promise<number> {
+    const inApp = !!about;
+    if (this.held(payload.title, inApp)) return 0;
+    const route = this.route(inApp);
+    const only = route.to === 'devices' ? route.endpoints : undefined;
+    if (route.to === 'devices') console.log(`[push] ${payload.title}: solo a ${deviceName(route.at)}, donde estás`);
     const { tag } = payload;
     const at = about && this.notices.open(tag, about);
     // The owner may have answered while the notice was being prepared.
     if (about?.kind === 'pane' && this.resolvedPane?.(about)) this.settle((a) => a === about);
     const body = JSON.stringify(at === undefined ? payload : { ...payload, at });
-    // The topic collapses pending pushes with the same tag in the push service.
-    const options = { TTL: 600, urgency: 'high', topic: tag ? pushTopic(tag) : undefined } as const;
-    const targets = only ? this.subs.filter((s) => only.includes(s.endpoint)) : this.subs;
-    let ok = 0;
+    const accepted = (endpoint: string) => {
+      if (at !== undefined && this.has(endpoint)) this.notices.accepted(at, endpoint);
+    };
     try {
-      await Promise.all(
-        targets.map(({ endpoint }) =>
-          this.inOrder(endpoint, tag, async () => {
-            // Read again at its turn: it may have unsubscribed while it waited.
-            const sub = this.subs.find((s) => s.endpoint === endpoint);
-            if (!sub || (await this.deliver(sub, body, options)) !== 'sent') return;
-            ok++;
-            if (at !== undefined && this.has(endpoint)) this.notices.accepted(at, endpoint);
-          }),
-        ),
-      );
+      const ok = await this.push(only ?? this.endpoints(), tag, body, accepted);
+      if (ok || !only || (at !== undefined && !this.notices.isOpen(at))) return ok;
+      console.log(`[push] ${payload.title}: no ha llegado al dispositivo donde estás, se envía a todos`);
+      return await this.push(this.endpoints(), tag, body, accepted);
     } finally {
       if (at !== undefined) this.notices.sent(at);
     }
+  }
+
+  /**
+   * The test notification, which shows that notifications work: to the browser at `endpoint`, or to
+   * every one without it, whatever the mute, the quiet schedule and where you are.
+   */
+  async test(payload: PushPayload, endpoint?: string): Promise<number> {
+    return this.push(endpoint ? [endpoint] : this.endpoints(), payload.tag, JSON.stringify(payload));
+  }
+
+  private endpoints(): string[] {
+    return this.subs.map((s) => s.endpoint);
+  }
+
+  /** Pushes `body` to these browsers, telling `accepted` of each that takes it, and returns how many did. */
+  private async push(endpoints: readonly string[], tag: string, body: string, accepted?: (endpoint: string) => void): Promise<number> {
+    // The topic collapses pending pushes with the same tag in the push service.
+    const options = { TTL: 600, urgency: 'high', topic: tag ? pushTopic(tag) : undefined } as const;
+    let ok = 0;
+    await Promise.all(
+      endpoints.map((endpoint) =>
+        this.inOrder(endpoint, tag, async () => {
+          // Read again at its turn: it may have unsubscribed while it waited.
+          const sub = this.subs.find((s) => s.endpoint === endpoint);
+          if (!sub || (await this.deliver(sub, body, options)) !== 'sent') return;
+          ok++;
+          accepted?.(endpoint);
+        }),
+      ),
+    );
     return ok;
   }
 

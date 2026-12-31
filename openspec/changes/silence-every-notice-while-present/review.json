@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [],
+  "findings": [],
+  "escapes": [
+    {
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": "server/src/agent-messenger.ts",
+      "line": 593,
+      "commitLine": 395,
+      "commit": "a61c4469f8d8b108346f0eabdceea035b90a2f97",
+      "pr": 247,
+      "reason": "The notice of an agent message is sent with no recipients, so it reaches every device while the owner works at one: the presence rule lives only in Notifier and every other sender of push.send() skips it.",
+      "round": null,
+      "category": "correctness",
+      "at": "2026-12-31T14:04:18.534Z"
+    }
+  ],
+  "outcome": null,
+  "humanReview": null
+}

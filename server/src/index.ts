@@ -141,7 +141,7 @@ const conns = new ConnectionRegistry();
 const settings = new SettingsStore(config.dataDir);
 /** Each machine's last connected spaces: a space seen under another name in a later snapshot was renamed, and its palette follows. */
 const spaceRenames = new SpaceRenames();
-const push = new PushService(config, () => quietReason(settings.value.mute, settings.value.quietHours, new Date()));
+const push = new PushService(config, () => quietReason(settings.value.mute, settings.value.quietHours, new Date()), conns);
 /** The windows made tall to read a question that does not fit in its pane: one for all who read, and for the previews. */
 const tallWindows = new TallWindows();
 // The GitHub Copilot accounts of the machines' Copilot CLI and their month's usage (copilot-usage.ts).
@@ -2130,8 +2130,7 @@ app.post('/api/push/gone', async (req, reply) => {
 
 app.post('/api/push/test', async (req) => {
   const { endpoint } = (req.body ?? {}) as { endpoint?: string };
-  // The test shows notifications work, so the quiet schedule does not hold it back.
-  const n = await push.send({ title: '🔔 twb', body: 'Las notificaciones funcionan', tag: 'test', url: '/' }, typeof endpoint === 'string' && endpoint ? [endpoint] : undefined, { evenWhenQuiet: true });
+  const n = await push.test({ title: '🔔 twb', body: 'Las notificaciones funcionan', tag: 'test', url: '/' }, typeof endpoint === 'string' && endpoint ? endpoint : undefined);
   return { ok: n > 0, sent: n };
 });
 
