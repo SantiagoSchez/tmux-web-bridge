@@ -133,13 +133,14 @@
   - Again after the fix of round 4: its two scenarios have their tests, and the two requirements it modifies keep theirs
   - Again after the fix of round 5: its scenario has its tests, for one window and for both, and the code follows D5
 - [x] 8.5 Rewrite the pull request's description to the added scope (`gh pr edit 276 --body-file <file>`), and bring the changelog entries up to date
-- [ ] 8.6 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [x] 8.6 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
 ## 9. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 9.1 Run `/ka:update-features launched-agent-window-title` and verify `ka features-check --strict` exits 0
-- [ ] 9.2 With `origin/master` merged into the branch and `pnpm install` run, run the test commands of the touched layers and commit with `/ka:commit` once they pass
+- [x] 9.1 Run `/ka:update-features launched-agent-window-title` and verify `ka features-check --strict` exits 0
+- [x] 9.2 With `origin/master` merged into the branch and `pnpm install` run, run the test commands of the touched layers and commit with `/ka:commit` once they pass
+  - With the added scope, the fixes of rounds 4 and 5 and the catalogue: `server`, 3736 of 3736; `web`, 1120 pass and 14 are skipped; the six host-kit scripts and both typechecks pass
   - Before the added scope:
   - Host-kit passes. No full run of `server` nor `web` was clean after the catalogue's edit, on a machine with a load of 14 to 30 from other work. Only `docs/FEATURES.md`, which no test reads, had changed since the clean runs of F.3
   - `server`, five runs of 3680 tests, each with one failure: four times the test of `task-seen.test.ts` of 6.1, once the «Abrir carpeta» one of Issue #261
@@ -154,7 +155,7 @@
 ## 11. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 11.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [x] 11.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
   - at 5bbcdc20: the owner chose to deploy it, before the scope was widened, and the hub answers that it runs that commit; it ran d52cb73e (v1.59.0) before
   - after the added scope: the owner declined it. The branches of PR #276, PR #279 and PR #280 are tried together in one deploy, which another agent coordinates, and that trial is the human review of this pull request
 - [ ] 11.2 Ask the owner who reviews the pull request and record the answer

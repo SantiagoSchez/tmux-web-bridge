@@ -2276,7 +2276,7 @@ Un mensaje que responde a otro de la conversación dice «Responde a» y el prin
 ### En qué tarjeta sale cada mensaje
 <!-- capability: board-agent-messages; requirement: a-message-finds-the-cards-of-its-two-agents -->
 
-Cada mensaje sale en las tarjetas de los dos agentes que nombra. Si tmux se reinicia en una máquina y sus agentes vuelven en tarjetas nuevas, los mensajes pasan a la nueva, que se reconoce por la máquina, el espacio y el nombre cuando solo hay una así. También los que esperan tu decisión: la tarjeta nueva va a «Te esperan» con el mensaje y sus botones, y la antigua se queda en «Hechas» sin él. En cambio, si cierras un agente y abres otro con el mismo nombre sin que tmux se haya reiniciado, el nuevo empieza sin mensajes y la tarjeta de «Hechas» conserva los suyos.
+Cada mensaje sale en las tarjetas de los dos agentes que nombra. Si tmux se reinicia en una máquina y sus agentes vuelven en tarjetas nuevas, los mensajes pasan a la nueva, que se reconoce por la máquina, el espacio y el nombre cuando solo hay una así y no puede ser la de [otro agente con el mismo nombre](#la-tarjeta-de-otro-agente-con-el-mismo-nombre). También los que esperan tu decisión: la tarjeta nueva va a «Te esperan» con el mensaje y sus botones, y la antigua se queda en «Hechas» sin él. En cambio, si cierras un agente y abres otro con el mismo nombre sin que tmux se haya reiniciado, el nuevo empieza sin mensajes y la tarjeta de «Hechas» conserva los suyos.
 
 | Caso | Qué pasa |
 |---|---|
@@ -2284,6 +2284,13 @@ Cada mensaje sale en las tarjetas de los dos agentes que nombra. Si tmux se rein
 | El que envía está en «Hechas» | Su tarjeta, o su fila entre los hechos de un equipo, enseña el mensaje con sus botones, pero no cuenta entre los que te esperan. |
 | Uno de los dos ya no está en el tablero | La conversación se abre igual, con los mensajes de ambos, y dice que ya no está. |
 | Los dos están en paneles de la misma tarjeta | Sus mensajes salen en ella, sin sobre. |
+
+### La tarjeta de otro agente con el mismo nombre
+<!-- capability: board-agent-messages; requirement: another-agent-of-the-same-name-is-not-an-end-of-the-message -->
+
+Si dos agentes abiertos a la vez se llaman igual, la tarjeta de uno nunca enseña los mensajes del otro. Por ejemplo, con dos «tests», si el que envió un mensaje se cierra y quitas su tarjeta del tablero, el mensaje que espera tu decisión queda solo en «Pendientes», y no pasa a la tarjeta del otro. Tampoco pasa si twb intenta volver a abrir el que se cerró y no consigue arrancarlo.
+
+Cuando tmux se reinicia, twb no puede saber cuál de los dos ha vuelto, así que la tarjeta nueva de un «tests» no enseña los mensajes de ninguno de los de antes.
 
 ### Los mensajes de una máquina sin conexión
 <!-- capability: board-agent-messages; requirement: a-disconnected-machine-keeps-its-messages -->
@@ -4864,7 +4871,7 @@ Un mensaje sale de un panel con un agente (Claude Code, Antigravity o Copilot CL
 ### Escribir a un agente por su nombre
 <!-- capability: agent-messaging; requirement: a-message-can-name-its-receiver-by-space-and-agent -->
 
-Además de por su dirección, un agente puede escribir a otro por su nombre y el de su espacio: `twb-agent.sh send <máquina> '<espacio>' '<agente>'` le manda el texto igual que si se usara su dirección. Si lo que está abierto con ese nombre es un terminal, sin ningún agente, el servidor central lo rechaza (409) y dice que es un terminal, no guarda nada y no escribe nada en él. Si hay más de un agente con ese nombre, por ejemplo en dos paneles, también lo rechaza, y responde con la dirección de cada uno para elegir.
+Además de por su dirección, un agente puede escribir a otro por su nombre y el de su espacio: `twb-agent.sh send <máquina> '<espacio>' '<agente>'` le manda el texto igual que si se usara su dirección. Si lo que está abierto con ese nombre es un terminal, sin ningún agente, el servidor central lo rechaza (409) y dice que es un terminal, no guarda nada y no escribe nada en él. Si hay más de un agente con ese nombre, por ejemplo en dos paneles, también lo rechaza, y responde con la dirección de cada uno para elegir. Si había dos agentes con ese nombre y uno se ha cerrado, el mensaje va al que sigue abierto.
 
 ### Escribir a un agente por su número
 <!-- capability: agent-messaging; requirement: a-message-can-name-its-receiver-by-its-number -->
@@ -4913,6 +4920,10 @@ En un dispositivo con «Pendientes» plegado, un mensaje que espera tu decisión
 Allí donde sale un mensaje (su tarjeta en «Pendientes», la notificación push y «Actividad») se ven siempre la máquina, el espacio y el nombre del agente que lo envía y del que lo recibe, aunque solo tengas una máquina en el panel. La excepción es el tablero «Agentes»: allí cada mensaje está en la tarjeta de su agente y solo nombra al otro, como «Quiere escribir a tests».
 
 Si aceptar el mensaje va a abrir un agente, también lo dice, en el tablero igual que en los demás sitios, y si es nuevo o uno que se cerró. La tarjeta se mantiene al día mientras el mensaje espera: si el agente de destino se cierra, avisa de que al aceptar se volverá a abrir, y si abres tú un agente con ese nombre, el aviso desaparece.
+
+#### Con otro agente del mismo nombre
+
+Si el agente de destino se cierra y sigue abierto otro que se llama igual, la tarjeta no lo da por destinatario: dice que al aceptar se volverá a abrir el que se cerró. Tras un reinicio de tmux, si vuelve más tarde un agente con ese nombre y no se sabe si es el de destino, deja de decir que se abrirá uno y no ofrece «Permitir a su equipo». Lo dice otra vez cuando ya no queda ninguno con ese nombre.
 
 ### Los mensajes que esperan, bajo el terminal
 <!-- capability: agent-messaging; requirement: a-waiting-message-shows-under-the-terminal -->
@@ -4988,17 +4999,37 @@ El mensaje consta como entregado cuando ese agente enseña su caja de entrada, t
 ### Un agente cerrado se vuelve a abrir
 <!-- capability: agent-messaging; requirement: a-closed-window-is-opened-again-for-its-message -->
 
-Si el agente al que va un mensaje aceptado se cerró, o el remitente al que va una respuesta, twb lo vuelve a abrir en su espacio y con el nombre que tenía al enviarse el mensaje. Empieza de cero, y la cabecera del mensaje le dice que no tiene la conversación anterior.
+Si el agente al que va un mensaje aceptado se cerró, o el remitente al que va una respuesta, twb lo vuelve a abrir en su espacio y con el nombre que tenía al enviarse el mensaje. Empieza de cero, y la cabecera del mensaje le dice que no tiene la conversación anterior. Si hay abierto otro agente que se llama igual, el mensaje [no va a él](#otro-agente-con-el-mismo-nombre-no-recibe-el-mensaje).
 
 Si solo se cerró su panel y en los otros paneles queda un agente, el mensaje va a ese y no se abre nada. Si el único que queda es quien lo envió, el mensaje queda como no entregable.
 
 #### Cuando tmux se reinicia
 
-Cada vez que el servidor de tmux de una máquina se para o se reinicia, twb deja 30 segundos para que vuelvan sus agentes antes de abrir ninguno. Si el agente de destino se restaura en ese tiempo, el mensaje se entrega ahí.
+Cada vez que el servidor de tmux de una máquina se para o se reinicia, twb deja 30 segundos para que vuelvan sus agentes antes de abrir ninguno. Si el agente de destino se restaura en ese tiempo, el mensaje se entrega ahí, salvo que hubiera [otro con el mismo nombre](#dos-agentes-con-el-mismo-nombre-cuando-tmux-se-reinicia).
 
 #### Los avisos no abren agentes
 
 Un aviso de twb, como el de que rechazaste un mensaje, no vuelve a abrir el agente que lo envió: si ya está cerrado, el aviso se descarta.
+
+### Otro agente con el mismo nombre no recibe el mensaje
+<!-- capability: agent-messaging; requirement: only-a-window-opened-later-takes-the-place-of-a-closed-one -->
+
+Si el agente de destino se cierra y en su espacio hay otro que se llama igual, ese otro nunca recibe el mensaje: ya estaba abierto a la vez, así que es otro agente. Por ejemplo, con dos «tests» en «api», si se cierra el que iba a recibirlo, twb abre un «tests» nuevo y no escribe nada en el que queda. Tampoco lo recibe un agente que ya estaba abierto y toma ese nombre después. Lo mismo vale para las respuestas, para la tarjeta de un mensaje que espera y para los avisos de twb, y también si el agente se cerró con el servidor central parado.
+
+Solo ocupa el lugar del que se cerró un agente abierto después con ese nombre, por ti o por twb para otro mensaje: el mensaje aceptado va a él y no se abre otro.
+
+### Dos agentes con el mismo nombre cuando tmux se reinicia
+<!-- capability: agent-messaging; requirement: a-shared-name-decides-nothing-after-tmux-restarts -->
+
+Si tmux se reinicia en una máquina donde el agente de destino compartía nombre con otro, twb ya no puede saber cuál era cada uno y no elige, aunque solo haya vuelto uno. Tampoco si vuelve pasados los 30 segundos de margen, antes de que aceptes el mensaje.
+
+| Caso | Qué pasa |
+|---|---|
+| Un mensaje aceptado, y ha vuelto alguno con ese nombre | Queda como no entregable, no se escribe en ninguno y el aviso a quien lo envió dice el motivo. |
+| Una respuesta, y ha vuelto alguno con ese nombre | Se rechaza (409) con la dirección de cada uno que haya, para escribirle directamente. |
+| No ha vuelto ninguno con ese nombre | twb vuelve a abrir el que se cerró. |
+
+Si el agente de destino era el único con ese nombre, el mensaje se le entrega cuando vuelve.
 
 ### El mensaje dice quién lo manda
 <!-- capability: agent-messaging; requirement: a-delivered-message-names-its-sender -->
@@ -5014,7 +5045,7 @@ El agente que recibió un mensaje responde con `twb-agent.sh reply <número>`: l
 
 Un agente al que ha lanzado otro responde igual, con el número de su lanzamiento: su texto llega al panel desde el que lo lanzaron.
 
-Si el agente remitente se cerró, la respuesta se acepta igual: twb lo vuelve a abrir para entregarla, y la orden avisa de que ese agente no conoce la conversación anterior. Se rechaza (409) cuando el panel del remitente sigue abierto pero ya no ejecuta ningún agente, y cuando ese panel se cerró y en los otros paneles solo queda el agente que responde, que nunca recibe su propia respuesta.
+Si el agente remitente se cerró, la respuesta se acepta igual: twb lo vuelve a abrir para entregarla, y la orden avisa de que ese agente no conoce la conversación anterior. Si había abierto otro con su mismo nombre, a ese no le llega nada. Se rechaza (409) cuando el panel del remitente sigue abierto pero ya no ejecuta ningún agente, y cuando ese panel se cerró y en los otros paneles solo queda el agente que responde, que nunca recibe su propia respuesta.
 
 ### Saber en qué quedó
 <!-- capability: agent-messaging; requirement: the-sender-learns-what-became-of-its-message -->

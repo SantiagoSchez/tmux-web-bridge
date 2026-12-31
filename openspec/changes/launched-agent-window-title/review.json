@@ -92,6 +92,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 6,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "605bb133dc9463c1d296d1b46af598cc358374bc",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-31T18:05:00.106Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -176,22 +192,22 @@
       "followUp": null
     },
     {
+      "line": 885,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
       "id": "R5-01",
       "severity": "REQUIRED",
       "path": "server/src/agent-messenger.ts",
       "symbol": "follow",
-      "line": 885,
       "title": "La tarjeta de un mensaje pendiente sigue diciendo que se abrirá el agente cuando aceptarlo ya no abre nada",
-      "reasoning": null,
       "origin": "introduced",
-      "category": "correctness",
       "round": 5,
       "sha": "2d70e0de6473187d21b89fac3d1f408236b87fd7",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 6,
       "reopened": 0,
       "reason": null,
-      "triage": null,
       "route": null,
       "followUp": null
     }
