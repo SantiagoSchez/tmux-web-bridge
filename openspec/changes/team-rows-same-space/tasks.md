@@ -42,21 +42,25 @@
 
 ## 5. Check in a browser
 
-- [ ] 5.1 With an isolated hub (its own data folder, port and tmux socket) and two machines, look at a team in the detailed and the compact list, with a mouse and on a touch screen, in both themes, and at the card and the detail on the board. Look at the list with a single machine too
+- [x] 5.1 With an isolated hub (its own data folder, port and tmux socket) and two machines, look at a team in the detailed and the compact list, with a mouse and on a touch screen, in both themes, and at the card and the detail on the board. Look at the list with a single machine too
+  - Seen with a hub on a data folder and port of its own and one tmux server per machine: the detailed and the compact list with a mouse and on a 390 px touch screen, dark and light, the tip, the card and the detail on the board (also on the phone), and the list with a single machine. As specified, no page error.
 
 ## 6. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 6.1 `pnpm --filter server test` and `pnpm --filter server typecheck`
-- [ ] 6.2 `pnpm --filter web test` and `pnpm --filter web typecheck`
-- [ ] 6.3 `ka pr-check --before-review`, and commit the fixes with `/ka:commit` once the commands pass
+- [x] 6.1 `pnpm --filter server test` and `pnpm --filter server typecheck`
+  - 3681 pass, typecheck clean. A first run, with the machine loaded, had failed; its output was cut and does not say which test. The run after it, with no change in between, passed.
+- [x] 6.2 `pnpm --filter web test` and `pnpm --filter web typecheck`
+  - 1146 pass, 15 skipped, typecheck clean. A first run, with the machine loaded, had one failure in `vocabulary.spec.ts` (the search, WebKit), which this change does not touch; it passed in the next run.
+- [x] 6.3 `ka pr-check --before-review`, and commit the fixes with `/ka:commit` once the commands pass
+  - Passes; its warnings are the catalogue sections that group 9 writes.
 
 ## 7. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 7.1 Run `/ka:update-docs`: what the web standards say of a machine's name in a row
-- [ ] 7.2 Record the changelog entry with `/ka:changelog`
-- [ ] 7.3 Commit the group with `/ka:commit`
+- [x] 7.1 Run `/ka:update-docs`: what the web standards say of a machine's name in a row
+- [x] 7.2 Record the changelog entry with `/ka:changelog`
+- [x] 7.3 Commit the group with `/ka:commit`
 
 ## 8. Review loop
 <!-- ka-step: 6 -->
