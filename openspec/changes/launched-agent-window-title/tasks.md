@@ -48,15 +48,15 @@
 <!-- ka-step: 4 -->
 
 - [ ] 6.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
-- [ ] 6.2 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` and verify they pass
-- [ ] 6.3 Run `ka pr-check --before-review` and fix every failure
+- [x] 6.2 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` and verify they pass
+- [x] 6.3 Run `ka pr-check --before-review` and fix every failure
 
 ## 7. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 7.1 With `/ka:update-docs`, bring `README.md` and the standards up to date with the change, and verify no document still says that a launched agent is named after its worktree
-- [ ] 7.2 Add the changelog entry with `/ka:changelog`
-- [ ] 7.3 Commit the group with `/ka:commit`
+- [x] 7.1 With `/ka:update-docs`, bring `README.md` and the standards up to date with the change, and verify no document still says that a launched agent is named after its worktree
+- [x] 7.2 Add the changelog entry with `/ka:changelog`
+- [x] 7.3 Commit the group with `/ka:commit`
 
 ## 8. Review loop
 <!-- ka-step: 6 -->
