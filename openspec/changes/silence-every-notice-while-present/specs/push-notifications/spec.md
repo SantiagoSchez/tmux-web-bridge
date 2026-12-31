@@ -73,6 +73,13 @@ While the owner works at a device with the app in view, the hub SHALL send no pu
 - **WHEN** the turn of that pane ends, so the pane shows 🤖 and «Pendientes» does not list it
 - **THEN** the notice reaches the computer and not the phone
 
+#### Scenario: The machine has just lost its connection
+
+- **GIVEN** the owner works at a computer with the app in view and notifications on, and a phone has notifications on
+- **AND** the hub lost the connection with a machine a few seconds ago, so «Pendientes» lists none of its panes
+- **WHEN** Claude Code asks a question in a pane of that machine and its notice reaches the hub
+- **THEN** the notice reaches the computer and not the phone
+
 #### Scenario: The app is in view and nobody is there
 
 - **GIVEN** the app is in view at a computer that does not report that the owner is at it, and a phone has notifications on

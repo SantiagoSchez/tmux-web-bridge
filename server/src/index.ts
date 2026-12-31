@@ -141,7 +141,7 @@ const conns = new ConnectionRegistry();
 const settings = new SettingsStore(config.dataDir);
 /** Each machine's last connected spaces: a space seen under another name in a later snapshot was renamed, and its palette follows. */
 const spaceRenames = new SpaceRenames();
-const push = new PushService(config, () => quietReason(settings.value.mute, settings.value.quietHours, new Date()), conns);
+const push = new PushService(config, () => quietReason(settings.value.mute, settings.value.quietHours, new Date()), conns, (id) => hosts.get(id)?.snapshot);
 /** The windows made tall to read a question that does not fit in its pane: one for all who read, and for the previews. */
 const tallWindows = new TallWindows();
 // The GitHub Copilot accounts of the machines' Copilot CLI and their month's usage (copilot-usage.ts).
@@ -539,7 +539,6 @@ for (const saved of machines.list) attachHost(saved);
 // The notices close once what they depend on is resolved (open-notices.ts): a pane's as its machine
 // changes (attachHost) or leaves the panel, a message's as the messages do, and those of «Actividad»
 // as a device opens it.
-push.resolvedPane = (about) => paneResolved(about, hosts.get(about.host)?.snapshot);
 push.on('change', () => broadcast({ t: 'openNotices', ...push.openNotices() }));
 const settleMessageNotices = () => push.settle((a) => a.kind === 'message' && agentMessages.get(a.id)?.status !== 'pending');
 // Those the last run left open, decided or expired since.

@@ -4,10 +4,11 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import webpush, { type PushSubscription } from 'web-push';
 import type { QuietReason } from '../../shared/mute.js';
-import type { ConnectionInfo, PushClose, PushPayload } from '../../shared/types.js';
+import type { ConnectionInfo, HostInfo, PushClose, PushPayload } from '../../shared/types.js';
 import type { Config } from './config.js';
 import type { ConnectionRegistry, PushRoute } from './connections.js';
 import { OpenNotices, type NoticeAbout } from './open-notices.js';
+import { paneListed, paneResolved } from './pane-notice.js';
 
 export type { NoticeAbout, QuietReason };
 
@@ -81,13 +82,6 @@ const deviceName = (at: ConnectionInfo): string => at.device ?? at.ip ?? 'otro d
 const deviceNames = (at: readonly ConnectionInfo[]): string => new Intl.ListFormat('es').format(new Set(at.map(deviceName)));
 
 /**
- * Whether the app shows a notice too, in «Pendientes» or in «Actividad», by what it depends on. It shows
- * none without `about`, nor a pane's that waits on 🤖: a finished turn tmux had in front, which
- * «Pendientes» does not list.
- */
-const shownInApp = (about?: NoticeAbout): boolean => !!about && !(about.kind === 'pane' && about.state === 'idle');
-
-/**
  * Web Push: VAPID keys, browser subscriptions and the notices still open, persisted in dataDir.
  * Every notice goes through send(), which alone decides whether it leaves and to which browsers:
  * none while muted, inside the quiet schedule, or while the app is on screen where you are working and
@@ -104,15 +98,14 @@ export class PushService extends EventEmitter {
   /** By browser and tag, the last push queued: they leave one after another. */
   private readonly queues = new Map<string, Promise<void>>();
 
-  /** Whether what a pane's notice depends on is resolved already, asked as the notice is recorded. */
-  resolvedPane: ((about: PaneNotice) => boolean) | null = null;
-
   /** `quiet`: why the mute or the quiet schedule hold pushes back right now, or null when they do not. */
   constructor(
     config: Config,
     readonly quiet: () => QuietReason | null,
     /** Which devices you are working at, and so where a push goes. */
     private readonly presence: Pick<ConnectionRegistry, 'pushRoute'>,
+    /** The current reading of a machine, which tells whether a pane's notice shows in the app and whether it is resolved. */
+    private readonly machine: (id: string) => HostInfo | undefined,
     /** How long a push waits for its service: without a limit, one that never answers holds its sender for good. */
     private readonly timeout = 15_000,
     /** How long a resolved notice waits for its panels to close it before the closing push. */
@@ -208,7 +201,16 @@ export class PushService extends EventEmitter {
   }
 
   private route(about?: NoticeAbout): PushRoute {
-    return this.presence.pushRoute((endpoint) => this.has(endpoint), shownInApp(about));
+    return this.presence.pushRoute((endpoint) => this.has(endpoint), this.shownInApp(about));
+  }
+
+  /**
+   * Whether the app shows a notice too, in «Pendientes» or in «Actividad», by what it depends on. It shows
+   * none without `about`, nor a pane's that «Pendientes» does not list by now.
+   */
+  private shownInApp(about?: NoticeAbout): boolean {
+    if (!about) return false;
+    return about.kind !== 'pane' || paneListed(about, this.machine(about.host));
   }
 
   /**
@@ -225,7 +227,7 @@ export class PushService extends EventEmitter {
     const { tag } = payload;
     const at = about && this.notices.open(tag, about);
     // The owner may have answered while the notice was being prepared.
-    if (about?.kind === 'pane' && this.resolvedPane?.(about)) this.settle((a) => a === about);
+    if (about?.kind === 'pane' && paneResolved(about, this.machine(about.host))) this.settle((a) => a === about);
     const body = JSON.stringify(at === undefined ? payload : { ...payload, at });
     const accepted = (endpoint: string) => {
       if (at !== undefined && this.has(endpoint)) this.notices.accepted(at, endpoint);

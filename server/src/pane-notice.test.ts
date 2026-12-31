@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { HostInfo, HostStatus, PaneState } from '../../shared/types.js';
-import { noticeState, paneResolved } from './pane-notice.js';
+import { noticeState, paneListed, paneResolved } from './pane-notice.js';
 import type { PaneNotice } from './push.js';
 
 /** The hub's reading of a machine with the pane %1 in `state`, or without that pane. */
@@ -95,4 +95,14 @@ test('the same tmux server, or a pid unknown on either side, changes nothing', (
 
 test('a tmux server with another pid on a machine without a good reading resolves nothing', () => {
   assert.equal(paneResolved(notice('question', 100), { ...reading('question', 'error'), serverPid: 200 }), false);
+});
+
+test('«Pendientes» lists the pane of a notice of a connected machine, unless the notice waits on 🤖', () => {
+  for (const state of ['question', 'attention', 'done'] as const) assert.equal(paneListed(notice(state), reading(state)), true, state);
+  assert.equal(paneListed(notice('idle'), reading('idle')), false);
+});
+
+test('«Pendientes» lists no pane of a machine without a good reading, nor of one taken out of the panel', () => {
+  for (const status of ['error', 'connecting'] as const) assert.equal(paneListed(notice('question'), reading('question', status)), false, status);
+  assert.equal(paneListed(notice('question'), undefined), false);
 });

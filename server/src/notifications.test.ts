@@ -55,6 +55,9 @@ function fakePush() {
   return { push: push as unknown as PushService, sent };
 }
 
+/** The hub's reading of the Mac for its push service: connected, its pane %1 waiting on ✅. */
+const macReading = () => ({ id: 'mac', name: 'Mac', status: 'ok', sessions: [{ id: '$1', windows: [{ id: '@1', panes: [{ id: '%1', state: 'done' }] }] }] }) as unknown as HostInfo;
+
 /** The hub's own push service over `conns`, with the Mac and the phone subscribed; the push services (the network boundary) record who is sent to. */
 function realPush(t: TestContext, conns: ConnectionRegistry, quiet: () => QuietReason | null = () => null) {
   const dir = mkdtempSync(join(tmpdir(), 'twb-notify-'));
@@ -64,7 +67,7 @@ function realPush(t: TestContext, conns: ConnectionRegistry, quiet: () => QuietR
     to.push(sub.endpoint);
     return { statusCode: 201, body: '', headers: {} };
   });
-  const push = new PushService({ dataDir: dir, vapidSubject: 'mailto:twb@example.com' } as Config, quiet, conns);
+  const push = new PushService({ dataDir: dir, vapidSubject: 'mailto:twb@example.com' } as Config, quiet, conns, macReading);
   for (const endpoint of [MAC, PHONE]) push.subscribe({ endpoint, keys: { p256dh: 'p', auth: 'a' } }, {});
   return { push, to };
 }
@@ -711,9 +714,8 @@ function hubs(t: TestContext) {
     });
 
     const conns = new ConnectionRegistry();
-    const push = new PushService({ dataDir: dir, vapidSubject: 'mailto:twb@example.com' } as Config, () => null, conns, 15_000, 5);
+    const push = new PushService({ dataDir: dir, vapidSubject: 'mailto:twb@example.com' } as Config, () => null, conns, () => host.snapshot, 15_000, 5);
     push.subscribe({ endpoint: PHONE, keys: { p256dh: 'p', auth: 'a' } }, {});
-    push.resolvedPane = (about) => paneResolved(about, host.snapshot);
     host.noticedPanes = (serverPid) => push.askingPanes(host.id, serverPid);
     host.on('change', (info: HostInfo) => push.settle((a) => a.kind === 'pane' && a.host === info.id && paneResolved(a, info)));
     const n = new Notifier({ fallbackDelayMs: 0 } as Config, new Map([['mac', host]]), push, conns, new TallWindows());

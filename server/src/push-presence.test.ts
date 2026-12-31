@@ -9,7 +9,7 @@ import { test, type TestContext } from 'node:test';
 import webpush from 'web-push';
 import { DEFAULT_GEMINI_WARNING } from '../../shared/gemini.js';
 import { listSpaces } from '../../shared/space-order.js';
-import type { ActivityEvent, Automation, GeminiAccount, HostInfo, PaneState, ScheduledMessage } from '../../shared/types.js';
+import type { ActivityEvent, Automation, GeminiAccount, HostInfo, HostStatus, PaneState, ScheduledMessage } from '../../shared/types.js';
 import { AgentLauncher, type LauncherDeps } from './agent-launcher.js';
 import { AgentMessenger } from './agent-messenger.js';
 import { AgentLaunchStore, AgentMessageStore, AgentRuleStore } from './agent-store.js';
@@ -34,6 +34,8 @@ const BOTH = [COMPUTER, PHONE];
 
 interface World {
   dir: string;
+  /** The machines the hub reads, by id: its push service asks them what «Pendientes» lists. */
+  hosts: Map<string, HostMonitor>;
   push: PushService;
   conns: ConnectionRegistry;
 }
@@ -55,18 +57,26 @@ const CASES = [
 
 // ---------------------------------------------------------------- the origins
 
-/** What a hook of the kit reports from a pane of `mac`, in the tree (%1) or not; `shows`: the mark the pane has then. */
-async function paneNotice({ push, conns }: World, state: 'question' | 'attention' | 'done', { pane = '%1', shows = state as PaneState } = {}): Promise<void> {
+/**
+ * What a hook of the kit reports from a pane of `mac`, in the tree (%1) or not; `shows`: the mark the pane has then,
+ * and `status`: that of the hub's reading of the machine, which keeps its panes a while after the connection is lost.
+ */
+async function paneNotice(
+  { hosts, push, conns }: World,
+  state: 'question' | 'attention' | 'done',
+  { pane = '%1', shows = state as PaneState, status = 'ok' as HostStatus } = {},
+): Promise<void> {
   const host = {
     id: 'mac',
     name: 'Mac',
-    snapshot: { status: 'ok' },
+    snapshot: { status, sessions: [{ id: '$1', windows: [{ id: '@1', panes: [{ id: '%1', state: shows }] }] }] },
     refresh: async () => {},
     permissionAsked: () => {},
     exec: { run: async () => (state === 'done' ? '● Listo' : PERMISSION), runFormat: async () => '' },
     findPane: (id: string) => (id === '%1' ? { host, session: { id: '$1', name: 'shop' }, window: { id: '@1', name: 'checkout' }, pane: { id, state: shows, agent: 'claude' } } : null),
   };
-  const notifier = new Notifier({ fallbackDelayMs: 0 } as Config, new Map([['mac', host as unknown as HostMonitor]]), push, conns, new TallWindows());
+  hosts.set('mac', host as unknown as HostMonitor);
+  const notifier = new Notifier({ fallbackDelayMs: 0 } as Config, hosts, push, conns, new TallWindows());
   await notifier.onScriptNotify({ host: 'mac', pane, state, title: 'checkout [shop]', message: 'Listo' });
 }
 
@@ -141,6 +151,7 @@ const ORIGINS: { name: string; inApp: boolean; notify: (w: World) => unknown }[]
   { name: "a pane's finished turn", inApp: true, notify: (w) => paneNotice(w, 'done') },
   { name: 'a finished turn whose pane shows no mark', inApp: false, notify: (w) => paneNotice(w, 'done', { shows: 'idle' }) },
   { name: 'a pane the hub does not find', inApp: false, notify: (w) => paneNotice(w, 'question', { pane: '%9' }) },
+  { name: 'a question of a machine that has just lost its connection', inApp: false, notify: (w) => paneNotice(w, 'question', { status: 'error' }) },
   { name: "an agent's message", inApp: true, notify: (w) => agents(w).messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: 'hola' }) },
   { name: "an agent's launch", inApp: true, notify: (w) => agents(w).launcher.launch('dev-box', { from: '%3', machine: 'mac', folder: 'shop', title: 'Pagos', prompt: 'Haz los pagos' }) },
   {
@@ -177,7 +188,8 @@ async function reached(t: TestContext, arrange: (conns: ConnectionRegistry) => v
     return { statusCode: 201, body: '', headers: {} };
   });
   const conns = new ConnectionRegistry();
-  const push = new PushService({ dataDir: dir, vapidSubject: 'mailto:twb@example.com' } as Config, () => null, conns);
+  const hosts = new Map<string, HostMonitor>();
+  const push = new PushService({ dataDir: dir, vapidSubject: 'mailto:twb@example.com' } as Config, () => null, conns, (id) => hosts.get(id)?.snapshot);
   for (const endpoint of BOTH) push.subscribe({ endpoint, keys: { p256dh: 'p', auth: 'a' } }, {});
   arrange(conns);
   // Most senders do not wait for their push: kept here so that the test does.
@@ -188,7 +200,7 @@ async function reached(t: TestContext, arrange: (conns: ConnectionRegistry) => v
     sendings.push(sending);
     return sending;
   };
-  await notify({ dir, push, conns });
+  await notify({ dir, hosts, push, conns });
   await Promise.all(sendings);
   return to.sort();
 }

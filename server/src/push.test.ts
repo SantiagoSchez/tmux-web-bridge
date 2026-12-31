@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import webpush from 'web-push';
+import type { HostInfo, HostStatus, PaneState } from '../../shared/types.js';
 import type { Config } from './config.js';
 import { ConnectionRegistry } from './connections.js';
 import { PushService, type PaneNotice, type QuietReason } from './push.js';
@@ -29,7 +30,7 @@ function service(t: TestContext, quiet: QuietReason | null) {
     topics.push(options.topic);
     return { statusCode: 201, body: '', headers: {} };
   });
-  const push = new PushService({ dataDir: dir, vapidSubject: 'mailto:twb@example.com' } as Config, () => quiet, new ConnectionRegistry());
+  const push = new PushService({ dataDir: dir, vapidSubject: 'mailto:twb@example.com' } as Config, () => quiet, new ConnectionRegistry(), () => undefined);
   push.subscribe(PHONE, {});
   const log = t.mock.method(console, 'log', () => {});
   const lines = () => log.mock.calls.map((c) => String(c.arguments[0])).filter((l) => l.startsWith('[push]'));
@@ -74,7 +75,7 @@ test('a push service that takes the connection and never answers is given up at 
   const browser = createECDH('prime256v1');
   browser.generateKeys();
   const endpoint = `https://127.0.0.1:${(server.address() as AddressInfo).port}/phone`;
-  const push = new PushService({ dataDir: dir, vapidSubject: 'mailto:twb@example.com' } as Config, () => null, new ConnectionRegistry(), 200);
+  const push = new PushService({ dataDir: dir, vapidSubject: 'mailto:twb@example.com' } as Config, () => null, new ConnectionRegistry(), () => undefined, 200);
   push.subscribe({ endpoint, keys: { p256dh: browser.getPublicKey('base64url'), auth: randomBytes(16).toString('base64url') } }, {});
   t.mock.method(console, 'warn', () => {});
 
@@ -149,6 +150,9 @@ interface Sent {
   options: { TTL?: number; urgency?: string; topic?: string; timeout?: number };
 }
 
+/** The panes the notices of these tests are about. */
+const PANES = ['%1', '%2', '%3', '%4', '%5', '%6'];
+
 /**
  * A hub's push with these browsers subscribed, the push service (the network boundary) being
  * `answer`: it takes each request at once unless `answer` waits or throws.
@@ -174,7 +178,15 @@ function hub(
   const log = t.mock.method(console, 'log', () => {});
   const config = { dataDir: dir, vapidSubject: 'mailto:twb@example.com' } as Config;
   const conns = new ConnectionRegistry();
-  const start = () => new PushService(config, quiet, conns, 15_000, closeDelay === 'default' ? undefined : closeDelay, retryDelays === 'default' ? undefined : retryDelays);
+  // What the hub reads of any machine: connected, each pane showing 💬, which a question and a permission request
+  // wait on alike, until a test says otherwise. `removed`: the machine left the panel.
+  const machines = { status: 'ok' as HostStatus, removed: false, marks: {} as Record<string, PaneState> };
+  const machine = (id: string): HostInfo | undefined => {
+    if (machines.removed) return undefined;
+    const panes = PANES.map((pane) => ({ id: pane, state: machines.marks[pane] ?? 'question' }));
+    return { id, name: id, status: machines.status, sessions: [{ id: '$1', windows: [{ id: '@1', panes }] }] } as unknown as HostInfo;
+  };
+  const start = () => new PushService(config, quiet, conns, machine, 15_000, closeDelay === 'default' ? undefined : closeDelay, retryDelays === 'default' ? undefined : retryDelays);
   const push = start();
   for (const endpoint of endpoints) push.subscribe({ endpoint, keys: { p256dh: 'p', auth: 'a' } }, {});
   const closes = () => sent.filter((s) => s.body.close !== undefined);
@@ -193,7 +205,7 @@ function hub(
   };
   const lines = () => log.mock.calls.map((c) => String(c.arguments[0])).filter((l) => l.startsWith('[push]'));
   const to = () => sent.map((s) => s.endpoint);
-  return { push, start, service, sent, delivered, closes, open: () => push.openNotices().open, window, workingAt, lines, to };
+  return { push, start, machines, service, sent, delivered, closes, open: () => push.openNotices().open, window, workingAt, lines, to };
 }
 
 /** Waits for what the closing push's delay brings. */
@@ -356,12 +368,13 @@ test('a new notice of the tag inside the wait replaces the old one, and no closi
 });
 
 test("the window's next notice goes only to the computer: the question leaves the phone, and the finished turn stays", async (t) => {
-  const { push, sent, closes, open, workingAt } = hub(t, [ANDROID, DESK]);
+  const { push, machines, sent, closes, open, workingAt } = hub(t, [ANDROID, DESK]);
   await push.send(asks, { about: question });
   const asked = sent[0]!.body.at;
 
   push.settle((about) => about.kind === 'pane' && about.state === 'question');
   workingAt(DESK);
+  machines.marks['%3'] = 'done';
   await push.send({ ...asks, body: 'Claude ha terminado' }, { about: { ...question, state: 'done' } });
   await until(() => closes().length > 0);
   await afterClosing();
@@ -371,9 +384,10 @@ test("the window's next notice goes only to the computer: the question leaves th
 });
 
 test('the question is closed on the phone also when the next notice is recorded before the answer is seen', async (t) => {
-  const { push, sent, closes, open, workingAt } = hub(t, [ANDROID, DESK]);
+  const { push, machines, sent, closes, open, workingAt } = hub(t, [ANDROID, DESK]);
   await push.send(asks, { about: question });
   workingAt(DESK);
+  machines.marks['%3'] = 'done';
   await push.send(asks, { about: { ...question, state: 'done' } });
 
   push.settle((about) => about.kind === 'pane' && about.state === 'question');
@@ -484,24 +498,22 @@ test('a browser that accepts a notice already resolved still gets the closing pu
 });
 
 test("a pane's notice already resolved when it is recorded goes out and closes", async (t) => {
-  const { push, sent, closes, open } = hub(t);
-  const asked: unknown[] = [];
-  push.resolvedPane = (about) => {
-    asked.push(about);
-    return true;
-  };
+  const { push, machines, sent, closes, open } = hub(t);
+  // Answered while its notice was prepared: the pane works again.
+  machines.marks['%3'] = 'busy';
 
   assert.equal(await push.send(asks, { about: question }), 1);
   assert.deepEqual(open(), []);
   await until(() => closes().length === 1);
 
   assert.equal(sent.length, 2);
-  assert.deepEqual(asked, [question]);
+  assert.deepEqual(closes()[0]!.body, { close: 'dev-box:@1', at: sent[0]!.body.at });
 });
 
 test('only a pane\'s notice is asked whether it is resolved when recorded', async (t) => {
-  const { push, open } = hub(t);
-  push.resolvedPane = () => true;
+  const { push, machines, open } = hub(t);
+  // A pane's notice of a machine that left the panel is resolved.
+  machines.removed = true;
 
   await push.send(failed, { about: { kind: 'activity' } });
 
@@ -975,6 +987,22 @@ test('one the app does not show, not taken by the device you are at, goes to eve
 
   const sending = push.send(asks);
   window('mac', { endpoint: DESK, visible: true });
+  slow.fail(500);
+
+  assert.equal(await sending, 1);
+  assert.deepEqual(to(), [DESK, DESK, ANDROID]);
+});
+
+test('a pane notice whose machine has lost its connection meanwhile goes to every device, also with the app in view by then', async (t) => {
+  const { push, machines, service, to, window, workingAt } = hub(t, [DESK, ANDROID]);
+  t.mock.method(console, 'warn', () => {});
+  workingAt(DESK);
+  const slow = held();
+  service.answer = (request) => (request.endpoint === DESK ? slow.answered : Promise.resolve());
+
+  const sending = push.send(asks, { about: question });
+  window('mac', { endpoint: DESK, visible: true });
+  machines.status = 'error';
   slow.fail(500);
 
   assert.equal(await sending, 1);

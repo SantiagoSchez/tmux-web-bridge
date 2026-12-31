@@ -94,7 +94,7 @@ export function familyWorld(fn: (w: Family) => Promise<void>): () => Promise<voi
       const pushes: PushPayload[] = [];
       const w = { now, calls, devBox, mac, hosts, tasks, pushes, quiet: null as QuietReason | null, conns: new ConnectionRegistry() } as Family;
       // What holds a notice back is asked of the hub's own service; what it would send is recorded.
-      const push = new PushService({ dataDir: dir, vapidSubject: 'mailto:twb@example.com' } as Config, () => w.quiet, w.conns);
+      const push = new PushService({ dataDir: dir, vapidSubject: 'mailto:twb@example.com' } as Config, () => w.quiet, w.conns, (id) => hosts.get(id)?.snapshot);
       push.send = async (p) => (pushes.push(p), 1);
       w.messages = new AgentMessageStore(dir, () => now.t);
       w.launches = new AgentLaunchStore(dir, w.messages, () => now.t);

@@ -1,4 +1,4 @@
-// What a pane's notice depends on, and when it is resolved (see open-notices.ts).
+// What a pane's notice depends on, whether «Pendientes» lists its pane, and when it is resolved (see open-notices.ts).
 
 import type { HostInfo, PaneInfo, PaneState } from '../../shared/types.js';
 import type { PaneNotice } from './push.js';
@@ -22,6 +22,14 @@ const asks = (state: PaneState | null): boolean => state === 'question' || state
 function paneOf(host: HostInfo, { pane, serverPid }: PaneNotice): PaneInfo | undefined {
   if (serverPid != null && host.serverPid != null && serverPid !== host.serverPid) return undefined;
   return host.sessions.flatMap((s) => s.windows.flatMap((w) => w.panes)).find((p) => p.id === pane);
+}
+
+/**
+ * Whether «Pendientes» lists the pane a notice is about, by the current reading of its machine: none of a
+ * machine without a good reading, whose panes the hub keeps a while, nor a finished turn that waits on 🤖.
+ */
+export function paneListed(about: PaneNotice, host: HostInfo | undefined): boolean {
+  return host?.status === 'ok' && about.state !== 'idle';
 }
 
 /**
