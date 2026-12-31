@@ -9,6 +9,7 @@ import {
   parseShortcut,
   serializeShortcut,
   shortcutClash,
+  shortcutProblem,
   shortcutRefusal,
   type Shortcut,
 } from '../../shared/shortcuts.js';
@@ -105,4 +106,12 @@ test('a Mac writes shortcuts with its symbols in its order, other computers with
   assert.equal(formatShortcut(sc('ctrl+alt+KeyN'), false), 'Ctrl+Alt+N');
   assert.equal(formatShortcut(sc('ctrl+shift+Space'), false), 'Ctrl+Shift+Espacio');
   assert.equal(formatShortcut(sc('F9'), false), 'F9');
+});
+
+test('a free combination has no problem, and Ctrl with a number is refused naming what the numbers move between', () => {
+  assert.equal(shortcutProblem(sc('meta+KeyJ')), null);
+  assert.equal(
+    shortcutProblem({ ctrl: true, alt: false, shift: false, meta: false, code: 'Digit3' }),
+    'Ctrl con un número ya es de la app (ir a un agente o terminal, un espacio o una máquina).',
+  );
 });

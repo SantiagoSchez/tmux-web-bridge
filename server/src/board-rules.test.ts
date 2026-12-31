@@ -1334,7 +1334,7 @@ test('with no other task that waits, the arrows open nothing', () => {
   assert.equal(stepWaiting(['a'], ['a'], 'x', 1), 'a');
 });
 
-// «También en la ventana»: the agents of a card's window other than the one it shows.
+// «En otros paneles»: the agents of a card's window other than the one it shows.
 
 /** The panes a card lists under its agent, which it talks to as the card does (talkPane). */
 const beside = (t: BoardTask, machine: HostInfo, drafted: string[] = []) =>
@@ -1657,4 +1657,15 @@ test('a task still launching when its call is answered is told as being launched
     { text: 'Se está lanzando en linux-box: el tablero dirá si arranca', kind: 'ok' },
     { text: 'No se ha podido leer el issue', kind: 'warn' },
   ]);
+});
+
+test('a task launched when it is added says the machine, the space and the agent', () => {
+  const window = { session: '$1', space: 'shop', window: '@2', windowName: '3-login', pane: '%5', serverPid: 7 };
+  assert.deepEqual(addedNotices({ task: task('linux-box', { column: 'doing', window }) }, 'linux-box'), [
+    { text: 'Lanzada en linux-box › shop · agente «3-login»', kind: 'ok' },
+  ]);
+});
+
+test('a second task on a card that is an agent opened outside the board calls it an agent', () => {
+  assert.equal(duplicateError(task('linux-box', { origin: { kind: 'session', title: 'claude' }, column: 'doing' })), 'El agente ya tiene una tarea en marcha');
 });

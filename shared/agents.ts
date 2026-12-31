@@ -300,11 +300,6 @@ export function agentOf(pane: Pick<PaneInfo, 'agent'>): AgentProvider | null {
   return pane.agent ? agentById(pane.agent) : null;
 }
 
-/** Whether no pane of a window runs an agent: with no state either, the panel draws it as a terminal. */
-export function noAgentRuns(panes: readonly Pick<PaneInfo, 'agent'>[]): boolean {
-  return panes.every((p) => !agentOf(p));
-}
-
 /** The pane states (from the kit) of an agent with its input box free: working, waiting, or finished. */
 const BOX_STATES: ReadonlySet<PaneState> = new Set(['busy', 'idle', 'done']);
 

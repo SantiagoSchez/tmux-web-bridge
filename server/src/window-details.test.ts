@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { PaneInfo, SessionInfo, WindowInfo } from '../../shared/types.js';
-import { spaceDetails, stateLabel, windowDetails } from '../../shared/window-details.js';
+import type { PaneInfo, WindowInfo } from '../../shared/types.js';
+import { stateLabel, windowDetails } from '../../shared/window-details.js';
 
 const HOME = '/home/ana';
 
@@ -88,11 +88,6 @@ test('a pane can be marked, as the rail does for the pane it shows', () => {
     windowDetails(w, { home: HOME, mark: '%2' }).panes.map((p) => p.marked),
     [false, true],
   );
-});
-
-test('a space gives its full name and how many windows it has', () => {
-  const s: SessionInfo = { id: '$1', name: 'shop-platform', created: 0, num: 4, icon: '', attached: 0, windows: [windowOf({}), windowOf({ id: '@2' }), windowOf({ id: '@3' })] };
-  assert.deepEqual(spaceDetails(s), { name: 'shop-platform', windows: 3 });
 });
 
 test("a window's state names its state and the agent whose mascot the panel draws, left out when the hub gave none", () => {

@@ -24,7 +24,7 @@ export function ProjectTree() {
   const r = route.value;
   const found = r.name === 'window' ? findWindow(r.host, r.window) : null;
   const pane = found && r.name === 'window' ? paneOf(found.window, r.pane) : undefined;
-  if (!found || !pane?.path) return <p class="ptree-empty dim small">Abre una ventana para ver los archivos de su proyecto.</p>;
+  if (!found || !pane?.path) return <p class="ptree-empty dim small">Abre un agente o un terminal para ver los archivos de su proyecto.</p>;
   const project: TreeProject = { origin: { host: found.host.id, window: found.window.id, pane: pane.id }, ...shownFolder(found.host.id, pane.path), project: pane.path };
   // One tree per folder shown: another folder mounts a new one, scrolled where it was left.
   return <Project key={projectKey(project)} project={project} />;

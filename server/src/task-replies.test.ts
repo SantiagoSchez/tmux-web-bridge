@@ -298,7 +298,7 @@ test('a text its field shows only the end of is sent again after a stop', { skip
   assert.equal(stopped.status, 409);
   // Refused for what the window has written: the card is not told it may send that page without an answer.
   const other = await answerAll('wordy', { fingerprint, answers: [{ text: 'Otra' }, { options: ['1'] }, { options: ['2'] }] });
-  assert.deepEqual(other, { status: 409, body: { error: 'Hay algo escrito en el campo de respuesta de la ventana', page: 0 } });
+  assert.deepEqual(other, { status: 409, body: { error: 'Hay algo escrito en el campo de respuesta del agente', page: 0 } });
   const again = await answerAll('wordy', { fingerprint, answers: [{ text }, { options: ['1'] }, { options: ['2'] }] });
   assert.deepEqual(again, { status: 200, body: { ok: true } });
   await until(() => given('wordy').length > 0, 'the answers never arrived');
@@ -331,7 +331,7 @@ test('the pane is locked while its pages are answered, and a wrong request types
   // Its field takes a while to show what is pasted: the second request finds it being typed into.
   const first = answerAll('taken', { fingerprint, answers });
   await until(() => typed().length > 0, 'the first request never typed');
-  assert.deepEqual(await answerAll('taken', { fingerprint, answers }), { status: 409, body: { error: 'Ya se está enviando algo a esa ventana' } });
+  assert.deepEqual(await answerAll('taken', { fingerprint, answers }), { status: 409, body: { error: 'Ya se está enviando algo a ese agente' } });
   assert.deepEqual(await first, { status: 200, body: { ok: true } });
   await until(() => given('taken').length > 0, 'the answers never arrived');
   assert.deepEqual(given('taken'), [{ answers: [['MariaDB'], ['Manzana'], ['Nube']] }]);
@@ -404,7 +404,7 @@ test('a pane scrolled back in copy mode gets no answer, from the board or from a
   // After the hub's only poll: it has to look at the pane again to know.
   tmux('copy-mode', '-t', paneIds.scrolled);
   writeFileSync(calls, '');
-  const error = 'La ventana está en modo copia: no puede recibirlo ahora';
+  const error = 'El agente está en modo copia: no puede recibirlo ahora';
   assert.deepEqual(await request('/api/respond', { host: 'linux-box', pane: paneIds.scrolled, key: '2', fingerprint }), { status: 409, body: { ok: false, error } });
   assert.deepEqual(await answer('scrolled', { fingerprint, options: ['2'] }), { status: 409, body: { error } });
   assert.deepEqual(typed(), []);
@@ -472,7 +472,7 @@ test('the task-done notice an older kit still sends changes nothing, and a malfo
 
 test('after its tmux server was replaced, nothing is typed in the pane that has the same id', { skip }, async () => {
   writeFileSync(calls, '');
-  const gone = { status: 409, body: { error: 'La ventana de la tarea ya no está' } };
+  const gone = { status: 409, body: { error: 'El agente de la tarea ya no está' } };
   assert.deepEqual(await answer('restarted', { fingerprint: 'x', options: ['1'] }), gone);
   assert.deepEqual(await message('restarted', { text: 'hola' }), gone);
   assert.deepEqual(typed(), []);
@@ -483,12 +483,12 @@ test('while an answer is being typed, its window takes no other answer, notifica
   writeFileSync(calls, '');
   const first = answer('slow', { fingerprint, text: 'MariaDB' });
   await until(() => typed().some((line) => line.includes('paste-buffer')), 'the first answer never pasted');
-  const busy = 'Ya se está enviando algo a esa ventana';
+  const busy = 'Ya se está enviando algo a ese agente';
   assert.deepEqual(await answer('slow', { fingerprint, options: ['1'] }), { status: 409, body: { error: busy } });
   assert.deepEqual(await message('slow', { text: 'hola' }), { status: 409, body: { error: busy } });
   assert.deepEqual(await request('/api/respond', { host: 'linux-box', pane: paneIds.slow, key: '1', fingerprint }), {
     status: 409,
-    body: { ok: false, error: 'ya se está enviando algo a esa ventana' },
+    body: { ok: false, error: 'ya se está enviando algo a ese agente' },
   });
   assert.deepEqual(await first, { status: 200, body: { ok: true } });
   await until(() => given('slow').length > 0, 'the answer never arrived');
@@ -507,7 +507,7 @@ test('a text is not typed over a draft, in copy mode, on a question, out of Doin
   writeFileSync(calls, '');
   const refused = async (id: string, body: object, status: number, error: string) => assert.deepEqual(await message(id, body), { status, body: { error } }, id);
   await refused('draft', { text: 'hola' }, 409, 'Hay algo escrito en su cuadro de texto');
-  await refused('copying', { text: 'hola' }, 409, 'La ventana está en modo copia: no puede recibirlo ahora');
+  await refused('copying', { text: 'hola' }, 409, 'El agente está en modo copia: no puede recibirlo ahora');
   await refused('changed', { text: 'hola' }, 409, 'Su agente está preguntando: contesta primero');
   await refused('done', { text: 'hola' }, 409, 'La tarea no está en marcha');
   await refused('nada', { text: 'hola' }, 404, 'Esa tarea ya no está en el tablero');

@@ -738,7 +738,7 @@ When the owner closes a pane, a window or a space with the kit's shortcuts and a
 
 - **GIVEN** a machine with tmux 3.3 or later, and a window «api» with an agent open inside
 - **WHEN** the owner closes it with the kit
-- **THEN** the confirmation opens with the title «Cerrar la ventana «api»», as before
+- **THEN** the confirmation opens with the title «Cerrar el agente «api»», as before
 
 #### Scenario: The owner does not accept
 

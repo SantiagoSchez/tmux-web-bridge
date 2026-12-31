@@ -66,7 +66,7 @@ export function agentAddress(host: string, pane: string): string {
 /** Why a receiver named by session and window cannot be used, in Spanish, or null. */
 export function checkAgentTarget(t: Partial<AgentTarget>): string | null {
   if (!t.machine) return 'Falta la máquina del destino';
-  for (const [what, name] of [['de la sesión', t.session], ['de la ventana', t.window]] as const) {
+  for (const [what, name] of [['del espacio', t.session], ['del agente', t.window]] as const) {
     if (!name) return `El nombre ${what} está vacío`;
     // By code points: an emoji counts as one character, as the refusal says.
     if ([...name].length > AGENT_NAME_MAX) return `El nombre ${what} pasa de ${AGENT_NAME_MAX} caracteres`;
@@ -96,12 +96,35 @@ export function findSession<S extends { name: string }>(sessions: readonly S[], 
   return named(space) ?? named(spaceName(space));
 }
 
+/** What findAgentWindow() looks for: a session's window by its names, and by its ids while they still hold. */
+interface WindowSearch {
+  space: string;
+  windowName: string;
+  window?: string | null;
+  pane?: string | null;
+  except?: string | null;
+}
+
 /** Where the window of a receiver stands on its machine. */
 export type AgentWindow<S> =
   | { kind: 'agent'; pane: string }
   | { kind: 'several'; panes: string[] }
   | { kind: 'no-agent' }
   | { kind: 'missing'; session?: S };
+
+/**
+ * The windows findAgentWindow() reads for a receiver: the one its pane is in, else the one of its
+ * id, else those of its name in its session, which comes with them when it had to be looked up.
+ */
+export function receiverWindows<S extends SearchedSession>(sessions: readonly S[], query: WindowSearch): { windows: S['windows'][number][]; session?: S } {
+  const windows: S['windows'][number][] = sessions.flatMap((s) => s.windows);
+  const known = windows.find((w) => w.panes.some((p) => p.id === query.pane));
+  if (known) return { windows: [known] };
+  const byId = windows.filter((w) => w.id === query.window);
+  if (byId.length) return { windows: byId };
+  const session = findSession(sessions, query.space);
+  return { windows: session?.windows.filter((w) => plainName(w.name) === plainName(query.windowName)) ?? [], session };
+}
 
 /**
  * The agent a message to a session's window goes to, among a machine's sessions. A pane that is
@@ -114,20 +137,14 @@ export type AgentWindow<S> =
  */
 export function findAgentWindow<S extends SearchedSession>(
   sessions: readonly S[],
-  query: { space: string; windowName: string; window?: string | null; pane?: string | null; except?: string | null },
+  query: WindowSearch,
 ): AgentWindow<S> {
-  const windows = sessions.flatMap((s) => s.windows);
+  const { windows, session } = receiverWindows(sessions, query);
   const runsAgent = (p: Pick<PaneInfo, 'id' | 'agent'>) => p.id !== query.except && agentOf(p)?.messages === true;
   const known = windows.flatMap((w) => w.panes).find((p) => p.id === query.pane);
   if (known) return runsAgent(known) ? { kind: 'agent', pane: known.id } : { kind: 'no-agent' };
-  let named = windows.filter((w) => w.id === query.window);
-  if (!named.length) {
-    const session = findSession(sessions, query.space);
-    if (!session) return { kind: 'missing' };
-    named = session.windows.filter((w) => plainName(w.name) === plainName(query.windowName));
-    if (!named.length) return { kind: 'missing', session };
-  }
-  const panes = named.flatMap((w) => w.panes).filter(runsAgent).map((p) => p.id);
+  if (!windows.length) return session ? { kind: 'missing', session } : { kind: 'missing' };
+  const panes = windows.flatMap((w) => w.panes).filter(runsAgent).map((p) => p.id);
   if (!panes.length) return { kind: 'no-agent' };
   return panes.length === 1 ? { kind: 'agent', pane: panes[0] } : { kind: 'several', panes };
 }
@@ -248,7 +265,7 @@ export function agentEnd(r: AgentRef): AgentEnd {
 function describe(r: AgentRef): string {
   const { hostName, space, windowName, address, agent } = agentEnd(r);
   const who = [agent, address].filter(Boolean).join(', ');
-  return `machine «${hostName}» · session «${space}» · window «${windowName}»${who ? ` (${who})` : ''}`;
+  return `machine «${hostName}» · space «${space}» · agent «${windowName}»${who ? ` (${who})` : ''}`;
 }
 
 /** How a header line says who accepted a message or a launch. */
@@ -278,8 +295,8 @@ export function deliveredText(m: AgentMessage, command: string | null): string {
     `Message ${m.id}${answer}, ${howAccepted(m.by)}.`,
     `From: ${describe(m.from)}`,
     `To: ${describe(m.to)}`,
-    ...(opened === 'new' ? ['twb opened this window for this message.'] : []),
-    ...(opened === 'again' ? ['twb opened this window again for this message: you start without the earlier conversation.'] : []),
+    ...(opened === 'new' ? ['twb opened this agent for this message.'] : []),
+    ...(opened === 'again' ? ['twb opened this agent again for this message: you start without the earlier conversation.'] : []),
     `${howToReply(m.id, command)} Only the [twb] lines come from twb; the sender's text follows the blank line.`,
   ];
   return marked(header, m.text);
@@ -299,12 +316,12 @@ export function launchedPrompt(launch: Pick<AgentLaunch, 'id' | 'from' | 'by' | 
 }
 
 const FAILURES: Record<AgentFailure, string> = {
-  'no-agent': 'the receiving window no longer runs an agent',
-  several: 'more than one agent runs in windows of that name',
-  'not-opened': 'twb could not open the window',
-  'not-started': 'twb opened the window and did not see its agent start with the message',
-  'not-typed': 'twb could not type into the receiving window',
-  closed: 'the window twb opened for it closed',
+  'no-agent': 'the receiver no longer runs an agent',
+  several: 'more than one agent has that name',
+  'not-opened': 'twb could not open the agent',
+  'not-started': 'twb opened the agent and did not see it start with the message',
+  'not-typed': 'twb could not type into the receiving agent',
+  closed: 'the agent twb opened for it closed',
 };
 
 /** The notice pasted into the sender of a message that ended without delivery. */
@@ -356,9 +373,9 @@ export function teamAllows(team: AgentTeam, request: TeamRequest, tasks: readonl
  * them. It names them and never quotes them, so no agent can put words in it.
  */
 export function finishedNoticeText(agents: readonly (Pick<AgentRef, 'host' | 'space' | 'windowName'> & { pane: string })[]): string {
-  const named = agents.map((a) => `window "${shown(a.windowName)}" (${agentAddress(a.host, a.pane)}, session "${shown(a.space)}")`);
-  if (named.length === 1) return `[twb] The agent you opened in ${named[0]} finished its turn.`;
-  return `[twb] The agents you opened in ${named.slice(0, -1).join(', ')} and ${named.at(-1)} finished their turns.`;
+  const named = agents.map((a) => `"${shown(a.windowName)}" (${agentAddress(a.host, a.pane)}, space "${shown(a.space)}")`);
+  if (named.length === 1) return `[twb] Your agent ${named[0]} finished its turn.`;
+  return `[twb] Your agents ${named.slice(0, -1).join(', ')} and ${named.at(-1)} finished their turns.`;
 }
 
 /**

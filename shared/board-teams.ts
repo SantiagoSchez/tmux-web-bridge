@@ -129,7 +129,7 @@ const GAP_REASONS: Partial<Record<TaskState, string>> = {
   permission: 'pide permiso',
   finished: 'ha terminado',
   failed: 'no se ha podido lanzar',
-  lost: 'no se encuentra la ventana',
+  lost: 'no se encuentra el agente',
   offline: 'sin conexión',
 };
 

@@ -74,7 +74,7 @@ While a tooltip shows, it SHALL reflect the latest state the panel has of what i
 
 ### Requirement: A space's and a pending pane's details
 
-The same delay SHALL show a tooltip on the other places of the list that cut text: on a space with a single window, the details of that window under the space's full name; on a space's header, the space's full name, its number of windows and, when the panel has several machines, its machine; on a pane button of the folded list, the details of that pane's window, marking that pane.
+The same delay SHALL show a tooltip on the other places of the list that cut text: on a space with a single window, the details of that window under the space's full name; on a space's header, the space's full name, how many agents and terminals it has and, when the panel has several machines, its machine; on a pane button of the folded list, the details of that pane's window, marking that pane.
 
 #### Scenario: A space with a single window
 
@@ -84,15 +84,15 @@ The same delay SHALL show a tooltip on the other places of the list that cut tex
 
 #### Scenario: A space's header
 
-- **GIVEN** the space «Local · shop-platform» with 5 windows, its name cut with «…» in its header
+- **GIVEN** the space «Local · shop-platform» with 4 windows with an agent and 1 with a shell, its name cut with «…» in its header
 - **WHEN** the owner rests the mouse on the header for 0.2 seconds
-- **THEN** the tooltip shows «shop-platform» and that it has 5 windows
+- **THEN** the tooltip shows «shop-platform» and «4 agentes y 1 terminal»
 
 #### Scenario: A space's header with several machines
 
-- **GIVEN** the machines «linux-box» and «mac», and the space «shop-platform» on «linux-box» with 5 windows
+- **GIVEN** the machines «linux-box» and «mac», and the space «shop-platform» on «linux-box» with 4 windows with an agent and 1 with a shell
 - **WHEN** the owner rests the mouse on its header for 0.2 seconds
-- **THEN** the tooltip shows «shop-platform», that it has 5 windows and «linux-box»
+- **THEN** the tooltip shows «shop-platform», «4 agentes y 1 terminal» and «linux-box»
 
 #### Scenario: A pane of the folded list
 

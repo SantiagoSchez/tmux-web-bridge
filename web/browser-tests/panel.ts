@@ -3,7 +3,7 @@
 
 import { test as base, type Locator, type Page, type WebSocketRoute } from '@playwright/test';
 import type { AgentId } from '../../shared/agents';
-import type { AgentLaunch, BoardTask, ChangeProgress, ClientMessage, HostInfo, MachineStats, PaneInfo, PaneState, ScheduledMessage, SessionInfo, WindowInfo } from '../../shared/types';
+import type { AgentLaunch, BoardTask, ChangeProgress, ClientMessage, HostInfo, HubSettings, MachineStats, PaneInfo, PaneState, ScheduledMessage, SessionInfo, WindowInfo } from '../../shared/types';
 import { hubServer, type TestServer } from './servers';
 
 export { expect } from '@playwright/test';
@@ -16,6 +16,8 @@ export interface Fleet {
   launches?: AgentLaunch[];
   stats?: Record<string, MachineStats>;
   scheduled?: ScheduledMessage[];
+  /** The hub's settings, as far as the test needs them; none sent without them. */
+  settings?: Partial<HubSettings>;
 }
 
 interface PaneSpec {
@@ -125,8 +127,9 @@ export class Panel {
   }
 
   /** The hub's messages with the whole list, the board and the launches waiting. */
-  show({ hosts, tasks = [], order, launches = [], stats = {}, scheduled = [] }: Fleet): void {
+  show({ hosts, tasks = [], order, launches = [], stats = {}, scheduled = [], settings }: Fleet): void {
     const send = (msg: unknown) => this.socket!.send(JSON.stringify(msg));
+    if (settings) send({ t: 'settings', settings });
     send({ t: 'tree', hosts });
     send({ t: 'spaceOrder', spaces: order.map(([host, name]) => ({ host, name })) });
     send({ t: 'tasks', tasks, now: Date.now() });

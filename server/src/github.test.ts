@@ -241,7 +241,7 @@ test(
     assert.ok(calls.includes('POST /repos/acme/shop/issues/42/assignees {"assignees":["octocat"]}'));
     // A public repository's issue is read by anyone: the comment names neither the machine nor the space.
     const comment = calls.find((c) => c.startsWith('POST /repos/acme/shop/issues/42/comments '));
-    assert.equal(comment, `POST /repos/acme/shop/issues/42/comments ${JSON.stringify({ body: '🤖 Lanzada con twb · ventana «bug/42-arreglar-el-login-en-movil»' })}`);
+    assert.equal(comment, `POST /repos/acme/shop/issues/42/comments ${JSON.stringify({ body: '🤖 Lanzada con twb · agente «bug/42-arreglar-el-login-en-movil»' })}`);
     assert.ok(!comment.includes(LAUNCHED.hostName) && !comment.includes(`› ${LAUNCHED.space}`));
   }),
 );

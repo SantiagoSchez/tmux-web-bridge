@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { agentById } from '../../../shared/agents';
 import { limitSuggestions, scheduledProblem } from '../../../shared/scheduled';
 import type { ScheduledMessage } from '../../../shared/types';
+import { windowNoun } from '../../../shared/vocabulary';
 import { runWorktreeName } from '../../../shared/worktree';
 import { api } from '../api';
 import { isDesktop, prefs, setPref } from '../prefs';
@@ -173,7 +174,7 @@ function ScheduledRow({ m }: { m: ScheduledMessage }) {
               if (!isDesktop.value) scratchpadsOpen.value = false;
             }}
           >
-            Ir a la ventana
+            Ir al {windowNoun(win.window.panes)}
           </button>
         )}
         {(m.status === 'launched' || m.status === 'error') && (

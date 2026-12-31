@@ -172,7 +172,7 @@ export function KeybarSettings() {
 
   return (
     <>
-      <ScopeLabel scope="all" note="La barra sale bajo la terminal en las pantallas táctiles." />
+      <ScopeLabel scope="all" note="La barra sale bajo el terminal en las pantallas táctiles." />
       <div class="kb-size">
         <span class="kb-size-label">Tamaño de los botones</span>
         <div class="view-tools">

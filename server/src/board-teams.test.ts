@@ -220,7 +220,7 @@ test('a gap says why its agent waits, and nothing for one that waits no longer',
   const said = (state: TaskState) => gapReason({ state });
   assert.deepEqual(
     (['question', 'permission', 'finished', 'failed', 'lost', 'offline'] as const).map(said),
-    ['te pregunta', 'pide permiso', 'ha terminado', 'no se ha podido lanzar', 'no se encuentra la ventana', 'sin conexión'],
+    ['te pregunta', 'pide permiso', 'ha terminado', 'no se ha podido lanzar', 'no se encuentra el agente', 'sin conexión'],
   );
   // A card stays in its column a moment, or while in use, after its state changed.
   assert.deepEqual((['working', 'answered', 'seen', 'launching', 'queued'] as const).map(said), [undefined, undefined, undefined, undefined, undefined]);

@@ -71,7 +71,7 @@ const HELD_LOG: Record<Waiting, string> = {
 
 /** What the `[push]` line of a waiting turn says when its pane starts another one. */
 const againLog = (state: string | null) => (state === 'busy' ? 'su agente vuelve a trabajar' : 'su agente pregunta');
-const CLOSED_LOG = 'su ventana se ha cerrado';
+const CLOSED_LOG = 'su agente se ha cerrado';
 const SEEN_LOG = 'ya se ha visto';
 
 /** Where a notice is typed. */

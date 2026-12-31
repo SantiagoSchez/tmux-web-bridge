@@ -18,14 +18,14 @@ export const STATES: Record<TaskState, { label: (machine: string) => string; col
   finished: { label: () => 'Turno terminado', color: '--green', pose: 'done' },
   seen: { label: () => 'Turno terminado', color: '--green', pose: 'idle' },
   working: { label: () => 'Trabajando', color: '--yellow', pose: 'busy' },
-  lost: { label: () => 'No se encuentra la ventana', color: '--peach', pose: 'rest' },
+  lost: { label: () => 'No se encuentra el agente', color: '--peach', pose: 'rest' },
   offline: { label: (machine) => `${machine} no está conectada`, color: '--overlay1', pose: 'rest' },
 };
 
 /** A task in Doing whose window shows no agent state (no kit, or a shell in it). */
 export const OPEN = { label: () => 'Abierta', color: '--overlay1', pose: 'rest' } as const;
 
-/** Another agent of a task's window, as «También en la ventana» writes it. */
+/** Another agent of a task's window, as «En otros paneles» writes it. */
 export interface OtherLine {
   pane: string;
   agent: AgentId;

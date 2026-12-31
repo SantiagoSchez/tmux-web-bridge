@@ -96,7 +96,7 @@ export function WindowTabsRow({ host, window, name }: { host: string; window: st
     requestAnimationFrame(() => row.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus());
   };
   return (
-    <div class="window-tabs scroll-x" role="tablist" aria-label="Pestañas de la ventana" ref={row} onKeyDown={onKey}>
+    <div class="window-tabs scroll-x" role="tablist" aria-label="Pestañas abiertas" ref={row} onKeyDown={onKey}>
       <div class={`window-tab ${shown === null ? 'on' : ''}`}>
         {/* Named «tmux», the window's name in its tooltip: the header already says which window. */}
         <button role="tab" aria-selected={shown === null} tabIndex={shown === null ? 0 : -1} class="window-tab-btn" title={name} onClick={() => showTerminal(key)}>

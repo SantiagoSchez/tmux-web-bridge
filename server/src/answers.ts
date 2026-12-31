@@ -36,12 +36,12 @@ const SURE_AFTER = 3;
 const retryAfter = (times: number): number => (times > 0 ? Math.min(1000 * 2 ** times, 30_000) : 0);
 
 /** tmux takes what is typed into a pane in copy mode for itself. */
-export const COPY_MODE = 'La ventana está en modo copia: no puede recibirlo ahora';
+export const COPY_MODE = 'El agente está en modo copia: no puede recibirlo ahora';
 const GONE = 'La pregunta ya no está';
-const CUT = 'La pregunta no cabe en su ventana, abierta en una terminal: contéstala allí';
-const FAILED = 'No se ha podido dar la respuesta: revisa la ventana';
-const DRAFT = 'Hay algo escrito en el campo de respuesta de la ventana';
-const FIELD_OPEN = 'El campo de respuesta está abierto en la ventana: contesta allí';
+const CUT = 'La pregunta no cabe en la pantalla del agente, abierto en una terminal: contéstala allí';
+const FAILED = 'No se ha podido dar la respuesta: revisa el agente';
+const DRAFT = 'Hay algo escrito en el campo de respuesta del agente';
+const FIELD_OPEN = 'El campo de respuesta está abierto en el agente: contesta allí';
 const NO_TEXT = 'Esa pregunta no admite otra respuesta';
 const EMPTY = 'Marca alguna opción o escribe una respuesta';
 /**

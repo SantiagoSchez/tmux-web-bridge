@@ -715,10 +715,10 @@ test('a number with no open space behind it, or a space with no one folder, is r
   w.mac.status = 'ok';
 
   spaceAt(w, 'pagos', '/tmp');
-  await refuses(() => inSpace(w, '4'), 409, /^Ninguna ventana del espacio 4 \(«pagos», en mac\) trabaja en una carpeta añadida/);
+  await refuses(() => inSpace(w, '4'), 409, /^Ningún agente o terminal del espacio 4 \(«pagos», en mac\) trabaja en una carpeta añadida/);
   folder(w.mac, 'api');
   spaceAt(w, 'pagos', 'shop', 'api');
-  await refuses(() => inSpace(w, '4'), 409, /^Las ventanas del espacio 4 \(«pagos», en mac\) trabajan en varias carpetas añadidas \(«shop», «api»\)/);
+  await refuses(() => inSpace(w, '4'), 409, /^Los agentes y terminales del espacio 4 \(«pagos», en mac\) trabajan en varias carpetas añadidas \(«shop», «api»\)/);
   await refuses(() => inSpace(w, '3', { agent: 'copilot' }), 409, /^mac no tiene GitHub Copilot CLI/);
 
   folder(w.mac, 'code', { subfolders: true });
@@ -737,7 +737,7 @@ test('a number with no open space behind it, or a space with no one folder, is r
 }));
 
 test('a space is a number, and it takes the place of the machine and the folder', world(async (w) => {
-  for (const space of ['3.1', 'tres', '', 3, '12345']) await refuses(() => inSpace(w, space), 400, /número del espacio/);
+  for (const space of ['3.1', 'tres', '', 3, '12345']) await refuses(() => inSpace(w, space), 400, /número del espacio no es válido.*sin el del agente o terminal$/);
   await refuses(() => inSpace(w, '3', { machine: 'mac' }), 400, /a un espacio o a una máquina y una carpeta/);
   await refuses(() => inSpace(w, '3', { folder: 'shop' }), 400, /a un espacio o a una máquina y una carpeta/);
   await refuses(() => inSpace(w, undefined), 400, /Falta la carpeta/);

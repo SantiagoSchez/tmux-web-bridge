@@ -6,10 +6,11 @@ import { api } from './api';
 import { auth } from './auth';
 import { openChanges, openExplorer } from './components/Files';
 import { IconActivity, IconAgents, IconFileDiff, IconFolder, IconGear, IconGrid, IconNotes, IconPlus, IconScheduled, IconSidebar, IconSidebarRight } from './components/icons';
-import { newSpace, newWindow } from './menus';
+import { newSpace, newWindow, newWindowLabel } from './menus';
 import { isDesktop, toggleScratchpads, toggleSidebar } from './prefs';
 import { openTasks, route, toggleGrid } from './router';
 import { dialog, hosts, settingsTab, sheet, toast } from './state';
+import { windowNoun } from '../../shared/vocabulary';
 
 // What the panel can do, as the search's «Acciones» lists it: a new action of the panel gets its
 // entry here, calling the function that already does it.
@@ -17,7 +18,7 @@ import { dialog, hosts, settingsTab, sheet, toast } from './state';
 export interface PanelAction {
   id: string;
   label: string;
-  /** Shown small under the label, and searched with it (the space of «Nueva ventana en este espacio»). */
+  /** Shown small under the label, and searched with it (the space of «Nuevo agente en este espacio»). */
   hint?: string;
   icon: ComponentChildren;
   /** The configurable shortcut that does the same, shown beside it. */
@@ -65,15 +66,15 @@ export function panelActions({ open, automations }: ActionContext): PanelAction[
     const { host, session, window, pane } = open;
     const origin = { host: host.id, window: window.id, pane };
     actions.push(
-      { id: 'newWindow', label: 'Nueva ventana en este espacio', hint: session.name, icon: h(IconPlus, null), run: () => newWindow(host, session) },
+      { id: 'newWindow', label: `${newWindowLabel(host)} en este espacio`, hint: session.name, icon: h(IconPlus, null), run: () => newWindow(host, session) },
       { id: 'changes', label: 'Ficheros cambiados', icon: h(IconFileDiff, null), run: () => openChanges(origin) },
-      { id: 'explorer', label: 'Explorar la carpeta de la ventana', icon: h(IconFolder, null), run: () => openExplorer(origin, '.') },
+      { id: 'explorer', label: `Explorar la carpeta del ${windowNoun(window.panes)}`, icon: h(IconFolder, null), run: () => openExplorer(origin, '.') },
     );
   }
   actions.push(
     { id: 'quickNote', label: 'Nota rápida', icon: h(IconNotes, null), shortcut: 'quickNote', run: () => (dialog.value = { kind: 'quickNote' }) },
     // Opens it: chosen while it is already open, it stays.
-    { id: 'grid', label: 'Vista de ventanas', icon: h(IconGrid, null), run: () => route.value.name !== 'grid' && toggleGrid() },
+    { id: 'grid', label: 'Cuadrícula', icon: h(IconGrid, null), run: () => route.value.name !== 'grid' && toggleGrid() },
     { id: 'activity', label: 'Actividad', icon: h(IconActivity, null), run: () => (sheet.value = 'activity') },
     { id: 'tasks', label: 'Agentes', icon: h(IconAgents, null), shortcut: 'tasks', run: openTasks },
   );

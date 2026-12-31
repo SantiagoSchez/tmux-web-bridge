@@ -145,7 +145,7 @@ function OriginLine({ origin }: { origin: ScratchpadNoteOrigin }) {
   if (!found || found.session.id !== origin.sessionId || found.session.created !== origin.sessionCreated) {
     const offline = hosts.value.find((h) => h.id === origin.host)?.status !== 'ok';
     return (
-      <span class="pads-origin closed" title={offline ? 'Máquina sin conexión' : 'Ventana cerrada'}>
+      <span class="pads-origin closed" title={offline ? 'Máquina sin conexión' : 'Agente o terminal cerrado'}>
         {origin.hostName} · {origin.session} · {origin.index} {origin.name}
       </span>
     );
@@ -156,7 +156,7 @@ function OriginLine({ origin }: { origin: ScratchpadNoteOrigin }) {
     if (!isDesktop.value) scratchpadsOpen.value = false;
   };
   return (
-    <button class="pads-origin" title="Abrir la ventana en la que se añadió" onClick={open}>
+    <button class="pads-origin" title="Abrir donde se añadió" onClick={open}>
       {host.name} · {session.name} · {window.index} {window.name}
     </button>
   );
@@ -195,7 +195,7 @@ function NoteRow({ note }: { note: ScratchpadNote }) {
         <button
           class="icon-btn"
           aria-label="Pegar en el panel"
-          title={to ? 'Pegar en el panel, sin Enter' : 'Abre una ventana para pegar'}
+          title={to ? 'Pegar en el panel, sin Enter' : 'Abre un agente o un terminal para pegar'}
           disabled={!to || busy}
           onClick={() => void paste()}
         >
