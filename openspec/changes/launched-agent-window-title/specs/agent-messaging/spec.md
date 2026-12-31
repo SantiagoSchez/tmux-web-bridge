@@ -168,6 +168,13 @@ Wherever the panel or a push notification shows a message, but for the «Agentes
 - **WHEN** the owner opens a window of that name with an agent
 - **THEN** the card no longer says that a window will open
 
+#### Scenario: Windows in doubt appear while the message waits
+
+- **GIVEN** two windows `tests` of `api` ran an agent each, a message to the first waits, tmux restarted on `mac`, and the card says that accepting it opens the window again
+- **WHEN** one `tests` comes back later with its agent, or both do
+- **THEN** the card no longer says that a window will open, and the owner is not offered the team permission for it
+- **AND** the card says again that accepting opens the window once no `tests` is left
+
 #### Scenario: A push for a new window
 
 - **GIVEN** no rule allows a message from `shop` on `dev-box` to the new window `tests` of `api` on `mac`

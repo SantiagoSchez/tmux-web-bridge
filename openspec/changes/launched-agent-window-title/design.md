@@ -75,7 +75,7 @@ The ids of the previous server say nothing of the new windows, so only the name 
 
 - With the mark and a new server, one window of that name is as doubtful as two: it may be either of them. The reply gets a 409 with its address, and the accepted message ends with the failure `unsure`, whose notice says that tmux restarted and that another agent had that name.
 - Without the mark, one window of that name takes the message, as today, and several give 409 or `several`.
-- With none after the 30 seconds, the window opens again: nobody else can get the message. While the message waits for the owner, though, the end keeps the mark and the server its ids were of, so a window of that name that comes back later is as doubtful as one that came back in time.
+- With none after the 30 seconds, the window opens again: nobody else can get the message. While the message waits for the owner, though, the end keeps the mark and the server its ids were of, so a window of that name that comes back later is as doubtful as one that came back in time. From then on accepting the message opens nothing, so `follow()` removes only `opens`, for one such window (`unsure`) and for several: the card stops saying that a window will open and stops offering the team permission. `closed` and `namesake` stay. When no window of the name is left again, an end with `closed` opens `again`, never `new`, and the delivery says the same. A window of the name with no agent changes nothing, as until now: its agent may be starting.
 
 ### D6. Notices from twb were already safe
 

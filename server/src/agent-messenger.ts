@@ -882,12 +882,18 @@ export class AgentMessenger {
       this.started.add(paneKey({ host: host.id, serverPid, pane: pane.id }));
       return this.place(m, { window: window.id, pane: pane.id, agent: agentOf(pane)!.id, serverPid }, undefined);
     }
-    if (restoring || found.kind !== 'missing') return m;
+    // With no agent in it, one may be starting.
+    if (restoring || found.kind === 'no-agent') return m;
+    if (found.kind !== 'missing') {
+      // A window of the name is there and it cannot tell which: accepting it opens none.
+      if (m.opens === undefined) return m;
+      const { opens: _, ...rest } = m;
+      return rest;
+    }
     // A window twb is opening, or has just opened, may not be in this reading yet.
     const opening = this.recentOpening(host, endSearch(m.to, snap.serverPid ?? null));
     if (opening && !this.hasStarted(opening)) return m;
-    const opens = m.to.pane !== null ? 'again' : (m.opens ?? 'new');
-    return this.place(m, { window: null, pane: null, agent: m.to.agent, serverPid: null }, opens);
+    return this.place(m, { window: null, pane: null, agent: m.to.agent, serverPid: null }, openingFor(m));
   }
 
   /** The pending message with where its receiver stands and what accepting it opens; itself when neither changed. */
@@ -969,9 +975,8 @@ export class AgentMessenger {
         return;
       }
     }
-    const opens = m.to.pane === null ? (m.opens ?? 'new') : 'again';
     const { waiting: _, ...rest } = m;
-    const next: AgentMessage = { ...rest, to: emptied(m.to), opens, openedAt: this.now() };
+    const next: AgentMessage = { ...rest, to: emptied(m.to), opens: openingFor(m), openedAt: this.now() };
     // Saved before the call: a hub that stops right after finds the window by its name and opens no other.
     this.deps.messages.update(next);
     try {
@@ -1187,6 +1192,11 @@ function unreachable(h: HostMonitor, t: BoardTask): AgentInfo[] {
   if (!t.window?.pane) return [];
   const { space, windowName, pane } = t.window;
   return [{ address: agentAddress(h.id, pane), host: h.id, hostName: h.name, space, windowName, pane, agent: agentById(t.agent)?.name ?? t.agent, state: null, openedByYou: true, unreachable: true }];
+}
+
+/** How a window is opened for a message with none left: «again» when its receiver had one. */
+function openingFor({ to, opens }: AgentMessage): AgentWindowOpening {
+  return to.pane !== null || to.closed ? 'again' : (opens ?? 'new');
 }
 
 /**

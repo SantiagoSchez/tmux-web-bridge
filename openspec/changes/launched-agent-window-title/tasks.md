@@ -94,11 +94,20 @@
 - [x] R4.5 R4-02: the two main requirements that look an end up by its name, «A message finds the cards of its two agents» and «A closed window is opened again for its message», are in the deltas with the exception. The other requirements that name a window by its name were read: none says otherwise
 - [x] R4.6 Run the test commands of the touched layers and commit the group with `/ka:commit` once they pass
 
+## Fix of round 5
+
+- [x] R5.1 Delegate this group to `ka-developer`: finding R5-01, layer `server`, tasks R5.2 and R5.3, `design.md` (D5) and the spec deltas
+- [x] R5.2 Test first (R5-01): a waiting message whose receiver shared its name, with tmux restarted and neither window back in 30 seconds, no longer says that accepting it opens a window once one comes back with its agent, or both do; a `team` decision on it is refused; and it says `again` once none is left, also when it was accepted before that. Verify each fails before the change and write its failure under this task
+  - Red before the change, for one window back and for both, what was got and then what is expected: the card's `opens`, `'again'` and `undefined`; the `team` decision, `true` and `false`
+  - `again` once none is left, waiting or accepted before that, fails before the change only on its first step (`'again'` where `undefined` is expected); with a rule that ignores `closed` it gives `'new'` where `'again'` is expected
+- [x] R5.3 `follow()` and the delivery follow D5. Verify R5.2 passes
+- [x] R5.4 Run the test commands of the touched layers and commit the group with `/ka:commit` once they pass
+
 ## 6. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
 - [x] 6.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
-  - With the added scope and `origin/master` merged, both pass: 3728 of 3728 tests, the fix of round 4 included
+  - With the added scope and `origin/master` merged, both pass: 3736 of 3736 tests, the fixes of rounds 4 and 5 included
   - Before the added scope, both pass: 3680 of 3680 tests, once the load of the machine from other work went down
   - Under a load of 18 to 31, a first full run failed with its output cut before the name of the test, and the next five failed «every finished turn of a session's window counts as seen…» (`task-seen.test.ts`), and one of them also the Gemini accounts test of Issue #237. The first is not of this change: on its own under that load it fails now and then both on this branch (2 of the first 3 times) and on the base commit d52cb73e (2 of 6). `markTurnsSeen()` (`server/src/actions.ts`) waits a fixed 300 ms for the kit, which is then too short. It is Issue #278
 - [x] 6.2 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` and verify they pass
@@ -122,6 +131,7 @@
 - [x] 8.4 Run `/opsx:verify` on the added scope and fix what it reports through the artifacts
   - Each scenario of the two new deltas has its test, and the code follows D4 to D7: nothing to fix
   - Again after the fix of round 4: its two scenarios have their tests, and the two requirements it modifies keep theirs
+  - Again after the fix of round 5: its scenario has its tests, for one window and for both, and the code follows D5
 - [x] 8.5 Rewrite the pull request's description to the added scope (`gh pr edit 276 --body-file <file>`), and bring the changelog entries up to date
 - [ ] 8.6 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 

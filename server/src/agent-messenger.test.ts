@@ -2004,6 +2004,57 @@ test('a waiting message whose receiver shared its name is still in doubt when on
   assert.deepEqual([typedInto(w, '%41'), opened(w, 'mac')], [[], []]);
 }));
 
+const BACK_LATE: [string, (w: World) => Promise<void>][] = [
+  ['one window of the name comes back late', testsBackLate],
+  [
+    'both windows of the name come back late',
+    async (w) => {
+      namesakes(w);
+      await check(w);
+    },
+  ],
+];
+
+for (const [when, comeBack] of BACK_LATE) {
+  test(`a waiting message no longer says that accepting it opens a window once ${when}`, world(async (w) => {
+    await waitingWithNone(w);
+    await comeBack(w);
+    const { opens, to } = w.messages.get(1)!;
+    assert.deepEqual([opens, to.pane, to.closed !== undefined, to.namesake], [undefined, null, true, true]);
+  }));
+
+  test(`the team permission is refused for a waiting message once ${when}`, world(async (w) => {
+    await waitingWithNone(w);
+    await comeBack(w);
+    assert.equal(w.messenger.decide(1, 'team'), false);
+    assert.equal(w.messages.get(1)!.status, 'pending');
+    assert.deepEqual(w.teams.list, []);
+  }));
+
+  test(`a waiting message says it opens its window again when the windows close after ${when}`, world(async (w) => {
+    await waitingWithNone(w);
+    await comeBack(w);
+    assert.equal(w.messages.get(1)!.opens, undefined);
+    closeFirst(w);
+    closeSecond(w);
+    await check(w);
+    assert.equal(w.messages.get(1)!.opens, 'again');
+  }));
+
+  test(`a message accepted once ${when} opens it again when the windows close before the delivery`, world(async (w) => {
+    await waitingWithNone(w);
+    await comeBack(w);
+    assert.equal(w.messages.get(1)!.opens, undefined);
+    closeFirst(w);
+    closeSecond(w);
+    w.messenger.decide(1, 'accept');
+    await w.messenger.settled();
+    assert.deepEqual(opened(w, 'mac').map((a) => [a[0], a.at(-1)]), [['new-window', 'tests']]);
+    assert.equal(w.messages.get(1)!.opens, 'again');
+    assert.match(w.mac.launches[0].command, /twb opened this agent again for this message/);
+  }));
+}
+
 test('a reply written once tmux brought back neither window of the name is still in doubt when one comes back', world(async (w) => {
   await fromFirst(w);
   await restartedWithNone(w);
