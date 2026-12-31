@@ -49,7 +49,7 @@
 - [x] 5.5 Modify the requirements of other capabilities that promise a push whatever the owner's presence (R1-03), and list the capabilities in `proposal.md`
 - [x] 5.6 Bring the line about `about` of `docs/dev-standards/server-standards.md` to D2
 - [x] 5.7 Commit the group with `/ka:commit` once the full test commands of `server` and `web` pass
-  - `web`: 1120 pass, 14 skipped. `server`: 3746 of 3748 pass; the two others are intermittent and not of this change: the one of 8.1 and one of `gemini-accounts.test.ts` (Issue #237), which passes when run again
+  - `web`: 1120 pass, 14 skipped. `server`: 3746 of 3748 pass; the two others are intermittent and not of this change: the one of 9.1 and one of `gemini-accounts.test.ts` (Issue #237), which passes when run again
 
 ## 6. Fix of round 2
 
@@ -60,7 +60,7 @@
 - [x] 6.5 Boot smoke test with an isolated hub: the constructor of `PushService` changes
   - Ready line printed; `POST /api/push/test` answers without subscriptions and with one whose service refuses the push
 - [x] 6.6 Commit the group with `/ka:commit` once the full test commands of `server` and `web` pass
-  - `server`: 3754 of 3755 pass; the other is the intermittent one of 8.1. `web`: 1119 of 1120 pass, 14 skipped; the other, a click of `fail.spec.ts` that timed out in Chromium with the machine loaded, passes 12 times out of 12 in each browser. This change does not touch what it tests
+  - `server`: 3754 of 3755 pass; the other is the intermittent one of 9.1. `web`: 1119 of 1120 pass, 14 skipped; the other, a click of `fail.spec.ts` that timed out in Chromium with the machine loaded, passes 12 times out of 12 in each browser. This change does not touch what it tests
 
 ## 7. One setting for every tab of the browser
 
@@ -78,61 +78,69 @@ The owner widened the scope after the review of the rest: the bug of 4.1 is fixe
 - [x] 7.8 Commit the group with `/ka:commit` once the test files it touched pass
   - `presence-tabs.spec.ts`, three times: 51 pass and 48 are skipped, those of the detector in Firefox and WebKit, which have no Idle Detection API. Chromium runs the real one
 
-## 8. Run tests, typecheck and lint
+## 8. Fix of round 4
+
+- [x] 8.1 Delegate this group to `ka-developer`: layer `web`, task 8.2 (finding R4-01), `design.md` (D7) and the spec delta of `settings-screen`
+- [x] 8.2 Test first (R4-01): turned off in a tab whose storage refuses the change, the silence stays off in it when another tab changes another setting
+- [x] 8.3 Commit the group with `/ka:commit` once the full test commands of `web` pass
+  - 1138 pass, 33 skipped, typecheck clean. The new test failed three times out of three before the fix
+
+## 9. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 8.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
+- [x] 9.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
   - Typecheck clean. 3737 of 3738 tests pass, in two runs. The other one, «every finished turn of a session's window counts as seen…» of `task-seen.test.ts`, is intermittent and not of this change: on a loaded machine it fails 12 of 20 times on the code of `master` too. `markTurnsSeen()` (`actions.ts`) waits a fixed 300 ms for the kit to turn the marks (Issue #278)
   - Again on the wider scope with `master` merged (PR #277): 3755 of 3755 pass, typecheck clean, and an isolated hub starts and answers `POST /api/push/test`
-- [x] 8.2 Run `pnpm --filter web test` and `pnpm --filter web typecheck` and verify they pass
+- [x] 9.2 Run `pnpm --filter web test` and `pnpm --filter web typecheck` and verify they pass
   - 1120 browser tests pass, 14 skipped. Typecheck clean
   - Again on the wider scope with `master` merged: 1137 browser tests pass, typecheck clean
-- [x] 8.3 Run `ka pr-check --before-review` and fix every failure
+- [x] 9.3 Run `ka pr-check --before-review` and fix every failure
 
-## 9. Update the documentation and the changelog
+## 10. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 9.1 With `/ka:update-docs`, bring the two conventions about pushes in `docs/dev-standards/server-standards.md` to the new `send()`, `held()` and `test()`
-- [x] 9.2 Add the changelog entry with `/ka:changelog`
-- [x] 9.3 Commit the group with `/ka:commit` once the tests of the touched layers pass
-- [x] 9.4 With `/ka:update-docs`, bring `docs/dev-standards/web-standards.md` to D7 and D8, and the changelog entry to the wider scope
-- [x] 9.5 Commit the group with `/ka:commit` once the tests of the touched layers pass
+- [x] 10.1 With `/ka:update-docs`, bring the two conventions about pushes in `docs/dev-standards/server-standards.md` to the new `send()`, `held()` and `test()`
+- [x] 10.2 Add the changelog entry with `/ka:changelog`
+- [x] 10.3 Commit the group with `/ka:commit` once the tests of the touched layers pass
+- [x] 10.4 With `/ka:update-docs`, bring `docs/dev-standards/web-standards.md` to D7 and D8, and the changelog entry to the wider scope
+- [x] 10.5 Commit the group with `/ka:commit` once the tests of the touched layers pass
 
-## 10. Review loop
+## 11. Review loop
 <!-- ka-step: 6 -->
 
-- [x] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [x] 10.2 Run `/ka:adversarial-review silence-every-notice-while-present`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+- [x] 11.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 11.2 Run `/ka:adversarial-review silence-every-notice-while-present`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
   - Round 1, at `b5105df`: 3 REQUIRED and 1 NITPICK, all fixed in group 5
-- [x] 10.3 Open the pull request with `/ka:commit --pr`
-- [x] 10.4 Run `/opsx:verify` on the wider scope (group 7) and fix what it reports through the artifacts
+- [x] 11.3 Open the pull request with `/ka:commit --pr`
+- [x] 11.4 Run `/opsx:verify` on the wider scope (group 7) and fix what it reports through the artifacts
   - No findings: each scenario of the two new requirements has its code and its browser test
-- [x] 10.5 Rewrite the description of the pull request to the wider scope
-- [ ] 10.6 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [x] 11.5 Rewrite the description of the pull request to the wider scope
+- [ ] 11.6 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
   - Round 1 on the pull request, at `39f72cf8`: 1 REQUIRED, fixed in group 6. Round 2, at `2b4eb7f4`: no findings, the gate passes. No suggestions, so there is no follow-up to offer from the rounds
+  - Scope widened with `ka review-rounds reset`. Round 4, full, at `aaed73ca`: 1 REQUIRED, fixed in group 8
 
-## 11. Update the feature catalogue
+## 12. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [x] 11.1 Run `/ka:update-features silence-every-notice-while-present` and verify `ka features-check --strict` exits 0
-- [x] 11.2 Run the test commands of the touched layers and commit with `/ka:commit` once they pass
+- [x] 12.1 Run `/ka:update-features silence-every-notice-while-present` and verify `ka features-check --strict` exits 0
+- [x] 12.2 Run the test commands of the touched layers and commit with `/ka:commit` once they pass
 
-## 12. Green E2E pipeline run
+## 13. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [x] 12.1 The project has no E2E suite; this step does not apply
+- [x] 13.1 The project has no E2E suite; this step does not apply
 
-## 13. Human review
+## 14. Human review
 <!-- ka-step: 9 -->
 
-- [x] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [x] 14.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
   - at `ca8cdea8`: declined by the owner, who will try this pull request together with PR #276 and PR #280 in a single deploy
-- [ ] 13.2 Ask the owner who reviews the pull request and record the answer
+- [ ] 14.2 Ask the owner who reviews the pull request and record the answer
 
-## 14. features-check before the archive
+## 15. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 14.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+- [ ] 15.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
 
 ## Workflow follow-up
 

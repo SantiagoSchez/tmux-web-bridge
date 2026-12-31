@@ -73,7 +73,7 @@ A threshold is recorded as warned once a browser accepted it. Having no `about`,
 
 **Context**: `prefsStore.ts` writes the whole `prefs` of its tab at each change. A tab that has not seen a change made in another one undoes it with its next write, even one about another setting.
 
-**Decision**: the store keeps the `prefs` it last read or wrote. At each change it takes the fields that differ from them, puts them over what the storage holds at that moment and writes the result; with none, it writes nothing. A change the storage refused goes with the next one. It listens to the browser's `storage` event and takes in `silenceWhilePresent` only, marking it as already kept, so the tab that receives a change never writes it back.
+**Decision**: the store keeps the `prefs` it last read or wrote. At each change it takes the fields that differ from them, puts them over what the storage holds at that moment and writes the result; with none, it writes nothing. A change the storage refused goes with the next one. Until then another tab's write does not undo it: what the storage holds is compared with what this tab last read or wrote, not with its `prefs`. It listens to the browser's `storage` event and takes in `silenceWhilePresent` only, marking it as already kept, so the tab that receives a change never writes it back.
 
 **Consequences**: the last change of each setting stays, whichever tab made it. The fields that hold a map (`taskLaunch`, `launchAgents`…) are still written whole.
 

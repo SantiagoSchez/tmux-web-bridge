@@ -60,6 +60,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 4,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "aaed73ca266e566489fad213e5d692a38a7e28d2",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-31T17:38:05.266Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -162,6 +178,26 @@
       "reason": null,
       "route": null,
       "followUp": null
+    },
+    {
+      "id": "R4-01",
+      "severity": "REQUIRED",
+      "path": "web/src/prefsStore.ts",
+      "symbol": null,
+      "line": 50,
+      "title": "Un «apagar» que el almacenamiento rechazó se deshace solo cuando otra pestaña guarda cualquier ajuste",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "correctness",
+      "round": 4,
+      "sha": "aaed73ca266e566489fad213e5d692a38a7e28d2",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
+      "route": null,
+      "followUp": null
     }
   ],
   "escapes": [
@@ -180,17 +216,17 @@
       "at": "2026-12-31T14:04:18.534Z"
     },
     {
+      "category": null,
+      "commitLine": 60,
       "id": "E02",
       "source": "manual",
       "finding": null,
       "path": "web/src/presence.ts",
       "line": 60,
-      "commitLine": 60,
       "commit": "0a3de0e150e0a78f1203207cbebf11d84fc5003a",
       "pr": null,
       "reason": "Turning «Silenciar mientras lo uso» on or off changes only its own tab: the others of the browser keep reporting presence, or keep not reporting it, until reloaded",
       "round": null,
-      "category": null,
       "at": "2026-12-31T16:19:51.111Z"
     }
   ],

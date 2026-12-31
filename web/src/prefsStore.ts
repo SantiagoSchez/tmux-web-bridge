@@ -43,11 +43,12 @@ effect(() => {
 });
 
 // Another tab's change (a null key: it cleared the storage). Only the silence is taken in: tabs
-// don't fold their lists or change of tab together.
+// don't fold their lists or change of tab together. It is a change when the storage differs from
+// `seen`, not from `prefs`: what this tab changed and could not store still holds here.
 window.addEventListener('storage', (event) => {
   if (event.key !== KEY && event.key !== null) return;
   const { silenceWhilePresent } = stored();
-  if (silenceWhilePresent === prefs.peek().silenceWhilePresent) return;
+  if (silenceWhilePresent === seen.silenceWhilePresent) return;
   // Seen before it changes here, so this tab never writes it back.
   seen = { ...seen, silenceWhilePresent };
   prefs.value = { ...prefs.value, silenceWhilePresent };

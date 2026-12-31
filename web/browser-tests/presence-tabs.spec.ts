@@ -17,6 +17,16 @@ async function openSettings(page: Page, section: string): Promise<void> {
 
 const machines = (page: Page) => page.getByRole('button', { name: /^Máquinas/ });
 
+/** The next write of the tab finds the storage full. */
+const refuseNextWrite = (page: Page) =>
+  page.evaluate(() => {
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = () => {
+      Storage.prototype.setItem = setItem;
+      throw new DOMException('full', 'QuotaExceededError');
+    };
+  });
+
 test.describe('a setting changed in two tabs', () => {
   test('keeps the change of each one', async ({ page, context, hub }) => {
     const first = new Panel(page, hub.origin);
@@ -41,13 +51,7 @@ test.describe('a setting changed in two tabs', () => {
   test('is kept with the next one when the storage was full', async ({ page, hub }) => {
     const panel = new Panel(page, hub.origin);
     await panel.open(teamFleet());
-    await page.evaluate(() => {
-      const setItem = Storage.prototype.setItem;
-      Storage.prototype.setItem = () => {
-        Storage.prototype.setItem = setItem;
-        throw new DOMException('full', 'QuotaExceededError');
-      };
-    });
+    await refuseNextWrite(page);
 
     await machines(page).click();
     await openSettings(page, 'Apariencia');
@@ -236,6 +240,33 @@ test.describe('«Silenciar mientras lo uso» in two tabs', () => {
     await expect.poll(() => stored(first.page)).toMatchObject({ machinesFolded: true, silenceWhilePresent: false });
     const third = await tab(await context.newPage(), hub.origin);
     await expect(await open(third)).not.toBeChecked();
+  });
+
+  test('stays off in the tab that could not store turning it off, after another tab changes something else', async ({ page, context, hub }) => {
+    await (await browserPermission(page, hub.origin))('granted');
+    const first = await tab(page, hub.origin);
+    const second = await tab(await context.newPage(), hub.origin);
+    const here = await open(first, true);
+    await open(second);
+    await expect.poll(told(first)).toEqual([true]);
+    await expect.poll(told(second)).toEqual([true]);
+    await refuseNextWrite(first.page);
+    await here.click();
+    await expect.poll(told(first)).toEqual([true, false]);
+    expect(await stored(first.page)).toMatchObject({ silenceWhilePresent: true });
+    // Listens after the panel, so it has taken the change in once this hears it.
+    await first.page.evaluate(() => {
+      window.spy.heard = new Promise((done) => window.addEventListener('storage', done, { once: true }));
+    });
+
+    await second.page.getByRole('tab', { name: 'Apariencia' }).click();
+    await second.page.getByRole('radio', { name: 'Claro' }).click();
+    await first.page.evaluate(() => window.spy.heard);
+
+    await heardAll(first);
+    expect(told(first)()).toEqual([true, false]);
+    await openSettings(first.page, 'Notificaciones');
+    await expect(here).not.toBeChecked();
   });
 
   test('turned off elsewhere while this tab is starting as it loads, it stays off with no error', async ({ page, context, hub }) => {
