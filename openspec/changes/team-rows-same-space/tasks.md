@@ -75,6 +75,7 @@
 <!-- ka-step: 6 -->
 
 - [x] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 6 again when a file changed, and commit with `/ka:commit` once they pass
+  - Run again after the fix of the review: the four requirements and their scenarios, the moved agent included, have their code and their test. One sentence of D3 still said that the line above always says its machine; corrected.
   - The four requirements and their scenarios are in the code and each has a test; D1 to D4 are followed. Nothing to fix, no file changed after group 7.
 - [x] 8.2 Run `/ka:adversarial-review team-rows-same-space`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says
   - Round 1: R1-01 (REQUIRED) and two nitpicks, all three fixed in the group «Fix of the review before the pull request». No suggestions and no questions.
