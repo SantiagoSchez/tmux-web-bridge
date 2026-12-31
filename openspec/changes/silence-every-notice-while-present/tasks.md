@@ -73,7 +73,7 @@
 - [x] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts
 - [x] 8.2 Run `/ka:adversarial-review silence-every-notice-while-present`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
   - Round 1, at `b5105df`: 3 REQUIRED and 1 NITPICK, all fixed in group 5
-- [ ] 8.3 Open the pull request with `/ka:commit --pr`
+- [x] 8.3 Open the pull request with `/ka:commit --pr`
 - [ ] 8.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
 ## 9. Update the feature catalogue
