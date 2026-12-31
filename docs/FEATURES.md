@@ -11,18 +11,19 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 
 ## Índice
 
+- [Vocabulario](#vocabulario): a qué llama twb «espacio», «agente» y «terminal» en el panel, en el kit y en lo que dice a los agentes.
 - [Terminal](#terminal): enlaces en lo que escriben los agentes y Claude Code, también a ficheros, carpetas y las imágenes enviadas en Antigravity.
 - [Worktrees](#worktrees): la rama de la que parte cada worktree nuevo y con qué rama se comparan sus cambios.
-- [Borrado de worktrees](#borrado-de-worktrees): la opción de borrar el worktree de una ventana al cerrarla, qué avisa el diálogo que se perdería, cómo lo borra el servidor central y cómo te enteras del resultado.
-- [Pestañas de la ventana](#pestañas-de-la-ventana): los ficheros, los diffs, «Ficheros cambiados» y el explorador abiertos como pestañas de cada ventana, junto a su terminal.
+- [Borrado de worktrees](#borrado-de-worktrees): la opción de borrar el worktree de un agente o un terminal al cerrarlo, qué avisa el diálogo que se perdería, cómo lo borra el servidor central y cómo te enteras del resultado.
+- [Pestañas del agente](#pestañas-del-agente): los ficheros, los diffs, «Ficheros cambiados» y el explorador abiertos como pestañas de cada agente, junto a su terminal.
 - [Visor de ficheros](#visor-de-ficheros): lo que enseña la pestaña de un fichero (el texto resaltado, un HTML como página, vídeos y sonidos) y «Ficheros cambiados» como lista o como árbol.
 - [Explorador de archivos](#explorador-de-archivos): recorrer las carpetas y los ficheros de una máquina con su vista previa, desde un enlace o los selectores de carpeta.
 - [Edición de ficheros](#edición-de-ficheros): editar un fichero de texto en su pestaña, crear ficheros nuevos y mandarlos a la papelera de su máquina.
 - [Límites de uso](#límites-de-uso): de dónde salen los límites de cada cuenta en la franja del panel, agrupadas por agente, los cuatro límites de una cuenta de Gemini con su previsión, y el consumo del mes de una cuenta de GitHub Copilot con sus detalles.
 - [Scratchpads](#scratchpads): las notas para decirle después a Claude y cómo se pegan en un panel.
-- [Archivos del proyecto](#archivos-del-proyecto): las pestañas «Notas» y «Archivos» de la columna derecha y el árbol de las carpetas y los ficheros del proyecto de la ventana abierta.
+- [Archivos del proyecto](#archivos-del-proyecto): las pestañas «Notas» y «Archivos» de la columna derecha y el árbol de las carpetas y los ficheros del proyecto del agente abierto.
 - [Atajos](#atajos): los atajos de teclado del panel y la sección de Ajustes que los cambia.
-- [Búsqueda](#búsqueda): las pestañas «Ventanas», «Acciones», «Ficheros» y «Ramas» de la búsqueda del panel, cómo se abre con el teclado y sin él, y qué hace elegir cada resultado.
+- [Búsqueda](#búsqueda): las pestañas «Abiertos», «Acciones», «Ficheros» y «Ramas» de la búsqueda del panel, cómo se abre con el teclado y sin él, y qué hace elegir cada resultado.
 - [Notificaciones](#notificaciones): cuándo te avisa el panel de una pregunta o de un turno terminado, de Claude Code, de Antigravity o de Copilot CLI, qué hacen los botones del aviso, y cuándo se calla porque ya lo estás viendo o porque lo has silenciado.
 - [Actividad](#actividad): cómo junta «Actividad» en una sola fila los eventos iguales y seguidos, qué enseña esa fila y cómo se despliega.
 - [Foco del terminal](#foco-del-terminal): cuándo el terminal recibe el teclado sin que tengas que hacer clic en él.
@@ -32,16 +33,16 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Cuentas de Gemini](#cuentas-de-gemini): las cuentas de Google de Antigravity, cómo se añaden con el login de `agy`, cómo se cambia una máquina dejándote a ti el reinicio de sus `agy`, cómo se leen sus límites, el aviso al pasar un umbral y cómo se quita una.
 - [Consumo de GitHub Copilot](#consumo-de-github-copilot): cómo se lee el consumo del mes de las cuentas de GitHub que usa GitHub Copilot CLI en tus máquinas, de qué cuenta es cada lectura, qué pasa si falla y cuándo avisa de que se acaban los créditos o el presupuesto.
 - [Pegar en el terminal](#pegar-en-el-terminal): qué hace la tecla de pegar del ordenador con un texto o una imagen.
-- [Detalles al pasar el ratón](#detalles-al-pasar-el-ratón): los datos completos de una ventana o un espacio que la lista corta con «…».
-- [Tablero «Agentes»](#tablero-agentes): el modo «Agentes», un tablero con cinco columnas («En cola», «En reposo», «Trabajando», «Te esperan» y «Hechas») para las tarjetas de Trello, los issues de GitHub, los correos y las tareas escritas a mano que se encargan a los agentes, y con las sesiones que abres tú, con la mascota y el estado de cada uno, el orden de cada columna, el menú «⋯» de cada tarjeta, el detalle de cada tarea con su terminal y su fondo de estrellas.
+- [Detalles al pasar el ratón](#detalles-al-pasar-el-ratón): los datos completos de un agente, un terminal o un espacio que la lista corta con «…».
+- [Tablero «Agentes»](#tablero-agentes): el modo «Agentes», un tablero con cinco columnas («En cola», «En reposo», «Trabajando», «Te esperan» y «Hechas») para las tarjetas de Trello, los issues de GitHub, los correos y las tareas escritas a mano que se encargan a los agentes, y para los agentes que abres tú, con la mascota y el estado de cada uno, el orden de cada columna, el menú «⋯» de cada tarjeta, el detalle de cada tarea con su terminal y su fondo de estrellas.
 - [Saltos en el tablero](#saltos-en-el-tablero): cómo salta la mascota de una tarea a su columna nueva o al salir de su equipo, el rastro que deja, qué se ve en el móvil, cuándo espera una tarjeta y cuántas saltan a la vez.
-- [Respuestas desde el tablero](#respuestas-desde-el-tablero): cómo contestas a las preguntas y los permisos del agente de una tarea, y cómo le escribes, sin abrir su ventana, y cuándo el servidor central no teclea nada.
-- [Sesiones en el tablero](#sesiones-en-el-tablero): la tarjeta de cada ventana con un agente que no ha lanzado el tablero, qué enseña si la ventana tiene varios, cuándo pasa a Done y cuándo vuelve sola a Doing.
+- [Respuestas desde el tablero](#respuestas-desde-el-tablero): cómo contestas a las preguntas y los permisos del agente de una tarea, y cómo le escribes, sin abrirlo, y cuándo el servidor central no teclea nada.
+- [Agentes en el tablero](#agentes-en-el-tablero): la tarjeta de cada agente que no ha lanzado el tablero, qué enseña si hay más en sus otros paneles, cuándo pasa a Done y cuándo vuelve sola a Doing.
 - [Enlaces de las tareas](#enlaces-de-las-tareas): los enlaces de cada tarjeta a su issue, su tarjeta de Trello, su correo y sus pull requests, de dónde sale cada uno y qué pasa si no se puede leer.
 - [Cola de tareas](#cola-de-tareas): cómo lanza el servidor central el Inbox por su cuenta, con el límite de cada máquina, el puesto de cada tarea en la cola, las tareas en curso que se ven al elegir una máquina y cuándo pasa una tarea a Done.
 - [Explorador de tareas](#explorador-de-tareas): cómo se abre desde «Nueva tarea», los tableros y repositorios de las cuentas del panel, sus tarjetas e issues (también enteros, con comentarios, adjuntos y checklists), lo que guarda cada dispositivo y cómo se vuelve a leer, y el formulario que convierte uno en una tarea.
-- [Tareas desde tarjetas de Trello](#tareas-desde-tarjetas-de-trello): el nombre que el agente da a la ventana de la tarea de una tarjeta, y cómo sigue la tarjeta a su tarea hasta Done.
-- [Tareas desde issues de GitHub](#tareas-desde-issues-de-github): la cuenta de GitHub del panel, el prompt, los nombres y el renombrado de la ventana de la tarea de un issue, y lo que el panel hace en el issue al lanzarla y al terminarla.
+- [Tareas desde tarjetas de Trello](#tareas-desde-tarjetas-de-trello): el nombre que se pone el agente de la tarea de una tarjeta, y cómo sigue la tarjeta a su tarea hasta Done.
+- [Tareas desde issues de GitHub](#tareas-desde-issues-de-github): la cuenta de GitHub del panel, el prompt, los nombres y el renombrado del agente de la tarea de un issue, y lo que el panel hace en el issue al lanzarla y al terminarla.
 - [Tareas desde correos](#tareas-desde-correos): las tareas que un cliente de correo añade al tablero con un token de acceso, qué correos acepta el servidor central, una sola tarea abierta por correo y cuenta, y cómo se lanzan y se cierran sin leer ni tocar el correo.
 - [Diálogo de la extensión de Trello](#diálogo-de-la-extensión-de-trello): por qué lo que escribes en el diálogo de la extensión no dispara los atajos de Trello.
 - [Extensión de twb](#extensión-de-twb): la extensión de Chrome que añade tareas al tablero desde Trello y GitHub, dónde pone sus botones, qué recuerda y cómo llega a cada máquina.
@@ -50,42 +51,74 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Ruta de estado](#ruta-de-estado): la dirección de solo lectura que dice a un programa de fuera del panel (una botonera, un widget, un atajo) qué agente te espera en cada máquina, la carga de cada máquina y los límites de cada cuenta, y el token de acceso que la abre.
 - [Mensajes programados](#mensajes-programados): prompts que el servidor central lanza una sola vez, a la hora elegida, para gastar el límite que sobra.
 - [Cambio automático de cuenta](#cambio-automático-de-cuenta): cuándo y a qué cuenta pasa el servidor central una máquina que se acerca al límite de 5 horas o al semanal, y cómo lo avisa.
-- [Vistas de la barra](#vistas-de-la-barra): los cuatro botones de la barra de la lista («Agentes», la lupa de la búsqueda, la campana y «Más»), el menú «Más» con la vista de ventanas, «Actividad», «Conexiones» y «Ajustes», el punto que avisa de otro dispositivo conectado, y el color y el recuadro de cada botón al pasar el ratón.
-- [Cambios de OpenSpec](#cambios-de-openspec): cómo va cada cambio activo del repositorio de una ventana (tareas hechas, PR, ronda de revisión y bloqueantes), cómo abrir su grafo y su propuesta, y el interruptor de Ajustes que lo apaga.
-- [Grafo de un cambio](#grafo-de-un-cambio): los cambios de OpenSpec del worktree de una ventana, activos y archivados, en su pestaña «Cambios», cada uno con su plan, sus grupos de tareas, sus rondas de revisión, las marcas del presupuesto y sus hallazgos, los detalles de cada uno, el zoom, la rueda, el pellizco y el arrastre.
+- [Vistas de la barra](#vistas-de-la-barra): los cuatro botones de la barra de la lista («Agentes», la lupa de la búsqueda, la campana y «Más»), el menú «Más» con «Cuadrícula», «Actividad», «Conexiones» y «Ajustes», el punto que avisa de otro dispositivo conectado, y el color y el recuadro de cada botón al pasar el ratón.
+- [Cambios de OpenSpec](#cambios-de-openspec): cómo va cada cambio activo del repositorio de un agente (tareas hechas, PR, ronda de revisión y bloqueantes), cómo abrir su grafo y su propuesta, y el interruptor de Ajustes que lo apaga.
+- [Grafo de un cambio](#grafo-de-un-cambio): los cambios de OpenSpec del worktree de un agente, activos y archivados, en su pestaña «Cambios», cada uno con su plan, sus grupos de tareas, sus rondas de revisión, las marcas del presupuesto y sus hallazgos, los detalles de cada uno, el zoom, la rueda, el pellizco y el arrastre.
 - [Botón de dictado](#botón-de-dictado): qué muestra el botón 🎤 mientras grabas un dictado y mientras se transcribe.
 - [Dictado](#dictado): cómo empiezan y acaban los dictados con el botón 🎤 y con su atajo, y cuándo se envía el texto con Enter.
 - [Lista de espacios](#lista-de-espacios): los espacios de todas las máquinas en una sola lista, con su número y una etiqueta que dice su máquina, los agentes de un orquestador bajo su fila, los botones de la cabecera y el aviso de una máquina sin conexión.
-- [Orden de la lista](#orden-de-la-lista): cómo se reordenan las máquinas, los espacios y las ventanas de la lista, arrastrándolos o desde sus menús, cómo guarda el servidor central un solo orden para los espacios de todas las máquinas y cómo numera cada máquina los suyos.
-- [Espacios de una sola ventana](#espacios-de-una-sola-ventana): qué nombre lleva delante un espacio con una sola ventana (el de la ventana, salvo si lo pone tmux) en la lista, la cabecera, el menú y la paleta, y dónde va el otro.
+- [Orden de la lista](#orden-de-la-lista): cómo se reordenan las máquinas, los espacios y los agentes de la lista, arrastrándolos o desde sus menús, cómo guarda el servidor central un solo orden para los espacios de todas las máquinas y cómo numera cada máquina los suyos.
+- [Espacios con un solo agente](#espacios-con-un-solo-agente): qué nombre lleva delante un espacio con un solo agente o terminal (el de este, salvo si lo pone tmux) en la lista, la cabecera, el menú y la paleta, y dónde va el otro.
 - [Persistencia de los espacios](#persistencia-de-los-espacios): cuánto duran los espacios de una máquina y su servidor de tmux, cuáles vuelven al reiniciarla y cuáles no, y cómo queda tmux al quitar el kit.
-- [Terminal de cada espacio](#terminal-de-cada-espacio): por qué el terminal del panel enseña siempre las ventanas del espacio que abres, qué pasa con dos espacios que ya estaban mezclados, cómo se separan sin cerrar nada y qué ves cuando un terminal no se puede abrir.
+- [Terminal de cada espacio](#terminal-de-cada-espacio): por qué el terminal del panel enseña siempre los agentes y los terminales del espacio que abres, qué pasa con dos espacios que ya estaban mezclados, cómo se separan sin cerrar nada y qué ves cuando un terminal no se puede abrir.
 - [Entorno de tmux](#entorno-de-tmux): cómo consigue el servidor central que las tildes lleguen bien a los paneles y que `git` encuentre en ellos el agente SSH de macOS, y qué ajustes tuyos no toca.
 - [Kit de las máquinas](#kit-de-las-máquinas): dónde busca el servidor central el kit instalado en cada máquina y de cuál es la versión que enseña el panel, también con un socket de tmux propio.
 - [Botones sobre el terminal](#botones-sobre-el-terminal): dónde flotan los botones 📎 y 🎤, en qué paneles salen y por qué ya no están en la barra de teclas.
 - [Carga de las máquinas](#carga-de-las-máquinas): el uso de CPU, de memoria y la temperatura bajo el nombre de cada máquina, y su detalle con los procesos que más consumen; desde los ajustes se apaga o se lee más o menos a menudo.
 - [Bloque «Máquinas»](#bloque-máquinas): el bloque plegable al pie de la lista, con una fila por máquina: su nombre, la línea con su carga o su conexión y su menú «⋯».
-- [Diálogo de «Nuevo espacio»](#diálogo-de-nuevo-espacio): las carpetas de todas las máquinas conectadas en «Nuevo espacio», cómo se elige la máquina, dónde están las formas de abrir de ese diálogo y de «Nueva ventana», el acceso a Ajustes › Carpetas y cómo se quita una carpeta de la lista desde el diálogo.
+- [Diálogo de «Nuevo espacio»](#diálogo-de-nuevo-espacio): las carpetas de todas las máquinas conectadas en «Nuevo espacio», cómo se elige la máquina, dónde están las formas de abrir de ese diálogo y de «Nuevo agente», el acceso a Ajustes › Carpetas y cómo se quita una carpeta de la lista desde el diálogo.
 - [Carpetas temporales](#carpetas-temporales): dónde crea twb las carpetas para usar y tirar de «Temporal» y de las tareas en una carpeta temporal, cuándo las borra y por qué Claude Code, Antigravity y Copilot CLI arrancan en ellas sin preguntar si te fías de la carpeta.
-- [Carpeta del panel](#carpeta-del-panel): de qué carpeta saca el panel el worktree, la rama, los cambios y los detalles de una ventana con Claude Code, también cuando se lanzó desde un shell sin control de trabajos.
+- [Carpeta del panel](#carpeta-del-panel): de qué carpeta saca el panel el worktree, la rama, los cambios y los detalles de un agente con Claude Code, también cuando se lanzó desde un shell sin control de trabajos.
 - [Columnas laterales](#columnas-laterales): cómo se cambia el ancho de la lista y de los scratchpads en una pantalla ancha, arrastrando su borde o con el teclado, y qué guarda cada dispositivo.
 - [Barras de scroll](#barras-de-scroll): cómo se ven las barras de scroll del panel en cada tema y en cada tipo de dispositivo.
 - [Pintado del terminal](#pintado-del-terminal): el terminal se pinta con la tarjeta gráfica cuando el navegador lo permite, qué pasa si se la quita y por qué cambiar de espacio no la agota.
 - [Desplegables del panel](#desplegables-del-panel): la lista propia que abren los desplegables con el ratón, con su buscador, sus grupos y su teclado, y la hoja que abren en las pantallas táctiles.
 - [Versión del servidor central](#versión-del-servidor-central): la rama que ejecuta el servidor central, al pie de la lista lateral, cuando no viene de una release, y el commit que dice ejecutar a quien lo despliega.
 - [Versión del panel](#versión-del-panel): cómo se mantiene cada dispositivo, también la app instalada en el móvil, en la versión del panel que sirve el servidor central, y cuándo se recarga solo sin hacerte perder nada.
-- [Título de las ventanas](#título-de-las-ventanas): el título que Claude Code, Antigravity o Copilot CLI ponen a su ventana con el primer mensaje de una conversación nueva, qué nombres no se tocan, cómo se hace tuyo y el interruptor que lo apaga.
+- [Título de los agentes](#título-de-los-agentes): el título que Claude Code, Antigravity o Copilot CLI se ponen con el primer mensaje de una conversación nueva, qué nombres no se tocan, cómo se hace tuyo y el interruptor que lo apaga.
 - [Ajustes](#ajustes): cómo se abren los ajustes en el móvil y en el ordenador, sus secciones por temas, qué ajuste está en cada una y qué vale para este dispositivo o para todos.
 - [Plugin de Stream Deck](#plugin-de-stream-deck): las teclas que enseñan qué agente te espera, con su mascota, las tareas, los límites de una cuenta y la carga de una máquina, qué abren al pulsarlas y cómo se configuran y se publican.
 - [Abrir la app desde fuera](#abrir-la-app-desde-fuera): cómo un enlace de fuera llega a la ventana abierta de la app instalada, y qué hace su icono.
-- [Mensajes entre agentes](#mensajes-entre-agentes): cómo un agente (Claude Code, Antigravity o Copilot CLI) escribe a otro de la misma máquina o de otra, quién lo manda, cómo decides tú cada entrega o permites siempre a dos espacios, cuándo se entrega, qué ventanas abre twb para entregarlo y qué pasa si no se puede.
+- [Mensajes entre agentes](#mensajes-entre-agentes): cómo un agente (Claude Code, Antigravity o Copilot CLI) escribe a otro de la misma máquina o de otra, quién lo manda, cómo decides tú cada entrega o permites siempre a dos espacios, cuándo se entrega, qué agentes abre twb para entregarlo y qué pasa si no se puede.
 - [Familias de agentes](#familias-de-agentes): qué agente abrió a cada uno, cómo lleva la tarjeta de un orquestador a su equipo dentro, cuándo sale de él un agente que te espera, cómo se pliega y cómo se ve solo una familia, el permiso con el que un orquestador abre su equipo sin preguntarte, y a quién se avisa cuando uno de sus agentes termina.
 - [Lanzamientos entre agentes](#lanzamientos-entre-agentes): cómo lanza un agente a otro en cualquiera de tus máquinas, en qué carpetas, qué máquina elige twb, cómo lo decides tú, qué pasa con el lanzamiento en la cola y cómo pedir a un agente que reparta el trabajo.
 - [Agentes de los paneles](#agentes-de-los-paneles): qué agente corre en cada panel (Claude Code, Antigravity o Copilot CLI) y qué cambia según cuál sea, el estado de un agente en espera, sus órdenes y sus cuentas, cómo se reanuda cada uno, y cómo pasan sus datos al actualizar el kit de una máquina o volver al anterior.
-- [Mascotas de los agentes](#mascotas-de-los-agentes): cómo dibuja el panel el estado de cada panel, ventana y espacio con la mascota de su agente, sus posturas y su animación, el icono de terminal de una ventana sin agente, el número de la ventana en una esquina de la lista lateral, dónde siguen los emojis, cómo apagarlas en un dispositivo y la paleta de colores de las mascotas de cada espacio.
+- [Mascotas de los agentes](#mascotas-de-los-agentes): cómo dibuja el panel el estado de cada agente, panel y espacio con su mascota, sus posturas y su animación, el icono de los terminales, el número de cada agente en una esquina de la lista lateral, dónde siguen los emojis, cómo apagarlas en un dispositivo y la paleta de colores de las mascotas de cada espacio.
 - [Agente de cada lanzamiento](#agente-de-cada-lanzamiento): dónde se elige si un lanzamiento arranca Claude Code, Antigravity o Copilot CLI, qué agente propone el panel según la carpeta y la máquina, y qué agente conservan las tareas, las automatizaciones y los mensajes programados.
 - [Sitio de cada lanzamiento](#sitio-de-cada-lanzamiento): cómo se elige la carpeta y después la máquina al encargar una tarea, una automatización o un mensaje programado, también desde la extensión, qué máquina se propone según su carga, qué se recuerda y qué carpetas faltan en la lista.
 - [Arranque de los agentes](#arranque-de-los-agentes): cómo llega entero a su agente el texto de un lanzamiento, qué queda de él en la máquina, cuándo se da por hecho o por fallido, qué pasa si el servidor central se para a medias y cuándo se salta una automatización porque su agente anterior sigue trabajando.
+
+## Vocabulario
+
+### Espacios, agentes y terminales
+<!-- capability: vocabulary; requirement: the-panel-calls-a-tmux-window-by-what-runs-in-it -->
+
+Todos los textos de twb llaman a las cosas de tmux con las mismas palabras: una sesión de tmux es un «espacio», y una ventana de tmux, un «agente» si en alguno de sus paneles hay uno o un «terminal» si no hay ninguno. Los nombres de las acciones, las confirmaciones y lo que leen los lectores de pantalla dependen de lo que se ejecuta en ese momento: cuando un agente termina y deja su shell, su menú pasa a ofrecer «Cerrar terminal». Donde un texto habla de todos en general, sin nombrar ninguno, dice solo «agente», como «Elige un agente a la izquierda».
+
+| Qué hay abierto | Qué ofrece su menú | Qué pregunta al cerrarlo |
+|---|---|---|
+| Claude Code, con el nombre «tests» | «Renombrar agente», «Recargar agente» y «Cerrar agente» | «¿Cerrar el agente «tests»?» |
+| Solo un shell, con el nombre «logs» | «Renombrar terminal», «Recargar terminal» y «Cerrar terminal» | «¿Cerrar el terminal «logs»?» |
+| Un agente en un panel y un shell en otro | «Cerrar agente»; para cerrar solo uno de los dos, «Cerrar panel» | |
+
+Una ventana del navegador, un diálogo, la ventana de un límite de uso o una sesión iniciada en una cuenta conservan su nombre de siempre.
+
+### Cuántos agentes y cuántos terminales
+<!-- capability: vocabulary; requirement: counts-tell-agents-from-terminals -->
+
+Donde el panel dice cuánto hay abierto en un espacio o en una máquina, cuenta por separado los agentes y los terminales, y no nombra lo que no hay. Al cerrar un espacio con dos agentes y un shell, la confirmación dice que se cerrarán sus «2 agentes y 1 terminal»; con un solo agente, dice «1 agente». Una cifra sin palabra, como la de un espacio plegado, los cuenta todos juntos.
+
+### Las mismas palabras para los agentes
+<!-- capability: vocabulary; requirement: agents-read-the-same-words-in-english -->
+
+Lo que twb dice a los agentes, en inglés, usa las mismas palabras: `space` para un espacio, `agent` para un agente, con el nombre que ves en la lista, y `terminal` para un terminal sin agente. Así, si le dices a uno «escribe al agente tests del espacio api», encuentra esos mismos nombres en los avisos marcados con `[twb]`, en los errores de un mensaje o de un lanzamiento, y en la ayuda, las respuestas y las skills del kit. Por ejemplo, si escribe a «logs», que solo ejecuta un shell, el error dice que es un terminal y que no ejecuta ningún agente.
+
+Los textos que hablan del propio tmux, como la instrucción de renombrar una ventana de tmux, conservan las palabras de tmux.
+
+### Versiones distintas que se siguen entendiendo
+<!-- capability: vocabulary; requirement: the-words-change-and-the-exchanged-fields-do-not -->
+
+Solo cambian las palabras que se leen, no los datos que se mandan entre sí el servidor central, el panel, el kit, la extensión y el plugin de Stream Deck, ni los que guardan. Por eso cada uno se puede actualizar por su cuenta: un agente de una máquina con un kit anterior sigue escribiendo a otro por su nombre, y un kit más nuevo que el servidor central lee sus respuestas y las enseña con las palabras nuevas.
 
 ## Terminal
 
@@ -97,27 +130,27 @@ Cuando un agente escribe «PR #123», «Issue #42» o «pipeline #1987» en el t
 ### De qué repositorio sale cada enlace
 <!-- capability: terminal-links; requirement: the-pane-project-s-ka-json-decides-the-repository -->
 
-El panel toma el repositorio de la configuración del harness del proyecto en el que está el panel, `.claude/ka.json`. Si el proyecto no la tiene, o no indica repositorio, usa el remoto `origin` de la carpeta. El nombre antiguo de esa configuración, `.claude/koalarnes.json`, ya no se lee: un proyecto que solo lo tenga toma el repositorio de `origin` hasta que `ka sync` mueva el fichero. Una referencia que no se puede resolver, como una carpeta fuera de git o un remoto que no es de GitHub ni de Bitbucket, se queda como texto normal, sin subrayar. En una ventana partida, cada enlace usa el proyecto del panel en el que está escrito, no el del panel seleccionado.
+El panel toma el repositorio de la configuración del harness del proyecto en el que está el panel, `.claude/ka.json`. Si el proyecto no la tiene, o no indica repositorio, usa el remoto `origin` de la carpeta. El nombre antiguo de esa configuración, `.claude/koalarnes.json`, ya no se lee: un proyecto que solo lo tenga toma el repositorio de `origin` hasta que `ka sync` mueva el fichero. Una referencia que no se puede resolver, como una carpeta fuera de git o un remoto que no es de GitHub ni de Bitbucket, se queda como texto normal, sin subrayar. Con varios paneles, cada enlace usa el proyecto del panel en el que está escrito, no el del panel seleccionado.
 
 ### Enlaces a tarjetas de Trello
 <!-- capability: terminal-links; requirement: trello-references-open-the-card-of-the-ka-json-board -->
 
 «Trello #470» abre la tarjeta número 470 del tablero que indica la configuración del harness del proyecto, `.claude/ka.json`. El panel busca la tarjeta con la cuenta de Ajustes › Trello. Si el proyecto no indica tablero, el texto no se subraya; tampoco cuando el tablero solo está en `.claude/koalarnes.json`, el nombre antiguo de la configuración. Si la tarjeta no existe, o falta la cuenta de Trello o Trello la rechaza, la pestaña se cierra y el panel avisa del motivo; en el segundo caso, remite a Ajustes › Trello. Si el navegador bloquea la pestaña nueva, el panel también lo avisa.
 
-### Rutas de fichero en una ventana partida
+### Rutas de fichero con varios paneles
 <!-- capability: terminal-links; requirement: file-paths-open-from-the-pane-they-are-written-in -->
 
-Una ruta de fichero relativa del terminal se busca primero en la carpeta del panel en el que está escrita, tanto para abrirla en el visor como para previsualizarla con el ratón; después, en las carpetas de los demás paneles. En una ventana partida, una ruta relativa como «docs/notes.md» del panel no seleccionado abre el fichero de ese panel, no el del seleccionado.
+Una ruta de fichero relativa del terminal se busca primero en la carpeta del panel en el que está escrita, tanto para abrirla en el visor como para previsualizarla con el ratón; después, en las carpetas de los demás paneles. Con varios paneles, una ruta relativa como «docs/notes.md» del panel no seleccionado abre el fichero de ese panel, no el del seleccionado.
 
-### El tamaño de la ventana, al momento
+### El tamaño del terminal, al momento
 <!-- capability: terminal-links; requirement: the-hub-reads-a-window-s-new-size-right-away -->
 
-Cuando un terminal del panel cambia de tamaño, pasa a otra ventana o se conecta, el servidor central vuelve a leer tmux en esa máquina al momento, sin esperar a su siguiente lectura periódica, y el panel conoce el tamaño nuevo de la ventana tras una sola consulta. Lo necesita para saber en qué panel de una ventana partida está escrito un enlace: al abrir en el móvil una ventana partida que venía con el tamaño de un ordenador y tocar enseguida una ruta del panel no seleccionado, se abre el fichero de ese panel. Si la lectura se pide mientras otra está en marcha, se hace una nueva al terminar esa, para que el resultado ya recoja el cambio.
+Cuando un terminal del panel cambia de tamaño, pasa a otro agente o se conecta, el servidor central vuelve a leer tmux en esa máquina al momento, sin esperar a su siguiente lectura periódica, y el panel conoce el tamaño nuevo tras una sola consulta. Lo necesita para saber en qué panel está escrito un enlace cuando hay varios: al abrir en el móvil un agente con varios paneles que venía con el tamaño de un ordenador y tocar enseguida una ruta del panel no seleccionado, se abre el fichero de ese panel. Si la lectura se pide mientras otra está en marcha, se hace una nueva al terminar esa, para que el resultado ya recoja el cambio.
 
 ### Imágenes pegadas en Claude Code
 <!-- capability: terminal-links; requirement: image-placeholders-open-the-pasted-image -->
 
-Claude Code muestra cada imagen adjunta como «[Image #1]». En el panel ese texto abre la imagen en el visor de ficheros, tanto si el mensaje ya se ha enviado como si aún se está escribiendo. Con ratón, basta con dejarlo encima para ver una vista previa, igual que con las rutas de fichero. Si Claude Code reutiliza un número en la misma sesión, se abre la imagen más reciente. En una ventana partida, abre la imagen de la sesión de Claude Code del panel donde aparece el texto. Cuando la imagen ya no está (por ejemplo, porque la máquina ha vaciado su carpeta temporal) o el panel no ejecuta Claude Code con el kit, el panel avisa de que no la encuentra.
+Claude Code muestra cada imagen adjunta como «[Image #1]». En el panel ese texto abre la imagen en el visor de ficheros, tanto si el mensaje ya se ha enviado como si aún se está escribiendo. Con ratón, basta con dejarlo encima para ver una vista previa, igual que con las rutas de fichero. Si Claude Code reutiliza un número en la misma sesión, se abre la imagen más reciente. Con varios paneles, abre la imagen de la sesión de Claude Code del panel donde aparece el texto. Cuando la imagen ya no está (por ejemplo, porque la máquina ha vaciado su carpeta temporal) o el panel no ejecuta Claude Code con el kit, el panel avisa de que no la encuentra.
 
 ### Imágenes enviadas en Antigravity
 <!-- capability: terminal-links; requirement: agy-s-image-lines-open-the-images-they-stand-for -->
@@ -149,7 +182,7 @@ En una máquina con el kit, cada sesión de Copilot CLI que empieza o se reanuda
 ### Elegir la rama base de un worktree
 <!-- capability: worktree-base; requirement: creating-a-worktree-asks-for-its-base-branch -->
 
-Al crear un worktree, el panel pregunta de qué rama parte: en el paso «Nuevo worktree» de «Nuevo espacio» y de «Nueva ventana», en el formulario de la tarea del tablero «Agentes», en su «Nueva tarea» y en el diálogo de la extensión, cuando se marca «En un worktree nuevo», y en las automatizaciones que se ejecutan cada vez en un worktree nuevo. La lista tiene las ramas de `origin` del repositorio del destino, leídas en su máquina después de actualizarlas desde el remoto, y cambia si cambias de destino. Si el remoto no responde, enseña las ramas que la máquina ya conocía y avisa de que no ha podido actualizarlas. Si el repositorio no tiene ramas en el remoto, o la lista no se ha podido leer, lo dice, ofrece volver a leerla y deja lanzar en un worktree sin rama base. Si la carpeta no es un repositorio git, lo dice y no deja lanzar en un worktree.
+Al crear un worktree, el panel pregunta de qué rama parte: en el paso «Nuevo worktree» de «Nuevo espacio» y de «Nuevo agente», en el formulario de la tarea del tablero «Agentes», en su «Nueva tarea» y en el diálogo de la extensión, cuando se marca «En un worktree nuevo», y en las automatizaciones que se ejecutan cada vez en un worktree nuevo. La lista tiene las ramas de `origin` del repositorio del destino, leídas en su máquina después de actualizarlas desde el remoto, y cambia si cambias de destino. Si el remoto no responde, enseña las ramas que la máquina ya conocía y avisa de que no ha podido actualizarlas. Si el repositorio no tiene ramas en el remoto, o la lista no se ha podido leer, lo dice, ofrece volver a leerla y deja lanzar en un worktree sin rama base. Si la carpeta no es un repositorio git, lo dice y no deja lanzar en un worktree.
 
 ### Qué rama propone primero
 <!-- capability: worktree-base; requirement: the-base-branch-offered-first-is-the-last-one-used-else-the-project-s -->
@@ -183,53 +216,53 @@ Si el repositorio ya tiene una rama con el nombre del worktree, o la tiene el re
 ### Antigravity en un worktree nuevo
 <!-- capability: worktree-base; requirement: antigravity-s-worktree-is-prepared-by-the-hub -->
 
-Al lanzar Antigravity en un worktree nuevo, `agy` arranca dentro de ese worktree, que parte de la rama base elegida y tiene el mismo nombre de rama, el mismo sitio y la misma preparación que tendría con Claude Code en esa máquina. Si la máquina no tiene un hook que cree los worktrees, el servidor central crea el worktree como lo hace para Claude Code, bajo `.claude/worktrees/` del repositorio y con su rama (`fix-login`) partiendo de `origin/master`, y la ventana entra con `cd` en su carpeta antes de ejecutar `agy`. Si ya hay una rama con el nombre del worktree, `agy` arranca en el worktree de esa rama, como lo haría Claude Code.
+Al lanzar Antigravity en un worktree nuevo, `agy` arranca dentro de ese worktree, que parte de la rama base elegida y tiene el mismo nombre de rama, el mismo sitio y la misma preparación que tendría con Claude Code en esa máquina. Si la máquina no tiene un hook que cree los worktrees, el servidor central crea el worktree como lo hace para Claude Code, bajo `.claude/worktrees/` del repositorio y con su rama (`fix-login`) partiendo de `origin/master`, y el shell entra con `cd` en su carpeta antes de ejecutar `agy`. Si ya hay una rama con el nombre del worktree, `agy` arranca en el worktree de esa rama, como lo haría Claude Code.
 
-### El hook de worktrees, en la ventana de Antigravity
+### El hook de worktrees, en el terminal de Antigravity
 <!-- capability: worktree-base; requirement: the-worktree-hook-runs-in-antigravity-s-window -->
 
-Si la máquina tiene un hook de Claude Code que crea los worktrees, también si viene de un plugin activado en sus ajustes, lanzar Antigravity en un worktree nuevo abre su ventana y ejecuta en ella ese hook como lo ejecuta Claude Code (con el nombre del worktree y la carpeta del repositorio, y la carpeta del plugin cuando el hook es de uno), entra en la carpeta que imprime el hook y arranca `agy`. Con una rama base elegida, el servidor central crea antes la rama, por ejemplo `feature/14-login` desde `origin/release/2.0`, para que el hook la reutilice. Si el hook falla, la ventana enseña su error y se queda en el shell, sin arrancar `agy`, y el lanzamiento falla con un error que dice que el hook ha fallado y que mires su ventana.
+Si la máquina tiene un hook de Claude Code que crea los worktrees, también si viene de un plugin activado en sus ajustes, lanzar Antigravity en un worktree nuevo abre su terminal y ejecuta en él ese hook como lo ejecuta Claude Code (con el nombre del worktree y la carpeta del repositorio, y la carpeta del plugin cuando el hook es de uno), entra en la carpeta que imprime el hook y arranca `agy`. Con una rama base elegida, el servidor central crea antes la rama, por ejemplo `feature/14-login` desde `origin/release/2.0`, para que el hook la reutilice. Si el hook falla, el terminal enseña su error y se queda en el shell, sin arrancar `agy`, y el lanzamiento falla con un error que dice que el hook ha fallado y que lo mires en su terminal.
 
-Con Claude Code, la ventana ejecuta `claude` con `--worktree <nombre>` y es Claude Code quien ejecuta el hook, no el servidor central.
+Con Claude Code, el terminal ejecuta `claude` con `--worktree <nombre>` y es Claude Code quien ejecuta el hook, no el servidor central.
 
 ### Copilot CLI en un worktree nuevo
 <!-- capability: worktree-base; requirement: copilot-cli-s-worktree-is-prepared-by-the-hub -->
 
-Al lanzar Copilot CLI en un worktree nuevo, `copilot` arranca dentro de ese worktree, igual que Antigravity: parte de la rama base elegida y tiene el mismo nombre de rama, el mismo sitio y la misma preparación que tendría con Claude Code en esa máquina. Sin un hook que cree los worktrees, el servidor central lo crea bajo `.claude/worktrees/` del repositorio, por ejemplo `fix-login` partiendo de `origin/master`, y la ventana entra con `cd` en su carpeta antes de ejecutar la orden de Copilot CLI con el prompt.
+Al lanzar Copilot CLI en un worktree nuevo, `copilot` arranca dentro de ese worktree, igual que Antigravity: parte de la rama base elegida y tiene el mismo nombre de rama, el mismo sitio y la misma preparación que tendría con Claude Code en esa máquina. Sin un hook que cree los worktrees, el servidor central lo crea bajo `.claude/worktrees/` del repositorio, por ejemplo `fix-login` partiendo de `origin/master`, y el shell entra con `cd` en su carpeta antes de ejecutar la orden de Copilot CLI con el prompt.
 
-Si el repositorio tiene un hook de worktrees, la ventana de la tarea lo ejecuta y `copilot` arranca en la carpeta que imprime. Si el hook falla, la ventana enseña su error, `copilot` no arranca y el lanzamiento falla.
+Si el repositorio tiene un hook de worktrees, el terminal de la tarea lo ejecuta y `copilot` arranca en la carpeta que imprime. Si el hook falla, el terminal enseña su error, `copilot` no arranca y el lanzamiento falla.
 
 ### Con qué rama se comparan los cambios
 <!-- capability: worktree-base; requirement: a-branch-s-changes-are-compared-with-the-branch-it-started-from -->
 
-«Toda la rama», en «Ficheros cambiados», compara la rama de la ventana con la rama de la que salió, tal y como lo apuntó git al crearla en esa máquina. Un worktree creado desde `release/2.0` (por el panel, por el hook de Claude Code o a mano con `git checkout -b <rama> origin/release/2.0`) enseña solo sus propios cambios desde que salió de `origin/release/2.0`. Si salió de una rama local, compara con su copia en `origin` cuando existe y, si no, con la local. Usa la copia de las ramas que ya tiene la máquina, sin actualizarlas desde el remoto, y el subtítulo dice con cuál compara («desde origin/release/2.0»).
+«Toda la rama», en «Ficheros cambiados», compara la rama del agente con la rama de la que salió, tal y como lo apuntó git al crearla en esa máquina. Un worktree creado desde `release/2.0` (por el panel, por el hook de Claude Code o a mano con `git checkout -b <rama> origin/release/2.0`) enseña solo sus propios cambios desde que salió de `origin/release/2.0`. Si salió de una rama local, compara con su copia en `origin` cuando existe y, si no, con la local. Usa la copia de las ramas que ya tiene la máquina, sin actualizarlas desde el remoto, y el subtítulo dice con cuál compara («desde origin/release/2.0»).
 
 ### Ramas sin nota de creación
 <!-- capability: worktree-base; requirement: without-a-usable-creation-note-the-main-branch-is-used -->
 
 Si git no apuntó de dónde salió la rama, o apuntó algo que no sirve para comparar, el panel compara con la rama principal, como antes: `origin/HEAD` o, si no, `origin/main`, `origin/master`, `main` o `master`. Pasa con una rama creada desde `HEAD` (también al crearla sin decir de qué rama sale, como `git checkout -b <rama>` a secas) o desde un commit, con una que salió de otra rama que ya no existe, cuando git ya no guarda la nota y cuando la rama se creó desde su propia copia en `origin`, como hace el panel al reutilizar una rama que ya estaba en el remoto. En la rama principal, «Ficheros cambiados» sigue abriéndose en «Sin commit».
 
-### El contador +/− de la ventana
+### El contador +/− del agente
 <!-- capability: worktree-base; requirement: the-counter-compares-with-the-branch-it-started-from -->
 
-El botón **+12 −3** de la cabecera de la ventana cuenta las líneas y los ficheros cambiados desde que la rama salió de la rama de la que partió, con las mismas reglas que «Toda la rama», y su etiqueta la nombra («desde origin/release/2.0»). Elegir otra rama en «Ficheros cambiados» no lo cambia.
+El botón **+12 −3** de la cabecera del agente cuenta las líneas y los ficheros cambiados desde que la rama salió de la rama de la que partió, con las mismas reglas que «Toda la rama», y su etiqueta la nombra («desde origin/release/2.0»). Elegir otra rama en «Ficheros cambiados» no lo cambia.
 
 ### Comparar con otra rama
 <!-- capability: worktree-base; requirement: the-changes-modal-compares-with-the-branch-the-user-picks -->
 
-En «Toda la rama», un desplegable debajo de las pestañas lista la rama de la que salió, seleccionada al abrir, y las demás ramas de `origin` que conoce la máquina. Al elegir otra, la lista enseña los ficheros cambiados desde que la rama se separó de esa rama de `origin`, y el diff de cada fichero compara con el mismo punto. También se llega desde la pestaña «Ramas» de la [búsqueda](#búsqueda): al elegir allí `master`, «Ficheros cambiados» se abre en «Toda la rama» con `master` ya seleccionada y el subtítulo «desde origin/master». Si la rama elegida ya no está en `origin` (por ejemplo, porque se borró al actualizar las ramas), o no tiene ningún commit en común con la de la ventana (como una rama huérfana `gh-pages`), el modal lo dice y deja elegir otra.
+En «Toda la rama», un desplegable debajo de las pestañas lista la rama de la que salió, seleccionada al abrir, y las demás ramas de `origin` que conoce la máquina. Al elegir otra, la lista enseña los ficheros cambiados desde que la rama se separó de esa rama de `origin`, y el diff de cada fichero compara con el mismo punto. También se llega desde la pestaña «Ramas» de la [búsqueda](#búsqueda): al elegir allí `master`, «Ficheros cambiados» se abre en «Toda la rama» con `master` ya seleccionada y el subtítulo «desde origin/master». Si la rama elegida ya no está en `origin` (por ejemplo, porque se borró al actualizar las ramas), o no tiene ningún commit en común con la del agente (como una rama huérfana `gh-pages`), el modal lo dice y deja elegir otra.
 
 ### La rama elegida dura lo que el modal
 <!-- capability: worktree-base; requirement: the-picked-branch-lasts-while-the-modal-is-open -->
 
-La rama elegida se mantiene mientras la pestaña de «Ficheros cambiados» siga abierta, también al pasar al diff de un fichero y volver, hasta que elijas otra en el desplegable o en la pestaña «Ramas» de la búsqueda. Si «Ficheros cambiados» ya estaba abierto, elegir una rama en la búsqueda lleva a esa misma pestaña, en «Toda la rama», sin abrir una segunda. Al cerrar la pestaña y abrir «Ficheros cambiados» otra vez desde la ventana, vuelve a comparar con la rama de la que salió.
+La rama elegida se mantiene mientras la pestaña de «Ficheros cambiados» siga abierta, también al pasar al diff de un fichero y volver, hasta que elijas otra en el desplegable o en la pestaña «Ramas» de la búsqueda. Si «Ficheros cambiados» ya estaba abierto, elegir una rama en la búsqueda lleva a esa misma pestaña, en «Toda la rama», sin abrir una segunda. Al cerrar la pestaña y abrir «Ficheros cambiados» otra vez desde el agente, vuelve a comparar con la rama de la que salió.
 
 ## Borrado de worktrees
 
-### Borrar el worktree al cerrar su ventana
+### Borrar el worktree al cerrar su agente
 <!-- capability: worktree-removal; requirement: closing-a-window-offers-to-delete-its-worktree -->
 
-Al cerrar una ventana, o un espacio de una sola ventana, el diálogo ofrece una casilla «Borrar también el worktree» por cada worktree en el que trabaja algún panel de esa ventana, con el nombre del worktree y el de su rama. Sale sin marcar: si no la marcas, la ventana se cierra y el worktree se queda. No hay casilla para la carpeta principal de un repositorio, para una carpeta fuera de git ni al cerrar un espacio con varias ventanas. Mientras el panel lee los worktrees, o si no los puede leer, la ventana se cierra como siempre.
+Al cerrar un agente o un terminal, o un espacio que solo tiene uno, el diálogo ofrece una casilla «Borrar también el worktree» por cada worktree en el que trabaja alguno de sus paneles, con el nombre del worktree y el de su rama. Sale sin marcar: si no la marcas, el agente se cierra y el worktree se queda. No hay casilla para la carpeta principal de un repositorio, para una carpeta fuera de git ni al cerrar un espacio con varios agentes o terminales. Mientras el panel lee los worktrees, o si no los puede leer, el agente se cierra como siempre.
 
 ### Qué se perdería
 <!-- capability: worktree-removal; requirement: the-dialog-says-what-would-be-lost -->
@@ -247,26 +280,26 @@ Con cada casilla, el diálogo dice cuántos ficheros tienen cambios sin confirma
 
 En lugar de la casilla, el diálogo da el motivo cuando:
 
-- otra ventana trabaja en el mismo worktree, y la nombra: «web › tests»;
+- otro agente o terminal trabaja en el mismo worktree, y lo nombra: «web › tests»;
 - el worktree está bloqueado, por ejemplo a mano con `git worktree lock`;
 - la máquina tiene un hook `WorktreeRemove` que el servidor central no puede leer o ejecutar.
 
 El bloqueo que deja Claude Code en los worktrees que crea no cuenta: esos sí ofrecen la casilla.
 
-### La ventana se cierra ya y el borrado va detrás
+### El agente se cierra ya y el borrado va detrás
 <!-- capability: worktree-removal; requirement: the-window-closes-at-once-and-the-hub-deletes-afterwards -->
 
-Con la casilla marcada, la ventana se cierra al momento y el servidor central borra el worktree después, aunque cierres el panel. La ventana se cierra pase lo que pase con el worktree. Antes de borrar vuelve a comprobarlo: solo borra un worktree en el que trabajaba la ventana cerrada y que no usa ninguna otra. Los borrados de un mismo repositorio van uno detrás de otro, también si cierras dos ventanas seguidas; si, mientras uno espera su turno, abres otra ventana en ese worktree, el worktree se queda y el aviso del fallo dice qué ventana lo usa.
+Con la casilla marcada, el agente o el terminal se cierra al momento y el servidor central borra el worktree después, aunque cierres el panel. Se cierra pase lo que pase con el worktree. Antes de borrar, el servidor central vuelve a comprobarlo: solo borra un worktree en el que trabajaba lo que has cerrado y que no usa ningún otro agente ni terminal. Los borrados de un mismo repositorio van uno detrás de otro, también si cierras dos agentes seguidos; si, mientras un borrado espera su turno, abres otro agente en ese worktree, el worktree se queda y el aviso del fallo dice cuál lo usa.
 
 ### Solo se pierde lo que decía el diálogo
 <!-- capability: worktree-removal; requirement: only-what-the-dialog-showed-is-lost -->
 
-Si, desde que marcaste la casilla, el worktree tiene más ficheros con cambios, más ficheros sin seguimiento o más commits que no están en ninguna rama de los que decía el diálogo, no se borra. Pasa, por ejemplo, cuando el Claude de esa ventana escribe un fichero justo antes de que confirmes. La ventana se cierra igual, y el aviso del fallo dice cuántos hay de cada cosa. Vale también en una máquina con hook, que en ese caso no se ejecuta.
+Si, desde que marcaste la casilla, el worktree tiene más ficheros con cambios, más ficheros sin seguimiento o más commits que no están en ninguna rama de los que decía el diálogo, no se borra. Pasa, por ejemplo, cuando ese Claude escribe un fichero justo antes de que confirmes. El agente se cierra igual, y el aviso del fallo dice cuántos hay de cada cosa. Vale también en una máquina con hook, que en ese caso no se ejecuta.
 
 ### Sin hook, lo borra git
 <!-- capability: worktree-removal; requirement: without-a-hook-git-deletes-the-worktree -->
 
-En una máquina sin hook `WorktreeRemove`, el servidor central borra la carpeta del worktree con git, y solo pierde cambios si el diálogo te avisó de ellos. La rama local se borra únicamente cuando todos sus commits están en `origin`; si no, se conserva y «Actividad» lo dice. Si Claude Code dejó el worktree bloqueado, espera unos segundos a que termine esa sesión y lo desbloquea; si la sesión sigue viva, porque corre fuera de la ventana cerrada, el worktree se queda y el aviso del fallo dice que una sesión de Claude Code aún lo usa.
+En una máquina sin hook `WorktreeRemove`, el servidor central borra la carpeta del worktree con git, y solo pierde cambios si el diálogo te avisó de ellos. La rama local se borra únicamente cuando todos sus commits están en `origin`; si no, se conserva y «Actividad» lo dice. Si Claude Code dejó el worktree bloqueado, espera unos segundos a que termine esa sesión y lo desbloquea; si la sesión sigue viva, porque corre fuera del agente cerrado, el worktree se queda y el aviso del fallo dice que una sesión de Claude Code aún lo usa.
 
 ### Con hook, lo borra el hook de la máquina
 <!-- capability: worktree-removal; requirement: with-a-hook-the-machine-s-hook-deletes-the-worktree -->
@@ -283,17 +316,17 @@ Cada borrado deja una entrada en «Actividad», en «Todo» y en «Tareas», con
 
 Si el servidor central se reinicia mientras borra un worktree, al volver lo cuenta como un fallo, en «Actividad» y con una notificación: «El hub se reinició mientras borraba el worktree». No lo intenta otra vez ni vuelve a ejecutar el hook.
 
-## Pestañas de la ventana
+## Pestañas del agente
 
-### La fila de pestañas de cada ventana
+### La fila de pestañas de cada agente
 <!-- capability: window-tabs; requirement: each-window-has-a-row-of-tabs -->
 
-Una ventana abierta enseña, entre su cabecera y su terminal, una fila de pestañas: primero «tmux», con el icono de un terminal y el nombre de la ventana al dejar el ratón encima, que enseña el terminal, y después una por cada fichero, diff, «Ficheros cambiados» o explorador abierto desde ella, en el orden en que se abrieron, cada una con el icono de lo que tiene, su nombre y una ×. La fila solo sale cuando la ventana tiene alguna pestaña además de la suya: al tocar `docs/plan.md` en el terminal de «shop» salen «tmux» y «plan.md», y el fichero se ve donde estaba el terminal. Tocar «tmux» vuelve al terminal tal como estaba, y «plan.md» sigue en la fila. Con el teclado, las flechas pasan de una pestaña a otra.
+Un agente abierto enseña, entre su cabecera y su terminal, una fila de pestañas: primero «tmux», con el icono de un terminal y el nombre del agente al dejar el ratón encima, que enseña el terminal, y después una por cada fichero, diff, «Ficheros cambiados» o explorador abierto desde él, en el orden en que se abrieron, cada una con el icono de lo que tiene, su nombre y una ×. La fila solo sale cuando el agente tiene alguna pestaña además de la suya: al tocar `docs/plan.md` en el terminal de «shop» salen «tmux» y «plan.md», y el fichero se ve donde estaba el terminal. Tocar «tmux» vuelve al terminal tal como estaba, y «plan.md» sigue en la fila. Con el teclado, las flechas pasan de una pestaña a otra.
 
 ### Lo que se abre sale en una pestaña
 <!-- capability: window-tabs; requirement: files-diffs-the-changed-files-and-the-explorer-open-as-tabs -->
 
-Un fichero, el diff de un fichero, «Ficheros cambiados» o el explorador se abren en una pestaña nueva, detrás de las que ya hay, y se enseña, se abran desde donde se abran. Lo que ya tiene una pestaña de la ventana no se abre dos veces: el mismo fichero o el mismo diff vuelven a su pestaña, y cada ventana tiene un solo «Ficheros cambiados» y un solo explorador, así que tocar otra carpeta en el terminal lleva el explorador que ya estaba abierto a esa carpeta. Un fichero abierto en una línea (`docs/plan.md:40`) se enseña en esa línea. Lo que se abre desde el menú de una ventana en la lista, como la propuesta de un cambio de OpenSpec, abre también esa ventana.
+Un fichero, el diff de un fichero, «Ficheros cambiados» o el explorador se abren en una pestaña nueva, detrás de las que ya hay, y se enseña, se abran desde donde se abran. Lo que ya tiene una pestaña del agente no se abre dos veces: el mismo fichero o el mismo diff vuelven a su pestaña, y cada agente tiene un solo «Ficheros cambiados» y un solo explorador, así que tocar otra carpeta en el terminal lleva el explorador que ya estaba abierto a esa carpeta. Un fichero abierto en una línea (`docs/plan.md:40`) se enseña en esa línea. Lo que se abre desde el menú de un agente en la lista, como la propuesta de un cambio de OpenSpec, abre también ese agente.
 
 ### Cada pestaña sigue como la dejaste
 <!-- capability: window-tabs; requirement: a-tab-keeps-its-state -->
@@ -303,37 +336,37 @@ Al pasar a otra pestaña y volver, cada una está como la dejaste, sin «Cargand
 ### Cerrar una pestaña
 <!-- capability: window-tabs; requirement: closing-a-tab -->
 
-La × de una pestaña la cierra, y en el ordenador también un clic con el botón central del ratón. Al cerrar la pestaña que se ve, se enseña la de su izquierda; cerrar otra no cambia la que se ve. La pestaña de la propia ventana no tiene × y no se cierra. Una pestaña con cambios sin guardar pregunta antes de cerrarse.
+La × de una pestaña la cierra, y en el ordenador también un clic con el botón central del ratón. Al cerrar la pestaña que se ve, se enseña la de su izquierda; cerrar otra no cambia la que se ve. La pestaña «tmux» no tiene × y no se cierra. Una pestaña con cambios sin guardar pregunta antes de cerrarse.
 
 ### Pasar de pestaña con el teclado
 <!-- capability: window-tabs; requirement: the-keyboard-moves-between-a-window-s-tabs -->
 
-Ctrl+Tab enseña la pestaña siguiente de la ventana abierta y Ctrl+Shift+Tab la anterior, tenga el foco el terminal o una pestaña, sin escribir nada en el terminal. Desde la última, Ctrl+Tab vuelve a «tmux», y desde «tmux», Ctrl+Shift+Tab va a la última. No hacen nada con un diálogo o una hoja abiertos, ni en una ventana sin más pestañas que la suya. Los dos atajos se cambian en Ajustes › Atajos.
+Ctrl+Tab enseña la pestaña siguiente del agente abierto y Ctrl+Shift+Tab la anterior, tenga el foco el terminal o una pestaña, sin escribir nada en el terminal. Desde la última, Ctrl+Tab vuelve a «tmux», y desde «tmux», Ctrl+Shift+Tab va a la última. No hacen nada con un diálogo o una hoja abiertos, ni en un agente sin más pestañas que la suya. Los dos atajos se cambian en Ajustes › Atajos.
 
 ### El botón atrás cierra la pestaña y vuelve a donde se abrió
 <!-- capability: window-tabs; requirement: the-phone-s-back-button-closes-the-tab-and-goes-back-to-where-it-was-opened -->
 
-En el móvil, con una pestaña a la vista que no es «tmux», el botón atrás la cierra y enseña lo que había al abrirla: la pestaña desde la que se abrió, si sigue abierta; el árbol de «Archivos» o la lista de ventanas, con su cajón abierto otra vez tal como estaba; o el terminal. Así, con «Ficheros cambiados» abierto desde la cabecera, el diff de `app.ts` abierto desde ahí y el fichero abierto desde el diff con «Ver el fichero», tres pulsaciones vuelven al diff, a «Ficheros cambiados» y al terminal. Si el explorador enseña la vista previa de un fichero, la primera pulsación cierra la vista previa. Con el terminal a la vista, el botón atrás hace lo de siempre.
+En el móvil, con una pestaña a la vista que no es «tmux», el botón atrás la cierra y enseña lo que había al abrirla: la pestaña desde la que se abrió, si sigue abierta; el árbol de «Archivos» o la lista de espacios, con su cajón abierto otra vez tal como estaba; o el terminal. Así, con «Ficheros cambiados» abierto desde la cabecera, el diff de `app.ts` abierto desde ahí y el fichero abierto desde el diff con «Ver el fichero», tres pulsaciones vuelven al diff, a «Ficheros cambiados» y al terminal. Si el explorador enseña la vista previa de un fichero, la primera pulsación cierra la vista previa. Con el terminal a la vista, el botón atrás hace lo de siempre.
 
 ### Al cambiar de página, atrás vuelve al terminal
 <!-- capability: window-tabs; requirement: going-to-another-page-forgets-where-the-tabs-were-opened-from -->
 
-Al ir a otra página del panel (otra ventana, otro panel de la misma ventana, la lista o la cuadrícula), las pestañas olvidan desde dónde se abrieron, y una pestaña abierta en otra ventana desde la lista cuenta como abierta desde el terminal. Después, el botón atrás lleva la pestaña a la vista directamente al terminal (cerrándola, o dejándola en la fila si tiene cambios sin guardar), y las demás pestañas siguen en la fila: con el diff de `app.ts` abierto desde «Ficheros cambiados», ir a otra ventana, volver y pulsar atrás cierra el diff y deja «Ficheros cambiados» en la fila.
+Al ir a otra página del panel (otro agente, otro panel del mismo agente, la lista o la cuadrícula), las pestañas olvidan desde dónde se abrieron, y una pestaña abierta en otro agente desde la lista cuenta como abierta desde el terminal. Después, el botón atrás lleva la pestaña a la vista directamente al terminal (cerrándola, o dejándola en la fila si tiene cambios sin guardar), y las demás pestañas siguen en la fila: con el diff de `app.ts` abierto desde «Ficheros cambiados», ir a otro agente, volver y pulsar atrás cierra el diff y deja «Ficheros cambiados» en la fila.
 
 ### Atrás no cierra un fichero con cambios sin guardar
 <!-- capability: window-tabs; requirement: a-tab-with-changes-not-saved-stays-open-on-back -->
 
 Si el fichero de la pestaña tiene cambios sin guardar, el botón atrás vuelve igualmente a donde se abrió, pero deja la pestaña en la fila con su marca de cambios sin guardar, para que no se pierda nada de lo escrito.
 
-### Las pestañas de cada ventana
+### Las pestañas de cada agente
 <!-- capability: window-tabs; requirement: each-window-keeps-its-own-tabs -->
 
-Cada ventana tiene sus propias pestañas: al abrir otra ventana se ven las suyas, y al volver a la primera sus pestañas siguen como estaban, con la misma pestaña a la vista. Las pestañas duran mientras el panel siga abierto: al recargarlo, cada ventana se queda solo con su terminal. Cuando una ventana se cierra, sus pestañas se cierran con ella.
+Cada agente tiene sus propias pestañas: al abrir otro se ven las suyas, y al volver al primero sus pestañas siguen como estaban, con la misma pestaña a la vista. Las pestañas duran mientras el panel siga abierto: al recargarlo, cada agente se queda solo con su terminal. Cuando un agente se cierra, sus pestañas se cierran con él.
 
 ### La fila se desplaza cuando no cabe
 <!-- capability: window-tabs; requirement: the-row-of-tabs-scrolls-when-it-does-not-fit -->
 
-Cuando las pestañas no caben en el ancho de la ventana, la fila se desplaza de lado (en el móvil, deslizando el dedo) y siempre deja a la vista la pestaña que se enseña, sin que la página se desplace de lado. Un nombre largo se corta con «…», y su ruta entera sale al dejar el ratón encima.
+Cuando las pestañas no caben a lo ancho, la fila se desplaza de lado (en el móvil, deslizando el dedo) y siempre deja a la vista la pestaña que se enseña, sin que la página se desplace de lado. Un nombre largo se corta con «…», y su ruta entera sale al dejar el ratón encima.
 
 ## Visor de ficheros
 
@@ -487,7 +520,7 @@ La vista previa tiene un botón ✕ junto a «Abrir» que la cierra; tocar otra 
 ### Una ruta de carpeta abre el explorador
 <!-- capability: file-explorer; requirement: a-folder-link-opens-the-explorer-in-that-folder -->
 
-Tocar una ruta de carpeta del terminal abre el explorador en esa carpeta. Una ruta relativa, como `docs/`, se busca primero en la carpeta del panel donde está escrita y después en las de los demás paneles de la ventana, igual que una ruta de fichero. Si la carpeta no existe, el explorador lo dice.
+Tocar una ruta de carpeta del terminal abre el explorador en esa carpeta. Una ruta relativa, como `docs/`, se busca primero en la carpeta del panel donde está escrita y después en las de los demás paneles del agente, igual que una ruta de fichero. Si la carpeta no existe, el explorador lo dice.
 
 ### Una carpeta abierta como fichero
 <!-- capability: file-explorer; requirement: a-folder-opened-as-a-file-shows-the-explorer -->
@@ -576,7 +609,7 @@ Al quitar una cuenta del servidor central, su fila sale de la barra de límites,
 ### Máquinas desconectadas
 <!-- capability: usage-limits; requirement: a-disconnected-machine-s-statusline-readings-stop-counting -->
 
-Si el servidor central lleva más de un minuto sin poder alcanzar una máquina, porque está apagada o sin red, deja de usar las lecturas que publicó su status line: no llegan a la barra de límites, ni a la previsión, ni al cambio automático de cuenta. Es el mismo minuto tras el que deja de mostrar sus sesiones. Un corte más corto no cambia nada, y en cuanto vuelve a alcanzarla sus lecturas cuentan de nuevo. Si otra máquina publica lecturas de la misma cuenta, la fila sigue con las suyas. Una máquina que responde pero no tiene tmux arrancado no está desconectada: simplemente no tiene lecturas.
+Si el servidor central lleva más de un minuto sin poder alcanzar una máquina, porque está apagada o sin red, deja de usar las lecturas que publicó su status line: no llegan a la barra de límites, ni a la previsión, ni al cambio automático de cuenta. Es el mismo minuto tras el que deja de mostrar sus espacios. Un corte más corto no cambia nada, y en cuanto vuelve a alcanzarla sus lecturas cuentan de nuevo. Si otra máquina publica lecturas de la misma cuenta, la fila sigue con las suyas. Una máquina que responde pero no tiene tmux arrancado no está desconectada: simplemente no tiene lecturas.
 
 ### La mascota del agente de cada cuenta
 <!-- capability: usage-limits; requirement: each-account-of-the-strip-shows-its-agent -->
@@ -620,7 +653,7 @@ Al pulsar una cuenta de GitHub Copilot en la franja, o el ⚠ que lleva al lado,
 ### Con otro agente abierto no se marca ninguna cuenta de Claude
 <!-- capability: usage-limits; requirement: a-pane-of-another-agent-marks-no-claude-account -->
 
-La franja de límites solo destaca la cuenta de Claude Code en uso, y ofrece «Usar aquí» en las demás, mientras el panel de la ventana abierta ejecuta Claude Code o ningún agente, como un shell. Con un panel de Antigravity o de Copilot CLI abierto, todas las cuentas de Claude Code se ven iguales, sin destacar ni atenuar ninguna, y ni la franja ni «Cuentas de Claude» ofrecen «Usar aquí» para la máquina de esa ventana.
+La franja de límites solo destaca la cuenta de Claude Code en uso, y ofrece «Usar aquí» en las demás, mientras el panel abierto ejecuta Claude Code o ningún agente, como un shell. Con un panel de Antigravity o de Copilot CLI abierto, todas las cuentas de Claude Code se ven iguales, sin destacar ni atenuar ninguna, y ni la franja ni «Cuentas de Claude» ofrecen «Usar aquí» para la máquina de ese panel.
 
 ## Scratchpads
 
@@ -642,7 +675,7 @@ Sin tocar el ratón, el atajo de la nota rápida (⌃⌥N en el Mac y Ctrl+Alt+N
 ### La nota rápida se añade como cualquier otra
 <!-- capability: scratchpads; requirement: a-quick-note-is-added-like-any-other -->
 
-La nota rápida va la última del scratchpad elegido, igual que una escrita al pie: con los mismos límites, el mismo contador de caracteres y la ventana que estaba abierta. Después, el dispositivo pasa a enseñar ese scratchpad. Si no se puede añadir (por ejemplo, porque el scratchpad tiene 20 notas), el diálogo sigue abierto con el texto y explica por qué, para elegir otro color. Un texto vacío no añade nada.
+La nota rápida va la última del scratchpad elegido, igual que una escrita al pie: con los mismos límites, el mismo contador de caracteres y el agente que estaba abierto. Después, el dispositivo pasa a enseñar ese scratchpad. Si no se puede añadir (por ejemplo, porque el scratchpad tiene 20 notas), el diálogo sigue abierto con el texto y explica por qué, para elegir otro color. Un texto vacío no añade nada.
 
 ### Límites de un scratchpad y de una nota
 <!-- capability: scratchpads; requirement: limits-of-a-scratchpad-and-of-a-note -->
@@ -667,22 +700,22 @@ Cada nota tiene un botón para borrarla, esté fijada o no. Desaparece de todos 
 ### Pegar una nota en el panel
 <!-- capability: scratchpads; requirement: pasting-a-note-into-the-active-pane -->
 
-Cada nota tiene un botón que escribe su texto en el panel activo de la ventana abierta, como un pegado y sin pulsar Enter, para repasarlo antes de enviarlo. Una nota de varias líneas llega entera a la entrada de Claude Code sin enviarse. Después de pegarla, la nota desaparece de todos los dispositivos, salvo que esté fijada, y en el ordenador el terminal recupera el teclado, así que Enter envía el texto. Sin una ventana abierta, como en la pantalla de inicio, el botón está desactivado. Si la máquina no responde, el panel avisa del error y la nota se queda. Si dos dispositivos pegan la misma nota a la vez, se pega una sola vez y el otro recibe un aviso de que ya se está pegando.
+Cada nota tiene un botón que escribe su texto en el panel activo del agente abierto, como un pegado y sin pulsar Enter, para repasarlo antes de enviarlo. Una nota de varias líneas llega entera a la entrada de Claude Code sin enviarse. Después de pegarla, la nota desaparece de todos los dispositivos, salvo que esté fijada, y en el ordenador el terminal recupera el teclado, así que Enter envía el texto. Sin ningún agente ni terminal abierto, como en la pantalla de inicio, el botón está desactivado. Si la máquina no responde, el panel avisa del error y la nota se queda. Si dos dispositivos pegan la misma nota a la vez, se pega una sola vez y el otro recibe un aviso de que ya se está pegando.
 
-### La ventana de cada nota
+### El agente de cada nota
 <!-- capability: scratchpads; requirement: a-note-remembers-the-window-it-was-added-in -->
 
-Una nota que se añade con una ventana abierta recuerda esa ventana y la enseña bajo su texto, en una línea pequeña con la máquina, la sesión y la ventana (su número y su nombre), por ejemplo «Local · demo · 1 claude». Se ve igual en todos los dispositivos. Editar, fijar o pegar la nota no la cambia. Las notas añadidas desde la pantalla de inicio, y las guardadas antes de que existiera esta línea, no la tienen. Si la ventana se cierra justo mientras se añade la nota, la nota se guarda sin línea.
+Una nota que se añade con un agente o un terminal abierto recuerda cuál era y lo enseña bajo su texto, en una línea pequeña con la máquina, el espacio y el agente (su número y su nombre), por ejemplo «Local · demo · 1 claude». Se ve igual en todos los dispositivos. Editar, fijar o pegar la nota no la cambia. Las notas añadidas desde la pantalla de inicio, y las guardadas antes de que existiera esta línea, no la tienen. Si el agente se cierra justo mientras se añade la nota, la nota se guarda sin línea.
 
-### Volver a la ventana de una nota
+### Volver al agente de una nota
 <!-- capability: scratchpads; requirement: the-window-line-opens-its-window -->
 
-Mientras la ventana de una nota sigue abierta en la misma sesión, su línea enseña los nombres que tienen ahora la ventana y la sesión (si se renombra una de las dos, la línea lo refleja) y, al pulsarla, abre esa ventana; en el móvil, además, cierra el cajón de los scratchpads. Pegar no cambia: «Pegar» escribe la nota en la ventana abierta en ese momento, sea cual sea la ventana de la que vino.
+Mientras el agente de una nota sigue abierto en el mismo espacio, su línea enseña los nombres que tienen ahora el agente y el espacio (si se renombra uno de los dos, la línea lo refleja) y, al pulsarla, abre ese agente; en el móvil, además, cierra el cajón de los scratchpads. Pegar no cambia: «Pegar» escribe la nota en el agente abierto en ese momento, sea cual sea el agente del que vino.
 
-### Una ventana cerrada sigue nombrada
+### Un agente cerrado sigue nombrado
 <!-- capability: scratchpads; requirement: a-closed-window-stays-named -->
 
-Cuando la ventana de una nota se cierra, o su máquina deja de responder, su línea conserva la máquina, la sesión y la ventana que tenía al añadir la nota, atenuada, en cursiva y sin abrir nada al pulsarla. Su descripción emergente dice si la ventana se cerró o si la máquina está sin conexión.
+Cuando el agente de una nota se cierra, o su máquina deja de responder, su línea conserva la máquina, el espacio y el agente que tenía al añadir la nota, atenuada, en cursiva y sin abrir nada al pulsarla. Su descripción emergente dice si el agente se cerró o si la máquina está sin conexión.
 
 ### Columna lateral en pantallas anchas
 <!-- capability: scratchpads; requirement: scratchpads-sidebar-on-wide-screens -->
@@ -706,10 +739,10 @@ La columna derecha, a un lado en una pantalla ancha y en el cajón del móvil, t
 
 El icono de «Notas» son tres círculos con tres de los colores de los scratchpads y, al lado, el número de notas de todos los scratchpads juntos: con 3 notas en el azul y 2 en el verde, «5». Sin ninguna nota salen solo los círculos. El número cambia en cuanto se añade o se borra una nota desde cualquier dispositivo, sin recargar, y un lector de pantalla lee la pestaña como «Notas: 5 notas».
 
-### El proyecto de la ventana abierta
+### El proyecto del agente abierto
 <!-- capability: project-tree; requirement: the-tree-shows-the-open-window-s-project -->
 
-«Archivos» enseña el árbol de la carpeta del panel elegido de la ventana abierta, la misma que dicen los detalles del panel, o de otra carpeta a la que se haya ido con «..» o entrando en ella, con la ruta entera de la carpeta mostrada encima y `~` para la carpeta personal: una ruta más larga que la columna ocupa las líneas que necesite, partida detrás de una `/` o un `-`, y nunca se corta. Con Claude Code trabajando en un worktree, como `~/projects/shop/.claude/worktrees/feature-12-login`, es la carpeta del worktree. Al abrir otra ventana, o elegir otro panel de una ventana dividida, el árbol pasa al de su panel. Sin ninguna ventana abierta, la pestaña dice que hay que abrir una para ver los archivos de su proyecto.
+«Archivos» enseña el árbol de la carpeta del panel elegido del agente abierto, la misma que dicen los detalles del panel, o de otra carpeta a la que se haya ido con «..» o entrando en ella, con la ruta entera de la carpeta mostrada encima y `~` para la carpeta personal: una ruta más larga que la columna ocupa las líneas que necesite, partida detrás de una `/` o un `-`, y nunca se corta. Con Claude Code trabajando en un worktree, como `~/projects/shop/.claude/worktrees/feature-12-login`, es la carpeta del worktree. Al abrir otro agente, o elegir otro de sus paneles, el árbol pasa al de ese panel. Sin ningún agente ni terminal abierto, la pestaña dice que hay que abrir uno para ver los archivos de su proyecto.
 
 ### Desplegar carpetas
 <!-- capability: project-tree; requirement: folders-unfold-in-place -->
@@ -724,7 +757,7 @@ Una carpeta se lee de la máquina la primera vez que se despliega, con «Cargand
 ### El árbol recuerda cada proyecto
 <!-- capability: project-tree; requirement: the-tree-keeps-what-was-unfolded-for-each-project -->
 
-Mientras el panel sigue abierto, el árbol recuerda de cada proyecto qué carpeta enseña (la suya o una superior a la que se subió) y, de cada carpeta mostrada, qué carpetas estaban desplegadas y hasta dónde estaba desplazado: al volver a una ventana de ese proyecto sale como se dejó, sin «Cargando…». Si la ventana de `~/projects/shop` se había quedado en `~/projects`, al volver a ella sigue en `~/projects`. El botón «Volver a mirar» lee otra vez todas las carpetas desplegadas de la carpeta mostrada, así que un fichero creado entretanto en la máquina aparece, y una carpeta que ya no existe desaparece del árbol. Una carpeta plegada que ya se había leído se lee otra vez al desplegarla después de «Volver a mirar».
+Mientras el panel sigue abierto, el árbol recuerda de cada proyecto qué carpeta enseña (la suya o una superior a la que se subió) y, de cada carpeta mostrada, qué carpetas estaban desplegadas y hasta dónde estaba desplazado: al volver a un agente de ese proyecto sale como se dejó, sin «Cargando…». Si el agente de `~/projects/shop` se había quedado en `~/projects`, al volver a él sigue en `~/projects`. El botón «Volver a mirar» lee otra vez todas las carpetas desplegadas de la carpeta mostrada, así que un fichero creado entretanto en la máquina aparece, y una carpeta que ya no existe desaparece del árbol. Una carpeta plegada que ya se había leído se lee otra vez al desplegarla después de «Volver a mirar».
 
 ### Subir a la carpeta superior
 <!-- capability: project-tree; requirement: shows-the-tree-from-the-folder-above -->
@@ -744,7 +777,7 @@ Mientras el árbol enseña otra carpeta que no es la del proyecto, por encima, p
 ### «Nuevo fichero» en la carpeta mostrada
 <!-- capability: project-tree; requirement: the-header-s-nuevo-fichero-uses-the-folder-shown -->
 
-«Nuevo fichero» de la cabecera del árbol crea el fichero en la carpeta que se está enseñando: la del proyecto, o la carpeta a la que se haya ido, como `~/projects` desde una ventana de `~/projects/shop`, o `~/projects/blog` tras subir a `~/projects` y entrar en `blog`.
+«Nuevo fichero» de la cabecera del árbol crea el fichero en la carpeta que se está enseñando: la del proyecto, o la carpeta a la que se haya ido, como `~/projects` desde un agente de `~/projects/shop`, o `~/projects/blog` tras subir a `~/projects` y entrar en `blog`.
 
 ### Ocultos e ignorados
 <!-- capability: project-tree; requirement: the-tree-hides-ignored-and-hidden-entries-until-asked -->
@@ -754,7 +787,7 @@ El árbol deja fuera las carpetas y los ficheros que ignora el repositorio git d
 ### Abrir un fichero del árbol
 <!-- capability: project-tree; requirement: a-file-of-the-tree-opens-in-a-tab -->
 
-Tocar un fichero del árbol lo abre en una pestaña de la ventana abierta, igual que un fichero abierto desde el terminal: un `README.md` sale renderizado donde estaba el terminal y una imagen se ve, con «Abrir aparte» para llevarlo a una pestaña del navegador y «Descargar» para lo que la pestaña no sabe enseñar. El árbol sigue como estaba, con sus carpetas desplegadas y en el mismo punto. En el móvil el cajón se cierra para enseñar la pestaña del fichero; el botón atrás vuelve al terminal, y al abrir otra vez el cajón el árbol está como lo dejaste.
+Tocar un fichero del árbol lo abre en una pestaña del agente abierto, igual que un fichero abierto desde el terminal: un `README.md` sale renderizado donde estaba el terminal y una imagen se ve, con «Abrir aparte» para llevarlo a una pestaña del navegador y «Descargar» para lo que la pestaña no sabe enseñar. El árbol sigue como estaba, con sus carpetas desplegadas y en el mismo punto. En el móvil el cajón se cierra para enseñar la pestaña del fichero; el botón atrás vuelve al terminal, y al abrir otra vez el cajón el árbol está como lo dejaste.
 
 ### La tira plegada abre los archivos
 <!-- capability: project-tree; requirement: the-folded-column-opens-on-the-files -->
@@ -775,13 +808,13 @@ El panel atiende estos atajos antes de que la tecla llegue al terminal, así que
 
 | Atajo | Mac | Windows y Linux |
 |---|---|---|
-| Buscar ventanas, acciones, ficheros y ramas | ⌘K | Ctrl+Shift+K |
+| Buscar agentes, acciones, ficheros y ramas | ⌘K | Ctrl+Shift+K |
 | Plegar la lista | ⌘B | Ctrl+Shift+B |
 | Plegar los scratchpads | ⌘. | Ctrl+Shift+. |
 | Nota rápida | ⌃⌥N | Ctrl+Alt+N |
 | Tablero «Agentes» | ⌃⌥T | Ctrl+Shift+L |
-| Pestaña siguiente de la ventana | Ctrl+Tab | Ctrl+Tab |
-| Pestaña anterior de la ventana | Ctrl+Shift+Tab | Ctrl+Shift+Tab |
+| Pestaña siguiente | Ctrl+Tab | Ctrl+Tab |
+| Pestaña anterior | Ctrl+Shift+Tab | Ctrl+Shift+Tab |
 | Dictado | ⌃⇧Espacio | Ctrl+Shift+Espacio |
 
 La nota rápida no usa ⌥N en el Mac porque esa combinación escribe la «ñ».
@@ -794,19 +827,19 @@ El atajo del tablero abre el tablero «Agentes» y, si ya está abierto, lo cier
 ### Los atajos de pestaña
 <!-- capability: keyboard-shortcuts; requirement: the-tab-shortcuts-move-between-the-open-window-s-tabs -->
 
-Los atajos de pestaña recorren las pestañas de la ventana abierta. Una pestaña normal del navegador se queda Ctrl+Tab para cambiar entre sus propias pestañas y no se lo pasa al panel; en la app instalada puede llegar. Donde no llegue, se cambia por otra combinación en Ajustes › Atajos.
+Los atajos de pestaña recorren las pestañas del agente abierto. Una pestaña normal del navegador se queda Ctrl+Tab para cambiar entre sus propias pestañas y no se lo pasa al panel; en la app instalada puede llegar. Donde no llegue, se cambia por otra combinación en Ajustes › Atajos.
 
 ### Los atajos de número no cambian
 <!-- capability: keyboard-shortcuts; requirement: the-number-shortcuts-stay-fixed -->
 
-Ctrl+1…9 (la ventana N del espacio), Ctrl+Shift+1…9 (el espacio N) y Ctrl+Alt+Shift+1…9 (la máquina N) no se cambian: Ajustes › Atajos los lista sin botón para cambiarlos.
+Ctrl+1…9 (el agente N del espacio), Ctrl+Shift+1…9 (el espacio N) y Ctrl+Alt+Shift+1…9 (la máquina N) no se cambian: Ajustes › Atajos los lista sin botón para cambiarlos.
 
 El espacio N es el que lleva ese número en la lista lateral, en la máquina que sea, y la máquina N, la que ocupa ese puesto en «Máquinas». Con «1 shop» en una máquina y «2 my-app» en otra, Ctrl+Shift+2 abre «my-app». Si el espacio de ese número no se ve, porque su máquina está sin conexión, el atajo no abre nada.
 
 ### La sección «Atajos» de Ajustes
 <!-- capability: keyboard-shortcuts; requirement: the-atajos-settings-section -->
 
-Ajustes › Atajos lista todos los atajos del panel con su combinación, escrita como la nombra el teclado del dispositivo. Búsqueda, plegar la lista, plegar los scratchpads, nota rápida, tablero «Agentes», pestaña siguiente y anterior de la ventana, y dictado se cambian con «Cambiar» y pulsando la combinación nueva; «Restablecer» devuelve la combinación por defecto. Ajustes › Dictado nombra su atajo y lleva a «Atajos» para cambiarlo.
+Ajustes › Atajos lista todos los atajos del panel con su combinación, escrita como la nombra el teclado del dispositivo. Búsqueda, plegar la lista, plegar los scratchpads, nota rápida, tablero «Agentes», pestaña siguiente y anterior, y dictado se cambian con «Cambiar» y pulsando la combinación nueva; «Restablecer» devuelve la combinación por defecto. Ajustes › Dictado nombra su atajo y lleva a «Atajos» para cambiarlo.
 
 ### Esperando la combinación nueva
 <!-- capability: keyboard-shortcuts; requirement: waiting-for-a-new-combination -->
@@ -836,17 +869,17 @@ La sección rechaza una combinación, dice por qué y deja la anterior cuando:
 ### Las pestañas de la búsqueda
 <!-- capability: palette; requirement: the-search-has-tabs-and-opens-on-the-windows -->
 
-La búsqueda del panel, «Buscar», tiene cuatro pestañas: «Ventanas», «Acciones», «Ficheros» y «Ramas». Se abre siempre en «Ventanas», que encuentra las ventanas abiertas como hasta ahora, con las que te esperan primero, y sale al momento, sin pedir nada al servidor central. «Ficheros» y «Ramas» tratan de la ventana abierta, así que solo están cuando hay una.
+La búsqueda del panel, «Buscar», tiene cuatro pestañas: «Abiertos», «Acciones», «Ficheros» y «Ramas». Se abre siempre en «Abiertos», que encuentra los agentes y los terminales abiertos como hasta ahora, con los que te esperan primero, y sale al momento, sin pedir nada al servidor central. «Ficheros» y «Ramas» tratan del agente o el terminal que tienes a la vista, así que solo están cuando hay uno.
 
 ### Cambiar de pestaña
 <!-- capability: palette; requirement: the-tabs-change-with-the-keyboard-and-by-touch -->
 
-Tab pasa a la pestaña siguiente y Mayús+Tab a la anterior, dando la vuelta al llegar al final, sin salir del campo de texto. Lo que ya has escrito se conserva y filtra la pestaña nueva: con «aju» escrito en «Ventanas», Tab enseña las acciones que coinciden con «aju». En todas las pestañas, las flechas recorren los resultados y Enter elige uno. En el móvil se cambia tocando la pestaña, y las cuatro se ven enteras en una pantalla de 360 px.
+Tab pasa a la pestaña siguiente y Mayús+Tab a la anterior, dando la vuelta al llegar al final, sin salir del campo de texto. Lo que ya has escrito se conserva y filtra la pestaña nueva: con «aju» escrito en «Abiertos», Tab enseña las acciones que coinciden con «aju». En todas las pestañas, las flechas recorren los resultados y Enter elige uno. En el móvil se cambia tocando la pestaña, y las cuatro se ven enteras en una pantalla de 360 px.
 
 ### Buscar sin teclado
 <!-- capability: palette; requirement: the-search-opens-without-a-keyboard -->
 
-Además de con su [atajo](#atajos), la búsqueda se abre con la lupa de la barra de la lista y con «Buscar», en el menú «⋯» de una ventana abierta. En Android, el botón atrás cierra la búsqueda y nada más: la ventana que había debajo sigue abierta.
+Además de con su [atajo](#atajos), la búsqueda se abre con la lupa de la barra de la lista y con «Buscar», en el menú «⋯» de un agente abierto. En Android, el botón atrás cierra la búsqueda y nada más: el agente que había debajo sigue abierto.
 
 ### Las acciones del panel
 <!-- capability: palette; requirement: acciones-lists-the-panel-s-actions -->
@@ -855,10 +888,10 @@ Además de con su [atajo](#atajos), la búsqueda se abre con la lupa de la barra
 
 | Cuándo | Acciones |
 |---|---|
-| Siempre | «Nota rápida», «Vista de ventanas», «Actividad», «Agentes» y «Ajustes › …», una por cada sección de los ajustes |
+| Siempre | «Nota rápida», «Cuadrícula», «Actividad», «Agentes» y «Ajustes › …», una por cada sección de los ajustes |
 | Con alguna máquina conectada | «Nuevo espacio», una sola aunque haya varias máquinas: abre el diálogo con las carpetas de todas las conectadas |
 | En el ordenador | «Plegar la lista» y «Plegar los scratchpads» |
-| Con una ventana abierta | «Nueva ventana en este espacio», «Ficheros cambiados» y «Explorar la carpeta de la ventana» |
+| Con un agente o un terminal a la vista | «Nuevo agente en este espacio», «Ficheros cambiados» y «Explorar la carpeta del agente» |
 
 Una acción que tiene atajo lo enseña a su lado, con la combinación que hayas puesto en ese dispositivo. Por ejemplo, escribir «atajos» y elegir «Ajustes › Atajos» abre los ajustes en esa sección.
 
@@ -870,7 +903,7 @@ Una acción que tiene atajo lo enseña a su lado, con la combinación que hayas 
 ### Encontrar un fichero
 <!-- capability: palette; requirement: ficheros-finds-a-file-of-the-open-window -->
 
-«Ficheros» busca por su ruta entre los ficheros del repositorio de la ventana abierta, aunque su panel esté en una subcarpeta, y al elegir uno lo abre en el visor. Encuentra también los ficheros nuevos sin commit, pero no los que git ignora ni los que ya se han borrado de la carpeta. Fuera de un repositorio busca en la carpeta de la ventana, sin los ficheros ocultos ni `node_modules`. Enseña como mucho 50 resultados, antes los que coinciden en el nombre del fichero que los que coinciden en sus carpetas, y no hace falta escribir las tildes: «guia de» encuentra `docs/Guía de uso.md`.
+«Ficheros» busca por su ruta entre los ficheros del repositorio del agente abierto, aunque su panel esté en una subcarpeta, y al elegir uno lo abre en el visor. Encuentra también los ficheros nuevos sin commit, pero no los que git ignora ni los que ya se han borrado de la carpeta. Fuera de un repositorio busca en la carpeta del agente, sin los ficheros ocultos ni `node_modules`. Enseña como mucho 50 resultados, antes los que coinciden en el nombre del fichero que los que coinciden en sus carpetas, y no hace falta escribir las tildes: «guia de» encuentra `docs/Guía de uso.md`.
 
 ### Límites de la lista de ficheros
 <!-- capability: palette; requirement: the-file-list-is-bounded-and-says-so -->
@@ -880,43 +913,43 @@ El servidor central lista como mucho 20 000 ficheros, y la búsqueda avisa cuand
 ### Comparar los cambios con una rama
 <!-- capability: palette; requirement: ramas-compares-the-changes-with-a-branch -->
 
-«Ramas» lista la rama de la que salió la de la ventana y las ramas de `origin` que ya conoce la máquina, sin actualizarlas desde el remoto. Al elegir una, «Ficheros cambiados» se abre en «Toda la rama» comparado con ella; con `master`, el subtítulo dice «desde origin/master». Si la carpeta de la ventana no está en un repositorio, la pestaña lo dice y no lista nada.
+«Ramas» lista la rama de la que salió la del agente y las ramas de `origin` que ya conoce la máquina, sin actualizarlas desde el remoto. Al elegir una, «Ficheros cambiados» se abre en «Toda la rama» comparado con ella; con `master`, el subtítulo dice «desde origin/master». Si la carpeta del agente no está en un repositorio, la pestaña lo dice y no lista nada.
 
 ## Notificaciones
 
 ### Cuándo cuentas como que estás mirando
 <!-- capability: push-notifications; requirement: only-a-terminal-showing-the-pane-counts-as-looking-at-it -->
 
-Cuando Claude Code pregunta, pide permiso o termina en un panel, la máquina le dice al servidor central si ya lo estás viendo, y entonces no llega notificación. Solo cuenta una terminal conectada a la máquina que tenga ese panel delante: en el Mac, con Ghostty a la vista; en Linux, si se ha usado en los últimos 2 minutos. Una terminal que muestra otra ventana, o que lleva más de 2 minutos sin usarse, no cuenta. La terminal web del panel nunca cuenta, aunque siga abierta con el móvil bloqueado o la pestaña en segundo plano: si la estás mirando, ya lo sabe el panel y no avisa.
+Cuando Claude Code pregunta, pide permiso o termina en un panel, la máquina le dice al servidor central si ya lo estás viendo, y entonces no llega notificación. Solo cuenta una terminal conectada a la máquina que tenga ese panel delante: en el Mac, con Ghostty a la vista; en Linux, si se ha usado en los últimos 2 minutos. Una terminal que muestra otro agente, o que lleva más de 2 minutos sin usarse, no cuenta. La terminal web del panel nunca cuenta, aunque siga abierta con el móvil bloqueado o la pestaña en segundo plano: si la estás mirando, ya lo sabe el panel y no avisa.
 
 ### El ✅ de un panel terminado
 <!-- capability: push-notifications; requirement: a-finished-pane-keeps-its-mark-unless-a-terminal-shows-it -->
 
-Cuando Claude Code termina en un panel, su ventana muestra ✅ hasta que lo ves. Si en ese momento una terminal conectada a la máquina tiene el panel delante, se entiende que ya lo has visto y la ventana pasa directamente a 🤖. Tenerlo abierto solo en la terminal web no basta: el ✅ se queda.
+Cuando Claude Code termina en un panel, el agente muestra ✅ hasta que lo ves. Si en ese momento una terminal conectada a la máquina tiene el panel delante, se entiende que ya lo has visto y el agente pasa directamente a 🤖. Tenerlo abierto solo en la terminal web no basta: el ✅ se queda.
 
 ### Una pausa a la espera de trabajo en segundo plano no avisa
 <!-- capability: push-notifications; requirement: an-end-of-turn-that-waits-for-background-work-sends-no-notice -->
 
-Claude Code a veces cierra el turno solo para esperar a algo que lo volverá a despertar: un subagente, un workflow, un monitor, un compañero de equipo (teammate) que no conste como parado, una sesión en la nube, una tarea MCP o la siguiente vuelta de un `/loop` o una espera programada. Eso no es terminar: no llega la notificación «Terminado» y la ventana sigue en 🔨. Cuando Claude acaba de verdad, sin nada pendiente, llega un único aviso y la ventana pasa a ✅. Solo cuentan como espera esos tipos de trabajo. Un comando en segundo plano, como un servidor de desarrollo, no cuenta: no termina nunca, y Claude sí puede estar esperándote. Tampoco cuentan el trabajo interno de Claude Code (como la consolidación de su memoria) ni un tipo de tarea que la máquina no conozca, porque nunca vuelven a despertar a Claude y la ventana se quedaría en 🔨 sin aviso. Con una versión de Claude Code que no dice qué sigue en marcha, todo fin de turno avisa, como antes.
+Claude Code a veces cierra el turno solo para esperar a algo que lo volverá a despertar: un subagente, un workflow, un monitor, un compañero de equipo (teammate) que no conste como parado, una sesión en la nube, una tarea MCP o la siguiente vuelta de un `/loop` o una espera programada. Eso no es terminar: no llega la notificación «Terminado» y el agente sigue en 🔨. Cuando Claude acaba de verdad, sin nada pendiente, llega un único aviso y el agente pasa a ✅. Solo cuentan como espera esos tipos de trabajo. Un comando en segundo plano, como un servidor de desarrollo, no cuenta: no termina nunca, y Claude sí puede estar esperándote. Tampoco cuentan el trabajo interno de Claude Code (como la consolidación de su memoria) ni un tipo de tarea que la máquina no conozca, porque nunca vuelven a despertar a Claude y el agente se quedaría en 🔨 sin aviso. Con una versión de Claude Code que no dice qué sigue en marcha, todo fin de turno avisa, como antes.
 
 ### Un compañero de equipo parado no retiene el aviso
 <!-- capability: push-notifications; requirement: an-idle-teammate-does-not-hold-back-the-finish-notice -->
 
-Los compañeros de equipo (teammates) de Claude Code siguen abiertos cuando acaban lo suyo. Uno que se ha quedado parado, al que has interrumpido o cuyo trabajo ha acabado en un error no retiene el aviso: si no queda nada más pendiente, al cerrar Claude su turno llega «Terminado» y la ventana pasa a ✅. Sigue siendo así después de un `/clear`, que vacía la conversación pero deja abiertos a los compañeros.
+Los compañeros de equipo (teammates) de Claude Code siguen abiertos cuando acaban lo suyo. Uno que se ha quedado parado, al que has interrumpido o cuyo trabajo ha acabado en un error no retiene el aviso: si no queda nada más pendiente, al cerrar Claude su turno llega «Terminado» y el agente pasa a ✅. Sigue siendo así después de un `/clear`, que vacía la conversación pero deja abiertos a los compañeros.
 
-Mientras alguno trabaja, la ventana sigue en 🔨 y no llega notificación, aunque los demás estén parados. Un compañero parado que se pone con un mensaje nuevo vuelve a contar como trabajo pendiente, y también cuenta uno del que la máquina no sabe si trabaja. Si además hay un subagente, un workflow o una espera programada, el aviso espera a que acaben.
+Mientras alguno trabaja, el agente sigue en 🔨 y no llega notificación, aunque los demás estén parados. Un compañero parado que se pone con un mensaje nuevo vuelve a contar como trabajo pendiente, y también cuenta uno del que la máquina no sabe si trabaja. Si además hay un subagente, un workflow o una espera programada, el aviso espera a que acaben.
 
 ### Un texto por leer retiene el aviso
 <!-- capability: push-notifications; requirement: an-end-of-turn-with-text-waiting-for-claude-code-sends-no-notice -->
 
-Si, mientras Claude Code trabaja, le llega un texto, tuyo o de otro agente, y acaba el turno sin haberlo leído, empieza otro turno enseguida para leerlo. Ese primer final no avisa: la ventana sigue en 🔨 y llega un solo «Terminado», el del último turno. Si leyó el texto dentro del mismo turno, avisa como siempre.
+Si, mientras Claude Code trabaja, le llega un texto, tuyo o de otro agente, y acaba el turno sin haberlo leído, empieza otro turno enseguida para leerlo. Ese primer final no avisa: su icono sigue en 🔨 y llega un solo «Terminado», el del último turno. Si leyó el texto dentro del mismo turno, avisa como siempre.
 
 No retienen el aviso una orden en espera que empieza por `/` o `!`, como `/model`, un texto que quedó sin leer en una sesión que se cerró, ni una cola que la máquina no puede leer.
 
-### Por qué una ventana sigue en 🔨 sin avisar
+### Por qué un agente sigue en 🔨 sin avisar
 <!-- capability: push-notifications; requirement: the-machine-records-what-held-back-a-finish-notice -->
 
-Cada vez que un fin de turno se trata como una pausa, la máquina guarda para ese panel qué la retuvo: las tareas en segundo plano y las esperas programadas que van a despertar a Claude, y cuántos textos le quedan por leer. De los compañeros de equipo apunta, por su nombre, los que retienen el aviso, y deja fuera los parados. El registro está en la propia máquina, junto al estado del panel (un fichero `.pause`), y no lleva el texto de la respuesta de Claude. La siguiente pausa lo sustituye, y lo borran el final de verdad del turno y el cierre de la sesión de Claude Code. Así, si una ventana se queda en 🔨 sin que llegue «Terminado», se puede ver qué estaba esperando.
+Cada vez que un fin de turno se trata como una pausa, la máquina guarda para ese panel qué la retuvo: las tareas en segundo plano y las esperas programadas que van a despertar a Claude, y cuántos textos le quedan por leer. De los compañeros de equipo apunta, por su nombre, los que retienen el aviso, y deja fuera los parados. El registro está en la propia máquina, junto al estado del panel (un fichero `.pause`), y no lleva el texto de la respuesta de Claude. La siguiente pausa lo sustituye, y lo borran el final de verdad del turno y el cierre de la sesión de Claude Code. Así, si un agente se queda en 🔨 sin que llegue «Terminado», se puede ver qué estaba esperando.
 
 ### Seguir a los compañeros de equipo nunca bloquea a un agente
 <!-- capability: push-notifications; requirement: following-the-teammates-never-holds-an-agent-back -->
@@ -954,7 +987,7 @@ Cuando `agy` acaba su turno del todo, sin nada pendiente de continuar, su panel 
 ### Una pausa de Antigravity no es el final del turno
 <!-- capability: push-notifications; requirement: an-agy-pause-is-not-the-end-of-its-turn -->
 
-Si `agy` se detiene sin haber acabado del todo, o con algo pendiente de continuar, como cuando un comando largo pasa a segundo plano, la ventana sigue en 🔨 y no llega notificación, aunque su status line diga después que está parado. Así sigue hasta que `agy` empieza o termina otro turno: cuando acaba el comando y `agy` cierra su turno del todo, la ventana pasa a ✅ y llega un único aviso.
+Si `agy` se detiene sin haber acabado del todo, o con algo pendiente de continuar, como cuando un comando largo pasa a segundo plano, el agente sigue en 🔨 y no llega notificación, aunque su status line diga después que está parado. Así sigue hasta que `agy` empieza o termina otro turno: cuando acaba el comando y `agy` cierra su turno del todo, el agente pasa a ✅ y llega un único aviso.
 
 ### Interrumpir a Antigravity no avisa
 <!-- capability: push-notifications; requirement: an-interrupted-agy-goes-idle-without-a-notice -->
@@ -1007,9 +1040,9 @@ Dos peticiones son la misma solo si coincide todo lo que muestran sus recuadros:
 ### Un botón sirve mientras su petición espera
 <!-- capability: push-notifications; requirement: an-answer-button-works-while-its-request-waits -->
 
-Mientras la petición sigue esperando, los botones de su notificación la responden, aunque la conversación de encima cambie o hayas movido el cursor a otra opción en el terminal. Si Claude Code sigue contando los segundos de una herramienta y añade filas sobre el recuadro del permiso, pulsar «Yes» teclea `1` igualmente. Lo mismo pasa con un permiso con cuenta atrás: si el recuadro decía que se bloquearía en 0:46 y pulsas «Yes» 20 segundos después, la respuesta llega. Vale también en un panel estrecho. La excepción es una ventana que en ese momento no admite respuestas, como cuenta la sección siguiente.
+Mientras la petición sigue esperando, los botones de su notificación la responden, aunque la conversación de encima cambie o hayas movido el cursor a otra opción en el terminal. Si Claude Code sigue contando los segundos de una herramienta y añade filas sobre el recuadro del permiso, pulsar «Yes» teclea `1` igualmente. Lo mismo pasa con un permiso con cuenta atrás: si el recuadro decía que se bloquearía en 0:46 y pulsas «Yes» 20 segundos después, la respuesta llega. Vale también en un panel estrecho. La excepción es un panel que en ese momento no admite respuestas, como cuenta la sección siguiente.
 
-### Un botón no teclea en una ventana que no admite respuestas
+### Un botón no teclea en un panel que no admite respuestas
 <!-- capability: push-notifications; requirement: an-answer-button-types-nothing-into-a-window-that-takes-no-answer -->
 
 Si el panel está en el modo de copia de tmux, por ejemplo porque has subido por el terminal, o el servidor central está tecleando otra cosa en él, como una respuesta que acabas de dar desde el tablero «Agentes», el botón de una notificación no escribe nada y abre el panel en twb para que contestes allí.
@@ -1019,7 +1052,7 @@ Tampoco envía nunca un texto tuyo a medias: si en el «No» de un permiso de Co
 ### Una pregunta con varias respuestas llega sin botones
 <!-- capability: push-notifications; requirement: a-notice-of-a-question-with-several-answers-has-no-answer-buttons -->
 
-La notificación de una pregunta que admite varias respuestas lleva la pregunta, pero ningún botón, sea de Claude Code, de Antigravity o de Copilot CLI: un botón solo podría marcar una casilla o enviar lo que ya estuviera marcado. Se contesta en el tablero «Agentes» o en su ventana, que es lo que abre la notificación.
+La notificación de una pregunta que admite varias respuestas lleva la pregunta, pero ningún botón, sea de Claude Code, de Antigravity o de Copilot CLI: un botón solo podría marcar una casilla o enviar lo que ya estuviera marcado. Se contesta en el tablero «Agentes» o en su terminal, que es lo que abre la notificación.
 
 ### Los botones de las notificaciones de Claude Code son sus opciones
 <!-- capability: push-notifications; requirement: claude-code-s-notices-offer-only-options -->
@@ -1039,7 +1072,7 @@ Además de la franja, se pueden marcar días enteros, por ejemplo los fines de s
 ### Qué silencia el horario de descanso
 <!-- capability: push-notifications; requirement: the-quiet-schedule-covers-every-push-except-the-test -->
 
-El horario silencia todas las notificaciones push: las 🙋 preguntas, los 💬 permisos y los ✅ turnos terminados de Claude Code, los avisos de que una automatización no se ha podido lanzar y los mensajes y los lanzamientos de agentes que esperan tu decisión. Solo cambia lo que llega al móvil: los iconos de las ventanas, los pendientes (también esos mensajes y lanzamientos) y la Actividad siguen igual, así que al volver ves todo lo que pasó. La notificación de prueba de «Enviar prueba» llega siempre, para comprobar que las notificaciones funcionan aunque sea de noche.
+El horario silencia todas las notificaciones push: las 🙋 preguntas, los 💬 permisos y los ✅ turnos terminados de Claude Code, los avisos de que una automatización no se ha podido lanzar y los mensajes y los lanzamientos de agentes que esperan tu decisión. Solo cambia lo que llega al móvil: los iconos de los agentes, los pendientes (también esos mensajes y lanzamientos) y la Actividad siguen igual, así que al volver ves todo lo que pasó. La notificación de prueba de «Enviar prueba» llega siempre, para comprobar que las notificaciones funcionan aunque sea de noche.
 
 ### Desactivar el horario de descanso
 <!-- capability: push-notifications; requirement: turning-the-quiet-schedule-off-keeps-it -->
@@ -1064,19 +1097,19 @@ Mientras dura el silencio, la campana aparece tachada y dice hasta cuándo: «Si
 ### Qué silencia la campana
 <!-- capability: push-notifications; requirement: the-mute-covers-every-push-except-the-test -->
 
-El silencio calla lo mismo que el horario de descanso: las 🙋 preguntas, los 💬 permisos y los ✅ turnos terminados de Claude Code, los avisos de que una automatización o un mensaje programado no se han podido lanzar, y los mensajes y los lanzamientos de agentes que esperan tu decisión, que siguen en «Pendientes». Los iconos de las ventanas, los pendientes y la Actividad siguen igual, así que el error de una automatización se ve en la Actividad aunque no llegue al móvil. La notificación de prueba de «Enviar prueba» llega siempre.
+El silencio calla lo mismo que el horario de descanso: las 🙋 preguntas, los 💬 permisos y los ✅ turnos terminados de Claude Code, los avisos de que una automatización o un mensaje programado no se han podido lanzar, y los mensajes y los lanzamientos de agentes que esperan tu decisión, que siguen en «Pendientes». Los iconos de los agentes, los pendientes y la Actividad siguen igual, así que el error de una automatización se ve en la Actividad aunque no llegue al móvil. La notificación de prueba de «Enviar prueba» llega siempre.
 
 ### Las notificaciones llegan se llame como se llame la máquina
 <!-- capability: push-notifications; requirement: every-push-carries-a-topic-the-push-services-accept -->
 
-Los servicios que entregan las notificaciones a cada navegador, como el de Apple en el iPhone, rechazan un aviso si la etiqueta con la que se agrupa no cumple su formato. El servidor central envía siempre una etiqueta válida, sea cual sea el nombre de la máquina y de la ventana: una pregunta de Claude Code en una máquina llamada `mac-mini`, o en una con un nombre muy largo, se envía con una etiqueta que esos servicios aceptan.
+Los servicios que entregan las notificaciones a cada navegador, como el de Apple en el iPhone, rechazan un aviso si la etiqueta con la que se agrupa no cumple su formato. El servidor central envía siempre una etiqueta válida, sea cual sea el nombre de la máquina y del agente: una pregunta de Claude Code en una máquina llamada `mac-mini`, o en una con un nombre muy largo, se envía con una etiqueta que esos servicios aceptan.
 
-### Sin conexión, solo espera el último aviso de cada ventana
+### Sin conexión, solo espera el último aviso de cada agente
 <!-- capability: push-notifications; requirement: a-pending-push-is-replaced-only-by-a-newer-one-with-its-tag -->
 
-Si el móvil está sin conexión, el servicio de notificaciones guarda solo el último aviso pendiente de cada ventana: si una misma ventana avisa dos veces, el segundo sustituye al primero. Los avisos de otra ventana nunca se pierden por eso, aunque las dos sean de la misma máquina y su nombre sea muy largo.
+Si el móvil está sin conexión, el servicio de notificaciones guarda solo el último aviso pendiente de cada agente: si un mismo agente avisa dos veces, el segundo sustituye al primero. Los avisos de otro agente nunca se pierden por eso, aunque los dos sean de la misma máquina y su nombre sea muy largo.
 
-### El aviso de una ventana se cierra cuando ya no te espera
+### El aviso de un agente se cierra cuando ya no te espera
 <!-- capability: push-notifications; requirement: a-window-s-notice-closes-once-its-pane-no-longer-waits -->
 
 La notificación de una pregunta, de un permiso o de un turno terminado se cierra en todos los dispositivos que la enseñan en cuanto su panel deja de esperarte, lo resuelvas donde lo resuelvas: si contestas en el terminal del ordenador, desaparece del móvil. También se cierra si el turno terminado lo ves en otro dispositivo, si el panel se cierra o si tmux se reinicia en esa máquina.
@@ -1088,9 +1121,9 @@ Abrir el panel en otro dispositivo sin contestar no la cierra. La de un permiso 
 ### Un permiso sigue en «Pendientes» mientras su menú está en pantalla
 <!-- capability: push-notifications; requirement: a-pane-waits-for-the-owner-while-its-permission-menu-is-on-screen -->
 
-Cuando un agente te pide permiso, su ventana muestra 💬 y sigue en «Pendientes» mientras el menú del permiso esté en pantalla, aunque entretanto trabaje un subagente del mismo panel, también si empieza justo después de la petición. Al contestar, si el agente sigue trabajando, la ventana pasa a 🔨 y sale de «Pendientes».
+Cuando un agente te pide permiso, muestra 💬 y sigue en «Pendientes» mientras el menú del permiso esté en pantalla, aunque entretanto trabaje un subagente del mismo panel, también si empieza justo después de la petición. Al contestar, si sigue trabajando, pasa a 🔨 y sale de «Pendientes».
 
-Si el servidor central se reinicia con el permiso sin contestar, la ventana vuelve a salir en «Pendientes», sin otra notificación. Y si en algún momento no puede leer la pantalla del panel, no la quita de la lista.
+Si el servidor central se reinicia con el permiso sin contestar, el agente vuelve a salir en «Pendientes», sin otra notificación. Y si en algún momento no puede leer la pantalla del panel, no lo quita de la lista.
 
 ### Los avisos que guarda «Actividad» se cierran al abrirla
 <!-- capability: push-notifications; requirement: a-notice-kept-in-actividad-closes-when-the-owner-opens-actividad -->
@@ -1116,14 +1149,14 @@ En los demás, como el iPhone, la notificación se queda hasta que abres el pane
 ### Cerrar un aviso nunca se lleva otro más nuevo
 <!-- capability: push-notifications; requirement: closing-a-notice-never-takes-a-newer-one-with-it -->
 
-Al resolver una notificación se cierran solo ella y las anteriores de su misma ventana. Si contestas una pregunta en el ordenador y el agente hace otra enseguida, el móvil acaba enseñando la segunda. Y si el móvil estaba sin conexión cuando contestaste, la notificación que tenía pendiente ya no llega a salir al conectarse, mientras que una más nueva que esté esperando no se pierde.
+Al resolver una notificación se cierran solo ella y las anteriores del mismo agente. Si contestas una pregunta en el ordenador y el agente hace otra enseguida, el móvil acaba enseñando la segunda. Y si el móvil estaba sin conexión cuando contestaste, la notificación que tenía pendiente ya no llega a salir al conectarse, mientras que una más nueva que esté esperando no se pierde.
 
 ## Actividad
 
 ### Los eventos iguales y seguidos, en una fila
 <!-- capability: activity; requirement: equal-events-in-a-row-show-as-one-row -->
 
-«Actividad» junta en una sola fila los eventos iguales que van seguidos en la lista que estás viendo. Si un Claude pide permiso cuatro veces en la misma ventana sin que pase nada entre medias, sale una fila 💬 con `×4` y «10:02–10:20».
+«Actividad» junta en una sola fila los eventos iguales que van seguidos en la lista que estás viendo. Si el mismo agente pide permiso cuatro veces sin que pase nada entre medias, sale una fila 💬 con `×4` y «10:02–10:20».
 
 | Eventos | Cuándo son iguales |
 |---|---|
@@ -1135,7 +1168,7 @@ Cualquier otro evento entre dos iguales los separa, y también el cambio de día
 ### Lo que nunca se agrupa
 <!-- capability: activity; requirement: some-events-are-never-grouped -->
 
-Los lanzamientos, los avisos de las cuentas, los mensajes entre agentes y los borrados de worktrees tienen siempre su propia fila, aunque vayan seguidos: dos tareas lanzadas una detrás de otra en el mismo espacio son dos filas, y cada una abre su ventana.
+Los lanzamientos, los avisos de las cuentas, los mensajes entre agentes y los borrados de worktrees tienen siempre su propia fila, aunque vayan seguidos: dos tareas lanzadas una detrás de otra en el mismo espacio son dos filas, y cada una abre su agente.
 
 ### Qué enseña una fila agrupada
 <!-- capability: activity; requirement: a-group-shows-its-newest-event-its-count-and-its-time-range -->
@@ -1145,36 +1178,36 @@ La fila lleva el icono y el título del evento más reciente, cuántos son (`×2
 ### Abrir y desplegar una fila agrupada
 <!-- capability: activity; requirement: a-group-opens-its-window-and-expands-apart -->
 
-Tocar la fila abre la ventana del evento más reciente. Un botón aparte la despliega o la pliega: enseña cada evento con su hora y su texto, y cada uno abre su propia ventana. Si llega otro evento igual mientras está desplegada, sigue desplegada, con un evento más.
+Tocar la fila abre el agente del evento más reciente. Un botón aparte la despliega o la pliega: enseña cada evento con su hora y su texto, y cada uno abre el suyo. Si llega otro evento igual mientras está desplegada, sigue desplegada, con un evento más.
 
 ## Foco del terminal
 
-### Al abrir una ventana, escribes directamente en ella
+### Al abrir un agente, escribes directamente en él
 <!-- capability: terminal-focus; requirement: opening-a-window-on-a-computer-gives-its-terminal-the-focus -->
 
-En el ordenador, al abrir una ventana el terminal recibe el teclado: lo siguiente que escribes llega a tmux sin hacer antes clic en el terminal. Da igual desde dónde la abras (la lista de espacios y ventanas, sus tarjetas, el rail, la vista de ventanas, la búsqueda, la actividad, la franja de límites de uso, las pestañas de los paneles o los atajos Ctrl+1…9) y si es del espacio que ya ves o de otro. Una ventana que acabas de crear, también desde Trello, recibe el teclado en cuanto aparece. En una ventana donde Claude Code espera un mensaje, nada tapa su caja de entrada y la primera letra que escribes aparece en ella.
+En el ordenador, al abrir un agente, su terminal recibe el teclado: lo siguiente que escribes llega a tmux sin hacer antes clic en el terminal. Da igual desde dónde lo abras (la lista de espacios y agentes, sus tarjetas, el rail, la cuadrícula, la búsqueda, la actividad, la franja de límites de uso, las pestañas de los paneles o los atajos Ctrl+1…9) y si es del espacio que ya ves o de otro. Un agente que acabas de crear, también desde Trello, recibe el teclado en cuanto aparece. Donde Claude Code espera un mensaje, nada tapa su caja de entrada y la primera letra que escribes aparece en ella.
 
 ### Una hoja abierta conserva el teclado
 <!-- capability: terminal-focus; requirement: an-open-sheet-or-dialog-keeps-the-focus-when-a-window-opens -->
 
-Si una ventana se abre mientras tienes abierta una hoja o un diálogo del panel, como «Ajustes», el teclado se queda en la hoja. Pasa, por ejemplo, cuando una ventana recién creada tarda unos segundos en aparecer y entretanto has abierto «Ajustes»: el panel muestra la ventana detrás, pero lo que escribes sigue yendo al campo de «Ajustes».
+Si un agente se abre mientras tienes abierta una hoja o un diálogo del panel, como «Ajustes», el teclado se queda en la hoja. Pasa, por ejemplo, cuando un agente recién creado tarda unos segundos en aparecer y entretanto has abierto «Ajustes»: el panel muestra el agente detrás, pero lo que escribes sigue yendo al campo de «Ajustes».
 
-### Volver al terminal con un clic en su ventana
+### Volver al terminal con un clic en su agente
 <!-- capability: terminal-focus; requirement: clicking-the-window-already-open-gives-the-focus-back-to-its-terminal -->
 
-En el ordenador, un clic en la ventana que ya tienes abierta, o su atajo Ctrl+1…9, devuelve el teclado a su terminal, por ejemplo después de usar un botón de la lista. El terminal no se recarga: conserva lo que mostraba y el panel que tenías seleccionado en una ventana partida. Lo que tenías escrito en la caja de Claude Code sigue ahí, y la siguiente letra se añade a ello.
+En el ordenador, un clic en el agente que ya tienes abierto, o su atajo Ctrl+1…9, devuelve el teclado a su terminal, por ejemplo después de usar un botón de la lista. El terminal no se recarga: conserva lo que mostraba y el panel que tenías seleccionado, si hay varios. Lo que tenías escrito en la caja de Claude Code sigue ahí, y la siguiente letra se añade a ello.
 
 ### En el móvil no se abre el teclado
 <!-- capability: terminal-focus; requirement: opening-a-window-leaves-the-on-screen-keyboard-as-it-was-on-a-touch-device -->
 
-En el móvil y la tableta, abrir una ventana no saca el teclado en pantalla, para no tapar la mitad de lo que muestra el terminal. Para escribir, basta con tocar el terminal mientras muestra el final del panel. Si has subido para leer, el toque no saca el teclado: solo hace clic en lo que tocas (ver [Toques en el terminal](#toques-en-el-terminal)).
+En el móvil y la tableta, abrir un agente no saca el teclado en pantalla, para no tapar la mitad de lo que muestra el terminal. Para escribir, basta con tocar el terminal mientras muestra el final del panel. Si has subido para leer, el toque no saca el teclado: solo hace clic en lo que tocas (ver [Toques en el terminal](#toques-en-el-terminal)).
 
 ## Toques en el terminal
 
 ### Un toque hace clic en el panel
 <!-- capability: terminal-touch; requirement: a-tap-clicks-the-pane -->
 
-En el móvil y la tableta, tocar el terminal hace clic en esa celda, igual que un clic del ratón en el ordenador. Así se puede usar desde el móvil lo que responde a clics: en Claude Code a pantalla completa, al subir para leer queda fija arriba la vista previa de tu último mensaje, y tocarla te lleva a él. En una ventana partida, tocar otro panel lo selecciona.
+En el móvil y la tableta, tocar el terminal hace clic en esa celda, igual que un clic del ratón en el ordenador. Así se puede usar desde el móvil lo que responde a clics: en Claude Code a pantalla completa, al subir para leer queda fija arriba la vista previa de tu último mensaje, y tocarla te lleva a él. Si hay varios paneles, tocar otro lo selecciona.
 
 El clic solo sale cuando tmux tiene el ratón activado (`mouse on`, como lo deja el kit). Con el ratón desactivado, el toque no hace clic y solo saca el teclado al final del panel.
 
@@ -1298,7 +1331,6 @@ El diálogo que confirma «Quitar del hub» enumera las máquinas que usan la cu
 <!-- capability: claude-accounts; requirement: the-panel-reports-what-the-removal-did -->
 
 Al terminar, el panel avisa de que la cuenta se ha quitado y dice qué ha pasado en cada máquina que la usaba: la cuenta a la que ha pasado, que se le ha cerrado la sesión, que lo hará cuando se conecte o que no se ha podido, con el motivo, y que se volverá a intentar. Una máquina que entretanto se cambió a mano desde su menú aparece con la cuenta que tiene ahora, sin ningún error.
-
 ## Cuentas de Gemini
 
 ### Un login por cuenta de Gemini
@@ -1334,7 +1366,7 @@ Una cuenta de Gemini puede estar en dos máquinas con dos logins distintos, por 
 ### Cambiar de cuenta sin reiniciar agy
 <!-- capability: gemini-accounts; requirement: a-switch-writes-the-login-and-leaves-the-restart-to-the-owner -->
 
-Al pasar una máquina a otra cuenta de Gemini, por ejemplo con «Usar aquí» en el menú de la cuenta, el servidor central escribe en el momento el login de esa cuenta en la máquina, pero nunca reinicia por su cuenta ningún `agy`: el cambio queda pendiente hasta que tú decidas. Ajustes › Antigravity lo muestra como pendiente, con el botón «Reiniciar agy» y las ventanas de `agy` que están trabajando, que tampoco se reinician cuando terminan su turno.
+Al pasar una máquina a otra cuenta de Gemini, por ejemplo con «Usar aquí» en el menú de la cuenta, el servidor central escribe en el momento el login de esa cuenta en la máquina, pero nunca reinicia por su cuenta ningún `agy`: el cambio queda pendiente hasta que tú decidas. Ajustes › Antigravity lo muestra como pendiente, con el botón «Reiniciar agy» y los agentes de `agy` que están trabajando, que tampoco se reinician cuando terminan su turno.
 
 - Si el `agy` que sigue con la cuenta anterior renueva su login y lo escribe en la máquina, el servidor central vuelve a escribir el de la cuenta nueva, y el cambio sigue pendiente.
 - Un segundo cambio mientras hay uno pendiente escribe el login de la nueva elección, y el pendiente pasa a esa cuenta.
@@ -1349,9 +1381,9 @@ En cuanto ningún `agy` de una máquina con un cambio pendiente está trabajando
 ### «Reiniciar agy» retoma cada conversación
 <!-- capability: gemini-accounts; requirement: reiniciar-agy-resumes-each-agy-on-its-conversation -->
 
-Al tocar «Reiniciar agy» en un cambio pendiente, el servidor central vuelve a escribir el login de la cuenta nueva, para el servidor de `agy` que comparten los paneles de la máquina y vuelve a lanzar cada panel de `agy` con su conversación, en su carpeta y en modo automático, como cuando el panel recarga una ventana: el que estaba en la conversación `c-1` vuelve con `agy --mode auto --conversation c-1`. Los paneles de otros agentes, como Claude Code, siguen como estaban, y el cambio deja de estar pendiente.
+Al tocar «Reiniciar agy» en un cambio pendiente, el servidor central vuelve a escribir el login de la cuenta nueva, para el servidor de `agy` que comparten los paneles de la máquina y vuelve a lanzar cada panel de `agy` con su conversación, en su carpeta y en modo automático, como cuando el panel recarga un agente: el que estaba en la conversación `c-1` vuelve con `agy --mode auto --conversation c-1`. Los paneles de otros agentes, como Claude Code, siguen como estaban, y el cambio deja de estar pendiente.
 
-- Si algún `agy` está trabajando, el panel pregunta antes, nombrando sus ventanas, y no reinicia nada hasta que confirmas.
+- Si algún `agy` está trabajando, el panel pregunta antes, nombrando esos agentes, y no reinicia nada hasta que confirmas.
 - Si se toca el botón de una entrada de «Actividad» cuyo cambio ya se reinició, no se reinicia nada y el panel dice que la máquina no tiene ningún cambio pendiente.
 
 ### Los límites de cada cuenta de Gemini
@@ -1493,12 +1525,12 @@ En el ordenador, la tecla de pegar de cada sistema pega en el terminal lo que ha
 ### Los detalles salen tras 0,2 segundos
 <!-- capability: window-details; requirement: a-window-s-details-show-after-the-mouse-rests-on-it -->
 
-La lista de espacios y ventanas corta con «…» los nombres, las ramas y las carpetas largas. Si dejas el ratón 0,2 segundos encima de una ventana, aparece a su lado un recuadro con sus detalles completos. Pasar el ratón por encima sin pararse no muestra nada. El recuadro siempre cabe en la pantalla, también en la última fila de la lista: si no cabe a la derecha de la ventana, sale a la izquierda, y nunca queda cortado por los bordes.
+La lista de espacios y agentes corta con «…» los nombres, las ramas y las carpetas largas. Si dejas el ratón 0,2 segundos encima de un agente o un terminal, aparece a su lado un recuadro con sus detalles completos. Pasar el ratón por encima sin pararse no muestra nada. El recuadro siempre cabe en la pantalla, también en la última fila de la lista: si no cabe a la derecha, sale a la izquierda, y nunca queda cortado por los bordes.
 
-### Qué muestran los detalles de una ventana
+### Qué muestran los detalles de un agente
 <!-- capability: window-details; requirement: a-window-s-details-list-the-window-and-each-of-its-panes -->
 
-El recuadro muestra el nombre completo de la ventana, su estado con su icono y desde cuándo lo tiene, y el nombre de la máquina cuando el panel muestra varias. Después, panel a panel:
+El recuadro muestra el nombre completo del agente o del terminal, su estado con su icono y desde cuándo lo tiene, y el nombre de la máquina cuando el panel muestra varias. Después, panel a panel:
 
 - el comando que ejecuta;
 - el worktree de git o, si no está en uno, la rama;
@@ -1506,31 +1538,31 @@ El recuadro muestra el nombre completo de la ventana, su estado con su icono y d
 - la cuenta de Claude que usa, si tiene una;
 - cada cambio de OpenSpec activo de su carpeta, con su nombre completo y lo que se sepa de él: las tareas hechas sobre el total con su porcentaje («7/23 (30 %)»), la PR, la ronda de revisión y los bloqueantes abiertos.
 
-Todo sale entero, sin cortar. En una ventana partida se marca el panel activo. Lo que el panel no sabe, como el estado de una ventana sin Claude, la rama de una carpeta fuera de git o los cambios de un repositorio sin el harness, simplemente no aparece.
+Todo sale entero, sin cortar. Si el agente está dividido en paneles, se marca el activo. Lo que el panel no sabe, como el estado de un terminal, la rama de una carpeta fuera de git o los cambios de un repositorio sin el harness, simplemente no aparece.
 
 ### Los detalles se actualizan solos
 <!-- capability: window-details; requirement: the-details-stay-current-while-they-show -->
 
-Mientras el recuadro está abierto, refleja lo último que el panel sabe de esa ventana: si Claude termina, pasa de 🔨 a ✅ sin mover el ratón. Si la ventana, el espacio o el panel que describe se cierra, el recuadro se cierra con él.
+Mientras el recuadro está abierto, refleja lo último que el panel sabe de ese agente: si Claude termina, pasa de 🔨 a ✅ sin mover el ratón. Si el agente, el terminal, el espacio o el panel que describe se cierra, el recuadro se cierra con él.
 
 ### Espacios y barra plegada
 <!-- capability: window-details; requirement: a-space-s-and-a-pending-pane-s-details -->
 
 El mismo recuadro, con la misma espera de 0,2 segundos, sale en los demás sitios de la lista que cortan texto:
 
-- En un espacio de una sola ventana, que ocupa una fila, muestra el nombre completo del espacio y los detalles de su ventana.
-- En la cabecera de un espacio, muestra su nombre completo, cuántas ventanas tiene y, cuando el panel tiene varias máquinas, en cuál está.
-- En los iconos de la lista plegada de las pantallas anchas, muestra los detalles de la ventana de ese icono y marca su panel.
+- En un espacio con un solo agente o terminal, que ocupa una fila, muestra el nombre completo del espacio y los detalles de ese agente o terminal.
+- En la cabecera de un espacio, muestra su nombre completo, cuántos agentes y terminales tiene, como «4 agentes y 1 terminal», y, cuando el panel tiene varias máquinas, en cuál está.
+- En los iconos de la lista plegada de las pantallas anchas, muestra los detalles del agente o el terminal de ese icono y marca su panel.
 
 ### Sin el tooltip del navegador
 <!-- capability: window-details; requirement: the-tooltip-replaces-the-native-title-of-what-it-covers -->
 
-Donde sale el recuadro del panel ya no sale además el del navegador: la segunda línea de cada ventana (worktree, rama o carpeta), el botón de plegar la cabecera de un espacio y los iconos de la lista plegada dejan de tenerlo. Los lectores de pantalla siguen leyendo los mismos nombres que antes.
+Donde sale el recuadro del panel ya no sale además el del navegador: la segunda línea de cada agente (worktree, rama o carpeta), el botón de plegar la cabecera de un espacio y los iconos de la lista plegada dejan de tenerlo. Los lectores de pantalla siguen leyendo los mismos nombres que antes.
 
 ### Solo con ratón
 <!-- capability: window-details; requirement: the-tooltip-shows-only-with-a-mouse-and-closes-on-any-other-action -->
 
-El recuadro sale solo con ratón o trackpad: en el móvil, tocar y mantener una ventana no lo muestra. Se cierra al sacar el ratón de lo que describe, al hacer clic o tocar en cualquier sitio, con Escape (que sigue llegando al terminal) y al desplazar la lista o la página o cambiar el tamaño de la ventana. Un clic en la ventana la abre como siempre.
+El recuadro sale solo con ratón o trackpad: en el móvil, tocar y mantener un agente no lo muestra. Se cierra al sacar el ratón de lo que describe, al hacer clic o tocar en cualquier sitio, con Escape (que sigue llegando al terminal) y al desplazar la lista o la página o cambiar el tamaño de la ventana. Un clic en el agente lo abre como siempre.
 
 ## Tablero «Agentes»
 
@@ -1539,7 +1571,7 @@ El recuadro sale solo con ratón o trackpad: en el móvil, tocar y mantener una 
 
 El botón «Agentes» de la barra de la lista, o su atajo, abre a pantalla completa un tablero con cinco columnas, en este orden: «En cola», «En reposo», «Trabajando», «Te esperan» y «Hechas». Todos los dispositivos ven las mismas tareas y se ponen al día solos cuando cambian, sin recargar: si se lanza una tarea de «En cola», el móvil y el ordenador la enseñan en «Trabajando». Una columna sin tareas lo dice: con «Trabajando» vacía, que nadie está trabajando ahora mismo.
 
-El botón que cierra el tablero lleva siempre a la lista de espacios, en el móvil y en el ordenador, también si abriste el tablero desde una ventana; volver atrás en el navegador después no lo abre otra vez. El atajo y el botón atrás del móvil vuelven, en cambio, a donde estabas.
+El botón que cierra el tablero lleva siempre a la lista de espacios, en el móvil y en el ordenador, también si abriste el tablero desde un agente; volver atrás en el navegador después no lo abre otra vez. El atajo y el botón atrás del móvil vuelven, en cambio, a donde estabas.
 
 Cada columna se desplaza por su cuenta, con su nombre siempre a la vista: al bajar por las tarjetas de «Trabajando», «Hechas» se queda donde estaba.
 
@@ -1548,7 +1580,7 @@ La tarea de un correo enseña su asunto, sin número, y, como las demás, la má
 ### En qué columna va cada tarea
 <!-- capability: task-board; requirement: a-task-s-stage-and-its-agent-s-state-decide-its-column -->
 
-Una tarea pasa por tres etapas, que este catálogo llama Inbox (espera a que la cola la lance), Doing (está en marcha, con su ventana) y Done (ha terminado). Su etapa y lo que hace su agente deciden la columna:
+Una tarea pasa por tres etapas, que este catálogo llama Inbox (espera a que la cola la lance), Doing (está en marcha, con su agente abierto) y Done (ha terminado). Su etapa y lo que hace su agente deciden la columna:
 
 | Columna | Qué tareas lleva |
 |---|---|
@@ -1558,7 +1590,7 @@ Una tarea pasa por tres etapas, que este catálogo llama Inbox (espera a que la 
 | «En reposo» | Las demás de Doing: su agente ha terminado un turno que ya has visto o todavía no ha hecho nada. |
 | «Hechas» | Las de Done. |
 
-Así, cuando un agente termina su turno sin que estés mirando su ventana, su tarjeta pasa a «Te esperan», y a «En reposo» en cuanto abres su ventana o su detalle. Si la máquina deja de responder, la tarjeta se queda en la columna en la que estaba y dice que la máquina no está conectada; si abres el panel con la máquina ya desconectada, sale en la columna que recuerda el servidor central o, si no recuerda ninguna, en «En reposo».
+Así, cuando un agente termina su turno sin que lo estés mirando, su tarjeta pasa a «Te esperan», y a «En reposo» en cuanto lo abres o abres su detalle. Si la máquina deja de responder, la tarjeta se queda en la columna en la que estaba y dice que la máquina no está conectada; si abres el panel con la máquina ya desconectada, sale en la columna que recuerda el servidor central o, si no recuerda ninguna, en «En reposo».
 
 Un agente que se ve dentro del [equipo de su orquestador](#sus-agentes) no tiene tarjeta en ninguna columna.
 
@@ -1572,7 +1604,7 @@ Una columna sin tarjetas lo dice. Si hay agentes en su estado dentro de los [equ
 
 Durante los 20 segundos siguientes a su lanzamiento, una tarea cuyo agente aún no ha dado señales está en «Trabajando» y dice «Lanzando», así que pasa de «En cola» a «Trabajando» sin dar un salto por «En reposo» mientras el agente arranca. En cuanto el agente trabaja, pregunta o termina un turno, manda su estado: si nada más arrancar pregunta si te fías de la carpeta, la tarjeta pasa a «Te esperan».
 
-Si pasan los 20 segundos sin saber nada del agente, la tarjeta va a «En reposo» y dice «Abierta». Las sesiones que abres tú no tienen ese margen.
+Si pasan los 20 segundos sin saber nada del agente, la tarjeta va a «En reposo» y dice «Abierta». Los agentes que abres tú no tienen ese margen.
 
 ### Las tarjetas de una máquina sin conexión, atenuadas
 <!-- capability: task-board; requirement: the-cards-of-a-disconnected-machine-are-dimmed -->
@@ -1591,7 +1623,7 @@ Ninguna tarjeta se puede llevar a mano a una columna que no le toca: si arrastra
 
 En todas las columnas, arriba está la última tarjeta que llegó, tanto si es nueva en el tablero como si viene de otra columna, y abajo, la que lleva más tiempo en ella. Si contestas a una tarea de «Te esperan» y su agente sigue, su tarjeta sube a lo más alto de «Trabajando» y las demás quedan debajo, en el orden que tenían. Al abrir el detalle de un turno terminado, su tarjeta pasa a «En reposo», por encima de las que ya estaban.
 
-Una tarjeta solo cambia de sitio cuando cambia de columna. Se queda donde está si su tarea pasa a otro estado de la misma columna, como un turno terminado cuya ventana deja de encontrarse, si el estado dura solo un momento o si su máquina deja de responder.
+Una tarjeta solo cambia de sitio cuando cambia de columna. Se queda donde está si su tarea pasa a otro estado de la misma columna, como un turno terminado cuyo agente deja de encontrarse, si el estado dura solo un momento o si su máquina deja de responder.
 
 Si varias tareas cambian de columna mientras tu móvil duerme, al despertar salen en el orden en que llegaron, como en un dispositivo que abre el tablero en ese momento. Una tarjeta que estabas usando, por ejemplo con su menú abierto, pasa a su columna al dejarla, por debajo de las que llegaron después que ella.
 
@@ -1623,14 +1655,14 @@ La tarjeta no repite lo que ya dicen sus enlaces:
 ### Una línea para cada dato de la tarjeta
 <!-- capability: task-board; requirement: each-fact-of-a-card-takes-one-line-and-the-detail-shows-them-whole -->
 
-En la tarjeta, la máquina y el espacio van en una línea, la rama en otra y cada cambio en la suya, a todo el ancho de la tarjeta, también por debajo de la mascota. Lo que no cabe se corta con «…». El detalle de la tarea lo enseña todo entero: el origen con su servicio y su número («GitHub · acme/shop #42», «Trello · Web #613») o, en una sesión, «Sesión» y su espacio, la máquina, el espacio, la rama y el progreso con su PR. También dice la carpeta, si no se llama igual que el espacio.
+En la tarjeta, la máquina y el espacio van en una línea, la rama en otra y cada cambio en la suya, a todo el ancho de la tarjeta, también por debajo de la mascota. Lo que no cabe se corta con «…». El detalle de la tarea lo enseña todo entero: el origen con su servicio y su número («GitHub · acme/shop #42», «Trello · Web #613») o, si el agente no lo ha lanzado el tablero, «Agente» y su espacio, la máquina, el espacio, la rama y el progreso con su PR. También dice la carpeta, si no se llama igual que el espacio.
 
 ### La mascota del agente en cada tarjeta
 <!-- capability: task-board; requirement: every-card-shows-its-agent-s-mascot -->
 
 Cada tarjeta lleva, en todas las columnas, la mascota del agente de su tarea, siempre junto al estado escrito con palabras:
 
-- en una tarea en marcha, en el estado que tiene su ventana en ese momento y con la paleta de su espacio; cambia sola cuando cambia el estado, por ejemplo cuando el agente pide un permiso;
+- en una tarea en marcha, en el estado que tiene su agente en ese momento y con la paleta de su espacio; cambia sola cuando cambia el estado, por ejemplo cuando el agente pide un permiso;
 - en «En cola», en reposo y quieta;
 - en «Hechas», quieta y en su postura de terminado.
 
@@ -1644,8 +1676,8 @@ Cada tarjeta y cada detalle tienen un botón «⋯» que abre un menú con las a
 | Tarea | Qué ofrece el menú |
 |---|---|
 | En cola | «Editar» y «Quitar» |
-| En marcha | «Ver ventana» y «Marcar como hecha» |
-| Hecha | «Ver ventana», «Reabrir» y «Quitar» |
+| En marcha | «Ver agente» y «Marcar como hecha» |
+| Hecha | «Ver agente», «Reabrir» y «Quitar» |
 | Abierta por otro agente | Además, «Separar», que la saca de su [familia](#familias-de-agentes) |
 
 Un agente que es una fila de un equipo tiene ese menú en su detalle: pulsa la fila y luego «⋯».
@@ -1655,9 +1687,9 @@ Una tarea que se está lanzando no tiene botón, porque todavía no se puede hac
 ### Las tareas que te esperan, en su columna
 <!-- capability: task-board; requirement: the-tasks-that-wait-for-the-owner-have-their-own-column -->
 
-Una tarea te espera cuando su agente te pregunta algo, te pide un permiso o ha terminado un turno que aún no has visto, cuando no se ha podido lanzar o cuando no se encuentra su ventana. Todas están en la columna «Te esperan», junto con las tarjetas atenuadas que ya estaban ahí cuando su máquina dejó de responder. Como en las demás columnas, la última que llega se pone arriba: con dos turnos terminados en «Te esperan», la tarjeta de un agente que hace una pregunta entra la primera.
+Una tarea te espera cuando su agente te pregunta algo, te pide un permiso o ha terminado un turno que aún no has visto, cuando no se ha podido lanzar o cuando no se encuentra su agente. Todas están en la columna «Te esperan», junto con las tarjetas atenuadas que ya estaban ahí cuando su máquina dejó de responder. Como en las demás columnas, la última que llega se pone arriba: con dos turnos terminados en «Te esperan», la tarjeta de un agente que hace una pregunta entra la primera.
 
-El botón de la cabecera y las flechas del detalle, en cambio, las recorren por urgencia: primero las preguntas, luego los permisos, los turnos terminados, los lanzamientos fallidos y las ventanas que no se encuentran. Entre las que son igual de urgentes, va antes la que lleva más tiempo esperando. Así, si la pregunta está abajo y un turno que terminó después está arriba, «Te esperan 2» abre la pregunta, y la flecha siguiente, el turno terminado.
+El botón de la cabecera y las flechas del detalle, en cambio, las recorren por urgencia: primero las preguntas, luego los permisos, los turnos terminados, los lanzamientos fallidos y los agentes que no se encuentran. Entre las que son igual de urgentes, va antes la que lleva más tiempo esperando. Así, si la pregunta está abajo y un turno que terminó después está arriba, «Te esperan 2» abre la pregunta, y la flecha siguiente, el turno terminado.
 
 Una tarea que no se pudo lanzar sale aquí con su motivo y «Reintentar», y las demás siguen en «En cola» con su orden y su puesto.
 
@@ -1676,25 +1708,25 @@ Las flechas no cambian de sitio en la pantalla al pasar de una tarea a otra, as�
 ### Las tareas atendidas salen del recorrido
 <!-- capability: task-board; requirement: going-through-who-waits-leaves-out-the-ones-answered -->
 
-Al contestar o atender una tarea que te espera, su detalle sigue abierto, el recuento baja al momento y las flechas continúan desde el puesto que tenía, sin volver a pararse en ella. Si contestas la segunda de tres, la cabecera pasa a «Te esperan 2» y la flecha siguiente abre la tercera. Un turno terminado queda atendido al elegir «Marcar como hecha», al escribirle algo al agente, al abrir su ventana o al mirarlo unos segundos en el detalle. Pasar a otra sin contestar no quita la que te pregunta algo: te sigue esperando.
+Al contestar o atender una tarea que te espera, su detalle sigue abierto, el recuento baja al momento y las flechas continúan desde el puesto que tenía, sin volver a pararse en ella. Si contestas la segunda de tres, la cabecera pasa a «Te esperan 2» y la flecha siguiente abre la tercera. Un turno terminado queda atendido al elegir «Marcar como hecha», al escribirle algo al agente, al abrirlo o al mirarlo unos segundos en el detalle. Pasar a otra sin contestar no quita la que te pregunta algo: te sigue esperando.
 
-La tarea vuelve a esperarte si su agente pregunta otra cosa o termina otro turno, o si lo que preguntaba sigue sin respuesta unos segundos después. Cuando la ventana conserva su marca de pregunta o de permiso pero ya no hay nada que contestar, como tras rechazar un permiso, la tarea dice «Ya no pregunta nada», no cuenta entre las que te esperan y pasa a «Trabajando», por encima de las que ya estaban.
+La tarea vuelve a esperarte si su agente pregunta otra cosa o termina otro turno, o si lo que preguntaba sigue sin respuesta unos segundos después. Cuando el agente conserva su marca de pregunta o de permiso pero ya no hay nada que contestar, como tras rechazar un permiso, la tarea dice «Ya no pregunta nada», no cuenta entre las que te esperan y pasa a «Trabajando», por encima de las que ya estaban.
 
 ### Mirar un turno terminado en el detalle cuenta como verlo
 <!-- capability: task-board; requirement: looking-at-the-detail-of-a-finished-turn-counts-as-seeing-it -->
 
-Si el detalle de una tarea enseña un agente que ha terminado su turno y lo tienes a la vista unos segundos, el turno cuenta como visto en todos los dispositivos, igual que al abrir su ventana: la tarea deja de esperarte, pasa a «En reposo» y sale de «Pendientes». El detalle sigue abierto, con «Turno terminado». Lo mismo pasa si el agente termina mientras tienes abierto su detalle.
+Si el detalle de una tarea enseña un agente que ha terminado su turno y lo tienes a la vista unos segundos, el turno cuenta como visto en todos los dispositivos, igual que al abrir el agente: la tarea deja de esperarte, pasa a «En reposo» y sale de «Pendientes». El detalle sigue abierto, con «Turno terminado». Lo mismo pasa si el agente termina mientras tienes abierto su detalle.
 
-Pasar de largo con las flechas, sin detenerte, no lo marca como visto: la tarea te sigue esperando. Si en la ventana hay varios agentes con el turno terminado, solo cuenta como visto el del que enseña el detalle.
+Pasar de largo con las flechas, sin detenerte, no lo marca como visto: la tarea te sigue esperando. Si en otros paneles hay más agentes con el turno terminado, solo cuenta como visto el del que enseña el detalle.
 
 ### Marcar un turno terminado como leído
 <!-- capability: task-board; requirement: a-finished-turn-is-marked-as-read-from-its-card -->
 
-La tarjeta de una tarea que te espera porque su agente ha terminado un turno que aún no has visto tiene el botón «Marcar como leída»: un doble check verde, sin texto, que dice su nombre al pasar el ratón por encima y a los lectores de pantalla. Al pulsarlo no se abre nada: el turno cuenta como visto en todos los dispositivos, la cabecera y «Pendientes» dejan de contarlo y la tarjeta pasa a «En reposo», ya sin el botón. Ninguna otra tarjeta lo tiene: si en la ventana de una sesión un agente ha terminado y otro te pregunta algo, su tarjeta enseña la pregunta y no el botón.
+La tarjeta de una tarea que te espera porque su agente ha terminado un turno que aún no has visto tiene el botón «Marcar como leída»: un doble check verde, sin texto, que dice su nombre al pasar el ratón por encima y a los lectores de pantalla. Al pulsarlo no se abre nada: el turno cuenta como visto en todos los dispositivos, la cabecera y «Pendientes» dejan de contarlo y la tarjeta pasa a «En reposo», ya sin el botón. Ninguna otra tarjeta lo tiene: si un agente que has abierto tú ha terminado y el de otro de sus paneles te pregunta algo, su tarjeta enseña la pregunta y no el botón.
 
-En una sesión que has abierto tú, cuentan como vistos los turnos terminados de todos los agentes de su ventana. En una tarea lanzada desde el tablero, solo el de su agente, aunque en la ventana haya otro que también ha terminado.
+En un agente que has abierto tú, cuentan como vistos los turnos terminados de todos sus paneles. En una tarea lanzada desde el tablero, solo el de su agente, aunque en otro panel haya uno que también ha terminado.
 
-Si no se puede marcar, por ejemplo porque la máquina acaba de perder la conexión, un aviso lo dice y la tarea te sigue esperando. Si el agente ya ha empezado otro turno cuando lo pulsas, en su ventana no cambia nada y la tarjeta pasa a «Trabajando».
+Si no se puede marcar, por ejemplo porque la máquina acaba de perder la conexión, un aviso lo dice y la tarea te sigue esperando. Si el agente ya ha empezado otro turno cuando lo pulsas, en él no cambia nada y la tarjeta pasa a «Trabajando».
 
 ### El detalle de una tarea
 <!-- capability: task-board; requirement: a-task-has-a-detail -->
@@ -1704,7 +1736,7 @@ Al tocar una tarjeta, en cualquier columna, se abre el detalle de su tarea: la m
 | Tarea | Qué puedes hacer desde el detalle |
 |---|---|
 | En cola | «Ejecutar ya», «Editar» y «Quitar» |
-| En marcha | Ver su terminal y abrir su ventana desde él, contestar o escribir a su agente y, en el menú «⋯», «Marcar como hecha» |
+| En marcha | Ver su terminal y abrir su agente desde él, contestarle o escribirle y, en el menú «⋯», «Marcar como hecha» |
 | Hecha | Volver a leer lo que se pidió y «Reabrir» |
 
 La tarjeta ofrece también, sin abrir el detalle, la acción que pide su estado: «Ejecutar ya» en «En cola», «Reintentar» si no se pudo lanzar y «Marcar como leída» si su agente ha terminado un turno que aún no has visto. Para terminar una tarea sin abrir su detalle está «Marcar como hecha», en el menú «⋯» de la tarjeta. Si la tarea se quita del tablero desde otro dispositivo, su detalle se cierra.
@@ -1717,12 +1749,12 @@ En una pantalla de 900 px de ancho o más, el detalle es un panel a la derecha d
 ### El terminal de la tarea, en su detalle
 <!-- capability: task-board; requirement: the-detail-of-a-task-in-doing-shows-its-terminal -->
 
-El detalle de una tarea de Doing enseña la pantalla del panel de su agente, con sus colores, y la vuelve a leer cada pocos segundos mientras está a la vista, así que puedes seguir lo que hace sin abrir su ventana. Es solo para mirar: tocarla o teclear sobre ella no envía nada. Si el panel del agente se ha cerrado, enseña el panel activo de su ventana, y si la ventana no se encuentra, lo dice y no enseña ninguna pantalla. Sin ningún detalle abierto, el servidor central no lee ninguna.
+El detalle de una tarea de Doing enseña la pantalla del panel de su agente, con sus colores, y la vuelve a leer cada pocos segundos mientras está a la vista, así que puedes seguir lo que hace sin abrirlo. Es solo para mirar: tocarla o teclear sobre ella no envía nada. Si el panel del agente se ha cerrado, enseña el panel activo de los que quedan, y si no se encuentra el agente, lo dice y no enseña ninguna pantalla. Sin ningún detalle abierto, el servidor central no lee ninguna.
 
-### «Ver ventana», en la esquina de la pantalla
-<!-- capability: task-board; requirement: ver-ventana-is-in-the-corner-of-the-detail-s-screen -->
+### «Ver agente», en la esquina de la pantalla
+<!-- capability: task-board; requirement: ver-agente-is-in-the-corner-of-the-detail-s-screen -->
 
-Para abrir la ventana en el modo terminal, la pantalla del detalle tiene en su esquina superior derecha el botón «Ver ventana», que lleva solo el icono de un terminal y no se mueve de ahí al desplazarla. Su nombre sale al pasar el ratón por encima y lo dicen los lectores de pantalla.
+Para abrir el agente en el modo terminal, la pantalla del detalle tiene en su esquina superior derecha el botón «Ver agente», o «Ver terminal» si el agente ya ha terminado y solo queda el shell. Lleva solo el icono de un terminal y no se mueve de ahí al desplazarla. Su nombre sale al pasar el ratón por encima y lo dicen los lectores de pantalla.
 
 ### Los botones llevan su icono
 <!-- capability: task-board; requirement: every-action-button-carries-an-icon -->
@@ -1763,9 +1795,9 @@ Un clic o un toque fuera de la ventana de arriba, Escape o arrastrarla hacia aba
 ### Qué guarda una tarea
 <!-- capability: task-board; requirement: a-task-holds-its-origin-target-and-launch-options -->
 
-Una tarea guarda de dónde viene (una tarjeta de Trello, un issue de GitHub, un correo, tú mismo, si la has escrito a mano, otro agente que la lanzó o una sesión abierta), la máquina, dónde corre (una de las carpetas de «Nuevo espacio» de esa máquina, cuyo espacio se abre, o se reutiliza si ya está abierto, al lanzarla, o una carpeta temporal), el prompt, si corre en un worktree nuevo con su nombre y su rama base, si se salta los permisos y el agente que lanza, Claude Code, Antigravity o Copilot CLI. El prompt, el nombre del worktree y la rama base siguen las mismas reglas que al lanzar sobre ese origen. La tarea recuerda cuándo se añadió y, una vez lanzada, su ventana.
+Una tarea guarda de dónde viene (una tarjeta de Trello, un issue de GitHub, un correo, tú mismo, si la has escrito a mano, otro agente que la lanzó o un agente que no ha lanzado el tablero), la máquina, dónde corre (una de las carpetas de «Nuevo espacio» de esa máquina, cuyo espacio se abre, o se reutiliza si ya está abierto, al lanzarla, o una carpeta temporal), el prompt, si corre en un worktree nuevo con su nombre y su rama base, si se salta los permisos y el agente que lanza, Claude Code, Antigravity o Copilot CLI. El prompt, el nombre del worktree y la rama base siguen las mismas reglas que al lanzar sobre ese origen. La tarea recuerda cuándo se añadió y, una vez lanzada, qué agente se abrió para ella.
 
-Una tarea con Antigravity lo muestra como su agente y, cuando la cola la lanza, su ventana arranca `agy` con el prompt, que sigue pidiendo primero que renombre la ventana con el nombre de la tarjeta.
+Una tarea con Antigravity lo muestra como su agente y, cuando la cola la lanza, se abre `agy` con el prompt, que sigue pidiéndole primero que se ponga el nombre de la tarjeta.
 
 Al abrir con «Editar» la tarea de un correo que sigue en el Inbox, el formulario enseña el asunto del correo, sin número, «Correo · » con su cuenta, el prompt que mandó el cliente de correo y «Abrir el correo», que abre la dirección del correo.
 
@@ -1785,7 +1817,7 @@ Un enlace del formulario abre en su lugar el explorador, para traer una tarjeta 
 ### El título de una tarea escrita a mano
 <!-- capability: task-board; requirement: a-task-written-by-hand-is-named-after-its-text -->
 
-Una tarea escrita a mano se llama como la primera línea con texto de lo que has escrito, cortada a 90 caracteres con «…», y cambia de título si editas esa línea mientras está en el Inbox. Su agente recibe el texto entero y, como en cualquier otra tarea, se le pide que renombre la ventana con ese título. Cuando el agente termina su turno, la tarea te espera, y llega a Done al cerrarse su ventana. Ni al lanzarla ni al acabarla se lee o se cambia nada en Trello ni en GitHub.
+Una tarea escrita a mano se llama como la primera línea con texto de lo que has escrito, cortada a 90 caracteres con «…», y cambia de título si editas esa línea mientras está en el Inbox. Su agente recibe el texto entero y, como en cualquier otra tarea, se le pide que se ponga ese título como nombre. Cuando el agente termina su turno, la tarea te espera, y llega a Done al cerrarse el agente. Ni al lanzarla ni al acabarla se lee o se cambia nada en Trello ni en GitHub.
 
 ### «Nueva tarea» recuerda el último sitio
 <!-- capability: task-board; requirement: nueva-tarea-remembers-where-the-last-one-went -->
@@ -1800,7 +1832,7 @@ Una tarea sin tarjeta, issue ni correo solo se puede añadir desde el panel, con
 ### Una tarea en una carpeta temporal abre un espacio temporal nuevo
 <!-- capability: task-board; requirement: a-task-in-a-temporary-folder-opens-a-new-temporary-space-when-it-launches -->
 
-Una tarea en una carpeta temporal no crea ninguna carpeta mientras espera en el Inbox. Al lanzarse, el servidor central crea una carpeta temporal nueva en su máquina, abre en ella un espacio `tmp-xxxx` cuya ventana queda marcada como temporal y arranca el agente de la tarea con su prompt, la instrucción de renombrar la ventana con el título y su elección de permisos, igual que en cualquier otra tarea. Desde ahí sigue las reglas del tablero: pasa a Doing y llega a Done cuando se cierra su ventana, y entonces su carpeta temporal se borra.
+Una tarea en una carpeta temporal no crea ninguna carpeta mientras espera en el Inbox. Al lanzarse, el servidor central crea una carpeta temporal nueva en su máquina, abre en ella un espacio `tmp-xxxx` cuyo agente queda marcado como temporal y lo arranca con el prompt de la tarea, la instrucción de ponerse el título como nombre y su elección de permisos, igual que en cualquier otra tarea. Desde ahí sigue las reglas del tablero: pasa a Doing y llega a Done cuando se cierra su agente, y entonces su carpeta temporal se borra.
 
 Funciona en cualquier máquina conectada, aunque no tenga carpetas en «Nuevo espacio» ni «Comando al abrir»: una tarea con Claude Code arranca Claude Code en la carpeta temporal nueva. Si la máquina de la tarea se ha quitado del panel mientras esperaba en el Inbox, la tarea lo dice y la cola sigue con la siguiente.
 
@@ -1831,9 +1863,9 @@ El tablero admite todas las tareas que añadas, sea cual sea el número de las q
 ### Lanzar, terminar y reabrir tareas
 <!-- capability: task-board; requirement: the-owner-launches-ends-and-reopens-tasks -->
 
-Una tarea en cola se puede lanzar al momento con «Ejecutar ya», editar o quitar. Una en marcha se puede terminar antes de que se cierre su ventana con «Marcar como hecha»: pasa a «Hechas», su ventana sigue abierta y, si es de un issue, se cierra como cuando se cierra la ventana. Una de «Hechas» se puede quitar o devolver al trabajo con «Reabrir»; si su ventana sigue abierta, vuelve a la columna de lo que hace su agente y cuenta otra vez para el límite de su máquina. Ninguna tarea vuelve a la cola. Quitar una tarea no cambia nada en su tarjeta ni en su issue.
+Una tarea en cola se puede lanzar al momento con «Ejecutar ya», editar o quitar. Una en marcha se puede terminar antes de que se cierre su agente con «Marcar como hecha»: pasa a «Hechas», su agente sigue abierto y, si es de un issue, este se cierra igual que al cerrar el agente. Una de «Hechas» se puede quitar o devolver al trabajo con «Reabrir»; si su agente sigue abierto, vuelve a la columna de lo que está haciendo y cuenta otra vez para el límite de su máquina. Ninguna tarea vuelve a la cola. Quitar una tarea no cambia nada en su tarjeta ni en su issue.
 
-Una tarea de «Hechas» cuya ventana sigue abierta con un agente no se puede quitar: en lugar de «Quitar», su detalle dice que la ventana sigue abierta y ofrece «Ver ventana».
+Una tarea de «Hechas» cuyo agente sigue abierto no se puede quitar: en lugar de «Quitar», su detalle dice que el agente sigue abierto y ofrece «Ver agente».
 
 ### Límites y pausa de la cola
 <!-- capability: task-board; requirement: the-owner-sets-the-limits-and-pauses-the-queue -->
@@ -1845,7 +1877,7 @@ Ahí está también el interruptor que pausa la cola de todas las máquinas. Con
 ### Cómo va una tarea en Doing
 <!-- capability: task-board; requirement: a-task-in-doing-shows-the-state-of-its-window -->
 
-Cada tarea de Doing dice con palabras en qué estado está su ventana y, cuando el servidor central lo sabe, desde hace cuánto: por ejemplo, «Te pregunta» y que lleva así 3 minutos.
+Cada tarea de Doing dice con palabras en qué estado está su agente y, cuando el servidor central lo sabe, desde hace cuánto: por ejemplo, «Te pregunta» y que lleva así 3 minutos.
 
 | Estado | Cuándo |
 |---|---|
@@ -1853,16 +1885,16 @@ Cada tarea de Doing dice con palabras en qué estado está su ventana y, cuando 
 | «Trabajando» | Su agente está con la tarea. |
 | «Te pregunta» | Su agente espera la respuesta a una pregunta. |
 | «Pide permiso» | Su agente espera un permiso, por ejemplo para ejecutar una orden. |
-| «Ya no pregunta nada» | La ventana sigue marcada con una pregunta o un permiso, pero ya no hay nada que contestar. |
-| «Turno terminado» | Su agente ha acabado su turno. Si ya has mirado su ventana, sigue diciéndolo, pero no cuenta entre las que te esperan. |
-| «Abierta» | La ventana está abierta y no se conoce el estado de ningún agente. |
+| «Ya no pregunta nada» | El agente sigue marcado con una pregunta o un permiso, pero ya no hay nada que contestar. |
+| «Turno terminado» | Su agente ha acabado su turno. Si ya lo has mirado, sigue diciéndolo, pero no cuenta entre las que te esperan. |
+| «Abierta» | Su terminal está abierto y no se conoce el estado de ningún agente. |
 
-Si el servidor central no encuentra la ventana, o la máquina no está conectada, la tarea lo dice en lugar del estado; una máquina sin conexión no cuenta como tarea que te espera. Al tocar la tarea se abre su detalle, y «Ver ventana» abre desde ahí su ventana en el modo terminal.
+Si el servidor central no encuentra el agente, o la máquina no está conectada, la tarea lo dice en lugar del estado; una máquina sin conexión no cuenta como tarea que te espera. Al tocar la tarea se abre su detalle, y «Ver agente» lo abre desde ahí en el modo terminal.
 
 ### Done guarda las tareas 7 días
 <!-- capability: task-board; requirement: done-keeps-its-tasks-for-7-days -->
 
-Una tarea desaparece de Done a los 7 días de llegar, sin tocar su tarjeta ni su issue. Se queda más tiempo si su ventana sigue abierta con un agente o si su máquina no responde: en ese caso, hasta que la máquina responde y se sabe que la ventana está cerrada. Si la tarea vuelve a Doing, al llegar otra vez a Done empieza a contar de nuevo los 7 días.
+Una tarea desaparece de Done a los 7 días de llegar, sin tocar su tarjeta ni su issue. Se queda más tiempo si su agente sigue abierto o si su máquina no responde: en ese caso, hasta que la máquina responde y se sabe que el agente está cerrado. Si la tarea vuelve a Doing, al llegar otra vez a Done empieza a contar de nuevo los 7 días.
 
 ### Un fondo de estrellas detrás de las columnas
 <!-- capability: task-board; requirement: the-board-has-an-animated-background -->
@@ -1921,12 +1953,12 @@ En ⚙️ Ajustes › Apariencia, entre los ajustes del dispositivo, «Mascotas 
 ### La pregunta del agente, en su tarea
 <!-- capability: task-agent-reply; requirement: a-task-shows-the-question-its-agent-asks -->
 
-Mientras el agente de una tarea de Doing te pregunta algo o te pide un permiso, la tarjeta y el detalle de la tarea lo enseñan: el texto y las opciones, con las palabras del agente y en su orden. En un permiso se ve lo que quiere ejecutar, como `pnpm test`. Una opción que en la ventana ocupa varias filas sale entera, también si la ventana es estrecha como un móvil. Cuando el agente recibe la respuesta, la des donde la des, la pregunta desaparece en unos segundos y la tarea dice que el agente trabaja.
+Mientras el agente de una tarea de Doing te pregunta algo o te pide un permiso, la tarjeta y el detalle de la tarea lo enseñan: el texto y las opciones, con las palabras del agente y en su orden. En un permiso se ve lo que quiere ejecutar, como `pnpm test`. Una opción que en la pantalla del agente ocupa varias filas sale entera, también si esa pantalla es estrecha como la de un móvil. Cuando el agente recibe la respuesta, la des donde la des, la pregunta desaparece en unos segundos y la tarea dice que el agente trabaja.
 
 ### Contestar con un toque
 <!-- capability: task-agent-reply; requirement: a-question-with-one-answer-takes-an-option-with-one-press -->
 
-En una pregunta de una sola respuesta que sale sin páginas, o en un permiso, basta con pulsar una opción: el agente la recibe como si la hubieras elegido en el terminal y sigue. Funciona con Claude Code, Antigravity y Copilot CLI, también en los menús que se manejan con las flechas. Si rechazas un permiso, la orden no se ejecuta. Mientras se da la respuesta, las opciones quedan desactivadas. Si el panel está en el modo de copia de tmux, no se teclea nada y el panel dice que la ventana no lo admite en ese momento.
+En una pregunta de una sola respuesta que sale sin páginas, o en un permiso, basta con pulsar una opción: el agente la recibe como si la hubieras elegido en el terminal y sigue. Funciona con Claude Code, Antigravity y Copilot CLI, también en los menús que se manejan con las flechas. Si rechazas un permiso, la orden no se ejecuta. Mientras se da la respuesta, las opciones quedan desactivadas. Si el panel está en el modo de copia de tmux, no se teclea nada y el panel dice que el agente no puede recibirlo en ese momento.
 
 ### Preguntas con varias respuestas
 <!-- capability: task-agent-reply; requirement: a-question-with-several-answers-is-sent-with-a-button -->
@@ -1938,7 +1970,7 @@ Una pregunta que admite varias respuestas enseña sus opciones como casillas. Si
 
 Cuando la pregunta del agente tiene un campo para responder con tus palabras, la tarjeta y el detalle ofrecen «Otra respuesta…», que abre un cuadro de texto con «Cancelar» y, si la pregunta sale sin páginas, «Responder»; en una página, el texto se manda con el «Enviar» de todas. El texto llega entero, sin los espacios sobrantes de alrededor y con sus saltos de línea, o con espacios en su lugar si el campo del agente no los admite. En una pregunta con varias respuestas se puede mandar junto con las opciones marcadas.
 
-Un permiso solo ofrece sus opciones. Tampoco hay «Otra respuesta…» si el servidor central no reconoce el campo de la pregunta, por ejemplo en una versión nueva del agente: quedan las opciones y «Ver ventana».
+Un permiso solo ofrece sus opciones. Tampoco hay «Otra respuesta…» si el servidor central no reconoce el campo de la pregunta, por ejemplo en una versión nueva del agente: quedan las opciones y «Ver agente».
 
 ### La respuesta va solo a la pregunta que viste
 <!-- capability: task-agent-reply; requirement: an-answer-goes-only-to-the-question-it-was-given-to -->
@@ -1947,122 +1979,122 @@ Justo antes de teclear, el servidor central vuelve a leer la pantalla y no escri
 
 Una cuenta atrás no convierte la pregunta en otra: si Claude Code avisa en un permiso de que lo bloqueará en 0:46, puedes contestarlo desde la tarjeta mientras siga en pantalla, aunque hayan pasado 20 segundos. Si lo que hay ahora es el permiso de otra orden, con su propia cuenta atrás, no se teclea nada.
 
-Con una respuesta escrita, comprueba la pantalla en cada paso y solo la envía cuando el campo de esa pregunta enseña el texto o, si es largo, lo que el agente enseña de él: el final o su número de líneas. Si no puede darla, lo dice, ofrece la ventana cuando hace falta y tu texto se queda en el panel para copiarlo o volver a enviarlo.
+Con una respuesta escrita, comprueba la pantalla en cada paso y solo la envía cuando el campo de esa pregunta enseña el texto o, si es largo, lo que el agente enseña de él: el final o su número de líneas. Si no puede darla, lo dice, ofrece abrir el agente cuando hace falta y tu texto se queda en el panel para copiarlo o volver a enviarlo.
 
 ### Una sola cosa a la vez para cada agente
 <!-- capability: task-agent-reply; requirement: only-one-thing-is-typed-to-an-agent-at-a-time -->
 
-Mientras el servidor central da una respuesta o un texto a un agente, rechaza cualquier otro para ese agente y dice que ya hay uno en camino. Otro agente de la misma ventana sí puede recibir el suyo mientras tanto. Si contestas la misma pregunta casi a la vez en el móvil y en el ordenador, el agente recibe una sola respuesta y el otro dispositivo te explica por qué no se ha dado la suya.
+Mientras el servidor central da una respuesta o un texto a un agente, rechaza cualquier otro para ese agente y dice que ya hay uno en camino. El agente de otro panel sí puede recibir el suyo mientras tanto. Si contestas la misma pregunta casi a la vez en el móvil y en el ordenador, el agente recibe una sola respuesta y el otro dispositivo te explica por qué no se ha dado la suya.
 
 ### Varias preguntas a la vez, en páginas
 <!-- capability: task-agent-reply; requirement: several-questions-asked-at-once-show-as-pages -->
 
-Cuando el agente de una tarea hace varias preguntas a la vez, la tarjeta y el detalle las enseñan todas como páginas, con una a la vista: su número y cuántas son («2/3»), su nombre si el agente le da uno («1/2 · Base») y una flecha a la anterior y otra a la siguiente. Puedes leerlas todas antes de contestar ninguna, sin que se teclee nada en la ventana. La primera a la vista es la primera sin respuesta, y lo que el agente dice de todas ellas, como «¿Cómo montamos el informe?», sale encima de cada página.
+Cuando el agente de una tarea hace varias preguntas a la vez, la tarjeta y el detalle las enseñan todas como páginas, con una a la vista: su número y cuántas son («2/3»), su nombre si el agente le da uno («1/2 · Base») y una flecha a la anterior y otra a la siguiente. Puedes leerlas todas antes de contestar ninguna, sin que se teclee nada en el agente. La primera a la vista es la primera sin respuesta, y lo que el agente dice de todas ellas, como «¿Cómo montamos el informe?», sale encima de cada página.
 
 Funciona con Claude Code, Antigravity y Copilot CLI. Una pregunta sola sigue sin páginas y se contesta con un toque.
 
 ### Cambiar una respuesta antes de enviarlas
 <!-- capability: task-agent-reply; requirement: the-answer-of-a-page-can-be-changed-until-all-are-sent -->
 
-En una página de una sola respuesta, pulsar una opción la marca y pasa a la siguiente página sin respuesta, si queda alguna. En la ventana no se teclea nada: hasta que pulsas «Enviar», puedes volver a cualquier página y cambiar lo que contestaste.
+En una página de una sola respuesta, pulsar una opción la marca y pasa a la siguiente página sin respuesta, si queda alguna. En el agente no se teclea nada: hasta que pulsas «Enviar», puedes volver a cualquier página y cambiar lo que contestaste.
 
 Un texto tuyo también es la respuesta de su página. Si la página admite una sola respuesta, sustituye a la opción marcada: con «PostgreSQL» marcada, escribir «MariaDB» en «Otra respuesta…» la desmarca. Si admite varias, se suma a las opciones que marques, y la página sigue a la vista mientras eliges.
 
 ### Páginas de texto y respuestas propuestas
 <!-- capability: task-agent-reply; requirement: a-page-starts-with-its-text-box-or-with-what-the-agent-proposes -->
 
-Una página sin opciones, como la que pide el nombre de un informe, enseña directamente su cuadro de texto. Si el agente propone una respuesta, como hace Copilot CLI, su página ya sale contestada con ella y la primera a la vista es la siguiente sin respuesta; puedes volver y marcar otra. Lo que ya se haya contestado en la ventana cuenta más que la propuesta.
+Una página sin opciones, como la que pide el nombre de un informe, enseña directamente su cuadro de texto. Si el agente propone una respuesta, como hace Copilot CLI, su página ya sale contestada con ella y la primera a la vista es la siguiente sin respuesta; puedes volver y marcar otra. Lo que ya se haya contestado en el agente cuenta más que la propuesta.
 
 ### Un solo «Enviar» para todas las páginas
 <!-- capability: task-agent-reply; requirement: the-answers-of-the-pages-are-sent-together -->
 
 Las páginas tienen un único «Enviar», que da al agente las respuestas y las confirma, sin nada más que pulsar: el paso con el que Claude Code pide confirmarlas no llega a salir en la tarjeta. La tarjeta dice cuántas páginas quedan sin respuesta («Falta 1 pregunta»), y el botón solo está desactivado si no la tiene ninguna. Mientras se dan las respuestas, las páginas quedan desactivadas.
 
-Cada pregunta recibe la suya aunque en la ventana hayas ido a otra con las flechas. Vale igual para opciones, textos y números: si Copilot CLI proponía 2 copias y escribes «3», recibe «3».
+Cada pregunta recibe la suya aunque en el agente hayas ido a otra con las flechas. Vale igual para opciones, textos y números: si Copilot CLI proponía 2 copias y escribes «3», recibe «3».
 
 ### Enviar sin contestarlas todas
 <!-- capability: task-agent-reply; requirement: the-pages-with-no-answer-are-sent-unanswered -->
 
-No hace falta contestar todas las páginas: «Enviar» da al agente las respuestas que haya y deja las demás preguntas sin contestar, sean las que sean, salvo la que haga falta para dar nombre a una respuesta sola. De una pregunta sin contestar, el agente nunca recibe la opción que tenga bajo el cursor ni una propuesta suya que hayas quitado en la tarjeta. Si la habías contestado en la ventana y la tarjeta no lo enseña, por ejemplo porque después volviste atrás en el terminal, se conserva esa respuesta.
+No hace falta contestar todas las páginas: «Enviar» da al agente las respuestas que haya y deja las demás preguntas sin contestar, sean las que sean, salvo la que haga falta para dar nombre a una respuesta sola. De una pregunta sin contestar, el agente nunca recibe la opción que tenga bajo el cursor ni una propuesta suya que hayas quitado en la tarjeta. Si la habías contestado en el agente y la tarjeta no lo enseña, por ejemplo porque después volviste atrás en el terminal, se conserva esa respuesta.
 
 Cuando la que queda sin contestar es la última, Antigravity la recibe como omitida. Copilot CLI no puede enviar las demás sin una respuesta a la última si esta tiene opciones y admite una sola: en ese caso recibe «(sin contestar)». Si la última es de texto y has contestado las otras dos de tres, sigue solo con esas dos respuestas.
 
 ### Una respuesta sola llega con su pregunta
 <!-- capability: task-agent-reply; requirement: a-lone-answer-reaches-the-model-with-its-question -->
 
-Cuando un formulario de varias preguntas lleva una sola respuesta, Copilot CLI se la da a su modelo sin decir a qué pregunta contesta. Para que no tenga que adivinarlo, «Enviar» contesta también otra pregunta con «(sin contestar)», y las dos llegan con su nombre. Si de una base de datos, un nombre y un número de copias solo contestas las copias, con 3, el modelo recibe 3 como copias, «(sin contestar)» como nombre y nada de la base de datos. Lo que hayas contestado en la ventana también cuenta, aunque la tarjeta no lo enseñe: con una respuesta allí y otra en la tarjeta, el modelo recibe las dos con su nombre y no se añade nada.
+Cuando un formulario de varias preguntas lleva una sola respuesta, Copilot CLI se la da a su modelo sin decir a qué pregunta contesta. Para que no tenga que adivinarlo, «Enviar» contesta también otra pregunta con «(sin contestar)», y las dos llegan con su nombre. Si de una base de datos, un nombre y un número de copias solo contestas las copias, con 3, el modelo recibe 3 como copias, «(sin contestar)» como nombre y nada de la base de datos. Lo que hayas contestado en el agente también cuenta, aunque la tarjeta no lo enseñe: con una respuesta allí y otra en la tarjeta, el modelo recibe las dos con su nombre y no se añade nada.
 
 La respuesta se envía sola, y el kit avisa al modelo de que solo se contestó una, si esa otra pregunta:
 
 - no admite un texto o solo ofrece una opción;
-- no cabe en la ventana y el servidor central no puede cambiar su tamaño;
-- tiene algo a medio escribir en la ventana, que se queda allí y no se envía.
+- no cabe en la pantalla del agente y el servidor central no puede agrandarla;
+- tiene algo a medio escribir en el agente, que se queda allí y no se envía.
 
 Hay un caso en el que el envío se detiene, como con cualquier respuesta que el servidor central no puede dar: lo que está a medio escribir es de la última pregunta y esta tiene opciones y admite una sola. Copilot CLI no puede enviar las demás sin una respuesta a esa.
 
-Si cancelas las preguntas en el terminal mientras el servidor central las contesta, no pulsa más teclas y la tarjeta dice que mires la ventana.
+Si cancelas las preguntas en el terminal mientras el servidor central las contesta, no pulsa más teclas y la tarjeta dice que revises el agente.
 
-### Lo que contestas en la ventana también cuenta
+### Lo que contestas en el agente también cuenta
 <!-- capability: task-agent-reply; requirement: what-is-answered-in-the-window-counts -->
 
-Puedes contestar unas preguntas en el terminal y otras en el tablero. Las páginas anteriores a la que enseña la ventana cuentan como contestadas allí: dicen «Contestada en la ventana», no retienen «Enviar» y el agente conserva la respuesta que tiene, salvo que des otra en el tablero. Las posteriores cuentan como pendientes, también si las habías contestado en el terminal y luego volviste atrás. Si las contestaste todas en el terminal y solo falta confirmarlas, «Enviar» las confirma.
+Puedes contestar unas preguntas en el terminal y otras en el tablero. Las páginas anteriores a la que enseña el agente cuentan como contestadas allí: dicen «Contestada en el agente», no retienen «Enviar» y el agente se queda con la respuesta que tiene, salvo que des otra en el tablero. Las posteriores cuentan como pendientes, también si las habías contestado en el terminal y luego volviste atrás. Si las contestaste todas en el terminal y solo falta confirmarlas, «Enviar» las confirma.
 
-Si en la ventana pasaste de largo una pregunta sin contestarla, «Enviar» se detiene y te avisa una vez: el agente no sigue, y la tarjeta enseña esa página y dice que no tiene respuesta. Desde entonces cuenta entre las que faltan: puedes contestarla o pulsar «Enviar» otra vez para mandar las demás sin ella.
+Si en el agente pasaste de largo una pregunta sin contestarla, «Enviar» se detiene y te avisa una vez: el agente no sigue, y la tarjeta enseña esa página y dice que no tiene respuesta. Desde entonces cuenta entre las que faltan: puedes contestarla o pulsar «Enviar» otra vez para mandar las demás sin ella.
 
-### Lo marcado en la ventana sale marcado en su página
+### Lo marcado en el agente sale marcado en su página
 <!-- capability: task-agent-reply; requirement: the-page-the-window-shows-starts-with-the-options-marked-there -->
 
-La página de la pregunta que enseña la ventana empieza con las opciones que estén marcadas allí, por delante de las que proponga el agente, siempre que se vean en su pantalla y no las acompañe un texto. Si en el terminal marcaste «Correo» sin enviarlo, en la tarjeta sale marcada y puedes quitarla antes de pulsar «Enviar».
+La página de la pregunta que enseña el agente empieza con las opciones que estén marcadas allí, por delante de las que él proponga, siempre que se vean en su pantalla y no las acompañe un texto. Si en el terminal marcaste «Correo» sin enviarlo, en la tarjeta sale marcada y puedes quitarla antes de pulsar «Enviar».
 
 ### Una marca en el nombre de una opción no es una respuesta
 <!-- capability: task-agent-reply; requirement: a-mark-an-option-carries-in-its-own-name-is-no-answer -->
 
-Si el agente llama a una opción «✔ PostgreSQL», con una marca como la que él mismo pone junto a una respuesta, la opción solo cuenta como marcada cuando el agente la marca de verdad. Mientras tanto, su página sale sin nada marcado y cuenta entre las que faltan. Si en la ventana la pasaste de largo, «Enviar» no la da por contestada: se detiene y la tarjeta dice que no tiene respuesta.
+Si el agente llama a una opción «✔ PostgreSQL», con una marca como la que él mismo pone junto a una respuesta, la opción solo cuenta como marcada cuando el agente la marca de verdad. Mientras tanto, su página sale sin nada marcado y cuenta entre las que faltan. Si en el agente la pasaste de largo, «Enviar» no la da por contestada: se detiene y la tarjeta dice que no tiene respuesta.
 
 ### «Otra respuesta…» en las páginas
 <!-- capability: task-agent-reply; requirement: a-page-offers-a-free-answer-when-its-field-is-recognised -->
 
-Una página con opciones ofrece también «Otra respuesta…». Si la ventana enseña una pregunta con opciones cuyo campo el servidor central no reconoce, por ejemplo en una versión nueva del agente, ninguna página con opciones la ofrece: quedan las opciones y «Ver ventana».
+Una página con opciones ofrece también «Otra respuesta…». Si la pantalla del agente enseña una pregunta con opciones cuyo campo el servidor central no reconoce, por ejemplo en una versión nueva del agente, ninguna página con opciones la ofrece: quedan las opciones y «Ver agente».
 
 Si eso se descubre al enviar, al llegar a una página que lleva un texto, no se confirma nada ni se teclea en esa pregunta: la tarjeta enseña la página, con tu texto a la vista, y dice que no admite texto.
 
 ### Las respuestas se conservan hasta que el agente las recibe
 <!-- capability: task-agent-reply; requirement: the-answers-of-the-pages-stay-until-the-agent-takes-them -->
 
-Lo que marcas y escribes en las páginas se conserva mientras el panel esté abierto, aunque abras otra ventana y vuelvas al tablero, con la misma página a la vista. Vale solo para esas preguntas: las siguientes empiezan sin respuestas, aunque sean las mismas. Si contestas en el terminal unas preguntas para las que habías escrito un texto en el tablero, el texto queda como «Tu respuesta sin enviar», para copiarlo, enviarlo o descartarlo.
+Lo que marcas y escribes en las páginas se conserva mientras el panel esté abierto, aunque abras otro agente y vuelvas al tablero, con la misma página a la vista. Vale solo para esas preguntas: las siguientes empiezan sin respuestas, aunque sean las mismas. Si contestas en el terminal unas preguntas para las que habías escrito un texto en el tablero, el texto queda como «Tu respuesta sin enviar», para copiarlo, enviarlo o descartarlo.
 
-Si el servidor central no puede darlas todas, por ejemplo porque el agente tarda en enseñar la pregunta siguiente, no confirma ninguna, el panel lo dice y ofrece la ventana, y las páginas conservan sus respuestas. Al pulsar «Enviar» otra vez, el agente recibe las de las páginas, con los textos enteros aunque sean más largos de lo que enseña su campo.
+Si el servidor central no puede darlas todas, por ejemplo porque el agente tarda en enseñar la pregunta siguiente, no confirma ninguna, el panel lo dice y ofrece abrir el agente, y las páginas conservan sus respuestas. Al pulsar «Enviar» otra vez, el agente recibe las de las páginas, con los textos enteros aunque sean más largos de lo que enseña su campo.
 
-### Un texto de la ventana solo se cambia allí
+### Un texto escrito en el agente solo se cambia allí
 <!-- capability: task-agent-reply; requirement: a-text-of-the-window-is-only-changed-there -->
 
-Si la ventana ya tiene un texto como respuesta de una página o a medias en su campo, lo haya escrito quien lo haya escrito, el tablero no lo sustituye por otro. Al pulsar «Enviar» con un texto distinto en esa página, no se confirma nada: el panel enseña la página, dice que hay algo escrito en la ventana y la ofrece para cambiarlo allí. Pasa también si el agente recibió «MariaDB» en un envío que se quedó a medias y después escribes «Oracle». Hay dos textos que sí se cambian desde el tablero, por otro texto o por una opción: el que propone el propio agente y, en Copilot CLI, «(sin contestar)», que solo dice que nadie ha contestado. Si un envío a medias lo dejó en una pregunta y luego la contestas en la tarjeta, Copilot CLI recibe solo tu respuesta.
+Si el agente ya tiene un texto como respuesta de una página o a medias en su campo, lo haya escrito quien lo haya escrito, el tablero no lo sustituye por otro. Al pulsar «Enviar» con un texto distinto en esa página, no se confirma nada: el panel enseña la página, dice que hay algo escrito en el agente y ofrece abrirlo para cambiarlo allí. Pasa también si el agente recibió «MariaDB» en un envío que se quedó a medias y después escribes «Oracle». Hay dos textos que sí se cambian desde el tablero, por otro texto o por una opción: el que propone el propio agente y, en Copilot CLI, «(sin contestar)», que solo dice que nadie ha contestado. Si un envío a medias lo dejó en una pregunta y luego la contestas en la tarjeta, Copilot CLI recibe solo tu respuesta.
 
 ### Varias preguntas, de una en una
 <!-- capability: task-agent-reply; requirement: questions-the-hub-cannot-list-are-answered-one-by-one -->
 
 Si la máquina no dice qué preguntas hace el agente a la vez, porque su kit es anterior a las páginas o porque son demasiado largas, o si la pantalla del agente no enseña ninguna de ellas, la tarea no tiene páginas: enseña la que el agente tiene en pantalla y, al contestarla, la siguiente. Si al final pide confirmarlas todas, como Claude Code, la tarea enseña también ese paso, con las opciones de enviar las respuestas o cancelar. Un agente sin ese paso, como Antigravity, las recibe todas al contestar la última.
 
-### Una pregunta se lee entera aunque su ventana sea baja
+### Una pregunta se lee entera aunque la pantalla del agente sea baja
 <!-- capability: task-agent-reply; requirement: a-question-is-read-whole-whatever-the-height-of-its-window -->
 
-Una pregunta sale en el tablero con todas sus opciones, y se puede contestar con cualquiera de ellas, también cuando su ventana es demasiado baja para enseñarlas, como la deja el teclado de un móvil. Si ninguna terminal muestra esa ventana, el servidor central la hace más alta durante el momento que tarda en leer la pregunta o en teclear la respuesta, y después la deja como estaba, con cada panel en su sitio y a su tamaño si está dividida. Con una pregunta de cuatro opciones en una ventana de 15 filas que solo enseña la primera, la tarjeta ofrece las cuatro y, si pulsas la tercera, el agente sigue con ella. Funciona aunque el agente no avise de que hay más opciones, como Copilot CLI, y aunque sus descripciones sean largas: la tarjeta enseña las opciones sin ellas.
+Una pregunta sale en el tablero con todas sus opciones, y se puede contestar con cualquiera de ellas, también cuando la pantalla del agente es demasiado baja para enseñarlas, como la deja el teclado de un móvil. Si ninguna terminal muestra ese agente, el servidor central hace más alta su pantalla durante el momento que tarda en leer la pregunta o en teclear la respuesta, y después la deja como estaba, con cada panel en su sitio y a su tamaño si está dividida. Con una pregunta de cuatro opciones en una pantalla de 15 filas que solo enseña la primera, la tarjeta ofrece las cuatro y, si pulsas la tercera, el agente sigue con ella. Funciona aunque el agente no avise de que hay más opciones, como Copilot CLI, y aunque sus descripciones sean largas: la tarjeta enseña las opciones sin ellas.
 
-Mientras tienes el tablero abierto y en la ventana no cambia nada, crece una sola vez para leer la pregunta. El servidor central solo la vuelve a leer si la lectura pudo fallar, si la ventana ha cambiado desde entonces o si ningún tablero ha preguntado por ella en 10 segundos, así que un segundo permiso sale en la tarjeta aunque deje a la vista las mismas filas que el primero. Si la pregunta sigue siendo la misma, por ejemplo porque lo que cambia es otro panel de la ventana, la lee cada vez más de tarde en tarde, hasta una vez cada 30 segundos. Mientras tanto, el detalle de la tarea sigue enseñando su pantalla al tamaño de siempre.
+Mientras tienes el tablero abierto y en la pantalla del agente no cambia nada, esta crece una sola vez para leer la pregunta. El servidor central solo la vuelve a leer si la lectura pudo fallar, si la pantalla ha cambiado desde entonces o si ningún tablero ha preguntado por ella en 10 segundos, así que un segundo permiso sale en la tarjeta aunque deje a la vista las mismas filas que el primero. Si la pregunta sigue siendo la misma, por ejemplo porque lo que cambia es otro panel, la lee cada vez más de tarde en tarde, hasta una vez cada 30 segundos. Mientras tanto, el detalle de la tarea sigue enseñando su pantalla al tamaño de siempre.
 
-El servidor central nunca cambia el tamaño de una ventana que muestra alguna terminal, ni el de una a la que tú le has fijado el tamaño. Si abres la ventana justo en ese momento, toma el tamaño de tu terminal.
+El servidor central nunca cambia el tamaño de un agente que muestra alguna terminal, ni el de uno al que tú le has fijado el tamaño. Si abres el agente justo en ese momento, toma el tamaño de tu terminal.
 
 ### Una pregunta que no se puede leer desde el tablero
 <!-- capability: task-agent-reply; requirement: a-question-the-hub-cannot-read-offers-the-window -->
 
-Si la ventana espera una respuesta o un permiso que el servidor central no puede leer entero en su pantalla, la tarjeta y el detalle dicen que hay que contestar en el terminal, con «Ver ventana», y no enseñan ninguna opción. Pasa, por ejemplo, con una pregunta cuyas opciones no caben en una ventana que tienes abierta en una terminal: la ventana conserva su tamaño, y la tarjeta no ofrece las pocas que se ven como si fueran todas.
+Si el agente espera una respuesta o un permiso que el servidor central no puede leer entero en su pantalla, la tarjeta y el detalle dicen que hay que contestar en el agente, con «Ver agente», y no enseñan ninguna opción. Pasa, por ejemplo, con una pregunta cuyas opciones no caben en la pantalla de un agente que tienes abierto en una terminal: la pantalla conserva su tamaño, y la tarjeta no ofrece las pocas que se ven como si fueran todas.
 
 Si en la pantalla ya no hay ninguna pregunta, sino la caja de entrada del agente, como después de rechazar un permiso, la tarea dice que ya no pregunta nada y el detalle ofrece «Escríbele algo» para decirle qué hacer en su lugar.
 
 ### Escribir al agente de una tarea
 <!-- capability: task-agent-reply; requirement: the-owner-writes-to-the-agent-of-a-task -->
 
-El detalle de una tarea de Doing tiene un cuadro, «Escríbele algo», para mandarle un texto a su agente sin abrir la ventana, tanto si trabaja como si espera. «Enviar» lo pega en su caja de entrada y lo envía sin interrumpir lo que esté haciendo: a un agente que ya terminó su turno le puedes decir «Ahora súbelo a una rama» y se pone con ello. El texto llega tal como lo escribiste, sin nada añadido, y puede tener hasta 10 000 caracteres.
+El detalle de una tarea de Doing tiene un cuadro, «Escríbele algo», para mandarle un texto a su agente sin abrirlo, tanto si trabaja como si espera. «Enviar» lo pega en su caja de entrada y lo envía sin interrumpir lo que esté haciendo: a un agente que ya terminó su turno le puedes decir «Ahora súbelo a una rama» y se pone con ello. El texto llega tal como lo escribiste, sin nada añadido, y puede tener hasta 10 000 caracteres.
 
 Mientras el agente te pregunta algo o te pide un permiso, el cuadro no aparece, y una tarea de Done tampoco lo tiene. En el móvil, con el teclado abierto, las flechas, el cuadro y «Enviar» siguen a la vista, y un texto largo se desplaza dentro de su cuadro.
 
@@ -2084,7 +2116,7 @@ El servidor central solo pega un texto tuyo en una caja de entrada que ve vacía
 ### Lo que no has enviado se guarda
 <!-- capability: task-agent-reply; requirement: a-text-not-sent-is-kept-while-the-panel-is-open -->
 
-Una respuesta o un texto a medias siguen como los dejaste aunque cierres el detalle o salgas del tablero, por ejemplo para mirar la ventana antes de contestar. Se guardan mientras el panel siga abierto, cada tarea con los suyos, hasta que los envías, los borras o la tarea sale de Doing. Si sigues escribiendo mientras se envía un texto, el agente recibe lo que mandaste y el cuadro conserva lo que hay en él.
+Una respuesta o un texto a medias siguen como los dejaste aunque cierres el detalle o salgas del tablero, por ejemplo para mirar el agente antes de contestar. Se guardan mientras el panel siga abierto, cada tarea con los suyos, hasta que los envías, los borras o la tarea sale de Doing. Si sigues escribiendo mientras se envía un texto, el agente recibe lo que mandaste y el cuadro conserva lo que hay en él.
 
 Si la pregunta desaparece antes de que envíes tu respuesta, la tarjeta la enseña como «Tu respuesta sin enviar», con «Descartar» y «Enviar».
 
@@ -2096,81 +2128,81 @@ Leer la pregunta de una tarea, contestarla o escribir a su agente solo se puede 
 ### Las preguntas se leen solo si alguien mira
 <!-- capability: task-agent-reply; requirement: questions-are-read-only-while-somebody-looks -->
 
-El servidor central solo lee las preguntas de las pantallas mientras algún dispositivo tiene el tablero a la vista, y solo en las tareas de Doing cuya ventana espera una respuesta o un permiso. Con el tablero cerrado, o con todos los agentes trabajando, no lee ninguna pantalla para buscarlas.
+El servidor central solo lee las preguntas de las pantallas mientras algún dispositivo tiene el tablero a la vista, y solo en las tareas de Doing cuyo agente espera una respuesta o un permiso. Con el tablero cerrado, o con todos los agentes trabajando, no lee ninguna pantalla para buscarlas.
 
-## Sesiones en el tablero
+## Agentes en el tablero
 
-### Cada ventana con un agente está en el tablero
+### Cada agente está en el tablero
 <!-- capability: board-sessions; requirement: every-window-with-an-agent-is-on-the-board -->
 
-Doing enseña también los agentes que no ha lanzado el tablero. Cada ventana en la que corre Claude Code, Antigravity o Copilot CLI es una tarea en marcha, la haya abierto quien la haya abierto, en todas las máquinas del panel que responden, también si ya estaba abierta antes de arrancar el servidor central. Si abres Claude Code desde una terminal, su tarjeta sale en unos segundos. Una ventana que solo tiene un shell no sale en el tablero hasta que arranca en ella un agente.
+Doing enseña también los agentes que no ha lanzado el tablero. Cada agente de Claude Code, Antigravity o Copilot CLI es una tarea en marcha, lo haya abierto quien lo haya abierto, en todas las máquinas del panel que responden, también si ya estaba abierto antes de arrancar el servidor central. Si abres Claude Code desde una terminal, su tarjeta sale en unos segundos. Un terminal no sale en el tablero hasta que arranca en él un agente.
 
-Si la ventana la ha abierto otro agente, puede ser una fila en el [equipo de su orquestador](#sus-agentes) en lugar de una tarjeta: cuando un mensaje de «plan» abre «tests» y su agente trabaja, «tests» es una fila de la tarjeta de «plan», y «Trabajando» no lleva ninguna tarjeta suya.
+Si el agente lo ha abierto otro, puede ser una fila en el [equipo de su orquestador](#sus-agentes) en lugar de una tarjeta: cuando un mensaje de «plan» abre «tests» y este trabaja, «tests» es una fila de la tarjeta de «plan», y «Trabajando» no lleva ninguna tarjeta suya.
 
-Una tarea lanzada desde el tablero no sale dos veces: mientras el servidor central lanza una en una máquina, no añade nada por las ventanas de esa máquina. Al reiniciar el servidor central, las sesiones conservan su tarjeta y el tiempo que llevaban.
+Una tarea lanzada desde el tablero no sale dos veces: mientras el servidor central lanza una en una máquina, no añade nada por los agentes de esa máquina. Al reiniciar el servidor central, los agentes que no ha lanzado el tablero conservan su tarjeta y el tiempo que llevaban.
 
-### La tarjeta de una sesión sigue a su ventana
+### La tarjeta de un agente cambia con él
 <!-- capability: board-sessions; requirement: a-session-s-card-follows-its-window -->
 
-La tarjeta de una sesión se llama como su ventana y cambia de nombre con ella: si el agente la renombra de «claude» a «Arreglar el login», la tarjeta también. Enseña su agente, su máquina, su espacio y la rama en la que trabaja el agente; «Sesión» y la carpeta salen solo en su detalle. Cuando el agente ya no está en la ventana, se queda con los últimos datos que tuvo.
+La tarjeta de un agente que no ha lanzado el tablero se llama como él y cambia de nombre con él: si pasa de «claude» a «Arreglar el login», la tarjeta también. Enseña qué agente es, su máquina, su espacio y la rama en la que trabaja; «Agente» y la carpeta salen solo en su detalle. Cuando el agente ya no está, se queda con los últimos datos que tuvo.
 
-Desde ella puedes hacer lo mismo que con una tarea lanzada que está en Doing: ver su estado y su terminal, contestar a sus preguntas, escribir a su agente y, en su menú «⋯», abrirla con «Ver ventana» o terminarla con «Marcar como hecha». No se puede editar ni enseña lo que se le pidió, porque el tablero no le pidió nada.
+Desde ella puedes hacer lo mismo que con una tarea lanzada que está en Doing: ver su estado y su terminal, contestar a sus preguntas, escribir a su agente y, en su menú «⋯», abrirlo con «Ver agente» o terminar la tarjeta con «Marcar como hecha». No se puede editar ni enseña lo que se le pidió, porque el tablero no le pidió nada.
 
-### Una ventana con varios agentes tiene una sola tarjeta
+### Los agentes de varios paneles comparten una sola tarjeta
 <!-- capability: board-sessions; requirement: a-window-with-several-agents-has-one-card -->
 
-Si una ventana está dividida y tiene varios agentes, su sesión lleva una sola tarjeta, que enseña el agente con el estado más urgente: si uno trabaja y el otro te pregunta algo, sale la pregunta. El detalle enseña el estado, la pregunta y el terminal de ese mismo agente. Lo que contestas o escribes llega solo al agente que tenías a la vista al enviarlo, y se rechaza si ya no está.
+Si un agente que no ha lanzado el tablero está dividido en paneles y hay más agentes en ellos, comparten una sola tarjeta, que enseña el que tiene el estado más urgente: si uno trabaja y otro te pregunta algo, sale la pregunta. El detalle enseña el estado, la pregunta y el terminal de ese mismo agente. Lo que contestas o escribes llega solo al agente que tenías a la vista al enviarlo, y se rechaza si ya no está.
 
 Mientras tengas algo sin enviar para uno de ellos, la tarjeta o el detalle donde lo escribes se queda en ese agente y te avisa si otro espera una respuesta o ha terminado su turno. Al enviarlo, si otro te ha preguntado algo, el detalle pasa a su pregunta.
 
 ### El detalle sigue en el agente que ha terminado su turno
 <!-- capability: board-sessions; requirement: the-detail-stays-on-the-agent-whose-finished-turn-it-shows -->
 
-Si en una ventana hay varios agentes y el detalle de su sesión enseña el turno terminado de uno, se queda en ese agente aunque el turno ya cuente como visto, así que puedes leerlo con calma. Si otro también ha terminado, el detalle lo dice; el turno de ese otro no cuenta como visto, y la tarea te sigue esperando. Al cerrar el detalle y volver a abrirlo, sale el del otro.
+Si varios agentes comparten la tarjeta y su detalle enseña el turno terminado de uno, se queda en ese agente aunque el turno ya cuente como visto, así que puedes leerlo con calma. Si otro también ha terminado, el detalle lo dice; el turno de ese otro no cuenta como visto, y la tarea te sigue esperando. Al cerrar el detalle y volver a abrirlo, sale el del otro.
 
-El detalle deja a ese agente cuando se pone otra vez a trabajar o ya no está en la ventana, cuando otro te pregunta algo y no tienes nada a medio escribir, y cuando cierras el detalle o pasas a otra tarea.
+El detalle deja a ese agente cuando se pone otra vez a trabajar o ya no está en su panel, cuando otro te pregunta algo y no tienes nada a medio escribir, y cuando cierras el detalle o pasas a otra tarea.
 
-### Cuándo pasa una sesión a Done
+### Cuándo pasa un agente a Done
 <!-- capability: board-sessions; requirement: a-session-reaches-done-when-it-ends -->
 
-La tarjeta de una sesión pasa a Done en estos casos:
+La tarjeta de un agente que no ha lanzado el tablero pasa a Done en estos casos:
 
-- eliges «Marcar como hecha»; su ventana sigue abierta;
-- se cierra su ventana;
-- su agente lleva 30 segundos fuera de la ventana, aunque en ella quede un shell; si lo cierras y lo vuelves a abrir antes, por ejemplo para cambiar de cuenta, la tarjeta no sale de Doing;
-- su máquina se reinicia y responde con otro servidor de tmux; las ventanas que se restauran con un agente reciben tarjetas nuevas;
+- eliges «Marcar como hecha»; el agente sigue abierto;
+- se cierran todos sus paneles;
+- el agente lleva 30 segundos cerrado, aunque quede abierto su terminal; si lo cierras y lo vuelves a abrir antes, por ejemplo para cambiar de cuenta, la tarjeta no sale de Doing;
+- su máquina se reinicia y responde con otro servidor de tmux; los agentes que se restauran reciben tarjetas nuevas;
 - quitas su máquina del panel.
 
-En Done conserva el nombre que tenía la ventana. Si la máquina no responde, la sesión se queda en Doing. El tablero nunca cierra la ventana de una sesión, y una sesión cerrada no se puede devolver a Doing.
+En Done conserva el nombre que tenía el agente. Si la máquina no responde, la tarjeta se queda en Doing. El tablero nunca cierra uno de estos agentes, y la tarjeta de uno cerrado no se puede devolver a Doing.
 
 ### Una tarea que sigue trabajando vuelve a Doing
 <!-- capability: board-sessions; requirement: a-task-at-work-again-goes-back-to-doing -->
 
-Una tarea de Done con la ventana abierta, sea una sesión o una tarea lanzada, vuelve sola a Doing cuando su agente, después de haber parado, se pone otra vez a trabajar o te pregunta algo. También vuelve si arranca un agente en una ventana que se había quedado sin ninguno. Por ejemplo, si eliges «Marcar como hecha» y luego escribes al agente en el terminal, su tarjeta vuelve a Doing. Lo que el agente estaba haciendo al llegar a Done no cuenta: si la marcas como hecha mientras escribe su último resumen, se queda en Done cuando acaba.
+Una tarea de Done que sigue abierta en su máquina, la haya lanzado el tablero o no, vuelve sola a Doing cuando su agente, después de haber parado, se pone otra vez a trabajar o te pregunta algo. También vuelve si arranca un agente en un terminal que se había quedado sin ninguno. Por ejemplo, si eliges «Marcar como hecha» y luego escribes al agente en el terminal, su tarjeta vuelve a Doing. Lo que el agente estaba haciendo al llegar a Done no cuenta: si la marcas como hecha mientras escribe su último resumen, se queda en Done cuando acaba.
 
-En una ventana con varios agentes, cada uno cuenta por separado. A una sesión la devuelve cualquiera de ellos. A una tarea lanzada, solo el suyo mientras siga en su panel: si trabaja otro que abriste al lado, la tarea se queda en Done.
+Si hay agentes en varios paneles, cada uno cuenta por separado. A una tarea que no ha lanzado el tablero la devuelve cualquiera de ellos. A una lanzada, solo el suyo mientras siga en su panel: si trabaja otro que abriste al lado, la tarea se queda en Done.
 
-### Solo el servidor central crea las tarjetas de las sesiones
+### Solo el servidor central crea las tarjetas de los agentes que no ha lanzado el tablero
 <!-- capability: board-sessions; requirement: only-the-hub-makes-the-cards-of-sessions -->
 
-Una sesión no se puede añadir como tarea, ni desde el panel ni con un token de acceso, aunque sea de lectura y escritura: el servidor central responde con un error 400 y el tablero se queda como estaba. La cola tampoco lanza ninguna. Una tarjeta nueva de una sesión no manda notificaciones ni deja nada en «Actividad», así que al conectar una máquina con diez agentes abiertos no te llega ningún aviso por ello.
+Un agente que ya está abierto no se puede añadir como tarea, ni desde el panel ni con un token de acceso, aunque sea de lectura y escritura: el servidor central responde con un error 400 y el tablero se queda como estaba. La cola tampoco lanza ninguno. Una tarjeta nueva de un agente abierto no manda notificaciones ni deja nada en «Actividad», así que al conectar una máquina con diez agentes abiertos no te llega ningún aviso por ello.
 
-### Los otros agentes de la ventana, en su tarjeta
+### Los agentes de otros paneles, en su tarjeta
 <!-- capability: board-sessions; requirement: a-card-lists-the-other-agents-of-its-window -->
 
-Si en la ventana de una tarjeta hay más agentes, también en la de una tarea lanzada, la tarjeta termina con «También en la ventana», que da una línea a cada uno de los otros: su mascota en la postura de su estado, su nombre y lo que hace. Con Claude Code preguntándote algo y Antigravity trabajando al lado, la tarjeta está en «Te esperan» con la pregunta de Claude Code y acaba con «Antigravity, trabajando».
+Si el agente de una tarjeta tiene otros en los paneles de al lado, también en la de una tarea lanzada, la tarjeta termina con «En otros paneles», que da una línea a cada uno de ellos: su mascota en la postura de su estado, su nombre y lo que hace. Con Claude Code preguntándote algo y Antigravity trabajando al lado, la tarjeta está en «Te esperan» con la pregunta de Claude Code y acaba con «Antigravity, trabajando».
 
-Esas líneas no se pulsan, y esos agentes no deciden la columna de la tarjeta ni hacen saltar ninguna mascota. En una sesión, si otro pasa a ser el más urgente, la tarjeta lo enseña a él y el anterior pasa a la lista. En una tarea lanzada manda su propio agente: si pregunta otro que abriste al lado, la tarjeta no se mueve y es la lista la que lo dice. Sin más agentes en la ventana, y en «Hechas», no hay lista.
+Esas líneas no se pulsan, y esos agentes no deciden la columna de la tarjeta ni hacen saltar ninguna mascota. Si el agente no lo ha lanzado el tablero y otro pasa a ser el más urgente, la tarjeta lo enseña a él y el anterior pasa a la lista. En una tarea lanzada manda su propio agente: si pregunta otro que abriste al lado, la tarjeta no se mueve y es la lista la que lo dice. Sin agentes en otros paneles, y en «Hechas», no hay lista.
 
 ### La lista de los otros agentes va con su tarjeta
 <!-- capability: board-sessions; requirement: the-list-of-the-other-agents-follows-its-card -->
 
-En un dispositivo con las mascotas apagadas, cada línea de «También en la ventana» se queda con el nombre y el estado, sin mascota ni emoji. Mientras la máquina no responde, la lista sigue como el panel la vio por última vez, atenuada con su tarjeta.
+En un dispositivo con las mascotas apagadas, cada línea de «En otros paneles» se queda con el nombre y el estado, sin mascota ni emoji. Mientras la máquina no responde, la lista sigue como el panel la vio por última vez, atenuada con su tarjeta.
 
-### Los otros agentes de la ventana, en la fila de un equipo
+### Los agentes de otros paneles, en la fila de un equipo
 <!-- capability: board-sessions; requirement: the-row-of-an-agent-in-a-team-says-the-other-agents-of-its-window -->
 
-Si un agente que está en un [equipo](#sus-agentes) comparte su ventana con otros, su fila lo dice, en la tarjeta y en el detalle de su orquestador, con el nombre y el estado de cada uno en texto, sin mascotas: «También en la ventana: Antigravity, te pregunta».
+Si un agente que está en un [equipo](#sus-agentes) tiene otros agentes en los paneles de al lado, su fila lo dice, en la tarjeta y en el detalle de su orquestador, con el nombre y el estado de cada uno en texto, sin mascotas: «En otros paneles: Antigravity, te pregunta».
 
 Esos otros agentes no sacan la fila del equipo: aunque Antigravity te pregunte algo, «tests» sigue en su fila, trabajando. Mientras la máquina no responde, la fila se ve atenuada y conserva lo último que supo el panel.
 
@@ -2186,7 +2218,7 @@ El nombre que lee un lector de pantalla añade el repositorio o el tablero y, en
 ### Las pull requests de la rama
 <!-- capability: task-links; requirement: the-hub-finds-the-pull-requests-of-a-task-s-branch -->
 
-Para una tarea lanzada o una sesión que trabaja en una rama de un repositorio de GitHub, el servidor central busca las pull requests que salen de esa rama: las abiertas, y las fusionadas o cerradas después de añadirse la tarea. Una antigua de la misma rama, fusionada un mes antes de abrir la sesión, no sale. Las busca cuando cambia la rama, cuando el agente termina un turno y cada 2 minutos mientras haya un panel conectado: si el agente abre la PR 231 y termina su turno, su tarjeta enseña «PR #231» sin recargar.
+Para una tarea lanzada o un agente abierto a mano que trabaja en una rama de un repositorio de GitHub, el servidor central busca las pull requests que salen de esa rama: las abiertas, y las fusionadas o cerradas después de añadirse la tarea. Una antigua de la misma rama, fusionada un mes antes de abrir el agente, no sale. Las busca cuando cambia la rama, cuando el agente termina un turno y cada 2 minutos mientras haya un panel conectado: si el agente abre la PR 231 y termina su turno, su tarjeta enseña «PR #231» sin recargar.
 
 En un repositorio que no es de GitHub, como uno de Bitbucket, el enlace sale de la revisión del cambio en el que trabaja la tarea, si tiene apuntada su pull request; en ese caso no dice su estado.
 
@@ -2198,14 +2230,14 @@ El panel sigue una pull request abierta de una tarea hasta que se fusiona o se c
 ### El número de la rama enlaza su issue o su tarjeta
 <!-- capability: task-links; requirement: a-branch-with-a-number-links-its-issue-or-its-card -->
 
-Una tarea sin issue ni tarjeta que trabaja en una rama cuyo nombre lleva un número tras el prefijo, como «feature/214-avisos», enlaza con la tarjeta de ese número si el proyecto tiene un tablero de Trello o, si no, con ese issue del repositorio. Así, una sesión que abres a mano en «acme/shop» sobre esa rama enseña «Issue #214».
+Una tarea sin issue ni tarjeta que trabaja en una rama cuyo nombre lleva un número tras el prefijo, como «feature/214-avisos», enlaza con la tarjeta de ese número si el proyecto tiene un tablero de Trello o, si no, con ese issue del repositorio. Así, un agente que abres a mano en «acme/shop» sobre esa rama enseña «Issue #214».
 
 El enlace solo sale cuando el servidor central ha encontrado la tarjeta o el issue: un número que no es de ninguno, como el de «chore/2026-limpieza», o que es de una pull request, no enlaza nada.
 
 ### Una tarea conserva sus enlaces
 <!-- capability: task-links; requirement: a-task-keeps-its-links -->
 
-Los enlaces que ha encontrado una tarea siguen en ella al cerrarse su ventana, cuando su máquina no responde y después de reiniciar el servidor central: en «Hechas» se ven igual. Si su agente pasa a una rama con enlaces propios, esos sustituyen a los anteriores; si pasa a una que no tiene, como «master», se quedan los que había.
+Los enlaces que ha encontrado una tarea siguen en ella al cerrarse su agente, cuando su máquina no responde y después de reiniciar el servidor central: en «Hechas» se ven igual. Si su agente pasa a una rama con enlaces propios, esos sustituyen a los anteriores; si pasa a una que no tiene, como «master», se quedan los que había.
 
 ### Si un enlace no se puede leer
 <!-- capability: task-links; requirement: what-cannot-be-read-is-left-out-with-its-reason-in-ajustes -->
@@ -2219,7 +2251,7 @@ Sin cuenta de GitHub o de Trello, el tablero enseña los enlaces que no la neces
 ### La cola lanza el Inbox por orden y dentro de los límites
 <!-- capability: task-queue; requirement: the-hub-launches-inbox-tasks-in-arrival-order-within-the-limits -->
 
-Mientras la cola no está en pausa, el servidor central lanza las tareas del Inbox por su cuenta, en el orden en que llegaron y abriendo las ventanas de una en una. Lo mira cada vez que cambia una tarea, un límite, una máquina o una ventana, y como mucho cada 20 segundos. Solo lanza una tarea si en Doing hay menos tareas de su máquina que el límite de esa máquina, contando también las sesiones que has abierto tú: con un límite de 3 en «linux-box» y tres agentes abiertos a mano, la tarea espera a que una de esas sesiones llegue a Done.
+Mientras la cola no está en pausa, el servidor central lanza las tareas del Inbox por su cuenta, en el orden en que llegaron y abriendo los agentes de uno en uno. Lo mira cada vez que cambia una tarea, un límite, una máquina o un agente, y como mucho cada 20 segundos. Solo lanza una tarea si en Doing hay menos tareas de su máquina que el límite de esa máquina, contando también los agentes que has abierto tú: con un límite de 3 en «linux-box» y tres agentes abiertos a mano, la tarea espera a que uno de esos agentes llegue a Done.
 
 No hay un límite para todas las máquinas juntas: con 9 tareas en curso en «linux-box» y 9 en «mac», las dos con un límite de 10, la cola lanza una más en cada una. Una tarea lanzada pasa a Doing y ocupa su hueco hasta que llega a Done, también mientras su agente espera una respuesta.
 
@@ -2231,9 +2263,9 @@ Al añadir una tarea con «A la cola», el panel dice qué puesto tiene en la co
 ### Las tareas en curso de cada máquina, al elegirla
 <!-- capability: task-queue; requirement: choosing-a-machine-shows-its-load -->
 
-En todos los sitios del panel donde eliges la máquina de un lanzamiento, cada una enseña sus tareas en curso y su límite: en el campo de la máquina de «Nueva tarea», por ejemplo, «linux-box» lleva a su derecha «3/10 en curso», y «mac», «1/4 en curso». En «Nuevo espacio», el paso «¿En qué máquina?» las enseña junto a la ruta de la carpeta en cada una. Cuentan las sesiones abiertas y lo que se está lanzando.
+En todos los sitios del panel donde eliges la máquina de un lanzamiento, cada una enseña sus tareas en curso y su límite: en el campo de la máquina de «Nueva tarea», por ejemplo, «linux-box» lleva a su derecha «3/10 en curso», y «mac», «1/4 en curso». En «Nuevo espacio», el paso «¿En qué máquina?» las enseña junto a la ruta de la carpeta en cada una. Cuentan los agentes abiertos y lo que se está lanzando.
 
-Si una máquina ha llegado a su límite o lo ha pasado, el recuento de la que has elegido, y el de cada una que sale como botón, se ve en rojo y lo dice con palabras. Aun así se puede elegir: «A la cola» sigue disponible, y «Ejecutar ya» o abrir ahí una ventana lanzan sin preguntar nada más.
+Si una máquina ha llegado a su límite o lo ha pasado, el recuento de la que has elegido, y el de cada una que sale como botón, se ve en rojo y lo dice con palabras. Aun así se puede elegir: «A la cola» sigue disponible, y «Ejecutar ya» o abrir ahí un agente lanzan sin preguntar nada más.
 
 ### Una espera que pasará no bloquea a las demás máquinas
 <!-- capability: task-queue; requirement: a-passing-block-skips-the-task-keeping-each-machine-s-order -->
@@ -2243,29 +2275,29 @@ Si la siguiente tarea no se puede lanzar por algo de su máquina que se arreglar
 ### Una tarea con error no para la cola
 <!-- capability: task-queue; requirement: a-task-that-cannot-launch-gets-an-error-and-does-not-block-the-queue -->
 
-Si una tarea no se puede lanzar por algo suyo (su máquina o su carpeta ya no están en el panel) o su lanzamiento falla, también porque su agente no arranca, se queda en el Inbox con el error y la cola sigue con las demás. Si la ventana llegó a abrirse, el error dice por qué no arrancó el agente y que la ventana sigue abierta. No se reintenta sola: se puede reintentar, editar o quitar desde el tablero.
+Si una tarea no se puede lanzar por algo suyo (su máquina o su carpeta ya no están en el panel) o su lanzamiento falla, también porque su agente no arranca, se queda en el Inbox con el error y la cola sigue con las demás. Si el terminal llegó a abrirse, el error dice por qué no arrancó el agente y que el terminal sigue abierto. No se reintenta sola: se puede reintentar, editar o quitar desde el tablero.
 
 ### Un agente que tarda en arrancar no para la cola
 <!-- capability: task-queue; requirement: an-agent-slow-to-start-does-not-hold-the-queue -->
 
-En cuanto la orden de una tarea está escrita en su ventana, la cola sigue con la siguiente, sin esperar a que ese agente arranque. Así, mientras la ventana de una tarea en «mac» sigue con su hook de worktrees, la cola lanza la siguiente en «linux-box». Entretanto, la tarea que se está lanzando ocupa su hueco en el límite de su máquina, y su ventana no sale en el tablero con otra tarjeta.
+En cuanto la orden de una tarea está escrita en su terminal, la cola sigue con la siguiente, sin esperar a que ese agente arranque. Así, mientras el terminal de una tarea en «mac» sigue con su hook de worktrees, la cola lanza la siguiente en «linux-box». Entretanto, la tarea que se está lanzando ocupa su hueco en el límite de su máquina, y su agente no sale en el tablero con otra tarjeta.
 
 ### Un reinicio no lanza una tarea dos veces
 <!-- capability: task-queue; requirement: a-task-launching-when-the-hub-stops-is-never-launched-twice -->
 
-El servidor central apunta que una tarea se está lanzando antes de lanzarla. Si se reinicia en medio, al arrancar deja esa tarea en el Inbox con un error que dice que se reinició mientras la lanzaba, y no la vuelve a lanzar por su cuenta: así nunca se abren dos ventanas para la misma tarea.
+El servidor central apunta que una tarea se está lanzando antes de lanzarla. Si se reinicia en medio, al arrancar deja esa tarea en el Inbox con un error que dice que se reinició mientras la lanzaba, y no la vuelve a lanzar por su cuenta: así nunca se abren dos agentes para la misma tarea.
 
-### Cerrar la ventana termina la tarea
+### Cerrar el agente termina la tarea
 <!-- capability: task-queue; requirement: a-task-reaches-done-when-its-window-closes -->
 
-Cuando la ventana de una tarea lanzada desaparece de su máquina, la tarea pasa de Doing a Done, pero solo si la máquina responde y su servidor de tmux es el mismo en el que se lanzó. Si la máquina no responde, o se reinició su tmux, la tarea se queda en Doing; en el segundo caso dice que no se encuentra su ventana. Las sesiones que has abierto tú siguen sus propias reglas, en [Sesiones en el tablero](#sesiones-en-el-tablero).
+Cuando el agente de una tarea lanzada desaparece de su máquina, sin que quede ni su terminal, la tarea pasa de Doing a Done, pero solo si la máquina responde y su servidor de tmux es el mismo en el que se lanzó. Si la máquina no responde, o se reinició su tmux, la tarea se queda en Doing; en el segundo caso dice que no se encuentra su agente. Los agentes que has abierto tú siguen sus propias reglas, en [Agentes en el tablero](#agentes-en-el-tablero).
 
-Al agente no se le pide que dé su tarea por terminada: aunque haya acabado todo lo que se le encargó, la tarea sigue en Doing hasta que cierras su ventana o eliges «Marcar como hecha».
+Al agente no se le pide que dé su tarea por terminada: aunque haya acabado todo lo que se le encargó, la tarea sigue en Doing hasta que lo cierras o eliges «Marcar como hecha».
 
-### Una tarea devuelta a Doing espera a ver su ventana
+### Una tarea devuelta a Doing espera a ver su agente
 <!-- capability: task-queue; requirement: a-task-moved-back-to-doing-waits-to-see-its-window-again -->
 
-Una tarea que devuelves de Done a Doing solo vuelve a Done por su ventana después de que el servidor central la haya visto abierta otra vez. Mientras su ventana no está, se queda en Doing diciendo que no se encuentra, y su tarjeta o su issue no cambian: no se mueve la tarjeta ni se cierra el issue una segunda vez.
+Una tarea que devuelves de Done a Doing solo vuelve a Done por el cierre de su agente después de que el servidor central lo haya visto abierto otra vez. Mientras su agente no está, se queda en Doing diciendo que no se encuentra, y su tarjeta o su issue no cambian: no se mueve la tarjeta ni se cierra el issue una segunda vez.
 
 ### El aviso de un kit anterior no termina la tarea
 <!-- capability: task-queue; requirement: an-older-kit-s-notice-of-a-task-done-changes-nothing -->
@@ -2350,7 +2382,7 @@ La rejilla de tableros y repositorios y las columnas tienen un botón «Volver a
 Al cerrar sesión en el panel, el dispositivo borra todo lo que el explorador había guardado, porque incluye títulos y descripciones de tableros y repositorios privados. En un ordenador compartido no queda nada de ellos.
 ## Tareas desde tarjetas de Trello
 
-### El agente pone a su ventana un nombre sacado de la tarjeta
+### El agente se pone un nombre sacado de la tarjeta
 <!-- capability: trello-card-launch; requirement: a-card-s-board-task-renames-its-window-after-the-card -->
 
 Al lanzar la tarea de una tarjeta de Trello del tablero «Agentes», por la cola o con «Ejecutar ya», el prompt de su agente empieza con una instrucción para el agente: antes de nada, cambiar el nombre de su propia ventana de tmux por un resumen del título de la tarjeta, sin el número y de 30 caracteres como máximo. La instrucción cita el título y da el comando exacto que renombra la ventana en la que está el agente. Detrás va el prompt de la tarea, sin cambios y sin ninguna otra instrucción en medio; si lo dejaste vacío, el agente recibe solo la instrucción. Sin «Saltar permisos», el kit de la máquina deja pasar esa orden de renombrar sin pedir permiso; con un kit anterior, Claude lo pide.
@@ -2358,17 +2390,17 @@ Al lanzar la tarea de una tarjeta de Trello del tablero «Agentes», por la cola
 ### El nombre del lanzamiento hasta que el agente lo cambia
 <!-- capability: trello-card-launch; requirement: the-window-keeps-its-launch-name-until-the-agent-renames-it -->
 
-La ventana nace con el nombre de siempre: el de su worktree con feat/ o bug/ o, si no hay worktree, el título de la tarjeta. Ese nombre queda fijo, así que el nombre que le dé el agente se mantiene mientras Claude trabaja y la máquina no lo sustituye. El comentario que se deja en la tarjeta nombra la ventana como se lanzó.
+El agente nace con el nombre de siempre: el de su worktree con feat/ o bug/ o, si no hay worktree, el título de la tarjeta. Ese nombre queda fijo, así que el nombre que se ponga él después se mantiene mientras Claude trabaja y la máquina no lo sustituye. El comentario que se deja en la tarjeta nombra el agente como se lanzó.
 
 ### Una tarjeta que no se puede leer
 <!-- capability: trello-card-launch; requirement: a-card-the-hub-cannot-read-launches-without-the-instruction -->
 
-El servidor central lee la tarjeta una vez cada vez que lanza su tarea. Si Trello no responde o da un error, la tarea arranca igualmente con el prompt solo y el nombre de ventana de la tarea, y en el tablero la tarea avisa de que no se pudo leer la tarjeta, igual que cuando no se puede mover ni comentar.
+El servidor central lee la tarjeta una vez cada vez que lanza su tarea. Si Trello no responde o da un error, la tarea arranca igualmente con el prompt solo y el nombre que le da la tarea, y en el tablero la tarea avisa de que no se pudo leer la tarjeta, igual que cuando no se puede mover ni comentar.
 
 ### Los lanzamientos sin tarjeta no cambian
 <!-- capability: trello-card-launch; requirement: launches-without-a-card-do-not-change -->
 
-Un lanzamiento sin tarjeta de Trello ni issue de GitHub, como un worktree nuevo desde «Nuevo espacio» o «Nueva ventana» o una automatización, da a su agente solo su prompt, sin ninguna instrucción delante.
+Un lanzamiento sin tarjeta de Trello ni issue de GitHub, como un worktree nuevo desde «Nuevo espacio» o «Nuevo agente» o una automatización, da a su agente solo su prompt, sin ninguna instrucción delante.
 
 ### La tarjeta sigue a su tarea hasta Done
 <!-- capability: trello-card-launch; requirement: the-card-follows-its-task-to-doing-and-to-done -->
@@ -2389,12 +2421,12 @@ El panel tiene una cuenta de GitHub, en ⚙️ Ajustes › GitHub: un token pers
 
 La tarea de un issue lleva como prompt la plantilla de ⚙️ Ajustes › GitHub, que por defecto es «Haz el issue {url}». La plantilla admite la dirección del issue (`{url}`), su título (`{title}`), su número (`{number}`) y su repositorio (`{repo}`), y deja el resto del texto como está. El prompt se puede retocar en el formulario antes de añadir la tarea, en el explorador del tablero o en la extensión, y después mientras la tarea está en el Inbox.
 
-### Worktree y ventana con el nombre del issue
+### Worktree y agente con el nombre del issue
 <!-- capability: github-issue-launch; requirement: an-issue-s-worktree-and-window-are-named-after-it -->
 
-El worktree que propone el diálogo para un issue sigue la misma regla que con una tarjeta: `bugfix/` si alguna de sus etiquetas dice bug, fix o issue, y `feature/` si no, seguido de su número y de su título en minúsculas y sin acentos, en 64 caracteres como mucho (`bugfix/42-arreglar-el-login-en-movil`). La ventana se llama como el worktree, con `bug/` o `feat/` delante, o como el título del issue si no hay worktree.
+El worktree que propone el diálogo para un issue sigue la misma regla que con una tarjeta: `bugfix/` si alguna de sus etiquetas dice bug, fix o issue, y `feature/` si no, seguido de su número y de su título en minúsculas y sin acentos, en 64 caracteres como mucho (`bugfix/42-arreglar-el-login-en-movil`). El agente se llama como el worktree, con `bug/` o `feat/` delante, o como el título del issue si no hay worktree.
 
-### El agente renombra su ventana con el título del issue
+### El agente se renombra con el título del issue
 <!-- capability: github-issue-launch; requirement: an-issue-s-task-renames-its-window-after-the-issue -->
 
 Igual que con una tarjeta, al lanzar la tarea de un issue del tablero «Agentes», el prompt de su agente empieza con una instrucción para el agente: antes de nada, cambiar el nombre de su ventana de tmux por un resumen del título del issue, sin el número y de 30 caracteres como máximo, con el comando exacto para hacerlo. Detrás va el prompt de la tarea, sin cambios y sin ninguna otra instrucción en medio; si lo dejaste vacío, el agente recibe solo la instrucción.
@@ -2402,17 +2434,17 @@ Igual que con una tarjeta, al lanzar la tarea de un issue del tablero «Agentes�
 ### El panel se asigna el issue y lo comenta
 <!-- capability: github-issue-launch; requirement: the-hub-takes-the-issue-once-its-task-runs -->
 
-Cuando la tarea ya está en marcha, el panel se asigna el issue (al usuario de su token) y comenta en él «🤖 Lanzada con twb · ventana «…»». El comentario no nombra la máquina ni el espacio, porque el issue de un repositorio público lo lee cualquiera. Si GitHub no deja asignar o comentar (un token que solo puede leer, por ejemplo), la tarea sigue y enseña en el tablero un aviso por cada paso que no se hizo.
+Cuando la tarea ya está en marcha, el panel se asigna el issue (al usuario de su token) y comenta en él «🤖 Lanzada con twb · agente «…»». El comentario no nombra la máquina ni el espacio, porque el issue de un repositorio público lo lee cualquiera. Si GitHub no deja asignar o comentar (un token que solo puede leer, por ejemplo), la tarea sigue y enseña en el tablero un aviso por cada paso que no se hizo.
 
 ### Un issue que no se puede leer
 <!-- capability: github-issue-launch; requirement: an-issue-the-hub-cannot-read-launches-without-the-instruction -->
 
-El panel lee el issue una vez cada vez que lanza su tarea, antes de abrir la ventana. Si GitHub no responde o da un error, la tarea arranca igualmente, con el prompt solo y el nombre de ventana de la tarea, y en el tablero avisa de que no se pudo leer el issue.
+El panel lee el issue una vez cada vez que lanza su tarea, antes de abrir el agente. Si GitHub no responde o da un error, la tarea arranca igualmente, con el prompt solo y el nombre que le da la tarea, y en el tablero avisa de que no se pudo leer el issue.
 
 ### Solo issues de github.com
 <!-- capability: github-issue-launch; requirement: only-issues-of-github-com-are-launched -->
 
-El panel no lee ni añade una tarea sobre una pull request, aunque llegue con el número de un issue: al añadir la tarea lee antes el issue, así que una pull request no llega nunca al tablero y no se abre ninguna ventana. Tampoco acepta un repositorio o un número que no sean de GitHub, ni una tarea que nombre a la vez una tarjeta y un issue. Sin cuenta de GitHub, la extensión y el explorador dicen que falta en ⚙️ Ajustes › GitHub. El repositorio de un issue se guarda como lo escribe GitHub, así que un issue abierto desde una página con el propietario en otras mayúsculas es la misma tarea que el del explorador.
+El panel no lee ni añade una tarea sobre una pull request, aunque llegue con el número de un issue: al añadir la tarea lee antes el issue, así que una pull request no llega nunca al tablero y no se abre ningún agente. Tampoco acepta un repositorio o un número que no sean de GitHub, ni una tarea que nombre a la vez una tarjeta y un issue. Sin cuenta de GitHub, la extensión y el explorador dicen que falta en ⚙️ Ajustes › GitHub. El repositorio de un issue se guarda como lo escribe GitHub, así que un issue abierto desde una página con el propietario en otras mayúsculas es la misma tarea que el del explorador.
 
 ### Una tarea hecha cierra su issue
 <!-- capability: github-issue-launch; requirement: a-done-task-closes-its-issue -->
@@ -2420,7 +2452,6 @@ El panel no lee ni añade una tarea sobre una pull request, aunque llegue con el
 Cuando la tarea de un issue llega a Done, el panel cierra el issue, salvo que ya esté cerrado, por ejemplo porque lo cerró la pull request que lo arreglaba. Si GitHub no deja cerrarlo, la tarea enseña un aviso y no cambia nada más.
 
 Que la tarea vuelva de Done a Doing no reabre el issue. Si volvió sola, porque su agente siguió trabajando, tampoco lo cierra al llegar otra vez a Done: un issue que habías reabierto se queda abierto, sin ningún aviso.
-
 ## Tareas desde correos
 
 ### Una tarea sobre un correo
@@ -2443,15 +2474,15 @@ Un correo se reconoce por su cuenta y su identificador de mensaje. Si ya tiene u
 
 La tarea de un correo se acepta y se lanza aunque el panel no tenga cuenta de Trello ni de GitHub, porque lanzarla no lee nada: el servidor central nunca lee el correo.
 
-### El agente renombra su ventana con el asunto
+### El agente toma el nombre del asunto
 <!-- capability: mail-task-launch; requirement: an-email-s-task-renames-its-window-after-the-subject -->
 
-Igual que con una tarjeta o un issue, al lanzar la tarea de un correo el prompt de su agente empieza con una instrucción para el agente: cambiar el nombre de su ventana por un resumen del título de «este correo», que cita su asunto, de 30 caracteres como máximo y sin mencionar ningún número. Detrás va el prompt de la tarea, sin cambios y sin ninguna otra instrucción en medio.
+Igual que con una tarjeta o un issue, al lanzar la tarea de un correo el prompt de su agente empieza con una instrucción para el agente: cambiar su propio nombre por un resumen del título de «este correo», que cita su asunto, de 30 caracteres como máximo y sin mencionar ningún número. Detrás va el prompt de la tarea, sin cambios y sin ninguna otra instrucción en medio.
 
 ### Una tarea hecha no sale del panel
 <!-- capability: mail-task-launch; requirement: a-done-email-task-changes-nothing-outside-the-hub -->
 
-Cuando la tarea de un correo llega a Done, por ejemplo porque se cierra su ventana, el servidor central no avisa a ningún servicio, ni a Trello ni a GitHub, y la tarea no enseña ningún aviso.
+Cuando la tarea de un correo llega a Done, por ejemplo porque se cierra su agente, el servidor central no avisa a ningún servicio, ni a Trello ni a GitHub, y la tarea no enseña ningún aviso.
 
 ### El worktree con el nombre del asunto
 <!-- capability: mail-task-launch; requirement: an-email-s-worktree-is-named-after-its-subject -->
@@ -2513,9 +2544,9 @@ Mientras el diálogo está abierto, ningún script de Trello o de GitHub puede l
 ### El diálogo añade la tarea al tablero
 <!-- capability: browser-extension; requirement: the-dialog-adds-a-task-to-the-board -->
 
-El diálogo de la extensión, sobre una tarjeta de Trello o un issue de GitHub, no lanza el agente directamente: añade una tarea al tablero «Agentes». Su formulario tiene la carpeta y, después, la máquina, el agente, el prompt, el worktree nuevo con su nombre y su rama base, y «Saltar permisos», y dos botones: «A la cola», que pone la tarea la última del Inbox, y «Ejecutar ya», que la lanza en ese momento. Al terminar dice dónde ha ido la tarea (su puesto en la cola de su máquina, o la máquina y la ventana en la que se lanzó) y los avisos de su tarjeta o su issue. Con «Ejecutar ya» en una máquina lenta no te deja esperando: si a los 25 segundos el agente aún no ha arrancado, dice que la tarea se está lanzando en esa máquina y que el tablero dirá si arranca.
+El diálogo de la extensión, sobre una tarjeta de Trello o un issue de GitHub, no lanza el agente directamente: añade una tarea al tablero «Agentes». Su formulario tiene la carpeta y, después, la máquina, el agente, el prompt, el worktree nuevo con su nombre y su rama base, y «Saltar permisos», y dos botones: «A la cola», que pone la tarea la última del Inbox, y «Ejecutar ya», que la lanza en ese momento. Al terminar dice dónde ha ido la tarea (su puesto en la cola de su máquina, o la máquina en la que se lanzó y el nombre de su agente) y los avisos de su tarjeta o su issue. Con «Ejecutar ya» en una máquina lenta no te deja esperando: si a los 25 segundos el agente aún no ha arrancado, dice que la tarea se está lanzando en esa máquina y que el tablero dirá si arranca.
 
-Con Antigravity elegido, la ventana de la tarea arranca `agy`, y su prompt sigue pidiendo que renombre la ventana con el nombre del issue o la tarjeta.
+Con Antigravity elegido, la tarea arranca `agy`, y su prompt le sigue pidiendo que se ponga el nombre del issue o la tarjeta.
 
 ### Las tareas en curso de cada máquina, en el diálogo
 <!-- capability: browser-extension; requirement: the-dialog-shows-the-tasks-in-course-of-each-machine -->
@@ -2716,14 +2747,14 @@ Al arrancar, el servidor central pasa a la lista los tokens sueltos de versiones
 ### Las máquinas y sus agentes
 <!-- capability: status-api; requirement: the-status-route-lists-each-machine-and-its-agent-panes -->
 
-La ruta de estado, `GET /api/status`, responde con todas las máquinas del servidor central, en el orden de la lista del panel, cada una con su nombre y si está conectada. De cada máquina conectada lista los paneles de agente que preguntan (🙋), piden atención (💬), han terminado (✅) o están trabajando (🔨), sea Claude Code, Antigravity o Copilot CLI: la máquina, el espacio, la ventana con su nombre, el panel, el agente (`claude`, `agy` o `copilot`, el de la mascota que el panel dibuja para él), el estado, desde cuándo cuando se sabe, y el enlace del panel a ese panel (`#/h/<máquina>/w/<ventana>/p/<panel>`). Así, un `agy` terminado sale con el estado `done` y el agente `agy`, y un Copilot CLI que pregunta, con `question` y `copilot`. Los agentes en reposo y las sesiones ssh no salen.
+La ruta de estado, `GET /api/status`, responde con todas las máquinas del servidor central, en el orden de la lista del panel, cada una con su nombre y si está conectada. De cada máquina conectada lista los paneles de agente que preguntan (🙋), piden atención (💬), han terminado (✅) o están trabajando (🔨), sea Claude Code, Antigravity o Copilot CLI: la máquina, el espacio, el agente con su nombre, el panel, el programa (`claude`, `agy` o `copilot`, el de la mascota que el panel dibuja para él), el estado, desde cuándo cuando se sabe, y el enlace del panel a ese panel (`#/h/<máquina>/w/<ventana>/p/<panel>`). Así, un `agy` terminado sale con el estado `done` y el programa `agy`, y un Copilot CLI que pregunta, con `question` y `copilot`. Los agentes en reposo y las sesiones ssh no salen.
 
-Los paneles van del más urgente al menos: primero las preguntas, luego lo que pide atención, lo terminado y lo que trabaja; a igualdad de estado, por el puesto de su espacio en la lista del panel, la ventana y el panel. Una máquina desconectada sale con su error y sin paneles.
+Los paneles van del más urgente al menos: primero las preguntas, luego lo que pide atención, lo terminado y lo que trabaja; a igualdad de estado, por el puesto de su espacio en la lista del panel, el del agente en su espacio y el del panel en el agente. Una máquina desconectada sale con su error y sin paneles.
 
-### La primera ventana de cada máquina
+### El primer agente o terminal de cada máquina
 <!-- capability: status-api; requirement: the-status-route-gives-each-machine-s-first-window -->
 
-Cada máquina conectada de la ruta de estado que tenga alguna ventana trae el enlace del panel a la primera ventana del primero de sus espacios en la lista del panel (`#/h/<máquina>/w/<ventana>`): un programa de fuera puede abrir esa máquina con un toque, como hace la tecla «Máquina» del plugin de Stream Deck. Cuenta el orden de la lista, no los números de su tmux: si «shop» va por delante de «api» en la lista, el enlace abre «shop», aunque en el tmux de la máquina «api» sea el 1. Una máquina desconectada no trae enlace.
+Cada máquina conectada de la ruta de estado que tenga algo abierto trae el enlace del panel al primer agente o terminal del primero de sus espacios en la lista del panel (`#/h/<máquina>/w/<ventana>`): un programa de fuera puede abrir esa máquina con un toque, como hace la tecla «Máquina» del plugin de Stream Deck. Cuenta el orden de la lista, no los números de su tmux: si «shop» va por delante de «api» en la lista, el enlace abre «shop», aunque en el tmux de la máquina «api» sea el 1. Una máquina desconectada no trae enlace.
 
 ### El número de espacio de cada panel
 <!-- capability: status-api; requirement: a-pane-s-space-number-is-its-machine-s -->
@@ -2743,7 +2774,7 @@ La respuesta suma, de todas las máquinas juntas, cuántos paneles hay en cada e
 ### Las tareas abiertas del tablero
 <!-- capability: status-api; requirement: the-status-route-counts-the-board-s-open-tasks -->
 
-La respuesta dice también cuántas tareas del tablero «Agentes» hay en Inbox, a la espera de lanzarse, y cuántas en Doing, con su ventana, sea cual sea la columna en la que las enseña el tablero: una tarea que no se pudo lanzar cuenta en Inbox, aunque el tablero la enseñe en «Te esperan».
+La respuesta dice también cuántas tareas del tablero «Agentes» hay en Inbox, a la espera de lanzarse, y cuántas en Doing, con su agente, sea cual sea la columna en la que las enseña el tablero: una tarea que no se pudo lanzar cuenta en Inbox, aunque el tablero la enseñe en «Te esperan».
 
 ### Solo un token de acceso la abre
 <!-- capability: status-api; requirement: only-an-access-token-opens-the-status-route -->
@@ -2777,7 +2808,7 @@ Cada panel de la ruta de estado trae el número de la paleta de colores de las m
 ### El botón del reloj de la lista
 <!-- capability: scheduled-messages; requirement: a-new-message-starts-with-no-place-chosen -->
 
-La cabecera de la lista tiene, junto al «+» de «Nuevo espacio», un botón con un reloj despertador: «Programar mensaje». Es uno solo para todas las máquinas y abre el formulario sin carpeta ni máquina elegidas, sea cual sea la ventana abierta. Al elegir la carpeta, propone la menos cargada de las máquinas que la tienen y sugiere las horas de la cuenta de esa máquina. Sin ninguna máquina conectada, el formulario se abre igual, pero dice que no hay ninguna y no deja programar nada.
+La cabecera de la lista tiene, junto al «+» de «Nuevo espacio», un botón con un reloj despertador: «Programar mensaje». Es uno solo para todas las máquinas y abre el formulario sin carpeta ni máquina elegidas, sea cual sea el agente o el terminal que tengas abierto. Al elegir la carpeta, propone la menos cargada de las máquinas que la tienen y sugiere las horas de la cuenta de esa máquina. Sin ninguna máquina conectada, el formulario se abre igual, pero dice que no hay ninguna y no deja programar nada.
 
 El formulario tiene los campos de una automatización: nombre, carpeta, máquina, prompt, worktree nuevo con su rama base y saltarse los permisos, y en lugar de un horario, una fecha y una hora.
 
@@ -2794,7 +2825,7 @@ El servidor central no guarda un mensaje sin nombre, sin prompt, con una máquin
 ### Se lanza una vez, a su hora
 <!-- capability: scheduled-messages; requirement: a-scheduled-message-launches-once-at-its-time -->
 
-Cuando llega la fecha y la hora, el servidor central lanza el prompt una sola vez, como una tarea en una ventana nueva del espacio de la carpeta, con las opciones del mensaje: su agente, Claude Code, Antigravity o Copilot CLI, el worktree nuevo con su rama base y si se salta los permisos. Un mensaje guardado con Antigravity arranca `agy` con el prompt. La ventana se llama como el mensaje o, con worktree nuevo, como el worktree, que lleva el nombre del mensaje y la hora prevista (`limpieza-20261120-1830`) y parte de la rama base elegida. El mensaje queda como lanzado, con su ventana, y el lanzamiento aparece en la Actividad como «Lanzado el mensaje programado «…»».
+Cuando llega la fecha y la hora, el servidor central lanza el prompt una sola vez, como una tarea en un agente nuevo del espacio de la carpeta, con las opciones del mensaje: Claude Code, Antigravity o Copilot CLI, el worktree nuevo con su rama base y si se salta los permisos. Un mensaje guardado con Antigravity arranca `agy` con el prompt. El agente se llama como el mensaje o, con worktree nuevo, como el worktree, que lleva el nombre del mensaje y la hora prevista (`limpieza-20261120-1830`) y parte de la rama base elegida. El mensaje queda como lanzado, con su agente, y el lanzamiento aparece en la Actividad como «Lanzado el mensaje programado «…»».
 
 ### Se lanza aunque el límite esté agotado
 <!-- capability: scheduled-messages; requirement: a-message-launches-whatever-the-account-s-limits -->
@@ -2809,7 +2840,7 @@ Si el servidor central estaba parado cuando le tocaba a un mensaje, lo lanza al 
 ### Nunca se lanza dos veces
 <!-- capability: scheduled-messages; requirement: a-message-is-never-launched-twice -->
 
-El servidor central apunta que está lanzando un mensaje antes de lanzarlo. Si se para justo en ese momento, al arrancar no lo vuelve a lanzar, porque la ventana puede estar ya abierta: lo deja como error, con el motivo «El hub se reinició mientras lo lanzaba». Un lanzamiento lento tampoco se repite en la siguiente comprobación.
+El servidor central apunta que está lanzando un mensaje antes de lanzarlo. Si se para justo en ese momento, al arrancar no lo vuelve a lanzar, porque el agente puede estar ya abierto: lo deja como error, con el motivo «El hub se reinició mientras lo lanzaba». Un lanzamiento lento tampoco se repite en la siguiente comprobación.
 
 ### Cuando no se puede lanzar
 <!-- capability: scheduled-messages; requirement: a-message-that-cannot-launch-says-so -->
@@ -2819,7 +2850,7 @@ Si el mensaje no se puede lanzar (la máquina no está conectada o ya no está e
 ### La sección «Programados»
 <!-- capability: scheduled-messages; requirement: the-panel-shows-the-scheduled-messages -->
 
-Mientras hay algún mensaje programado, el panel derecho muestra encima de los scratchpads la sección «Programados (n)», que se puede plegar. Cada mensaje dice cuándo se lanza, en qué máquina y en qué carpeta. Los pendientes tienen «Editar» y «Cancelar». Los lanzados muestran cuándo se lanzaron, «Ir a la ventana» mientras la ventana existe, y «Quitar». Los que fallaron muestran el error y «Quitar». Sin ningún mensaje, la sección no aparece.
+Mientras hay algún mensaje programado, el panel derecho muestra encima de los scratchpads la sección «Programados (n)», que se puede plegar. Cada mensaje dice cuándo se lanza, en qué máquina y en qué carpeta. Los pendientes tienen «Editar» y «Cancelar». Los lanzados muestran cuándo se lanzaron, «Ir al agente», o «Ir al terminal» si solo queda el shell, mientras siga abierto, y «Quitar». Los que fallaron muestran el error y «Quitar». Sin ningún mensaje, la sección no aparece.
 
 ### Editar o cancelar un pendiente
 <!-- capability: scheduled-messages; requirement: a-pending-message-can-be-edited-or-cancelled -->
@@ -2905,7 +2936,7 @@ El cambio automático solo pasa el Claude Code de una máquina de una cuenta de 
 
 La barra de la lista lleva cuatro botones, en este orden y en todos los dispositivos: «Agentes», que abre el [tablero](#tablero-agentes), la lupa «Buscar», la campana y la flecha «Más». «Agentes» destaca sobre los demás con un color y un fondo propios. La flecha abre un menú con el resto, y al elegir una entrada se abre:
 
-- «Vista de ventanas».
+- «Cuadrícula».
 - «Actividad».
 - «Conexiones», con el número de dispositivos que tienen el panel abierto: con dos, enseña un 2.
 - «Ajustes».
@@ -2915,12 +2946,12 @@ Los cuatro botones tienen el mismo ancho, y sus iconos el mismo tamaño, a cualq
 ### La lupa abre la búsqueda
 <!-- capability: top-bar-views; requirement: the-magnifier-opens-the-search -->
 
-La lupa «Buscar», justo después de «Agentes» en la barra de la lista, abre la [búsqueda](#búsqueda) en su pestaña «Ventanas», igual que su atajo de teclado. Así se busca también desde el móvil.
+La lupa «Buscar», justo después de «Agentes» en la barra de la lista, abre la [búsqueda](#búsqueda) en su pestaña «Abiertos», igual que su atajo de teclado. Así se busca también desde el móvil.
 
-### Se ve cuándo está abierta la vista de ventanas
+### Se ve cuándo está abierta la cuadrícula
 <!-- capability: top-bar-views; requirement: the-open-windows-view-shows-in-the-bar-and-in-the-menu -->
 
-En el ordenador, mientras la vista de ventanas está abierta junto a la lista, la flecha «Más» sale resaltada y los lectores de pantalla la anuncian como pulsada. Su menú cambia la primera entrada por «Cerrar la vista de ventanas», seguida de las demás, que no cambian; elegirla cierra la vista, vuelve a donde estabas y quita el resaltado. En el móvil, la vista de ventanas ocupa toda la pantalla, encima de la barra, y se cierra con su propio botón «Volver a la lista».
+En el ordenador, mientras la cuadrícula está abierta junto a la lista, la flecha «Más» sale resaltada y los lectores de pantalla la anuncian como pulsada. Su menú cambia la primera entrada por «Cerrar la cuadrícula», seguida de las demás, que no cambian; elegirla cierra la cuadrícula, vuelve a donde estabas y quita el resaltado. En el móvil, la cuadrícula ocupa toda la pantalla, encima de la barra, y se cierra con su propio botón «Volver a la lista».
 
 ### El robot de «Agentes» parpadea
 <!-- capability: top-bar-views; requirement: the-icon-of-agentes-moves-a-little -->
@@ -2947,14 +2978,14 @@ Mientras OpenSpec está activado en «Ajustes › OpenSpec», el panel conoce, e
 ### Solo con OpenSpec activado
 <!-- capability: change-progress; requirement: the-changes-are-known-only-while-openspec-is-on -->
 
-Con «Mostrar OpenSpec» apagado en «Ajustes › OpenSpec», el servidor central no lee el `openspec/changes/` de ningún repositorio y el panel no conoce ningún cambio activo: no hay líneas de cambios en la lista ni en «Pendientes», ni botones de cambio en la cabecera de la ventana, ni cambios en los detalles de una ventana, ni entradas «Propuesta de <cambio>» en su menú. Mientras está apagado, lo que se ejecuta en la máquina para saber el worktree y la rama de cada carpeta no lee nada de `openspec/`.
+Con «Mostrar OpenSpec» apagado en «Ajustes › OpenSpec», el servidor central no lee el `openspec/changes/` de ningún repositorio y el panel no conoce ningún cambio activo: no hay líneas de cambios en la lista ni en «Pendientes», ni botones de cambio en la cabecera de un agente o terminal, ni cambios en sus detalles, ni entradas «Propuesta de <cambio>» en su menú. Mientras está apagado, lo que se ejecuta en la máquina para saber el worktree y la rama de cada carpeta no lee nada de `openspec/`.
 
-Al apagarlo, todo eso se va a la vez en todos los dispositivos, y la fila de cada ventana sigue mostrando su worktree. También se va en las ventanas de una máquina que en ese momento no responde, que siguen en la lista. Al volver a encenderlo, el panel lee otra vez las carpetas de los paneles en el momento, y una ventana vuelve a mostrar la barra «7/23» sin esperar a la siguiente lectura de cada 15 segundos.
+Al apagarlo, todo eso se va a la vez en todos los dispositivos, y la fila de cada agente o terminal sigue mostrando su worktree. También se va en los agentes y terminales de una máquina que en ese momento no responde, que siguen en la lista. Al volver a encenderlo, el panel lee otra vez las carpetas de los paneles en el momento, y una fila vuelve a mostrar la barra «7/23» sin esperar a la siguiente lectura de cada 15 segundos.
 
 ### Las tareas hechas sobre el total
 <!-- capability: change-progress; requirement: a-change-s-task-progress-comes-from-its-tasks-file -->
 
-El progreso de un cambio son las casillas marcadas de su `tasks.md` (`- [x]` o `- [X]`) sobre todas sus casillas, también las sangradas: con 7 marcadas y 16 sin marcar, el cambio va por 7 de 23. Donde el panel no dibuja una barra, como en la cabecera de la ventana, lo escribe con su porcentaje: «7/23 (30 %)». El porcentaje va redondeado hacia abajo, así que solo pone «100 %» cuando están todas marcadas: con una sola pendiente de 120, «119/120 (99 %)». Un cambio sin `tasks.md`, o cuyo `tasks.md` aún no tiene casillas, como uno que solo tiene la propuesta, no muestra progreso.
+El progreso de un cambio son las casillas marcadas de su `tasks.md` (`- [x]` o `- [X]`) sobre todas sus casillas, también las sangradas: con 7 marcadas y 16 sin marcar, el cambio va por 7 de 23. Donde el panel no dibuja una barra, como en la cabecera del agente, lo escribe con su porcentaje: «7/23 (30 %)». El porcentaje va redondeado hacia abajo, así que solo pone «100 %» cuando están todas marcadas: con una sola pendiente de 120, «119/120 (99 %)». Un cambio sin `tasks.md`, o cuyo `tasks.md` aún no tiene casillas, como uno que solo tiene la propuesta, no muestra progreso.
 
 ### El progreso, en una barra
 <!-- capability: change-progress; requirement: the-progress-of-a-change-is-a-bar-in-the-list-and-on-the-cards -->
@@ -2977,12 +3008,12 @@ Solo se lee la versión 1 del registro. Uno de otra versión, que no se puede le
 ### Cuándo se actualiza
 <!-- capability: change-progress; requirement: the-changes-are-read-apart-from-the-poll-and-after-each-state-change -->
 
-Mientras OpenSpec está activado, el panel lee los cambios junto con el worktree y la rama de cada carpeta, cada 15 segundos como mucho y, además, en cuanto un panel de la máquina cambia de estado. Así, cuando Claude marca una tarea y termina su turno, la barra de su ventana pasa de «6/23» a «7/23» en un segundo, sin esperar a la siguiente lectura. Leer los cambios no ejecuta en la máquina más órdenes de git que las que ya averiguan el repositorio de cada carpeta.
+Mientras OpenSpec está activado, el panel lee los cambios junto con el worktree y la rama de cada carpeta, cada 15 segundos como mucho y, además, en cuanto un panel de la máquina cambia de estado. Así, cuando Claude marca una tarea y termina su turno, la barra de su agente pasa de «6/23» a «7/23» en un segundo, sin esperar a la siguiente lectura. Leer los cambios no ejecuta en la máquina más órdenes de git que las que ya averiguan el repositorio de cada carpeta.
 
 ### Una línea por cambio en la lista
 <!-- capability: change-progress; requirement: the-list-row-shows-one-line-per-active-change -->
 
-En la lista detallada, la fila de cada ventana muestra, debajo de la línea de su worktree o su rama, una línea por cada cambio activo de la carpeta de su panel activo. La línea empieza por la barra de su progreso, si lo tiene, y al lado junta con « · » lo que se sepa de su revisión: la PR («PR #74»), la ronda si ya se contó alguna («ronda 2/3») y los bloqueantes si los hay («1 bloqueante», «2 bloqueantes»). Por ejemplo, la barra «7/23» y «PR #74 · ronda 2/3 · 1 bloqueante».
+En la lista detallada, la fila de cada agente o terminal muestra, debajo de la línea de su worktree o su rama, una línea por cada cambio activo de la carpeta de su panel activo. La línea empieza por la barra de su progreso, si lo tiene, y al lado junta con « · » lo que se sepa de su revisión: la PR («PR #74»), la ronda si ya se contó alguna («ronda 2/3») y los bloqueantes si los hay («1 bloqueante», «2 bloqueantes»). Por ejemplo, la barra «7/23» y «PR #74 · ronda 2/3 · 1 bloqueante».
 
 Un cambio sin progreso empieza por «☑» y, si tampoco tiene nada de su revisión, como uno con solo la propuesta, muestra su nombre: «☑ add-export». La lista compacta no muestra estas líneas.
 
@@ -2994,39 +3025,39 @@ Cada tarjeta de «Pendientes» muestra, debajo de su línea de estado, las misma
 ### Las mismas líneas en el tablero
 <!-- capability: change-progress; requirement: a-task-s-card-shows-the-same-lines -->
 
-La tarjeta de una tarea en marcha en el tablero «Agentes», y su detalle, muestran las mismas líneas que la fila de la lista para los cambios activos de la carpeta del panel de la tarea: por ejemplo, la barra «7/23» y «PR #74». Si la tarjeta ya tiene el enlace «PR #74», su línea no repite la PR y se queda en la barra, mientras que el detalle la muestra completa. Si el cambio no tiene progreso y al quitar la PR no queda nada que decir de él, la línea de la tarjeta muestra su nombre. Una tarea sin ventana, como las que están en cola, o cuya ventana no se encuentra, no muestra ninguna, aunque su carpeta tenga un cambio activo.
+La tarjeta de una tarea en marcha en el tablero «Agentes», y su detalle, muestran las mismas líneas que la fila de la lista para los cambios activos de la carpeta del panel de la tarea: por ejemplo, la barra «7/23» y «PR #74». Si la tarjeta ya tiene el enlace «PR #74», su línea no repite la PR y se queda en la barra, mientras que el detalle la muestra completa. Si el cambio no tiene progreso y al quitar la PR no queda nada que decir de él, la línea de la tarjeta muestra su nombre. Una tarea sin agente, como las que están en cola, o cuyo agente no se encuentra, no muestra ninguna, aunque su carpeta tenga un cambio activo.
 
-### El grafo, desde la cabecera de la ventana
+### El grafo, desde la cabecera del agente
 <!-- capability: change-progress; requirement: the-open-window-s-header-opens-each-change-s-tasks -->
 
-La cabecera de una ventana abierta tiene un botón por cada cambio con progreso de la carpeta del panel en el que trabaja, tantos como quepan, con «☑» y sus tareas con el porcentaje, por ejemplo «☑ 7/23 (30 %)». Cuando la cabecera es estrecha, como en el móvil, el botón enseña solo el porcentaje: «☑ 30 %». Los lectores de pantalla lo anuncian siempre con el nombre del cambio y sus tareas completas. Al pulsarlo, se abre la pestaña «Cambios» de la ventana con el [grafo de ese cambio](#grafo-de-un-cambio) desplegado, con sus grupos de tareas entre sus nodos. Un cambio sin `tasks.md` no tiene botón.
+La cabecera de un agente o terminal abierto tiene un botón por cada cambio con progreso de la carpeta del panel en el que trabaja, tantos como quepan, con «☑» y sus tareas con el porcentaje, por ejemplo «☑ 7/23 (30 %)». Cuando la cabecera es estrecha, como en el móvil, el botón enseña solo el porcentaje: «☑ 30 %». Los lectores de pantalla lo anuncian siempre con el nombre del cambio y sus tareas completas. Al pulsarlo, se abre su pestaña «Cambios» con el [grafo de ese cambio](#grafo-de-un-cambio) desplegado, con sus grupos de tareas entre sus nodos. Un cambio sin `tasks.md` no tiene botón.
 
-### La cabecera de la ventana cabe en la pantalla
+### La cabecera del agente cabe en la pantalla
 <!-- capability: change-progress; requirement: the-open-window-s-header-fits-its-width -->
 
-La cabecera de una ventana abierta nunca es más ancha que el sitio que tiene, así que la página no se ensancha y las pestañas que se abren debajo, como «Ficheros cambiados», ocupan el ancho de la pantalla sin cortar ningún control. De lo que lleve la cabecera (en el ordenador no hay botón de volver), siempre se ven volver, parte del nombre de la ventana, el recuento de líneas y «⋯». Los botones de cambio son los que ceden sitio: uno que no cabe entero corta su texto con «…», y uno sin sitio no se muestra. Por ejemplo, en un móvil de 360 px con dos cambios se ve el primero y el segundo queda fuera; su progreso sigue en la fila de la lista y en Pendientes.
+La cabecera de un agente o terminal abierto nunca es más ancha que el sitio que tiene, así que la página no se ensancha y las pestañas que se abren debajo, como «Ficheros cambiados», ocupan el ancho de la pantalla sin cortar ningún control. De lo que lleve la cabecera (en el ordenador no hay botón de volver), siempre se ven volver, parte del nombre, el recuento de líneas y «⋯». Los botones de cambio son los que ceden sitio: uno que no cabe entero corta su texto con «…», y uno sin sitio no se muestra. Por ejemplo, en un móvil de 360 px con dos cambios se ve el primero y el segundo queda fuera; su progreso sigue en la fila de la lista y en Pendientes.
 
 ### Las líneas cambiadas en dos filas
 <!-- capability: change-progress; requirement: a-narrow-window-header-shows-the-changed-lines-on-two-lines -->
 
-Cuando la cabecera de una ventana es estrecha, el botón de las líneas cambiadas pone las añadidas encima de las quitadas, «+18,8k» sobre «−1,5k», y ocupa la mitad. En una cabecera ancha, como la del ordenador, siguen una al lado de la otra: «+18,8k −1,5k». Los lectores de pantalla lo anuncian igual en los dos casos.
+Cuando la cabecera de un agente o terminal es estrecha, el botón de las líneas cambiadas pone las añadidas encima de las quitadas, «+18,8k» sobre «−1,5k», y ocupa la mitad. En una cabecera ancha, como la del ordenador, siguen una al lado de la otra: «+18,8k −1,5k». Los lectores de pantalla lo anuncian igual en los dos casos.
 
-### La propuesta, desde el menú de la ventana
+### La propuesta, desde el menú del agente
 <!-- capability: change-progress; requirement: the-window-menu-opens-each-change-s-proposal -->
 
-El menú ··· de una ventana tiene una entrada «Propuesta de <cambio>» por cada cambio activo con `proposal.md` de la carpeta del panel sobre el que actúa. Al elegirla, el visor de ficheros abre esa propuesta con el formato de Markdown.
+El menú ··· de un agente o terminal tiene una entrada «Propuesta de <cambio>» por cada cambio activo con `proposal.md` de la carpeta del panel sobre el que actúa. Al elegirla, el visor de ficheros abre esa propuesta con el formato de Markdown.
 
 ## Grafo de un cambio
 
-### Los cambios de una ventana, en una pestaña
+### Los cambios de un agente, en una pestaña
 <!-- capability: change-graph; requirement: a-window-s-changes-open-in-one-tab -->
 
-Cada ventana tiene como mucho una pestaña «Cambios», con los cambios de OpenSpec del worktree del panel desde el que se abrió. Abrir el grafo de un cambio, con su botón «☑» de la cabecera, enseña esa pestaña (o la añade detrás de las de la ventana) con la fila de ese cambio desplegada y a la vista. Abrir después el grafo de otro cambio de la misma carpeta, como «fix-login», no añade otra pestaña: vuelve a «Cambios» y despliega también su fila. Abierta desde un panel de la misma ventana que trabaja en otro worktree, la pestaña pasa a enseñar los cambios de ese worktree, sin nada del anterior. Con OpenSpec activado en Ajustes, el menú ··· de la ventana tiene «Cambios de OpenSpec» cuando su panel está en un repositorio de git; así se llega a los cambios de un worktree terminado, cuya cabecera ya no tiene ningún botón «☑».
+Cada agente o terminal tiene como mucho una pestaña «Cambios», con los cambios de OpenSpec del worktree del panel desde el que se abrió. Abrir el grafo de un cambio, con su botón «☑» de la cabecera, enseña esa pestaña (o la añade detrás de las que ya haya) con la fila de ese cambio desplegada y a la vista. Abrir después el grafo de otro cambio de la misma carpeta, como «fix-login», no añade otra pestaña: vuelve a «Cambios» y despliega también su fila. Abierta desde otro de sus paneles, que trabaja en otro worktree, la pestaña pasa a enseñar los cambios de ese worktree, sin nada del anterior. Con OpenSpec activado en Ajustes, el menú ··· del agente o terminal tiene «Cambios de OpenSpec» cuando su panel está en un repositorio de git; así se llega a los cambios de un worktree terminado, cuya cabecera ya no tiene ningún botón «☑».
 
 ### La pestaña, solo con OpenSpec activado
 <!-- capability: change-graph; requirement: the-changes-tab-exists-only-while-openspec-is-on -->
 
-Con «Mostrar OpenSpec» apagado en «Ajustes › OpenSpec», el menú ··· de una ventana no ofrece «Cambios de OpenSpec», aunque su panel esté en un repositorio de git, y cada pestaña «Cambios» abierta se cierra igual que si se cerrara a mano: la ventana vuelve a mostrar su terminal, también cuando el interruptor se apaga desde otro dispositivo. Si aun así se le piden al servidor central los cambios del worktree de un panel para la pestaña, contesta que «OpenSpec está desactivado en Ajustes» y no ejecuta nada en la máquina.
+Con «Mostrar OpenSpec» apagado en «Ajustes › OpenSpec», el menú ··· de un agente o terminal no ofrece «Cambios de OpenSpec», aunque su panel esté en un repositorio de git, y cada pestaña «Cambios» abierta se cierra igual que si se cerrara a mano: vuelve a verse el terminal, también cuando el interruptor se apaga desde otro dispositivo. Si aun así se le piden al servidor central los cambios del worktree de un panel para la pestaña, contesta que «OpenSpec está desactivado en Ajustes» y no ejecuta nada en la máquina.
 
 ### Los cambios activos y los archivados
 <!-- capability: change-graph; requirement: the-tab-lists-the-worktree-s-active-and-archived-changes -->
@@ -3086,7 +3117,7 @@ Tocar un grupo enseña, en el panel de detalles de la pestaña, solo su parte de
 ### Los detalles de un hallazgo, de una ronda y de una marca
 <!-- capability: change-graph; requirement: tapping-a-finding-a-round-or-a-mark-shows-its-details -->
 
-Tocar un hallazgo enseña su identificador, su gravedad, su estado, su título, su fichero y su línea, y el motivo con el que se cerró; su botón abre ese fichero del repositorio del cambio, en una pestaña de la ventana y en esa línea. La gravedad va en castellano, en el nodo y en los detalles: «Crítico», «Obligatorio», «Sugerencia», «Pregunta» o «Detalle».
+Tocar un hallazgo enseña su identificador, su gravedad, su estado, su título, su fichero y su línea, y el motivo con el que se cerró; su botón abre ese fichero del repositorio del cambio, en una pestaña del agente y en esa línea. La gravedad va en castellano, en el nodo y en los detalles: «Crítico», «Obligatorio», «Sugerencia», «Pregunta» o «Detalle».
 
 Tocar una ronda enseña su origen, su modo, su commit y su fecha, y tres listas para saber qué pasó en ella: «Abiertos en esta ronda», «Corregidos en esta ronda» y «Seguían abiertos», los hallazgos de rondas anteriores que aún no estaban corregidos cuando se hizo. Cada hallazgo de las listas enseña los suyos al tocarlo. Tocar una marca del presupuesto enseña tras qué ronda se puso, su fecha y su motivo.
 
@@ -3100,7 +3131,7 @@ Los detalles siguen cada nueva lectura de su cambio: si se marca una tarea del g
 ### Los documentos del plan
 <!-- capability: change-graph; requirement: tapping-an-artifact-opens-it -->
 
-Tocar «Propuesta», «Diseño» o «Tareas» abre ese documento en una pestaña de la ventana, con el formato de Markdown; tocar «Specs» abre la carpeta `specs` del cambio en el explorador. Un documento que falta no abre nada.
+Tocar «Propuesta», «Diseño» o «Tareas» abre ese documento en una pestaña del agente, con el formato de Markdown; tocar «Specs» abre la carpeta `specs` del cambio en el explorador. Un documento que falta no abre nada.
 
 ### Con el teclado
 <!-- capability: change-graph; requirement: every-node-works-with-the-keyboard -->
@@ -3163,7 +3194,7 @@ Mientras grabas, el servidor central escribe cada frase en el panel en cuanto ha
 
 Con la limpieza activada y al menos cuatro palabras dictadas, al terminar el servidor central limpia todo el dictado de una vez con el modelo local: quita muletillas y se queda con lo último cuando te corriges. Si el panel tiene un agente, Claude Code, Antigravity o Copilot CLI, esperando, trabajando o terminado, fuera del modo copia de tmux y sin un permiso o una pregunta abiertos, vacía la caja de texto de ese agente con sus propias teclas, también lo que hubieras escrito antes, y escribe ahí el texto limpio, sin interrumpir al agente aunque esté trabajando.
 
-En una terminal, en un permiso o una pregunta, o en el modo copia, las frases se quedan tal y como se oyeron y el panel avisa de que el panel no es un agente listo para recibirlo. Lo mismo si la limpieza falla o tarda más que el tiempo máximo de Ajustes › Dictado. Un dictado corto, como «la tercera», o con «Sin limpieza», se queda tal cual sin preguntar al modelo.
+En un shell, en un permiso o una pregunta, o en el modo copia, las frases se quedan tal y como se oyeron y el panel avisa de que el panel no es un agente listo para recibirlo. Lo mismo si la limpieza falla o tarda más que el tiempo máximo de Ajustes › Dictado. Un dictado corto, como «la tercera», o con «Sin limpieza», se queda tal cual sin preguntar al modelo.
 
 ### Una caja con un adjunto no se vacía
 <!-- capability: dictation; requirement: an-input-box-with-an-attachment-is-not-emptied -->
@@ -3201,7 +3232,7 @@ Solo lo envía cuando, al terminar, el panel tiene un agente, Claude Code, Antig
 
 - El agente está trabajando (🔨): podría estar mostrando un permiso que el icono aún no refleja, y el Enter lo aceptaría.
 - El agente pide un permiso (💬) o hace una pregunta (🙋): el Enter elegiría la opción marcada.
-- El panel es una terminal, una máquina sin el kit, o una terminal que conserva el icono de un agente que ya se cerró: el Enter ejecutaría el texto como una orden.
+- El panel es un shell, está en una máquina sin el kit o conserva el icono de un agente que ya se cerró: el Enter ejecutaría el texto como una orden.
 - El panel está desplazado hacia atrás en el modo copia de tmux, que se quedaría el Enter.
 - La máquina no responde justo antes de terminar, así que no se sabe cómo está el panel.
 
@@ -3236,47 +3267,47 @@ La primera vez que activas el dictado, el servidor central descarga los modelos 
 ### Los espacios de todas las máquinas, juntos
 <!-- capability: space-list; requirement: the-side-list-shows-every-machine-s-spaces-together -->
 
-La lista lateral enseña los espacios de todas las máquinas en una sola lista, bajo el título «Espacios» y en el orden que tú les des, sin cabeceras ni grupos por máquina: «shop» de una máquina, «my-app» de otra y «api» de la primera salen seguidos. Así encuentras un espacio sin recordar en qué máquina está. Un agente al que ha abierto otro agente sale bajo la fila de quien lo abrió, y no en su propio espacio (ver [Los agentes de un orquestador, bajo su fila](#los-agentes-de-un-orquestador-bajo-su-fila)). Un espacio con varias ventanas se sigue plegando y desplegando por su cuenta.
+La lista lateral enseña los espacios de todas las máquinas en una sola lista, bajo el título «Espacios» y en el orden que tú les des, sin cabeceras ni grupos por máquina: «shop» de una máquina, «my-app» de otra y «api» de la primera salen seguidos. Así encuentras un espacio sin recordar en qué máquina está. Un agente al que ha abierto otro agente sale bajo la fila de quien lo abrió, y no en su propio espacio (ver [Los agentes de un orquestador, bajo su fila](#los-agentes-de-un-orquestador-bajo-su-fila)). Un espacio con varios agentes o terminales se sigue plegando y desplegando por su cuenta.
 
 ### La etiqueta con la máquina de cada espacio
 <!-- capability: space-list; requirement: a-badge-names-the-machine-of-each-space -->
 
-Cuando el panel tiene más de una máquina, cada espacio lleva en la esquina superior derecha de su fila una etiqueta con el nombre de la suya: en su única fila si tiene una sola ventana, y si no, en su cabecera. Las filas de sus ventanas no la llevan, salvo las que cuelgan de un orquestador. Si el nombre del espacio es largo, se corta él con «…» y la etiqueta sigue en su esquina; un nombre de máquina que no cabe en la etiqueta también se corta, y sale entero al pasar el ratón. Con una sola máquina no hay etiquetas.
+Cuando el panel tiene más de una máquina, cada espacio lleva en la esquina superior derecha de su fila una etiqueta con el nombre de la suya: en su única fila si tiene un solo agente o terminal, y si no, en su cabecera. Las filas de sus agentes y terminales no la llevan, salvo las que cuelgan de un orquestador. Si el nombre del espacio es largo, se corta él con «…» y la etiqueta sigue en su esquina; un nombre de máquina que no cabe en la etiqueta también se corta, y sale entero al pasar el ratón. Con una sola máquina no hay etiquetas.
 
-La etiqueta no quita ancho a las líneas que van bajo el nombre. En una pantalla táctil, donde los botones de la fila están siempre a la vista, va encima de ellos: el nombre, la carpeta y los cambios ocupan todo el ancho hasta los botones, que se pulsan igual que sin ella. En la cabecera de un espacio plegado, aunque la lista sea muy estrecha, el número de ventanas y la marca de que hay un cliente de tmux conectado se ven enteros, sin que los tapen la etiqueta ni los botones; si falta sitio, se cortan antes los iconos de estado.
+La etiqueta no quita ancho a las líneas que van bajo el nombre. En una pantalla táctil, donde los botones de la fila están siempre a la vista, va encima de ellos: el nombre, la carpeta y los cambios ocupan todo el ancho hasta los botones, que se pulsan igual que sin ella. En la cabecera de un espacio plegado, aunque la lista sea muy estrecha, el número de agentes y terminales y la marca de que hay un cliente de tmux conectado se ven enteros, sin que los tapen la etiqueta ni los botones; si falta sitio, se cortan antes los iconos de estado.
 
 ### Un número por espacio en toda la lista
 <!-- capability: space-list; requirement: the-spaces-are-numbered-down-the-whole-list -->
 
-Los espacios se numeran 1, 2, 3… de arriba abajo, sean de la máquina que sean. Los de una máquina que el panel no ve conservan su número, así que los demás no cambian mientras falta: si «my-app» era el 2 y su máquina pierde la conexión, la lista queda en «1 shop» y «3 api». También lo conserva un espacio que no tiene tarjeta porque todas sus ventanas cuelgan de un orquestador: lo enseñan sus filas. Es el número de la lista del panel y no cambia el que el tmux de cada máquina da a sus espacios.
+Los espacios se numeran 1, 2, 3… de arriba abajo, sean de la máquina que sean. Los de una máquina que el panel no ve conservan su número, así que los demás no cambian mientras falta: si «my-app» era el 2 y su máquina pierde la conexión, la lista queda en «1 shop» y «3 api». También lo conserva un espacio que no tiene tarjeta porque todos sus agentes cuelgan de un orquestador: lo enseñan sus filas. Es el número de la lista del panel y no cambia el que el tmux de cada máquina da a sus espacios.
 
-### El número completo de cada ventana
+### El número completo de cada agente
 <!-- capability: space-list; requirement: a-window-shows-its-whole-number -->
 
-La fila de una ventana lleva el número de su espacio y el suyo, unidos por un punto: las ventanas 1, 2 y 3 del espacio 2 son «2.1», «2.2» y «2.3», tanto en la tarjeta de su espacio como bajo un orquestador. Un espacio de una sola ventana, que la lista muestra en una fila, lleva solo el número del espacio, como «8».
+La fila de un agente o terminal lleva el número de su espacio y el suyo, unidos por un punto: los agentes 1, 2 y 3 del espacio 2 son «2.1», «2.2» y «2.3», tanto en la tarjeta de su espacio como bajo un orquestador. Un espacio con un solo agente o terminal, que la lista muestra en una fila, lleva solo el número del espacio, como «8».
 
-El número sigue a la lista: si mueves el espacio 2 al tercer puesto, su ventana «2.1» pasa a ser «3.1».
+El número sigue a la lista: si mueves el espacio 2 al tercer puesto, su agente «2.1» pasa a ser «3.1».
 
 ### Los agentes de un orquestador, bajo su fila
 <!-- capability: space-list; requirement: the-agents-an-orchestrator-opened-hang-from-its-row -->
 
-Bajo la fila de un agente que abrió otros salen las ventanas de todos ellos, estén en la máquina que estén, con sangría y unidas a la suya por líneas. Van en el orden de la lista y no salen en ningún otro sitio de ella. Si uno de esos agentes abrió a su vez otro, este sale debajo de él, un nivel más adentro. Así ves un equipo entero junto, aunque esté repartido entre varias máquinas.
+Bajo la fila de un agente que abrió otros salen todos ellos, estén en la máquina que estén, con sangría y unidos a la suya por líneas. Van en el orden de la lista y no salen en ningún otro sitio de ella. Si uno de esos agentes abrió a su vez otro, este sale debajo de él, un nivel más adentro. Así ves un equipo entero junto, aunque esté repartido entre varias máquinas.
 
-Cuando se cierra la ventana de quien los abrió, sus agentes cuelgan del más cercano por encima que siga en la lista y, si no queda ninguno, vuelven a su propio espacio. También vuelve a su espacio el que separas con «Separar», en el menú «⋯» de su fila (ver [Separar un agente de su familia](#separar-un-agente-de-su-familia)).
+Cuando se cierra un agente que abrió otros, estos cuelgan del más cercano por encima que siga en la lista y, si no queda ninguno, vuelven a su propio espacio. También vuelve a su espacio el que separas con «Separar», en el menú «⋯» de su fila (ver [Separar un agente de su familia](#separar-un-agente-de-su-familia)).
 
 ### Dónde está cada agente del equipo
 <!-- capability: space-list; requirement: a-row-that-hangs-says-where-it-runs -->
 
-La fila que cuelga de un orquestador dice dónde está su ventana: lleva su número completo, la etiqueta de su máquina si el panel tiene más de una y, en la lista detallada, el nombre de su espacio delante de la rama o de la carpeta, salvo que ese nombre ya encabece la fila. Por ejemplo, «4.2», la etiqueta «mac» y «shop» antes de la rama.
+La fila que cuelga de un orquestador dice dónde está su agente: lleva su número completo, la etiqueta de su máquina si el panel tiene más de una y, en la lista detallada, el nombre de su espacio delante de la rama o de la carpeta, salvo que ese nombre ya encabece la fila. Por ejemplo, «4.2», la etiqueta «mac» y «shop» antes de la rama.
 
-Por lo demás es una fila como las otras: abre su ventana, enseña sus estados y ofrece las mismas acciones. Si su espacio no tiene tarjeta propia, su menú «⋯» incluye también las opciones del espacio, como cambiarle el nombre o cerrarlo, menos las de moverlo.
+Por lo demás es una fila como las otras: abre su agente, enseña sus estados y ofrece las mismas acciones. Si su espacio no tiene tarjeta propia, su menú «⋯» incluye también las opciones del espacio, como cambiarle el nombre o cerrarlo, menos las de moverlo.
 
 ### Lo que queda en la tarjeta de un espacio
 <!-- capability: space-list; requirement: a-space-keeps-only-the-windows-that-do-not-hang -->
 
-La tarjeta de un espacio enseña solo las ventanas que no cuelgan de otra. Si algunas están en el equipo de un orquestador de otro espacio, acaba con una línea que dice cuántas y con quién, como «2 más con 2.3 plan»: el número y la ventana del agente que encabeza el equipo. Hay una línea por cada uno de esos orquestadores. Los agentes abiertos en el mismo espacio que su orquestador cuelgan de él ahí mismo y no se cuentan en ninguna línea.
+La tarjeta de un espacio enseña solo los agentes y terminales que no cuelgan de otro agente. Si algunos están en el equipo de un orquestador de otro espacio, acaba con una línea que dice cuántos y con quién, como «2 más con 2.3 plan»: el número y el nombre del agente que encabeza el equipo. Hay una línea por cada uno de esos orquestadores. Los agentes abiertos en el mismo espacio que su orquestador cuelgan de él ahí mismo y no se cuentan en ninguna línea.
 
-Un espacio con todas sus ventanas en equipos no tiene tarjeta, pero conserva su puesto y su número: con «1 plan», «2 shop» y «3 docs», si la única ventana de «shop» cuelga de «plan», la lista enseña las tarjetas 1 y 3, y el «2» bajo «plan». La tarjeta vuelve a su sitio en cuanto el espacio tiene una ventana que no cuelga, por ejemplo al abrir otra en él.
+Un espacio con todos sus agentes en equipos no tiene tarjeta, pero conserva su puesto y su número: con «1 plan», «2 shop» y «3 docs», si el único agente de «shop» cuelga de «plan», la lista enseña las tarjetas 1 y 3, y el «2» bajo «plan». La tarjeta vuelve a su sitio en cuanto el espacio tiene un agente o terminal que no cuelga, por ejemplo al abrir otro en él.
 
 ### Plegar un equipo
 <!-- capability: space-list; requirement: a-line-folds-an-orchestrator-s-team -->
@@ -3314,11 +3345,11 @@ Con alguna máquina conectada y ningún espacio que enseñar, la lista dice «No
 ### El resto del panel sigue el mismo orden
 <!-- capability: space-list; requirement: what-follows-the-list-follows-its-order -->
 
-Donde el panel enseña ventanas o paneles de varios espacios, van por el número de su espacio en la lista, no por máquinas:
+Donde el panel enseña agentes, terminales o paneles de varios espacios, van por el número de su espacio en la lista, no por máquinas:
 
 - las tarjetas de «Pendientes» que tienen el mismo estado;
-- los resultados de la búsqueda en «Ventanas»;
-- la vista de ventanas;
+- los resultados de la búsqueda en «Abiertos»;
+- la cuadrícula;
 - el salto al siguiente panel de un estado desde la franja de límites de uso.
 
 ### Los espacios tienen su propio scroll
@@ -3352,7 +3383,7 @@ Una tarjeta nueva no lo despliega: si estaba plegado con 3, sigue plegado y dice
 ### Plegar los espacios
 <!-- capability: space-list; requirement: the-spaces-fold -->
 
-El título «Espacios» pliega todos los espacios de la lista y los vuelve a desplegar. A su derecha, plegado o no, sale cuántos espacios hay en la lista; cuentan también los que no tienen tarjeta propia porque sus ventanas cuelgan de un orquestador, y no los de una máquina sin conexión que ya no salen en ella. Empieza desplegado y cada dispositivo recuerda cómo lo dejaste: puede estar plegado en el móvil y desplegado en el ordenador.
+El título «Espacios» pliega todos los espacios de la lista y los vuelve a desplegar. A su derecha, plegado o no, sale cuántos espacios hay en la lista; cuentan también los que no tienen tarjeta propia porque sus agentes cuelgan de un orquestador, y no los de una máquina sin conexión que ya no salen en ella. Empieza desplegado y cada dispositivo recuerda cómo lo dejaste: puede estar plegado en el móvil y desplegado en el ordenador.
 
 Plegado, siguen a la vista «Nuevo espacio» y «Programar mensaje», los avisos de máquinas sin conexión y el texto de la lista vacía, y el bloque «Máquinas» no se mueve del pie. Al desplegarlo, cada espacio vuelve como estaba, también los que habías plegado uno a uno.
 
@@ -3363,7 +3394,7 @@ Con una sola máquina, su línea de carga va justo debajo del título: un toque 
 ### Mover un espacio a cualquier sitio de la lista
 <!-- capability: list-order; requirement: a-space-is-dragged-to-any-place-of-the-list -->
 
-Un espacio se arrastra arriba o abajo por toda la lista y se suelta donde quieras, también entre los espacios de otra máquina. Todos los dispositivos ven el nuevo orden y los nuevos números. Un espacio con una sola ventana, que la lista muestra en una fila, se arrastra por esa fila; los demás, por su cabecera. Las filas que cuelgan de un orquestador de ese espacio se mueven con él en la pantalla, pero los espacios de esas ventanas conservan su puesto: si bajas «1 plan» por debajo de «3 docs», queda como «3 plan», y el espacio «shop» que cuelga de él pasa del 2 al 1.
+Un espacio se arrastra arriba o abajo por toda la lista y se suelta donde quieras, también entre los espacios de otra máquina. Todos los dispositivos ven el nuevo orden y los nuevos números. Un espacio con un solo agente o terminal, que la lista muestra en una fila, se arrastra por esa fila; los demás, por su cabecera. Las filas que cuelgan de un orquestador de ese espacio se mueven con él en la pantalla, pero los espacios de esos agentes conservan su puesto: si bajas «1 plan» por debajo de «3 docs», queda como «3 plan», y el espacio «shop» que cuelga de él pasa del 2 al 1.
 
 Moverlo solo cambia su sitio en la lista: el espacio sigue en su máquina y en el tmux de las máquinas no cambia nada, tampoco los números que cada una da a sus espacios. Si se suelta en el mismo sitio, no se envía nada al servidor central.
 
@@ -3400,31 +3431,31 @@ Cuando el tmux de una máquina vuelve a arrancar y sus espacios se abren otra ve
 
 La primera vez que el servidor central ve los espacios de una máquina, los pone en el orden que tienen en ella, detrás de los de las máquinas que van antes en «Máquinas» y delante de los de las que van después. Da igual cuál conecte primero, y una máquina que conecta sin ningún espacio abierto cuenta como aún no vista. Así, la primera lista después de actualizar se lee como cuando iba por máquinas, y los espacios de una máquina recién añadida, que va la última, salen al final.
 
-### Mover una ventana arrastrándola dentro de su espacio
+### Mover un agente arrastrándolo dentro de su espacio
 <!-- capability: list-order; requirement: a-window-is-moved-by-dragging-it-within-its-space -->
 
-Una ventana se arrastra arriba o abajo entre las ventanas de su espacio. Al soltarla, sus números en tmux cambian para seguir el nuevo orden, con los mismos números que ya tenía el espacio. Es la misma ventana: si estaba abierta en el panel, sigue abierta.
+Un agente o un terminal se arrastra arriba o abajo entre los demás de su espacio. Al soltarlo, los números que tienen en tmux cambian para seguir el nuevo orden, con los mismos números que ya tenía el espacio. Lo que movías no se reinicia ni se cierra: si estaba abierto en el panel, sigue abierto.
 
-Si se mueve una ventana dos veces seguidas antes de que termine el primer movimiento (por ejemplo, dos «Bajar» desde su menú), el espacio acaba en el orden que mostraba el panel después del segundo. Una ventana no puede pasar a otro espacio: sobre las ventanas de otro espacio no aparece ningún sitio donde soltarla.
+Si se mueve un agente o terminal dos veces seguidas antes de que termine el primer movimiento (por ejemplo, dos «Bajar» desde su menú), el espacio acaba en el orden que mostraba el panel después del segundo. Ninguno puede pasar a otro espacio: sobre las filas de otro espacio no aparece ningún sitio donde soltarlo.
 
-Una fila que cuelga de un orquestador no se arrastra. Si entre las ventanas de un espacio hay alguna que su tarjeta no enseña en su sitio porque cuelga de otra, la que sueltas queda justo delante de la que tiene debajo.
+Una fila que cuelga de un orquestador no se arrastra. Si entre los agentes y terminales de un espacio hay alguno que su tarjeta no enseña en su sitio porque cuelga de otro, el que sueltas queda justo delante del que tiene debajo.
 
-### Mover una ventana no cambia nada más en tmux
+### Mover un agente no cambia nada más en tmux
 <!-- capability: list-order; requirement: moving-a-window-changes-nothing-else-in-tmux -->
 
-Después de mover una ventana, cada pantalla que mostraba una ventana de ese espacio sigue mostrando la misma: el tmux de la propia máquina y los terminales del panel. Lo que escribes sigue llegando a la ventana que ves. Si una de esas ventanas está también en otra sesión de tmux, esa sesión conserva sus ventanas y sus números.
+Después de mover un agente o terminal, cada pantalla que mostraba uno de ese espacio sigue mostrando el mismo: el tmux de la propia máquina y los terminales del panel. Lo que escribes sigue llegando al que ves. Si la ventana de tmux de alguno está también en otra sesión de tmux, esa sesión conserva sus ventanas y sus números.
 
 ### El gesto de arrastrar
 <!-- capability: list-order; requirement: the-drag-gesture -->
 
-Con el ratón, el arrastre empieza al pulsar en una fila y moverla unos píxeles; un clic sin mover sigue siendo un clic. En una pantalla táctil, el arrastre empieza con una pulsación larga sobre la fila, de unos 400 ms y sin mover el dedo, que levanta la fila. Un toque sigue abriendo la ventana y deslizar el dedo sin mantenerlo antes sigue desplazando la lista.
+Con el ratón, el arrastre empieza al pulsar en una fila y moverla unos píxeles; un clic sin mover sigue siendo un clic. En una pantalla táctil, el arrastre empieza con una pulsación larga sobre la fila, de unos 400 ms y sin mover el dedo, que levanta la fila. Un toque sigue abriendo el agente y deslizar el dedo sin mantenerlo antes sigue desplazando la lista.
 
-Mientras arrastras, la fila se ve levantada y una línea marca dónde caería. La lista no se desplaza bajo el dedo; para llegar a un sitio que no se ve, lleva la fila hasta el borde de arriba o de abajo, y la lista se desplaza sola hasta que la apartas o llega al final. Si levantas el dedo de una fila levantada sin moverla, no se mueve nada, no se abre la ventana y no sale el menú del navegador.
+Mientras arrastras, la fila se ve levantada y una línea marca dónde caería. La lista no se desplaza bajo el dedo; para llegar a un sitio que no se ve, lleva la fila hasta el borde de arriba o de abajo, y la lista se desplaza sola hasta que la apartas o llega al final. Si levantas el dedo de una fila levantada sin moverla, no se mueve nada, no se abre el agente y no sale el menú del navegador.
 
 ### Las máquinas se arrastran igual
 <!-- capability: list-order; requirement: machines-are-dragged-the-same-way -->
 
-Cuando el panel tiene más de una máquina, cada una se arrastra por su fila del bloque «Máquinas», con el ratón o con el dedo, con el mismo gesto que los espacios y las ventanas. El servidor central guarda el nuevo orden de las máquinas y todos los dispositivos lo ven. Los espacios de la lista no se mueven.
+Cuando el panel tiene más de una máquina, cada una se arrastra por su fila del bloque «Máquinas», con el ratón o con el dedo, con el mismo gesto que los espacios y los agentes. El servidor central guarda el nuevo orden de las máquinas y todos los dispositivos lo ven. Los espacios de la lista no se mueven.
 
 Si hay más máquinas de las que caben en el bloque, mantén la que arrastras cerca de su borde de abajo: las filas del bloque se desplazan hasta la última, y puedes soltarla al final.
 
@@ -3438,9 +3469,9 @@ Una fila que sueltas fuera de la parte visible de su lista se queda en su sitio:
 ### Subir y bajar desde los menús
 <!-- capability: list-order; requirement: the-menus-move-spaces-and-windows -->
 
-El menú «⋯» de un espacio y el de una ventana tienen «Subir», «Bajar» y «Poner arriba del todo»: mueven el espacio por toda la lista, sean de la máquina que sean los demás, o la ventana entre las de su espacio, un puesto arriba, un puesto abajo o al primer puesto. Cada opción sale desactivada donde no movería nada; por ejemplo, en el primer espacio de la lista, «Subir» y «Poner arriba del todo» están desactivadas. En un espacio que la lista muestra en una sola fila, el menú mueve el espacio.
+El menú «⋯» de un espacio y el de un agente o terminal tienen «Subir», «Bajar» y «Poner arriba del todo»: mueven el espacio por toda la lista, sean de la máquina que sean los demás, o el agente o terminal entre los de su espacio, un puesto arriba, un puesto abajo o al primer puesto. Cada opción sale desactivada donde no movería nada; por ejemplo, en el primer espacio de la lista, «Subir» y «Poner arriba del todo» están desactivadas. En un espacio que la lista muestra en una sola fila, el menú mueve el espacio.
 
-Los puestos que la lista no enseña no cuentan: si entre «plan» y «docs» hay un espacio sin tarjeta porque su única ventana cuelga de «plan», un solo «Subir» pone «docs» por encima de «plan». Una fila que cuelga de un orquestador ofrece «Separar» en lugar de estas opciones.
+Los puestos que la lista no enseña no cuentan: si entre «plan» y «docs» hay un espacio sin tarjeta porque su único agente cuelga de «plan», un solo «Subir» pone «docs» por encima de «plan». Una fila que cuelga de un orquestador ofrece «Separar» en lugar de estas opciones.
 
 ### Cada máquina conserva el orden de sus espacios
 <!-- capability: list-order; requirement: a-machine-keeps-the-order-of-its-spaces -->
@@ -3450,21 +3481,21 @@ En una máquina con el kit, su tmux numera siempre los espacios en su orden actu
 ### El orden sobrevive a una restauración de tmux
 <!-- capability: list-order; requirement: the-order-survives-a-tmux-restore -->
 
-Cuando tmux-resurrect guarda y restaura las sesiones de una máquina con el kit, los espacios vuelven en el orden que tenían al guardarse, por ejemplo después de reiniciar la máquina.
+Cuando tmux-resurrect guarda y restaura los espacios de una máquina con el kit, estos vuelven en el orden que tenían al guardarse, por ejemplo después de reiniciar la máquina.
 
 ### Una lista desfasada no se aplica
 <!-- capability: list-order; requirement: a-stale-order-is-refused -->
 
-Si mientras arrastras un espacio se cierra o cambia de nombre, él o el que iba a quedar detrás, o se abre o se cierra una ventana del espacio cuyas ventanas mueves, y el panel aún no lo sabe, lo que envía ya no coincide con lo que hay abierto. En ese caso el servidor central no mueve nada, el panel muestra un error que dice que la lista ha cambiado y vuelve a mostrar el orden real, para que lo intentes otra vez. Que entretanto se abra otro espacio no estorba: el movimiento se hace y el nuevo queda al final.
+Si mientras arrastras un espacio se cierra o cambia de nombre, él o el que iba a quedar detrás, o se abre o se cierra un agente o terminal del espacio dentro del que mueves otro, y el panel aún no lo sabe, lo que envía ya no coincide con lo que hay abierto. En ese caso el servidor central no mueve nada, el panel muestra un error que dice que la lista ha cambiado y vuelve a mostrar el orden real, para que lo intentes otra vez. Que entretanto se abra otro espacio no estorba: el movimiento se hace y el nuevo queda al final.
 
-## Espacios de una sola ventana
+## Espacios con un solo agente
 
-### Manda el nombre de la ventana, salvo si lo pone tmux
+### Manda el nombre del agente, salvo si lo pone tmux
 <!-- capability: one-window-spaces; requirement: a-one-window-space-leads-with-the-window-s-name-unless-tmux-named-it -->
 
-Un espacio con una sola ventana, que la lista muestra en una fila, lleva delante el nombre de la ventana, que es el que dice qué se está haciendo (el título que pone Claude Code o el que le diste), y el del espacio pasa a segundo plano. Por ejemplo, el espacio «shop» con la ventana «Login en el móvil» se ve como «Login en el móvil», con «shop» al lado.
+Un espacio con un solo agente o terminal, que la lista muestra en una fila, lleva delante el nombre de este, que es el que dice qué se está haciendo (el título que pone Claude Code o el que le diste), y el del espacio pasa a segundo plano. Por ejemplo, el espacio «shop» con el agente «Login en el móvil» se ve como «Login en el móvil», con «shop» al lado.
 
-Cuando es tmux quien nombra la ventana, manda el nombre del espacio: un shell que se llama «zsh» por su comando, «[tmux]» mientras subes por su historial o la marca de un panel muerto. Un nombre que pusiste a mano manda siempre, con el color de los nombres fijados, aunque coincida con el comando. Si la ventana y el espacio se llaman igual, el nombre sale una sola vez.
+Cuando es tmux quien pone ese nombre, manda el nombre del espacio: un shell que se llama «zsh» por su comando, «[tmux]» mientras subes por su historial o la marca de un panel muerto. Un nombre que pusiste a mano manda siempre, con el color de los nombres fijados, aunque coincida con el comando. Si el agente o terminal y el espacio se llaman igual, el nombre sale una sola vez.
 
 ### El otro nombre va donde un título largo no lo tapa
 <!-- capability: one-window-spaces; requirement: the-row-of-a-one-window-space-shows-the-other-name-where-a-long-title-cannot-hide-it -->
@@ -3482,15 +3513,15 @@ En la segunda línea, el otro nombre y la rama, el worktree o la carpeta salen e
 - «recetas-del-blog-personal» con una rama larga, en un móvil: cada uno ocupa la mitad, los dos cortados.
 - «notes» con una carpeta larga: «notes» sale entero y la carpeta ocupa el resto, cortada por el principio.
 
-### La ventana abierta lleva el mismo nombre delante
+### El agente abierto lleva el mismo nombre delante
 <!-- capability: one-window-spaces; requirement: the-open-window-of-a-one-window-space-leads-with-the-same-name -->
 
-Al abrir la ventana de un espacio de una sola ventana, su cabecera lleva como título el nombre que manda y debajo el otro, seguido del nombre de la máquina cuando el panel enseña varias: «Login en el móvil» con «shop · linux-box» debajo. Si la ventana y el espacio se llaman igual, debajo no sale ningún nombre más; un shell que nombra tmux lleva «shop» de título y «zsh» debajo. El tooltip de la pestaña «tmux» enseña el nombre de la ventana.
+Al abrir el único agente o terminal de un espacio, su cabecera lleva como título el nombre que manda y debajo el otro, seguido del nombre de la máquina cuando el panel enseña varias: «Login en el móvil» con «shop · linux-box» debajo. Si él y el espacio se llaman igual, debajo no sale ningún nombre más; un shell que nombra tmux lleva «shop» de título y «zsh» debajo. El tooltip de la pestaña «tmux» enseña el nombre del agente o terminal.
 
 ### El menú y la paleta lo nombran como la fila
 <!-- capability: one-window-spaces; requirement: the-menu-and-the-palette-name-a-one-window-space-as-its-row-does -->
 
-El menú «⋯» de la ventana, abierto desde la lista o desde la cabecera, lleva como título el nombre que manda y como subtítulo el otro, más la máquina cuando el panel enseña varias: «Login en el móvil», con «shop» debajo. En la paleta, la entrada se titula con el nombre que manda y su línea pequeña empieza por el otro nombre, salvo que sea el que puso tmux: «Login en el móvil», con «shop · claude · ~/work/shop» debajo.
+El menú «⋯» de ese agente o terminal, abierto desde la lista o desde la cabecera, lleva como título el nombre que manda y como subtítulo el otro, más la máquina cuando el panel enseña varias: «Login en el móvil», con «shop» debajo. En la paleta, la entrada se titula con el nombre que manda y su línea pequeña empieza por el otro nombre, salvo que sea el que puso tmux: «Login en el móvil», con «shop · claude · ~/work/shop» debajo.
 
 ## Persistencia de los espacios
 
@@ -3502,7 +3533,7 @@ En una máquina con el kit, cerrar el último espacio no apaga su servidor de tm
 ### Lo que cierras no vuelve al reiniciar
 <!-- capability: space-persistence; requirement: closing-the-last-space-on-purpose-forgets-the-save -->
 
-Si tmux-continuum restaura los espacios al arrancar y cierras un espacio, una ventana o un panel, desde el panel web o con los atajos del kit, y con ello la máquina se queda sin espacios, el kit olvida el último guardado de tmux-resurrect: lo que cerraste no vuelve al reiniciar la máquina. Da igual que el panel web aún tenga abierto un terminal de ese espacio. También lo olvida si en `@resurrect-dir`, la opción de tmux-resurrect que indica dónde se guarda, has puesto una carpeta distinta para cada máquina.
+Si tmux-continuum restaura los espacios al arrancar y cierras un espacio, un agente, un terminal o un panel, desde el panel web o con los atajos del kit, y con ello la máquina se queda sin espacios, el kit olvida el último guardado de tmux-resurrect: lo que cerraste no vuelve al reiniciar la máquina. Da igual que el panel web aún tenga abierto un terminal de ese espacio. También lo olvida si en `@resurrect-dir`, la opción de tmux-resurrect que indica dónde se guarda, has puesto una carpeta distinta para cada máquina.
 
 Olvidar el guardado no borra nada: los ficheros siguen en el disco.
 
@@ -3539,30 +3570,30 @@ Al quitar una máquina del panel, el tmux que tiene en marcha se queda sin los a
 
 ## Terminal de cada espacio
 
-### Cada espacio enseña sus propias ventanas
+### Cada espacio enseña sus propios agentes
 <!-- capability: space-terminal; requirement: a-space-s-terminal-shows-the-windows-of-that-space -->
 
-Al tocar una ventana en el panel web, el terminal enseña esa ventana, se llamen como se llamen, ahora o antes, los demás espacios de la máquina. Por ejemplo, si abres «shop» en el panel, lo renombras a «notes» y creas otro «shop», cada uno conserva su nombre y sus ventanas, y abrir o cerrar una ventana en «notes» no cambia nada en «shop». Vale también para un nombre con espacios, comillas o signos como `$` y `;`, que se queda tal cual.
+Al tocar un agente o un terminal en el panel web, se abre ese mismo, se llamen como se llamen, ahora o antes, los demás espacios de la máquina. Por ejemplo, si abres «shop» en el panel, lo renombras a «notes» y creas otro «shop», cada uno conserva su nombre y sus agentes, y abrir o cerrar uno en «notes» no cambia nada en «shop». Vale también para un nombre con espacios, comillas o signos como `$` y `;`, que se queda tal cual.
 
-Puedes tener el mismo espacio abierto en varios dispositivos, cada uno en una ventana distinta: el ordenador en la primera y el móvil en la segunda. Una ventana que se abra después en ese espacio aparece en los dos.
+Puedes tener el mismo espacio abierto en varios dispositivos, cada uno en un agente distinto: el ordenador en el primero y el móvil en el segundo. Un agente que se abra después en ese espacio aparece en los dos.
 
 Si tmux no consigue abrir el terminal, el espacio conserva su nombre.
 
 ### Un espacio mezclado con otro avisa en lugar de abrirse
 <!-- capability: space-terminal; requirement: a-space-mixed-with-another-is-not-opened-on-the-other-s-window -->
 
-Dos espacios de una máquina pueden haber quedado mezclados por un fallo de una versión anterior: tmux los trata como uno solo, y abrir o cerrar una ventana en cualquiera de los dos cierra las del otro. Si al abrir uno tmux fuese a enseñar las ventanas del otro, el panel web no abre el terminal. En su lugar dice con qué espacio está mezclado, avisa de ese riesgo y da la orden que los separa, con lo que hace: a qué espacio nuevo pasan las ventanas, como «shop-2», y que la terminal de la máquina donde tengas abierto ese espacio se desconecta. El otro espacio se abre como siempre.
+Dos espacios de una máquina pueden haber quedado mezclados por un fallo de una versión anterior: tmux los trata como uno solo, y abrir o cerrar un agente o un terminal en cualquiera de los dos cierra los del otro. Si al abrir uno tmux fuese a enseñar los agentes y terminales del otro, el panel web no abre el terminal. En su lugar dice con qué espacio está mezclado, avisa de ese riesgo y da la orden que los separa, con lo que hace: a qué espacio nuevo pasan sus agentes y terminales, como «shop-2», y que la aplicación de terminal donde tengas abierto ese espacio se desconecta. El otro espacio se abre como siempre.
 
 Si el servidor central acaba de arrancar y aún no ha leído la máquina, la lee antes de abrir el terminal. Si no puede leerla, no abre ninguno y lo dice.
 
 Las sesiones que agrupas tú a propósito, por ejemplo con `tmux new-session -t shop`, enseñan las mismas ventanas y se abren como cualquier otro espacio.
 
-### Separar dos espacios no cierra ninguna ventana
+### Separar dos espacios no cierra ningún agente
 <!-- capability: space-terminal; requirement: the-command-that-separates-two-spaces-closes-no-window -->
 
-La orden que da el aviso la ejecutas tú en la máquina de esos espacios. Pasa todas las ventanas del espacio mezclado, en su orden y con lo que se ejecuta en ellas, a un espacio nuevo con un nombre que no tiene ningún otro. Desde entonces, abrir una ventana en uno de los dos no cierra las del otro, y las ventanas que abras en el nuevo tienen el mismo agente SSH que las de los demás espacios de la máquina. Funciona también si el nombre del espacio lleva dos puntos, comillas u otros signos.
+La orden que da el aviso la ejecutas tú en la máquina de esos espacios. Pasa todos los agentes y terminales del espacio mezclado, en su orden y con lo que se ejecuta en ellos, a un espacio nuevo con un nombre que no tiene ningún otro. Desde entonces, abrir un agente o un terminal en uno de los dos no cierra los del otro, y los que abras en el nuevo tienen el mismo agente SSH que los de los demás espacios de la máquina. Funciona también si el nombre del espacio lleva dos puntos, comillas u otros signos.
 
-Si has abierto o cerrado alguna ventana del espacio después de salir el aviso, la orden no cambia nada: dice que las ventanas han cambiado y que vuelvas a intentarlo en el panel web.
+Si has abierto o cerrado algún agente o terminal del espacio después de salir el aviso, la orden no cambia nada: dice que los agentes y terminales de ese espacio han cambiado, que no se ha tocado nada y que vuelvas al panel y pulses «Reconectar».
 
 ### Un terminal que no se abre dice por qué
 <!-- capability: space-terminal; requirement: a-terminal-that-is-not-opened-says-why -->
@@ -3606,7 +3637,7 @@ Cuando abrir un espacio arranca el tmux de la máquina, lo que diga tu `tmux.con
 ### Un tmux en marcha se arregla una vez
 <!-- capability: tmux-environment; requirement: the-hub-s-readings-repair-a-running-server-once -->
 
-Un tmux que ya estaba en marcha, por ejemplo arrancado por una versión anterior del servidor central, se arregla solo cuando el servidor central lo lee por primera vez. El arreglo llega a las ventanas que abras desde entonces, también en los espacios que ya tenías; las que estaban abiertas siguen como estaban.
+Un tmux que ya estaba en marcha, por ejemplo arrancado por una versión anterior del servidor central, se arregla solo cuando el servidor central lo lee por primera vez. El arreglo llega a los agentes y terminales que abras desde entonces, también en los espacios que ya tenías; los que estaban abiertos siguen como estaban.
 
 Después, el servidor central no lo vuelve a comprobar en cada lectura: si quitas `LC_CTYPE` a mano, no lo repone. Solo lo comprueba otra vez en estos casos:
 
@@ -3643,14 +3674,14 @@ El servidor central busca el kit en `~/tmux-web-bridge`, la carpeta en la que lo
 ### 📎 y 🎤 flotan sobre el terminal
 <!-- capability: terminal-buttons; requirement: the-attach-and-dictation-buttons-float-over-the-terminal -->
 
-El botón 📎, para adjuntar ficheros a Claude Code, y el 🎤, para dictar, flotan sobre el terminal de la ventana, en su esquina inferior derecha: el 🎤 en la esquina y el 📎 encima. Están en el mismo sitio en el móvil y en el ordenador, cerca de donde le escribes a Claude Code. En el móvil quedan justo por encima de la barra de teclas, nunca encima de ella, y en el ordenador ya no hay una barra con el 🎤 encima del terminal.
+El botón 📎, para adjuntar ficheros a Claude Code, y el 🎤, para dictar, flotan sobre el terminal del agente, en su esquina inferior derecha: el 🎤 en la esquina y el 📎 encima. Están en el mismo sitio en el móvil y en el ordenador, cerca de donde le escribes a Claude Code. En el móvil quedan justo por encima de la barra de teclas, nunca encima de ella, y en el ordenador ya no hay una barra con el 🎤 encima del terminal.
 
 En reposo son semitransparentes, para que se vea el texto que tapan. Se ven opacos al pasar el ratón por encima, al pulsarlos y mientras el 🎤 graba o transcribe. Con el modo «Tocar y volver a tocar», al empezar a grabar el 🎤 se cambia por el contador y la «✕» que descarta, en la misma esquina.
 
 ### En qué paneles sale cada botón
 <!-- capability: terminal-buttons; requirement: which-panes-show-each-button -->
 
-El 📎 solo sale cuando el panel seleccionado de la ventana tiene Claude Code abierto. El 🎤 sale en cualquier panel, sea Claude Code, una terminal u otro programa, siempre que el dictado esté activado en Ajustes. Al cambiar de panel dentro de la ventana, los botones siguen al panel nuevo: si pasas de Claude Code a una terminal, el 📎 se va y el 🎤 se queda.
+El 📎 solo sale cuando el panel seleccionado tiene Claude Code abierto. El 🎤 sale en cualquier panel, sea Claude Code, un shell u otro programa, siempre que el dictado esté activado en Ajustes. Al cambiar de panel dentro del mismo agente, los botones siguen al panel nuevo: si pasas de Claude Code a un shell, el 📎 se va y el 🎤 se queda.
 
 Cuando lees hacia atrás, en el modo copia de tmux o desplazando el terminal con el dedo, los botones de página ocupan esa esquina y el 📎 y el 🎤 se apartan. Vuelven al llegar otra vez al final.
 
@@ -3844,17 +3875,17 @@ La línea que va bajo el nombre de una máquina no le quita ningún toque al «�
 ### Las otras formas de abrir, bajo el buscador
 <!-- capability: new-space-dialog; requirement: the-other-ways-to-open-sit-in-one-row-under-the-search -->
 
-Tras el selector del agente y «Saltarse los permisos», la primera pantalla de «Nuevo espacio» y de «Nueva ventana» tiene el buscador y, debajo, una fila con tres botones para abrir sin elegir una carpeta de la lista. «Otra carpeta» recorre una máquina para abrir una carpeta que no está en la lista o crear una nueva; «Temporal» abre en una carpeta para usar y tirar, que se borra al cerrar el espacio o la ventana; «Vacío» (o «Vacía» en «Nueva ventana») abre un espacio o una ventana sin carpeta. Debajo, la lista solo tiene carpetas. Un lector de pantalla lee los botones con su nombre completo: «Otra carpeta», «Carpeta temporal» y «Espacio vacío» o «Ventana vacía». En un móvil estrecho, los tres caben en una línea.
+Tras el selector del agente y «Saltarse los permisos», la primera pantalla de «Nuevo espacio» y de «Nuevo agente» tiene el buscador y, debajo, una fila con tres botones para abrir sin elegir una carpeta de la lista. «Otra carpeta» recorre una máquina para abrir una carpeta que no está en la lista o crear una nueva; «Temporal» abre en una carpeta para usar y tirar, que se borra al cerrar el espacio o el agente; «Vacío» abre un espacio sin carpeta. En «Nuevo agente», en lugar de «Vacío» está «Terminal», que abre un terminal con solo un shell. Debajo, la lista solo tiene carpetas. Un lector de pantalla lee los botones con su nombre completo: «Otra carpeta», «Carpeta temporal» y «Espacio vacío» o «Terminal». En un móvil estrecho, los tres caben en una línea.
 
 ### Las carpetas se gestionan desde la cabecera
 <!-- capability: new-space-dialog; requirement: the-folder-settings-open-from-the-dialog-s-header -->
 
-Un engranaje en la cabecera del diálogo, «Gestionar carpetas», lo cierra y abre Ajustes › Carpetas en la misma máquina, para añadir carpetas, cambiarles el nombre o elegir si ofrecen sus subcarpetas. Cuando el diálogo ofrece varias máquinas, abre los ajustes en la de la ventana abierta o, sin ninguna abierta, en la primera conectada, y allí se puede elegir otra.
+Un engranaje en la cabecera del diálogo, «Gestionar carpetas», lo cierra y abre Ajustes › Carpetas en la misma máquina, para añadir carpetas, cambiarles el nombre o elegir si ofrecen sus subcarpetas. Cuando el diálogo ofrece varias máquinas, abre los ajustes en la del agente o terminal abierto o, sin ninguno abierto, en la primera conectada, y allí se puede elegir otra.
 
 ### El agente y los permisos, lo primero
 <!-- capability: new-space-dialog; requirement: the-launch-choices-come-before-what-launches-with-one-tap -->
 
-En la primera pantalla de «Nuevo espacio» y de «Nueva ventana», y en el paso que pregunta dónde arranca el agente en un repo, casi todo se abre con un toque. Por eso el selector del agente y «Saltarse los permisos» van lo primero, justo debajo del título, y se eligen antes de tocar nada que lance. El agente elegido en la primera pantalla sigue elegido en el paso del repo. En una máquina cuyo «Comando al abrir» no arranca ningún agente, como `nvim`, en ese sitio solo está «Saltarse los permisos».
+En la primera pantalla de «Nuevo espacio» y de «Nuevo agente», y en el paso que pregunta dónde arranca el agente en un repo, casi todo se abre con un toque. Por eso el selector del agente y «Saltarse los permisos» van lo primero, justo debajo del título, y se eligen antes de tocar nada que lance. El agente elegido en la primera pantalla sigue elegido en el paso del repo. En una máquina cuyo «Comando al abrir» no arranca ningún agente, como `nvim`, en ese sitio solo está «Saltarse los permisos».
 
 La primera pantalla no tiene pie: termina con la lista de carpetas. El del paso del repo solo tiene «Atrás». Los pasos que lanzan con un botón, como «Otra carpeta» con «Abrir esta», llevan el selector y «Saltarse los permisos» en su pie, antes de ese botón.
 
@@ -3865,7 +3896,7 @@ La primera pantalla no tiene pie: termina con la lista de carpetas. El del paso 
 
 Con varias máquinas, cada carpeta, también la que tiene subcarpetas, lleva una etiqueta con el nombre de la suya o, si está en varias, con cuántas son: «2 máquinas». Solo cuentan las que aún la tienen en su disco: si «shop» está añadida en «linux-box» y en «mac», pero ya no está en el disco de «mac», su etiqueta dice «linux-box», que es donde se abre.
 
-Las carpetas de una máquina sin conexión no salen. «Nueva ventana» ofrece solo las de la máquina de su espacio, sin etiqueta.
+Las carpetas de una máquina sin conexión no salen. «Nuevo agente» ofrece solo las de la máquina de su espacio, sin etiqueta.
 
 ### Una carpeta que está en varias máquinas
 <!-- capability: new-space-dialog; requirement: a-folder-of-several-machines-asks-in-which -->
@@ -3903,7 +3934,7 @@ Si no has escrito nada en el buscador y ninguna máquina del diálogo tiene carp
 
 En un diálogo con varias máquinas, el selector del agente sale si el «Comando al abrir» de alguna de ellas arranca un agente. El agente elegido se lanza en esas máquinas; las demás ejecutan su comando tal cual. Con `claude` en una y `nvim` en otra, elegir Antigravity lanza Antigravity en la primera y `nvim` en la segunda.
 
-Mientras no elijas uno, propone el agente de la máquina de la ventana abierta o, si no, el de la primera que arranca uno.
+Mientras no elijas uno, propone el agente de la máquina de lo que tengas abierto o, si no, el de la primera que arranca uno.
 
 ### Quitar una carpeta de la lista desde el diálogo
 <!-- capability: new-space-dialog; requirement: an-added-folder-can-be-taken-out-of-the-list-from-the-dialog -->
@@ -3921,7 +3952,7 @@ Si el panel no tiene conexión con el servidor central, «Quitar de la lista» a
 ### Abrir una carpeta que no está en la lista
 <!-- capability: new-space-dialog; requirement: abrir-esta-adds-the-folder-shown-and-opens-it -->
 
-«Otra carpeta» enseña el explorador de la máquina, empezando en la carpeta personal, y su botón «Abrir esta» usa la carpeta que se está viendo tal como está en el disco. Si no estaba entre las carpetas de la máquina, pasa a estarlo con su propio nombre, en todos los dispositivos, igual que si se hubiera añadido en Ajustes › Carpetas; una carpeta oculta entra sin el punto del principio, así que `~/.claude` se llama «claude». Después se abre como si se hubiera elegido de la lista: en un espacio nuevo, en una ventana nueva del espacio si se llegó desde «Nueva ventana», y, si es un repo de git, preguntando antes dónde arranca Claude.
+«Otra carpeta» enseña el explorador de la máquina, empezando en la carpeta personal, y su botón «Abrir esta» usa la carpeta que se está viendo tal como está en el disco. Si no estaba entre las carpetas de la máquina, pasa a estarlo con su propio nombre, en todos los dispositivos, igual que si se hubiera añadido en Ajustes › Carpetas; una carpeta oculta entra sin el punto del principio, así que `~/.claude` se llama «claude». Después se abre como si se hubiera elegido de la lista: en un espacio nuevo, en un agente nuevo del espacio si se llegó desde «Nuevo agente», y, si es un repo de git, preguntando antes dónde arranca Claude.
 
 Una ruta escrita a mano y todavía sin abrir se abre primero, y con un fichero elegido en la vista previa se usa su carpeta, no el fichero.
 
@@ -3933,7 +3964,7 @@ Una ruta escrita a mano y todavía sin abrir se abre primero, y con un fichero e
 ### Añadir una carpeta con sus subcarpetas
 <!-- capability: new-space-dialog; requirement: abrir-esta-with-subfolders-only-adds-the-folder -->
 
-Con «Incluir todas sus subcarpetas» marcado, «Abrir esta» añade la carpeta que se está viendo como carpeta con subcarpetas y no abre ningún espacio ni ventana: el diálogo vuelve a la lista, donde aparece como grupo con las carpetas que tiene dentro, por ejemplo «clients» con «acme» y «globex». Si ya estaba añadida así, solo vuelve a la lista. La casilla no sale en una carpeta que está dentro de otra con subcarpetas, porque ya es una de ellas.
+Con «Incluir todas sus subcarpetas» marcado, «Abrir esta» añade la carpeta que se está viendo como carpeta con subcarpetas y no abre ningún espacio ni agente: el diálogo vuelve a la lista, donde aparece como grupo con las carpetas que tiene dentro, por ejemplo «clients» con «acme» y «globex». Si ya estaba añadida así, solo vuelve a la lista. La casilla no sale en una carpeta que está dentro de otra con subcarpetas, porque ya es una de ellas.
 
 ### Cuándo no se puede añadir
 <!-- capability: new-space-dialog; requirement: a-folder-that-cannot-be-added-is-refused-with-a-reason -->
@@ -3945,10 +3976,10 @@ Con «Incluir todas sus subcarpetas» marcado, «Abrir esta» añade la carpeta 
 
 «Nueva aquí…», en «Otra carpeta», pide el nombre de una carpeta nueva dentro de la que se está viendo; «Crear y abrir» la crea, abre un espacio en ella y la deja entre las carpetas de la máquina, como hacía antes «Nueva carpeta». «Atrás» en ese paso vuelve a «Otra carpeta» en la misma carpeta, no a la lista.
 
-### Una carpeta con su espacio abierto se abre en una ventana nueva
+### Una carpeta con su espacio abierto se abre en un agente nuevo
 <!-- capability: new-space-dialog; requirement: a-folder-whose-space-is-open-opens-in-a-new-window-of-that-space -->
 
-Cada carpeta tiene un único espacio, que se llama como ella. Si al abrir una carpeta desde «Nuevo espacio» la máquina ya tiene abierto un espacio con ese nombre, no se crea otro: se abre una ventana nueva en ese espacio, en la carpeta y con el comando de la máquina (Claude), y el panel muestra esa ventana. Así, elegir «shop» con el espacio «shop» abierto deja ese espacio con una ventana más donde arranca otro Claude. Pasa igual al elegir la carpeta de la lista (en un repo de git, cuando Claude arranca en la propia carpeta), con «Abrir esta» y con «Nueva aquí…» sobre un nombre cuyo espacio ya está abierto. Si no hay ningún espacio con ese nombre, se crea como siempre.
+Cada carpeta tiene un único espacio, que se llama como ella. Si al abrir una carpeta desde «Nuevo espacio» la máquina ya tiene abierto un espacio con ese nombre, no se crea otro: se abre un agente nuevo en ese espacio, en la carpeta y con el comando de la máquina (Claude), y el panel muestra ese agente. Así, elegir «shop» con el espacio «shop» abierto deja ese espacio con un agente más, otro Claude. Pasa igual al elegir la carpeta de la lista (en un repo de git, cuando Claude arranca en la propia carpeta), con «Abrir esta» y con «Nueva aquí…» sobre un nombre cuyo espacio ya está abierto. Si no hay ningún espacio con ese nombre, se crea como siempre.
 
 ### Abrir una carpeta con cualquier nombre
 <!-- capability: new-space-dialog; requirement: opening-a-space-never-runs-the-folder-s-name -->
@@ -3971,9 +4002,9 @@ Si esa carpeta propia de twb es un enlace simbólico o pertenece a otro usuario,
 ### Cuándo se borra una carpeta temporal
 <!-- capability: temp-folders; requirement: a-temporary-folder-is-removed-once-nothing-uses-it -->
 
-El servidor central borra una carpeta temporal en cuanto no queda abierta ninguna ventana marcada con ella ni ningún panel dentro de ella: al cerrar la ventana de una tarea en `/tmp/twb-tmp/k3f9`, esa carpeta desaparece. Al volver a conectarse con una máquina, borra también las carpetas temporales que no usa ninguna ventana y tienen más de 2 minutos. Nunca borra una carpeta que no haya creado él como temporal.
+El servidor central borra una carpeta temporal en cuanto no queda abierto ningún agente ni terminal marcado con ella ni ningún panel dentro de ella: al cerrar el agente de una tarea en `/tmp/twb-tmp/k3f9`, esa carpeta desaparece. Al volver a conectarse con una máquina, borra también las carpetas temporales que no usa ningún agente ni terminal y tienen más de 2 minutos. Nunca borra una carpeta que no haya creado él como temporal.
 
-Las carpetas temporales de versiones anteriores, creadas directamente en la carpeta temporal de la máquina como `twb-tmp-xxxx`, se borran igual: al cerrar una ventana abierta antes de actualizar en `/tmp/twb-tmp-k3f9`, esa carpeta también se borra.
+Las carpetas temporales de versiones anteriores, creadas directamente en la carpeta temporal de la máquina como `twb-tmp-xxxx`, se borran igual: al cerrar un agente abierto antes de actualizar en `/tmp/twb-tmp-k3f9`, esa carpeta también se borra.
 
 ### Claude Code no pregunta si te fías de una carpeta temporal
 <!-- capability: temp-folders; requirement: claude-code-does-not-ask-to-trust-a-temporary-folder -->
@@ -3982,7 +4013,7 @@ Claude Code arranca en una carpeta temporal, desde una tarea o desde «Temporal�
 
 #### Sin pisar el fichero de la cuenta
 
-El servidor central conserva todo lo demás que guarda ese fichero, también lo que escribe en ese momento un Claude Code que corre en otra ventana: si no puede conservarlo, deja el fichero como estaba y marca la confianza en un lanzamiento posterior. Si a la vez se está cambiando la cuenta de Claude Code de la máquina desde el panel, la confianza se marca después de que el cambio escriba el fichero, que se queda con la cuenta nueva y con la confianza.
+El servidor central conserva todo lo demás que guarda ese fichero, también lo que escribe en ese momento otro Claude Code en marcha: si no puede conservarlo, deja el fichero como estaba y marca la confianza en un lanzamiento posterior. Si a la vez se está cambiando la cuenta de Claude Code de la máquina desde el panel, la confianza se marca después de que el cambio escriba el fichero, que se queda con la cuenta nueva y con la confianza.
 
 ### Antigravity no pregunta si te fías de una carpeta temporal
 <!-- capability: temp-folders; requirement: antigravity-does-not-ask-to-trust-a-temporary-folder -->
@@ -4004,12 +4035,12 @@ Para que Copilot CLI se fíe de las carpetas temporales, el servidor central añ
 ### Un panel con Claude Code toma la carpeta de Claude
 <!-- capability: pane-folder; requirement: a-pane-running-claude-code-takes-claude-s-folder -->
 
-Mientras Claude Code trabaja en un panel, el panel toma como carpeta de ese panel la carpeta en la que trabaja Claude, no la que informa tmux. Así, cuando Claude entra en un worktree, la ventana muestra en pocos segundos el nombre del worktree en vez de la rama de la carpeta principal (por ejemplo, «main»), y sus detalles, sus cambios de OpenSpec activos y las rutas relativas que abres desde el terminal siguen a esa carpeta. Funciona igual si Claude se lanzó desde un shell sin control de trabajos, como `zsh -c 'claude; exec zsh'`, que es como lo suelen arrancar los scripts y otros agentes: ahí tmux solo ve la carpeta del shell, que nunca se mueve. Los subagentes de Claude no cuentan: aunque uno trabaje en un worktree propio, la ventana sigue mostrando la carpeta de la sesión principal. Necesita el kit de la máquina al día, que llega con «Actualizar».
+Mientras Claude Code trabaja en un panel, el panel toma como carpeta de ese panel la carpeta en la que trabaja Claude, no la que informa tmux. Así, cuando Claude entra en un worktree, el agente muestra en pocos segundos el nombre del worktree en vez de la rama de la carpeta principal (por ejemplo, «main»), y sus detalles, sus cambios de OpenSpec activos y las rutas relativas que abres desde el terminal siguen a esa carpeta. Funciona igual si Claude se lanzó desde un shell sin control de trabajos, como `zsh -c 'claude; exec zsh'`, que es como lo suelen arrancar los scripts y otros agentes: ahí tmux solo ve la carpeta del shell, que nunca se mueve. Los subagentes de Claude no cuentan: aunque uno trabaje en un worktree propio, el agente sigue mostrando la carpeta de la sesión principal. Necesita el kit de la máquina al día, que llega con «Actualizar».
 
 ### La carpeta de Claude dura hasta que termina su sesión
 <!-- capability: pane-folder; requirement: claude-s-folder-holds-until-claude-s-session-ends -->
 
-Cuando la sesión de Claude Code termina y el shell recupera el panel, la ventana vuelve a la carpeta que informa tmux, con su rama y sus cambios. Si Claude se cierra sin terminar su sesión (porque se mató el proceso o se cayó), la ventana conserva su última carpeta hasta que la recargas con «Recargar ventana»: la recarga la olvida, y desde entonces la ventana muestra la carpeta del Claude Code que reanuda, o la del shell mientras no haya ninguno.
+Cuando la sesión de Claude Code termina y el shell recupera el panel, la carpeta vuelve a ser la que informa tmux, con su rama y sus cambios. Si Claude se cierra sin terminar su sesión (porque se mató el proceso o se cayó), se conserva su última carpeta hasta que recargas el agente con «Recargar agente»: la recarga la olvida, y desde entonces se muestra la carpeta del Claude Code que reanuda, o la del shell mientras no haya ninguno.
 
 ### Un panel sin la carpeta de Claude conserva la de tmux
 <!-- capability: pane-folder; requirement: a-pane-without-claude-s-folder-keeps-tmux-s -->
@@ -4021,12 +4052,12 @@ Un panel sin Claude Code, como un shell normal, sigue mostrando la carpeta que i
 ### Arrastrar el borde cambia el ancho de la columna
 <!-- capability: side-columns; requirement: dragging-a-side-column-s-inner-edge-changes-its-width -->
 
-En una pantalla ancha, la lista de la izquierda tiene un borde arrastrable a su derecha, y los scratchpads de la derecha, a su izquierda. Al arrastrarlo con el ratón, la columna cambia de ancho mientras se mueve el puntero, de 240 a 600 px, y la ventana del centro gana o pierde lo mismo. Sin tocar nada, la lista mide 340 px y los scratchpads 320 px. En el móvil y en pantallas estrechas no hay borde: los cajones mantienen su ancho.
+En una pantalla ancha, la lista de la izquierda tiene un borde arrastrable a su derecha, y los scratchpads de la derecha, a su izquierda. Al arrastrarlo con el ratón, la columna cambia de ancho mientras se mueve el puntero, de 240 a 600 px, y la zona del centro gana o pierde lo mismo. Sin tocar nada, la lista mide 340 px y los scratchpads 320 px. En el móvil y en pantallas estrechas no hay borde: los cajones mantienen su ancho.
 
-### La ventana del centro conserva un ancho mínimo
+### La zona del centro conserva un ancho mínimo
 <!-- capability: side-columns; requirement: the-window-in-the-middle-keeps-a-minimum-width -->
 
-La ventana abierta en el centro nunca baja de 240 px por culpa de las columnas laterales. Un arrastre se detiene donde la estrecharía más; por ejemplo, en una pantalla de 1000 px con los scratchpads a 320, la lista llega como mucho a 440. Si la ventana del navegador se hace más pequeña, las columnas ceden ancho antes que el centro, y recuperan el suyo cuando vuelve a crecer.
+La zona del centro, donde está el agente o terminal abierto, nunca baja de 240 px por culpa de las columnas laterales. Un arrastre se detiene donde la estrecharía más; por ejemplo, en una pantalla de 1000 px con los scratchpads a 320, la lista llega como mucho a 440. Si la ventana del navegador se hace más pequeña, las columnas ceden ancho antes que el centro, y recuperan el suyo cuando vuelve a crecer.
 
 ### Arrastrar casi hasta el final pliega la columna
 <!-- capability: side-columns; requirement: dragging-below-half-the-minimum-folds-the-column -->
@@ -4051,7 +4082,7 @@ Cada borde se alcanza con Tab y un lector de pantalla lo anuncia como separador,
 ### El terminal se ajusta al soltar
 <!-- capability: side-columns; requirement: the-terminal-fits-itself-once-the-drag-ends -->
 
-Mientras se arrastra el borde de una columna, el terminal de la ventana abierta conserva su tamaño y se ajusta al espacio nuevo una sola vez, al soltar. Así la sesión de tmux cambia de tamaño una vez por arrastre, aunque el arrastre sea lento y con pausas.
+Mientras se arrastra el borde de una columna, el terminal del agente abierto conserva su tamaño y se ajusta al espacio nuevo una sola vez, al soltar. Así la sesión de tmux cambia de tamaño una vez por arrastre, aunque el arrastre sea lento y con pausas.
 
 ## Barras de scroll
 
@@ -4070,7 +4101,7 @@ En el móvil y las pantallas táctiles, el panel deja la barra del propio sistem
 ### El terminal se pinta con la tarjeta gráfica
 <!-- capability: terminal-renderer; requirement: the-terminal-paints-with-webgl-when-the-browser-allows-it -->
 
-Al abrir una ventana, el terminal se pinta con WebGL, es decir, con la tarjeta gráfica, siempre que el navegador lo permita (WebGL2), en el ordenador y en el móvil. Así una salida larga, como una conversación de Claude Code, un historial de commits o una compilación, se desplaza y se escribe con fluidez. Si el navegador no tiene WebGL2, porque está desactivado o el equipo no lo admite, el terminal funciona igual con el pintado de siempre del navegador, sin ningún aviso de error.
+Al abrir un agente o un terminal, la pantalla del terminal se pinta con WebGL, es decir, con la tarjeta gráfica, siempre que el navegador lo permita (WebGL2), en el ordenador y en el móvil. Así una salida larga, como una conversación de Claude Code, un historial de commits o una compilación, se desplaza y se escribe con fluidez. Si el navegador no tiene WebGL2, porque está desactivado o el equipo no lo admite, el terminal funciona igual con el pintado de siempre del navegador, sin ningún aviso de error.
 
 ### Si el navegador quita la tarjeta gráfica, el terminal sigue
 <!-- capability: terminal-renderer; requirement: a-lost-webgl-context-falls-back-to-the-dom-and-recovers -->
@@ -4082,7 +4113,7 @@ Solo tres pérdidas seguidas, con menos de un minuto de tarjeta gráfica entre u
 ### Cambiar de espacio no agota la tarjeta gráfica
 <!-- capability: terminal-renderer; requirement: changing-spaces-does-not-pile-up-webgl-contexts -->
 
-Al abrir una ventana de otro espacio, el terminal que se cierra suelta en ese momento su parte de la tarjeta gráfica. El navegador limita cuántas puede tener a la vez (16 en Chrome), y así puedes pasar de un espacio a otro tantas veces como quieras: el terminal sigue pintándose con la tarjeta gráfica y la consola del navegador no avisa de que hay demasiadas.
+Al abrir un agente de otro espacio, el terminal que se cierra suelta en ese momento su parte de la tarjeta gráfica. El navegador limita cuántas puede tener a la vez (16 en Chrome), y así puedes pasar de un espacio a otro tantas veces como quieras: el terminal sigue pintándose con la tarjeta gráfica y la consola del navegador no avisa de que hay demasiadas.
 
 ### Seleccionar, tocar, el tamaño de letra y el tema siguen igual
 <!-- capability: terminal-renderer; requirement: the-terminal-behaves-the-same-under-either-renderer -->
@@ -4233,7 +4264,7 @@ El panel no se recarga mientras tengas algo que una recarga haría perder, y lo 
 - un fichero con cambios sin guardar;
 - un diálogo o un panel abierto, como «Programar mensaje», Ajustes o el explorador de tareas;
 - el cursor en un campo de texto, como una nota de los scratchpads;
-- una respuesta o un texto para el agente de una tarea, o una tarea de «Nueva tarea», escritos y sin enviar, aunque hayas cerrado su formulario o estés en otra ventana del panel;
+- una respuesta o un texto para el agente de una tarea, o una tarea de «Nueva tarea», escritos y sin enviar, aunque hayas cerrado su formulario o estés viendo otro agente;
 - un dictado que se está grabando o transcribiendo;
 - ficheros subiéndose a un panel, o el selector del 📎 abierto, que en el móvil manda el panel a segundo plano.
 
@@ -4244,12 +4275,12 @@ El terminal no retiene la recarga: lo que tecleas en él ya ha llegado a la máq
 
 El panel no se vuelve a recargar por la misma versión por la que ya se recargó en esa pestaña: si tras recargar el navegador le sigue dando la copia vieja, se queda como está en lugar de recargar sin fin. Una versión distinta sí tiene su propia recarga, tanto una más nueva como una anterior, como cuando el servidor vuelve a la release que tenía después de probar una rama.
 
-## Título de las ventanas
+## Título de los agentes
 
-### Claude titula su ventana con el primer prompt
+### Claude se pone un título con el primer prompt
 <!-- capability: window-title; requirement: the-first-prompt-of-a-new-session-asks-claude-to-title-its-window -->
 
-En una máquina con el kit, el primer mensaje de una sesión de Claude Code que empieza dentro de tmux, al arrancar o tras `/clear`, le llega a Claude con una instrucción: antes de nada, renombrar su propia ventana con un resumen de lo que le pides, y después hacer lo que pide el mensaje. El título tiene de 2 a 6 palabras, en el idioma del mensaje, 30 caracteres como mucho y se corta en una palabra entera. Así la lista dice qué hace cada ventana sin abrirla. Solo el primer mensaje lleva la instrucción, y una sesión fuera de tmux no la recibe.
+En una máquina con el kit, el primer mensaje de una sesión de Claude Code que empieza dentro de tmux, al arrancar o tras `/clear`, le llega a Claude con una instrucción: antes de nada, ponerse como nombre un resumen de lo que le pides, y después hacer lo que pide el mensaje. El título tiene de 2 a 6 palabras, en el idioma del mensaje, 30 caracteres como mucho y se corta en una palabra entera. Así la lista dice qué hace cada agente sin abrirlo. Solo el primer mensaje lleva la instrucción, y una sesión fuera de tmux no la recibe.
 
 ### Una sesión retomada o compactada no cambia de título
 <!-- capability: window-title; requirement: a-resumed-or-compacted-session-gets-no-new-title -->
@@ -4259,29 +4290,29 @@ Una sesión retomada con `claude --resume`, o compactada después de su primer m
 ### Los nombres tuyos y los de las tareas no se tocan
 <!-- capability: window-title; requirement: a-name-the-owner-or-a-task-gave-is-never-replaced -->
 
-La instrucción solo se da en una ventana sin nombre fijado o con un título que ya era generado. Un nombre que pusiste tú a la ventana, a mano o al crearla, se queda tal cual, igual que el nombre con el que se lanza la tarea de una tarjeta de Trello o de un issue de GitHub, que renombra su propio agente.
+La instrucción solo se da en un agente sin nombre fijado o con un título que ya era generado. Un nombre que le pusiste tú, a mano o al crearlo, se queda tal cual, igual que el nombre con el que se lanza la tarea de una tarjeta de Trello o de un issue de GitHub, que renombra su propio agente.
 
-### Las ventanas que abre el panel también se titulan
+### Los agentes que abre el panel también se titulan
 <!-- capability: window-title; requirement: a-window-the-panel-names-when-it-opens-it-is-titled-too -->
 
-Las ventanas que el panel abre con un nombre elegido por él se titulan con su primer mensaje como cualquier otra: la de una automatización, la de un mensaje programado, la de un worktree, nuevo o que ya existía, y la de una «Carpeta temporal» abierta en un espacio. Por ejemplo, una automatización llamada «Revisión diaria» abre su ventana con ese nombre, y Claude la renombra con un resumen del prompt que lanza. El nombre que escribes en «Nueva ventana» no cambia.
+Los agentes que el panel abre con un nombre elegido por él se titulan con su primer mensaje como cualquier otro: el de una automatización, el de un mensaje programado, el de un worktree, nuevo o que ya existía, y el de una «Carpeta temporal» abierta en un espacio. Por ejemplo, una automatización llamada «Revisión diaria» abre su agente con ese nombre, y Claude lo renombra con un resumen del prompt que lanza. El nombre que escribes en «Nuevo agente» no cambia.
 
 ### Renombrar a mano hace tuyo el título
 <!-- capability: window-title; requirement: renaming-by-hand-makes-a-generated-title-the-owner-s -->
 
-Si renombras una ventana con «Renombrar ventana» del panel o con el comando `rename` del kit, el nombre pasa a ser tuyo: una sesión nueva en esa ventana ya no lo cambia. Si vacías el nombre, la ventana vuelve a su nombre automático y la siguiente sesión nueva le pone título. Un título generado que no has tocado se renueva con cada `/clear`, y sigue siendo generado aunque tmux se guarde y se restaure con tmux-resurrect. Un `tmux rename-window` a pelo no lo hace tuyo.
+Si renombras un agente con «Renombrar agente» del panel o con el comando `rename` del kit, el nombre pasa a ser tuyo: una sesión nueva en él ya no lo cambia. Si vacías el nombre, el agente vuelve a su nombre automático y la siguiente sesión nueva le pone título. Un título generado que no has tocado se renueva con cada `/clear`, y sigue siendo generado aunque tmux se guarde y se restaure con tmux-resurrect. Un `tmux rename-window` a pelo no lo hace tuyo.
 
 ### Si Claude no renombra, no se insiste
 <!-- capability: window-title; requirement: a-missed-rename-is-not-asked-again -->
 
-Si Claude no renombra su ventana tras la instrucción, la ventana conserva su nombre y esa sesión no vuelve a recibir la instrucción. Un renombrado que falla no impide que Claude haga lo que le pediste.
+Si Claude no se cambia el nombre tras la instrucción, conserva el que tenía y esa sesión no vuelve a recibir la instrucción. Un renombrado que falla no impide que Claude haga lo que le pediste.
 
 ### Los nombres se conservan tal como se escriben
 <!-- capability: window-title; requirement: a-window-s-or-a-space-s-name-is-kept-as-given -->
 
-El nombre que el panel o el kit pone a una ventana o a un espacio es exactamente el texto que diste tú, un agente o la carpeta, también con `#`, comillas o un `;` al final: tmux no lo interpreta ni ejecuta nada de él. Si renombras una ventana desde el panel como `issue #{42} #(date)`, se llama así. Vale igual para el nombre que el kit toma de la carpeta y para el título que Antigravity da a su conversación.
+El nombre que el panel o el kit pone a un agente, a un terminal o a un espacio es exactamente el texto que diste tú, un agente o la carpeta, también con `#`, comillas o un `;` al final: tmux no lo interpreta ni ejecuta nada de él. Si renombras un agente desde el panel como `issue #{42} #(date)`, se llama así. Vale igual para el nombre que el kit toma de la carpeta y para el título que Antigravity da a su conversación.
 
-En tmux pasa lo mismo con los atajos del kit para crear un espacio, para renombrarlo y para renombrar la ventana:
+En tmux pasa lo mismo con los atajos del kit para crear un espacio, para renombrarlo y para renombrar un agente o terminal:
 
 - Aceptar con Intro el nombre que proponen los de renombrar lo deja como estaba, sin ejecutar nada.
 - `prefix + ,`, el atajo de tmux para renombrar una ventana, pasa por el kit: el nombre que escribes es tuyo, y una sesión nueva no lo cambia. Al desinstalar el kit, vuelve a ser el de tmux.
@@ -4290,43 +4321,42 @@ En tmux pasa lo mismo con los atajos del kit para crear un espacio, para renombr
 ### El interruptor de Ajustes › Claude Code
 <!-- capability: window-title; requirement: the-panel-can-turn-the-titles-off-for-every-machine -->
 
-Ajustes › Claude Code tiene el interruptor «Título de las ventanas a partir del primer prompt», encendido de serie, que apaga los títulos en todas las máquinas del panel. Una máquina cuyo tmux se reinicia vuelve a tenerlos apagados en cuanto el panel la lee de nuevo, sin que hagas nada. Una máquina sin panel los tiene encendidos, y una con un kit anterior a esta función no titula ninguna ventana hasta que se actualice.
+Ajustes › Claude Code tiene el interruptor «Título de los agentes a partir del primer prompt», encendido de serie, que apaga los títulos en todas las máquinas del panel. Una máquina cuyo tmux se reinicia vuelve a tenerlos apagados en cuanto el panel la lee de nuevo, sin que hagas nada. Una máquina sin panel los tiene encendidos, y una con un kit anterior a esta función no titula ningún agente hasta que se actualice.
 
 ### El panel no muestra un título generado como un nombre fijado
 <!-- capability: window-title; requirement: the-panel-does-not-show-a-generated-title-as-a-pinned-name -->
 
-La lista, la cabecera de la ventana y la vista de ventanas muestran un título generado como un nombre que eligió el kit, sin el color de un nombre fijado a mano. «Renombrar ventana» se abre con el campo vacío y el título actual de ejemplo, como con un nombre automático.
+La lista, la cabecera del agente y la cuadrícula muestran un título generado como un nombre que eligió el kit, sin el color de un nombre fijado a mano. «Renombrar agente» se abre con el campo vacío y el título actual de ejemplo, como con un nombre automático.
 
 ### Claude renombra sin pedir permiso
 <!-- capability: window-title; requirement: the-kit-allows-claude-to-rename-its-window-without-asking -->
 
 El kit deja que Claude ejecute sin pedir permiso solo la orden de renombrar que da la instrucción, `tmux rename-window -t "$TMUX_PANE" '<título>'`, con un título entre comillas simples sin comillas, `;`, barras inversas ni `#`. Cualquier otra orden, también un renombrado seguido de otra orden, pasa por los permisos de Claude Code, salvo que otra regla del kit la permita o la rechace. El kit no añade ninguna regla a los ajustes de Claude Code al instalarse, actualizarse ni desinstalarse.
 
-### Antigravity titula su ventana con el primer mensaje
+### Antigravity se pone un título con el primer mensaje
 <!-- capability: window-title; requirement: the-first-message-of-a-new-agy-conversation-asks-agy-to-title-its-window -->
 
-En una máquina con el kit, el primer mensaje de una conversación nueva de `agy` dentro de tmux le llega con la misma instrucción que recibe Claude Code, como mensaje del sistema, y en las mismas condiciones: una ventana sin un nombre tuyo ni de una tarea, y los títulos encendidos en el panel. El título es un resumen de 2 a 6 palabras y 30 caracteres como mucho, y la ventana queda marcada como de título generado. Una conversación retomada con `agy --conversation <id>` no recibe la instrucción, y una ventana que renombraste, como «api», conserva su nombre.
+En una máquina con el kit, el primer mensaje de una conversación nueva de `agy` dentro de tmux le llega con la misma instrucción que recibe Claude Code, como mensaje del sistema, y en las mismas condiciones: un agente sin un nombre tuyo ni de una tarea, y los títulos encendidos en el panel. El título es un resumen de 2 a 6 palabras y 30 caracteres como mucho, y queda marcado como generado. Una conversación retomada con `agy --conversation <id>` no recibe la instrucción, y un agente que renombraste, como «api», conserva su nombre.
 
 ### Si Antigravity no renombra, vale su propio título
 <!-- capability: window-title; requirement: agy-s-own-title-stands-in-when-agy-does-not-rename-its-window -->
 
-Si el primer turno de una conversación nueva de `agy` termina y la ventana sigue esperando su título, el kit le pone el título que `agy` dio a la conversación, cortado en una palabra entera a 30 caracteres, y lo marca como generado: por ejemplo, «Fix mobile login session». Si `agy` ya renombró la ventana durante ese turno, se queda con el nombre que le puso.
+Si el primer turno de una conversación nueva de `agy` termina y el agente sigue esperando su título, el kit le pone el título que `agy` dio a la conversación, cortado en una palabra entera a 30 caracteres, y lo marca como generado: por ejemplo, «Fix mobile login session». Si `agy` ya se cambió el nombre durante ese turno, se queda con el que se puso.
 
 ### Antigravity renombra sin pedir permiso
 <!-- capability: window-title; requirement: the-kit-allows-agy-to-rename-its-window-without-asking -->
 
 Dentro de tmux, el kit deja que `agy` ejecute sin pedirte confirmación exactamente la misma orden de renombrar que permite a Claude Code. Cualquier otra orden, también un renombrado seguido de otra orden de tmux, y cualquier otra herramienta pasan por los permisos de `agy`, sea cual sea la versión de `jq` de la máquina, salvo que el kit permita o rechace la orden por otro motivo. El kit no escribe ninguna regla de permisos en los ajustes de `agy`.
 
-### Copilot CLI titula su ventana con el primer mensaje
+### Copilot CLI se pone un título con el primer mensaje
 <!-- capability: window-title; requirement: the-first-message-of-a-new-copilot-cli-session-asks-it-to-title-its-window -->
 
-En una máquina con el kit, el primer mensaje de una sesión nueva de Copilot CLI dentro de tmux le llega con la misma instrucción que recibe Claude Code, y en las mismas condiciones: una ventana sin un nombre tuyo ni de una tarea, y los títulos encendidos en el panel. El título es un resumen de 2 a 6 palabras y 30 caracteres como mucho. Una sesión retomada con `copilot --resume=<id>` no recibe la instrucción, y una ventana que renombraste, como «api», conserva su nombre.
+En una máquina con el kit, el primer mensaje de una sesión nueva de Copilot CLI dentro de tmux le llega con la misma instrucción que recibe Claude Code, y en las mismas condiciones: un agente sin un nombre tuyo ni de una tarea, y los títulos encendidos en el panel. El título es un resumen de 2 a 6 palabras y 30 caracteres como mucho. Una sesión retomada con `copilot --resume=<id>` no recibe la instrucción, y un agente que renombraste, como «api», conserva su nombre.
 
 ### Copilot CLI renombra sin pedir permiso
 <!-- capability: window-title; requirement: the-kit-allows-copilot-cli-to-rename-its-window-without-asking -->
 
 Dentro de tmux, el kit deja que `copilot` ejecute sin pedirte confirmación exactamente la misma orden de renombrar que permite a Claude Code. Cualquier otra orden, también un renombrado seguido de otra orden de tmux, pasa por los permisos de `copilot`, salvo que el kit la permita o la rechace por otro motivo: un renombrado seguido de `tmux new-window claude` se rechaza, porque abre un agente por fuera de twb. El kit no escribe ninguna regla de permisos en los ajustes de Copilot CLI.
-
 ## Ajustes
 
 ### Pantalla completa en el móvil
@@ -4351,9 +4381,9 @@ Las secciones van en cuatro bloques, en este orden:
 
 «Máquinas» tiene solo las máquinas y «Conexión con las máquinas». El resto de ajustes que había allí está en la sección de su tema:
 
-- «Claude Code»: «Cuentas de Claude», «Máquinas con Claude Code», «Cambio automático de cuenta», «Límites en la status line» y «Título de las ventanas a partir del primer prompt».
+- «Claude Code»: «Cuentas de Claude», «Máquinas con Claude Code», «Cambio automático de cuenta», «Límites en la status line» y «Título de los agentes a partir del primer prompt».
 - «Antigravity»: «Cuentas de Gemini», con «Añadir una cuenta de Gemini», «Máquinas con agy» y «Aviso de límites», con los umbrales del límite de 5 horas y del semanal de Gemini.
-- «Apariencia»: el tema, la vista de la lista, los espacios de una ventana en una fila y la carga de las máquinas.
+- «Apariencia»: el tema, la vista de la lista, los espacios de un agente en una fila y la carga de las máquinas.
 - «Notificaciones»: las notificaciones de este dispositivo, con «Enviar prueba» y «Silenciar mientras lo uso», y el horario de descanso.
 - «Acerca de twb»: la versión del servidor central, con el enlace a sus notas cuando la release las tiene, y el interruptor «Buscar actualizaciones».
 
@@ -4385,7 +4415,7 @@ Lo propio de cada agente sigue en su cuenta: una de Claude enseña sus sesiones 
 ### Este dispositivo y todos los dispositivos
 <!-- capability: settings-screen; requirement: a-page-splits-this-device-s-settings-from-every-device-s -->
 
-Una sección que mezcla ajustes de este dispositivo y de todos los separa con dos rótulos: primero «En este dispositivo» y después «En todos los dispositivos». En «Apariencia», el tema y la vista de la lista van bajo el primero, y los espacios de una ventana y la carga de las máquinas bajo el segundo. Las secciones de interruptores y elecciones que valen para todos («Teclas», «Claude Code», «OpenSpec», «Dictado», «Acerca de twb») lo dicen una vez arriba, con «En todos los dispositivos». Las que listan lo que guarda el servidor central (las máquinas, las carpetas, las automatizaciones, los conectores, la cuenta) no llevan rótulo.
+Una sección que mezcla ajustes de este dispositivo y de todos los separa con dos rótulos: primero «En este dispositivo» y después «En todos los dispositivos». En «Apariencia», el tema y la vista de la lista van bajo el primero, y los espacios de un agente en una fila y la carga de las máquinas bajo el segundo. Las secciones de interruptores y elecciones que valen para todos («Teclas», «Claude Code», «OpenSpec», «Dictado», «Acerca de twb») lo dicen una vez arriba, con «En todos los dispositivos». Las que listan lo que guarda el servidor central (las máquinas, las carpetas, las automatizaciones, los conectores, la cuenta) no llevan rótulo.
 
 ### Cada ajuste, una tarjeta
 <!-- capability: settings-screen; requirement: each-setting-is-a-card -->
@@ -4479,11 +4509,11 @@ La tecla «Agente esperando» enseña la mascota de un agente, dibujada y en las
 
 | Paneles | La tecla |
 |---|---|
-| Alguno pregunta, pide atención o ha terminado | La mascota del agente del más urgente, en la postura de su estado y sobre el color de ese estado, con su bocadillo en el color de la tinta de la tecla, cuántos esperan en un círculo arriba a la izquierda, libre del bocadillo, y el nombre de la ventana del más urgente debajo |
-| Ninguno espera y alguno trabaja | Sobre el fondo en reposo, la mascota del agente del primero que trabaja, con su martillo y la mitad de las chispas en el color de «trabajando», sin número ni nombre de ventana |
-| Ninguno hace nada | La mascota por defecto de la tecla, dormida, con su «z» en el color de «en espera», sin número ni nombre de ventana |
+| Alguno pregunta, pide atención o ha terminado | La mascota del agente del más urgente, en la postura de su estado y sobre el color de ese estado, con su bocadillo en el color de la tinta de la tecla, cuántos esperan en un círculo arriba a la izquierda, libre del bocadillo, y debajo el nombre del agente más urgente |
+| Ninguno espera y alguno trabaja | Sobre el fondo en reposo, la mascota del agente del primero que trabaja, con su martillo y la mitad de las chispas en el color de «trabajando», sin número ni nombre |
+| Ninguno hace nada | La mascota por defecto de la tecla, dormida, con su «z» en el color de «en espera», sin número ni nombre |
 
-Con una pregunta de Claude Code en la ventana «api» y dos paneles terminados, la tecla enseña el color de la pregunta, a Clawd con su «?» en un bocadillo del color de la tinta, un 3 arriba a la izquierda y «api»; con un `agy` que pide atención en «web» y un Claude Code terminado, el color de la atención, la mascota de Antigravity con su «!», un 2 y «web». Los paneles que trabajan no cuentan como pendientes. Como en el panel, una tecla que llama se mueve más deprisa que una que duerme: la de un panel que pide atención recorre sus cuatro fotogramas en cerca de medio segundo, y la de una mascota dormida, en unos cuatro segundos. La animación no hace consultas propias: usa la misma consulta por segundo que las demás teclas.
+Con una pregunta de Claude Code en el agente «api» y dos paneles terminados, la tecla enseña el color de la pregunta, a Clawd con su «?» en un bocadillo del color de la tinta, un 3 arriba a la izquierda y «api»; con un `agy` que pide atención en «web» y un Claude Code terminado, el color de la atención, la mascota de Antigravity con su «!», un 2 y «web». Los paneles que trabajan no cuentan como pendientes. Como en el panel, una tecla que llama se mueve más deprisa que una que duerme: la de un panel que pide atención recorre sus cuatro fotogramas en cerca de medio segundo, y la de una mascota dormida, en unos cuatro segundos. La animación no hace consultas propias: usa la misma consulta por segundo que las demás teclas.
 
 ### Cada fotograma de la mascota dura lo que en el panel
 <!-- capability: stream-deck-plugin; requirement: every-frame-of-the-agent-key-lasts-as-on-the-panel -->
@@ -4538,10 +4568,10 @@ La tecla «Máquina» enseña el nombre de la máquina elegida en sus ajustes (s
 - Una máquina desconectada pone la tecla en rojo con su nombre y «Sin conexión».
 - Un valor que la ruta de estado no da (porque el panel lo oculta) sale como «—».
 
-### Pulsar una máquina abre su primera ventana
+### Pulsar una máquina abre su primer agente o terminal
 <!-- capability: stream-deck-plugin; requirement: a-press-on-the-machine-key-opens-its-first-window -->
 
-Al pulsar la tecla «Máquina» se abre la primera ventana del primer espacio de esa máquina, en el orden del panel, como `https://<hub>/#/h/dev-box/w/1`. Si la máquina no está conectada, o el servidor central es anterior y no da esa ventana, se abre el panel.
+Al pulsar la tecla «Máquina» se abre el primer agente o terminal del primer espacio de esa máquina, en el orden del panel, como `https://<hub>/#/h/dev-box/w/1`. Si la máquina no está conectada, o el servidor central es anterior y no dice cuál es, se abre el panel.
 
 ### Atajo a una carpeta
 <!-- capability: stream-deck-plugin; requirement: the-shortcut-key-opens-a-folder-s-space -->
@@ -4599,7 +4629,7 @@ Cada release de GitHub del servidor central trae el plugin como `twb-stream-deck
 ### Un enlace de fuera va a la ventana abierta
 <!-- capability: app-launch; requirement: a-link-opened-from-outside-reuses-the-installed-app-s-window -->
 
-Con el panel instalado como app y un navegador que le pasa los enlaces (Chrome con «Abrir enlaces compatibles»), un enlace al panel que se abre desde fuera, desde una tecla del Stream Deck u otro programa, trae al frente la ventana de la app que ya está abierta y la lleva a ese sitio (una ventana, un panel, el tablero «Agentes») sin recargarla ni abrir otra. Si ya estaba en ese sitio, solo viene al frente. Con la app cerrada, se abre directamente en el sitio del enlace, como el tablero «Agentes» para `#/tasks`.
+Con el panel instalado como app y un navegador que le pasa los enlaces (Chrome con «Abrir enlaces compatibles»), un enlace al panel que se abre desde fuera, desde una tecla del Stream Deck u otro programa, trae al frente la ventana de la app que ya está abierta y la lleva a ese sitio (un agente, un terminal, un panel, el tablero «Agentes») sin recargarla ni abrir otra. Si ya estaba en ese sitio, solo viene al frente. Con la app cerrada, se abre directamente en el sitio del enlace, como el tablero «Agentes» para `#/tasks`.
 
 ### Los enlaces web+twb van a la app
 <!-- capability: app-launch; requirement: the-installed-app-takes-web-twb-links -->
@@ -4625,12 +4655,12 @@ Abrir la app desde su icono, sin un sitio concreto del panel, solo trae al frent
 ### Ver a quién se puede escribir
 <!-- capability: agent-messaging; requirement: an-agent-lists-the-agents-it-can-message -->
 
-Un agente de una máquina con el kit al día ejecuta `twb-agent.sh list` y ve los demás agentes, Claude Code, Antigravity o Copilot CLI, de las máquinas conectadas al servidor central: de cada uno, su número en la lista lateral, como «4.3», su dirección (la máquina y el panel, como `dev-box:%7`), el nombre de la máquina, el espacio, el nombre de la ventana, qué agente es y su estado. Su propio panel no sale entre ellos, pero la orden le dice qué número tiene. Tampoco salen los paneles de una máquina desconectada, salvo los de los agentes que abrió él, que salen como `unreachable` (ver [Familias de agentes](#familias-de-agentes)).
+Un agente de una máquina con el kit al día ejecuta `twb-agent.sh list` y ve los demás agentes, Claude Code, Antigravity o Copilot CLI, de las máquinas conectadas al servidor central: de cada uno, su número en la lista lateral, como «4.3», su dirección (la máquina y el panel, como `dev-box:%7`), el nombre de la máquina, el espacio, su nombre, cuál de los tres es y su estado. Su propio panel no sale entre ellos, pero la orden le dice qué número tiene. Tampoco salen los paneles de una máquina desconectada, salvo los de los agentes que abrió él, que salen como `unreachable` (ver [Familias de agentes](#familias-de-agentes)).
 
 ### Ver los espacios abiertos de cada máquina
-<!-- capability: agent-messaging; requirement: the-list-names-each-machine-s-open-sessions -->
+<!-- capability: agent-messaging; requirement: the-list-names-each-machine-s-open-spaces -->
 
-Después de los agentes, `twb-agent.sh list` enseña cada máquina conectada, con el identificador que se usa para escribirle, su nombre y los nombres de sus espacios abiertos, cada uno con su número en la lista lateral. Salen también los que no tienen ningún agente, como uno que solo ejecuta un shell. Así un agente sabe a qué espacios puede escribir, por su nombre o por su número. Con un kit anterior, la orden enseña los agentes y los espacios como antes, sin números.
+Después de los agentes, `twb-agent.sh list` enseña cada máquina conectada, con el identificador que se usa para escribirle, su nombre y los nombres de sus espacios abiertos, cada uno con su número en la lista lateral. Salen también los que no tienen ningún agente, como uno con solo un terminal. Así un agente sabe a qué espacios puede escribir, por su nombre o por su número. Con un kit anterior, la orden enseña los agentes y los espacios como antes, sin números.
 
 ### La máquina que escribe la dice su token
 <!-- capability: agent-messaging; requirement: the-sending-machine-comes-from-its-agent-token -->
@@ -4645,36 +4675,36 @@ El servidor central crea un token de mensajes nuevo para la máquina cada vez qu
 ### De un agente a otro
 <!-- capability: agent-messaging; requirement: a-message-goes-from-one-agent-to-another -->
 
-Un mensaje sale de un panel con un agente (Claude Code, Antigravity o Copilot CLI) de la máquina del token y va a otro agente, de esa misma máquina o de otra conectada, nombrado por su dirección o por su máquina, su espacio y su ventana. Los tres se escriben entre sí, por ejemplo un Claude Code a un Antigravity o a un Copilot CLI: el mensaje espera tu decisión igual que entre dos Claude Code, y al entregarse dice qué agente lo manda, con su ventana, su espacio, su máquina y su dirección. El servidor central lo rechaza, y no guarda nada, cuando el panel que envía no existe o no ejecuta ningún agente, cuando el texto está vacío o cuando el mensaje es para el mismo panel (400); cuando no encuentra el destino (404), y cuando el destino está abierto y no ejecuta ningún agente, por ejemplo un shell (409).
+Un mensaje sale de un panel con un agente (Claude Code, Antigravity o Copilot CLI) de la máquina del token y va a otro agente, de esa misma máquina o de otra conectada, nombrado por su dirección o por su máquina, su espacio y su nombre. Los tres se escriben entre sí, por ejemplo un Claude Code a un Antigravity o a un Copilot CLI: el mensaje espera tu decisión igual que entre dos Claude Code, y al entregarse dice qué agente lo manda, con su nombre, su espacio, su máquina y su dirección. El servidor central lo rechaza, y no guarda nada, cuando el panel que envía no existe o no ejecuta ningún agente, cuando el texto está vacío o cuando el mensaje es para el mismo panel (400); cuando no encuentra el destino (404), y cuando el destino está abierto y no ejecuta ningún agente, por ejemplo un shell (409).
 
-### Escribir a una ventana por su nombre
-<!-- capability: agent-messaging; requirement: a-message-can-name-its-receiver-by-session-and-window -->
+### Escribir a un agente por su nombre
+<!-- capability: agent-messaging; requirement: a-message-can-name-its-receiver-by-space-and-agent -->
 
-Además de por su dirección, un agente puede escribir a otro por el nombre de su ventana: `twb-agent.sh send <máquina> '<espacio>' '<ventana>'` manda el texto al agente de esa ventana, igual que si se usara su dirección. Si la ventana está abierta y no ejecuta ningún agente, el servidor central lo rechaza (409), no guarda nada y no escribe nada en ella. Si hay más de un agente en ventanas con ese nombre, también lo rechaza, y responde con la dirección de cada uno para elegir.
+Además de por su dirección, un agente puede escribir a otro por su nombre y el de su espacio: `twb-agent.sh send <máquina> '<espacio>' '<agente>'` le manda el texto igual que si se usara su dirección. Si lo que está abierto con ese nombre es un terminal, sin ningún agente, el servidor central lo rechaza (409) y dice que es un terminal, no guarda nada y no escribe nada en él. Si hay más de un agente con ese nombre, por ejemplo en dos paneles, también lo rechaza, y responde con la dirección de cada uno para elegir.
 
 ### Escribir a un agente por su número
 <!-- capability: agent-messaging; requirement: a-message-can-name-its-receiver-by-its-number -->
 
-Los números de la lista lateral también sirven para escribir: si le dices a un agente «Mándale un mensaje al agente 4.3», ejecuta `twb-agent.sh send 4.3` y el texto va al agente de la ventana 3 del espacio 4, con las reglas de cualquier otro mensaje. Si el espacio tiene una sola ventana, basta su número, como `send 8`.
+Los números de la lista lateral también sirven para escribir: si le dices a un agente «Mándale un mensaje al agente 4.3», ejecuta `twb-agent.sh send 4.3` y el texto va al agente 3 del espacio 4, con las reglas de cualquier otro mensaje. Si es lo único abierto en su espacio, basta el número del espacio, como `send 8`.
 
-El número se convierte en su ventana en cuanto llega el mensaje. Si después mueves los espacios, el mensaje llega a la ventana que tenía ese número al enviarlo.
+El número se convierte en su agente en cuanto llega el mensaje. Si después mueves los espacios, el mensaje llega al agente que tenía ese número al enviarlo.
 
 #### Cuándo se rechaza
 
-- Ningún espacio abierto o ninguna ventana tiene ese número, por ejemplo porque su máquina no está conectada (404).
-- El número es el de un espacio con varias ventanas y no dice cuál: la respuesta (409) las enumera, con su número y su nombre.
-- La ventana no ejecuta ningún agente, o ejecuta varios (409).
+- Ningún espacio abierto, agente ni terminal tiene ese número, por ejemplo porque su máquina no está conectada (404).
+- El número es el de un espacio con varios agentes o terminales y no dice cuál: la respuesta (409) los enumera, con su número y su nombre.
+- El número es el de un terminal, sin ningún agente, o hay varios agentes en sus paneles (409).
 
-### Escribir a una ventana que no está abierta
+### Escribir a un agente que no está abierto
 <!-- capability: agent-messaging; requirement: a-message-to-a-window-that-is-not-open-is-taken-when-it-can-be-opened -->
 
-Un agente puede escribir a una ventana que todavía no existe, siempre que twb sepa dónde abrirla: en el espacio de ese nombre, si está abierto en la máquina, o en la carpeta añadida que se llame así, si no lo está. El mensaje espera tu decisión como cualquier otro, sin abrir nada mientras tanto, y la orden, la tarjeta y la notificación dicen que la ventana es nueva.
+Un agente puede escribir a otro que todavía no está abierto, siempre que twb sepa dónde abrirlo: en el espacio de ese nombre, si está abierto en la máquina, o en la carpeta añadida que se llame así, si no lo está. El mensaje espera tu decisión como cualquier otro, sin abrir nada mientras tanto, y la orden, la tarjeta y la notificación dicen que el agente es nuevo.
 
 #### Cuándo se rechaza
 
 - No hay ni un espacio abierto ni una carpeta con ese nombre: la respuesta (404) enumera los espacios abiertos y las carpetas de la máquina.
 - El espacio no está abierto y varias carpetas distintas se llaman así, o las carpetas no se pueden leer (409). Una misma carpeta añadida de dos formas, suelta y dentro de una carpeta con subcarpetas, cuenta como una.
-- El nombre de la ventana está vacío, pasa de 100 caracteres o lleva caracteres de control (400).
+- El nombre del agente está vacío, pasa de 100 caracteres o lleva caracteres de control (400).
 
 ### Límites de un mensaje
 <!-- capability: agent-messaging; requirement: messages-are-bounded -->
@@ -4684,7 +4714,7 @@ Un mensaje lleva como mucho 8000 caracteres, con saltos de línea y tabuladores 
 ### El mensaje espera a que decidas
 <!-- capability: agent-messaging; requirement: a-message-waits-for-the-owner-s-decision -->
 
-Un mensaje que no deja pasar ninguna regla entre espacios ni ningún permiso de equipo espera tu decisión: sale arriba de «Pendientes», en todos los dispositivos, en una tarjeta con la ventana, el espacio y la máquina de quien lo envía y de quien lo recibe, y con su texto: entero si es corto, o cortado a unas líneas, con «Ver todo» para leerlo completo. La pestaña lo cuenta con 📨. A la vez llega una notificación push con los dos extremos, el texto y los botones «Aceptar» y «Rechazar». El agente que lo envió recibe el número del mensaje y que espera tu decisión.
+Un mensaje que no deja pasar ninguna regla entre espacios ni ningún permiso de equipo espera tu decisión: sale arriba de «Pendientes», en todos los dispositivos, en una tarjeta con el nombre, el espacio y la máquina del agente que lo envía y del que lo recibe, y con su texto: entero si es corto, o cortado a unas líneas, con «Ver todo» para leerlo completo. La pestaña lo cuenta con 📨. A la vez llega una notificación push con los dos extremos, el texto y los botones «Aceptar» y «Rechazar». El agente que lo envió recibe el número del mensaje y que espera tu decisión.
 
 Si el texto es largo, la notificación enseña hasta sus primeros 1000 caracteres, o menos si lleva muchos emojis u otros caracteres que ocupan más, y dice cuántos faltan. Los dos botones siguen ahí: un toque en la notificación abre el panel, donde la tarjeta del mensaje en «Pendientes» lo enseña entero con «Ver todo», y si pulsas «Aceptar» sin abrirlo, el agente de destino lo recibe completo.
 
@@ -4693,26 +4723,26 @@ Si el texto es largo, la notificación enseña hasta sus primeros 1000 caractere
 
 En un dispositivo con «Pendientes» plegado, un mensaje que espera tu decisión suma uno al número del título, pero no lo despliega. Un toque en su notificación abre el panel con «Pendientes» como lo dejaste; al desplegarlo sale la tarjeta del mensaje, con su texto y sus botones para decidir.
 
-### De qué ventana a qué ventana
+### De qué agente a qué agente
 <!-- capability: agent-messaging; requirement: the-owner-sees-the-machine-space-and-window-of-both-ends -->
 
-Allí donde sale un mensaje (su tarjeta, la notificación push y «Actividad») se ven siempre la máquina, el espacio y la ventana de quien lo envía y de quien lo recibe, aunque solo tengas una máquina en el panel.
+Allí donde sale un mensaje (su tarjeta, la notificación push y «Actividad») se ven siempre la máquina, el espacio y el nombre del agente que lo envía y del que lo recibe, aunque solo tengas una máquina en el panel.
 
-Si aceptar el mensaje va a abrir una ventana, también lo dice, y si es nueva o una que se cerró. La tarjeta se mantiene al día mientras el mensaje espera: si la ventana de destino se cierra, avisa de que al aceptar se volverá a abrir, y si abres tú una con ese nombre y un agente, el aviso desaparece.
+Si aceptar el mensaje va a abrir un agente, también lo dice, y si es nuevo o uno que se cerró. La tarjeta se mantiene al día mientras el mensaje espera: si el agente de destino se cierra, avisa de que al aceptar se volverá a abrir, y si abres tú un agente con ese nombre, el aviso desaparece.
 
 ### Los mensajes que esperan, bajo el terminal
 <!-- capability: agent-messaging; requirement: a-waiting-message-shows-under-the-terminal -->
 
-En el móvil, con una ventana abierta, la tira bajo el terminal que enseña los demás paneles que te esperan muestra también, y antes que ellos, cada mensaje pendiente de tu decisión: 📨 y las ventanas de los dos extremos, como «📨 checkout → tests». Salen todos, también los que envía o recibe la ventana que tienes abierta. Los lanzamientos de agentes que esperan tu decisión salen igual, con 🤖, la ventana que lo pide y el título del lanzamiento.
+En el móvil, con un agente o un terminal abierto, la tira de abajo que enseña los demás paneles que te esperan muestra también, y antes que ellos, cada mensaje pendiente de tu decisión: 📨 y los nombres de los dos extremos, como «📨 checkout → tests». Salen todos, también los que envía o recibe el agente que tienes abierto. Los lanzamientos de agentes que esperan tu decisión salen igual, con 🤖, el nombre del agente que lo pide y el título del lanzamiento.
 
-Al tocar uno se abre su tarjeta encima del terminal, con el texto entero y los tres botones para decidir. Una vez decidido, aquí o en otro dispositivo, la tarjeta se cierra, el mensaje o el lanzamiento sale de la tira y sigues en la misma ventana.
+Al tocar uno se abre su tarjeta encima del terminal, con el texto entero y los tres botones para decidir. Una vez decidido, aquí o en otro dispositivo, la tarjeta se cierra, el mensaje o el lanzamiento sale de la tira y sigues donde estabas.
 
 ### Aceptar o rechazar
 <!-- capability: agent-messaging; requirement: the-owner-accepts-or-rejects-a-message -->
 
 Un mensaje se acepta o se rechaza desde su tarjeta en «Pendientes» o desde los botones de su notificación. Una vez decidido, sale de «Pendientes» en todos los dispositivos. Decidir sobre un mensaje que ya no espera, porque lo rechazaste en otro dispositivo o porque caducó, no cambia nada.
 
-En la tarjeta, las decisiones van en una sola fila, también en un móvil estrecho, cada una con su icono sobre el nombre y su propio color: «Aceptar» en verde, «Rechazar» en rojo y la tercera en azul. Esa tercera es «Permitir siempre» o, si el mensaje abre una ventana, «Permitir a su equipo».
+En la tarjeta, las decisiones van en una sola fila, también en un móvil estrecho, cada una con su icono sobre el nombre y su propio color: «Aceptar» en verde, «Rechazar» en rojo y la tercera en azul. Esa tercera es «Permitir siempre» o, si el mensaje abre un agente, «Permitir a su equipo».
 
 ### La notificación de un mensaje decidido se cierra
 <!-- capability: agent-messaging; requirement: a-message-s-notice-closes-once-the-message-is-decided -->
@@ -4722,7 +4752,7 @@ Cuando un mensaje deja de esperar tu decisión, porque lo aceptas, lo rechazas o
 ### «Permitir siempre» entre dos espacios
 <!-- capability: agent-messaging; requirement: permitir-siempre-lets-two-spaces-message-each-other -->
 
-La tarjeta de un mensaje para una ventana abierta ofrece también «Permitir siempre»: lo acepta y guarda una regla entre el espacio de quien lo envía y el de quien lo recibe, cada uno con su máquina. Mientras exista la regla, los mensajes entre cualquier panel de un espacio y cualquiera del otro, en los dos sentidos, pasan sin preguntarte y sin notificación, también cuando twb tiene que abrir la ventana de destino. Eso vale igual para las reglas que ya tenías guardadas y para las que se crearon con el espacio de destino sin abrir. Un mensaje desde otro espacio, aunque sea de la misma máquina, vuelve a esperar tu decisión.
+La tarjeta de un mensaje para un agente abierto ofrece también «Permitir siempre»: lo acepta y guarda una regla entre el espacio de quien lo envía y el de quien lo recibe, cada uno con su máquina. Mientras exista la regla, los mensajes entre cualquier panel de un espacio y cualquiera del otro, en los dos sentidos, pasan sin preguntarte y sin notificación, también cuando twb tiene que abrir el agente de destino. Eso vale igual para las reglas que ya tenías guardadas y para las que se crearon con el espacio de destino sin abrir. Un mensaje desde otro espacio, aunque sea de la misma máquina, vuelve a esperar tu decisión.
 
 ### Revocar una regla
 <!-- capability: agent-messaging; requirement: the-owner-revokes-a-space-rule -->
@@ -4740,58 +4770,58 @@ Antes de pegar, el servidor central vacía la caja: un texto que tuvieras a medi
 
 #### Cuándo espera
 
-Solo espera, y lo vuelve a intentar, mientras el panel está en el modo de copia de tmux, no enseña su caja de entrada, está recibiendo lo que has enviado desde el tablero «Agentes» o desde una notificación, o todavía no ha tomado el mensaje con el que twb abrió su ventana. Si el agente pide un permiso o hace una pregunta, no escribe nada hasta que respondas. Si le estás contestando desde el tablero, el mensaje se entrega una vez, al acabar tu respuesta, y el aviso a un remitente de que su mensaje no se ha entregado espera igual. Si el permiso aparece justo al pegar el mensaje, tampoco pulsa Enter, así que el permiso queda sin contestar y el mensaje se entrega una vez, después de tu respuesta. Si antes de la entrega el agente sale y su panel sigue abierto, por ejemplo con un shell, el mensaje queda como no entregable y no se escribe nada en él, aunque su última caja de entrada siga en pantalla. Si lo que se cierra es la ventana, el mensaje sigue aceptado y twb la vuelve a abrir para entregarlo.
+Solo espera, y lo vuelve a intentar, mientras el panel está en el modo de copia de tmux, no enseña su caja de entrada, está recibiendo lo que has enviado desde el tablero «Agentes» o desde una notificación, o todavía no ha tomado el mensaje con el que twb abrió ese agente. Si el agente pide un permiso o hace una pregunta, no escribe nada hasta que respondas. Si le estás contestando desde el tablero, el mensaje se entrega una vez, al acabar tu respuesta, y el aviso a un remitente de que su mensaje no se ha entregado espera igual. Si el permiso aparece justo al pegar el mensaje, tampoco pulsa Enter, así que el permiso queda sin contestar y el mensaje se entrega una vez, después de tu respuesta. Si antes de la entrega el agente sale y su panel sigue abierto, por ejemplo con un shell, el mensaje queda como no entregable y no se escribe nada en él, aunque su última caja de entrada siga en pantalla. Si lo que se cierra es el agente, con todos sus paneles, el mensaje sigue aceptado y twb lo vuelve a abrir para entregarlo.
 
-### twb abre la ventana de destino
+### twb abre el agente de destino
 <!-- capability: agent-messaging; requirement: twb-opens-the-window-of-an-accepted-message -->
 
-Al aceptar un mensaje para una ventana que no está abierta, twb la abre con ese nombre y arranca en ella el agente por defecto de la máquina, que pide permisos como siempre y empieza con el mensaje como primer prompt. La ventana conserva su nombre, y quien esté conectado a ese espacio sigue viendo la suya. Si rechazas el mensaje, o caduca, no se abre nada. Si lo aceptó un permiso de equipo, la ventana espera a que la máquina tenga hueco para otra tarea.
+Al aceptar un mensaje para un agente que no está abierto, twb lo abre con ese nombre: es el agente por defecto de la máquina, pide permisos como siempre y empieza con el mensaje como primer prompt. El agente conserva su nombre, y quien esté conectado a ese espacio sigue viendo el suyo. Si rechazas el mensaje, o caduca, no se abre nada. Si lo aceptó un permiso de equipo, el agente no se abre hasta que la máquina tiene hueco para otra tarea.
 
 #### Dónde se abre
 
-En el espacio de ese nombre si está abierto. Si no, twb abre un espacio nuevo, con esa única ventana, en la carpeta añadida que se llama así. Con un permiso de equipo, esa carpeta tiene que seguir entre las tuyas, aunque el espacio esté abierto: si la has quitado, no se abre nada y el mensaje queda como no entregable.
+En el espacio de ese nombre si está abierto. Si no, twb abre un espacio nuevo, con ese único agente, en la carpeta añadida que se llama así. Con un permiso de equipo, esa carpeta tiene que seguir entre las tuyas, aunque el espacio esté abierto: si la has quitado, no se abre nada y el mensaje queda como no entregable.
 
-#### Una sola ventana por nombre
+#### Un solo agente por nombre
 
-Dos mensajes aceptados para la misma ventana abren una sola: su agente arranca con el más antiguo y recibe después el otro en su caja de entrada. Si entretanto abriste tú una ventana con ese nombre y un agente, el mensaje va a ella y no se abre otra. Si el servidor central se reinicia justo después de arrancar el agente y este ya trabaja en el mensaje, consta como entregado: no se le pega otra vez ni se abre otra ventana.
+Dos mensajes aceptados para el mismo agente abren uno solo, que arranca con el más antiguo y recibe después el otro en su caja de entrada. Si entretanto abriste tú un agente con ese nombre, el mensaje va a él y no se abre otro. Si el servidor central se reinicia justo después de arrancar el agente y este ya trabaja en el mensaje, consta como entregado: no se le pega otra vez ni se abre otro agente.
 
 #### Si algo falla
 
-El mensaje queda como no entregable, y el aviso a quien lo envió dice el motivo: que la ventana no se pudo abrir, por ejemplo porque la carpeta ya no está en la máquina, o que se abrió pero twb no ha visto a su agente arrancar con el mensaje. Cuándo se da por fallido ese arranque está en [Arranque de los agentes](#arranque-de-los-agentes). Si la máquina rechaza la orden que arranca el agente, twb cierra la ventana que acababa de abrir, para que otro mensaje pueda abrirla de nuevo.
+El mensaje queda como no entregable, y el aviso a quien lo envió dice el motivo: que el agente no se pudo abrir, por ejemplo porque la carpeta ya no está en la máquina, o que se abrió pero twb no lo ha visto arrancar con el mensaje. Cuándo se da por fallido ese arranque está en [Arranque de los agentes](#arranque-de-los-agentes). Si la máquina rechaza la orden que arranca el agente, twb cierra lo que acababa de abrir, para que otro mensaje pueda abrirlo de nuevo.
 
-### Una ventana como mucho por mensaje
+### Un agente como mucho por mensaje
 <!-- capability: agent-messaging; requirement: twb-opens-at-most-one-window-for-a-message -->
 
-twb abre una ventana para un mensaje una sola vez. Si esa ventana se cierra antes de la entrega, por ejemplo porque la cierras tú mientras su agente pregunta si te fías de la carpeta, el mensaje queda como no entregable, el aviso a quien lo envió dice que la ventana se cerró y twb no abre otra. Cerrarla es, por tanto, una forma de cancelar el mensaje. Lo mismo pasa si se cierra antes de que su agente arranque: en cuanto ese arranque se da por fallido, el mensaje queda como no entregable.
+twb abre un agente para un mensaje una sola vez. Si ese agente se cierra antes de la entrega, por ejemplo porque lo cierras tú mientras pregunta si te fías de la carpeta, el mensaje queda como no entregable, el aviso a quien lo envió dice que el agente se cerró y twb no abre otro. Cerrarlo es, por tanto, una forma de cancelar el mensaje. Lo mismo pasa si se cierra antes de que arranque: en cuanto ese arranque se da por fallido, el mensaje queda como no entregable.
 
-### El mensaje que abre una ventana es el primer prompt de su agente
+### El mensaje que abre un agente es su primer prompt
 <!-- capability: agent-messaging; requirement: the-message-that-opens-a-window-is-its-agent-s-first-prompt -->
 
-El agente de una ventana que twb abre para un mensaje arranca ya con él, cabecera incluida, como primer prompt: nunca se le pega. Así lo recibe entero aunque sea largo y el shell de la máquina tarde en estar listo.
+Un agente que twb abre para un mensaje arranca ya con él, cabecera incluida, como primer prompt: nunca se le pega. Así lo recibe entero aunque sea largo y el shell de la máquina tarde en estar listo.
 
-El mensaje consta como entregado cuando ese agente enseña su caja de entrada, trabaja en él o lo contesta. Si antes pregunta si te fías de la carpeta, toma el mensaje en cuanto respondes que sí, y solo entonces consta como entregado. Los demás mensajes para esa ventana esperan hasta ese momento.
+El mensaje consta como entregado cuando ese agente enseña su caja de entrada, trabaja en él o lo contesta. Si antes pregunta si te fías de la carpeta, toma el mensaje en cuanto respondes que sí, y solo entonces consta como entregado. Los demás mensajes para ese agente esperan hasta ese momento.
 
-### Una ventana cerrada se vuelve a abrir
+### Un agente cerrado se vuelve a abrir
 <!-- capability: agent-messaging; requirement: a-closed-window-is-opened-again-for-its-message -->
 
-Si la ventana a la que va un mensaje aceptado se cerró, o la del remitente al que va una respuesta, twb la vuelve a abrir en su espacio y con el nombre que tenía al enviarse el mensaje. Su agente empieza de cero, y la cabecera del mensaje le dice que no tiene la conversación anterior.
+Si el agente al que va un mensaje aceptado se cerró, o el remitente al que va una respuesta, twb lo vuelve a abrir en su espacio y con el nombre que tenía al enviarse el mensaje. Empieza de cero, y la cabecera del mensaje le dice que no tiene la conversación anterior.
 
-Si solo se cerró el panel y en la ventana queda otro agente, el mensaje va a ese agente y no se abre nada. Si el único que queda es quien lo envió, el mensaje queda como no entregable.
+Si solo se cerró su panel y en los otros paneles queda un agente, el mensaje va a ese y no se abre nada. Si el único que queda es quien lo envió, el mensaje queda como no entregable.
 
 #### Cuando tmux se reinicia
 
-Cada vez que el servidor de tmux de una máquina se para o se reinicia, twb deja 30 segundos para que vuelvan sus ventanas antes de abrir ninguna. Si la ventana de destino se restaura con su agente en ese tiempo, el mensaje se entrega ahí.
+Cada vez que el servidor de tmux de una máquina se para o se reinicia, twb deja 30 segundos para que vuelvan sus agentes antes de abrir ninguno. Si el agente de destino se restaura en ese tiempo, el mensaje se entrega ahí.
 
-#### Los avisos no abren ventanas
+#### Los avisos no abren agentes
 
-Un aviso de twb, como el de que rechazaste un mensaje, no vuelve a abrir la ventana de quien lo envió: si se cerró, el aviso se descarta.
+Un aviso de twb, como el de que rechazaste un mensaje, no vuelve a abrir el agente que lo envió: si ya está cerrado, el aviso se descarta.
 
 ### El mensaje dice quién lo manda
 <!-- capability: agent-messaging; requirement: a-delivered-message-names-its-sender -->
 
-Lo que recibe el agente de destino (Claude Code, Antigravity o Copilot CLI) empieza con una cabecera de twb, con cada línea marcada con `[twb]`: el número del mensaje, una línea con la máquina, el espacio, la ventana, el agente y la dirección de quien lo manda, otra con los mismos datos de quien lo recibe, la orden exacta para responder y que solo esa cabecera viene de twb. Después va el texto del remitente sin cambios.
+Lo que recibe el agente de destino (Claude Code, Antigravity o Copilot CLI) empieza con una cabecera de twb, con cada línea marcada con `[twb]`: el número del mensaje, una línea con la máquina, el espacio, el nombre del agente, su programa y la dirección de quien lo manda, otra con los mismos datos de quien lo recibe, la orden exacta para responder y que solo esa cabecera viene de twb. Después va el texto del remitente sin cambios.
 
-Nunca se escribe en un panel un carácter de control salvo saltos de línea y tabuladores, y el nombre de una ventana no se sale de su línea de la cabecera aunque lleve un salto de línea. Un texto con una línea que empiece por `[twb]`, aunque lo intente esconder con caracteres invisibles, se rechaza: ningún agente puede hacerse pasar por twb para nombrar a otro remitente o decir que lo aprobaste.
+Nunca se escribe en un panel un carácter de control salvo saltos de línea y tabuladores, y el nombre de un agente no se sale de su línea de la cabecera aunque lleve un salto de línea. Un texto con una línea que empiece por `[twb]`, aunque lo intente esconder con caracteres invisibles, se rechaza: ningún agente puede hacerse pasar por twb para nombrar a otro remitente o decir que lo aprobaste.
 
 ### Responder
 <!-- capability: agent-messaging; requirement: the-receiver-replies-to-a-message -->
@@ -4800,17 +4830,17 @@ El agente que recibió un mensaje responde con `twb-agent.sh reply <número>`: l
 
 Un agente al que ha lanzado otro responde igual, con el número de su lanzamiento: su texto llega al panel desde el que lo lanzaron.
 
-Si la ventana del remitente se cerró, la respuesta se acepta igual: twb la vuelve a abrir para entregarla, y la orden avisa de que su agente no conoce la conversación anterior. Se rechaza (409) cuando el panel del remitente sigue abierto pero ya no ejecuta ningún agente, y cuando ese panel se cerró y en su ventana solo queda el agente que responde, que nunca recibe su propia respuesta.
+Si el agente remitente se cerró, la respuesta se acepta igual: twb lo vuelve a abrir para entregarla, y la orden avisa de que ese agente no conoce la conversación anterior. Se rechaza (409) cuando el panel del remitente sigue abierto pero ya no ejecuta ningún agente, y cuando ese panel se cerró y en los otros paneles solo queda el agente que responde, que nunca recibe su propia respuesta.
 
 ### Saber en qué quedó
 <!-- capability: agent-messaging; requirement: the-sender-learns-what-became-of-its-message -->
 
-`twb-agent.sh status <número>` dice en qué está un mensaje que envió esa máquina: esperando, aceptado, entregado, rechazado, caducado o no entregable. El de otra máquina no lo ve. Cuando un mensaje se rechaza, caduca o no se puede entregar, el agente que lo envió, Claude Code, Antigravity o Copilot CLI, recibe un aviso de twb con el mensaje y el motivo (por ejemplo, que la ventana de destino ya no ejecuta ningún agente), sin pasar por ti y mientras siga ejecutando su agente. El aviso le llega aunque esté trabajando, pero, a diferencia de un mensaje, nunca borra lo que haya en su caja de entrada: espera a que esté vacía.
+`twb-agent.sh status <número>` dice en qué está un mensaje que envió esa máquina: esperando, aceptado, entregado, rechazado, caducado o no entregable. El de otra máquina no lo ve. Cuando un mensaje se rechaza, caduca o no se puede entregar, el agente que lo envió, Claude Code, Antigravity o Copilot CLI, recibe un aviso de twb con el mensaje y el motivo (por ejemplo, que en el destino ya no corre ningún agente), sin pasar por ti y mientras siga ejecutando su agente. El aviso le llega aunque esté trabajando, pero, a diferencia de un mensaje, nunca borra lo que haya en su caja de entrada: espera a que esté vacía.
 
 ### La orden dice de dónde sale y a dónde va
 <!-- capability: agent-messaging; requirement: the-command-says-where-a-message-comes-from-and-goes -->
 
-Al enviar un mensaje, al responder y al preguntar en qué quedó, `twb-agent.sh` enseña, además del número y el estado, la máquina, el espacio y la ventana de quien lo envía y de quien lo recibe, y si twb abre o abrió la ventana de destino para entregarlo. También al escribir a un número, como «4.3», dice a qué ventana corresponde. Con un servidor central anterior, que no manda esos datos, la orden enseña solo el número y el estado, sin dar error.
+Al enviar un mensaje, al responder y al preguntar en qué quedó, `twb-agent.sh` enseña, además del número y el estado, la máquina, el espacio y el nombre del agente que lo envía y del que lo recibe, y si twb abre o abrió el de destino para entregarlo. También al escribir a un número, como «4.3», dice a qué agente corresponde. Con un servidor central anterior, que no manda esos datos, la orden enseña solo el número y el estado, sin dar error.
 
 ### Caducidad
 <!-- capability: agent-messaging; requirement: a-message-nobody-decides-on-expires -->
@@ -4825,7 +4855,7 @@ En una máquina con token de mensajes, cada sesión de Claude Code que arranca r
 ### Sin preguntar, solo en sus formas seguras
 <!-- capability: agent-messaging; requirement: the-command-runs-without-a-permission-prompt-only-in-safe-forms -->
 
-Claude Code ejecuta `twb-agent.sh` sin pedirte permiso solo en las formas que enseña su ayuda: `list`, `help`, `status <número>`, `machines`, solo o con una carpeta, y `launch`, también con `--space`, con sus opciones en orden, `send <dirección>`, `send` con el número de un agente o de un espacio, como `send 4.3`, `send <máquina> '<espacio>' '<ventana>'` o `reply <número>` con el texto en un here-document de delimitador entre comillas, que solo aparece al final. Cualquier otra forma (otra orden encadenada detrás, el delimitador en mitad del texto, un nombre de espacio, de ventana, de carpeta o de worktree que no vaya entre comillas simples) pasa por tus permisos de Claude Code como siempre, salvo las que abren un agente por fuera de twb, que el kit rechaza (ver [Lanzamientos entre agentes](#lanzamientos-entre-agentes)).
+Claude Code ejecuta `twb-agent.sh` sin pedirte permiso solo en las formas que enseña su ayuda: `list`, `help`, `status <número>`, `machines`, solo o con una carpeta, y `launch`, también con `--space`, con sus opciones en orden, `send <dirección>`, `send` con el número de un agente o de un espacio, como `send 4.3`, `send <máquina> '<espacio>' '<agente>'` o `reply <número>` con el texto en un here-document de delimitador entre comillas, que solo aparece al final. Cualquier otra forma (otra orden encadenada detrás, el delimitador en mitad del texto, un nombre de espacio, de agente, de carpeta o de worktree que no vaya entre comillas simples) pasa por tus permisos de Claude Code como siempre, salvo las que abren un agente por fuera de twb, que el kit rechaza (ver [Lanzamientos entre agentes](#lanzamientos-entre-agentes)).
 
 ### Antigravity sabe que puede escribir
 <!-- capability: agent-messaging; requirement: antigravity-learns-about-the-command-when-its-conversation-starts -->
@@ -4850,7 +4880,7 @@ En una máquina con token de mensajes, cada sesión de Copilot CLI recibe, al em
 ### Los mensajes en «Actividad»
 <!-- capability: agent-messaging; requirement: actividad-records-each-message -->
 
-«Actividad» recoge cada mensaje cuando termina: entregado, rechazado, caducado o no entregable, con la máquina, el espacio y la ventana de quien lo envió y de quien lo recibió, y si lo aceptaste tú, una regla o un permiso de equipo. También dice si twb abrió una ventana para entregarlo, nueva o que se había cerrado. Tocar la fila abre la ventana de destino si está abierta, también la que abrió twb.
+«Actividad» recoge cada mensaje cuando termina: entregado, rechazado, caducado o no entregable, con la máquina, el espacio y el nombre del agente que lo envió y del que lo recibió, y si lo aceptaste tú, una regla o un permiso de equipo. También dice si twb abrió un agente para entregarlo, nuevo o que se había cerrado. Tocar la fila lleva al agente de destino si está abierto, también al que abrió twb.
 
 ### Con un kit anterior
 <!-- capability: agent-messaging; requirement: an-older-kit-keeps-working -->
@@ -4862,19 +4892,19 @@ Una máquina con un kit de antes de esta función sigue igual: no tiene token de
 ### Quién abrió cada agente
 <!-- capability: agent-families; requirement: a-card-keeps-which-agent-opened-it -->
 
-Cuando un agente reparte trabajo y twb abre una ventana para su mensaje o su lanzamiento, la tarjeta de esa ventana recuerda qué agente la abrió: su orquestador. Lo recuerda hasta que sale del tablero, también si el servidor central se reinicia. Así, los agentes que abre un orquestador, en cualquier máquina, forman con él una familia, sin que tengas que organizar nada.
+Cuando un agente reparte trabajo y twb abre otro para su mensaje o su lanzamiento, la tarjeta del nuevo recuerda qué agente lo abrió: su orquestador. Lo recuerda hasta que sale del tablero, también si el servidor central se reinicia. Así, los agentes que abre un orquestador, en cualquier máquina, forman con él una familia, sin que tengas que organizar nada.
 
-Un mensaje a una ventana que ya estaba abierta no cambia quién la abrió: si abriste tú «docs» y otro agente le escribe, «docs» sigue sin orquestador.
+Un mensaje a un agente que ya estaba abierto no cambia quién lo abrió: si abriste tú «docs» y otro agente le escribe, «docs» sigue sin orquestador.
 
 ### La familia aguanta los reinicios
 <!-- capability: agent-families; requirement: the-family-survives-a-restart-of-its-agents -->
 
-Si un agente sale y vuelve a arrancar en su ventana, su tarjeta sigue en la familia. Si se reinicia el tmux de una máquina, la tarjeta nueva de cada ventana recupera los lazos de la que tenía antes, por su máquina, su espacio y el nombre de la ventana: «plan» vuelve con la lista de sus agentes. Si dos ventanas del mismo espacio se llaman igual, ninguna los recupera, porque no se puede saber cuál era.
+Si un agente sale y vuelve a arrancar en el mismo sitio, su tarjeta sigue en la familia. Si se reinicia el tmux de una máquina, la tarjeta nueva de cada agente recupera los lazos de la que tenía antes, por su máquina, su espacio y su nombre: «plan» vuelve con la lista de sus agentes. Si en el mismo espacio hay dos agentes o terminales que se llaman igual, ninguno los recupera, porque no se puede saber cuál era.
 
 ### «Sus agentes»
 <!-- capability: agent-families; requirement: the-orchestrator-s-card-shows-its-agents -->
 
-La tarjeta de un agente que ha abierto otros los lleva dentro, como su equipo: una fila por agente, debajo del que lo abrió y en el orden en que se abrieron. Cada fila enseña su mascota, su ventana, su estado y desde cuándo, el progreso de su cambio, su máquina y su rama. Si «api», que abrió «plan», abre a su vez «api-tests», la fila de «api-tests» va debajo de la de «api», y el equipo de «plan» cuenta dos agentes. Un agente en la cola dice que lo está y su puesto.
+La tarjeta de un agente que ha abierto otros los lleva dentro, como su equipo: una fila por agente, debajo del que lo abrió y en el orden en que se abrieron. Cada fila enseña su mascota, su nombre, su estado y desde cuándo, el progreso de su cambio, su máquina y su rama. Si «api», que abrió «plan», abre a su vez «api-tests», la fila de «api-tests» va debajo de la de «api», y el equipo de «plan» cuenta dos agentes. Un agente en la cola dice que lo está y su puesto.
 
 Un agente que está en una fila no tiene tarjeta propia: con «plan» en «En reposo» y «tests» trabajando, «tests» es una fila de «plan», y «Trabajando» no lleva ninguna tarjeta suya. Los que te esperan sí la tienen, y en el equipo dejan un hueco.
 
@@ -4883,7 +4913,7 @@ El detalle enseña las mismas filas en «Sus agentes». Pulsar una fila, en la t
 ### Un agente que te espera sale de su equipo
 <!-- capability: agent-families; requirement: an-agent-that-waits-for-the-owner-leaves-its-team -->
 
-Cuando un agente de un equipo te pregunta algo, te pide un permiso, termina un turno que no has visto, no se puede lanzar o pierde su ventana, tiene su propia tarjeta en «Te esperan». Su fila se convierte en un hueco que guarda su sitio y dice su nombre, en qué columna está y por qué te espera. Por ejemplo, si «tests» pregunta algo, su tarjeta sale en «Te esperan» con la pregunta, y en el equipo de «plan» queda, entre «api» y «docs», un hueco que lo dice. Uno que no se pudo lanzar lleva en su tarjeta el motivo y «Reintentar».
+Cuando un agente de un equipo te pregunta algo, te pide un permiso, termina un turno que no has visto, no se puede lanzar o se cierra, tiene su propia tarjeta en «Te esperan». Su fila se convierte en un hueco que guarda su sitio y dice su nombre, en qué columna está y por qué te espera. Por ejemplo, si «tests» pregunta algo, su tarjeta sale en «Te esperan» con la pregunta, y en el equipo de «plan» queda, entre «api» y «docs», un hueco que lo dice. Uno que no se pudo lanzar lleva en su tarjeta el motivo y «Reintentar».
 
 Cuando deja de esperarte, su fila vuelve a su sitio. Si el orquestador también te espera, los dos tienen tarjeta en «Te esperan», y la del orquestador enseña el hueco de su agente.
 
@@ -4908,7 +4938,7 @@ Cada dispositivo recuerda qué equipos del tablero tiene plegados, también al r
 
 Las filas de los agentes de un equipo que ya están hechos no se ven de entrada: un botón dice cuántas son, como «Ver 2 hechos», y las enseña al pulsarlo. Si el orquestador también está en «Hechas», se ven todas.
 
-Uno hecho que tiene por debajo agentes que siguen en marcha se queda a la vista: si se cierra la ventana de «api» mientras «api-tests» trabaja, el equipo enseña a «api» como hecho, con «api-tests» debajo.
+Uno hecho que tiene por debajo agentes que siguen en marcha se queda a la vista: si se cierra «api» mientras «api-tests» trabaja, el equipo enseña a «api» como hecho, con «api-tests» debajo.
 
 ### Un equipo solo lleva lo que enseña el tablero
 <!-- capability: agent-families; requirement: a-team-holds-only-the-cards-the-board-shows -->
@@ -4920,7 +4950,7 @@ Si dos agentes se nombran el uno al otro como orquestador, cada uno tiene su tar
 ### Quién ha abierto esta tarjeta
 <!-- capability: agent-families; requirement: a-card-names-the-agent-that-opened-it -->
 
-Un agente al que ha abierto otro enseña la ventana de su orquestador en su detalle y, cuando la tiene, en su tarjeta. El detalle dice «Abierto por plan». La tarjeta dice «Del equipo de plan» mientras su hueco está en el tablero, y «Abierto por plan» si no lo está. Un lector de pantalla lee esas mismas palabras con el nombre.
+Un agente al que ha abierto otro enseña el nombre de su orquestador en su detalle y, cuando la tiene, en su tarjeta. El detalle dice «Abierto por plan». La tarjeta dice «Del equipo de plan» mientras su hueco está en el tablero, y «Abierto por plan» si no lo está. Un lector de pantalla lee esas mismas palabras con el nombre.
 
 Es siempre quien lo abrió directamente: si «plan» abrió «api» y «api» abrió «api-tests», la tarjeta de «api-tests» nombra a «api».
 
@@ -4929,7 +4959,7 @@ Es siempre quien lo abrió directamente: si «plan» abrió «api» y «api» ab
 
 Pulsar «Ver solo este equipo» en un equipo, o el nombre que va detrás de «Abierto por», deja en el tablero solo esa familia entera, desde el agente que está arriba del todo. Los números de las columnas, o de las pestañas en el móvil, y el salto a quien te espera cuentan entonces solo esa familia.
 
-Un botón a la vista lleva el nombre de la ventana del agente de arriba y quita el filtro; en el móvil también lo quita el botón atrás. El filtro es de cada dispositivo, sigue a la familia si sus agentes vuelven en tarjetas nuevas y se acaba cuando no le queda ninguna.
+Un botón a la vista lleva el nombre del agente de arriba y quita el filtro; en el móvil también lo quita el botón atrás. El filtro es de cada dispositivo, sigue a la familia si sus agentes vuelven en tarjetas nuevas y se acaba cuando no le queda ninguna.
 
 ### Separar un agente de su familia
 <!-- capability: agent-families; requirement: the-owner-separates-a-card-from-its-family -->
@@ -4941,7 +4971,7 @@ Desde ese momento no se le aplican ni los avisos ni los permisos de la familia q
 ### La familia sigue sin su orquestador
 <!-- capability: agent-families; requirement: a-family-outlives-its-orchestrator -->
 
-Si se cierra la ventana de un orquestador, su tarjeta de «Hechas» conserva su equipo, pero no esconde a quien sigue en marcha: cada agente que no ha terminado tiene su propia tarjeta en la columna de su estado y deja un hueco en el equipo. Por ejemplo, la tarjeta de «plan» dice «1 agente: 1 trabajando», con un hueco que dice que «tests» está en «Trabajando», y la de «tests» dice «Del equipo de plan».
+Si se cierra un orquestador, su tarjeta de «Hechas» conserva su equipo, pero no esconde a quien sigue en marcha: cada agente que no ha terminado tiene su propia tarjeta en la columna de su estado y deja un hueco en el equipo. Por ejemplo, la tarjeta de «plan» dice «1 agente: 1 trabajando», con un hueco que dice que «tests» está en «Trabajando», y la de «tests» dice «Del equipo de plan».
 
 Cuando la tarjeta del orquestador sale del tablero, las de sus agentes conservan el nombre como texto, y pulsarlo ya no filtra nada.
 
@@ -4955,7 +4985,7 @@ El orquestador también lo sabe: `twb-agent.sh list` marca los agentes que abri�
 ### «Permitir a su equipo»
 <!-- capability: agent-families; requirement: the-owner-lets-an-orchestrator-open-its-team -->
 
-Para no aprobar una a una las ventanas que abre un orquestador, la tarjeta de un lanzamiento, o de un mensaje que abre una ventana, ofrece «Permitir a su equipo» mientras espera tu decisión. Acepta esa apertura, le da al agente que la pide el permiso de equipo y acepta también las demás aperturas suyas que esperaban y que el permiso cubre. Las siguientes pasan sin preguntarte y sin notificación.
+Para no aprobar uno a uno los agentes que abre un orquestador, la tarjeta de un lanzamiento, o de un mensaje que abre un agente, ofrece «Permitir a su equipo» mientras espera tu decisión. Acepta esa apertura, le da al agente que la pide el permiso de equipo y acepta también las demás aperturas suyas que esperaban y que el permiso cubre. Las siguientes pasan sin preguntarte y sin notificación.
 
 La tarjeta explica qué permite antes de que lo pulses. La notificación push no lo ofrece: solo lleva «Aceptar» y «Rechazar».
 
@@ -4967,7 +4997,7 @@ El permiso vale en todas las máquinas y cubre solo al orquestador y a los agent
 | Pasa sin preguntarte | Sigue esperando tu decisión |
 |---|---|
 | Los lanzamientos del orquestador en una de tus carpetas | Lo que abran sus agentes |
-| Sus mensajes que abren una ventana en una de tus carpetas | Los mensajes entre dos de sus agentes |
+| Sus mensajes que abren un agente en una de tus carpetas | Los mensajes entre dos de sus agentes |
 | Los mensajes entre el orquestador y sus agentes, en los dos sentidos | Sus mensajes a un agente que no abrió él |
 
 Una regla entre dos espacios sigue dejando pasar los mensajes que ya permitía.
@@ -4975,7 +5005,7 @@ Una regla entre dos espacios sigue dejando pasar los mensajes que ya permitía.
 ### El permiso de equipo respeta el límite de la máquina
 <!-- capability: agent-families; requirement: openings-under-the-team-permission-respect-the-machine-s-limit -->
 
-Un mensaje aceptado por el permiso de equipo que tiene que abrir una ventana espera mientras la cola no podría lanzar ninguna tarea en esa máquina, por ejemplo porque está en su límite. Las tareas que ya esperaban en ella van antes, y la ventana se abre cuando hay hueco. Mientras tanto, `twb-agent.sh status` dice que espera y por qué. Un mensaje que aceptas tú, o una regla entre espacios, abre su ventana sin esperar, como siempre.
+Un mensaje aceptado por el permiso de equipo que tiene que abrir un agente espera mientras la cola no podría lanzar ninguna tarea en esa máquina, por ejemplo porque está en su límite. Las tareas que ya esperaban en ella van antes, y el agente se abre cuando hay hueco. Mientras tanto, `twb-agent.sh status` dice que espera y por qué. Un mensaje que aceptas tú, o una regla entre espacios, abre su agente sin esperar, como siempre.
 
 ### Cuándo acaba el permiso de equipo
 <!-- capability: agent-families; requirement: the-team-permission-ends-with-its-orchestrator -->
@@ -4985,7 +5015,7 @@ El permiso acaba cuando la tarjeta del orquestador pasa a «Hechas», la lleve q
 ### Revocar un permiso de equipo
 <!-- capability: agent-families; requirement: the-owner-revokes-a-team-permission -->
 
-En ⚙️ Ajustes › Mensajes entre agentes sale cada orquestador con permiso de equipo: su ventana, su espacio y su máquina, cuántos agentes ha abierto y desde cuándo tiene el permiso. «Revocar» pide confirmación y lo quita en todos los dispositivos: lo próximo que abra o escriba vuelve a esperar tu decisión. Sus agentes siguen en marcha y en su familia.
+En ⚙️ Ajustes › Mensajes entre agentes sale cada orquestador con permiso de equipo: su nombre, su espacio y su máquina, cuántos agentes ha abierto y desde cuándo tiene el permiso. «Revocar» pide confirmación y lo quita en todos los dispositivos: lo próximo que abra o escriba vuelve a esperar tu decisión. Sus agentes siguen en marcha y en su familia.
 
 ### El orquestador se entera de que un agente suyo ha terminado
 <!-- capability: agent-families; requirement: the-orchestrator-hears-when-one-of-its-agents-finishes -->
@@ -4999,7 +5029,7 @@ Las preguntas y los permisos de esos agentes te llegan a ti, como los de cualqui
 ### Si no se puede avisar al orquestador, te avisa a ti
 <!-- capability: agent-families; requirement: the-owner-hears-when-the-orchestrator-cannot -->
 
-Si el aviso no se puede escribir en el orquestador, te llega a ti la notificación de ese turno terminado. Pasa cuando su ventana se ha cerrado, cuando su máquina no responde o cuando pasan 10 minutos sin que su caja de entrada quede vacía, por ejemplo porque dejaste un texto a medias. No llega si ya habías visto el turno o si el agente ha vuelto a trabajar.
+Si el aviso no se puede escribir en el orquestador, te llega a ti la notificación de ese turno terminado. Pasa cuando el orquestador se ha cerrado, cuando su máquina no responde o cuando pasan 10 minutos sin que su caja de entrada quede vacía, por ejemplo porque dejaste un texto a medias. No llega si ya habías visto el turno o si el agente ha vuelto a trabajar.
 
 ### Un orquestador no avisa mientras trabajan sus agentes
 <!-- capability: agent-families; requirement: an-orchestrator-s-finished-turn-waits-for-its-agents -->
@@ -5032,7 +5062,7 @@ Un agente solo puede lanzar en una carpeta que hayas añadido en esa máquina, o
 ### Lanzar en un espacio por su número
 <!-- capability: agent-launch; requirement: an-agent-launches-in-a-space-by-its-number -->
 
-Un agente también puede lanzar otro en un espacio abierto con el número que le da la lista lateral: si le pides «Lanza un agente en el espacio 3 que revise los pagos», ejecuta `twb-agent.sh launch --space 3 'Pagos'`, con el prompt y las opciones de cualquier lanzamiento. El agente nuevo se abre en una ventana de ese espacio, en la carpeta añadida que lo abre o, si ninguna se llama como él, en la carpeta añadida en la que trabajan sus ventanas. La orden dice la máquina, el espacio y la carpeta.
+Un agente también puede lanzar otro en un espacio abierto con el número que le da la lista lateral: si le pides «Lanza un agente en el espacio 3 que revise los pagos», ejecuta `twb-agent.sh launch --space 3 'Pagos'`, con el prompt y las opciones de cualquier lanzamiento. El agente nuevo se abre en ese espacio, en la carpeta añadida que abre el espacio o, si ninguna se llama como él, en la carpeta añadida en la que trabajan sus agentes y terminales. La orden dice la máquina, el espacio y la carpeta.
 
 Si mueves los espacios mientras el lanzamiento espera, se abre igualmente en el que tenía ese número al pedirlo. Si ese espacio se ha cerrado o ha cambiado de nombre, se abre en el espacio propio de la carpeta, y `twb-agent.sh status` dice cuál es.
 
@@ -5083,7 +5113,7 @@ Si su carpeta ya no está en la máquina cuando le toca, no se abre nada, aunque
 
 La orden `launch` dice el número del lanzamiento y si espera tu decisión, si espera en la cola y por qué, o si ya se ha lanzado. `twb-agent.sh status <número>` lo repite cuando haga falta y añade la dirección del agente nuevo, como `mac:%7`, en cuanto la tiene.
 
-Un lanzamiento cuya ventana se abrió pero cuyo agente no llegó a arrancar nunca sale como lanzado: `status` dice que no se ha lanzado y por qué.
+Un lanzamiento cuyo terminal se abrió pero cuyo agente no llegó a arrancar nunca sale como lanzado: `status` dice que no se ha lanzado y por qué.
 
 Si el lanzamiento se rechaza, caduca, falla, también porque su agente no arranca, o lo quitas de la cola, el agente que lo pidió recibe un aviso de twb con el motivo. Si falló y después se abre, por ejemplo porque pulsas «Reintentar» en su tarjeta, recibe otro con la dirección del agente nuevo.
 
@@ -5100,14 +5130,14 @@ El prompt de un lanzamiento sigue los [límites de un mensaje](#límites-de-un-m
 ### El agente nuevo sabe quién lo ha lanzado
 <!-- capability: agent-launch; requirement: the-launched-agent-knows-who-launched-it -->
 
-El prompt que recibe el agente nuevo empieza con unas líneas marcadas con `[twb]` que dicen qué agente lo ha lanzado, con su máquina, su espacio y su ventana, y cómo contestarle con `twb-agent.sh reply <número>`. Esa respuesta llega al panel que lo lanzó, con las reglas de cualquier mensaje: con el permiso de equipo, sin preguntarte. Solo puede contestar el panel que abrió ese lanzamiento; desde cualquier otro se rechaza (409).
+El prompt que recibe el agente nuevo empieza con unas líneas marcadas con `[twb]` que dicen qué agente lo ha lanzado, con su máquina, su espacio y su nombre, y cómo contestarle con `twb-agent.sh reply <número>`. Esa respuesta llega al panel que lo lanzó, con las reglas de cualquier mensaje: con el permiso de equipo, sin preguntarte. Solo puede contestar el panel que abrió ese lanzamiento; desde cualquier otro se rechaza (409).
 
-La ventana se llama como el título del lanzamiento, o como su worktree si lo tiene, y conserva ese nombre.
+El agente nuevo se llama como el título del lanzamiento, o como su worktree si lo tiene, y conserva ese nombre.
 
 ### Los lanzamientos en «Actividad»
 <!-- capability: agent-launch; requirement: actividad-records-each-launch-of-an-agent -->
 
-«Actividad» recoge cada lanzamiento de un agente cuando abre su ventana, se rechaza, caduca o falla: quién lo lanzó, dónde, si lo aceptaste tú o el permiso de equipo y, si falló, por qué. Cada uno tiene su propia fila, aunque vayan seguidos.
+«Actividad» recoge cada lanzamiento de un agente cuando abre el agente, se rechaza, caduca o falla: quién lo lanzó, dónde, si lo aceptaste tú o el permiso de equipo y, si falló, por qué. Cada uno tiene su propia fila, aunque vayan seguidos.
 
 ### Los agentes saben que deben lanzar con twb
 <!-- capability: agent-launch; requirement: agents-learn-to-open-others-through-twb -->
@@ -5155,7 +5185,7 @@ Esas órdenes pasan por los permisos del agente como siempre. En una máquina si
 ### Con un kit sin lanzamientos
 <!-- capability: agent-launch; requirement: an-older-kit-launches-nothing-and-keeps-working -->
 
-Una máquina con un kit anterior a esta función no puede lanzar agentes, y a los suyos no se les dice nada de lanzar. Todo lo demás sigue igual: listan, envían y responden mensajes como antes, y los agentes de las ventanas que abren sus mensajes salen en su equipo.
+Una máquina con un kit anterior a esta función no puede lanzar agentes, y a los suyos no se les dice nada de lanzar. Todo lo demás sigue igual: listan, envían y responden mensajes como antes, y los agentes que abren sus mensajes salen en su equipo.
 
 ## Agentes de los paneles
 
@@ -5167,7 +5197,7 @@ El servidor central sabe qué agente corre en cada panel por su proceso: Claude 
 ### La marca del kit
 <!-- capability: agent-providers; requirement: the-kit-marks-the-agent-of-a-pane -->
 
-El kit marca con su agente cada panel en el que corren sus hooks, junto a su estado y su conversación, y quita la marca con ellos. Así, un Claude Code lanzado desde un shell sin control de trabajos (por ejemplo, `zsh -c 'claude'`), que tmux ve como `zsh`, sigue siendo suyo al cerrar o recargar la ventana desde el panel: se copia su orden para reanudarlo. Lo que necesita el proceso vivo, como el dictado, sigue sin enviarse en ese panel.
+El kit marca con su agente cada panel en el que corren sus hooks, junto a su estado y su conversación, y quita la marca con ellos. Así, un Claude Code lanzado desde un shell sin control de trabajos (por ejemplo, `zsh -c 'claude'`), que tmux ve como `zsh`, sigue siendo suyo al cerrarlo o recargarlo desde el panel: se copia su orden para reanudarlo. Lo que necesita el proceso vivo, como el dictado, sigue sin enviarse en ese panel.
 
 ### Un agente en espera
 <!-- capability: agent-providers; requirement: the-waiting-state-is-named-for-any-agent -->
@@ -5177,7 +5207,7 @@ Un agente que ha terminado su turno, sin nada que responder, está en espera, co
 ### Las órdenes de siempre
 <!-- capability: agent-providers; requirement: the-commands-typed-for-an-agent-do-not-change -->
 
-Cada agente tiene sus órdenes para arrancar («Nuevo espacio» sobre una carpeta, una tarea, «Nuevo worktree», una automatización, un mensaje programado) y para reanudarse, tanto si se teclean en la ventana como si se copian o si la ventana las lee de un fichero, como hace con [las que llevan un texto](#arranque-de-los-agentes). Las de Claude Code son estas:
+Cada agente tiene sus órdenes para arrancar («Nuevo espacio» sobre una carpeta, una tarea, «Nuevo worktree», una automatización, un mensaje programado) y para reanudarse, tanto si se teclean en el shell como si se copian o si el shell las lee de un fichero, como hace con [las que llevan un texto](#arranque-de-los-agentes). Las de Claude Code son estas:
 
 | Situación | Orden |
 |---|---|
@@ -5240,7 +5270,7 @@ Cuando tmux-resurrect guarda los espacios, el kit apunta la conversación de cad
 ### Recargar en una carpeta con cualquier nombre
 <!-- capability: agent-providers; requirement: a-folder-s-name-never-runs-when-its-pane-is-reloaded -->
 
-Al recargar una ventana, cada panel arranca otra vez en la carpeta en la que estaba, tenga los caracteres que tenga su nombre, y nada de ese nombre se ejecuta. En una carpeta llamada `x#(touch marca)y`, que tmux leería como una orden, el shell nuevo o el Claude Code reanudado con su conversación arrancan en ella, y no se crea ningún fichero `marca`. Es así con el kit y sin él.
+Al recargar un agente o un terminal, cada panel arranca otra vez en la carpeta en la que estaba, tenga los caracteres que tenga su nombre, y nada de ese nombre se ejecuta. En una carpeta llamada `x#(touch marca)y`, que tmux leería como una orden, el shell nuevo o el Claude Code reanudado con su conversación arrancan en ella, y no se crea ningún fichero `marca`. Es así con el kit y sin él.
 
 Tampoco se confunde de carpeta ni de panel: una cuyo nombre acaba en un salto de línea no se toma por la que se llama igual sin él, y un nombre que lleva dentro el identificador de otro panel no toca ese panel, cuyo programa sigue en marcha.
 
@@ -5266,26 +5296,26 @@ Un panel en el que tmux ve `agy` ejecuta Antigravity, y el panel lo llama «Anti
 
 En cuanto `agy` pinta su status line, también al retomar una conversación, el kit marca su panel como de Antigravity, con el id de la conversación y la carpeta. Así el servidor central lo reconoce aunque tmux vea el shell que lo lanzó, como con `sh -c 'agy; true'`: sus preguntas cambian el estado del panel y sus notificaciones traen los botones de respuesta.
 
-Unos segundos después de que `agy` salga, el kit quita la marca, el estado, la conversación y la carpeta, sin esperar a ningún otro cambio en tmux, y el panel vuelve a ser un shell en su carpeta. Si en esos segundos recargas la ventana, la cierras con el atajo del kit o tmux-resurrect guarda los espacios, la conversación que ya salió no se reanuda, el aviso de cierre no la cuenta como un Antigravity abierto y no se guarda.
+Unos segundos después de que `agy` salga, el kit quita la marca, el estado, la conversación y la carpeta, sin esperar a ningún otro cambio en tmux, y el panel vuelve a ser un shell en su carpeta. Si en esos segundos recargas el agente, lo cierras con el atajo del kit o tmux-resurrect guarda los espacios, la conversación que ya salió no se reanuda, el aviso de cierre no la cuenta como un Antigravity abierto y no se guarda.
 
 ### Reanudar Antigravity con su conversación
 <!-- capability: agent-providers; requirement: agy-is-resumed-with-its-conversation -->
 
-Un panel con `agy` se reanuda con su conversación y en su carpeta, al cerrarlo desde el panel, al recargar su ventana y al restaurar los espacios con tmux-resurrect:
+Un panel con `agy` se reanuda con su conversación y en su carpeta, al cerrarlo desde el panel, al recargarlo y al restaurar los espacios con tmux-resurrect:
 
 | Situación | Orden |
 |---|---|
-| Cerrar la ventana desde el panel | Se copia `cd <carpeta> && agy --conversation <id>` |
-| Cerrarla sin id de conversación | Se copia `cd <carpeta> && agy -c` |
-| Recargar la ventana | El panel se reabre en su carpeta con `agy --mode auto --conversation <id>`, o con `agy --dangerously-skip-permissions --conversation <id>` si marcas «Saltarse los permisos» |
+| Cerrar el agente desde el panel | Se copia `cd <carpeta> && agy --conversation <id>` |
+| Cerrarlo sin id de conversación | Se copia `cd <carpeta> && agy -c` |
+| Recargar el agente | El panel se reabre en su carpeta con `agy --mode auto --conversation <id>`, o con `agy --dangerously-skip-permissions --conversation <id>` si marcas «Saltarse los permisos» |
 | Restaurar con tmux-resurrect | Se teclea `agy --conversation <id>` en la carpeta de la conversación |
 
-Al recargar, el diálogo ofrece «Saltarse los permisos» como con Claude Code, también en una ventana que solo tiene un `agy`.
+Al recargar, el diálogo ofrece «Saltarse los permisos» como con Claude Code, también cuando lo único que se recarga es un `agy`.
 
 ### Lanzar Antigravity con su prompt
 <!-- capability: agent-providers; requirement: agy-is-launched-with-its-prompt-and-permission-mode -->
 
-Para lanzar Antigravity, su ventana ejecuta `agy` con su modo de permisos, `--mode auto` o, si el lanzamiento se salta los permisos, `--dangerously-skip-permissions`, y, si lleva prompt, `-i` y el prompt como una sola palabra entre comillas. El shell no lee nada del prompt: «borra $HOME y `ls`» llega a `agy` tal como se escribió. Cuando el servidor central ha preparado la carpeta, como un worktree nuevo, la línea empieza por `cd <carpeta> &&`. Nunca lleva `--worktree`.
+Para lanzar Antigravity, twb ejecuta `agy` con su modo de permisos, `--mode auto` o, si el lanzamiento se salta los permisos, `--dangerously-skip-permissions`, y, si lleva prompt, `-i` y el prompt como una sola palabra entre comillas. El shell no lee nada del prompt: «borra $HOME y `ls`» llega a `agy` tal como se escribió. Cuando el servidor central ha preparado la carpeta, como un worktree nuevo, la línea empieza por `cd <carpeta> &&`. Nunca lleva `--worktree`.
 
 | Situación | Orden |
 |---|---|
@@ -5300,7 +5330,7 @@ Una orden cuyo programa es `agy`, por su nombre o por su ruta y con opciones o s
 ### Los avisos de cerrar y recargar nombran el agente
 <!-- capability: agent-providers; requirement: the-close-and-reload-texts-name-the-pane-s-agent -->
 
-Los diálogos de cerrar y recargar del panel, y el aviso de cierre del kit en tmux, nombran el agente de cada panel del que hablan, «Claude», «Antigravity» o «Copilot», y cuentan los de cada tipo que se van a cerrar. Una ventana con un Claude Code y un `agy` dice que tiene abiertos un Claude y un Antigravity, y que al cerrarla se copian las órdenes para reanudarlos; una con un Claude Code y un Copilot CLI, que tiene abiertos un Claude y un Copilot; y una con solo Claude Code dice lo mismo que antes.
+Los diálogos de cerrar y recargar del panel, y el aviso de cierre del kit en tmux, nombran el agente de cada panel del que hablan, «Claude», «Antigravity» o «Copilot», y cuentan los de cada tipo que se van a cerrar. De un agente con un Claude Code y un `agy` en sus paneles dicen que tiene abiertos un Claude y un Antigravity, y que al cerrarlo se copian las órdenes para reanudarlos; de uno con un Claude Code y un Copilot CLI, que tiene abiertos un Claude y un Copilot; y de uno con solo Claude Code dicen lo mismo que antes.
 
 ### La caja de entrada de Antigravity
 <!-- capability: agent-providers; requirement: agy-s-input-box-is-read-from-its-screen -->
@@ -5332,26 +5362,26 @@ Unos segundos después de que `copilot` salga, aunque no haya recibido ningún m
 ### Reanudar Copilot CLI con su sesión
 <!-- capability: agent-providers; requirement: copilot-is-resumed-with-its-session -->
 
-Un panel con `copilot` se reanuda con su sesión y en su carpeta, al cerrarlo desde el panel, al recargar su ventana y al restaurar los espacios con tmux-resurrect: con `--resume=<id>` o, si no se conoce la sesión, con `--continue`, que retoma la última de la carpeta.
+Un panel con `copilot` se reanuda con su sesión y en su carpeta, al cerrarlo desde el panel, al recargarlo y al restaurar los espacios con tmux-resurrect: con `--resume=<id>` o, si no se conoce la sesión, con `--continue`, que retoma la última de la carpeta.
 
 | Situación | Cómo se reanuda |
 |---|---|
 | Con la sesión conocida | En su carpeta, con `copilot --resume=<id>` |
 | Sin ningún mensaje todavía y arrancado sin `--resume` | En su carpeta, con `copilot --continue` |
 
-De un Copilot CLI reanudado con `--resume=<id>`, también a mano, el kit conoce la sesión desde que arranca. Así, recargar la ventana dos veces seguidas sin escribir nada vuelve a la misma sesión, no a la última de la carpeta.
+De un Copilot CLI reanudado con `--resume=<id>`, también a mano, el kit conoce la sesión desde que arranca. Así, recargar el agente dos veces seguidas sin escribir nada vuelve a la misma sesión, no a la última de la carpeta.
 
 ### Recargar un panel de Copilot CLI
 <!-- capability: agent-providers; requirement: a-reload-closes-copilot-before-it-opens-it-again -->
 
-Al recargar la ventana, el kit deja que Copilot CLI se cierre por sí mismo antes de volver a abrirlo, para que la sesión reanudada no pregunte si está en uso. El panel sigue abierto mientras tanto, también cuando `copilot` es la propia orden del panel, sin un shell debajo.
+Al recargar el agente, el kit deja que Copilot CLI se cierre por sí mismo antes de volver a abrirlo, para que la sesión reanudada no pregunte si está en uso. El panel sigue abierto mientras tanto, también cuando `copilot` es la propia orden del panel, sin un shell debajo.
 
 Si marcas «Saltarse los permisos», Copilot CLI se abre otra vez con todos los permisos concedidos (`--yolo`). Si no, arranca en su modo normal, que pregunta: Copilot CLI no tiene un modo automático como el de Claude Code.
 
 ### Lanzar Copilot CLI con su prompt
 <!-- capability: agent-providers; requirement: copilot-is-launched-with-its-prompt-and-permission-mode -->
 
-Para lanzar Copilot CLI, su ventana ejecuta su orden y, si lleva prompt, `-i` y el prompt como una sola palabra entre comillas. Sin saltarse los permisos, `copilot` arranca en su modo normal, que pregunta. Si el lanzamiento se los salta, la línea lleva `COPILOT_ALLOW_ALL=true` y `--yolo`, y `copilot` empieza con el prompt sin preguntar siquiera si te fías de la carpeta. Cuando el servidor central ha preparado la carpeta, como un worktree nuevo, la línea empieza por `cd <carpeta> &&`. Nunca lleva `--worktree`.
+Para lanzar Copilot CLI, twb ejecuta su orden y, si lleva prompt, `-i` y el prompt como una sola palabra entre comillas. Sin saltarse los permisos, `copilot` arranca en su modo normal, que pregunta. Si el lanzamiento se los salta, la línea lleva `COPILOT_ALLOW_ALL=true` y `--yolo`, y `copilot` empieza con el prompt sin preguntar siquiera si te fías de la carpeta. Cuando el servidor central ha preparado la carpeta, como un worktree nuevo, la línea empieza por `cd <carpeta> &&`. Nunca lleva `--worktree`.
 
 Por ejemplo, una tarea con el prompt «arregla el login» en una máquina cuyo «Comando al abrir» es `copilot` ejecuta `NODE_OPTIONS=--title=copilot copilot -i 'arregla el login'`.
 
@@ -5388,11 +5418,11 @@ En una máquina que también ejecuta Copilot CLI, todo lo que el servidor centra
 ### La confirmación de cierre del kit, en cualquier tmux
 <!-- capability: agent-providers; requirement: the-kit-s-close-confirmation-works-on-every-tmux-it-admits -->
 
-Al cerrar con los atajos del kit un panel, una ventana o un espacio con un agente dentro, el kit pide confirmación en todas las versiones de tmux que admite, desde la 3.2, y dice qué se va a cerrar. Si respondes `y`, cierra solo eso, copia la orden para reanudar cada agente y te avisa: el servidor de tmux y los demás espacios siguen abiertos. Con `n`, con cualquier otra tecla o si cierras la ventana emergente, no se cierra ni se copia nada.
+Al cerrar con los atajos del kit un panel, un agente o un espacio con algún agente dentro, el kit pide confirmación en todas las versiones de tmux que admite, desde la 3.2, y dice qué se va a cerrar. Si respondes `y`, cierra solo eso, copia la orden para reanudar cada agente y te avisa: el servidor de tmux y los demás espacios siguen abiertos. Con `n`, con cualquier otra tecla o si cierras la ventana emergente, no se cierra ni se copia nada.
 
 | Versión de tmux | Dónde dice qué se cierra |
 |---|---|
-| 3.3 o posterior | En el título de la ventana emergente: «Cerrar la ventana «api»» |
+| 3.3 o posterior | En el título de la ventana emergente: «Cerrar el agente «api»» |
 | 3.2 | En la propia pregunta: «¿Cerrar el espacio «shop»? (y/n)» |
 
 La confirmación se abre en el terminal desde el que cierras y se ajusta a su tamaño: en uno de 40 columnas y 12 filas la pregunta queda a la vista. También es así si tecleas a mano la orden de cerrar del kit y hay otro terminal más grande conectado al mismo tmux.
@@ -5423,21 +5453,21 @@ Así, en un Mac, un `agy` que repinta su status line varias veces mientras respo
 ### Cada agente con su mascota
 <!-- capability: agent-mascots; requirement: the-panel-draws-an-agent-s-state-as-its-mascot -->
 
-Donde el panel muestra el icono de estado de un panel, una ventana o un espacio como un elemento propio, como la lista lateral, las pestañas o «Pendientes», los estados pregunta, atención, terminado, trabajando y en espera se dibujan como la mascota del agente del panel, en la postura de ese estado: Clawd para Claude Code, el arco del logo de `agy` para Antigravity y, para Copilot CLI, la cabeza con gafas que enseña `copilot`. Así, una ventana con Claude Code trabajando enseña a Clawd trabajando en lugar de 🔨, y una con `agy` terminado, la mascota de Antigravity en su postura de terminado en lugar de ✅, y una con Copilot CLI que pregunta, la suya en la postura de pregunta en lugar de 🙋. Una sesión ssh sigue con 📡, y un panel sin estado no lleva mascota. Una ventana en la que no corre ningún agente enseña [el icono de un terminal](#una-ventana-sin-agente-con-el-icono-de-un-terminal).
+Donde el panel muestra el icono de estado de un panel, un agente o un espacio como un elemento propio, como la lista lateral, las pestañas o «Pendientes», los estados pregunta, atención, terminado, trabajando y en espera se dibujan como la mascota del agente del panel, en la postura de ese estado: Clawd para Claude Code, el arco del logo de `agy` para Antigravity y, para Copilot CLI, la cabeza con gafas que enseña `copilot`. Así, un agente con Claude Code trabajando enseña a Clawd trabajando en lugar de 🔨, uno con `agy` terminado, la mascota de Antigravity en su postura de terminado en lugar de ✅, y uno con Copilot CLI que pregunta, la suya en la postura de pregunta en lugar de 🙋. Una sesión ssh sigue con 📡, y un panel sin estado no lleva mascota. Un terminal sin estado enseña [su propio icono](#el-icono-de-un-terminal).
 
-### El icono de una ventana y de un espacio
+### El icono de un agente y de un espacio
 <!-- capability: agent-mascots; requirement: a-window-and-a-space-show-the-mascot-of-their-most-urgent-pane -->
 
-Una ventana muestra la mascota del agente de su panel más urgente, en el estado de ese panel, y un espacio, la de su ventana más urgente. Entre paneles con el mismo estado, decide el primero en el orden de tmux. En una ventana con un Claude Code en espera y un `agy` que pregunta, el icono es la mascota de Antigravity preguntando; en un espacio con un Claude Code trabajando y un `agy` en espera, es Clawd trabajando.
+Un agente muestra la mascota de su panel más urgente, en el estado de ese panel, y un espacio, la de su agente más urgente. Entre paneles con el mismo estado, decide el primero en el orden de tmux. En un agente con un Claude Code en espera en un panel y un `agy` que pregunta en otro, el icono es la mascota de Antigravity preguntando; en un espacio con un Claude Code trabajando y un `agy` en espera, es Clawd trabajando.
 
-### Una ventana sin agente, con el icono de un terminal
+### El icono de un terminal
 <!-- capability: agent-mascots; requirement: a-window-with-no-agent-shows-the-icon-of-a-terminal -->
 
-Una ventana sin estado en la que no corre ningún agente, como una que solo tiene un shell, enseña el icono de un terminal donde otra enseña su mascota: en su fila de la lista lateral, también en la de un espacio de una sola ventana, en la búsqueda de ventanas, en la cabecera de la ventana abierta y en la vista de ventanas. En la lista lleva su número en la esquina, como las mascotas, y no hace la fila más alta. Un lector de pantalla lo lee como «Terminal».
+Un terminal sin estado, como uno que solo tiene un shell, enseña el icono de un terminal donde un agente enseña su mascota: en su fila de la lista lateral, también en la de un espacio que solo tiene ese terminal, en la pestaña «Abiertos» de la búsqueda, en la cabecera del terminal abierto y en la cuadrícula. En la lista lleva su número en la esquina, como las mascotas, y no hace la fila más alta. Un lector de pantalla lo lee como «Terminal».
 
-El icono no se mueve y es siempre el mismo, con cualquier paleta, con las mascotas apagadas y sea lo que sea lo que corre en la ventana. Si arrancas Claude Code en ella, su lugar lo ocupa Clawd dormido al empezar la sesión, y el icono vuelve cuando lo cierras.
+El icono no se mueve y es siempre el mismo, con cualquier paleta, con las mascotas apagadas y sea lo que sea lo que corre en el terminal. Si arrancas Claude Code en él, su lugar lo ocupa Clawd dormido al empezar la sesión, y el icono vuelve cuando lo cierras.
 
-No lo llevan una ventana de ssh, que sigue con 📡, ni una cuyo agente aún no tiene estado, que no enseña ningún icono. Tampoco una con un estado de un agente que no se conoce, que enseña a Clawd.
+No lo llevan un terminal de ssh, que sigue con 📡, ni un agente que aún no tiene estado, que no enseña ningún icono. Tampoco uno con un estado de un agente que no se conoce, que enseña a Clawd.
 
 ### Cada postura se distingue sin color
 <!-- capability: agent-mascots; requirement: each-state-s-pose-is-told-apart-without-colour -->
@@ -5454,20 +5484,20 @@ Cada mascota tiene una postura para cada uno de los cinco estados, con una silue
 
 Así, en gris, un `agy` que pregunta y otro que pide atención se siguen distinguiendo: uno se ladea rascándose la cabeza y el otro salta con los brazos en alto. Un Clawd terminado lleva su «✓» en un bocadillo verde y la mitad de las chispas de uno trabajando son amarillas, y los dos siguen siendo naranjas.
 
-### El número de la ventana, en una esquina
+### El número de cada agente, en una esquina
 <!-- capability: agent-mascots; requirement: the-side-tree-s-window-rows-put-the-number-in-a-corner -->
 
-En la lista lateral, la fila de una ventana y la de un espacio de una sola ventana empiezan por la mascota, dibujada en una caja cuadrada, con su número sobre la esquina superior izquierda. El número va separado del borde del elemento y de la barra que marca la ventana actual, no tapa ninguna de las marcas de la mascota y no hace la fila más alta. Su forma depende de cuál sea:
+En la lista lateral, la fila de un agente y la de un espacio de un solo agente empiezan por la mascota, dibujada en una caja cuadrada, con su número sobre la esquina superior izquierda. El número va separado del borde del elemento y de la barra que marca el agente actual, no tapa ninguna de las marcas de la mascota y no hace la fila más alta. Su forma depende de cuál sea:
 
-- el número suelto de un espacio, como «3», va en un cuadradito translúcido, redondeado como la esquina del elemento. Es igual en la fila de un espacio de una sola ventana y en la cabecera de los demás;
-- el número completo de una ventana, como «2.1», va en una etiqueta más ancha y casi opaca.
+- el número suelto de un espacio, como «3», va en un cuadradito translúcido, redondeado como la esquina del elemento. Es igual en la fila de un espacio de un solo agente y en la cabecera de los demás;
+- el número completo de un agente, como «2.1», va en una etiqueta más ancha y casi opaca.
 
-Así, en un espacio 1 «shop» con las ventanas 1 y 2, la fila de la 2, con Claude Code trabajando, empieza por Clawd con «1.2» sobre su esquina superior izquierda. Un espacio 3 «api» de una sola ventana con `agy` en espera enseña «3» en su esquina y la mascota de Antigravity dormida junto al nombre. Un número largo, como «12.10», tapa parte de lo alto de la mascota, pero no el bocadillo de su «!», arriba a la derecha, tanto en la vista normal como en la compacta. En la ventana abierta, la etiqueta queda libre de la barra de la ventana actual y del borde redondeado de la fila. Y en una ventana desechable queda por encima del contorno discontinuo, que no cruza ninguna de sus cifras.
+Así, en un espacio 1 «shop» con los agentes 1 y 2, la fila del 2, con Claude Code trabajando, empieza por Clawd con «1.2» sobre su esquina superior izquierda. Un espacio 3 «api» de un solo agente, con `agy` en espera, enseña «3» en su esquina y la mascota de Antigravity dormida junto al nombre. Un número largo, como «12.10», tapa parte de lo alto de la mascota, pero no el bocadillo de su «!», arriba a la derecha, tanto en la vista normal como en la compacta. En el agente abierto, la etiqueta queda libre de la barra del agente actual y del borde redondeado de la fila. Y en un agente desechable queda por encima del contorno discontinuo, que no cruza ninguna de sus cifras.
 
 ### La mascota se mueve, salvo con el movimiento reducido
 <!-- capability: agent-mascots; requirement: the-mascot-moves-on-screen-and-stays-still-when-motion-is-reduced -->
 
-La mascota repite en bucle su postura mientras está en pantalla, sin pedir nada al servidor central y sin trabajar mientras la página está oculta, y se mueve más deprisa y con más amplitud cuanto más urgente es su estado: la que pregunta o pide atención, rápido y mucho; la que trabaja, a un ritmo constante; la que ha terminado o está en espera, despacio y casi quieta. Así, junto a un Clawd que pide atención y salta varias veces, uno en espera solo respira. Si el sistema pide reducir el movimiento, muestra quieto un fotograma de su postura. En el tablero «Agentes» también están quietas las de las tareas del Inbox y de Done y las de una ventana sin estado de agente, así que solo se mueven las de las tareas de Doing.
+La mascota repite en bucle su postura mientras está en pantalla, sin pedir nada al servidor central y sin trabajar mientras la página está oculta, y se mueve más deprisa y con más amplitud cuanto más urgente es su estado: la que pregunta o pide atención, rápido y mucho; la que trabaja, a un ritmo constante; la que ha terminado o está en espera, despacio y casi quieta. Así, junto a un Clawd que pide atención y salta varias veces, uno en espera solo respira. Si el sistema pide reducir el movimiento, muestra quieto un fotograma de su postura. En el tablero «Agentes» también están quietas las de las tareas del Inbox y de Done y las de un agente sin estado, así que solo se mueven las de las tareas de Doing.
 
 ### Lo que lee un lector de pantalla
 <!-- capability: agent-mascots; requirement: the-mascot-names-its-agent-and-state-for-assistive-technology -->
@@ -5487,7 +5517,7 @@ La barra de estado de tmux, las notificaciones del sistema, el título y el icon
 ### Apagar las mascotas en un dispositivo
 <!-- capability: agent-mascots; requirement: the-mascots-can-be-turned-off-on-a-device -->
 
-En ⚙️ Ajustes › Apariencia, entre los ajustes de «En este dispositivo», el interruptor «Mascotas de los agentes», encendido por defecto, decide si ese dispositivo dibuja las mascotas. Apagado, el panel de ese dispositivo vuelve a los emojis de estado en todos los sitios donde dibujaba una mascota, con el mismo nombre accesible, y en la lista lateral el número de la ventana flota sobre la esquina superior izquierda del emoji igual que sobre la mascota, sin que la fila cambie de alto.
+En ⚙️ Ajustes › Apariencia, entre los ajustes de «En este dispositivo», el interruptor «Mascotas de los agentes», encendido por defecto, decide si ese dispositivo dibuja las mascotas. Apagado, el panel de ese dispositivo vuelve a los emojis de estado en todos los sitios donde dibujaba una mascota, con el mismo nombre accesible, y en la lista lateral el número del agente flota sobre la esquina superior izquierda del emoji igual que sobre la mascota, sin que la fila cambie de alto.
 
 | Estado | Emoji |
 |---|---|
@@ -5497,7 +5527,7 @@ En ⚙️ Ajustes › Apariencia, entre los ajustes de «En este dispositivo», 
 | Trabajando | 🔨 |
 | En espera | 🤖 |
 
-Así, con el interruptor apagado, la ventana 2 con `agy` terminado enseña ✅, que un lector de pantalla lee «Antigravity: terminado», con «2» encima. El ajuste solo vale para ese dispositivo: apagado en el móvil, el ordenador sigue con las mascotas, y las teclas del Stream Deck también.
+Así, con el interruptor apagado, el agente 2 con `agy` terminado enseña ✅, que un lector de pantalla lee «Antigravity: terminado», con «2» encima. El ajuste solo vale para ese dispositivo: apagado en el móvil, el ordenador sigue con las mascotas, y las teclas del Stream Deck también.
 
 ### Veinte paletas de colores
 <!-- capability: agent-mascots; requirement: the-mascots-come-in-20-numbered-palettes -->
@@ -5522,14 +5552,14 @@ Así, con «Fuego», un Clawd trabajando tiene el cuerpo rojo y su martillo y su
 ### Cada espacio con su paleta
 <!-- capability: agent-mascots; requirement: a-space-s-mascots-use-its-palette -->
 
-Todas las mascotas que el panel dibuja para un panel, una ventana o un espacio usan la paleta del espacio al que pertenecen, en todos los sitios: la lista lateral, las pestañas, la vista de la ventana, «Pendientes», la cuadrícula, la paleta de ⌘K, el tablero «Agentes» y los detalles al pasar el ratón. Un espacio que nunca ha elegido paleta usa la 1, y el selector de agente de «Nuevo espacio», que no pertenece a ningún espacio, también, aunque se abra desde un espacio con otra paleta.
+Todas las mascotas que el panel dibuja para un panel, un agente o un espacio usan la paleta del espacio al que pertenecen, en todos los sitios: la lista lateral, las pestañas, la vista del agente abierto, «Pendientes», la cuadrícula, la paleta de ⌘K, el tablero «Agentes» y los detalles al pasar el ratón. Un espacio que nunca ha elegido paleta usa la 1, y el selector de agente de «Nuevo espacio», que no pertenece a ningún espacio, también, aunque se abra desde un espacio con otra paleta.
 
 Así, si el espacio «web» tiene la paleta 7 y el espacio «blog» nunca ha elegido una, las mascotas de «web» salen en «Limón» en todas partes y las de «blog», con los colores originales. Al cambiar la paleta de un espacio cambian a la vez sus mascotas de Clawd y de Antigravity. Con el interruptor «Mascotas de los agentes» apagado, el dispositivo sigue enseñando los emojis de estado, como si no hubiera paletas.
 
 ### Elegir la paleta de un espacio
 <!-- capability: agent-mascots; requirement: the-space-menu-chooses-its-mascots-palette -->
 
-El menú de un espacio, y el de la ventana de un espacio de una sola ventana, junto a «Renombrar espacio», ofrecen «Colores de las mascotas», con un icono de línea como el de las demás opciones. Abre un diálogo con las 20 paletas, cada una con su número, su nombre y la mascota de cada agente dibujada en ella, con la actual marcada. Las mascotas de cada paleta se ven enteras dentro de su recuadro, también en un móvil estrecho. Al elegir una, el diálogo se cierra y las mascotas del espacio cambian de color, y cualquier otro dispositivo que lo esté enseñando lo ve al momento, sin recargar. Un lector de pantalla lee cada opción como «Paleta 7: Limón» y dice cuál es la elegida.
+El menú de un espacio, y el del agente o terminal de un espacio que solo tiene uno, junto a «Renombrar espacio», ofrecen «Colores de las mascotas», con un icono de línea como el de las demás opciones. Abre un diálogo con las 20 paletas, cada una con su número, su nombre y la mascota de cada agente dibujada en ella, con la actual marcada. Las mascotas de cada paleta se ven enteras dentro de su recuadro, también en un móvil estrecho. Al elegir una, el diálogo se cierra y las mascotas del espacio cambian de color, y cualquier otro dispositivo que lo esté enseñando lo ve al momento, sin recargar. Un lector de pantalla lee cada opción como «Paleta 7: Limón» y dice cuál es la elegida.
 
 ### La paleta sigue al espacio
 <!-- capability: agent-mascots; requirement: the-hub-keeps-each-space-s-palette-by-machine-and-name -->
@@ -5543,33 +5573,33 @@ Aunque el servidor central vea varios cambios de nombre a la vez, cada espacio c
 ### Elegir el agente al lanzar
 <!-- capability: launch-agent; requirement: each-launch-dialog-offers-the-agent-to-start -->
 
-Los diálogos que lanzan un agente ofrecen, junto a la opción de saltarse los permisos, cuál arrancar: Claude Code, Antigravity o GitHub Copilot CLI. Está en «Nuevo espacio», «Nueva ventana», el paso del repo, «Nuevo worktree», «Otra carpeta», «Nueva carpeta», el formulario de tarea, el de automatización, el de mensaje programado y el diálogo de la extensión, y lo que se lanza arranca el agente elegido, aunque el «Comando al abrir» de la máquina sea `claude`.
+Los diálogos que lanzan un agente ofrecen, junto a la opción de saltarse los permisos, cuál arrancar: Claude Code, Antigravity o GitHub Copilot CLI. Está en «Nuevo espacio», «Nuevo agente», el paso del repo, «Nuevo worktree», «Otra carpeta», «Nueva carpeta», el formulario de tarea, el de automatización, el de mensaje programado y el diálogo de la extensión, y lo que se lanza arranca el agente elegido, aunque el «Comando al abrir» de la máquina sea `claude`.
 
 | Situación | Orden |
 |---|---|
 | Abrir la carpeta «shop» con Antigravity, sin saltarse los permisos | `agy --mode auto` |
 | Abrirla con Antigravity, con «Saltarse los permisos» marcado | `agy --dangerously-skip-permissions` |
-| Una tarea con Antigravity y el prompt «arregla el login», sin worktree | `agy --mode auto -i` y el prompt entre comillas, en una ventana nueva del espacio de la carpeta |
+| Una tarea con Antigravity y el prompt «arregla el login», sin worktree | `agy --mode auto -i` y el prompt entre comillas, en un agente nuevo del espacio de la carpeta |
 | Abrir la carpeta «shop» con GitHub Copilot CLI, sin saltarse los permisos | `NODE_OPTIONS=--title=copilot copilot` |
 
 ### La mascota de cada agente en el selector
 <!-- capability: launch-agent; requirement: each-agent-of-the-selector-shows-its-mascot -->
 
-El selector del agente es un desplegable con una opción por agente. Cerrado, enseña el agente elegido; abierto, los tres. Cada uno lleva junto a su nombre la mascota que el panel dibuja para ese agente: Clawd junto a «Claude Code», la de Antigravity junto a «Antigravity» y la de Copilot CLI junto a «GitHub Copilot CLI». Al elegir otro, la lista se cierra y el selector enseña su mascota y su nombre. Es el mismo desplegable en los diálogos que abren un espacio o una ventana, en los formularios de tarea, de automatización y de mensaje programado, y en el diálogo de la extensión.
+El selector del agente es un desplegable con una opción por agente. Cerrado, enseña el agente elegido; abierto, los tres. Cada uno lleva junto a su nombre la mascota que el panel dibuja para ese agente: Clawd junto a «Claude Code», la de Antigravity junto a «Antigravity» y la de Copilot CLI junto a «GitHub Copilot CLI». Al elegir otro, la lista se cierra y el selector enseña su mascota y su nombre. Es el mismo desplegable en los diálogos que abren un espacio o un agente, en los formularios de tarea, de automatización y de mensaje programado, y en el diálogo de la extensión.
 
 Las mascotas están despiertas, con los ojos abiertos y un movimiento tranquilo propio: no duermen, no les sube ninguna «z» ni llevan bocadillo, ni ponen la pose de ningún estado. Con «Mascotas de los agentes» apagado en el dispositivo, el selector del panel enseña solo los nombres. El diálogo de la extensión enseña siempre las mascotas, diga lo que diga ese ajuste del panel.
 
 ### El selector cabe en el diálogo
 <!-- capability: launch-agent; requirement: the-agent-selector-fits-the-width-of-its-dialog -->
 
-Cerrado, el selector enseña entero el agente elegido y, en su lista, todos los agentes, cada uno con su mascota y su nombre completo, dentro del ancho de la pantalla y sin deslizar hacia los lados, en cualquiera de 360 px de ancho o más. Tampoco se cortan la opción de saltarse los permisos ni los botones del diálogo que lo acompañan. En un móvil de 360 px, «Nueva ventana» enseña enteros «GitHub Copilot CLI», ya elegido, y «Saltarse los permisos», y en el formulario de tarea el selector cerrado y cada agente de su lista miden al menos 44 px de alto para el dedo. En un ordenador con una pantalla de 1280 px, el selector y, debajo, «Saltarse los permisos» caben enteros en los márgenes del diálogo de «Nueva ventana».
+Cerrado, el selector enseña entero el agente elegido y, en su lista, todos los agentes, cada uno con su mascota y su nombre completo, dentro del ancho de la pantalla y sin deslizar hacia los lados, en cualquiera de 360 px de ancho o más. Tampoco se cortan la opción de saltarse los permisos ni los botones del diálogo que lo acompañan. En un móvil de 360 px, «Nuevo agente» enseña enteros «GitHub Copilot CLI», ya elegido, y «Saltarse los permisos», y en el formulario de tarea el selector cerrado y cada agente de su lista miden al menos 44 px de alto para el dedo. En un ordenador con una pantalla de 1280 px, el selector y, debajo, «Saltarse los permisos» caben enteros en los márgenes del diálogo de «Nuevo agente».
 
 ### Qué agente propone
 <!-- capability: launch-agent; requirement: the-selector-proposes-the-folder-s-last-agent-else-the-machine-s -->
 
 El selector propone el último agente que lanzaste desde este dispositivo en la carpeta del diálogo; si el diálogo aún no tiene carpeta, el último que lanzaste desde este dispositivo en esa máquina; y si no hay ninguno, el agente por defecto de la máquina. En un formulario, elegir una carpeta mueve el selector al agente de esa carpeta, mientras no lo hayas cambiado a mano.
 
-Con varias máquinas y sin carpeta elegida, «Nuevo espacio» y los formularios del panel, como el de una automatización nueva, proponen el agente de la máquina de la ventana abierta o, si no, el de la primera que arranca uno; el diálogo de la extensión, el agente por defecto de la primera máquina conectada. El paso del repo ya tiene carpeta, así que propone el de esa carpeta.
+Con varias máquinas y sin carpeta elegida, «Nuevo espacio» y los formularios del panel, como el de una automatización nueva, proponen el agente de la máquina en la que está el agente o terminal abierto o, si no, el de la primera que arranca uno; el diálogo de la extensión, el agente por defecto de la primera máquina conectada. El paso del repo ya tiene carpeta, así que propone el de esa carpeta.
 
 La memoria es de cada dispositivo, y la extensión tiene la suya: si lanzaste Antigravity en `~/src/api` desde el móvil, el paso del repo sobre esa carpeta lo propone en el móvil, pero en el ordenador, desde el que nunca lanzaste ahí, propone el agente de la máquina.
 
@@ -5583,7 +5613,7 @@ Si el agente elegido es el que arranca el comando de la máquina, se ejecuta ese
 ### Sin selector en una máquina sin agente
 <!-- capability: launch-agent; requirement: a-session-dialog-on-a-machine-without-an-agent-command-shows-no-selector -->
 
-En una máquina cuyo «Comando al abrir» no arranca ningún agente (otro programa, como `nvim`, o vacío para quedarse en el shell), «Nuevo espacio», «Nueva ventana», el paso del repo, «Otra carpeta», «Nueva carpeta» y «Temporal» no enseñan el selector y teclean ese comando tal cual. Mientras «Nuevo espacio» ofrece varias máquinas, el selector sale si alguna de ellas arranca un agente, y en las que no, se teclea igualmente su comando. «Nuevo worktree» y los formularios de tarea, de automatización y de mensaje programado lo ofrecen siempre.
+En una máquina cuyo «Comando al abrir» no arranca ningún agente (otro programa, como `nvim`, o vacío para quedarse en el shell), «Nuevo espacio», «Nuevo agente», el paso del repo, «Otra carpeta», «Nueva carpeta» y «Temporal» no enseñan el selector y teclean ese comando tal cual. Mientras «Nuevo espacio» ofrece varias máquinas, el selector sale si alguna de ellas arranca un agente, y en las que no, se teclea igualmente su comando. «Nuevo worktree» y los formularios de tarea, de automatización y de mensaje programado lo ofrecen siempre.
 
 ### Un agente desconocido se rechaza
 <!-- capability: launch-agent; requirement: an-unknown-agent-is-refused -->
@@ -5598,7 +5628,7 @@ Una tarea del tablero «Agentes», una automatización y un mensaje programado g
 ### Los textos no dan por hecho que es Claude
 <!-- capability: launch-agent; requirement: the-launch-texts-do-not-assume-claude -->
 
-Los textos de los diálogos y de los ajustes que hablan del agente que se lanza dicen «el agente» o nombran el elegido, no «Claude»: el paso del repo pregunta dónde arranca el agente, y lo mismo dicen la ayuda de los permisos, «Temporal», la ventana o el espacio vacíos, «Recargar ventana» (que habla de la configuración del shell y del agente) y la ayuda de Ajustes › Carpetas, Automatizaciones, Trello, GitHub y Extensión. Lo que solo tiene Claude Code, como sus cuentas, sus límites o sus ajustes, lo sigue nombrando.
+Los textos de los diálogos y de los ajustes que hablan del agente que se lanza dicen «el agente» o nombran el elegido, no «Claude»: el paso del repo pregunta dónde arranca el agente, y lo mismo dicen la ayuda de los permisos, «Temporal», el terminal o el espacio vacíos, «Recargar agente» (que habla de la configuración del shell y del agente) y la ayuda de Ajustes › Carpetas, Automatizaciones, Trello, GitHub y Extensión. Lo que solo tiene Claude Code, como sus cuentas, sus límites o sus ajustes, lo sigue nombrando.
 
 ## Sitio de cada lanzamiento
 
@@ -5652,61 +5682,61 @@ Debajo de la lista de carpetas, el formulario nombra las máquinas cuyas carpeta
 ### El texto de un lanzamiento llega entero
 <!-- capability: agent-start; requirement: the-text-of-a-launch-reaches-its-agent-whole -->
 
-Cuando el servidor central abre un agente con un texto (una tarea del tablero, una automatización, un mensaje programado, un worktree nuevo o un mensaje de otro agente que abre su ventana), el agente lo recibe entero, carácter por carácter, por largo que sea dentro de los límites del panel y por mucho que tarde en estar listo el shell de la ventana. Las comillas, las barras invertidas, `$HOME`, una orden entre acentos graves, las tildes y los saltos de línea llegan como los escribiste: el shell no interpreta nada.
+Cuando el servidor central abre un agente con un texto (una tarea del tablero, una automatización, un mensaje programado, un worktree nuevo o un mensaje de otro agente que lo abre), el agente lo recibe entero, carácter por carácter, por largo que sea dentro de los límites del panel y por mucho que tarde en estar listo el shell de su terminal. Las comillas, las barras invertidas, `$HOME`, una orden entre acentos graves, las tildes y los saltos de línea llegan como los escribiste: el shell no interpreta nada.
 
-Para conseguirlo, el servidor central deja la orden completa en un fichero de la máquina y en la ventana solo teclea una línea corta, de menos de 1024 bytes, que lo lee. Vale también para un hook de worktrees muy largo. Al salir del agente, la ventana sigue abierta, en el shell.
+Para conseguirlo, el servidor central deja la orden completa en un fichero de la máquina y en el terminal solo teclea una línea corta, de menos de 1024 bytes, que lo lee. Vale también para un hook de worktrees muy largo. Al salir del agente, el terminal sigue abierto, en el shell.
 
 ### El texto no se queda en la máquina
 <!-- capability: agent-start; requirement: the-text-of-a-launch-is-not-left-on-the-machine -->
 
-El fichero que lleva el lanzamiento solo lo puede leer tu usuario de esa máquina, y desaparece en cuanto el shell lo ha leído. Como el texto no se teclea, tampoco queda en el historial del shell ni en la pantalla de la ventana.
+El fichero que lleva el lanzamiento solo lo puede leer tu usuario de esa máquina, y desaparece en cuanto el shell lo ha leído. Como el texto no se teclea, tampoco queda en el historial del shell ni en la pantalla del terminal.
 
 Si ningún shell llega a leer el fichero, se borra al dar el lanzamiento por fallido. El que deje un servidor central que se paró a medias lo borra un lanzamiento posterior, cuando tiene más de un día. Si el fichero no se puede escribir, por ejemplo porque la carpeta temporal de la máquina no lo permite, el lanzamiento falla, el error dice que no se ha podido dejar el prompt en esa máquina y no se teclea nada.
 
 ### Un lanzamiento está hecho cuando su agente arranca
 <!-- capability: agent-start; requirement: a-launch-is-done-only-once-its-agent-runs -->
 
-Abrir la ventana no basta: un lanzamiento se da por hecho cuando el servidor central ha visto al agente en marcha en ella durante un segundo. Si no llega a verlo, el lanzamiento falla y el error dice el motivo:
+Abrir el terminal no basta: un lanzamiento se da por hecho cuando el servidor central ha visto al agente en marcha en él durante un segundo. Si no llega a verlo, el lanzamiento falla y el error dice el motivo:
 
 | Qué ha pasado | Cuándo falla |
 |---|---|
 | La orden termina sin arrancar el agente, por ejemplo porque `claude` no está instalado | En unos segundos |
-| La ventana se cierra antes de que arranque el agente | Al cerrarse |
-| El shell de la ventana no lee la orden, por ejemplo porque se queda colgado al arrancar | A los 60 segundos |
+| El terminal se cierra antes de que arranque el agente | Al cerrarse |
+| El shell de ese terminal no lee la orden, por ejemplo porque se queda colgado al arrancar | A los 60 segundos |
 | El agente no arranca | A los 60 segundos |
-| El hook de worktrees que se ejecuta en la ventana no termina | A los 5 minutos, que son solo para el hook |
+| El hook de worktrees que se ejecuta en el terminal no termina | A los 5 minutos, que son solo para el hook |
 
-Si la orden ya estaba en la ventana, esta sigue abierta para que veas qué ha pasado.
+Si la orden ya estaba en el terminal, este sigue abierto para que veas qué ha pasado.
 
 ### Un lanzamiento fallido no arranca después
 <!-- capability: agent-start; requirement: a-launch-that-failed-starts-no-agent-later -->
 
-Si un lanzamiento falla porque el shell no ha leído la orden, o porque su hook de worktrees sigue en marcha, el servidor central retira la orden. Aunque después el shell esté listo o el hook termine, en esa ventana no arranca ningún agente, así que puedes reintentar el lanzamiento sin acabar con dos. La excepción es una máquina que no responde en ese momento: lo que ya tiene no se le puede retirar.
+Si un lanzamiento falla porque el shell no ha leído la orden, o porque su hook de worktrees sigue en marcha, el servidor central retira la orden. Aunque después el shell esté listo o el hook termine, en ese terminal no arranca ningún agente, así que puedes reintentar el lanzamiento sin acabar con dos. La excepción es una máquina que no responde en ese momento: lo que ya tiene no se le puede retirar.
 
 ### Un programa que twb no reconoce
 <!-- capability: agent-start; requirement: a-program-twb-does-not-recognise-counts-as-started -->
 
-Si 60 segundos después de empezar la orden la ventana ejecuta un programa en el que twb no reconoce ningún agente, el lanzamiento se da por hecho con un aviso: «twb no ha reconocido el agente en la ventana: comprueba en ella que ha arrancado». Pasa, por ejemplo, cuando el «Comando al abrir» de la máquina arranca Claude Code a través de otro programa, o cuando `claude` es un script tuyo en una máquina sin el kit.
+Si 60 segundos después de empezar la orden el terminal ejecuta un programa en el que twb no reconoce ningún agente, el lanzamiento se da por hecho con un aviso: «twb no ha reconocido el agente en el terminal: comprueba en él que ha arrancado». Pasa, por ejemplo, cuando el «Comando al abrir» de la máquina arranca Claude Code a través de otro programa, o cuando `claude` es un script tuyo en una máquina sin el kit.
 
-En cambio, si quien espera es el propio shell de la ventana, como con una función que pregunta algo y nadie contesta, el lanzamiento falla porque el agente no ha arrancado.
+En cambio, si quien espera es el propio shell del terminal, como con una función que pregunta algo y nadie contesta, el lanzamiento falla porque el agente no ha arrancado.
 
 ### Qué fue de un lanzamiento automático
 <!-- capability: agent-start; requirement: an-unattended-launch-leaves-on-record-what-became-of-it -->
 
-El servidor central apunta que está lanzando una automatización antes de abrir su ventana. Si se para a medias, al volver a arrancar no la lanza otra vez: esa ejecución queda en su historial como error, con el motivo «El hub se reinició mientras lo lanzaba», y te llega una notificación push, como con cualquier otra que no se ha podido lanzar.
+El servidor central apunta que está lanzando una automatización antes de abrir su agente. Si se para a medias, al volver a arrancar no la lanza otra vez: esa ejecución queda en su historial como error, con el motivo «El hub se reinició mientras lo lanzaba», y te llega una notificación push, como con cualquier otra que no se ha podido lanzar.
 
 Si un lanzamiento se da por hecho con un aviso, el aviso se guarda con su resultado: lo ves en el historial de la automatización, o en la fila del mensaje en «Programados», junto a cuándo se lanzó.
 
 ### Una automatización no se junta con su agente anterior
 <!-- capability: agent-start; requirement: an-automation-does-not-run-beside-an-agent-of-its-own-at-work -->
 
-Una automatización se salta una ejecución mientras un agente trabaja, o espera algo de ti, en la ventana de la última que se lanzó. También si lo hace en la de una ejecución posterior que acabó en error con la ventana ya abierta, por ejemplo porque el servidor central se reinició o la máquina dejó de responder a mitad del lanzamiento. Así no acaban dos agentes suyos a la vez en la misma carpeta, por muchas ejecuciones que se hayan saltado o hayan fallado entretanto.
+Una automatización se salta una ejecución mientras el agente de la última que se lanzó trabaja o espera algo de ti. También si lo hace el de una ejecución posterior que acabó en error con el terminal ya abierto, por ejemplo porque el servidor central se reinició o la máquina dejó de responder a mitad del lanzamiento. Así no acaban dos agentes suyos a la vez en la misma carpeta, por muchas ejecuciones que se hayan saltado o hayan fallado entretanto.
 
-Solo cuentan las ventanas de la máquina en la que se ejecuta ahora la automatización, y solo mientras siga en marcha el tmux en el que se abrieron. Si la cambias de máquina, o tmux se reinicia, la siguiente ejecución se lanza. El historial descarta primero las ejecuciones cuya ventana ya no hace falta mirar.
+Solo cuentan los agentes de la máquina en la que se ejecuta ahora la automatización, y solo mientras siga en marcha el tmux en el que se abrieron. Si la cambias de máquina, o tmux se reinicia, la siguiente ejecución se lanza. El historial descarta primero las ejecuciones cuyo agente ya no hace falta mirar.
 
 ### Quien pide un lanzamiento no se queda esperando
 <!-- capability: agent-start; requirement: who-asks-for-a-launch-is-not-left-waiting -->
 
 - **«Ejecutar ya»**: al añadir o reintentar una tarea, la respuesta llega en 25 segundos como mucho. Si para entonces el agente no ha arrancado, dice que la tarea se está lanzando, y el tablero enseña cómo acaba: la tarjeta pasa a «Trabajando» cuando el agente arranca, o muestra el error.
-- **Un worktree nuevo desde el panel**: si su hook se ejecuta en la ventana, el panel va a ella mientras el hook trabaja y dice que el agente arranca cuando termine.
-- **Automatizaciones y mensajes programados**: uno cuyo agente tarda en arrancar no retrasa a los demás a los que les ha llegado la hora. Con dos automatizaciones a las 09:00, la segunda abre su ventana en cuanto la orden de la primera está escrita en la suya.
+- **Un worktree nuevo desde el panel**: si su hook se ejecuta en el terminal, el panel va a él mientras el hook trabaja y dice que el agente arranca cuando termine.
+- **Automatizaciones y mensajes programados**: uno cuyo agente tarda en arrancar no retrasa a los demás a los que les ha llegado la hora. Con dos automatizaciones a las 09:00, la segunda abre su terminal en cuanto la orden de la primera está escrita en el suyo.
