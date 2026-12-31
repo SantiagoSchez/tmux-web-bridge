@@ -6,21 +6,38 @@
     "extensions": [],
     "resets": []
   },
-  "rounds": [],
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "9d670c2703e5b2643d3951487e39ff0dbac1d207",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-31T14:42:40.512Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
   "findings": [],
   "escapes": [
     {
+      "category": null,
+      "commitLine": 1053,
       "id": "E01",
       "source": "manual",
       "finding": null,
       "path": "server/src/board.ts",
       "line": 1114,
-      "commitLine": 1053,
       "commit": "2ba6823b7157c10f7391a80b752859d58010eff5",
       "pr": 270,
       "reason": "A launched agent's window takes its worktree's name for good, as no rename instruction replaces it",
       "round": null,
-      "category": null,
       "at": "2026-12-31T14:01:20.223Z"
     }
   ],
