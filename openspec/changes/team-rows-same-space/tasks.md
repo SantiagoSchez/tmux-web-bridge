@@ -45,6 +45,15 @@
 - [x] 5.1 With an isolated hub (its own data folder, port and tmux socket) and two machines, look at a team in the detailed and the compact list, with a mouse and on a touch screen, in both themes, and at the card and the detail on the board. Look at the list with a single machine too
   - Seen with a hub on a data folder and port of its own and one tmux server per machine: the detailed and the compact list with a mouse and on a 390 px touch screen, dark and light, the tip, the card and the detail on the board (also on the phone), and the list with a single machine. As specified, no page error.
 
+## Fix of the review before the pull request
+
+- [x] F.1 Delegate this group to `ka-developer`: R1-01, layers server (`shared/` included) and web, tasks F.2 and F.3, `design.md` (D3) and the `agent-families` delta
+- [x] F.2 Test-first in `board-teams.test.ts`: `sameSpace` of a launched agent whose window is now in another space than the one kept in its card, of one that is back, and of a machine that does not answer or a window that is gone, which fall back to the kept one. In `board-teams.spec.ts`: the row of an agent moved out of the space of its orchestrator says its machine
+- [x] F.3 Compare the space each window is in now (D3); see F.2 pass
+- [x] F.4 Correct what the web standards say of the lines compared (R1-02) and what the README says of the machine on the rows of a team (R1-03)
+- [x] F.5 Commit the group with `/ka:commit` once the test commands of group 6 pass
+  - Server: 3683 pass in the second run; the first had one failure in `task-seen.test.ts` (Issue 278, open). Web: two whole runs of the same code, each with one failure that the other run passed: `vocabulary.spec.ts` (WebKit, 39 of 39 on its own) and `board-messages.spec.ts:552` (WebKit), which fails 3 times in 100 on v1.59.0 too, without this change. Typechecks clean.
+
 ## 6. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
@@ -65,8 +74,10 @@
 ## 8. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 6 again when a file changed, and commit with `/ka:commit` once they pass
-- [ ] 8.2 Run `/ka:adversarial-review team-rows-same-space`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says
+- [x] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 6 again when a file changed, and commit with `/ka:commit` once they pass
+  - The four requirements and their scenarios are in the code and each has a test; D1 to D4 are followed. Nothing to fix, no file changed after group 7.
+- [x] 8.2 Run `/ka:adversarial-review team-rows-same-space`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says
+  - Round 1: R1-01 (REQUIRED) and two nitpicks, all three fixed in the group «Fix of the review before the pull request». No suggestions and no questions.
 - [ ] 8.3 Open the pull request with `/ka:commit --pr`
 - [ ] 8.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
 

@@ -66,6 +66,12 @@ A row of a team, on the card and under «Sus agentes», SHALL NOT say its machin
 - **WHEN** the owner looks at the card of «plan»
 - **THEN** the row of «docs» says «linux-box», and the one of «lint», «mac»
 
+#### Scenario: An agent moved to another space
+
+- **GIVEN** «plan» launched «tests» in its space «shop» of «linux-box», and the window of «tests» was moved with tmux to the space «api» of that machine
+- **WHEN** the owner looks at the card of «plan»
+- **THEN** the row of «tests» says «linux-box», and it leaves the machine out again once its window is back in «shop»
+
 #### Scenario: An agent opened by one of its agents
 
 - **GIVEN** «plan» on «linux-box», which opened «api» on «mac», which opened «api-tests» in its own space

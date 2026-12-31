@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "05d992f13501f7927f754a25b38ac87bfb6e5edd",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-31T15:31:19.007Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 2
+      }
+    }
+  ],
+  "findings": [
+    {
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "shared/board-teams.ts",
+      "symbol": "sameSpace",
+      "line": 127,
+      "title": "The board compares the space a launched agent opened in, not the one it is in now: the hub never updates the window of a launched card, though design D3 says it does",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "correctness",
+      "round": 1,
+      "sha": "05d992f13501f7927f754a25b38ac87bfb6e5edd",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R1-02",
+      "severity": "NITPICK",
+      "path": "docs/dev-standards/web-standards.md",
+      "symbol": null,
+      "line": 69,
+      "title": "The standard says a row is compared \"only when that line says it\", which leaves out the rows under a row that omits its machine by the same rule",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "artifacts",
+      "round": 1,
+      "sha": "05d992f13501f7927f754a25b38ac87bfb6e5edd",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R1-03",
+      "severity": "NITPICK",
+      "path": "README.md",
+      "symbol": null,
+      "line": 62,
+      "title": "The README still says that each agent of a team on the board shows its machine",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "artifacts",
+      "round": 1,
+      "sha": "05d992f13501f7927f754a25b38ac87bfb6e5edd",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
+      "route": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null,
+  "humanReview": null
+}

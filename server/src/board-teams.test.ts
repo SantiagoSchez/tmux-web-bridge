@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TaskState, TaskStatus } from '../../shared/board.js';
 import { agentRows, boardPlaces, gapReason, sameSpace, teamNodes, teamText, type BoardPlaces, type TeamNode } from '../../shared/board-teams.js';
-import type { BoardColumn, BoardTask } from '../../shared/types.js';
+import type { BoardColumn, BoardTask, HostInfo } from '../../shared/types.js';
 
 /** A card in Doing, its id its window's name, opened by the card `by` when given. `at`: when it was added. */
 function card(id: string, by?: string, at = 1): BoardTask {
@@ -243,18 +243,21 @@ function inSpace(id: string, at: Partial<NonNullable<BoardTask['window']>> = {},
   return { ...card(id), host, window: { session: '$1', space: 'shop', window: '@1', windowName: id, pane: '%1', serverPid: 1111, ...at } };
 }
 
+/** A machine that does not answer: what is left to compare is the space each card kept. */
+const NO_ANSWER = undefined;
+
 test('two agents are in one space when their windows are in the same session of the same tmux server of a machine', () => {
-  assert.equal(sameSpace(inSpace('plan'), inSpace('tests', { window: '@2', pane: '%2' })), true);
+  assert.equal(sameSpace(inSpace('plan'), inSpace('tests', { window: '@2', pane: '%2' }), NO_ANSWER), true);
   // Renamed since one of them was seen: names never count.
-  assert.equal(sameSpace(inSpace('plan'), inSpace('tests', { space: 'old-name' })), true);
+  assert.equal(sameSpace(inSpace('plan'), inSpace('tests', { space: 'old-name' }), NO_ANSWER), true);
 });
 
 test('two agents are not in one space when the session, the machine or the tmux server differs', () => {
   // Another space of the machine, though it has the same name.
-  assert.equal(sameSpace(inSpace('plan'), inSpace('tests', { session: '$2' })), false);
+  assert.equal(sameSpace(inSpace('plan'), inSpace('tests', { session: '$2' }), NO_ANSWER), false);
   // tmux gives the same ids on every machine, and again once it starts anew.
-  assert.equal(sameSpace(inSpace('plan'), inSpace('tests', {}, 'mac')), false);
-  assert.equal(sameSpace(inSpace('plan'), inSpace('tests', { serverPid: 2222 })), false);
+  assert.equal(sameSpace(inSpace('plan'), inSpace('tests', {}, 'mac'), NO_ANSWER), false);
+  assert.equal(sameSpace(inSpace('plan'), inSpace('tests', { serverPid: 2222 }), NO_ANSWER), false);
 });
 
 test('an agent whose space is not known is in no space with another', () => {
@@ -265,9 +268,42 @@ test('an agent whose space is not known is in no space with another', () => {
     ['with no known server', inSpace('tests', { serverPid: null })],
   ];
   for (const [why, one] of unknown) {
-    assert.equal(sameSpace(known, one), false, why);
-    assert.equal(sameSpace(one, known), false, why);
+    assert.equal(sameSpace(known, one, NO_ANSWER), false, why);
+    assert.equal(sameSpace(one, known, NO_ANSWER), false, why);
     // Nor with one that is as unknown as itself.
-    assert.equal(sameSpace(one, { ...one, id: 'docs' }), false, why);
+    assert.equal(sameSpace(one, { ...one, id: 'docs' }, NO_ANSWER), false, why);
+  }
+});
+
+/** The machine of those cards as the panel has it: the windows in each of its sessions, by their tmux ids. */
+function live(sessions: Record<string, string[]>): HostInfo {
+  const found = Object.entries(sessions).map(([id, windows]) => ({ id, windows: windows.map((window) => ({ id: window, panes: [] })) }));
+  return { id: 'linux-box', status: 'ok', serverPid: 1111, sessions: found } as unknown as HostInfo;
+}
+
+// The hub keeps in the card of a launched agent (origin `agent`) the space it opened in, although its
+// window may have been moved since with tmux.
+test('a launched agent is in the space its window is in now, not in the one its card keeps', () => {
+  const plan = inSpace('plan');
+  const tests = inSpace('tests', { window: '@2' });
+  const moved = live({ $1: ['@1'], $2: ['@2'] });
+  assert.equal(sameSpace(plan, tests, moved), false, 'moved away');
+  assert.equal(sameSpace(tests, plan, moved), false, 'moved away, the other way round');
+  assert.equal(sameSpace(plan, tests, live({ $1: ['@1', '@2'] })), true, 'moved back');
+
+  const elsewhere = inSpace('tests', { window: '@2', session: '$2' });
+  assert.equal(sameSpace(plan, elsewhere, live({ $1: ['@1', '@2'] })), true, 'opened in another space and moved here');
+});
+
+test('where a window is not found, the space its card keeps is the one compared', () => {
+  const plan = inSpace('plan');
+  const notFound: [string, HostInfo | undefined][] = [
+    ['the machine does not answer', NO_ANSWER],
+    ['the machine is in error', { ...live({ $2: ['@1', '@2'] }), status: 'error' }],
+    ['the window is gone', live({ $1: ['@1'] })],
+  ];
+  for (const [why, machine] of notFound) {
+    assert.equal(sameSpace(plan, inSpace('tests', { window: '@2' }), machine), true, why);
+    assert.equal(sameSpace(plan, inSpace('tests', { window: '@2', session: '$2' }), machine), false, why);
   }
 });

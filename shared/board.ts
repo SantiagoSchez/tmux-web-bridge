@@ -396,7 +396,7 @@ export interface TaskStatus {
 }
 
 /** A machine as taskState reads it, from the panel's snapshot. */
-type TaskMachine = Pick<HostInfo, 'status' | 'sessions' | 'serverPid'>;
+export type TaskMachine = Pick<HostInfo, 'status' | 'sessions' | 'serverPid'>;
 
 /** The state a task has for each state of the pane it speaks for. */
 export const PANE_STATES: Partial<Record<PaneState, TaskState>> = { question: 'question', attention: 'permission', done: 'finished', idle: 'seen', busy: 'working' };

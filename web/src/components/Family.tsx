@@ -132,7 +132,7 @@ const agentName = (t: BoardTask) => t.window?.windowName ?? t.origin.title;
  */
 function AgentRow({ t, above, unseen }: { t: BoardTask; above?: BoardTask; unseen: boolean }) {
   const view = taskView(t);
-  const elsewhere = !above || !sameSpace(above, t);
+  const elsewhere = !above || !sameSpace(above, t, view.host);
   const away = isAway(t, view);
   const changes = t.column === 'doing' ? (view.found?.pane?.changes ?? []) : [];
   const others = otherLines(t, view, view.found?.pane?.id);

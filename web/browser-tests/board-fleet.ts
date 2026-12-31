@@ -79,13 +79,30 @@ export function teamBoard(does: Partial<Record<Name, Does>> = {}): Fleet & { tas
  * its own in the window, in `state`.
  */
 export function beside(fleet: Fleet & { tasks: BoardTask[] }, name: Name, agent: AgentId, state: PaneState): typeof fleet {
-  const t = fleet.tasks.find((x) => x.id === name)!;
-  t.origin = { kind: 'agent', title: AGENTS[name].name };
+  const t = launched(fleet, name).tasks.find((x) => x.id === name)!;
   const host = fleet.hosts.find((h) => h.id === t.host)!;
   const window = host.sessions.flatMap((s) => s.windows).find((w) => w.id === t.window!.window)!;
   const index = window.panes.length;
   window.panes.push({ ...window.panes[0]!, id: `%9${index}`, index, active: false, command: agent, agent, state, changes: undefined });
   return fleet;
+}
+
+/** `fleet` with the card of `name` as that of a launched task, whose space the hub writes only once. */
+export function launched(fleet: Fleet & { tasks: BoardTask[] }, name: Name): typeof fleet {
+  fleet.tasks.find((x) => x.id === name)!.origin = { kind: 'agent', title: AGENTS[name].name };
+  return fleet;
+}
+
+/**
+ * `fleet` with the agent of `name` launched and its window moved since, with tmux, to the space `to`
+ * of its machine: its card keeps the one it opened in.
+ */
+export function moved(fleet: Fleet & { tasks: BoardTask[] }, name: Name, to: string): typeof fleet {
+  const { host, window } = AGENTS[name];
+  const sessions = fleet.hosts.find((h) => h.id === host)!.sessions;
+  const from = sessions.find((s) => s.windows.some((w) => w.id === window))!;
+  sessions.find((s) => s.id === to)!.windows.push(...from.windows.splice(from.windows.findIndex((w) => w.id === window), 1));
+  return launched(fleet, name);
 }
 
 /** `fleet` with the agent of `name` as one that the agent of `by` opened, whatever opened it before. */

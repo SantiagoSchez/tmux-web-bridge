@@ -34,11 +34,13 @@ Alternative: pass the machine and the space down `Team` and `Branches` and compa
 
 An agent that «api» opened in the space of the orchestrator, with «api» in another one, keeps its badge although the head of the card names that machine: under «api», a row that says nothing reads as being where «api» is. By the same reading, what a row leaves out is found by going up from row to row until one says it, and the row at the top is under the head of its space, or is the only row of it, which carries the badge.
 
-### D3. On the board, a row compares its last known window with that of the line above
+### D3. On the board, a row compares the space its window is in now with that of the line above
 
-`sameSpace(a, b)`, in `shared/board-teams.ts`, takes two cards and says whether both windows are in one space: the same machine, the same tmux server and the same tmux id of the space (`BoardTask.window`, which the hub keeps up to date). It is false for a card with no window yet (in the queue), with its window lost, or with no known server: where the space is not known, the row says its machine.
+`sameSpace(a, b, machine)`, in `shared/board-teams.ts`, takes two cards and the snapshot of the machine of the row, and says whether both windows are in one space: the same machine, the same tmux server and the same tmux id of the space. The space of a window is the one `taskWindow()` finds it in, as the card and the detail name it, and the one kept in `BoardTask.window` when the machine does not answer or the window is not there. The kept one alone would not do: the hub refreshes it for the card of a session, while that of a launched agent, the usual one in a team, keeps the space it opened in, although its window may have been moved to another with tmux. It is false for a card with no window yet (in the queue), with its window lost, or with no known server: where the space is not known, the row says its machine.
 
 `Lines` passes to each row the card on the line above when that line says the machine: the card that holds the team, the agent of the detail, or a row. A gap does not say it, so it passes none and the rows under it say theirs. A row with neither machine nor branch has no last line, so that no empty one takes height.
+
+Alternative: have the hub refresh the space of launched cards as it does with sessions. Rejected: it changes what the hub stores and sends for something the panel already has in the snapshot it draws from.
 
 Alternative: leave out the machine whenever it is that of the line above, whatever the space, since the rows of the board do not name spaces. Rejected: the owner asked for one rule, and a team would read differently in the list and on the board.
 
@@ -49,4 +51,4 @@ Alternative: leave out the machine whenever it is that of the line above, whatev
 ## Risks / Trade-offs
 
 - [A row whose line above scrolled out of view says neither its machine nor its space] → Its number starts with that of its space, and the tip says both.
-- [The tmux id of a space of a card in «Hechas» can be old] → The server and the machine are compared too, so the machine left out is always the right one.
+- [The space kept for a window that is gone can be old] → The server and the machine are compared too, so the machine left out is always the right one.

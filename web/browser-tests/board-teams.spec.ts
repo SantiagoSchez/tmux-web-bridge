@@ -2,7 +2,7 @@
 // the agents it opened as rows, and one that waits for the owner leaves for a card of its own.
 
 import type { Locator, Page } from '@playwright/test';
-import { beside, crowd, LONG, openBoard, teamBoard, under } from './board-fleet';
+import { beside, crowd, launched, LONG, moved, openBoard, teamBoard, under } from './board-fleet';
 import { expect, test, type Panel } from './panel';
 
 const card = (page: Page, id: string) => page.locator(`.tb-card[data-task="${id}"]`);
@@ -385,6 +385,19 @@ test.describe('the machine on the rows of a team', () => {
     await expect.poll(() => wheres(onCard(page))).toEqual({ tests: 'shop-tests', review: 'mac' });
     await openPlan(page);
     await expect.poll(() => wheres(inDetail(page))).toEqual({ tests: 'shop-tests', endpoints: 'macapi-endpoints', review: null });
+  });
+
+  test('follows a launched agent whose window is moved to another space with tmux, and is left out once back', async ({ panel, page }) => {
+    const said = async () => (await wheres(onCard(page))).tests;
+    await openBoard(panel, page, launched(teamBoard(), 'tests'));
+    await expect.poll(said).toBe('shop-tests');
+
+    // To «web», the other space of its machine; its card goes on saying «shop».
+    panel.show(moved(teamBoard(), 'tests', '$2'));
+    await expect.poll(said).toBe('linux-boxshop-tests');
+
+    panel.show(launched(teamBoard(), 'tests'));
+    await expect.poll(said).toBe('shop-tests');
   });
 
   test('is said by the row of a queued agent, whose space is not known yet', async ({ panel, page }) => {
