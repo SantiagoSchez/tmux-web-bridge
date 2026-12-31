@@ -38,6 +38,22 @@
         "question": 0,
         "nitpick": 1
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "9b829b363a1aff086ac01ecd0d6cfd8756aab8ea",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-31T01:35:44.831Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -100,8 +116,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "4c6c0bbefc64418bdaab3c56d1e7f9723cf74779",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": "The owner asked to fix it in this pull request: add to the spec the exceptions the standards already have",
       "route": "fix",
