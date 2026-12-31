@@ -11,7 +11,7 @@
     "test": "tsx --test src/*.test.ts"
   },
   "dependencies": {
-    "@fastify/static": "^10.1.6",
+    "@fastify/static": "^10.1.12",
     "@fastify/websocket": "^11.3.4",
     "fastify": "^5.12.7",
     "node-pty": "^1.1.0",
