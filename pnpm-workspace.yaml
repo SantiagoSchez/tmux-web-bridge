@@ -6,3 +6,7 @@ packages:
 onlyBuiltDependencies:
   - node-pty
   - esbuild
+# node-html-parser takes the patched domutils 4 and css-what 8 (through css-select 7) from 9.0.20 on.
+# Drop this once vite-prerender-plugin (from @preact/preset-vite) asks for it.
+overrides:
+  vite-prerender-plugin>node-html-parser: ^9.0.20

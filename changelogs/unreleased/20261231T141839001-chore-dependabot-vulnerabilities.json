@@ -1,0 +1,7 @@
+{
+  "type": "security",
+  "scope": "server",
+  "description": "Actualizadas las dependencias con vulnerabilidades conocidas: la conexión en directo entre el panel y el servidor, que un cliente podía usar para agotar la memoria del servidor; la limpieza del HTML de los documentos Markdown; los ficheros del panel que sirve el servidor, y el servidor de desarrollo de Vite, que permitía ejecutar código a distancia si se exponía a la red",
+  "breaking": false,
+  "pr": "277"
+}
