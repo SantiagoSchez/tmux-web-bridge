@@ -71,7 +71,7 @@ On a phone, «Ajustes» SHALL take the whole screen, with no grip and no drag do
 
 - **GIVEN** «Ajustes» open
 - **WHEN** the owner opens «Claude Code»
-- **THEN** it shows «Cuentas de Claude», «Máquinas con Claude Code», «Cambio automático de cuenta», «Límites en la status line» and «Título de las ventanas a partir del primer prompt», and «Máquinas» shows none of them
+- **THEN** it shows «Cuentas de Claude», «Máquinas con Claude Code», «Cambio automático de cuenta», «Límites en la status line» and «Título de los agentes a partir del primer prompt», and «Máquinas» shows none of them
 
 #### Scenario: The Antigravity section
 

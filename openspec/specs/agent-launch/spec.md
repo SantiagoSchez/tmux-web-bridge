@@ -267,7 +267,7 @@ The hub SHALL refuse with 400 a launch whose prompt breaks the limits of a messa
 
 ### Requirement: The launched agent knows who launched it
 
-The prompt a launched agent gets SHALL start with lines marked `[twb]` that name the agent that launched it, with its machine, space and window, and say how to answer it with `twb-agent.sh reply <id>`. That reply SHALL reach the pane that launched it, under the rules of any message. The window SHALL be named after the launch's title, or after its worktree when it has one, and keep that name.
+The prompt a launched agent gets SHALL start with lines marked `[twb]` that name the agent that launched it, by its machine, its space and its name, and say how to answer it with `twb-agent.sh reply <id>`. That reply SHALL reach the pane that launched it, under the rules of any message. The window SHALL be named after the launch's title, or after its worktree when it has one, and keep that name.
 
 #### Scenario: Answering the orchestrator
 

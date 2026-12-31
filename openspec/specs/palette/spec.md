@@ -7,19 +7,19 @@ Defines the panel's search: how it opens, its tabs of windows, actions, files an
 
 ### Requirement: The search has tabs and opens on the windows
 
-The search, titled «Buscar», SHALL have the tabs «Ventanas», «Acciones», «Ficheros» and «Ramas», and SHALL open on «Ventanas». «Ficheros» and «Ramas» SHALL show only while a window is open. «Ventanas» SHALL find windows by the rules the search had before its tabs, and opening the search SHALL send no request to the hub.
+The search, titled «Buscar», SHALL have the tabs «Abiertos», «Acciones», «Ficheros» and «Ramas», and SHALL open on «Abiertos». «Ficheros» and «Ramas» SHALL show only while a window is open. «Abiertos» SHALL find windows by the rules the search had before its tabs, and opening the search SHALL send no request to the hub.
 
 #### Scenario: Opening it
 
 - **GIVEN** three windows, one of them asking for permission
 - **WHEN** the owner presses the search's shortcut
-- **THEN** the search opens on «Ventanas» with the three windows, the one that asks first, and the hub receives no request
+- **THEN** the search opens on «Abiertos» with the three windows, the one that asks first, and the hub receives no request
 
 #### Scenario: No window open
 
 - **GIVEN** the panel shows the list, with no window open
 - **WHEN** the owner opens the search
-- **THEN** it offers «Ventanas» and «Acciones» only
+- **THEN** it offers «Abiertos» and «Acciones» only
 
 ### Requirement: The tabs change with the keyboard and by touch
 
@@ -27,7 +27,7 @@ With the focus in the search's field, Tab SHALL move to the next tab and Shift+T
 
 #### Scenario: With the keyboard
 
-- **GIVEN** the search open on «Ventanas» with «aju» typed
+- **GIVEN** the search open on «Abiertos» with «aju» typed
 - **WHEN** the owner presses Tab
 - **THEN** «Acciones» shows the actions that match «aju», and the owner can keep typing
 
@@ -55,7 +55,7 @@ The «⋯» menu of an open window SHALL have an entry «Buscar» that opens the
 
 ### Requirement: «Acciones» lists the panel's actions
 
-«Acciones» SHALL list, and run when chosen: one «Nuevo espacio», whatever the number of machines, while one is connected, «Nota rápida», «Vista de ventanas», «Actividad», «Agentes», one «Ajustes › …» per settings section and, on a computer, «Plegar la lista» and «Plegar los scratchpads». With a window open it SHALL also list «Nueva ventana en este espacio», «Ficheros cambiados» and «Explorar la carpeta de la ventana». An action with a shortcut SHALL show it.
+«Acciones» SHALL list, and run when chosen: one «Nuevo espacio», whatever the number of machines, while one is connected, «Nota rápida», «Cuadrícula», «Actividad», «Agentes», one «Ajustes › …» per settings section and, on a computer, «Plegar la lista» and «Plegar los scratchpads». With a window open it SHALL also list «Nuevo agente en este espacio», «Ficheros cambiados» and «Explorar la carpeta del agente». An action with a shortcut SHALL show it.
 
 #### Scenario: A settings section
 
@@ -144,7 +144,7 @@ The hub SHALL list at most 20 000 files, and the search SHALL say when some are 
 #### Scenario: Back to the tab
 
 - **GIVEN** «Ficheros» already listed its files
-- **WHEN** the owner goes to «Ventanas» and back to «Ficheros»
+- **WHEN** the owner goes to «Abiertos» and back to «Ficheros»
 - **THEN** the files show at once, with no new request
 
 #### Scenario: The machine does not answer

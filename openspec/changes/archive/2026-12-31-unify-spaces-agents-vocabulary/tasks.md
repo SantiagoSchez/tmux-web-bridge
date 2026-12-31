@@ -129,13 +129,15 @@
 ## 16. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 16.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 16.2 Ask the owner who reviews the pull request and record the answer
+- [x] 16.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+  - at d6d18be2: the owner declined it, since the change only touches texts
+- [x] 16.2 Ask the owner who reviews the pull request and record the answer
+  - The owner takes it as good without a manual review (2026-12-31)
 
 ## 17. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 17.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+- [x] 17.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
 
 ## Workflow follow-up
 

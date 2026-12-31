@@ -103,13 +103,13 @@ A window the hub opens with a name of its own choosing SHALL be marked as holdin
 
 #### Scenario: A name typed for a new window
 
-- **GIVEN** a window opened with «Nueva ventana» and the name «deploy» typed by the owner
+- **GIVEN** a window opened with «Nuevo agente» and the name «deploy» typed by the owner
 - **WHEN** a Claude Code session in it gets its first prompt
 - **THEN** Claude receives no instruction to rename, and the window keeps «deploy»
 
 ### Requirement: Renaming by hand makes a generated title the owner's
 
-Renaming a window by hand, from the kit's rename command or from the panel's «Renombrar ventana», SHALL make its name the owner's: a later new session in that window SHALL NOT replace it. Clearing the name by hand SHALL give the window back its automatic name, and with it the next new session's title.
+Renaming a window by hand, from the kit's rename command or from the panel's «Renombrar agente», SHALL make its name the owner's: a later new session in that window SHALL NOT replace it. Clearing the name by hand SHALL give the window back its automatic name, and with it the next new session's title.
 
 #### Scenario: A generated title renamed by hand
 
@@ -141,7 +141,7 @@ When Claude does not rename its window after the instruction, the window SHALL k
 
 ### Requirement: The panel can turn the titles off for every machine
 
-Ajustes › Claude Code SHALL hold a switch, «Título de las ventanas a partir del primer prompt», on by default, that turns the instruction off on every machine of the hub. A machine the hub has not told it is off, or whose kit has no hub, SHALL keep it on. A kit older than this change SHALL give no instruction, whatever the setting.
+Ajustes › Claude Code SHALL hold a switch, «Título de los agentes a partir del primer prompt», on by default, that turns the instruction off on every machine of the hub. A machine the hub has not told it is off, or whose kit has no hub, SHALL keep it on. A kit older than this change SHALL give no instruction, whatever the setting.
 
 #### Scenario: Turned off in the panel
 
@@ -163,7 +163,7 @@ Ajustes › Claude Code SHALL hold a switch, «Título de las ventanas a partir 
 
 ### Requirement: The panel does not show a generated title as a pinned name
 
-The list, the window header and the grid SHALL show a generated title as they show a name the kit chose, not with the mark of a name set by hand. «Renombrar ventana» SHALL open on a generated title as it opens on an automatic name.
+The list, the window header and the grid SHALL show a generated title as they show a name the kit chose, not with the mark of a name set by hand. «Renombrar agente» SHALL open on a generated title as it opens on an automatic name.
 
 #### Scenario: A generated title in the list
 
@@ -174,7 +174,7 @@ The list, the window header and the grid SHALL show a generated title as they sh
 #### Scenario: Renaming a generated title from the panel
 
 - **GIVEN** a window with the generated title «Login en el móvil»
-- **WHEN** the owner opens «Renombrar ventana» on it
+- **WHEN** the owner opens «Renombrar agente» on it
 - **THEN** the field is empty, with the current title as its placeholder
 
 ### Requirement: The kit allows Claude to rename its window without asking

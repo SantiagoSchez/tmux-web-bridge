@@ -116,7 +116,7 @@ When the agent's question has a field for the owner's own words, the card and th
 
 - **GIVEN** a version of an agent that draws its field in a way the hub does not know
 - **WHEN** it asks a question
-- **THEN** the card offers the options, no «Otra respuesta…», and «Ver ventana»
+- **THEN** the card offers the options, no «Otra respuesta…», and «Ver agente»
 
 ### Requirement: An answer goes only to the question it was given to
 
@@ -297,7 +297,7 @@ A question SHALL show on the board, and take its answer, with every option, also
 
 ### Requirement: A question the hub cannot read offers the window
 
-When a window waits for an answer or a permission that the hub cannot read whole on its screen, the card and the detail SHALL say that the question has to be answered in the terminal, with «Ver ventana», and SHALL show no options. When the screen shows no question at all but the agent's input box, as after a refused permission, they SHALL say that it asks nothing any more, and the detail SHALL offer «Escríbele algo».
+When a window waits for an answer or a permission that the hub cannot read whole on its screen, the card and the detail SHALL say that the question has to be answered in the terminal, with «Ver agente», and SHALL show no options. When the screen shows no question at all but the agent's input box, as after a refused permission, they SHALL say that it asks nothing any more, and the detail SHALL offer «Escríbele algo».
 
 #### Scenario: A low window that a terminal shows
 
@@ -669,13 +669,13 @@ An option whose name the agent wrote with a mark like the one it draws beside an
 
 ### Requirement: A page offers a free answer when its field is recognised
 
-A page with options SHALL offer «Otra respuesta…» unless the window shows a page with options whose field the hub does not recognise: then no page with options SHALL offer it, and the card SHALL offer «Ver ventana». A text for a page whose field the hub does not recognise once it gets there SHALL stop «Enviar» as any answer the hub cannot give, and SHALL stay in sight in its page.
+A page with options SHALL offer «Otra respuesta…» unless the window shows a page with options whose field the hub does not recognise: then no page with options SHALL offer it, and the card SHALL offer «Ver agente». A text for a page whose field the hub does not recognise once it gets there SHALL stop «Enviar» as any answer the hub cannot give, and SHALL stay in sight in its page.
 
 #### Scenario: A page whose field the hub does not recognise
 
 - **GIVEN** a version of an agent that draws its field in a way the hub does not know
 - **WHEN** it asks two questions at once and the owner looks at both pages
-- **THEN** each offers its options, no «Otra respuesta…», and «Ver ventana»
+- **THEN** each offers its options, no «Otra respuesta…», and «Ver agente»
 
 #### Scenario: A field not recognised on the way
 

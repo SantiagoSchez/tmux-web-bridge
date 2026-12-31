@@ -8,7 +8,7 @@ How «Nuevo espacio» and «Nuevo agente» are laid out, so that the folder list
 
 ### Requirement: The other ways to open sit in one row under the search
 
-The first screen of «Nuevo espacio» and «Nueva ventana» SHALL show, under the search field and above the folder list, one row with three buttons: «Otra carpeta», «Temporal», and «Vacío» in «Nuevo espacio» or «Vacía» in «Nueva ventana». «Otra carpeta» SHALL open a step that browses a machine to open a folder not in the list or make a new one; «Temporal» and «Vacío» or «Vacía» SHALL do what «Carpeta temporal» and «Espacio vacío» or «Ventana vacía» did. The folder list SHALL hold only folders.
+The first screen of «Nuevo espacio» and «Nuevo agente» SHALL show, under the search field and above the folder list, one row with three buttons: «Otra carpeta», «Temporal», and «Vacío» in «Nuevo espacio» or «Terminal» in «Nuevo agente». «Otra carpeta» SHALL open a step that browses a machine to open a folder not in the list or make a new one; «Temporal» SHALL open in a temporary folder, «Vacío» an empty space, and «Terminal» a window with only a shell. The folder list SHALL hold only folders.
 
 #### Scenario: The row in «Nuevo espacio»
 
@@ -20,8 +20,8 @@ The first screen of «Nuevo espacio» and «Nueva ventana» SHALL show, under th
 #### Scenario: The row in «Nuevo agente»
 
 - **GIVEN** the space «shop» open on «linux-box», which has added folders
-- **WHEN** the owner opens «Nueva ventana» on «shop»
-- **THEN** the row under the search shows «Otra carpeta», «Temporal» and «Vacía»
+- **WHEN** the owner opens «Nuevo agente» on «shop»
+- **THEN** the row under the search shows «Otra carpeta», «Temporal» and «Terminal»
 
 #### Scenario: Each button does what it did before
 
@@ -37,7 +37,7 @@ The first screen of «Nuevo espacio» and «Nueva ventana» SHALL show, under th
 
 ### Requirement: The folder settings open from the dialog's header
 
-The dialog's header SHALL hold a gear button named «Gestionar carpetas» on the first screen of «Nuevo espacio» and «Nueva ventana». It SHALL close the dialog and open Ajustes › Carpetas on the dialog's machine. When the dialog offers several machines, it SHALL open there on the machine of the open window, or on the first connected one with none open; that screen lets the owner choose another.
+The dialog's header SHALL hold a gear button named «Gestionar carpetas» on the first screen of «Nuevo espacio» and «Nuevo agente». It SHALL close the dialog and open Ajustes › Carpetas on the dialog's machine. When the dialog offers several machines, it SHALL open there on the machine of the open window, or on the first connected one with none open; that screen lets the owner choose another.
 
 #### Scenario: Managing the folders of the machine
 
@@ -115,7 +115,7 @@ On the first screen, every added folder SHALL carry a «⋯» button: a folder w
 
 ### Requirement: «Abrir esta» adds the folder shown and opens it
 
-The «Otra carpeta» step SHALL have an «Abrir esta» button that takes the folder its explorer shows, as it is on the disk. A folder that is not among the machine's folders SHALL become one of them, with its own name (without the leading dots of a hidden folder), as if added in Ajustes › Carpetas, on every device. It SHALL then open as that folder picked from the list does: in a space, in a new window of the space from «Nueva ventana», and asking first where Claude starts when it is a git repo.
+The «Otra carpeta» step SHALL have an «Abrir esta» button that takes the folder its explorer shows, as it is on the disk. A folder that is not among the machine's folders SHALL become one of them, with its own name (without the leading dots of a hidden folder), as if added in Ajustes › Carpetas, on every device. It SHALL then open as that folder picked from the list does: in a space, in a new agent of the space from «Nuevo agente», and asking first where Claude starts when it is a git repo.
 
 #### Scenario: Opening a folder that is not in the list
 
@@ -138,7 +138,7 @@ The «Otra carpeta» step SHALL have an «Abrir esta» button that takes the fol
 
 #### Scenario: From «Nuevo agente»
 
-- **GIVEN** «Nueva ventana» on the space «api» of «linux-box», and `~/work/shop` not among its added folders
+- **GIVEN** «Nuevo agente» on the space «api» of «linux-box», and `~/work/shop` not among its added folders
 - **WHEN** the owner presses «Otra carpeta», browses to `~/work/shop` and presses «Abrir esta»
 - **THEN** a new window of «api» opens in `~/work/shop`, and «shop» is among the machine's folders
 
@@ -334,7 +334,7 @@ A space opened on a folder, from the panel or with the kit's shortcuts in tmux, 
 
 ### Requirement: The launch choices come before what launches with one tap
 
-The first screen of «Nuevo espacio» and «Nueva ventana» and the repo step SHALL show the agent selector and «Saltarse los permisos» first, right under the title, and only «Saltarse los permisos» on a machine whose «Comando al abrir» starts no agent. The first screen SHALL have no footer, and the repo step's SHALL hold only «Atrás». The other steps that launch SHALL keep the launch choices in their footer, before the button that launches.
+The first screen of «Nuevo espacio» and «Nuevo agente» and the repo step SHALL show the agent selector and «Saltarse los permisos» first, right under the title, and only «Saltarse los permisos» on a machine whose «Comando al abrir» starts no agent. The first screen SHALL have no footer, and the repo step's SHALL hold only «Atrás». The other steps that launch SHALL keep the launch choices in their footer, before the button that launches.
 
 #### Scenario: The top of «Nuevo espacio»
 
@@ -346,7 +346,7 @@ The first screen of «Nuevo espacio» and «Nueva ventana» and the repo step SH
 #### Scenario: The top of «Nuevo agente»
 
 - **GIVEN** the space «shop» open on a machine whose «Comando al abrir» is `claude`
-- **WHEN** the owner opens «Nueva ventana» on «shop»
+- **WHEN** the owner opens «Nuevo agente» on «shop»
 - **THEN** the agent selector and «Saltarse los permisos» come right under the title, before the search field
 
 #### Scenario: A machine without an agent command
@@ -376,7 +376,7 @@ The first screen of «Nuevo espacio» and «Nueva ventana» and the repo step SH
 
 ### Requirement: «Nuevo espacio» offers the folders of every connected machine
 
-Opened from the list's head, the empty list or «Acciones», «Nuevo espacio» SHALL list the added folders of every connected machine, with one search over all of them. The folders of one name on several machines SHALL be one row, wherever each machine keeps its own. With several machines, each row and each folder with subfolders SHALL say in a badge its machine, or how many have it on their disk. «Nueva ventana» SHALL offer only the folders of its space's machine.
+Opened from the list's head, the empty list or «Acciones», «Nuevo espacio» SHALL list the added folders of every connected machine, with one search over all of them. The folders of one name on several machines SHALL be one row, wherever each machine keeps its own. With several machines, each row and each folder with subfolders SHALL say in a badge its machine, or how many have it on their disk. «Nuevo agente» SHALL offer only the folders of its space's machine.
 
 #### Scenario: The same folder on two machines
 
@@ -411,7 +411,7 @@ Opened from the list's head, the empty list or «Acciones», «Nuevo espacio» S
 #### Scenario: «Nuevo agente»
 
 - **GIVEN** the space «shop» on «linux-box», with «mac» connected too
-- **WHEN** the owner opens «Nueva ventana» on «shop»
+- **WHEN** the owner opens «Nuevo agente» on «shop»
 - **THEN** it lists only the folders of «linux-box», with no badge
 
 ### Requirement: A folder of several machines asks in which

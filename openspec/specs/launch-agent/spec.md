@@ -7,7 +7,7 @@ Which coding agent each launch starts: the agent selector of the panel's and the
 
 ### Requirement: Each launch dialog offers the agent to start
 
-The launch dialogs SHALL offer the agent to start, Claude Code, Antigravity or Copilot CLI, beside the permissions choice: «Nuevo espacio», «Nueva ventana», the repo step, «Nuevo worktree», «Otra carpeta», «Nueva carpeta», the task form, the automation form, the scheduled message form and the extension's dialog. The launch SHALL start the agent chosen.
+The launch dialogs SHALL offer the agent to start, Claude Code, Antigravity or Copilot CLI, beside the permissions choice: «Nuevo espacio», «Nuevo agente», the repo step, «Nuevo worktree», «Otra carpeta», «Nueva carpeta», the task form, the automation form, the scheduled message form and the extension's dialog. The launch SHALL start the agent chosen.
 
 #### Scenario: A space with Antigravity
 
@@ -150,7 +150,7 @@ A machine's default agent SHALL be the agent its «Comando al abrir» starts (`c
 
 ### Requirement: A session dialog on a machine without an agent command shows no selector
 
-«Nuevo espacio», «Nueva ventana», the repo step, «Otra carpeta», «Nueva carpeta» and «Temporal» on a machine whose «Comando al abrir» starts no agent (another program, or empty for only the shell) SHALL show no agent selector and SHALL type that command as it is. While «Nuevo espacio» offers several machines, it SHALL show the selector if any of them starts an agent. «Nuevo worktree» and the task, automation and scheduled message forms SHALL always offer the selector.
+«Nuevo espacio», «Nuevo agente», the repo step, «Otra carpeta», «Nueva carpeta» and «Temporal» on a machine whose «Comando al abrir» starts no agent (another program, or empty for only the shell) SHALL show no agent selector and SHALL type that command as it is. While «Nuevo espacio» offers several machines, it SHALL show the selector if any of them starts an agent. «Nuevo worktree» and the task, automation and scheduled message forms SHALL always offer the selector.
 
 #### Scenario: A machine that opens nvim
 
@@ -198,7 +198,7 @@ A task of the «Agentes» board, an automation and a scheduled message SHALL kee
 
 ### Requirement: The launch texts do not assume Claude
 
-The texts of the launch dialogs and settings that speak of the launched agent SHALL say «el agente» or name the agent chosen, not «Claude»: the title of the repo step, the permissions tooltip, «Temporal» and the empty window or space, «Recargar ventana», and the help of Ajustes › Carpetas, Automatizaciones, Trello, GitHub and Extensión. Texts about what only Claude Code has (its accounts, its limits, its settings) SHALL keep naming it.
+The texts of the launch dialogs and settings that speak of the launched agent SHALL say «el agente» or name the agent chosen, not «Claude»: the title of the repo step, the permissions tooltip, «Temporal» and the empty window or space, «Recargar agente», and the help of Ajustes › Carpetas, Automatizaciones, Trello, GitHub and Extensión. Texts about what only Claude Code has (its accounts, its limits, its settings) SHALL keep naming it.
 
 #### Scenario: The repo step
 
@@ -219,14 +219,14 @@ The agent selector SHALL show the chosen agent whole when closed, and every agen
 #### Scenario: «Nuevo agente» on a phone
 
 - **GIVEN** the panel on a phone 360 px wide, with «Mascotas de los agentes» on
-- **WHEN** the owner opens «Nueva ventana» and chooses «GitHub Copilot CLI» in the selector
+- **WHEN** the owner opens «Nuevo agente» and chooses «GitHub Copilot CLI» in the selector
 - **THEN** «Claude Code», «Antigravity» and «GitHub Copilot CLI» are whole in the list, and then «GitHub Copilot CLI» and «Saltarse los permisos» in the dialog
 - **AND** nothing in the dialog scrolls sideways
 
 #### Scenario: «Nuevo agente» on a computer
 
 - **GIVEN** the panel on a screen 1280 px wide
-- **WHEN** the owner opens «Nueva ventana»
+- **WHEN** the owner opens «Nuevo agente»
 - **THEN** the selector, and «Saltarse los permisos» under it, are whole inside the dialog's margins
 
 #### Scenario: The task form on a phone
