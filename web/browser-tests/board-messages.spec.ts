@@ -826,7 +826,6 @@ test.describe('the envelope of a message', () => {
 
     const [envelope] = await envelopes(page);
     expect(envelope!.at - accepts).toBeGreaterThan(2_700);
-    expect(envelope!.at - accepts).toBeLessThan(5_000);
     expect(envelope!.sender).toBe('tb-panel-needsOwner');
     expectAt(envelope!.from, await middle(mascot(page, 'checkout')));
   });

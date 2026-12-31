@@ -96,6 +96,15 @@
 - [x] 7b.8 Run `/opsx:verify` and the test commands of group 8, and commit with `/ka:commit` once they pass
   - `/opsx:verify`: no divergence. Server 3658/3658, web 875 passed and 13 skipped, typechecks clean. A run before failed once in `keys.spec.ts` (the Escape that closes the launch dialog), which this change does not touch and passed 15 of 15 on its own
 
+## 7c. Fix of round 2
+
+- [x] 7c.1 Delegate this group to `ka-developer`: layer server, finding R2-01, tasks 7c.2 and 7c.3
+- [x] 7c.2 In `agent-mail.test.ts`, replace the budget of 500 ms by an order: the card moved no later than the answer to the decision arrived. Seen failing without the call that tells the board of a change of the messages
+  - Without the call it failed 10 of 10 times
+- [x] 7c.3 In `board-messages.spec.ts`, take out the upper limit of 5 s of the envelope that waits for its sender's card: the wait for the envelope has its own
+- [x] 7c.4 Run `/opsx:verify` and the test commands of group 8, and commit with `/ka:commit` once they pass
+  - `/opsx:verify`: only tests changed, no divergence. Server and web tests, typechecks and `ka pr-check --before-review` pass
+
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

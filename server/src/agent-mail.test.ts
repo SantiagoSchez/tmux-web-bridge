@@ -157,11 +157,12 @@ test('a panel is sent the messages of the board before those that wait, and only
     assert.equal(await column('checkout'), 'needsOwner');
 
     await decide(5, 'reject');
+    const answered = Date.now();
     await until(async () => (await column('checkout')) === 'working', 'the card did not go back to work');
-    // From the decision itself, not from the hub's next look at its machines.
-    const { messages } = (await (await conversation('checkout')).json()) as AgentConversation;
-    const lag = (await card('checkout')).moved!.at - messages.find((m) => m.id === 5)!.decidedAt!;
-    assert.ok(lag < 500, `moved ${lag} ms after the decision`);
+    // From the decision itself, not from the hub's next look at its machines: the board is told
+    // before the decision is answered, and the card keeps the time its change was first seen.
+    const late = (await card('checkout')).moved!.at - answered;
+    assert.ok(late <= 0, `the card moved ${late} ms after the decision was answered, not with it`);
     // The store changed, but not what the board shows.
     assert.deepEqual(mail().filter((line) => line.startsWith('agentMail ')), []);
 
