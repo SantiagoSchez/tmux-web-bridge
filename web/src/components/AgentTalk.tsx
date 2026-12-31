@@ -3,7 +3,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { agentById } from '../../../shared/agents';
-import { conversations, endTask, mailHold, plainMessage } from '../../../shared/board-messages';
+import { conversations, endTask, mailHold, messageStart, stillOpens } from '../../../shared/board-messages';
 import type { AgentConversation, AgentMessage, AgentRef, BoardTask } from '../../../shared/types';
 import { api } from '../api';
 import { dictating } from '../dictation';
@@ -36,7 +36,7 @@ function outcome(message: AgentMessage, all: readonly BoardTask[]): string | nul
       return `No se pudo entregar${why}`;
     case 'accepted':
     case 'delivering':
-      return mailHold({ ...message, status: message.status }, endTask(all, message.to), hosts.value.find((h) => h.id === message.to.host));
+      return mailHold({ ...message, status: message.status, opens: stillOpens(message) }, endTask(all, message.to), hosts.value.find((h) => h.id === message.to.host));
     default:
       return null;
   }
@@ -94,7 +94,7 @@ function Said({ message, mine, answers, waits }: { message: AgentMessage; mine: 
           <b>{message.from.windowName}</b>
           <span>{ago(message.at)}</span>
         </p>
-        {answers && <p class="tb-talk-answers">Responde a: {plainMessage(answers.text)}</p>}
+        {answers && <p class="tb-talk-answers">Responde a: {messageStart(answers.text).text}</p>}
         {waits && message.opens && <p class="tb-msg-opens">{OPENS[message.opens]}</p>}
         <Text text={message.text} whole={waits} />
         {waits ? <AskDecisions ask={message} /> : ended && <p class="tb-talk-outcome">{ended}</p>}

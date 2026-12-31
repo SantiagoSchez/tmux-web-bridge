@@ -3,7 +3,7 @@
 // received stays where the agent is.
 
 import type { Locator, Page } from '@playwright/test';
-import type { AgentMail, AgentRef } from '../../shared/types';
+import type { AgentMail, AgentRef, BoardTask } from '../../shared/types';
 import { LONG, openBoard, teamBoard } from './board-fleet';
 import { expect, test, type Fleet, type Panel } from './panel';
 import { accepted, carrying, end, mail, message, shop, writing } from './shop-fleet';
@@ -388,8 +388,13 @@ test.describe('the last message an agent received', () => {
     const row = (await own.locator('.tb-team-row[data-task="tests"] .tb-team-body').boundingBox())!;
     const box = (await inRow(own, 'tests').boundingBox())!;
     expect(Math.abs(box.x - row.x)).toBeLessThanOrEqual(1);
+    // Its press opens the conversation, and not the detail of the agent.
     await inRow(own, 'tests').click();
+    const talk = page.getByRole('dialog', { name: /^Conversaci(ón|ones) de tests$/ });
+    await expect(talk).toBeVisible();
     await expect(page.locator('.tb-detail')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(talk).toHaveCount(0);
 
     await own.locator('.tb-team-fold').click();
     await expect(own.getByRole('button', { name: /^De / })).toHaveCount(0);
@@ -430,6 +435,139 @@ test.describe('the last message an agent received', () => {
     await page.mouse.up();
     await expect(cardOf(page, 'plan').locator('.tb-team-gap[data-gap="tests"]')).toBeVisible();
     await expect(received(cardOf(page, 'tests'))).toContainText('Un recado para tests');
+  });
+});
+
+test.describe('a card left behind when tmux starts again', () => {
+  /** The end of a message at the window `name` had before: @9, of the tmux server 999. */
+  const earlier = (fleet: Fleet, name: string): AgentRef => ({ ...end(fleet, name), window: '@9', pane: '%9', serverPid: 999 });
+
+  /** `fleet` with the card `old` the board had for that window: in «Hechas», as a session's, unless `over` says otherwise. */
+  function left(fleet: ReturnType<typeof shop>, name: string, over: Partial<BoardTask> = {}): ReturnType<typeof shop> {
+    const now = fleet.tasks.find((t) => t.id === name)!;
+    const old: BoardTask = { ...now, id: 'old', column: 'done', doneAt: Date.now() - 60_000, window: { ...now.window!, window: '@9', pane: '%9', serverPid: 999 }, ...over };
+    return { ...fleet, tasks: [...fleet.tasks, old] };
+  }
+
+  test('gives the messages its agent received to the new card, which shows the last one', async ({ panel, page }) => {
+    const fleet = left(shop(), 'tests');
+    const first = mail(fleet, 6, 'checkout', 'tests', { to: earlier(fleet, 'tests'), text: 'El de antes' });
+    await openBoard(panel, page, carrying(fleet, first));
+    await expect(received(cardOf(page, 'tests'))).toContainText('El de antes');
+    await expect(cardOf(page, 'old')).toBeVisible();
+    await expect(received(cardOf(page, 'old'))).toHaveCount(0);
+
+    panel.show(carrying(fleet, first, mail(fleet, 7, 'checkout', 'tests', { endedAt: Date.now() - 1_000, text: 'El de después' })));
+    await expect(received(cardOf(page, 'tests'))).toContainText('El de después');
+    await expect(received(cardOf(page, 'old'))).toHaveCount(0);
+  });
+
+  test('gives the message of its agent that waits to the new card, which goes to «Te esperan» with it', async ({ panel, page }) => {
+    const fleet = left(shop(), 'checkout');
+    await openBoard(panel, page, writing(fleet, message(fleet, 7, 'checkout', 'tests', { from: earlier(fleet, 'checkout') })));
+
+    await expect(decisions(asked(column(page, 'needsOwner').locator('.tb-card[data-task="checkout"]'), 'tests'))).toHaveCount(3);
+    await expect(column(page, 'done').locator('.tb-card[data-task="old"]')).toBeVisible();
+    await expect(cardOf(page, 'old').getByRole('group')).toHaveCount(0);
+    await expect(needButton(page, 1)).toBeVisible();
+  });
+
+  test('gives it to the card of the restored window when the one of a launched task lost its own', async ({ panel, page }) => {
+    const fleet = left(shop(), 'checkout', { column: 'doing', doneAt: undefined, windowLost: true, origin: { kind: 'agent', title: 'checkout' } });
+    await openBoard(panel, page, writing(fleet, message(fleet, 7, 'checkout', 'tests', { from: earlier(fleet, 'checkout') })));
+
+    await expect(decisions(asked(cardOf(page, 'checkout'), 'tests'))).toHaveCount(3);
+    await expect(cardOf(page, 'old')).toBeVisible();
+    await expect(cardOf(page, 'old').getByRole('group')).toHaveCount(0);
+  });
+
+  test('gives nothing to another window of the same name opened in the same tmux server', async ({ panel, page }) => {
+    const now = shop();
+    // The window @9 of the server still running: it closed, and «tests» is another one.
+    const fleet = left(now, 'tests', { window: { ...now.tasks.find((t) => t.id === 'tests')!.window!, window: '@9', pane: '%9' } });
+    await openBoard(panel, page, carrying(fleet, mail(fleet, 6, 'checkout', 'tests', { to: { ...earlier(fleet, 'tests'), serverPid: 1111 } })));
+
+    await expect(received(cardOf(page, 'old'))).toContainText('Un recado para tests');
+    await expect(cardOf(page, 'tests')).toBeVisible();
+    await expect(received(cardOf(page, 'tests'))).toHaveCount(0);
+  });
+});
+
+/** The shop with «checkout» as a task twb launched `ago` ms ago, whose agent shows no state yet. */
+function starting(ago: number): ReturnType<typeof shop> {
+  const fleet = shop();
+  const window = fleet.hosts[0]!.sessions[0]!.windows[0]!;
+  window.state = null;
+  window.icon = '';
+  window.panes[0]!.state = null;
+  Object.assign(fleet.tasks[0]!, { origin: { kind: 'agent', title: 'checkout' }, doingAt: Date.now() - ago });
+  return fleet;
+}
+
+test.describe('the turn and the launch of one that writes', () => {
+  /** The last pane the panel told the hub it is looking at. */
+  const viewed = (panel: Panel) => panel.messages('view').at(-1)?.view?.pane ?? null;
+
+  test('takes a task just launched to «Te esperan»', async ({ panel, page }) => {
+    const fleet = starting(10_000);
+    await openBoard(panel, page, fleet);
+    await expect(column(page, 'working').locator('.tb-card[data-task="checkout"] .tb-card-state')).toHaveText('Lanzando');
+
+    panel.show(writing(fleet, message(fleet, 7, 'checkout', 'tests')));
+    await expect(decisions(asked(column(page, 'needsOwner'), 'tests'))).toHaveCount(3);
+    await expect(needButton(page, 1)).toBeVisible();
+  });
+
+  test('keeps it waiting, with no «Marcar como leída», once its finished turn is marked as read', async ({ panel, page }) => {
+    const fleet = shop({ checkout: 'done' });
+    const sent = message(fleet, 7, 'checkout', 'tests');
+    await openBoard(panel, page, writing(fleet, sent));
+    const own = column(page, 'needsOwner').locator('.tb-card[data-task="checkout"]');
+    await own.getByRole('button', { name: 'Marcar como leída' }).click();
+    await expect.poll(() => panel.posted.map((p) => p.path)).toEqual(['/api/tasks/checkout/seen']);
+
+    panel.show(writing(shop({ checkout: 'idle' }), sent));
+    await expect(own.getByRole('button', { name: 'Marcar como leída' })).toHaveCount(0);
+    // Past the second a card waits before it changes place.
+    await page.waitForTimeout(1_500);
+    await expect(decisions(asked(own, 'tests'))).toHaveCount(3);
+    await expect(needButton(page, 1)).toBeVisible();
+  });
+
+  test('counts its finished turn as seen in its detail, and keeps it waiting for the message', async ({ panel, page }) => {
+    const fleet = shop({ checkout: 'done' });
+    const sent = message(fleet, 7, 'checkout', 'tests');
+    await openBoard(panel, page, writing(fleet, sent));
+    await needButton(page, 1).click();
+    await expect.poll(() => viewed(panel)).toBe(end(fleet, 'checkout').pane);
+
+    // As the hub does once the panel says it looks at it.
+    panel.show(writing(shop({ checkout: 'idle' }), sent));
+    await page.waitForTimeout(1_500);
+    await expect(column(page, 'needsOwner').locator('.tb-card[data-task="checkout"]')).toBeVisible();
+    await expect(decisions(page.locator('.tb-detail'))).toHaveCount(3);
+    await expect(needButton(page, 1)).toBeVisible();
+  });
+
+  test('keeps counting it after a text sent to its finished turn', async ({ panel, page }) => {
+    const fleet = shop({ checkout: 'done' });
+    await openBoard(panel, page, writing(fleet, message(fleet, 7, 'checkout', 'tests')));
+    await needButton(page, 1).click();
+    const text = page.locator('.tb-detail').getByPlaceholder('Escríbele algo');
+    await text.fill('Sigue con el carro');
+    await text.press('Enter');
+    await expect.poll(() => panel.posted.map((p) => p.path)).toEqual(['/api/tasks/checkout/message']);
+
+    // Taken: its turn is no longer what it waits with, here and once the hub says it works.
+    const own = column(page, 'needsOwner').locator('.tb-card[data-task="checkout"]');
+    await expect(own.locator('.tb-card-state')).toHaveText(/Trabajando/);
+    await expect(needButton(page, 1)).toBeVisible();
+
+    panel.show(writing(shop(), message(fleet, 7, 'checkout', 'tests')));
+    // Past the second a card waits before it changes place.
+    await page.waitForTimeout(1_500);
+    await expect(own).toBeVisible();
+    await expect(needButton(page, 1)).toBeVisible();
   });
 });
 
@@ -541,6 +679,14 @@ test.describe('«Leer entero»', () => {
       await expect(talk).toHaveCount(0);
     }
     await expect(asked(own, 'docs').getByRole('button', { name: /^Quiere escribir a docs Un recado para docs$/ })).toBeVisible();
+  });
+
+  test('shows on a message that waits whose text goes past what is read of it, though what shows fits', async ({ panel, page }) => {
+    const fleet = shop();
+    await openBoard(panel, page, writing(fleet, message(fleet, 7, 'checkout', 'tests', { text: `hola${'\n'.repeat(1600)}adiós` })));
+    const own = asked(cardOf(page, 'checkout'), 'tests');
+    await expect(own.locator('.tb-msg-text')).toHaveText('hola');
+    await expect(more(own)).toBeVisible();
   });
 });
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { boardMail, conversations, endTask, mailHold, plainMessage, writingSince } from '../../shared/board-messages.js';
+import { boardMail, conversations, endTask, mailHold, plainMessage, stillOpens, writingSince } from '../../shared/board-messages.js';
 import type { AgentMessage, AgentRef, BoardTask, HostInfo, PaneInfo, WindowInfo } from '../../shared/types.js';
 
 /** A card of `linux-box` in Doing, on the window `window` of the space `shop`, on the tmux server 100. */
@@ -58,6 +58,53 @@ test('with two cards of those names an end has none, and one in «Hechas» does 
   assert.equal(endTask([card('a', '@1', 'tests', { column: 'done' }), card('b', '@2', 'tests')], gone)?.id, 'b');
   assert.equal(endTask([card('a', '@1', 'tests', { column: 'done' })], gone), undefined);
   assert.equal(endTask([card('inbox', '@1', 'tests', { column: 'inbox', window: undefined })], gone), undefined);
+});
+
+// ---------------------------------------------------------------- tmux started again
+
+/** The card the board reads for the agent of `window` once tmux starts again: on the server 200. */
+function restored(id: string, window: string, windowName: string, over: Partial<BoardTask> = {}): BoardTask {
+  const made = card(id, window, windowName);
+  return { ...made, window: { ...made.window!, serverPid: 200 }, ...over };
+}
+
+test('the card of an agent that comes back with tmux takes its messages from the card left in «Hechas»', () => {
+  const tasks = [card('old', '@1', 'checkout', { column: 'done' }), restored('new', '@7', 'checkout')];
+  const writing = writingSince(tasks, [message(1, checkout, tests, { status: 'pending' })]);
+  assert.deepEqual([...writing], [['new', 1000]]);
+});
+
+test('the card of an agent that comes back with tmux takes its messages from a launched task whose window was lost', () => {
+  const tasks = [card('old', '@3', 'api', { windowLost: true }), restored('new', '@7', 'api')];
+  const writing = writingSince(tasks, [message(1, api, tests, { status: 'pending' })]);
+  assert.deepEqual([...writing], [['new', 1000]]);
+  // With no window the message was sent to, the lost one is not one of those in use.
+  assert.equal(endTask(tasks, ref(null, 'api'))?.id, 'new');
+  assert.equal(endTask(tasks.slice(0, 1), ref(null, 'api')), undefined);
+});
+
+test('an end keeps the card it had with two in use of its names, or with none', () => {
+  const done = card('old', '@1', 'checkout', { column: 'done' });
+  assert.equal(endTask([done, restored('a', '@7', 'checkout'), restored('b', '@8', 'checkout')], checkout)?.id, 'old');
+  assert.equal(endTask([done, restored('a', '@7', 'checkout', { windowLost: true })], checkout)?.id, 'old');
+  assert.equal(endTask([done], checkout)?.id, 'old');
+});
+
+test('a window opened with the same names in the same tmux server inherits no message', () => {
+  const tasks = [card('old', '@2', 'tests', { column: 'done' }), card('new', '@9', 'tests')];
+  assert.equal(endTask(tasks, tests)?.id, 'old');
+  assert.equal(endTask([card('lost', '@2', 'tests', { windowLost: true }), tasks[1]!], tests)?.id, 'lost');
+});
+
+test('the card of an agent that came back holds what was delivered and said before and after tmux started again', () => {
+  const tasks = [card('old', '@2', 'tests', { column: 'done' }), restored('tests', '@8', 'tests'), card('checkout', '@1', 'checkout', { column: 'done' })];
+  const after = ref('@8', 'tests', { serverPid: 200 });
+  const messages = [message(1, checkout, tests), message(2, checkout, after), message(3, after, checkout)];
+
+  // The board is sent the last one of each of the two windows, and both fall on the new card.
+  assert.deepEqual(boardMail(messages.slice(0, 2)).map((m) => [m.id, endTask(tasks, m.to)?.id]), [[1, 'tests'], [2, 'tests']]);
+  // The other end is the card it has, in «Hechas» too.
+  assert.deepEqual(read(conversations(messages, tasks[1]!, tasks)), [['checkout', 'checkout', ['1', '2', '3 mine']]]);
 });
 
 test('each card writes since the oldest message of its agent that waits', () => {
@@ -142,6 +189,22 @@ test('a message of the board longer than 400 characters is cut, and says so', ()
   assert.equal(sent('🙂'.repeat(500)).text, '🙂'.repeat(400));
 });
 
+test('only the first 1,600 characters of a message are read for the board, and a longer one is cut', () => {
+  const sent = (text: string) => boardMail([message(1, checkout, tests, { text })])[0]!;
+  // One line of 8,000 characters of marks left open: the one that closes the first is never reached.
+  const open = sent(`**${'_a '.repeat(2665)}fin**`);
+  assert.deepEqual([open.text.slice(0, 5), open.text.length, open.cut], ['**_a ', 400, true]);
+  // What comes after them does not show, though what is left would fit.
+  const after = sent(`hola${'\n'.repeat(1600)}adiós`);
+  assert.deepEqual([after.text, after.cut], ['hola', true]);
+  // No character is left in halves where the reading stops.
+  const astral = sent(`a${'\n'.repeat(1598)}🙂x`);
+  assert.deepEqual([astral.text, astral.cut], ['a', true]);
+  // One of just that length is read whole.
+  const whole = sent(`hola${'\n'.repeat(1591)}adiós`);
+  assert.deepEqual([whole.text, whole.cut], ['hola\nadiós', undefined]);
+});
+
 const pane = (id: string, over: Partial<PaneInfo> = {}) => ({ id, state: 'idle', inMode: false, ...over }) as PaneInfo;
 
 /** `linux-box` with the window @2 of «tests», its agent in the pane %2. */
@@ -178,6 +241,19 @@ test('what a message waits for is read in its receiver, found by its card after 
   assert.equal(mailHold({ status: 'accepted', to: { ...tests, pane: '%5' } }, card2, both), 'Le llegará cuando le contestes');
   // With no window yet there is nobody to look at.
   assert.equal(mailHold({ status: 'accepted', to: ref(null, 'docs'), opens: 'new' }, undefined, machine()), 'Le llegará cuando arranque su agente');
+});
+
+test('an accepted message whose window was there after all opens nothing, on its card and in its conversation alike', () => {
+  const card2 = card('b', '@2', 'tests');
+  // Taken for a window not there, and found on the screen: it has its pane, and twb opened none.
+  const found = message(7, checkout, tests, { status: 'accepted', opens: 'again', endedAt: undefined });
+  const onCard = mailHold(boardMail([found])[0]!, card2, machine());
+  const inConversation = mailHold({ ...found, status: 'accepted', opens: stillOpens(found) }, card2, machine());
+  assert.deepEqual([onCard, inConversation], ['Le llegará enseguida', 'Le llegará enseguida']);
+
+  // While twb opens its window, or once it did, it still counts.
+  assert.equal(stillOpens({ ...found, openedAt: 7100 }), 'again');
+  assert.equal(stillOpens({ ...found, to: ref(null, 'tests') }), 'again');
 });
 
 /** The conversations as text: the other end, its card, and each message with its side. */

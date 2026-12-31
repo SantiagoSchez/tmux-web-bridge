@@ -34,6 +34,7 @@ import {
   AGENT_WAIT_MS,
 } from '../../shared/agent-messages.js';
 import { agentById, agentOf, inputBoxFree, type AgentProvider } from '../../shared/agents.js';
+import { stillOpens } from '../../shared/board-messages.js';
 import { spaceName } from '../../shared/launch.js';
 import type {
   ActivityEvent,
@@ -156,8 +157,7 @@ const answer = (m: AgentMessage): AgentSendResult => ({
   status: m.status,
   from: agentEnd(m.from),
   to: agentEnd(m.to),
-  // `opens` with a pane and no `openedAt`: the window was there after all.
-  ...(m.opens && (m.openedAt !== undefined || m.to.pane === null) ? { opens: m.opens } : {}),
+  ...(stillOpens(m) ? { opens: m.opens } : {}),
   // `openedAt` is saved before the window is asked for: it has a pane only once it did open.
   ...(m.opens && m.openedAt !== undefined && m.to.pane !== null ? { opened: true } : {}),
   ...(m.by === 'team' && { by: m.by }),

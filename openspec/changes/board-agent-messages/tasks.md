@@ -80,6 +80,22 @@
 - [x] 7.5 Check the flight in the three browsers and that nothing is left on the layer when the board closes in the middle
 - [x] 7.6 Commit the group with `/ka:commit` once `board-jump`, `board-messages` and `board-teams` pass
 
+## 7b. Fix of the review before the pull request
+
+- [x] 7b.1 Delegate this group to `ka-developer`: layers server (`shared/` included) and web, findings R1-01, R1-02 and R1-05, tasks 7b.2 to 7b.5, `design.md` (D2, D3 and D4) and the spec deltas
+- [x] 7b.2 Test-first in `board-messages.test.ts`: with the old card on the board, done or without its window, the end is the only live card with its names on another tmux server; the old one with none, with two, or with one on the same server. A pending message of a sender that came back gives `writes` to the new card (R1-01)
+  - With two or none in use, and for a window of the same server, the tests passed at once; each was seen failing under a mutation
+- [x] 7b.3 Test-first there: the card and the conversation give the same reason for one accepted message with `opens`, a pane and no `openedAt`; one function has the rule and the messenger uses it too (R1-02)
+- [x] 7b.4 Test-first there: a message of 8,000 characters on one line of unclosed marks is cleaned within its first 1,600, and is cut (R1-05)
+  - `messageStart` has the limit, and the panel uses it too for a message that waits and for the one an answer answers
+- [x] 7b.5 Test-first in the browser tests of the board, the scenarios the deltas gain and no test covers yet: the new card after tmux starts again, a turn seen or marked as read with a message to decide, and the same reason in the conversation
+  - The scenarios held in the code already: the tests were seen failing under mutations
+- [x] 7b.6 Bring the deltas of `task-board` and `agent-families` up to date with what a message changes in them (R1-03)
+- [x] 7b.7 Compare the mock-up with the board and the conversation at 1400 and 390 px, in both themes, and write what differs in `design.md` (R1-04)
+  - D11 has the list; nothing in it needed a change of the code
+- [x] 7b.8 Run `/opsx:verify` and the test commands of group 8, and commit with `/ka:commit` once they pass
+  - `/opsx:verify`: no divergence. Server 3658/3658, web 875 passed and 13 skipped, typechecks clean. A run before failed once in `keys.spec.ts` (the Escape that closes the launch dialog), which this change does not touch and passed 15 of 15 on its own
+
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
@@ -100,7 +116,8 @@
 <!-- ka-step: 6 -->
 
 - [x] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 8 again when a file changed, and commit with `/ka:commit` once they pass
-- [ ] 10.2 Run `/ka:adversarial-review board-agent-messages`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says
+- [x] 10.2 Run `/ka:adversarial-review board-agent-messages`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says
+  - Round 1: 4 REQUIRED and 1 SUGGESTION, routed to `fix`. All handled in group 7b; the first round on the pull request verifies the fix
 - [ ] 10.3 Open the pull request with `/ka:commit --pr`
 - [ ] 10.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
 

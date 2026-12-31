@@ -45,15 +45,20 @@ The urgency is question, permission, message, finished turn, failed launch, lost
 
 ### D2. A message's end is a card by its window, or by its names
 
-`endTask(tasks, ref)` of a new `shared/board-messages.ts` gives the card of an `AgentRef`: the one with its machine, tmux server and window; with none, the only card not done on that machine with its space and window names (`plainName`); with none or several, no card. It serves the hub (the sender of D1, the route of D5) and the panel. The names cover a tmux server that starts again and a window twb opens again, which the messenger already follows by name.
+`endTask(tasks, ref)` of a new `shared/board-messages.ts` gives the card of an `AgentRef`: the one with its machine, tmux server and window; with none, the only live card on that machine with its space and window names (`plainName`); with none or several, no card. A live card is one that is not done and has not lost its window (`windowLost`). It serves the hub (the sender of D1, the route of D5) and the panel. The names cover a window twb opens again, which the messenger already follows by name.
+
+When tmux starts again, the card found by its window is no longer live: a session goes to «Hechas» and a launched task loses its window, while the restored window gets another card. So with a found card that is not live, the only live card with the same names on **another** tmux server takes its place, and with none or several the one found stays. The server has to be another one because a window closed for good and one opened later with its name are two agents: the second must not show what the first received.
+
+Two things stay as they are after a restart. A conversation open on the old card says that no message is left, since they are now on the new one. And between two agents that share a window, the messages of before show at the left, since their panes are no longer those of the card.
 
 An end with no card is known in the conversation by its machine, space and window name. Two agents of one window share its card: in their conversation, those sent from the pane the card speaks for go at the right.
 
-- Alternative: only the window id. Rejected: after a restart of tmux each agent would lose its last message and its conversations.
+- Alternative: only the window id. Rejected: after a restart of tmux each agent would lose its last message and its conversations, and a message that waits would stay in «Hechas», where it moves no card.
+- Alternative: the hub writes the new window in the kept messages. Rejected: the messenger already moves the ones not delivered when it looks at them, and the rest are history that the board would rewrite.
 
 ### D3. The accepted and delivered messages go in a message of their own, cut
 
-A new `ServerMessage` `{ t: 'agentMail'; list: AgentMail[] }`, in the snapshot of `/ws` and when the list changes. `boardMail(messages)` of `shared/board-messages.ts` makes it: every message accepted or being pasted, and for each receiver the last one delivered. `AgentMail` has the id, the times, both ends, `replyTo`, `opens`, `waiting`, the status and the text without format marks (`plainMessage`), cut at 400 characters with `cut: true`. The hub compares the list with the one it sent last, since the store also changes for the notices to the senders.
+A new `ServerMessage` `{ t: 'agentMail'; list: AgentMail[] }`, in the snapshot of `/ws` and when the list changes. `boardMail(messages)` of `shared/board-messages.ts` makes it: every message accepted or being pasted, and for each receiver the last one delivered. `AgentMail` has the id, the times, both ends, `replyTo`, `opens`, `waiting`, the status and the text without format marks (`plainMessage`), cut at 400 characters with `cut: true`. Only the first 1,600 characters of the text are cleaned of marks, which are looked for up to the end of their line: a long line of unclosed marks would hold up the hub on each change. A text longer than that is always cut. `messageStart(text)` does it, also for the panel, which draws a message that waits and the one an answer answers from their whole text. The hub compares the list with the one it sent last, since the store also changes for the notices to the senders.
 
 It goes before `agentMessages`, so that an accepted message is never in neither list. `agentMessages` does not change: «Pendientes», the strip under the terminal and the dialog read it as today.
 
@@ -62,7 +67,7 @@ It goes before `agentMessages`, so that an accepted message is never in neither 
 
 ### D4. The panel works out why a message has not been delivered
 
-`mailHold(mail, task, machine)` of `shared/board-messages.ts` gives the reason from what the panel already has, in this order: the machine does not answer, the agent asks (and its mark has not outlived the question), its pane is in copy mode, its window is being opened or waits for room (`opens`, `waiting`), and, with none of them, that it will get there at once. The texts are Spanish, and the card and the conversation show the same ones.
+`mailHold(mail, task, machine)` of `shared/board-messages.ts` gives the reason from what the panel already has, in this order: the machine does not answer, the agent asks (and its mark has not outlived the question), its pane is in copy mode, its window is being opened or waits for room (`opens`, `waiting`), and, with none of them, that it will get there at once. The texts are Spanish, and the card and the conversation show the same ones. The conversation has the whole `AgentMessage`, whose `opens` stays after the window was found: `stillOpens(message)` says whether it counts, and `toMail`, the conversation and the messenger use it.
 
 - Alternative: the messenger records the reason on each pass. Rejected: a write to disk and a broadcast every two seconds for something the snapshot of the machine already says.
 
@@ -107,6 +112,29 @@ The buttons of `AgentAsks.tsx`, with the third one of `thirdDecision`, become `A
 - Several envelopes: each on its own, up to the number of D7.
 - Board closed or another tab of the phone: nothing flies later; with one of the ends in the tab in view, the other end is its tab.
 - A message that expires in view: its decisions go, and the conversation says so.
+
+### D11. What differs from the mock-up
+
+The session that wrote the change put the screenshots of the mock-up beside those of the panel, at 1400 and 390 px and in both themes. What is not in this list is alike.
+
+The board and the team:
+
+- The decisions have the icons and the colours of «Pendientes», and not three plain buttons: one component draws them everywhere (D8).
+- The message that waits says when it opens a new agent, and what «Permitir a su equipo» allows, as «Pendientes» does: both change what the owner decides.
+- A message not delivered says its reason under the sender and has no time. The mock-up has «ahora» and the reason under the text. The time of a received message is that of its delivery, which this one does not have yet, and the reason is not lost under a long text.
+- A received message has a thin border, so its box keeps its size when the dashed border of one not delivered goes.
+- The reasons other than the owner's answer (machine, copy mode, agent that starts) are not in the mock-up (D4).
+
+The conversation:
+
+- Every message has its mascot, its name and its time at the top. The mock-up leaves them out in a message that follows another of the same agent, and puts the time at the bottom. Two in a row can be hours apart, and each is read without looking at the one above.
+- The mascots stand still at rest, and not in the state of now: the messages are from before.
+- It closes with the cross of the other panels, and not with a «Cerrar» button. The buttons of the others are round and the chosen one is blue, as the choices of the panel.
+- What was rejected, expired or could not be delivered says so, and what is being read or could not be read has its notice (D5).
+
+The phone: the board has its tabs of today, and the mock-up only «Te esperan». The conversation covers the screen in both.
+
+The envelope: the flight and the mark are those of the mock-up. The mark leaves after a few seconds.
 
 ## Risks / Trade-offs
 

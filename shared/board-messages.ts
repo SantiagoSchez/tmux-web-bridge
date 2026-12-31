@@ -1,20 +1,24 @@
 import { plainName } from './agent-messages.js';
 import { marksAsking, taskWindow } from './board.js';
-import type { AgentMail, AgentMessage, AgentRef, BoardTask, HostInfo } from './types.js';
+import type { AgentMail, AgentMessage, AgentRef, AgentWindowOpening, BoardTask, HostInfo } from './types.js';
+
+/** A card in use: not in «Hechas», with its window not lost. */
+const inUse = (t: BoardTask): boolean => t.column !== 'done' && !t.windowLost;
 
 /**
- * The card of one end of a message: the one with its machine, tmux server and window; with none,
- * the only card not in «Hechas» on that machine with its space and window names, which outlive a
- * tmux that starts again and a window twb opens again. Undefined with none, or with several.
+ * The card of one end of a message: the one with its machine, tmux server and window. When there is
+ * none, or it is no longer in use, the only card in use on that machine with its space and window
+ * names, which outlive a tmux that starts again and a window twb opens again: a card left behind
+ * gives its messages only to one of another tmux server, never to a new window of the same one.
+ * With no such card, or with several, the one of the window, or undefined.
  */
 export function endTask(tasks: readonly BoardTask[], ref: AgentRef): BoardTask | undefined {
-  if (ref.window !== null && ref.serverPid !== null) {
-    const there = tasks.filter((t) => t.host === ref.host && t.window?.window === ref.window && t.window.serverPid === ref.serverPid);
-    const found = there.find((t) => t.column !== 'done') ?? there[0];
-    if (found) return found;
-  }
-  const named = tasks.filter((t) => t.column !== 'done' && t.host === ref.host && t.window && namesKey(t.host, t.window) === namesKey(ref.host, ref));
-  return named.length === 1 ? named[0] : undefined;
+  const there = ref.window === null || ref.serverPid === null ? [] : tasks.filter((t) => t.host === ref.host && t.window?.window === ref.window && t.window.serverPid === ref.serverPid);
+  const found = there.find(inUse) ?? there[0];
+  if (found && inUse(found)) return found;
+  const names = namesKey(ref.host, ref);
+  const named = tasks.filter((t) => inUse(t) && t.host === ref.host && t.window && namesKey(t.host, t.window) === names && (!found || t.window.serverPid !== ref.serverPid));
+  return named.length === 1 ? named[0] : found;
 }
 
 const namesKey = (host: string, { space, windowName }: { space: string; windowName: string }): string => `${host}\n${plainName(space)}\n${plainName(windowName)}`;
@@ -91,11 +95,33 @@ function plainLine(line: string): string {
   return restore(plain);
 }
 
+/**
+ * What accepting a message opens, while that counts: a message keeps its `opens` once the window
+ * was there after all, which shows as a pane with no `openedAt`.
+ */
+export const stillOpens = ({ opens, openedAt, to }: Pick<AgentMessage, 'opens' | 'openedAt' | 'to'>): AgentWindowOpening | undefined =>
+  openedAt !== undefined || to.pane === null ? opens : undefined;
+
 /** How much of a message the board is sent, in characters. */
 export const MAIL_TEXT_MAX = 400;
 
+/**
+ * How much of a message is read for its start, in UTF-16 units: the marks are looked for up to the
+ * end of their line, which costs the square of the length of a long one.
+ */
+const START_READ_MAX = 4 * MAIL_TEXT_MAX;
+
+/** The start of a message without its marks, for a place with no room for all of it; `cut`: there is more. */
+export function messageStart(text: string): { text: string; cut: boolean } {
+  let end = Math.min(text.length, START_READ_MAX);
+  // Never between the two halves of a character.
+  if (end < text.length && text.codePointAt(end - 1)! > 0xffff) end--;
+  return { text: plainMessage(text.slice(0, end)), cut: end < text.length };
+}
+
 function toMail(m: AgentMessage, status: AgentMail['status']): AgentMail {
-  const characters = [...plainMessage(m.text)];
+  const start = messageStart(m.text);
+  const characters = [...start.text];
   return {
     id: m.id,
     at: m.at,
@@ -104,12 +130,11 @@ function toMail(m: AgentMessage, status: AgentMail['status']): AgentMail {
     from: m.from,
     to: m.to,
     ...(m.replyTo !== undefined && { replyTo: m.replyTo }),
-    // With a pane and no `openedAt` the window was there after all.
-    ...(m.opens && (m.openedAt !== undefined || m.to.pane === null) && { opens: m.opens }),
+    ...(stillOpens(m) && { opens: m.opens }),
     ...(m.waiting !== undefined && { waiting: m.waiting }),
     status,
     text: characters.slice(0, MAIL_TEXT_MAX).join(''),
-    ...(characters.length > MAIL_TEXT_MAX && { cut: true }),
+    ...((characters.length > MAIL_TEXT_MAX || start.cut) && { cut: true }),
   };
 }
 

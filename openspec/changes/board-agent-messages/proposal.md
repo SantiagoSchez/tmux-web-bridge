@@ -18,7 +18,8 @@ Agents write to each other through twb, and the «Agentes» board shows nothing 
 
 ### Modified Capabilities
 
-- `task-board`: a message that waits for the owner's decision counts as waiting for the owner, and decides the column and the urgency; the phone's back button and Escape close the conversation.
+- `task-board`: a message that waits for the owner's decision counts as waiting for the owner, and decides the column and the urgency, also of a card just launched, of a disconnected machine or with its finished turn seen; the phone's back button and Escape close the conversation.
+- `agent-families`: a row of a team carries the messages of its agent, and pressing one opens the conversation.
 - `agent-messaging`: a message is decided from the board too, and the board names its ends in a shorter form.
 - `board-jumps`: the number of mascots that jump at once also limits the envelopes.
 
@@ -30,7 +31,6 @@ Agents write to each other through twb, and the «Agentes» board shows nothing 
 - The side list goes on counting a team by the state of its windows: a message that waits is in «Pendientes», next to it.
 - An agent's launch that waits for the owner stays in «Pendientes» alone.
 - Writing to an agent from the conversation: the detail of its card does that.
-- The vocabulary of the panel («espacios», «agentes») is unified in a later change.
 
 ## Impact
 

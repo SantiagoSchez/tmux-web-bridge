@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { mailHold, plainMessage } from '../../../shared/board-messages';
+import { mailHold, messageStart } from '../../../shared/board-messages';
 import type { AgentMail, AgentMessage, BoardTask } from '../../../shared/types';
 import { hosts } from '../state';
 import { askedMessages, openTalk, receivedMessages } from '../taskBoard';
@@ -12,7 +12,7 @@ import { IconMessage } from './icons';
 
 /**
  * The start of a message's text, in the lines its place gives it, and «Leer entero ›» when that is
- * not all of it: it does not fit, or the hub cut it (`cut`).
+ * not all of it: it does not fit, or it was cut before (`cut`).
  */
 function Excerpt({ text, cut }: { text: string; cut?: boolean }) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -56,7 +56,7 @@ function AskedMessage({ t, message }: { t: BoardTask; message: AgentMessage }) {
           </span>
         </span>
         {message.opens && <span class="tb-msg-opens">{OPENS[message.opens]}</span>}
-        <Excerpt text={plainMessage(message.text)} />
+        <Excerpt {...messageStart(message.text)} />
       </button>
       <AskDecisions ask={message} />
     </div>

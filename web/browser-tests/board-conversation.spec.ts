@@ -233,6 +233,19 @@ test.describe('the conversation', () => {
     ]);
     await expect(decisions(talk)).toHaveCount(0);
   });
+
+  test('says why one accepted has not got there as its card does, its window found after all', async ({ panel, page }) => {
+    const fleet = shop();
+    // It keeps the `opens` it was taken with, and has its pane with no `openedAt`: twb opened nothing.
+    panel.talks.tests = [said(fleet, 7, 'checkout', 'tests', 'Un recado para tests', { status: 'accepted', endedAt: undefined, opens: 'again' })];
+    // As the hub sends it to the board, without that `opens`.
+    await openBoard(panel, page, carrying(fleet, accepted(fleet, 7, 'checkout', 'tests')));
+    await toRest(page);
+    await expect(received(page, 'tests')).toContainText('Le llegará enseguida');
+
+    await received(page, 'tests').click();
+    await expect(rows(conversation(page)).locator('.tb-talk-outcome')).toHaveText('Le llegará enseguida');
+  });
 });
 
 test.describe('the conversation while open', () => {
