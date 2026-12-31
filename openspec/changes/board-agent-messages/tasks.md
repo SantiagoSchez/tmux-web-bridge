@@ -103,7 +103,8 @@
   - Without the call it failed 10 of 10 times
 - [x] 7c.3 In `board-messages.spec.ts`, take out the upper limit of 5 s of the envelope that waits for its sender's card: the wait for the envelope has its own
 - [x] 7c.4 Run `/opsx:verify` and the test commands of group 8, and commit with `/ka:commit` once they pass
-  - `/opsx:verify`: only tests changed, no divergence. Server and web tests, typechecks and `ka pr-check --before-review` pass
+  - Server and web tests, typechecks and `ka pr-check --before-review` passed before the commit
+  - `/opsx:verify` ran after the commit and after round 2, not before them: no divergence. Since the previous one only the two tests changed, and the specs and D7 still say what they check
 
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
@@ -128,19 +129,23 @@
 - [x] 10.2 Run `/ka:adversarial-review board-agent-messages`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says
   - Round 1: 4 REQUIRED and 1 SUGGESTION, routed to `fix`. All handled in group 7b; the first round on the pull request verifies the fix
 - [x] 10.3 Open the pull request with `/ka:commit --pr`
-- [ ] 10.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
+- [x] 10.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
+  - Round 1 (full): R2-01, a test with a time budget, fixed in group 7c. Round 2 (incremental): approved, no findings. No suggestions to offer
 
 ## 11. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 11.1 Run `/ka:update-features board-agent-messages`
-- [ ] 11.2 `ka features-check --strict` exits 0
-- [ ] 11.3 Run `ka pr-check --before-review` if a spec delta changed, then the test commands of group 8, and commit with `/ka:commit` once they pass
+- [x] 11.1 Run `/ka:update-features board-agent-messages`
+  - A new area, «Mensajes en el tablero», with 13 sections, and 13 sections updated
+- [x] 11.2 `ka features-check --strict` exits 0
+- [x] 11.3 Run `ka pr-check --before-review` if a spec delta changed, then the test commands of group 8, and commit with `/ka:commit` once they pass
+  - No delta changed. `ka pr-check --before-review`, the server and web tests and the typechecks pass
 
 ## 12. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 12.1 The project has no E2E suite: this step does not apply. Record it here
+- [x] 12.1 The project has no E2E suite: this step does not apply. Record it here
+  - Does not apply: the project has no E2E suite
 
 ## 13. Human review
 <!-- ka-step: 9 -->

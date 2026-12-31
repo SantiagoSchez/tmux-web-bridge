@@ -38,6 +38,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "95471422e94cb31fd20d72f028beb6cc6f3a0855",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-31T04:45:57.820Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -148,22 +164,22 @@
       "followUp": null
     },
     {
+      "line": 164,
+      "category": "tests",
+      "reasoning": null,
+      "triage": null,
       "id": "R2-01",
       "severity": "REQUIRED",
       "path": "server/src/agent-mail.test.ts",
       "symbol": null,
-      "line": 164,
       "title": "The hub test pins an absolute time budget (lag < 500 ms), a pattern the testing standards refuse; board-messages.spec.ts:829 does too",
-      "reasoning": null,
       "origin": "introduced",
-      "category": "tests",
       "round": 2,
       "sha": "837559afe54c263992b455624fda988592a10877",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
-      "triage": null,
       "route": null,
       "followUp": null
     }
