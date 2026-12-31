@@ -11,7 +11,7 @@
 import { effect } from '@preact/signals';
 import { builtFiles, reloadFor, reloadWhen } from '../../shared/panel-build';
 import { dictating } from './dictation';
-import { dialog, sheet, taskDetail, taskLayer, wsStatus } from './state';
+import { dialog, sheet, taskDetail, taskLayer, taskTalk, wsStatus } from './state';
 import { unsentText } from './taskDrafts';
 import { pickingFiles, uploading } from './upload';
 import { editedTabs } from './windowTabs';
@@ -41,7 +41,7 @@ function typingInField(): boolean {
 
 /**
  * Whether the owner has something a reload would lose: a file tab with unsaved changes, an
- * open dialog, panel, task detail or «Agentes» layer, a dictation, files on their way or being picked, or
+ * open dialog, panel, task detail, conversation or «Agentes» layer, a dictation, files on their way or being picked, or
  * the focus in a text field. Every signal is read each time, so an effect calling it follows
  * all of them.
  */
@@ -52,6 +52,7 @@ function unsavedWork(): boolean {
     sheet.value !== null,
     taskLayer.value !== null,
     taskDetail.value !== null,
+    taskTalk.value !== null,
     unsentText(),
     dictating.value !== null,
     uploading.value > 0,

@@ -63,13 +63,13 @@
 
 ## 6. The conversation
 
-- [ ] 6.1 Delegate this group to `ka-developer`: layer web, tasks 6.2 to 6.6, `design.md` and the spec deltas
-- [ ] 6.2 Test-first in a new `web/browser-tests/board-conversation.spec.ts`: pressing a message opens it and not the detail; the sides, the mascots, the names and the times; the last one in view; the buttons of several others; «Responde a»; «Ver entero»; the one that waits, whole, with its decisions; the one rejected
-- [ ] 6.3 The panel `web/src/components/AgentTalk.tsx` with `taskTalk` (D6); see 6.2 pass
-- [ ] 6.4 Test-first: a new message while it is open, one that expires, the other end with no card, the hub that does not answer and «Reintentar»; Escape and the back button before the detail; the focus back on the message
-- [ ] 6.5 Its layer in `backButton.ts`, Escape, `covered()` and `unsavedWork`; see 6.4 pass
-- [ ] 6.6 Check it on a phone (390 px and 320 px) and on a computer, in both themes
-- [ ] 6.7 Commit the group with `/ka:commit` once `board-conversation`, `board-messages` and `board-teams` pass
+- [x] 6.1 Delegate this group to `ka-developer`: layer web, tasks 6.2 to 6.6, `design.md` and the spec deltas
+- [x] 6.2 Test-first in a new `web/browser-tests/board-conversation.spec.ts`: pressing a message opens it and not the detail; the sides, the mascots, the names and the times; the last one in view; the buttons of several others; «Responde a»; «Ver entero»; the one that waits, whole, with its decisions; the one rejected
+- [x] 6.3 The panel `web/src/components/AgentTalk.tsx` with `taskTalk` (D6); see 6.2 pass
+- [x] 6.4 Test-first, in `board-messages.spec.ts`: the row of an agent done in its team shows the message it left, with its decisions. In `board-conversation.spec.ts`: a new message while it is open, one that expires, the other end with no card, the hub that does not answer and «Reintentar»; Escape and the back button before the detail; the focus back on the message
+- [x] 6.5 Its layer in `backButton.ts`, Escape, `covered()` and `unsavedWork`; see 6.4 pass
+- [x] 6.6 Test-first: pressing a card beside the conversation closes it and shows its detail, with the focus in the detail. Check the conversation on a phone (390 px and 320 px) and on a computer, in both themes
+- [x] 6.7 Commit the group with `/ka:commit` once `board-conversation`, `board-messages` and `board-teams` pass
 
 ## 7. The envelope
 

@@ -93,6 +93,10 @@ export class Panel {
   readonly sent: ClientMessage[] = [];
   /** What it posted to the hub, in order. */
   readonly posted: { path: string; body: unknown }[] = [];
+  /** What the hub answers for each card's conversation, none unless set: null to fail as with no connection, a promise to answer late. */
+  readonly talks: Record<string, AgentMessage[] | null | Promise<AgentMessage[]>> = {};
+  /** The card ids whose conversation the panel asked for, in order. */
+  readonly read: string[] = [];
   private socket: WebSocketRoute | null = null;
 
   constructor(
@@ -106,6 +110,14 @@ export class Panel {
       const request = route.request();
       const url = new URL(request.url());
       if (request.method() !== 'GET') this.posted.push({ path: url.pathname, body: request.postDataJSON() });
+      const talk = /^\/api\/tasks\/([^/]+)\/messages$/.exec(url.pathname)?.[1];
+      if (talk) {
+        const id = decodeURIComponent(talk);
+        this.read.push(id);
+        const answer = this.talks[id];
+        if (answer === null) return route.abort('connectionfailed');
+        return route.fulfill({ json: { messages: (await answer) ?? [] } });
+      }
       await route.fulfill({ json: url.pathname === '/api/session' ? { method: 'tailscale', authenticated: true } : {} });
     });
     await this.page.routeWebSocket(/\/ws$/, (socket) => {
@@ -127,6 +139,11 @@ export class Panel {
     }
     await this.page.goto(`${this.origin}/index.html${path}`);
     await this.page.locator('.spaces').waitFor();
+  }
+
+  /** The hub drops the panel's socket, which connects again. */
+  drop(): void {
+    void this.socket!.close();
   }
 
   /** The hub's messages with the whole list, the board and the launches waiting. */

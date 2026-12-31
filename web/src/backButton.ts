@@ -1,7 +1,7 @@
 import { effect } from '@preact/signals';
 import { finePointer, isDesktop } from './prefs';
 import { closePreviewLayer, previewLayers, leaveTab, shownTab, shownTabSteps } from './windowTabs';
-import { dialog, dialogStep, drawerOpen, openDropdown, paletteOpen, scratchpadsOpen, settingsTab, sheet, taskDetail, taskLayer } from './state';
+import { dialog, dialogStep, drawerOpen, openDropdown, paletteOpen, scratchpadsOpen, settingsTab, sheet, taskDetail, taskLayer, taskTalk } from './state';
 import { boardFilter } from './taskBoard';
 
 // The phone's back button closes what is open on top (a drop-down's sheet, a dialog, a menu, a
@@ -39,7 +39,7 @@ function layers(): number {
   const t = taskLayer.value;
   const board = !t ? 0 : t.kind !== 'explorer' ? 1 : 1 + Number(!!t.place) + Number(!!t.viewing) + Number(!!t.picked);
   const filtered = !!boardFilter.value && !isDesktop.value;
-  return Number(filtered) + Number(listOpen()) + Number(!!dialog.value) + steps + Number(!!sheet.value) + Number(settingsSection) + Number(paletteOpen.value) + Number(drawerOpen.value) + Number(scratchpadsOpen.value) + tab + previews + board + Number(!!taskDetail.value);
+  return Number(filtered) + Number(listOpen()) + Number(!!dialog.value) + steps + Number(!!sheet.value) + Number(settingsSection) + Number(paletteOpen.value) + Number(drawerOpen.value) + Number(scratchpadsOpen.value) + tab + previews + board + Number(!!taskDetail.value) + Number(!!taskTalk.value);
 }
 
 /** Whether a drop-down is open as a layer: only without a fine pointer, where it is a sheet. */
@@ -77,7 +77,7 @@ function topOwner(): unknown {
   if (dialog.value) return dialog.value;
   if (paletteOpen.value) return null;
   if (sheet.value) return sheet.value;
-  if (taskLayer.value || taskDetail.value || boardFilter.value || scratchpadsOpen.value || drawerOpen.value) return null;
+  if (taskLayer.value || taskTalk.value || taskDetail.value || boardFilter.value || scratchpadsOpen.value || drawerOpen.value) return null;
   const shown = shownTab();
   return shown ? `${shown.key}#${shown.tab.id}` : null;
 }
@@ -107,6 +107,7 @@ function closeTop(): void {
   else if (sheet.value === 'settings' && settingsTab.value && !isDesktop.value) settingsTab.value = null;
   else if (sheet.value) sheet.value = null;
   else if (taskLayer.value) closeTaskStep();
+  else if (taskTalk.value) taskTalk.value = null;
   else if (taskDetail.value) taskDetail.value = null;
   // Under the detail of a task; the board clears it as it goes, so it is only counted while the board shows.
   else if (boardFilter.value && !isDesktop.value) boardFilter.value = null;

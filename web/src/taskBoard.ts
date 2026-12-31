@@ -97,9 +97,9 @@ export const receivedMessages = computed(() => {
   return received;
 });
 
-/** Opens the conversation of a task's agent, on the one with the other end of a message. */
-export function openTalk(task: string, other?: AgentRef): void {
-  taskTalk.value = { task, ...(other && { other: endKey(tasks.peek(), other) }) };
+/** Opens the conversation of a task's agent, on the one with the other end of the message pressed, `from`. */
+export function openTalk(task: string, other: AgentRef, from: HTMLElement): void {
+  taskTalk.value = { task, other: endKey(tasks.peek(), other), from };
 }
 
 /** The state of another agent of a task's window than the one its card speaks for, which its detail is on (design D21). */
@@ -200,6 +200,11 @@ let walked: readonly string[] = [];
  * starts again from who waits now. An arrow of the detail only sets `taskDetail`, which keeps it.
  */
 export function openDetail(id: string): void {
+  // A conversation would stay over it, the detail out of reach. Closed before the detail opens,
+  // so the back button's count never holds both.
+  const talk = taskTalk.peek();
+  if (talk) talk.gaveWay = true;
+  taskTalk.value = null;
   walked = boardView.peek().waiting.map((t) => t.id);
   taskDetail.value = id;
 }

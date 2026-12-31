@@ -6,7 +6,7 @@ import type { BoardPlace } from '../../shared/board-teams';
 import type { BoardColumn } from '../../shared/types';
 import { isDesktop, prefs, reducedMotion } from './prefs';
 import { lookNow, lookOnceThere } from './scrolledOut';
-import { dialog, paletteOpen, settingsTab, sheet, taskDetail, taskLayer, wsStatus } from './state';
+import { dialog, paletteOpen, settingsTab, sheet, taskDetail, taskLayer, taskTalk, wsStatus } from './state';
 import { boardFilter } from './taskBoard';
 
 // How an agent of the board is seen to change place (design D6, D7, D8), from one column to another or
@@ -129,7 +129,7 @@ const inView = (column: BoardColumn) => isDesktop.peek() || !columnOf(column).in
 
 /** Whether something lies over the board. */
 const covered = () =>
-  !!(sheet.value || settingsTab.value || taskLayer.value || paletteOpen.value || (dialog.value && (!isDesktop.value || dialog.value.kind !== 'menu')) || (!isDesktop.value && taskDetail.value));
+  !!(sheet.value || settingsTab.value || taskLayer.value || paletteOpen.value || (dialog.value && (!isDesktop.value || dialog.value.kind !== 'menu')) || (!isDesktop.value && (taskDetail.value || taskTalk.value)));
 
 const meets = (a: DOMRect, b: DOMRect) => a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom;
 const inSight = (card: DOMRect, column: BoardColumn) => inView(column) && meets(card, scrollerOf(column).getBoundingClientRect()) && meets(card, board!.getBoundingClientRect());

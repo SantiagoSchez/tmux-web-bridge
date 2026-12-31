@@ -5,13 +5,14 @@ import type { BoardColumn } from '../../../shared/types';
 import { heldCount, useBoardJumps } from '../boardJump';
 import { isDesktop, reducedMotion } from '../prefs';
 import { leaveTasks } from '../router';
-import { hubSettings, taskDetail, taskLayer, tasks } from '../state';
+import { hubSettings, taskDetail, taskLayer, tasks, taskTalk } from '../state';
 import { boardFilter, boardView, openDetail, shownTasks, sought, taskStates } from '../taskBoard';
 import { useTaskQuestions } from '../taskReplies';
 import { BoardFilterBar, filterName } from './BoardFilter';
 import { IconActivity, IconBack, IconClose, IconPause } from './icons';
 import { NewTask } from './NewTask';
 import { Starfield } from './Starfield';
+import { AgentTalk } from './AgentTalk';
 import { ActionButton, TASK_ACTIONS } from './taskActions';
 import { TaskCard } from './TaskCard';
 import { TaskDetail } from './TaskDetail';
@@ -53,6 +54,7 @@ export function Tasks() {
     () => () => {
       taskLayer.value = null;
       taskDetail.value = null;
+      taskTalk.value = null;
       boardFilter.value = null;
     },
     [],
@@ -60,8 +62,9 @@ export function Tasks() {
   const settings = hubSettings.value?.tasks ?? DEFAULT_TASK_SETTINGS;
   const view = boardView.value;
   const open = tasks.value.find((t) => t.id === taskDetail.value);
-  /** On a phone the detail covers the whole board, which is then out of reach. */
-  const covered = !desktop && !!open;
+  const talk = taskTalk.value;
+  /** On a phone the detail and the conversation cover the whole board, which is then out of reach. */
+  const covered = !desktop && (!!open || !!talk);
 
   return (
     <div ref={root} class="tb">
@@ -122,7 +125,8 @@ export function Tasks() {
             );
           })}
         </div>
-        {open && <TaskDetail t={open} />}
+        {open && <TaskDetail t={open} under={!!talk} />}
+        {talk && <AgentTalk key={talk.task} talk={talk} />}
       </div>
       {layer?.kind === 'new' && <NewTask close={() => (taskLayer.value = null)} />}
       {layer?.kind === 'explorer' && <TaskExplorer />}

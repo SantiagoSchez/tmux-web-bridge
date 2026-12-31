@@ -48,7 +48,7 @@ function AskedMessage({ t, message }: { t: BoardTask; message: AgentMessage }) {
   const head = useId();
   return (
     <div class="tb-msg-ask" role="group" aria-labelledby={head}>
-      <button type="button" class="tb-msg-open" onClick={() => openTalk(t.id, message.to)}>
+      <button type="button" class="tb-msg-open" data-asked={message.id} onClick={(e) => openTalk(t.id, message.to, e.currentTarget)}>
         <span class="tb-msg-head" id={head}>
           <IconMessage />
           <span>
@@ -79,7 +79,7 @@ function Received({ t, mail, inRow }: { t: BoardTask; mail: AgentMail; inRow?: b
   const hold = mailHold(mail, t, hosts.value.find((h) => h.id === mail.to.host));
   return (
     // `data-of`: under a row, a press on it holds that agent too (TaskCard.tsx).
-    <button type="button" class={`tb-msg ${hold === null ? '' : 'held'}`} data-of={inRow ? t.id : undefined} onClick={() => openTalk(t.id, mail.from)}>
+    <button type="button" class={`tb-msg ${hold === null ? '' : 'held'}`} data-of={inRow ? t.id : undefined} data-mail={mail.id} onClick={(e) => openTalk(t.id, mail.from, e.currentTarget)}>
       <span class="tb-msg-head">
         <IconMessage />
         <span class="tb-msg-who">

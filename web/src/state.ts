@@ -218,9 +218,17 @@ export const taskDetail = signal<string | null>(null);
 
 /**
  * The conversation between agents open over the board: the card (its id) whose agent's it is, and the
- * other end it was opened on (an endKey of shared/board-messages.ts). Opened with openTalk (taskBoard.ts).
+ * other end it was opened on (an endKey of shared/board-messages.ts), with the message pressed to
+ * open it, which takes the focus back. Opened with openTalk (taskBoard.ts).
  */
-export const taskTalk = signal<{ task: string; other?: string } | null>(null);
+export interface TaskTalk {
+  task: string;
+  other?: string;
+  from?: HTMLElement;
+  /** Set as it closes for a detail that opens, which takes the focus. */
+  gaveWay?: boolean;
+}
+export const taskTalk = signal<TaskTalk | null>(null);
 
 /** The activity of the last days, newest first (see ActivityEvent). */
 export const activity = signal<ActivityEvent[]>([]);

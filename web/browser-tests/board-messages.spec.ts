@@ -3,9 +3,10 @@
 // received stays where the agent is.
 
 import type { Locator, Page } from '@playwright/test';
-import type { AgentMail, AgentMessage, AgentRef, BoardTask, HostInfo, PaneState } from '../../shared/types';
+import type { AgentMail, AgentRef } from '../../shared/types';
 import { LONG, openBoard, teamBoard } from './board-fleet';
-import { card, expect, machine, space, test, win, type Fleet, type Panel } from './panel';
+import { expect, test, type Fleet, type Panel } from './panel';
+import { accepted, carrying, end, mail, message, shop, writing } from './shop-fleet';
 
 const cardOf = (page: Page, id: string) => page.locator(`.tb-card[data-task="${id}"]`);
 const column = (page: Page, id: 'resting' | 'working' | 'needsOwner' | 'done') => page.locator(`#tb-panel-${id}`);
@@ -13,48 +14,8 @@ const asked = (of: Locator | Page, to: string) => of.getByRole('group', { name: 
 const decisions = (of: Locator) => of.locator('.agent-btns .btn');
 const needButton = (page: Page, waiting: number) => page.getByRole('button', { name: `${waiting === 1 ? 'Te espera' : 'Te esperan'} ${waiting}: ver la más urgente` });
 
-/** The agents of the shop, each in a window of `linux-box` named after it, and a card for each but those in `without`. */
-function shop(does: Partial<Record<'checkout' | 'tests' | 'docs', PaneState>> = {}, without: string[] = []): Fleet & { tasks: BoardTask[] } {
-  const states = { checkout: 'busy', tests: 'idle', docs: 'idle', ...does } as const;
-  const windows = Object.entries(states).map(([name, state], i) => {
-    const made = win(`@${i + 1}`, i + 1, name, { agent: 'claude', state });
-    made.panes[0]!.since = Date.now() - 5 * 60_000;
-    return made;
-  });
-  const linux = machine('linux-box', 1111, [space('$1', 'shop', 1, windows)]);
-  const tasks = windows.filter((w) => !without.includes(w.name)).map((w) => card(w.name, linux, w.id));
-  return { hosts: [linux], order: [['linux-box', 'shop']], tasks };
-}
-
-/** The agent in the window named `name` of one of `hosts`, as one end of a message. */
-function end({ hosts }: Fleet, name: string): AgentRef {
-  const all = hosts.flatMap((host: HostInfo) => host.sessions.flatMap((s) => s.windows.map((w) => ({ host, s, w }))));
-  const { host, s, w } = all.find((x) => x.w.name === name)!;
-  return { host: host.id, hostName: host.name, space: s.name, window: w.id, windowName: w.name, pane: w.panes[0]!.id, agent: 'claude', serverPid: host.serverPid! };
-}
-
-/** A message that waits for the owner, sent a minute ago. */
-function message(fleet: Fleet, id: number, from: string, to: string, more: Partial<AgentMessage> = {}): AgentMessage {
-  return { id, at: Date.now() - 60_000, from: end(fleet, from), to: end(fleet, to), text: `Un recado para ${to}`, status: 'pending', ...more };
-}
-
 /** A receiver twb would open: no window yet. */
 const unopened = (fleet: Fleet, from: string, windowName: string): AgentRef => ({ ...end(fleet, from), window: null, pane: null, windowName });
-
-/** The fleet with these messages waiting. */
-const writing = <T extends Fleet>(fleet: T, ...agentMessages: AgentMessage[]): T => ({ ...fleet, agentMessages });
-
-/** A message delivered a little over three minutes ago, as the hub sends it to be shown: its text already without marks. */
-function mail(fleet: Fleet, id: number, from: string, to: string, more: Partial<AgentMail> = {}): AgentMail {
-  return { id, at: Date.now() - 10 * 60_000, endedAt: Date.now() - 200_000, from: end(fleet, from), to: end(fleet, to), text: `Un recado para ${to}`, status: 'delivered', ...more };
-}
-
-/** One accepted and not delivered yet. */
-const accepted = (fleet: Fleet, id: number, from: string, to: string, more: Partial<AgentMail> = {}): AgentMail =>
-  mail(fleet, id, from, to, { status: 'accepted', endedAt: undefined, decidedAt: Date.now() - 60_000, ...more });
-
-/** The fleet with these messages on its agents. */
-const carrying = <T extends Fleet>(fleet: T, ...agentMail: AgentMail[]): T => ({ ...fleet, agentMail });
 
 /** The message a card shows as the last one received: its own, not one of the agents of its team. */
 const received = (of: Locator) => of.locator(':scope > button.tb-msg');
@@ -434,6 +395,26 @@ test.describe('the last message an agent received', () => {
     await expect(own.getByRole('button', { name: /^De / })).toHaveCount(0);
   });
 
+  test('shows on the row of one that is done the message it left, with its decisions', async ({ panel, page }) => {
+    const fleet = teamBoard({ tests: 'done' });
+    await openBoard(panel, page, writing(fleet, message(fleet, 7, 'tests', 'plan')));
+    const own = cardOf(page, 'plan');
+    await expect(own.locator('.tb-msg-ask')).toHaveCount(0);
+    await own.locator('.tb-team-old').click();
+
+    const left = asked(own.locator('li:has(> .tb-team-row[data-task="tests"])'), 'plan');
+    await expect(left).toContainText('Un recado para plan');
+    await expect(decisions(left)).toHaveText(['Aceptar', 'Rechazar', 'Permitir siempre']);
+    await expect(own.locator('.tb-msg-ask')).toHaveCount(1);
+    // Under the words of its row, as a message received.
+    const row = (await own.locator('.tb-team-row[data-task="tests"] .tb-team-body').boundingBox())!;
+    expect(Math.abs((await left.boundingBox())!.x - row.x)).toBeLessThanOrEqual(1);
+
+    await left.getByRole('button', { name: 'Aceptar' }).click();
+    await expect.poll(() => panel.messages('agentDecide')).toEqual([{ t: 'agentDecide', id: 7, decision: 'accept' }]);
+    await expect(page.locator('.tb-detail')).toHaveCount(0);
+  });
+
   test('holds the row it is under while it is pressed, so that it does not leave from under the finger', async ({ panel, page }) => {
     const fleet = teamBoard();
     const sent = mail(fleet, 7, LONG, 'tests');
@@ -550,9 +531,15 @@ test.describe('«Leer entero»', () => {
     await expect(asked(own, 'docs')).toBeVisible();
     await expect(more(asked(own, 'docs'))).toHaveCount(0);
 
-    await asked(own, 'tests').getByText('Resumen del cambio').click();
-    await asked(own, 'docs').getByText('Un recado para docs').click();
-    await expect(page.locator('.tb-detail')).toHaveCount(0);
+    // Its press opens the conversation, which is closed to press the next one.
+    const talk = page.getByRole('dialog', { name: /^Conversaci/ });
+    for (const words of [asked(own, 'tests').getByText('Resumen del cambio'), asked(own, 'docs').getByText('Un recado para docs')]) {
+      await words.click();
+      await expect(talk).toBeVisible();
+      await expect(page.locator('.tb-detail')).toHaveCount(0);
+      await page.keyboard.press('Escape');
+      await expect(talk).toHaveCount(0);
+    }
     await expect(asked(own, 'docs').getByRole('button', { name: /^Quiere escribir a docs Un recado para docs$/ })).toBeVisible();
   });
 });

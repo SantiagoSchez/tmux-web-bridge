@@ -232,6 +232,12 @@ The conversation SHALL be a panel at the right side of the board, and the whole 
 - **WHEN** «tests» answers and a rule lets the message through
 - **THEN** the message shows at the end of the conversation
 
+#### Scenario: Another card pressed beside it
+
+- **GIVEN** a computer with a conversation open beside the board
+- **WHEN** the owner presses a card
+- **THEN** the conversation closes and the detail of that card shows
+
 #### Scenario: The hub does not answer
 
 - **GIVEN** the panel has no connection
@@ -291,6 +297,12 @@ Each end of a message SHALL be the card of the window it names or, when no card 
 - **GIVEN** a message of «checkout» waits, and its window closes
 - **WHEN** the owner looks at the board
 - **THEN** its card is in «Hechas», shows the message with its decisions, and does not count among who waits
+
+#### Scenario: A sender done in its team
+
+- **GIVEN** «tests», of the team of «plan», is done and left a message that waits
+- **WHEN** the owner shows the done agents of the team
+- **THEN** the row of «tests» shows the message with its decisions
 
 #### Scenario: tmux started again
 

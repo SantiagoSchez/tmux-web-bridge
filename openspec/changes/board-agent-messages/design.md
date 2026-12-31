@@ -76,7 +76,7 @@ What was rejected, expired or could not be delivered shows with its outcome: the
 
 ### D6. The conversation is a layer of its own, over the detail
 
-A signal `taskTalk` (`{ task, other? }`), beside `taskDetail`: a panel at the right, up to 600 px wide, and the whole screen under 900 px. It counts in `layers()`, `topOwner()` and `closeTop()` of `backButton.ts`, in Escape, in `covered()` of the jumps where it covers the board, and in `unsavedWork` as any panel over the page. It keeps what it read if the card leaves the board.
+A signal `taskTalk` (`{ task, other? }`), beside `taskDetail`: a panel at the right, up to 600 px wide, and the whole screen under 900 px. It counts in `layers()`, `topOwner()` and `closeTop()` of `backButton.ts`, in Escape, in `covered()` of the jumps where it covers the board, and in `unsavedWork` as any panel over the page. It keeps what it read if the card leaves the board. Opening the detail of a task from the board or from its header closes it: the detail would open under it, out of reach.
 
 - Alternative: a kind of `taskLayer`. Rejected: those are windows centred on the screen with a shade, and this one leaves the board in use, as the detail does.
 
@@ -103,7 +103,7 @@ The buttons of `AgentAsks.tsx`, with the third one of `thirdDecision`, become `A
 - An end with no card: its name stays, with no flight, and the conversation says that it is not on the board.
 - Machine disconnected: the card stays dimmed in «Te esperan» with its decisions. Its state is not known, so once decided it waits there until the machine answers, as `boardColumn` does today.
 - Team folded: no messages inside it, the envelope lands on the agent's small mascot, or on the head of the team when it is behind «Ver n hechos».
-- «Hechas»: a card there does not move, does not count as waiting and shows its messages.
+- «Hechas»: a card there does not move, does not count as waiting and shows its messages. An agent done in its team has no card: its row shows them.
 - Several envelopes: each on its own, up to the number of D7.
 - Board closed or another tab of the phone: nothing flies later; with one of the ends in the tab in view, the other end is its tab.
 - A message that expires in view: its decisions go, and the conversation says so.
