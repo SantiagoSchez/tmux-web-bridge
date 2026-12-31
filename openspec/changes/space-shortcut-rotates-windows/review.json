@@ -145,6 +145,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 9,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "8e1ab2b6fdcad149e167e37cd0783af3b93c7e21",
+      "counted": false,
+      "source": "conflict",
+      "at": "2026-12-31T12:29:34.981Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -265,6 +281,26 @@
       "fixedIn": 7,
       "reopened": 0,
       "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R9-01",
+      "severity": "REQUIRED",
+      "path": "shared/space-windows.ts",
+      "symbol": "spaceStop",
+      "line": 19,
+      "title": "The shortcut of a space skips a window the panel calls «agente» (state with no mark): spaceStop uses markedAgentOf, not holdsAgent",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "correctness",
+      "round": 9,
+      "sha": "8e1ab2b6fdcad149e167e37cd0783af3b93c7e21",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
       "route": null,
       "followUp": null
     }
