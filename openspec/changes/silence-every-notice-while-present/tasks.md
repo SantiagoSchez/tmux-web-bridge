@@ -83,7 +83,7 @@ The owner widened the scope after the review of the rest: the bug of 4.1 is fixe
 - [x] 8.1 Delegate this group to `ka-developer`: layer `web`, task 8.2 (finding R4-01), `design.md` (D7) and the spec delta of `settings-screen`
 - [x] 8.2 Test first (R4-01): turned off in a tab whose storage refuses the change, the silence stays off in it when another tab changes another setting
 - [x] 8.3 Commit the group with `/ka:commit` once the full test commands of `web` pass
-  - 1138 pass, 33 skipped, typecheck clean. The new test failed three times out of three before the fix
+  - 1138 pass, 32 skipped, typecheck clean. The new test failed three times out of three before the fix
 
 ## 9. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

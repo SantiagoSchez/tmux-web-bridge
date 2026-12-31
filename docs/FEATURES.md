@@ -4650,6 +4650,8 @@ Una sección que mezcla ajustes de este dispositivo y de todos los separa con do
 
 Con twb abierto en varias pestañas del mismo navegador, cambiar un ajuste de este dispositivo en una no deshace los que hayas cambiado en las otras. Si eliges el tema claro en una y luego pliegas «Máquinas» en otra que ya estaba abierta, la siguiente pestaña que abras sale con el tema claro y con «Máquinas» plegada. Si cambias el mismo ajuste en dos pestañas, se guarda el último cambio.
 
+Si el navegador no puede guardar un cambio, por ejemplo porque no le queda espacio, ese cambio sigue valiendo en la pestaña donde lo hiciste y se guarda con el siguiente que hagas en ella. Cambiar mientras tanto otro ajuste en otra pestaña no lo deshace: si habías desactivado «Silenciar mientras lo uso», ahí sigue desactivado.
+
 ### Cada ajuste, una tarjeta
 <!-- capability: settings-screen; requirement: each-setting-is-a-card -->
 
