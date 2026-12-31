@@ -81,19 +81,23 @@
   - Round 1: R1-01 (REQUIRED) and two nitpicks, all three fixed in the group «Fix of the review before the pull request». No suggestions and no questions.
 - [x] 8.3 Open the pull request with `/ka:commit --pr`
   - PR #280
-- [ ] 8.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
+- [x] 8.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
+  - Round 1 on PR #280, full, at `ea48fb1a`: no new finding, R1-01 to R1-03 closed. No suggestions and no questions. The gate passes.
 
 ## 9. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 9.1 Run `/ka:update-features team-rows-same-space`
-- [ ] 9.2 `ka features-check --strict` exits 0
-- [ ] 9.3 Run `ka pr-check --before-review` if a spec delta changed, then the test commands of group 6, and commit with `/ka:commit` once they pass
+- [x] 9.1 Run `/ka:update-features team-rows-same-space`
+  - Four sections of `docs/FEATURES.md`, one of them new.
+- [x] 9.2 `ka features-check --strict` exits 0
+- [x] 9.3 Run `ka pr-check --before-review` if a spec delta changed, then the test commands of group 6, and commit with `/ka:commit` once they pass
+  - No spec delta changed. Server: 3683 pass. Web: 1149 pass, 15 skipped. Typechecks clean.
 
 ## 10. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 10.1 The project has no E2E suite: this step does not apply. Record it here
+- [x] 10.1 The project has no E2E suite: this step does not apply. Record it here
+  - Does not apply: no E2E suite.
 
 ## 11. Human review
 <!-- ka-step: 9 -->

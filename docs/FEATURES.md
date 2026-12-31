@@ -3437,7 +3437,7 @@ La lista lateral enseña los espacios de todas las máquinas en una sola lista, 
 ### La etiqueta con la máquina de cada espacio
 <!-- capability: space-list; requirement: a-badge-names-the-machine-of-each-space -->
 
-Cuando el panel tiene más de una máquina, cada espacio lleva en la esquina superior derecha de su fila una etiqueta con el nombre de la suya: en su única fila si tiene un solo agente o terminal, y si no, en su cabecera. Las filas de sus agentes y terminales no la llevan, salvo las que cuelgan de un orquestador. Si el nombre del espacio es largo, se corta él con «…» y la etiqueta sigue en su esquina; un nombre de máquina que no cabe en la etiqueta también se corta, y sale entero al pasar el ratón. Con una sola máquina no hay etiquetas.
+Cuando el panel tiene más de una máquina, cada espacio lleva en la esquina superior derecha de su fila una etiqueta con el nombre de la suya: en su única fila si tiene un solo agente o terminal, y si no, en su cabecera. Las filas de sus agentes y terminales no la llevan, salvo las que cuelgan de un agente de otro espacio (ver [Dónde está cada agente del equipo](#dónde-está-cada-agente-del-equipo)). Si el nombre del espacio es largo, se corta él con «…» y la etiqueta sigue en su esquina; un nombre de máquina que no cabe en la etiqueta también se corta, y sale entero al pasar el ratón. Con una sola máquina no hay etiquetas.
 
 La etiqueta no quita ancho a las líneas que van bajo el nombre. En una pantalla táctil, donde los botones de la fila están siempre a la vista, va encima de ellos: el nombre, la carpeta y los cambios ocupan todo el ancho hasta los botones, que se pulsan igual que sin ella. En la cabecera de un espacio plegado, aunque la lista sea muy estrecha, el número de agentes y terminales y la marca de que hay un cliente de tmux conectado se ven enteros, sin que los tapen la etiqueta ni los botones; si falta sitio, se cortan antes los iconos de estado.
 
@@ -3463,7 +3463,9 @@ Cuando se cierra un agente que abrió otros, estos cuelgan del más cercano por 
 ### Dónde está cada agente del equipo
 <!-- capability: space-list; requirement: a-row-that-hangs-says-where-it-runs -->
 
-La fila que cuelga de un orquestador dice dónde está su agente: lleva su número completo, la etiqueta de su máquina si el panel tiene más de una y, en la lista detallada, el nombre de su espacio delante de la rama o de la carpeta, salvo que ese nombre ya encabece la fila. Por ejemplo, «4.2», la etiqueta «mac» y «shop» antes de la rama.
+La fila que cuelga de un orquestador lleva siempre su número completo. Si su agente está en otro espacio que el de la fila de la que cuelga, dice además dónde: lleva la etiqueta de su máquina, si el panel tiene más de una, y, en la lista detallada, el nombre de su espacio delante de la rama o de la carpeta, salvo que ese nombre ya encabece la fila. Por ejemplo, «4.2», la etiqueta «mac» y «shop» antes de la rama.
+
+Si está en el mismo espacio, no repite ni la máquina ni el espacio: el nombre del agente ocupa el sitio de la etiqueta, también en una pantalla táctil, y la segunda línea es solo su rama o su carpeta. Al pasar el ratón por la fila se siguen viendo el espacio y, si hay varias máquinas, la suya. Cada fila se compara con la que tiene justo por encima en el equipo, no con la del agente que lo encabeza, y dos espacios que se llaman igual en máquinas distintas son espacios distintos.
 
 Por lo demás es una fila como las otras: abre su agente, enseña sus estados y ofrece las mismas acciones. Si su espacio no tiene tarjeta propia, su menú «⋯» incluye también las opciones del espacio, como cambiarle el nombre o cerrarlo, menos las de moverlo.
 
@@ -5088,11 +5090,18 @@ Si un agente sale y vuelve a arrancar en el mismo sitio, su tarjeta sigue en la 
 ### «Sus agentes»
 <!-- capability: agent-families; requirement: the-orchestrator-s-card-shows-its-agents -->
 
-La tarjeta de un agente que ha abierto otros los lleva dentro, como su equipo: una fila por agente, debajo del que lo abrió y en el orden en que se abrieron. Cada fila enseña su mascota, su nombre, su estado y desde cuándo, el progreso de su cambio, su máquina y su rama. Si «api», que abrió «plan», abre a su vez «api-tests», la fila de «api-tests» va debajo de la de «api», y el equipo de «plan» cuenta dos agentes. Un agente en la cola dice que lo está y su puesto.
+La tarjeta de un agente que ha abierto otros los lleva dentro, como su equipo: una fila por agente, debajo del que lo abrió y en el orden en que se abrieron. Cada fila enseña su mascota, su nombre, su estado y desde cuándo, el progreso de su cambio, su rama y, si no la dice ya la línea de encima, su máquina. Si «api», que abrió «plan», abre a su vez «api-tests», la fila de «api-tests» va debajo de la de «api», y el equipo de «plan» cuenta dos agentes. Un agente en la cola dice que lo está y su puesto.
 
 Un agente que está en una fila no tiene tarjeta propia: con «plan» en «En reposo» y «tests» trabajando, «tests» es una fila de «plan», y «Trabajando» no lleva ninguna tarjeta suya. Los que te esperan sí la tienen, y en el equipo dejan un hueco.
 
 El detalle enseña las mismas filas en «Sus agentes». Pulsar una fila, en la tarjeta o en el detalle, abre el detalle de ese agente. Si la fila lleva un mensaje, pulsar el mensaje abre su [conversación](#la-conversación-de-dos-agentes).
+
+### La máquina, solo si cambia de espacio
+<!-- capability: agent-families; requirement: a-row-of-a-team-leaves-out-the-machine-of-the-line-above -->
+
+En la tarjeta de un orquestador y en «Sus agentes», la fila de un agente no dice su máquina cuando está en el mismo espacio que el que lo abrió, porque sería repetirla. Si está en otro espacio, aunque sea de la misma máquina, sí la dice: con «plan» en «shop», de «linux-box», la fila de «tests», también en «shop», lleva solo su rama; la de «docs», en «api», dice «linux-box», y la de «lint», «mac». Una fila sin máquina ni rama que enseñar acaba en su estado, sin una línea vacía.
+
+Cuenta el espacio en el que está cada agente ahora: si mueves la ventana de «tests» a otro espacio, su fila vuelve a decir la máquina, y la quita cuando regresa. También la dicen los agentes que aún no tienen espacio, como los que están en la cola, y los que van debajo de un hueco, que no dice la suya.
 
 ### Un agente que te espera sale de su equipo
 <!-- capability: agent-families; requirement: an-agent-that-waits-for-the-owner-leaves-its-team -->
