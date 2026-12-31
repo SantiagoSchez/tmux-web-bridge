@@ -176,7 +176,7 @@ export function openTerminal(ws: WebSocket, host: HostMonitor, params: TerminalP
         env: { ...cmd.env, TERM: 'xterm-256color', COLORTERM: 'truecolor' } as Record<string, string>,
       });
     } catch (err) {
-      end({ reason: `No se pudo abrir la terminal: ${(err as Error).message}` });
+      end({ reason: `No se pudo abrir el terminal: ${(err as Error).message}` });
       return;
     }
     term = opened;
@@ -226,6 +226,6 @@ export function openTerminal(ws: WebSocket, host: HostMonitor, params: TerminalP
     void host.firstReading().then((read) => {
       if (ws.readyState !== ws.OPEN) return;
       if (read) open();
-      else end({ reason: 'No se han podido leer los espacios de esta máquina, así que no se ha abierto la terminal. Pulsa «Reconectar» para volver a intentarlo.' });
+      else end({ reason: 'No se han podido leer los espacios de esta máquina, así que no se ha abierto el terminal. Pulsa «Reconectar» para volver a intentarlo.' });
     });
 }

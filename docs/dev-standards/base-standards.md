@@ -63,6 +63,7 @@ Every text someone reads (the panel, the notices, the errors, the kit inside tmu
 - Towards agents, `agent` is the window's name and the program goes in parentheses: `space «api» · agent «tests» (Claude Code, mac:%5)`.
 - A window split between several agents is one «agente»; its agents are told apart by their «panel» («El agente de otro panel te pregunta»).
 - Only texts change. Identifiers, JSON fields, stored values, routes and tmux options keep `session` and `window`: the kit, the extension and the plugin update on their own, apart from the hub.
+- The terminal twb shows is masculine too («Terminal desconectado»). «Una terminal», feminine, is only the owner's own terminal program outside twb.
 - «Ventana» and «sesión» keep their other meanings: a browser window, the window of a usage limit, a login, a conversation of Claude Code. A text about tmux itself (one of its commands or options) keeps tmux's words.
 
 ## Workflow

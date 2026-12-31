@@ -1602,7 +1602,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
         <textarea
           ref={input}
           class="term-input"
-          aria-label="Entrada de la terminal"
+          aria-label="Entrada del terminal"
           autocapitalize="off"
           autocomplete="off"
           spellcheck={false}
@@ -1621,7 +1621,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
             <span class="dim">Abriendo terminal…</span>
           ) : (
             <>
-              <span>Terminal desconectada</span>
+              <span>Terminal desconectado</span>
               <button class="btn" onClick={reconnect}>
                 Reconectar
               </button>

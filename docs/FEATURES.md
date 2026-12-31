@@ -925,7 +925,7 @@ Cuando Claude Code pregunta, pide permiso o termina en un panel, la máquina le 
 ### El ✅ de un panel terminado
 <!-- capability: push-notifications; requirement: a-finished-pane-keeps-its-mark-unless-a-terminal-shows-it -->
 
-Cuando Claude Code termina en un panel, el agente muestra ✅ hasta que lo ves. Si en ese momento una terminal conectada a la máquina tiene el panel delante, se entiende que ya lo has visto y el agente pasa directamente a 🤖. Tenerlo abierto solo en la terminal web no basta: el ✅ se queda.
+Cuando Claude Code termina en un panel, el agente muestra ✅ hasta que lo ves. Si en ese momento una terminal conectada a la máquina tiene el panel delante, se entiende que ya lo has visto y el agente pasa directamente a 🤖. Tenerlo abierto solo en el terminal web no basta: el ✅ se queda.
 
 ### Una pausa a la espera de trabajo en segundo plano no avisa
 <!-- capability: push-notifications; requirement: an-end-of-turn-that-waits-for-background-work-sends-no-notice -->
@@ -1228,7 +1228,7 @@ Un toque que llega menos de medio segundo después de un clic no hace otro clic.
 
 Claude Code a pantalla completa corta con «…» las tablas y los bloques de código más anchos que el terminal. En el móvil y la tableta, deslizar el dedo de lado sobre ellos los desplaza a la vez que el dedo: hacia la izquierda se ve lo que queda más a la derecha, y hacia la derecha se vuelve a la primera columna. El gesto no hace clic y deja el teclado en pantalla como estaba, fuera o guardado.
 
-Funciona cuando el programa del panel recibe el ratón. Con el ratón de tmux desactivado (`mouse off`), una tabla de Claude Code se desplaza igual, porque Claude Code lo pide por su cuenta, y en una terminal normal el gesto no hace nada. Deslizar desde el borde de la pantalla sigue abriendo los cajones laterales, sin mover lo que hay en el terminal.
+Funciona cuando el programa del panel recibe el ratón. Con el ratón de tmux desactivado (`mouse off`), una tabla de Claude Code se desplaza igual, porque Claude Code lo pide por su cuenta, y en un terminal normal el gesto no hace nada. Deslizar desde el borde de la pantalla sigue abriendo los cajones laterales, sin mover lo que hay en el terminal.
 
 ### Cada gesto del dedo va en una sola dirección
 <!-- capability: terminal-side-scroll; requirement: a-finger-drag-keeps-its-direction -->
@@ -3600,7 +3600,7 @@ Si has abierto o cerrado algún agente o terminal del espacio después de salir 
 
 Cuando el servidor central no puede abrir un terminal y sabe el motivo, el panel web lo enseña en el sitio del terminal. Si hay una orden que lo resuelve, sale entera debajo, con el botón «Copiar». En el móvil, el motivo y la orden se leen sin salir de esa pantalla.
 
-«Reconectar» lo intenta otra vez: si el problema ya está resuelto, por ejemplo porque has separado los dos espacios, el terminal se abre y el aviso se va. Un terminal abierto que termina sin dar un motivo sigue mostrando «Terminal desconectada», también con «Reconectar».
+«Reconectar» lo intenta otra vez: si el problema ya está resuelto, por ejemplo porque has separado los dos espacios, el terminal se abre y el aviso se va. Un terminal abierto que termina sin dar un motivo sigue mostrando «Terminal desconectado», también con «Reconectar».
 
 ## Entorno de tmux
 

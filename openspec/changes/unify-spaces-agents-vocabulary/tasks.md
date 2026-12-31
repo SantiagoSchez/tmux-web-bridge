@@ -83,51 +83,59 @@
 - [x] 9.2 Correct the README's «Un toque abre la que quieras»
 - [x] 9.3 Commit the group with `/ka:commit` once the full test commands pass
 
-## 10. Run tests, typecheck and lint
+## 10. «Terminal» is masculine everywhere
+
+- [x] 10.1 Delegate this group to `ka-developer`: layers `web` and `server`, tasks 10.2 and 10.3, `design.md` and the `space-terminal` and `vocabulary` deltas
+- [x] 10.2 In the panel, the terminal of twb is masculine: «Entrada del terminal» and «Terminal desconectado» (`TerminalView.tsx`), «La barra sale bajo el terminal…» (`KeybarSettings.tsx`) «…como se lo escribirías en el terminal» (`NewTask.tsx`) and «en un terminal u otro programa» (`Settings.tsx`). Verify the browser tests that open a terminal pass
+- [x] 10.3 In `server/src/terminal.ts`, «No se pudo abrir el terminal» and «no se ha abierto el terminal». Verify the tests of the module pass
+- [x] 10.4 Add the `space-terminal` delta («Terminal desconectado»), name the capability in the proposal, and bring the README, the README of the extension, the catalogue and the base standards to it. «Una terminal» stays for the owner's own terminal program (Ghostty, an ssh client), which is no window of a space
+- [x] 10.5 Commit the group with `/ka:commit` once the full test commands pass
+
+## 11. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 10.1 Run `test` and `typecheck` of `server`, `web`, `browser-extension` and `stream-deck-plugin`, and the tests of `host-kit`, and verify they pass
+- [x] 11.1 Run `test` and `typecheck` of `server`, `web`, `browser-extension` and `stream-deck-plugin`, and the tests of `host-kit`, and verify they pass
   - server 3615/3615, extension 42/42, Stream Deck 130/130, the four typechecks clean, web 583 passed and 1 failed, kit scripts 5 of 6. The two failures came with server and web suites running at once on a loaded machine, and both pass alone: `test-window-title.sh` 2 of 2, `destination.spec.ts` 75 of 75 (five repeats).
-- [x] 10.2 Run `ka pr-check --before-review` and fix every failure
+- [x] 11.2 Run `ka pr-check --before-review` and fix every failure
 
-## 11. Update the documentation and the changelog
+## 12. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 11.1 With `/ka:update-docs`, write the vocabulary table into the development standards, and bring `README.md`, `docs/launch-dialog.md` and the standards that quote a renamed text up to date
-- [x] 11.2 Add the changelog entry with `/ka:changelog`
-- [x] 11.3 Commit the group with `/ka:commit`
+- [x] 12.1 With `/ka:update-docs`, write the vocabulary table into the development standards, and bring `README.md`, `docs/launch-dialog.md` and the standards that quote a renamed text up to date
+- [x] 12.2 Add the changelog entry with `/ka:changelog`
+- [x] 12.3 Commit the group with `/ka:commit`
 
-## 12. Review loop
+## 13. Review loop
 <!-- ka-step: 6 -->
 
-- [x] 12.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [x] 12.2 Run `/ka:adversarial-review unify-spaces-agents-vocabulary`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
-- [x] 12.3 Merge `origin/master` if it moved, and check the texts that came in
-- [x] 12.4 Open the pull request with `/ka:commit --pr`
-- [x] 12.5 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [x] 13.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 13.2 Run `/ka:adversarial-review unify-spaces-agents-vocabulary`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+- [x] 13.3 Merge `origin/master` if it moved, and check the texts that came in
+- [x] 13.4 Open the pull request with `/ka:commit --pr`
+- [ ] 13.5 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
-## 13. Update the feature catalogue
+## 14. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [x] 13.1 Run `/ka:update-features unify-spaces-agents-vocabulary` and verify `ka features-check --strict` exits 0
-- [x] 13.2 Review one by one the other lines of `docs/FEATURES.md` with an old word, and verify `ka features-check --strict` still exits 0
-- [x] 13.3 Run the test commands of the touched layers and commit with `/ka:commit` once they pass
+- [x] 14.1 Run `/ka:update-features unify-spaces-agents-vocabulary` and verify `ka features-check --strict` exits 0
+- [x] 14.2 Review one by one the other lines of `docs/FEATURES.md` with an old word, and verify `ka features-check --strict` still exits 0
+- [x] 14.3 Run the test commands of the touched layers and commit with `/ka:commit` once they pass
 
-## 14. Green E2E pipeline run
+## 15. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [x] 14.1 The project has no E2E suite; this step does not apply
+- [x] 15.1 The project has no E2E suite; this step does not apply
 
-## 15. Human review
+## 16. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 15.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 15.2 Ask the owner who reviews the pull request and record the answer
+- [ ] 16.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 16.2 Ask the owner who reviews the pull request and record the answer
 
-## 16. features-check before the archive
+## 17. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 16.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+- [ ] 17.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
 
 ## Workflow follow-up
 

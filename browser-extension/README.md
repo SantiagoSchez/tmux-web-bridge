@@ -6,7 +6,7 @@ Hasta la 1.39 se llamaba «Trello → twb» y solo servía en Trello. Si la ten�
 
 ## Dónde está el botón
 
-- **Trello**: al pasar el ratón por una tarjeta aparece un botón con el icono de una terminal.
+- **Trello**: al pasar el ratón por una tarjeta aparece un botón con el icono de un terminal.
 - **GitHub**: en la página de un issue, junto a su título (o flotando arriba a la derecha si la página no tiene un título que la extensión reconozca); en la lista de issues de un repositorio, en cada fila al pasar el ratón, sin abrir el issue. Las pull requests no tienen botón.
 
 Lo pulsas y se abre el diálogo de twb, el mismo del panel, con sus desplegables, la mascota de cada agente y sus colores, claros u oscuros según el tema del sitio. Lo sirve tu servidor central, así que se actualiza con él. Eliges:
