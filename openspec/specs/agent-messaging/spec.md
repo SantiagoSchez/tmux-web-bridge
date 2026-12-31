@@ -170,7 +170,7 @@ A message that no space rule or team permission allows SHALL wait for the owner'
 
 ### Requirement: The owner accepts or rejects a message
 
-The owner SHALL accept or reject a waiting message from its card in «Pendientes» or from the buttons of its push notification. Once decided, the message SHALL leave «Pendientes» on every device. A decision on a message that is no longer waiting SHALL change nothing. The card's decisions SHALL show in one row, each with its icon and its own colour: green to accept, red to reject and blue for the third, «Permitir siempre» or, on a message that opens a window, «Permitir a su equipo».
+The owner SHALL accept or reject a waiting message from its card in «Pendientes», from its sender on the «Agentes» board or from the buttons of its push notification. Once decided, the message SHALL leave «Pendientes» and the board's decisions on every device. Deciding one no longer waiting SHALL change nothing. The decisions SHALL show in one row, each with its icon and colour: green to accept, red to reject and blue for «Permitir siempre» or, when it opens a window, «Permitir a su equipo».
 
 #### Scenario: Accepting from the notification
 
@@ -201,6 +201,12 @@ The owner SHALL accept or reject a waiting message from its card in «Pendientes
 - **GIVEN** a message to a window that is not open waits for the owner's decision
 - **WHEN** the owner opens its card on a phone 320 px wide
 - **THEN** «Aceptar», «Rechazar» and «Permitir a su equipo» show in one row, each under its icon and in its colour, and the last may take two lines
+
+#### Scenario: Accepting from the board
+
+- **GIVEN** a message waits for the owner's decision
+- **WHEN** the owner presses «Aceptar» on its sender's card of the «Agentes» board
+- **THEN** the message is accepted and leaves «Pendientes» on every device
 
 ### Requirement: «Permitir siempre» lets two spaces message each other
 
@@ -834,7 +840,7 @@ When the window of an accepted message's receiver, or of the sender a reply goes
 
 ### Requirement: The owner sees the machine, space and window of both ends
 
-Wherever the panel or a push notification shows a message, it SHALL name the machine, the space and the window of its sender and of its receiver, also when the hub has a single machine, and SHALL say when accepting it opens a window, and whether that window is new or closed.
+Wherever the panel or a push notification shows a message, but for the «Agentes» board, it SHALL name the machine, the space and the window of its sender and of its receiver, also when the hub has a single machine, and SHALL say when accepting it opens a window, and whether that window is new or closed. The board, where each message is at its agent, SHALL name the other end by its window, and SHALL say the same of what accepting it opens.
 
 #### Scenario: A hub with one machine
 
@@ -859,6 +865,12 @@ Wherever the panel or a push notification shows a message, it SHALL name the mac
 - **GIVEN** no rule allows a message from `shop` on `dev-box` to the new window `tests` of `api` on `mac`
 - **WHEN** the hub sends its push notification
 - **THEN** the notification names the machine, space and window of both ends and says that the window is new
+
+#### Scenario: On the board
+
+- **GIVEN** a message from window `checkout` of `shop` to the new window `tests` of `api` waits
+- **WHEN** the owner looks at the card of `checkout` on the «Agentes» board
+- **THEN** it says that it wants to write to `tests`, and that accepting it opens a new agent
 
 ### Requirement: A waiting message shows under the terminal
 

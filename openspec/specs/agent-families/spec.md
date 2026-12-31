@@ -51,7 +51,7 @@ A card SHALL keep its place in the family when the agent of its window restarts.
 
 ### Requirement: The orchestrator's card shows its agents
 
-The card of an agent that opened others SHALL hold them as its team: a row per agent, under the one that opened it and in the order they were opened, with its mascot, its window, its state and for how long, the progress of its change, its machine and its branch. An agent in a row SHALL have no card of its own. The detail SHALL show the same rows under «Sus agentes». Pressing a row SHALL open that agent's detail.
+The card of an agent that opened others SHALL hold them as its team: a row per agent, under the one that opened it and in the order they were opened, with its mascot, its window, its state and for how long, the progress of its change, its machine and its branch. An agent in a row SHALL have no card of its own. The detail SHALL show the same rows under «Sus agentes». Pressing a row SHALL open that agent's detail, and pressing the message it carries, its conversation.
 
 #### Scenario: Agents on two machines
 
@@ -88,6 +88,12 @@ The card of an agent that opened others SHALL hold them as its team: a row per a
 - **GIVEN** «plan» launched «docs», which waits in the queue in the second place
 - **WHEN** the owner looks at the card of «plan»
 - **THEN** the row of «docs» says that it is in the queue, and its place
+
+#### Scenario: A message on a row
+
+- **GIVEN** the row of «tests» shows the last message it received
+- **WHEN** the owner presses the message
+- **THEN** the conversation of «tests» with its sender opens, and not the detail of «tests»
 
 ### Requirement: A card names the agent that opened it
 

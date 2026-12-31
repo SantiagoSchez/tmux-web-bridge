@@ -150,11 +150,15 @@
 ## 13. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 13.2 Ask the owner who reviews the pull request, and record the answer here
-- [ ] 13.3 Handle the reviewer's findings until the approval
+- [x] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+  - at c944322b: deployed on the owner's yes, in place of the trial of PR #273, and the hub answers with that commit
+- [x] 13.2 Ask the owner who reviews the pull request, and record the answer here
+  - The owner tried it on the hub, says that everything works, and takes it as good without a manual review of the code
+- [x] 13.3 Handle the reviewer's findings until the approval
+  - No findings: the owner takes it as good
 
 ## 14. Features check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 14.1 `ka features-check --strict` exits 0
+- [x] 14.1 `ka features-check --strict` exits 0
+  - The owner waived the full tests after the archive: only files under `openspec/` changed since they last passed, on what c944322b holds
