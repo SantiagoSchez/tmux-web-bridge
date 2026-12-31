@@ -79,7 +79,8 @@
   - The four requirements and their scenarios are in the code and each has a test; D1 to D4 are followed. Nothing to fix, no file changed after group 7.
 - [x] 8.2 Run `/ka:adversarial-review team-rows-same-space`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says
   - Round 1: R1-01 (REQUIRED) and two nitpicks, all three fixed in the group «Fix of the review before the pull request». No suggestions and no questions.
-- [ ] 8.3 Open the pull request with `/ka:commit --pr`
+- [x] 8.3 Open the pull request with `/ka:commit --pr`
+  - PR #280
 - [ ] 8.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
 
 ## 9. Update the feature catalogue
