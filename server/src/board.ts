@@ -3,10 +3,11 @@ import { EventEmitter } from 'node:events';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { type AgentId, agentById, agentOf, agentProblem } from '../../shared/agents.js';
-import { askingPanes, boardColumn, cardTime, duplicateError, expiredDone, familyOf, isTempTarget, moveProblem, newSessions, openTaskOf, openWithAgent, ownTitle, LAUNCHING_MS, paneKey, planQueue, queuePlaces, settleColumns, taskAgents, taskError, taskState, taskWindow, windowChanges, withAnswered, withLaunching, type MachineWindows, type QueueMachine, type SettledColumn } from '../../shared/board.js';
+import { askingPanes, boardColumn, cardTime, duplicateError, expiredDone, familyOf, isTempTarget, moveProblem, newSessions, openTaskOf, openWithAgent, ownTitle, LAUNCHING_MS, paneKey, planQueue, queuePlaces, settleColumns, taskAgents, taskError, taskState, taskWindow, windowChanges, withAnswered, withLaunching, withWriting, type MachineWindows, type QueueMachine, type SettledColumn } from '../../shared/board.js';
 import { plainName } from '../../shared/agent-messages.js';
+import { writingSince } from '../../shared/board-messages.js';
 import { parseIssueRef } from '../../shared/github.js';
-import type { BoardColumn, BoardTask, ExtLaunchRequest, ExtLaunchResult, ExtLaunchTarget, GitHubAfterLaunch, HostInfo, PaneInfo, PaneState, TaskAddResult, TaskEdit, TaskLink, TaskOrigin, TaskParent, TaskRequest, TaskSettings, TaskTarget, TrelloAfterLaunch, WindowInfo, WorkItemKind } from '../../shared/types.js';
+import type { AgentMessage, BoardColumn, BoardTask, ExtLaunchRequest, ExtLaunchResult, ExtLaunchTarget, GitHubAfterLaunch, HostInfo, PaneInfo, PaneState, TaskAddResult, TaskEdit, TaskLink, TaskOrigin, TaskParent, TaskRequest, TaskSettings, TaskTarget, TrelloAfterLaunch, WindowInfo, WorkItemKind } from '../../shared/types.js';
 import { branchNameProblem, worktreeNameProblem, worktreeWindowName } from '../../shared/worktree.js';
 import { AgentTeamStore, type WindowRef } from './agent-store.js';
 import { GitHubPullRequestError, type IssueRead } from './github.js';
@@ -84,6 +85,8 @@ export interface BoardDeps {
   machines(): QueueMachine[];
   /** The machine's last snapshot: its status, the pid of its tmux server and its windows. */
   snapshot(host: string): HostInfo | undefined;
+  /** The agents' messages that wait for the owner: each one puts its sender's card in «Te esperan» (messagesChanged). */
+  pendingMessages?(): readonly Pick<AgentMessage, 'at' | 'from' | 'status'>[];
   /** The repository of a task's folder, read on its machine (git.ts folderRepo); nothing when it has none. */
   repoOf?(host: string, target: TaskTarget): Promise<string | undefined>;
   /** The prompt the agent of a launch's task gets: the task's own, with what twb says before it. */
@@ -421,13 +424,14 @@ export class TaskBoard extends EventEmitter {
     const asked = new Map<string, BoardColumn>();
     /** When the first launch there is will no longer be recent: nothing else says so. */
     let launchOver = Infinity;
+    const writing = writingSince(this.tasks, this.deps.pendingMessages?.() ?? []);
     for (const t of this.tasks) {
       // After a start of the hub, what it knew of a card is what its task has saved.
       const last = this.cards.get(t.id) ?? (t.moved && { column: t.moved.column, place: t.moved.at });
       const machine = this.deps.snapshot(t.host);
       const launched = withLaunching(t, taskState(t, machine), at);
       if (t.column === 'doing' && launched?.state === 'launching') launchOver = Math.min(launchOver, t.doingAt! + LAUNCHING_MS);
-      const status = withAnswered(t, taskWindow(t, machine)?.pane?.id, launched);
+      const status = withWriting(t, withAnswered(t, taskWindow(t, machine)?.pane?.id, launched), writing.get(t.id));
       // Its machine does not answer and nothing is known of its card: it has no time yet.
       if (status?.state === 'offline' && !last) continue;
       if (last) was.set(t.id, last);
@@ -442,6 +446,11 @@ export class TaskBoard extends EventEmitter {
     this.record(lasted, this.cards, at);
     const lookAt = Math.min(next.lookAt ?? Infinity, launchOver);
     this.lookAgain(lookAt === Infinity ? undefined : lookAt - at);
+  }
+
+  /** The messages that wait are others (BoardDeps.pendingMessages): looks at the columns again. */
+  messagesChanged(): void {
+    this.saveChanges(JSON.stringify(this.tasks));
   }
 
   /** Sets the one look that waits for a change, in place of the one there was; none once stopped. */

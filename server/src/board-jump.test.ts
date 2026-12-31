@@ -3,7 +3,10 @@ import { test } from 'node:test';
 import type { BoardColumn } from '../../shared/types.js';
 import {
   clampInto,
+  envelopeArc,
+  envelopeNext,
   jumpArc,
+  mailDue,
   parseMascotJumps,
   placeChanges,
   planMoves,
@@ -14,6 +17,7 @@ import {
   trailShows,
   TRAIL_PX,
   type Box,
+  type MailSeen,
   type PlaceChange,
   type Point,
 } from '../../shared/board-jump.js';
@@ -209,4 +213,136 @@ test('what the owner writes is taken only when it is one of those numbers', () =
 test('a point out of a box is brought to its nearest edge', () => {
   assert.deepEqual(clampInto({ x: 5, y: 900 }, board), { x: 20, y: 860 });
   assert.deepEqual(clampInto({ x: 100, y: 100 }, board), { x: 100, y: 100 });
+});
+
+/** Ends one above the other, or nearly: less than 80 px apart across. */
+const STACKED: [from: Point, to: Point][] = [
+  [{ x: 400, y: 200 }, { x: 400, y: 400 }],
+  [{ x: 470, y: 400 }, { x: 400, y: 300 }],
+];
+
+test('an envelope goes from the sender to the receiver over the higher end, pulled 80 px above it', () => {
+  const at = envelopeArc({ x: 300, y: 450 }, { x: 900, y: 450 }, board);
+
+  assert.ok(near(at(0), { x: 300, y: 450 }) && near(at(1), { x: 900, y: 450 }));
+  // A quadratic curve passes halfway to its control point.
+  assert.ok(near(at(0.5), { x: 600, y: 410 }), JSON.stringify(at(0.5)));
+
+  const down = envelopeArc({ x: 300, y: 200 }, { x: 900, y: 600 }, board);
+  assert.ok(near(down(0.5), { x: 600, y: 260 }), JSON.stringify(down(0.5)));
+});
+
+test('an envelope between two ends one above the other goes round by their right, farther the farther apart, 170 px at most', () => {
+  const [straight, aside] = STACKED;
+  // The control point: the greater x plus 80 and half the height between them.
+  assert.ok(near(envelopeArc(...straight!, board)(0.5), { x: 400 + 170 / 2, y: 300 }));
+  assert.ok(near(envelopeArc(...aside!, board)(0.5), { x: (470 + (470 + 130) * 2 + 400) / 4, y: 350 }));
+  assert.ok(near(envelopeArc({ x: 400, y: 100 }, { x: 400, y: 800 }, board)(0.5), { x: 400 + 170 / 2, y: 450 }));
+  // 80 px apart across and it goes over the top again.
+  assert.ok(near(envelopeArc({ x: 400, y: 450 }, { x: 480, y: 450 }, board)(0.5), { x: 440, y: 410 }));
+});
+
+test('an envelope with no room at the right goes round by the left', () => {
+  const at = envelopeArc({ x: 1400, y: 200 }, { x: 1400, y: 400 }, board);
+
+  assert.ok(near(at(0.5), { x: 1400 - 170 / 2, y: 300 }), JSON.stringify(at(0.5)));
+});
+
+test('an envelope never leaves the screen, wherever its ends are', () => {
+  for (const [from, to] of JUMPS)
+    for (const p of along(envelopeArc(from, to, board)))
+      assert.ok(near(p, clampInto(p, board)), `${JSON.stringify(from)} to ${JSON.stringify(to)} passes by ${JSON.stringify(p)}`);
+});
+
+test('an envelope grows as it leaves and shrinks as it lands', () => {
+  const at = envelopeArc({ x: 100, y: 450 }, { x: 900, y: 450 }, board);
+
+  assert.deepEqual(
+    [0, 0.075, 0.15, 0.5, 0.88, 1].map((u) => Math.round(at(u).scale * 100) / 100),
+    [0.4, 0.7, 1, 1, 1, 0.64],
+  );
+});
+
+/** What the board remembers once it has been shown each list in turn, watched unless it says otherwise. */
+function shown(...lists: [list: { id: number; status: 'accepted' | 'delivering' | 'delivered' }[], watched?: boolean][]) {
+  let seen: MailSeen | null = null;
+  const due: number[][] = [];
+  for (const [list, watched = true] of lists) {
+    const next = mailDue(seen, list, watched);
+    seen = next.seen;
+    due.push(next.due);
+  }
+  return { due, seen: seen! };
+}
+const accepted = (id: number) => ({ id, status: 'accepted' as const });
+const delivered = (id: number) => ({ id, status: 'delivered' as const });
+
+test('no envelope flies for the messages of the first list', () => {
+  assert.deepEqual(shown([[accepted(1), delivered(2)]]).due, [[]]);
+});
+
+test('a message flies once, when it first comes after the first list', () => {
+  const { due } = shown([[delivered(1)]], [[delivered(1), accepted(2), delivered(3)]], [[delivered(1), delivered(2), delivered(3)]], [[]], [[delivered(2)]]);
+
+  assert.deepEqual(due, [[], [2, 3], [], [], []]);
+});
+
+test('one that comes while nobody watches the board only counts as seen', () => {
+  assert.deepEqual(shown([[]], [[accepted(1)], false], [[delivered(1), accepted(2)]]).due, [[], [], [2]]);
+});
+
+test('one that waits for its receiver to have a card flies when it is delivered, and no more', () => {
+  let seen = shown([[]], [[accepted(1)]]).seen;
+  seen = { ...seen, held: new Set([1]) };
+
+  const still = mailDue(seen, [{ id: 1, status: 'delivering' }], true);
+  assert.deepEqual(still.due, []);
+
+  const there = mailDue(still.seen, [delivered(1)], true);
+  assert.deepEqual(there.due, [1]);
+  assert.deepEqual(mailDue(there.seen, [delivered(1)], true).due, []);
+});
+
+test('one that waits for a card is dropped when it is delivered with nobody watching, or never delivered', () => {
+  const seen: MailSeen = { ids: new Set([1, 2]), held: new Set([1, 2]) };
+
+  // Message 2 ends without being delivered: it leaves the list.
+  const unwatched = mailDue(seen, [delivered(1)], false);
+  assert.deepEqual(unwatched.due, []);
+  assert.deepEqual([...unwatched.seen.held], []);
+  assert.deepEqual(mailDue(unwatched.seen, [delivered(1), delivered(2)], true).due, []);
+});
+
+/** What happens to an envelope from `checkout` to `tests`, on a board with room for one more and both in sight. */
+const next = (
+  ends: Partial<{ from: string | undefined; to: string | undefined; delivered: boolean }> = {},
+  board: Partial<{ free: number; still: boolean; seen: readonly string[] }> = {},
+) => {
+  const { free = 1, still = false, seen = ['checkout', 'tests'] } = board;
+  return envelopeNext({ from: 'checkout', to: 'tests', delivered: false, ...ends }, { free, still, inSight: (card) => seen.includes(card) });
+};
+
+test('an envelope flies between the cards of its two ends, with one of them in sight', () => {
+  assert.equal(next(), 'fly');
+  assert.equal(next({ delivered: true }), 'fly');
+  assert.equal(next({}, { seen: ['checkout'] }), 'fly');
+  assert.equal(next({}, { seen: ['tests'] }), 'fly');
+  assert.equal(next({}, { seen: [] }), 'drop');
+});
+
+test('none flies with reduced motion or no mascots, nor beyond the number that fly at once', () => {
+  assert.equal(next({}, { still: true }), 'drop');
+  assert.equal(next({ to: undefined }, { still: true }), 'drop');
+  assert.equal(next({}, { free: 0 }), 'drop');
+  assert.equal(next({}, { free: -1 }), 'drop');
+});
+
+test('none flies from a sender with no card, nor between two agents of one card', () => {
+  assert.equal(next({ from: undefined }), 'drop');
+  assert.equal(next({ to: 'checkout' }), 'drop');
+});
+
+test('one to a receiver with no card waits until it is delivered, and then is dropped', () => {
+  assert.equal(next({ to: undefined }), 'hold');
+  assert.equal(next({ to: undefined, delivered: true }), 'drop');
 });

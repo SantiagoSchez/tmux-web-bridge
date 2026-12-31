@@ -58,6 +58,8 @@ const inUse = computed(() => {
 });
 
 let settled: ReadonlyMap<string, SettledColumn> = new Map();
+/** Whether a card's state asks for another column than the one it is shown in, which it has not moved to yet. */
+export const columnPending = (id: string): boolean => settled.get(id)?.next !== undefined;
 /** The tasks of the last run: what the board drew until now. */
 let drawn: readonly BoardTask[] = [];
 /** Changes when a card that waits for its time is due to move. */

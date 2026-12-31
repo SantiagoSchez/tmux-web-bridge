@@ -5,7 +5,7 @@ import { listSpaces, type SpaceRef } from '../../shared/space-order';
 import { spaceCards } from '../../shared/space-teams';
 import { PRIO } from '../../shared/window-details';
 import type { SettingsSectionId } from '../../shared/settings-sections';
-import type { AccountsInfo, ActivityEvent, AgentLaunch, AgentMessage, AgentRule, AgentTeam, BoardTask, ConnectionInfo, CopilotAccountsInfo, DictationInfo, GeminiAccountsInfo, GitHubRepo, HostInfo, HubSettings, MachinesInfo, MachineStats, PaneInfo, PaneState, ScheduledMessage, Scratchpads, SessionInfo, TaskOrigin, TrelloBoard, UsageSample, WindowInfo, WorktreeRemoval } from '../../shared/types';
+import type { AccountsInfo, ActivityEvent, AgentLaunch, AgentMail, AgentMessage, AgentRule, AgentTeam, BoardTask, ConnectionInfo, CopilotAccountsInfo, DictationInfo, GeminiAccountsInfo, GitHubRepo, HostInfo, HubSettings, MachinesInfo, MachineStats, PaneInfo, PaneState, ScheduledMessage, Scratchpads, SessionInfo, TaskOrigin, TrelloBoard, UsageSample, WindowInfo, WorktreeRemoval } from '../../shared/types';
 
 export type WsStatus = 'connecting' | 'open' | 'closed';
 
@@ -216,11 +216,27 @@ export const taskLayer = signal<{ kind: 'explorer'; place?: ExplorerPlace; viewi
  */
 export const taskDetail = signal<string | null>(null);
 
+/**
+ * The conversation between agents open over the board: the card (its id) whose agent's it is, and the
+ * other end it was opened on (an endKey of shared/board-messages.ts), with the message pressed to
+ * open it, which takes the focus back. Opened with openTalk (taskBoard.ts).
+ */
+export interface TaskTalk {
+  task: string;
+  other?: string;
+  from?: HTMLElement;
+  /** Set as it closes for a detail that opens, which takes the focus. */
+  gaveWay?: boolean;
+}
+export const taskTalk = signal<TaskTalk | null>(null);
+
 /** The activity of the last days, newest first (see ActivityEvent). */
 export const activity = signal<ActivityEvent[]>([]);
 
 /** The agents' messages waiting for the owner's decision (from the hub; see agent-messenger.ts). */
 export const agentMessages = signal<AgentMessage[]>([]);
+/** The messages between agents the board shows: those accepted and not delivered, and the last one delivered to each (from the hub; see shared/board-messages.ts boardMail). */
+export const agentMail = signal<AgentMail[]>([]);
 /** The launches of agents waiting for the owner's decision (from the hub; see agent-launcher.ts). Empty on a hub that has none. */
 export const agentLaunches = signal<AgentLaunch[]>([]);
 /** The orchestrators with the team permission (from the hub). */

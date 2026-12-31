@@ -89,7 +89,7 @@ On a phone the board SHALL show one column at a time, with a tab for each column
 
 ### Requirement: The phone's back button closes what is open over the board
 
-On a phone, the back button SHALL close what is open over the board one step at a time before it leaves the board: the explorer's task form back to its list, a board's cards or a repository's issues back to the boards and repositories, the explorer, the form of an Inbox task, «Nueva tarea», «Límites de la cola», the detail of a task and, last, the filter of a family or a project. What the owner typed in a form SHALL be lost only when that form is closed.
+On a phone, the back button SHALL close what is open over the board one step at a time before it leaves the board: the explorer's task form back to its list, a board's cards or a repository's issues back to the boards and repositories, the explorer, the form of an Inbox task, «Nueva tarea», «Límites de la cola», the conversation of two agents, the detail of a task and, last, the filter of a family or a project. What the owner typed in a form SHALL be lost only when that form is closed.
 
 #### Scenario: Back from the explorer's form
 
@@ -114,6 +114,12 @@ On a phone, the back button SHALL close what is open over the board one step at 
 - **GIVEN** the board of a phone filtered to a project, with the detail of a task open
 - **WHEN** the owner goes back twice
 - **THEN** the first closes the detail and the second shows every card again, still on the board
+
+#### Scenario: Back from a conversation
+
+- **GIVEN** the board on a phone, with the detail of a task open and a conversation opened from it
+- **WHEN** the owner goes back twice
+- **THEN** the first closes the conversation and the second the detail
 
 ### Requirement: A task holds its origin, target and launch options
 
@@ -341,7 +347,7 @@ On a screen 900 px wide or more, every window that opens over the board (the exp
 
 ### Requirement: Closing a window over the board closes only that one
 
-A tap outside the window on top, Escape or dragging it down SHALL close only that window and show the one below as it was left, as the phone's back button does; over the explorer's bottom window (its grid or its columns) they SHALL close the explorer. Adding a task from the explorer's form SHALL close the whole explorer. Escape with no window over the board SHALL close the detail of a task.
+A tap outside the window on top, Escape or dragging it down SHALL close only that window and show the one below as it was left, as the phone's back button does; over the explorer's bottom window (its grid or its columns) they SHALL close the explorer. Adding a task from the explorer's form SHALL close the whole explorer. Escape with no window over the board SHALL close the conversation of two agents and, with none open, the detail of a task.
 
 #### Scenario: A tap outside a card whole
 
@@ -372,6 +378,12 @@ A tap outside the window on top, Escape or dragging it down SHALL close only tha
 - **GIVEN** the detail of an Inbox task open on a computer, and its form open over the board
 - **WHEN** the owner presses Escape twice
 - **THEN** the first press closes the form, and the second the detail
+
+#### Scenario: Escape with a conversation over the detail
+
+- **GIVEN** the detail of a task open on a computer, and a conversation opened from it
+- **WHEN** the owner presses Escape twice
+- **THEN** the first press closes the conversation, and the second the detail
 
 ### Requirement: A task in a temporary folder opens a new temporary space when it launches
 
@@ -468,7 +480,7 @@ Every task card, in every column, SHALL show the mascot of the task's agent: in 
 
 ### Requirement: The tasks that wait for the owner have their own column
 
-A task SHALL wait for the owner when its agent asks a question or a permission or finished a turn the owner has not seen, when it could not launch, or when the hub cannot find its window. «Te esperan» SHALL hold those and the dimmed cards that were there when their machine stopped answering. The header and the arrows SHALL go through who waits by urgency (questions, permissions, finished turns, failed launches, lost windows) and then by who has waited longest.
+A task SHALL wait for the owner when its agent asks a question or a permission, finished a turn not seen yet or has a message to decide, when it could not launch, or when the hub cannot find its window. «Te esperan» SHALL hold those and the dimmed cards that were there when their machine stopped answering. The header and the arrows SHALL go through them by urgency (questions, permissions, messages, finished turns, failed launches, lost windows), then by who has waited longest.
 
 #### Scenario: A question goes up
 
@@ -493,6 +505,12 @@ A task SHALL wait for the owner when its agent asks a question or a permission o
 - **GIVEN** a task that reached Done yesterday and another that reached it a minute ago
 - **WHEN** the owner looks at «Hechas»
 - **THEN** the second one is above the first
+
+#### Scenario: A message among who waits
+
+- **GIVEN** three tasks: one asks a question, one finished its turn an hour ago and one works, with a message that has waited for a minute
+- **WHEN** the owner presses «Te esperan 3» in the header and then the arrow to the next one twice
+- **THEN** the details open in this order: the question, the message, the finished turn
 
 ### Requirement: The header takes the owner to who waits
 
@@ -552,7 +570,7 @@ While some task waits for the owner, the bar at the top of a task's detail SHALL
 
 ### Requirement: Going through who waits leaves out the ones answered
 
-When the owner answers or attends to a task that waits, its detail SHALL stay open, the count SHALL go down at once, and the arrows SHALL go on from the place that task had, without stopping at it again. It SHALL wait again when its agent asks something else or finishes another turn, or when what it asked is still unanswered after a few seconds. Moving on without answering SHALL leave a task that asks waiting.
+When the owner answers or attends to a task that waits, its detail SHALL stay open, the count SHALL go down at once, and the arrows SHALL go on from the place that task had, without stopping at it again. It SHALL wait again when its agent asks something else or finishes another turn, or when what it asked is still unanswered after a few seconds. Moving on without answering SHALL leave a task that asks waiting, and one with a message to decide SHALL go on waiting.
 
 #### Scenario: Answering one of three
 
@@ -590,9 +608,15 @@ When the owner answers or attends to a task that waits, its detail SHALL stay op
 - **WHEN** the owner answers it
 - **THEN** its detail stays open without arrows, and «Te esperan» leaves the header
 
+#### Scenario: A finished turn with a message to decide
+
+- **GIVEN** the detail of a task whose agent finished its turn and has a message to decide
+- **WHEN** the owner sends it a text
+- **THEN** the header still counts it, for its message
+
 ### Requirement: Looking at the detail of a finished turn counts as seeing it
 
-When the detail of a task shows an agent that finished its turn, on a screen the owner has in view, for more than a moment, the turn SHALL count as seen on every device, as it does when its window is opened: the task SHALL stop waiting for the owner, go to «En reposo» and leave «Pendientes». Only the turn of the agent the detail shows SHALL count as seen.
+When the detail of a task shows an agent that finished its turn, on a screen the owner has in view, for more than a moment, the turn SHALL count as seen on every device, as it does when its window is opened: the turn SHALL leave «Pendientes», and the task, unless a message of it waits, SHALL stop waiting for the owner and go to «En reposo». Only the turn of the agent the detail shows SHALL count as seen.
 
 #### Scenario: Opening the detail
 
@@ -617,6 +641,12 @@ When the detail of a task shows an agent that finished its turn, on a screen the
 - **GIVEN** a window with two agents that finished their turn, and the detail of its task on one of them
 - **WHEN** the owner looks at it for a few seconds
 - **THEN** only the turn of that agent counts as seen
+
+#### Scenario: With a message to decide
+
+- **GIVEN** a task whose agent finished a turn the owner has not seen, and has a message to decide
+- **WHEN** the owner looks at its detail for a few seconds
+- **THEN** the turn leaves «Pendientes», where the message stays, and the card stays in «Te esperan» with the message until the owner decides it
 
 ### Requirement: Every action button carries an icon
 
@@ -855,7 +885,7 @@ The machine and the space, the branch, and each change's progress SHALL take one
 
 ### Requirement: A task's stage and its agent's state decide its column
 
-A task in the Inbox SHALL be in «En cola», one in Done in «Hechas», and one in Doing in the column of its agent's state: «Trabajando» while it works or asks nothing any more, «Te esperan» while it waits for the owner, and «En reposo» otherwise. A task that could not launch SHALL be in «Te esperan». A task whose machine stops answering SHALL stay in the column it was in, or be in «En reposo» when the panel does not know which. One drawn in its team (`agent-families`) SHALL have no card there.
+A task in the Inbox SHALL be in «En cola», one in Done in «Hechas», and one in Doing in the column of its agent's state: «Te esperan» while it waits for the owner, even if it works, «Trabajando» while it works or asks nothing any more, and «En reposo» otherwise. One that could not launch SHALL be in «Te esperan». One whose machine stops answering SHALL stay in its column, or be in «En reposo» when the panel does not know which. One drawn in its team (`agent-families`) SHALL have no card there.
 
 #### Scenario: An agent at work
 
@@ -895,7 +925,7 @@ A task in the Inbox SHALL be in «En cola», one in Done in «Hechas», and one 
 
 ### Requirement: A task just launched is in «Trabajando»
 
-In the 20 seconds after its launch, a task whose agent shows no state, or has no turn left to see, SHALL be in «Trabajando» and say that it is launching. While its agent works, asks, has a finished turn to see or has lost its window, and once that time is over, its agent's state SHALL decide its column. A session SHALL NOT have that time.
+In the 20 seconds after its launch, a task whose agent shows no state, or has no turn left to see, SHALL be in «Trabajando» and say that it is launching. While its agent works, asks, has a finished turn to see, has a message to decide or has lost its window, and once that time is over, its agent's state SHALL decide its column. A session SHALL NOT have that time.
 
 #### Scenario: A launched task whose agent is starting
 
@@ -914,6 +944,12 @@ In the 20 seconds after its launch, a task whose agent shows no state, or has no
 - **GIVEN** a task launched three seconds ago
 - **WHEN** its agent asks whether to trust the folder
 - **THEN** its card goes to «Te esperan»
+
+#### Scenario: An agent that writes as it starts
+
+- **GIVEN** a task launched ten seconds ago, whose agent shows no state
+- **WHEN** its agent sends a message that waits for the owner
+- **THEN** its card goes to «Te esperan» with the message
 
 ### Requirement: The cards of a disconnected machine are dimmed
 
@@ -936,6 +972,12 @@ While the machine of a task in the Inbox or in Doing does not answer, its card S
 - **GIVEN** a dimmed card of «linux-box»
 - **WHEN** «linux-box» answers again
 - **THEN** the card is no longer dimmed, and goes to the column of what its agent does now
+
+#### Scenario: A message to decide of a machine that disconnects
+
+- **GIVEN** a task of «linux-box» in «Te esperan» with a message to decide
+- **WHEN** «linux-box» stops answering
+- **THEN** its card stays in «Te esperan», dimmed, with the decisions of the message, and the header still counts it
 
 ### Requirement: Nobody files a card by hand
 
@@ -1095,6 +1137,12 @@ Only the card of a task that waits because of a finished turn the owner has not 
 - **GIVEN** a card with «Marcar como leída» whose agent has just started another turn
 - **WHEN** the owner presses the button before the card changes
 - **THEN** nothing changes in the agent's window and the card goes to «Trabajando»
+
+#### Scenario: With a message to decide
+
+- **GIVEN** a card with «Turno terminado» and a message to decide
+- **WHEN** the owner presses «Marcar como leída»
+- **THEN** the turn counts as seen, and the card stays in «Te esperan» with the message and without the button
 
 ### Requirement: The board shows one project when asked
 

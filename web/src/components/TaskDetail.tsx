@@ -5,9 +5,10 @@ import type { BoardTask } from '../../../shared/types';
 import { dictating } from '../dictation';
 import { isDesktop } from '../prefs';
 import { openWindow } from '../router';
-import { dialog, paletteOpen, sheet, taskDetail, taskLayer } from '../state';
+import { dialog, paletteOpen, sheet, taskDetail, taskLayer, taskTalk } from '../state';
 import { boardDrawn, boardView, detailStep } from '../taskBoard';
 import { hub } from '../ws';
+import { AskedMessages, LastMessage } from './CardMessages';
 import { DetailFamily, OpenedBy } from './Family';
 import { IconBranch, IconClose, IconFolder, IconMachine } from './icons';
 import { PaneShot, usePreviews } from './PaneShot';
@@ -54,15 +55,15 @@ function TaskPlaces({ view }: { view: TaskView }) {
  * What on the board stands for a task: its card's button or its row in a team; while its row is
  * folded away or behind «Ver hechos», the card that holds it.
  */
-function cardOrRow(id: string): HTMLElement | null {
+export function cardOrRow(id: string): HTMLElement | null {
   const hit = (of: string) => `.tb-columns .tb-card[data-task="${CSS.escape(of)}"] > .tb-card-hit`;
   const own = document.querySelector<HTMLElement>(`${hit(id)}, .tb-columns .tb-team-row[data-task="${CSS.escape(id)}"]`);
   const place = boardDrawn.value.places.get(id);
   return own ?? (place?.in === 'team' ? document.querySelector<HTMLElement>(hit(place.card)) : null);
 }
 
-/** The open task's detail. It stays mounted while another task is shown in it. */
-export function TaskDetail({ t }: { t: BoardTask }) {
+/** The open task's detail. It stays mounted while another task is shown in it. `under` the conversation, it is out of reach. */
+export function TaskDetail({ t, under }: { t: BoardTask; under?: boolean }) {
   const card = taskView(t);
   const root = useRef<HTMLDivElement>(null);
   const close = useRef<HTMLButtonElement>(null);
@@ -115,7 +116,7 @@ export function TaskDetail({ t }: { t: BoardTask }) {
   useEffect(() => {
     // Caught on its way down: what is over the board closes on the way up, and is still there to see.
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || dropdownOpen() || dialog.value || sheet.value || paletteOpen.value || taskLayer.value || dictating.value) return;
+      if (e.key !== 'Escape' || dropdownOpen() || dialog.value || sheet.value || paletteOpen.value || taskLayer.value || taskTalk.value || dictating.value) return;
       // The box of a free answer closes itself.
       if (document.querySelector('.sheet-backdrop, .limit-tip') || (e.target instanceof Element && e.target.closest('.tb-own.closable'))) return;
       taskDetail.value = null;
@@ -125,7 +126,7 @@ export function TaskDetail({ t }: { t: BoardTask }) {
   }, []);
 
   return (
-    <div ref={root} class="tb-detail" role="dialog" tabIndex={-1} aria-label={t.origin.title} style={`--c:var(${view.color})`}>
+    <div ref={root} class={`tb-detail ${card.mail ? 'mail' : ''}`} role="dialog" tabIndex={-1} inert={under} aria-label={t.origin.title} style={`--c:var(${view.color})`}>
       <div class="tb-detail-bar">
         <Walk id={t.id} onStep={setStepped} />
         <TaskMenuButton key={t.id} t={t} view={card} />
@@ -160,6 +161,8 @@ export function TaskDetail({ t }: { t: BoardTask }) {
             {other && OTHER_WAITS[other]}
           </p>
           <TaskAsk t={t} talk={talk} />
+          <AskedMessages t={t} />
+          <LastMessage t={t} />
           <Actions t={t} view={card} />
           {card.state === 'failed' && <p class="tb-card-meta">{t.error}</p>}
           {card.queue && <p class="tb-card-meta">{card.queue}</p>}

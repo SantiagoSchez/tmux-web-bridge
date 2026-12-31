@@ -391,6 +391,8 @@ export type TaskState = 'launching' | 'queued' | 'failed' | 'question' | 'permis
 export interface TaskStatus {
   state: TaskState;
   since?: number;
+  /** When the oldest message of its agent that waits for the owner to decide it was sent; missing with none (withWriting). */
+  writes?: number;
 }
 
 /** A machine as taskState reads it, from the panel's snapshot. */
@@ -582,12 +584,26 @@ export function withLaunching(t: Pick<BoardTask, 'origin' | 'column' | 'doingAt'
   return Math.abs(now - t.doingAt) < LAUNCHING_MS ? { state: 'launching' } : status;
 }
 
-/** The states that wait for the owner, the most urgent first: a question before a permission, as their panes' PRIO. */
-const WAITING: readonly TaskState[] = ['question', 'permission', 'finished', 'failed', 'lost'];
+/**
+ * The status of a card whose agent has a message to another waiting for the owner: `since` is when
+ * the oldest of them was sent, undefined with none. Only a card in Doing writes, and one whose
+ * window shows no state is at rest while it does. Its state does not change. It goes after
+ * withLaunching and withAnswered.
+ */
+export function withWriting(t: Pick<BoardTask, 'column'>, status: TaskStatus | null, since: number | undefined): TaskStatus | null {
+  if (since === undefined || t.column !== 'doing') return status;
+  return { ...(status ?? { state: 'seen' }), writes: since };
+}
 
-/** Whether a task in this state waits for the owner. */
-export function waitsForOwner(state: TaskState): boolean {
-  return WAITING.includes(state);
+/**
+ * What waits for the owner, the most urgent first: a question before a permission, as their panes'
+ * PRIO, and a message to another agent after them and before a finished turn.
+ */
+const URGENCY: readonly (TaskState | 'message')[] = ['question', 'permission', 'message', 'finished', 'failed', 'lost'];
+
+/** Whether a task with this status waits for the owner. */
+export function waitsForOwner(status: TaskStatus): boolean {
+  return status.writes !== undefined || URGENCY.includes(status.state);
 }
 
 /** The columns, in the order the board shows them. */
@@ -597,18 +613,20 @@ export const BOARD_COLUMNS: readonly BoardColumn[] = ['queued', 'resting', 'work
  * The column a task's card goes to, from its stage and its state (taskState). `last`: the column it
  * is shown in now, where it stays while its machine does not answer; with none, the one the hub
  * remembers (`moved`) stands for it. One that no task in Doing can be in, as that of a task launched
- * or reopened since, counts as not known.
+ * or reopened since, counts as not known. One whose agent writes waits for the owner, whatever its
+ * state.
  */
 export function boardColumn(task: Pick<BoardTask, 'column' | 'moved'>, status: TaskStatus | null | undefined, last?: BoardColumn): BoardColumn {
   if (task.column === 'done') return 'done';
   const state = status?.state;
   if (task.column === 'inbox') return state === 'failed' ? 'needsOwner' : 'queued';
+  if (status?.writes !== undefined) return 'needsOwner';
   if (state === 'offline') {
     const known = last ?? task.moved?.column;
     return known === 'working' || known === 'needsOwner' ? known : 'resting';
   }
   if (state === 'working' || state === 'answered' || state === 'launching') return 'working';
-  return state && waitsForOwner(state) ? 'needsOwner' : 'resting';
+  return status && waitsForOwner(status) ? 'needsOwner' : 'resting';
 }
 
 /** How long a column has to be asked for before a card moves there, so that a state that passes moves none (design D5). */
@@ -714,11 +732,21 @@ export function boardOrder(
   const inTeams: Record<BoardColumn, number> = { queued: 0, resting: 0, working: 0, needsOwner: 0, done: 0 };
   for (const card of cards) if (inTeam(card.t)) inTeams[card.column]++;
   const entered = (t: BoardTask) => t.doingAt ?? t.addedAt;
-  const rank = (state: TaskState) => WAITING.indexOf(state);
-  const urgency = (a: BoardTask, b: BoardTask) => rank(status(a)!.state) - rank(status(b)!.state) || (status(a)!.since ?? 0) - (status(b)!.since ?? 0) || entered(a) - entered(b);
+  const rank = (what: TaskState | 'message') => {
+    const at = URGENCY.indexOf(what);
+    return at < 0 ? URGENCY.length : at;
+  };
+  // What a card waits for and since when: the more urgent of its state and of the message it writes.
+  const held = ({ state, since, writes }: TaskStatus) =>
+    writes !== undefined && rank(state) > rank('message') ? { rank: rank('message'), since: writes } : { rank: rank(state), since: since ?? 0 };
+  const urgency = (a: BoardTask, b: BoardTask) => {
+    const x = held(status(a)!);
+    const y = held(status(b)!);
+    return x.rank - y.rank || x.since - y.since || entered(a) - entered(b);
+  };
   const waits = (t: BoardTask) => {
     const s = status(t);
-    return t.column !== 'done' && s !== undefined && waitsForOwner(s.state);
+    return t.column !== 'done' && s !== undefined && waitsForOwner(s);
   };
   return {
     queued: column('queued'),
@@ -816,7 +844,8 @@ const FAMILY_WORDS: Record<FamilyState, (n: number) => string> = {
 
 /** What a card does, as a family counts it, from its column and its state (taskState). */
 export function familyState(task: Pick<BoardTask, 'column' | 'moved'>, status: TaskStatus | null | undefined): FamilyState {
-  if (status?.state === 'offline' || status?.state === 'finished') return status.state;
+  if (status?.state === 'offline') return 'offline';
+  if (status?.state === 'finished' && status.writes === undefined) return 'finished';
   const column = boardColumn(task, status);
   return column === 'needsOwner' ? 'waiting' : column;
 }

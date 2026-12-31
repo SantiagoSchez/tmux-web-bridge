@@ -117,14 +117,15 @@ test("what is the owner's to decide on a card or on what an agent asks is done f
   const send = (method: string, path: string, headers: Record<string, string>) =>
     fetch(`${hub.url}${path}`, {
       method,
-      headers: { ...headers, ...(method === 'DELETE' ? {} : { 'content-type': 'application/json' }) },
-      ...(method === 'DELETE' ? {} : { body: JSON.stringify({ decision: 'accept' }) }),
+      headers: { ...headers, ...(method === 'DELETE' || method === 'GET' ? {} : { 'content-type': 'application/json' }) },
+      ...(method === 'DELETE' || method === 'GET' ? {} : { body: JSON.stringify({ decision: 'accept' }) }),
     });
   const routes = (task: string) => [
     ['PATCH', `/api/tasks/${task}`],
     ['POST', `/api/tasks/${task}/run`],
     ['DELETE', `/api/tasks/${task}`],
     ['POST', '/api/agent-messages/999/decide'],
+    ['GET', `/api/tasks/${task}/messages`],
   ] as const;
   for (const token of [hub.token, hub.agentToken]) {
     // With the owner's identity and from the panel's own origin: what refuses it is the token.
