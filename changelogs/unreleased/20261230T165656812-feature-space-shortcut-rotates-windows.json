@@ -1,7 +1,0 @@
-{
-  "type": "added",
-  "scope": "web",
-  "description": "Añadido que la lista de espacios se desplace sola hasta el agente o terminal que se abre, con un atajo, desde la búsqueda, desde el tablero o al cargar el panel. Los atajos con número (agente, espacio y máquina) despliegan además el espacio y el equipo que lo contienen; en los demás casos no se despliega nada y se enseña la cabecera del espacio o la línea del equipo",
-  "pr": "273",
-  "breaking": false
-}

@@ -4,6 +4,32 @@ Todos los cambios relevantes del proyecto, del más reciente al más antiguo. La
 
 No edites este fichero a mano: cada cambio registra una entrada con `ka changelog add` (la skill `/ka:changelog`), y `/ka:release` compila las entradas pendientes en una sección nueva.
 
+## 1.59.0 - 2026-12-31
+
+### Añadido
+
+- El tablero «Agentes» enseña los mensajes que se envían los agentes. El que quiere escribir a otro sale en «Te esperan» con el texto y los botones para aceptar, rechazar o permitir siempre, y al pulsar un mensaje se abre la conversación entera de los dos.
+- La lista de espacios se desplaza sola hasta el agente o terminal que abres. Los atajos con número despliegan además el espacio y el equipo que lo contienen.
+- En «Ajustes › Atajos» eliges los modificadores de los atajos con número: ir al agente N del espacio, al espacio N y a la máquina N. Los números del 1 al 9 son fijos, y cada dispositivo guarda los suyos.
+- Un icono de terminal señala las ventanas en las que no corre ningún agente, donde las demás enseñan su mascota.
+
+### Cambiado
+
+- El panel, los avisos, la extensión del navegador y el plugin de Stream Deck llaman a cada cosa siempre igual: «espacio» (una sesión de tmux), «agente» (una ventana con un agente dentro) y «terminal» (una ventana sin ninguno). La vista de ventanas se llama ahora «Cuadrícula»; la pestaña «Ventanas» del buscador, «Abiertos»; y el botón «Vacía» de «Nuevo agente», «Terminal».
+- twb usa esas mismas palabras cuando habla a los agentes. Las máquinas con el kit anterior siguen enviando y recibiendo mensajes; actualiza el kit para que cambien también los menús de tmux.
+- En el tablero, los agentes que abre otro salen dentro de la tarjeta del que los orquesta, con su estado, su máquina, su rama y su avance; una línea pliega el equipo. El que te necesita salta a «Te esperan» con una tarjeta propia y vuelve a su sitio cuando sigue.
+- El avance de las tareas de cada cambio de OpenSpec se ve como una barra de progreso en la lista, en «Pendientes» y en el tablero.
+- El atajo de ir al espacio N (por defecto, Ctrl+Mayús+1…9) abre el primer agente del espacio y, si lo repites, pasa al agente o terminal siguiente hasta volver al primero.
+- En el móvil, el botón atrás del tablero «Agentes» lleva siempre a la lista de espacios, también si lo abriste desde un agente.
+- Cuando un mensaje entre agentes abre un agente nuevo, este arranca con el mensaje como primer prompt. Si no arranca, el que lo envió recibe un aviso.
+
+### Corregido
+
+- Corregidos los lanzamientos con un prompt largo, que podían dejar la ventana sin agente y la tarea dada por lanzada: el prompt llega ahora entero, sea cual sea su longitud.
+- Una tarea, una automatización o un mensaje programado solo consta como lanzado cuando su agente ha arrancado. Si no arranca, la tarea vuelve a la cola con el motivo y la ventana sigue abierta para que veas qué ha pasado.
+- Una automatización ya no abre un segundo agente en la misma carpeta mientras el de una ejecución anterior sigue trabajando. Si el servidor central se reinicia mientras la lanza, queda como fallida en su historial y te llega una notificación.
+- Corregido el atajo del dictado cuando coincidía con otro del panel: actuaban los dos. Ahora solo actúa el otro, como avisa «Ajustes › Atajos».
+
 ## 1.58.0 - 2026-12-29
 
 ### Añadido

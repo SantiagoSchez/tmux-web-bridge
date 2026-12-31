@@ -1,7 +1,0 @@
-{
-  "type": "fixed",
-  "scope": "web",
-  "description": "Corregido que, si en un dispositivo la combinación del dictado coincidía con la de otro atajo del panel, al pulsarla actuaran los dos y se empezara a dictar. Ahora solo actúa el otro atajo, como avisa Ajustes › Atajos",
-  "pr": "273",
-  "breaking": false
-}

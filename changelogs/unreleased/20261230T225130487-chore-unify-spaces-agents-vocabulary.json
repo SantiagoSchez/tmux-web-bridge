@@ -1,7 +1,0 @@
-{
-  "type": "changed",
-  "scope": "web",
-  "description": "Cambiado el vocabulario del panel, los avisos, la extensión del navegador y el plugin de Stream Deck para llamar a cada cosa siempre igual: «espacio» (una sesión de tmux), «agente» (una ventana con un agente dentro), «terminal» (una ventana sin ninguno) y «panel». Los menús dicen «Nuevo agente», «Cerrar agente» o «Cerrar terminal» según lo que haya dentro, y los recuentos, «2 agentes y 1 terminal». La vista de ventanas se llama ahora «Cuadrícula», la pestaña «Ventanas» del buscador, «Abiertos», y el botón «Vacía» de «Nuevo agente», «Terminal»",
-  "breaking": false,
-  "pr": "274"
-}
