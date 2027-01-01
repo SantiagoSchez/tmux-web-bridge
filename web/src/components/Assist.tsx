@@ -40,7 +40,7 @@ export function PendingStrip({ host, pane }: { host: HostInfo; pane: PaneInfo })
           onClick={() => openWindow(p.host.id, p.window.id, p.pane.id, true)}
         >
           <span>
-            <StateIcon agent={stateAgent(p.pane)} state={p.pane.state} icon={p.pane.icon} palette={spacePaletteOf(p.host.id, p.session.name)} />
+            <StateIcon agent={stateAgent(p.pane)} state={p.pane.state} icon={p.pane.icon} palette={spacePaletteOf(p.session.name)} />
           </span>
           <span class="pchip-name">{p.window.name}</span>
           {multiHost.value && <span class="pchip-host">{p.host.name}</span>}

@@ -11,7 +11,7 @@ import { pressCard } from '../boardSettle';
 import { prefs } from '../prefs';
 import { openWindow } from '../router';
 import { useScrolledOut } from '../scrolledOut';
-import { hosts, spacePaletteOf } from '../state';
+import { hosts, spacePaletteOf, tasks } from '../state';
 import { openDetail, otherState, queuePlaces, taskStates } from '../taskBoard';
 import { OPEN, otherLines, STATES, type OtherLine } from '../taskLooks';
 import { ago, clock, duration } from '../time';
@@ -77,7 +77,7 @@ export function taskView(t: BoardTask, paneId?: string) {
     /** Its place in its machine's queue, and why it waits when the queue says so; null for a task that is not queued. */
     queue: status?.state === 'queued' ? [`Puesto ${queuePlaces.value.get(t.id)} de la cola de ${machine}`, t.waiting && `Espera: ${t.waiting}`].filter(Boolean).join(' · ') : null,
     agent: running ?? t.agent,
-    palette: space ? spacePaletteOf(t.host, space) : 1,
+    palette: space ? spacePaletteOf(space) : 1,
     pose: look.pose,
     /** Only what is going on moves: a task in Doing whose window shows an agent. */
     still: t.column !== 'doing' || look.pose === 'rest',
@@ -176,7 +176,11 @@ export function TaskCard({ t, open, covered }: { t: BoardTask; open: boolean; co
         // row would leave from under it, and a gap would become a row.
         const line = (e.target as Element).closest<HTMLElement>('.tb-team-row, .tb-team-gap, [data-of]');
         const agent = line?.dataset.task ?? line?.dataset.gap ?? line?.dataset.of;
-        pressCard(agent === undefined ? [t.id] : [t.id, agent], e.pointerType);
+        // And the orchestrators between the line and this card: one that started to work would take
+        // the line to a card of its own, and the gap of one in «Te esperan» holds none of them.
+        const ids = [t.id];
+        for (let up = agent; up !== undefined && !ids.includes(up); up = tasks.peek().find((x) => x.id === up)?.parent?.task) ids.push(up);
+        pressCard(ids, e.pointerType);
       }}
     >
       <button type="button" class="tb-card-hit" aria-label={`${t.origin.title}. ${view.label}`} aria-current={open || undefined} onClick={() => openDetail(t.id)} />

@@ -35,9 +35,9 @@ export const geminiInfo = signal<GeminiAccountsInfo | null>(null);
 /** The GitHub Copilot accounts of the machines and their month's usage, as the hub reads them. */
 export const copilotInfo = signal<CopilotAccountsInfo | null>(null);
 
-/** The palette (1 to 20) the mascots of a space are drawn in: the one the owner chose for it on that machine, else 1. */
-export function spacePaletteOf(hostId: string, sessionName: string): number {
-  return spacePalette(hubSettings.value?.mascotPalettes, hostId, sessionName);
+/** The palette (1 to 20) the mascots of a space are drawn in: the one the owner chose for the spaces of that name, on any machine, else 1. */
+export function spacePaletteOf(sessionName: string): number {
+  return spacePalette(hubSettings.value?.spacePalettes, sessionName);
 }
 
 /** A space with a single window shown as one row that is both (a hub setting, on by default). */
@@ -141,8 +141,8 @@ export type Dialog =
   | { kind: 'quickNote' }
   /** «Programar mensaje», or, with `message`, a change to that pending one. */
   | { kind: 'scheduled'; message?: ScheduledMessage }
-  /** «Colores de las mascotas» of a space: its machine's id and the space's name (what the hub keeps the choice under). */
-  | { kind: 'mascotPalette'; host: string; session: string }
+  /** «Colores de las mascotas» of a space: its name (what the hub keeps the choice under). */
+  | { kind: 'mascotPalette'; session: string }
   /** A waiting message between agents, its card over the terminal (a tap on it in the strip under it). */
   | { kind: 'agentAsk'; id: number };
 

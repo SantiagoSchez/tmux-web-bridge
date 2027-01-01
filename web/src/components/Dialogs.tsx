@@ -77,18 +77,18 @@ export function Dialogs() {
 /**
  * «Colores de las mascotas»: the 20 palettes of a space's mascots, each with its number, its name and every agent's
  * mascot standing in it (with «Mascotas de los agentes» off on this device, the number and the name alone). The
- * current one is pressed; a tap sends the choice to the hub, which keeps it for every device, and closes the dialog.
+ * current one is pressed; a tap sends the choice to the hub, which keeps it under the space's name for every
+ * machine and device, and closes the dialog. With several machines the subtitle says it changes them all.
  */
 function MascotPaletteDialog({ d, close }: { d: Extract<Dialog, { kind: 'mascotPalette' }>; close: () => void }) {
-  const current = spacePaletteOf(d.host, d.session);
-  const hostName = hosts.value.find((h) => h.id === d.host)?.name;
+  const current = spacePaletteOf(d.session);
   const choose = (palette: number) => {
     if (wsStatus.value !== 'open') return toast('Sin conexión con el servidor central: no se ha cambiado la paleta', 'error');
-    hub.send({ t: 'spacePalette', host: d.host, session: d.session, palette });
+    hub.send({ t: 'spacePalette', session: d.session, palette });
     close();
   };
   return (
-    <Sheet title="Colores de las mascotas" subtitle={[d.session, (multiHost.value ? hostName : '')].filter(Boolean).join(' · ')} class="palette-sheet" onClose={close}>
+    <Sheet title="Colores de las mascotas" subtitle={multiHost.value ? `${d.session} · en todas las máquinas` : d.session} class="palette-sheet" onClose={close}>
       <div class="palette-grid" role="group" aria-label="Paletas">
         {MASCOT_PALETTES.map((_, i) => {
           const n = i + 1;

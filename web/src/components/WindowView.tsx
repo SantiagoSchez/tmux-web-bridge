@@ -140,7 +140,7 @@ export function WindowView({ host, session, window, paneId }: Props) {
         <div class="wv-title">
           <div class="wv-name">
             <span class="wv-icon">
-              <WindowIcon agent={window.agent} state={window.state} icon={window.icon} palette={spacePaletteOf(host.id, session.name)} panes={window.panes} />
+              <WindowIcon agent={window.agent} state={window.state} icon={window.icon} palette={spacePaletteOf(session.name)} panes={window.panes} />
             </span>
             <span class={names.pinned ? 'pinned' : ''}>{names.lead}</span>
           </div>
@@ -189,7 +189,7 @@ export function WindowView({ host, session, window, paneId }: Props) {
             <button key={p.id} role="tab" aria-selected={p.id === pane?.id} class={`pane-tab ${p.id === pane?.id ? 'on' : ''}`} onClick={() => selectPane(p.id)}>
               {p.state && (
                 <span>
-                  <StateIcon agent={stateAgent(p)} state={p.state} icon={p.icon} palette={spacePaletteOf(host.id, session.name)} />
+                  <StateIcon agent={stateAgent(p)} state={p.state} icon={p.icon} palette={spacePaletteOf(session.name)} />
                 </span>
               )}
               <span class="pane-tab-idx">{p.index}</span>

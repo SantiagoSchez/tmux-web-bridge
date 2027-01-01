@@ -17,15 +17,15 @@ An agent in Doing with a message that waits for the owner's decision SHALL be in
 
 #### Scenario: An agent of a team
 
-- **GIVEN** «plan» opened «api» and «tests», which work
+- **GIVEN** «plan», at work, opened «api» and «tests», which work
 - **WHEN** a message of «tests» starts to wait
 - **THEN** «tests» has a card in «Te esperan», and the team of «plan» shows its gap, which says «quiere enviar un mensaje», and counts «1 te espera, 1 trabajando»
 
 #### Scenario: An orchestrator
 
-- **GIVEN** «plan» in «Trabajando» with two agents in its team
+- **GIVEN** «plan» in «Trabajando» with «api» at work and «docs» at rest in its team
 - **WHEN** a message of «plan» starts to wait
-- **THEN** its card goes to «Te esperan» with its team inside
+- **THEN** its card goes to «Te esperan» with the row of «docs» and a gap for «api», which has a card in «Trabajando»
 
 #### Scenario: Several messages
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { BoardColumn } from '../../shared/types.js';
+import type { BoardColumn, BoardTask } from '../../shared/types.js';
 import {
   clampInto,
   envelopeArc,
@@ -21,7 +21,7 @@ import {
   type PlaceChange,
   type Point,
 } from '../../shared/board-jump.js';
-import type { BoardPlace } from '../../shared/board-teams.js';
+import { boardPlaces, type BoardPlace } from '../../shared/board-teams.js';
 import { MASCOT_PALETTES, PALETTE_COUNT } from '../../shared/mascot-palettes.js';
 import { mascotPose } from '../../shared/mascots.js';
 
@@ -152,6 +152,38 @@ test('a tie that appears or goes moves the agent between its card and a row, in 
   assert.deepEqual(moves(placeChanges(tied, apart)), ['tests: resting row of plan > working']);
   const together = places({ plan: 'working', tests: 'working' });
   assert.deepEqual(moves(placeChanges(together, places({ plan: 'working', tests: rowOf('plan') }))), ['tests: working > working row of plan']);
+});
+
+/** The places the board draws for «plan», in `plan`, and the agents it opened: «api» and «tests» at work and «docs» at rest. */
+function teamOfPlan(plan: BoardColumn) {
+  const agents: [id: string, column: BoardColumn, by?: string][] = [['api', 'working', 'plan'], ['docs', 'resting', 'plan'], ['tests', 'working', 'plan'], ['plan', plan]];
+  const tasks = agents.map(([id, , by], i): BoardTask => ({
+    id,
+    origin: { kind: 'agent' } as BoardTask['origin'],
+    host: 'linux-box',
+    target: { folder: '~/shop' },
+    prompt: '',
+    skipPermissions: false,
+    agent: 'claude',
+    column: 'doing',
+    addedAt: i,
+    warnings: [],
+    ...(by && { parent: { task: by, host: 'linux-box', space: 'shop', windowName: by } }),
+  }));
+  return boardPlaces(tasks, new Map(agents.map(([id, column]) => [id, { column }]))).places;
+}
+
+test('an orchestrator that starts or stops working moves first, then its agents at work, and not those at rest', () => {
+  assert.deepEqual(moves(placeChanges(teamOfPlan('resting'), teamOfPlan('working'))), [
+    'plan: resting > working',
+    'api: working > working row of plan',
+    'tests: working > working row of plan',
+  ]);
+  assert.deepEqual(moves(placeChanges(teamOfPlan('working'), teamOfPlan('needsOwner'))), [
+    'plan: working > needsOwner',
+    'api: working row of plan > working',
+    'tests: working row of plan > working',
+  ]);
 });
 
 test('on a phone an agent jumps out of a row when its card’s column is in view, and not when neither end is', () => {

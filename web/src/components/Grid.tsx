@@ -72,7 +72,7 @@ function Tile({ host, session, window, previews }: { host: HostInfo; session: Se
       >
         <span class="tile-head">
           <span class="tile-icon">
-            <WindowIcon agent={window.agent} state={window.state} icon={window.icon} palette={spacePaletteOf(host.id, session.name)} panes={window.panes} />
+            <WindowIcon agent={window.agent} state={window.state} icon={window.icon} palette={spacePaletteOf(session.name)} panes={window.panes} />
           </span>
           <span class="tile-name">
             <span class="tile-space">{session.name}</span>
