@@ -367,18 +367,26 @@ export function openWithAgent(t: BoardTask, machine: TaskMachine | undefined): b
   return !!taskWindow(t, machine)?.window.panes.some(agentOf);
 }
 
+/** What keeps a task in Done on the board. */
+export type DoneHeld = 'open' | 'offline';
+
 /**
- * The ids of the tasks that have been in Done longer than DONE_KEEP_MS and can leave the board:
- * not one whose window is open with an agent, which would get a session at once, nor one whose
- * machine does not answer, where that is not known. `machineOf`: a machine's snapshot, undefined
- * once it is out of the panel.
+ * Why a done task cannot leave on its own: its window is open with an agent, which would get a
+ * session at once, or its machine does not answer, where that is not known. Null with no window,
+ * or with its machine out of the panel.
+ */
+export function doneHeld(t: BoardTask, machine: TaskMachine | undefined): DoneHeld | null {
+  if (!t.window || !machine) return null;
+  if (machine.status !== 'ok') return 'offline';
+  return openWithAgent(t, machine) ? 'open' : null;
+}
+
+/**
+ * The ids of the tasks that have been in Done longer than DONE_KEEP_MS and that nothing holds
+ * there (doneHeld). `machineOf`: a machine's snapshot, undefined once it is out of the panel.
  */
 export function expiredDone(tasks: BoardTask[], now: number, machineOf: (host: string) => TaskMachine | undefined): string[] {
-  const held = (t: BoardTask) => {
-    const machine = machineOf(t.host);
-    return !!t.window && !!machine && (machine.status !== 'ok' || openWithAgent(t, machine));
-  };
-  return tasks.filter((t) => t.column === 'done' && t.doneAt !== undefined && now - t.doneAt > DONE_KEEP_MS && !held(t)).map((t) => t.id);
+  return tasks.filter((t) => t.column === 'done' && t.doneAt !== undefined && now - t.doneAt > DONE_KEEP_MS && !doneHeld(t, machineOf(t.host))).map((t) => t.id);
 }
 
 // What the board says of a task: the state of its window, whether it waits for the owner, and
@@ -396,7 +404,7 @@ export interface TaskStatus {
 }
 
 /** A machine as taskState reads it, from the panel's snapshot. */
-type TaskMachine = Pick<HostInfo, 'status' | 'sessions' | 'serverPid'>;
+export type TaskMachine = Pick<HostInfo, 'status' | 'sessions' | 'serverPid'>;
 
 /** The state a task has for each state of the pane it speaks for. */
 export const PANE_STATES: Partial<Record<PaneState, TaskState>> = { question: 'question', attention: 'permission', done: 'finished', idle: 'seen', busy: 'working' };

@@ -1217,6 +1217,18 @@ export interface TaskMoveRequest {
   to: 'doing' | 'done';
 }
 
+/** «Limpiar» of «Hechas»: the tasks the panel counted as going. */
+export interface ClearDoneRequest {
+  ids: string[];
+}
+
+/** What came of it: how many left, and how many stayed with their agent open or their machine not answering. */
+export interface ClearDoneResult {
+  removed: number;
+  open: number;
+  offline: number;
+}
+
 /** The board's limits and its pause, the same for every device (HubSettings.tasks). */
 export interface TaskSettings {
   /**
