@@ -96,18 +96,21 @@ The owner tried the change on the hub: a row in another space of the machine of 
   - Round 1: R1-01 (REQUIRED) and two nitpicks, all three fixed in the group «Fix of the review before the pull request». No suggestions and no questions.
 - [x] 8.3 Open the pull request with `/ka:commit --pr`
   - PR #280
-- [ ] 8.4 Run `/opsx:verify` on the new scope and fix what it reports through the artifacts
-- [ ] 8.5 Rewrite the description of PR #280 to the new scope with `gh pr edit 280 --body-file <file>`
+- [x] 8.4 Run `/opsx:verify` on the new scope and fix what it reports through the artifacts
+  - The four requirements and their scenarios are in the code and each has a test; D1 to D4 are followed. Nothing to fix.
+- [x] 8.5 Rewrite the description of PR #280 to the new scope with `gh pr edit 280 --body-file <file>`
 - [ ] 8.6 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
   - Round 1 on PR #280, full, at `ea48fb1a`: no new finding, R1-01 to R1-03 closed. No suggestions and no questions. The gate passes.
 
 ## 9. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 9.1 Run `/ka:update-features team-rows-same-space`
+- [x] 9.1 Run `/ka:update-features team-rows-same-space`
+  - Again after the change of scope: the same four sections, the last one renamed to «La máquina, solo si es otra».
   - Four sections of `docs/FEATURES.md`, one of them new.
-- [ ] 9.2 `ka features-check --strict` exits 0
-- [ ] 9.3 Run `ka pr-check --before-review` if a spec delta changed, then the test commands of group 6, and commit with `/ka:commit` once they pass
+- [x] 9.2 `ka features-check --strict` exits 0
+- [x] 9.3 Run `ka pr-check --before-review` if a spec delta changed, then the test commands of group 6, and commit with `/ka:commit` once they pass
+  - Server: 3707 pass. Web: 1201 pass, 16 skipped, 1 failed: `board-messages.spec.ts:287` (Firefox), which measures the buttons before their column shows. It fails 2 times in 60 on its own with the machine loaded, this change does not touch it, and it passed in the whole run of the same code before the catalogue. Typechecks clean.
   - No spec delta changed. Server: 3683 pass. Web: 1149 pass, 15 skipped. Typechecks clean.
 
 ## 10. Green E2E pipeline run
