@@ -584,60 +584,62 @@ test('OpenSpec shows unless turned off, also in a file that never had the field,
     assert.equal(new SettingsStore(dir).value.openspec, true);
   }));
 
-test('setSpacePalette stores palettes 2 to 20 by machine and space name, saves them and tells the listeners', () =>
+test('setSpacePalette stores palettes 2 to 20 by space name, saves them and tells the listeners', () =>
   withDir((dir) => {
     const store = new SettingsStore(dir);
-    assert.deepEqual(store.value.mascotPalettes, {});
+    assert.deepEqual(store.value.spacePalettes, {});
     let changes = 0;
     store.on('change', () => changes++);
-    store.setSpacePalette('dev-box', 'web', 7);
-    store.setSpacePalette('dev-box', 'blog', 20);
-    store.setSpacePalette('mac', 'web', 2);
-    assert.deepEqual(store.value.mascotPalettes, { 'dev-box': { web: 7, blog: 20 }, mac: { web: 2 } });
+    store.setSpacePalette('web', 7);
+    store.setSpacePalette('blog', 20);
+    store.setSpacePalette('web', 2);
+    assert.deepEqual(store.value.spacePalettes, { web: 2, blog: 20 });
     assert.equal(changes, 3);
-    assert.deepEqual(JSON.parse(readFileSync(join(dir, 'settings.json'), 'utf8')).mascotPalettes, { 'dev-box': { web: 7, blog: 20 }, mac: { web: 2 } });
-    assert.deepEqual(new SettingsStore(dir).value.mascotPalettes, { 'dev-box': { web: 7, blog: 20 }, mac: { web: 2 } });
+    assert.deepEqual(JSON.parse(readFileSync(join(dir, 'settings.json'), 'utf8')).spacePalettes, { web: 2, blog: 20 });
+    assert.deepEqual(new SettingsStore(dir).value.spacePalettes, { web: 2, blog: 20 });
   }));
 
-test('choosing palette 1 removes the space entry, and the machine entry when it empties', () =>
+test('choosing palette 1 removes the space entry', () =>
   withDir((dir) => {
     const store = new SettingsStore(dir);
-    store.setSpacePalette('dev-box', 'web', 7);
-    store.setSpacePalette('dev-box', 'blog', 3);
-    store.setSpacePalette('dev-box', 'web', 1);
-    assert.deepEqual(store.value.mascotPalettes, { 'dev-box': { blog: 3 } });
-    store.setSpacePalette('dev-box', 'blog', 1);
-    assert.deepEqual(store.value.mascotPalettes, {});
-    assert.deepEqual(new SettingsStore(dir).value.mascotPalettes, {});
+    store.setSpacePalette('web', 7);
+    store.setSpacePalette('blog', 3);
+    store.setSpacePalette('web', 1);
+    assert.deepEqual(store.value.spacePalettes, { blog: 3 });
+    store.setSpacePalette('blog', 1);
+    assert.deepEqual(store.value.spacePalettes, {});
+    assert.deepEqual(new SettingsStore(dir).value.spacePalettes, {});
   }));
 
 test('the settings patch cannot change the space palettes', () =>
   withDir((dir) => {
     const store = new SettingsStore(dir);
-    store.setSpacePalette('dev-box', 'web', 7);
-    store.update({ mascotPalettes: { mac: { web: 9 } } });
-    assert.deepEqual(store.value.mascotPalettes, { 'dev-box': { web: 7 } });
+    store.setSpacePalette('web', 7);
+    store.update({ spacePalettes: { web: 9, blog: 4 } });
+    assert.deepEqual(store.value.spacePalettes, { web: 7 });
   }));
 
 test('a settings file without space palettes loads with none', () =>
   withDir((dir) => {
     writeFileSync(join(dir, 'settings.json'), JSON.stringify({ limitsInStatusLine: false }));
-    assert.deepEqual(new SettingsStore(dir).value.mascotPalettes, {});
+    assert.deepEqual(new SettingsStore(dir).value.spacePalettes, {});
   }));
 
 test('loading keeps only the space palettes that are valid', () =>
   withDir((dir) => {
-    writeFileSync(
-      join(dir, 'settings.json'),
-      JSON.stringify({ mascotPalettes: { 'dev-box': { web: 7, zero: 0, over: 21, text: '5', half: 2.5, '': 4, one: 1 }, mac: { x: 0 }, bad: 'no', list: [3] } }),
-    );
-    assert.deepEqual(new SettingsStore(dir).value.mascotPalettes, { 'dev-box': { web: 7 } });
+    const file = join(dir, 'settings.json');
+    writeFileSync(file, JSON.stringify({ spacePalettes: { web: 7, zero: 0, over: 21, text: '5', half: 2.5, '': 4, one: 1 } }));
+    assert.deepEqual(new SettingsStore(dir).value.spacePalettes, { web: 7 });
+    for (const bad of ['no', [3], 7, null]) {
+      writeFileSync(file, JSON.stringify({ spacePalettes: bad }));
+      assert.deepEqual(new SettingsStore(dir).value.spacePalettes, {}, JSON.stringify(bad));
+    }
   }));
 
 test('a space named __proto__ keeps its palette when the settings are loaded', () =>
   withDir((dir) => {
-    writeFileSync(join(dir, 'settings.json'), '{"mascotPalettes":{"dev-box":{"__proto__":7,"web":3}}}');
-    const palettes = new SettingsStore(dir).value.mascotPalettes['dev-box']!;
+    writeFileSync(join(dir, 'settings.json'), '{"spacePalettes":{"__proto__":7,"web":3}}');
+    const palettes = new SettingsStore(dir).value.spacePalettes;
     assert.equal(Object.hasOwn(palettes, '__proto__'), true);
     assert.equal(palettes['__proto__'], 7);
     assert.equal(palettes.web, 3);
@@ -646,112 +648,182 @@ test('a space named __proto__ keeps its palette when the settings are loaded', (
 test('a space named __proto__ keeps its palette when it is chosen and when the settings are reloaded', () =>
   withDir((dir) => {
     const store = new SettingsStore(dir);
-    store.setSpacePalette('dev-box', '__proto__', 9);
-    store.setSpacePalette('dev-box', 'web', 4);
+    store.setSpacePalette('__proto__', 9);
+    store.setSpacePalette('web', 4);
     for (const s of [store, new SettingsStore(dir)]) {
-      const palettes = s.value.mascotPalettes['dev-box']!;
+      const palettes = s.value.spacePalettes;
       assert.equal(Object.hasOwn(palettes, '__proto__'), true);
       assert.equal(palettes['__proto__'], 9);
       assert.equal(palettes.web, 4);
     }
-    store.setSpacePalette('dev-box', '__proto__', 1);
-    assert.deepEqual(Object.keys(store.value.mascotPalettes['dev-box']!), ['web']);
+    store.setSpacePalette('__proto__', 1);
+    assert.deepEqual(Object.keys(store.value.spacePalettes), ['web']);
   }));
 
 test('a space renamed to __proto__ takes its palette there, and one renamed from it brings it back', () =>
   withDir((dir) => {
     const store = new SettingsStore(dir);
-    store.setSpacePalette('dev-box', 'web', 7);
-    store.renameSpacePalettes('dev-box', [{ from: 'web', to: '__proto__' }]);
-    let palettes = store.value.mascotPalettes['dev-box']!;
-    assert.deepEqual(Object.keys(palettes), ['__proto__']);
-    assert.equal(palettes['__proto__'], 7);
-    assert.equal(new SettingsStore(dir).value.mascotPalettes['dev-box']!['__proto__'], 7);
-    store.renameSpacePalettes('dev-box', [{ from: '__proto__', to: 'blog' }]);
-    palettes = store.value.mascotPalettes['dev-box']!;
-    assert.deepEqual(Object.keys(palettes), ['blog']);
-    assert.equal(palettes.blog, 7);
+    store.setSpacePalette('web', 7);
+    store.renameSpacePalettes([{ from: 'web', to: '__proto__' }], new Set());
+    for (const s of [store, new SettingsStore(dir)]) {
+      assert.equal(Object.hasOwn(s.value.spacePalettes, '__proto__'), true);
+      assert.equal(s.value.spacePalettes['__proto__'], 7);
+    }
+    store.renameSpacePalettes([{ from: '__proto__', to: 'blog' }], new Set());
+    assert.equal(store.value.spacePalettes.blog, 7);
   }));
 
-/** A store with palettes already chosen for one machine, and a counter of its `change` events. */
+test('forgetting a machine leaves the space palettes, which belong to names other machines may have', () =>
+  withDir((dir) => {
+    const store = new SettingsStore(dir);
+    store.setSpacePalette('web', 7);
+    store.forgetHost('dev-box');
+    assert.deepEqual(store.value.spacePalettes, { web: 7 });
+    assert.deepEqual(new SettingsStore(dir).value.spacePalettes, { web: 7 });
+  }));
+
+// The palettes an earlier version kept by machine and space name (`mascotPalettes`).
+
+/** What a hub started on `settings`, as the earlier version left them in its file, has as space palettes. */
+function palettesLoadedFrom(dir: string, settings: string): Record<string, number> {
+  writeFileSync(join(dir, 'settings.json'), settings);
+  return new SettingsStore(dir).value.spacePalettes;
+}
+
+test('the palettes chosen by machine pass to the names of their spaces', () =>
+  withDir((dir) => {
+    assert.deepEqual(palettesLoadedFrom(dir, JSON.stringify({ mascotPalettes: { 'dev-box': { shop: 7 } } })), { shop: 7 });
+  }));
+
+test('of two machines with different palettes for a name, the last one in the file stays', () =>
+  withDir((dir) => {
+    const devBox = { shop: 7, web: 2 };
+    const mac = { shop: 3 };
+    assert.deepEqual(palettesLoadedFrom(dir, JSON.stringify({ mascotPalettes: { 'dev-box': devBox, mac } })), { shop: 3, web: 2 });
+    assert.deepEqual(palettesLoadedFrom(dir, JSON.stringify({ mascotPalettes: { mac, 'dev-box': devBox } })), { shop: 7, web: 2 });
+  }));
+
+test('a palette saved by name stays over what the old form says of the same space', () =>
+  withDir((dir) => {
+    const settings = { mascotPalettes: { 'dev-box': { shop: 7, web: 2 } }, spacePalettes: { shop: 12 } };
+    assert.deepEqual(palettesLoadedFrom(dir, JSON.stringify(settings)), { shop: 12, web: 2 });
+  }));
+
+test('the entries of the old form that are no palette are dropped, and none of them hides a valid one', () =>
+  withDir((dir) => {
+    const settings = {
+      mascotPalettes: { 'dev-box': { web: 7, zero: 0, over: 21, text: '5', half: 2.5, '': 4, one: 1 }, mac: { web: 1, x: 0 }, bad: 'no', list: [3], none: null },
+    };
+    assert.deepEqual(palettesLoadedFrom(dir, JSON.stringify(settings)), { web: 7 });
+    for (const bad of ['no', [{ web: 3 }], 7, null]) assert.deepEqual(palettesLoadedFrom(dir, JSON.stringify({ mascotPalettes: bad })), {}, JSON.stringify(bad));
+  }));
+
+test('a space named __proto__ keeps its palette when it passes from the old form', () =>
+  withDir((dir) => {
+    const palettes = palettesLoadedFrom(dir, '{"mascotPalettes":{"dev-box":{"__proto__":7,"web":3}}}');
+    assert.equal(Object.hasOwn(palettes, '__proto__'), true);
+    assert.equal(palettes['__proto__'], 7);
+    assert.equal(palettes.web, 3);
+  }));
+
+test('the old key is not among the settings the hub serves, and leaves the file with the next save', () =>
+  withDir((dir) => {
+    const file = join(dir, 'settings.json');
+    writeFileSync(file, JSON.stringify({ mascotPalettes: { 'dev-box': { shop: 7, web: 2 } } }));
+    const store = new SettingsStore(dir);
+    assert.equal('mascotPalettes' in store.value, false);
+    store.setSpacePalette('shop', 1);
+    const saved = JSON.parse(readFileSync(file, 'utf8'));
+    assert.equal('mascotPalettes' in saved, false);
+    assert.deepEqual(saved.spacePalettes, { web: 2 });
+    // The palette taken off after the update does not come back from the old form.
+    assert.deepEqual(new SettingsStore(dir).value.spacePalettes, { web: 2 });
+  }));
+
+// A rename the hub sees: `elsewhere` is the names the other machines' spaces have.
+
+/** A store with palettes already chosen, and a counter of its `change` events. */
 function storeWithPalettes(dir: string, palettes: Record<string, number>) {
   const store = new SettingsStore(dir);
-  for (const [name, palette] of Object.entries(palettes)) store.setSpacePalette('dev-box', name, palette);
+  for (const [name, palette] of Object.entries(palettes)) store.setSpacePalette(name, palette);
   const seen = { changes: 0 };
   store.on('change', () => seen.changes++);
   return { store, seen };
 }
 
-test('renaming a space moves its palette to the new name, overwriting the one it had, and saves once', () =>
+/** One rename of `web` to `tienda` over `palettes`, and the palettes it leaves, also in a hub restarted after it. */
+function webToTienda(dir: string, palettes: Record<string, number>, elsewhere: string[] = []): { palettes: Record<string, number>; changes: number } {
+  const { store, seen } = storeWithPalettes(dir, palettes);
+  store.renameSpacePalettes([{ from: 'web', to: 'tienda' }], new Set(elsewhere));
+  assert.deepEqual(new SettingsStore(dir).value.spacePalettes, store.value.spacePalettes);
+  return { palettes: store.value.spacePalettes, changes: seen.changes };
+}
+
+test('a renamed space takes its palette to a free name, the old name keeps it, and it saves once', () =>
   withDir((dir) => {
-    const { store, seen } = storeWithPalettes(dir, { web: 7, tienda: 3 });
-    store.renameSpacePalettes('dev-box', [{ from: 'web', to: 'tienda' }]);
-    assert.deepEqual(store.value.mascotPalettes, { 'dev-box': { tienda: 7 } });
-    assert.equal(seen.changes, 1);
-    assert.deepEqual(new SettingsStore(dir).value.mascotPalettes, { 'dev-box': { tienda: 7 } });
+    assert.deepEqual(webToTienda(dir, { web: 7, docs: 12 }), { palettes: { web: 7, tienda: 7, docs: 12 }, changes: 1 });
+  }));
+
+test('a palette left over under the new name, which no other machine has, gives way to that of the renamed space', () =>
+  withDir((dir) => {
+    assert.deepEqual(webToTienda(dir, { web: 7, tienda: 3 }, ['blog']), { palettes: { web: 7, tienda: 7 }, changes: 1 });
+  }));
+
+test('a name another machine has keeps the palette it has', () =>
+  withDir((dir) => {
+    assert.deepEqual(webToTienda(dir, { web: 7, tienda: 3 }, ['tienda']), { palettes: { web: 7, tienda: 3 }, changes: 0 });
+  }));
+
+test('a name another machine has with no palette takes that of the renamed space', () =>
+  withDir((dir) => {
+    assert.deepEqual(webToTienda(dir, { web: 7 }, ['tienda']), { palettes: { web: 7, tienda: 7 }, changes: 1 });
+  }));
+
+test('a renamed space whose old name had no palette drops the one left over under its new name', () =>
+  withDir((dir) => {
+    assert.deepEqual(webToTienda(dir, { tienda: 3, docs: 12 }), { palettes: { docs: 12 }, changes: 1 });
+  }));
+
+test('a renamed space whose old name had no palette takes that of a new name another machine has', () =>
+  withDir((dir) => {
+    assert.deepEqual(webToTienda(dir, { tienda: 3 }, ['tienda']), { palettes: { tienda: 3 }, changes: 0 });
   }));
 
 const chain = [{ from: 'blog', to: 'notas' }, { from: 'web', to: 'blog' }];
-for (const [order, pairs] of [['as listed', chain], ['reversed', [...chain].reverse()]] as const) {
-  test(`a chain of renames in one snapshot keeps each space its palette (${order})`, () =>
+const swap = [{ from: 'web', to: 'blog' }, { from: 'blog', to: 'web' }];
+for (const [order, reorder] of [['as listed', (p: typeof chain) => p], ['reversed', (p: typeof chain) => [...p].reverse()]] as const) {
+  test(`a chain of renames in one snapshot gives each space its palette under its new name (${order})`, () =>
     withDir((dir) => {
       const { store, seen } = storeWithPalettes(dir, { web: 7, blog: 3 });
-      store.renameSpacePalettes('dev-box', pairs);
-      assert.deepEqual(store.value.mascotPalettes, { 'dev-box': { blog: 7, notas: 3 } });
+      store.renameSpacePalettes(reorder(chain), new Set());
+      assert.deepEqual(store.value.spacePalettes, { web: 7, blog: 7, notas: 3 });
       assert.equal(seen.changes, 1);
-      assert.deepEqual(new SettingsStore(dir).value.mascotPalettes, { 'dev-box': { blog: 7, notas: 3 } });
+      assert.deepEqual(new SettingsStore(dir).value.spacePalettes, { web: 7, blog: 7, notas: 3 });
     }));
-}
 
-const swap = [{ from: 'web', to: 'blog' }, { from: 'blog', to: 'web' }];
-for (const [order, pairs] of [['as listed', swap], ['reversed', [...swap].reverse()]] as const) {
+  test(`in a chain, a name taken by a space that had no palette loses its own (${order})`, () =>
+    withDir((dir) => {
+      const { store } = storeWithPalettes(dir, { blog: 3 });
+      store.renameSpacePalettes(reorder(chain), new Set());
+      assert.deepEqual(store.value.spacePalettes, { notas: 3 });
+    }));
+
   test(`a swap of two spaces in one snapshot swaps their palettes (${order})`, () =>
     withDir((dir) => {
       const { store, seen } = storeWithPalettes(dir, { web: 7, blog: 3 });
-      store.renameSpacePalettes('dev-box', pairs);
-      assert.deepEqual(store.value.mascotPalettes, { 'dev-box': { web: 3, blog: 7 } });
+      store.renameSpacePalettes(reorder(swap), new Set());
+      assert.deepEqual(store.value.spacePalettes, { web: 3, blog: 7 });
       assert.equal(seen.changes, 1);
     }));
 }
 
-test('renaming spaces keeps the palette of a name no renamed space left', () =>
+test('renaming spaces saves nothing and tells nobody when no palette changes', () =>
   withDir((dir) => {
-    const { store } = storeWithPalettes(dir, { web: 7, docs: 12 });
-    store.renameSpacePalettes('dev-box', [{ from: 'web', to: 'tienda' }]);
-    assert.deepEqual(store.value.mascotPalettes, { 'dev-box': { tienda: 7, docs: 12 } });
-  }));
-
-test('a renamed space whose old name had no palette loses the entry under its new name', () =>
-  withDir((dir) => {
-    const { store, seen } = storeWithPalettes(dir, { tienda: 3, docs: 12 });
-    store.renameSpacePalettes('dev-box', [{ from: 'web', to: 'tienda' }]);
-    assert.deepEqual(store.value.mascotPalettes, { 'dev-box': { docs: 12 } });
-    assert.equal(seen.changes, 1);
-  }));
-
-test('a machine left with no palette is dropped after the renames', () =>
-  withDir((dir) => {
-    const { store } = storeWithPalettes(dir, { tienda: 3 });
-    store.renameSpacePalettes('dev-box', [{ from: 'web', to: 'tienda' }]);
-    assert.deepEqual(store.value.mascotPalettes, {});
-  }));
-
-test('renaming spaces does nothing when no pair carries a palette', () =>
-  withDir((dir) => {
-    const { store, seen } = storeWithPalettes(dir, { docs: 12 });
-    store.renameSpacePalettes('dev-box', [{ from: 'web', to: 'tienda' }]);
-    store.renameSpacePalettes('dev-box', []);
-    store.renameSpacePalettes('mac', [{ from: 'web', to: 'tienda' }]);
-    assert.deepEqual(store.value.mascotPalettes, { 'dev-box': { docs: 12 } });
+    const { store, seen } = storeWithPalettes(dir, { docs: 12, web: 7, tienda: 7 });
+    store.renameSpacePalettes([{ from: 'shop', to: 'notas' }], new Set());
+    store.renameSpacePalettes([{ from: 'web', to: 'tienda' }], new Set());
+    store.renameSpacePalettes([{ from: 'web', to: 'web' }], new Set());
+    store.renameSpacePalettes([], new Set());
+    assert.deepEqual(store.value.spacePalettes, { docs: 12, web: 7, tienda: 7 });
     assert.equal(seen.changes, 0);
-  }));
-
-test('forgetting a machine drops its space palettes and keeps the others', () =>
-  withDir((dir) => {
-    const store = new SettingsStore(dir);
-    store.setSpacePalette('dev-box', 'web', 7);
-    store.setSpacePalette('mac', 'web', 2);
-    store.forgetHost('dev-box');
-    assert.deepEqual(store.value.mascotPalettes, { mac: { web: 2 } });
-    assert.deepEqual(new SettingsStore(dir).value.mascotPalettes, { mac: { web: 2 } });
   }));

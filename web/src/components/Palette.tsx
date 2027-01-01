@@ -155,7 +155,7 @@ function PaletteSheet() {
   const windowRows = (): Row[] =>
     search(all, query).map((e) => ({
       key: `${e.host.id}:${e.window.id}`,
-      icon: <WindowIcon agent={e.window.agent} state={e.window.state} icon={e.window.icon} palette={spacePaletteOf(e.host.id, e.session.name)} panes={e.window.panes} />,
+      icon: <WindowIcon agent={e.window.agent} state={e.window.state} icon={e.window.icon} palette={spacePaletteOf(e.session.name)} panes={e.window.panes} />,
       name: (
         <>
           {e.title}

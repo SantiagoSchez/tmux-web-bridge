@@ -32,9 +32,11 @@ const byAge = (tasks: readonly BoardTask[]) => [...tasks].sort((a, b) => a.added
 /**
  * The places of `tasks`, those the filter leaves. `shown` holds the column each card is in
  * (settleColumns); a task it does not name is in the one its state in `states` asks for
- * (boardColumn). An agent is a row of its orchestrator's card unless it waits for the owner, or
- * that card is in «Hechas» and it is not: then it has a card, and leaves a gap. A task whose
- * orchestrator is not among `tasks`, or is in a loop of orchestrators, has a card.
+ * (boardColumn). An agent is a row of its orchestrator's card unless it waits for the owner, it
+ * works and that card is not in «Trabajando», or that card is in «Hechas» and it is not: then it
+ * has a card, and leaves a gap. Under one that waits, its agents stay under the gap; in the other
+ * two cases they go with its card. A task whose orchestrator is not among `tasks`, or is in a loop
+ * of orchestrators, has a card.
  */
 export function boardPlaces(
   tasks: readonly BoardTask[],
@@ -70,9 +72,11 @@ export function boardPlaces(
   const lines = (card: string, of: string): TeamNode[] =>
     (below.get(of) ?? []).map((task): TeamNode => {
       const column = columns.get(task.id)!;
-      const closed = columns.get(card) === 'done';
-      // Out of a closed team it takes its own agents with it, or those at work would be hidden too.
-      if (closed && column !== 'done') {
+      const holder = columns.get(card);
+      const closed = holder === 'done';
+      // Out of a closed team it takes its own agents with it, or those at work would be hidden too;
+      // and one at work does so too, or each of its agents at work would need a card apart from it.
+      if ((closed && column !== 'done') || (column === 'working' && holder !== 'working')) {
         ownCard(task.id, card);
         return { kind: 'gap', task, column, agents: [] };
       }
@@ -93,6 +97,32 @@ export function boardPlaces(
   };
   for (const t of tops) ownCard(t.id);
   return { places, teams };
+}
+
+/**
+ * The ids `inUse` and what their places in `places` (boardPlaces) depend on, up to the top: the card
+ * that holds a row, or the card with the gap of one that has its own, and every orchestrator between
+ * the two, since one that starts to work takes its agents to its own card. One of those that moved
+ * would take an agent in use from under the owner. A card shown in «Te esperan» stays a card
+ * whatever its orchestrator does, so it holds nobody: a half-written answer would keep the
+ * orchestrator out of its column for as long as it lasts.
+ */
+export function withHolders(inUse: Iterable<string>, tasks: readonly BoardTask[], places: ReadonlyMap<string, BoardPlace>): Set<string> {
+  const orchestrators = new Map(tasks.map((t) => [t.id, t.parent?.task]));
+  const held = new Set(inUse);
+  // A Set is iterated over what is added to it meanwhile: this walks up to the top.
+  for (const id of held) {
+    const place = places.get(id);
+    const holder = place?.in === 'team' ? place.card : place?.column !== 'needsOwner' ? place?.gapIn : undefined;
+    if (holder === undefined) continue;
+    held.add(holder);
+    const seen = new Set([id]);
+    for (let up = orchestrators.get(id); up !== undefined && up !== holder && orchestrators.has(up) && !seen.has(up); up = orchestrators.get(up)) {
+      seen.add(up);
+      held.add(up);
+    }
+  }
+  return held;
 }
 
 /**

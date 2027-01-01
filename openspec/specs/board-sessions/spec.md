@@ -37,7 +37,7 @@ A window where an agent runs (Claude Code, Antigravity or Copilot CLI) and that 
 
 - **GIVEN** «plan» at rest, with its card in «En reposo»
 - **WHEN** a message of «plan» opens the window «tests» and its agent starts to work
-- **THEN** «tests» is a row at work in the card of «plan», and «Trabajando» has no card for it
+- **THEN** «tests» has a card in «Trabajando», and the card of «plan» has its gap
 
 ### Requirement: A session's card follows its window
 
@@ -225,7 +225,7 @@ The row of an agent in a team (`agent-families`) SHALL say, on the card and in t
 
 #### Scenario: Another agent beside a launched task in a team
 
-- **GIVEN** «plan» launched «tests», which works in its team, and Antigravity, which the owner opened beside it in the same window
+- **GIVEN** «plan», at work, launched «tests», which works in its team, and Antigravity, which the owner opened beside it in the same window
 - **WHEN** Antigravity asks a question
 - **THEN** «tests» stays a row of «plan», at work, and the row says «En otros paneles: Antigravity, te pregunta»
 - **AND** the row of «tests» in the detail of «plan» says it too

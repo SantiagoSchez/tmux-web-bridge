@@ -49,7 +49,7 @@ function EndMascot({ end }: { end: AgentRef }) {
   return (
     <span class="tb-talk-mascot" role="img" aria-label={agentById(agent)?.name}>
       <span aria-hidden="true">
-        <Mascot agent={agent} state="rest" palette={spacePaletteOf(end.host, end.space)} still />
+        <Mascot agent={agent} state="rest" palette={spacePaletteOf(end.space)} still />
       </span>
     </span>
   );

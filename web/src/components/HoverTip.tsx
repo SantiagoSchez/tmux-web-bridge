@@ -160,7 +160,7 @@ export function windowTip(hostId: string, windowId: string, opts: { space?: bool
           <div class="tip-meta">
             {d.state && (
               <span>
-                <StateIcon agent={d.state.agent} state={d.state.state} icon={d.state.icon} palette={spacePaletteOf(host.id, session.name)} />{' '}
+                <StateIcon agent={d.state.agent} state={d.state.state} icon={d.state.icon} palette={spacePaletteOf(session.name)} />{' '}
                 {d.state.label}
                 {d.state.since ? ` · ${ago(d.state.since)}` : ''}
               </span>

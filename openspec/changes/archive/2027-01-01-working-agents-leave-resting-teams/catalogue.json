@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "left": [
+    {
+      "capability": "agent-families",
+      "requirement": "agents-on-a-disconnected-machine-stay-in-the-family",
+      "sha1": "c8edc231025ae848c943487b42775fcc013cbf5b"
+    }
+  ]
+}

@@ -232,15 +232,17 @@ test.describe('a team with an agent that writes', () => {
     expect(await saidIn(gap.locator('b'), '--blue')).toBe(true);
   });
 
-  test('takes an orchestrator that writes to «Te esperan» with its team inside', async ({ panel, page }) => {
-    const fleet = team();
+  test('takes an orchestrator that writes to «Te esperan», with the one at rest inside and a gap for the one at work', async ({ panel, page }) => {
+    const fleet = teamBoard({ endpoints: undefined, review: undefined, lint: 'idle' });
     await openBoard(panel, page, fleet);
 
     panel.show(writing(fleet, message(fleet, 7, 'plan', 'tests')));
 
     const own = column(page, 'needsOwner').locator('.tb-card[data-task="plan"]');
     await expect(asked(own, 'tests')).toBeVisible();
-    await expect(own.locator('.tb-team-row')).toHaveCount(2);
+    await expect(own.locator('.tb-team-row[data-task="lint"]')).toBeVisible();
+    await expect(own.locator('.tb-team-gap[data-gap="tests"] .tb-team-state')).toHaveText('Está en «Trabajando»');
+    await expect(column(page, 'working').locator('.tb-card[data-task="tests"]')).toBeVisible();
   });
 });
 

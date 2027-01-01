@@ -351,6 +351,49 @@ test('a machine removed while the order cannot be written leaves it, and the nex
   assert.deepEqual(read(open()), ['linux-box/shop', 'linux-box/api', 'linux-box/tests']);
 });
 
+const elsewhere = (order: SpaceOrder, id: string) => [...order.namesElsewhere(id)].sort();
+
+test("the names elsewhere are those of the other machines' spaces: one of the machine's own counts only when another has it", (t) => {
+  const order = hub(t).open();
+  order.see(snap('linux-box', 1, '0:shop', '1:api'));
+  order.see(snap('mac', 1, '0:my-app', '1:shop'));
+  order.see(snap('dev-box', 1, '0:docs'));
+  assert.deepEqual(elsewhere(order, 'linux-box'), ['docs', 'my-app', 'shop']);
+  assert.deepEqual(elsewhere(order, 'dev-box'), ['api', 'my-app', 'shop']);
+  order.see(snap('mac', 1, '0:my-app', '1:web'));
+  assert.deepEqual(elsewhere(order, 'linux-box'), ['docs', 'my-app', 'web']);
+});
+
+test('a machine off since before the hub restarted still counts among the names elsewhere', (t) => {
+  const { open } = hub(t);
+  mixed(open());
+  const order = open();
+  order.see(snap('linux-box', 1, '0:shop', '1:api'));
+  order.see({ ...snap('mac', 1), status: 'error', error: 'timeout' });
+  assert.deepEqual(elsewhere(order, 'linux-box'), ['my-app']);
+});
+
+test('the spaces a restarted tmux has not restored yet still count among the names elsewhere', (t) => {
+  const { open } = hub(t);
+  mixed(open());
+  open().see(snap('linux-box', 2));
+  const order = open();
+  assert.deepEqual(elsewhere(order, 'mac'), ['api', 'shop']);
+  order.see(snap('linux-box', 2, '0:shop'));
+  assert.deepEqual(elsewhere(order, 'mac'), ['api', 'shop']);
+});
+
+test('the spaces of a machine that left the hub count no more among the names elsewhere', (t) => {
+  const { open } = hub(t);
+  const order = open();
+  mixed(order);
+  // One of them waiting to come back.
+  order.see(snap('linux-box', 2, '0:api'));
+  order.forget('linux-box');
+  assert.deepEqual(elsewhere(order, 'mac'), []);
+  assert.deepEqual(elsewhere(open(), 'mac'), []);
+});
+
 const known = (id: string) => id === 'linux-box' || id === 'mac';
 
 test('a move message gives the space and the one it goes before, or last', () => {

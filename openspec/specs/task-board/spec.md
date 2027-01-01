@@ -1020,7 +1020,7 @@ Every card and every detail SHALL have a «⋯» button that opens a menu with t
 
 ### Requirement: The last card that moved goes on top
 
-Every column SHALL show on top the last card that got to it, new on the board or from another column, and at the bottom the one that has been there longest. A change of state that does not change its column, a state that passes, and a machine that stops answering SHALL move no card inside its column. The queue SHALL launch in its own order, and a card in «En cola» SHALL say its place in it.
+Every column SHALL show on top the last card that got to it, new on the board or from another column, and at the bottom the one that has been there longest. An agent that leaves its team goes by when it got to its state, not by when it left. A change of state that does not change its column, a state that passes, and a machine that stops answering SHALL move no card inside its column. The queue SHALL launch in its own order, and a card in «En cola» SHALL say its place in it.
 
 #### Scenario: A card that changes column
 
@@ -1064,6 +1064,12 @@ Every column SHALL show on top the last card that got to it, new on the board or
 - **GIVEN** three tasks in «Trabajando», the one in the middle on «linux-box»
 - **WHEN** «linux-box» stops answering
 - **THEN** its card is dimmed and stays in the middle
+
+#### Scenario: An agent that leaves its team at work
+
+- **GIVEN** «plan» in «Trabajando», «api» at work in its team since 10:00, and the card of «web», which got to «Trabajando» at 10:05
+- **WHEN** «plan» finishes its turn at 10:10
+- **THEN** «api» has its card in «Trabajando» below the one of «web», on every device
 
 ### Requirement: Every device shows the cards in the same order
 
@@ -1184,11 +1190,17 @@ When the cards of the board belong to two or more repositories, its header SHALL
 
 A column with no card SHALL say so, and SHALL say instead how many agents in its state are in the teams of the board when there are any.
 
+#### Scenario: A team at rest
+
+- **GIVEN** «plan» in «Trabajando», whose three agents are at rest, and no other agent at rest
+- **WHEN** the owner looks at «En reposo»
+- **THEN** it has no card, its count is 0 and it says that three agents are at rest in their teams
+
 #### Scenario: A team at work
 
 - **GIVEN** «plan» in «En reposo», whose three agents work, and no other agent at work
 - **WHEN** the owner looks at «Trabajando»
-- **THEN** it has no card, its count is 0 and it says that three agents work in their teams
+- **THEN** it has three cards and its count is 3
 - **AND** the header says that three work
 
 #### Scenario: Nobody at work
