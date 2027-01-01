@@ -2977,7 +2977,7 @@ La respuesta lista todas las cuentas del servidor central, primero las de Claude
 ### La paleta de cada panel
 <!-- capability: status-api; requirement: the-status-route-gives-each-pane-s-palette -->
 
-Cada panel de la ruta de estado trae el número de la paleta de colores de las mascotas de su espacio, del 1 al 20, o la 1 si el espacio nunca ha elegido una, para que un programa de fuera dibuje su mascota igual que el panel. Así, un panel que pregunta en el espacio «shop», con la paleta 7, sale con la paleta 7, y uno que trabaja en «blog», que nunca ha elegido paleta, con la 1.
+Cada panel de la ruta de estado trae el número de la paleta de colores de las mascotas elegida para el nombre de su espacio, del 1 al 20, o la 1 si ese nombre no tiene ninguna, para que un programa de fuera dibuje su mascota igual que el panel. Así, un panel que pregunta en el espacio «shop», con la paleta 7, sale con la paleta 7, y uno que trabaja en «blog», que no tiene paleta elegida en ninguna máquina, con la 1. Si hay un espacio «shop» en dos máquinas, los paneles de los dos salen con la paleta 7, aunque se eligiera desde una sola.
 
 ## Mensajes programados
 
@@ -5756,21 +5756,39 @@ Así, con «Fuego», un Clawd trabajando tiene el cuerpo rojo y su martillo y su
 ### Cada espacio con su paleta
 <!-- capability: agent-mascots; requirement: a-space-s-mascots-use-its-palette -->
 
-Todas las mascotas que el panel dibuja para un panel, un agente o un espacio usan la paleta del espacio al que pertenecen, en todos los sitios: la lista lateral, las pestañas, la vista del agente abierto, «Pendientes», la cuadrícula, la paleta de ⌘K, el tablero «Agentes» y los detalles al pasar el ratón. Un espacio que nunca ha elegido paleta usa la 1, y el selector de agente de «Nuevo espacio», que no pertenece a ningún espacio, también, aunque se abra desde un espacio con otra paleta.
+Todas las mascotas que el panel dibuja para un panel, un agente o un espacio usan la paleta del espacio al que pertenecen, en todos los sitios: la lista lateral, las pestañas, la vista del agente abierto, «Pendientes», la cuadrícula, la paleta de ⌘K, el tablero «Agentes» y los detalles al pasar el ratón. Los espacios que se llaman igual comparten paleta, estén en la máquina que estén, así que un proyecto repartido entre varias máquinas lleva los mismos colores en todas. Un espacio cuyo nombre no tiene paleta usa la 1, y el selector de agente de un lanzamiento, que no pertenece a ningún espacio, también, aunque se abra desde un espacio con otra paleta.
 
 Así, si el espacio «web» tiene la paleta 7 y el espacio «blog» nunca ha elegido una, las mascotas de «web» salen en «Limón» en todas partes y las de «blog», con los colores originales. Al cambiar la paleta de un espacio cambian a la vez sus mascotas de Clawd y de Antigravity. Con el interruptor «Mascotas de los agentes» apagado, el dispositivo sigue enseñando los emojis de estado, como si no hubiera paletas.
+
+En un equipo de agentes, cada uno lleva la paleta de su propio espacio, no la del agente que lo lanzó. Si un agente de «shop», con la paleta 7, lanza otro en «blog», con la 3, y este lanza un tercero en el «shop» de otra máquina, el tablero enseña el primero y el tercero en «Limón» y el segundo en «Océano».
 
 ### Elegir la paleta de un espacio
 <!-- capability: agent-mascots; requirement: the-space-menu-chooses-its-mascots-palette -->
 
 El menú de un espacio, y el del agente o terminal de un espacio que solo tiene uno, junto a «Renombrar espacio», ofrecen «Colores de las mascotas», con un icono de línea como el de las demás opciones. Abre un diálogo con las 20 paletas, cada una con su número, su nombre y la mascota de cada agente dibujada en ella, con la actual marcada. Las mascotas de cada paleta se ven enteras dentro de su recuadro, también en un móvil estrecho. Al elegir una, el diálogo se cierra y las mascotas del espacio cambian de color, y cualquier otro dispositivo que lo esté enseñando lo ve al momento, sin recargar. Un lector de pantalla lee cada opción como «Paleta 7: Limón» y dice cuál es la elegida.
 
+### Una elección para todas las máquinas
+<!-- capability: agent-mascots; requirement: a-palette-is-chosen-for-every-machine-at-once -->
+
+La paleta elegida en «Colores de las mascotas» vale para los espacios de ese nombre en todas las máquinas, sea cual sea la máquina desde cuyo menú se elija. Así, con un espacio «web» en dos máquinas, elegir la paleta 7 en el de una pone los dos en «Limón», y elegir después la 1 en el de la otra devuelve a los dos los colores originales. Cuando el panel enseña varias máquinas, el diálogo lo avisa bajo su título, como «web · en todas las máquinas»; con una sola, ahí solo pone el nombre del espacio.
+
 ### La paleta sigue al espacio
-<!-- capability: agent-mascots; requirement: the-hub-keeps-each-space-s-palette-by-machine-and-name -->
+<!-- capability: agent-mascots; requirement: the-hub-keeps-each-space-s-palette-by-its-name -->
 
-El servidor central guarda la paleta de cada espacio en sus ajustes, por máquina y nombre del espacio, de modo que un espacio que vuelve con el mismo nombre después de reiniciar la máquina recupera su paleta. Un espacio que se renombra mientras el servidor central está en marcha, desde el panel o con la tecla de tmux, se lleva su paleta, también si la máquina estaba desconectada en ese momento y el servidor central ve el nombre nuevo al reconectar.
+El servidor central guarda cada paleta en sus ajustes por el nombre del espacio, de modo que un espacio que vuelve con el mismo nombre después de reiniciar la máquina recupera la suya. Un espacio que se renombra mientras el servidor central está en marcha, desde el panel o con la tecla de tmux, se lleva su paleta, también si la máquina estaba desconectada en ese momento y el servidor central ve el nombre nuevo al reconectar.
 
-Aunque el servidor central vea varios cambios de nombre a la vez, cada espacio conserva la suya: si «blog» pasa a llamarse «notas» y «web» pasa a «blog», o si «web» y «blog» se intercambian el nombre, cada paleta sigue con su espacio, sea cual sea el orden en que tmux los liste. Volver a la paleta 1 devuelve los colores originales y borra lo guardado para ese espacio. Una petición con una paleta fuera del 1 al 20, una máquina que el servidor central no conoce o un espacio sin nombre no cambia nada.
+Con espacios del mismo nombre en varias máquinas:
+
+- los que conservan el nombre antiguo conservan también su paleta: si «web» está en dos máquinas con la paleta 7 y el de una pasa a llamarse «tienda», los dos siguen con la 7;
+- si el nombre nuevo ya lo tiene un espacio de otra máquina con su paleta elegida, el renombrado toma esa: un «web» con la paleta 7, o sin ninguna, que pasa a llamarse «tienda» toma la 3 del «tienda» de la otra máquina, aunque esa máquina esté apagada o recién reiniciada y sin sus espacios restaurados. Si el «tienda» de la otra máquina no tenía paleta elegida, los dos quedan con la 7;
+- quitar una máquina del panel no borra las paletas de sus espacios: el «web» de otra máquina conserva la suya, aunque se eligiera desde la que se ha quitado.
+
+Aunque el servidor central vea varios cambios de nombre a la vez, cada espacio conserva la suya: si «blog» pasa a llamarse «notas» y «web» pasa a «blog», o si «web» y «blog» se intercambian el nombre, cada paleta sigue con su espacio, sea cual sea el orden en que tmux los liste. Volver a la paleta 1 devuelve los colores originales y borra lo guardado para ese nombre. Una petición con una paleta fuera del 1 al 20 o un espacio sin nombre no cambia nada.
+
+### Las paletas elegidas antes, por máquina
+<!-- capability: agent-mascots; requirement: the-palettes-chosen-by-machine-pass-to-the-names -->
+
+Un servidor central que se actualiza desde una versión que guardaba las paletas por máquina y espacio conserva las ya elegidas, ahora para el nombre del espacio: si solo el «shop» de una máquina tenía la paleta 7, al arrancar la tienen los «shop» de todas. Si dos máquinas tenían paletas distintas para el mismo nombre, queda la de la máquina cuyas paletas cambiaron por última vez; una máquina cuyo identificador es un número entero cuenta como cambiada antes que las demás. Lo que se elija después de actualizar manda sobre lo que hubiera en la versión anterior, también al reiniciar.
 
 ## Agente de cada lanzamiento
 

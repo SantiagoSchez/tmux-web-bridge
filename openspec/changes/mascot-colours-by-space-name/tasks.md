@@ -81,19 +81,22 @@
 - [x] 8.2 Run `/ka:adversarial-review mascot-colours-by-space-name`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says
   - Two REQUIRED and two NITPICK, all fixed in group 5 and checked again against the specs and D4 and D5; no suggestion and no question
 - [x] 8.3 Open the pull request with `/ka:commit --pr`
-- [ ] 8.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
+- [x] 8.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
+  - Round 1 of PR #283 approves it with no findings; the gate passes and there is no follow-up to offer
 
 ## 9. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 9.1 Run `/ka:update-features mascot-colours-by-space-name`
-- [ ] 9.2 `ka features-check --strict` exits 0
-- [ ] 9.3 Run `ka pr-check --before-review` if a spec delta changed, then the test commands of group 6, and commit with `/ka:commit` once they pass
+- [x] 9.1 Run `/ka:update-features mascot-colours-by-space-name`
+- [x] 9.2 `ka features-check --strict` exits 0
+- [x] 9.3 Run `ka pr-check --before-review` if a spec delta changed, then the test commands of group 6, and commit with `/ka:commit` once they pass
+  - server 3705 pass; web 1174 pass, 14 skipped; the four typechecks exit 0; `pr-check` passes
 
 ## 10. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 10.1 The project has no E2E suite: this step does not apply. Record it here
+- [x] 10.1 The project has no E2E suite: this step does not apply. Record it here
+  - Recorded: no E2E suite, it does not apply
 
 ## 11. Human review
 <!-- ka-step: 9 -->
