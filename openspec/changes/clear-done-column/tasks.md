@@ -41,17 +41,18 @@
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 5.1 `pnpm --filter server test` and `pnpm --filter server typecheck`
+- [x] 5.1 `pnpm --filter server test` and `pnpm --filter server typecheck`
+  - 3723 of 3724 pass. «every finished turn of a session's window counts as seen, and the agent at work is left alone» fails on `master` too, 8 of 8 times on the same computer: it is issue 278
 - [ ] 5.2 `pnpm --filter web test` and `pnpm --filter web typecheck`
-- [ ] 5.3 `pnpm --filter browser-extension typecheck` and `pnpm --filter stream-deck-plugin typecheck`: both compile files of `shared/`
+- [x] 5.3 `pnpm --filter browser-extension typecheck` and `pnpm --filter stream-deck-plugin typecheck`: both compile files of `shared/`
 - [ ] 5.4 `ka pr-check --before-review`, and commit the fixes with `/ka:commit` once the commands pass
 
 ## 6. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 6.1 Run `/ka:update-docs`: the server standards (the rule of what can leave Done), the web standards (`board-clear.ts` in the list of `shared/`, the browser tests of the board) and the README's paragraph of the board
-- [ ] 6.2 Record the changelog entry with `/ka:changelog`
-- [ ] 6.3 Commit the group with `/ka:commit`
+- [x] 6.1 Run `/ka:update-docs`: the server standards (the rule of what can leave Done), the web standards (`board-clear.ts` in the list of `shared/`, the browser tests of the board) and the README's paragraph of the board
+- [x] 6.2 Record the changelog entry with `/ka:changelog`
+- [x] 6.3 Commit the group with `/ka:commit`
 
 ## 7. Review loop
 <!-- ka-step: 6 -->
