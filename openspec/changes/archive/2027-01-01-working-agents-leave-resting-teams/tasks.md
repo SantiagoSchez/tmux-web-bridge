@@ -92,11 +92,14 @@ No finding's path lies in a layer, so the session writes the fix.
 ## 10. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 10.2 Ask the owner who reviews the pull request, and record the answer here
-- [ ] 10.3 Handle the reviewer's findings until the approval
+- [x] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+  - at 862d918f: deployed, and the hub answers with that commit
+- [x] 10.2 Ask the owner who reviews the pull request, and record the answer here
+  - The owner took it as good, with no manual review
+- [x] 10.3 Handle the reviewer's findings until the approval
+  - None: taken as good
 
 ## 11. Features check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 11.1 `ka features-check --strict` exits 0
+- [x] 11.1 `ka features-check --strict` exits 0

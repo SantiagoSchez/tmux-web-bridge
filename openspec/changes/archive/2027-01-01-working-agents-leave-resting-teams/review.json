@@ -128,22 +128,22 @@
       "followUp": null
     },
     {
+      "line": 2,
+      "category": "tests",
+      "reasoning": null,
+      "triage": null,
       "id": "R2-01",
       "severity": "NITPICK",
       "path": "web/browser-tests/board-teams.spec.ts",
       "symbol": null,
-      "line": 2,
       "title": "La cabecera no dice que también sale del equipo el agente que trabaja",
-      "reasoning": null,
       "origin": "introduced",
-      "category": "tests",
       "round": 2,
       "sha": "039bb73c7b234e532350b38013997a97ada7888a",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "triage": null,
       "route": null,
       "followUp": null
     }
@@ -151,5 +151,10 @@
   "escapes": [],
   "closures": [],
   "outcome": null,
-  "humanReview": null
+  "humanReview": {
+    "kind": "taken-as-good",
+    "reviewer": null,
+    "sha": "862d918f0985a446c38e509dd855752e4938eedd",
+    "at": "2027-01-01T18:34:39.558Z"
+  }
 }
