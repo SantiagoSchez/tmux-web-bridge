@@ -12,7 +12,7 @@ import { agentProposal, choosesAgent, proposingMachine, rememberAction, remember
 import { newSession, newWindow, openNewWindow, openSessionWhenReady, openWindowWhenReady, startingHost } from '../menus';
 import { panelLaunchSource } from '../panelLaunchSource';
 import { isDesktop, prefs, setPref } from '../prefs';
-import { accountsInfo, dialog, dialogStep, dismissToast, hosts, hubSettings, openFolderSettings, spacePaletteOf, toast, toasts, type Dialog, wsStatus } from '../state';
+import { accountsInfo, dialog, dialogStep, dismissToast, hosts, hubSettings, multiHost, openFolderSettings, spacePaletteOf, toast, toasts, type Dialog, wsStatus } from '../state';
 import { AgentAskDialog } from './AgentAsks';
 import { AgentPicker } from './AgentPicker';
 import { MachineLoad } from './MachineLoad';
@@ -77,7 +77,8 @@ export function Dialogs() {
 /**
  * «Colores de las mascotas»: the 20 palettes of a space's mascots, each with its number, its name and every agent's
  * mascot standing in it (with «Mascotas de los agentes» off on this device, the number and the name alone). The
- * current one is pressed; a tap sends the choice to the hub, which keeps it for every device, and closes the dialog.
+ * current one is pressed; a tap sends the choice to the hub, which keeps it under the space's name for every
+ * machine and device, and closes the dialog. With several machines the subtitle says it changes them all.
  */
 function MascotPaletteDialog({ d, close }: { d: Extract<Dialog, { kind: 'mascotPalette' }>; close: () => void }) {
   const current = spacePaletteOf(d.session);
@@ -87,7 +88,7 @@ function MascotPaletteDialog({ d, close }: { d: Extract<Dialog, { kind: 'mascotP
     close();
   };
   return (
-    <Sheet title="Colores de las mascotas" subtitle={d.session} class="palette-sheet" onClose={close}>
+    <Sheet title="Colores de las mascotas" subtitle={multiHost.value ? `${d.session} · en todas las máquinas` : d.session} class="palette-sheet" onClose={close}>
       <div class="palette-grid" role="group" aria-label="Paletas">
         {MASCOT_PALETTES.map((_, i) => {
           const n = i + 1;

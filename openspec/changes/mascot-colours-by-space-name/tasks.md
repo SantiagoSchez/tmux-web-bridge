@@ -38,11 +38,12 @@
 
 ## 4. The panel
 
-- [ ] 4.1 Delegate this group to `ka-developer`: layer web, tasks 4.2 and 4.3, `design.md` and the spec deltas
-- [ ] 4.2 Test-first in a browser test: with «shop» on two machines and palette 7, the mascots of both in the side list, and those of a team on the board spread over both, wear it; an agent of the team in «blog» wears that of «blog»
-- [ ] 4.3 Test-first there: the dialog says «shop · en todas las máquinas» with two machines and «shop» with one, and a choice sends the name and the palette alone (D6)
-- [ ] 4.4 Look at the dialog at 1400 and 320 px in both themes, and note here what was seen
-- [ ] 4.5 Commit the group with `/ka:commit` once the browser tests it touched pass
+- [x] 4.1 Delegate this group to `ka-developer`: layer web, tasks 4.2 and 4.3, `design.md` and the spec deltas
+- [x] 4.2 Test-first in a browser test: with «shop» on two machines and palette 7, the mascots of both in the side list, and those of a team on the board spread over both, wear it; an agent of the team in «blog» wears that of «blog»
+- [x] 4.3 Test-first there: the dialog says «shop · en todas las máquinas» with two machines and «shop» with one, and a choice sends the name and the palette alone (D6)
+- [x] 4.4 Look at the dialog at 1400 and 320 px in both themes, and note here what was seen
+  - At 1400 px, four columns; at 320 px, two columns in the bottom sheet. The subtitle fits on one line and the chosen palette is marked, in both themes
+- [x] 4.5 Commit the group with `/ka:commit` once the browser tests it touched pass
 
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
