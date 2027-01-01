@@ -62,7 +62,7 @@ Plain functions: the plan (ids, how many are in teams, how many stay by reason),
 
 ### D5. «Limpiar» is an action of the board with its own icon
 
-It joins `TASK_ACTIONS` with a broom, since the bin is «Quitar» and the cards' menus offer that one beside it. Its visible text is «Limpiar» and its accessible name «Limpiar «Hechas»», which starts with what is seen. On a computer it is at the right of the column's head, outside the heading, so that the heading still reads «Hechas 3», and a head is as tall with it as without it. On a phone the columns have no head, so it has a row over the cards, outside what scrolls.
+It joins `TASK_ACTIONS` with a broom, since the bin is «Quitar» and the cards' menus offer that one beside it. Its visible text is «Limpiar» and its accessible name «Limpiar «Hechas»», which starts with what is seen. On a computer it is at the right of the column's head, outside the heading, so that the heading still reads «Hechas 3», and every head is as tall as the one with the button, so that all the lists start at one line. On a phone the columns have no head, so it has a row over the cards, outside what scrolls.
 
 With nothing to remove it is not drawn, rather than disabled. A column left with only open agents has no button: the detail of each says why it cannot be removed, and a card of a machine that does not answer is dimmed.
 
@@ -70,7 +70,9 @@ The search's «Acciones» gets no entry: it lists what the panel does from anywh
 
 ### D6. The focus goes back to the button, or to the column when it is gone
 
-The dialog leaves the focus on the page's body. The button takes it back when its dialog closes, as `TaskMenuButton` does, and when it is removed while it has the focus it hands it to the column, which takes the focus only from code.
+The dialog leaves the focus on the page's body. The button takes it back when its dialog closes, as `TaskMenuButton` does, and when it is removed while it has the focus it hands it to the column, which takes the focus only from code and, on a computer, has a name of its own for it.
+
+A dialog opened with the keyboard takes the focus on «Cancelar», as the one of the «⋯» menu does. Without that the focus stays behind it, on the board.
 
 ### D7. The empty column no longer speaks of the last 7 days
 

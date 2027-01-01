@@ -326,6 +326,13 @@ export const IconTrash = () => (
 
 // The board's actions (taskActions.tsx).
 
+/** «Limpiar»: a broom, since the bin is «Quitar». */
+export const IconBroom = () => (
+  <Svg size={18}>
+    <path d="M20 4l-7 7M9.5 9.5l5 5L9 21c-3.2-.6-5.4-2.8-6-6zM6.5 14.5 10 18" />
+  </Svg>
+);
+
 /** «Ejecutar ya». */
 export const IconPlay = () => (
   <Svg size={18}>

@@ -96,7 +96,7 @@ Clearing SHALL remove only tasks that «Hechas» showed when the owner pressed t
 
 ### Requirement: Clearing «Hechas» asks first
 
-Pressing «Limpiar» SHALL open a confirmation before anything is removed. It SHALL say how many tasks go, that it cannot be undone and that what they came from stays as it is and, with a filter on the board, that only what the filter shows goes. Closing it in any other way than confirming SHALL remove nothing. Once closed, the keyboard's focus SHALL stay in the column.
+Pressing «Limpiar» SHALL open a confirmation before anything is removed. It SHALL say how many tasks go, that it cannot be undone and that what they came from stays as it is and, with a filter on the board, that only what the filter shows goes. Closing it in any other way than confirming SHALL remove nothing. Opened with the keyboard, it SHALL take the focus on «Cancelar», and once closed the focus SHALL be in the column.
 
 #### Scenario: Pressed by mistake
 
@@ -106,8 +106,8 @@ Pressing «Limpiar» SHALL open a confirmation before anything is removed. It SH
 
 #### Scenario: Confirmed with the keyboard
 
-- **GIVEN** the confirmation opened and confirmed with the keyboard
-- **WHEN** the tasks leave and «Limpiar» goes with them
+- **GIVEN** the confirmation opened with the keyboard, its focus on «Cancelar»
+- **WHEN** the owner goes on to «Limpiar», confirms, the tasks leave and «Limpiar» goes with them
 - **THEN** the focus is on the column «Hechas», not at the start of the page
 
 #### Scenario: The hub cannot be asked

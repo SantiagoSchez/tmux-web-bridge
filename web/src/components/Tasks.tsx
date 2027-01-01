@@ -9,6 +9,7 @@ import { hubSettings, taskDetail, taskLayer, tasks, taskTalk } from '../state';
 import { boardFilter, boardView, openDetail, shownTasks, sought, taskStates } from '../taskBoard';
 import { useTaskQuestions } from '../taskReplies';
 import { BoardFilterBar, filterName } from './BoardFilter';
+import { ClearDone } from './ClearDone';
 import { IconActivity, IconBack, IconClose, IconPause } from './icons';
 import { NewTask } from './NewTask';
 import { Starfield } from './Starfield';
@@ -29,7 +30,7 @@ const EMPTY: Record<BoardColumn, string> = {
   working: 'Nadie trabajando ahora mismo.',
   needsOwner: 'Nadie te espera.',
   resting: 'Ningún agente parado.',
-  done: 'Nada terminado en los últimos 7 días.',
+  done: 'Ninguna tarjeta. Lo que termina se queda aquí 7 días.',
 };
 
 /** What a column with no card says instead when agents in its state are in the teams of other cards. */
@@ -105,13 +106,27 @@ export function Tasks() {
             const away = !desktop && c !== tab;
             // A card held in another column may be the one that waits: «Te esperan» is then empty, and does not say that nobody does.
             const empty = !view[c].length && !(c === 'needsOwner' && view.waiting.length);
+            // «Hechas» takes the focus from code, when «Limpiar» goes; a computer's has no tab to name it.
             return (
-              <section key={c} id={`tb-panel-${c}`} class="tb-column" role={desktop ? undefined : 'tabpanel'} aria-labelledby={desktop ? undefined : `tb-tab-${c}`} inert={away}>
+              <section
+                key={c}
+                id={`tb-panel-${c}`}
+                class="tb-column"
+                role={desktop ? undefined : 'tabpanel'}
+                aria-labelledby={desktop ? undefined : `tb-tab-${c}`}
+                aria-label={desktop && c === 'done' ? columnName(c) : undefined}
+                tabIndex={c === 'done' ? -1 : undefined}
+                inert={away}
+              >
                 {desktop && (
-                  <h2 class="tb-column-head">
-                    {columnName(c)} <span class="tb-count">{view[c].length + heldCount(c)}</span>
-                  </h2>
+                  <div class="tb-column-top">
+                    <h2 class="tb-column-head">
+                      {columnName(c)} <span class="tb-count">{view[c].length + heldCount(c)}</span>
+                    </h2>
+                    {c === 'done' && <ClearDone />}
+                  </div>
                 )}
+                {!desktop && c === 'done' && <ClearDone />}
                 <div class="tb-column-scroll scroll">
                   <ul class="tb-list" aria-label={columnName(c)}>
                     {view[c].map((t) => (

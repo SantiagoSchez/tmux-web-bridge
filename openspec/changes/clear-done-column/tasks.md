@@ -29,13 +29,14 @@
 
 ## 4. The button
 
-- [ ] 4.1 Delegate this group to `ka-developer`: layer web, tasks 4.2 to 4.6, `design.md` and the spec deltas
-- [ ] 4.2 Test-first in a new `web/browser-tests/board-clear.spec.ts`, at a computer's and a phone's width: «Limpiar» is in «Hechas» and in no other column, asks first, sends one request with the ids in view and nothing when cancelled; it is not there with nothing to remove; with a project chosen it sends only the ones shown; a done team goes whole and a done agent of a team at work does not. Write the action, its icon, the call and the button (D5)
-- [ ] 4.3 Test-first there: the dialog says how many go and how many stay and why, a notice says what stayed after the answer, and a failed request shows its error and leaves the cards
-- [ ] 4.4 Test-first there: the focus after cancelling and after the button is gone (D6)
-- [ ] 4.5 The text of the empty column (D7), with its check in 4.2 or 4.3
-- [ ] 4.6 Look at the column at 1400 and 390 px, in both themes, with and without the button, and note here what was seen: the heads of every column as tall, nothing cut off
-- [ ] 4.7 Commit the group with `/ka:commit` once `board-clear`, `board-teams` and `board-messages` pass
+- [x] 4.1 Delegate this group to `ka-developer`: layer web, tasks 4.2 to 4.6, `design.md` and the spec deltas
+- [x] 4.2 Test-first in a new `web/browser-tests/board-clear.spec.ts`, at a computer's and a phone's width: «Limpiar» is in «Hechas» and in no other column, asks first, sends one request with the ids in view and nothing when cancelled; it is not there with nothing to remove; with a project chosen it sends only the ones shown; a done team goes whole and a done agent of a team at work does not. Write the action, its icon, the call and the button (D5)
+- [x] 4.3 Test-first there: the dialog says how many go and how many stay and why, a notice says what stayed after the answer, and a failed request shows its error and leaves the cards
+- [x] 4.4 Test-first there: the focus after cancelling and after the button is gone (D6)
+- [x] 4.5 The text of the empty column (D7), with its check in 4.2 or 4.3
+- [x] 4.6 Look at the column at 1400 and 390 px, in both themes, with and without the button, and note here what was seen: the heads of every column as tall, nothing cut off
+  - At 1400 px the five heads are 40 px tall and every list starts at the same line, with and without the button, in both themes. At 390 px the button has a row of its own over the cards, 44 px tall. On a touch screen of 1200 px the heads are 52 px tall and the strip scrolls sideways to «Hechas», as before. Nothing is cut off, and the dialog reads well in both sizes
+- [x] 4.7 Commit the group with `/ka:commit` once `board-clear`, `board-teams` and `board-messages` pass
 
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
