@@ -1648,7 +1648,9 @@ Un agente que se ve dentro del [equipo de su orquestador](#sus-agentes) no tiene
 ### Una columna vacía dice si sus agentes están en un equipo
 <!-- capability: task-board; requirement: an-empty-column-says-when-its-agents-are-in-a-team -->
 
-Una columna sin tarjetas lo dice. Si hay agentes en su estado dentro de los [equipos](#sus-agentes) del tablero, dice en su lugar cuántos son: con «plan» en «En reposo» y sus tres agentes trabajando, «Trabajando» cuenta 0 y pone «3 agentes trabajan en sus equipos». La cabecera del tablero sí los cuenta y dice que trabajan tres. Si no trabaja ninguno, la columna dice que nadie está trabajando ahora mismo.
+Una columna sin tarjetas lo dice. Si hay agentes en su estado dentro de los [equipos](#sus-agentes) del tablero, dice en su lugar cuántos son: con «plan» en «Trabajando» y sus tres agentes en reposo, «En reposo» cuenta 0 y pone «3 agentes en reposo, en sus equipos».
+
+A «Trabajando» no le pasa: quien trabaja [tiene su tarjeta en ella](#un-agente-que-trabaja-sale-de-un-equipo-que-no-está-en-trabajando) o es una fila de una tarjeta que está en ella. Con «plan» en «En reposo» y sus tres agentes trabajando, «Trabajando» tiene tres tarjetas y cuenta 3, y la cabecera del tablero dice que trabajan tres. Si no trabaja ninguno, la columna dice que no hay nadie trabajando ahora mismo.
 
 ### Una tarea recién lanzada va a «Trabajando»
 <!-- capability: task-board; requirement: a-task-just-launched-is-in-trabajando -->
@@ -1675,6 +1677,8 @@ Ninguna tarjeta se puede llevar a mano a una columna que no le toca: si arrastra
 En todas las columnas, arriba está la última tarjeta que llegó, tanto si es nueva en el tablero como si viene de otra columna, y abajo, la que lleva más tiempo en ella. Si contestas a una tarea de «Te esperan» y su agente sigue, su tarjeta sube a lo más alto de «Trabajando» y las demás quedan debajo, en el orden que tenían. Al abrir el detalle de un turno terminado, su tarjeta pasa a «En reposo», por encima de las que ya estaban.
 
 Una tarjeta solo cambia de sitio cuando cambia de columna. Se queda donde está si su tarea pasa a otro estado de la misma columna, como un turno terminado cuyo agente deja de encontrarse, si el estado dura solo un momento o si su máquina deja de responder.
+
+Un agente que sale de su [equipo](#sus-agentes) se coloca por el momento en que llegó a su estado, no por el momento en que salió. Si «api» trabaja desde las 10:00 en el equipo de «plan» y «plan» termina su turno a las 10:10, la tarjeta de «api» sale en «Trabajando» por debajo de la de «web», que llegó a las 10:05. El orden es el mismo en todos los dispositivos.
 
 Si varias tareas cambian de columna mientras tu móvil duerme, al despertar salen en el orden en que llegaron, como en un dispositivo que abre el tablero en ese momento. Una tarjeta que estabas usando, por ejemplo con su menú abierto, pasa a su columna al dejarla, por debajo de las que llegaron después que ella.
 
@@ -1985,11 +1989,18 @@ El tablero nunca cambia de columna por su cuenta: si un agente termina su turno 
 ### Los saltos entre un equipo y las columnas
 <!-- capability: board-jumps; requirement: an-agent-that-leaves-its-team-or-goes-back-to-it-jumps -->
 
-Con el tablero a la vista, la mascota de un agente también salta cuando sale de su [equipo](#sus-agentes) para tener una tarjeta propia y cuando vuelve a él. Si «tests» te pregunta algo, su mascota salta de su fila a lo alto de «Te esperan», donde se abre su tarjeta, y en el equipo queda su hueco; al contestarle, salta de la tarjeta a su fila. Lo mismo pasa al elegir «Separar». Con el equipo plegado, salta desde la línea del equipo. En el móvil salta a la pestaña de la columna, que suma uno, y el tablero no cambia de columna.
+Con el tablero a la vista, la mascota de un agente también salta cuando sale de su [equipo](#sus-agentes) para tener una tarjeta propia y cuando vuelve a él. Si «tests» te pregunta algo, su mascota salta de su fila a lo alto de «Te esperan», donde se abre su tarjeta, y en el equipo queda su hueco; al contestarle, si «plan» trabaja, salta de la tarjeta a su fila. Al elegir «Separar», salta de su fila a su tarjeta, que se abre en el sitio que le toca en su columna. Con el equipo plegado, salta desde la línea del equipo. En el móvil salta a la pestaña de la columna, que suma uno, y el tablero no cambia de columna.
 
-Valen los mismos límites y excepciones que entre dos columnas: con el movimiento reducido, por ejemplo, la tarjeta aparece poco a poco y nada cruza el tablero. Mientras pulsas una fila o un hueco, ni el agente ni la tarjeta de su equipo se mueven hasta que levantas el dedo, y la pulsación abre el detalle de ese agente o enseña su tarjeta, como siempre.
+Valen los mismos límites y excepciones que entre dos columnas: con el movimiento reducido, por ejemplo, la tarjeta aparece poco a poco y nada cruza el tablero. Un cambio de estado dentro del equipo no hace saltar a nadie. Cuando se mueve la tarjeta del orquestador, saltan su mascota y las de los agentes que salen del equipo o vuelven a él; los demás van con la tarjeta, sin saltar:
 
-Un cambio de estado dentro del equipo no hace saltar a nadie. Si se mueve la tarjeta del orquestador, solo salta su mascota, y su equipo va con ella. Filtrar el tablero tampoco provoca saltos.
+- Si «plan» termina su turno con «api» trabajando y «docs» en reposo, «plan» salta a «Te esperan» y «api», de su fila a su tarjeta en «Trabajando».
+- Si «plan» vuelve a trabajar, salta a «Trabajando» y «api» salta de su tarjeta a su fila.
+
+Si son más que las «Mascotas que saltan a la vez» de ese dispositivo, el resto aparece en su sitio poco a poco.
+
+Mientras pulsas una fila, un hueco o la tarjeta de un agente en «Trabajando», o tienes abierto su menú, no se mueven ni ese agente, ni la tarjeta de su equipo, ni los agentes que hay entre los dos. Al levantar el dedo, la pulsación abre el detalle de ese agente o enseña su tarjeta, como siempre. Una respuesta a medias en una tarjeta de «Te esperan» conserva su texto y no retiene a su orquestador: si «plan» empieza a trabajar, su tarjeta pasa a «Trabajando».
+
+Filtrar el tablero tampoco provoca saltos.
 
 ### Cuándo espera una tarjeta para cambiar de columna
 <!-- capability: board-jumps; requirement: a-card-in-use-or-a-passing-state-does-not-jump -->
@@ -2197,7 +2208,7 @@ El servidor central solo lee las preguntas de las pantallas mientras algún disp
 
 Un agente en marcha que ha enviado un mensaje pendiente de tu decisión está en «Te esperan», aunque siga trabajando, y cuenta entre los que te esperan. Su tarjeta conserva la etiqueta de lo que hace: si «checkout» quiere escribir a «tests» y sigue con lo suyo, sale en «Te esperan» y dice «Trabajando». Vuelve a su sitio cuando no le queda ningún mensaje por decidir, salvo que te espere por otro motivo, como una pregunta.
 
-Si está en un [equipo](#sus-agentes), sale de él con su propia tarjeta y deja un hueco que dice «quiere enviar un mensaje», si no te espera por nada más. Si es el orquestador, su tarjeta va a «Te esperan» con el equipo dentro. Todos los dispositivos lo ven en la misma columna y en el mismo puesto.
+Si está en un [equipo](#sus-agentes), sale de él con su propia tarjeta y deja un hueco que dice «quiere enviar un mensaje», si no te espera por nada más. Si es el orquestador, su tarjeta va a «Te esperan» con su equipo, salvo los agentes que trabajan: cada uno deja un hueco y [tiene su tarjeta en «Trabajando»](#un-agente-que-trabaja-sale-de-un-equipo-que-no-está-en-trabajando). Todos los dispositivos lo ven en la misma columna y en el mismo puesto.
 
 ### Decidir el mensaje desde la tarjeta de quien lo envía
 <!-- capability: board-agent-messages; requirement: the-card-of-the-sender-decides-the-message -->
@@ -2302,7 +2313,7 @@ Para que el tablero siga ligero con un historial largo, el servidor central mand
 
 Doing enseña también los agentes que no ha lanzado el tablero. Cada agente de Claude Code, Antigravity o Copilot CLI es una tarea en marcha, lo haya abierto quien lo haya abierto, en todas las máquinas del panel que responden, también si ya estaba abierto antes de arrancar el servidor central. Si abres Claude Code desde una terminal, su tarjeta sale en unos segundos. Un terminal no sale en el tablero hasta que arranca en él un agente.
 
-Si el agente lo ha abierto otro, puede ser una fila en el [equipo de su orquestador](#sus-agentes) en lugar de una tarjeta: cuando un mensaje de «plan» abre «tests» y este trabaja, «tests» es una fila de la tarjeta de «plan», y «Trabajando» no lleva ninguna tarjeta suya.
+Si el agente lo ha abierto otro, puede ser una fila en el [equipo de su orquestador](#sus-agentes) en lugar de una tarjeta: cuando un mensaje de «plan» abre «tests» y los dos trabajan, «tests» es una fila de la tarjeta de «plan». Si «plan» está en reposo, «tests» tiene su tarjeta en «Trabajando» y deja un hueco en la de «plan».
 
 Una tarea lanzada desde el tablero no sale dos veces: mientras el servidor central lanza una en una máquina, no añade nada por los agentes de esa máquina. Al reiniciar el servidor central, los agentes que no ha lanzado el tablero conservan su tarjeta y el tiempo que llevaban.
 
@@ -2369,7 +2380,7 @@ En un dispositivo con las mascotas apagadas, cada línea de «En otros paneles»
 
 Si un agente que está en un [equipo](#sus-agentes) tiene otros agentes en los paneles de al lado, su fila lo dice, en la tarjeta y en el detalle de su orquestador, con el nombre y el estado de cada uno en texto, sin mascotas: «En otros paneles: Antigravity, te pregunta».
 
-Esos otros agentes no sacan la fila del equipo: aunque Antigravity te pregunte algo, «tests» sigue en su fila, trabajando. Mientras la máquina no responde, la fila se ve atenuada y conserva lo último que supo el panel.
+Esos otros agentes no sacan la fila del equipo: si «plan» y «tests» trabajan y Antigravity, al lado de «tests», te pregunta algo, «tests» sigue en su fila del equipo de «plan», trabajando. Mientras la máquina no responde, la fila se ve atenuada y conserva lo último que supo el panel.
 
 ## Enlaces de las tareas
 
@@ -5090,7 +5101,7 @@ Si un agente sale y vuelve a arrancar en el mismo sitio, su tarjeta sigue en la 
 
 La tarjeta de un agente que ha abierto otros los lleva dentro, como su equipo: una fila por agente, debajo del que lo abrió y en el orden en que se abrieron. Cada fila enseña su mascota, su nombre, su estado y desde cuándo, el progreso de su cambio, su máquina y su rama. Si «api», que abrió «plan», abre a su vez «api-tests», la fila de «api-tests» va debajo de la de «api», y el equipo de «plan» cuenta dos agentes. Un agente en la cola dice que lo está y su puesto.
 
-Un agente que está en una fila no tiene tarjeta propia: con «plan» en «En reposo» y «tests» trabajando, «tests» es una fila de «plan», y «Trabajando» no lleva ninguna tarjeta suya. Los que te esperan sí la tienen, y en el equipo dejan un hueco.
+Un agente que está en una fila no tiene tarjeta propia: con «plan» y «tests» en reposo, «tests» es una fila de la tarjeta de «plan», y «En reposo» no lleva ninguna tarjeta suya. Sí la tienen, y dejan un hueco en el equipo, [los que te esperan](#un-agente-que-te-espera-sale-de-su-equipo) y [los que trabajan mientras la tarjeta de su orquestador está en otra columna](#un-agente-que-trabaja-sale-de-un-equipo-que-no-está-en-trabajando).
 
 El detalle enseña las mismas filas en «Sus agentes». Pulsar una fila, en la tarjeta o en el detalle, abre el detalle de ese agente. Si la fila lleva un mensaje, pulsar el mensaje abre su [conversación](#la-conversación-de-dos-agentes).
 
@@ -5099,9 +5110,18 @@ El detalle enseña las mismas filas en «Sus agentes». Pulsar una fila, en la t
 
 Cuando un agente de un equipo te pregunta algo, te pide un permiso, termina un turno que no has visto, no se puede lanzar o se cierra, tiene su propia tarjeta en «Te esperan». Su fila se convierte en un hueco que guarda su sitio y dice su nombre, en qué columna está y por qué te espera. Por ejemplo, si «tests» pregunta algo, su tarjeta sale en «Te esperan» con la pregunta, y en el equipo de «plan» queda, entre «api» y «docs», un hueco que lo dice. Uno que no se pudo lanzar lleva en su tarjeta el motivo y «Reintentar».
 
-Cuando deja de esperarte, su fila vuelve a su sitio. Si el orquestador también te espera, los dos tienen tarjeta en «Te esperan», y la del orquestador enseña el hueco de su agente.
+Cuando deja de esperarte, su fila vuelve a su sitio, salvo que siga trabajando y la tarjeta de su orquestador [no esté en «Trabajando»](#un-agente-que-trabaja-sale-de-un-equipo-que-no-está-en-trabajando). Si el orquestador también te espera, los dos tienen tarjeta en «Te esperan», y en la del orquestador el hueco de su agente dice por qué te espera.
 
-Los agentes que abrió el que sale se quedan en el equipo, debajo de su hueco, y su tarjeta va sin ellos. Solo en «Hechas» se van con ella.
+Los agentes que abrió el que sale se quedan en el equipo, debajo de su hueco, y su tarjeta va sin ellos: si «api» pide un permiso mientras «plan» trabaja, «api-tests», que abrió «api», sigue en el equipo de «plan». Solo en «Hechas» se van con ella.
+
+### Un agente que trabaja sale de un equipo que no está en «Trabajando»
+<!-- capability: agent-families; requirement: an-agent-at-work-leaves-the-team-of-a-card-that-is-not-in-trabajando -->
+
+«Trabajando» enseña a todos los que trabajan, también cuando quien los abrió está en reposo o te espera. Si un agente de un equipo trabaja y la tarjeta que lo lleva dentro está en otra columna, tiene su propia tarjeta en «Trabajando», que dice «Del equipo de plan». Su fila se convierte en un hueco que guarda su sitio y dice que está en «Trabajando». Por ejemplo, con «plan» en reposo, «api» trabajando y «docs» en reposo, la tarjeta de «plan» dice «2 agentes: 1 trabajando, 1 en reposo», con el hueco de «api» y la fila de «docs». Con el equipo plegado también se ve el hueco.
+
+Los agentes que abrió el que sale se van con su tarjeta, como su equipo, y debajo del hueco no queda nada. Si el que trabaja es «api-tests», que abrió «api», y «api» sigue en reposo en el equipo de «plan», solo sale «api-tests»: su tarjeta dice «Del equipo de api» y su hueco queda debajo de la fila de «api».
+
+La fila vuelve al equipo cuando la tarjeta que la lleva pasa también a «Trabajando» o cuando el agente queda en reposo. Si termina un turno que no has visto, su tarjeta pasa antes por «Te esperan».
 
 ### Del hueco a la tarjeta, y al revés
 <!-- capability: agent-families; requirement: the-gap-of-an-agent-and-its-card-lead-to-each-other -->
@@ -5122,7 +5142,7 @@ Cada dispositivo recuerda qué equipos del tablero tiene plegados, también al r
 
 Las filas de los agentes de un equipo que ya están hechos no se ven de entrada: un botón dice cuántas son, como «Ver 2 hechos», y las enseña al pulsarlo. Si el orquestador también está en «Hechas», se ven todas.
 
-Uno hecho que tiene por debajo agentes que siguen en marcha se queda a la vista: si se cierra «api» mientras «api-tests» trabaja, el equipo enseña a «api» como hecho, con «api-tests» debajo.
+Uno hecho que tiene por debajo agentes que siguen en marcha se queda a la vista: si se cierra «api» mientras «plan» y «api-tests» trabajan, el equipo de «plan» enseña a «api» como hecho, con «api-tests» debajo.
 
 ### Un equipo solo lleva lo que enseña el tablero
 <!-- capability: agent-families; requirement: a-team-holds-only-the-cards-the-board-shows -->
@@ -5134,7 +5154,7 @@ Si dos agentes se nombran el uno al otro como orquestador, cada uno tiene su tar
 ### Quién ha abierto esta tarjeta
 <!-- capability: agent-families; requirement: a-card-names-the-agent-that-opened-it -->
 
-Un agente al que ha abierto otro enseña el nombre de su orquestador en su detalle y, cuando la tiene, en su tarjeta. El detalle dice «Abierto por plan». La tarjeta dice «Del equipo de plan» mientras su hueco está en el tablero, y «Abierto por plan» si no lo está. Un lector de pantalla lee esas mismas palabras con el nombre.
+Un agente al que ha abierto otro enseña el nombre de su orquestador en su detalle y, cuando la tiene, en su tarjeta. El detalle dice «Abierto por plan». La tarjeta dice «Del equipo de plan» mientras su hueco está en el tablero, y «Abierto por plan» si no lo está. Por ejemplo, con «plan» en reposo y «tests» trabajando, la tarjeta de «tests» en «Trabajando» dice «Del equipo de plan», y su detalle, «Abierto por plan». Un lector de pantalla lee esas mismas palabras con el nombre.
 
 Es siempre quien lo abrió directamente: si «plan» abrió «api» y «api» abrió «api-tests», la tarjeta de «api-tests» nombra a «api».
 
@@ -5286,7 +5306,7 @@ Un lanzamiento que no cubre ningún permiso de equipo espera tu decisión, como 
 ### Un lanzamiento aceptado es una tarea del tablero
 <!-- capability: agent-launch; requirement: an-accepted-launch-is-a-task-of-the-board -->
 
-Al aceptarlo, el lanzamiento entra en el tablero «Agentes» como una tarea más. La cola la lanza con las reglas de siempre: enseguida si hay hueco, o más tarde si su máquina está en su límite o la cola está en pausa. Desde que está en la cola, sale como una fila en el [equipo del agente que la lanzó](#sus-agentes), y su detalle nombra a ese agente. Mientras espera, la fila dice que está en la cola, su puesto y el motivo; al lanzarse, pasa a decir que trabaja, sin una tarjeta propia en «Trabajando».
+Al aceptarlo, el lanzamiento entra en el tablero «Agentes» como una tarea más. La cola la lanza con las reglas de siempre: enseguida si hay hueco, o más tarde si su máquina está en su límite o la cola está en pausa. Desde que está en la cola, sale como una fila en el [equipo del agente que la lanzó](#sus-agentes), y su detalle nombra a ese agente. Mientras espera, la fila dice que está en la cola, su puesto y el motivo; al lanzarse, si el agente que la lanzó trabaja, pasa a decir que trabaja, sin una tarjeta propia en «Trabajando». Si ese agente está en reposo, la tarea [tiene su tarjeta en «Trabajando»](#un-agente-que-trabaja-sale-de-un-equipo-que-no-está-en-trabajando) y deja un hueco en su equipo.
 
 Mientras espera en la cola la puedes editar, lanzar o quitar: pulsa su fila y elige la acción en su detalle. Si la quitas, no se abre nada y el agente que la lanzó recibe un aviso.
 
