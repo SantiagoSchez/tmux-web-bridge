@@ -21,7 +21,7 @@
       "reason": "The palette of a space is kept by machine and name, so an agent launched in the same project on another machine loses its colours",
       "round": null,
       "category": null,
-      "class": null,
+      "class": "setting-kept-by-the-wrong-key",
       "at": "2027-01-01T19:22:15.971Z"
     }
   ],

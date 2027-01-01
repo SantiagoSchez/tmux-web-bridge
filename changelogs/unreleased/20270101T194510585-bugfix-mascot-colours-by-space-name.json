@@ -1,0 +1,6 @@
+{
+  "type": "changed",
+  "scope": "web",
+  "description": "Cambiados los colores de las mascotas: ahora son del nombre del espacio y valen en todas las máquinas. Un agente que otro abre en el mismo proyecto de otra máquina lleva los mismos colores, también si lo abrió un agente hijo, y «Colores de las mascotas» avisa de que la elección vale para todas. Los colores ya elegidos se conservan; si dos máquinas tenían colores distintos para el mismo nombre, queda el de la máquina en la que se cambiaron por última vez",
+  "breaking": false
+}
