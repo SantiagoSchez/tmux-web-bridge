@@ -77,7 +77,7 @@ export function taskView(t: BoardTask, paneId?: string) {
     /** Its place in its machine's queue, and why it waits when the queue says so; null for a task that is not queued. */
     queue: status?.state === 'queued' ? [`Puesto ${queuePlaces.value.get(t.id)} de la cola de ${machine}`, t.waiting && `Espera: ${t.waiting}`].filter(Boolean).join(' · ') : null,
     agent: running ?? t.agent,
-    palette: space ? spacePaletteOf(t.host, space) : 1,
+    palette: space ? spacePaletteOf(space) : 1,
     pose: look.pose,
     /** Only what is going on moves: a task in Doing whose window shows an agent. */
     still: t.column !== 'doing' || look.pose === 'rest',

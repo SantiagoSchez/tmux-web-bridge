@@ -82,6 +82,14 @@ export class SpaceOrder {
   }
 
   /**
+   * The names of the spaces of every machine but `id`, those waiting to come back included: a
+   * machine that is off, or whose tmux has not restored them yet, still has them.
+   */
+  namesElsewhere(id: string): Set<string> {
+    return new Set(this.entries.filter((e) => e.host !== id).map((e) => e.name));
+  }
+
+  /**
    * Brings a machine's spaces up to date from a reading of it; one that is not connected says
    * nothing about them. True when `list` changed.
    */

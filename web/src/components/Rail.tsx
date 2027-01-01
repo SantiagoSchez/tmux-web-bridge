@@ -54,7 +54,7 @@ function RailItem({ item: { host, session, window, pane }, current }: { item: Pa
   return (
     <li>
       <button class={`rail-item state-${pane.state} ${current ? 'current' : ''}`} aria-label={label} onClick={() => openWindow(host.id, window.id, pane.id)} {...tip}>
-        {pane.state ? <StateIcon agent={stateAgent(pane)} state={pane.state} icon={pane.icon} palette={spacePaletteOf(host.id, session.name)} /> : '•'}
+        {pane.state ? <StateIcon agent={stateAgent(pane)} state={pane.state} icon={pane.icon} palette={spacePaletteOf(session.name)} /> : '•'}
       </button>
     </li>
   );
