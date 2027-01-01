@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "pr": null,
+  "pr": 282,
   "budget": {
     "maxRounds": 3,
     "extensions": [],
@@ -22,6 +22,22 @@
         "question": 0,
         "nitpick": 1
       }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "039bb73c7b234e532350b38013997a97ada7888a",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2027-01-01T17:47:35.438Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 1
+      }
     }
   ],
   "findings": [
@@ -38,8 +54,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "d78a8c8a6e53ef3255d702cf60fed98e8250e74a",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -58,8 +74,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "d78a8c8a6e53ef3255d702cf60fed98e8250e74a",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -84,8 +100,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "d78a8c8a6e53ef3255d702cf60fed98e8250e74a",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": "follow-up",
@@ -108,6 +124,26 @@
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R2-01",
+      "severity": "NITPICK",
+      "path": "web/browser-tests/board-teams.spec.ts",
+      "symbol": null,
+      "line": 2,
+      "title": "La cabecera no dice que también sale del equipo el agente que trabaja",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "tests",
+      "round": 2,
+      "sha": "039bb73c7b234e532350b38013997a97ada7888a",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
       "route": null,
       "followUp": null
     }

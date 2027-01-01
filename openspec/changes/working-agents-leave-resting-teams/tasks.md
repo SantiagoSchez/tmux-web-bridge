@@ -73,19 +73,21 @@ No finding's path lies in a layer, so the session writes the fix.
 - [x] 7.2 Run `/ka:adversarial-review working-agents-leave-resting-teams`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says
   - Round 1 at d78a8c8a: no fault in the code; two REQUIRED in the specs, a suggestion and a nitpick, all handled in group 4b. `/opsx:verify` again: the new scenarios have their tests
 - [x] 7.3 Open the pull request with `/ka:commit --pr`
-- [ ] 7.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
+- [x] 7.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
+  - Round 1 at 039bb73c: approved with a nitpick, and the findings of the review before it closed. No suggestion left to offer
 
 ## 8. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 8.1 Run `/ka:update-features working-agents-leave-resting-teams`
-- [ ] 8.2 `ka features-check --strict` exits 0
-- [ ] 8.3 Run `ka pr-check --before-review` if a spec delta changed, then the test commands of group 5, and commit with `/ka:commit` once they pass
+- [x] 8.1 Run `/ka:update-features working-agents-leave-resting-teams`
+- [x] 8.2 `ka features-check --strict` exits 0
+- [x] 8.3 Run `ka pr-check --before-review` if a spec delta changed, then the test commands of group 5, and commit with `/ka:commit` once they pass
 
 ## 9. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 9.1 The project has no E2E suite: this step does not apply. Record it here
+- [x] 9.1 The project has no E2E suite: this step does not apply. Record it here
+  - Does not apply: the project has no E2E suite
 
 ## 10. Human review
 <!-- ka-step: 9 -->
