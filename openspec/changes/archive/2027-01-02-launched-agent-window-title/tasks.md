@@ -141,6 +141,7 @@
 - [x] 9.1 Run `/ka:update-features launched-agent-window-title` and verify `ka features-check --strict` exits 0
 - [x] 9.2 With `origin/master` merged into the branch and `pnpm install` run, run the test commands of the touched layers and commit with `/ka:commit` once they pass
   - With the added scope, the fixes of rounds 4 and 5 and the catalogue: `server`, 3736 of 3736; `web`, 1120 pass and 14 are skipped; the six host-kit scripts and both typechecks pass
+  - With PR #282 and PR #283 merged, before the archive: `server`, 3765 of 3765; `web`, 1174 pass and 14 are skipped; both typechecks pass. `scripts/test-spaces.sh` failed once under a load of 28: its `find` met a lock file that went away meanwhile. The merge touches neither the kit nor its scripts, and the six passed on a second run. The gate asks for no conflict round: only `README.md` had one, with an addition of each side
   - Before the added scope:
   - Host-kit passes. No full run of `server` nor `web` was clean after the catalogue's edit, on a machine with a load of 14 to 30 from other work. Only `docs/FEATURES.md`, which no test reads, had changed since the clean runs of F.3
   - `server`, five runs of 3680 tests, each with one failure: four times the test of `task-seen.test.ts` of 6.1, once the «Abrir carpeta» one of Issue #261
@@ -158,12 +159,13 @@
 - [x] 11.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
   - at 5bbcdc20: the owner chose to deploy it, before the scope was widened, and the hub answers that it runs that commit; it ran d52cb73e (v1.59.0) before
   - after the added scope: the owner declined it. The branches of PR #276, PR #279 and PR #280 are tried together in one deploy, which another agent coordinates, and that trial is the human review of this pull request
-- [ ] 11.2 Ask the owner who reviews the pull request and record the answer
+- [x] 11.2 Ask the owner who reviews the pull request and record the answer
+  - The owner tried it on the hub, in the joint deploy of PR #276, PR #279 and PR #280, and takes it as good without a manual review of the code. The answer came through the agent that coordinates that deploy, with the yes to merge
 
 ## 12. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 12.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+- [x] 12.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
 
 ## Workflow follow-up
 
