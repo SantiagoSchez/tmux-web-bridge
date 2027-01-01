@@ -752,6 +752,23 @@ test(
 );
 
 test(
+  'a launch in a worktree with no work item names the window after its name, not the worktree, pinned for good, and gives the agent its prompt alone',
+  withHome(async (home) => {
+    const { machine } = cloneAt(home);
+    for (const agent of ['claude', 'agy', 'copilot'] as const) {
+      const tmux: string[][] = [];
+      const req = { target: { folder: '~/repo' }, prompt: 'Haz los pagos', name: 'Revisar la seguridad del módulo de pagos', worktree: `pagos-${agent}`, agent };
+      // As the board launches an agent's task: an item, which is none.
+      await launchTask(fakeHost(home, tmux), machine, req, { item: Promise.resolve(null) });
+      assert.deepEqual(tmux.find((a) => a[0] === 'new-session')?.slice(-2), ['-n', 'Revisar la seguridad del módu…'], agent);
+      assert.ok(tmux.some((a) => a.join(' ') === 'set-option -w -t %20 @name_pinned 1'), agent);
+      assert.ok(!tmux.some((a) => a.includes('@name_auto')), agent);
+      assert.ok(ran(tmux)[0].endsWith(" 'Haz los pagos'"), `${agent}: ${ran(tmux)[0]}`);
+    }
+  }),
+);
+
+test(
   'a worktree without a base is prepared too: without a hook the hub makes it from the project base',
   withHome(async (home) => {
     const { git, repo, machine } = cloneAt(home);

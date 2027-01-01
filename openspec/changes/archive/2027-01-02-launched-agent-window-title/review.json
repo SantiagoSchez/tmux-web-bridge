@@ -1,0 +1,252 @@
+{
+  "version": 1,
+  "pr": 276,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": [
+      {
+        "reason": "The owner added to this pull request the fix of a message that reaches another agent of the same name once its receiver closed: naming the windows after the launch's title makes repeated names likelier",
+        "at": "2026-12-31T16:16:12.347Z",
+        "afterRound": 3
+      }
+    ]
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "9d670c2703e5b2643d3951487e39ff0dbac1d207",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-31T14:42:40.512Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "67672dcd2dbca858f112e254e31ec6b82d4dfcb3",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-31T14:49:41.764Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 1
+      }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "22b5a35f2376f607b6e8ec3d8114b5faefa97437",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-31T15:30:45.701Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 4,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "74c8d3a9cdc33098cdb7580e7380af6ad99e0d06",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-31T17:22:59.190Z",
+      "counts": {
+        "critical": 0,
+        "required": 2,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 5,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "2d70e0de6473187d21b89fac3d1f408236b87fd7",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-31T17:56:08.599Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 6,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "605bb133dc9463c1d296d1b46af598cc358374bc",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-31T18:05:00.106Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 50,
+      "category": "process",
+      "reasoning": null,
+      "triage": null,
+      "id": "R2-01",
+      "severity": "REQUIRED",
+      "path": "openspec/changes/launched-agent-window-title/tasks.md",
+      "symbol": null,
+      "title": "La tarea 6.1 está marcada sin que conste ninguna ejecución completa de las pruebas de server que haya pasado",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "67672dcd2dbca858f112e254e31ec6b82d4dfcb3",
+      "state": "fixed",
+      "fixedIn": 3,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 134,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
+      "id": "R2-02",
+      "severity": "NITPICK",
+      "path": "web/src/components/TaskForm.tsx",
+      "symbol": "TaskForm",
+      "title": "El comentario del formulario dice que la ventana de una tarea con worktree se llama como el worktree, y ya no vale para las lanzadas por un agente",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "67672dcd2dbca858f112e254e31ec6b82d4dfcb3",
+      "state": "fixed",
+      "fixedIn": 3,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 892,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
+      "id": "R4-01",
+      "severity": "REQUIRED",
+      "path": "server/src/agent-messenger.ts",
+      "symbol": "follow",
+      "title": "Un mensaje pendiente puede llegar al otro agente del mismo nombre si la ventana vuelve más de 30 segundos después de reiniciarse tmux",
+      "origin": "introduced",
+      "round": 4,
+      "sha": "74c8d3a9cdc33098cdb7580e7380af6ad99e0d06",
+      "state": "fixed",
+      "fixedIn": 5,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 5,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
+      "id": "R4-02",
+      "severity": "REQUIRED",
+      "path": "openspec/changes/launched-agent-window-title/specs/board-agent-messages/spec.md",
+      "symbol": null,
+      "title": "El delta deja sin actualizar dos requisitos principales que contradicen la regla nueva",
+      "origin": "introduced",
+      "round": 4,
+      "sha": "74c8d3a9cdc33098cdb7580e7380af6ad99e0d06",
+      "state": "fixed",
+      "fixedIn": 5,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 885,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
+      "id": "R5-01",
+      "severity": "REQUIRED",
+      "path": "server/src/agent-messenger.ts",
+      "symbol": "follow",
+      "title": "La tarjeta de un mensaje pendiente sigue diciendo que se abrirá el agente cuando aceptarlo ya no abre nada",
+      "origin": "introduced",
+      "round": 5,
+      "sha": "2d70e0de6473187d21b89fac3d1f408236b87fd7",
+      "state": "fixed",
+      "fixedIn": 6,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [
+    {
+      "category": null,
+      "commitLine": 1053,
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": "server/src/board.ts",
+      "line": 1114,
+      "commit": "2ba6823b7157c10f7391a80b752859d58010eff5",
+      "pr": 270,
+      "reason": "A launched agent's window takes its worktree's name for good, as no rename instruction replaces it",
+      "round": null,
+      "at": "2026-12-31T14:01:20.223Z"
+    },
+    {
+      "category": null,
+      "commitLine": 126,
+      "id": "E02",
+      "source": "manual",
+      "finding": null,
+      "path": "shared/agent-messages.ts",
+      "line": 126,
+      "commit": "6f84546974d4024499ddaff9f26cd34fa322244d",
+      "pr": 274,
+      "reason": "With the receiver's window closed, the lookup by space and name takes any window of that name, also one that was open beside it, so a message or a reply reaches an unrelated agent",
+      "round": null,
+      "at": "2026-12-31T16:16:12.557Z"
+    }
+  ],
+  "outcome": null,
+  "humanReview": {
+    "kind": "taken-as-good",
+    "reviewer": null,
+    "sha": "d7c39339d8dd6da135b645600cc38241f9207e70",
+    "at": "2027-01-01T23:10:36.165Z"
+  }
+}

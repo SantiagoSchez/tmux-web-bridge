@@ -47,7 +47,7 @@ test('after another tmux server, or with no window, the card of an end is the on
   // The window @1 of another run of tmux is not that one.
   assert.equal(endTask(tasks, ref('@1', 'tests', { serverPid: 200 }))?.id, 'b');
   assert.equal(endTask(tasks, ref(null, 'checkout'))?.id, 'a');
-  assert.equal(endTask(tasks, ref('@9', 'cost$usd'))?.id, 'cost');
+  assert.equal(endTask(tasks, ref('@9', 'cost$usd', { serverPid: 200 }))?.id, 'cost');
   assert.equal(endTask(tasks, ref(null, 'checkout', { space: 'other' })), undefined);
   assert.equal(endTask(tasks, ref(null, 'checkout', { host: 'mac' })), undefined);
 });
@@ -58,6 +58,39 @@ test('with two cards of those names an end has none, and one in «Hechas» does 
   assert.equal(endTask([card('a', '@1', 'tests', { column: 'done' }), card('b', '@2', 'tests')], gone)?.id, 'b');
   assert.equal(endTask([card('a', '@1', 'tests', { column: 'done' })], gone), undefined);
   assert.equal(endTask([card('inbox', '@1', 'tests', { column: 'inbox', window: undefined })], gone), undefined);
+});
+
+// ---------------------------------------------------------------- another agent of the same name
+
+/** What is kept of an end whose window closed with the windows up to `window` open. */
+const closedAt = (window: string) => ({ serverPid: 100, window });
+
+test('the card of a window open beside the one a message names is not of that end', () => {
+  const beside = [card('second', '@3', 'tests')];
+  const gone = ref('@2', 'tests', { closed: closedAt('@3'), namesake: true });
+  assert.equal(endTask(beside, gone), undefined);
+  assert.deepEqual([...writingSince(beside, [message(1, gone, checkout, { status: 'pending' })])], []);
+  // Twb let go of its ids to open the window again.
+  assert.equal(endTask(beside, ref(null, 'tests', { closed: closedAt('@3') })), undefined);
+  // Its window is open and has no card.
+  assert.equal(endTask(beside, ref('@2', 'tests')), undefined);
+});
+
+test('the card of a window opened after an end closed takes its messages, its ids compared as numbers', () => {
+  const tasks = [card('beside', '@8', 'tests'), card('later', '@10', 'tests')];
+  assert.equal(endTask(tasks, ref('@2', 'tests', { closed: closedAt('@9'), namesake: true }))?.id, 'later');
+  assert.equal(endTask(tasks, ref(null, 'tests', { closed: closedAt('@9') }))?.id, 'later');
+  // The card left in «Hechas» keeps what it had.
+  assert.equal(endTask([card('old', '@2', 'tests', { column: 'done' }), tasks[1]!], ref('@2', 'tests', { closed: closedAt('@9') }))?.id, 'old');
+});
+
+test('after tmux starts again, no card is by its names the one of an end whose name another agent had', () => {
+  const back = [restored('back', '@7', 'tests')];
+  assert.equal(endTask(back, ref('@2', 'tests', { namesake: true })), undefined);
+  assert.equal(endTask(back, ref(null, 'tests', { closed: closedAt('@3'), namesake: true })), undefined);
+  assert.equal(endTask(back, ref(null, 'tests', { closed: closedAt('@3') }))?.id, 'back');
+  // Its card in «Hechas» keeps its messages.
+  assert.equal(endTask([card('old', '@2', 'tests', { column: 'done' }), ...back], ref('@2', 'tests', { namesake: true }))?.id, 'old');
 });
 
 // ---------------------------------------------------------------- tmux started again

@@ -601,11 +601,18 @@ expect "…con la ruta entera de la orden" "$OUT" "\"$AGENT\" list"
 expect "…y qué texto rechaza el servidor central" "$OUT" 'no line may start with \[twb\]'
 expect "…y cuándo llega un mensaje aceptado" "$(tr '\n' ' ' <<< "$OUT")" "$AT_ONCE"
 # La «session» que queda en la skill es la conversación de Claude Code; las órdenes no dicen ninguna.
-same "…ninguna línea habla de ventanas" "$(grep -ciwE 'windows?' <<< "$OUT" || true)" 0
+# Sin la ruta de la orden, que es la del clon: puede estar en una carpeta con «window» en el nombre.
+same "…ninguna línea habla de ventanas" "$(grep -ciwE 'windows?' <<< "${OUT//"$AGENT"/twb-agent.sh}" || true)" 0
 same "…ni las órdenes llaman sesión a un espacio" "$(sed '/^# Orchestrate agents through twb$/,$d' <<< "$OUT" | grep -ciwE 'sessions?' || true)" 0
 SKILL="$REPO/host-kit/skills/twb-orchestrate/SKILL.md"
 same "…y tras las órdenes, el texto de la skill de orquestar, sin su cabecera ni la línea del kit" \
     "$(sed -n '/^# Orchestrate agents through twb$/,$p' <<< "$OUT")" "$(sed -n '/^# Orchestrate agents through twb$/,$p' "$SKILL")"
+# Las órdenes y la skill que las sigue, por separado: con la frase solo en la skill, la ayuda
+# entera la tendría igual.
+ORDERS="$(sed '/^# Orchestrate agents through twb$/,$d' <<< "$OUT" | tr -s ' \n' ' ')"
+TITLE_IS="The title is the new agent's name in the panel, which shows up to 30 characters: sum up its task"
+expect "…las órdenes dicen que el título es el nombre del agente y cuánto cabe" "$ORDERS" "$TITLE_IS"
+expect "…y la skill, lo mismo y que cada agente lleva otro" "$(tr -s ' \n' ' ' < "$SKILL")" "$TITLE_IS.*different title"
 line "…que empieza en su título" "# Orchestrate agents through twb"
 expect "…sin el frontmatter" "[$(grep -c -e '^name: ' -e '^description: ' -e 'Installed by the tmux-web-bridge kit' <<< "$OUT" || true)]" '^\[0\]$'
 CODE=0; "$AGENT" help >/dev/null 2>&1 || CODE=$?

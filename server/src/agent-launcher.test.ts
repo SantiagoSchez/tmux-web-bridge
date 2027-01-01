@@ -819,3 +819,39 @@ test('a launch whose agent does not start is answered with why, and the launchin
   }, { timers: false });
   assert.ok((await notices(w)).some((n) => n.includes(`«Pagos» on machine «mac»: not launched: ${reason}`)));
 }));
+
+// ---------------------------------------------------------------- the launched agent's name
+
+const TITLE = 'Página de pagos';
+/** Launches an agent of that title in a worktree of mac's «shop», accepted, and answers its address. */
+async function launchedAt(w: World, worktree: string): Promise<string> {
+  const { id } = await launch(w, { title: TITLE, worktree });
+  await decide(w, id, 'accept');
+  return w.launcher.status('linux-box', id).address!;
+}
+const sendTo = (w: World, to: string | { machine: string; session: string; window: string }) => w.messenger.send('linux-box', { from: '%3', to, text: 'hola' });
+const byName = (w: World) => sendTo(w, { machine: 'mac', session: 'shop', window: TITLE });
+/** The addresses of mac's panes twb pasted into, in order. */
+const pasted = (w: World) => w.calls.filter((c) => c.host === 'mac' && c.args[0] === 'paste-buffer').map((c) => `mac:${c.args[c.args.indexOf('-t') + 1]}`);
+
+test('a launched agent is written to by the name its title gave its window, also in a worktree', world(async (w) => {
+  const address = await launchedAt(w, 'feature/pagos');
+  const sent = await byName(w);
+  assert.equal(sent.to.address, address);
+  w.messenger.decide(sent.id, 'accept');
+  await notices(w, 'mac');
+  assert.deepEqual(pasted(w), [address]);
+}));
+
+test('two launches with one title open two agents of one name, each written to by its address', world(async (w) => {
+  w.mac.sameNames = true;
+  const first = await launchedAt(w, 'feature/pagos-uno');
+  const second = await launchedAt(w, 'feature/pagos-dos');
+  assert.deepEqual(agentTasks(w).map((t) => [t.window?.windowName, t.parent?.windowName]), [[TITLE, 'plan'], [TITLE, 'plan']]);
+  await refuses(() => byName(w), 409, new RegExp(`${first}, ${second}`));
+  for (const address of [first, second]) {
+    w.messenger.decide((await sendTo(w, address)).id, 'accept');
+    await notices(w, 'mac');
+  }
+  assert.deepEqual(pasted(w), [first, second]);
+}));

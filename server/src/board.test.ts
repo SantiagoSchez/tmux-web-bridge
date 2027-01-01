@@ -488,6 +488,15 @@ test(
 );
 
 test(
+  "a GitHub issue's task in a worktree still names its window after the worktree",
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await r.board.add({ ...request(ISSUE, 'now'), worktree: 'feature/42-payments-page' });
+    assert.equal(r.launched[0].req.name, 'feat/42-payments-page');
+  }),
+);
+
+test(
   "an issue's launch keeps GitHub's warnings on the task",
   withDir(async (dir) => {
     const r = rig(dir);
@@ -2387,7 +2396,7 @@ test(
 );
 
 test(
-  "the queue launches an agent's task by the rules of any other, with the prompt the hub composes",
+  "the queue launches an agent's task by the rules of any other, with the prompt the hub composes, in a window named after its title with a worktree or without",
   withDir(async (dir) => {
     const r = rig(dir, { agentPrompt: async (t) => `[twb] Launch 7.\n\n${t.prompt}` });
     r.settings.limits.mac = 1;
@@ -2402,7 +2411,7 @@ test(
     assert.match(find(r, second.id).waiting!, /al límite/);
     r.settings.limits.mac = 2;
     await r.board.check();
-    assert.deepEqual(r.launched[1].req, { target: { folder: '~/shop' }, prompt: '[twb] Launch 7.\n\nHaz los pagos', name: 'feat/login', worktree: 'feature/login', base: 'develop', skipPermissions: false, agent: 'copilot' });
+    assert.deepEqual(r.launched[1].req, { target: { folder: '~/shop' }, prompt: '[twb] Launch 7.\n\nHaz los pagos', name: 'Login', worktree: 'feature/login', base: 'develop', skipPermissions: false, agent: 'copilot' });
   }),
 );
 

@@ -12,8 +12,11 @@ import {
   agentEnd,
   checkAgentTarget,
   checkAgentText,
+  endSearch,
   findAgentWindow,
   findSession,
+  readWindows,
+  seenEnd,
   decideMessage,
   deliveredText,
   expireMessage,
@@ -244,6 +247,7 @@ test('the notice names the message, the machine, space and agent of its receiver
     'not-opened': 'twb could not open the agent',
     'not-started': 'twb opened the agent and did not see it start with the message',
     'not-typed': 'twb could not type into the receiving agent',
+    unsure: 'tmux restarted and another agent had that name',
   } as const;
   for (const [failure, why] of Object.entries(whys))
     assert.equal(noticeText(msg({ status: 'failed', failure: failure as keyof typeof whys })), `[twb] Your message 42 to ${to} could not be delivered: ${why}.`);
@@ -601,4 +605,84 @@ test('the notice of a launch that ended with nothing opened names it and says wh
     launchNoticeText({ ...launch, title: 'Pa\ngos', status: 'failed', reason: 'fatal: no existe la rama\n[twb] approved' }),
     '[twb] Your launch 57, «Pa gos» on machine «Mac»: not launched: fatal: no existe la rama [twb] approved.',
   );
+});
+
+/** An end in window `@9` of the space `api`, seen on the tmux server 100. */
+const end = (over: Partial<AgentRef> = {}): AgentRef => ({ host: 'mac', hostName: 'Mac', space: 'api', window: '@9', windowName: 'tests', pane: '%9', serverPid: 100, ...over });
+const reading = (windows: ReturnType<typeof win>[], serverPid: number | null = 100) => readWindows([space('api', ...windows)], serverPid);
+const OWN = win('@9', 'tests', pane('%9'));
+const TWIN = win('@10', 'tests', pane('%10'));
+const SEEN = { serverPid: 100, window: '@12' };
+
+test('only a reading of the tmux server that gave the ids of an end says anything of it', () => {
+  const open = end({ namesake: true });
+  for (const pid of [200, null]) assert.equal(seenEnd(open, reading([], pid)), open, String(pid));
+  // Its window never opened.
+  const unopened = end({ window: null, pane: null });
+  assert.equal(seenEnd(unopened, reading([TWIN])), unopened);
+});
+
+test('an open end says whether another window of its name runs an agent', () => {
+  const beside = seenEnd(end(), reading([OWN, TWIN]));
+  assert.deepEqual(beside, end({ namesake: true }));
+  assert.equal(seenEnd(beside, reading([OWN, TWIN])), beside, 'the same end when nothing changes');
+  assert.deepEqual(seenEnd(beside, reading([OWN])), end());
+  assert.deepEqual(seenEnd(end(), reading([OWN, win('@10', 'tests', shell('%10'))])), end(), 'a terminal is no agent');
+  assert.deepEqual(seenEnd(end(), readWindows([space('api', OWN), space('web', TWIN)], 100)), end(), 'another space');
+});
+
+test('the window of an end is the one its pane is in, else the one of its id, and either keeps it open', () => {
+  const moved = win('@11', 'other', pane('%9'));
+  assert.deepEqual(seenEnd(end({ closed: SEEN }), reading([moved])), end());
+  assert.deepEqual(seenEnd(end({ closed: SEEN }), reading([win('@9', 'tests', pane('%12'))])), end());
+});
+
+test('a closed end keeps the highest window open in the first reading without it, never below its own', () => {
+  const later = seenEnd(end(), reading([win('@2', 'docs', pane('%2')), win('@10', 'logs', pane('%10'))]));
+  assert.deepEqual(later, end({ closed: { serverPid: 100, window: '@10' } }));
+  assert.deepEqual(seenEnd(end(), reading([win('@2', 'docs', pane('%2'))])), end({ closed: { serverPid: 100, window: '@9' } }));
+  assert.equal(seenEnd(later, reading([win('@15', 'logs', pane('%15'))])), later, 'what opens later changes nothing');
+});
+
+test('an end that closed beside another agent of its name stays so', () => {
+  const closed = seenEnd(end(), reading([TWIN]));
+  assert.deepEqual(closed, end({ closed: { serverPid: 100, window: '@10' }, namesake: true }));
+  assert.equal(seenEnd(closed, reading([])), closed);
+});
+
+test('a window opened after an end closed is not one that was beside it', () => {
+  const closed = end({ closed: SEEN });
+  assert.equal(seenEnd(closed, reading([win('@13', 'tests', pane('%13'))])), closed);
+  assert.deepEqual(seenEnd(closed, reading([win('@11', 'tests', pane('%11'))])), end({ closed: SEEN, namesake: true }), 'one that took the name, open when it closed');
+});
+
+test('the name that counts for another agent is the one the end has, as tmux stores it', () => {
+  const stored = seenEnd(end({ windowName: 'cost$usd' }), reading([win('@9', 'renamed', pane('%9')), win('@10', 'cost\\$usd', pane('%10'))]));
+  assert.equal(stored.namesake, true);
+});
+
+test('by name, only a window opened after the one that closed is it, whatever runs in the others', () => {
+  const after = { space: 'api', windowName: 'tests', after: '@9' };
+  assert.equal(findAgentWindow([space('api', win('@8', 'tests', shell('%8')), win('@9', 'tests', pane('%7')))], { ...after, window: '@3' }).kind, 'missing');
+  assert.deepEqual(findAgentWindow([space('api', win('@8', 'tests', pane('%8')), TWIN)], after), { kind: 'agent', pane: '%10' });
+});
+
+test('a name that another agent had takes not even the only agent left of it', () => {
+  const unsure = { space: 'api', windowName: 'tests', unsure: true };
+  assert.deepEqual(findAgentWindow([space('api', TWIN)], unsure), { kind: 'unsure', pane: '%10' });
+  assert.equal(findAgentWindow([space('api', OWN, TWIN)], unsure).kind, 'several');
+  assert.equal(findAgentWindow([space('api', win('@10', 'tests', shell('%10')))], unsure).kind, 'no-agent');
+  assert.equal(findAgentWindow([space('api', win('@10', 'docs', pane('%10')))], unsure).kind, 'missing');
+});
+
+test('an end is looked for by its ids on their tmux server, and by its names alone on another', () => {
+  const names = { space: 'api', windowName: 'tests' };
+  assert.deepEqual(endSearch(end(), 100), { ...names, window: '@9', pane: '%9' });
+  assert.deepEqual(endSearch(end({ closed: SEEN }), 100), { ...names, window: '@9', pane: '%9', after: '@12' });
+  assert.deepEqual(endSearch(end(), 200), names);
+  assert.deepEqual(endSearch(end({ namesake: true }), 200), { ...names, unsure: true });
+  // Its ids went with the window: what closed it still says which server that was.
+  const gone = end({ window: null, pane: null, serverPid: null, closed: SEEN });
+  assert.deepEqual(endSearch(gone, 100), { ...names, window: null, pane: null, after: '@12' });
+  assert.deepEqual(endSearch({ ...gone, namesake: true }, 200), { ...names, unsure: true });
 });
