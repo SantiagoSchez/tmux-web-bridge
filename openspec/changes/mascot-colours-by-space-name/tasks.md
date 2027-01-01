@@ -45,51 +45,64 @@
   - At 1400 px, four columns; at 320 px, two columns in the bottom sheet. The subtitle fits on one line and the chosen palette is marked, in both themes
 - [x] 4.5 Commit the group with `/ka:commit` once the browser tests it touched pass
 
-## 5. Run tests, typecheck and lint
+## 5. Fix of the review before the pull request
+
+- [x] 5.1 Delegate this group to `ka-developer`: layer server, findings 1 and 2 of the round before the pull request, tasks 5.2 to 5.4, `design.md` (D4, D5) and the spec deltas
+- [x] 5.2 Test-first in `space-order.test.ts`: `namesElsewhere(id)` gives the names of the other machines' spaces, also of one that is off since before the hub restarted and of one whose tmux has not restored them, without those of `id` nor of a machine that left the hub
+- [x] 5.3 Use it in `index.ts` for `renameSpacePalettes`, and remove `SpaceRenames.elsewhere` with its tests
+  - The two scenarios are proved in two halves: `space-order.test.ts` (the name counts when its machine is off or restoring) and `settings.test.ts` (a name that counts keeps its palette)
+- [x] 5.4 Name the scenario of the status route for the same space on two machines in `status.test.ts`, if its test does not say it yet
+  - Its test already said it: no change
+- [x] 5.5 The artifacts: D4, D5, the goal and the risk of `design.md`; the two scenarios and the exception of the migration in the `agent-mascots` delta; the `status-api` delta; the README's «Ruta de estado»
+- [x] 5.6 Commit the group with `/ka:commit` once the full test commands of group 6 pass
+  - server 3705 pass; web 1174 pass, 14 skipped; the four typechecks exit 0; `pr-check` passes
+
+## 6. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 5.1 `pnpm --filter server test` and `pnpm --filter server typecheck`
-- [x] 5.2 `pnpm --filter web test` and `pnpm --filter web typecheck`
-- [x] 5.3 `pnpm --filter browser-extension typecheck` and `pnpm --filter stream-deck-plugin typecheck`: both compile files of `shared/`
-- [x] 5.4 `ka pr-check --before-review`, and commit the fixes with `/ka:commit` once the commands pass
+- [x] 6.1 `pnpm --filter server test` and `pnpm --filter server typecheck`
+- [x] 6.2 `pnpm --filter web test` and `pnpm --filter web typecheck`
+- [x] 6.3 `pnpm --filter browser-extension typecheck` and `pnpm --filter stream-deck-plugin typecheck`: both compile files of `shared/`
+- [x] 6.4 `ka pr-check --before-review`, and commit the fixes with `/ka:commit` once the commands pass
   - server 3704 pass; web 1174 pass, 14 skipped; the four typechecks exit 0. `pr-check` failed only because the escape E01 had no class: classified as `setting-kept-by-the-wrong-key`
 
-## 6. Update the documentation and the changelog
+## 7. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 6.1 Run `/ka:update-docs`: the server standards, where they describe the setting and its method, and the web standards, where they name `spacePaletteOf` with a machine
-- [x] 6.2 Record the changelog entry with `/ka:changelog`
-- [x] 6.3 Commit the group with `/ka:commit`
+- [x] 7.1 Run `/ka:update-docs`: the server standards, where they describe the setting and its method, and the web standards, where they name `spacePaletteOf` with a machine
+- [x] 7.2 Record the changelog entry with `/ka:changelog`
+- [x] 7.3 Commit the group with `/ka:commit`
 
-## 7. Review loop
+## 8. Review loop
 <!-- ka-step: 6 -->
 
-- [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 5 again when a file changed, and commit with `/ka:commit` once they pass
+- [x] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 6 again when a file changed, and commit with `/ka:commit` once they pass
   - No issues: the four requirements and their scenarios map to code and tests, and D1 to D6 are followed. No file changed, so the tests did not run again
-- [ ] 7.2 Run `/ka:adversarial-review mascot-colours-by-space-name`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says
-- [ ] 7.3 Open the pull request with `/ka:commit --pr`
-- [ ] 7.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
+- [x] 8.2 Run `/ka:adversarial-review mascot-colours-by-space-name`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says
+  - Two REQUIRED and two NITPICK, all fixed in group 5 and checked again against the specs and D4 and D5; no suggestion and no question
+- [ ] 8.3 Open the pull request with `/ka:commit --pr`
+- [ ] 8.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
 
-## 8. Update the feature catalogue
+## 9. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 8.1 Run `/ka:update-features mascot-colours-by-space-name`
-- [ ] 8.2 `ka features-check --strict` exits 0
-- [ ] 8.3 Run `ka pr-check --before-review` if a spec delta changed, then the test commands of group 5, and commit with `/ka:commit` once they pass
+- [ ] 9.1 Run `/ka:update-features mascot-colours-by-space-name`
+- [ ] 9.2 `ka features-check --strict` exits 0
+- [ ] 9.3 Run `ka pr-check --before-review` if a spec delta changed, then the test commands of group 6, and commit with `/ka:commit` once they pass
 
-## 9. Green E2E pipeline run
+## 10. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 9.1 The project has no E2E suite: this step does not apply. Record it here
+- [ ] 10.1 The project has no E2E suite: this step does not apply. Record it here
 
-## 10. Human review
+## 11. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 10.2 Ask the owner who reviews the pull request, and record the answer here
-- [ ] 10.3 Handle the reviewer's findings until the approval
+- [ ] 11.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 11.2 Ask the owner who reviews the pull request, and record the answer here
+- [ ] 11.3 Handle the reviewer's findings until the approval
 
-## 11. Features check before the archive
+## 12. Features check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 11.1 `ka features-check --strict` exits 0
+- [ ] 12.1 `ka features-check --strict` exits 0

@@ -474,7 +474,7 @@ function attachHost(saved: SavedHost): HostMonitor {
   let wasOk = false;
   host.on('change', (info: HostInfo) => {
     const renamed = spaceRenames.see(info);
-    if (renamed.length) settings.renameSpacePalettes(renamed, spaceRenames.elsewhere(info.id));
+    if (renamed.length) settings.renameSpacePalettes(renamed, spaceOrder.namesElsewhere(info.id));
     if (spaceOrder.see(info)) broadcastSpaceOrder();
     // Ahead of the broadcast, which tells whether the machine's notice is closed.
     closedNotices.see(info);

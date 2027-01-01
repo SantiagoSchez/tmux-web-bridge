@@ -78,31 +78,6 @@ test('a machine that is forgotten starts again with no last snapshot', () => {
   assert.deepEqual(renames.see(info('dev-box', [space('$1', 'tienda')])), []);
 });
 
-test('the names of the other machines are those of their last connected snapshots, not the machine\'s own', () => {
-  const renames = new SpaceRenames();
-  renames.see(info('dev-box', [space('$1', 'web')]));
-  renames.see(info('mac', [space('$1', 'tienda'), space('$2', 'blog')]));
-  renames.see(info('linux-box', [space('$1', 'shop'), space('$2', 'blog')]));
-  assert.deepEqual([...renames.elsewhere('dev-box')].sort(), ['blog', 'shop', 'tienda']);
-  assert.deepEqual([...renames.elsewhere('mac')].sort(), ['blog', 'shop', 'web']);
-  renames.see(info('mac', [space('$1', 'notas')]));
-  assert.deepEqual([...renames.elsewhere('dev-box')].sort(), ['blog', 'notas', 'shop']);
-});
-
-test('a machine that is disconnected still counts with the names it had', () => {
-  const renames = new SpaceRenames();
-  renames.see(info('mac', [space('$1', 'tienda')]));
-  renames.see(info('mac', [], 'error'));
-  assert.deepEqual([...renames.elsewhere('dev-box')], ['tienda']);
-});
-
-test('a machine that left the hub counts no more', () => {
-  const renames = new SpaceRenames();
-  renames.see(info('mac', [space('$1', 'tienda')]));
-  renames.forget('mac');
-  assert.deepEqual([...renames.elsewhere('dev-box')], []);
-});
-
 test('a choice of a name of 1 to 256 characters and a palette of 1 to 20 is given, of no machine', () => {
   assert.deepEqual(spacePaletteChoice({ session: 'web', palette: 7 }), { session: 'web', palette: 7 });
   assert.deepEqual(spacePaletteChoice({ session: 'x', palette: 1 }), { session: 'x', palette: 1 });

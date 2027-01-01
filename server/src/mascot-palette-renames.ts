@@ -40,14 +40,6 @@ export class SpaceRenames {
     return before ? renamedSpaces(before, info.sessions) : [];
   }
 
-  /**
-   * The names of the spaces in the last connected snapshot of every machine but `id`, also of
-   * one that is disconnected now.
-   */
-  elsewhere(id: string): Set<string> {
-    return new Set([...this.last].flatMap(([other, sessions]) => (other === id ? [] : sessions.map((s) => s.name))));
-  }
-
   /** A machine left the hub: its last snapshot goes, so one added again with the same id starts with none. */
   forget(id: string): void {
     this.last.delete(id);

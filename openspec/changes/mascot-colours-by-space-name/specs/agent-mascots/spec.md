@@ -55,7 +55,7 @@ Every mascot the panel draws for a pane, a window or a space SHALL use the palet
 
 ### Requirement: The hub keeps each space's palette by its name
 
-The hub SHALL keep each palette in its settings by space name, so a space that comes back with its name keeps it. A space renamed while the hub runs, from the panel or in tmux, also with its machine disconnected, SHALL take its palette to its new name, unless a space of another machine has that name and a palette: then it SHALL take that one. The spaces that keep the old name SHALL keep their palette. The hub SHALL ignore a palette outside 1–20 or an empty space name.
+The hub SHALL keep each palette in its settings by space name, so a space that comes back with its name keeps it. A space renamed while the hub runs, from the panel or in tmux, also with its machine disconnected, SHALL take its palette to its new name, unless a space of another machine, in reach or not, has that name and a palette: then it SHALL take that one. The spaces that keep the old name SHALL keep their palette. The hub SHALL ignore a palette outside 1–20 or an empty space name.
 
 #### Scenario: After a restart
 
@@ -99,6 +99,18 @@ The hub SHALL keep each palette in its settings by space name, so a space that c
 - **WHEN** the owner renames «web» to «tienda» on `dev-box`
 - **THEN** both «tienda» have palette 3; with no palette chosen for the one of `mac`, both would have 7
 
+#### Scenario: Renamed to a name of a machine that is off
+
+- **GIVEN** space «tienda» of `mac` with palette 3, and `mac` off since before the hub restarted
+- **WHEN** the owner renames space «web» of `dev-box`, with palette 7 or with none, to «tienda»
+- **THEN** both «tienda» have palette 3
+
+#### Scenario: Renamed while another machine restores its spaces
+
+- **GIVEN** space «tienda» of `mac` with palette 3, and `mac` just restarted and connected, with «tienda» not restored yet
+- **WHEN** the owner renames space «web» of `dev-box` to «tienda»
+- **THEN** both «tienda» have palette 3
+
 #### Scenario: A machine leaves the hub
 
 - **GIVEN** space «web» on `dev-box` and on `mac`, with palette 7 chosen on `dev-box`
@@ -137,7 +149,7 @@ Choosing a palette in «Colores de las mascotas» SHALL apply it to the spaces o
 
 ### Requirement: The palettes chosen by machine pass to the names
 
-A hub updated from a version that kept the palettes by machine and space name SHALL keep every palette chosen, now for its name. When two machines had different palettes for the same name, it SHALL keep that of the machine whose palettes changed last.
+A hub updated from a version that kept the palettes by machine and space name SHALL keep every palette chosen, now for its name. When two machines had different palettes for the same name, it SHALL keep that of the machine whose palettes changed last, counting a machine whose id is a whole number as changed before the others.
 
 #### Scenario: One machine had chosen
 

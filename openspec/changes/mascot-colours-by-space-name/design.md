@@ -13,7 +13,7 @@ Flow of a choice, which stays the same but for the machine:
 
 ## Goals / Non-Goals
 
-**Goals:** one lookup by name, for the panel and the status route; no palette lost in the update but the one that two machines contradict; a rename that never changes the colour of a space on another machine.
+**Goals:** one lookup by name, for the panel and the status route; no palette lost in the update but the one that two machines contradict; a rename that never replaces a palette chosen for a name another machine has.
 
 **Non-Goals:** cleaning the palettes of names that no space has any more.
 
@@ -59,17 +59,17 @@ Its non-goals said that a new space with the name of one that had a palette inhe
 
 ### D4. A rename copies the palette to the new name and leaves the old one
 
-**Context.** With one entry for all the machines, moving it would take the colour from the spaces of other machines that keep the old name. The hub cannot always tell whether there are any: a machine that has been off since the hub started has given no snapshot.
+**Context.** With one entry for all the machines, moving it would take the colour from the spaces of other machines that keep the old name. `SpaceOrder` keeps the names of every machine's spaces in `space-order.json`, also those of a machine that is off since before the hub started and those a tmux that restarted has not restored yet. It does not know a machine that has never connected since the order exists, nor spaces closed for good.
 
-**Decision.** `renameSpacePalettes(pairs, elsewhere)` works on the map as it was before the reading. For each pair, when `elsewhere` has the new name and the map a palette for it, that one stays. Otherwise the new name takes the palette of the old one or, when the old one had none and `elsewhere` lacks the new name, loses the one it had. The entry of a name that a space left stays, unless another space of the reading took it. `elsewhere` is the set of names in the last connected snapshots of the other machines, given by `SpaceRenames`.
+**Decision.** `renameSpacePalettes(pairs, elsewhere)` works on the map as it was before the reading. For each pair, when `elsewhere` has the new name and the map a palette for it, that one stays. Otherwise the new name takes the palette of the old one or, when the old one had none and `elsewhere` lacks the new name, loses the one it had. The entry of a name that a space left stays, unless another space of the reading took it. `elsewhere` is the set of names the other machines have in `SpaceOrder`, those waiting to come back (`away`) included, given by a method of its own, `namesElsewhere(id)`, since `list` leaves them out.
 
-**Alternatives.** Dropping the old name when no known machine has it loses the colour of a machine that is off.
+**Alternatives.** Dropping the old name when no known machine has it loses the colour of a space that is closed and opened again. Taking `elsewhere` from the snapshots `SpaceRenames` keeps in memory forgets every machine that is off when the hub restarts, which each release does, and a rename then replaces or deletes the colour of its space.
 
-**Consequences.** A later space with the old name wears its colour, as a space that is closed and opened again already did. The file keeps names nobody uses, a few bytes each.
+**Consequences.** A later space with the old name wears its colour, as a space that is closed and opened again already did. The file keeps names nobody uses, a few bytes each. The only space of a machine still counts in `elsewhere` once closed, since the order keeps its place.
 
 ### D5. Removing a machine leaves the palettes
 
-**Decision.** `forgetHost` no longer touches them: they belong to names that other machines may have. `SpaceRenames.forget` still drops the machine's snapshot, so its names stop counting in `elsewhere`.
+**Decision.** `forgetHost` no longer touches them: they belong to names that other machines may have. `SpaceOrder.forget` drops the machine's spaces, so its names stop counting in `elsewhere`.
 
 ### D6. The dialog says that it changes every machine
 
@@ -77,7 +77,7 @@ Its non-goals said that a new space with the name of one that had a palette inhe
 
 ## Risks / Trade-offs
 
-- [A machine that has been off since the hub started has a space with the new name of a rename] → Its palette is replaced by that of the renamed space. The owner chooses it again from the menu.
+- [`space-order.json` cannot be read, and a machine is off] → Its names do not count until it connects, and a rename to one of them replaces its palette. The owner chooses it again from the menu.
 - [A panel left open from before the update] → It shows the original colours until it reloads. Its choices reach the hub, which ignores the `host` they carry.
 - [Two palettes for one name in the migration] → One is lost (D3). The owner knows and accepted it.
 

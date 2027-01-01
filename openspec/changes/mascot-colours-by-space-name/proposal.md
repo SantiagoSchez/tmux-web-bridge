@@ -35,10 +35,11 @@ None.
 ### Modified Capabilities
 
 - `agent-mascots`: whose palette a mascot wears, what the dialog changes, how the hub keeps the palettes and how the earlier ones pass.
+- `status-api`: the palette of a pane is that of its space's name.
 
 ## Impact
 
-- **server** layer: `shared/mascot-palettes.ts`, `shared/types.ts`, `server/src/settings.ts`, `server/src/mascot-palette-renames.ts`, `server/src/index.ts`, `server/src/status.ts` and their tests.
+- **server** layer: `shared/mascot-palettes.ts`, `shared/types.ts`, `server/src/settings.ts`, `server/src/mascot-palette-renames.ts`, `server/src/space-order.ts`, `server/src/index.ts`, `server/src/status.ts` and their tests.
 - **web** layer: `web/src/state.ts`, `web/src/menus.ts`, `web/src/components/Dialogs.tsx`, and every caller of `spacePaletteOf`, which no longer names a machine.
 - **stream-deck-plugin**, **browser-extension** and **host-kit**: nothing. The plugin takes the number the hub gives for each pane.
 - No external service.
