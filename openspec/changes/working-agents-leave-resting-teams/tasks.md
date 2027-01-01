@@ -72,7 +72,7 @@ No finding's path lies in a layer, so the session writes the fix.
 - [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 5 again when a file changed, and commit with `/ka:commit` once they pass
 - [x] 7.2 Run `/ka:adversarial-review working-agents-leave-resting-teams`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says
   - Round 1 at d78a8c8a: no fault in the code; two REQUIRED in the specs, a suggestion and a nitpick, all handled in group 4b. `/opsx:verify` again: the new scenarios have their tests
-- [ ] 7.3 Open the pull request with `/ka:commit --pr`
+- [x] 7.3 Open the pull request with `/ka:commit --pr`
 - [ ] 7.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
 
 ## 8. Update the feature catalogue

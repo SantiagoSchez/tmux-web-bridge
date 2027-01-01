@@ -2,5 +2,6 @@
   "type": "changed",
   "scope": "web",
   "description": "Cambiada la columna «Trabajando» del tablero «Agentes», que ahora muestra a los agentes que trabajan aunque el que los abrió esté en reposo o te espere. Cada uno tiene su tarjeta, con los agentes que abrió dentro, y deja su hueco en el equipo; cuando el que lo abrió vuelve a trabajar, su tarjeta vuelve a ser una fila del equipo",
-  "breaking": false
+  "breaking": false,
+  "pr": "282"
 }
