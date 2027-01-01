@@ -2,7 +2,7 @@
 // another card, as a row or, once it left it, as a gap. A pure reading of the cards the filter
 // leaves and of the column each is shown in: nothing of it is stored, since both are each device's.
 
-import { agentCount, boardColumn, familyCounts, familyState, taskWindow, type SettledColumn, type TaskMachine, type TaskState, type TaskStatus } from './board.js';
+import { agentCount, boardColumn, familyCounts, familyState, type SettledColumn, type TaskState, type TaskStatus } from './board.js';
 import type { BoardColumn, BoardTask } from './types.js';
 
 /**
@@ -145,20 +145,6 @@ export function agentRows(tasks: readonly BoardTask[], id: string): TeamNode[] {
 /** Every line of a team, at every level, as they are drawn. */
 export function teamNodes(team: readonly TeamNode[]): TeamNode[] {
   return team.flatMap((node) => [node, ...teamNodes(node.agents)]);
-}
-
-/**
- * Whether the windows of two cards are in one space: that of one machine, tmux server and session id,
- * whatever it is named. The session is the one each window is in now on `machine`, that of `b`; where
- * it is not found, the one its card keeps, which the hub writes only once for a launched agent. False
- * where the space of either is not known: a card with no window yet, with its window lost or with no
- * known server.
- */
-export function sameSpace(a: BoardTask, b: BoardTask, machine: TaskMachine | undefined): boolean {
-  if (!a.window || !b.window || a.windowLost || b.windowLost || a.window.serverPid === null) return false;
-  if (a.host !== b.host || a.window.serverPid !== b.window.serverPid) return false;
-  const session = (t: BoardTask) => taskWindow(t, machine)?.session.id ?? t.window!.session;
-  return session(a) === session(b);
 }
 
 /** The head of a team: «5 agentes: 1 te espera, 4 trabajando», those with a gap included. `states`: each card's (taskState). */

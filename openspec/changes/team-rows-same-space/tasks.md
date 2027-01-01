@@ -54,6 +54,21 @@
 - [x] F.5 Commit the group with `/ka:commit` once the test commands of group 6 pass
   - Server: 3683 pass in the second run; the first had one failure in `task-seen.test.ts` (Issue 278, open). Web: two whole runs of the same code, each with one failure that the other run passed: `vocabulary.spec.ts` (WebKit, 39 of 39 on its own) and `board-messages.spec.ts:552` (WebKit), which fails 3 times in 100 on v1.59.0 too, without this change. Typechecks clean.
 
+## Change of scope: the machine and the space, each on its own
+
+The owner tried the change on the hub: a row in another space of the machine of the agent it hangs from still repeated the machine. What groups 3 and 4 and the fix above say of `sameSpace` on the board no longer holds.
+
+- [x] S.1 Delegate this group to `ka-developer`: layers server (`shared/` included) and web, tasks S.2 to S.6, `design.md` (D1 to D3) and the spec deltas
+- [x] S.2 Test-first in `space-teams.test.ts`: `sameMachine` and `sameSpace` of a row in the space of the one above, in another space of its machine, in a space of the same name on another machine, and under a row that hangs, on its machine and back on the orchestrator's
+- [x] S.3 Test-first in the browser tests of the side list: no badge and the name of the space on a row in another space of the same machine, under the orchestrator and under a row that hangs; the badge and the space on another machine. On a touch screen, the hanging row with a badge hangs from one of another machine
+- [x] S.4 Add `sameMachine` to `TeamRow` and draw the badge by it in `WindowEntry`, with their docstrings; see S.2 and S.3 pass
+- [x] S.5 Test-first in `board-teams.spec.ts`, on the card and under «Sus agentes»: no machine on a row in another space of the same machine nor on a queued one of the same machine, the machine on those of another one and under a gap. Then compare the machines in `AgentRow`; see it pass
+- [x] S.6 Remove what nothing uses any more: `sameSpace()` of `shared/board-teams.ts` with its imports and tests, the `export` of `TaskMachine` if nobody else needs it, and the helpers of `board-fleet.ts` that only its browser test used
+- [x] S.7 Say the new rule in the web standards, the README and the changelog entry
+- [x] S.8 Commit the group with `/ka:commit` once the test commands of group 6 pass
+  - Server: 3707 pass. Web: 1202 pass, 16 skipped. Typechecks clean.
+  - Seen in a browser with an isolated hub and two machines: a row in another space of the machine of the one it hangs from, which hangs itself, says its space and no machine, in the detailed and the compact list and on a touch screen; on the board, only the agent of the other machine says its own.
+
 ## 6. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
@@ -81,16 +96,18 @@
   - Round 1: R1-01 (REQUIRED) and two nitpicks, all three fixed in the group «Fix of the review before the pull request». No suggestions and no questions.
 - [x] 8.3 Open the pull request with `/ka:commit --pr`
   - PR #280
-- [x] 8.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
+- [ ] 8.4 Run `/opsx:verify` on the new scope and fix what it reports through the artifacts
+- [ ] 8.5 Rewrite the description of PR #280 to the new scope with `gh pr edit 280 --body-file <file>`
+- [ ] 8.6 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
   - Round 1 on PR #280, full, at `ea48fb1a`: no new finding, R1-01 to R1-03 closed. No suggestions and no questions. The gate passes.
 
 ## 9. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [x] 9.1 Run `/ka:update-features team-rows-same-space`
+- [ ] 9.1 Run `/ka:update-features team-rows-same-space`
   - Four sections of `docs/FEATURES.md`, one of them new.
-- [x] 9.2 `ka features-check --strict` exits 0
-- [x] 9.3 Run `ka pr-check --before-review` if a spec delta changed, then the test commands of group 6, and commit with `/ka:commit` once they pass
+- [ ] 9.2 `ka features-check --strict` exits 0
+- [ ] 9.3 Run `ka pr-check --before-review` if a spec delta changed, then the test commands of group 6, and commit with `/ka:commit` once they pass
   - No spec delta changed. Server: 3683 pass. Web: 1149 pass, 15 skipped. Typechecks clean.
 
 ## 10. Green E2E pipeline run
@@ -104,6 +121,7 @@
 
 - [x] 11.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
   - at 5078382e: the owner declined it: they will try PR #276, PR #279 and PR #280 together in a single deploy, which another agent coordinates.
+  - at a59becc2: deployed by that agent in the joint trial. The owner found that a row in another space of the same machine still repeats the machine: see «Change of scope: the machine and the space, each on its own».
 - [ ] 11.2 Ask the owner who reviews the pull request, and record the answer here
   - The human review is that joint trial: no archive and no merge until the owner says yes after it.
 - [ ] 11.3 Handle the reviewer's findings until the approval

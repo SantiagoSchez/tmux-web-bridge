@@ -22,27 +22,27 @@ See proposal.md for the motivation.
 
 ## Decisions
 
-### D1. A row of the side list knows whether it is in the space of the row above
+### D1. A row of the side list knows whether its machine and its space are those of the row above
 
-`TeamRow` gets `sameSpace`: whether its window is listed in the same space as the window it hangs from directly. `rowsUnder` sets it by comparing the two `ListedSpace` it already holds, which are the same object for the windows of one space. So names never count, two machines with a space of the same name differ, and a window linked into several spaces counts in the first that lists it, the one its team shows in.
+`TeamRow` gets two flags, each against the window it hangs from directly: `sameMachine`, whether both are on one machine, and `sameSpace`, whether both are listed in one space. `rowsUnder` sets them from the two `ListedSpace` it already holds: the first by the id of their machine, and the second by being the same object, which the windows of one space share. So names never count, two machines with a space of the same name differ, and a window linked into several spaces counts in the first that lists it, the one its team shows in.
 
-`WindowEntry` draws the badge of a row that hangs, and passes the name of its space, only without `sameSpace`. The row of a one-window space never has it: the agent it hangs from has a window of its own, in another space.
+`WindowEntry` draws the badge of a row that hangs only without `sameMachine`, and passes the name of its space only without `sameSpace`. The row of a one-window space never has the second: the agent it hangs from has a window of its own, in another space.
+
+Alternative: one flag, the space, for both, as the first version did. Rejected by the owner after trying it: a row in another space of the same machine says again the machine that the rows above say.
 
 Alternative: pass the machine and the space down `Team` and `Branches` and compare them in the component. Rejected: only a browser test could reach the rule.
 
-### D2. The rule looks at the row right above, not at the top of the team
+### D2. The rule looks at the row it hangs from, not at the top of the team
 
-An agent that «api» opened in the space of the orchestrator, with «api» in another one, keeps its badge although the head of the card names that machine: under «api», a row that says nothing reads as being where «api» is. By the same reading, what a row leaves out is found by going up from row to row until one says it, and the row at the top is under the head of its space, or is the only row of it, which carries the badge.
+An agent that «api» opened on the machine of the orchestrator, with «api» on another one, keeps its badge although the head of the card names that machine: under «api», a row that says nothing reads as being where «api» is. By the same reading, what a row leaves out is found by going up from agent to agent until one says it, and the row at the top is under the head of its space, or is the only row of it, which carries the badge. A sibling just above does not count: two agents on another machine both carry its badge, since neither hangs from the other.
 
-### D3. On the board, a row compares the space its window is in now with that of the line above
+### D3. On the board, a row compares its machine with that of the line above
 
-`sameSpace(a, b, machine)`, in `shared/board-teams.ts`, takes two cards and the snapshot of the machine of the row, and says whether both windows are in one space: the same machine, the same tmux server and the same tmux id of the space. The space of a window is the one `taskWindow()` finds it in, as the card and the detail name it, and the one kept in `BoardTask.window` when the machine does not answer or the window is not there. The kept one alone would not do: the hub refreshes it for the card of a session, while that of a launched agent, the usual one in a team, keeps the space it opened in, although its window may have been moved to another with tmux. It is false for a card with no window yet (in the queue), with its window lost, or with no known server: where the space is not known, the row says its machine.
+`AgentRow` writes the machine when `BoardTask.host` is not that of the line above. No window is needed for it, so an agent in the queue, or with its window lost, follows the rule like any other.
 
 `Lines` passes to each row the card on the line above when that line says its machine or leaves it out by this same rule: the card that holds the team, the agent of the detail, or a row. A gap does neither, so it passes none and the rows under it say theirs. A row with neither machine nor branch has no last line, so that no empty one takes height.
 
-Alternative: have the hub refresh the space of launched cards as it does with sessions. Rejected: it changes what the hub stores and sends for something the panel already has in the snapshot it draws from.
-
-Alternative: leave out the machine whenever it is that of the line above, whatever the space, since the rows of the board do not name spaces. Rejected: the owner asked for one rule, and a team would read differently in the list and on the board.
+The first version compared the spaces of the two windows here too, with `sameSpace()` in `shared/board-teams.ts`. Nothing needs it now, and it goes with its tests.
 
 ### D4. The tip of a row does not change
 
@@ -50,5 +50,5 @@ Alternative: leave out the machine whenever it is that of the line above, whatev
 
 ## Risks / Trade-offs
 
-- [A row whose line above scrolled out of view says neither its machine nor its space] → Its number starts with that of its space, and the tip says both.
-- [The space kept for a window that is gone can be old] → The server and the machine are compared too, so the machine left out is always the right one.
+- [A row whose line above scrolled out of view says neither its machine nor its space] → In the side list its number starts with that of its space, and the tip says both. On the board, the detail of the agent says its machine.
+- [On the board a row in another space of the same machine says nothing of its space] → Those rows never named the space, and the detail does.

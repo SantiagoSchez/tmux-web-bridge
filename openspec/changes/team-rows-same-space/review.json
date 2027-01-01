@@ -4,7 +4,13 @@
   "budget": {
     "maxRounds": 3,
     "extensions": [],
-    "resets": []
+    "resets": [
+      {
+        "reason": "Change of scope after the owner's trial on the hub: the badge of the machine goes by the machine of the row above, and the name of the space by the space, each on its own; the same rule on the board",
+        "at": "2027-01-01T22:29:16.611Z",
+        "afterRound": 2
+      }
+    ]
   },
   "rounds": [
     {

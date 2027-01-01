@@ -103,29 +103,30 @@ test('a row that hangs says its board card and whether its space has a card, and
   );
 });
 
-/** Each row that hangs, at any level, with whether it is in the space of the row it hangs from. */
-function sameAsAbove(cards: SpaceCard[]): [string, boolean][] {
-  const rows = (list: TeamRow[]): [string, boolean][] => list.flatMap((r): [string, boolean][] => [[r.window.name, r.sameSpace], ...rows(r.rows)]);
+/** Each row that hangs, at any level, with whether it is on the machine and in the space of the row it hangs from. */
+function sameAsAbove(cards: SpaceCard[]): [string, boolean, boolean][] {
+  const rows = (list: TeamRow[]): [string, boolean, boolean][] => list.flatMap((r): [string, boolean, boolean][] => [[r.window.name, r.sameMachine, r.sameSpace], ...rows(r.rows)]);
   return cards.flatMap((c) => c.windows.flatMap((w) => rows(w.rows)));
 }
 
-test('a row says whether it is in the space of the one above, a space of the same name on another machine being another', () => {
+test('a row says whether it is on the machine and in the space of the one above, a space of the same name on another machine being another', () => {
   const list = listed(['linux-box/shop: plan tests', 'linux-box/api: guide', 'mac/shop: e2e']);
   const tasks = [card('plan'), card('tests', 'plan'), card('guide', 'plan'), card('e2e', 'plan', { on: 'mac' })];
   assert.deepEqual(sameAsAbove(spaceCards(list, tasks)), [
-    ['tests', true],
-    ['guide', false],
-    ['e2e', false],
+    ['tests', true, true],
+    ['guide', true, false],
+    ['e2e', false, false],
   ]);
 });
 
-test('under a row that hangs, a row compares its space with that row, not with that of the orchestrator at the top', () => {
-  const list = listed(['linux-box/shop: plan docs', 'mac/backend: api api-tests']);
-  const tasks = [card('plan'), card('api', 'plan', { on: 'mac' }), card('api-tests', 'api', { on: 'mac' }), card('docs', 'api')];
+test('under a row that hangs, a row compares its machine and its space with that row, not with the orchestrator at the top', () => {
+  const list = listed(['linux-box/shop: plan docs', 'mac/backend: api api-tests', 'mac/front: web']);
+  const tasks = [card('plan'), card('api', 'plan', { on: 'mac' }), card('api-tests', 'api', { on: 'mac' }), card('web', 'api', { on: 'mac' }), card('docs', 'api')];
   assert.deepEqual(sameAsAbove(spaceCards(list, tasks)), [
-    ['api', false],
-    ['docs', false],
-    ['api-tests', true],
+    ['api', false, false],
+    ['docs', false, false],
+    ['api-tests', true, true],
+    ['web', true, false],
   ]);
 });
 

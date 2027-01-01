@@ -2,7 +2,7 @@ import { signal } from '@preact/signals';
 import { useRef } from 'preact/hooks';
 import { columnName } from '../../../shared/board';
 import { trailInk } from '../../../shared/board-jump';
-import { agentRows, gapReason, sameSpace, teamNodes, teamText, type TeamNode } from '../../../shared/board-teams';
+import { agentRows, gapReason, teamNodes, teamText, type TeamNode } from '../../../shared/board-teams';
 import { changeParts } from '../../../shared/change-progress';
 import type { BoardColumn, BoardTask } from '../../../shared/types';
 import { prefs, setPref } from '../prefs';
@@ -128,11 +128,11 @@ const agentName = (t: BoardTask) => t.window?.windowName ?? t.origin.title;
 /**
  * An agent in its team: what it does and since when, the progress of its change and where it runs,
  * and what the other agents of its window do, which have no card to say it (design D8). It leaves out
- * its machine in the space of `above`, the card of the line it hangs from, which already says it.
+ * its machine when it is that of `above`, the card of the line it hangs from, which already says it.
  */
 function AgentRow({ t, above, unseen }: { t: BoardTask; above?: BoardTask; unseen: boolean }) {
   const view = taskView(t);
-  const elsewhere = !above || !sameSpace(above, t, view.host);
+  const elsewhere = above?.host !== t.host;
   const away = isAway(t, view);
   const changes = t.column === 'doing' ? (view.found?.pane?.changes ?? []) : [];
   const others = otherLines(t, view, view.found?.pane?.id);

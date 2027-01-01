@@ -2,7 +2,7 @@
 // the agents it opened as rows, and one that waits for the owner leaves for a card of its own.
 
 import type { Locator, Page } from '@playwright/test';
-import { beside, crowd, finished, launched, LONG, moved, openBoard, teamBoard, under } from './board-fleet';
+import { beside, crowd, finished, LONG, openBoard, teamBoard, under } from './board-fleet';
 import { expect, test, type Panel } from './panel';
 
 const card = (page: Page, id: string) => page.locator(`.tb-card[data-task="${id}"]`);
@@ -358,11 +358,11 @@ test.describe('the machine on the rows of a team', () => {
   const inDetail = (page: Page) => page.locator('.tb-detail .tb-family-detail');
   const openPlan = (page: Page) => card(page, 'plan').locator('.tb-card-hit').click({ position: { x: 6, y: 6 } });
 
-  test('is said only by the row of an agent in another space than the line above, on the card and under «Sus agentes»', async ({ panel, page }) => {
+  test('is said only by the row of an agent on another machine than the line above, on the card and under «Sus agentes»', async ({ panel, page }) => {
     await openBoard(panel, page, teamBoard({ docs: 'busy', lint: 'busy' }));
-    // «docs» and «tests» are in the space of «plan», «lint» in another one of its machine, and «review»
-    // in that of «endpoints», on the mac. A row with neither machine nor branch has no line for them.
-    const said = { tests: 'shop-tests', endpoints: 'macapi-endpoints', review: null, docs: null, lint: 'linux-box' };
+    // «tests» and «docs» are in the space of «plan», «lint» in another one of its machine, and «review»
+    // on the machine of «endpoints», the mac. A row with neither machine nor branch has no line for them.
+    const said = { tests: 'shop-tests', endpoints: 'macapi-endpoints', review: null, docs: null, lint: null };
 
     await expect.poll(() => wheres(onCard(page))).toEqual(said);
     await openPlan(page);
@@ -387,23 +387,14 @@ test.describe('the machine on the rows of a team', () => {
     await expect.poll(() => wheres(inDetail(page))).toEqual({ tests: 'shop-tests', endpoints: 'macapi-endpoints', review: null });
   });
 
-  test('follows a launched agent whose window is moved to another space with tmux, and is left out once back', async ({ panel, page }) => {
-    const said = async () => (await wheres(onCard(page))).tests;
-    await openBoard(panel, page, launched(teamBoard(), 'tests'));
-    await expect.poll(said).toBe('shop-tests');
+  test('is said by the row of a queued agent only when its machine is another, on the card and under «Sus agentes»', async ({ panel, page }) => {
+    await openBoard(panel, page, teamBoard({ docs: 'queued', endpoints: 'queued', review: undefined }));
+    // Neither has a window yet: «docs» is to run on the machine of «plan», «endpoints» on the mac.
+    const said = { tests: 'shop-tests', endpoints: 'mac', docs: null };
 
-    // To «web», the other space of its machine; its card goes on saying «shop».
-    panel.show(moved(teamBoard(), 'tests', '$2'));
-    await expect.poll(said).toBe('linux-boxshop-tests');
-
-    panel.show(launched(teamBoard(), 'tests'));
-    await expect.poll(said).toBe('shop-tests');
-  });
-
-  test('is said by the row of a queued agent, whose space is not known yet', async ({ panel, page }) => {
-    await openBoard(panel, page, teamBoard({ docs: 'queued' }));
-
-    await expect.poll(async () => (await wheres(onCard(page))).docs).toBe('linux-box');
+    await expect.poll(() => wheres(onCard(page))).toEqual(said);
+    await openPlan(page);
+    await expect.poll(() => wheres(inDetail(page))).toEqual(said);
   });
 });
 

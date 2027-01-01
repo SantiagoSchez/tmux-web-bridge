@@ -1,7 +1,7 @@
 {
   "type": "changed",
   "scope": "web",
-  "description": "Los agentes de un equipo ya no repiten la máquina ni el espacio cuando son los mismos que los del agente que los lanzó: en la lista lateral, la fila que cuelga muestra solo su rama o su carpeta, y en el tablero «Agentes» y en «Sus agentes» desaparece la máquina. Los que trabajan en otro espacio siguen diciendo dónde están, y al pasar el ratón por la lista se ven siempre el espacio y, si hay varias, la máquina",
+  "description": "Los agentes de un equipo ya no repiten la máquina ni el espacio del agente que los lanzó: la máquina aparece solo si es otra, en la lista lateral, en el tablero «Agentes» y en «Sus agentes», y el nombre del espacio, en la lista, solo si es otro. Al pasar el ratón por la lista se ven siempre el espacio y, si hay varias, la máquina",
   "breaking": false,
   "pr": "280"
 }

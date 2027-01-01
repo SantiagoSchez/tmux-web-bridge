@@ -4,7 +4,7 @@
 import { card, expect, machine, space, test, win } from './panel';
 import { teamFleet } from './side-list-fleet';
 
-test('hangs each agent from its orchestrator, with its number, and its machine and space unless the row above is in that space, and leaves its space what does not hang', async ({ panel }) => {
+test('hangs each agent from its orchestrator, with its number, its machine if the row above is on another and its space if that is another, and leaves its space what does not hang', async ({ panel }) => {
   await panel.open(teamFleet());
 
   await expect
@@ -72,14 +72,21 @@ test('starts the second line at the branch, with no «·», on a row in the spac
   await expect(panel.row('tests').locator('.win-where')).toHaveText('fix-totals');
 });
 
-test('says the machine and the space of a row in another space of the same machine', async ({ panel }) => {
+test('says the space and no machine of a row in another space of the same machine, under the orchestrator and under a row that hangs', async ({ panel }) => {
   const fleet = teamFleet();
-  // «plan», of «shop», opened «guide» too, of «docs», both on «linux-box».
-  fleet.tasks!.push(card('guide', fleet.hosts[0]!, '@3', 'plan'));
+  const [linux, mac] = fleet.hosts;
+  // «plan», of «shop», opened «guide» too, of «docs», both on «linux-box»; «endpoints», of «api», which
+  // hangs from «plan», opened «home», of «web», both on «mac».
+  fleet.tasks!.push(card('guide', linux!, '@3', 'plan'), card('home', mac!, '@2', 'endpoints'));
   await panel.open(fleet);
 
-  await expect(panel.row('guide').locator('.machine-badge')).toHaveText('linux-box');
-  await expect(panel.row('guide').locator('.win-space')).toHaveText('docs');
+  for (const [name, spaceName] of [
+    ['guide', 'docs'],
+    ['home', 'web'],
+  ] as const) {
+    await expect(panel.row(name).locator('.win-space'), name).toHaveText(spaceName);
+    await expect(panel.row(name).locator('.machine-badge'), name).toHaveCount(0);
+  }
 });
 
 test('tells on hover the space and the machine of a row that says neither', async ({ panel, page }) => {

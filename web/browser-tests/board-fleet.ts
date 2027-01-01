@@ -87,22 +87,10 @@ export function beside(fleet: Fleet & { tasks: BoardTask[] }, name: Name, agent:
   return fleet;
 }
 
-/** `fleet` with the card of `name` as that of a launched task, whose space the hub writes only once. */
-export function launched(fleet: Fleet & { tasks: BoardTask[] }, name: Name): typeof fleet {
+/** `fleet` with the card of `name` as that of a launched task. */
+function launched(fleet: Fleet & { tasks: BoardTask[] }, name: Name): typeof fleet {
   fleet.tasks.find((x) => x.id === name)!.origin = { kind: 'agent', title: AGENTS[name].name };
   return fleet;
-}
-
-/**
- * `fleet` with the agent of `name` launched and its window moved since, with tmux, to the space `to`
- * of its machine: its card keeps the one it opened in.
- */
-export function moved(fleet: Fleet & { tasks: BoardTask[] }, name: Name, to: string): typeof fleet {
-  const { host, window } = AGENTS[name];
-  const sessions = fleet.hosts.find((h) => h.id === host)!.sessions;
-  const from = sessions.find((s) => s.windows.some((w) => w.id === window))!;
-  sessions.find((s) => s.id === to)!.windows.push(...from.windows.splice(from.windows.findIndex((w) => w.id === window), 1));
-  return launched(fleet, name);
 }
 
 /** `fleet` with the agent of `name` as one that the agent of `by` opened, whatever opened it before. */

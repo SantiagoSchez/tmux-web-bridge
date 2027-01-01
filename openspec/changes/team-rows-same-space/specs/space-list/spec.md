@@ -4,7 +4,7 @@
 
 ### Requirement: A badge names the machine of each space
 
-When the panel has more than one machine, each space SHALL show its machine's name in a badge at the top right corner of its row: the only row of a one-window space, or the header of any other. A space's window rows SHALL NOT carry it, unless hanging from one of another space. The badge SHALL take no width from the lines under the name and, on a touch screen, SHALL sit above the row's buttons. A longer name SHALL be cut with «…» and show whole on hover. With a single machine there SHALL be none.
+When the panel has more than one machine, each space SHALL show its machine's name in a badge at the top right corner of its row: the only row of a one-window space, or the header of any other. A space's window rows SHALL NOT carry it, unless hanging from one of another machine. The badge SHALL take no width from the lines under the name and, on a touch screen, SHALL sit above the row's buttons. A long name SHALL be cut with «…» and show whole on hover. With a single machine there SHALL be none.
 
 #### Scenario: A space with one window
 
@@ -44,7 +44,7 @@ When the panel has more than one machine, each space SHALL show its machine's na
 
 ### Requirement: A row that hangs says where it runs
 
-A row that hangs from an orchestrator SHALL show its whole number. Unless it shares the space of the agent right above, it SHALL show its machine's badge, with several machines, and, in the detailed list, its space's name before its branch or folder, if that does not head the row. It SHALL open its window, show its states and offer its actions as any other. When its space has no card of its own, its «⋯» menu SHALL also hold the entries of the space's menu, but for those that move it.
+A row that hangs from an orchestrator SHALL show its whole number. If its machine is not that of the agent it hangs from, it SHALL show its badge. If its space is not, it SHALL show its name in the detailed list before its branch or folder, unless that heads the row. It SHALL open its window, show its states and offer its actions as any other. When its space has no card of its own, its «⋯» menu SHALL also hold the entries of the space's menu, but for those that move it.
 
 #### Scenario: An agent on another machine
 
@@ -68,7 +68,7 @@ A row that hangs from an orchestrator SHALL show its whole number. Unless it sha
 
 - **GIVEN** two machines, and «tests», which «plan», of the space «shop», opened in the space «api» of its own machine
 - **WHEN** the side list shows it detailed
-- **THEN** its row has the badge of that machine, and «api» before its branch
+- **THEN** its row has no badge, and «api» before its branch
 
 #### Scenario: Two spaces with the same name
 
@@ -78,9 +78,9 @@ A row that hangs from an orchestrator SHALL show its whole number. Unless it sha
 
 #### Scenario: An agent opened by one that hangs
 
-- **GIVEN** «plan» in «shop» of «linux-box», «api», which it opened in «backend» of «mac», and «api-tests» and «docs», which «api» opened in «backend» and in «shop»
-- **WHEN** the side list shows them
-- **THEN** «api» has the badge «mac», «api-tests» has none, and «docs» has the badge «linux-box»
+- **GIVEN** «plan» in «shop» of «linux-box», «api», which it opened in «backend» of «mac», and «api-tests», «web» and «docs», which «api» opened in «backend», in «front» of «mac» and in «shop»
+- **WHEN** the side list shows them detailed
+- **THEN** «api» has the badge «mac», «api-tests» has neither badge nor space, «web» has «front» and no badge, and «docs» has the badge «linux-box» and «shop»
 
 #### Scenario: A single machine
 
@@ -90,7 +90,7 @@ A row that hangs from an orchestrator SHALL show its whole number. Unless it sha
 
 #### Scenario: On a touch screen
 
-- **GIVEN** two machines, a touch screen and «tests» in the space of the orchestrator it hangs from
+- **GIVEN** two machines, a touch screen and «tests» on the machine of the orchestrator it hangs from
 - **WHEN** the owner looks at its row
 - **THEN** its name takes all the width up to the buttons, and nothing is above them
 
