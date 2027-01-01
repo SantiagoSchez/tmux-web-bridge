@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [],
+  "findings": [],
+  "escapes": [
+    {
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": "shared/board-teams.ts",
+      "line": 75,
+      "commitLine": 75,
+      "commit": "2358e2eb37b999cf9a6ef0ec0e56c2dac7d72cd3",
+      "pr": 271,
+      "reason": "An agent at work got a card of its own only when the card of its team was in «Hechas», so «Trabajando» did not show the agents at work of an orchestrator at rest or waiting for the owner",
+      "round": null,
+      "category": null,
+      "class": null,
+      "at": "2027-01-01T16:20:46.090Z"
+    }
+  ],
+  "closures": [],
+  "outcome": null,
+  "humanReview": null
+}

@@ -1544,19 +1544,19 @@ test('the columns take only the cards of their own, who waits comes from every t
   const docs = childOf(plan, { column: 'inbox' });
   const old = childOf(plan, { column: 'done' });
   const all = [plan, api, tests, lint, asks, docs, old];
-  const states = statesOf([plan, 'seen'], [api, 'working'], [tests, 'question'], [lint, 'seen'], [asks, 'permission'], [docs, 'queued']);
-  const columns: [BoardTask, BoardColumn][] = [[plan, 'resting'], [api, 'working'], [tests, 'working'], [lint, 'resting'], [asks, 'needsOwner'], [docs, 'queued'], [old, 'done']];
+  const states = statesOf([plan, 'working'], [api, 'working'], [tests, 'question'], [lint, 'seen'], [asks, 'permission'], [docs, 'queued']);
+  const columns: [BoardTask, BoardColumn][] = [[plan, 'working'], [api, 'working'], [tests, 'working'], [lint, 'resting'], [asks, 'needsOwner'], [docs, 'queued'], [old, 'done']];
   const shown = new Map(columns.map(([t, column]) => [t.id, { column, place: 1 }]));
   const order = boardOrder(all, states, shown, boardPlaces(all, shown, states).places);
   assert.deepEqual(
     [order.queued, order.resting, order.working, order.needsOwner, order.done].map(ids),
-    [[], [plan.id], [], [asks.id], []],
+    [[], [], [plan.id], [asks.id], []],
   );
   assert.deepEqual(order.waiting.map((t) => t.id), [tests.id, asks.id]);
   assert.deepEqual(order.inTeams, { queued: 1, resting: 1, working: 2, needsOwner: 0, done: 1 });
   // With no places, every task is a card.
   const cards = boardOrder(all, states, shown);
-  assert.equal(cards.working.length, 2);
+  assert.equal(cards.working.length, 3);
   assert.deepEqual(cards.inTeams, { queued: 0, resting: 0, working: 0, needsOwner: 0, done: 0 });
 });
 

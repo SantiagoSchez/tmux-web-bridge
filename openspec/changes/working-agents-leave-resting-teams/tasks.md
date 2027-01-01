@@ -1,0 +1,86 @@
+# Tasks
+
+## 1. Create the branch
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create the branch `bugfix/working-agents-of-a-resting-parent` in its own worktree with `/ka:git-worktree create`; `git branch --show-current` prints it. There is no issue number: the owner reported it in the chat
+
+## 2. Review the existing tests
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read `board-teams.test.ts`, `board-rules.test.ts` and `board-jump.test.ts`, and note, one line per module, whether they describe the current behaviour
+  - `board-teams`: describes the old rule wherever a card in «En reposo» or «Te esperan» holds an agent at work as a row. Updated in this change (3.3)
+  - `board-rules`: the counts of the agents in teams have «api» and «tests» at work in the team of «plan» at rest. Updated in this change (3.3)
+  - `board-jump`: tests up to date; 3.5 adds a case
+- [x] 2.2 Read the browser tests that use `teamBoard()` or a card with `parent`, with the same note, and list the cases the deltas contradict: they are updated in the group that makes them pass
+  - `board-teams.spec.ts`: every case that opens `teamBoard()` with «plan» at rest and looks for the rows of «tests», «endpoints» or «review»; «3 agentes trabajan en sus equipos.»; the jump of «plan» alone; the presses on a row with «plan» at rest. Updated in this change (4.2 to 4.5)
+  - `board-messages.spec.ts`: the same rows and lines in the card of «plan». Updated in this change (4.2)
+  - `talk.spec.ts` and `side-list-menu.spec.ts`: not read as contradicting the deltas; 4.7 runs them
+- [x] 2.3 Run `ka review-rounds escape --path shared/board-teams.ts --line 75 --reason "<the bug>"` on the line of `boardPlaces` that lets an agent at work out of its team only when the card is in «Hechas»
+- [x] 2.4 Write into the server standards (`shared/` is of that layer), with `/ka:update-docs`, the question a reviewer needed: when something has a place of its own or goes inside another one, does each column still show everything in its state, for every state of the one that holds it? When they already ask it, name the section here
+
+## 3. The places and what holds them
+
+- [x] 3.1 Delegate this group to `ka-developer`: layer server (`shared/` included), tasks 3.2 to 3.5, `design.md` and the spec deltas
+- [x] 3.2 Test-first in `board-teams.test.ts`: an agent at work with its orchestrator in «En reposo» and in «Te esperan» has a card and a gap, and is a row with it in «Trabajando»; it takes its agents with it; under an agent at rest, under a gap and under a done one (which stays in view); the ones at rest and in the queue stay as rows (D1, D2). See each one fail first
+- [x] 3.3 Change `boardPlaces` and its comment, and update the cases that describe the old rule; see 3.2 pass
+- [x] 3.4 Test-first there: the function of D3 adds the holder of a row and of the gap of an agent at work, and the orchestrators in between, up to the top; adds none for one shown in «Te esperan», for a card with no gap nor for an id with no place. Write it and see it pass
+- [x] 3.5 Test-first in `board-jump.test.ts`: `placeChanges` from the places before and after an orchestrator starts and stops gives it first and then its agents at work, and not those at rest. If it passes at once, see it fail under a mutation and note it here
+- [x] 3.6 Commit the group with `/ka:commit` once `board-teams`, `board-rules` and `board-jump` pass
+
+## 4. The board
+
+- [ ] 4.1 Delegate this group to `ka-developer`: layer web, tasks 4.2 to 4.6, `design.md` and the spec deltas
+- [ ] 4.2 Put «plan» at work in `teamBoard()` (D5) and update the tests that look for its card in «En reposo»; the ones about an orchestrator at rest say `plan: 'idle'` and what the deltas say
+- [ ] 4.3 Test-first in `board-teams.spec.ts`: with «plan» at rest and with its turn finished, the cards in «Trabajando» with «Del equipo de plan», the gaps, the counts and the header; the gap leads to the card and back; the folded team; an empty «En reposo» that says how many rest in their teams. Remove the text of «Trabajando» from `IN_TEAMS` (D2)
+- [ ] 4.4 Test-first there: a press on the card of an agent at work, and its menu open, keep it and the card of its team where they are while «plan» starts to work, and the press opens its detail; the same with a press on a gap under a row at rest that starts to work (the press names the orchestrators between the gap and the card, since one in «Te esperan» holds nobody by itself), and with the card of an agent whose orchestrator is a row at rest that starts to work; a half-written answer does not hold «plan» (D3). Pass the ids of D3 to `settleColumns` in `boardSettle.ts` and see them pass
+- [ ] 4.5 Test-first there: «plan» starts and stops with one agent at work and one at rest, and the mascots that leave and land are those of the deltas; with 2 jumps at once and four agents, two jump and the rest fade; with the focus on a card that becomes a row, the row gets it; nothing is left on the layer of the jumps. Fix what fails (D4)
+- [ ] 4.6 Look at the board at 1400 and 390 px, in both themes, with «plan» at rest and three agents at work, and note here what was seen
+- [ ] 4.7 Commit the group with `/ka:commit` once `board-teams`, `board-messages`, `board-conversation` and the other browser tests the group touched pass
+
+## 5. Run tests, typecheck and lint
+<!-- ka-step: 4 -->
+
+- [ ] 5.1 `pnpm --filter server test` and `pnpm --filter server typecheck`
+- [ ] 5.2 `pnpm --filter web test` and `pnpm --filter web typecheck`
+- [ ] 5.3 `pnpm --filter browser-extension typecheck` and `pnpm --filter stream-deck-plugin typecheck`: both compile files of `shared/`
+- [ ] 5.4 `ka pr-check --before-review`, and commit the fixes with `/ka:commit` once the commands pass
+
+## 6. Update the documentation and the changelog
+<!-- ka-step: 5 -->
+
+- [ ] 6.1 Run `/ka:update-docs`: the web standards, where they say what holds a card in its column
+- [ ] 6.2 Record the changelog entry with `/ka:changelog`
+- [ ] 6.3 Commit the group with `/ka:commit`
+
+## 7. Review loop
+<!-- ka-step: 6 -->
+
+- [ ] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 5 again when a file changed, and commit with `/ka:commit` once they pass
+- [ ] 7.2 Run `/ka:adversarial-review working-agents-leave-resting-teams`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says
+- [ ] 7.3 Open the pull request with `/ka:commit --pr`
+- [ ] 7.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
+
+## 8. Update the feature catalogue
+<!-- ka-step: 7 -->
+
+- [ ] 8.1 Run `/ka:update-features working-agents-leave-resting-teams`
+- [ ] 8.2 `ka features-check --strict` exits 0
+- [ ] 8.3 Run `ka pr-check --before-review` if a spec delta changed, then the test commands of group 5, and commit with `/ka:commit` once they pass
+
+## 9. Green E2E pipeline run
+<!-- ka-step: 8 -->
+
+- [ ] 9.1 The project has no E2E suite: this step does not apply. Record it here
+
+## 10. Human review
+<!-- ka-step: 9 -->
+
+- [ ] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 10.2 Ask the owner who reviews the pull request, and record the answer here
+- [ ] 10.3 Handle the reviewer's findings until the approval
+
+## 11. Features check before the archive
+<!-- ka-step: 10 -->
+
+- [ ] 11.1 `ka features-check --strict` exits 0
