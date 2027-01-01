@@ -1560,6 +1560,17 @@ test('the columns take only the cards of their own, who waits comes from every t
   assert.deepEqual(cards.inTeams, { queued: 0, resting: 0, working: 0, needsOwner: 0, done: 0 });
 });
 
+test('an agent at work that leaves its team goes by when it got to «Trabajando», not by when it left', () => {
+  const plan = task('linux-box', { column: 'doing', moved: { column: 'needsOwner', at: 30 } });
+  const api = childOf(plan, { column: 'doing', moved: { column: 'working', at: 10 } });
+  const web = task('mac', { column: 'doing', moved: { column: 'working', at: 20 } });
+  const all = [plan, api, web];
+  const states = statesOf([plan, 'finished'], [api, 'working'], [web, 'working']);
+  const shown = new Map(all.map((t) => [t.id, { column: t.moved!.column, place: t.moved!.at }]));
+  const order = boardOrder(all, states, shown, boardPlaces(all, shown, states).places);
+  assert.deepEqual(ids(order.working), [web.id, api.id]);
+});
+
 test('filtered to a project, the board holds its cards on every machine, queued ones too', () => {
   const shop = 'github.com/acme/shop';
   const linux = task('linux-box', { column: 'doing', repo: shop });

@@ -568,17 +568,20 @@ test.describe('an agent that leaves its team or goes back to it', () => {
     expect(await flying!.evaluate((el) => el.isConnected)).toBe(false);
   });
 
-  test('leaps from its row to the top of «Trabajando» when the owner separates it', async ({ panel, page }) => {
-    await openBoard(panel, page, teamBoard());
+  test('leaps from its row to its card, below that of «plan» that began to work later, when the owner separates it', async ({ panel, page }) => {
+    const fleet = teamBoard();
+    fleet.tasks.find((t) => t.id === 'plan')!.doingAt = 50;
+    await openBoard(panel, page, fleet);
     await pastGrace(page);
     await watch(page);
     const was = await centre(row(page, 'tests').locator('.mascot'));
 
-    const separated = teamBoard();
+    const separated = structuredClone(fleet);
     delete separated.tasks.find((t) => t.id === 'tests')!.parent;
     panel.show(separated);
 
-    await expect(column(page, 'working').locator('.tb-card').first()).toHaveAttribute('data-task', 'tests');
+    await expect(column(page, 'working').locator('.tb-card').nth(1)).toHaveAttribute('data-task', 'tests');
+    await expect(column(page, 'working').locator('.tb-card').first()).toHaveAttribute('data-task', 'plan');
     await expect.poll(async () => (await moves(page)).landing).toEqual(['card tests']);
     leftFrom(await moves(page), was);
     await expect(head(page, 'working')).toHaveText('Trabajando 2');

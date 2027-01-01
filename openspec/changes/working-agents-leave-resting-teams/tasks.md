@@ -39,6 +39,18 @@
   - At 1400 px «En reposo» has «plan» with the gaps of «tests» and «endpoints» and the row of «docs», and «Trabajando» their two cards with «Del equipo de plan», «review» inside the one of «endpoints». At 390 px, the same in its two tabs. Nothing is cut off or overlaps, in either theme
 - [x] 4.7 Commit the group with `/ka:commit` once `board-teams`, `board-messages`, `board-conversation` and the other browser tests the group touched pass
 
+## 4b. Fix of the review before the pull request
+
+No finding's path lies in a layer, so the session writes the fix.
+
+- [x] 4b.1 `board-jumps`, «Separated by the owner»: the card opens where the time it got to «Trabajando» puts it, below a «plan» that began later. `task-board`, «The last card that moved goes on top»: the same for an agent that leaves its team, with its scenario (R1-01)
+  - The code stays: every card already goes by that time, which the hub keeps, so every device orders them alike
+- [x] 4b.2 A test for each in `board-teams.spec.ts` and `board-rules.test.ts`
+  - Both passed at once, and each was seen failing with a mutation of `boardOrder` that puts the agents of a team on top
+- [x] 4b.3 `board-sessions`, «The row of an agent in a team says the other agents of its window»: in the delta, with «plan» at work (R1-02)
+- [x] 4b.4 The sentence of `README.md` this change made incomplete (R1-03), and `TaskCard.tsx` in the Impact of the proposal (R1-04)
+- [x] 4b.5 Commit the group with `/ka:commit` once the test commands of group 5 pass
+
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
@@ -57,8 +69,9 @@
 ## 7. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 5 again when a file changed, and commit with `/ka:commit` once they pass
-- [ ] 7.2 Run `/ka:adversarial-review working-agents-leave-resting-teams`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says
+- [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 5 again when a file changed, and commit with `/ka:commit` once they pass
+- [x] 7.2 Run `/ka:adversarial-review working-agents-leave-resting-teams`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says
+  - Round 1 at d78a8c8a: no fault in the code; two REQUIRED in the specs, a suggestion and a nitpick, all handled in group 4b. `/opsx:verify` again: the new scenarios have their tests
 - [ ] 7.3 Open the pull request with `/ka:commit --pr`
 - [ ] 7.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
 

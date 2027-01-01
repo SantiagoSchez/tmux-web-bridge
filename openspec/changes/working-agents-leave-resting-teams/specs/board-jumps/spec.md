@@ -88,9 +88,9 @@ When an agent leaves the card of its team for one of its own, or goes back, with
 
 #### Scenario: Separated by the owner
 
-- **GIVEN** «tests» at work in the team of «plan», which works
+- **GIVEN** «tests» at work in the team of «plan», which began to work after it
 - **WHEN** the owner chooses «Separar» for it
-- **THEN** its mascot leaps from its row to the top of «Trabajando», where its card opens
+- **THEN** its mascot leaps from its row to its card, which opens in «Trabajando» below the one of «plan»
 
 #### Scenario: A filter
 

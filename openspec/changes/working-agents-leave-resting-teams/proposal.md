@@ -36,6 +36,6 @@ None.
 
 ## Impact
 
-- Layers: `server` (only `shared/board-teams.ts` and its tests) and `web` (`boardSettle.ts`, `Tasks.tsx` and the browser tests). `browser-extension` and `stream-deck-plugin` compile `shared/` and are only typechecked. No external service.
+- Layers: `server` (only `shared/board-teams.ts` and its tests) and `web` (`boardSettle.ts`, `TaskCard.tsx`, `Tasks.tsx` and the browser tests). `browser-extension` and `stream-deck-plugin` compile `shared/` and are only typechecked. No external service.
 - Contracts: none changes. No API or WebSocket payload, stored data nor environment variable is touched: each device works out the places from what the hub already sends.
 - The open pull request «leave out the machine and space a team row repeats» (PR #280) changes the same files; whichever merges second resolves the conflict.
