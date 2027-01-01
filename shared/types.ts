@@ -647,12 +647,12 @@ export interface HubSettings {
    */
   mute: NotificationMute | null;
   /**
-   * The palette of each space's mascots: machine id, then the space's name, then the palette's
-   * number (2 to 20; a space with palette 1, the original colours, has no entry). Only the hub
-   * sets it (ClientMessage `spacePalette`): a settings patch cannot, since two devices choosing
-   * at once would undo each other. See shared/mascot-palettes.ts.
+   * The palette of each space's mascots: the space's name, then the palette's number (2 to 20; a
+   * space with palette 1, the original colours, has no entry), for the spaces of that name on
+   * every machine. Only the hub sets it (ClientMessage `spacePalette`): a settings patch cannot,
+   * since two devices choosing at once would undo each other. See shared/mascot-palettes.ts.
    */
-  mascotPalettes: Record<string, Record<string, number>>;
+  spacePalettes: Record<string, number>;
 }
 
 /**
@@ -1789,8 +1789,8 @@ export type ClientMessage =
   | { t: 'unmute' }
   /** «Actividad» is open and on screen: the notices about what it keeps are resolved. */
   | { t: 'activitySeen' }
-  /** The palette (1 to 20) of the mascots of a space, named by its machine and its name; the hub keeps it for every device. */
-  | { t: 'spacePalette'; host: string; session: string; palette: number }
+  /** The palette (1 to 20) of the mascots of the spaces of one name, on every machine; the hub keeps it for every device. */
+  | { t: 'spacePalette'; session: string; palette: number }
   /** The owner's decision on an agent's message or launch waiting in «Pendientes», by their one id. */
   | { t: 'agentDecide'; id: number; decision: AgentDecision }
   /** «Revocar» on a rule of «Ajustes › Mensajes entre agentes». */

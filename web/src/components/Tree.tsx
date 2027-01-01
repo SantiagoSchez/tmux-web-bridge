@@ -163,7 +163,7 @@ function PendingCard({ item, fresh, cardRef }: { item: PaneRef; fresh: boolean; 
     <li ref={cardRef}>
       <button class={`card state-${pane.state} ${current ? 'current' : ''} ${fresh ? 'fresh' : ''}`} onClick={() => openWindow(host.id, window.id, pane.id)}>
         <span class="card-icon">
-          <StateIcon agent={stateAgent(pane)} state={pane.state} icon={pane.icon} palette={spacePaletteOf(host.id, session.name)} />
+          <StateIcon agent={stateAgent(pane)} state={pane.state} icon={pane.icon} palette={spacePaletteOf(session.name)} />
         </span>
         <span class="card-body">
           <span class="card-title">{window.name}</span>
@@ -443,15 +443,15 @@ function SessionBlock({ card, index, last }: { card: SpaceCard; index: number; l
           <span class="session-num">{num}</span>
           {session.icon && (
             <span class="session-icon">
-              <StateIcon agent={session.agent} state={spaceState(session)} icon={session.icon} palette={spacePaletteOf(host.id, session.name)} />
+              <StateIcon agent={session.agent} state={spaceState(session)} icon={session.icon} palette={spacePaletteOf(session.name)} />
             </span>
           )}
           <span class="session-name">{session.name}</span>
           {collapsed && (
             <span class="session-summary">
               <span class="session-states">
-                {icons.map(({ host, session, window: w }) => (
-                  <StateIcon key={`${w.agent}:${w.state}`} agent={w.agent} state={w.state} icon={w.icon} palette={spacePaletteOf(host.id, session.name)} />
+                {icons.map(({ session, window: w }) => (
+                  <StateIcon key={`${w.agent}:${w.state}`} agent={w.agent} state={w.state} icon={w.icon} palette={spacePaletteOf(session.name)} />
                 ))}
               </span>{' '}
               {session.windows.length}
@@ -570,7 +570,7 @@ function WindowEntry({ host, session, num, window, hang, under, onPointerDown }:
       <button class={`win ${current ? 'current' : ''} ${window.temp ? 'temp' : ''} ${window.state ? `state-${window.state}` : ''}`} onClick={() => openWindow(host.id, window.id)}>
         <span class={`win-num ${number.includes('.') ? 'full' : ''}`}>{number}</span>
         <span class="win-icon">
-          <WindowIcon agent={drawn.agent} state={drawn.state} icon={drawn.icon} palette={spacePaletteOf(host.id, session.name)} panes={window.panes} />
+          <WindowIcon agent={drawn.agent} state={drawn.state} icon={drawn.icon} palette={spacePaletteOf(session.name)} panes={window.panes} />
         </span>
         <span class="win-body">
           {solo || hang ? (
@@ -639,8 +639,8 @@ function Team({ card, rows, of }: { card: string | undefined; rows: readonly Tea
         <span class="team-text">{folded ? summary.agents : summary.states}</span>
         {folded && (
           <span class="team-states">
-            {summary.mascots.map(({ host, session, window: w }) => (
-              <StateIcon key={`${w.agent}:${w.state}`} agent={w.agent} state={w.state} icon={w.icon} palette={spacePaletteOf(host.id, session.name)} />
+            {summary.mascots.map(({ session, window: w }) => (
+              <StateIcon key={`${w.agent}:${w.state}`} agent={w.agent} state={w.state} icon={w.icon} palette={spacePaletteOf(session.name)} />
             ))}
           </span>
         )}

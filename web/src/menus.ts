@@ -157,9 +157,9 @@ export function renameSession(host: HostInfo, session: SessionInfo): void {
   };
 }
 
-/** «Colores de las mascotas»: the dialog that chooses the palette of a space's mascots (the hub keeps it under the machine and the space's name). */
-export function mascotPalettes(host: HostInfo, session: SessionInfo): void {
-  dialog.value = { kind: 'mascotPalette', host: host.id, session: session.name };
+/** «Colores de las mascotas»: the dialog that chooses the palette of a space's mascots (the hub keeps it under the space's name, for every machine). */
+export function mascotPalettes(session: SessionInfo): void {
+  dialog.value = { kind: 'mascotPalette', session: session.name };
 }
 
 export function renameWindow(host: HostInfo, window: WindowInfo): void {
@@ -326,7 +326,7 @@ export function windowMenu(
     ...(withSpace
       ? [
           { label: 'Renombrar espacio', icon: '✎', run: () => renameSession(host, session) },
-          { label: 'Colores de las mascotas', icon: h(IconPalette, null), run: () => mascotPalettes(host, session) },
+          { label: 'Colores de las mascotas', icon: h(IconPalette, null), run: () => mascotPalettes(session) },
         ]
       : []),
     { label: `Renombrar ${noun}`, icon: '✎', run: () => renameWindow(host, window) },
@@ -360,7 +360,7 @@ export function sessionMenu(host: HostInfo, session: SessionInfo): void {
   const items: MenuItem[] = [
     { label: newWindowLabel(host), icon: '＋', run: () => newWindow(host, session) },
     { label: 'Renombrar espacio', icon: '✎', run: () => renameSession(host, session) },
-    { label: 'Colores de las mascotas', icon: h(IconPalette, null), run: () => mascotPalettes(host, session) },
+    { label: 'Colores de las mascotas', icon: h(IconPalette, null), run: () => mascotPalettes(session) },
     ...spaceOrderItems(host, session),
     { label: 'Cerrar espacio', icon: '✕', danger: true, run: () => killSession(host, session) },
   ];

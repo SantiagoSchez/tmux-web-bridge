@@ -1,0 +1,92 @@
+# Tasks
+
+## 1. Create the branch
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create `bugfix/mascot-colours-by-space-name` from `master` in its own worktree with `/ka:git-worktree create`
+
+## 2. Review the existing tests
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read `mascot-palettes.test.ts`, `mascot-palette-renames.test.ts`, the palette tests of `settings.test.ts` and `status.test.ts`, and `side-list-menu.spec.ts`, and note here, one line per module, «tests up to date» or «tests updated/added in this change»
+  - `mascot-palettes.test.ts`: tests updated in this change (the lookup takes a machine today)
+  - `mascot-palette-renames.test.ts`: tests updated and added in this change (the choice carries a machine; nothing says what other machines have)
+  - `settings.test.ts`: tests updated and added in this change (the map by machine, and its loss when a machine leaves)
+  - `status.test.ts`: tests updated in this change (one palette per machine)
+  - `side-list-menu.spec.ts`: tests up to date; no browser test covers the palette dialog, so group 4 adds them
+- [x] 2.2 Run `ka review-rounds escape --pr 220 --reason "The palette of a space is kept by machine and name, so an agent launched in the same project on another machine loses its colours"`
+- [x] 2.3 Write the question a reviewer would have needed into the server standards with `/ka:update-docs`: whether a setting kept by machine should hold for the same space on another machine; or name here the section that already asks it
+  - Added to the conventions of the server standards: «What the hub keeps about a space says what it is kept by»
+
+## 3. The hub keeps the palettes by name
+
+- [x] 3.1 Delegate this group to `ka-developer`: layers server and web, tasks 3.2 to 3.7, `design.md` and the spec deltas
+- [x] 3.2 Test-first in `mascot-palettes.test.ts`: `spacePalette(palettes, name)` gives the number of a name, and 1 for one the map lacks, for «constructor» and «__proto__», and for a number that is no palette (D1)
+- [x] 3.3 Test-first in `settings.test.ts`: `setSpacePalette(name, palette)`; palette 1 drops the entry; a settings patch cannot change `spacePalettes`; what is no palette is dropped on loading; «__proto__» survives a choice, a rename and a reload; `forgetHost` leaves the palettes (D1, D5)
+- [x] 3.4 Test-first there, the migration: one machine with a palette; two that disagree, where the last of the file stays; a saved `spacePalettes` over the old key; the invalid entries of the old form dropped; the old key out of the file after the next save (D2, D3)
+- [x] 3.5 Test-first, the renames: in `settings.test.ts`, `renameSpacePalettes(pairs, elsewhere)` with the new name free, with a palette left over, and held by another machine with and without a palette; the old name kept; a chain and a swap in both orders; no save when nothing changes. In `mascot-palette-renames.test.ts`, the names of the other machines, also of one that is disconnected, and without those of one that left the hub (D4)
+- [x] 3.6 Test-first in `mascot-palette-renames.test.ts` and `status.test.ts`: `spacePaletteChoice` takes a name and a palette and no machine; two machines with the same space give the same `palette` in the status. Wire `index.ts`: the message, the renames and the status (D1, D4)
+- [x] 3.7 In the same group, so the typecheck passes: `spacePaletteOf(name)` in `web/src/state.ts` and every caller, and the `spacePalette` message and `mascotPalette` dialog without `host`
+- [x] 3.8 Audit the producers and consumers of `mascotPalettes`, `spacePalettes` and the `spacePalette` message with `rg`, and note here that each was updated
+  - Setting: made by `settings.ts`, sent by `index.ts` (`settings` message and status route), read by `web/src/state.ts` and `status.ts`. Updated
+  - `spacePalette` message: sent by `Dialogs.tsx`, received by `index.ts` through `spacePaletteChoice`. Updated
+  - `palette` of each pane in `GET /api/status`: same field and numbers, so `stream-deck-plugin` needs no change
+  - `mascotPalettes` remains only in the migration of `settings.ts` with its tests, and as the function of `menus.ts` that opens the dialog
+- [x] 3.9 Boot smoke test: start the hub with a temporary data folder whose `settings.json` has the old form, and no machine of the owner's; wait for its ready line, check that the settings it serves have the new form, and stop it
+  - With «shop» at 7 on one machine and 9 on a later one, it served `{shop: 9, web: 3}` without the old key; a choice for «blog» reached the browser and the file, which lost the old key; an empty name was ignored
+- [x] 3.10 Commit the group with `/ka:commit` once the test files it touched pass
+
+## 4. The panel
+
+- [ ] 4.1 Delegate this group to `ka-developer`: layer web, tasks 4.2 and 4.3, `design.md` and the spec deltas
+- [ ] 4.2 Test-first in a browser test: with «shop» on two machines and palette 7, the mascots of both in the side list, and those of a team on the board spread over both, wear it; an agent of the team in «blog» wears that of «blog»
+- [ ] 4.3 Test-first there: the dialog says «shop · en todas las máquinas» with two machines and «shop» with one, and a choice sends the name and the palette alone (D6)
+- [ ] 4.4 Look at the dialog at 1400 and 320 px in both themes, and note here what was seen
+- [ ] 4.5 Commit the group with `/ka:commit` once the browser tests it touched pass
+
+## 5. Run tests, typecheck and lint
+<!-- ka-step: 4 -->
+
+- [ ] 5.1 `pnpm --filter server test` and `pnpm --filter server typecheck`
+- [ ] 5.2 `pnpm --filter web test` and `pnpm --filter web typecheck`
+- [ ] 5.3 `pnpm --filter browser-extension typecheck` and `pnpm --filter stream-deck-plugin typecheck`: both compile files of `shared/`
+- [ ] 5.4 `ka pr-check --before-review`, and commit the fixes with `/ka:commit` once the commands pass
+
+## 6. Update the documentation and the changelog
+<!-- ka-step: 5 -->
+
+- [ ] 6.1 Run `/ka:update-docs`: the server standards, where they describe the setting and its method, and the web standards, where they name `spacePaletteOf` with a machine
+- [ ] 6.2 Record the changelog entry with `/ka:changelog`
+- [ ] 6.3 Commit the group with `/ka:commit`
+
+## 7. Review loop
+<!-- ka-step: 6 -->
+
+- [ ] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 5 again when a file changed, and commit with `/ka:commit` once they pass
+- [ ] 7.2 Run `/ka:adversarial-review mascot-colours-by-space-name`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says
+- [ ] 7.3 Open the pull request with `/ka:commit --pr`
+- [ ] 7.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
+
+## 8. Update the feature catalogue
+<!-- ka-step: 7 -->
+
+- [ ] 8.1 Run `/ka:update-features mascot-colours-by-space-name`
+- [ ] 8.2 `ka features-check --strict` exits 0
+- [ ] 8.3 Run `ka pr-check --before-review` if a spec delta changed, then the test commands of group 5, and commit with `/ka:commit` once they pass
+
+## 9. Green E2E pipeline run
+<!-- ka-step: 8 -->
+
+- [ ] 9.1 The project has no E2E suite: this step does not apply. Record it here
+
+## 10. Human review
+<!-- ka-step: 9 -->
+
+- [ ] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 10.2 Ask the owner who reviews the pull request, and record the answer here
+- [ ] 10.3 Handle the reviewer's findings until the approval
+
+## 11. Features check before the archive
+<!-- ka-step: 10 -->
+
+- [ ] 11.1 `ka features-check --strict` exits 0

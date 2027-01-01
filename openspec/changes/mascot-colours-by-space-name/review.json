@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [],
+  "findings": [],
+  "escapes": [
+    {
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": null,
+      "line": null,
+      "commitLine": null,
+      "commit": "75582a4fe13c85f6940deb82d5d116fc0c610cf7",
+      "pr": 220,
+      "reason": "The palette of a space is kept by machine and name, so an agent launched in the same project on another machine loses its colours",
+      "round": null,
+      "category": null,
+      "class": null,
+      "at": "2027-01-01T19:22:15.971Z"
+    }
+  ],
+  "closures": [],
+  "outcome": null,
+  "humanReview": null
+}

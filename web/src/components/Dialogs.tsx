@@ -12,7 +12,7 @@ import { agentProposal, choosesAgent, proposingMachine, rememberAction, remember
 import { newSession, newWindow, openNewWindow, openSessionWhenReady, openWindowWhenReady, startingHost } from '../menus';
 import { panelLaunchSource } from '../panelLaunchSource';
 import { isDesktop, prefs, setPref } from '../prefs';
-import { accountsInfo, dialog, dialogStep, dismissToast, hosts, hubSettings, multiHost, openFolderSettings, spacePaletteOf, toast, toasts, type Dialog, wsStatus } from '../state';
+import { accountsInfo, dialog, dialogStep, dismissToast, hosts, hubSettings, openFolderSettings, spacePaletteOf, toast, toasts, type Dialog, wsStatus } from '../state';
 import { AgentAskDialog } from './AgentAsks';
 import { AgentPicker } from './AgentPicker';
 import { MachineLoad } from './MachineLoad';
@@ -80,15 +80,14 @@ export function Dialogs() {
  * current one is pressed; a tap sends the choice to the hub, which keeps it for every device, and closes the dialog.
  */
 function MascotPaletteDialog({ d, close }: { d: Extract<Dialog, { kind: 'mascotPalette' }>; close: () => void }) {
-  const current = spacePaletteOf(d.host, d.session);
-  const hostName = hosts.value.find((h) => h.id === d.host)?.name;
+  const current = spacePaletteOf(d.session);
   const choose = (palette: number) => {
     if (wsStatus.value !== 'open') return toast('Sin conexión con el servidor central: no se ha cambiado la paleta', 'error');
-    hub.send({ t: 'spacePalette', host: d.host, session: d.session, palette });
+    hub.send({ t: 'spacePalette', session: d.session, palette });
     close();
   };
   return (
-    <Sheet title="Colores de las mascotas" subtitle={[d.session, (multiHost.value ? hostName : '')].filter(Boolean).join(' · ')} class="palette-sheet" onClose={close}>
+    <Sheet title="Colores de las mascotas" subtitle={d.session} class="palette-sheet" onClose={close}>
       <div class="palette-grid" role="group" aria-label="Paletas">
         {MASCOT_PALETTES.map((_, i) => {
           const n = i + 1;

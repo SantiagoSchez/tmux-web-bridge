@@ -1,6 +1,6 @@
 // The 20 colour palettes of the mascots, and the pure functions around them: which palette a space has, and the
 // gradient that paints Antigravity's arch. Copilot CLI's head takes Clawd's colours, so a palette holds none of
-// its own for it. A space chooses one from its menu and the hub keeps the choice by machine and space name;
+// its own for it. A space chooses one from its menu and the hub keeps the choice by space name;
 // shared/mascots.ts recolours the poses with these colours, and the panel, the hub and the Stream Deck plugin all
 // read them from here, so the three draw the same colours.
 // Plain data and functions: imported by web, server and the stream-deck plugin.
@@ -64,15 +64,13 @@ export function paletteName(n: number): string {
   return MASCOT_PALETTES[isPalette(n) ? n - 1 : 0]!.name;
 }
 
-/** The palettes the hub keeps: machine id, then space name, then the number of the palette (2 to 20; a space with palette 1 has no entry). */
-export type SpacePalettes = Readonly<Record<string, Readonly<Record<string, number>>>>;
+/** The palettes the hub keeps: space name, then the number of the palette (2 to 20; a space with palette 1 has no entry). Spaces with one name share it, whatever machine they are on. */
+export type SpacePalettes = Readonly<Record<string, number>>;
 
-/** The palette of a space, by its machine and its name: 1 when the hub keeps none, or what it keeps is no palette. */
-export function spacePalette(palettes: SpacePalettes | null | undefined, hostId: string, sessionName: string): number {
-  if (!palettes || !Object.hasOwn(palettes, hostId)) return 1;
-  const ofHost = palettes[hostId]!;
-  if (!Object.hasOwn(ofHost, sessionName)) return 1;
-  const n = ofHost[sessionName];
+/** The palette of a space, by its name: 1 when the hub keeps none, or what it keeps is no palette. */
+export function spacePalette(palettes: SpacePalettes | null | undefined, sessionName: string): number {
+  if (!palettes || !Object.hasOwn(palettes, sessionName)) return 1;
+  const n = palettes[sessionName];
   return isPalette(n) ? n : 1;
 }
 

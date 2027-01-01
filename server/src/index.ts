@@ -139,7 +139,7 @@ const geminiUsage = new GeminiUsage(geminiAccounts, usage);
 const agyAccountWatch = new AgyAccountWatch();
 const conns = new ConnectionRegistry();
 const settings = new SettingsStore(config.dataDir);
-/** Each machine's last connected spaces: a space seen under another name in a later snapshot was renamed, and its palette follows. */
+/** Each machine's last connected spaces: a space seen under another name in a later snapshot was renamed, and its palette follows, unless the names of the other machines' spaces say otherwise. */
 const spaceRenames = new SpaceRenames();
 const push = new PushService(config, () => quietReason(settings.value.mute, settings.value.quietHours, new Date()));
 /** The windows made tall to read a question that does not fit in its pane: one for all who read, and for the previews. */
@@ -474,7 +474,7 @@ function attachHost(saved: SavedHost): HostMonitor {
   let wasOk = false;
   host.on('change', (info: HostInfo) => {
     const renamed = spaceRenames.see(info);
-    if (renamed.length) settings.renameSpacePalettes(info.id, renamed);
+    if (renamed.length) settings.renameSpacePalettes(renamed, spaceRenames.elsewhere(info.id));
     if (spaceOrder.see(info)) broadcastSpaceOrder();
     // Ahead of the broadcast, which tells whether the machine's notice is closed.
     closedNotices.see(info);
@@ -925,8 +925,8 @@ app.get('/ws', { websocket: true, ...panelOnly }, (ws, req) => {
           break;
         case 'spacePalette': {
           // The space is named, not numbered: tmux ids start over with the machine, its names come back with continuum.
-          const choice = spacePaletteChoice(msg, (id) => hosts.has(id));
-          if (choice) settings.setSpacePalette(choice.host, choice.session, choice.palette);
+          const choice = spacePaletteChoice(msg);
+          if (choice) settings.setSpacePalette(choice.session, choice.palette);
           break;
         }
         case 'agentDecide':
@@ -1101,7 +1101,7 @@ function statusHeaders(reply: FastifyReply): FastifyReply {
 app.get(STATUS_ROUTE, async (_req, reply) => {
   statusHeaders(reply);
   const check = checkNow();
-  return hubStatus(treeView(check), board.list, Date.now(), lastStats, accountsView(check).list, settings.value.folders, geminiAccounts.info().accounts, settings.value.mascotPalettes, spaceOrder.list) satisfies HubStatus;
+  return hubStatus(treeView(check), board.list, Date.now(), lastStats, accountsView(check).list, settings.value.folders, geminiAccounts.info().accounts, settings.value.spacePalettes, spaceOrder.list) satisfies HubStatus;
 });
 /** The CORS preflight of a page that sends the token from another origin. */
 app.options(STATUS_ROUTE, async (_req, reply) =>

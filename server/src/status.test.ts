@@ -221,13 +221,12 @@ test('without accounts the list is empty', () => {
   assert.deepEqual(hubStatus([], [], NOW).accounts, []);
 });
 
-test('each pane carries the palette of its space, by machine and name, and 1 when the space chose none', () => {
+test('each pane carries the palette of its space, by name, the same on every machine, and 1 when the space chose none', () => {
   const devBox = host('dev-box', [space('shop', 1, [win('@1', 'a', [pane('%12', 'question')])]), space('blog', 2, [win('@2', 'b', [pane('%20', 'busy')])])]);
   const mac = host('mac', [space('shop', 1, [win('@1', 'a', [pane('%1', 'done')])])]);
-  const palettes = { 'dev-box': { shop: 7 }, mac: { blog: 3 } };
-  const status = hubStatus([devBox, mac], [], NOW, new Map(), [], {}, [], palettes);
+  const status = hubStatus([devBox, mac], [], NOW, new Map(), [], {}, [], { shop: 7 });
   assert.deepEqual(status.machines[0].panes.map((p) => [p.pane, p.palette]), [['%12', 7], ['%20', 1]]);
-  assert.equal(status.machines[1].panes[0].palette, 1);
+  assert.equal(status.machines[1].panes[0].palette, 7);
 });
 
 test('without palettes every pane has palette 1', () => {

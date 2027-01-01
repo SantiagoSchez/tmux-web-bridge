@@ -78,29 +78,52 @@ test('a machine that is forgotten starts again with no last snapshot', () => {
   assert.deepEqual(renames.see(info('dev-box', [space('$1', 'tienda')])), []);
 });
 
-const known = (id: string) => id === 'dev-box';
-
-test('a choice of a known machine, a name of 1 to 256 characters and a palette of 1 to 20 is given', () => {
-  assert.deepEqual(spacePaletteChoice({ host: 'dev-box', session: 'web', palette: 7 }, known), { host: 'dev-box', session: 'web', palette: 7 });
-  assert.deepEqual(spacePaletteChoice({ host: 'dev-box', session: 'x', palette: 1 }, known), { host: 'dev-box', session: 'x', palette: 1 });
-  const long = 'x'.repeat(256);
-  assert.deepEqual(spacePaletteChoice({ host: 'dev-box', session: long, palette: 20 }, known), { host: 'dev-box', session: long, palette: 20 });
+test('the names of the other machines are those of their last connected snapshots, not the machine\'s own', () => {
+  const renames = new SpaceRenames();
+  renames.see(info('dev-box', [space('$1', 'web')]));
+  renames.see(info('mac', [space('$1', 'tienda'), space('$2', 'blog')]));
+  renames.see(info('linux-box', [space('$1', 'shop'), space('$2', 'blog')]));
+  assert.deepEqual([...renames.elsewhere('dev-box')].sort(), ['blog', 'shop', 'tienda']);
+  assert.deepEqual([...renames.elsewhere('mac')].sort(), ['blog', 'shop', 'web']);
+  renames.see(info('mac', [space('$1', 'notas')]));
+  assert.deepEqual([...renames.elsewhere('dev-box')].sort(), ['blog', 'notas', 'shop']);
 });
 
-test('a choice that names an unknown machine, a bad name or a bad palette is refused', () => {
+test('a machine that is disconnected still counts with the names it had', () => {
+  const renames = new SpaceRenames();
+  renames.see(info('mac', [space('$1', 'tienda')]));
+  renames.see(info('mac', [], 'error'));
+  assert.deepEqual([...renames.elsewhere('dev-box')], ['tienda']);
+});
+
+test('a machine that left the hub counts no more', () => {
+  const renames = new SpaceRenames();
+  renames.see(info('mac', [space('$1', 'tienda')]));
+  renames.forget('mac');
+  assert.deepEqual([...renames.elsewhere('dev-box')], []);
+});
+
+test('a choice of a name of 1 to 256 characters and a palette of 1 to 20 is given, of no machine', () => {
+  assert.deepEqual(spacePaletteChoice({ session: 'web', palette: 7 }), { session: 'web', palette: 7 });
+  assert.deepEqual(spacePaletteChoice({ session: 'x', palette: 1 }), { session: 'x', palette: 1 });
+  const long = 'x'.repeat(256);
+  assert.deepEqual(spacePaletteChoice({ session: long, palette: 20 }), { session: long, palette: 20 });
+  // What a panel left open from before the update still sends.
+  const old: Record<string, unknown> = { host: 'dev-box', session: 'web', palette: 7 };
+  assert.deepEqual(spacePaletteChoice(old), { session: 'web', palette: 7 });
+});
+
+test('a choice with a bad name or a bad palette is refused', () => {
   const bad: Record<string, unknown>[] = [
-    { host: 'mac', session: 'web', palette: 7 },
-    { host: 3, session: 'web', palette: 7 },
-    { session: 'web', palette: 7 },
-    { host: 'dev-box', session: '', palette: 7 },
-    { host: 'dev-box', session: 'x'.repeat(257), palette: 7 },
-    { host: 'dev-box', session: 5, palette: 7 },
-    { host: 'dev-box', palette: 7 },
-    { host: 'dev-box', session: 'web', palette: 0 },
-    { host: 'dev-box', session: 'web', palette: 21 },
-    { host: 'dev-box', session: 'web', palette: 2.5 },
-    { host: 'dev-box', session: 'web', palette: '7' },
-    { host: 'dev-box', session: 'web' },
+    { session: '', palette: 7 },
+    { session: 'x'.repeat(257), palette: 7 },
+    { session: 5, palette: 7 },
+    { palette: 7 },
+    { session: 'web', palette: 0 },
+    { session: 'web', palette: 21 },
+    { session: 'web', palette: 2.5 },
+    { session: 'web', palette: '7' },
+    { session: 'web' },
   ];
-  for (const msg of bad) assert.equal(spacePaletteChoice(msg, known), null, JSON.stringify(msg));
+  for (const msg of bad) assert.equal(spacePaletteChoice(msg), null, JSON.stringify(msg));
 });

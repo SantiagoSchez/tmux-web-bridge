@@ -51,22 +51,22 @@ test('isPalette takes the integers 1 to 20 and nothing else', () => {
   for (const bad of [0, 21, -1, 1.5, NaN, Infinity, '3', null, undefined, {}, [2], true]) assert.equal(isPalette(bad), false, String(bad));
 });
 
-test("spacePalette gives the number stored for a machine and a space's name, and 1 for a machine or a space the map lacks", () => {
-  const stored = { 'dev-box': { web: 7, blog: 12 }, other: { web: 3 } };
-  assert.equal(spacePalette(stored, 'dev-box', 'web'), 7);
-  assert.equal(spacePalette(stored, 'dev-box', 'blog'), 12);
-  assert.equal(spacePalette(stored, 'other', 'web'), 3);
-  assert.equal(spacePalette(stored, 'dev-box', 'shop'), 1);
-  assert.equal(spacePalette(stored, 'unknown', 'web'), 1);
-  assert.equal(spacePalette({}, 'dev-box', 'web'), 1);
-  assert.equal(spacePalette(undefined, 'dev-box', 'web'), 1);
+test("spacePalette gives the number stored for a space's name, and 1 for a name the map lacks", () => {
+  const stored = { web: 7, blog: 12 };
+  assert.equal(spacePalette(stored, 'web'), 7);
+  assert.equal(spacePalette(stored, 'blog'), 12);
+  assert.equal(spacePalette(stored, 'shop'), 1);
+  assert.equal(spacePalette({}, 'web'), 1);
+  assert.equal(spacePalette(undefined, 'web'), 1);
 });
 
-test("spacePalette never reads what Object has: a space called «constructor» or «__proto__» has no palette, and a stored number that is no palette is 1", () => {
-  assert.equal(spacePalette({ m: {} }, 'm', 'constructor'), 1);
-  assert.equal(spacePalette({ m: {} }, 'm', '__proto__'), 1);
-  assert.equal(spacePalette({}, 'toString', 'web'), 1);
-  assert.equal(spacePalette({ m: { web: 99 } }, 'm', 'web'), 1);
+test("spacePalette never reads what Object has: a space called «constructor» or «__proto__» has no palette of its own unless stored, and a stored number that is no palette is 1", () => {
+  assert.equal(spacePalette({}, 'constructor'), 1);
+  assert.equal(spacePalette({}, '__proto__'), 1);
+  assert.equal(spacePalette({ web: 99 }, 'web'), 1);
+  const named = JSON.parse('{"__proto__":7,"constructor":3}') as Record<string, number>;
+  assert.equal(spacePalette(named, '__proto__'), 7);
+  assert.equal(spacePalette(named, 'constructor'), 3);
 });
 
 test('gradientAt gives the first stop at 0, the last at 1 and the middle one at 0.5, and a colour in between, clamped outside', () => {
