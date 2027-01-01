@@ -101,11 +101,14 @@
 ## 11. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 11.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 11.2 Ask the owner who reviews the pull request, and record the answer here
-- [ ] 11.3 Handle the reviewer's findings until the approval
+- [x] 11.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+  - at 9d430dce: deployed on the owner's yes; the hub answers with that commit
+- [x] 11.2 Ask the owner who reviews the pull request, and record the answer here
+  - The owner took it as good after the deploy of the branch, with no manual review
+- [x] 11.3 Handle the reviewer's findings until the approval
+  - No findings
 
 ## 12. Features check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 12.1 `ka features-check --strict` exits 0
+- [x] 12.1 `ka features-check --strict` exits 0
