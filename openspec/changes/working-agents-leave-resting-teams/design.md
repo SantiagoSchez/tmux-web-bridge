@@ -21,6 +21,16 @@ See [proposal.md](./proposal.md) for the motivation. What shapes the approach:
 - Changing `agentRows` (the detail) or `shared/space-teams.ts` (the side list).
 - Merging the changes of an orchestrator that works for a few seconds and stops again. See the risks.
 
+## Earlier decisions
+
+From `2026-12-30-board-agent-teams`:
+
+- **D2, replaced.** It kept an agent at work in its team while its orchestrator rests, as the owner had approved, and rejected a card for every agent in the column of its state. With the board in use, the owner asked for «Trabajando» to show who works, and chose a card whenever the card that holds it is not in that column. The gap of D2 stays, so the team keeps its full list, and so do the agents at rest, in the queue and done.
+- **D1, D3, D4, D5, stay.** One function says the places, columns count cards, and a jump follows a change of place. The reason D3 gives for the text of an empty «Trabajando» is gone, since that column now has a card whenever someone works.
+- **D6, widened.** A press held the row and the card of its team. It now holds what its place depends on, also from a card (D3 below).
+
+From `2026-12-29-board-state-columns`, D5 stays: a change waits one second before it moves the card.
+
 ## Decisions
 
 ### D1. An agent at work leaves with its team when its holder is not in «Trabajando»

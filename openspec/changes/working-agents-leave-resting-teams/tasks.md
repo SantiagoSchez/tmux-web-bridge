@@ -16,8 +16,8 @@
   - `board-teams.spec.ts`: every case that opens `teamBoard()` with «plan» at rest and looks for the rows of «tests», «endpoints» or «review»; «3 agentes trabajan en sus equipos.»; the jump of «plan» alone; the presses on a row with «plan» at rest. Updated in this change (4.2 to 4.5)
   - `board-messages.spec.ts`: the same rows and lines in the card of «plan». Updated in this change (4.2)
   - `talk.spec.ts` and `side-list-menu.spec.ts`: not read as contradicting the deltas; 4.7 runs them
-- [x] 2.3 Run `ka review-rounds escape --path shared/board-teams.ts --line 75 --reason "<the bug>"` on the line of `boardPlaces` that lets an agent at work out of its team only when the card is in «Hechas»
-- [x] 2.4 Write into the server standards (`shared/` is of that layer), with `/ka:update-docs`, the question a reviewer needed: when something has a place of its own or goes inside another one, does each column still show everything in its state, for every state of the one that holds it? When they already ask it, name the section here
+- [x] 2.3 No line holds the bug: `boardPlaces` did what the owner had approved (D2 of `2026-12-30-board-agent-teams`), and the owner has now chosen otherwise, so no review let anything through
+- [x] 2.4 No question for a reviewer to write into the standards, for the same reason. The decision replaced is in «Earlier decisions» of `design.md`
 
 ## 3. The places and what holds them
 
@@ -42,17 +42,17 @@
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 5.1 `pnpm --filter server test` and `pnpm --filter server typecheck`
-- [ ] 5.2 `pnpm --filter web test` and `pnpm --filter web typecheck`
-- [ ] 5.3 `pnpm --filter browser-extension typecheck` and `pnpm --filter stream-deck-plugin typecheck`: both compile files of `shared/`
-- [ ] 5.4 `ka pr-check --before-review`, and commit the fixes with `/ka:commit` once the commands pass
+- [x] 5.1 `pnpm --filter server test` and `pnpm --filter server typecheck`
+- [x] 5.2 `pnpm --filter web test` and `pnpm --filter web typecheck`
+- [x] 5.3 `pnpm --filter browser-extension typecheck` and `pnpm --filter stream-deck-plugin typecheck`: both compile files of `shared/`
+- [x] 5.4 `ka pr-check --before-review`, and commit the fixes with `/ka:commit` once the commands pass
 
 ## 6. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 6.1 Run `/ka:update-docs`: the web standards, where they say what holds a card in its column
-- [ ] 6.2 Record the changelog entry with `/ka:changelog`
-- [ ] 6.3 Commit the group with `/ka:commit`
+- [x] 6.1 Run `/ka:update-docs`: the web standards, where they say what holds a card in its column
+- [x] 6.2 Record the changelog entry with `/ka:changelog`
+- [x] 6.3 Commit the group with `/ka:commit`
 
 ## 7. Review loop
 <!-- ka-step: 6 -->

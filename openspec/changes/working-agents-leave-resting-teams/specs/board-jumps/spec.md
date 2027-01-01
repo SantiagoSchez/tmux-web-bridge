@@ -4,7 +4,7 @@
 
 ### Requirement: An agent that leaves its team or goes back to it jumps
 
-When an agent leaves the card of its team for one of its own, or goes back, with the board in view, its mascot SHALL jump between its row and its card as between two columns, with the same limits and exceptions. A press on its row, its gap or its card in «Trabajando», or its menu open, SHALL hold it, the card of its team and the agents between the two where they are. A change of state inside the team, or the move of the card that holds it, SHALL make an agent jump only when it takes it out of the team or back into it.
+When an agent leaves the card of its team for one of its own, or goes back, with the board in view, its mascot SHALL jump between its row and its card as between two columns, with the same limits and exceptions. A press on its row, its gap or its card in «Trabajando», or its menu open, SHALL hold it, the card of its team and the agents between the two where they are. A change of state inside the team, or a move of its card, SHALL make an agent jump only out of the team or back into it.
 
 #### Scenario: It asks
 
