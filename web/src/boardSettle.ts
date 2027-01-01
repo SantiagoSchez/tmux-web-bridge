@@ -1,6 +1,6 @@
 import { computed, effect, signal, untracked } from '@preact/signals';
 import { boardColumn, cardTime, filterTasks, settleColumns, type SettledColumn } from '../../shared/board';
-import { boardPlaces } from '../../shared/board-teams';
+import { boardPlaces, withHolders } from '../../shared/board-teams';
 import type { BoardTask } from '../../shared/types';
 import { beforeCardsMove } from './boardJump';
 import { dialog, hubAhead, tasks } from './state';
@@ -11,10 +11,10 @@ import { halfAnswered } from './taskReplies';
 // Where each card of the board is shown: a change of state moves it once it has lasted, and never
 // while the card is in use (design D5, settleColumns), and its place in the column is the time the
 // hub says it got there or, until then, the time this device saw it, by the hub's clock (design D18).
-// Kept for every task while the panel is open, so a card whose machine stops answering stays where
-// it was.
+// A card in use holds those its place depends on too (withHolders). Kept for every task while the
+// panel is open, so a card whose machine stops answering stays where it was.
 
-/** The tasks a press is on: that of the card and, on a row of its team, that of the row too. */
+/** The tasks a press is on: that of the card and, on a line of its team, that of the line and of the orchestrators between the two. */
 const pressed = signal<readonly string[]>([]);
 
 /** Gives the click of a press the time to run on the card before it may move from under it. */
@@ -75,16 +75,18 @@ effect(() => {
   drawn = tasks.value;
   const times = new Map(tasks.value.map((t) => [t.id, cardTime(t)]));
   const at = Date.now();
-  const next = settleColumns(previous, now, inUse.value, at, times, hubAhead.peek());
-  settled = next.settled;
-  clearTimeout(timer);
-  if (next.lookAt !== undefined) timer = setTimeout(() => due.value++, next.lookAt - Date.now());
   const shown = shownCards.peek();
   // The places before and after, both under the filter of now: a change of the filter alone moves
   // nothing, and a tie that changes moves an agent while no column does (design D4).
   const places = (list: readonly BoardTask[], columns: typeof shown) => boardPlaces(filterTasks([...list], boardFilter.peek()), columns).places;
+  const before = places(were, shown);
+  // What holds a card in use is where the board draws it now, not where it is about to be.
+  const next = settleColumns(previous, now, withHolders(inUse.value, were, before), at, times, hubAhead.peek());
+  settled = next.settled;
+  clearTimeout(timer);
+  if (next.lookAt !== undefined) timer = setTimeout(() => due.value++, next.lookAt - Date.now());
   // The page still shows the places of before: what moves is measured in it.
-  untracked(() => beforeCardsMove(places(were, shown), places(drawn, settled), (id) => previous.get(id)?.next?.since ?? at));
+  untracked(() => beforeCardsMove(before, places(drawn, settled), (id) => previous.get(id)?.next?.since ?? at));
   if (shown.size === settled.size && [...settled].every(([id, { column, place }]) => shown.get(id)?.column === column && shown.get(id)?.place === place)) return;
   shownCards.value = settled;
 });

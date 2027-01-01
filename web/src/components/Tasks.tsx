@@ -35,7 +35,6 @@ const EMPTY: Record<BoardColumn, string> = {
 /** What a column with no card says instead when agents in its state are in the teams of other cards. */
 const IN_TEAMS: Partial<Record<BoardColumn, (n: number) => string>> = {
   queued: (n) => (n === 1 ? '1 agente en cola, en su equipo.' : `${n} agentes en cola, en sus equipos.`),
-  working: (n) => (n === 1 ? '1 agente trabaja en su equipo.' : `${n} agentes trabajan en sus equipos.`),
   resting: (n) => (n === 1 ? '1 agente en reposo, en su equipo.' : `${n} agentes en reposo, en sus equipos.`),
   done: (n) => (n === 1 ? '1 agente hecho, en su equipo.' : `${n} agentes hechos, en sus equipos.`),
 };

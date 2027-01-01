@@ -30,13 +30,14 @@
 
 ## 4. The board
 
-- [ ] 4.1 Delegate this group to `ka-developer`: layer web, tasks 4.2 to 4.6, `design.md` and the spec deltas
-- [ ] 4.2 Put «plan» at work in `teamBoard()` (D5) and update the tests that look for its card in «En reposo»; the ones about an orchestrator at rest say `plan: 'idle'` and what the deltas say
-- [ ] 4.3 Test-first in `board-teams.spec.ts`: with «plan» at rest and with its turn finished, the cards in «Trabajando» with «Del equipo de plan», the gaps, the counts and the header; the gap leads to the card and back; the folded team; an empty «En reposo» that says how many rest in their teams. Remove the text of «Trabajando» from `IN_TEAMS` (D2)
-- [ ] 4.4 Test-first there: a press on the card of an agent at work, and its menu open, keep it and the card of its team where they are while «plan» starts to work, and the press opens its detail; the same with a press on a gap under a row at rest that starts to work (the press names the orchestrators between the gap and the card, since one in «Te esperan» holds nobody by itself), and with the card of an agent whose orchestrator is a row at rest that starts to work; a half-written answer does not hold «plan» (D3). Pass the ids of D3 to `settleColumns` in `boardSettle.ts` and see them pass
-- [ ] 4.5 Test-first there: «plan» starts and stops with one agent at work and one at rest, and the mascots that leave and land are those of the deltas; with 2 jumps at once and four agents, two jump and the rest fade; with the focus on a card that becomes a row, the row gets it; nothing is left on the layer of the jumps. Fix what fails (D4)
-- [ ] 4.6 Look at the board at 1400 and 390 px, in both themes, with «plan» at rest and three agents at work, and note here what was seen
-- [ ] 4.7 Commit the group with `/ka:commit` once `board-teams`, `board-messages`, `board-conversation` and the other browser tests the group touched pass
+- [x] 4.1 Delegate this group to `ka-developer`: layer web, tasks 4.2 to 4.6, `design.md` and the spec deltas
+- [x] 4.2 Put «plan» at work in `teamBoard()` (D5) and update the tests that look for its card in «En reposo»; the ones about an orchestrator at rest say `plan: 'idle'` and what the deltas say
+- [x] 4.3 Test-first in `board-teams.spec.ts`: with «plan» at rest and with its turn finished, the cards in «Trabajando» with «Del equipo de plan», the gaps, the counts and the header; the gap leads to the card and back; the folded team; an empty «En reposo» that says how many rest in their teams. Remove the text of «Trabajando» from `IN_TEAMS` (D2)
+- [x] 4.4 Test-first there: a press on the card of an agent at work, and its menu open, keep it and the card of its team where they are while «plan» starts to work, and the press opens its detail; the same with a press on a gap under a row at rest that starts to work (the press names the orchestrators between the gap and the card, since one in «Te esperan» holds nobody by itself), and with the card of an agent whose orchestrator is a row at rest that starts to work; a half-written answer does not hold «plan» (D3). Pass the ids of D3 to `settleColumns` in `boardSettle.ts` and see them pass
+- [x] 4.5 Test-first there: «plan» starts and stops with one agent at work and one at rest, and the mascots that leave and land are those of the deltas; with 2 jumps at once and four agents, two jump and the rest fade; with the focus on a card that becomes a row, the row gets it; nothing is left on the layer of the jumps. Fix what fails (D4)
+- [x] 4.6 Look at the board at 1400 and 390 px, in both themes, with «plan» at rest and three agents at work, and note here what was seen
+  - At 1400 px «En reposo» has «plan» with the gaps of «tests» and «endpoints» and the row of «docs», and «Trabajando» their two cards with «Del equipo de plan», «review» inside the one of «endpoints». At 390 px, the same in its two tabs. Nothing is cut off or overlaps, in either theme
+- [x] 4.7 Commit the group with `/ka:commit` once `board-teams`, `board-messages`, `board-conversation` and the other browser tests the group touched pass
 
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
