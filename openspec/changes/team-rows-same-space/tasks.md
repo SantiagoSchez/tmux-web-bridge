@@ -99,7 +99,8 @@ The owner tried the change on the hub: a row in another space of the machine of 
 - [x] 8.4 Run `/opsx:verify` on the new scope and fix what it reports through the artifacts
   - The four requirements and their scenarios are in the code and each has a test; D1 to D4 are followed. Nothing to fix.
 - [x] 8.5 Rewrite the description of PR #280 to the new scope with `gh pr edit 280 --body-file <file>`
-- [ ] 8.6 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
+- [x] 8.6 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
+  - After the change of scope, round 1 of the new budget, full, at `20cf7730`: no findings of any severity. The gate passes.
   - Round 1 on PR #280, full, at `ea48fb1a`: no new finding, R1-01 to R1-03 closed. No suggestions and no questions. The gate passes.
 
 ## 9. Update the feature catalogue
@@ -125,6 +126,7 @@ The owner tried the change on the hub: a row in another space of the machine of 
 - [x] 11.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
   - at 5078382e: the owner declined it: they will try PR #276, PR #279 and PR #280 together in a single deploy, which another agent coordinates.
   - at a59becc2: deployed by that agent in the joint trial. The owner found that a row in another space of the same machine still repeats the machine: see «Change of scope: the machine and the space, each on its own».
+  - at 20cf7730: not run from here: the agent that coordinates the joint trial deploys it again for the owner.
 - [ ] 11.2 Ask the owner who reviews the pull request, and record the answer here
   - The human review is that joint trial: no archive and no merge until the owner says yes after it.
 - [ ] 11.3 Handle the reviewer's findings until the approval
