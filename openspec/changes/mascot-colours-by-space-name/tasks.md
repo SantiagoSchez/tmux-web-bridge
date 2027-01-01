@@ -64,7 +64,8 @@
 ## 7. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 5 again when a file changed, and commit with `/ka:commit` once they pass
+- [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 5 again when a file changed, and commit with `/ka:commit` once they pass
+  - No issues: the four requirements and their scenarios map to code and tests, and D1 to D6 are followed. No file changed, so the tests did not run again
 - [ ] 7.2 Run `/ka:adversarial-review mascot-colours-by-space-name`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says
 - [ ] 7.3 Open the pull request with `/ka:commit --pr`
 - [ ] 7.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
