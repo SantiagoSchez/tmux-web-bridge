@@ -94,10 +94,12 @@
 
 - [x] 11.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
   - at 7f1909d8: declined; the owner tries it together with other changes, and it is deployed from outside this change
-- [ ] 11.2 Ask the owner who reviews the pull request, and record the answer here
-- [ ] 11.3 Handle the reviewer's findings until the approval
+- [x] 11.2 Ask the owner who reviews the pull request, and record the answer here
+  - Taken as good by the owner without a manual review of the code, after trying it on the hub
+- [x] 11.3 Handle the reviewer's findings until the approval
+  - The owner reported no finding
 
 ## 12. Features check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 12.1 `ka features-check --strict` exits 0
+- [x] 12.1 `ka features-check --strict` exits 0
