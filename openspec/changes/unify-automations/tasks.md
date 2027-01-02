@@ -122,11 +122,11 @@
 ## 10. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 10.1 `pnpm --filter server test` and `pnpm --filter server typecheck`
-  - - typecheck clean; 4068 of 4074 tests pass. The 6 that fail are timing tests the branch does not touch (`gemini-accounts` twice, `actions`, `paste`, `task-seen`, `worktree-remove`), on a machine with a load of 50. Run alone, `actions`, `paste` and `worktree-remove` pass; `task-seen` and `gemini-accounts` fail as often on `master`, run in turns with the branch.
+- [ ] 10.1 `pnpm --filter server test` and `pnpm --filter server typecheck`
+  - typecheck clean; 4068 of 4074 tests pass, on a machine with a load of 50. The 6 that fail are in `gemini-accounts` (twice), `actions`, `paste`, `task-seen` and `worktree-remove`. Repeated three times, only `paste` passed every time. `task-seen` and `gemini-accounts` also fail on `master`. The branch changes `worktree-remove.ts` and its test, whose failure was not seen on `master` in five runs: open until it is compared further.
 - [ ] 10.2 `pnpm --filter web test` and `pnpm --filter web typecheck`
 - [x] 10.3 `ka pr-check --before-review`, and commit the fixes with `/ka:commit` once the commands pass
-  - - passed; the only warning is the catalogue, which group 13 writes
+  - passed; the only warning is the catalogue, which group 13 writes
 
 ## 11. Update the documentation and the changelog
 <!-- ka-step: 5 -->
@@ -138,8 +138,8 @@
 ## 12. Review loop
 <!-- ka-step: 6 -->
 
-- [x] 12.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 10 again when a file changed, and commit with `/ka:commit` once they pass
-  - - nothing missing, nothing that differs from the specs or the design, and no code left of the scheduled messages but their migration and the old entries of «Actividad»
+- [ ] 12.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 10 again when a file changed, and commit with `/ka:commit` once they pass
+  - under way: only the `automations` delta has been checked against the code; the other 13 capabilities and D3, D4, D6, D8 and D10 are pending
 - [ ] 12.2 Run `/ka:adversarial-review unify-automations`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says
 - [ ] 12.3 Open the pull request with `/ka:commit --pr`
 - [ ] 12.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
