@@ -3736,6 +3736,30 @@ body.list-dragging * {
   flex-direction: column;
   gap: 4px;
 }
+/* A prompt's label with its 🎤 beside it (PromptField), in a row of its own: over none of the text. */
+.prompt-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.prompt-mic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--tap);
+  height: var(--tap);
+  padding: 0 10px;
+  border-radius: 10px;
+  background: var(--surface0);
+  font-size: 18px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .prompt-mic {
+    min-width: 32px;
+    height: 32px;
+    font-size: 15px;
+  }
+}
 /*
  * A machine's tasks in course against its limit, where a machine is chosen. At the limit or over
  * it, in words too and in red, mixed with the text colour to keep its contrast in both themes.

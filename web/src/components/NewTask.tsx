@@ -5,6 +5,7 @@ import { rememberedBase, storedTaskLaunch, worktreeBaseKey } from '../../../shar
 import type { TaskAddResult, TaskRequest } from '../../../shared/types';
 import { worktreeNameProblem } from '../../../shared/worktree';
 import { api } from '../api';
+import { usePromptDictation } from '../dictation';
 import { rememberLaunch } from '../launchAgent';
 import { panelLaunchSource } from '../panelLaunchSource';
 import { finePointer, prefs, setPref } from '../prefs';
@@ -13,6 +14,7 @@ import { newTaskDraft, newTaskSending } from '../taskDrafts';
 import { AgentPicker } from './AgentPicker';
 import { IconClose, IconOpenOutside } from './icons';
 import { LaunchPlaceFields, LaunchSkipPermissions, LaunchWorktreeFields, useLaunchFields } from './LaunchFields';
+import { PromptField } from './PromptField';
 import { Sheet } from './Sheet';
 import { ActionButton } from './taskActions';
 import { reportAdded, textWorktreeName } from './TaskForm';
@@ -38,6 +40,7 @@ export function NewTask({ close }: { close: () => void }) {
     skipPermissions: draft?.skip ?? prefs.value.skipPermissions,
     agent: draft?.agent,
   }, panelLaunchSource);
+  const dictation = usePromptDictation(f.prompt, f.setPrompt);
   const [handName, setHandName] = useState(draft?.name);
   const wtName = handName ?? textWorktreeName(f.prompt);
   // The base branch is the folder's, shared with «Nuevo worktree».
@@ -49,7 +52,7 @@ export function NewTask({ close }: { close: () => void }) {
 
   const problem = f.worktreeOn && (handName !== undefined || wtName) ? worktreeNameProblem(wtName.trim()) : null;
   // A new worktree waits for its base branch: none is offered for a folder outside git.
-  const ready = !!f.finalTarget && !!f.prompt.trim() && !problem && !(f.worktreeOn && f.base === undefined);
+  const ready = !!f.finalTarget && !!f.prompt.trim() && !problem && !(f.worktreeOn && f.base === undefined) && !dictation.waiting;
 
   useLayoutEffect(() => {
     newTaskDraft.value = f.prompt.trim()
@@ -110,10 +113,7 @@ export function NewTask({ close }: { close: () => void }) {
   return (
     <Sheet title="Nueva tarea" class="tb-new" action={{ label: 'Cerrar', icon: <IconClose size={18} />, onClick: close }} onClose={close}>
       <form class="folder-picker tb-new-form" ref={form} onSubmit={(e) => e.preventDefault()}>
-        <label class="folder-name">
-          <span class="dim small">Qué hay que hacer</span>
-          <textarea class="text-input" rows={4} value={f.prompt} placeholder="Explícaselo como se lo escribirías en el terminal" onInput={(e) => f.setPrompt(e.currentTarget.value)} />
-        </label>
+        <PromptField label="Qué hay que hacer" rows={4} value={f.prompt} placeholder="Explícaselo como se lo escribirías en el terminal" onChange={f.setPrompt} dictation={dictation} />
         <div class="folder-name">
           <span class="dim small">Quién la hace</span>
           <AgentPicker label="Quién la hace" value={f.agent} onChange={f.setAgent} />

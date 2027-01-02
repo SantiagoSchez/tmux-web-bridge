@@ -94,7 +94,7 @@ With «Limpieza» on and at least four words dictated, the cleaned text SHALL re
 
 ### Requirement: With a form open, the shortcut dictates into it
 
-While a form with a 🎤 is open, the dictation shortcut SHALL dictate into its prompt, wherever the focus is in the form, and never into the pane behind. With two such forms open, one over the other, it SHALL be the one on top.
+While a form with a 🎤 is open, the dictation shortcut SHALL dictate into its prompt, wherever the focus is in the form, and never into the pane behind. With two such forms open, one over the other, it SHALL be the one on top. A dictation into the pane that was recording when the form opened SHALL stay the pane's: the next press of the shortcut ends it, and Escape discards it and leaves the form open.
 
 #### Scenario: A form over a window
 
@@ -107,6 +107,12 @@ While a form with a 🎤 is open, the dictation shortcut SHALL dictate into its 
 - **GIVEN** the same window, with the form already closed
 - **WHEN** the owner holds the shortcut and says «sigue»
 - **THEN** «sigue » is typed into Claude Code
+
+#### Scenario: The pane was being dictated to
+
+- **GIVEN** the recording mode «Tocar y volver a tocar», and a dictation into Claude Code recording when a form opens over its window
+- **WHEN** the owner presses the shortcut, and once that dictation has ended presses it again
+- **THEN** the first press ends the dictation into Claude Code, and the second one starts to record into the form's prompt
 
 ### Requirement: Discarding a dictation leaves the form open
 
@@ -126,13 +132,19 @@ Escape, «✕», sliding off the 🎤 or letting go of it too soon SHALL stop th
 
 ### Requirement: A form waits for its dictation before it launches
 
-While its prompt is being dictated, and until the last phrase and the cleanup are in, a form SHALL NOT launch, add or save: its buttons SHALL be disabled, and Ctrl+Enter SHALL do nothing.
+From the press that starts a dictation into its prompt, and until the last phrase and the cleanup are in, a form SHALL NOT launch, add or save: its buttons SHALL be disabled, and Ctrl+Enter SHALL do nothing.
 
 #### Scenario: Ctrl+Enter while the text is being cleaned
 
 - **GIVEN** the shared dialog, with a dictation just stopped and its cleanup still running
 - **WHEN** the owner presses Ctrl+Enter, and again once the cleaned text is in
 - **THEN** the first press adds nothing, and the second adds the task with the cleaned text
+
+#### Scenario: The microphone is still opening
+
+- **GIVEN** «Nueva tarea» with its prompt written, and the browser asking whether to allow the microphone
+- **WHEN** the owner has not answered it yet
+- **THEN** «A la cola» and «Ejecutar ya» are disabled, and they are enabled again once the microphone is refused
 
 ### Requirement: The shared dialog dictates with a permission of its own
 

@@ -51,8 +51,8 @@ export interface DictationTarget {
 /** The dictation in progress (one per page): recording, or being ended by the hub (last phrase, cleanup). */
 export const dictating = signal<{ phase: 'recording' | 'sending'; target: DictationTarget; since: number } | null>(null);
 
-/** The target from the press that starts a dictation until it ends. */
-let current: DictationTarget | null = null;
+/** The target from the press that starts a dictation until it ends: set already while the microphone opens. */
+export const dictationInto = signal<DictationTarget | null>(null);
 
 /** Opening the microphone: stopping before it is open discards (nothing was said yet). */
 let starting = false;
@@ -117,8 +117,8 @@ function end(): void {
   queue = [];
   if (s && s.readyState <= WebSocket.OPEN) s.close();
   dictating.value = null;
-  const target = current;
-  current = null;
+  const target = dictationInto.peek();
+  dictationInto.value = null;
   target?.ended?.();
 }
 
@@ -173,7 +173,7 @@ export async function startDictation(target: DictationTarget): Promise<void> {
   stopWanted = false;
   queue = [];
   unsent = [];
-  current = target;
+  dictationInto.value = target;
   target.begin?.();
   const ws = openSocket(target);
   socket = ws;
@@ -233,7 +233,7 @@ export function cancelDictation(): void {
 
 /** Discards the dictation of a target that goes away, whatever it is doing: nothing of it arrives afterwards. */
 export function dropDictation(target: DictationTarget): void {
-  if (current !== target) return;
+  if (dictationInto.peek() !== target) return;
   sendMessage({ t: 'cancel' });
   end();
 }
@@ -248,18 +248,28 @@ export function toggleDictation(target: DictationTarget): void {
 /** The press of the shortcut that started the recording: its release is the dictation's too. */
 let keyHold: { code: string; at: number; config: RecorderConfig } | null = null;
 
+/** An Escape press the dictation took: its repeats and its release are the dictation's too. */
+let escapeTaken = false;
+
 /**
  * The shortcut for a target, in the button's recording mode (dictationKeyStep): held, it
  * records until released; in tap mode, a press starts and the next one sends. Escape
- * discards a recording, even with the shortcut's modifiers still held. True when the key
- * was the dictation's (the caller keeps it from what is under it).
+ * discards a recording, even with the shortcut's modifiers still held, and does nothing
+ * while the hub finishes a field's dictation. True when the key was the dictation's (the
+ * caller keeps it from what is under it).
  */
 export function dictationKeyDown(e: KeyboardEvent, target: DictationTarget): boolean {
   const { config } = target;
   if (config.keysOff?.()) return false;
-  if (e.key === 'Escape' && (dictating.value?.phase === 'recording' || starting)) {
+  if (e.key === 'Escape') {
+    if (e.repeat && escapeTaken) return true;
+    const d = dictating.value;
+    const recording = d?.phase === 'recording' || (starting && !!dictationInto.peek());
+    // Closing a form now would lose the cleaned text; a pane's Escape is its program's.
+    escapeTaken = recording || (d?.phase === 'sending' && !d.target.pane);
+    if (!escapeTaken) return false;
     keyHold = null;
-    cancelDictation();
+    if (recording) cancelDictation();
     return true;
   }
   // The held shortcut's key repeats, and once a modifier is let go the repeat no longer matches it.
@@ -280,6 +290,10 @@ export function dictationKeyDown(e: KeyboardEvent, target: DictationTarget): boo
 }
 
 export function dictationKeyUp(e: KeyboardEvent): boolean {
+  if (e.key === 'Escape' && escapeTaken) {
+    escapeTaken = false;
+    return true;
+  }
   if (!keyHold || e.code !== keyHold.code) return false;
   const { at, config } = keyHold;
   keyHold = null;
@@ -296,5 +310,6 @@ export function dictationKeyUp(e: KeyboardEvent): boolean {
 
 /** The window lost the keyboard while the shortcut was held: its release will not arrive, so it counts as one. */
 export function dictationBlur(): void {
+  escapeTaken = false;
   if (keyHold) dictationKeyUp(new KeyboardEvent('keyup', { code: keyHold.code }));
 }

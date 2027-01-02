@@ -2,9 +2,10 @@
 // phrases go in where the cursor was, what is written meanwhile stays, and the cleaned text
 // replaces only what was dictated (shared/prompt-dictation.ts).
 
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'preact/hooks';
+import { useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import { addPhrase, beginDictation, editDictated, finishDictation, movedCaret, textAround, type Dictated } from '../../shared/prompt-dictation';
-import { dropDictation, heardText, type DictationTarget, type RecorderConfig } from './recorder';
+import { holdDictationKeys } from './dictationKeys';
+import { dictationInto, dropDictation, heardText, type DictationTarget, type RecorderConfig } from './recorder';
 
 interface Field {
   value: string;
@@ -33,6 +34,9 @@ function fieldTarget(given: () => Field, element: () => HTMLTextAreaElement | nu
       el.value = to.text;
       // Writing the value takes the cursor to the end.
       el.setSelectionRange(start, end);
+      // A browser follows what is typed, not what is written into the value. One writing
+      // elsewhere in the field keeps what they are reading.
+      if (to.end === to.text.length && (end === to.text.length || document.activeElement !== el)) el.scrollTop = el.scrollHeight;
     }
     dictated = to;
     given().setValue(to.text);
@@ -74,10 +78,13 @@ function fieldTarget(given: () => Field, element: () => HTMLTextAreaElement | nu
   return { target, look };
 }
 
+export type DictationField = ReturnType<typeof useDictationField>;
+
 /**
  * For the <textarea> given `ref`, and the MicButton given `mic`, whose press leaves
- * the focus, and with it the phone's keyboard, as it was. A dictation still going is discarded
- * when the component goes away.
+ * the focus, and with it the phone's keyboard, as it was. While the component is there the
+ * dictation shortcut is this field's (dictationKeys.ts), and a dictation still going when it
+ * goes away is discarded. `waiting`: a dictation into it has not ended, so the form waits.
  */
 export function useDictationField(field: Field) {
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -93,9 +100,17 @@ export function useDictationField(field: Field) {
   );
   // Each change as it comes: two of them looked at together would pass for one across the dictation.
   useLayoutEffect(() => void look(), [field.value]);
-  useEffect(() => () => dropDictation(target), [target]);
+  // A layout effect: the field has the shortcut as soon as it is on screen.
+  useLayoutEffect(() => {
+    const release = holdDictationKeys(target);
+    return () => {
+      release();
+      dropDictation(target);
+    };
+  }, [target]);
   return {
     ref,
     mic: { target, onPointerDown: (e: Event) => e.preventDefault() },
+    waiting: dictationInto.value === target,
   };
 }

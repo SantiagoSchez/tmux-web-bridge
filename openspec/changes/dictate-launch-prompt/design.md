@@ -179,13 +179,15 @@ The cursor stays where the owner has it, and follows the text when it was at the
 
 **Decision.** A field with a 🎤 registers itself while it is mounted, in a stack. One listener for the page, in the capture phase, gives the key to the top of the stack, else to the open pane. The dialog's page has the same listener with its one field.
 
-Escape goes to a dictation that records before it reaches `Sheet.tsx`, `TaskDetail.tsx` or the dialog's `useDialogKeys`, and its release is claimed too, since the dialog closes on the release. While the hub is finishing, Escape does nothing: closing would lose the cleaned text, and the wait has its own limit.
+Escape goes to a dictation that records before it reaches `Sheet.tsx`, `TaskDetail.tsx` or the dialog's `useDialogKeys`, and its release is claimed too, since the dialog closes on the release. An Escape or a phone's back button that reaches the client and not the frame follows the same rule with the messages there are: from its first press to its end, the dialog reports a dictation as an open list (`list`), and `closeList` discards it while it records. Every client, those of today included, then discards before it closes. While the hub is finishing a field's dictation, Escape does nothing: closing would lose the cleaned text, and the wait has its own limit. A pane's Escape is its program's then, as before.
+
+A dictation into the pane that is recording when a form opens stays the pane's: the keys stop it or discard it before they are the form's.
 
 **Consequences.** The shortcut still gives way to another one with its combination, as `keyboard-shortcuts` says.
 
 ### D12. A form waits for its dictation
 
-**Decision.** Launch, add and save are disabled while the form's field is the target of `dictating`, and Ctrl+Enter follows the button. Stopping the dictation and launching at once was the alternative. It would launch a text that the owner has not read, which is what «Enviar al terminar» does and what this change leaves out.
+**Decision.** Launch, add and save are disabled from the press that starts a dictation into the form's field until it ends (`dictationInto`), so also while the microphone opens, and Ctrl+Enter follows the button. Only the shared dialog has Ctrl+Enter. Stopping the dictation and launching at once was the alternative. It would launch a text that the owner has not read, which is what «Enviar al terminar» does and what this change leaves out.
 
 Closing the form discards the dictation and releases the microphone. In the shared dialog the page also does it on `pagehide`, for a client that removes the frame by itself.
 

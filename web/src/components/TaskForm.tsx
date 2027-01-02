@@ -7,6 +7,7 @@ import { storedTaskLaunch } from '../../../shared/launch-choices';
 import type { BoardTask, TaskAddResult, TaskEdit, TaskOrigin, TaskRequest } from '../../../shared/types';
 import { itemWorktreeName, worktreeNameProblem } from '../../../shared/worktree';
 import { api } from '../api';
+import { usePromptDictation } from '../dictation';
 import { rememberLaunch } from '../launchAgent';
 import { panelLaunchSource } from '../panelLaunchSource';
 import { prefs, setPref } from '../prefs';
@@ -168,6 +169,7 @@ export function TaskForm({
     // An edited task shows its own agent (one saved before agents were chosen launches Claude Code); a new one follows the folder.
     agent: task?.agent,
   }, panelLaunchSource);
+  const dictation = usePromptDictation(f.prompt, f.setPrompt);
   const own = origin.kind === 'own';
   const itemName = () => itemWorktreeName({ number: originNumber(origin) ?? undefined, title: origin.title, labels });
   /**
@@ -184,7 +186,7 @@ export function TaskForm({
   // With no text yet there is no name to complain about.
   const problem = f.worktreeOn && (handName !== undefined || wtName) ? worktreeNameProblem(wtName.trim()) : null;
   // A task written by hand is its text: a new worktree alone is not enough.
-  const ready = !!f.finalTarget && (!!f.prompt.trim() || (f.worktreeOn && !own)) && !problem;
+  const ready = !!f.finalTarget && (!!f.prompt.trim() || (f.worktreeOn && !own)) && !problem && !dictation.waiting;
   const fields = (): TaskEdit => {
     const worktree = f.worktreeOn ? wtName.trim() : undefined;
     return {
@@ -242,7 +244,7 @@ export function TaskForm({
           void (task ? save() : add('queue'));
         }}
       >
-        <LaunchTargetFields f={f} namePlaceholder="" />
+        <LaunchTargetFields f={f} namePlaceholder="" dictation={dictation} />
         <LaunchOptionFields
           f={f}
           worktreeLabel="En un worktree nuevo"

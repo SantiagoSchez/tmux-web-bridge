@@ -6,6 +6,7 @@ import { agentOf } from '../../shared/agents';
 import { dictationShortcutOf } from '../../shared/dictation';
 import type { Shortcut } from '../../shared/shortcuts';
 import type { DictateFallback, DictationInfo } from '../../shared/types';
+import { useDictationField } from './dictationField';
 import { heardText, type DictationTarget, type RecorderConfig } from './recorder';
 import { recordingShortcut } from './shortcuts';
 import { dictationInfo, hosts, hubSettings, toast } from './state';
@@ -44,6 +45,11 @@ export const panelRecorder: RecorderConfig = {
   notice: toast,
   blocked: 'Has bloqueado el micrófono para este sitio. Actívalo en los ajustes del navegador.',
 };
+
+/** The prompt field of a form of the panel: dictated into as text, which the hub types nowhere. */
+export function usePromptDictation(value: string, setValue: (text: string) => void) {
+  return useDictationField({ value, setValue, config: panelRecorder, socket: () => ({ path: '/ws/dictate?to=text' }) });
+}
 
 /** The name of the agent a pane of `host` runs («Claude Code», «Antigravity», «GitHub Copilot CLI»), or null when the panel does not know the pane or it runs none. */
 function agentNameOf(host: string, pane: string): string | null {

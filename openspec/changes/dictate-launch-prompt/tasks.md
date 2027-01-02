@@ -46,12 +46,12 @@
 
 ## 5. The panel's forms
 
-- [ ] 5.1 Delegate this group to `ka-developer`: layers web, tasks 5.2 to 5.5, `design.md` (D11, D12, D13) and the spec deltas.
-- [ ] 5.2 Browser tests first, then the 🎤 beside the label of the prompt in `LaunchFields.tsx`, `NewTask.tsx` and `Dialogs.tsx` («Nuevo worktree»). Verify: it is there with dictation on and absent with it off in the five forms, and at 390 px it covers no text.
-- [ ] 5.3 Browser tests first, then the keys (D11): the shortcut with a form over a window, two forms, back to the window, and Escape that discards and leaves the sheet and the task's detail open.
-- [ ] 5.4 Browser tests first, then the wait (D12): the buttons and Ctrl+Enter while recording and while finishing, and the microphone released when the form closes.
-- [ ] 5.5 Browser tests first, then what fails: microphone blocked, connection lost, model downloading, cleanup failed, and the dictated text changed. The form keeps its text in all of them.
-- [ ] 5.6 Commit the group with `/ka:commit`.
+- [x] 5.1 Delegate this group to `ka-developer`: layers web, tasks 5.2 to 5.5, `design.md` (D11, D12, D13) and the spec deltas.
+- [x] 5.2 Browser tests first, then the 🎤 beside the label of the prompt in `LaunchFields.tsx`, `NewTask.tsx` and `Dialogs.tsx` («Nuevo worktree»). Verify: it is there with dictation on and absent with it off in the five forms, and at 390 px it covers no text.
+- [x] 5.3 Browser tests first, then the keys (D11): the shortcut with a form over a window, two forms, back to the window, and Escape that discards and leaves the sheet and the task's detail open.
+- [x] 5.4 Browser tests first, then the wait (D12): the buttons and Ctrl+Enter while recording and while finishing, and the microphone released when the form closes.
+- [x] 5.5 Browser tests first, then what fails: microphone blocked, connection lost, model downloading, cleanup failed, and the dictated text changed. The form keeps its text in all of them.
+- [x] 5.6 Commit the group with `/ka:commit`.
 
 ## 6. The shared dialog
 

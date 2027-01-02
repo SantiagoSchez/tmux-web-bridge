@@ -17,10 +17,12 @@ import {
   type SavedPlace,
 } from '../../../shared/launch-choices';
 import type { Automation, ScheduledMessage, ExtHostTargets, TaskTarget } from '../../../shared/types';
+import type { DictationField } from '../dictationField';
 import type { LaunchSource } from '../launchSource';
 import { AgentPicker } from './AgentPicker';
 import { BaseBranchSelect } from './BaseBranch';
 import { MachineLoad } from './MachineLoad';
+import { PromptField } from './PromptField';
 import { Select, type SelectOption } from './Select';
 
 // The fields of a task the hub launches on its own later (an automation, a scheduled
@@ -143,7 +145,7 @@ export function useLaunchFields(init: LaunchInit, source: LaunchSource) {
 export type LaunchFields = ReturnType<typeof useLaunchFields>;
 
 /** Name, folder, machine and prompt. */
-export function LaunchTargetFields({ f, namePlaceholder }: { f: LaunchFields; namePlaceholder: string }) {
+export function LaunchTargetFields({ f, namePlaceholder, dictation }: { f: LaunchFields; namePlaceholder: string; dictation: DictationField }) {
   return (
     <>
       {f.init.named !== false && (
@@ -153,10 +155,7 @@ export function LaunchTargetFields({ f, namePlaceholder }: { f: LaunchFields; na
         </label>
       )}
       <LaunchPlaceFields f={f} />
-      <label class="folder-name">
-        <span class="dim small">Prompt</span>
-        <textarea class="text-input" rows={4} value={f.prompt} onInput={(e) => f.setPrompt(e.currentTarget.value)} />
-      </label>
+      <PromptField label="Prompt" rows={4} value={f.prompt} onChange={f.setPrompt} dictation={dictation} />
     </>
   );
 }
