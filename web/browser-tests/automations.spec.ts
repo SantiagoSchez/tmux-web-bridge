@@ -416,7 +416,7 @@ test.describe('the list', () => {
 
 test.describe('the history', () => {
   const runs: AutomationRun[] = [
-    ran({ at: inDays(-1), status: 'skipped', message: 'La anterior seguía trabajando', window: '@2', serverPid: 100 }),
+    ran({ at: inDays(-1), status: 'skipped', message: 'La anterior seguía trabajando', session: '$1', window: '@2', pane: '%2', host: 'linux-box', serverPid: 100 }),
     ran({ at: inDays(-2), status: 'error', message: 'La máquina no está conectada' }),
     ran({ at: inDays(-3), manual: true, window: '@2', pane: '%2', serverPid: 100, host: 'linux-box' }),
     ran({ at: inDays(-4), window: '@9', serverPid: 100, closed: true }),
@@ -452,6 +452,31 @@ test.describe('the history', () => {
     await expect(go(2)).toHaveText('Ir al agente');
 
     await go(2).click();
+
+    await expect.poll(() => page.evaluate(() => location.hash)).toBe(windowHref('linux-box', '@2', '%2'));
+  });
+
+  /** A run skipped as the agent of an earlier one was at work, as the hub sends it: with that agent's window. */
+  const skipped = (more: Partial<AutomationRun>) => ran({ status: 'skipped', message: 'La anterior seguía trabajando', session: '$1', window: '@2', pane: '%2', host: 'linux-box', serverPid: 100, ...more });
+
+  const historyOf = async (panel: Panel, automation: AutomationInfo) => {
+    await showing(panel, [automation]);
+    await row(panel.page, 'Deps').getByRole('button', { name: /^Historial/ }).click();
+    return panel.page.getByRole('list', { name: 'Historial de Deps' }).getByRole('listitem');
+  };
+
+  test('gives a skipped run no button once its tmux server has gone, nor when it does not say which it was', async ({ panel }) => {
+    // Another server now, and one kept before the server of a skip was.
+    const entries = await historyOf(panel, launch('Deps', { runs: [skipped({ window: '@1', pane: '%1', serverPid: 99 }), skipped({ serverPid: undefined })] }));
+
+    await expect(entries).toHaveCount(2);
+    await expect(entries.getByRole('button', { name: /^Ir al/ })).toHaveCount(0);
+  });
+
+  test('goes from a skipped run to the machine of its window, not to the one the automation has moved to', async ({ panel, page }) => {
+    const entries = await historyOf(panel, launch('Deps', { host: 'mac', target: { folder: '/Users/dev/notes' }, runs: [skipped({})] }));
+
+    await entries.nth(0).getByRole('button', { name: 'Ir al agente' }).click();
 
     await expect.poll(() => page.evaluate(() => location.hash)).toBe(windowHref('linux-box', '@2', '%2'));
   });

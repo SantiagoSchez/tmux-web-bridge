@@ -287,6 +287,24 @@ The hub SHALL refuse, saying why and saving nothing, an automation with no name,
 - **WHEN** the owner tries to save
 - **THEN** it is refused, saying that only twb uses that mark
 
+#### Scenario: An agent that is not well formed
+
+- **GIVEN** a request whose message goes to an agent with a field of the wrong kind
+- **WHEN** the hub gets it
+- **THEN** it is refused, nothing is saved, and the other automations go on running at their times
+
+#### Scenario: A stored message that cannot be read
+
+- **GIVEN** a stored automation whose agent has a field of the wrong kind
+- **WHEN** the hub starts
+- **THEN** it leaves that one out, says so in its log, and keeps the others
+
+#### Scenario: Fields the hub does not know
+
+- **GIVEN** a request whose agent is right and carries a field the hub does not know
+- **WHEN** the hub saves it
+- **THEN** the automation is kept without that field
+
 #### Scenario: A folder no longer added
 
 - **GIVEN** an automation for a folder that the owner has since removed from the settings
@@ -446,6 +464,25 @@ Opening the history of an automation SHALL show its runs, the newest first, at l
 - **GIVEN** a run whose window is open, and the panel on a phone
 - **WHEN** the owner presses the button of that run
 - **THEN** the drawer closes and the panel shows that window
+
+#### Scenario: tmux restarted after a skip
+
+- **GIVEN** a run skipped as the agent of an earlier one was still at work, and tmux restarted since then on that machine
+- **WHEN** the owner opens the history
+- **THEN** the skipped run has no button, though another window has now the id of that one
+
+#### Scenario: A skip kept by an earlier version
+
+- **GIVEN** a skipped run kept before the update, which does not say on which tmux server its window was
+- **WHEN** the owner opens the history
+- **THEN** it shows the skip with its reason and no button
+
+#### Scenario: A skip of an automation that moved
+
+- **GIVEN** a run skipped as the agent of an earlier one was still at work on `dev-box`, and the automation moved to `mac` since then
+- **WHEN** the owner presses the button of the skipped run
+- **THEN** the panel shows the window of `dev-box`
+
 
 ### Requirement: The history keeps the last runs and the windows left open
 

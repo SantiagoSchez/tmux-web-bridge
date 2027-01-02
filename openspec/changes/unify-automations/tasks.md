@@ -135,6 +135,16 @@
   - The full `server` run passes but for «every finished turn of a session's window counts as seen» of `task-seen.test.ts`, which this change does not touch and which fails as much on `master`: 9 of 10 runs there, 10 of 10 here, in turns. The branch `chore/fix-flaky-tests` holds its fix. Other timing tests failed once each under load and passed in the next run
   - The reading against the deltas found one more gap, fixed here: a message whose typing does not go through after a pause is withdrawn, not delivered later
 
+## 18. Fix of round 2
+
+- [x] 18.1 Delegate this group to `ka-developer`: layer `server`, tasks 18.2 and 18.3 (findings R2-01 and R2-02 of `review.json`), `design.md` (D1 and D7) and the spec delta of `automations`
+- [x] 18.2 R2-01: a skipped run keeps the machine and the tmux server of the window it names, and closing the earlier runs never takes it for theirs, test-first. The browser test of the history covers tmux restarted and an automation that moved
+  - An entry of an earlier version, which names no tmux server, has no button either
+- [x] 18.3 R2-02: the agent of a message is built again from its checked fields, at the save and when the file is read, and a check that fails is logged and does not stop the hub, test-first
+  - A stored message that cannot be read is left out, with a line in the log
+- [x] 18.4 Run `/opsx:verify` on what the fix changed, the full test commands and the typechecks of `server` and `web` and `ka pr-check --before-review`, and commit with `/ka:commit` once they pass
+  - `web`: 1427 passed and 34 skipped in the three browsers. `server`: 4094 of 4097, and both typechecks pass. The three are in files this change does not touch: `task-seen`, which fails on `master` too, and one timing test each of `actions` and `host-refresh`, which pass alone 6 of 6 times
+
 ## 10. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
@@ -164,6 +174,7 @@
 - [x] 12.3 Open the pull request with `/ka:commit --pr`
   - PR #290
 - [ ] 12.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
+  - round 2 on 256e4854, the first on the pull request: the nine findings before it are solved, and 2 REQUIRED, fixed in group 18
 
 ## 13. Update the feature catalogue
 <!-- ka-step: 7 -->

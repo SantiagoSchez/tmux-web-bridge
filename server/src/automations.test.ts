@@ -2017,6 +2017,108 @@ test('a message waiting or delivered tells nothing, and a skipped one is only an
   assert.deepEqual(sent, []);
 });
 
+// ---------------------------------------------------------------- the agent of a message, from outside
+
+const extra = { basura: { x: 1 } };
+
+test(
+  'the agent of a message is kept with the fields the hub knows, each built again',
+  withDir(async (dir) => {
+    const clock = { now: at('2026-11-12T09:00:00') };
+    const { auto } = setup(dir, clock, new Map());
+    const closed = { serverPid: 100, window: '@2' };
+    const worktree = { folder: '/repo/.claude/worktrees/login', repo: '/repo/.git' };
+    const full = { ...tests, window: null, pane: null, serverPid: null, closed, namesake: true as const, worktree };
+    const sent = { ...full, ...extra, closed: { ...closed, ...extra }, worktree: { ...worktree, ...extra } };
+    const a = auto.upsert({ ...message, to: sent });
+    assert.ok(a.does === 'message');
+    assert.deepEqual(a.to, full);
+    const again = setup(dir, clock, new Map()).auto.info[0]!;
+    assert.ok(again.does === 'message');
+    assert.deepEqual(again.to, full);
+    assert.doesNotMatch(readFileSync(join(dir, 'automations.json'), 'utf8'), /basura/);
+  }),
+);
+
+test(
+  'an agent with a field of the wrong kind refuses the request, and nothing is saved',
+  withDir(async (dir) => {
+    const { auto } = setup(dir, { now: at('2026-11-12T09:00:00') }, new Map());
+    const { id } = auto.upsert(message);
+    const before = readFileSync(join(dir, 'automations.json'), 'utf8');
+    const wrong: Record<string, unknown>[] = [
+      { host: '' }, { host: 7 }, { hostName: null }, { space: 1 }, { windowName: undefined },
+      { window: 3 }, { window: '3' }, { window: '%3' }, { pane: '7' }, { pane: '@7' }, { pane: undefined },
+      { serverPid: '100' }, { serverPid: undefined },
+      { closed: {} }, { closed: null }, { closed: 'yes' }, { closed: { serverPid: '1', window: '@1' } }, { closed: { serverPid: 1, window: 'x' } }, { closed: { window: '@1' } },
+      { namesake: false }, { namesake: 'yes' },
+      { worktree: {} }, { worktree: null }, { worktree: { folder: 1, repo: '/r/.git' } }, { worktree: { folder: '/w' } }, { worktree: { folder: '', repo: '/r/.git' } },
+    ];
+    for (const over of wrong) {
+      const to = { ...tests, ...over };
+      for (const raw of [{ ...message, to }, { ...message, id, to }]) assert.throws(() => auto.upsert(raw), { status: 400, message: 'Falta el agente' }, JSON.stringify(over));
+    }
+    for (const agent of [5, null, 'gemini']) assert.throws(() => auto.upsert({ ...message, id, to: { ...tests, agent } }), { status: 400, message: /^Agente desconocido/ });
+    assert.equal(readFileSync(join(dir, 'automations.json'), 'utf8'), before);
+    assert.equal(auto.info.length, 1);
+  }),
+);
+
+test('a stored message that cannot be read is left out, saying so, and the others are kept as they were saved', (t) => {
+  const warn = t.mock.method(console, 'warn', () => {});
+  return withDir(async (dir) => {
+    // Before Antigravity an agent was not named.
+    const { agent: _, ...old } = tests;
+    const stored = (id: string, to: unknown) => ({ ...message, id, name: id, enabled: true, host: 'mac', to });
+    const list = [stored('antigua', old), stored('rota', { ...tests, closed: {} }), stored('otra', { ...tests, agent: 'gemini', ...extra })];
+    writeFileSync(join(dir, 'automations.json'), JSON.stringify({ version: 2, list, runs: {} }));
+    const { auto } = setup(dir, { now: at('2026-11-12T09:00:00') }, new Map());
+    assert.deepEqual(auto.info.map((a) => [a.id, a.does === 'message' && a.to]), [['antigua', old], ['otra', old]]);
+    assert.deepEqual(warn.mock.calls.map((c) => c.arguments[0]), ['[automations] «rota» ilegible: se descarta']);
+    await auto.tick();
+  })();
+});
+
+test('an agent that cannot be followed is logged, and the others are followed and run at their times', (t) => {
+  const warn = t.mock.method(console, 'warn', () => {});
+  return withDir(async (dir) => {
+    const clock = { now: at('2026-11-12T09:00:00') };
+    const { auto, store } = mailing(dir, clock, undefined, {
+      follow: (ref) => {
+        if (ref.pane === '%7') throw new Error('roto');
+        return { ...ref, windowName: 'renamed' };
+      },
+    });
+    auto.upsert(message);
+    auto.upsert({ ...message, name: 'Otra', to: { ...tests, pane: '%8' } });
+    clock.now = at('2026-11-12T10:00:00');
+    await auto.tick();
+    assert.deepEqual(store.list.map((m) => [m.from, m.to.windowName]).map(([from, name]) => [(from as { name: string }).name, name]), [['Sigue', 'tests'], ['Otra', 'renamed']]);
+    assert.deepEqual(warn.mock.calls.map((c) => c.arguments[0]), ['[automations] Sigue: no se ha podido seguir a su agente: roto']);
+  })();
+});
+
+test('a check that fails on the timer is logged and does not stop the hub', (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  const warn = t.mock.method(console, 'warn', () => {});
+  return withDir(async (dir) => {
+    let broken = false;
+    const { auto } = setup(dir, { now: at('2026-11-12T09:00:00') }, new Map(), undefined, {
+      connected: () => {
+        if (broken) throw new Error('roto');
+        return true;
+      },
+    });
+    auto.upsert({ ...base, schedule: { kind: 'limits', hours: 6, left: 20 } });
+    auto.start();
+    broken = true;
+    t.mock.timers.tick(20_000);
+    await settled();
+    auto.stop();
+    assert.deepEqual(warn.mock.calls.map((c) => c.arguments[0]), ['[automations] no se han podido revisar: roto']);
+  })();
+});
+
 // ---------------------------------------------------------------- closing the earlier runs
 
 const tidied = { ...base, worktree: false, closeEarlier: true };
@@ -2043,6 +2145,44 @@ function closing(dir: string, closeAll: (runs: readonly AutomationRun[]) => Prom
   };
   return { ...made, clock, panes, asked, run };
 }
+
+test(
+  'a skipped run names the window of the run at work with its machine and tmux server, and only that run closes it',
+  withDir(async (dir) => {
+    const closed: [string | undefined, string][] = [];
+    const { auto, run, panes, asked, clock } = closing(dir, async (runs) => {
+      for (const r of runs) {
+        closed.push([r.window, r.status]);
+        r.closed = true;
+      }
+    });
+    const { id } = auto.upsert(tidied);
+    await run(id);
+    panes.set('%1', 'busy');
+    const skipped = await run(id);
+    assert.deepEqual([skipped.status, skipped.window, skipped.pane, skipped.host, skipped.serverPid], ['skipped', '@1', '%1', 'mac', 100]);
+    await run(id);
+    assert.deepEqual([asked, closed], [[['mac', ['@1']]], [['@1', 'launched']]]);
+    // Read again from the file, it is still left alone.
+    const later = closing(dir);
+    later.clock.now = clock.now;
+    await later.run(id);
+    assert.ok(later.asked.every(([, windows]) => windows.length === 1), JSON.stringify(later.asked));
+    const kept = later.auto.info[0]!.runs.find((r) => r.status === 'skipped')!;
+    assert.deepEqual([kept.host, kept.serverPid, kept.closed, kept.kept], ['mac', 100, undefined, undefined]);
+  }),
+);
+
+test(
+  'a skip of a run kept before the tmux server was says nothing of it',
+  withDir(async (dir) => {
+    const runs = { a1: [{ at: ms('2026-11-12T09:00:00'), status: 'launched', session: '$1', window: '@1', pane: '%1' }] };
+    writeFileSync(join(dir, 'automations.json'), JSON.stringify({ version: 2, list: [{ ...tidied, id: 'a1', enabled: true, agent: 'claude' }], runs }));
+    const { auto } = setup(dir, { now: at('2026-11-12T10:00:00') }, new Map([['%1', 'busy']]));
+    const skipped = await auto.runNow('a1');
+    assert.deepEqual([skipped.status, skipped.host, 'serverPid' in skipped], ['skipped', 'mac', false]);
+  }),
+);
 
 test(
   'once a run has launched, the windows of the earlier ones are closed, and what became of each is saved and told',

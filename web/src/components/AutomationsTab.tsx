@@ -115,8 +115,10 @@ function Row({ a }: { a: AutomationInfo }) {
 function windowOf(a: AutomationInfo, run: AutomationRun) {
   if (!run.window || run.closed) return null;
   const found = findWindow(run.host ?? a.host, run.window);
-  // Another tmux server gives the same ids to other windows. A run kept without it is one from before it was kept.
-  if (!found || (run.serverPid !== undefined && run.serverPid !== found.host.serverPid)) return null;
+  if (!found) return null;
+  // Another tmux server gives the same ids to other windows. A launched run kept without it is one
+  // from before it was kept; a skipped one without it says nothing of where it saw its window.
+  if (run.serverPid === undefined ? run.status === 'skipped' : run.serverPid !== found.host.serverPid) return null;
   return { host: found.host.id, window: found.window.id, noun: windowNoun(found.window.panes) };
 }
 

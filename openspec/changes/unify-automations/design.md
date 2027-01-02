@@ -69,7 +69,7 @@ sequenceDiagram
 `AutomationSchedule` is the `Schedule` of today (`days`, `every`, `cron`) plus `{ kind: 'once'; at }`, with `at` in epoch milliseconds, and `{ kind: 'limits'; hours; left }`. `Automation` becomes a union by `does`:
 
 - `LaunchAutomation`: the fields of today and `closeEarlier?`. A stored one has no `does` and is one of these.
-- `MessageAutomation`: `does: 'message'` and `to: AgentRef`, with `host` the one of `to`.
+- `MessageAutomation`: `does: 'message'` and `to: AgentRef`, with `host` the one of `to`. The hub builds `to` again from the fields of `AgentRef`, each one checked, and drops the rest: a field of the wrong kind refuses the request. A stored message with one is left out when the file is read, with a line in the log, as any stored automation that is not valid. The check of every 20 seconds reads it, and that check logs an error instead of letting it out, which would stop the hub.
 
 A one-off is finished when it has a run since it was set to run once. The hub keeps that moment in `onceSince` when it saves a repeating automation as a one-off, and clears it when it repeats again. Turning it into a one-off removes none of its runs, since closing the earlier ones (D7) reads them. Whether it is finished is derived and never stored, so there is no flag that can contradict the history. A one-off is never skipped for an earlier run still at work: it has no next time.
 
@@ -132,6 +132,8 @@ It closes after the launch, so that a launch that fails leaves the last good run
 Consequence: a branch merged by squash and deleted in origin has commits that origin lacks, so its worktree stays. That is the safe side, and the history says it.
 
 The history keeps the last 20 runs whatever they are, and up to 30 older ones that are still of use: one whose window holds the next run (`checkedRuns`), one left open (`kept`), one `launching` and one `sending`. Past 30 the oldest `kept` goes first, then the oldest of the rest, and never one `launching` or `sending`. So neither a row of windows nobody looked at hides last night's failure, nor does the file grow without end.
+
+A run skipped as an earlier agent was still at work keeps that agent's window with its machine and its tmux server, so its button never goes to another window with the same id. One kept by an earlier version has neither, and no button. That window belongs to the earlier run: closing looks only at the run that opened it, never at the skipped one.
 
 ### D8. The list is pushed to every device, and the routes are those of today
 

@@ -64,6 +64,8 @@ const PAUSED = 'Se pausó antes de entregar el mensaje';
 const DELETED = 'Se borró antes de entregar el mensaje';
 const LAUNCHING = 'Esa automatización se está lanzando';
 const PASSED = 'Esa hora ya ha pasado';
+const WINDOW_ID = /^@\d+$/;
+const PANE_ID = /^%\d+$/;
 /** The format of automations.json: the one before had none, and kept the one-offs in scheduled.json. */
 const VERSION = 2;
 
@@ -187,7 +189,11 @@ export class Automations extends EventEmitter {
     this.file = join(dataDir, 'automations.json');
     const scheduled = join(dataDir, 'scheduled.json');
     const saved = readJson<Partial<Saved>>(this.file);
-    this.list = (Array.isArray(saved?.list) ? saved.list : []).flatMap((a) => sanitize(a, a?.id) ?? []);
+    this.list = (Array.isArray(saved?.list) ? saved.list : []).flatMap((a) => {
+      const read = sanitize(a, a?.id);
+      if (!read) console.warn(`[automations] «${a?.name}» ilegible: se descarta`);
+      return read ?? [];
+    });
     this.runs = saved?.runs ?? {};
     // A file that cannot be read is only written over when there are messages to bring in.
     if (saved ? saved.version !== VERSION : existsSync(scheduled)) this.migrate(scheduled);
@@ -239,7 +245,8 @@ export class Automations extends EventEmitter {
     this.told = JSON.stringify(this.info);
     for (const [a, run] of this.interrupted.splice(0)) this.tell(a, run);
     this.messagesChanged();
-    this.timer ??= setInterval(() => void this.tick(), TICK_MS);
+    // Nothing waits for a check of the timer: a rejection of one would end the hub.
+    this.timer ??= setInterval(() => void this.tick().catch((err: unknown) => console.warn(`[automations] no se han podido revisar: ${(err as Error).message}`)), TICK_MS);
   }
 
   stop(): void {
@@ -455,7 +462,13 @@ export class Automations extends EventEmitter {
     let changed = false;
     this.list = this.list.map((a) => {
       if (a.does !== 'message' || this.finished(a)) return a;
-      const to = this.deps.follow(a.to);
+      let to: AgentRef;
+      try {
+        to = this.deps.follow(a.to);
+      } catch (err) {
+        console.warn(`[automations] ${a.name}: no se ha podido seguir a su agente: ${(err as Error).message}`);
+        return a;
+      }
       if (to === a.to) return a;
       changed = true;
       return { ...a, to };
@@ -530,7 +543,9 @@ export class Automations extends EventEmitter {
     if (once === undefined && this.unsent(a)) return this.skip(a, { at, status: 'skipped', manual, message: WAITING });
     const atWork = once === undefined ? this.atWork(a) : undefined;
     if (atWork) {
-      return this.skip(a, { at, status: 'skipped', manual, message: 'La anterior seguía trabajando', session: atWork.session, window: atWork.window, pane: atWork.pane });
+      // Its window, with the machine and the tmux server without which an id names no window.
+      const { session, window, pane, host, serverPid } = atWork;
+      return this.skip(a, { at, status: 'skipped', manual, message: 'La anterior seguía trabajando', session, window, pane, host, ...(serverPid !== undefined && { serverPid }) });
     }
     this.running.add(a.id);
     // One entry of the history from here to the end of the launch.
@@ -578,7 +593,8 @@ export class Automations extends EventEmitter {
       .then(async () => {
         const runs = this.runs[id] ?? [];
         const from = runs.indexOf(latest);
-        const earlier = from < 0 ? [] : runs.slice(from + 1).filter((r) => r.host && r.pane && !r.closed);
+        // A skipped run names the window of an earlier one, which only that one closes.
+        const earlier = from < 0 ? [] : runs.slice(from + 1).filter((r) => r.status !== 'skipped' && r.host && r.pane && !r.closed);
         if (!earlier.length) return;
         // An automation moved to another machine left windows on the one it ran on.
         for (const host of new Set(earlier.map((r) => r.host!))) await this.deps.closeEarlier(host, earlier.filter((r) => r.host === host));
@@ -747,18 +763,44 @@ function messagePart(x: Fields, strict: boolean): Pick<MessageAutomation, 'does'
   const to = agentRef(x.to);
   if (!to) return 'Falta el agente';
   const prompt = typeof x.prompt === 'string' ? x.prompt.trim() : '';
-  const bad = strict ? (agentProblem(to.agent) ?? checkAgentText(prompt)) : null;
+  // Asked of what was sent: `to` has no agent the hub does not know.
+  const bad = strict ? (agentProblem((x.to as { agent?: unknown }).agent) ?? checkAgentText(prompt)) : null;
   return bad ?? { does: 'message', host: to.host, to, prompt };
 }
 
-/** The agent a message goes to, whole as it came, when it has what names one; else null. */
+/**
+ * The agent a message goes to, built again from the fields of an AgentRef, each one checked, with
+ * any other left out; null when one of them is not of its kind. An agent the hub does not know is
+ * left out too: whoever takes one from outside refuses it apart, saying which.
+ */
 function agentRef(raw: unknown): AgentRef | null {
-  if (!raw || typeof raw !== 'object') return null;
-  const r = raw as Partial<AgentRef>;
-  const named = [r.host, r.hostName, r.space, r.windowName].every((v) => typeof v === 'string') && !!r.host;
-  const placed = [r.window, r.pane].every((v) => v === null || typeof v === 'string');
-  return named && placed && (r.serverPid === null || typeof r.serverPid === 'number') ? (raw as AgentRef) : null;
+  if (!isObject(raw)) return null;
+  const { host, hostName, space, window, windowName, pane, agent, serverPid, closed, namesake, worktree } = raw;
+  if (!isText(host) || !host || !isText(hostName) || !isText(space) || !isText(windowName)) return null;
+  if (window !== null && !isId(window, WINDOW_ID)) return null;
+  if (pane !== null && !isId(pane, PANE_ID)) return null;
+  if (serverPid !== null && typeof serverPid !== 'number') return null;
+  const ref: AgentRef = { host, hostName, space, window, windowName, pane, serverPid };
+  const known = isText(agent) ? agentById(agent) : null;
+  if (known) ref.agent = known.id;
+  if (closed !== undefined) {
+    if (!isObject(closed) || !isId(closed.window, WINDOW_ID) || (closed.serverPid !== null && typeof closed.serverPid !== 'number')) return null;
+    ref.closed = { serverPid: closed.serverPid, window: closed.window };
+  }
+  if (namesake !== undefined) {
+    if (namesake !== true) return null;
+    ref.namesake = true;
+  }
+  if (worktree !== undefined) {
+    if (!isObject(worktree) || !isText(worktree.folder) || !worktree.folder || !isText(worktree.repo) || !worktree.repo) return null;
+    ref.worktree = { folder: worktree.folder, repo: worktree.repo };
+  }
+  return ref;
 }
+
+const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object';
+const isText = (v: unknown): v is string => typeof v === 'string';
+const isId = (v: unknown, shape: RegExp): v is string => isText(v) && shape.test(v);
 
 /** A schedule with its own fields only, written one way. */
 function tidy(s: AutomationSchedule): AutomationSchedule {
