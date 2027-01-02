@@ -22,7 +22,7 @@ module.exports = {
     {
       name: 'launch-dialog-reaches-the-panel-session-or-storage',
       comment:
-        "The dialog's page (web/launch-dialog.html) has no session, stores nothing and makes no request: nothing it imports, through any chain, may reach the panel's modules that do.",
+        "The dialog's page (web/launch-dialog.html) has no session and stores nothing, and its one connection is a dictation's socket, opened with the permit its client hands over: nothing it imports, through any chain, may reach the panel's modules that have a session or storage.",
       severity: 'error',
       from: { path: '^web/src/launch-dialog/' },
       to: { path: '^web/src/(api|ws|auth|router|notices|prefsStore)\\.ts$', reachable: true },

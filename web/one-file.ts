@@ -1,7 +1,8 @@
 // The build of one page into one HTML file: its script and its style inline, and in a <meta> a
-// policy that allows those two texts and no other. The dialog's page needs it: a site that shows it
-// in a frame may have it ask for its subresources over https (`upgrade-insecure-requests`), which a
-// hub on http:// does not answer, so of this page only its fonts are left to ask for.
+// policy that allows those two texts and, of other files, only its origin's. The dialog's page needs
+// it: a site that shows it in a frame may have it ask for its subresources over https
+// (`upgrade-insecure-requests`), which a hub on http:// does not answer, so drawing it asks for
+// nothing but its fonts. A dictation, which needs https, asks for its worklet and its socket.
 
 import { createHash } from 'node:crypto';
 import type { Plugin, UserConfig } from 'vite';
@@ -29,7 +30,7 @@ const hashOf = (text: string) => `'sha256-${createHash('sha256').update(text).di
 
 // No `frame-ancestors`: any client may show the page, and alone it has nothing to show.
 const policy = (script: string, style: string) =>
-  `default-src 'none'; script-src ${hashOf(script)}; style-src ${hashOf(style)}; font-src 'self'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'`;
+  `default-src 'none'; script-src ${hashOf(script)} 'self'; style-src ${hashOf(style)}; font-src 'self'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'`;
 
 function inline(): Plugin {
   return {

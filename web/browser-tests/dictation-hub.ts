@@ -3,6 +3,8 @@
 
 import type { Frame, Page, WebSocketRoute } from '@playwright/test';
 import type { DictateClientMessage, DictateFallback, DictateServerMessage } from '../../shared/types';
+import type { Bench, Client } from './fixtures';
+import { DICTATION, TARGETS } from './samples';
 
 /** One dictation socket the page opened. */
 export class PlayedDictation {
@@ -127,4 +129,36 @@ export async function blockedMicrophone(page: Page): Promise<void> {
     Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia } });
     if (typeof AudioWorkletNode === 'undefined') Object.assign(window, { AudioWorkletNode: class {} });
   });
+}
+
+/**
+ * The shared dialog open in its client, on a hub with dictation on: `button` and `shortcut` are
+ * the hub's settings, and with `held` the microphone does not open until `mics.open`.
+ */
+export async function dictatingDialog(
+  client: Client,
+  { held, button = DICTATION.button, shortcut = DICTATION.shortcut, ...bench }: Bench & { held?: boolean; button?: string; shortcut?: string } = {},
+) {
+  const sockets = await playDictation(client.page);
+  const mics = await microphone(client.page, { held });
+  await client.load(undefined, { targets: { ...TARGETS, dictation: { ...DICTATION, button, shortcut } }, ...bench });
+  const frame = await client.openLoaded();
+  const named = (name: string) => frame.getByRole('button', { name, exact: true });
+  return {
+    sockets,
+    mics,
+    frame,
+    prompt: frame.getByRole('textbox', { name: 'Prompt' }),
+    /** The 🎤 of tap mode, as it looks in each phase. */
+    mic: named('Dictar'),
+    recording: named('Parar el dictado'),
+    finishing: named('Terminando el dictado'),
+    /** Where the dialog says what it has to about a dictation. */
+    said: frame.getByRole('status'),
+    /** The folder a task needs. */
+    async chooseShop() {
+      await frame.getByRole('combobox', { name: 'Carpeta' }).click();
+      await frame.getByRole('option', { name: /^shop/ }).click();
+    },
+  };
 }

@@ -1,3 +1,4 @@
+import { effect } from '@preact/signals';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { addedNotices } from '../../../shared/board';
 import { keptMemory, taskRequest, type LaunchAction, type LaunchDestination, type LaunchDialogInit } from '../../../shared/launch-dialog';
@@ -5,9 +6,12 @@ import type { TaskAddResult } from '../../../shared/types';
 import { worktreeNameProblem } from '../../../shared/worktree';
 import { AgentPicker } from '../components/AgentPicker';
 import { LaunchPlaceFields, LaunchSkipPermissions, LaunchWorktreeFields, useLaunchFields, type LaunchInit } from '../components/LaunchFields';
+import { PromptField } from '../components/PromptField';
 import { ActionButton } from '../components/taskActions';
+import { dictationInto } from '../recorder';
 import { openDropdown } from '../state';
 import { ClientError, init, post, request } from './client';
+import { useDialogDictation } from './dictation';
 import { pageSource } from './source';
 
 /** Whether a key writes a character where it lands: AltGr's do, and the dead key an accent starts with. */
@@ -73,12 +77,16 @@ function useDialogKeys(close: () => void, run: () => void) {
   }, []);
 }
 
-/** Tells the client when a list or a sheet opens and closes, for the back button of its phone. */
+/**
+ * Tells the client when something opens and when nothing is left open, for the back button of its
+ * phone: a list, a sheet, or a dictation from the press that starts it.
+ */
 function useListSaid() {
   useEffect(() => {
     let was = false;
-    return openDropdown.subscribe((list) => {
-      const open = !!list;
+    return effect(() => {
+      const list = openDropdown.value;
+      const open = !!(dictationInto.value || list);
       if (open !== was) post({ type: 'list', open });
       was = open;
     });
@@ -118,6 +126,9 @@ function Dialog({ given }: { given: LaunchDialogInit }) {
   const left = useRef(false);
   useOpeningFocus(card);
   useListSaid();
+  // The 🎤 needs the three of them: the client's word, the hub's dictation and a browser with a microphone.
+  const offered = !destination && given.microphone === true && navigator.mediaDevices ? context?.dictation : undefined;
+  const dictation = useDialogDictation({ value: f.prompt, setValue: f.setPrompt, offered });
 
   // The item's prompt arrives after the field: what was typed meanwhile stays, after it.
   useEffect(() => {
@@ -132,6 +143,8 @@ function Dialog({ given }: { given: LaunchDialogInit }) {
   const ready = !!context && !!target && (destination || ((!!f.prompt.trim() || f.worktreeOn) && !problem && (!f.worktreeOn || f.base !== undefined)));
 
   function close() {
+    // With a task on its way the client may keep the frame, hidden: nothing else would discard it.
+    dictation.drop();
     left.current = !!adding;
     post({ type: 'close', pending: left.current });
   }
@@ -141,7 +154,8 @@ function Dialog({ given }: { given: LaunchDialogInit }) {
     keptMemory(context!.memory, { host: f.hostId, target: target!, name: f.row!.name, agent: f.agent, worktree, base: f.finalBase, skipPermissions });
 
   async function add(run: 'now' | 'queue') {
-    if (destination || adding || !ready) return;
+    // Also by Ctrl+Enter: a prompt still being dictated is not launched.
+    if (destination || adding || !ready || dictationInto.peek()) return;
     setAdding(run);
     setRefusal(undefined);
     const hostName = f.place!.hostName;
@@ -159,6 +173,8 @@ function Dialog({ given }: { given: LaunchDialogInit }) {
         }),
         remember: kept(f.worktree, f.skip),
       });
+      // One started while the task was on its way: the dialog is over.
+      dictation.drop();
       post({ type: 'done', notices: addedNotices(result, hostName) });
     } catch (err) {
       const failed = err as ClientError;
@@ -194,17 +210,18 @@ function Dialog({ given }: { given: LaunchDialogInit }) {
         </div>
         {given.notice && <Said class="ld-notice small" text={given.notice.text} action={given.notice.action} />}
         {!destination && (
-          <div class="folder-name">
-            <label class="folder-name">
-              <span class="dim small">Prompt</span>
-              <textarea class="text-input" rows={4} value={f.prompt} aria-describedby={given.promptHelp ? 'ld-help' : undefined} onInput={(e) => f.setPrompt(e.currentTarget.value)} />
-            </label>
+          <PromptField label="Prompt" rows={4} value={f.prompt} onChange={f.setPrompt} dictation={dictation} describedBy={given.promptHelp ? 'ld-help' : undefined}>
             {given.promptHelp && (
               <p id="ld-help" class="ld-help dim small">
                 {given.promptHelp}
               </p>
             )}
-          </div>
+            {offered && (
+              <p class={`ld-said small ${dictation.said?.error ? 'error' : 'dim'}`} role="status">
+                {dictation.said?.text}
+              </p>
+            )}
+          </PromptField>
         )}
         <LaunchPlaceFields f={f} foldersWhere="Ajustes › Carpetas de twb" />
         <div class="folder-name">
@@ -239,8 +256,8 @@ function Dialog({ given }: { given: LaunchDialogInit }) {
             <ActionButton action="save" class="btn-primary" disabled={!ready} onClick={save} />
           ) : (
             <>
-              <ActionButton action="queue" label={adding === 'queue' ? 'Añadiendo…' : undefined} disabled={!ready || !!adding} onClick={() => void add('queue')} />
-              <ActionButton action="run" class="btn-primary" label={adding === 'now' ? 'Lanzando…' : undefined} disabled={!ready || !!adding} onClick={() => void add('now')} />
+              <ActionButton action="queue" label={adding === 'queue' ? 'Añadiendo…' : undefined} disabled={!ready || !!adding || dictation.waiting} onClick={() => void add('queue')} />
+              <ActionButton action="run" class="btn-primary" label={adding === 'now' ? 'Lanzando…' : undefined} disabled={!ready || !!adding || dictation.waiting} onClick={() => void add('now')} />
             </>
           )}
         </div>

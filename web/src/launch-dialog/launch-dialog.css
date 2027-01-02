@@ -56,6 +56,14 @@
 .ld-card .kb-check {
   align-self: flex-start;
 }
+/* What the dialog says of a dictation, under the prompt. Empty, it stays for a screen reader to
+   hear what lands in it, and takes no room. */
+.ld-said:empty {
+  position: absolute;
+}
+.ld-said.error {
+  color: color-mix(in srgb, var(--red) 60%, var(--text));
+}
 .ld-card .sheet-actions {
   margin-top: 4px;
 }

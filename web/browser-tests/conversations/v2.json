@@ -1,0 +1,241 @@
+{
+  "dictating": [
+    {
+      "page": {
+        "twb": "launch-dialog",
+        "type": "ready",
+        "version": "1.60.0"
+      }
+    },
+    {
+      "client": {
+        "twb": "launch-dialog",
+        "type": "init",
+        "title": "Añadir tarea a twb",
+        "theme": "dark",
+        "microphone": true
+      }
+    },
+    {
+      "page": {
+        "twb": "launch-dialog",
+        "type": "request",
+        "id": 1,
+        "what": "context"
+      }
+    },
+    {
+      "client": {
+        "twb": "launch-dialog",
+        "type": "answer",
+        "id": 1,
+        "ok": true,
+        "data": {
+          "targets": {
+            "hosts": [
+              {
+                "id": "linux-box",
+                "name": "linux-box",
+                "status": "ok",
+                "agent": "claude",
+                "running": 1,
+                "limit": 10,
+                "folders": [
+                  {
+                    "name": "shop",
+                    "path": "/home/dev/shop",
+                    "missing": false,
+                    "children": []
+                  }
+                ],
+                "spaces": []
+              },
+              {
+                "id": "mac",
+                "name": "mac",
+                "status": "ok",
+                "agent": "claude",
+                "running": 2,
+                "limit": 4,
+                "folders": [
+                  {
+                    "name": "shop",
+                    "path": "/Users/dev/shop",
+                    "missing": false,
+                    "children": []
+                  }
+                ],
+                "spaces": []
+              }
+            ],
+            "tempTasks": true,
+            "agents": [
+              "claude",
+              "agy",
+              "copilot"
+            ],
+            "dictation": {
+              "permit": "permit-of-this-dialog",
+              "button": "toggle",
+              "shortcut": "ctrl+shift+Space"
+            }
+          },
+          "item": {
+            "prompt": "Arregla el menú."
+          }
+        }
+      }
+    },
+    {
+      "owner": {
+        "choose": "Carpeta",
+        "option": "shop"
+      }
+    },
+    {
+      "page": {
+        "twb": "launch-dialog",
+        "type": "list",
+        "open": true
+      }
+    },
+    {
+      "page": {
+        "twb": "launch-dialog",
+        "type": "list",
+        "open": false
+      }
+    },
+    {
+      "owner": {
+        "press": "Dictar"
+      }
+    },
+    {
+      "page": {
+        "twb": "launch-dialog",
+        "type": "list",
+        "open": true
+      }
+    },
+    {
+      "hub": {
+        "dictation": 0,
+        "phrase": "eh no, esto no"
+      }
+    },
+    {
+      "client": {
+        "twb": "launch-dialog",
+        "type": "closeList"
+      }
+    },
+    {
+      "page": {
+        "twb": "launch-dialog",
+        "type": "list",
+        "open": false
+      }
+    },
+    {
+      "owner": {
+        "press": "Dictar"
+      }
+    },
+    {
+      "page": {
+        "twb": "launch-dialog",
+        "type": "list",
+        "open": true
+      }
+    },
+    {
+      "hub": {
+        "dictation": 1,
+        "phrase": "eh pues añade un test"
+      }
+    },
+    {
+      "owner": {
+        "press": "Parar el dictado"
+      }
+    },
+    {
+      "client": {
+        "twb": "launch-dialog",
+        "type": "closeList"
+      }
+    },
+    {
+      "page": {
+        "twb": "launch-dialog",
+        "type": "list",
+        "open": true
+      }
+    },
+    {
+      "hub": {
+        "dictation": 1,
+        "done": "Añade un test."
+      }
+    },
+    {
+      "page": {
+        "twb": "launch-dialog",
+        "type": "list",
+        "open": false
+      }
+    },
+    {
+      "owner": {
+        "press": "A la cola"
+      }
+    },
+    {
+      "page": {
+        "twb": "launch-dialog",
+        "type": "request",
+        "id": 2,
+        "what": "add",
+        "request": {
+          "host": "linux-box",
+          "target": {
+            "folder": "/home/dev/shop"
+          },
+          "prompt": "Arregla el menú. eh no, esto no Añade un test.",
+          "skipPermissions": false,
+          "agent": "claude",
+          "run": "queue"
+        }
+      }
+    },
+    {
+      "client": {
+        "twb": "launch-dialog",
+        "type": "answer",
+        "id": 2,
+        "ok": true,
+        "data": {
+          "task": {
+            "id": "t1",
+            "column": "inbox",
+            "warnings": []
+          },
+          "place": 2
+        }
+      }
+    },
+    {
+      "page": {
+        "twb": "launch-dialog",
+        "type": "done",
+        "notices": [
+          {
+            "text": "En la cola",
+            "kind": "ok"
+          }
+        ]
+      }
+    }
+  ]
+}

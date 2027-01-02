@@ -30,7 +30,7 @@ The dialog SHALL ask its client for the machines, the folders and the branches, 
 
 ### Requirement: The open list closes before the dialog
 
-The client SHALL be told when a list or a sheet of the dialog opens and closes, and SHALL be able to close it. Escape SHALL close the open list and leave the dialog, and the client's own dialog around it, open. With no list open, Escape SHALL ask the client to close the dialog. While a dictation records, Escape SHALL only discard it (`prompt-dictation`).
+The client SHALL be told when a list or a sheet of the dialog opens and closes, and SHALL be able to close it. Escape SHALL close the open list and leave the dialog, and the client's own dialog around it, open. With no list open, Escape SHALL ask the client to close the dialog. A dictation SHALL count for the client as something open, from the press that starts it until its last text is in. While it records, Escape and the client's order to close SHALL only discard it (`prompt-dictation`); while the hub finishes it, neither SHALL lose its text.
 
 #### Scenario: Escape inside a client's modal dialog
 
@@ -61,6 +61,18 @@ The client SHALL be told when a list or a sheet of the dialog opens and closes, 
 - **GIVEN** the dialog in a client, with a dictation recording
 - **WHEN** the owner presses Escape twice
 - **THEN** the first press discards the dictation alone, and the second asks the client, once, to close the dialog
+
+#### Scenario: The back button while dictating
+
+- **GIVEN** the dialog open in a client on a phone, with a dictation recording
+- **WHEN** the owner goes back and the client, which knows something is open, asks the dialog to close it
+- **THEN** the dictation is discarded, and the dialog stays open with its prompt
+
+#### Scenario: The back button while the text is being cleaned
+
+- **GIVEN** the dialog open in a client on a phone, with a dictation just stopped and its cleanup still running
+- **WHEN** the client asks the dialog to close what is open
+- **THEN** the dialog tells the client that something is still open, and the cleaned text goes in
 
 ## ADDED Requirements
 

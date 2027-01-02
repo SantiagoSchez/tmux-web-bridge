@@ -1,6 +1,8 @@
 // Who the page talks to: the window that holds it and nobody else (design D5), with no request of its own.
 
+import { microphone } from './dictation-hub';
 import { expect, test } from './fixtures';
+import { DICTATION, TARGETS } from './samples';
 
 // What the page takes from its client once open, so that only the origin refuses it.
 const UPDATE = { twb: 'launch-dialog', type: 'update', theme: 'dark', notice: { text: 'Desde otro origen' } };
@@ -128,4 +130,23 @@ test('asks for nothing but itself and its fonts: what it shows and adds goes thr
   for (const r of own.filter((r) => r.type === 'font')) expect(r.url.startsWith(`${client.hub}/fonts/`), r.url).toBe(true);
   // Its machines, branches and task are asked for by the client's page.
   expect(client.asked.map((a) => a.path)).toEqual(['/twb/context', '/twb/branches', '/twb/add']);
+});
+
+test('with a dictation, asks its hub for nothing more until the owner dictates, and then for its worklet and its socket alone', async ({ client, page, servers }) => {
+  // The dictation's socket is a real one here, so the page's own policy is what lets it through.
+  await microphone(page);
+  await client.load(undefined, { targets: { ...TARGETS, dictation: DICTATION } });
+  const frame = await client.openLoaded();
+  await expect(frame.getByRole('button', { name: 'Dictar' })).toBeVisible();
+  const files = () => servers.hub.asked.filter((path) => !path.startsWith('/fonts/'));
+  expect(files()).toEqual(['/launch-dialog.html']);
+  expect(servers.hub.upgrades).toEqual([]);
+
+  await frame.getByRole('button', { name: 'Dictar' }).click();
+
+  await expect(frame.getByRole('button', { name: 'Parar el dictado' })).toBeVisible();
+  expect(servers.hub.upgrades.map(({ path, protocols, origin }) => ({ path, protocols, origin }))).toEqual([{ path: '/ws/ext/dictate', protocols: ['twb-dictate', DICTATION.permit], origin: servers.hub.origin }]);
+  servers.hub.upgrades[0]!.say({ t: 'phrase', text: 'desde el hub' });
+  await expect(frame.getByRole('textbox', { name: 'Prompt' })).toHaveValue('desde el hub');
+  expect(files()).toEqual(['/launch-dialog.html', '/dictation-worklet.js']);
 });

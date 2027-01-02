@@ -55,14 +55,14 @@
 
 ## 6. The shared dialog
 
-- [ ] 6.1 Delegate this group to `ka-developer`: layers web and server (`shared/`), tasks 6.2 to 6.7, `design.md` (D3, D4, D6, D7, D11 to D13) and the spec deltas.
-- [ ] 6.2 Browser tests first in `one-file.spec.ts` and `talk.spec.ts`, then the policy of `one-file.ts` (`script-src` with `'self'`, `connect-src 'self'`). Verify: an inline script of other text is still refused, and the dialog asks for nothing but itself and its fonts until the owner dictates.
-- [ ] 6.3 Browser tests first, then `init.microphone` in `shared/launch-dialog.ts` and the three conditions of D7: each one missing leaves no 🎤 and no shortcut, and so does the destination mode.
-- [ ] 6.4 Browser tests first, then dictating in the dialog: the phrase at the cursor and after the item's text, the cleaned text, the recording mode and the shortcut of `targets`, the task added through the client, and the permit sent only as subprotocol.
-- [ ] 6.5 Browser tests first in `keys.spec.ts` and `fail.spec.ts`, then Escape (recording, held down, then once more to close), Ctrl+Enter while it finishes, the frame removed while recording, and the notices under the prompt, with the revoked access token.
-- [ ] 6.6 The example client `client.html` lets the dialog use the microphone and says so. Record a conversation of this version as a new sample beside `v1.json`. Verify: `compat.spec.ts` passes with both.
-- [ ] 6.7 Correct the comment of the rule `launch-dialog-reaches-the-panel-session-or-storage`. Verify: `pnpm boundaries` passes, and fails with an import of `api.ts` from `recorder.ts`, which is then removed.
-- [ ] 6.8 Commit the group with `/ka:commit`.
+- [x] 6.1 Delegate this group to `ka-developer`: layers web and server (`shared/`), tasks 6.2 to 6.7, `design.md` (D3, D4, D6, D7, D11 to D13) and the spec deltas.
+- [x] 6.2 Browser tests first in `one-file.spec.ts` and `talk.spec.ts`, then the policy of `one-file.ts` (`script-src` with `'self'`, `connect-src 'self'`). Verify: an inline script of other text is still refused, and the dialog asks for nothing but itself and its fonts until the owner dictates.
+- [x] 6.3 Browser tests first, then `init.microphone` in `shared/launch-dialog.ts` and the three conditions of D7: each one missing leaves no 🎤 and no shortcut, and so does the destination mode.
+- [x] 6.4 Browser tests first, then dictating in the dialog: the phrase at the cursor and after the item's text, the cleaned text, the recording mode and the shortcut of `targets`, the task added through the client, and the permit sent only as subprotocol.
+- [x] 6.5 Browser tests first in `keys.spec.ts` and `fail.spec.ts`, then Escape (recording, held down, then once more to close), Ctrl+Enter while it finishes, the frame removed while recording, and the notices under the prompt, with the revoked access token.
+- [x] 6.6 The example client `client.html` lets the dialog use the microphone and says so. Record a conversation of this version as a new sample beside `v1.json`. Verify: `compat.spec.ts` passes with both.
+- [x] 6.7 Correct the comment of the rule `launch-dialog-reaches-the-panel-session-or-storage`. Verify: `pnpm boundaries` passes, and fails with an import of `api.ts` from `recorder.ts`, which is then removed.
+- [x] 6.8 Commit the group with `/ka:commit`.
 
 ## 7. The extension
 

@@ -13,6 +13,7 @@ import {
   type PageMessage,
 } from '../../../shared/launch-dialog';
 import { prefs } from '../prefs';
+import { cancelDictation, dictating, dictationInto } from '../recorder';
 import { openDropdown } from '../state';
 
 /** What the client gave at `init`, with what it has updated since; null until then, and the page draws nothing. */
@@ -52,6 +53,19 @@ export function request<T>(message: Without<LaunchRequest, 'twb' | 'type' | 'id'
   });
 }
 
+/**
+ * The client's back button: a recording dictation is discarded, else the open list closes, and a
+ * dictation the hub is finishing goes on. The client may count the press as one open thing less,
+ * so what stays open is said again.
+ */
+function closeList(): void {
+  const recording = !!dictationInto.peek() && dictating.peek()?.phase !== 'sending';
+  if (recording) cancelDictation();
+  // A list closed here leaves `openDropdown` at the next render: it is not said again.
+  else openDropdown.peek()?.();
+  if (dictationInto.peek() || (recording && openDropdown.peek())) post({ type: 'list', open: true });
+}
+
 /** Shows the theme and the mascots of `init` or of an update; nothing is stored. */
 function draw({ theme, mascots }: Pick<LaunchUpdate, 'theme' | 'mascots'>): void {
   if (theme) document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark';
@@ -70,7 +84,7 @@ function take(message: ClientMessage): void {
     draw({ theme, mascots });
     if (notice !== undefined) init.value = { ...init.value, notice: notice ?? undefined };
   } else if (message.type === 'closeList') {
-    openDropdown.peek()?.();
+    closeList();
   }
 }
 
