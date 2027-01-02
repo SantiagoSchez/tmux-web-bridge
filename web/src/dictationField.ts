@@ -27,10 +27,10 @@ function fieldTarget(given: () => Field, element: () => HTMLTextAreaElement | nu
     return dictated;
   };
 
-  const put = (from: Dictated, to: Dictated) => {
+  const put = (from: Dictated, to: Dictated, clean: boolean) => {
     const el = element();
     if (el) {
-      const { start, end } = movedSelection(from, to, { start: el.selectionStart, end: el.selectionEnd });
+      const { start, end } = movedSelection(from, to, { start: el.selectionStart, end: el.selectionEnd }, clean);
       el.value = to.text;
       // Writing the value takes the cursor to the end.
       el.setSelectionRange(start, end);
@@ -56,7 +56,7 @@ function fieldTarget(given: () => Field, element: () => HTMLTextAreaElement | nu
       const from = look();
       if (!from) return;
       heard.push(text);
-      put(from, addPhrase(from, text));
+      put(from, addPhrase(from, text), false);
     },
     context: () => {
       const now = look();
@@ -69,7 +69,7 @@ function fieldTarget(given: () => Field, element: () => HTMLTextAreaElement | nu
       // Nothing was cleaned: the phrases are in already.
       if (!from || text === heard.join(' ')) return;
       if (from.touched) return given().config.notice('Has cambiado lo dictado: va tal y como se oyó');
-      put(from, finishDictation(from, text));
+      put(from, finishDictation(from, text), true);
     },
     ended: () => {
       dictated = null;

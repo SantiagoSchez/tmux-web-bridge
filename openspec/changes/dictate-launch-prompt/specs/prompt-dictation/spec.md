@@ -98,6 +98,12 @@ With «Limpieza» on and at least four words dictated, the cleaned text SHALL re
 - **WHEN** the owner empties the prompt, dictates six words and the cleanup succeeds
 - **THEN** the prompt is the cleaned text, and the form does not say that what was dictated was changed
 
+#### Scenario: The whole prompt selected while the text is being cleaned
+
+- **GIVEN** «Limpieza» on, and the prompt «Antes. quita el test ahora Después.», whose «quita el test ahora» was just dictated and is being cleaned
+- **WHEN** the owner selects the whole prompt, the clean text «quita el test ahora.» goes in, and they press Delete
+- **THEN** the prompt is empty
+
 #### Scenario: The cleanup takes too long
 
 - **GIVEN** «Limpieza» on with a limit of 5 seconds, and a cleanup model that does not answer

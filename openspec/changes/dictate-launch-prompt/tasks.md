@@ -105,6 +105,13 @@
 - [x] F2.5 Commit the group with `/ka:commit`, once the full test commands pass.
   - web 1599 passed, browser-extension 42, server 3913 of 3914: the other is the test of `task-seen.test.ts` that F1.4 names.
 
+## Fix of round 3
+
+- [x] F3.1 Delegate this group to `ka-developer`: layers server (`shared/`) and web, task F3.2, `design.md` (D10) and the spec deltas.
+- [x] F3.2 Test first in `prompt-dictation.test.ts` and `dictation-forms.spec.ts`: a selection of the whole prompt stays whole when the clean text only adds to what was dictated, with whoever puts the text saying whether it is a phrase or the clean one (R3-01).
+- [x] F3.3 Commit the group with `/ka:commit`, once the full test commands pass.
+  - web 1602 passed, browser-extension 42, server 3913 of 3914: the other is the test of `task-seen.test.ts` that F1.4 names.
+
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

@@ -542,6 +542,25 @@ test('a selection of the prompt takes in nothing of what is dictated', async ({ 
   await expect(form.prompt).toHaveValue('Arregla ! y los tests');
 });
 
+test('the whole prompt stays selected when the cleaned text only adds to what was dictated', async ({ panel, page }) => {
+  const { sockets } = await start(panel);
+  const form = await FORMS['a new task'](page);
+  await form.prompt.fill('Antes. Después.');
+  await form.prompt.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(6, 6));
+  await mic(form).click();
+  await expect(recording(form)).toBeVisible();
+  sockets[0]!.phrase('quita el test ahora');
+  await expect(form.prompt).toHaveValue('Antes. quita el test ahora Después.');
+  await recording(form).click();
+  await form.prompt.press('ControlOrMeta+a');
+
+  sockets[0]!.done('quita el test ahora.');
+  await expect(form.prompt).toHaveValue('Antes. quita el test ahora. Después.');
+  await page.keyboard.press('Delete');
+
+  await expect(form.prompt).toHaveValue('');
+});
+
 /** A notice of the panel, on top of whatever is open: what is at its middle is the notice itself. */
 async function said(page: Page, text: string): Promise<void> {
   const notice = page.getByText(text, { exact: true });

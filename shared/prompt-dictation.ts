@@ -67,10 +67,11 @@ export function movedCaret(before: Dictated, after: Dictated, caret: number): nu
 }
 
 /**
- * The selection after a phrase or the clean text went in; an empty one is a cursor (movedCaret). A
- * selection keeps the text it had: nothing new enters it, unless it held all that the clean text replaced.
+ * The selection after a phrase or, with `clean`, the clean text went in; an empty one is a cursor
+ * (movedCaret). A selection keeps the text it had: nothing new enters it, unless it held all that the
+ * clean text replaced. The caller says which: a clean text that only adds a full stop reads as a phrase.
  */
-export function movedSelection(before: Dictated, after: Dictated, { start, end }: { start: number; end: number }): { start: number; end: number } {
+export function movedSelection(before: Dictated, after: Dictated, { start, end }: { start: number; end: number }, clean: boolean): { start: number; end: number } {
   if (start === end) {
     const at = movedCaret(before, after, start);
     return { start: at, end: at };
@@ -79,12 +80,11 @@ export function movedSelection(before: Dictated, after: Dictated, { start, end }
   const delta = after.text.length - before.text.length;
   // The new text takes the place of [from, to): nothing for a phrase, what was dictated for the clean text.
   const to = before.end;
-  const phrase = delta > 0 && after.text.startsWith(before.text.slice(0, to)) && after.text.endsWith(before.text.slice(to));
-  const from = phrase ? to : before.start;
+  const from = clean ? before.start : to;
   const first = start >= to ? start + delta : start <= from ? start : to + delta;
   let last = end <= from ? end : end >= to ? end + delta : from;
-  // A phrase that goes in the middle of a selection: it keeps what it had before.
-  if (phrase && start < to && end > to) last = to;
+  // Nothing replaced, and the new text goes in the middle of a selection: it keeps what it had before.
+  if (from === to && start < to && end > to) last = to;
   return { start: first, end: Math.max(first, last) };
 }
 

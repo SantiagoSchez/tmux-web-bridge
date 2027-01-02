@@ -156,9 +156,9 @@ describe('prompt dictation: the cursor and the context', () => {
   });
 
   /** The text selected in `after`, with `text` selected in `before`. */
-  const kept = (before: Dictated, after: Dictated, text: string) => {
+  const kept = (before: Dictated, after: Dictated, text: string, clean = false) => {
     const start = before.text.indexOf(text);
-    const now = movedSelection(before, after, { start, end: start + text.length });
+    const now = movedSelection(before, after, { start, end: start + text.length }, clean);
     return after.text.slice(now.start, now.end);
   };
 
@@ -176,20 +176,20 @@ describe('prompt dictation: the cursor and the context', () => {
     assert.equal(kept(middle, more, 'uno Después'), 'uno');
   });
 
-  it('keeps a selection off a longer and a shorter clean text, unless it held all the clean text replaces', () => {
+  it('keeps a selection off any clean text, also one that only adds to what was dictated, unless it held all it replaces', () => {
     const d = dictate('Antes.| Después.', 'eh quita el test');
-    for (const clean of ['Quita, por favor, el último test.', 'Quita.']) {
+    for (const clean of ['Quita, por favor, el último test.', 'Quita.', 'eh quita el test.']) {
       const done = finishDictation(d, clean);
 
-      assert.equal(kept(d, done, 'Antes.'), 'Antes.', clean);
-      assert.equal(kept(d, done, 'Después.'), 'Después.', clean);
-      assert.equal(kept(d, done, 'eh quita el test'), clean);
-      assert.equal(kept(d, done, d.text), done.text);
-      assert.equal(kept(d, done, 'tes. eh quita'), 'tes. ', clean);
-      assert.equal(kept(d, done, 'el test Desp'), ' Desp', clean);
+      assert.equal(kept(d, done, 'Antes.', true), 'Antes.', clean);
+      assert.equal(kept(d, done, 'Después.', true), 'Después.', clean);
+      assert.equal(kept(d, done, 'eh quita el test', true), clean);
+      assert.equal(kept(d, done, d.text, true), done.text);
+      assert.equal(kept(d, done, 'tes. eh quita', true), 'tes. ', clean);
+      assert.equal(kept(d, done, 'el test Desp', true), ' Desp', clean);
       // Nothing of what it had is left: a cursor after the clean text.
       const inside = d.text.indexOf('quita');
-      assert.deepEqual(movedSelection(d, done, { start: inside, end: inside + 5 }), { start: done.end, end: done.end }, clean);
+      assert.deepEqual(movedSelection(d, done, { start: inside, end: inside + 5 }, true), { start: done.end, end: done.end }, clean);
     }
   });
 
@@ -197,7 +197,7 @@ describe('prompt dictation: the cursor and the context', () => {
     const empty = dictate('Antes.| Después.');
     const one = addPhrase(empty, 'uno');
 
-    assert.deepEqual(movedSelection(empty, one, { start: 6, end: 6 }), { start: one.end, end: one.end });
+    assert.deepEqual(movedSelection(empty, one, { start: 6, end: 6 }, false), { start: one.end, end: one.end });
   });
 
   it('gives the text of the field without what was dictated, to spell names as it does', () => {
