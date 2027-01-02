@@ -71,7 +71,7 @@ export const IconPlus = () => (
     <path d="M12 5v14M5 12h14" />
   </Svg>
 );
-/** «Programar mensaje»: an alarm clock (face and hands, two bells on top, two feet). */
+/** «Automatizaciones»: an alarm clock (face and hands, two bells on top, two feet). */
 export const IconScheduled = () => (
   <Svg size={18}>
     <circle cx="12" cy="13" r="7" />
@@ -348,6 +348,12 @@ export const IconQueue = () => (
 export const IconSend = () => (
   <Svg size={18}>
     <path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z" />
+  </Svg>
+);
+/** A copy of something over it. */
+export const IconDuplicate = () => (
+  <Svg size={18}>
+    <path d="M9 9h11v11H9zM9 15H4V4h11v5" />
   </Svg>
 );
 export const IconPencil = () => (

@@ -5,7 +5,7 @@ import { listSpaces, type SpaceRef } from '../../shared/space-order';
 import { spaceCards } from '../../shared/space-teams';
 import { PRIO } from '../../shared/window-details';
 import type { SettingsSectionId } from '../../shared/settings-sections';
-import type { AccountsInfo, ActivityEvent, AgentLaunch, AgentMail, AgentMessage, AgentRule, AgentTeam, BoardTask, ConnectionInfo, CopilotAccountsInfo, DictationInfo, GeminiAccountsInfo, GitHubRepo, HostInfo, HubSettings, MachinesInfo, MachineStats, PaneInfo, PaneState, ScheduledMessage, Scratchpads, SessionInfo, TaskOrigin, TrelloBoard, UsageSample, WindowInfo, WorktreeRemoval } from '../../shared/types';
+import type { AccountsInfo, ActivityEvent, AgentLaunch, AgentMail, AgentMessage, AgentRule, AgentTeam, AutomationInfo, BoardTask, ConnectionInfo, CopilotAccountsInfo, DictationInfo, GeminiAccountsInfo, GitHubRepo, HostInfo, HubSettings, MachinesInfo, MachineStats, PaneInfo, PaneState, Scratchpads, SessionInfo, TaskOrigin, TrelloBoard, UsageSample, WindowInfo, WorktreeRemoval } from '../../shared/types';
 
 export type WsStatus = 'connecting' | 'open' | 'closed';
 
@@ -139,8 +139,8 @@ export type Dialog =
   | { kind: 'geminiLogin'; account?: string }
   /** A note written and placed from the keyboard (the quick note shortcut). */
   | { kind: 'quickNote' }
-  /** «Programar mensaje», or, with `message`, a change to that pending one. */
-  | { kind: 'scheduled'; message?: ScheduledMessage }
+  /** The form of an automation: a new one, or one made from `from`, which `as` changes, copies or resumes. */
+  | { kind: 'automation'; from?: AutomationInfo; as?: 'edit' | 'copy' | 'resume' }
   /** «Colores de las mascotas» of a space: its name (what the hub keeps the choice under). */
   | { kind: 'mascotPalette'; session: string }
   /** A waiting message between agents, its card over the terminal (a tap on it in the strip under it). */
@@ -257,8 +257,8 @@ export const agentAsks = computed(() =>
 /** The rules that let two spaces' agents message each other without asking (from the hub). */
 export const agentRules = signal<AgentRule[] | null>(null);
 
-/** The scheduled messages, pending and the results of the last 7 days (from the hub). */
-export const scheduled = signal<ScheduledMessage[]>([]);
+/** Every automation with its next run and its history (from the hub). null until the hub sends them. */
+export const automations = signal<AutomationInfo[] | null>(null);
 
 /** The notes of the five scratchpads by storage position (from the hub). */
 export const scratchpads = signal<Scratchpads>([[], [], [], [], []]);
@@ -281,6 +281,11 @@ export function openFolderSettings(hostId: string): void {
   folderHost.value = hostId;
   settingsTab.value = 'folders';
   sheet.value = 'settings';
+}
+
+/** Opens the form of an automation: of a new one without `from`; `as` says what is made of `from`. */
+export function openAutomation(from?: AutomationInfo, as: 'edit' | 'copy' | 'resume' = 'edit'): void {
+  dialog.value = { kind: 'automation', from, as: from && as };
 }
 /** The list as a drawer over a window, on phones. */
 export const drawerOpen = signal(false);

@@ -15,6 +15,7 @@ import { isDesktop, prefs, setPref } from '../prefs';
 import { accountsInfo, dialog, dialogStep, dismissToast, hosts, hubSettings, multiHost, openFolderSettings, spacePaletteOf, toast, toasts, type Dialog, wsStatus } from '../state';
 import { AgentAskDialog } from './AgentAsks';
 import { AgentPicker } from './AgentPicker';
+import { AutomationForm } from './AutomationForm';
 import { MachineLoad } from './MachineLoad';
 import { Mascot } from './Mascot';
 import { BaseBranchSelect } from './BaseBranch';
@@ -24,7 +25,6 @@ import { nameProblem, removeFolder, SubfoldersCheck } from './Folders';
 import { Explorer, useExplorer } from './Explorer';
 import { IconBranch, IconClose, IconGear, IconMore, IconTrash, IconWorktree } from './icons';
 import { hub } from '../ws';
-import { ScheduledDialog } from './Scheduled';
 import { QuickNoteDialog } from './Scratchpads';
 import { Sheet } from './Sheet';
 
@@ -68,7 +68,7 @@ export function Dialogs() {
   if (d.kind === 'claudeLogin') return <ClaudeLoginDialog d={d} close={close} />;
   if (d.kind === 'geminiLogin') return <GeminiLoginDialog d={d} close={close} />;
   if (d.kind === 'quickNote') return <QuickNoteDialog close={close} />;
-  if (d.kind === 'scheduled') return <ScheduledDialog d={d} close={close} />;
+  if (d.kind === 'automation') return <AutomationForm from={d.from} as={d.as} close={close} />;
   if (d.kind === 'mascotPalette') return <MascotPaletteDialog d={d} close={close} />;
   if (d.kind === 'agentAsk') return <AgentAskDialog key={d.id} id={d.id} close={close} />;
   return <PromptDialog d={d} close={close} />;

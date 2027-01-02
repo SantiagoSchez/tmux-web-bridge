@@ -14,7 +14,6 @@ export type SettingsSectionId =
   | 'agy'
   | 'openspec'
   | 'dictation'
-  | 'automations'
   | 'agents'
   | 'trello'
   | 'github'
@@ -54,7 +53,6 @@ export const SETTINGS_BLOCKS: SettingsBlock[] = [
       { id: 'agy', label: 'Antigravity' },
       { id: 'openspec', label: 'OpenSpec' },
       { id: 'dictation', label: 'Dictado' },
-      { id: 'automations', label: 'Automatizaciones' },
       { id: 'agents', label: 'Mensajes entre agentes' },
     ],
   },

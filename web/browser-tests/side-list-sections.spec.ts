@@ -37,11 +37,9 @@ test('folds every space from «Espacios», which counts them, keeps its buttons 
   await expect(title(panel)).toHaveAttribute('aria-expanded', 'false');
   await expect(title(panel).locator('.section-aside')).toHaveText('12');
   const head = (await title(panel).boundingBox())!;
-  for (const name of ['Nuevo espacio', 'Programar mensaje']) {
-    const button = (await page.getByRole('button', { name, exact: true }).boundingBox())!;
-    expect(button.x, name).toBeGreaterThanOrEqual(head.x + head.width);
-    expect(Math.abs(button.y + button.height / 2 - (head.y + head.height / 2)), name).toBeLessThan(8);
-  }
+  const button = (await page.getByRole('button', { name: 'Nuevo espacio', exact: true }).boundingBox())!;
+  expect(button.x).toBeGreaterThanOrEqual(head.x + head.width);
+  expect(Math.abs(button.y + button.height / 2 - (head.y + head.height / 2))).toBeLessThan(8);
   const [machines, tree] = await Promise.all([page.locator('.machines').boundingBox(), page.locator('.tree').boundingBox()]);
   expect(Math.abs(machines!.y + machines!.height - (tree!.y + tree!.height))).toBeLessThan(2);
 });

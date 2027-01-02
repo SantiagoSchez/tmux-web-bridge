@@ -48,13 +48,20 @@ const STATE: Record<AutomationRun['status'], string> = {
   sent: 'Mensaje entregado',
 };
 
+const said = (run: AutomationRun) => {
+  const why = run.message ?? run.notice;
+  return why ? `: ${why}` : '';
+};
+
+/** What became of a run, without when it was: what is said of one made just now. */
+export const outcomeText = (run: AutomationRun): string => `${STATE[run.status]}${said(run)}`;
+
 /** How a run of `a` went, in one line: its state and when, if it was by hand or late, and its reason or warning. */
 export function runText(a: Pick<AutomationInfo, 'schedule'>, run: AutomationRun): string {
   const manual = run.manual ? ' (a mano)' : '';
   // Only a one-off runs late, and its schedule is when it was due.
   const late = run.late && a.schedule.kind === 'once' ? ` (tarde: tocaba el ${whenText(a.schedule.at)})` : '';
-  const said = run.message ?? run.notice;
-  return `${STATE[run.status]} ${whenText(run.at)}${manual}${late}${said ? `: ${said}` : ''}`;
+  return `${STATE[run.status]} ${whenText(run.at)}${manual}${late}${said(run)}`;
 }
 
 /** What a later run did with the window of `run`; null when it did nothing to tell. */

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cleanupText, isFinished, rowWords, runText, sortAutomations } from '../../shared/automation-list.js';
+import { cleanupText, isFinished, outcomeText, rowWords, runText, sortAutomations } from '../../shared/automation-list.js';
 import type { AutomationInfo, AutomationLimits, AutomationRun, LaunchAutomation, MessageAutomation } from '../../shared/types.js';
 
 // November 2026: the 19th is a Thursday.
@@ -149,6 +149,12 @@ test('each state of a run has its words', () => {
 test('a run says that it was made by hand, and why it ended so or what to know of it', () => {
   assert.equal(runText(launch(), ran({ status: 'skipped', manual: true, message: 'La anterior seguía trabajando' })), 'Saltada mié, 18 nov, 01:00 (a mano): La anterior seguía trabajando');
   assert.equal(runText(launch(), ran({ notice: 'twb aún no ha reconocido el agente' })), 'Lanzada mié, 18 nov, 01:00: twb aún no ha reconocido el agente');
+});
+
+test('what became of a run is its state and its reason or warning, without when it was', () => {
+  assert.equal(outcomeText(ran({ status: 'sent' })), 'Mensaje entregado');
+  assert.equal(outcomeText(ran({ status: 'error', message: 'La máquina no está conectada' })), 'Falló: La máquina no está conectada');
+  assert.equal(outcomeText(ran({ notice: 'twb aún no ha reconocido el agente' })), 'Lanzada: twb aún no ha reconocido el agente');
 });
 
 test('a one-off that ran late says so, and when it was due', () => {

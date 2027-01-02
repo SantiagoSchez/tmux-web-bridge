@@ -98,16 +98,17 @@
 
 ## 8. The tab, the list and the form
 
-- [ ] 8.1 Delegate this group to `ka-developer`: layers web and server (`shared/` included), tasks 8.2 to 8.9, `design.md` and the spec deltas
-- [ ] 8.2 Test-first in a browser test of its own: the three tabs on a wide screen and in the drawer, the strip with its three buttons, and the tab kept after a reload
-- [ ] 8.3 Test-first: the list in its order, the empty state, the last run that failed in words, an automation created on another device, and the actions of a row (pause, run now with its confirmation, edit, duplicate, delete), with the keyboard and on a touch screen
-- [ ] 8.4 Test-first: the history, with a run skipped, one failed, one closed and one left open with its reason, and the button that goes to the window of a run, which closes the drawer on a phone
-- [ ] 8.5 Test-first: the form. Each «Cuándo», the next run in words, the suggestions of «Una vez», an open agent chosen among those of two machines, a closed one that is kept, the switch to close the earlier runs, no limits for Antigravity, and the errors of the hub shown in it
-- [ ] 8.6 Write `AutomationsTab.tsx` and `AutomationForm.tsx` with the signal `automations`, over `LaunchFields`, `Sheet` and `Select` (D10)
-- [ ] 8.7 Remove `Automations.tsx`, `Scheduled.tsx`, `shared/scheduled.ts` with its tests and its types, the clock button of `Tree.tsx`, «Programados» of `Scratchpads.tsx`, the section of Ajustes (`settings-sections` with its test), `prefs.scheduledFolded` and the styles and icons nobody uses any more
-- [ ] 8.8 Test-first: the palette runs an automation, opens the form of a new one and shows the tab, with the column folded too; the panel does not reload over the open form
-- [ ] 8.9 Test-first: the card of the board, the conversation of an agent and «Actividad» name the automation as the sender of its message, with nothing to reply to
-- [ ] 8.10 Commit the group with `/ka:commit` once the browser tests it touched and `settings-sections` pass
+- [x] 8.1 Delegate this group to `ka-developer`: layers web and server (`shared/` included), tasks 8.2 to 8.9, `design.md` and the spec deltas
+  - Reviewed by the session, which added one fix: an edit saved over a pause made meanwhile on another device turned the automation on again.
+- [x] 8.2 Test-first in a browser test of its own: the three tabs on a wide screen and in the drawer, the strip with its three buttons, and the tab kept after a reload
+- [x] 8.3 Test-first: the list in its order, the empty state, the last run that failed in words, an automation created on another device, and the actions of a row (pause, run now with its confirmation, edit, duplicate, delete), with the keyboard and on a touch screen
+- [x] 8.4 Test-first: the history, with a run skipped, one failed, one closed and one left open with its reason, and the button that goes to the window of a run, which closes the drawer on a phone
+- [x] 8.5 Test-first: the form. Each «Cuándo», the next run in words, the suggestions of «Una vez», an open agent chosen among those of two machines, a closed one that is kept, the switch to close the earlier runs, no limits for Antigravity, and the errors of the hub shown in it
+- [x] 8.6 Write `AutomationsTab.tsx` and `AutomationForm.tsx` with the signal `automations`, over `LaunchFields`, `Sheet` and `Select` (D10)
+- [x] 8.7 Remove `Automations.tsx`, `Scheduled.tsx`, `shared/scheduled.ts` with its tests and its types, the clock button of `Tree.tsx`, «Programados» of `Scratchpads.tsx`, the section of Ajustes (`settings-sections` with its test), `prefs.scheduledFolded` and the styles and icons nobody uses any more
+- [x] 8.8 Test-first: the palette runs an automation, opens the form of a new one and shows the tab, with the column folded too; the panel does not reload over the open form
+- [x] 8.9 Test-first: the card of the board and the conversation of an agent name the automation as the sender of its message, with nothing to reply to, and «Actividad» names it when its message could not be delivered
+- [x] 8.10 Commit the group with `/ka:commit` once the browser tests it touched and `settings-sections` pass
 
 ## 9. Check in a browser
 

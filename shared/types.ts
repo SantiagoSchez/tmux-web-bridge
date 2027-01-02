@@ -898,8 +898,7 @@ export type ExtLaunchTarget = { session: string } | { folder: string; sub?: stri
 export type TaskTarget = { folder: string; sub?: string } | { temp: true };
 
 /**
- * A task the hub launches (a task of the board, an automation run, a scheduled message,
- * «Nuevo worktree»): a new window in the target's space (the space is made first for a
+ * A task the hub launches (a task of the board, an automation run, «Nuevo worktree»): a new window in the target's space (the space is made first for a
  * folder without one) running claude with the prompt.
  */
 export interface ExtLaunchRequest {
@@ -1865,8 +1864,6 @@ export type ServerMessage =
   | { t: 'agentTeams'; teams: AgentTeam[] }
   /** The notes of the five scratchpads (on connect, and after every change). */
   | { t: 'scratchpads'; pads: Scratchpads }
-  /** The scheduled messages, pending and the results of the last 7 days (on connect, and after every change). */
-  | { t: 'scheduled'; list: ScheduledMessage[] }
   /** The automations, as the panel connects and on each change of one of them or of its runs. */
   | { t: 'automations'; list: AutomationInfo[] }
   /** The tasks of the «Agentes» board, in the order they were added (on connect, and after every change). */
@@ -2075,7 +2072,10 @@ export interface AutomationRun {
   folder?: string;
 }
 
-/** A prompt the hub launches once, at `at` (the right panel's «Programados»). */
+/**
+ * A scheduled message as the earlier version kept it (`data/scheduled.json`): the store of the
+ * automations turns each one into a one-off the first time it starts.
+ */
 export interface ScheduledMessage {
   id: string;
   name: string;
@@ -2108,9 +2108,6 @@ export interface ScheduledMessage {
   /** The worktree it launched in. */
   worktreeName?: string;
 }
-
-/** POST /api/scheduled: a new one (no id), or a change to a pending one. */
-export type ScheduledMessageInput = Pick<ScheduledMessage, 'name' | 'host' | 'target' | 'prompt' | 'worktree' | 'base' | 'skipPermissions' | 'at'> & { id?: string; agent?: AgentId };
 
 /**
  * Why an automation of the limits does not run yet: its machine is not connected (away), the agent
@@ -2208,7 +2205,7 @@ export interface FileList {
 /**
  * What happened, for the panel's «Actividad»: a Claude asked, wanted permission or
  * finished (and how long it worked), a task was launched (from where), an automation
- * was skipped or failed, a scheduled message failed, the hub switched a machine's
+ * was skipped or failed (or, in an entry of an earlier version, a scheduled message), the hub switched a machine's
  * Claude account on its own (or could not), or warned that a machine's Gemini account
  * is near its limits, or the worktree of a closed window was deleted or could not be.
  */
@@ -2236,7 +2233,7 @@ export interface ActivityEvent {
   worked?: number;
   /** launch: where the task came from. */
   source?: 'trello' | 'extension' | 'automation' | 'scheduled' | 'panel' | 'board';
-  /** launch: the worktree (or, from an automation or a scheduled message, its name); skipped and error: why (windowName is the automation's or the scheduled message's name); worktree: why it was not deleted. */
+  /** launch: the worktree (or, from an automation, its name); skipped and error: why (windowName is the automation's name); worktree: why it was not deleted. */
   text?: string;
 }
 

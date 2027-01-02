@@ -3,12 +3,12 @@
 
 import { test as base, type Locator, type Page, type WebSocketRoute } from '@playwright/test';
 import type { AgentId } from '../../shared/agents';
-import type { AgentLaunch, AgentMail, AgentMessage, BoardTask, ChangeProgress, ClientMessage, DictationInfo, HostInfo, HubSettings, MachineStats, PaneInfo, PaneState, ScheduledMessage, SessionInfo, WindowInfo } from '../../shared/types';
+import type { AccountsInfo, ActivityEvent, AgentLaunch, AgentMail, AgentMessage, AutomationInfo, BoardTask, ChangeProgress, ClientMessage, DictationInfo, HostInfo, HubSettings, MachineStats, PaneInfo, PaneState, SessionInfo, WindowInfo } from '../../shared/types';
 import { hubServer, type TestServer } from './servers';
 
 export { expect } from '@playwright/test';
 
-/** The hosts of the list, the board's cards, the order of the spaces, by host id and space name, the launches waiting, the load of the machines, the scheduled messages and the agents' messages: those that wait for the owner and those the board shows besides. */
+/** The hosts of the list, the board's cards, the order of the spaces, by host id and space name, the launches waiting, the load of the machines, the automations and the agents' messages: those that wait for the owner and those the board shows besides. */
 export interface Fleet {
   hosts: HostInfo[];
   /** `null`: the hub has not sent them yet. */
@@ -16,7 +16,10 @@ export interface Fleet {
   order: [host: string, space: string][];
   launches?: AgentLaunch[];
   stats?: Record<string, MachineStats>;
-  scheduled?: ScheduledMessage[];
+  /** `null`: the hub has not sent them yet. */
+  automations?: AutomationInfo[] | null;
+  /** The entries of «Actividad», none sent without them. */
+  activity?: ActivityEvent[];
   agentMessages?: AgentMessage[];
   agentMail?: AgentMail[];
   /** The hub's settings, as far as the test needs them; none sent without them. */
@@ -168,7 +171,7 @@ export class Panel {
   }
 
   /** The hub's messages with the whole list, the board and the launches waiting. */
-  show({ hosts, tasks = [], order, launches = [], stats = {}, scheduled = [], agentMessages = [], agentMail = [], settings }: Fleet): void {
+  show({ hosts, tasks = [], order, launches = [], stats = {}, automations = [], agentMessages = [], agentMail = [], activity, settings }: Fleet): void {
     const send = (msg: unknown) => this.socket!.send(JSON.stringify(msg));
     if (settings) send({ t: 'settings', settings });
     send({ t: 'tree', hosts });
@@ -178,13 +181,19 @@ export class Panel {
     // Before the ones that wait, as the hub sends them.
     send({ t: 'agentMail', list: agentMail });
     send({ t: 'agentMessages', list: agentMessages });
-    send({ t: 'scheduled', list: scheduled });
+    if (automations) send({ t: 'automations', list: automations });
+    if (activity) send({ t: 'activity', events: activity });
     for (const [host, reading] of Object.entries(stats)) send({ t: 'machineStats', host, stats: reading });
   }
 
   /** The hub's settings: those the test is about, and the ones the side list cannot be drawn without. */
   showSettings(settings: Partial<HubSettings>): void {
     this.socket!.send(JSON.stringify({ t: 'settings', settings: { commands: {}, folders: {}, ...settings } }));
+  }
+
+  /** The Claude accounts and the machines logged in with each. */
+  showAccounts(info: AccountsInfo): void {
+    this.socket!.send(JSON.stringify({ t: 'accounts', info }));
   }
 
   /** What the hub's dictation can do. */

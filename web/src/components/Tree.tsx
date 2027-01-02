@@ -22,9 +22,8 @@ import { updateInfo } from '../updates';
 import { hub } from '../ws';
 import { AgentAskCard } from './AgentAsks';
 import { LoadItems, showHoverTip, spaceTip, statsTip, useHoverTip, windowTip } from './HoverTip';
-import { IconBranch, IconClose, IconMore, IconPlus, IconScheduled, IconWorktree } from './icons';
+import { IconBranch, IconClose, IconMore, IconPlus, IconWorktree } from './icons';
 import { StateIcon, WindowIcon } from './Mascot';
-import { openScheduled } from './Scheduled';
 
 /**
  * Home: what needs you, every machine's spaces in one list, under the notices of those out of
@@ -273,9 +272,6 @@ function Spaces() {
         <div class="head-btns">
           <button class="icon-btn head-btn" aria-label="Nuevo espacio" title="Nuevo espacio" disabled={!connected} onClick={newSpace}>
             <IconPlus />
-          </button>
-          <button class="icon-btn head-btn" aria-label="Programar mensaje" title="Programar mensaje" onClick={() => openScheduled()}>
-            <IconScheduled />
           </button>
           {single && (
             <button class="icon-btn head-btn" aria-label="Acciones" onClick={() => hostMenu(single)}>
