@@ -266,6 +266,9 @@ for (const [name, openForm] of Object.entries(FORMS)) {
     await expect(finishing(form)).toBeVisible();
     await expect(form.prompt).toHaveValue(dictated);
     expect(types(sockets[1]!)).toEqual(['stop']);
+    sockets[1]!.done('y la documentación');
+    await expect(form.prompt).toHaveValue(`${dictated} y la documentación`);
+    await expect(form.form).toBeVisible();
   });
 }
 
@@ -311,7 +314,65 @@ test('a dictation into the pane, recording as a form opens over it, ends with th
 
   await expect.poll(() => types(sockets[0]!)).toEqual(['stop']);
   expect(sockets.length).toBe(1);
+  sockets[0]!.done('sigue');
   await expect(mic(form)).toBeVisible();
+});
+
+test('a dictation into the pane, recording as a form opens over it, shows on the 🎤 of the form, which a tap ends', async ({ panel, page }) => {
+  const { sockets } = await start(panel, { path: '#/h/linux-box/w/1' });
+  await paneReady(page);
+  await page.keyboard.press('Control+Shift+Space');
+  await expect(page.getByRole('button', { name: 'Parar y enviar el dictado' })).toBeVisible();
+  const form = await FORMS['a scheduled message'](page);
+  const ofThePane = form.form.getByRole('button', { name: 'Parar y enviar el dictado' });
+
+  await expect(ofThePane).toContainText('●');
+  await expect(form.form.getByRole('button', { name: 'Descartar el dictado' })).toBeVisible();
+  await expect(form.launches[0]!).toBeEnabled();
+  await ofThePane.click();
+
+  await expect.poll(() => types(sockets[0]!)).toEqual(['stop']);
+  await expect(finishing(form)).toBeVisible();
+  await expect(form.launches[0]!).toBeEnabled();
+  sockets[0]!.done('sigue');
+  await mic(form).click();
+  await expect(recording(form)).toBeVisible();
+  expect(sockets[1]!.url.searchParams.get('to')).toBe('text');
+});
+
+test('in hold mode, a press on the 🎤 of a form ends the dictation into the pane that it shows', async ({ panel, page }) => {
+  const { sockets } = await start(panel, { path: '#/h/linux-box/w/1', settings: { dictationButton: 'hold' } });
+  await paneReady(page);
+  // Its key stays down, which keeps it recording while the form opens.
+  await holdShortcut(page);
+  for (const key of ['Shift', 'Control']) await page.keyboard.up(key);
+  await expect(page.locator('.term-mic .mic.rec')).toBeVisible();
+  const form = await FORMS['a scheduled message'](page);
+  const button = form.form.getByRole('button', { name: 'Mantén pulsado para dictar' });
+
+  await expect(button).toContainText('●');
+  await expect(button).toHaveAttribute('title', /suelta para enviar/);
+  await button.hover();
+  await page.mouse.down();
+  await expect.poll(() => types(sockets[0]!)).toEqual(['stop']);
+  await expect(finishing(form)).toBeVisible();
+  await page.mouse.up();
+  await expect(form.launches[0]!).toBeEnabled();
+  await page.keyboard.up('Space');
+  sockets[0]!.done('sigue');
+  await expect(button).toContainText('🎤');
+  expect(types(sockets[0]!)).toEqual(['stop']);
+  expect(sockets.length).toBe(1);
+
+  await button.hover();
+  await page.mouse.down();
+  // Its own dictation now, in the words of a field's.
+  await expect(form.form.getByRole('button', { name: 'Suelta para terminar el dictado' })).toContainText('●');
+  expect(sockets[1]!.url.searchParams.get('to')).toBe('text');
+  // Longer than a press too short to say anything.
+  await page.waitForTimeout(600);
+  await page.mouse.up();
+  await expect.poll(() => types(sockets[1]!)).toEqual(['stop']);
 });
 
 /** What the page asked the hub to do: requests that write, and actions on a machine but the reading ones. */

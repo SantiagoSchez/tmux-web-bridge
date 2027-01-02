@@ -34,6 +34,8 @@ No stored data, environment variable or push payload changes.
 
 - `shared-launch-dialog`: the dialog may open one connection to the hub, the dictation's; Escape discards a dictation before it closes anything; and the client says whether its frame has the microphone.
 - `browser-extension`: the extension gives its dialog the microphone, and Escape discards a dictation before it closes the dialog.
+- `trello-launch-dialog`: on a Trello board, Escape discards a dictation before it closes the dialog.
+- `task-board`: an Escape that a dictation takes closes none of the windows over the board.
 
 ## Non-goals
 

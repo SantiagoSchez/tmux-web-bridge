@@ -14,10 +14,13 @@ const SLOP = 24;
 
 type Props = { target: DictationTarget; class: string; onPointerDown?: (e: Event) => void };
 
-/** The dictation a button shows: a pane's button, that of any pane; a field's, only its own. */
+/**
+ * The dictation a button shows: a pane's, which the keys drive even under a form, and on a field's button
+ * its own too, never another field's.
+ */
 function shown(target: DictationTarget) {
   const d = dictating.value;
-  return d && (d.target === target || (d.target.pane && target.pane)) ? d : null;
+  return d && (d.target === target || d.target.pane) ? d : null;
 }
 
 /**
@@ -37,7 +40,8 @@ function RecClock({ since }: { since: number }) {
  * 🎤: dictate into its target, each phrase in as soon as it is heard: a pane gets it typed (without Enter, unless
  * «Enviar al terminar» sends the end of it to Claude Code waiting), a field at its cursor. Hold mode: talk while pressing it,
  * let go to end, slide off it to stop and drop the phrase not in yet. Tap mode: tap to start, tap again to end, ✕ to stop.
- * Between the end and the hub's last word (the last phrase, the cleanup) it shows the ring. The mode and the shortcut are the target's
+ * Between the end and the hub's last word (the last phrase, the cleanup) it shows the ring. A field's button also shows,
+ * and ends, a dictation into a pane still going when its form opened. The mode and the shortcut are the target's
  * configuration; with no mode there is no dictation and no button. onPointerDown lets
  * what is under it keep the phone keyboard as it is.
  */
@@ -47,8 +51,8 @@ export function MicButton(props: Props) {
   const mode = config.button();
   if (!mode) return null;
   const shortcut = formatShortcut(config.shortcut(), isMac);
-  // Only a pane's dictation can end with Enter: a field's button never speaks of sending.
-  const sends = !!props.target.pane;
+  // Only a pane's dictation can end with Enter: the words are those of the dictation shown.
+  const sends = !!(d?.target ?? props.target).pane;
 
   if (d?.phase === 'sending') {
     return (
@@ -101,7 +105,7 @@ function HoldMic(props: Props & { shortcut: string }) {
   const down = (e: PointerEvent) => {
     props.onPointerDown?.(e);
     if (e.button !== 0 || press.current) return;
-    // Started with the shortcut: a tap on the button sends it, like pressing the shortcut again.
+    // Recording with no press here (the shortcut, or a pane's under a form): this one ends it, and its release does nothing.
     if (recording) return stopDictation();
     if (dictating.value) return;
     const el = e.currentTarget as HTMLElement;
@@ -134,7 +138,7 @@ function HoldMic(props: Props & { shortcut: string }) {
   };
 
   const held = out !== null;
-  const ends = props.target.pane ? 'enviar' : 'terminar';
+  const ends = (d?.target ?? props.target).pane ? 'enviar' : 'terminar';
   const label = out ? '✕ suelta' : recording ? <RecClock since={d.since} /> : '🎤';
   return (
     <button

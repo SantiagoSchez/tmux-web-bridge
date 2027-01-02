@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "e52b9a5c46c33e8f117e159d4b4c3b9bf51c0f77",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2027-01-02T15:03:08.178Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 2,
+        "question": 0,
+        "nitpick": 1
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 11,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "openspec/specs/trello-launch-dialog/spec.md",
+      "symbol": null,
+      "title": "Two main specs still promise that Escape closes the dialog or the form, which a dictation now keeps open: `trello-launch-dialog` «The open dialog keeps the keyboard from Trello» and `task-board` «Closing a window over the board closes only that one» are missing from the delta",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "e52b9a5c46c33e8f117e159d4b4c3b9bf51c0f77",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 242,
+      "category": "ux",
+      "reasoning": "`shown()` hides from a field's button the dictation of a pane, but `toggleDictation` and `HoldMic.down` look at any dictation of the page. With «Enviar al terminar» the tap also sends the unfinished sentence to the agent. D11 and the delta settle the shortcut in this case, not the button. Nothing is lost for good, so it does not block.",
+      "triage": {
+        "holds": true,
+        "harm": "defect",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "With a pane's dictation recording in tap mode when a form opens, `shown()` makes the form's button read «Dictar», but its tap runs `toggleDictation`, which stops the pane's dictation (sent with Enter to a waiting agent when «Enviar al terminar» is on) instead of starting the form's, while in hold mode or the `sending` phase the press returns without any notice."
+      },
+      "id": "R1-02",
+      "severity": "SUGGESTION",
+      "path": "web/src/recorder.ts",
+      "symbol": "toggleDictation",
+      "title": "A form's 🎤, labelled «Dictar», ends the pane's dictation in tap mode and does nothing, without a word, in hold mode or while that dictation finishes",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "e52b9a5c46c33e8f117e159d4b4c3b9bf51c0f77",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    },
+    {
+      "line": 125,
+      "category": "architecture",
+      "reasoning": "It is a pure function over `DictationInfo`, a shared type, and both copies return the same strings today, so nothing is wrong yet. The server's copy is new here. A text or a state changed in one will leave the panel and the shared dialog saying different things, and the web standards keep this kind of logic in `shared/`.",
+      "triage": {
+        "holds": true,
+        "harm": "cost",
+        "scope": "diff",
+        "fix": "design",
+        "reason": "The new server `notReady` repeats the four texts of the one in `web/src/dictation.ts` (which only adds the null case) and no test ties them together, so every change of a state or wording must be made twice or the panel and the shared dialog will differ; moving it to `shared/dictation.ts`, where this pure logic belongs, touches a file the pull request does not change."
+      },
+      "id": "R1-03",
+      "severity": "SUGGESTION",
+      "path": "server/src/dictation.ts",
+      "symbol": "notReady",
+      "title": "`notReady` is a second copy of the function of `web/src/dictation.ts`, with the same four texts",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "e52b9a5c46c33e8f117e159d4b4c3b9bf51c0f77",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": "follow-up",
+      "followUp": null
+    },
+    {
+      "line": 164,
+      "category": "ux",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-04",
+      "severity": "NITPICK",
+      "path": "web/src/recorder.ts",
+      "symbol": "startDictation",
+      "title": "After a form is closed while the browser asks for the microphone, the 🎤 of the next form does nothing, without a word, until that question is answered",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "e52b9a5c46c33e8f117e159d4b4c3b9bf51c0f77",
+      "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "closures": [],
+  "outcome": null,
+  "humanReview": null
+}

@@ -94,7 +94,7 @@ With «Limpieza» on and at least four words dictated, the cleaned text SHALL re
 
 ### Requirement: With a form open, the shortcut dictates into it
 
-While a form with a 🎤 is open, the dictation shortcut SHALL dictate into its prompt, wherever the focus is in the form, and never into the pane behind. With two such forms open, one over the other, it SHALL be the one on top. A dictation into the pane that was recording when the form opened SHALL stay the pane's: the next press of the shortcut ends it, and Escape discards it and leaves the form open.
+While a form with a 🎤 is open, the dictation shortcut SHALL dictate into its prompt, wherever the focus is in the form, and never into the pane behind. With two such forms open, one over the other, it SHALL be the one on top. A dictation into the pane that was recording when the form opened SHALL stay the pane's: the form's 🎤 SHALL show it as the window's does and, pressed, end it, as the next press of the shortcut does, and Escape SHALL discard it and leave the form open.
 
 #### Scenario: A form over a window
 
@@ -114,15 +114,27 @@ While a form with a 🎤 is open, the dictation shortcut SHALL dictate into its 
 - **WHEN** the owner presses the shortcut, and once that dictation has ended presses it again
 - **THEN** the first press ends the dictation into Claude Code, and the second one starts to record into the form's prompt
 
+#### Scenario: The form's button while the pane is dictated to
+
+- **GIVEN** the recording mode «Tocar y volver a tocar», and a dictation into Claude Code recording when a form opens over its window
+- **WHEN** the owner looks at the 🎤 of the form, taps it, and once that dictation has ended taps it again
+- **THEN** the button shows the clock of the dictation into Claude Code, the first tap ends that one, and the second starts to record into the form's prompt
+
 ### Requirement: Discarding a dictation leaves the form open
 
-Escape, «✕», sliding off the 🎤 or letting go of it too soon SHALL stop the recording, drop the phrase that is not in yet and keep those that are, with no cleanup. That Escape SHALL NOT close the form. Closing the form while it dictates SHALL discard the dictation too.
+Escape, «✕», sliding off the 🎤 or letting go of it too soon SHALL stop the recording, drop the phrase that is not in yet and keep those that are, with no cleanup. That Escape SHALL NOT close the form, and Escape while the hub finishes the dictation SHALL do nothing. Closing the form while it dictates SHALL discard the dictation too.
 
 #### Scenario: Escape while recording
 
 - **GIVEN** «Nueva tarea» with a dictation recording and one phrase already in its prompt
 - **WHEN** the owner presses Escape
 - **THEN** the recording stops, the phrase stays and the form stays open
+
+#### Scenario: Escape while the text is being cleaned
+
+- **GIVEN** «Nueva tarea» with a dictation just stopped and its cleanup still running
+- **WHEN** the owner presses Escape
+- **THEN** the form stays open, and the cleaned text goes in
 
 #### Scenario: The form is closed while recording
 

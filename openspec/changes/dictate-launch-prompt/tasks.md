@@ -88,6 +88,14 @@
   - Not checked: pages with a signed-in account; the hub's own reading of the card and the issue, which a stand-in answered; an address of a private network other than 127.0.0.1. The task was filed under an email's origin, because the hub had no Trello or GitHub account.
 - [x] 7.7 Commit the group with `/ka:commit`.
 
+## Fix of the review before the pull request
+
+- [x] F1.1 Delta of `trello-launch-dialog` and of `task-board` for the Escape that a dictation takes, and their names in the proposal (R1-01). `prompt-dictation` says too what Escape does while the hub finishes a dictation.
+- [x] F1.2 Delegate this group to `ka-developer`: layers web, task F1.3, `design.md` (D11) and the spec deltas.
+- [x] F1.3 Test first in `dictation-forms.spec.ts`: the form's 🎤 shows a dictation into the pane that was recording when it opened, and a press ends it, in both recording modes (R1-02).
+- [x] F1.4 Commit the group with `/ka:commit`, once the full test commands pass.
+  - web 1593 passed, browser-extension 42. server 3909 of 3910: the other, of `task-seen.test.ts` («every finished turn of a session's window counts as seen»), passes on its own and also fails now and then on the base of the branch under the same load (5 of 12 runs).
+
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
@@ -109,7 +117,7 @@
 <!-- ka-step: 6 -->
 
 - [x] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 8 again when a file changed, and commit with `/ka:commit` once they pass.
-- [ ] 10.2 Run `/ka:adversarial-review dictate-launch-prompt`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says.
+- [x] 10.2 Run `/ka:adversarial-review dictate-launch-prompt`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says.
 - [ ] 10.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 10.4 Run `/ka:review-pr` in rounds, each recorded with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
 
