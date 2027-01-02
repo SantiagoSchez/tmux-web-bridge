@@ -1109,7 +1109,9 @@ teammate_event() {  # evento agent_id agent_type [filtro de jq]
 # El PreToolUse de un agente (agent_id vacío: de la sesión principal), con las claves en el
 # orden en que las manda Claude Code: agent_id y agent_type antes que tool_input.
 teammate_tool() {  # agent_id agent_type [tool_input en JSON]
-    claude_hook PreToolUse "$(jq -nc --arg id "$1" --arg name "$2" --arg cwd "$CWD_A" --argjson input "${3:-{\"command\":\"sleep 4\"\}}" \
+    # Aparte: dentro de ${3:-…}, Bash 3.2 deja la \ de una \}.
+    local input='{"command":"sleep 4"}'
+    claude_hook PreToolUse "$(jq -nc --arg id "$1" --arg name "$2" --arg cwd "$CWD_A" --argjson input "${3:-$input}" \
         '{session_id: "s1", cwd: $cwd, permission_mode: "auto"}
          + (if $id == "" then {} else {agent_id: $id, agent_type: $name} end)
          + {hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: $input, tool_use_id: "u1"}')"
@@ -2567,15 +2569,12 @@ expect "…y la de renombrar la ventana se sigue aprobando" \
 with_jq16 copilot_hook SessionEnd ""
 expect "…y un hook sin entrada no cambia nada" "$HOOK_OUT|$([ -e "$(state_file)" ] && echo sigue || echo no)" '^\{\}[|]sigue$'
 
-echo "Copilot termina el turno y cierra la sesión (Stop y SessionEnd)"
+echo "Copilot termina el turno (Stop)"
 avisos_antes="$(hub_lines)"
 copilot_hook Stop "$(copilot_event Stop '. + {stopReason: "end_turn"}')"
 expect "…el panel pasa a ✅" "$(agy_icon)" '^✅$'
 sleep 0.3
 expect "…y el aviso lleva el último mensaje de su events.jsonl" "$(last_notice)" '^done\|Listo\.$'
-copilot_hook SessionEnd "$(copilot_event SessionEnd '. + {reason: "complete"}')"
-expect "…SessionEnd limpia el estado y las opciones del panel" \
-    "$([ -e "$(state_file)" ] && echo sigue || echo no)|$(agent_options)|$(agy_icon)" '^no[|][|][|][|]$'
 
 echo "Copilot sale sin SessionEnd: un cambio de título con el proceso ya ido limpia su marca"
 new_copilot
@@ -3213,9 +3212,10 @@ EOF
     INSIDE_PATH="$INSIDE/pgrep:$PATH"
 fi
 
-# The fake agent: a copy of bash named agy or copilot (a copy, like the fake agents at the top)
+# The fake agent: a copy of bash named claude, agy or copilot (a copy, like the fake agents at the top)
 # that runs, as its children, the commands the test leaves in the folder, and exits once quit
 # shows up (or the folder is gone).
+cp "$AGENT_BASH" "$INSIDE/claude"
 cp "$AGENT_BASH" "$INSIDE/agy"
 cp "$AGENT_BASH" "$INSIDE/copilot"
 cat > "$INSIDE/agent.sh" <<'EOF'
@@ -3233,7 +3233,7 @@ while [ -d "$dir" ] && [ ! -e "$dir/quit" ]; do
 done
 EOF
 pane_command_is() { [ "$(tm display-message -p -t "$PANE" '#{pane_current_command}')" = "$1" ]; }
-new_inside() {  # agy|copilot: a new tmux whose pane is a shell that has started that agent
+new_inside() {  # claude|agy|copilot: a new tmux whose pane is a shell that has started that agent
     new_server
     rm -f "$INSIDE"/{ready,run,running,stdin,stdout,code,quit}
     tm respawn-pane -k -t "$PANE" -c "$HOME" bash --norc --noprofile -ic \
@@ -3306,6 +3306,234 @@ tm select-pane -t "$PANE" -T 'sh'
 title_changed
 expect "…once Copilot exits without SessionEnd and the title changes, the pane is clean" \
     "$(marked)" '^[|][|][|]sin estado[|]$'
+
+# The end of a replaced agent: the one a reload or respawn-pane -k kills can run its SessionEnd
+# after the new one has started in the pane. A hook run from here, outside the pane's process
+# tree, is that late one; the end of the pane's own agent runs from inside it.
+copilot_start() { copilot_event SessionStart '. + {source: "new", initial_prompt: "arregla el login"}'; }
+copilot_end() { copilot_event SessionEnd '. + {reason: "complete"}'; }
+claude_start() {  # session_id source
+    printf '{"session_id":"%s","cwd":"%s","source":"%s"}' "$1" "$CWD_A" "$2"
+}
+claude_end() {  # reason
+    printf '{"session_id":"s1","cwd":"%s","hook_event_name":"SessionEnd","reason":"%s"}' "$CWD_A" "$1"
+}
+# replaced_by claude|agy|copilot: respawn-pane -k kills what runs in the pane and starts that
+# fake agent, in a process of its own.
+replaced_by() {
+    tm respawn-pane -k -t "$PANE" -c "$HOME" "$T/fake/$1 600"
+    wait_until pane_command_is "$1" || true
+}
+CLEARED='^[|][|][|]sin estado[|]$'
+
+echo "The old Claude Code's session ends after the resumed one has started"
+new_server
+replaced_by claude
+claude_start s1 startup | hook start prueba
+replaced_by claude
+claude_start s1 resume | hook start prueba
+session_end other
+expect "…the pane keeps its mark, conversation, folder, state and icon" \
+    "$(marked)" "^claude[|]s1[|]$CWD_A[|]idle[|]🤖\$"
+hook clear </dev/null
+expect "…and a clear by hand, with no payload, still clears it" "$(marked)" "$CLEARED"
+
+echo "A Claude Code replaced by one that has not started its session"
+new_server
+replaced_by claude
+claude_start s1 startup | hook start prueba
+replaced_by claude
+session_end other
+expect "…the old one's SessionEnd clears the old state" "$(marked)" "$CLEARED"
+
+echo "A late end on a pane with no <pane>.agent file"
+new_server
+replaced_by claude
+claude_start s1 startup | hook start prueba
+replaced_by claude
+claude_start s1 resume | hook start prueba
+rm "$(state_file).agent"
+session_end other
+expect "…it is read as Claude Code's, which runs there, and keeps its state" \
+    "$(marked)" "^claude[|]s1[|]$CWD_A[|]idle[|]🤖\$"
+
+echo "The old Copilot CLI's session ends after the new one has marked the pane"
+new_copilot
+copilot_hook SessionStart "$(copilot_start)"
+replaced_by copilot
+copilot_hook SessionStart "$(copilot_start | jq -c --arg s "$OTHER_CONV" '.session_id = $s')"
+copilot_hook SessionEnd "$(copilot_end)"
+expect "…the pane keeps its mark, conversation, folder, state and icon" \
+    "$(marked)" "^copilot[|]$OTHER_CONV[|]$COPILOT_CWD[|]busy[|]🔨\$"
+hook clear </dev/null
+expect "…and a clear by hand clears it, without marking it again by its title" "$(marked)" "$CLEARED"
+
+echo "A Claude Code replaced by a Copilot CLI ends after the new one has marked the pane"
+new_server
+replaced_by claude
+claude_start s1 startup | hook start prueba
+replaced_by copilot
+tm select-pane -t "$PANE" -T 'GitHub Copilot'
+copilot_hook SessionStart "$(copilot_start)"
+session_end other
+expect "…the pane keeps Copilot CLI's mark, conversation, folder, state and icon" \
+    "$(marked)" "^copilot[|]$COPILOT_CONV[|]$COPILOT_CWD[|]busy[|]🔨\$"
+
+echo "A Claude Code replaced by agy ends after agy has marked the pane"
+new_server
+replaced_by claude
+claude_start s1 startup | hook start prueba
+replaced_by agy
+agy_line "$(agy_status idle)"
+session_end other
+expect "…the pane keeps agy's mark, conversation, folder, state and icon" \
+    "$(marked)" "^agy[|]$AGY_CONV[|]$AGY_CWD[|]idle[|]🤖\$"
+
+echo "A Claude Code's session ends after agy has marked an empty pane"
+new_server
+replaced_by agy
+agy_line "$(agy_status idle)"
+session_end other
+expect "…the pane keeps agy's mark, conversation, folder, state and icon" \
+    "$(marked)" "^agy[|]$AGY_CONV[|]$AGY_CWD[|]idle[|]🤖\$"
+
+# A Copilot CLI sends SessionStart with its first message: until then only its title says that it
+# is there. busy_copilot_replaced leaves a busy one, on COPILOT_CONV, replaced by one resumed on
+# OTHER_CONV to which nothing has been sent.
+other_copilot_running() { pgrep -f "$T/resume/native/copilot -c .*--resume=$OTHER_CONV" >/dev/null; }
+busy_copilot_replaced() {  # [launcher of the new one]
+    copilot_with "--resume=$COPILOT_CONV"
+    title_changed
+    copilot_hook SessionStart "$(copilot_start)"
+    expect "…the old one is busy on its conversation" "$(marked_session)|$(agy_state)" \
+        "^copilot[|]$COPILOT_CONV[|]$COPILOT_CONV[|]busy\$"
+    tm respawn-pane -k -t "$PANE" -c "$HOME" "exec $(printf '%q ' "${1:-$T/resume/launch}" "--resume=$OTHER_CONV")"
+    [ -n "${1:-}" ] || wait_until other_copilot_running || true
+    wait_until pane_command_is copilot || true
+}
+
+echo "A Copilot CLI restarted before its first message: the old one ends before the new title"
+busy_copilot_replaced
+tm select-pane -t "$PANE" -T 'dev-box'
+copilot_hook SessionEnd "$(copilot_end)"
+expect "…with no title yet, the old one's state goes" "$(marked)" "$CLEARED"
+tm select-pane -t "$PANE" -T 'GitHub Copilot'
+title_changed
+expect "…and the title marks the pane, idle, with the new conversation" \
+    "$(marked)" "^copilot[|]$OTHER_CONV[|][|]idle[|]🤖\$"
+
+echo "A Copilot CLI restarted before its first message: the old one ends after the new title"
+busy_copilot_replaced
+tm select-pane -t "$PANE" -T 'GitHub Copilot'
+title_changed
+copilot_hook SessionEnd "$(copilot_end)"
+expect "…the pane ends marked, idle, with the new conversation" \
+    "$(marked)" "^copilot[|]$OTHER_CONV[|][|]idle[|]🤖\$"
+
+# The real order: respawn-pane leaves the old title up, the old one ends while only the new one's
+# launcher (whose arguments are just «copilot») runs, and only then the program opens and sets the
+# title. This launcher starts its binary once the test creates $T/gate/open.
+mkdir -p "$T/gate"
+cat > "$T/gate/launch" <<EOF
+#!/usr/bin/env bash
+{
+    printf 'until [ -e %q ]; do sleep 0.05; done\n' "$T/gate/open"
+    printf '%q ' "$T/resume/native/copilot" -c 'trap "exit 0" INT; read -r -t 600 _; :' copilot "\$@"
+    printf '</dev/tty\n:\n'
+} > "$T/gate/launcher.sh"
+exec -a copilot "$T/resume/bin/copilot" < "$T/gate/launcher.sh"
+EOF
+chmod +x "$T/gate/launch"
+# A busy Copilot CLI replaced by that one, and its old end come while the program is not open.
+ended_while_opening() {
+    rm -f "$T/gate/open"
+    busy_copilot_replaced "$T/gate/launch"
+    copilot_hook SessionEnd "$(copilot_end)"
+}
+open_program() {
+    : > "$T/gate/open"
+    wait_until other_copilot_running || true
+    tm select-pane -t "$PANE" -T 'GitHub Copilot'
+    title_changed
+}
+
+echo "A Copilot CLI whose program opens late: the old one ends while the old title is up"
+ended_while_opening
+expect "…with only its launcher running, the old title marks the pane, with no conversation" \
+    "$(tm display-message -p -t "$PANE" '#{pane_title}')|$(marked)" '^GitHub Copilot[|]copilot[|][|][|]idle[|]🤖$'
+open_program
+expect "…and its title, the same text, ends it idle with the new conversation" \
+    "$(marked)" "^copilot[|]$OTHER_CONV[|][|]idle[|]🤖\$"
+
+# Until that title the new one can report a state, with no conversation in it.
+state_and_name() { cut -f1,2 "$(state_file)"; }
+for reported in 'UserPromptSubmit busy 🔨' 'Stop done ✅'; do
+    read -r event state icon <<< "$reported"
+    echo "A Copilot CLI with no known conversation, $state when its title arrives"
+    ended_while_opening
+    copilot_hook "$event" "$(copilot_event "$event")"
+    expect "…marked with no conversation, $state" "$(marked)" "^copilot[|][|][^|]*[|]${state}[|]${icon}\$"
+    before="$(state_and_name)"
+    open_program
+    expect "…the title gives it the new conversation and leaves it $state" \
+        "$(marked)" "^copilot[|]$OTHER_CONV[|][^|]*[|]${state}[|]${icon}\$"
+    same "…with the state and name it had" "$(state_and_name)" "$before"
+done
+
+echo "A title on a Copilot CLI whose conversation is known, another one than its --resume"
+copilot_with "--resume=$COPILOT_CONV"
+copilot_hook SessionStart "$(copilot_start | jq -c --arg s "$OTHER_CONV" '.session_id = $s')"
+title_changed
+expect "…leaves its conversation and state" "$(marked_session)|$(agy_state)" "^copilot[|]$OTHER_CONV[|]$OTHER_CONV[|]busy\$"
+
+echo "A node program takes the place of a Copilot CLI, whose title is still up"
+new_copilot
+copilot_hook SessionStart "$(copilot_start)"
+tm respawn-pane -k -t "$PANE" -c "$HOME" "exec node -e 'setInterval(() => {}, 1000)'"
+wait_until pane_command_is node || true
+expect "…tmux calls it node, and the title is the old one" \
+    "$(tm display-message -p -t "$PANE" '#{pane_current_command}|#{pane_title}')" '^node[|]GitHub Copilot$'
+copilot_hook SessionEnd "$(copilot_end)"
+expect "…the old one's SessionEnd leaves no mark, conversation, folder, state or icon" "$(marked)" "$CLEARED"
+
+echo "Claude Code ends its own session, its SessionEnd hook run from inside the pane"
+new_inside claude
+inside "$(claude_start s1 startup)" "$KIT_SCRIPT" start prueba
+expect "…with its mark and state" "$(marked)" "^claude[|]s1[|]$CWD_A[|]idle[|]🤖\$"
+inside "$(claude_end clear)" sh -c "$(hook_commands SessionEnd)"
+expect "…on /clear, the pane has no mark, conversation, folder, state or icon" \
+    "$INSIDE_CODE|$(marked)" '^0[|][|][|][|]sin estado[|]$'
+inside "$(claude_start s2 clear)" "$KIT_SCRIPT" start prueba
+expect "…and the next SessionStart marks it again" "$(marked)" "^claude[|]s2[|]$CWD_A[|]idle[|]🤖\$"
+inside "$(claude_end prompt_input_exit)" sh -c "$(hook_commands SessionEnd)"
+expect "…on /exit, no mark, conversation, folder, state or icon" \
+    "$INSIDE_CODE|$(marked)" '^0[|][|][|][|]sin estado[|]$'
+
+echo "Copilot CLI ends its own session, its SessionEnd hook run from inside the pane"
+new_inside copilot
+tm select-pane -t "$PANE" -T 'GitHub Copilot'
+inside "$(copilot_start)" "$KIT_COPILOT_HOOK" SessionStart
+expect "…with its mark and state" "$(marked)" "^copilot[|]$COPILOT_CONV[|]$COPILOT_CWD[|]busy[|]🔨\$"
+inside "$(copilot_end)" "$KIT_COPILOT_HOOK" SessionEnd
+expect "…SessionEnd leaves no mark, conversation, folder, state or icon, its title still up" \
+    "$INSIDE_CODE|$(marked)" '^0[|][|][|][|]sin estado[|]$'
+
+echo "Claude Code is killed and only a shell takes its place"
+new_server
+running_claude
+claude_start s1 startup | hook start prueba
+tm respawn-pane -k -t "$PANE" -c "$HOME" /bin/sh
+session_end other
+expect "…its late SessionEnd clears the pane" "$(marked)" "$CLEARED"
+
+# In the same process of the pane, as when a shell launched both: only the agent that runs there
+# tells them apart.
+echo "The marked Claude Code has gone and an unmarked Copilot CLI with its title runs in the pane"
+new_copilot
+claude_start s1 startup | hook start prueba
+session_end other
+expect "…its SessionEnd clears Claude Code's state and marks Copilot CLI, idle" \
+    "$(marked)" '^copilot[|][|][|]idle[|]🤖$'
 
 # ------------------------------------------------------------ carpetas y nombres raros
 # Un nombre de carpeta puede llevar órdenes de tmux (#(…)), tabuladores, saltos de línea,
