@@ -6,7 +6,8 @@ An agent reloaded with «Recargar agente», or with `tmux respawn-pane -k`, can 
 
 ## What Changes
 
-- The end of a session no longer clears the pane when it comes from an agent that has left the pane and the agent the kit marks the pane with runs in it.
+- The end of a session no longer clears the pane when it comes from an agent that has left the pane, and the one that replaced it has started there and still runs. The kit keeps which process of the pane each agent started in.
+- When the new agent has reported nothing yet, the old state goes, and a Copilot CLI that has already set its title is marked at once.
 - It applies to Claude Code and to Copilot CLI, whose hooks end a session through the same verb of the kit.
 - `/clear`, `/exit` and an agent that leaves with no other in its place do what they did.
 - `scripts/test-window-title.sh` gets the cases of a late end, which fail with the previous code, and its Copilot CLI case that ends a session from outside the agent runs it from inside, as the real one does.
@@ -32,5 +33,5 @@ None.
 
 ## Impact
 
-- Layer `host-kit`: `host-kit/tmux-window-title.sh` (`cmd_clear`) and `scripts/test-window-title.sh`.
+- Layer `host-kit`: `host-kit/tmux-window-title.sh` (`cmd_clear`, and where an agent marks its pane as it starts) and `scripts/test-window-title.sh`.
 - Machines get the fix when their kit is updated to the release that holds it. The hub needs nothing.
