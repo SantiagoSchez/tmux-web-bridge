@@ -91,9 +91,11 @@ The owner widened the scope after the review of the rest: the bug of 4.1 is fixe
 - [x] 9.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
   - Typecheck clean. 3737 of 3738 tests pass, in two runs. The other one, «every finished turn of a session's window counts as seen…» of `task-seen.test.ts`, is intermittent and not of this change: on a loaded machine it fails 12 of 20 times on the code of `master` too. `markTurnsSeen()` (`actions.ts`) waits a fixed 300 ms for the kit to turn the marks (Issue #278)
   - Again on the wider scope with `master` merged (PR #277): 3755 of 3755 pass, typecheck clean, and an isolated hub starts and answers `POST /api/push/test`
+  - At `748a391d`, with `master` merged again (PR #276, PR #282 and PR #283): 3844 of 3844 pass, typecheck clean
 - [x] 9.2 Run `pnpm --filter web test` and `pnpm --filter web typecheck` and verify they pass
   - 1120 browser tests pass, 14 skipped. Typecheck clean
   - Again on the wider scope with `master` merged: 1137 browser tests pass, typecheck clean
+  - At `748a391d`, with `master` merged again: 1192 browser tests pass, typecheck clean
 - [x] 9.3 Run `ka pr-check --before-review` and fix every failure
 
 ## 10. Update the documentation and the changelog
@@ -135,13 +137,14 @@ The owner widened the scope after the review of the rest: the bug of 4.1 is fixe
 <!-- ka-step: 9 -->
 
 - [x] 14.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-  - at `9b73ffd8`: declined by the owner, who will try this pull request together with PR #276 and PR #280 in a single deploy
-- [ ] 14.2 Ask the owner who reviews the pull request and record the answer
+  - at 9b73ffd8: declined by the owner, who will try this pull request together with PR #276 and PR #280 in a single deploy
+- [x] 14.2 Ask the owner who reviews the pull request and record the answer
+  - The owner tried it on the hub and took it as good, with no manual review of the code
 
 ## 15. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 15.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+- [x] 15.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
 
 ## Workflow follow-up
 

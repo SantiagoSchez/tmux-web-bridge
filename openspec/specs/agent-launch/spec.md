@@ -145,7 +145,7 @@ The hub SHALL order the machines: first those that can start a task now, without
 
 ### Requirement: A launch waits for the owner's decision
 
-A launch that no team permission covers SHALL wait for the owner: in «Pendientes» on every device and in a push notification with «Aceptar» and «Rechazar», as a waiting message does. Its card SHALL show who launches, the machine, the space it named, the folder, the worktree and its base, the agent, the title and the prompt, whole or behind «Ver todo». A space rule SHALL NOT accept a launch. A launch nobody decides on SHALL expire as a message does.
+A launch that no team permission covers SHALL wait for the owner: in «Pendientes» on every device and in a push notification with «Aceptar» and «Rechazar», as a message does. Its card SHALL show who launches, the machine, the space it named, the folder, the worktree and its base, the agent, the title and the prompt, whole or behind «Ver todo». A space rule SHALL NOT accept a launch. An undecided launch SHALL expire as a message does. The push SHALL follow the rules of `push-notifications`.
 
 #### Scenario: A launch from an agent with no permission
 
@@ -157,6 +157,7 @@ A launch that no team permission covers SHALL wait for the owner: in «Pendiente
 #### Scenario: A launch with long names and a long prompt
 
 - **GIVEN** a launch whose names and prompt are all emojis, too long for a push notification
+- **AND** nothing holds push notifications back
 - **WHEN** it starts to wait
 - **THEN** the notification arrives with the prompt cut, and says how much is missing
 
