@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { deliveredText, findAgentWindow } from '../../shared/agent-messages.js';
-import type { ActivityEvent } from '../../shared/types.js';
+import type { ActivityEvent, WorktreeAt } from '../../shared/types.js';
 import { AgentMessenger } from './agent-messenger.js';
 import { AgentMessageStore, AgentRuleStore } from './agent-store.js';
 import { openAgentWindow } from './agent-window.js';
@@ -37,6 +37,8 @@ let host: HostMonitor;
 
 before(async () => {
   if (!realTmux) return;
+  // Git runs hooks with GIT_DIR and the like, which would send these tests to the repository of the hook.
+  for (const name of execFileSync('git', ['rev-parse', '--local-env-vars'], { encoding: 'utf8' }).split('\n')) delete process.env[name];
   // A server of its own (TMUX unset, its own TMUX_TMPDIR and socket, no tmux.conf), with a
   // HOME of its own too: no kit is found in it, and `~` is the test's folder.
   const wrapper = join(dir, 'tmux');
@@ -105,9 +107,25 @@ async function openedSpace(name: string, path: string): Promise<void> {
   await exec.run(['new-session', '-d', '-s', name, '-c', path, '-n', 'server', '-x', '200', '-y', '50']);
 }
 
-async function open(space: string, windowName: string, folders: MachineFolders) {
+async function open(space: string, windowName: string, folders: MachineFolders, options: Parameters<typeof openAgentWindow>[3] = {}, on = host) {
   await host.refresh();
-  return openAgentWindow(host, folders, { space, windowName });
+  return openAgentWindow(on, folders, { space, windowName }, options);
+}
+
+const git = (path: string, ...args: string[]) =>
+  void execFileSync('git', ['-C', path, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { env: { PATH: process.env.PATH, HOME: dir }, stdio: 'pipe' });
+
+/** Makes a folder a repository with one commit. */
+function repository(path: string): string {
+  git(path, 'init', '-q', '-b', 'main');
+  git(path, 'commit', '-q', '--allow-empty', '-m', 'x');
+  return path;
+}
+
+/** A linked worktree of a repository, in a parent of its own or at `path`, as the hub keeps it. */
+function linked(repo: string, name = 'pagos', path = join(mkdtempSync(join(dir, 'w-')), name)): WorktreeAt {
+  git(repo, 'worktree', 'add', '-q', '--detach', path);
+  return { folder: path, repo: join(repo, '.git') };
 }
 
 const sessionNames = async () => (await tmux('list-sessions', '-F', '#{session_name}')).split('\n').sort();
@@ -237,6 +255,218 @@ test('a folder that is gone from the machine opens nothing, and says so', { skip
   assert.deepEqual(await sessionNames(), before);
 });
 
+// ---------------------------------------------------------------- an agent opened again
+
+test('the window of an agent that worked in a worktree starts there, with its space open and with it closed', { skip }, async () => {
+  const shop = repository(folder('worked'));
+  const worktree = linked(shop, 'página de pagos');
+
+  // Not open: the space opens with it.
+  const first = await open('worked', 'pagos', machine([added(shop)]), { worktree });
+  assert.equal(await show(first.pane, '#{session_name} #{window_name} #{session_windows}'), 'worked pagos 1');
+  assert.equal(await paneFolder(first.pane, worktree.folder), worktree.folder);
+  assert.deepEqual([first.newSpace, first.folder, first.worktree], ['worked', worktree.folder, 'its']);
+
+  const second = await open('worked', 'otra', machine([added(shop)]), { worktree });
+  assert.equal(await show(second.pane, '#{session_name} #{window_name} #{@name_pinned}'), 'worked otra 1');
+  assert.equal(await paneFolder(second.pane, worktree.folder), worktree.folder);
+  assert.equal(await show('=worked:', '#{window_name}'), 'pagos', 'a client attached to the session keeps its window');
+  assert.deepEqual([second.folder, second.worktree], [worktree.folder, 'its']);
+});
+
+test('the worktree needs no added folder while the space is open; one that is not open still needs its folder', { skip }, async () => {
+  const worktree = linked(repository(folder('loose')));
+  const before = await sessionNames();
+  await assert.rejects(open('loose', 'pagos', machine([]), { worktree }), { message: 'No hay ninguna carpeta «loose» en Dev box' });
+  assert.deepEqual(await sessionNames(), before);
+
+  await openedSpace('loose', folder('elsewhere'));
+  const opened = await open('loose', 'pagos', machine([]), { worktree });
+  assert.equal(await paneFolder(opened.pane, worktree.folder), worktree.folder);
+});
+
+test("a worktree deleted, a plain folder or another repository's worktree in its place: the window starts in the space's folder", { skip }, async () => {
+  const shop = repository(folder('replaced'));
+  await openedSpace('replaced', folder('elsewhere'));
+  const deleted = linked(shop);
+  rmSync(deleted.folder, { recursive: true });
+  // Inside the main checkout, so that git still finds the same repository from it.
+  const plain = linked(shop, 'x', join(shop, '.worktrees-x'));
+  rmSync(plain.folder, { recursive: true });
+  mkdirSync(plain.folder);
+  const other = { ...linked(repository(folder('lib'))), repo: join(shop, '.git') };
+
+  for (const [name, worktree] of Object.entries({ deleted, plain, other })) {
+    const opened = await open('replaced', name, machine([added(shop)]), { worktree });
+    assert.equal(await paneFolder(opened.pane, shop), shop, name);
+    assert.deepEqual([opened.folder, opened.worktree], [shop, 'gone'], name);
+  }
+});
+
+test('the folder of a window opened for no worktree is told, and nothing of a worktree', { skip }, async () => {
+  const shop = folder('told');
+  const opened = await open('told', 'tests', machine([added(shop)]));
+  assert.equal(opened.folder, shop);
+  assert.ok(!('worktree' in opened));
+});
+
+test('tmux expands nothing of the name of a worktree', { skip }, async () => {
+  const shop = repository(folder('literal'));
+  const marker = 'twb-window-ran';
+  const worktree = linked(shop, `#{pid} #(touch ${marker}) ##[x] $HOME;`);
+
+  for (const windowName of ['closed', 'open']) {
+    const opened = await open('literal', windowName, machine([added(shop)]), { worktree });
+    assert.equal(await paneFolder(opened.pane, worktree.folder), worktree.folder, windowName);
+    assert.equal(opened.folder, worktree.folder, windowName);
+  }
+});
+
+/** The machine with another answer to the scripts that run git, each with the time it was given. */
+function answering(shell: (script: string, timeoutMs: number) => Promise<string>): HostMonitor {
+  const asked = Object.create(exec, {
+    shell: { value: (script: string, timeoutMs = 10_000, input?: Buffer) => (script.includes('rev-parse') ? shell(script, timeoutMs) : exec.shell(script, timeoutMs, input)) },
+  }) as TmuxExec;
+  return Object.create(host, { exec: { value: asked } }) as HostMonitor;
+}
+
+test('a machine that does not answer whether the worktree is there opens no window', { skip }, async () => {
+  const shop = repository(folder('silent'));
+  const worktree = linked(shop);
+  const bin = mkdtempSync(join(dir, 'hung-'));
+  writeFileSync(join(bin, 'git'), '#!/bin/sh\nexec sleep 5\n', { mode: 0o755 });
+  const limits: number[] = [];
+  const machines = {
+    // A git that hangs, its 10 seconds made half a second.
+    hangs: answering((script, timeoutMs) => (limits.push(timeoutMs), exec.shell(`PATH=${bin}:$PATH; ${script}`, timeoutMs / 20))),
+    refuses: answering(() => exec.shell('exit 255')),
+    // Nothing of the folder, and half of its line, which would name another repository.
+    empty: answering(async () => 'H\t/home/u\n'),
+    half: answering(async () => `H\t/home/u\nG\t${worktree.folder}\t${worktree.folder}\t${worktree.repo.slice(0, -2)}`),
+  };
+  const before = await sessionNames();
+  const unanswered = { message: `Dev box no contesta si el worktree «${worktree.folder}» sigue ahí` };
+  for (const [name, on] of Object.entries(machines)) await assert.rejects(open('silent', 'pagos', machine([added(shop)]), { worktree }, on), unanswered, `${name}, space closed`);
+  assert.deepEqual(await sessionNames(), before);
+
+  await openedSpace('silent', shop);
+  for (const [name, on] of Object.entries(machines)) await assert.rejects(open('silent', 'pagos', machine([added(shop)]), { worktree }, on), unanswered, `${name}, space open`);
+  assert.equal(await show('=silent:', '#{session_windows}'), '1');
+  assert.deepEqual(limits, [10_000, 10_000]);
+});
+
+/** The machine whose scripts that run git come after `setup`, which breaks it. */
+const broken = (setup: string) => answering((script, timeoutMs) => exec.shell(`${setup}; ${script}`, timeoutMs));
+
+/** Shell words that put first in the PATH a `git` of that body. */
+function stubbedGit(body: string): string {
+  const bin = mkdtempSync(join(dir, 'git-'));
+  writeFileSync(join(bin, 'git'), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+  return `PATH=${bin}:$PATH`;
+}
+const realGit = execFileSync('/bin/sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
+/** A git configuration no git can read. */
+function brokenConfig(): string {
+  const path = join(mkdtempSync(join(dir, 'c-')), 'gitconfig');
+  writeFileSync(path, '[');
+  return `export GIT_CONFIG_GLOBAL=${path}`;
+}
+
+test('a git that fails on a worktree that is there opens no window', { skip }, async () => {
+  const shop = repository(folder('failing'));
+  const worktree = linked(shop);
+  const machines = {
+    'a broken configuration': broken(brokenConfig()),
+    'git exits with an error': broken(stubbedGit('exit 128')),
+    'no git dir': broken(stubbedGit(`case "$*" in *--absolute-git-dir*) exit 128;; esac\nexec ${realGit} "$@"`)),
+  };
+  const unanswered = { message: `Dev box no contesta si el worktree «${worktree.folder}» sigue ahí` };
+  const refused = async (when: string) => {
+    for (const [name, on] of Object.entries(machines)) await assert.rejects(open('failing', 'pagos', machine([added(shop)]), { worktree }, on), unanswered, `${name}, ${when}`);
+    renameSync(worktree.repo, `${shop}.git`);
+    await assert.rejects(open('failing', 'pagos', machine([added(shop)]), { worktree }), unanswered, `the repository out of reach, ${when}`);
+    renameSync(`${shop}.git`, worktree.repo);
+  };
+  const before = await sessionNames();
+  await refused('space closed');
+  assert.deepEqual(await sessionNames(), before);
+
+  await openedSpace('failing', shop);
+  await refused('space open');
+  assert.equal(await show('=failing:', '#{session_windows}'), '1');
+});
+
+test("only in added folders, a git that fails on the added folder opens no window, though it answers for the worktree", { skip }, async () => {
+  const shop = repository(folder('halfway'));
+  const worktree = linked(shop);
+  await openedSpace('halfway', shop);
+  const onShop = (then: string) => broken(stubbedGit(`[ "$2" = '${shop}' ] && ${then}\nexec ${realGit} "$@"`));
+  const machines = {
+    'git exits with an error': onShop('exit 128'),
+    'no git dir': onShop('case "$*" in *--absolute-git-dir*) exit 128;; esac'),
+  };
+  for (const [name, on] of Object.entries(machines)) {
+    await assert.rejects(open('halfway', 'pagos', machine([added(shop)]), { addedOnly: true, worktree }, on), { message: `Dev box no contesta si el worktree «${worktree.folder}» sigue ahí` }, name);
+  }
+  assert.equal(await show('=halfway:', '#{session_windows}'), '1');
+});
+
+test('a worktree deleted, or a plain folder in no repository in its place, is gone also where git fails', { skip }, async () => {
+  const shop = repository(folder('broken-gone'));
+  await openedSpace('broken-gone', shop);
+  const deleted = linked(shop, 'x', join(shop, '.worktrees-x'));
+  rmSync(deleted.folder, { recursive: true });
+  const plain = linked(shop);
+  rmSync(plain.folder, { recursive: true });
+  mkdirSync(plain.folder);
+
+  for (const [name, worktree] of Object.entries({ deleted, plain })) {
+    const opened = await open('broken-gone', name, machine([added(shop)]), { worktree }, broken(brokenConfig()));
+    assert.deepEqual([opened.folder, opened.worktree], [shop, 'gone'], name);
+  }
+});
+
+test("only in added folders, a worktree of the added folder's repository counts wherever it lies, whatever of the repository the folder is", { skip }, async () => {
+  const repo = repository(folder('repo'));
+  mkdirSync(join(repo, 'part'));
+  const worktree = linked(repo);
+  const parent = mkdtempSync(join(dir, 'f-'));
+  git(repo, 'worktree', 'add', '-q', '--detach', join(parent, 'tree'));
+
+  for (const [space, path] of [['repo', repo], ['part', join(repo, 'part')], ['tree', join(parent, 'tree')]]) {
+    for (const windowName of ['closed', 'open']) {
+      const opened = await open(space, windowName, machine([added(path)]), { addedOnly: true, worktree });
+      assert.equal(await paneFolder(opened.pane, worktree.folder), worktree.folder, `${space} ${windowName}`);
+      assert.equal(opened.worktree, 'its');
+    }
+  }
+});
+
+test('only in added folders, a worktree of another repository, or one deleted, leaves the window in the added folder', { skip }, async () => {
+  const shop = repository(folder('kept'));
+  const plain = folder('plain');
+  const other = linked(repository(folder('lib')));
+  const deleted = linked(shop);
+  rmSync(deleted.folder, { recursive: true });
+
+  for (const [space, path, worktree, said] of [['kept', shop, other, 'not-added'], ['plain', plain, other, 'not-added'], ['kept', shop, deleted, 'gone']] as const) {
+    for (const windowName of ['one', 'two']) {
+      const opened = await open(space, `${windowName} ${said}`, machine([added(path)]), { addedOnly: true, worktree });
+      assert.equal(await paneFolder(opened.pane, path), path, `${space} ${windowName}`);
+      assert.deepEqual([opened.folder, opened.worktree], [path, said]);
+    }
+  }
+});
+
+test('only in added folders, with none of the name of the space, or two, no window opens in the worktree', { skip }, async () => {
+  const shop = repository(folder('unadded'));
+  const worktree = linked(shop);
+  await openedSpace('unadded', shop);
+  const refused = { message: 'No hay una sola carpeta «unadded» añadida en Dev box' };
+  await assert.rejects(open('unadded', 'pagos', machine([added(folder('other'))]), { addedOnly: true, worktree }), refused);
+  await assert.rejects(open('unadded', 'pagos', machine([added(shop), added(folder('unadded'))]), { addedOnly: true, worktree }), refused);
+  assert.equal(await show('=unadded:', '#{session_windows}'), '1');
+});
 
 // ---------------------------------------------------------------- the whole path of a message
 

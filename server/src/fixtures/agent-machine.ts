@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
-import type { HostInfo, PaneState, SavedFolder } from '../../../shared/types.js';
+import type { HostInfo, PaneState, SavedFolder, WorktreeAt } from '../../../shared/types.js';
 import type { HostMonitor } from '../host.js';
 import { environmentScript } from '../tmux-env.js';
 import { capture } from './screen.js';
@@ -47,6 +47,8 @@ export interface FakePane {
   low?: boolean;
   /** Where it works, as the hub reads it (PaneInfo.path). */
   path?: string;
+  /** What the hub read of that folder (PaneInfo.worktreeAt). */
+  worktreeAt?: WorktreeAt | null;
 }
 export type Spaces = Record<string, Record<string, FakePane[]>>;
 export interface Call {
@@ -72,6 +74,10 @@ export class FakeMachine {
   /** The machine's HOME, where its folders are, and the folders added for it. */
   home = '';
   folders: SavedFolder[] = [];
+  /** What its «Comando al abrir» starts. */
+  command = 'claude';
+  /** The folder each pane it opened was asked to start in. */
+  private startPaths = new Map<string, string>();
   /** The PATH of its scripts; this process's when missing. */
   path?: string;
   /** Its scripts never end. */
@@ -160,7 +166,7 @@ export class FakeMachine {
         id: this.windowId(panes),
         name: this.twinNames.get(panes) ?? wname,
         index: this.indexes[`${name}:${wname}`] ?? w + 1,
-        panes: panes.map((p) => ({ id: p.id, command: p.command ?? 'claude', agent: ['claude', 'agy', 'copilot'].includes(p.command ?? 'claude') ? (p.command ?? 'claude') : null, state: p.state === undefined ? 'idle' : p.state, since: p.since, agentSession: p.agentSession, inMode: p.inMode ?? false, path: p.path })),
+        panes: panes.map((p) => ({ id: p.id, command: p.command ?? 'claude', agent: ['claude', 'agy', 'copilot'].includes(p.command ?? 'claude') ? (p.command ?? 'claude') : null, state: p.state === undefined ? 'idle' : p.state, since: p.since, agentSession: p.agentSession, inMode: p.inMode ?? false, path: p.path, worktreeAt: p.worktreeAt })),
       })),
     }));
     return { id: this.id, name: this.name, status: this.status, sessions, serverPid: this.serverPid ?? undefined } as unknown as HostInfo;
@@ -173,10 +179,13 @@ export class FakeMachine {
     if (args[0] === 'new-window') {
       const session = Object.keys(this.spaces)[Number(after('-t').slice(1, -1))];
       const opened = this.open(session, args.includes('-n') ? after('-n') : 'zsh');
+      const current = Object.values(this.spaces[session])[0]?.[0].path;
+      this.startPaths.set(opened.pane, after('-c') === '#{pane_current_path}' ? (current ?? this.home) : after('-c'));
       return after('-F') === '#{pane_id}' ? opened.pane : `${opened.window} ${opened.pane}`;
     }
     if (args[0] === 'new-session') {
       const { pane } = this.open(after('-s'), args.includes('-n') ? after('-n') : 'zsh');
+      this.startPaths.set(pane, after('-c'));
       return `$${Object.keys(this.spaces).indexOf(after('-s'))} ${pane}`;
     }
     if (args[0] === 'kill-window') {
@@ -192,6 +201,7 @@ export class FakeMachine {
       // The reading of a start: tmux answers empty fields for a pane that is not there.
       if (args.at(-1)!.startsWith('#{pane_id}')) return window ? `${after('-t')}\t0\t${this.pane(after('-t')).command ?? 'claude'}\t\t\n` : '\t\t\t\t\n';
       if (!window) throw new Error(`no pane ${after('-t')}`);
+      if (args.at(-1)!.includes('pane_start_path')) return `${this.startPaths.get(after('-t')) ?? this.home}\n`;
       return `${window.id}\t${this.serverPid}\n`;
     }
     // The kit's `focus`, which turns a finished turn into a seen one (actions.ts markTurnsSeen).

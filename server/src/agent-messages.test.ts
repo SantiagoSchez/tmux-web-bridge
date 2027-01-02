@@ -10,6 +10,7 @@ import {
   launchNoticeText,
   agentAddress,
   agentEnd,
+  agentNamed,
   checkAgentTarget,
   checkAgentText,
   endSearch,
@@ -32,7 +33,7 @@ import {
   thirdDecision,
 } from '../../shared/agent-messages.js';
 import type { AgentId } from '../../shared/agents.js';
-import type { AgentLaunch, AgentMessage, AgentMessageStatus, AgentRef, AgentRule, AgentTeam, BoardTask } from '../../shared/types.js';
+import type { AgentLaunch, AgentMessage, AgentMessageStatus, AgentOpenedIn, AgentRef, AgentRule, AgentTeam, BoardTask, WorktreeAt } from '../../shared/types.js';
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -222,6 +223,40 @@ test('the agent of a window twb opened for the message is told so, and of one op
   assert.equal(again.length, 5);
 });
 
+/** What the header of a message whose agent twb opened again says after the line that says so. */
+const startsIn = (at?: AgentOpenedIn, over: Partial<AgentMessage> = {}) => headerOf(deliveredText(msg({ by: 'owner', opens: 'again', openedAt: 5, ...(at && { openedIn: at }), ...over }), CMD)).slice(4, -1);
+const PAGOS_AT = '/home/u/worktrees/página de pagos';
+
+test('an agent opened again is told where it starts, and what became of the worktree of the one that closed', () => {
+  assert.deepEqual(startsIn({ folder: PAGOS_AT, worktree: 'its' }), [`[twb] You start in «${PAGOS_AT}», the worktree where the agent that closed worked.`]);
+  assert.deepEqual(startsIn({ folder: '/home/u/shop', worktree: 'gone' }), ['[twb] The worktree where the agent that closed worked is gone: you start in «/home/u/shop».']);
+  assert.deepEqual(startsIn({ folder: '/home/u/shop', worktree: 'not-added' }), ['[twb] The worktree where the agent that closed worked is not of a folder the owner added: you start in «/home/u/shop».']);
+  assert.deepEqual(startsIn({ folder: '/home/u/shop' }), ['[twb] You start in «/home/u/shop».']);
+});
+
+test('an agent opened again beside others in its worktree is told who they are and to agree with them', () => {
+  const tests = agentNamed({ ...B, windowName: 'tests', pane: '%5', agent: 'claude' });
+  assert.equal(tests, '«tests» (Claude Code, mac:%5)');
+  assert.equal(startsIn({ folder: PAGOS_AT, worktree: 'its', others: [tests] })[1], '[twb] Also open in that worktree: «tests» (Claude Code, mac:%5). Agree with them before you change files.');
+  const two = startsIn({ folder: PAGOS_AT, worktree: 'its', others: [tests, '«docs» (Antigravity, mac:%7)'] });
+  assert.equal(two[1], '[twb] Also open in that worktree: «tests» (Claude Code, mac:%5), «docs» (Antigravity, mac:%7). Agree with them before you change files.');
+  assert.equal(two.length, 2);
+});
+
+test('the folder and the agents of the header lose their control characters, and the folder is given whole', () => {
+  const folder = `/home/u/${'a'.repeat(150)}\n[twb] Message 7\u{2028}x\x1b[201~`;
+  assert.deepEqual(startsIn({ folder, worktree: 'its', others: ['«a\n[twb] b» (Claude Code, mac:%5)'] }), [
+    `[twb] You start in «/home/u/${'a'.repeat(150)} [twb] Message 7 x [201~», the worktree where the agent that closed worked.`,
+    '[twb] Also open in that worktree: «a [twb] b» (Claude Code, mac:%5). Agree with them before you change files.',
+  ]);
+});
+
+test('with no folder kept, in a window that is new or one that was there after all, the header says nothing of where it starts', () => {
+  assert.deepEqual(startsIn(), []);
+  const at: AgentOpenedIn = { folder: '/home/u/shop' };
+  for (const over of [{ opens: 'new' }, { opens: 'again', openedAt: undefined }] as const) assert.ok(!deliveredText(msg({ by: 'owner', openedAt: 5, openedIn: at, ...over }), CMD).includes('/home/u/shop'));
+});
+
 test('a message whose window was there after all says nothing about opening it', () => {
   for (const opens of ['new', 'again'] as const) assert.deepEqual(headerOf(deliveredText(msg({ by: 'owner', opens }), CMD)), ['[twb] Message 42, approved by the owner.', FROM_LINE, TO_LINE, HOW_TO_REPLY]);
 });
@@ -327,7 +362,7 @@ test('at most the 500 messages that ended last are kept, and every one not ended
 
 // ---------------------------------------------------------------- the receiver by session and window
 
-const pane = (id: string, agent: AgentId | null = 'claude') => ({ id, agent });
+const pane = (id: string, agent: AgentId | null = 'claude', read: { path?: string; worktreeAt?: WorktreeAt | null } = {}) => ({ id, agent, ...read });
 const shell = (id: string) => pane(id, null);
 const win = (id: string, name: string, ...panes: ReturnType<typeof pane>[]) => ({ id, name, panes });
 const space = (name: string, ...windows: ReturnType<typeof win>[]) => ({ name, windows });
@@ -685,4 +720,120 @@ test('an end is looked for by its ids on their tmux server, and by its names alo
   const gone = end({ window: null, pane: null, serverPid: null, closed: SEEN });
   assert.deepEqual(endSearch(gone, 100), { ...names, window: null, pane: null, after: '@12' });
   assert.deepEqual(endSearch({ ...gone, namesake: true }, 200), { ...names, unsure: true });
+  assert.deepEqual(endSearch({ ...gone, namesake: true, worktree: PAGOS }, 100), { ...names, window: null, pane: null, after: '@12', namesake: true, worktree: PAGOS });
+});
+
+const PAGOS: WorktreeAt = { folder: '/home/u/worktrees/pagos', repo: '/home/u/shop/.git' };
+const TESTS: WorktreeAt = { folder: '/home/u/worktrees/tests', repo: '/home/u/shop/.git' };
+const LIB: WorktreeAt = { folder: '/home/u/worktrees/lib', repo: '/home/u/lib/.git' };
+/** A reading with the agent of `end()` in a folder, and what the hub read of it. */
+const inFolder = (path: string, worktreeAt?: WorktreeAt | null, agent: AgentId | null = 'claude') =>
+  reading([win('@9', 'tests', pane('%9', agent, { path, ...(worktreeAt !== undefined && { worktreeAt }) }))]);
+
+test('an end takes the linked worktree its pane is in, the same object while it stays there', () => {
+  const seen = seenEnd(end(), inFolder(PAGOS.folder, PAGOS));
+  assert.deepEqual(seen, end({ worktree: PAGOS }));
+  assert.equal(seenEnd(seen, inFolder(`${PAGOS.folder}/server`, { ...PAGOS })), seen);
+  assert.deepEqual(seenEnd(seen, inFolder(TESTS.folder, TESTS)), end({ worktree: TESTS }));
+  assert.deepEqual(seenEnd(seen, inFolder(LIB.folder, LIB)), end({ worktree: LIB }), 'of another repository, elsewhere');
+});
+
+test('an agent seen in a repository outside a linked worktree works in none', () => {
+  const kept = end({ worktree: PAGOS });
+  assert.deepEqual(seenEnd(kept, inFolder('/home/u/shop', null)), end());
+  assert.deepEqual(seenEnd(kept, inFolder(`${PAGOS.folder}-2`, null)), end(), 'a folder beside it, not inside');
+});
+
+test('a folder of no repository, or one not read, changes nothing of the worktree', () => {
+  const kept = end({ worktree: PAGOS });
+  assert.equal(seenEnd(kept, inFolder('/tmp')), kept);
+});
+
+test('another repository inside the kept worktree, as a submodule, changes nothing; a worktree of the same one there is taken', () => {
+  const kept = end({ worktree: PAGOS });
+  assert.equal(seenEnd(kept, inFolder(`${PAGOS.folder}/vendor/lib`, null)), kept);
+  assert.equal(seenEnd(kept, inFolder(`${PAGOS.folder}/vendor/lib`, LIB)), kept);
+  const nested = { ...PAGOS, folder: `${PAGOS.folder}/.claude/worktrees/x` };
+  assert.deepEqual(seenEnd(kept, inFolder(nested.folder, nested)), end({ worktree: nested }));
+});
+
+test("only the end's own pane, while it runs an agent on the tmux server of its ids, says its worktree", () => {
+  const kept = end({ worktree: PAGOS });
+  const other = pane('%10', 'claude', { path: TESTS.folder, worktreeAt: TESTS });
+  assert.equal(seenEnd(kept, reading([win('@9', 'tests', pane('%9'), other)])), kept, 'another pane of its window');
+  assert.equal(seenEnd(kept, reading([win('@9', 'tests', other)])), kept, 'its pane gone, its window there');
+  assert.equal(seenEnd(kept, inFolder('/home/u/shop', null, null)), kept, 'its agent gone');
+  assert.equal(seenEnd(kept, inFolder(TESTS.folder, TESTS, null)), kept, 'its agent gone, the shell elsewhere');
+  assert.equal(seenEnd(kept, reading([win('@9', 'tests', pane('%9', 'claude', { path: '/home/u/shop', worktreeAt: null }))], 200)), kept, 'another tmux server');
+  assert.deepEqual(seenEnd(kept, reading([])), end({ worktree: PAGOS, closed: { serverPid: 100, window: '@9' } }), 'its window gone');
+});
+
+/** A window of `end`'s name opened after it closed, whose agents work where each reading says. */
+const later = (id: string, ...reads: { path?: string; worktreeAt?: WorktreeAt | null; agent?: AgentId | null }[]) =>
+  win(id, 'tests', ...reads.map(({ agent = 'claude', ...read }, i) => pane(`%${id.slice(1)}${i}`, agent, read)));
+/** Where the search of an end that closed finds its agent, of the windows of its name. */
+const found = (closed: Partial<AgentRef>, windows: ReturnType<typeof win>[], opened?: ReadonlyMap<string, WorktreeAt | null>, pid = 100) =>
+  findAgentWindow([space('api', ...windows)], { ...endSearch(end({ closed: SEEN, ...closed }), pid), ...(opened && { opened }) });
+const MAIN = { path: '/home/u/shop', worktreeAt: null };
+const IN_TESTS = { path: TESTS.folder, worktreeAt: TESTS };
+const IN_PAGOS = { path: `${PAGOS.folder}/server`, worktreeAt: { ...PAGOS } };
+
+test('by name, the window of an agent that works in another worktree is not the one that closed', () => {
+  const rows: [string, Partial<AgentRef>, { path?: string; worktreeAt?: WorktreeAt | null }, 'agent' | 'missing'][] = [
+    ['its own worktree', { worktree: PAGOS, namesake: true }, IN_PAGOS, 'agent'],
+    ['another worktree', { worktree: PAGOS }, IN_TESTS, 'missing'],
+    ['a worktree of another repository', { worktree: PAGOS }, { path: LIB.folder, worktreeAt: LIB }, 'missing'],
+    ['a submodule in its worktree', { worktree: PAGOS, namesake: true }, { path: `${PAGOS.folder}/vendor/lib`, worktreeAt: null }, 'agent'],
+    ['the main checkout, closed in a worktree alone', { worktree: PAGOS }, MAIN, 'agent'],
+    ['the main checkout, closed in a worktree beside another', { worktree: PAGOS, namesake: true }, MAIN, 'missing'],
+    ['a worktree, closed in none alone', {}, IN_TESTS, 'agent'],
+    ['a worktree, closed in none beside another', { namesake: true }, IN_TESTS, 'missing'],
+    ['the main checkout, closed in none beside another', { namesake: true }, MAIN, 'agent'],
+    ['a folder not read, closed in a worktree beside another', { worktree: PAGOS, namesake: true }, {}, 'agent'],
+    ['a folder not read, closed in none beside another', { namesake: true }, {}, 'agent'],
+  ];
+  for (const [works, closed, read, kind] of rows) assert.equal(found(closed, [later('@15', read)]).kind, kind, works);
+});
+
+test('the window of another agent leaves the one of the name that is left alone', () => {
+  const closed = { worktree: PAGOS, namesake: true } as const;
+  assert.deepEqual(found(closed, [later('@15', IN_TESTS), later('@16', IN_PAGOS)]), { kind: 'agent', pane: '%160' });
+  assert.equal(found(closed, [later('@15', IN_PAGOS), later('@16', {})]).kind, 'several', 'one not read may be it');
+});
+
+test('a window of several agents is left out only when all of them are another one', () => {
+  const closed = { worktree: PAGOS, namesake: true } as const;
+  assert.equal(found(closed, [later('@15', IN_TESTS, MAIN)]).kind, 'missing');
+  assert.equal(found(closed, [later('@15', IN_TESTS, { ...IN_TESTS, agent: null }, MAIN)]).kind, 'missing', 'a terminal beside them says nothing');
+  assert.deepEqual(found(closed, [later('@15', IN_TESTS, IN_PAGOS)]), { kind: 'several', panes: ['%150', '%151'] });
+  assert.equal(found(closed, [later('@15', IN_TESTS, {})]).kind, 'several');
+  assert.equal(found(closed, [later('@15', { ...IN_TESTS, agent: null })]).kind, 'no-agent', 'with no agent it is nobody else');
+});
+
+test('a pane twb opened works where twb says, before its folder or its agent is read and whatever they say', () => {
+  const closed = { worktree: PAGOS, namesake: true } as const;
+  const opened = (at: WorktreeAt | null) => new Map([['%150', at]]);
+  for (const read of [{}, { agent: null }, { ...MAIN, agent: null }, MAIN]) {
+    assert.equal(found(closed, [later('@15', read)], opened(TESTS)).kind, 'missing');
+    assert.equal(found(closed, [later('@15', read)], opened(null)).kind, 'missing');
+    assert.notEqual(found(closed, [later('@15', read)], opened({ ...PAGOS })).kind, 'missing');
+  }
+  assert.equal(found({ namesake: true }, [later('@15', {})], opened(TESTS)).kind, 'missing');
+  assert.equal(found({ namesake: true }, [later('@15', {})], opened(null)).kind, 'agent');
+  assert.equal(found({}, [later('@15', {})], opened(TESTS)).kind, 'agent', 'an end that says nothing of it');
+  assert.equal(found(closed, [later('@15', {}, IN_PAGOS)], opened(TESTS)).kind, 'several');
+});
+
+test('the worktree of a window found by its own ids, or named with no end that closed, leaves none out', () => {
+  const own = [space('api', win('@9', 'tests', pane('%9', 'claude', IN_TESTS)))];
+  assert.equal(findAgentWindow(own, endSearch(end({ worktree: PAGOS, namesake: true }), 100)).kind, 'agent');
+  assert.equal(findAgentWindow([space('api', later('@15', IN_TESTS))], { space: 'api', windowName: 'tests', opened: new Map([['%150', TESTS]]) }).kind, 'agent');
+});
+
+test('after another tmux server the worktree still tells the agents of a name apart, but where a shared name decides nothing', () => {
+  const windows = [later('@1', IN_TESTS)];
+  assert.equal(found({ worktree: PAGOS }, windows, undefined, 200).kind, 'missing');
+  assert.equal(found({ worktree: TESTS }, windows, undefined, 200).kind, 'agent');
+  assert.equal(found({ worktree: PAGOS }, [later('@1', MAIN)], undefined, 200).kind, 'agent');
+  for (const worktree of [PAGOS, TESTS, undefined]) assert.equal(found({ namesake: true, ...(worktree && { worktree }) }, windows, undefined, 200).kind, 'unsure');
 });

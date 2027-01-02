@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, execFile } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -257,6 +257,90 @@ function heldScanner() {
   };
   return { scanner, pending, scripts, finish, changes: () => changed };
 }
+
+/** A repository with one commit. */
+function repository(dir: string, home: string): (...args: string[]) => void {
+  const git = (...args: string[]) =>
+    void execFileSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'protocol.file.allow=always', ...args], { env: { PATH: process.env.PATH, HOME: home }, stdio: 'pipe' });
+  mkdirSync(dir, { recursive: true });
+  git('init', '-q', '-b', 'main');
+  git('commit', '-q', '--allow-empty', '-m', 'x');
+  return git;
+}
+
+test("a folder in a linked worktree gives its top folder and repository; one in a repository's own checkout, null; one outside, nothing", async () => {
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'twb-git-')));
+  try {
+    // Under a folder called «worktrees», which alone makes no linked worktree.
+    const repo = join(home, 'worktrees', 'shop');
+    const git = repository(repo, home);
+    const lib = join(home, 'lib');
+    repository(lib, home)('checkout', '-q', '--detach');
+    const linked = join(home, 'pagos');
+    git('worktree', 'add', '-q', '-b', 'pagos', linked);
+    mkdirSync(join(linked, 'server'));
+    // Its git dir is <repository>/worktrees/pagos/modules/vendor/lib.
+    git('-C', linked, 'submodule', 'add', '-q', lib, 'vendor/lib');
+    mkdirSync(join(home, 'suelta'));
+    const paths = [linked, join(linked, 'server'), join(linked, 'vendor/lib'), repo, lib, join(home, 'suelta'), join(home, 'no-existe')];
+    const { worktrees, gitDirs } = parseGit(await sh(gitScript(paths), home));
+    const pagos = { folder: linked, repo: join(repo, '.git') };
+    assert.deepEqual([...worktrees], [[linked, pagos], [join(linked, 'server'), pagos], [join(linked, 'vendor/lib'), null], [repo, null], [lib, null]]);
+    const shared = [linked, join(linked, 'server'), repo].map((path) => [path, join(repo, '.git')]);
+    assert.deepEqual([...gitDirs].filter(([path]) => !path.endsWith('vendor/lib')), [...shared, [lib, join(lib, '.git')]], 'every worktree of a repository shares its git dir');
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('each pane takes the worktree of its folder: null in a repository outside one, nothing outside a repository', async () => {
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'twb-git-')));
+  try {
+    const repo = join(home, 'shop');
+    const linked = join(home, 'pagos');
+    repository(repo, home)('worktree', 'add', '-q', '-b', 'pagos', linked);
+    let changed = 0;
+    const scanner = new GitScanner({ shell: (script) => sh(script, home) }, () => changed++);
+    const panes = () => tree(...[linked, repo, home].map((path, i) => ({ ...pane(`%${i}`, 'busy'), path })));
+    scanner.apply(panes());
+    while (!changed) await sleep(10);
+    const shown = panes();
+    scanner.apply(shown);
+    const [inWorktree, inCheckout, outside] = shown[0].windows[0].panes;
+    assert.deepEqual(inWorktree!.worktreeAt, { folder: linked, repo: join(repo, '.git') });
+    assert.equal(inCheckout!.worktreeAt, null);
+    assert.ok(!('worktreeAt' in outside!));
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('a scan that fails says nothing of the worktrees', async () => {
+  const scanner = new GitScanner({ shell: () => Promise.reject(new Error('timed out')) }, () => {});
+  scanner.apply(tree(pane('%1', 'busy')));
+  await settle();
+  const shown = tree(pane('%1', 'busy'));
+  scanner.apply(shown);
+  assert.ok(!('worktreeAt' in shown[0].windows[0].panes[0]));
+});
+
+test('a linked worktree moved to another folder of the same name sends the tree out again', async () => {
+  const { scanner, finish, changes } = heldScanner();
+  const read = (top: string) => `H\t/home/u\nG\t/srv/a\t${top}\t/srv/repo/.git/worktrees/a\tmain\n`;
+  let state: PaneState = 'busy';
+  const panes = () => tree(pane('%1', state));
+
+  scanner.apply(panes());
+  await finish(read('/srv/one/a'));
+  state = 'done';
+  scanner.apply(panes());
+  await finish(read('/srv/two/a'));
+
+  assert.equal(changes(), 2);
+  const shown = panes();
+  scanner.apply(shown);
+  assert.deepEqual(shown[0].windows[0].panes[0].worktreeAt, { folder: '/srv/two/a', repo: '/srv/repo/.git' });
+});
 
 test('a switch of branch inside a linked worktree sends the tree out again', async () => {
   const { scanner, finish, changes } = heldScanner();
@@ -633,4 +717,68 @@ test('the panes take the repository of their folder, and lose it when it has non
   assert.equal(changes(), 2);
   scanner.apply(shown);
   assert.equal(shown[0].windows[0].panes[0].repo, undefined);
+});
+
+test('a git that fails on a folder that is there in a repository is told apart from a folder in none, and the panes read both the same', async () => {
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'twb-git-')));
+  try {
+    const repo = join(home, 'shop');
+    const git = repository(repo, home);
+    const linked = join(home, "página con 'comillas\" y $x");
+    git('worktree', 'add', '-q', '--detach', linked);
+    mkdirSync(join(linked, 'server'));
+    const link = join(home, 'enlace');
+    symlinkSync(join(linked, 'server'), link);
+    // Deleted inside the main checkout, so that a folder above it holds a .git.
+    const deleted = join(repo, 'deleted');
+    const plain = join(home, 'suelta');
+    mkdirSync(plain);
+    const inRepo = [linked, join(linked, 'server'), link, repo];
+    const inNone = [plain, deleted, join(home, 'no-existe')];
+    const paths = [...inRepo, ...inNone];
+
+    const broken = join(home, 'broken');
+    mkdirSync(broken);
+    writeFileSync(join(broken, '.gitconfig'), '[');
+    const stub = (name: string, body: string) => {
+      const bin = join(home, name);
+      mkdirSync(bin);
+      writeFileSync(join(bin, 'git'), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+      return `${bin}:${process.env.PATH}`;
+    };
+    const realGit = execFileSync('/bin/sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
+    const noGitDir = stub('no-git-dir', `case "$*" in *--absolute-git-dir*) exit 128;; esac\nexec ${realGit} "$@"`);
+    const failing = { 'a broken configuration': [broken, process.env.PATH!], 'git exits with an error': [home, stub('exits', 'exit 128')] } as const;
+    const read = async (shell: string[], [at, path]: readonly [string, string], dirs: string[]) => parseGit(await machine(at, path, shell).shell(gitScript(dirs, { changes: false })));
+
+    for (const shell of SHELLS) {
+      for (const [name, on] of Object.entries(failing)) {
+        const found = await read(shell, on, paths);
+        assert.deepEqual([...found.failed], inRepo, `${name}, ${shell.join(' ')}`);
+        assert.deepEqual([...found.git], paths.map((path) => [path, null]), `${name}, ${shell.join(' ')}`);
+        assert.equal(found.worktrees.size, 0);
+      }
+      const found = await read(shell, [home, noGitDir], paths);
+      assert.deepEqual([...found.failed], inRepo, `no git dir, ${shell.join(' ')}`);
+      assert.deepEqual(found.git.get(repo), { branch: 'main' });
+      assert.deepEqual((await read(shell, [home, process.env.PATH!], paths)).failed, new Set(), shell.join(' '));
+    }
+
+    // A bare repository with its worktrees beside it, and a git dir: git answers that neither is a work tree.
+    const project = join(home, 'project');
+    execFileSync('git', ['init', '-q', '--bare', join(project, '.bare')], { env: { PATH: process.env.PATH, HOME: home } });
+    writeFileSync(join(project, '.git'), 'gitdir: ./.bare\n');
+    // A .git that leads nowhere, as one on a disk that is not mounted.
+    const unmounted = join(home, 'unmounted');
+    mkdirSync(unmounted);
+    symlinkSync(join(home, 'no-disk'), join(unmounted, '.git'));
+    // The repository's own folder, out of reach of its worktree.
+    renameSync(join(repo, '.git'), join(home, 'moved.git'));
+    for (const shell of SHELLS) {
+      const found = await read(shell, [home, process.env.PATH!], [project, join(home, 'moved.git'), unmounted, ...inRepo, ...inNone]);
+      assert.deepEqual([...found.failed], [unmounted, linked, join(linked, 'server'), link], shell.join(' '));
+    }
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
 });

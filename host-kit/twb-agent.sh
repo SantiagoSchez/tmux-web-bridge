@@ -74,7 +74,9 @@ Commands (run them exactly in these forms):
       space of that name or else from the machine's added folder of that name. With neither,
       the send is refused, naming the spaces and folders.
       An agent that had closed is opened again for your message (also for a reply), and it
-      does not know the earlier conversation: include the context it needs.
+      does not know the earlier conversation: include the context it needs. It starts in the
+      worktree where the closed one worked when that is still there, otherwise in the space's
+      folder.
 
   "$SELF" send <space>.<agent> <<'TWB_MSG'
   your text
@@ -199,8 +201,8 @@ describe_status() {
 # mandarían secuencias a la terminal.
 JQ_CLEAN='def clean: if type == "string" then gsub("[[:cntrl:]]"; " ") else . end;'
 
-# Los extremos del mensaje de BODY y lo que pasa con el agente que recibe, una línea por
-# dato. De un hub que no los manda, nada.
+# Los extremos del mensaje de BODY, lo que pasa con el agente que recibe y en qué carpeta, una
+# línea por dato. De un hub que no los manda, nada.
 describe_ends() {
     jq -r "$JQ_CLEAN"'
         def side:
@@ -210,19 +212,26 @@ describe_ends() {
             if .opens == "again"
             then "without the earlier conversation, so include the context it needs."
             else "and it starts fresh." end;
+        def opens_in:
+            if .worktree then "It opens in its worktree \(.worktree | clean), if that is still there." else empty end;
+        def started_in:
+            if .folder then "It started in \(.folder | clean)." else empty end;
         (if .from and .to then "From: \(.from | side)", "To: \(.to | side)" else empty end),
         (if .opens == null then empty
          elif .opened then
              if .status == "failed" then "twb opened this agent for the message."
              elif .opens == "again" then "The agent had closed: twb opened it again, without the earlier conversation."
-             else "twb opened this agent for the message, and it started fresh." end
+             else "twb opened this agent for the message, and it started fresh." end,
+             started_in
          elif .waiting != null then
              (if .opens == "again" then "The agent closed" else "The agent is not open" end)
-             + " and waits: \(.waiting | clean). twb opens it by itself, \(fresh)"
+             + " and waits: \(.waiting | clean). twb opens it by itself, \(fresh)",
+             opens_in
          elif .status == "pending" or .status == "accepted" then
              (if .opens == "again" then "The agent closed: twb opens it again" else "The agent is not open: twb opens it" end)
              + (if .status == "accepted" then " now" else " when the message is accepted" end)
-             + ", \(fresh)"
+             + ", \(fresh)",
+             opens_in
          else empty end)' <<< "$BODY"
 }
 
