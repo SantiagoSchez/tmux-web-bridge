@@ -38,6 +38,22 @@
         "question": 0,
         "nitpick": 1
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "6e253d077404fc02bdad18de26bb9aed021d7da1",
+      "counted": false,
+      "source": "conflict",
+      "at": "2027-01-02T12:35:49.587Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 1
+      }
     }
   ],
   "findings": [
@@ -122,22 +138,22 @@
       "followUp": null
     },
     {
+      "line": 3312,
+      "category": "tests",
+      "reasoning": null,
+      "triage": null,
       "id": "R2-01",
       "severity": "NITPICK",
       "path": "server/src/agent-messenger.test.ts",
       "symbol": null,
-      "line": 3312,
       "title": "El título del test nombra la carpeta añadida del permiso de equipo, que solo cubre el test siguiente",
-      "reasoning": null,
       "origin": "introduced",
-      "category": "tests",
       "round": 2,
       "sha": "d2fcc342e04fefba36512fb605c5f3df86a2403d",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "triage": null,
       "route": null,
       "followUp": null
     }
@@ -161,5 +177,10 @@
   ],
   "closures": [],
   "outcome": null,
-  "humanReview": null
+  "humanReview": {
+    "kind": "taken-as-good",
+    "reviewer": null,
+    "sha": "6e253d077404fc02bdad18de26bb9aed021d7da1",
+    "at": "2027-01-02T12:35:59.171Z"
+  }
 }

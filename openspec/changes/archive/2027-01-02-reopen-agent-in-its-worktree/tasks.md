@@ -111,6 +111,7 @@
   - PR #285
 - [x] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
   - PR #285, round 1 of `/ka:review-pr`, full, at `d2fcc342`: approved with one nitpick (a test title). R1-01 to R1-04 resolved. The gate passes; no suggestion to triage, no question and no follow-up to offer
+  - After merging `origin/master` (`b642bec2`), round of `--source conflict` at `6e253d07`: approved, nothing new; the gate passes. On the merged content: server 3949 of 3949, the six host-kit scripts and web 1295 pass, with the typechecks
 
 ## 10. Update the feature catalogue
 <!-- ka-step: 7 -->
@@ -129,13 +130,17 @@
 ## 12. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 12.2 Ask the owner who reviews the pull request and record the answer
+- [x] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+  - at `23d94d6e`: deployed by the session that launched this work, inside `6b4e5463`, with PR #280 and PR #284. The owner tried the three together on the hub
+  - at `6e253d07`: not deployed again; outside `openspec/` its content is the one of `6b4e5463`
+- [x] 12.2 Ask the owner who reviews the pull request and record the answer
+  - The owner took it as good without a manual review, after trying it; the answer came through the session that launched this work
 
 ## 13. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 13.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+- [x] 13.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+  - Exits 0
 
 ## Workflow follow-up
 

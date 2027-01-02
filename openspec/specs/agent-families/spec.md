@@ -218,7 +218,7 @@ The card of a launch, or of a message that opens a window, that waits for the ow
 
 ### Requirement: The team permission covers an orchestrator and the agents it opens
 
-The team permission SHALL accept, on any machine, a launch or a message from the orchestrator that opens a window in a folder the owner added, and the messages between the orchestrator and the agents it opened, in both directions. It SHALL NOT cover messages between two agents it opened, messages to an agent it did not open, or what those agents open.
+The team permission SHALL accept, on any machine, a launch or a message from the orchestrator that opens a window in a folder the owner added, or opens again an agent that closed in a worktree of that folder's repository, and the messages between the orchestrator and the agents it opened, in both directions. It SHALL NOT cover messages between two agents it opened, messages to an agent it did not open, or what those agents open.
 
 #### Scenario: A report to the orchestrator
 
@@ -243,6 +243,12 @@ The team permission SHALL accept, on any machine, a launch or a message from the
 - **GIVEN** «plan» has the team permission and opened «api»
 - **WHEN** «api» launches an agent
 - **THEN** the launch waits for the owner
+
+#### Scenario: One of its agents closed in a worktree
+
+- **GIVEN** «plan» has the team permission, and «api», which it opened, closed in a worktree of the repository of the added folder `shop`, outside that folder
+- **WHEN** «plan» sends «api» a message
+- **THEN** it is accepted without asking the owner, and «api» opens again in that worktree
 
 ### Requirement: Openings under the team permission respect the machine's limit
 
