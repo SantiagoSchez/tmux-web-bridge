@@ -109,6 +109,9 @@ export function toggleScratchpads(): void {
 
 export const isTouch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
 
+/** A Mac (or an iPad with a keyboard): its default shortcuts use ⌘, and they are written with its symbols. */
+export const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
+
 /**
  * A mouse or a trackpad is the main pointer: a drop-down opens its list beside it, else in a
  * sheet (`Select.tsx`). The same query as the stylesheet's mouse-sized fields.

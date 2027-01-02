@@ -37,12 +37,12 @@
 
 ## 4. One recorder for panes and fields
 
-- [ ] 4.1 Delegate this group to `ka-developer`: layers web and server (`shared/`), tasks 4.2 to 4.5, `design.md` (D9, D10) and the spec deltas.
-- [ ] 4.2 Before the split, write browser tests of today's dictation into a pane, which has none: hold and tap modes, the shortcut, Escape, the ring, a refusal of the hub and a lost connection. They use a fake microphone in Chromium and Firefox, and say in their output that WebKit is skipped if it cannot have one. Verify: each fails with what it guards taken out.
-- [ ] 4.3 Split `web/src/dictation.ts` into `recorder.ts` and the panel's part, and give `MicButton` its target. Verify: the tests of 4.2 pass with no change, and `pnpm boundaries` passes.
-- [ ] 4.4 Tests first in `server/src/prompt-dictation.test.ts`, then `shared/prompt-dictation.ts` (D10): begin, phrase, edit and finish, with the texts of the scenarios of `prompt-dictation`, an edit before, inside and after the range, and repeated characters at its edges.
-- [ ] 4.5 The field target and its hook, on a controlled `<textarea>`: the cursor, the text that the form changes by itself, and a press of the 🎤 that leaves the phone's keyboard as it was.
-- [ ] 4.6 Commit the group with `/ka:commit`.
+- [x] 4.1 Delegate this group to `ka-developer`: layers web and server (`shared/`), tasks 4.2 to 4.5, `design.md` (D9, D10) and the spec deltas.
+- [x] 4.2 Before the split, write browser tests of today's dictation into a pane, which has none: hold and tap modes, the shortcut, Escape, the ring, a refusal of the hub and a lost connection. They use a fake microphone in the three browsers; the test of the sound frames says in its output that it is skipped in Firefox, which runs no audio graph without a sound device. Verify: each fails with what it guards taken out.
+- [x] 4.3 Split `web/src/dictation.ts` into `recorder.ts` and the panel's part, and give `MicButton` its target. Verify: the tests of 4.2 pass with no change, and `pnpm boundaries` passes.
+- [x] 4.4 Tests first in `server/src/prompt-dictation.test.ts`, then `shared/prompt-dictation.ts` (D10): begin, phrase, edit and finish, with the texts of the scenarios of `prompt-dictation`, an edit before, inside and after the range, and repeated characters at its edges.
+- [x] 4.5 The field target and its hook, on a controlled `<textarea>`: the cursor, the text that the form changes by itself, and a press of the 🎤 that leaves the phone's keyboard as it was.
+- [x] 4.6 Commit the group with `/ka:commit`.
 
 ## 5. The panel's forms
 

@@ -19,8 +19,8 @@ import {
   type PanelShortcutId,
   type Shortcut,
 } from '../../../shared/shortcuts';
-import { isDesktop, prefs, setPref } from '../prefs';
-import { isAltGr, isMac, numberModifiersOf, recordingShortcut, shortcutFromEvent, shortcutOf, shortcutText } from '../shortcuts';
+import { isDesktop, isMac, prefs, setPref } from '../prefs';
+import { isAltGr, numberModifiersOf, recordingShortcut, shortcutFromEvent, shortcutOf, shortcutText } from '../shortcuts';
 import { hubSettings } from '../state';
 import { hub } from '../ws';
 import { ScopeLabel } from './ScopeLabel';

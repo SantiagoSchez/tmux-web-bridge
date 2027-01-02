@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { agentById } from '../../../shared/agents';
 import { detailView, openWithAgent } from '../../../shared/board';
 import type { BoardTask } from '../../../shared/types';
-import { dictating } from '../dictation';
+import { dictating } from '../recorder';
 import { isDesktop } from '../prefs';
 import { openWindow } from '../router';
 import { dialog, paletteOpen, sheet, taskDetail, taskLayer, taskTalk } from '../state';
