@@ -1263,7 +1263,7 @@ test('the push of a failed deletion closes once «Actividad» is opened, and its
     try {
       const activity = new ActivityLog(home);
       const noticed: { about: NoticeAbout | undefined; entries: number }[] = [];
-      const push: Pick<PushService, 'send'> = { send: async (_p, _only, options) => noticed.push({ about: options?.about, entries: activity.list.length }) };
+      const push: Pick<PushService, 'send'> = { send: async (_p, options) => noticed.push({ about: options?.about, entries: activity.list.length }) };
       reportRemoval({ activity, push }, report('/r/.claude/worktrees/login', {}, 'El worktree está bloqueado'));
       assert.deepEqual(noticed, [{ about: { kind: 'activity' }, entries: 1 }]);
     } finally {

@@ -222,7 +222,7 @@ export class AgentLauncher {
     });
     console.log(`[agentes] lanzamiento ${launch.id} de ${agentAddress(from.host, from.pane!)} en ${launch.host}: ${covered ? 'permitido por el permiso de equipo' : 'espera tu decisión'}`);
     if (covered) await this.accept(launch, 'team');
-    else void this.deps.push.send(this.pushOf(launch), undefined, { about: { kind: 'launch', id: launch.id } }).catch((err: Error) => console.warn(`[agentes] push del lanzamiento ${launch.id}: ${err.message}`));
+    else void this.deps.push.send(this.pushOf(launch), { about: { kind: 'launch', id: launch.id } }).catch((err: Error) => console.warn(`[agentes] push del lanzamiento ${launch.id}: ${err.message}`));
     return this.result(this.deps.launches.get(launch.id)!);
   }
 

@@ -3,11 +3,11 @@ import { EventEmitter } from 'node:events';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { type AgentId, agentById, agentOf, agentProblem } from '../../shared/agents.js';
-import { askingPanes, boardColumn, cardTime, duplicateError, expiredDone, familyOf, isTempTarget, moveProblem, newSessions, openTaskOf, openWithAgent, ownTitle, LAUNCHING_MS, paneKey, planQueue, queuePlaces, settleColumns, taskAgents, taskError, taskState, taskWindow, windowChanges, withAnswered, withLaunching, withWriting, type MachineWindows, type QueueMachine, type SettledColumn } from '../../shared/board.js';
+import { askingPanes, boardColumn, cardTime, doneHeld, duplicateError, expiredDone, familyOf, isTempTarget, moveProblem, newSessions, openTaskOf, openWithAgent, ownTitle, LAUNCHING_MS, paneKey, planQueue, queuePlaces, settleColumns, taskAgents, taskError, taskState, taskWindow, windowChanges, withAnswered, withLaunching, withWriting, type MachineWindows, type QueueMachine, type SettledColumn } from '../../shared/board.js';
 import { plainName } from '../../shared/agent-messages.js';
 import { writingSince } from '../../shared/board-messages.js';
 import { parseIssueRef } from '../../shared/github.js';
-import type { AgentMessage, BoardColumn, BoardTask, ExtLaunchRequest, ExtLaunchResult, ExtLaunchTarget, GitHubAfterLaunch, HostInfo, PaneInfo, PaneState, TaskAddResult, TaskEdit, TaskLink, TaskOrigin, TaskParent, TaskRequest, TaskSettings, TaskTarget, TrelloAfterLaunch, WindowInfo, WorkItemKind } from '../../shared/types.js';
+import type { AgentMessage, BoardColumn, BoardTask, ClearDoneResult, ExtLaunchRequest, ExtLaunchResult, ExtLaunchTarget, GitHubAfterLaunch, HostInfo, PaneInfo, PaneState, TaskAddResult, TaskEdit, TaskLink, TaskOrigin, TaskParent, TaskRequest, TaskSettings, TaskTarget, TrelloAfterLaunch, WindowInfo, WorkItemKind } from '../../shared/types.js';
 import { branchNameProblem, worktreeNameProblem, worktreeWindowName } from '../../shared/worktree.js';
 import { AgentTeamStore, type WindowRef } from './agent-store.js';
 import { GitHubPullRequestError, type IssueRead } from './github.js';
@@ -724,6 +724,24 @@ export class TaskBoard extends EventEmitter {
     this.save();
   }
 
+  /** «Limpiar» of «Hechas»: removes, among `ids`, the tasks in Done that nothing holds (doneHeld), and counts those that stay. */
+  clearDone(ids: unknown): ClearDoneResult {
+    if (!Array.isArray(ids) || !ids.every((id) => typeof id === 'string')) throw new BoardError('Falta la lista de las tareas que quitar', 400);
+    const asked = new Set<string>(ids);
+    const result: ClearDoneResult = { removed: 0, open: 0, offline: 0 };
+    const gone = new Set<BoardTask>();
+    for (const t of this.tasks) {
+      if (t.column !== 'done' || !asked.has(t.id)) continue;
+      const held = doneHeld(t, this.deps.snapshot(t.host));
+      if (held) result[held]++;
+      else gone.add(t);
+    }
+    if (!gone.size) return result;
+    this.tasks = this.tasks.filter((t) => !gone.has(t));
+    this.save();
+    return { ...result, removed: gone.size };
+  }
+
   /** Doing to Done, or Done back to Doing (which changes nothing in its card or issue). */
   async move(id: string, to: unknown): Promise<BoardTask> {
     if (to !== 'doing' && to !== 'done') throw new BoardError('Una tarea solo se puede marcar como hecha o reabrir', 400);
@@ -1111,7 +1129,7 @@ export class TaskBoard extends EventEmitter {
         case 'session':
           throw new Error(OUTSIDE_THE_BOARD);
       }
-      const req: Omit<ExtLaunchRequest, 'host'> = { target: this.targetOf(t), prompt, name: t.worktree ? worktreeWindowName(t.worktree) : o.title };
+      const req: Omit<ExtLaunchRequest, 'host'> = { target: this.targetOf(t), prompt, name: t.worktree && o.kind !== 'agent' ? worktreeWindowName(t.worktree) : o.title };
       if (t.worktree) req.worktree = t.worktree;
       if (t.base) req.base = t.base;
       req.skipPermissions = t.skipPermissions;

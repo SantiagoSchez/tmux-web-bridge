@@ -32,7 +32,7 @@ interface World {
   fail: { message: string | null };
   /** What the queue's launches wait for once their line is typed, as their agents start; rejected, one did not. */
   starting: { wait: Promise<void> | null };
-  pushes: { payload: PushPayload; about?: NoticeAbout; evenWhenQuiet?: boolean }[];
+  pushes: { payload: PushPayload; about?: NoticeAbout }[];
   events: Omit<ActivityEvent, 'id' | 'at'>[];
   placed: unknown[][];
   launches: AgentLaunchStore;
@@ -95,7 +95,7 @@ function world(fn: (w: World) => Promise<void>): () => Promise<void> {
       const launches = new AgentLaunchStore(dir, messages, () => now.t);
       const tokens = new Set(['linux-box', 'mac']);
       const machineFolders = (host: HostMonitor) => ({ folders: all.find((m) => m.id === host.id)!.folders, command: 'claude' });
-      const push = { send: async (payload: PushPayload, _only?: readonly string[], options?: { about?: NoticeAbout; evenWhenQuiet?: boolean }) => (pushes.push({ payload, about: options?.about, evenWhenQuiet: options?.evenWhenQuiet }), 1) };
+      const push = { send: async (payload: PushPayload, options?: { about?: NoticeAbout }) => (pushes.push({ payload, about: options?.about }), 1) };
       const activity = { add: (e: Omit<ActivityEvent, 'id' | 'at'>) => (events.push(e), { ...e, id: events.length, at: now.t }) };
       const world = { order: [] as SpaceRef[] } as World;
       const listed = () => listSpaces(world.order, all.map((m) => m.snapshot));
@@ -173,7 +173,6 @@ test('a launch with no permission waits for the owner, who is told, and opens no
   assert.deepEqual(sent!.payload.actions?.map((a) => a.action), ['agent:accept', 'agent:reject']);
   assert.deepEqual([sent!.payload.agentMessage, sent!.about], [{ id }, { kind: 'launch', id }]);
   assert.match(sent!.payload.body, /Pagos.*mac.*shop.*Haz los pagos/);
-  assert.ok(!sent!.evenWhenQuiet, 'the mute and the quiet schedule hold it like any other');
 }));
 
 test('the notice of a launch with long names and a long prompt fits what Web Push carries, and says how much is missing', world(async (w) => {
@@ -818,4 +817,40 @@ test('a launch whose agent does not start is answered with why, and the launchin
     assert.deepEqual([answer()!.status, answer()!.state], ['failed', `not launched: ${reason}`]);
   }, { timers: false });
   assert.ok((await notices(w)).some((n) => n.includes(`«Pagos» on machine «mac»: not launched: ${reason}`)));
+}));
+
+// ---------------------------------------------------------------- the launched agent's name
+
+const TITLE = 'Página de pagos';
+/** Launches an agent of that title in a worktree of mac's «shop», accepted, and answers its address. */
+async function launchedAt(w: World, worktree: string): Promise<string> {
+  const { id } = await launch(w, { title: TITLE, worktree });
+  await decide(w, id, 'accept');
+  return w.launcher.status('linux-box', id).address!;
+}
+const sendTo = (w: World, to: string | { machine: string; session: string; window: string }) => w.messenger.send('linux-box', { from: '%3', to, text: 'hola' });
+const byName = (w: World) => sendTo(w, { machine: 'mac', session: 'shop', window: TITLE });
+/** The addresses of mac's panes twb pasted into, in order. */
+const pasted = (w: World) => w.calls.filter((c) => c.host === 'mac' && c.args[0] === 'paste-buffer').map((c) => `mac:${c.args[c.args.indexOf('-t') + 1]}`);
+
+test('a launched agent is written to by the name its title gave its window, also in a worktree', world(async (w) => {
+  const address = await launchedAt(w, 'feature/pagos');
+  const sent = await byName(w);
+  assert.equal(sent.to.address, address);
+  w.messenger.decide(sent.id, 'accept');
+  await notices(w, 'mac');
+  assert.deepEqual(pasted(w), [address]);
+}));
+
+test('two launches with one title open two agents of one name, each written to by its address', world(async (w) => {
+  w.mac.sameNames = true;
+  const first = await launchedAt(w, 'feature/pagos-uno');
+  const second = await launchedAt(w, 'feature/pagos-dos');
+  assert.deepEqual(agentTasks(w).map((t) => [t.window?.windowName, t.parent?.windowName]), [[TITLE, 'plan'], [TITLE, 'plan']]);
+  await refuses(() => byName(w), 409, new RegExp(`${first}, ${second}`));
+  for (const address of [first, second]) {
+    w.messenger.decide((await sendTo(w, address)).id, 'accept');
+    await notices(w, 'mac');
+  }
+  assert.deepEqual(pasted(w), [first, second]);
 }));

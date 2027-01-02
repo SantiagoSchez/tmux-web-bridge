@@ -17,7 +17,7 @@ export function reporting(t: TestContext) {
   const activity = new ActivityLog(dir);
   const sent: { title: string; about: NoticeAbout | undefined; entries: number }[] = [];
   const push: Pick<PushService, 'send'> = {
-    send: async (p, _only, options) => sent.push({ title: p.title, about: options?.about, entries: activity.list.length }),
+    send: async (p, options) => sent.push({ title: p.title, about: options?.about, entries: activity.list.length }),
   };
   return { deps: { activity, push }, activity, sent };
 }

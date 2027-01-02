@@ -42,7 +42,7 @@ export function rotationNotice(hostName: string, event: ActivityAccountLimit): {
 /** What an automatic switch did on `host`: into «Actividad» and a push. */
 export function reportRotation(deps: { activity: Pick<ActivityLog, 'add'>; push: Pick<PushService, 'send'> }, host: { id: string; name: string }, event: ActivityAccountLimit): void {
   deps.activity.add({ kind: 'account', host: host.id, hostName: host.name, account: event });
-  void deps.push.send({ ...rotationNotice(host.name, event), tag: `account:${host.id}`, url: '/' }, undefined, { about: { kind: 'activity' } });
+  void deps.push.send({ ...rotationNotice(host.name, event), tag: `account:${host.id}`, url: '/' }, { about: { kind: 'activity' } });
 }
 
 /**

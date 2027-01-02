@@ -1,0 +1,7 @@
+{
+  "type": "fixed",
+  "scope": "server",
+  "description": "Corregido el nombre de los agentes que lanza otro agente en un worktree nuevo: en la lista y en el tablero llevan el título que resume su tarea, y no el nombre del worktree",
+  "breaking": false,
+  "pr": "276"
+}

@@ -114,6 +114,8 @@ export class Panel {
   readonly talks: Record<string, AgentMessage[] | null | Promise<AgentMessage[]>> = {};
   /** The card ids whose conversation the panel asked for, in order. */
   readonly read: string[] = [];
+  /** What the hub answers to a path, `{}` to one not set: null to fail as with no connection. */
+  readonly answers: Record<string, object | null> = {};
   private socket: WebSocketRoute | null = null;
 
   constructor(
@@ -135,7 +137,9 @@ export class Panel {
         if (answer === null) return route.abort('connectionfailed');
         return route.fulfill({ json: { messages: (await answer) ?? [] } });
       }
-      await route.fulfill({ json: url.pathname === '/api/session' ? { method: 'tailscale', authenticated: true } : {} });
+      const answer = this.answers[url.pathname];
+      if (answer === null) return route.abort('connectionfailed');
+      await route.fulfill({ json: url.pathname === '/api/session' ? { method: 'tailscale', authenticated: true } : (answer ?? {}) });
     });
     await this.page.routeWebSocket(/\/ws$/, (socket) => {
       this.socket = socket;

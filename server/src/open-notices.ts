@@ -114,6 +114,11 @@ export class OpenNotices extends EventEmitter {
     return named.map(({ tag, at }) => ({ tag, at }));
   }
 
+  /** Whether what the notice of `at` depends on still waits for the owner. */
+  isOpen(at: number): boolean {
+    return this.notices.get(at)?.resolved === false;
+  }
+
   /** Whether `endpoint` may still show the notice of `at`. */
   has(at: number, endpoint: string): boolean {
     return this.notices.get(at)?.devices.has(endpoint) ?? false;

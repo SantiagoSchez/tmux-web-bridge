@@ -488,6 +488,15 @@ test(
 );
 
 test(
+  "a GitHub issue's task in a worktree still names its window after the worktree",
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await r.board.add({ ...request(ISSUE, 'now'), worktree: 'feature/42-payments-page' });
+    assert.equal(r.launched[0].req.name, 'feat/42-payments-page');
+  }),
+);
+
+test(
   "an issue's launch keeps GitHub's warnings on the task",
   withDir(async (dir) => {
     const r = rig(dir);
@@ -676,6 +685,104 @@ test(
     r.board.remove(queued.id);
     assert.deepEqual(r.board.list.map((t) => t.id), [running.id]);
     assert.equal(r.calls.length, before);
+  }),
+);
+
+// ---------------------------------------------------------------- «Limpiar»
+
+/** A task launched into a window of its own and marked as done. */
+async function finished(r: Rig, origin: Linked, host = 'linux-box'): Promise<string> {
+  const { task } = await r.board.add(request(origin, 'now', host));
+  await r.board.move(task.id, 'done');
+  return task.id;
+}
+
+const idsOf = (tasks: BoardTask[]) => tasks.map((t) => t.id).sort();
+
+test(
+  'clearing Done removes the named done tasks in one change, from the files too, and tells nothing outside',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await poll(r, agentIn('@9'));
+    const session = only(r).id;
+    await r.board.move(session, 'done');
+    const onIssue = await finished(r, ISSUE);
+    const onCard = await finished(r, CARD);
+    const unnamed = await finished(r, MAIL);
+    const reopened = await finished(r, issue(2));
+    await r.board.move(reopened, 'doing');
+    r.snapshots['linux-box'] = host([]);
+    const calls = [...r.calls];
+    let changes = 0;
+    r.board.on('change', () => changes++);
+
+    assert.deepEqual(r.board.clearDone([session, onIssue, onCard, onIssue, reopened, 'nada']), { removed: 3, open: 0, offline: 0 });
+
+    assert.equal(changes, 1);
+    assert.deepEqual(idsOf(r.board.list), [unnamed, reopened].sort());
+    assert.deepEqual(idsOf(saved(join(dir, 'tasks.json'))), [unnamed, reopened].sort());
+    assert.deepEqual(saved(sessionsFile(dir)), []);
+    assert.deepEqual(r.calls, calls);
+  }),
+);
+
+test(
+  'clearing Done leaves the task whose agent is open or whose machine does not answer, and counts each',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    const open = await finished(r, issue(1));
+    const closed = await finished(r, issue(2));
+    const away = await finished(r, issue(3), 'mac');
+    r.snapshots['linux-box'] = agentIn('@1');
+    r.snapshots.mac = { ...r.snapshots.mac!, status: 'error' };
+
+    assert.deepEqual(r.board.clearDone([open, closed, away]), { removed: 1, open: 1, offline: 1 });
+    assert.deepEqual(idsOf(r.board.list), [open, away].sort());
+
+    // Taken out of the panel, the machine has no window left to hold its task.
+    delete r.snapshots.mac;
+    assert.deepEqual(r.board.clearDone([away]), { removed: 1, open: 0, offline: 0 });
+    assert.deepEqual(idsOf(r.board.list), [open]);
+  }),
+);
+
+test(
+  'clearing Done with nothing to remove tells nobody',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    const open = await finished(r, ISSUE);
+    r.snapshots['linux-box'] = agentIn('@1');
+    let changes = 0;
+    r.board.on('change', () => changes++);
+    assert.deepEqual(r.board.clearDone([open]), { removed: 0, open: 1, offline: 0 });
+    assert.deepEqual(r.board.clearDone(['nada']), { removed: 0, open: 0, offline: 0 });
+    assert.deepEqual(r.board.clearDone([]), { removed: 0, open: 0, offline: 0 });
+    assert.equal(changes, 0);
+  }),
+);
+
+test(
+  'clearing Done leaves the agent of a removed orchestrator its name',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await poll(r, running(['plan:@1', 'tests:@2']));
+    r.board.tie(at('@2'), at('@1'));
+    const parent = childOf(r, '@1');
+    await poll(r, running(['tests:@2']));
+    assert.equal(find(r, parent.task).column, 'done');
+    assert.deepEqual(r.board.clearDone([parent.task]), { removed: 1, open: 0, offline: 0 });
+    assert.deepEqual(carded(r, '@2').parent, parent);
+  }),
+);
+
+test(
+  'clearing Done refuses a request that does not say which tasks, and removes none',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    const id = await finished(r, ISSUE);
+    for (const ids of [undefined, null, id, {}, [1], [id, null]])
+      assert.throws(() => r.board.clearDone(ids), (e: BoardError) => e.status === 400 && e.message === 'Falta la lista de las tareas que quitar', JSON.stringify(ids));
+    assert.deepEqual(idsOf(r.board.list), [id]);
   }),
 );
 
@@ -2387,7 +2494,7 @@ test(
 );
 
 test(
-  "the queue launches an agent's task by the rules of any other, with the prompt the hub composes",
+  "the queue launches an agent's task by the rules of any other, with the prompt the hub composes, in a window named after its title with a worktree or without",
   withDir(async (dir) => {
     const r = rig(dir, { agentPrompt: async (t) => `[twb] Launch 7.\n\n${t.prompt}` });
     r.settings.limits.mac = 1;
@@ -2402,7 +2509,7 @@ test(
     assert.match(find(r, second.id).waiting!, /al límite/);
     r.settings.limits.mac = 2;
     await r.board.check();
-    assert.deepEqual(r.launched[1].req, { target: { folder: '~/shop' }, prompt: '[twb] Launch 7.\n\nHaz los pagos', name: 'feat/login', worktree: 'feature/login', base: 'develop', skipPermissions: false, agent: 'copilot' });
+    assert.deepEqual(r.launched[1].req, { target: { folder: '~/shop' }, prompt: '[twb] Launch 7.\n\nHaz los pagos', name: 'Login', worktree: 'feature/login', base: 'develop', skipPermissions: false, agent: 'copilot' });
   }),
 );
 

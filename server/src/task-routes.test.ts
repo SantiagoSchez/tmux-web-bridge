@@ -11,11 +11,13 @@ let hub: TestHub;
 before(async () => {
   const settings = { tasks: { limits: { 'linux-box': 4 }, paused: true }, folders: { 'linux-box': [{ name: 'shop', path: '~/shop' }] } };
   const doing: BoardTask = { id: 'doing1', origin: { kind: 'own', title: 'En marcha' }, host: 'linux-box', target: { folder: '~/shop' }, prompt: 'x', skipPermissions: false, agent: 'claude', column: 'doing', addedAt: 1, warnings: [] };
+  // Done with its window gone, which «Limpiar» of «Hechas» takes.
+  const finished: BoardTask = { id: 'hecha1', origin: { kind: 'own', title: 'Hecha' }, host: 'linux-box', target: { folder: '~/shop' }, prompt: 'x', skipPermissions: false, agent: 'claude', column: 'done', addedAt: 1, doneAt: Date.now(), warnings: [] };
   // In Done, where the hub's machine, which has no tmux server, leaves it as it is.
   const session: BoardTask = { id: 'sesion1', origin: { kind: 'session', title: 'login' }, host: 'linux-box', target: { folder: '/home/yo/shop' }, prompt: '', skipPermissions: false, agent: 'claude', column: 'done', addedAt: 1, doneAt: Date.now(), window: { session: '$1', space: 'shop', window: '@1', windowName: 'login', pane: '%1', serverPid: 100 }, windowSeen: true, warnings: [] };
   // An agent that another one opened.
   const child: BoardTask = { ...session, id: 'hijo01', origin: { kind: 'session', title: 'tests' }, window: { ...session.window!, window: '@2', windowName: 'tests', pane: '%2' }, parent: { task: 'sesion1', host: 'linux-box', space: 'shop', windowName: 'login' } };
-  hub = await startHub(settings, { tasks: [doing, session, child] });
+  hub = await startHub(settings, { tasks: [doing, session, child, finished] });
 });
 after(() => hub?.stop());
 
@@ -125,6 +127,7 @@ test("what is the owner's to decide on a card or on what an agent asks is done f
     ['POST', `/api/tasks/${task}/run`],
     ['DELETE', `/api/tasks/${task}`],
     ['POST', '/api/agent-messages/999/decide'],
+    ['POST', '/api/tasks/clear-done'],
     ['GET', `/api/tasks/${task}/messages`],
   ] as const;
   for (const token of [hub.token, hub.agentToken]) {
@@ -141,4 +144,19 @@ test("what is the owner's to decide on a card or on what an agent asks is done f
 
   for (const [method, path] of routes('no-such')) assert.notEqual((await send(method, path, { origin: hub.url })).status, 401, `${method} ${path}`);
   assert.equal(await socket({ origin: hub.url }), 'open');
+});
+
+const clearDone = (body: unknown) => fetch(`${hub.url}/api/tasks/clear-done`, { method: 'POST', headers: { 'content-type': 'application/json', origin: hub.url }, body: JSON.stringify(body) });
+
+test('the panel clears the done tasks it names and is told how many went: 400 without the list', async () => {
+  const before = await everyTask();
+  const without = await clearDone({});
+  assert.equal(without.status, 400);
+  assert.deepEqual(await without.json(), { error: 'Falta la lista de las tareas que quitar' });
+  assert.deepEqual(await everyTask(), before);
+
+  const res = await clearDone({ ids: ['hecha1', 'no-such'] });
+  assert.equal(res.status, 200, await res.clone().text());
+  assert.deepEqual(await res.json(), { removed: 1, open: 0, offline: 0 });
+  assert.deepEqual((await everyTask()).map((t) => t.id), before.map((t) => t.id).filter((id) => id !== 'hecha1'));
 });

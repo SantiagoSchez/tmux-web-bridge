@@ -131,7 +131,8 @@ export function reportAdded(r: TaskAddResult, hostName: string): void {
  * adds one on `origin`, with the folder and base remembered for its board or repository, on the
  * least loaded machine that has the folder.
  * Its fields are the launch fields of every task the hub launches later (LaunchFields.tsx),
- * without a name: the task's window is named after its card or issue, or its worktree.
+ * without a name: the hub names the task's window (after its card or issue, its worktree, or the
+ * title of the launch when another agent asked for it).
  */
 export function TaskForm({
   origin,
