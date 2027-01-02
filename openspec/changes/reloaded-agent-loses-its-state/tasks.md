@@ -76,23 +76,26 @@
 - [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts
 - [x] 7.2 Run `/ka:adversarial-review reloaded-agent-loses-its-state`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
 - [x] 7.3 Open the pull request with `/ka:commit --pr`
-- [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [x] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+  - Round 1: one REQUIRED, fixed in 6ee39e05. Round 2: approved with no findings; the gate passes on 6ee39e0. No follow-ups to offer
 
 ## 8. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 8.1 Run `/ka:update-features reloaded-agent-loses-its-state` and verify `ka features-check --strict` exits 0
-- [ ] 8.2 Run the test command of `host-kit` and commit with `/ka:commit` once it passes
+- [x] 8.1 Run `/ka:update-features reloaded-agent-loses-its-state` and verify `ka features-check --strict` exits 0
+- [x] 8.2 Run the test command of `host-kit` and commit with `/ka:commit` once it passes
+  - A first run failed «…y es el único vigilante de ese panel», the intermittent failure of Issue #268, which this change does not touch. The second one exits 0, 1475 ✓
 
 ## 9. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 9.1 The project has no E2E suite; this step does not apply
+- [x] 9.1 The project has no E2E suite; this step does not apply
 
 ## 10. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [x] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+  - at 6ee39e0: does not apply: no changed path matches its paths
 - [ ] 10.2 Ask the owner who reviews the pull request and record the answer
 
 ## 11. features-check before the archive

@@ -38,6 +38,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "6ee39e0505f5a32dbc0c5865fa503fcb9ac06882",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2027-01-02T12:38:47.213Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -108,22 +124,22 @@
       "followUp": null
     },
     {
+      "line": 1254,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
       "id": "R2-01",
       "severity": "REQUIRED",
       "path": "host-kit/tmux-window-title.sh",
       "symbol": "cmd_clear",
-      "line": 1254,
       "title": "A late end can mark the new Copilot CLI with no session, by the old one's title",
-      "reasoning": null,
       "origin": "introduced",
-      "category": "correctness",
       "round": 2,
       "sha": "f943c4252df2acfdec4c25c6ecc5dace1afad57f",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
-      "triage": null,
       "route": null,
       "followUp": null
     }

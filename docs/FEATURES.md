@@ -5736,6 +5736,25 @@ Mientras Antigravity o Copilot CLI corren en un panel, este conserva su marca, s
 
 Así, en un Mac, un `agy` que repinta su status line varias veces mientras responde sigue saliendo en el panel con la mascota de Antigravity, en la postura de lo que hace en cada momento. Un Copilot CLI que usa varias herramientas en un turno sale trabajando (🔨) hasta que acaba, y entonces, terminado (✅). Unos segundos después de que `agy` salga y vuelva el shell, en el panel no queda nada suyo.
 
+### Un agente recargado conserva su estado
+<!-- capability: agent-providers; requirement: the-end-of-a-replaced-agent-leaves-the-new-one-s-state -->
+
+Al recargar un Claude Code o un Copilot CLI con «Recargar agente», o con `tmux respawn-pane -k`, el anterior puede terminar de cerrarse cuando el nuevo ya ha arrancado en el mismo panel. Ese cierre tardío no borra nada del nuevo: el panel conserva su marca, su estado, su conversación y su carpeta. Así, un Claude Code recargado sale en espera desde el principio, y los mensajes que le mandan otros agentes se le entregan sin que nadie tenga que escribir antes en el panel.
+
+| Quién termina su sesión | Qué queda en el panel |
+|---|---|
+| El agente anterior, con el nuevo ya en marcha | Lo del agente nuevo |
+| El agente anterior, cuando el nuevo aún no ha dicho nada al kit | Nada del anterior |
+| El propio agente del panel, por ejemplo con `/exit` | Nada |
+| Un agente que se cerró y dejó solo un shell en su lugar | Nada |
+
+### Un Copilot CLI recargado, antes de su primer mensaje
+<!-- capability: agent-providers; requirement: a-copilot-cli-that-replaces-an-agent-is-marked-before-its-first-message -->
+
+Un Copilot CLI que sustituye a otro agente en su panel sale con su marca, en espera y con la conversación que reanuda, aunque todavía no le hayas mandado ningún mensaje. Es así tanto si el agente anterior termina de cerrarse antes de que el nuevo ponga su título como si lo hace después.
+
+Al volver a arrancar un panel con `tmux respawn-pane -k`, tmux conserva el título del agente anterior, y el kit no se fía solo de él. Si en el lugar de un Copilot CLI arranca otro programa, como un servidor web escrito en node, el panel queda sin marca, sin estado y sin conversación aunque el título siga diciendo «GitHub Copilot».
+
 ## Mascotas de los agentes
 
 ### Cada agente con su mascota
