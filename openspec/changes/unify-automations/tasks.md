@@ -122,9 +122,11 @@
 ## 10. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 10.1 `pnpm --filter server test` and `pnpm --filter server typecheck`
+- [x] 10.1 `pnpm --filter server test` and `pnpm --filter server typecheck`
+  - - typecheck clean; 4068 of 4074 tests pass. The 6 that fail are timing tests the branch does not touch (`gemini-accounts` twice, `actions`, `paste`, `task-seen`, `worktree-remove`), on a machine with a load of 50. Run alone, `actions`, `paste` and `worktree-remove` pass; `task-seen` and `gemini-accounts` fail as often on `master`, run in turns with the branch.
 - [ ] 10.2 `pnpm --filter web test` and `pnpm --filter web typecheck`
-- [ ] 10.3 `ka pr-check --before-review`, and commit the fixes with `/ka:commit` once the commands pass
+- [x] 10.3 `ka pr-check --before-review`, and commit the fixes with `/ka:commit` once the commands pass
+  - - passed; the only warning is the catalogue, which group 13 writes
 
 ## 11. Update the documentation and the changelog
 <!-- ka-step: 5 -->
@@ -136,7 +138,8 @@
 ## 12. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 12.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 10 again when a file changed, and commit with `/ka:commit` once they pass
+- [x] 12.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 10 again when a file changed, and commit with `/ka:commit` once they pass
+  - - nothing missing, nothing that differs from the specs or the design, and no code left of the scheduled messages but their migration and the old entries of «Actividad»
 - [ ] 12.2 Run `/ka:adversarial-review unify-automations`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says
 - [ ] 12.3 Open the pull request with `/ka:commit --pr`
 - [ ] 12.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
