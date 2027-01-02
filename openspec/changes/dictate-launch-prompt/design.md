@@ -22,7 +22,7 @@ Three facts of the browser decide the design:
 
 The inner frame (shell to hub) needed only `allow="microphone"`. A policy with `script-src <hash> 'self'; connect-src 'self'` let the worklet and the socket through, and the socket's `Origin` was the hub's.
 
-**Not checked yet**: pages with a signed-in account, a real hub over HTTPS at a private address, and the name under which Chrome asks for the microphone. Task 7.6 checks them.
+**Checked with the built extension (task 7.6)**: a real hub over HTTPS at 127.0.0.1, and the name under which Chrome asks for the microphone, which is the site's. Pages with a signed-in account stay unchecked.
 
 ## Goals / Non-Goals
 
@@ -200,7 +200,7 @@ For a blocked microphone in the dialog, the text names the page the owner is in:
 ## Risks / Trade-offs
 
 - **Trello or GitHub could send a `Permissions-Policy` with no microphone** → the 🎤 fails with the blocked notice and the form works as before. Nothing in the extension can get round it.
-- **The browser may remember the permission for the site, not for twb** → then Trello or GitHub could use the microphone without asking again. Task 7.6 checks the name Chrome shows. If it is the site's, the extension's README and `docs/launch-dialog.md` say so.
+- **The browser may remember the permission for the site, not for twb** → then Trello or GitHub could use the microphone without asking again. It does: Chrome asks under the site's name (task 7.6), so the extension's README and `docs/launch-dialog.md` say so.
 - **The owner's hub on `http://`** → no 🎤 in the dialog, and the documents say why.
 - **Two dictations at once, one in the panel and one in a dialog** → the voice process already takes several sockets, as with two devices today.
 - **The split of `dictation.ts` can break dictating into a pane** → its behaviour gets browser tests before the split (task 4.2). It has none today.
@@ -225,4 +225,4 @@ The hub's start gains a websocket route, and the `onRequest` hook a scope. Task 
 
 ## Open Questions
 
-None that changes what is built. The name under which Chrome asks for the microphone changes only what the documents say.
+None.

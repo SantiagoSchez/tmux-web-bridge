@@ -66,13 +66,27 @@
 
 ## 7. The extension
 
-- [ ] 7.1 Delegate this group to `ka-developer`: layers browser-extension, tasks 7.2 to 7.4, `design.md` (D7, D8) and the spec deltas.
-- [ ] 7.2 Test first in `logic.test.ts`: `dialogContext` passes `targets.dictation` on as it came.
-- [ ] 7.3 `allow="microphone *"` in `content.ts`, `allow="microphone"` and `microphone: true` in `shell.ts`. Verify: the built manifest has the same permissions as before.
-- [ ] 7.4 Escape in `content.ts` and `shell.ts`: a press that the dialog used to discard a dictation does not close the frame around it.
-- [ ] 7.5 Audit every producer and consumer of `ExtTargets`, of `init`, of `DictateClientMessage` and of `DictateServerMessage`, and write the list here with how each one was updated or why it needs nothing.
-- [ ] 7.6 Check in Chrome with the extension loaded, a hub of its own over HTTPS with the real voice model, a fake agent and a recorded voice as the microphone, on a public Trello board and on a GitHub issue: the scenarios of the `browser-extension` delta, both recording modes, and the same extension with the hub of the last release. Write here the name under which Chrome asks for the microphone, and what stays unchecked for lack of a signed-in account.
-- [ ] 7.7 Commit the group with `/ka:commit`.
+- [x] 7.1 Delegate this group to `ka-developer`: layers browser-extension, tasks 7.2 to 7.4, `design.md` (D7, D8) and the spec deltas.
+- [x] 7.2 Test first in `logic.test.ts`: `dialogContext` passes `targets.dictation` on as it came.
+- [x] 7.3 `allow="microphone *"` in `content.ts`, `allow="microphone"` and `microphone: true` in `shell.ts`. Verify: the built manifest has the same permissions as before.
+- [x] 7.4 Escape in `content.ts` and `shell.ts`: a press that the dialog used to discard a dictation does not close the frame around it.
+  - It needed no code: a dictation is an open list for the client, so `content.ts` sends `closeList` and closes nothing, and `shell.ts` only gives the focus back to the hub's frame.
+- [x] 7.5 Audit every producer and consumer of `ExtTargets`, of `init`, of `DictateClientMessage` and of `DictateServerMessage`, and write the list here with how each one was updated or why it needs nothing.
+  - `ExtTargets`. Producer: `extTargets` and `dictationOffer` in `server/src/tasks.ts` (updated; `/api/ext/targets` carries `dictation`, `/api/targets` does not). Consumers: `web/src/panelLaunchSource.ts` and `web/src/launchSource.ts` need nothing, the panel dictates with its session; `background.ts`, `logic.ts` and `shell.ts` of the extension pass it on as it came; `web/src/launch-dialog/source.ts` reads it with `dialogDictation` (updated). Clients outside this repository pass it on too: the field is optional.
+  - `init` (`LaunchDialogInit`). Producers: `browser-extension/src/shell.ts` and the example client `web/browser-tests/client.html` (both updated). A client outside this repository has no 🎤 until it adds `microphone`, and loses nothing. Consumers: `web/src/launch-dialog/client.ts` and `LaunchDialog.tsx` (updated).
+  - `DictateClientMessage`. Producer: `web/src/recorder.ts`. Consumer: `server/src/live-dictation.ts`. Both updated, and the tests' stand-in `web/browser-tests/dictation-hub.ts`.
+  - `DictateServerMessage`. Producers: `server/src/live-dictation.ts` and `server/src/dictation-routes.ts`. Consumer: `web/src/recorder.ts`. All updated, and the same stand-in. The extension uses neither message.
+- [x] 7.6 Check in Chrome with the extension loaded, a hub of its own over HTTPS with the real voice model, a fake agent and a recorded voice as the microphone, on a public Trello board and on a GitHub issue: the scenarios of the `browser-extension` delta, both recording modes, and the same extension with the hub of the last release. Write here the name under which Chrome asks for the microphone, and what stays unchecked for lack of a signed-in account.
+  - Chromium 161, the built extension, a hub of its own behind HTTPS with the real voice model, a stand-in for the cleanup model and a synthetic Spanish voice as the microphone.
+  - Public Trello board, «Pulsar para empezar y parar»: the phrase went after the card's own text. The model heard «Bebisa los tests» for «Revisa los tests», a mistake of the synthetic voice and the model, not of the dialog. Three words are not cleaned, as before.
+  - GitHub issue, holding Ctrl+Shift+Espacio: the phrase appeared, then its cleaned text replaced it. The dialog stayed open, and no key reached the site.
+  - On both, Escape while recording discarded the dictation and left the dialog open. The task then reached the board's file with the dictated prompt.
+  - The socket was `wss:` to the hub's own address, with no cookie and with the hub's `Origin`.
+  - The same extension with the hub of v1.59.0: no 🎤, no dictation request, and the task was added on both sites.
+  - Chrome asks for the microphone under the site's name: «github.com quiere usar micrófonos» and «trello.com quiere usar micrófonos». What the user allows is allowed to the site.
+  - With Chrome's local network checks on and that permission granted, the dictation works too, with the hub at 127.0.0.1.
+  - Not checked: pages with a signed-in account; the hub's own reading of the card and the issue, which a stand-in answered; an address of a private network other than 127.0.0.1. The task was filed under an email's origin, because the hub had no Trello or GitHub account.
+- [x] 7.7 Commit the group with `/ka:commit`.
 
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

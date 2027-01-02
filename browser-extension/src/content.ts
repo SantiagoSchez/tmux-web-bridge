@@ -150,7 +150,9 @@ function connect(d: Dialog, name: string): void {
 
 function openDialog(source: Source, name: string): void {
   if (current) remove(current);
-  const frame = el('iframe', { title: 'Añadir una tarea a twb' });
+  // The dictation's microphone, for the hub's page two frames down. With `*`: the dynamic address
+  // of shell.html redirects to the extension's origin, which a plain `microphone` does not name.
+  const frame = el('iframe', { title: 'Añadir una tarea a twb', allow: 'microphone *' });
   const box = el('dialog', { class: 'dialog' }, frame);
   const d: Dialog = { box, frame, previous: document.activeElement as HTMLElement | null, busy: false, listOpen: false, leaving: false };
   shadow().append(box);
