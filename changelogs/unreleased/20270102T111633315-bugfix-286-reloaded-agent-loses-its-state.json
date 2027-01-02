@@ -3,5 +3,6 @@
   "scope": "host-kit",
   "description": "Corregido el estado de un agente que se recarga con «Recargar agente» o con tmux respawn-pane -k: a veces el panel lo mostraba sin estado hasta que se escribía en él, y los mensajes de otros agentes que ya habías aceptado no se le entregaban. Pasaba cuando el agente anterior terminaba de cerrarse después de arrancar el nuevo",
   "issue": "286",
-  "breaking": false
+  "breaking": false,
+  "pr": "288"
 }
