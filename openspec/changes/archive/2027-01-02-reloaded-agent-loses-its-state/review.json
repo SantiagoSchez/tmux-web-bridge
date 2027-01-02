@@ -163,5 +163,10 @@
   ],
   "closures": [],
   "outcome": null,
-  "humanReview": null
+  "humanReview": {
+    "kind": "taken-as-good",
+    "reviewer": null,
+    "sha": "fabe3c16cf04fc9bc1c5db1de4204d47e7a995de",
+    "at": "2027-01-02T12:53:07.721Z"
+  }
 }

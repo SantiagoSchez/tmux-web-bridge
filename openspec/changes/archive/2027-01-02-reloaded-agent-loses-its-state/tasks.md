@@ -32,8 +32,8 @@
   - Previous code: the message, once accepted, is still `accepted` after 25 s and is not on the agent's screen
   - Branch: `delivered` at the first look, 0.5 s after it was accepted, and on the agent's screen
 - [x] 4.3 Ask an agent on a Mac of the owner, when one is available, to run `scripts/test-window-title.sh` of the branch without `install.sh`, and write the result under this task, or that it could not be tried
-  - At 9fbc5496, on macOS 27.2.1 with tmux 3.8: exit 0, 887 ✓ and no ✗, the three late ends among them. At f943c425: exit 0, 897 ✓ and no ✗. The kit runs there with `/bin/bash` 3.2.57 and the test script, by its shebang, with Bash 5.2
-  - The test script run with Bash 3.2 itself: 9 ✗, all in the cases of teammates. Its line 1112 writes a default value with `\}`, which Bash 3.2 keeps as it is, so the JSON is not valid. The line is older than this change
+  - At 9fbc5496, on macOS 27.2.1 with tmux 3.8: exit 0, 887 ✓ and no ✗, the three late ends among them. At 6ee39e05: exit 0, 911 ✓ and no ✗, with the test script run by Bash 5.2 and by Bash 3.2. The kit always runs there with `/bin/bash` 3.2.57
+  - At f943c425 the test script run with Bash 3.2 gave 9 ✗, all in the cases of teammates. Its line 1112 writes a default value with `\}`, which Bash 3.2 keeps as it is, so the JSON is not valid. The line is older than this change
 
 ## Fix of the review before the pull request
 
@@ -96,12 +96,13 @@
 
 - [x] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
   - at 6ee39e0: does not apply: no changed path matches its paths
-- [ ] 10.2 Ask the owner who reviews the pull request and record the answer
+- [x] 10.2 Ask the owner who reviews the pull request and record the answer
+  - The owner took it as good and asked for the merge, without a manual review
 
 ## 11. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 11.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+- [x] 11.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
 
 ## Workflow follow-up
 
