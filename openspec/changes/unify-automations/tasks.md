@@ -123,7 +123,7 @@
 <!-- ka-step: 4 -->
 
 - [ ] 10.1 `pnpm --filter server test` and `pnpm --filter server typecheck`
-  - typecheck clean; 4068 of 4074 tests pass, on a machine with a load of 50. The 6 that fail are in `gemini-accounts` (twice), `actions`, `paste`, `task-seen` and `worktree-remove`. Repeated three times, only `paste` passed every time. `task-seen` and `gemini-accounts` also fail on `master`. The branch changes `worktree-remove.ts` and its test, whose failure was not seen on `master` in five runs: open until it is compared further.
+  - first run: typecheck clean, 4068 of 4074 tests pass, on a machine with a load of 50. The 6 that fail are in `gemini-accounts` (twice), `actions`, `paste`, `task-seen` and `worktree-remove`. `paste` passes alone. The other files also fail now and then on `master` with that load: in 15 runs in turns, `worktree-remove` failed once on `master` and never on the branch, and `actions` once and twice. Open until the whole suite passes, after the fix of the review.
 - [ ] 10.2 `pnpm --filter web test` and `pnpm --filter web typecheck`
 - [x] 10.3 `ka pr-check --before-review`, and commit the fixes with `/ka:commit` once the commands pass
   - passed; the only warning is the catalogue, which group 13 writes
@@ -138,8 +138,8 @@
 ## 12. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 12.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 10 again when a file changed, and commit with `/ka:commit` once they pass
-  - under way: only the `automations` delta has been checked against the code; the other 13 capabilities and D3, D4, D6, D8 and D10 are pending
+- [x] 12.1 Run `/opsx:verify` and fix what it reports through the artifacts. Run the test commands of group 10 again when a file changed, and commit with `/ka:commit` once they pass
+  - the 14 deltas and D1 to D10 read against the code: every requirement has its code, and nothing is left of the scheduled messages but their migration and the old entries of «Actividad». Read against the test names, not run again scenario by scenario. No file changed
 - [ ] 12.2 Run `/ka:adversarial-review unify-automations`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, and handle its findings as the rule says
 - [ ] 12.3 Open the pull request with `/ka:commit --pr`
 - [ ] 12.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and offer the suggestions routed to `follow-up`
