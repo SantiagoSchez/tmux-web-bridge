@@ -3,5 +3,6 @@
   "scope": "web",
   "description": "Añadido el dictado al prompt de los formularios que lanzan un agente: «Nueva tarea», una tarjeta o un issue, una automatización, un mensaje programado, «Nuevo worktree» y el diálogo de twb en Trello, en GitHub o en otro programa. El 🎤 está junto al prompt y usa la configuración del dictado del panel (modo de grabación, atajo, modelos y glosario). Lo dictado entra donde estaba el cursor, puedes seguir escribiendo mientras hablas y nunca se envía solo. En Trello y en GitHub hay que actualizar la extensión de twb, abrir el panel por HTTPS y permitir el micrófono a cada sitio. Otro programa que enseñe el diálogo tiene que permitir el micrófono en su marco (`docs/launch-dialog.md`)",
   "issue": "287",
-  "breaking": false
+  "breaking": false,
+  "pr": "289"
 }
