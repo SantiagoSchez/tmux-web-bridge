@@ -1,6 +1,6 @@
 import { agentOf } from './agents.js';
 import { parseShortcut, type Shortcut } from './shortcuts.js';
-import type { PaneInfo, PaneState } from './types.js';
+import type { DictationInfo, PaneInfo, PaneState } from './types.js';
 
 /** The choices for HubSettings.dictationTimeout, in seconds. */
 export const DICTATION_TIMEOUTS = [5, 10, 15, 20, 30] as const;
@@ -58,6 +58,24 @@ export const DEFAULT_DICTATION_SHORTCUT = 'ctrl+shift+Space';
 /** The dictation shortcut the hub keeps, or the default when it is missing or not a valid one. */
 export function dictationShortcutOf(raw: string | undefined): Shortcut {
   return parseShortcut(raw ?? '') ?? parseShortcut(DEFAULT_DICTATION_SHORTCUT)!;
+}
+
+/** Why the hub cannot transcribe yet, in the words its owner reads, or null when it can. */
+export function notReady(info: DictationInfo | null): string | null {
+  switch (info?.state) {
+    case 'ready':
+      return null;
+    case 'downloading':
+      return `Descargando el modelo de voz: ${Math.round((info.progress ?? 0) * 100)} %`;
+    case 'loading':
+      return 'Cargando el modelo de voz…';
+    case 'error':
+      return `El modelo de voz falló: ${info.error ?? 'error desconocido'}`;
+    case 'off':
+    // The panel, before the hub has said.
+    case undefined:
+      return 'El dictado está desactivado (Ajustes → Dictado)';
+  }
 }
 
 /** The rate the hub's speech models take, in samples per second. */

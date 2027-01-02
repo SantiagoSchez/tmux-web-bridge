@@ -112,6 +112,13 @@
 - [x] F3.3 Commit the group with `/ka:commit`, once the full test commands pass.
   - web 1602 passed, browser-extension 42, server 3913 of 3914: the other is the test of `task-seen.test.ts` that F1.4 names.
 
+## Fix of round 4
+
+- [x] F4.1 Delegate this group to `ka-developer`: layers server (`shared/` included) and web, task F4.2, `design.md` and the spec deltas.
+- [x] F4.2 One `notReady`, in `shared/dictation.ts`, for the hub's refusal of a dictation, the 🎤 and Ajustes, with its test; no copy is left in `server/src/dictation.ts` or `web/src/dictation.ts` (R1-03, which the owner asks to fix here). What is said does not change.
+- [x] F4.3 Commit the group with `/ka:commit`, once the full test commands pass.
+  - web 1602 passed, browser-extension 42, server 3913 of 3914: the other is the test of `task-seen.test.ts` that F1.4 names.
+
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

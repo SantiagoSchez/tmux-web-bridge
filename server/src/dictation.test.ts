@@ -4,9 +4,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { inputBoxFree } from '../../shared/agents.js';
-import { Downsampler, dictationKeyStep, dictationSubmits } from '../../shared/dictation.js';
+import { Downsampler, dictationKeyStep, dictationSubmits, notReady } from '../../shared/dictation.js';
 import type { DictationInfo, PaneState } from '../../shared/types.js';
-import { Dictation, modelLabel, notReady, screenWords } from './dictation.js';
+import { Dictation, modelLabel, screenWords } from './dictation.js';
 import { alive, FAKE, kill, pids, sleep, until } from './fixtures/speech-test.js';
 import type { SpeechProcessOptions } from './speech-process.js';
 
@@ -381,4 +381,6 @@ test('why the hub cannot transcribe yet is said as the panel says it, with how m
   assert.equal(why({ state: 'loading' }), 'Cargando el modelo de voz…');
   assert.equal(why({ state: 'error', error: 'el modelo está dañado' }), 'El modelo de voz falló: el modelo está dañado');
   assert.equal(why({ state: 'off' }), 'El dictado está desactivado (Ajustes → Dictado)');
+  // The panel, before the hub has said.
+  assert.equal(notReady(null), 'El dictado está desactivado (Ajustes → Dictado)');
 });

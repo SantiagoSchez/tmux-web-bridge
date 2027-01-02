@@ -3,9 +3,9 @@
 
 import { signal } from '@preact/signals';
 import { agentOf } from '../../shared/agents';
-import { dictationShortcutOf } from '../../shared/dictation';
+import { dictationShortcutOf, notReady } from '../../shared/dictation';
 import type { Shortcut } from '../../shared/shortcuts';
-import type { DictateFallback, DictationInfo } from '../../shared/types';
+import type { DictateFallback } from '../../shared/types';
 import { useDictationField } from './dictationField';
 import { heardText, type DictationTarget, type RecorderConfig } from './recorder';
 import { recordingShortcut } from './shortcuts';
@@ -17,22 +17,6 @@ export const dictationEnded = signal<{ pane: string; at: number } | null>(null);
 /** The hub's shortcut (Ajustes › Atajos), or the default one. */
 export function dictationShortcut(): Shortcut {
   return dictationShortcutOf(hubSettings.value?.dictationShortcut);
-}
-
-/** Why the hub cannot transcribe yet, for a tap on the microphone. */
-export function notReady(info: DictationInfo | null): string | null {
-  switch (info?.state) {
-    case 'ready':
-      return null;
-    case 'downloading':
-      return `Descargando el modelo de voz: ${Math.round((info.progress ?? 0) * 100)} %`;
-    case 'loading':
-      return 'Cargando el modelo de voz…';
-    case 'error':
-      return `El modelo de voz falló: ${info.error ?? 'error desconocido'}`;
-    default:
-      return 'El dictado está desactivado (Ajustes → Dictado)';
-  }
 }
 
 /** How every dictation of the panel records. */

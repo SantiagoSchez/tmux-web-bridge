@@ -5,10 +5,11 @@
 
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { WebSocket } from 'ws';
+import { notReady } from '../../shared/dictation.js';
 import type { DictateServerMessage, HubSettings } from '../../shared/types.js';
 import type { AccessTokenStore } from './access-tokens.js';
 import { DICTATE_PROTOCOL, DICTATE_ROUTE, presentedPermit } from './auth.js';
-import { type Dictation, notReady } from './dictation.js';
+import type { Dictation } from './dictation.js';
 import type { HostMonitor } from './host.js';
 import { openDictation } from './live-dictation.js';
 

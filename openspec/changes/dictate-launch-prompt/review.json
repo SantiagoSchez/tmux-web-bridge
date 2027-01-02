@@ -3,7 +3,13 @@
   "pr": 289,
   "budget": {
     "maxRounds": 3,
-    "extensions": [],
+    "extensions": [
+      {
+        "reason": "The owner chose to fix R1-03 in this pull request, told that it takes one more round",
+        "at": "2027-01-02T19:30:45.180Z",
+        "afterRound": 4
+      }
+    ],
     "resets": []
   },
   "rounds": [
@@ -50,6 +56,22 @@
       "counts": {
         "critical": 0,
         "required": 1,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 4,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "b52086a2967e70de931f32c2e1c55b8a61527740",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2027-01-02T19:29:26.714Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
         "suggestion": 1,
         "question": 0,
         "nitpick": 0
@@ -125,8 +147,8 @@
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
-      "reason": null,
-      "route": "follow-up",
+      "reason": "The owner asks to fix it in this pull request: the four texts live in one place",
+      "route": "fix",
       "followUp": null
     },
     {
@@ -210,22 +232,22 @@
       "followUp": null
     },
     {
+      "line": 82,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
       "id": "R3-01",
       "severity": "REQUIRED",
       "path": "shared/prompt-dictation.ts",
       "symbol": "movedSelection",
-      "line": 82,
       "title": "Si la limpieza solo añade texto al final de lo dictado, la selección de todo el prompt se recorta y queda texto al reemplazarla",
-      "reasoning": null,
       "origin": "introduced",
-      "category": "correctness",
       "round": 3,
       "sha": "08594d44ab84ee5109482223c1b04c622222f7ea",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 4,
       "reopened": 0,
       "reason": null,
-      "triage": null,
       "route": null,
       "followUp": null
     }
