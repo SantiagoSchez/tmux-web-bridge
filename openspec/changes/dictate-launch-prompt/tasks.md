@@ -91,19 +91,19 @@
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 8.1 `pnpm --filter server test` and `pnpm --filter server typecheck`.
+- [x] 8.1 `pnpm --filter server test` and `pnpm --filter server typecheck`.
 - [ ] 8.2 `pnpm --filter web test` and `pnpm --filter web typecheck`.
-- [ ] 8.3 `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck`.
+- [x] 8.3 `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck`.
 - [ ] 8.4 `ka pr-check --before-review`, and commit the fixes with `/ka:commit` once the commands pass.
 
 ## 9. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 9.1 `docs/launch-dialog.md`: the microphone of the frame (with `microphone *` for a redirected address), `init.microphone`, the one connection the page opens, the HTTPS it needs, and what 7.6 found about the browser's question.
-- [ ] 9.2 Run `/ka:update-docs`: in the server standards, the permit and its route; in the web ones, the recorder, its targets and the stack of fields; in the extension's, the `allow` of its two frames.
-- [ ] 9.3 `README.md` (the dictation, and `dictation` in the API table of `GET /api/ext/targets`) and `browser-extension/README.md`.
-- [ ] 9.4 Record the changelog entry with `/ka:changelog`, which says that the extension has to be updated and that the hub has to be on HTTPS.
-- [ ] 9.5 Commit the group with `/ka:commit`.
+- [x] 9.1 `docs/launch-dialog.md`: the microphone of the frame (with `microphone *` for a redirected address), `init.microphone`, the one connection the page opens, the HTTPS it needs, and what 7.6 found about the browser's question.
+- [x] 9.2 Run `/ka:update-docs`: in the server standards, the permit and its route; in the web ones, the recorder, its targets and the stack of fields; in the extension's, the `allow` of its two frames.
+- [x] 9.3 `README.md` (the dictation, and `dictation` in the API table of `GET /api/ext/targets`) and `browser-extension/README.md`.
+- [x] 9.4 Record the changelog entry with `/ka:changelog`, which says that the extension has to be updated and that the hub has to be on HTTPS.
+- [x] 9.5 Commit the group with `/ka:commit`.
 
 ## 10. Review loop
 <!-- ka-step: 6 -->
