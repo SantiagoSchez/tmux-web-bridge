@@ -71,17 +71,22 @@
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 7.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
-- [ ] 7.2 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` and verify they pass
-- [ ] 7.3 Run `pnpm --filter web test` and `pnpm --filter web typecheck` and verify they pass: the panel compiles against the shared types
-- [ ] 7.4 Run `ka pr-check --before-review` and fix every failure
+- [x] 7.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify they pass
+  - At `19e492a2`: 3831 of 3831 tests pass and the typecheck exits 0. A first run, with the web tests running at the same time, ended with exit 1 and its output cut, so the test that failed is not known
+- [x] 7.2 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` and verify they pass
+  - At `19e492a2`: the six scripts exit 0
+- [x] 7.3 Run `pnpm --filter web test` and `pnpm --filter web typecheck` and verify they pass: the panel compiles against the shared types
+  - At `19e492a2`: 1174 tests pass and the typecheck exits 0
+- [x] 7.4 Run `ka pr-check --before-review` and fix every failure
+  - It failed on the length of a modified requirement, now shortened, and warned of the missing «Earlier decisions», now written. It passes, with the catalogue still to write in group 10
 
 ## 8. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 8.1 With `/ka:update-docs`, bring `README.md` and the standards up to date with the change, and verify no document still says that an agent opened again always starts in the space's folder
-- [ ] 8.2 Add the changelog entry with `/ka:changelog`
-- [ ] 8.3 Commit the group with `/ka:commit`
+- [x] 8.1 With `/ka:update-docs`, bring `README.md` and the standards up to date with the change, and verify no document still says that an agent opened again always starts in the space's folder
+  - `README.md`: the agents' messages and `POST /api/agents/messages`. `server-standards.md`: a bullet on the worktree of each end of a message
+- [x] 8.2 Add the changelog entry with `/ka:changelog`
+- [x] 8.3 Commit the group with `/ka:commit`
 
 ## 9. Review loop
 <!-- ka-step: 6 -->

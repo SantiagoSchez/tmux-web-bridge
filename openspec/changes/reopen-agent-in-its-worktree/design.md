@@ -18,6 +18,14 @@ message accepted -> openAgentWindow(worktree) -> git check on the machine
 -> AgentMessage.openedIn -> header of the first prompt, answers to twb-agent.sh
 ```
 
+## Earlier decisions
+
+- `2026-12-24-agent-messages-ends-and-missing-windows`, D2 and D5: they stay. One function finds a window, and twb opens one per message at most.
+- The same change, D6: replaced in part. The window still opens in the background with its name pinned, and that of an agent that closed in a worktree starts there instead of in the project's folder.
+- `2027-01-02-launched-agent-window-title`, D4: it stays, and D8 narrows it: a window opened later takes the place of a closed one, but one of another worktree does not. D5 stays whole.
+- The same change, D7: the board keeps its rule, without the worktree (see Non-Goals).
+- `2026-12-29-orchestrated-agents`, D14: it stays. The worktree comes from the same git scan.
+
 ## Goals / Non-Goals
 
 **Goals:**

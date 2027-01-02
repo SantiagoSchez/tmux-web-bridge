@@ -176,7 +176,7 @@ The header given to an agent opened again SHALL name the folder it starts in. It
 
 ### Requirement: twb opens the window of an accepted message
 
-Once a message to a window that is not open is accepted, and with a team permission once its machine has room, the hub SHALL open one window of that name, without changing the window the owner has in view, and start in it the agent the machine starts by default, without skipping permissions. It SHALL open it in the open session or, with none, in a new one in the folder of that name; the window of a receiver that closed starts in its worktree (see «An agent opened again starts in its worktree»). The window SHALL keep that name.
+Once a message to a window that is not open is accepted, and with a team permission once its machine has room, the hub SHALL open one window of that name, without changing the window the owner has in view, and start in it the agent the machine starts by default, without skipping permissions. It SHALL open it in the open session or, with none, in a new one in the folder of that name; an agent opened again starts in its worktree while that is there. The window SHALL keep that name.
 
 #### Scenario: In an open session
 
