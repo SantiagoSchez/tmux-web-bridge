@@ -148,16 +148,32 @@ export class SessionStore {
 export const STATUS_ROUTE = '/api/status';
 /** The routes of the agents' kit (twb-agent.sh): only a machine's agent token opens them. The owner's decisions live elsewhere (/api/agent-messages/…). */
 export const AGENTS_ROUTE = '/api/agents';
+/** The dictation of the shared launch dialog, which has no session: only a permit to dictate (access-tokens.ts) and the hub's own origin open it. */
+export const DICTATE_ROUTE = '/ws/ext/dictate';
+/** The websocket subprotocol of that route; the permit travels as another one beside it, so it is in no address or log. */
+export const DICTATE_PROTOCOL = 'twb-dictate';
+
+/** The permit a `Sec-WebSocket-Protocol` header offers beside `twb-dictate`, or null. */
+export function presentedPermit(header: string | undefined): string | null {
+  const offered = (header ?? '').split(',').map((p) => p.trim());
+  if (offered.length !== 2) return null;
+  const mark = offered.indexOf(DICTATE_PROTOCOL);
+  const other = offered[1 - mark];
+  return mark >= 0 && other && other !== DICTATE_PROTOCOL ? other : null;
+}
 
 /**
- * Which bearer token alone opens a request, decided on its matched route (`matched`), or on
- * its raw URL when no route matched: `'access'` for `/api/status` and `/api/ext/*` (an access
+ * Which credential of its own alone opens a request, decided on its matched route (`matched`), or on
+ * its raw URL when no route matched: `'dictation'` for `/ws/ext/dictate` (a permit to dictate and the
+ * hub's origin, never the session or the identity), `'access'` for `/api/status` and `/api/ext/*` (an access
  * token of Settings › Tokens de acceso: the status route, the browser extension, a mail client),
  * `'agent'` for `/api/agents` and `/api/agents/*` (a machine's twb-agent.sh). Null for every
- * other route, which then needs the session or the identity: a bearer token there opens nothing.
+ * other route, which then needs the session or the identity: a bearer token or a permit there opens
+ * nothing.
  */
-export function bearerScope(matched: string | undefined, rawUrl: string): 'access' | 'agent' | null {
+export function bearerScope(matched: string | undefined, rawUrl: string): 'access' | 'agent' | 'dictation' | null {
   const route = matched ?? rawUrl.split('?')[0];
+  if (route === DICTATE_ROUTE) return 'dictation';
   if (route === STATUS_ROUTE) return 'access';
   if (route === AGENTS_ROUTE || route.startsWith(`${AGENTS_ROUTE}/`)) return 'agent';
   // A path of /api/ext/ with no route of its own: unmatched, or caught by the static files' wildcard.

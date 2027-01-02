@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { mock, test } from 'node:test';
 import { createHash } from 'node:crypto';
-import { accessNeeded, accessVerdict, bearerScope, fromAnotherSite, SessionStore } from './auth.js';
+import { accessNeeded, accessVerdict, bearerScope, fromAnotherSite, presentedPermit, SessionStore } from './auth.js';
 
 // ---------------------------------------------------------------- sessions alive
 
@@ -133,4 +133,22 @@ test('a read-only token is refused with 403 read-only on the branches route, a r
 
 test('a read-write token opens every method', () => {
   for (const method of ['GET', 'HEAD', 'POST', 'PUT', 'DELETE']) assert.deepEqual(accessVerdict(entry('write'), method, '/api/ext/tasks'), { ok: true });
+});
+
+// ---------------------------------------------------------------- the shared dialog's dictation
+
+test("a permit to dictate governs the dialog's dictation and no other route", () => {
+  assert.equal(bearerScope('/ws/ext/dictate', '/ws/ext/dictate'), 'dictation');
+  assert.equal(bearerScope(undefined, '/ws/ext/dictate?x=1'), 'dictation');
+  for (const route of ['/ws', '/ws/term', '/ws/dictate', '/ws/ext/dictatex', '/ws/ext/dictate/more', '/ws/ext']) assert.equal(bearerScope(route, route), null);
+  assert.equal(bearerScope('/*', '/ws/ext/dictate'), null);
+});
+
+test('the permit is the subprotocol that goes with twb-dictate', () => {
+  assert.equal(presentedPermit('twb-dictate, abc_-123'), 'abc_-123');
+  assert.equal(presentedPermit('twb-dictate,abc'), 'abc');
+  assert.equal(presentedPermit('abc, twb-dictate'), 'abc');
+  for (const header of [undefined, '', 'twb-dictate', 'abc', 'abc, def', 'twb-dictate, abc, def', 'twb-dictate, twb-dictate']) {
+    assert.equal(presentedPermit(header), null, String(header));
+  }
 });

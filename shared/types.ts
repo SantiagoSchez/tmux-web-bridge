@@ -714,15 +714,18 @@ export interface DictationInfo {
 export type DictateFallback = 'timeout' | 'error' | 'unavailable' | 'pane' | 'attachment';
 
 /**
- * The panel's text messages on /ws/dictate (its binary frames are 16 kHz 16-bit mono samples):
- * stop and end the dictation (last phrase, cleanup, Enter), or discard it. A socket closed before
- * either counts as discarded.
+ * The browser's text messages on /ws/dictate and /ws/ext/dictate (its binary frames are 16 kHz 16-bit
+ * mono samples): stop and end the dictation (last phrase, cleanup, and Enter in a pane), or discard
+ * it. A socket closed before either counts as discarded. `context`, of a dictation into a text, is the
+ * text of the field without what was dictated: the cleanup spells names as it does.
  */
-export type DictateClientMessage = { t: 'stop' } | { t: 'cancel' };
+export type DictateClientMessage = { t: 'stop'; context?: string } | { t: 'cancel' };
 
 /**
- * The hub's messages on /ws/dictate: a phrase typed into the pane, the dictation ended (`text` is what
- * the pane got last, '' when nothing was understood), or an error (Spanish), after which it closes.
+ * The hub's messages on /ws/dictate and /ws/ext/dictate: a phrase, typed already into the pane or for
+ * the browser to put in its field; the dictation ended, `text` being what the pane got last, or for a
+ * field the cleaned text (the phrases joined by a space when it was not cleaned), '' when nothing was
+ * understood; or an error (Spanish), after which it closes.
  */
 export type DictateServerMessage =
   | { t: 'phrase'; text: string }
@@ -873,6 +876,12 @@ export interface ExtTargets {
    * not list them: the extension then deduces them from `ExtHostTargets.agent`.
    */
   agents?: AgentId[];
+  /**
+   * What the shared launch dialog needs to dictate its prompt; only GET /api/ext/targets has it, with
+   * dictation on and a read and write token. `permit` opens /ws/ext/dictate and nothing else, and
+   * lasts as long as the token; `button` and `shortcut` are the hub's settings.
+   */
+  dictation?: { permit: string; button: DictationButton; shortcut: string };
 }
 
 /**

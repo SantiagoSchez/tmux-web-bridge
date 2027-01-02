@@ -6,9 +6,10 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import type { HostInfo, SavedFolder, TrelloCard } from '../../shared/types.js';
 import { itemWorktreeName, runWorktreeName, WORKTREE_MAX, worktreeNameProblem, worktreeWindowName } from '../../shared/worktree.js';
+import { AccessTokenStore } from './access-tokens.js';
 import { Automations } from './automations.js';
 import { ScheduledMessages } from './scheduled.js';
-import { extTargets, hostTargets, launchTask as startTask, renameInstruction, targetFolder, taskCommand, taskWindowName, withInstructions, withMachineAgent } from './tasks.js';
+import { dictationOffer, extTargets, hostTargets, launchTask as startTask, renameInstruction, targetFolder, taskCommand, taskWindowName, withInstructions, withMachineAgent } from './tasks.js';
 import { kitAtLeast } from './kit.js';
 import { shellWord } from '../../shared/shell.js';
 import type { HostMonitor } from './host.js';
@@ -411,6 +412,21 @@ test(
     assert.deepEqual(out.hosts.map((h) => [h.status, h.running, h.limit]), [['ok', 4, 4], ['error', 4, 4]]);
   }),
 );
+
+test('the targets offer to dictate to a read and write token with dictation on, with its permit, the recording mode and the shortcut', () => {
+  const dir = tempDir('twb-offer-');
+  try {
+    const tokens = new AccessTokenStore(dir);
+    const { entry } = tokens.make('Extensión', 'write');
+    const settings = { dictation: true, dictationButton: 'toggle', dictationShortcut: 'ctrl+alt+KeyD' } as const;
+    const permit = tokens.dictationPermit(entry.id)!;
+    assert.deepEqual(dictationOffer(settings, permit), { permit, button: 'toggle', shortcut: 'ctrl+alt+KeyD' });
+    assert.equal(dictationOffer({ ...settings, dictation: false }, permit), undefined);
+    assert.equal(dictationOffer(settings, tokens.dictationPermit(tokens.make('Widget', 'read').entry.id)), undefined);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
 
 // ---------------------------------------------------------------- a card's task renames its window
 

@@ -1,6 +1,6 @@
 import { type AgentId, agentProblem, AGENTS, defaultAgent, launchAgent, machineAgent } from '../../shared/agents.js';
 import { isTempTarget, type MachineLoad } from '../../shared/board.js';
-import type { BranchList, ExtHostTargets, ExtTargets, ExtLaunchRequest, ExtLaunchResult, WorkItemKind } from '../../shared/types.js';
+import type { BranchList, ExtHostTargets, ExtTargets, ExtLaunchRequest, ExtLaunchResult, HubSettings, WorkItemKind } from '../../shared/types.js';
 import { branchNameProblem, worktreeNameProblem } from '../../shared/worktree.js';
 import { folderLine, folderPath, folderWindow, listProjects, openSpace, type MachineFolders } from './actions.js';
 import { startAgent, type StartOptions } from './agent-start.js';
@@ -154,6 +154,15 @@ export async function extTargets(hosts: HostMonitor[], machineOf: (host: HostMon
   const targets = await Promise.all(hosts.map((h) => hostTargets(h, machineOf(h))));
   // The machine's HOME is for the hub alone. The loads are read once the machines have answered.
   return { hosts: targets.map(({ home: _, ...t }) => ({ ...t, ...loadOf(t.id) })), tempTasks: true, agents: AGENTS.map((a) => a.id) };
+}
+
+/**
+ * What GET /api/ext/targets offers to dictate into a prompt: nothing with dictation off, or with no
+ * permit (`AccessTokenStore.dictationPermit` gives none to a read-only token).
+ */
+export function dictationOffer(settings: Pick<HubSettings, 'dictation' | 'dictationButton' | 'dictationShortcut'>, permit: string | null): ExtTargets['dictation'] {
+  if (!settings.dictation || !permit) return undefined;
+  return { permit, button: settings.dictationButton, shortcut: settings.dictationShortcut };
 }
 
 const SESSION_ID = /^\$\d+$/;

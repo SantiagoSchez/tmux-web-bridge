@@ -121,6 +121,22 @@ function sanitize(out: string): string {
 
 class UnusableOutput extends Error {}
 
+/** Why the hub cannot transcribe yet, in the panel's words (`notReady` of web/src/dictation.ts), or null when it can. */
+export function notReady(info: DictationInfo): string | null {
+  switch (info.state) {
+    case 'ready':
+      return null;
+    case 'downloading':
+      return `Descargando el modelo de voz: ${Math.round((info.progress ?? 0) * 100)} %`;
+    case 'loading':
+      return 'Cargando el modelo de voz…';
+    case 'error':
+      return `El modelo de voz falló: ${info.error ?? 'error desconocido'}`;
+    case 'off':
+      return 'El dictado está desactivado (Ajustes → Dictado)';
+  }
+}
+
 /**
  * Dictation for the panes: Parakeet (sherpa-onnx, in a process of its own, see
  * speech-process.ts) turns speech into text, and a local model behind llama-server

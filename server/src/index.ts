@@ -14,7 +14,7 @@ import { UPLOAD_DIR, uploadName } from '../../shared/upload.js';
 import { DEFAULT_COMMAND } from '../../shared/folders.js';
 import { quietReason } from '../../shared/mute.js';
 import { branchNameProblem } from '../../shared/worktree.js';
-import type { AccessLevel, AccessToken, AccountsInfo, ActivityEvent, AgentDecideRequest, AgentDecision, AgentReplyRequest, AgentSendRequest, AgentTarget, BoardTask, ChangesResult, HostInfo, AgentImagesResult, DirListing, FileList, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateServerMessage, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FileCreated, FileNew, FilePage, FileSave, FileSaved, FileTrashed, GitHubIssueContext, FileRef, FileReveal, HubStatus, KitReport, MachinesInfo, MachineStats, NotifyRequest, PushGoneRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
+import type { AccessLevel, AccessToken, AccountsInfo, ActivityEvent, AgentDecideRequest, AgentDecision, AgentReplyRequest, AgentSendRequest, AgentTarget, BoardTask, ChangesResult, HostInfo, AgentImagesResult, DirListing, FileList, FilesError, GitDiffMode, HubSettings, ClientMessage, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FileCreated, FileNew, FilePage, FileSave, FileSaved, FileTrashed, GitHubIssueContext, FileRef, FileReveal, HubStatus, KitReport, MachinesInfo, MachineStats, NotifyRequest, PushGoneRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
 import { AccessTokenStore } from './access-tokens.js';
 import { AccountStore, NeedsLoginError } from './account-store.js';
 import { PaneLocks } from './answers.js';
@@ -28,7 +28,7 @@ import { checkMachine, installKit, uninstallKit, writeAgentToken } from './kit.j
 import { ConnectionRegistry } from './connections.js';
 import { filesContentType, filesSandboxed, pageContentType } from './content-types.js';
 import { Dictation } from './dictation.js';
-import { openDictation } from './live-dictation.js';
+import { answeredProtocol, dictationRoutes } from './dictation-routes.js';
 import { AgentTokenStore } from './agent-tokens.js';
 import { AgentLauncher } from './agent-launcher.js';
 import { AgentError, AgentMessenger } from './agent-messenger.js';
@@ -41,7 +41,7 @@ import { FamilyNotices } from './family-notices.js';
 import { folderRepo } from './git.js';
 import { GitHubService, GitHubSetupError } from './github.js';
 import { TaskLinks } from './task-links.js';
-import { extTargets, type LaunchedAt, launchTask, listBranches, type TaskItem, withMachineAgent } from './tasks.js';
+import { dictationOffer, extTargets, type LaunchedAt, launchTask, listBranches, type TaskItem, withMachineAgent } from './tasks.js';
 import { BoardError, EXT_KINDS, TaskBoard } from './board.js';
 import { panelOnly, taskReplyRoutes } from './task-replies.js';
 import { agentMailRoutes, mailRelay } from './agent-mail.js';
@@ -242,7 +242,7 @@ const app = Fastify({ logger: { level: process.env.LOG_LEVEL ?? 'warn' }, trustP
 app.decorateRequest('sessionId', null);
 app.decorateRequest('agentHost', null);
 app.decorateRequest('accessToken', null);
-await app.register(fastifyWebsocket, { options: { maxPayload: 1024 * 1024 } });
+await app.register(fastifyWebsocket, { options: { maxPayload: 1024 * 1024, handleProtocols: answeredProtocol } });
 
 // ---------------------------------------------------------------- identity & auth
 
@@ -327,6 +327,12 @@ app.addHook('onRequest', async (req, reply) => {
     const verdict = accessVerdict(req.accessToken, req.method, route);
     if (verdict.ok) return;
     return (isStatus ? statusHeaders(reply) : reply).code(verdict.status).send(verdict.body);
+  }
+  // The shared dialog's dictation: the hub's origin here and a permit to dictate in its route
+  // (dictation-routes.ts). The session and the identity open nothing there.
+  if (scope === 'dictation') {
+    if (!sameOrigin(req)) return reply.code(403).send({ error: 'origen no permitido' });
+    return;
   }
   // A kit's twb-agent.sh: only a machine's agent token, which names the machine.
   if (scope === 'agent') {
@@ -995,30 +1001,16 @@ app.get('/ws/term', { websocket: true }, (ws, req) => {
   openTerminal(ws, host, { session: q.session, window: q.window, pane: q.pane, cols: Number(q.cols), rows: Number(q.rows), clientId: q.client }, conns);
 });
 
-/**
- * Dictation: the panel streams what the owner says (16 kHz 16-bit mono, converted by the browser)
- * while they talk, and the hub types each phrase into the pane as it is heard; when they stop, it
- * cleans the whole transcript and replaces the typed text on Claude Code (live-dictation.ts).
- */
-app.get('/ws/dictate', { websocket: true }, (ws, req) => {
-  bindSession(req, ws);
-  heartbeat.watch(ws);
-  const q = req.query as Record<string, string | undefined>;
-  const host = q.host ? hosts.get(q.host) : undefined;
-  const refuse = (error: string) => {
-    ws.send(JSON.stringify({ t: 'error', error } satisfies DictateServerMessage));
-    ws.close();
-  };
-  if (!host || !/^%\d+$/.test(q.pane ?? '')) return refuse('Petición inválida');
-  if (!host.findPane(q.pane!)) return refuse('El panel ya no existe');
-  if (dictation.info.state !== 'ready') return refuse('El dictado no está listo');
-  openDictation(ws, {
-    host,
-    pane: q.pane!,
-    openSpeech: (handlers) => dictation.openSpeech(handlers),
-    dictation,
-    settings: settings.value,
-  });
+// Dictation: the panel's websocket and the shared launch dialog's (dictation-routes.ts).
+dictationRoutes(app, {
+  hosts,
+  dictation,
+  settings,
+  tokens: accessTokens,
+  opened: (req, ws) => {
+    bindSession(req, ws);
+    heartbeat.watch(ws);
+  },
 });
 
 // ---------------------------------------------------------------- HTTP API
@@ -1116,8 +1108,15 @@ app.options(STATUS_ROUTE, async (_req, reply) =>
 const launchTargets = () =>
   extTargets(hostOrder.list.map((id) => hosts.get(id)!), machineFolders, (id) => machineLoad(board.list, settings.value.tasks, id));
 
-/** Where the extension can launch a task: every machine's open spaces and folders, and `tempTasks` when a task can go in a temporary folder. */
-app.get('/api/ext/targets', launchTargets);
+/**
+ * Where the extension can launch a task: every machine's open spaces and folders, `tempTasks` when a
+ * task can go in a temporary folder and, for a read and write token, what to dictate the prompt with.
+ */
+app.get('/api/ext/targets', async (req) => {
+  const targets = await launchTargets();
+  const dictation = dictationOffer(settings.value, accessTokens.dictationPermit(req.accessToken!.id));
+  return dictation ? { ...targets, dictation } : targets;
+});
 
 /** The branches of origin of a launch target's repository (?host&session&folder&sub), for a new worktree's base. */
 app.get('/api/ext/branches', async (req, reply) => {

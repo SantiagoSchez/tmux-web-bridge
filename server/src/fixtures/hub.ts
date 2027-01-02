@@ -46,6 +46,8 @@ export interface HubOptions {
   /** Other files of its dataDir, by name, as JSON. */
   files?: Record<string, unknown>;
   pollIntervalMs?: number;
+  /** Its dictation hears with no model (ready-voice.ts). */
+  voice?: boolean;
 }
 
 /** Starts a hub with these settings saved; its machine is `linux-box`. */
@@ -73,7 +75,8 @@ export async function startHub(settings: Partial<HubSettings> = {}, options: Hub
   writeFileSync(config, JSON.stringify({ listen: { host: '127.0.0.1', port }, auth: { method: 'tailscale', allowWithoutTailscale: true }, dataDir: data, notifyToken: NOTIFY_TOKEN, ssh: { controlDir: join(dir, 'ssh') }, pollIntervalMs: options.pollIntervalMs }));
   // Nothing of this process's environment: no TMUX, no SSH agent, no setting of a real hub.
   const env = { HOME: home, TMPDIR: tmp, TMUX_TMPDIR: tmp, PATH: `${bin}:/usr/bin:/bin`, TMUX_WEB_CONFIG: config };
-  const child = spawn(process.execPath, ['--import', 'tsx', 'src/index.ts'], { cwd: SERVER_DIR, env, stdio: ['ignore', 'pipe', 'pipe'] });
+  const voice = options.voice ? ['--import', './src/fixtures/ready-voice.ts'] : [];
+  const child = spawn(process.execPath, ['--import', 'tsx', ...voice, 'src/index.ts'], { cwd: SERVER_DIR, env, stdio: ['ignore', 'pipe', 'pipe'] });
   const exited = new Promise<void>((resolve) => child.once('exit', () => resolve()));
   const stop = async () => {
     if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
